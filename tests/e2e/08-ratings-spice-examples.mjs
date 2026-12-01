@@ -222,15 +222,19 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
       const bat = put("battery", { model: "4xAA" }, 100, 300), lamp = put("lamp", { model: "47" }, 200, 200); wire(bat, "+", lamp, "1"); gnd(bat, "-"); gnd(lamp, "2");
       const v = put("vdc", { v: 220 }, 400, 300), r = put("resistor", { r: 22e3 }, 500, 200), n = put("nixie", {}, 700, 300); wire(v, "+", r, "1"); wire(r, "2", n, "A"); gnd(v, "-"); gnd(n, "K4");
       const v2 = put("vdc", { v: 0.05 }, 1000, 300), m = put("meter", { kind: "a", fs: "1m" }, 1100, 200); wire(v2, "+", m, "+"); gnd(v2, "-"); gnd(m, "-");
+      // an ИВ-11 showing a 1 (segments b and c and the grid at 27.5 V, the filament on 1.5 V)
+      const d = put("vfd", {}, 900, 600), rail = (id, name, v) => { const P = pin(d, id); put("rail", { name, v }, P.x, P.y); };
+      rail("F2", "VF", 1.5); gnd(d, "F1"); ["G1", "b", "c"].forEach(p => rail(p, "VA", 27.5));
       T.commit();
     });
     await cad.waitForFunction(s0 => { const m = TubeCAD.state.sim; return m.seq !== s0 && !m.busy && !m.pending && m.result; }, s0, { timeout: 60000 }).catch(() => {});
     const got = await cad.evaluate(() => {
       const S = TubeCAD.state, by = t => S.comps.find(c => c.type === t);
-      return { lamp: TubeCAD.lampLevel(by("lamp")), nixie: TubeCAD.nixieLevel(by("nixie")), meter: TubeCAD.meterReading(by("meter")), issues: TubeCAD.circuitIssues() };
+      return { lamp: TubeCAD.lampLevel(by("lamp")), nixie: TubeCAD.nixieLevel(by("nixie")), vfd: TubeCAD.vfdLevel(by("vfd")), meter: TubeCAD.meterReading(by("meter")), issues: TubeCAD.circuitIssues() };
     });
-    check(got.lamp > 0.5 && got.lamp < 1.3 && got.nixie && got.nixie.digit === 4 && got.nixie.lit > 0.5 && Math.abs(got.meter - 0.5) < 0.01,
-      `new indicators: a pilot lamp on 4 × AA lit ${got.lamp && got.lamp.toFixed(2)}, the nixie shows ${got.nixie && got.nixie.digit}, the 1 mA meter reads ${got.meter && got.meter.toFixed(3)} of full scale`);
+    const segs = got.vfd && got.vfd[0].map(x => (x > 0.5 ? 1 : 0)).join("");
+    check(got.lamp > 0.5 && got.lamp < 1.3 && got.nixie && got.nixie.digit === 4 && got.nixie.lit > 0.5 && Math.abs(got.meter - 0.5) < 0.01 && segs === "01100000",
+      `new indicators: a pilot lamp on 4 × AA lit ${got.lamp && got.lamp.toFixed(2)}, the nixie shows ${got.nixie && got.nixie.digit}, the 1 mA meter reads ${got.meter && got.meter.toFixed(3)} of full scale, the ИВ-11 lights segments ${segs} (b, c: a 1)`);
   }
   {
     // a lamp flashed by a 2 Hz pulse: lit steadily on the sheet (its average), under Animate it blinks

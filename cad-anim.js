@@ -57,7 +57,8 @@
       // each nixie's cathodes' currents at the frames, and each meter's current
       const nixies = new Map(), meters = new Map();
       S.comps.forEach(c => {
-        if (c.type === "nixie") { const ks = Array.from({ length: 10 }, (_, k) => c.id + ":K" + k); if (pinFrames.every(pm => ks.every(k => pm.has(k)))) nixies.set(c.id, pinFrames.map(pm => ks.map(k => -pm.get(k)))); }
+        // (then its decimal points' currents, DL and DR, where it has them and they are wired)
+        if (c.type === "nixie") { const ks = Array.from({ length: 10 }, (_, k) => c.id + ":K" + k).concat(["DL", "DR"].map(d => c.id + ":" + d)); if (pinFrames.every(pm => ks.slice(0, 10).every(k => pm.has(k)))) nixies.set(c.id, pinFrames.map(pm => ks.map(k => (pm.has(k) ? -pm.get(k) : 0)))); }
         if (c.type === "meter" && pinFrames.every(pm => pm.has(c.id + ":+"))) meters.set(c.id, pinFrames.map(pm => pm.get(c.id + ":+")));
       });
       // each lamp's light at the frames: its filament's power (i²R at the resistance it settled at)
@@ -72,8 +73,17 @@
       S.comps.forEach(c => {
         if (c.type !== "eye") return;
         const w = pid => { const n = T.pinNet.get(c.id + ":" + pid), a = n > 0 && r.tran.nodes[n]; return n === 0 ? F.at.map(() => 0) : a ? F.at.map(k => a[k]) : null; };
-        const t = w("T"), p = w("P"), k = w("K");
-        if (t && p && k) eyes.set(c.id, { vt: t.map((v, j) => v - k[j]), vp: p.map((v, j) => v - k[j]) });
+        const t = w("T"), p = w("P"), k = w("K"), p2 = (CadLib.EYES[c.params.model] || {}).sec2 && w("P2");
+        if (t && p && k) eyes.set(c.id, { vt: t.map((v, j) => v - k[j]), vp: p.map((v, j) => v - k[j]), vp2: p2 ? p2.map((v, j) => v - k[j]) : null });
+      });
+      // each VFD's pins over its filament's middle at the frames (its segments' light is worked out from them)
+      const vfds = new Map();
+      S.comps.forEach(c => {
+        if (c.type !== "vfd") return;
+        const w = pid => { const n = T.pinNet.get(c.id + ":" + pid), a = n > 0 && r.tran.nodes[n]; return n === 0 ? F.at.map(() => 0) : a ? F.at.map(k => a[k]) : null; };
+        const f1 = w("F1"), f2 = w("F2"); if (!f1 || !f2) return;
+        const v = {}; CadLib.vfdGeom(CadLib.VFDS[c.params.model] || CadLib.VFDS["IV-11"]).pins.forEach(p => { const a = w(p.id); if (a) v[p.id] = a.map((x, j) => x - (f1[j] + f2[j]) / 2); });
+        vfds.set(c.id, v);
       });
       const acOf = (xs, m0) => { const m = m0 !== undefined ? m0 : xs.reduce((a, v) => a + v, 0) / xs.length, ac = xs.map(v => v - m); return { ac, pk: Math.max(...ac.map(Math.abs)), dc: m, rms: Math.sqrt(ac.reduce((a, v) => a + v * v, 0) / ac.length) }; };
       // DC or AC is judged over the whole settled capture, not the one signal cycle the frames
@@ -97,7 +107,7 @@
       // each relay's state (1 pulled in) at the frames, as the run recorded it
       const relays = new Map();
       if (F.relays) F.relays.ids.forEach((id, j) => relays.set(id, F.relays.q.map(q => q[j])));
-      S.anim.data = { r, n, wires, nets, leds, eyes, lamps, nixies, meters, relays, f: signalFreq() };
+      S.anim.data = { r, n, wires, nets, leds, eyes, lamps, nixies, vfds, meters, relays, f: signalFreq() };
       return S.anim.data;
     }
     // a quantity at the animation's phase, between its frames
@@ -144,7 +154,8 @@
         if (e) { leds.push({ id: c.id, r: e.r, k: probes.length }); probes.push([e.nodes[0], e.nodes[1]]); }
         // an eye: its target (#t: T, K) and its triode's plate (P, G, K) over the cathode
         const t = c.type === "eye" && netlist.elements.find(x => x.id === c.id + "#t"), tr = t && netlist.elements.find(x => x.id === c.id);
-        if (tr) { eyes.push({ id: c.id, k: probes.length }); probes.push([t.nodes[0], t.nodes[1]], [tr.nodes[0], tr.nodes[2]]); }
+        const tr2 = tr && netlist.elements.find(x => x.id === c.id + "#2");
+        if (tr) { eyes.push({ id: c.id, k: probes.length, two: !!tr2 }); probes.push([t.nodes[0], t.nodes[1]], [tr.nodes[0], tr.nodes[2]]); if (tr2) probes.push([tr2.nodes[0], tr2.nodes[2]]); }
       });
       const P = S.anim.power = { key, running: true, progress: 0, tStop: POWER_S, t: 0, leds: new Map(), eyes: new Map() };
       const done = res => {
@@ -155,7 +166,7 @@
           P.dt = res.dt;
           leds.forEach(l => P.leds.set(l.id, Float64Array.from(res.max[l.k], (v, j) => Math.max(v, -res.min[l.k][j]) / l.r)));
           const mid = k => Float64Array.from(res.max[k], (v, j) => (v + res.min[k][j]) / 2);
-          eyes.forEach(e => P.eyes.set(e.id, { vt: mid(e.k), vp: mid(e.k + 1) }));
+          eyes.forEach(e => P.eyes.set(e.id, { vt: mid(e.k), vp: mid(e.k + 1), vp2: e.two ? mid(e.k + 2) : null }));
         }
         else setStatus("error", "Power-on playback: " + res.error);
         render();
@@ -198,16 +209,16 @@
     // a magic eye now: { shadow 0–1 (of 90°), glow 0–1 }, or null with nothing simulated
     function eyeLevel(c) {
       const m = CadLib.EYES[c.params.model] || CadLib.EYES["6E5"];
-      let vt = null, vp = null;
+      let vt = null, vp = null, vp2;
       const P = powerOn(), d = !P && cycle(), at = (a, j) => a[Math.min(a.length - 1, j)];
-      if (P && P.ok) { const e = P.eyes.get(c.id); if (e && e.vt.length) { const j = Math.floor(P.t / P.dt); vt = at(e.vt, j); vp = at(e.vp, j); } }
-      else if (d) { const e = d.eyes.get(c.id); if (e) { vt = animAt(e.vt, S.anim.phase); vp = animAt(e.vp, S.anim.phase); } }
+      if (P && P.ok) { const e = P.eyes.get(c.id); if (e && e.vt.length) { const j = Math.floor(P.t / P.dt); vt = at(e.vt, j); vp = at(e.vp, j); if (e.vp2) vp2 = at(e.vp2, j); } }
+      else if (d) { const e = d.eyes.get(c.id); if (e) { vt = animAt(e.vt, S.anim.phase); vp = animAt(e.vp, S.anim.phase); if (e.vp2) vp2 = animAt(e.vp2, S.anim.phase); } }
       if (vt === null && S.sim.result) {
         // (with a signal on, its average over the cycle: a rectified level on its grid)
         const T = S.sim.topo || topo(), v = pid => netAvg(T.pinNet.get(c.id + ":" + pid)), k = v("K");
-        if (k !== null && v("T") !== null && v("P") !== null) { vt = v("T") - k; vp = v("P") - k; }
+        if (k !== null && v("T") !== null && v("P") !== null) { vt = v("T") - k; vp = v("P") - k; if (m.sec2 && v("P2") !== null) vp2 = v("P2") - k; }
       }
-      return vt === null || !isFinite(vt) || !isFinite(vp) ? null : CadLib.eyeShadow(m, vt, vp);
+      return vt === null || !isFinite(vt) || !isFinite(vp) ? null : CadLib.eyeShadow(m, vt, vp, vp2);
     }
     // how brightly a tube's heater (its filament, on a directly heated tube) glows now, 0 (cold) to 1:
     // dark with nothing simulated, fully hot on a settled result, and warming from cold over the
@@ -232,16 +243,39 @@
       if (a && a.length) return animAt(a, S.anim.phase);
       return CadLib.lampGlow(CadLib.LAMPS[c.params.model] || CadLib.LAMPS["47"], e.i * e.r);
     }
-    // a nixie now: { digit, lit 0–1 } for the cathode with the most current, or null
+    // a nixie now: { digit, lit 0–1 } for the cathode with the most current, and its decimal
+    // points' brightness { dl, dr }, or null
     function nixieLevel(c) {
       const m = CadLib.NIXIES[c.params.model] || CadLib.NIXIES["IN-14"];
       let cur = null;
       const d = cycle(), a = d && d.nixies.get(c.id);
       if (a) { const j = Math.floor(S.anim.phase * a.length) % a.length; cur = a[j]; }
-      else if (S.sim.result) cur = Array.from({ length: 10 }, (_, k) => { const v = sigPinCurrent(c, "K" + k); return v === null ? 0 : -v; });
+      else if (S.sim.result) cur = Array.from({ length: 10 }, (_, k) => "K" + k).concat(["DL", "DR"]).map(p => { const v = sigPinCurrent(c, p); return v === null || v === undefined ? 0 : -v; });
       if (!cur) return null;
-      let k = 0; cur.forEach((v, j) => { if (v > cur[k]) k = j; });
-      return cur[k] > m.iext ? { digit: k, lit: Math.min(1, Math.sqrt(cur[k] / m.i)) } : { digit: null, lit: 0 };
+      let k = 0; for (let j = 0; j < 10; j++) if (cur[j] > cur[k]) k = j;
+      // a decimal point is a small cathode: full brightness at about a sixth of a digit's current
+      const dp = i => (i > m.iext ? Math.min(1, Math.sqrt(i / (m.i / 6))) : 0);
+      return Object.assign(cur[k] > m.iext ? { digit: k, lit: Math.min(1, Math.sqrt(cur[k] / m.i)) } : { digit: null, lit: 0 }, { dl: dp(cur[10] || 0), dr: dp(cur[11] || 0) });
+    }
+    // a VFD now: each digit's segments' brightness [digit][segment] 0–1, or null. Under Animate at the
+    // cycle's phase (a multiplexed display scans); settled, the average over the cycle's frames, as
+    // the eye sees a fast scan; with no frames, from the pins' settled voltages
+    function vfdLevel(c) {
+      const m = CadLib.VFDS[c.params.model] || CadLib.VFDS["IV-11"], d = cycle(), data = d || animData(), a = data && data.vfds && data.vfds.get(c.id);
+      const at = j => { const v = {}; for (const k in a) v[k] = a[k][j]; return CadLib.vfdLit(m, v); };
+      if (a) {
+        const n = (a.F1 || Object.values(a)[0] || []).length;
+        if (!n) return null;
+        if (d) return at(Math.floor(S.anim.phase * n) % n);
+        const sum = at(0).map(r => r.map(() => 0));
+        for (let j = 0; j < n; j++) at(j).forEach((r, k) => r.forEach((x, i) => { sum[k][i] += x / n; }));
+        return sum;
+      }
+      if (!S.sim.result) return null;
+      const T = S.sim.topo || topo(), v = pid => netAvg(T.pinNet.get(c.id + ":" + pid)), f1 = v("F1"), f2 = v("F2");
+      if (f1 === null || f2 === null) return null;
+      const out = {}; CadLib.vfdGeom(m).pins.forEach(p => { const x = v(p.id); if (x !== null) out[p.id] = x - (f1 + f2) / 2; });
+      return CadLib.vfdLit(m, out);
     }
     // a panel meter's reading, 0 to 1 of its travel (signed), for its needle: the movement's average
     // current over full scale, a VU meter's rms against its full travel; under Animate a slow cycle
@@ -327,6 +361,6 @@
       for (let i = 0; i <= 60; i++) { const px = sx + sw * i / 60, py = sy - 5 * Math.sin(2 * Math.PI * i / 60); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
       ctx.stroke(); ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(sx + sw * ph, sy - 5 * Math.sin(2 * Math.PI * ph), 3, 0, Math.PI * 2); ctx.fill();
     }
-    return { animData, changed, drawAnimDots, drawAnimHud, drawAnimTint, eyeLevel, relayOn, heaterLevel, lampLevel, ledLevel, meterReading, needleLevel, nixieLevel, setAnim };
+    return { animData, changed, drawAnimDots, drawAnimHud, drawAnimTint, eyeLevel, relayOn, heaterLevel, lampLevel, ledLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim };
   };
 })(window);

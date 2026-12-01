@@ -88,6 +88,7 @@
       case "lamp": { const m = L.LAMPS[p.model] || {}; return ["Incandescent lamp", /^\d+$/.test(p.model) ? "#" + p.model : p.model, m.use ? `${m.v} V ${f(m.i, "A")}, ${m.base}` : ""]; }
       case "battery": { const m = L.BATTERIES[p.model] || {}; return ["Battery", p.model, m.use ? `${m.use}, ${m.mah} mAh` : ""]; }
       case "meter": { const m = L.meterModel(p); return [p.kind === "vu" ? "VU meter" : "Panel meter, moving coil", p.kind === "vu" ? `0 VU = ${p.ref === "0" ? "0" : "+4"} dBu` : f(m.fs, p.kind === "v" ? "V" : "A") + " FS", p.kind === "vu" ? "with 3.6 kΩ build-out" : `${f(m.r, "Ω")}`]; }
+      case "vfd": { const m = L.VFDS[p.model] || {}; return ["Vacuum fluorescent display", p.model, m.vf ? `${m.vf} V ${f(m.if, "A")} filament, ${m.va} V anodes and grids` : ""]; }
       case "nixie": { const m = L.NIXIES[p.model] || {}; return ["Nixie tube", p.model, m.i ? `${f(m.i, "A")} a digit, 200 V supply or more` : ""]; }
       case "gasreg": { const m = L.GASREGS[p.model] || {}; return ["Gas voltage regulator tube", p.model, `${m.vm} V, ${m.imin * 1000}–${m.imax * 1000} mA, ${m.socket === "OCTAL" ? "octal" : "B7G"} socket`]; }
       case "itx": return [`Transformer, ${+p.idc > 0 ? "interstage (gapped)" : "signal"}`, "1:" + p.ratio + (p.ct === "yes" ? " CT" : ""), "Lp " + f(p.lp, "H") + ", DCR " + f(p.dcrp, "Ω") + " / " + f(p.dcrs, "Ω") + (+p.idc > 0 ? ", " + f(p.idc, "A") + " DC" : "")];

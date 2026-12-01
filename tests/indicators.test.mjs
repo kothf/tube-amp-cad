@@ -88,6 +88,26 @@ test("noval eyes by their datasheets: EM84 / 6Е3П bars 21 mm apart at 0 V and 
   [[0, 7], [-5, 33], [-10, 50], [-15, 55]].forEach(([eg, a]) => assert.ok(Math.abs(deg(eg) - a) < 6, `6E1P at ${eg} V: ${deg(eg).toFixed(1)}°, datasheet about ${a}°`));
 });
 
+test("EM87 by its datasheet: 2.0 / 0.5 / 0.2 mA through 100 kΩ at 0 / −10 / −15 V, the bars 21 mm apart at 0 V and meeting at −10 V; EM34's two shadows close at −5 V and −16 V (−2.5 V and −8 V from 100 V)", () => {
+  const at = (model, eg, vb) => {
+    const m = L.EYES[model], v = vb || m.vt, pins = { T: 1, P: 2, G: 3, K: 0 }, parts = [vdc(v, 1), R(m.rl, 1, 2), vdc(-eg, 0, 3)];
+    if (m.sec2) { pins.P2 = 4; parts.push(R(m.rl, 1, 4)); }
+    const r = E.simulate(circuit([...parts, { id: "U", type: "eye", params: { model }, pins }]), { budgetMs: 10000 });
+    assert.ok(r.ok, r.error);
+    return { ip: (v - r.dc.nodes[2]) / m.rl, it: r.dc.devices["U#t"].target.i, e: L.eyeShadow(m, v, r.dc.nodes[2], m.sec2 ? r.dc.nodes[4] : undefined) };
+  };
+  [[0, 2e-3], [-10, 0.5e-3], [-15, 0.2e-3]].forEach(([eg, i]) => near(at("EM87", eg).ip, i, 0.25, `EM87 plate current at ${eg} V`));
+  assert.ok(at("EM87", 0).e.shadow > 0.98 && at("EM87", -10).e.shadow < 0.02, "EM87 bars");
+  const z = at("EM34", 0);
+  near(z.it, 0.75e-3, 0.01, "EM34 target current at 250 V"); near(at("EM34", 0, 100).it, 0.2e-3, 0.1, "at 100 V");
+  assert.ok(z.e.shadow > 0.98 && z.e.shadow2 > 0.98, `both open at 0 V: ${JSON.stringify(z.e)}`);
+  const a = at("EM34", -5).e, b = at("EM34", -16).e;
+  assert.ok(Math.abs(90 * a.shadow - 5) < 3 && a.shadow2 > 0.3, `−5 V: shadow 1 at 5°, shadow 2 still open (${JSON.stringify(a)})`);
+  assert.ok(b.shadow < 0.02 && Math.abs(90 * b.shadow2 - 5) < 3, `−16 V: shadow 2 at 5° (${JSON.stringify(b)})`);
+  assert.ok(at("EM34", -2.6, 100).e.shadow < 0.03 && at("EM34", -8.2, 100).e.shadow2 < 0.03, "closed at −2.5 V and −8 V from 100 V");
+  assert.deepEqual(L.LIB.eye.pins({ params: { model: "EM34" } }).map(p => p.id), ["T", "P", "G", "K", "P2"]);
+});
+
 test("LM386: gain 20 with pins 1 and 8 open, about 200 bypassed, the output at half the supply; 0.6 W into 8 Ω from 9 V", () => {
   const amp = (vin, byp) => {
     const parts = [vdc(9, 1), gen(vin, 2), { id: "U", type: "chipamp", params: { model: "LM386" }, pins: { "+": 2, "-": 0, OUT: 3, "V+": 1, "V-": 0, G1: 4, G8: 5, BYP: 6 } }, C(10e-6, 6, 0), C(470e-6, 3, 7), R(8, 7, 0)];
@@ -252,6 +272,49 @@ test("nixie IN-14: dark until a cathode is pulled down, then that digit burns at
   assert.ok(r.dc.nodes[2] < 151 && (200 - r.dc.nodes[2]) / 22e3 > 2e-3, `${r.dc.nodes[2]} V`);
   const off = E.simulate(circuit([vdc(160, 1), R(22e3, 1, 2), { id: "N", type: "nixie", params: { model: "IN-14" }, pins: { A: 2, K3: 0 } }]), { budgetMs: 10000 });
   assert.equal(off.dc.devices["N#3"].main.q, 0, "below its striking voltage it stays dark");
+});
+
+test("every nixie: dark below its striking voltage, burns at its datasheet voltage at its rated current, decimal points lit like a digit", () => {
+  assert.ok(Object.keys(L.NIXIES).length >= 22, "Western and Soviet nixies");
+  for (const [k, n] of Object.entries(L.NIXIES)) {
+    assert.ok(n.h > 0 && ["top", "side"].includes(n.view) && ["pins", "wire"].includes(n.leads) && n.src && n.use, `${k}: its data`);
+    const burn = n.vm + n.r * n.i, vb = Math.max(200, n.vs + 30), ra = (vb - burn) / n.i;
+    const pins = L.LIB.nixie.pins({ params: { model: k } }).map(q => q.id);
+    assert.equal(pins.length, 11 + (n.dp || "").length, `${k}: anode, ten cathodes and its decimal points`);
+    const on = E.simulate(circuit([vdc(vb, 1), R(ra, 1, 2), { id: "N", type: "nixie", params: { model: k }, pins: { A: 2, K7: 0 } }]), { budgetMs: 10000 });
+    assert.ok(on.ok, on.error);
+    assert.equal(on.dc.devices["N#7"].main.q, 1, `${k}: digit 7 lit`);
+    near((vb - on.dc.nodes[2]) / ra, n.i, 1e-3, `${k}: rated current`);
+    near(on.dc.nodes[2], burn, 1e-3, `${k}: burning voltage`);
+    const off = E.simulate(circuit([vdc(n.vs - 5, 1), R(ra, 1, 2), { id: "N", type: "nixie", params: { model: k }, pins: { A: 2, K7: 0 } }]), { budgetMs: 10000 });
+    assert.equal(off.dc.devices["N#7"].main.q, 0, `${k}: dark below ${n.vs} V`);
+    for (const d of n.dp || "") {
+      const r = E.simulate(circuit([vdc(vb, 1), R(ra, 1, 2), R(330e3, 3, 0), { id: "N", type: "nixie", params: { model: k }, pins: { A: 2, ["D" + d]: 3 } }]), { budgetMs: 10000 });
+      assert.equal(r.dc.devices["N#d" + d].main.q, 1, `${k}: decimal point ${d} lit`);
+    }
+  }
+});
+
+test("VFDs: ИВ-11 shows a 7 (segments a, b, c at 27.5 V with the grid) at about 0.6 mA a segment, dark with its grid at 0 V; ИВ-18 multiplexed shows only the digit whose grid is up", () => {
+  const vfd = (model, pins, parts) => E.simulate(circuit([...parts, { id: "V", type: "vfd", params: { model }, pins }]), { budgetMs: 20000 });
+  const m = L.VFDS["IV-11"];
+  // filament from 1.5 V, anodes and grid from 27.5 V; d–g and the point at the cathode
+  let r = vfd("IV-11", { F1: 0, F2: 1, G1: 2, a: 2, b: 2, c: 2, d: 0, e: 0, f: 0, g: 0, p: 0 }, [vdc(1.5, 1), vdc(27.5, 2)]);
+  assert.ok(r.ok, r.error);
+  near(r.dc.devices["V#1a"].main.ia, m.iseg, 0.15, "segment a current");
+  near(r.dc.devices["V#g1"].grid.i, m.ig, 0.2, "grid current");
+  const v = { a: 27.5 - 0.75, b: 27.5 - 0.75, c: 27.5 - 0.75, d: -0.75, e: -0.75, f: -0.75, g: -0.75, p: -0.75, G1: 27.5 - 0.75 };
+  assert.deepEqual(L.vfdLit(m, v)[0].map(x => x > 0.5), [true, true, true, false, false, false, false, false], "a 7");
+  r = vfd("IV-11", { F1: 0, F2: 1, G1: 0, a: 2, b: 2, c: 2 }, [vdc(1.5, 1), vdc(27.5, 2)]);
+  assert.ok(Math.abs(r.dc.devices["V#1a"].main.ia) < 0.02 * m.iseg, "grid at the cathode: dark");
+  const q = L.VFDS["IV-18"], G = L.vfdGeom(q);
+  assert.equal(G.pins.length, 22, "ИВ-18: 22 leads"); assert.equal(new Set(Object.values(q.pins)).size, 22, "every pin number once");
+  assert.deepEqual(G.pins.map(p => p.id).sort(), Object.keys(q.pins).sort(), "a pin number for each lead");
+  r = vfd("IV-18", { F1: 0, F2: 1, G3: 2, b: 2, c: 2, a: 0 }, [vdc(5, 1), vdc(50, 2)]);
+  assert.ok(r.ok, r.error);
+  near(r.dc.devices["V#3b"].main.ia, q.iseg, 0.15, "digit 3 segment b");
+  assert.ok(Math.abs(r.dc.devices["V#1b"].main.ia) < 0.02 * q.iseg && Math.abs(r.dc.devices["V#3a"].main.ia) < 0.02 * q.iseg, "digit 1 (grid floating) and segment a (at the cathode) dark");
+  assert.equal(L.LIB.vfd.pins({ params: { model: "IV-11" } }).length, 11);
 });
 
 test("pots: reverse-log taper about 90 % at half travel; a switched pot's switch on past 3 %", () => {
