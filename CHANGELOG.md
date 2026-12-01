@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.284.0] - 2026-12-01
+
+### Changed
+- **The board grid router's search runs as WebAssembly compiled from Rust** (`wasm/router`, built into
+  `board-router.wasm`, loaded by the board worker). It takes the same steps in the same order with the same heap,
+  so it lays exactly the copper the JavaScript did: identical on all 33 benchmark boards, where routing took
+  50.2 s instead of 61.9 s (1.23x; the search itself 1.7x). The JavaScript stays as the fallback where
+  WebAssembly is missing. `npm run build:wasm` builds both kernels (Rust pinned by `rust-toolchain.toml`), CI
+  checks the committed .wasm files against their sources, and `tests/router-wasm.test.mjs` routes six real
+  boards both ways and requires the same copper.
+
 ## [3.283.0] - 2026-12-01
 
 ### Added
