@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.284.0] - 2026-12-01
+
+### Changed
+- **The AI's drawings learn from hand-drawn schematics.** Each stage of a circuit the AI designs is drawn the way a
+  hand-drawn stage of the same tube, transistor, op-amp or transformer is: the parts hanging off the device (its load,
+  its cathode or emitter resistor and bypass capacitor, its grid or base resistor) go where the drawn stage has them,
+  and move and turn with the device while the drawing is placed. The stages are learned from the examples and ten
+  published amplifier, preamp and op-amp circuits redrawn for it (`sch-learn.js`, `sch-motifs.js`, built by
+  `scripts/build-sch-motifs.mjs`), and from every circuit you save: Settings → AI → **Learn my drawing style** (on by
+  default, kept in this browser, **Forget mine** clears it). A drawing the AI made and you saved unchanged teaches
+  nothing.
+- **Pairs drawn as mirror images:** a push-pull pair on one output transformer and a complementary NPN/PNP pair one
+  over the other, a long-tailed or differential pair and a current mirror side by side.
+- **The signal order follows inputs:** a device is entered only at its grid, base, op-amp input or transformer primary,
+  so a feedback loop no longer pulls the output transformer to the left of the output tubes.
+- Parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right.
+- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.5 a drawing, bends per part
+  from 1.71 to 1.45 and small steps from 7.5 to 5.9; a drawing that would leave a connection open is drawn again
+  without the learned stages.
+
 ## [3.283.0] - 2026-12-01
 
 ### Added

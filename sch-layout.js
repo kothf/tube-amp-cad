@@ -339,6 +339,10 @@
         const map = turns[top].map((t, o) => mirrorTurn(top, bot, o, v));
         if (map.every(o => o < 0)) continue;
         mate[top] = { j: bot, v, map }; isMate[bot] = true;
+        // the parts on a net the two share (a shared cathode resistor) are the pair's, not one
+        // side's: they find their own place, between or beside the two
+        const sharedNets = new Set(shared.map(id => A[id]));
+        [top, bot].forEach(d => { if (!rel[d]) return; rel[d] = rel[d].map(l => l.filter(e => { const own = !Object.values(parts[e.s].pins).some(nt => sharedNets.has(nt)); if (!own) memberOf[e.s] = -1; return own; })); });
       }
       // the mirrored turn costs the second of a pair nothing
       parts.forEach((p, i) => { if (!mate[i]) return; const m = mate[i]; m.map.forEach(ob => { if (ob >= 0) turnCost[m.j][ob] = 0; }); });
