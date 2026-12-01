@@ -3278,6 +3278,7 @@
     setCurFile(null, "");
     storeBoard(null);
     commit(); fitStart();
+    S.aiDrawn = S.history[S.hIndex];
     sendBoardNetlist(true);
   }
   // the design while the AI writes it: drawn on the sheet as a preview (no undo step, not simulated,
@@ -3517,7 +3518,7 @@
     try {
       const w = await h.createWritable(); await w.write(circuitJSON()); await w.close();
       setCurFile(h, h.name); markClean(); setStatus("ok", "Saved " + h.name);
-      recent.addFile(h.name, h, circuitJSON());
+      recent.addFile(h.name, h, circuitJSON()); learnDrawing();
     } catch (err) { setStatus("error", "Could not save " + h.name + ": " + err.message); }
   }
   function downloadJSON(name) {
@@ -3525,10 +3526,16 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setCurFile(null, name); markClean(); setStatus("ok", "Downloaded " + name);
-    recent.addFile(name, null, circuitJSON());
+    recent.addFile(name, null, circuitJSON()); learnDrawing();
   }
   const jsonName = n => { n = String(n || "").trim().replace(/[\\/:*?"<>|]+/g, "-"); return n ? (/\.json$/i.test(n) ? n : n + ".json") : ""; };
   // Save: the opened (or last saved) file is overwritten after a confirmation; otherwise Save as
+  // a saved circuit teaches the AI's drawing how its stages are drawn (Settings › Learn my drawing
+  // style; sch-learn.js); a drawing the AI made and nobody moved since teaches nothing
+  function learnDrawing() {
+    if (!window.SchLearn || !window.CadSettings || window.CadSettings.get("learnDrawing") === false || (S.aiDrawn && S.aiDrawn === S.history[S.hIndex])) return;
+    try { window.SchLearn.remember({ comps: S.comps, wires: S.wires }); } catch (e) { /* not a drawing it can read */ }
+  }
   function saveFile() {
     if (!curFile.handle) { saveFileAs(); return; }
     saveDialog("overwrite");
