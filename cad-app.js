@@ -489,6 +489,7 @@
     simButton();
     {
       S.sim.result = result.ok ? result : null;
+      if (mcu) mcu.onSim(S.sim.result);
       S.sim.error = result.ok ? null : result.error;
       S.sim.kept = result.ok ? { key: S.sim.runKey, result, full: (S.sim.kept && S.sim.kept.result === result && S.sim.kept.full) || S.sim.mode === "full" || !(result.tran && !result.tran.settled) } : null;
       // the engine names a part by its id: the sheet's label instead (a self-heated transistor's warnings)
@@ -1000,7 +1001,7 @@
 
     if (S.tool === "probe") { S.probe.pin = probeAt(m.wx, m.wy); S.probe.hover = null; render(); return; }
     // while Animate plays, the sheet is the amp's front panel: drag a pot's wiper, click a switch
-    if (S.anim.on && S.tool === "select" && !e.shiftKey) { const k = hitComp(m.wx, m.wy); if (k && playPress(k, m)) return; }
+    if (playing() && S.tool === "select" && !e.shiftKey) { const k = hitComp(m.wx, m.wy); if (k && playPress(k, m)) return; }
 
     const pin = hitPin(m.wx, m.wy);
     if (pin && S.tool === "select") { S.wiring = { x: pin.p.x, y: pin.p.y, hFirst: null }; S.sel.comps.clear(); S.sel.wires.clear(); updateInspector(); render(); return; }
@@ -1083,6 +1084,7 @@
     const d = S.drag;
     S.drag = null;
     if (!d) return;
+    if (d.kind === "push") { setSwitch(d.c, "off"); updateInspector(); return; }
     if (d.kind === "comps" && d.copied && d.comps0.every(o => { const c = S.comps.find(k => k.id === o.id); return c && c.x === o.x && c.y === o.y; }) && S.wires.every(w => !S.sel.wires.has(w.id) || d.wires0.some(o => o.id === w.id && o.x1 === w.x1 && o.y1 === w.y1))) {
       // a copy dropped back onto the originals is no copy: it goes away
       undoDrag(); setStatus("ok", "Copy dropped where it started: nothing copied"); render(); return;
@@ -1120,7 +1122,7 @@
     const c = hitComp(m.wx, m.wy);
     if (c && c.type === "scope" && !S.wiring) ToolWindows.open("oscilloscope.html", { scope: c.id });
     if (c && c.type === "sheetsym" && !S.wiring && !S.anim.on) { hier.enter(c); return; }
-    if (S.anim.on && S.tool === "select") return;   // Animate: a single click already flipped it
+    if (playing() && S.tool === "select") return;   // Animate: a single click already flipped it
     // a switch, a push button or a selector moves on to its next position
     if (c && LIB[c.type].flip && !S.wiring) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); }
     if (c && c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw && !S.wiring) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); }
@@ -1187,9 +1189,14 @@
     setStatus("ok", `${desig(c) || LIB[c.type].name} turned to ${Math.round(pos * 100)} %`);
     clearTimeout(knobTimer);
     knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60);
+    if (mcu && S.live && S.live.on) mcu.changed();
     render();
   }
+  // the front panel is played under Animate and in Run live (cad-mcu.js), where the circuit goes on running
+  const playing = () => S.anim.on || !!(S.live && S.live.on);
   function playPress(c, m) {
+    // Run live: a push button is held while the mouse button is (it lets go on mouse-up)
+    if (S.live && S.live.on && c.type === "spst" && (c.params.kind === "no" || c.params.kind === "nc") && c.params.pos !== "on") { setSwitch(c, "on"); S.drag = { kind: "push", c }; updateInspector(); return true; }
     if (playKnob(c)) { S.drag = { kind: "knob", c, pos0: c.params.pos, moved: false }; setKnob(c, knobAt(c, m)); return true; }
     if (LIB[c.type].flip) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); return true; }
     if (c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); return true; }
@@ -1199,7 +1206,7 @@
     e.preventDefault();
     const m = evPos(e);
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
-    const k = S.anim.on && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
+    const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
       setKnob(k, Math.round(Math.min(1, Math.max(0, p0 + (e.deltaY < 0 ? 0.02 : -0.02))) * 100) / 100);
@@ -1346,7 +1353,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (S.anim.on && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -3310,7 +3317,7 @@
   // Free transient: the Transient tab (cad-transient.js)
   // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
   let mcu = null;
-  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { if (mcu) mcu.onTransient(r, err); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
+  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
@@ -4048,7 +4055,7 @@
     tolerance.init();
     power.init();
     transient.init();
-    mcu = CadMcu({ S, commit, desig, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, transient });
+    mcu = CadMcu({ S, buildNetlist, commit, desig, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
     mcu.init();
     listen.init();
     noise.init();

@@ -515,3 +515,68 @@ test("a pin read straight after it was written answers with what was written, be
   const r = E.transient(nl, { tStop: 0.045 });
   assert.ok(r.ok, r.error); assert.deepEqual(said(r), ["10", "01", "10", "01", "10"]);
 });
+
+// ---- phase 2c: Run live, the strapping pins, PWM in the steady state ----
+test("a live run goes on piece by piece: a switch thrown and a line typed on the way reach the sketch, and it matches the batch run", () => {
+  const code = "void setup(){ Serial.begin(9600); pinMode(13, OUTPUT); pinMode(2, INPUT_PULLUP); }\nvoid loop(){ digitalWrite(13, !digitalRead(2)); if (Serial.available()) { Serial.print(\"got \"); Serial.println(Serial.readStringUntil('\\n')); } delay(5); }";
+  const nl = { nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2, 3], keys: ["D13", "D2"], has: {} },
+    { id: "R1", kind: "R", nodes: [2, 0], r: 1e3 }, { id: "SW", kind: "R", nodes: [3, 0], r: 1e10 }, { id: "C1", kind: "C", nodes: [2, 0], c: 1e-6 }] };
+  const s = E.transientLive(nl, { tStop: 1 });
+  assert.equal(s.ok, true);
+  const v13 = [], said = [];
+  let pts = 0;
+  for (let k = 1; k <= 8; k++) {
+    if (k === 3) assert.equal(s.patch([{ id: "SW", r: 0.01 }]), 1, "the switch's resistor takes its new value");
+    if (k === 5) assert.equal(s.serial("U1", "hello\n"), true);
+    if (k === 6) s.patch([{ id: "SW", r: 1e10 }]);
+    assert.equal(s.run(k * 0.1), null);
+    const r = s.take();
+    near(s.time(), k * 0.1, 1e-9, "the piece ends on its time"); assert.ok(r.t[0] > (k - 1) * 0.1 - 1e-9, "a piece holds only its own points");
+    v13.push(r.nodes[2][r.points - 1]); said.push(r.mcu.U1.serial.map(q => q.s).join("")); pts += r.points;
+  }
+  assert.deepEqual(v13.map(v => (v > 2.5 ? 1 : 0)), [0, 0, 1, 1, 1, 0, 0, 0], "pin 13 follows the switch: closed from 0.2 s to 0.5 s");
+  assert.deepEqual(said, ["", "", "", "", "got hello\n", "", "", ""], "the typed line comes back once, in its own piece");
+  // the first 0.2 s, before anything was touched, against the one-piece run
+  const b = E.transient(nl, { tStop: 0.2 }), l2 = E.transientLive(nl, { tStop: 1 });
+  l2.run(0.2); const a = l2.take();
+  near(a.nodes[2][a.points - 1], b.nodes[2][b.points - 1], 1e-6, "the same end state as the batch run");
+  assert.ok(pts > 800 && s.patch([{ id: "V1", r: 5 }]) === 0, "only resistors are patched");
+});
+
+test("a strapping pin held the wrong way at reset keeps the board from starting; the chip's own resistor holds an open one", () => {
+  const code = "void setup(){ Serial.begin(115200); Serial.println(\"up\"); }\nvoid loop(){ delay(10); }";
+  const mk = (board, key, r, to) => ({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 3.3 }, { id: "U1", kind: "MCU", board, code, nodes: [0, 1, 1, 0, 2], keys: [key], has: {} }, { id: "R1", kind: "R", nodes: [2, to], r }] });
+  const go = nl => { const r = E.transient(nl, { tStop: 0.02 }), s = E.simulate(nl, {}); assert.ok(r.ok && s.ok); return { said: r.mcu.U1.serial.map(q => q.s).join(""), boot: r.mcu.U1.boot, dc: s.mcu.U1.boot, doubt: r.mcu.U1.doubt, dcDoubt: s.mcu.U1.doubt, v0: r.nodes[2][0] }; };
+  // [board, pin, resistor, to node (1 the supply, 0 ground), starts]
+  for (const [board, key, r, to, starts] of [["esp32", "IO12", 1e4, 1, false], ["esp32", "IO12", 1e4, 0, true], ["esp32", "IO12", 1e6, 1, true], ["esp32", "IO0", 1e3, 0, false], ["esp32", "IO0", 1e7, 0, true], ["esp32", "IO2", 1e3, 1, true],
+    ["esp32s3", "IO45", 1e4, 1, false], ["esp32s3", "IO0", 1e3, 0, false], ["esp32c3", "IO9", 1e3, 0, false], ["esp32c3", "IO2", 1e3, 0, false], ["esp32c3", "IO8", 1e3, 0, true], ["wroom32e", "IO12", 1e4, 1, false]]) {
+    const q = go(mk(board, key, r, to));
+    assert.equal(q.said, starts ? "up\n" : "", `${board} ${key} ${r} Ω to ${to ? "the supply" : "ground"}: ${starts ? "starts" : "does not start"}`);
+    assert.equal(!!q.boot, !starts); assert.equal(!!q.dc, !starts, "the steady state says the same");
+    if (!starts) assert.match(q.boot, new RegExp(`^${B.get(board).pinName(key)} is (low|high) \\(\\d\\.\\d\\d V\\) while the chip starts`));
+  }
+  // the ESP32's own 45 k pull-up on IO0 against 100 k to ground: 0.69 of the supply, not low
+  const mid = go(mk("esp32", "IO0", 1e5, 0));
+  near(mid.v0, 3.3 * 100 / 145, 0.01, "IO0's pull-up at reset");
+  // ... but between the levels: the board starts here, with a warning; a firm level gets none
+  assert.equal(mid.said, "up\n"); assert.match(mid.doubt, /^IO0 is at 2\.2\d V while the chip starts, between low and high/); assert.equal(mid.dcDoubt, mid.doubt);
+  assert.equal(go(mk("esp32", "IO12", 1e4, 0)).doubt, null); assert.equal(go(mk("esp32", "IO12", 1e4, 1)).doubt, null, "a board that does not start has the one message");
+});
+
+test("with nothing else to set the time base, a PWM pin plays as a square wave in the steady state: an RC filter's ripple matches theory", () => {
+  const code = "void setup(){ pinMode(9, OUTPUT); analogWrite(9, 64); }\nvoid loop(){ delay(10); }";
+  for (const [R, C] of [[10e3, 100e-9], [10e3, 1e-6], [10e3, 100e-6]]) {
+    const nl = { nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2], keys: ["D9"], has: {} }, { id: "R1", kind: "R", nodes: [2, 3], r: R }, { id: "C1", kind: "C", nodes: [3, 0], c: C }] };
+    const s = E.simulate(nl, {}); assert.ok(s.ok, s.error);
+    const y = Array.from(s.tran.nodes[3]), avg = y.reduce((a, b) => a + b, 0) / y.length, T = 510 * 64 / 16e6, D = 64 / 255, tau = (R + B.get("uno").elec.rout) * C;
+    const rip = 5 * (1 - Math.exp(-D * T / tau)) * (1 - Math.exp(-(1 - D) * T / tau)) / (1 - Math.exp(-T / tau));
+    near(s.tran.fBase, 1 / T, 1e-6, "the cycle is the PWM's"); assert.ok(s.tran.settled);
+    near(avg, 5 * D, 0.003, `the filter's average, ${C} F`); near(Math.max(...y) - Math.min(...y), rip, 0.01 * rip + 2e-5, `the ripple, ${C} F`);
+    near(s.dc.nodes[3], 5 * D, 0.001, "the operating point keeps the average");
+  }
+  // a signal generator sets the base instead: the pin stays at its average
+  const nl2 = { nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2], keys: ["D9"], has: {} }, { id: "R1", kind: "R", nodes: [2, 0], r: 1e4 },
+    { id: "G1", kind: "VSRC", nodes: [3, 0], amp: 1, freq: 1000, offset: 0 }, { id: "R2", kind: "R", nodes: [3, 0], r: 1e4 }] };
+  const s2 = E.simulate(nl2, {}); assert.ok(s2.ok, s2.error);
+  near(s2.tran.fBase, 1000, 1e-9, "the generator's cycle"); const p = Array.from(s2.tran.nodes[2]); near(Math.max(...p) - Math.min(...p), 0, 1e-6, "the PWM pin at its average");
+});

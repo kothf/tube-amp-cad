@@ -14,8 +14,11 @@
   root.McuState = {
     // a lamp wired to the supply (low: true) is lit by a pin driven low
     level: (id, key, low) => { const m = state.get(id), q = m && m[key]; return !q ? 0 : low ? (q.on ? 1 - q.v : 0) : q.v; },
-    set(id, pins) { const m = {}; (pins || []).forEach(p => { const on = !!p.pwm || p.mode >= 3; m[p.key] = { v: p.pwm ? p.pwm.duty : on ? p.level : 0, on }; }); state.set(id, m); },
-    clear: () => state.clear()
+    set(id, pins) { const m = {}; (pins || []).forEach(p => { const on = !!p.pwm || p.mode >= 3; m[p.key] = { v: p.pwm ? p.pwm.duty : on ? p.level : 0, on, pwm: !!p.pwm, pull: p.mode === 1 || p.mode === 2 }; }); state.set(id, m); },
+    clear: () => state.clear(),
+    // each pin's state for the drawing's dots, while they are shown (Run live, Animate): { key: { v, on, pwm, pull } }
+    shown: () => false,
+    pins: id => (root.McuState.shown() ? state.get(id) || null : null)
   };
 
   const EXAMPLES = [
@@ -381,7 +384,7 @@ void loop() {
   }
 
   function CadMcu(cad) {
-    const { S, commit, desig, parseEng, render, setStatus, showDock, startPlacing, transient } = cad;
+    const { S, buildNetlist, commit, desig, parseEng, render, setStatus, showDock, startPlacing, topo, transient, workerUrl } = cad;
     const KEY = "tubecad_code";
     const opts = { times: false };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* no storage */ }
@@ -495,6 +498,7 @@ void loop() {
       $("cd-times-wrap").hidden = !(run && run.serial.length);
       if (!c) { pre.textContent = ""; say(""); return; }
       if (busy && M.fromHere) { pre.textContent = ""; say(`Running… ${Math.floor((S.tran.progress || 0) * 100)} %`); return; }
+      if (L.starting) { pre.textContent = ""; say("Starting the live run…"); return; }
       if (M.runError) { pre.textContent = ""; say(`The run did not finish: ${escH(M.runError)} <button type="button" class="btn" data-act="run">Run again</button>`, "bad"); return; }
       if (!run) { pre.textContent = ""; say("Nothing yet. ▶ Run sketch runs the sketch with the circuit for the time set above; what it prints with Serial.print() appears here. <a href=\"help.html#sim-mcu\" target=\"_blank\" rel=\"noopener\">How it works</a>"); return; }
       let text = "";
@@ -502,14 +506,19 @@ void loop() {
       else text = run.serial.map(q => q.s).join("");
       pre.textContent = text;
       const notes = [];
-      if (M.stale) notes.push(`From the run before your last change. <button type="button" class="btn" data-act="run">Run again</button>`);
+      if (L.on) notes.push(`Live: ${L.t.toFixed(1)} s${L.speed < 0.9 ? `, at ${L.speed < 0.095 ? L.speed.toFixed(2) : L.speed.toFixed(1)} of real time (the circuit takes longer to work out than it runs)` : ""}. Click a switch or a button on the sheet, turn a pot, type to the sketch below.`);
+      else if (L.why) notes.push(`Run live stopped at ${L.t.toFixed(1)} s: ${escH(L.why)}.`);
+      else if (M.stale) notes.push(`From the run before your last change. <button type="button" class="btn" data-act="run">Run again</button>`);
       if (!run.powered && !run.serial.length) notes.push(boardOf(c).power.usb ? "The board had no supply in this run, so the sketch did not start: power it from USB (Powered from, in the inspector), or feed its VIN or 5V pin." : "The board had no supply in this run, so the sketch did not start: feed its supply pins from the circuit (this board has no USB).");
+      else if (run.boot) notes.push(`The board did not start its sketch: ${escH(run.boot)}.`);
       else if (!run.ok) notes.push("The sketch has errors, so it did not run.");
+      if (run.doubt && !run.boot) notes.push(`The real board may not start: ${escH(run.doubt)}.`);
       else if (run.error) notes.push(`The sketch stopped at line ${run.error.line}: ${escH(run.error.msg)}.`);
       else if (!run.serial.length) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
-      if (run.ok && run.powered && !run.error) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${run.resets > 1 ? `, the board restarted ${run.resets - 1} time${run.resets === 2 ? "" : "s"} (its supply dropped)` : ""}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
-      say(notes.join("<br>"), M.stale ? "warn" : "");
-      pre.scrollTop = pre.scrollHeight;
+      if (run.ok && run.powered && !run.error && !run.boot) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${run.resets > 1 ? `, the board restarted ${run.resets - 1} time${run.resets === 2 ? "" : "s"} (its supply dropped)` : ""}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
+      say(notes.join("<br>"), M.stale && !L.on ? "warn" : "");
+      if (!L.on || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !L.scrolled) pre.scrollTop = pre.scrollHeight;
+      L.scrolled = true;
     }
 
     // ---- the tools and the whole tab ----
@@ -528,6 +537,10 @@ void loop() {
       if (st && document.activeElement !== st) st.value = transient.opts.stop;
       const run = $("btn-cd-run"), busy = !!(S.tran && S.tran.job);
       if (run) run.textContent = busy ? `■ Stop · ${Math.floor((S.tran.progress || 0) * 100)} %` : "▶ Run sketch";
+      const lv = $("btn-cd-live");
+      if (lv) { lv.textContent = L.on || L.starting ? "■ Stop live" : "▶ Run live"; lv.classList.toggle("active", L.on); lv.setAttribute("aria-pressed", String(L.on)); }
+      const send = $("cd-send"), sb = $("btn-cd-send"), hint = $("cd-send-hint");
+      if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? "Enter sends" : "Works while Run live is on"; }
       document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
     }
     function build() {
@@ -548,6 +561,11 @@ void loop() {
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
             <div id="cd-serial-note" class="cd-note" role="status" aria-live="polite"></div>
             <pre id="cd-serial" role="log" aria-label="What the sketch printed" tabindex="0"></pre>
+            <form id="cd-send-form" class="cd-send" autocomplete="off">
+              <label for="cd-send">To the sketch</label><input type="text" id="cd-send" aria-describedby="cd-send-hint" spellcheck="false" autocapitalize="off" disabled>
+              <select id="cd-eol" class="tol-sel" title="What is sent after the text" aria-label="Line ending"><option value="nl">Newline</option><option value="">No line ending</option><option value="cr">Carriage return</option><option value="crnl">Both NL and CR</option></select>
+              <button type="submit" class="btn" id="btn-cd-send" disabled>Send</button><span id="cd-send-hint" class="muted"></span>
+            </form>
           </div>
         </div>`;
       const ta = $("cd-text");
@@ -561,6 +579,9 @@ void loop() {
         const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
+      $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
+      $("cd-eol").value = opts.eol === undefined ? "nl" : opts.eol;
+      $("cd-eol").addEventListener("change", e => { opts.eol = e.target.value; save(); });
       $("cd-times").checked = opts.times;
       $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
       $("btn-cd-copy").addEventListener("click", () => {
@@ -627,22 +648,28 @@ void loop() {
       a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       setStatus("ok", `Saved ${name}`);
     }
+    // the sketch checked before a run: with an error nothing runs, the first one is shown (the button stays pressable, it says why)
+    function ready(c) {
+      flush(); check(); showProblems();
+      const bad = M.problems.find(p => p.kind === "err");
+      if (bad) { if (bad.line) gotoLine(bad.line); else { const b = document.querySelector(".cd-prob.err"); if (b) b.focus(); } setStatus("error", `${desig(c)}: the sketch has an error${bad.line ? ` on line ${bad.line}` : ""}: ${bad.msg}`); return false; }
+      return true;
+    }
     function runSketch() {
       const c = current(); if (!c) return;
       if (S.tran && S.tran.job) { transient.stop(); return; }
-      flush(); check(); showProblems();
-      const bad = M.problems.find(p => p.kind === "err");
-      // an error: nothing runs, the first one is shown (the button stays pressable, it says why)
-      if (bad) { if (bad.line) gotoLine(bad.line); else { const b = document.querySelector(".cd-prob.err"); if (b) b.focus(); } setStatus("error", `${desig(c)}: the sketch has an error${bad.line ? ` on line ${bad.line}` : ""}: ${bad.msg}`); return; }
+      if (L.on || L.starting) stopLive();
+      if (!ready(c)) return;
       const st = $("cd-stop"), v = st ? st.value.trim() : transient.opts.stop;
       if (!(parseEng(v) > 0)) { if (st) { st.setAttribute("aria-invalid", "true"); st.focus(); } setStatus("error", "Run for: type how long the sketch should run, in seconds (3, 500m, 0.2)"); return; }
       if (st) st.removeAttribute("aria-invalid");
-      M.fromHere = true; M.runError = null;
+      M.fromHere = true; M.runError = null; L.why = "";
       transient.setMode("tran"); transient.runFor(v);
       showSerial(); syncTools();
     }
     // a Transient run ended (cad-transient.js): what each board did
     function onTransient(result, error) {
+      if (L.on || L.starting) stopLive("a Transient run took over");
       lastResult = result && result.ok ? result : null;
       root.McuState.clear();
       if (lastResult && lastResult.mcu) Object.keys(lastResult.mcu).forEach(id => root.McuState.set(id, lastResult.mcu[id].pins));
@@ -652,16 +679,168 @@ void loop() {
         // a run started here: the pins the sketch drove go to the plot, as logic traces
         if (M.fromHere && M.run) {
           const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
-          M.run.pins.slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
+          M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
         }
       }
       M.fromHere = false;
       check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
       render();
     }
+    // a simulation ended (the operating point, the steady state): the boards' pins as the sketch holds them
+    // there light the lamps and the pin dots (not while a live run shows its own)
+    function onSim(r) {
+      if (L.on || L.starting || !r || !r.mcu) return;
+      Object.keys(r.mcu).forEach(id => root.McuState.set(id, r.mcu[id].pins));
+    }
     function progress() { if (M.built && !$("cd-pane").hidden) { showSerial(); syncTools(); } }
     // the circuit changed: the run shown is of the circuit before
-    function changed() { if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); } }
+    function changed() { if (L.on) { liveChanged(); return; } if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); } }
+
+    // ---- Run live: the transient going on in a worker of its own, close to real time, until it is stopped ----
+    // (sim-worker.js "live"; the engine's transientLive). The sheet shows it as it goes: the boards' pins and
+    // lamps (McuState), the LEDs and relays (S.live, read by cad-anim.js), and a switch, button or pot moved on
+    // the sheet changes its resistance in the running circuit. The Transient tab draws the last seconds.
+    const LIVE_WIN = 5, LIVE_POINTS = 60000, LIVE_CHARS = 200000;
+    const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
+    S.live = { on: false, leds: new Map(), relays: new Map() };
+    root.McuState.shown = () => L.on || !!(S.anim && S.anim.on);
+    const post = msg => new Promise(res => { const seq = ++L.seq; L.wait.set(seq, res); L.worker.postMessage(Object.assign({ kind: "live", seq }, msg)); });
+    // an element as it is apart from a resistor's value: what must stay the same while the run goes on
+    const sigOf = e => JSON.stringify(e.kind === "R" ? Object.assign({}, e, { r: 0 }) : e);
+    function startLive() {
+      const c = current(); if (!c || L.on || L.starting) return;
+      if (S.tran && S.tran.job) transient.stop();
+      if (!ready(c)) return;
+      if (typeof Worker === "undefined") { setStatus("error", "Run live needs a browser with web workers"); return; }
+      const T = topo();
+      if (!T.hasGround) { setStatus("error", "Run live: add a ground symbol to the circuit first"); return; }
+      const netlist = buildNetlist(), step = transient.opts.step ? parseEng(transient.opts.step) : 0, gen = ++L.gen;
+      try { L.worker = new Worker(workerUrl); } catch (e) { setStatus("error", "Run live could not start its worker"); return; }
+      L.worker.onmessage = e => { const res = L.wait.get(e.data.seq); if (res) { L.wait.delete(e.data.seq); res(e.data.result); } };
+      L.worker.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stopLive("the engine stopped" + (e && e.message ? ": " + e.message : ""), true); };
+      Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
+      // what lights by its current: each LED's (neon's) sense resistor
+      L.glow = [];
+      S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" }); });
+      M.run = null; M.runError = null; M.stale = false; L.why = "";
+      setStatus("busy", "Run live: starting…"); showSerial(); syncTools();
+      post({ op: "start", netlist, options: { tStop: 1, maxStep: step > 0 ? step : undefined, uic: transient.opts.start === "zero", currents: true, maxValues: 6e5 } }).then(r => {
+        if (gen !== L.gen) return;
+        L.starting = false;
+        if (!r.ok) { stopLive(r.error || "the circuit could not start", true); return; }
+        L.on = true; S.live.on = true; L.wall0 = performance.now();
+        setStatus("ok", "Run live: the circuit runs until you stop it. Click a switch or a button, turn a pot, type to the sketch.");
+        syncTools(); liveLoop(gen);
+      });
+    }
+    function liveLoop(gen) {
+      if (gen !== L.gen || !L.on) return;
+      const now = performance.now(), want = (now - L.wall0) / 1000;
+      if (want <= L.t + 2e-3) { setTimeout(() => liveLoop(gen), 12); return; }
+      const t0 = L.t;
+      post({ op: "run", until: want, wallMs: 40 }).then(r => {
+        if (gen !== L.gen) return;
+        const wall = (performance.now() - now) / 1000;
+        liveTake(r);
+        if (!L.on) return;
+        // behind the clock: the run owes no more than a fifth of a second (it goes on slower than real time)
+        const lag = (performance.now() - L.wall0) / 1000 - L.t;
+        if (lag > 0.2) L.wall0 += (lag - 0.2) * 1000;
+        if (wall > 0.01) L.speed += 0.2 * (Math.min(1, (L.t - t0) / wall) - L.speed);
+        liveLoop(gen);
+      });
+    }
+    // a piece of the run: the boards, the lights, the plot's window
+    function liveTake(r) {
+      if (r.t && r.t.length) {
+        L.t = r.time; L.last = r;
+        L.chunks.push(r);
+        // the window: the last LIVE_WIN seconds, less where a fast PWM makes them more points than the plot can redraw
+        L.points += r.t.length;
+        while (L.chunks.length > 1 && (L.chunks[0].t[L.chunks[0].t.length - 1] < L.t - LIVE_WIN || L.points > LIVE_POINTS)) L.points -= L.chunks.shift().t.length;
+        (r.digital || []).forEach(d => {
+          let q = L.dig.get(d.name); if (!q) L.dig.set(d.name, q = { t: [], v: [] });
+          for (let i = 0; i < d.t.length; i++) if (!q.t.length || d.t[i] > q.t[q.t.length - 1]) { q.t.push(d.t[i]); q.v.push(d.v[i]); }
+          let k = 0; while (k + 1 < q.t.length && q.t[k + 1] <= L.t - LIVE_WIN) k++;
+          if (k) { q.t.splice(0, k); q.v.splice(0, k); }
+        });
+        // each light's current, averaged over the piece (a PWM's brightness is its average)
+        const t = r.t, span = t[t.length - 1] - t[0];
+        L.glow.forEach(g => {
+          const va = g.a ? r.nodes[g.a] : null, vb = g.b ? r.nodes[g.b] : null, at = i => { const v = ((va ? va[i] : 0) - (vb ? vb[i] : 0)) / g.r; return g.abs ? Math.abs(v) : v; };
+          let sum = 0; for (let i = 1; i < t.length; i++) sum += (at(i) + at(i - 1)) / 2 * (t[i] - t[i - 1]);
+          S.live.leds.set(g.id, span > 0 ? sum / span : at(t.length - 1));
+        });
+        Object.keys(r.latches || {}).forEach(id => { const h = id.indexOf("#"); S.live.relays.set(h < 0 ? id : id.slice(0, h), r.latches[id] > 0.5); });
+      }
+      if (r.mcu) Object.keys(r.mcu).forEach(id => {
+        const rep = r.mcu[id]; let acc = L.ser.get(id); if (!acc) L.ser.set(id, acc = { list: [], size: 0 });
+        rep.serial.forEach(q => { acc.list.push(q); acc.size += q.s.length; });
+        while (acc.size > LIVE_CHARS && acc.list.length > 1) acc.size -= acc.list.shift().s.length;
+        root.McuState.set(id, rep.pins);
+        rep.serial = acc.list;
+      });
+      const c = current();
+      if (c && r.mcu && r.mcu[c.id]) M.run = r.mcu[c.id];
+      // the pins the sketch drives go to the plot, as logic traces (once they are known)
+      if (c && M.run && !L.traced && M.run.setup && L.t > 0.05) {
+        L.traced = true;
+        const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
+        M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
+      }
+      if (r.ok === false) { stopLive(r.error || "the run failed", true); return; }
+      const now = performance.now();
+      if (M.built && !$("cd-pane").hidden && now - L.serAt > 120) { L.serAt = now; showSerial(); }
+      const tp = $("tr-pane");
+      if (tp && !tp.hidden && now - L.plotAt > 250) { L.plotAt = now; transient.live(liveResult(), L.list, L.T); }
+      render();
+    }
+    // the window's pieces as one run, for the Transient tab
+    function liveResult() {
+      const cs = L.chunks, n = cs.reduce((q, c) => q + c.t.length, 0), first = cs[0];
+      const cat = (pick, F) => { const a = new F(n); let o = 0; cs.forEach(c => { a.set(pick(c), o); o += c.t.length; }); return a; };
+      const currents = {};
+      Object.keys(first.currents).forEach(id => { currents[id] = cat(c => c.currents[id], Float32Array); });
+      const mcu = {};
+      if (L.last && L.last.mcu) Object.keys(L.last.mcu).forEach(id => { mcu[id] = L.last.mcu[id]; });
+      const t = cat(c => c.t, Float64Array);
+      return { ok: true, t, nodes: first.nodes.map((a, k) => (a ? cat(c => c.nodes[k], Float32Array) : null)), currents, points: n,
+        pinI: first.pinI ? { ids: first.pinI.ids, vals: first.pinI.vals.map((_, k) => cat(c => c.pinI.vals[k], Float32Array)) } : null,
+        digital: [...L.dig].map(([name, q]) => ({ name, t: Float64Array.from(q.t), v: Uint8Array.from(q.v) })), mcu,
+        steps: n, rejected: 0, tStop: L.t, tStart: t[0], elapsedMs: 0 };
+    }
+    // why: said in the status line when the run stopped by itself; bad: it failed
+    function stopLive(why, bad) {
+      const was = L.on || L.starting;
+      L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear();
+      if (L.worker) { L.worker.onmessage = L.worker.onerror = null; L.worker.terminate(); L.worker = null; }
+      L.wait.clear();
+      if (!was) return;
+      if (L.chunks.length) { const res = liveResult(); lastResult = res; transient.live(res, L.list, L.T); transient.liveEnd(); }
+      L.chunks = [];
+      if (bad) M.runError = why; else L.why = why || "";
+      setStatus(bad ? "error" : "ok", `Run live stopped at ${L.t.toFixed(1)} s${why ? ": " + why : ""}`);
+      check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
+      render();
+    }
+    // the circuit changed while it runs: a resistor's new value goes into the run (a switch, a button, a pot);
+    // anything else is another circuit, and the run stops
+    function liveChanged() {
+      if (!L.on) return;
+      const nl = buildNetlist(), els = nl.elements, old = L.netlist.elements;
+      if (els.length !== old.length || els.some((e, k) => sigOf(e) !== L.sig[k])) { stopLive("the circuit or the sketch changed. Press ▶ Run live to run the new one"); M.stale = false; if (M.built) showSerial(); return; }
+      const list = [];
+      els.forEach((e, k) => { if (e.kind === "R" && e.r !== old[k].r) list.push({ id: e.id, r: e.r }); });
+      if (list.length) { L.netlist = nl; post({ op: "patch", list }); }
+    }
+    function sendSerial() {
+      const c = current(), el = $("cd-send"); if (!c || !el || !L.on) return;
+      const eol = { nl: "\n", cr: "\r", crnl: "\r\n" }[$("cd-eol").value] || "", text = el.value + eol;
+      if (!text) return;
+      post({ op: "serial", id: c.id, text }).then(r => { if (r && r.ok === false) setStatus("warn", `${desig(c)}: the sketch is not running, so the text was not taken`); });
+      el.value = ""; el.focus();
+    }
+    const toggleLive = () => { if (L.on || L.starting) stopLive(); else startLive(); };
 
     function init() {
       const sel = $("cd-board"), ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file");
@@ -672,11 +851,12 @@ void loop() {
       if (bo && file) { bo.addEventListener("click", () => file.click()); file.addEventListener("change", () => { openFile(file.files[0]); file.value = ""; }); }
       if (bs) bs.addEventListener("click", saveFile);
       if (br) br.addEventListener("click", runSketch);
+      const bl = $("btn-cd-live"); if (bl) bl.addEventListener("click", toggleLive);
       sync();
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, onTransient, progress, changed, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+    return { init, render: sync, open, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

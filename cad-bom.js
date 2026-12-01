@@ -111,6 +111,10 @@
         if (E.total && total > E.total) notes.push(`all pins together carry ${fmtEng(total, "A")}, over the chip's ${E.total * 1000} mA`);
         if (vcc > 1 && (vcc > E.vcc * 1.1 || vcc < E.vcc * 0.9)) notes.push(`its supply is ${fmtEng(vcc, "V", 3)}, not ${E.vcc} V`);
         const feeds = P.rails.filter(r => r !== "VBUS" && (r === P.vcc || !P.regs.some(q => q.out === r)));
+        const boot = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).boot;
+        if (boot) notes.push(`the sketch does not start: ${boot}`);
+        const doubt = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).doubt;
+        if (doubt) notes.push(`the sketch may not start: ${doubt}`);
         if (vcc <= 1) notes.push(`it has no supply: ${P.usb ? "power it from USB, or " : ""}feed its ${feeds.join(" or ")} pin`);
         const vin = P.vin ? at(P.vin.pin) : null;
         if (vin !== null && vin - g > 1 && (vin - g < P.vin.min || vin - g > P.vin.max)) notes.push(`${P.vin.pin} is ${fmtEng(vin - g, "V", 3)}: the regulator wants ${P.vin.min} to ${P.vin.max} V`);

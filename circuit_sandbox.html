@@ -370,6 +370,9 @@
     .cd-note.warn { color: var(--warn); } .cd-note.bad { color: var(--bad); } .cd-note .btn { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
     #cd-serial { flex: 1; min-height: 0; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .cd-send { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px; border-top: 1px solid var(--line); font-size: 12px; }
+    .cd-send input[type=text] { flex: 1; min-width: 80px; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 2px 6px; }
+    .cd-send .btn { padding: 1px 8px; font-size: 12px; }
     #cd-stop[aria-invalid="true"] { border-color: var(--bad); }
     #cd-undo { color: var(--muted); } #cd-undo .btn { padding: 0 8px; font-size: 12px; }
     #cd-empty p { margin: 0 0 10px; max-width: 60ch; }
@@ -978,6 +981,7 @@
             <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
             <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
             <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
+            <button class="btn cd-need" id="btn-cd-live" aria-pressed="false" title="Run the sketch with the circuit on and on, close to real time, until you stop it: click switches and buttons on the sheet, turn pots, type to the sketch in the serial monitor">▶ Run live</button>
           </span>
           <span class="bom-tools" data-for="transient">
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>

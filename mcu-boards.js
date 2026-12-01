@@ -68,12 +68,20 @@
     1: "Serial transmit (USB)", 3: "Serial receive (USB)", 25: "DAC 1", 26: "DAC 2", 34: "Input only, no pull resistors", 35: "Input only, no pull resistors", 36: "Input only, no pull resistors (VP)", 39: "Input only, no pull resistors (VN)",
     21: "SDA (I2C)", 22: "SCL (I2C)"
   };
+  // What a strapping pin has to be while the chip leaves reset, or the sketch never starts (the chips' data
+  // sheets, "Strapping pins"): need 1 high / 0 low; pull: the chip's own resistor at reset ("up", "down");
+  // fail: what the chip does instead. Checked against the circuit when a board starts (sim-digital.js).
+  const BOOT_LOADER = "the chip waits in its bootloader for an upload", BOOT_FLASH = "the chip sets its flash supply to 1.8 V and cannot read its program";
+  const ESP_BOOT = { 0: { need: 1, pull: "up", fail: BOOT_LOADER }, 12: { need: 0, pull: "down", fail: BOOT_FLASH } };
+  const S3_BOOT = { 0: { need: 1, pull: "up", fail: BOOT_LOADER }, 45: { need: 0, pull: "down", fail: BOOT_FLASH } };
+  const C3_BOOT = { 9: { need: 1, pull: "up", fail: BOOT_LOADER }, 2: { need: 1, fail: "the chip does not start its program" } };
+  const E82_BOOT = { D3: { need: 1, fail: BOOT_LOADER }, D4: { need: 1, fail: "the chip does not start its program" }, D8: { need: 0, fail: "the chip tries to start from an SD card" } };
   const ESP_FLASH = [6, 7, 8, 9, 10, 11];   // wired to the module's flash chip
   function espPins() {
     const pins = [];
     [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39].forEach(n => {
       const inOnly = n >= 34;
-      pins.push({ key: `IO${n}`, n, adc: ESP_ADC[n], label: n === 1 ? "TX" : n === 3 ? "RX" : n === 36 ? "VP" : n === 39 ? "VN" : `IO${n}`, out: !inOnly, pull: !inOnly, strap: [0, 2, 5, 12, 15].includes(n), note: ESP_NOTE[n] || "" });
+      pins.push({ key: `IO${n}`, n, adc: ESP_ADC[n], label: n === 1 ? "TX" : n === 3 ? "RX" : n === 36 ? "VP" : n === 39 ? "VN" : `IO${n}`, out: !inOnly, pull: !inOnly, strap: [0, 2, 5, 12, 15].includes(n), boot: ESP_BOOT[n], note: ESP_NOTE[n] || "" });
     });
     return pins;
   }
@@ -168,7 +176,7 @@
       8: "SDA (I2C)", 9: "SCL (I2C)", 35: "Taken by the memory on modules with octal flash or PSRAM", 36: "Taken by the memory on modules with octal flash or PSRAM", 37: "Taken by the memory on modules with octal flash or PSRAM", 38: "RGB LED's data on board version 1.1", 48: "RGB LED's data on board version 1.0" };
     for (let n = 0; n <= 48; n++) {
       if (n > 21 && n < 35) continue;
-      pins.push({ key: `IO${n}`, n, adc: n >= 1 && n <= 20 ? n - 1 : undefined, label: n === 43 ? "TX" : n === 44 ? "RX" : `IO${n}`, out: true, pull: true, strap: [0, 3, 45, 46].includes(n), note: NOTE[n] || "" });
+      pins.push({ key: `IO${n}`, n, adc: n >= 1 && n <= 20 ? n - 1 : undefined, label: n === 43 ? "TX" : n === 44 ? "RX" : `IO${n}`, out: true, pull: true, strap: [0, 3, 45, 46].includes(n), boot: S3_BOOT[n], note: NOTE[n] || "" });
     }
     pins.push(rgbPin(49 + 48));
     return pins;
@@ -180,7 +188,7 @@
   }
   function c3Pins() {
     const pins = [], NOTE = { 2: "Strapping pin", 8: "Strapping pin; the RGB LED's data; SDA (I2C)", 9: "Strapping pin: low at reset starts the bootloader (the BOOT button); SCL (I2C)", 18: "USB D-", 19: "USB D+", 20: "Serial receive (USB bridge)", 21: "Serial transmit (USB bridge)", 5: "ADC2: its readings are not reliable" };
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21].forEach(n => pins.push({ key: `IO${n}`, n, adc: n <= 5 ? n : undefined, label: n === 21 ? "TX" : n === 20 ? "RX" : `IO${n}`, out: true, pull: true, strap: [2, 8, 9].includes(n), note: NOTE[n] || "" }));
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21].forEach(n => pins.push({ key: `IO${n}`, n, adc: n <= 5 ? n : undefined, label: n === 21 ? "TX" : n === 20 ? "RX" : `IO${n}`, out: true, pull: true, strap: [2, 8, 9].includes(n), boot: C3_BOOT[n], note: NOTE[n] || "" }));
     pins.push(rgbPin(22 + 8));
     return pins;
   }
@@ -217,7 +225,7 @@
   function e82Pins(rp) {
     const k = rp / 1000, NOTE = { D0: "No interrupt, no pull-up; wakes the chip from deep sleep (wired to RST)", D1: "SCL (I2C)", D2: "SDA (I2C)", D3: `Low at reset starts the bootloader (the FLASH button); ${k} k pull-up on the board`,
       D4: `On-board LED, lit when LOW; has to be high at reset; ${k} k pull-up on the board`, D5: "SCK (SPI)", D6: "MISO (SPI)", D7: "MOSI (SPI)", D8: `SS (SPI); has to be low at reset; ${k} k pull-down on the board`, RX: "Serial receive (USB)", TX: "Serial transmit (USB)" };
-    const pins = Object.keys(E82_GPIO).map(key => ({ key, n: E82_GPIO[key], label: key, out: true, pull: key !== "D0", pd: key === "D0", strap: ["D3", "D4", "D8"].includes(key), note: NOTE[key] }));
+    const pins = Object.keys(E82_GPIO).map(key => ({ key, n: E82_GPIO[key], label: key, out: true, pull: key !== "D0", pd: key === "D0", strap: ["D3", "D4", "D8"].includes(key), boot: E82_BOOT[key], note: NOTE[key] }));
     pins.push({ key: "A0", n: 17, adc: 0, label: "A0", out: false, pull: false, analogOnly: true, note: "Analogue input only: 0 to 3.2 V through the board's divider (320 k to ground)" });
     return pins;
   }
