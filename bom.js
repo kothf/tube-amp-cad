@@ -74,6 +74,11 @@
       case "xt": { const m = L.XTS[p.model] || {}; return [`Power connector, Amass ${m.s || "XT"} ${m.g === "F" ? "female" : "male"}${m.spark ? ", anti-spark" : ""}, ${{ pw: "right-angle PCB", pb: "vertical PCB", v: "solder cups", cable: "cable" }[m.mount] || ""}`, p.model, m.a ? `${m.a} A, ${m.v} V DC` : ""]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return z.tvs ? ["TVS diode, unidirectional", p.model, `${z.vwm} V stand-off, ${z.ppk} W peak`] : ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
       case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }
+      case "ota": return ["Operational transconductance amplifier", p.model, "DIP-16, dual"];
+      case "diffrx": return ["Balanced line receiver", p.model, "DIP-8, THAT Corp."];
+      case "balout": return ["Balanced line driver", p.model, "DIP-8, THAT Corp."];
+      case "vca": return ["Voltage-controlled amplifier", p.model, "SIP-8, THAT Corp."];
+      case "bargraph": return ["LED bar-graph driver", p.model, "DIP-18"];
       case "chargepump": { const m = L.CHARGE_PUMPS[p.model] || {}; return ["Charge-pump voltage inverter", p.model, `DIP-8, ${m.use || ""}; two ${m.cap ? Math.round(m.cap * 1e6) + " µF" : ""} electrolytics`]; }
       case "ccsic": return ["Current source IC", p.model, "TO-92, set by a resistor (67.7 mV / R)"];
       case "optocoupler": { const m = L.OPTOS && L.OPTOS[p.model] || {}; return ["Optocoupler, phototransistor", p.model, m.ctr ? `CTR ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} %, DIP-4` : ""]; }

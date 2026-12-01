@@ -2813,6 +2813,21 @@
         if (v > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V from V+ to GND, more than its ${m.vmax} V.`);
         else if (v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(1)} V from V+ to GND; it needs ${m.vmin} V${c.params.model === "ICL7660" ? " (down to 1.5 V with LV, pin 6, to GND)" : ""}.`);
         if (i !== null && Math.abs(i) > m.imax) issues.push(`${c.label} (${c.params.model}) delivers ${fmtEng(Math.abs(i), "A", 2)} from its output, more than its ${fmtEng(m.imax, "A")}.`);
+      } else if (c.type === "ota") {
+        const i = worstPinCurrent(c, "IABC"), v = dv("V+", "V-");
+        if (i !== null && Math.abs(i) > 2e-3) issues.push(`${c.label} (LM13700) has ${fmtEng(Math.abs(i), "A", 2)} into IABC, more than its 2 mA: raise the resistor feeding it.`);
+        if (v !== null && v > 36) issues.push(`${c.label} (LM13700) has ${v.toFixed(1)} V between V+ and V−, more than its 36 V.`);
+      } else if (c.type === "diffrx" || c.type === "balout") {
+        const v = dv("V+", "V-");
+        if (v !== null && v > 36) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V between its supply pins, more than its 36 V (±18 V).`);
+      } else if (c.type === "vca") {
+        const i = worstPinCurrent(c, "IN"), v = dv("V+", "V-");
+        if (i !== null && Math.abs(i) > 1.5e-3 * Math.SQRT2) issues.push(`${c.label} (THAT 2180) takes ${fmtEng(Math.abs(i), "A", 2)} at its input, past its 1.5 mA rms: raise the input resistor.`);
+        if (v !== null && v > 36) issues.push(`${c.label} (THAT 2180) has ${v.toFixed(1)} V between V+ and V−, more than its 36 V.`);
+      } else if (c.type === "bargraph") {
+        const v = dv("V+", "V-");
+        if (v !== null && v > 25) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V on its supply, more than its 25 V.`);
+        for (let k = 1; k <= 10; k++) { const i = worstPinCurrent(c, "L" + k); if (i !== null && Math.abs(i) > 30e-3) { issues.push(`${c.label} (${c.params.model}) sinks ${fmtEng(Math.abs(i), "A", 2)} at LED ${k}, more than 30 mA: raise the resistor from REF OUT to REF ADJ.`); break; } }
       } else if (c.type === "optocoupler") {
         const m = CadLib.OPTOS[c.params.model], i = worstPinCurrent(c, "A"), v = dv("C", "E"), ic = pinCurrent(c, "C");
         if (!m) return;
@@ -3734,6 +3749,26 @@
           const pm = (S.comps.find(c => c.id === e.id) || { params: {} }).params.model || id, name = `OPAMP_${pm}`.replace(/[^A-Za-z0-9_]/g, "_");
           if (!models.has(name)) { models.add(name); lines.push(...TubeSimEngine.Spice.opamp(e.model, name)); }
           lines.push(`X${id} ${nd.join(" ")} ${name}`);
+          break;
+        }
+        // a behavioural source a part is built with (an OTA, a VCA, a bar-graph driver): its expression
+        // written out, V(a,b) by node and I() of the 0 V sources it reads
+        case "B": {
+          if (!e.ast) break;
+          const ctl = (e.ctl || []).map(c => "V" + c.replace(/[^A-Za-z0-9_]/g, "_"));
+          const tx = t => {
+            switch (t.k) {
+              case "n": return String(+t.v);
+              case "v": return `(V(${nd[t.a]})-V(${nd[t.b]}))`;
+              case "i": return `I(${ctl[t.n]})`;
+              case "u": return `(${t.op}${tx(t.x)})`;
+              case "b": return t.op === "**" ? `pwr(${tx(t.a)},${tx(t.b)})` : `(${tx(t.a)}${t.op}${tx(t.b)})`;
+              case "?": return `(${tx(t.c)}?${tx(t.a)}:${tx(t.b)})`;
+              case "f": return `${t.s}(${t.args.map(tx).join(",")})`;
+            }
+            return "0";
+          };
+          lines.push(`B${id} ${nd[0]} ${nd[1]} ${e.out === "v" ? "V" : "I"}=${tx(e.ast)}`);
           break;
         }
         // a logic IC's unit: an XSPICE subcircuit per type (ngspice's code models; LTspice has none),

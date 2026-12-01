@@ -808,6 +808,10 @@
       const cy = r.y + r.h / 2, pz = 1.9, fl = pads.filter(p => p.x > 0).sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy))[0];
       out.push(...moulded([-3.2, r.y, 0.5, 3.2, r.y + r.h, 3.8], 3, Math.min(r.h - 2, 5), pz, Math.min(2, r.h - 3), to, null, fl ? [1.5, fl.y - 0.25, 3.2, fl.y + 0.25] : null));
       pads.forEach(p => { const sg = Math.sign(p.x); lead(p.x, p.y, 1); out.push(box(Math.min(p.x - 0.3, p.x + 0.3), p.y - 0.25, Math.max(p.x - 0.3, p.x + 0.3), p.y + 0.25, 1, pz + 0.15, C.lead, to), box(Math.min(sg * 3.2, p.x - sg * 0.3), p.y - 0.25, Math.max(sg * 3.2, p.x - sg * 0.3), p.y + 0.25, pz, pz + 0.15, C.lead, to)); });
+    } else if (/^SIP-\d+$/.test(name)) {
+      // the moulded body standing on its row of leads (a THAT 2180: 3 mm thick, 6.5 mm tall)
+      const r = fp.silk.find(q => q.t === "rect");
+      out.push(box(r.x, -1.5, r.x + r.w, 1.5, 1.5, 8, C.black, to)); pads.forEach(p => lead(p.x, p.y, 1.5));
     } else if (fp.smd) {
       smdBody(g, fp, out, to);
     } else if (/^WIRE-/.test(name)) {
