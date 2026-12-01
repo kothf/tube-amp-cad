@@ -102,6 +102,8 @@
         return { v: i, text: `${fmtEng(i, "A")} DC${c.type === "opt_pp" ? " per half" : ""}${m ? share(i * 1000, m.ma) : ""}`, warn: !!m && i * 1000 > m.ma };
       }
       if (c.type === "ptx" || c.type === "ptx_cat") {
+        // a single HV winding (no centre tap) carries no DC of its own to read
+        if (c.type === "ptx_cat" && !CadLib.powerTx(c.params.model).ct) return null;
         const i = pinCurrent(c, "CT"); if (i === null) return null;
         const m = c.type === "ptx_cat" ? CadLib.POWER_TX[c.params.model] : null, a = Math.abs(i);
         return { v: a, text: `HT ${fmtEng(a, "A")} DC${m ? share(a * 1000, m.ma) : ""}`, warn: !!m && a * 1000 > m.ma };

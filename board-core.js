@@ -1123,7 +1123,8 @@
       case "gasreg": { const b = (L.GASREGS[p.model] || {}).socket || "B7G", d = `SOCKET-${b}`; return [d, ...gcFor(b).map(id => `${d}.${id}`), ...["SOCKET-B7G", "SOCKET-OCTAL"].filter(a => a !== d), "WIRE-2"]; }
       case "opt_pp": return ["WIRE-7", ...eiFor("PP", 76), "TERM-5.08-7"];
       case "ptx": return ["WIRE-3", ...eiFor("PT", 76), "TERM-5.08-3"];
-      case "ptx_cat": return ["WIRE-5", ...eiFor("PTP", 76), "TERM-5.08-5"];
+      // a Hammond power transformer on the chassis, its leads to pads; a board-mount EI only for P1 P2 HT1 CT HT2
+      case "ptx_cat": return [`WIRE-${wires}`, ...(wires === 5 && L.powerTx(p.model).ct ? eiFor("PTP", 76) : []), `TERM-5.08-${wires}`];
       // a Hammond heater transformer sits on the chassis: its leads to pads (P1 P2 S1 [CT] S2)
       case "htx": return L.heaterTx(p.model, p.tap, p.wiring).ct ? ["WIRE-5", "TERM-5.08-5"] : ["WIRE-4", "TERM-5.08-4"];
       case "switch": return g.members.length === 1 ? ["TOGGLE-SPDT", "TERM-5.08-3", "WIRE-3"] : g.members.length === 2 ? ["TOGGLE-DPDT", `TERM-5.08-${wires}`, `WIRE-${wires}`] : [`TERM-5.08-${wires}`, `WIRE-${wires}`];

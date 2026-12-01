@@ -334,7 +334,7 @@
   }
   function makeComp(type, params, x, y, rot) {
     const def = LIB[type];
-    const c = { id: newId("c"), type, x: snap(x), y: snap(y), rot: def.noRotate ? 0 : (rot || 0), params: Object.assign({}, def.defaults, def.newDefaults || {}, CadSettings.partDefaults(type), params || {}) };
+    const c = { id: newId("c"), type, x: snap(x), y: snap(y), rot: def.noRotate ? 0 : (rot || 0), params: Object.assign({}, def.defaults, def.newDefaults || {}, CadSettings.partDefaults(type, params), params || {}) };
     if (type === "tube") {
       const t = tubeByName(c.params.tube);
       c.params.connection = tubeKind(t) === "pentode" ? "pentode" : "triode";

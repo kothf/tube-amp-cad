@@ -2,7 +2,8 @@
  * Real chokes and heater transformers (cad-components.js CHOKES, HEATER_TX): the catalogue values
  * from Hammond's drawings, the gapped core against Hammond's one published sweep (159ZJ), a choke
  * filter's ripple as the core saturates, and the heater transformers' no-load and rated-load
- * voltages against the drawings (node --test).
+ * voltages against the drawings, and the 290 / 291 guitar power transformers' no-load volts on each kind
+ * of primary, HV and bias winding (node --test).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -106,4 +107,69 @@ test("heater transformers: ratings from Hammond's pages, the 266's parallel wiri
   assert.ok(!e.measured && e.reg > 0.1 && e.reg < 0.14, String(e.reg));
   const m = L.heaterTx("166M12", "117"), w = n => Array.from({ length: 64 }, (x, k) => n * Math.sin(2 * Math.PI * k / 64));
   near(L.heaterTxCurrent(m, w(117 * Math.SQRT2), w(0), w(12.6 * Math.SQRT2), w(0)), 3, 0.02, "the rated current from the rated terminal voltages");
+});
+
+test("guitar power transformers (290 / 291): no-load volts as on the drawings, CT or single HV, bias tap and bias winding", () => {
+  const run = (model, tap, vin, opts = {}) => {
+    const m = L.POWER_TX[model], pins = { P1: 1, P2: 2, HT1: 3, HT2: 4 };
+    if (m.ct) pins.CT = 0;
+    const parts = [{ type: "mains", params: { vrms: vin, freq: "60", rs: 0.01 }, pins: { L: 1, N: 2 } },
+      { type: "ptx_cat", params: { model, tap, bias: opts.bias ? "yes" : "no" }, pins }, { type: "resistor", params: { r: 1e7 }, pins: { 1: 3, 2: 0 } }];
+    if (!m.ct) parts.push({ type: "resistor", params: { r: 1e7 }, pins: { 1: 4, 2: 0 } });
+    if (opts.bias && m.bias) { pins.B = 5; parts.push({ type: "resistor", params: { r: 1e7 }, pins: { 1: 5, 2: 0 } }); }
+    if (opts.bias && m.aux) { pins.X1 = 6; pins.X2 = 0; parts.push({ type: "resistor", params: { r: 1e7 }, pins: { 1: 6, 2: 0 } }); }
+    const r = E.simulate(circuit(parts), { budgetMs: 20000 });
+    assert.ok(r.ok, `${model}: ${r.error}`);
+    const z = r.tran.nodes[3].map(() => 0), v = n => r.tran.nodes[n];
+    return { ht: rms(v(3), v(4)), half: m.ct ? rms(v(3), z) : null, b: opts.bias && m.bias ? rms(v(5), z) : null, x: opts.bias && m.aux ? rms(v(6), z) : null };
+  };
+  assert.equal(Object.keys(L.POWER_TX).filter(k => /^29[01]/.test(k)).length, 33);
+  let m = run("290DX", "120", 120, { bias: true });
+  near(m.ht, 712.3, 0.005, "290DX HV"); near(m.half, 356.15, 0.005, "290DX half"); near(m.b, 53.01, 0.005, "290DX bias tap");
+  m = run("290QX", "240", 240, { bias: true });            // two 120 V primaries in series, a single HV winding, a 25 V bias winding
+  near(m.ht, 353.7, 0.005, "290QX HV (no CT)"); near(m.x, 27.27, 0.005, "290QX bias winding");
+  near(run("290QX", "120", 120).ht, 353.7, 0.005, "290QX primaries in parallel");
+  near(run("291KX", "230", 230).ht, 707.1, 0.005, "291KX: 230 V on its 230 V tap");
+  near(run("290NX", "240", 240).ht, 591.4, 0.005, "290NX at 240 V");
+  near(run("291HX", "115", 115, { bias: true }).x, 25.39, 0.005, "291HX 24 V CT winding");
+  near(run("290SX", "100", 100).ht, 348.7, 0.005, "290SX on its 100 V tap");
+  // the primary tap follows the model; a 120 V-only one says it needs a step-down on 230 V mains
+  const f = L.LIB.ptx_cat.fields.find(q => q.key === "model"), c = { type: "ptx_cat", params: { model: "373BX", tap: "230", bias: "yes" } };
+  f.apply(c, "290WX");
+  assert.deepEqual([c.params.tap, c.params.bias], ["120", "no"]);
+  assert.match(L.LIB.ptx_cat.info(c), /step-down/);
+  assert.deepEqual(L.LIB.ptx_cat.pins(c).map(p => p.id), ["P1", "P2", "HT1", "HT2"]);
+  f.apply(c, "291KX"); assert.equal(c.params.tap, "120");
+  assert.equal(L.LIB.ptx_cat.partNo(c), "291KX");
+  // on the board: chassis wire pads, one per pin
+  for (const [model, bias] of [["290QX", "yes"], ["290DX", "yes"], ["290WX", "no"], ["373BX", "no"]]) {
+    const p = { model, tap: "120", bias }, pins = L.LIB.ptx_cat.pins({ params: p });
+    const g = B.physicalParts({ parts: [{ id: "x", type: "ptx_cat", label: "T1", params: p, pins: pins.map((q, i) => ({ id: q.id, net: i + 1 })) }] })[0];
+    assert.equal(g.options[0], `WIRE-${pins.length}`, model);
+  }
+});
+
+test("Lundahl interstage and input transformers: the datasheet's ratio and band", () => {
+  const P = id => L.ITX_PRESETS.find(p => p.id === id);
+  // LL1538 from 200 Ω: ×5 at 1 kHz, within 0.3 dB at 10 Hz (its inductance is fitted to that)
+  const gain = (f) => {
+    const r = E.simulate(circuit([{ type: "siggen", params: { amp: 0.1, freq: f, rs: 200 }, pins: { "+": 1, "-": 0 } },
+      { type: "itx", params: P("ll1538"), pins: { P1: 1, P2: 0, S1: 2, S2: 0 } }, { type: "resistor", params: { r: 1e7 }, pins: { 1: 2, 2: 0 } }]), { budgetMs: 20000 });
+    assert.ok(r.ok, r.error);
+    const z = r.tran.nodes[2].map(() => 0); return rms(r.tran.nodes[2], z) / (0.1 / Math.SQRT2);
+  };
+  const g1k = gain(1000);
+  near(g1k, 5, 0.02, "LL1538 at 1 kHz");
+  const g10 = gain(10);
+  assert.ok(20 * Math.log10(g10 / g1k) > -0.35, `LL1538 at 10 Hz: ${(20 * Math.log10(g10 / g1k)).toFixed(2)} dB`);
+  // LL1660 Alt V: 2.25 : 2 + 2, each grid gets 0.89 of the primary's swing, in opposite phase
+  const r = E.simulate(circuit([{ type: "siggen", params: { amp: 1, freq: 1000, rs: 100 }, pins: { "+": 1, "-": 0 } },
+    { type: "itx", params: P("ll1660v"), pins: { P1: 1, P2: 0, S1: 2, SC: 0, S2: 3 } },
+    { type: "resistor", params: { r: 1e6 }, pins: { 1: 2, 2: 0 } }, { type: "resistor", params: { r: 1e6 }, pins: { 1: 3, 2: 0 } }]), { budgetMs: 20000 });
+  assert.ok(r.ok, r.error);
+  const z = r.tran.nodes[2].map(() => 0);
+  near(rms(r.tran.nodes[2], z), 0.889 / Math.SQRT2, 0.02, "LL1660 Alt V, one grid");
+  near(rms(r.tran.nodes[2], r.tran.nodes[3]), 2 * 0.889 / Math.SQRT2, 0.02, "LL1660 Alt V, grid to grid");
+  const c = { type: "itx", params: P("ll1660s") }; c.params.preset = "ll1660s";
+  assert.match(L.LIB.itx.info(c), /Datasheet: LL1660\/10mA Alt S/);
 });

@@ -6,6 +6,29 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.272.0] - 2026-12-01
+
+### Added
+- **Hammond 290 / 291 guitar-amp power transformers**, 33 models (290AX–290XX, 291AX–291LX) in the catalog power
+  transformer (now "Power transformer (Hammond 290 / 291 / 300)"), each read from Hammond's drawing: no-load
+  volts, every winding's resistance, the excitation current. Primaries by model: one 120 V (117 V) winding, two
+  120 V windings (series 240 V, parallel 120 V, 290SX also a 100 V tap) or one winding tapped 100–240 V; the tap
+  moves to the model's nearest when the model changes, and a 120 V-only part says it needs a step-down on 230 V
+  mains. Centre-tapped HV or a single winding for a bridge (no CT pin); a bias tap B, or a separate bias winding
+  X1 X2 on the models that have one. Parts panel: Power 291KX, guitar amp; search "guitar" or a part number.
+  Part number in the BOM; one wire pad per pin on the board.
+- **Hammond 1750 guitar-amp output transformers**: the Model list of the push-pull output transformer gains
+  1750D–1750Z (20 parts, 1700–10000 Ω, 15–100 W, 2/4/8/16 Ω secondaries) beside the 1750H, and the single-ended
+  one 1750A, 1750B and 1750C, from each drawing (whole-primary inductance and leakage, winding resistances, band).
+  A 1 kHz leakage figure that would miss the band the part is sold for (1750E, 1750J, 1750Z, 1750A, 1750B), a
+  missing one (1750G, 1750X) and the single-ended DC rating Hammond leaves out are worked out from the band and
+  the rated power, and the inspector says so. A model's secondary impedance is now its own (2, 3.2, 4, 8 or 16 Ω).
+- **Lundahl transformers** in the interstage / input transformer's Kind list: LL1538 microphone input (1:5,
+  primaries in parallel), LL1660/10mA single-ended interstage (Alt S, 1:1.125) and single-ended to push-pull grids
+  (Alt V, 1:1.78 CT), with the datasheets' ratios, inductances, DC currents and winding resistances; leakage and
+  capacitance (and the LL1538's inductance), which Lundahl does not give, are typical values that keep the
+  datasheet's band, and the inspector quotes the datasheet. Parts panel: Interstage LL1660, Mic input LL1538.
+
 ## [3.271.0] - 2026-12-01
 
 ### Added
