@@ -42,7 +42,7 @@
       case "pot": return ["Potentiometer, " + (p.taper === "log" ? "audio (log)" : "linear"), f(p.r, "Ω"), ""];
       case "capacitor": return ["Capacitor", f(p.c, "F"), +p.v ? p.v + " V" : ""];
       case "electrolytic": return ["Capacitor, electrolytic", f(p.c, "F"), +p.v ? p.v + " V" : ""];
-      case "inductor": return ["Choke", f(p.l, "H"), "DCR " + f(p.dcr, "Ω")];
+      case "inductor": { const m = L.CHOKE_TX && L.CHOKE_TX[p.model]; return ["Choke", m ? `${m.name}, ${f(p.l, "H")}` : f(p.l, "H"), "DCR " + f(p.dcr, "Ω") + (+p.imax > 0 ? ", " + f(+p.imax, "A") + " DC" : "")]; }
       case "switch": return ["Changeover switch" + (n > 1 ? ", " + n + " poles" : ""), "", ""];
       case "spst": return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
       case "rotary": return ["Rotary switch", `${n} pole${n > 1 ? "s" : ""}, ${p.ways} ways`, ""];
@@ -55,6 +55,7 @@
       case "opt_cat": { const m = L.OUTPUT_TX[p.model] || {}; return ["Output transformer, single-ended", m.name || p.model, m.w + " W, " + m.ma + " mA DC"]; }
       case "opt_pp": { const m = L.optModel && L.optModel({ type: "opt_pp", params: p }); return ["Output transformer, push-pull", (m ? m.name + " " : "") + f(p.zaa, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, UL tap ${p.tap} %` : "UL tap " + p.tap + " %, Lp " + f(p.lp, "H")]; }
       case "ptx": return ["Power transformer", p.vrms + "-0-" + p.vrms + " V", p.freq + " Hz"];
+      case "htx": { const h = L.heaterTx(p.model, p.tap, p.wiring); return ["Heater transformer", "Hammond " + h.id, `${h.vs} V${h.ct ? " CT" : ""} ${h.ia} A, ${h.dual ? "117/234" : h.vp} V primary`]; }
       case "ptx_cat": { const m = L.POWER_TX[p.model] || {}; return ["Power transformer", m.name || p.model, m.rated + "; heaters " + m.heaters]; }
       case "tube": { const t = L.tubeByName(p.tube); return ["Vacuum tube" + (t && t.type ? ", " + t.type.toLowerCase() : ""), p.tube, t && t.socket ? t.socket : ""]; }
       case "diode": { const d = L && L.DIODES && L.DIODES[p.model]; return ["Diode", p.model, d ? `${d.v} V ${d.i} A ${d.pkg}` : ""]; }

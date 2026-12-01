@@ -1026,7 +1026,7 @@
       case "bridge": return [];
       case "zener": { const z = L.ZENERS[p.model] || {}; return z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
       case "led": return ["LED-1206", "LED-0805"];
-      case "inductor": return +p.l < 0.05 ? ["CHIP-1210", "CHIP-1812"] : [];
+      case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": return ["SOIC-8"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
@@ -1115,7 +1115,7 @@
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];
       // transformers and filter chokes sit on the chassis (their weight, their field, their heat): wire pads
       // first, a board-mount EI footprint as an option
-      case "inductor": { const l = +p.l || 0; return l < 0.05 ? [...first("AXIAL-15.24", axials), ...eiFor("CHOKE", 42), t2, "WIRE-2"] : ["WIRE-2", ...eiFor("CHOKE", l <= 1 ? 42 : l <= 5 ? 54 : 66), ...axials, t2]; }
+      case "inductor": { const l = +p.l || 0; if (L.CHOKE_TX && L.CHOKE_TX[p.model]) return ["WIRE-2", t2]; return l < 0.05 ? [...first("AXIAL-15.24", axials), ...eiFor("CHOKE", 42), t2, "WIRE-2"] : ["WIRE-2", ...eiFor("CHOKE", l <= 1 ? 42 : l <= 5 ? 54 : 66), ...axials, t2]; }
       case "opt_se": case "opt_cat": return ["WIRE-4", ...eiFor("SE", 66), "TERM-5.08-4"];
       // interstage and input transformers: small cores, board mount first
       case "itx": return p.ct === "yes" ? [...eiFor("IS", 38), "WIRE-5", "TERM-5.08-5"] : [...eiFor("SE", 38), "WIRE-4", "TERM-5.08-4"];
@@ -1124,6 +1124,8 @@
       case "opt_pp": return ["WIRE-7", ...eiFor("PP", 76), "TERM-5.08-7"];
       case "ptx": return ["WIRE-3", ...eiFor("PT", 76), "TERM-5.08-3"];
       case "ptx_cat": return ["WIRE-5", ...eiFor("PTP", 76), "TERM-5.08-5"];
+      // a Hammond heater transformer sits on the chassis: its leads to pads (P1 P2 S1 [CT] S2)
+      case "htx": return L.heaterTx(p.model, p.tap, p.wiring).ct ? ["WIRE-5", "TERM-5.08-5"] : ["WIRE-4", "TERM-5.08-4"];
       case "switch": return g.members.length === 1 ? ["TOGGLE-SPDT", "TERM-5.08-3", "WIRE-3"] : g.members.length === 2 ? ["TOGGLE-DPDT", `TERM-5.08-${wires}`, `WIRE-${wires}`] : [`TERM-5.08-${wires}`, `WIRE-${wires}`];
       // a push button on the board; a toggle or a rotary selector on the panel, wired
       case "spst": return p.kind !== "toggle" && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
@@ -2086,7 +2088,7 @@
   // part's ground field overrides it. Each return joins its own pads and runs to the star point
   // XG1 alone; copper joining two returns anywhere but there is reported.
   // ---------------------------------------------------------------------------
-  const SUPPLY_TYPES = new Set(["vdc", "ptx", "ptx_cat", "mains", "diode", "bridge", "inductor"]), OUTPUT_TYPES = new Set(["opt_se", "opt_cat", "opt_pp", "speaker"]);
+  const SUPPLY_TYPES = new Set(["vdc", "ptx", "ptx_cat", "htx", "mains", "diode", "bridge", "inductor"]), OUTPUT_TYPES = new Set(["opt_se", "opt_cat", "opt_pp", "speaker"]);
   const RETURNS = ["Supply", "Output", "Input", "Signal"];
   function groundGroups(board, model, netlist) {
     const L = root.CadLib, out = { star: null, groupOf: new Map(), byPart: new Map() };

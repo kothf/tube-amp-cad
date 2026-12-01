@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.271.0] - 2026-12-01
+
+### Added
+- **Hammond filter chokes.** Passive › Inductor / choke has a **Model** list: the 193 open-frame chokes 193A–193V
+  and the 159 channel-frame chokes 159M–159ZJ, 29 parts read from Hammond's drawings (inductance at the rated DC
+  current, DC resistance, rated current, DC volts to the core). New fields *Rated DC current* and *Insulation*:
+  with a rating the choke's core is gapped and saturates (sim-engine's soft core with the rated current at half
+  the knee, matched to Hammond's 159ZJ sweep: 11 mH unloaded, 10 mH at 5 A, 4.5 mH at 10 A), so the ripple rises
+  past the rating. Inspector: DC current as a share of the rating, the inductance at that current, the highest
+  DC to ground; Checks for both ratings; BOM with the Hammond number; chassis wire pads on the board. A choke
+  without a rating is the ideal inductor it always was.
+- **Heater transformers** (Transformers): Hammond 166 (115 V primary) and 266 (117/234 V primaries, secondaries
+  in series or parallel), 31 models 2.5–12.6 V CT, 0.15–10 A. No-load volts, resistances and excitation from the
+  drawings of 166F6, 166E12, 166M12 and 266M6 (simulated within 0.5 %), fitted by size for the rest (the
+  inspector says which). Inspector readings of the primary, the secondary and its rms current; Checks for a
+  115 V primary on 230 V mains and for over-current; BOM, ERC, wire pads, new-part primary from the mains
+  setting. Manual (EN and RU), README, hover hints (EN and RU), tests/magnetics.test.mjs.
+
 ## [3.270.1] - 2026-11-26
 
 ### Fixed

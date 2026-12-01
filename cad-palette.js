@@ -90,6 +90,8 @@
       Object.entries(L.OPT_SE).forEach(([k, m]) => X("Transformers", `Output · ${m.name}`, `SE ${fmtEng(m.p.zp, "Ω")} ${m.w} W ${m.ma} mA`, "opt_se", Object.assign({ model: k }, m.p), `${k} ${m.name} output transformer single-ended ${m.maker}`));
       Object.entries(L.OPT_PP).forEach(([k, m]) => X("Transformers", `Output · ${m.name}`, `PP ${fmtEng(m.p.zaa, "Ω")} ${m.w} W`, "opt_pp", Object.assign({ model: k }, m.p), `${k} ${m.name} output transformer push-pull ultralinear ${m.maker}`));
       Object.entries(L.POWER_TX).forEach(([k, m]) => X("Transformers", `Power · ${m.name}`, m.rated, "ptx_cat", { model: k }, `${k} ${m.name} power transformer ${m.rated}`));
+      Object.entries(L.CHOKE_TX).forEach(([k, m]) => X("Passive", `Choke · ${m.name}`, `${fmtEng(m.l, "H")} ${fmtEng(m.i, "A")}`, "inductor", { model: k, l: m.l, dcr: m.dcr, imax: m.i, vmax: m.v }, `${k} ${m.name} choke inductor filter power supply ${fmtEng(m.l, "H")} ${fmtEng(m.i, "A")} ${Math.round(m.i * 1000)}ma`));
+      Object.entries(L.HEATER_TX).forEach(([k, [vp, vs, ia]]) => X("Transformers", `Heater · Hammond ${k}`, `${vs} V CT ${ia} A`, "htx", k.startsWith("266") ? { model: k } : { model: k, tap: String(vp) }, `${k} hammond heater filament transformer ${vs}v ${ia}a ${k.startsWith("266") ? "230v 234v 117v dual primary" : vp + "v"} low voltage`));
       TUBES().forEach(t => out.push(tubeEntry(t)));
       return out;
     }

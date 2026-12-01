@@ -61,6 +61,8 @@
       const t = tx.taps.reduce((a, b) => (Math.abs(b - m.v) < Math.abs(a - m.v) ? b : a));
       return { tap: String(t) };
     }
+    // a heater transformer: the 266's primaries in series on 200–240 V mains, in parallel on 100–127 V
+    if (type === "htx") return { tap: m.v < 160 ? "117" : "234" };
     if (type === "frame") { const o = {}; if (prefs.author) o.creator = prefs.author; if (prefs.owner) o.owner = prefs.owner; return o; }
     return {};
   }
