@@ -17,6 +17,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   mains. Centre-tapped HV or a single winding for a bridge (no CT pin); a bias tap B, or a separate bias winding
   X1 X2 on the models that have one. Parts panel: Power 291KX, guitar amp; search "guitar" or a part number.
   Part number in the BOM; one wire pad per pin on the board.
+- **Hammond 1750 guitar-amp output transformers**: the Model list of the push-pull output transformer gains
+  1750D–1750Z (20 parts, 1700–10000 Ω, 15–100 W, 2/4/8/16 Ω secondaries) beside the 1750H, and the single-ended
+  one 1750A, 1750B and 1750C, from each drawing (whole-primary inductance and leakage, winding resistances, band).
+  A 1 kHz leakage figure that would miss the band the part is sold for (1750E, 1750J, 1750Z, 1750A, 1750B), a
+  missing one (1750G, 1750X) and the single-ended DC rating Hammond leaves out are worked out from the band and
+  the rated power, and the inspector says so. A model's secondary impedance is now its own (2, 3.2, 4, 8 or 16 Ω).
 
 ## [3.271.0] - 2026-12-01
 

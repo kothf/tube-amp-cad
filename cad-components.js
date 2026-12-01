@@ -1638,6 +1638,10 @@
     "1628SEA": ["Hammond", 5000, 30, 120, 48, 0, 171, 0.514, 20, 20000],
     "1629SEA": ["Hammond", 6500, 30, 100, 55, 0, 197, 0.517, 20, 20000],
     "1640SEA": ["Hammond", 1250, 30, 200, 14, 0, 28, 0.520, 20, 20000],
+    // small guitar amps' single-ended replacements; no DC rating on the drawings (0: the rated power's)
+    "1750A": ["Hammond", 25000, 3.5, 0, 31.0, 0, 1065, 0.966, 70, 15000],
+    "1750B": ["Hammond", 5482, 10, 0, 6.54, 0, 254.6, 0.420, 70, 10000],
+    "1750C": ["Hammond", 5000, 5, 50, 14.25, 54.28e-3, 255.84, 0.295, 70, 15000, 0, 3.2],
     "XSE15-5K": ["Edcor", 5000, 15, 100, 0, 0, 0, 0, 70, 18000, 0.5],
     "GXSE15-5K": ["Edcor", 5000, 15, 100, 0, 0, 0, 0, 40, 18000, 0.5],
     "CXSE25-3K": ["Edcor", 3000, 25, 200, 0, 0, 0, 0, 20, 20000, 0.5],
@@ -1660,6 +1664,31 @@
     // a guitar amp's replacement (Fender Deluxe style, 2 × 6V6): the drawing gives the whole primary,
     // 21.4 H and 13.54 mH, so a half is a quarter and a half of them
     "1750H": ["Hammond", 6600, 20, 5.35, 6.77e-3, 214, 0.41, 70, 15000],
+    // the other 1750 guitar-amp replacements, the same way (whole-primary figures: a half is a quarter of the
+    // inductance and half the leakage; 1750G, 1750P, 1750S, 1750X and 1750Z measured at 50–400 Hz and 10–240 V,
+    // 1750X's from its excitation current). Leakage 0 where the drawing's 1 kHz, 1 V figure would miss the band
+    // it is sold for (1750E, 1750J, 1750Z) or none is given (1750G, 1750X); a last entry is the secondary's
+    // impedance for its DCR when the part has no 8 Ω tap
+    "1750D": ["Hammond", 2350, 100, 2.55, 0.00283, 33.96, 0.69, 70, 15000],
+    "1750E": ["Hammond", 8500, 15, 6, 0, 150, 0.45, 70, 10000],
+    "1750F": ["Hammond", 6950, 15, 0.9975, 0.003515, 97.36, 0.409, 70, 15000],
+    "1750G": ["Hammond", 3800, 50, 31.83, 0, 47.81, 0.25, 50, 12000, 0, 16],
+    "1750J": ["Hammond", 4000, 40, 4.95, 0, 92.5, 0.4, 70, 15000, 0, 4],
+    "1750K": ["Hammond", 4000, 50, 3.125, 0.00167, 44.72, 0.18, 70, 15000, 0, 2],
+    "1750L": ["Hammond", 4200, 60, 1.63, 0.002465, 49.3, 0.17, 70, 15000, 0, 4],
+    "1750M": ["Hammond", 4200, 50, 1.4, 0.004015, 34, 0.355, 70, 15000],
+    "1750N": ["Hammond", 3200, 50, 4.575, 0.006705, 42.44, 0.77, 50, 12000, 0, 4],
+    "1750P": ["Hammond", 3400, 50, 5.6625, 0.00515, 41.09, 0.506, 50, 12000],
+    "1750Q": ["Hammond", 7371, 50, 9.5, 0.009935, 42.44, 0.58, 70, 15000, 0, 16],
+    "1750R": ["Hammond", 2000, 100, 1.21, 0.005685, 12.86, 0.222, 50, 12000, 0, 16],
+    "1750S": ["Hammond", 5100, 25, 14.1, 0.005685, 190, 0.751, 50, 12000],
+    "1750T": ["Hammond", 4000, 30, 3.8, 0.002305, 57, 0.52, 70, 15000, 0, 16],
+    "1750U": ["Hammond", 1700, 100, 2.2125, 0.003985, 15.96, 0.32, 50, 12000, 0, 16],
+    "1750V": ["Hammond", 4000, 30, 1.575, 0.00257, 70.34, 0.72, 70, 15000, 0, 16],
+    "1750W": ["Hammond", 2000, 100, 0.625, 0.000655, 11.4, 0.41, 70, 15000, 0, 4],
+    "1750X": ["Hammond", 1700, 100, 1.5925, 0, 16.31, 0.17, 50, 12000],
+    "1750Y": ["Hammond", 6200, 15, 3.65, 0.00702, 144.5, 0.48, 70, 15000],
+    "1750Z": ["Hammond", 10000, 20, 41, 0, 630.1, 0.706, 70, 15000],
     "XPP15-8K": ["Edcor", 8000, 15, 0, 0, 0, 0, 70, 18000, 1],
     "GXPP15-8K": ["Edcor", 8000, 15, 0, 0, 0, 0, 40, 18000, 1],
     "CXPP25-6.6K": ["Edcor", 6600, 25, 0, 0, 0, 0, 20, 20000, 1],
@@ -1677,22 +1706,24 @@
   };
   // each model as the generic part's fields (zs 8 Ω; cw a typical winding capacitance, which no maker gives)
   const OPT_SE = {}, OPT_PP = {};
-  Object.entries(OPT_SE_DATA).forEach(([k, [maker, zp, w, ma, lp, llk, dcrp, dcrs, flo, fhi, loss]]) => {
+  Object.entries(OPT_SE_DATA).forEach(([k, [maker, zp, w, ma, lp, llk, dcrp, dcrs, flo, fhi, loss, zs = 8]]) => {
     const est = [];
+    // a class-A stage's quiescent current for its rated power (P = I² Zp / 2)
+    if (!ma) { ma = Math.round(1000 * Math.sqrt(2 * w / zp)); est.push("DC rating"); }
     if (!lp) { lp = optDerive.lp(zp, flo); est.push("primary inductance"); }
     if (!llk) { llk = optDerive.llk(zp, fhi); est.push("leakage"); }
     if (!dcrp) { dcrp = optDerive.dcr(zp, loss); dcrs = dcrp * 8 / zp; est.push("winding resistances"); }
     OPT_SE[k] = { name: `${maker} ${k}`, maker, w, ma, flo, fhi, est,
-      p: { zp, zs: 8, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 200e-12, dcrp: +dcrp.toPrecision(3), dcrs: +dcrs.toPrecision(3), idc: ma / 1000, pw: w, flo } };
+      p: { zp, zs, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 200e-12, dcrp: +dcrp.toPrecision(3), dcrs: +dcrs.toPrecision(3), idc: ma / 1000, pw: w, flo } };
   });
-  Object.entries(OPT_PP_DATA).forEach(([k, [maker, zaa, w, lh, llkh, dcrh, dcrs, flo, fhi, loss]]) => {
+  Object.entries(OPT_PP_DATA).forEach(([k, [maker, zaa, w, lh, llkh, dcrh, dcrs, flo, fhi, loss, zs = 8]]) => {
     const est = [];
     let lp = 4 * lh, llk = 2 * llkh;
     if (!lh) { lp = optDerive.lp(zaa, flo); est.push("primary inductance"); }
     if (!llkh) { llk = optDerive.llk(zaa, fhi); est.push("leakage"); }
     if (!dcrh) { const r = optDerive.dcr(zaa, loss); dcrh = r / 2; dcrs = r * 8 / zaa; est.push("winding resistances"); }
     OPT_PP[k] = { name: `${maker} ${k}`, maker, w, flo, fhi, est,
-      p: { zaa, zs: 8, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 300e-12, tap: 40, dcrp: +dcrh.toPrecision(4), dcrs: +dcrs.toPrecision(3), pw: w, flo } };
+      p: { zaa, zs, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 300e-12, tap: 40, dcrp: +dcrh.toPrecision(4), dcrs: +dcrs.toPrecision(3), pw: w, flo } };
   });
   // the fields a model sets, and those that must match for the part to show the model's name (the
   // secondary impedance and its resistance may be changed: another tap of the same transformer)
@@ -1746,7 +1777,7 @@
     t += cw > 0 && llk > 0 ? `, and the leakage resonates with the winding capacitance at ${f(1 / (2 * Math.PI * Math.sqrt(llk * cw)))}. ` : ". ";
     if (+p.pw > 0 && +p.flo > 0) t += `The core takes ${fmtEng(+p.pw, "W")} down to ${f(+p.flo)}${pp ? "" : ` with ${fmtEng(+p.idc || 0, "A")} DC`}; below that the power it passes before saturating falls with the square of the frequency, and past it the bass distorts and the primary current peaks${pp ? ". DC out of balance between the halves shifts the core towards saturation" : ""}. `;
     else t += "Rated power 0: the core never saturates. ";
-    if (m && m.est.length) t += `Not given by ${m.maker}, worked out from the band and the insertion loss: ${m.est.join(", ")}. `;
+    if (m && m.est.length) t += m.maker === "Hammond" ? `Not on the drawing, or out of keeping with the band the part is sold for, so worked out from the band and the rated power: ${m.est.join(", ")}. ` : `Not given by ${m.maker}, worked out from the band and the insertion loss: ${m.est.join(", ")}. `;
     if (m) t += "Winding capacitance: typical (no maker gives it).";
     return t.trim();
   }
