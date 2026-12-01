@@ -38,8 +38,8 @@ function run(code, { board = "uno", tStop = 1, volts = {}, input = "", dt = Infi
 const lines = r => r.out.trim().split("\n");
 const sketch = body => `void setup() { Serial.begin(9600);\n${body}\n}\nvoid loop() {}`;
 
-test("the three boards: widths, pins and constants", () => {
-  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "esp32"]);
+test("the boards: widths, pins and constants", () => {
+  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "mega", "leonardo", "micro", "promini5", "promini3", "unor4", "esp32", "esp32s3", "esp32c3", "wroom32e", "nodemcu", "d1mini", "pico"]);
   const uno = B.get("uno"), nano = B.get("nano"), esp = B.get("esp32");
   assert.equal(uno.chip, "ATmega328P"); assert.equal(uno.int, 16); assert.equal(esp.int, 32);
   assert.equal(uno.pinOf(13), "D13"); assert.equal(uno.pinOf(14), "A0"); assert.equal(uno.adcPin(0), "A0"); assert.equal(uno.adcPin(15), "A1");
@@ -272,6 +272,123 @@ void loop() { delay(100); Serial.println(ticks); }`;
 });
 
 // ---- the boards in the simulation ----
+test("every board: its pins and constants agree, its drawing has every pin once, Blink runs", () => {
+  for (const b of B.list) {
+    const keys = b.pins.map(p => p.key), drawn = [...b.sym.left, ...b.sym.right].filter(Boolean);
+    assert.equal(new Set(keys).size, keys.length, `${b.id}: pin keys unique`);
+    assert.equal(new Set(b.pins.map(p => p.n)).size, keys.length, `${b.id}: pin numbers unique`);
+    assert.deepEqual(drawn.slice().sort(), b.pins.filter(p => !p.onboard).map(p => p.key).sort(), `${b.id}: the drawing has every pin of the board once`);
+    for (const k of Object.keys(b.pwm)) assert.ok(b.pin(k), `${b.id}: PWM pin ${k}`);
+    for (const k of b.dac) assert.ok(b.pin(k), `${b.id}: DAC pin ${k}`);
+    if (Array.isArray(b.irq)) b.irq.forEach(k => assert.ok(b.pin(k), `${b.id}: interrupt pin ${k}`));
+    b.power.rails.forEach(r => assert.ok(!b.pin(r), `${b.id}: supply ${r} is no I/O pin`));
+    assert.ok(b.power.rails.includes(b.power.vcc), `${b.id}: the chip's supply is one of its pins`);
+    const led = b.pinOf(b.consts.LED_BUILTIN);
+    assert.ok(led, `${b.id}: LED_BUILTIN is a pin`);
+    const r = run("void setup() { pinMode(LED_BUILTIN, OUTPUT); }\nvoid loop() { digitalWrite(LED_BUILTIN, HIGH); delay(100); digitalWrite(LED_BUILTIN, LOW); delay(100); }", { board: b.id, tStop: 0.55 });
+    assert.equal(r.error, null, `${b.id}: Blink`);
+    assert.deepEqual(r.ev.filter(e => e[1] === "write").map(e => [Math.round(e[0] * 10), e[2], e[3]]), [0, 1, 2, 3, 4, 5].map(k => [k, led, k % 2 ? 0 : 1]), `${b.id}: Blink's edges`);
+  }
+});
+
+test("the AVR boards beyond the UNO: Mega, Leonardo, Micro and the 8 MHz Pro Mini", () => {
+  const mega = B.get("mega"), leo = B.get("leonardo"), micro = B.get("micro");
+  assert.equal(mega.pinOf(53), "D53"); assert.equal(mega.pinOf(54), "A0"); assert.equal(mega.adcPin(15), "A15"); assert.equal(mega.adcPin(69), "A15"); assert.equal(mega.consts.SDA, 20);
+  assert.equal(leo.pinOf(18), "A0"); assert.equal(leo.adcPin(6), "D4", "A6 of the Leonardo is pin 4"); assert.equal(leo.adcPin(24), "D4"); assert.equal(leo.pinOf(14), null, "MISO is on the Leonardo's ICSP header only"); assert.equal(micro.pinOf(14), "MISO");
+  // analogWrite: timer 0 has pins 4 and 13 on the Mega, 3 and 11 on the Leonardo
+  let r = run(sketch("analogWrite(4, 128); analogWrite(9, 128); analogWrite(45, 64); analogWrite(22, 200);"), { board: "mega" });
+  near(pwms(r, "D4")[0][3], 976.56, 0.01, "Mega pin 4"); near(pwms(r, "D9")[0][3], 490.2, 0.01, "Mega pin 9"); near(pwms(r, "D45")[0][4], 64 / 255, 1e-9, "Mega pin 45's duty");
+  assert.match(r.warnings.join(), /D22 has no PWM/);
+  r = run(sketch("analogWrite(3, 128); analogWrite(13, 128);"), { board: "leonardo" });
+  near(pwms(r, "D3")[0][3], 976.56, 0.01, "Leonardo pin 3"); near(pwms(r, "D13")[0][3], 490.2, 0.01, "Leonardo pin 13");
+  // interrupts: the Mega's pin 18 is interrupt 5, the Leonardo's pin 7 is interrupt 4
+  r = run(sketch("Serial.println(digitalPinToInterrupt(18)); Serial.println(digitalPinToInterrupt(2)); Serial.println(digitalPinToInterrupt(4));"), { board: "mega" });
+  assert.deepEqual(lines(r), ["5", "0", "-1"]);
+  r = run(`volatile int n = 0; void hit() { n++; } void setup() { Serial.begin(9600); attachInterrupt(digitalPinToInterrupt(7), hit, RISING); delay(100); Serial.println(n); } void loop() {}`, { board: "micro", volts: { D7: sq(100) }, dt: 1e-4 });
+  assert.deepEqual(lines(r), ["10"]);
+  // the references: 2.56 V inside the Mega and the 32U4, 1.1 V also on the Mega
+  r = run(sketch("analogReference(INTERNAL2V56); Serial.println(analogRead(A8)); analogReference(INTERNAL1V1); Serial.println(analogRead(A8)); analogReference(DEFAULT); Serial.println(analogRead(8));"), { board: "mega", volts: { A8: 1 } });
+  assert.deepEqual(lines(r), ["400", "930", "204"]);
+  r = run(sketch("analogReference(INTERNAL); Serial.println(analogRead(A6));"), { board: "leonardo", volts: { D4: 1.28 } });
+  assert.deepEqual(lines(r), ["512"]);
+  // their registers and vectors are not simulated: said so
+  assert.match(run(sketch("DDRB |= 1;"), { board: "mega" }).errors[0].msg, /ATmega2560's registers are not in the simulation/);
+  assert.match(run("ISR(TIMER1_COMPA_vect) {} void setup() {} void loop() {}", { board: "micro" }).errors[0].msg, /ATmega328P boards only/);
+  // the 8 MHz Pro Mini: half the PWM frequency, micros() in steps of 8, readings against 3.3 V; the registers work
+  r = run(sketch("analogWrite(9, 128); analogWrite(5, 128); delay(1); Serial.println(micros() % 8); Serial.println(analogRead(A0)); Serial.println(F_CPU); DDRB |= _BV(5); PORTB |= _BV(5);"), { board: "promini3", volts: { A0: 1.65 } });
+  near(pwms(r, "D9")[0][3], 245.1, 0.01, "Pro Mini 3.3 V pin 9"); near(pwms(r, "D5")[0][3], 488.28, 0.01, "Pro Mini 3.3 V pin 5");
+  assert.deepEqual(lines(r), ["0", "512", "8000000"]);
+  assert.deepEqual(r.ev.filter(e => e[1] === "write" && e[2] === "D13").map(e => e[3]).slice(-1), [1]);
+  near(pwms(run(sketch("analogWrite(9, 128);"), { board: "promini5" }), "D9")[0][3], 490.2, 0.01, "Pro Mini 5 V pin 9");
+});
+
+test("the UNO R4: 14-bit analogRead, the DAC on A0, PWM pins, interrupts on 2 and 3, EEPROM at once", () => {
+  let r = run(sketch("Serial.println(analogRead(A1)); analogReadResolution(14); Serial.println(analogRead(A1)); analogReadResolution(12); Serial.println(analogRead(A1)); analogReference(AR_INTERNAL); Serial.println(analogRead(A1)); Serial.println(sizeof(int));"), { board: "unor4", volts: { A1: 1.25 } });
+  assert.deepEqual(lines(r), ["256", "4096", "1024", "3413", "4"]);
+  r = run(sketch("analogWrite(DAC, 128); analogWriteResolution(12); analogWrite(A0, 1024); analogWrite(9, 1024); analogWrite(4, 4000);"), { board: "unor4" });
+  const dac = r.ev.filter(e => e[1] === "dac"); near(dac[0][3], 128 / 255, 1e-9, "DAC at 8 bits"); near(dac[1][3], 1024 / 4095, 1e-9, "DAC at 12 bits");
+  near(pwms(r, "D9")[0][3], 490, 1e-9, "PWM frequency"); near(pwms(r, "D9")[0][4], 1024 / 4095, 1e-9, "PWM duty at 12 bits");
+  assert.match(r.warnings.join(), /D4 has no PWM/);
+  r = run(`volatile int n = 0; void hit() { n++; } void setup() { Serial.begin(9600); attachInterrupt(digitalPinToInterrupt(3), hit, FALLING); delay(100); Serial.println(n); Serial.println(RISING); } void loop() {}`, { board: "unor4", volts: { D3: sq(50) }, dt: 1e-4 });
+  assert.deepEqual(lines(r), ["5", "4"]);
+  assert.match(run(sketch("attachInterrupt(digitalPinToInterrupt(5), 0, RISING);").replace("0, RISING", "f, RISING").replace("void setup", "void f() {}\nvoid setup"), { board: "unor4" }).error.msg, /interrupts on pins 2 and 3 only/);
+  const kept = {};
+  r = run("#include <EEPROM.h>\n" + sketch("EEPROM.write(8000, 77); Serial.println(EEPROM.length());"), { board: "unor4", kept });
+  assert.deepEqual(lines(r), ["8192"]); assert.deepEqual(r.notes, []);
+  assert.deepEqual(lines(run("#include <EEPROM.h>\n" + sketch("Serial.println(EEPROM.read(8000));"), { board: "unor4", kept })), ["77"]);
+  assert.match(run("#include <EEPROM.h>\n" + sketch("EEPROM.commit();"), { board: "unor4" }).errors[0].msg, /keeps every write at once/);
+  assert.match(run(sketch("ledcAttach(9, 1000, 8);"), { board: "unor4" }).error.msg, /ESP32 function: this board has analogWrite/);
+  assert.match(run(sketch("dacWrite(14, 1);"), { board: "unor4" }).error.msg, /analogWrite\(DAC, value\)/);
+});
+
+test("the ESP32-S3 and C3: their pins, analogue ranges, no DAC, the RGB LED as LED_BUILTIN", () => {
+  const s3 = B.get("esp32s3"), c3 = B.get("esp32c3");
+  assert.equal(s3.pinOf(22), null); assert.match(s3.why(27), /flash/); assert.equal(s3.pinOf(43), "IO43"); assert.equal(s3.pinName("IO43"), "TX"); assert.equal(s3.adcPin(20), "IO20"); assert.equal(s3.adcPin(21), null); assert.equal(s3.consts.A0, 1);
+  assert.equal(c3.pinOf(11), null); assert.match(c3.why(12), /flash/); assert.equal(c3.adcPin(4), "IO4"); assert.equal(c3.adcPin(6), null);
+  // 11 dB: 3.1 V full scale on the S3, 2.5 V on the C3
+  let r = run(sketch("Serial.println(analogRead(4)); Serial.println(analogReadMilliVolts(4)); analogSetAttenuation(ADC_0db); Serial.println(analogRead(4));"), { board: "esp32s3", volts: { IO4: 1.55 } });
+  assert.deepEqual(lines(r), ["2048", "1550", "4095"]);
+  r = run(sketch("Serial.println(analogRead(A2));"), { board: "esp32c3", volts: { IO2: 1.25 } });
+  assert.deepEqual(lines(r), ["2048"]);
+  assert.match(run(sketch("dacWrite(17, 100);"), { board: "esp32s3" }).error.msg, /has no DAC \(this board has none\)/);
+  r = run(sketch("ledcAttach(5, 20000, 10); ledcWrite(5, 256); pinMode(RGB_BUILTIN, OUTPUT); digitalWrite(RGB_BUILTIN, HIGH);"), { board: "esp32c3" });
+  near(pwms(r, "IO5")[0][3], 20000, 1e-9, "LEDC on the C3"); near(pwms(r, "IO5").pop()[4], 0.25, 1e-9, "its duty");
+  assert.deepEqual(r.ev.filter(e => e[1] === "write").pop().slice(2), ["RGB", 1]);
+});
+
+test("the Raspberry Pi Pico: analogRead at 10 and 12 bits, analogWrite's range and frequency, interrupts on any pin, EEPROM by commit", () => {
+  const pico = B.get("pico");
+  assert.equal(pico.pinOf(25), "GP25"); assert.equal(pico.pinOf(23), null); assert.equal(pico.adcPin(26), "GP26"); assert.equal(pico.adcPin(22), null); assert.equal(pico.consts.A2, 28);
+  let r = run(sketch("Serial.println(analogRead(A0)); analogReadResolution(12); Serial.println(analogRead(26)); Serial.println(sizeof(int)); Serial.println(CHANGE);"), { board: "pico", volts: { GP26: 1.65 } });
+  assert.deepEqual(lines(r), ["512", "2048", "4", "2"]);
+  r = run(sketch("analogWrite(15, 64); analogWriteFreq(20000); analogWriteRange(1000); analogWrite(15, 250); analogWrite(16, 1000); analogWriteResolution(12); analogWrite(17, 1024);"), { board: "pico" });
+  const w = pwms(r, "GP15");
+  near(w[0][3], 1000, 1e-9, "1 kHz by default"); near(w[0][4], 64 / 255, 1e-9, "of 255"); near(w[w.length - 1][3], 20000, 1e-9, "analogWriteFreq"); near(w[w.length - 1][4], 0.25, 1e-9, "analogWriteRange");
+  assert.equal(pwms(r, "GP16").pop()[4], 1, "the full range is fully on"); near(pwms(r, "GP17")[0][4], 1024 / 4095, 1e-9, "analogWriteResolution(12)");
+  r = run(`volatile int n = 0; void hit() { n++; } void setup() { Serial.begin(9600); attachInterrupt(digitalPinToInterrupt(22), hit, CHANGE); delay(100); Serial.println(n); } void loop() {}`, { board: "pico", volts: { GP22: sq(50, 0, 3.3) }, dt: 1e-4 });
+  assert.deepEqual(lines(r), ["10"]);
+  r = run("#include <EEPROM.h>\n" + sketch("EEPROM.begin(256); EEPROM.write(0, 5);"), { board: "pico" });
+  assert.match(r.notes.join(), /without EEPROM.commit/);
+  assert.match(run(sketch("analogWriteFreq(1000);"), { board: "uno" }).error.msg, /analogWriteFreq\(\) is not on this board/);
+  assert.match(run("#include <Preferences.h>\nvoid setup() {} void loop() {}", { board: "pico" }).errors[0].msg, /Preferences is an ESP32 library/);
+});
+
+test("the ESP8266 boards: pins by their printed names, A0 over 3.2 V, PWM, no interrupt on D0", () => {
+  const n = B.get("nodemcu");
+  assert.equal(n.pinOf(n.consts.D1), "D1"); assert.equal(n.consts.D1, 5); assert.equal(n.pinOf(2), "D4"); assert.equal(n.pinOf(9), null); assert.match(n.why(9), /flash/); assert.equal(n.adcPin(17), "A0"); assert.equal(n.pinOf(17), null);
+  assert.equal(n.canPull("D0", 2), false); assert.equal(n.canPull("D0", 3), true); assert.equal(n.canPull("D5", 2), true); assert.equal(n.canPull("D5", 3), false);
+  let r = run(sketch("Serial.println(analogRead(A0)); analogWrite(D6, 128); analogWriteRange(1023); analogWriteFreq(5000); analogWrite(D7, 512); pinMode(D0, INPUT_PULLDOWN_16); pinMode(D0, INPUT_PULLUP);"), { board: "d1mini", volts: { A0: 1.6 } });
+  assert.deepEqual(lines(r), ["512"]);
+  near(pwms(r, "D6")[0][3], 1000, 1e-9, "1 kHz"); near(pwms(r, "D6")[0][4], 128 / 255, 1e-9, "of 255"); near(pwms(r, "D7")[0][3], 5000, 1e-9, "analogWriteFreq"); near(pwms(r, "D7")[0][4], 512 / 1023, 1e-9, "analogWriteRange");
+  assert.deepEqual(r.ev.filter(e => e[1] === "mode" && e[2] === "D0").map(e => e[3]), [3, 2]);
+  assert.match(r.warnings.join(), /D0 has no internal pull-up/);
+  const isr = pin => `volatile int n = 0; void IRAM_ATTR hit() { n++; } void setup() { Serial.begin(115200); attachInterrupt(digitalPinToInterrupt(${pin}), hit, RISING); delay(100); Serial.println(n); } void loop() {}`;
+  assert.deepEqual(lines(run(isr("D5"), { board: "nodemcu", volts: { D5: sq(100, 0, 3.3) }, dt: 1e-4 })), ["10"]);
+  assert.match(run(isr("D0"), { board: "nodemcu" }).error.msg, /has no interrupt on D0/);
+  assert.match(run(sketch("pinMode(D1, INPUT_PULLDOWN);"), { board: "nodemcu" }).errors[0].msg, /INPUT_PULLDOWN/);
+  assert.match(run(sketch("timerBegin(1000000);"), { board: "nodemcu" }).errors[0].msg, /ESP32 function/);
+});
+
 const dig = (r, name) => r.digital.find(d => d.name === name);
 const at = (r, node, t) => { let k = 0; while (k < r.t.length - 1 && r.t[k] < t) k++; return r.nodes[node][k]; };
 // the frequency and duty of a recorded pin over its last ten periods
@@ -388,4 +505,13 @@ test("the EEPROM lives through a reset: a start counter reads 2 after RESET was 
   assert.ok(r.ok, r.error); assert.equal(r.mcu.U1.resets, 2); assert.deepEqual(said(r), ["2"]);
   // a new run starts from an erased memory
   assert.deepEqual(said(E.transient(nl, { tStop: 0.01 })), ["1"]);
+});
+
+test("a pin read straight after it was written answers with what was written, before the circuit has moved", () => {
+  // D7 is written from a read of D6 made in the same instant: it must be D6's opposite at every toggle
+  const code = "void setup() { Serial.begin(9600); pinMode(6, OUTPUT); pinMode(7, OUTPUT); }\nvoid loop() { digitalWrite(6, !digitalRead(6)); digitalWrite(7, !digitalRead(6)); Serial.print(digitalRead(6)); Serial.println(PIND & 0x80 ? 1 : 0); delay(10); }";
+  const nl = { nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2, 3], keys: ["D6", "D7"], has: {} },
+    { id: "R1", kind: "R", nodes: [2, 0], r: 1e3 }, { id: "R2", kind: "R", nodes: [3, 0], r: 1e3 }] };
+  const r = E.transient(nl, { tStop: 0.045 });
+  assert.ok(r.ok, r.error); assert.deepEqual(said(r), ["10", "01", "10", "01", "10"]);
 });

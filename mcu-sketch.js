@@ -615,7 +615,7 @@
     const INT = BT.int, LONG = BT.long, ULONG = BT["unsigned long"], DBL = BT.double, FLT = BT.float, CHAR = BT.char, BOOL = T.bool, VOID = T.void, STR = T.string, CSTR = T.cstr;
     const C = +(board.cost.stmt).toPrecision(4);
     const { typedefs, structs, enums } = ast;
-    const avr = board.arch === "avr", F64 = T.float(64), OBJ = name => ({ k: "obj", name });
+    const avr = board.arch === "avr", esp = board.arch === "esp32", F64 = T.float(64), OBJ = name => ({ k: "obj", name });
     const structCache = new Map(), vects = [];
     // the libraries the simulation runs: a class's methods as { a: argument types, r: result, g: it may wait (a generator) }
     const optT = t => ({ t, opt: true });
@@ -624,7 +624,7 @@
       Servo: { make: true, m: { attach: { a: [INT, optT(INT), optT(INT)], r: INT, g: true }, write: { a: [INT], r: VOID, g: true }, writeMicroseconds: { a: [INT], r: VOID, g: true },
         read: { a: [], r: INT }, readMicroseconds: { a: [], r: INT }, attached: { a: [], r: BOOL }, detach: { a: [], r: VOID, g: true }, setPeriodHertz: { a: [INT], r: VOID, esp: true } } },
       EEPROM: { m: { read: { a: [INT], r: BT.byte }, write: { a: [INT, INT], r: VOID, g: true }, update: { a: [INT, INT], r: VOID, g: true }, length: { a: [], r: BT["unsigned int"] },
-        begin: { a: [LONG], r: BOOL, esp: true }, commit: { a: [], r: BOOL, esp: true }, end: { a: [], r: VOID, esp: true } } },
+        begin: { a: [LONG], r: BOOL, esp: "ee" }, commit: { a: [], r: BOOL, esp: "ee" }, end: { a: [], r: VOID, esp: "ee" } } },
       Preferences: { make: true, m: Object.assign({ begin: { a: [CSTR, optT(BOOL)], r: BOOL }, end: { a: [], r: VOID }, clear: { a: [], r: BOOL }, remove: { a: [CSTR], r: BOOL }, isKey: { a: [CSTR], r: BOOL } },
         prefs("Char", BT.char), prefs("UChar", BT.byte), prefs("Short", BT.short), prefs("UShort", BT["unsigned short"]), prefs("Int", T.int(32, true)), prefs("UInt", T.int(32, false)), prefs("Long", LONG), prefs("ULong", ULONG),
         prefs("Long64", BT["long long"]), prefs("ULong64", BT["unsigned long long"]), prefs("Float", FLT), prefs("Double", T.float(64)), prefs("Bool", BOOL), prefs("String", STR)) },
@@ -867,7 +867,7 @@
       if (REGS[n.name]) return { c: `$.regR("${n.name}")`, t: T.int(REGS[n.name], false), lv: true, reg: n.name };
       if (stubNames.objects.has(n.name)) return { c: "0", t: { k: "stub", name: n.name } };
       if (funcs.has(n.name) || BUILTIN[n.name] || SPECIAL[n.name]) fail(`${n.name} is a function: it needs its brackets ()`, n.tok);
-      if (/^(PORT|DDR|PIN)[A-L]$|^(TCCR|OCR|TCNT|TIMSK|TIFR|ICR)\d|^(ADMUX|ADCSR|ADC[HL]?$|UCSR|UBRR|UDR|SPCR|SPSR|SPDR|TW[BCSD]R|EICR|EIMSK|PCICR|PCMSK|WDTCSR|MCUSR|SMCR|ACSR|EE[CD]R|EEAR)/.test(n.name)) fail(avr ? `${n.name}: this register is not in the simulation (the ports B, C and D, the three timers and the pin interrupts are); the Arduino functions do the same work` : `${n.name} is a register of the AVR boards: the ${board.name} has none by that name`, n.tok);
+      if (/^(PORT|DDR|PIN)[A-L]$|^(TCCR|OCR|TCNT|TIMSK|TIFR|ICR)\d|^(ADMUX|ADCSR|ADC[HL]?$|UCSR|UBRR|UDR|SPCR|SPSR|SPDR|TW[BCSD]R|EICR|EIMSK|PCICR|PCMSK|WDTCSR|MCUSR|SMCR|ACSR|EE[CD]R|EEAR)/.test(n.name)) fail(board.ports ? `${n.name}: this register is not in the simulation (the ports B, C and D, the three timers and the pin interrupts are); the Arduino functions do the same work` : avr ? `${n.name}: the ${board.chip}'s registers are not in the simulation (those of the ATmega328P boards are); the Arduino functions do the same work` : `${n.name} is a register of the AVR boards: the ${board.name} has none by that name`, n.tok);
       if (Object.prototype.hasOwnProperty.call(LIBC, n.name) || ["Servo", "Preferences"].includes(n.name)) fail(`${n.name} is a type: declare a variable of it (${n.name} name;)`, n.tok);
       return fail(`"${n.name}" is not declared`, n.tok);
     }
@@ -975,7 +975,7 @@
       if (!fd) fail(`${node.name}() takes arguments: an interrupt's function takes none`, node.tok);
       return fd.js;
     };
-    const TIMER = OBJ("hw_timer_t"), espOnly = n => { if (avr) fail(`${n.f.name}() is an ESP32 function${/^timer/.test(n.f.name) ? ": on this board set a timer by its registers (TCCR1A, TCCR1B, OCR1A, TIMSK1) and ISR(TIMER1_COMPA_vect)" : ""}`, n.tok); };
+    const TIMER = OBJ("hw_timer_t"), espOnly = n => { if (!esp) fail(`${n.f.name}() is an ESP32 function${/^timer/.test(n.f.name) ? (board.ports ? ": on this board set a timer by its registers (TCCR1A, TCCR1B, OCR1A, TIMSK1) and ISR(TIMER1_COMPA_vect)" : ": on this board keep time with millis() or micros()") : ""}`, n.tok); };
     // calls that take a function's name: their arguments are not plain values
     const SPECIAL = {
       attachInterrupt: n => { argc(n, 3); return { c: `$.attachInterrupt(${conv(ex(n.args[0]), INT, n.tok)},${fnRef(n.args[1], "attachInterrupt()")},${conv(ex(n.args[2]), INT, n.tok)})`, t: VOID }; },
@@ -1000,6 +1000,7 @@
       analogReadResolution: (n, a) => G("analogReadResolution", n, a, [INT], VOID),
       analogWriteResolution: (n, a) => G("analogWriteResolution", n, a, [INT, opt(INT)], VOID),
       analogWriteFrequency: (n, a) => G("analogWriteFrequency", n, a, [LONG, opt(LONG)], VOID),
+      analogWriteFreq: (n, a) => G("analogWriteFreq", n, a, [LONG], VOID, true), analogWriteRange: (n, a) => G("analogWriteRange", n, a, [LONG], VOID, true),
       analogSetAttenuation: (n, a) => G("analogSetAttenuation", n, a, [INT], VOID),
       analogSetPinAttenuation: (n, a) => G("analogSetPinAttenuation", n, a, [INT, INT], VOID),
       delay: (n, a) => G("delay", n, a, [T.float(64)], VOID, true),
@@ -1109,7 +1110,7 @@
         }
         const d = Object.prototype.hasOwnProperty.call(cls.m, m) ? cls.m[m] : null;
         if (!d) fail(cls.handle ? `a ${o.t.name} has no methods (use the timer functions: timerAlarm(timer, …))` : `${o.t.name}.${m}() is not in the simulation`, n.tok);
-        if (d.esp && avr) fail(`${o.t.name}.${m}() is on the ESP32 only`, n.tok);
+        if (d.esp && !(d.esp === "ee" ? board.eeBegin : esp)) fail(d.esp === "ee" ? `EEPROM.${m}() is not on this board: its EEPROM keeps every write at once` : `${o.t.name}.${m}() is on the ESP32 only`, n.tok);
         need(d.a.filter(q => !q.opt).length, d.a.length);
         const cs = d.a.map((q, i) => { const ty = q.t || q; if (i >= a.length) return d.fill !== undefined ? d.fill : null; return ty.k === "cstr" ? `$.cs(${conv(a[i], ty, n.args[i].tok)})` : conv(a[i], ty, n.args[i].tok); }).filter(q => q !== null);
         const c = `${o.c}.${d.js || m}(${cs.join(",")})`;
@@ -1266,7 +1267,8 @@
       const name = d.decl.name, list = funcs.get(name) || [];
       if (BUILTIN[name] || SPECIAL[name] || board.consts[name] !== undefined || REGS[name]) fail(`${name} is one of Arduino's own names`, d.tok);
       if (d.vect) {
-        if (!avr) fail(`ISR() belongs to the AVR boards: on the ${board.name} use attachInterrupt() or a timer (timerBegin, timerAttachInterrupt)`, d.tok);
+        if (!avr) fail(`ISR() belongs to the AVR boards: on the ${board.name} use attachInterrupt()${esp ? " or a timer (timerBegin, timerAttachInterrupt)" : ""}`, d.tok);
+        if (!board.ports) fail(`ISR(): the simulation runs the interrupt vectors of the ATmega328P boards only; on the ${board.name} use attachInterrupt()`, d.tok);
         if (d.vect === "TIMER0_OVF_vect") fail("TIMER0_OVF_vect belongs to Arduino's own millis(): the real sketch would not build (use TIMER0_COMPA_vect, or timer 1 or 2)", d.tok);
         if (!VECTS.test(d.vect)) fail(`ISR(${d.vect}): the simulation runs the timer vectors (TIMER1_COMPA_vect, TIMER2_OVF_vect, …), INT0_vect, INT1_vect and PCINT0_vect to PCINT2_vect`, d.tok);
         if (list.length) fail(`ISR(${d.vect}) is defined twice`, d.tok);
@@ -1341,7 +1343,7 @@
 
   function makeRun(factory, board, host, opts) {
     opts = opts || {};
-    const K = board.cost, avr = board.arch === "avr";
+    const K = board.cost, avr = board.arch === "avr", esp = board.arch === "esp32", regs = !!board.ports;
     const $ = { t: 0, simT: 0, lim: 0, l: 0, act: false, loops: 0, host };
     const err = msg => new SketchError(msg, $.l);
     $.err = err;
@@ -1402,8 +1404,14 @@
     const lastRead = new Map();
     const seen = (k, v) => { if (lastRead.get(k) !== v) { lastRead.set(k, v); $.act = true; } };
     const modes = new Map(), lvl = new Map();   // each pin's mode, and its output latch (an AVR's PORT bit)
+    // a pin read straight after it was written (digitalWrite(p, !digitalRead(q)) chains) answers with what was written:
+    // the circuit has not been solved since, and a real pin has followed its latch within nanoseconds
+    const drove = new Map(), lset = lvl.set.bind(lvl);
+    lvl.set = (k, v) => { drove.set(k, $.simT); return lset(k, v); };
+    const readPin = k => (modes.get(k) === MODE.OUTPUT && drove.get(k) === $.simT ? lvl.get(k) : host.read(k));
     $.pinMode = function* (p, m) {
       const k = pin(p); $.t += K.pinMode; if ($.t > $.simT) yield;
+      if (board.arch === "esp8266" && m >= 3) { if (m === 3) throw err("OUTPUT_OPEN_DRAIN is not in the simulation: use OUTPUT, or INPUT to let the pin go"); m = MODE.INPUT_PULLDOWN; }
       if (!board.canOutput(k) && m === MODE.OUTPUT) throw err(`${board.pinName(k)} is an input-only pin: it cannot be an OUTPUT`);
       if (!board.canPull(k, m)) warn(`${board.pinName(k)} has no internal ${m === MODE.INPUT_PULLDOWN ? "pull-down" : "pull-up"}: the pin floats unless the circuit pulls it`);
       // an AVR's pull-up is its PORT bit: INPUT clears it, INPUT_PULLUP sets it, OUTPUT then drives what it holds
@@ -1421,34 +1429,60 @@
       else host.write(k, v ? 1 : 0);
       $.act = true;
     };
-    $.digitalRead = p => { const k = pin(p); $.t += K.digitalRead; const v = host.read(k); seen(k, v); return v; };
+    $.digitalRead = p => { const k = pin(p); $.t += K.digitalRead; const v = readPin(k); seen(k, v); return v; };
     // the analogue inputs
-    let aref = 0, adcBits = board.adcBits, atten = 3;
+    const ADC = board.adc || {}, ATT = ADC.att || null;   // ESP32: zero and full scale by attenuation (0, 2.5, 6, 11 dB), typical
+    let aref = ADC.ref || 0, adcBits = board.adcBits, atten = 3;
     const pinAtten = new Map();
-    const ATT = [[0.075, 1.07], [0.08, 1.4], [0.1, 1.95], [0.13, 3.15]];   // ESP32: zero and full scale by attenuation (0, 2.5, 6, 11 dB), typical
-    $.analogReference = m => { aref = m; };
-    $.analogReadResolution = b => { if (avr) throw err("analogReadResolution() is not on this board (its ADC is 10 bit)"); adcBits = Math.max(1, Math.min(16, b | 0)); };
-    $.analogSetAttenuation = a => { atten = Math.max(0, Math.min(3, a | 0)); };
-    $.analogSetPinAttenuation = (p, a) => { pinAtten.set(pin(p), Math.max(0, Math.min(3, a | 0))); };
+    const notEsp = (name, instead) => { if (!esp) throw err(`${name}() is an ESP32 function${instead ? `: ${instead}` : ""}`); };
+    $.analogReference = m => { if (esp) return; if (!ADC.refs || ADC.refs[m] === undefined) throw err("analogReference(): this board has no such reference"); aref = m; };
+    $.analogReadResolution = b => {
+      if (!esp && !ADC.res) throw err(`analogReadResolution() is not on this board (its ADC is ${ADC.native || 10} bit)`);
+      adcBits = esp ? Math.max(1, Math.min(16, b | 0)) : Math.max(ADC.res[0], Math.min(ADC.res[1], b | 0));
+    };
+    $.analogSetAttenuation = a => { notEsp("analogSetAttenuation"); atten = Math.max(0, Math.min(3, a | 0)); };
+    $.analogSetPinAttenuation = (p, a) => { notEsp("analogSetPinAttenuation"); pinAtten.set(pin(p), Math.max(0, Math.min(3, a | 0))); };
     const adcPin = p => { const k = board.adcPin(p); if (k === null) throw err(`pin ${p} is not an analogue input on the ${board.name}`); return k; };
+    const scaleAdc = (raw, native) => (adcBits >= native ? raw * Math.pow(2, adcBits - native) : raw >> (native - adcBits));
     $.analogRead = function* (p) {
       const k = adcPin(p); if ($.t > $.simT) yield;
       const v = host.volts(k); $.t += K.analogRead;
       let n;
-      if (avr) { const ref = aref === 3 ? 1.1 : aref === 0 ? host.aref() : host.vcc(); n = ref > 0.05 ? Math.max(0, Math.min(1023, Math.floor(v / ref * 1024))) : 0; }
-      else { const [z, fs] = ATT[pinAtten.has(k) ? pinAtten.get(k) : atten], raw = Math.max(0, Math.min(4095, Math.round((v - z) / (fs - z) * 4095))); n = adcBits >= 12 ? raw * Math.pow(2, adcBits - 12) : raw >> (12 - adcBits); }
+      if (esp) { const [z, fs] = ATT[pinAtten.has(k) ? pinAtten.get(k) : atten]; n = scaleAdc(Math.max(0, Math.min(4095, Math.round((v - z) / (fs - z) * 4095))), 12); }
+      else {
+        // against the reference: the supply, the AREF pin or a fixed voltage
+        const R = ADC.refs[aref], ref = R === "aref" ? host.aref() : R === "vcc" ? host.vcc() : R, full = Math.pow(2, ADC.native);
+        n = scaleAdc(ref > 0.05 ? Math.max(0, Math.min(full - 1, Math.floor(v / ref * full))) : 0, ADC.native);
+      }
       seen("a" + k, n); return n;
     };
     $.analogReadMilliVolts = function* (p) {
+      notEsp("analogReadMilliVolts", "here analogRead(pin) * (supply in mV) / 1024");
       const k = adcPin(p); if ($.t > $.simT) yield;
       const v = host.volts(k); $.t += K.analogRead;
-      const [z, fs] = avr ? [0, host.vcc()] : ATT[pinAtten.has(k) ? pinAtten.get(k) : atten], mv = Math.round(Math.max(z, Math.min(fs, v)) * 1000);
+      const [z, fs] = ATT[pinAtten.has(k) ? pinAtten.get(k) : atten], mv = Math.round(Math.max(z, Math.min(fs, v)) * 1000);
       seen("a" + k, mv); return mv;
     };
     // PWM
-    let awBits = 8, awFreq = board.pwmFreq || 1000;
-    $.analogWriteResolution = (a, b) => { if (avr) throw err("analogWriteResolution() is not on this board (its PWM is 8 bit)"); awBits = Math.max(1, Math.min(16, (b === undefined ? a : b) | 0)); };
-    $.analogWriteFrequency = (a, b) => { if (avr) throw err("analogWriteFrequency() is not on this board"); awFreq = Math.max(1, b === undefined ? a : b); };
+    const AW = board.aw || {}, awOn = new Map();
+    let awBits = 8, awFreq = board.pwmFreq || 1000, awRange = AW.range || 255;
+    const awSet = (k, v) => { awOn.set(k, v); host.pwm(k, awFreq, v <= 0 ? 0 : v >= awRange ? 1 : v / awRange); };
+    $.analogWriteResolution = (a, b) => {
+      if (esp) { awBits = Math.max(1, Math.min(16, (b === undefined ? a : b) | 0)); return; }
+      if (!AW.res) throw err("analogWriteResolution() is not on this board (its PWM is 8 bit)");
+      awBits = Math.max(AW.res[0], Math.min(AW.res[1], a | 0)); awRange = Math.pow(2, awBits) - 1;
+    };
+    $.analogWriteFrequency = (a, b) => { notEsp("analogWriteFrequency", AW.freq ? "this board has analogWriteFreq(Hz)" : ""); awFreq = Math.max(1, b === undefined ? a : b); };
+    $.analogWriteFreq = function* (f) {
+      if (!AW.freq) throw err(`analogWriteFreq() is not on this board${esp ? ": the ESP32 has analogWriteFrequency(pin, Hz) and ledcAttach()" : ""}`);
+      $.t += K.call; if ($.t > $.simT) yield;
+      awFreq = Math.max(AW.freq[0], Math.min(AW.freq[1], f)); awOn.forEach((v, k) => awSet(k, v));
+    };
+    $.analogWriteRange = function* (r) {
+      if (!AW.rangeLim) throw err("analogWriteRange() is not on this board");
+      $.t += K.call; if ($.t > $.simT) yield;
+      awRange = Math.max(AW.rangeLim[0], Math.min(AW.rangeLim[1], r | 0)); awOn.forEach((v, k) => awSet(k, v));
+    };
     $.analogWrite = function* (p, v) {
       const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
       if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it has no PWM`);
@@ -1463,6 +1497,12 @@
         else host.pwm(k, w.f, w.fast ? (v + 1) / 256 : v / 255);
         return;
       }
+      if (!esp) {
+        // a pin with a DAC gives a true voltage (the UNO R4's A0), a pin without PWM switches on or off
+        if (board.dacBy === "analogWrite" && board.dac.includes(k)) { awOn.delete(k); host.dac(k, Math.max(0, Math.min(1, v / awRange))); return; }
+        if (AW.pins && !AW.pins.includes(k)) { host.mode(k, MODE.OUTPUT); host.write(k, v > awRange / 2 ? 1 : 0); lvl.set(k, v > awRange / 2 ? 1 : 0); warn(`${board.pinName(k)} has no PWM: analogWrite() switches it fully on or off`); return; }
+        awSet(k, v); return;
+      }
       const max = Math.pow(2, awBits) - 1;
       host.pwm(k, awFreq, v <= 0 ? 0 : v >= max ? 1 : v / (max + 1));
     };
@@ -1475,35 +1515,36 @@
     $.noTone = function* (p) { const k = pin(p); $.t += K.digitalWrite; if ($.t > $.simT) yield; host.mode(k, MODE.OUTPUT); host.write(k, 0); $.act = true; };
     // ESP32 LEDC: by pin (core 3) or by channel (core 2: ledcSetup + ledcAttachPin)
     const ledPin = new Map(), ledCh = new Map();
-    const notEsp = name => { if (avr) throw err(`${name}() is an ESP32 function: this board has analogWrite()`); };
+    const noLedc = "this board has analogWrite()";
     const ledSet = (k, c) => { const max = Math.pow(2, c.res); host.pwm(k, c.f, c.duty <= 0 ? 0 : c.duty >= max - 1 && max > 2 ? 1 : c.duty / max); };
     $.ledcAttach = function* (p, f, res, ch) {
-      notEsp("ledcAttach"); const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
+      notEsp("ledcAttach", noLedc); const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
       if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it has no PWM`);
       if (!(f > 0) || !(res >= 1 && res <= 20)) throw err(`ledcAttach(${p}, ${f}, ${res}): the frequency or the resolution is out of range`);
       void ch; const c = { f, res: res | 0, duty: 0 }; ledPin.set(k, c); modes.set(k, MODE.OUTPUT); ledSet(k, c); $.act = true; return 1;
     };
-    $.ledcSetup = (ch, f, res) => { notEsp("ledcSetup"); ledCh.set(ch, { f, res: res | 0, duty: 0, pins: [] }); return f; };
+    $.ledcSetup = (ch, f, res) => { notEsp("ledcSetup", noLedc); ledCh.set(ch, { f, res: res | 0, duty: 0, pins: [] }); return f; };
     $.ledcAttachPin = function* (p, ch) {
-      notEsp("ledcAttachPin"); const k = pin(p), c = ledCh.get(ch); $.t += K.analogWrite; if ($.t > $.simT) yield;
+      notEsp("ledcAttachPin", noLedc); const k = pin(p), c = ledCh.get(ch); $.t += K.analogWrite; if ($.t > $.simT) yield;
       if (!c) throw err(`ledcAttachPin(${p}, ${ch}): channel ${ch} has no ledcSetup()`);
       if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it has no PWM`);
       c.pins.push(k); modes.set(k, MODE.OUTPUT); ledSet(k, c); $.act = true;
     };
     $.ledcWrite = function* (x, duty) {
-      notEsp("ledcWrite"); $.t += K.analogWrite; if ($.t > $.simT) yield; $.act = true;
+      notEsp("ledcWrite", noLedc); $.t += K.analogWrite; if ($.t > $.simT) yield; $.act = true;
       if (ledCh.size && ledCh.has(x)) { const c = ledCh.get(x); c.duty = duty; c.pins.forEach(k => ledSet(k, c)); return 1; }
       const k = pin(x), c = ledPin.get(k); if (!c) throw err(`ledcWrite(${x}, …): pin ${x} has no ledcAttach()`);
       c.duty = duty; ledSet(k, c); return 1;
     };
     $.ledcWriteTone = function* (x, f) {
-      notEsp("ledcWriteTone"); $.t += K.analogWrite; if ($.t > $.simT) yield; $.act = true;
+      notEsp("ledcWriteTone", noLedc); $.t += K.analogWrite; if ($.t > $.simT) yield; $.act = true;
       const viaCh = ledCh.size && ledCh.has(x), c = viaCh ? ledCh.get(x) : ledPin.get(pin(x)); if (!c) throw err(`ledcWriteTone(${x}, …): nothing is attached`);
       c.f = f > 0 ? f : c.f; c.duty = f > 0 ? Math.pow(2, c.res) / 2 : 0; (viaCh ? c.pins : [pin(x)]).forEach(k => ledSet(k, c)); return f;
     };
     $.ledcRead = x => { const c = ledCh.size && ledCh.has(x) ? ledCh.get(x) : ledPin.get(pin(x)); return c ? c.duty : 0; };
-    $.ledcDetach = function* (p) { notEsp("ledcDetach"); const k = pin(p); if ($.t > $.simT) yield; ledPin.delete(k); host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); $.act = true; return 1; };
+    $.ledcDetach = function* (p) { notEsp("ledcDetach", noLedc); const k = pin(p); if ($.t > $.simT) yield; ledPin.delete(k); host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); $.act = true; return 1; };
     $.dacWrite = function* (p, v) {
+      notEsp("dacWrite", board.dacBy === "analogWrite" ? "on this board analogWrite(DAC, value)" : "this board has no DAC");
       const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
       if (!board.dac || !board.dac.includes(k)) throw err(`${board.pinName(k)} has no DAC${board.dac && board.dac.length ? ` (the DAC pins are ${board.dac.map(q => board.pinName(q)).join(" and ")})` : " (this board has none)"}`);
       modes.set(k, MODE.OUTPUT); host.dac(k, Math.max(0, Math.min(255, v | 0)) / 255); $.act = true;
@@ -1517,7 +1558,7 @@
     $.delayMicroseconds = function* (us) { if (us > 0) $.t += us * 1e-6; if ($.t > $.lim) yield; };
     $.yieldNow = function* () { if ($.t > $.lim) yield; };
     $.millis = () => { $.t += K.call; return Math.floor($.t * 1000) >>> 0; };
-    $.micros = () => { $.t += K.call; return (avr ? Math.floor($.t * 250000) * 4 : Math.floor($.t * 1e6)) >>> 0; };
+    $.micros = () => { $.t += K.call; return (board.usTick ? Math.floor($.t / board.usTick + 1e-9) * Math.round(board.usTick * 1e6) : Math.floor($.t * 1e6)) >>> 0; };
     // numbers
     let seed = 1;
     const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % 2147483648; };
@@ -1568,21 +1609,26 @@
     $.cli = () => { ien = false; $.t += K.stmt; };
     $.sei = () => { ien = true; $.t += K.stmt; serve($.t); };
     $.crit = d => { crit = Math.max(0, crit + d); if (!crit) serve($.t); };
+    const irqNames = l => l.map(q => board.pinName(q).replace(/^D(?=\d)/, "")).join(l.length > 2 ? ", " : " and ");
     const irqKey = n => {
-      if (board.irq === "any") return pin(n);
+      if (board.irq === "any") {
+        const lim = board.irqPins, k = lim && n === -1 ? null : pin(n);
+        if (lim && !lim.includes(k)) throw err(lim.length > 4 ? `the ${board.name} has no interrupt on ${board.pins.filter(q => q.out && !q.onboard && !lim.includes(q.key)).map(q => board.pinName(q.key)).join(", ")}` : `the ${board.name} has interrupts on pins ${irqNames(lim)} only`);
+        return k;
+      }
       const k = (board.irq || [])[n];
       if (!k) { const pins = (board.irq || []).map(q => board.pinName(q).replace(/^D/, "")); throw err(`interrupt ${n} does not exist: the ${board.name} has interrupts on pins ${pins.join(" and ")} only, written attachInterrupt(digitalPinToInterrupt(${pins[0]}), …)`); }
       return k;
     };
-    $.pinToIrq = p => (board.irq === "any" ? p : (board.irq || []).indexOf(board.pinOf(p)));
+    $.pinToIrq = p => (board.irq === "any" ? (board.irqPins && !board.irqPins.includes(board.pinOf(p)) ? -1 : p) : (board.irq || []).indexOf(board.pinOf(p)));
     $.attachInterrupt = (n, fn, mode) => {
       $.t += K.call;
       const k = irqKey(n), md = (board.irqModes || [])[mode];
-      if (md === undefined || md === null) throw err(`attachInterrupt(): the mode is RISING, FALLING, CHANGE${avr ? " or LOW" : ", ONLOW or ONHIGH"}`);
+      if (md === undefined || md === null) throw err(`attachInterrupt(): the mode is ${board.irqNames || "RISING, FALLING or CHANGE"}`);
       irq.set(k, { fn, mode: md }); rewatch(); watch.set(k, host.read(k));
-      if (avr) { reg.EIMSK |= 1 << n; reg.EICRA = (reg.EICRA & ~(3 << (2 * n))) | (md << (2 * n)); }
+      if (regs) { reg.EIMSK |= 1 << n; reg.EICRA = (reg.EICRA & ~(3 << (2 * n))) | (md << (2 * n)); }
     };
-    $.detachInterrupt = n => { $.t += K.call; irq.delete(irqKey(n)); rewatch(); if (avr) reg.EIMSK &= ~(1 << n); };
+    $.detachInterrupt = n => { $.t += K.call; irq.delete(irqKey(n)); rewatch(); if (regs) reg.EIMSK &= ~(1 << n); };
     // pulseIn: the main sketch sleeps to its timeout; the edge it waits for wakes it at the edge's time
     function* until(k, want, end) {
       if (host.read(k) === want) return true;
@@ -1735,7 +1781,7 @@
     const portBits = (q, f) => board.ports[q].reduce((v, k, i) => (k && f(k) ? v | (1 << i) : v), 0);
     $.regR = name => {
       const m = /^(PORT|DDR|PIN)([B-D])$/.exec(name);
-      if (m) return portBits(m[2], m[1] === "PORT" ? k => lvl.get(k) : m[1] === "DDR" ? k => modes.get(k) === MODE.OUTPUT : k => { const v = host.read(k); seen(k, v); return v; });
+      if (m) return portBits(m[2], m[1] === "PORT" ? k => lvl.get(k) : m[1] === "DDR" ? k => modes.get(k) === MODE.OUTPUT : k => { const v = readPin(k); seen(k, v); return v; });
       if (/^TCNT/.test(name)) return tcnt(+name[4]);
       if (name === "SREG") return ien ? 0x80 : 0;
       return reg[name] || 0;
@@ -1784,9 +1830,9 @@
     // ---- EEPROM, Preferences, Servo -------------------------------------------------------------------
     const local = {};
     const kept = (name, make) => (host.store ? host.store(name, make) : local[name] || (local[name] = make()));
-    const ee = $.ee = { d: kept("eeprom", () => new Uint8Array(board.eeprom || 1024).fill(255)), n: avr ? board.eeprom || 1024 : 0, dirty: false };
+    const ee = $.ee = { d: kept("eeprom", () => new Uint8Array(board.eeprom || 1024).fill(255)), n: board.eeBegin ? 0 : board.eeprom || 1024, dirty: false };
     ee.ix = i => {
-      if (!ee.n) throw err("EEPROM.begin(size) has to come first on the ESP32");
+      if (!ee.n) throw err(`EEPROM.begin(size) has to come first on the ${esp ? "ESP32" : board.name}`);
       if (!(i >= 0 && i < ee.n)) throw err(`EEPROM address ${i} is outside the memory (0 to ${ee.n - 1})`);
       return i;
     };
@@ -1798,7 +1844,7 @@
     // an AVR's write of one byte takes 3.3 ms and blocks the sketch
     ee.set = function* (i, v, always) {
       ee.ix(i); v &= 255;
-      if (ee.d[i] !== v || always) { ee.d[i] = v; ee.dirty = !avr; if (avr) { $.t += 3.3e-3; if ($.t > $.lim) yield; } }
+      if (ee.d[i] !== v || always) { ee.d[i] = v; ee.dirty = !!board.eeBegin; if (avr) { $.t += 3.3e-3; if ($.t > $.lim) yield; } }
     };
     ee.write = function* (i, v) { yield* ee.set(i, v, true); };
     ee.update = function* (i, v) { yield* ee.set(i, v, false); };
@@ -1915,7 +1961,7 @@
       get alarm() { let m = Infinity; alarms.forEach(a => { if (a.t < m) m = a.t; }); return m; },
       get watch() { return watch; },
       get fast() { return irq.size > 0 || alarms.size > 0 || pcint.some(Boolean); },
-      get notes() { return !avr && ee.dirty ? ["EEPROM was written without EEPROM.commit() after it: the real board would not keep the data"] : []; },
+      get notes() { return board.eeBegin && ee.dirty ? ["EEPROM was written without EEPROM.commit() after it: the real board would not keep the data"] : []; },
       get line() { return $.l; }, get loops() { return $.loops; }, get active() { return $.act; },
       input(text) { ser.inbuf += text; }
     };
@@ -1931,14 +1977,14 @@
     let res;
     try {
       const pp = P.preprocess(code, board.defines);
-      const avr = board.arch === "avr";
-      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(avr ? [] : ["hw_timer_t", "portMUX_TYPE"]) };
+      const esp = board.arch === "esp32";
+      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []) };
       pp.headers.forEach(({ h, line }) => {
         if (P.KNOWN_HEADERS.has(h)) return;
         if (P.LIB_HEADERS[h]) {
           const name = P.LIB_HEADERS[h];
-          if (avr && h === "ESP32Servo.h") throw new SketchError("#include <ESP32Servo.h>: on this board the servo library is <Servo.h>", line, 1);
-          if (avr && name === "Preferences") throw new SketchError("#include <Preferences.h>: Preferences is an ESP32 library (this board keeps data in its EEPROM: #include <EEPROM.h>)", line, 1);
+          if (!esp && h === "ESP32Servo.h") throw new SketchError("#include <ESP32Servo.h>: on this board the servo library is <Servo.h>", line, 1);
+          if (!esp && name === "Preferences") throw new SketchError("#include <Preferences.h>: Preferences is an ESP32 library (this board keeps data in its EEPROM: #include <EEPROM.h>)", line, 1);
           stubNames.libs.add(name); return;
         }
         const lib = P.STUB_HEADERS[h];
@@ -1947,7 +1993,7 @@
         throw new SketchError(`#include <${h}>: this library is not in the simulation (it still works on the real board)`, line, 1);
       });
       const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes], laterClasses: ["LiquidCrystal", "SoftwareSerial", "Adafruit_NeoPixel", "Stepper"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
-        needInclude: { Servo: avr ? "#include <Servo.h>" : "#include <ESP32Servo.h>", Preferences: "#include <Preferences.h>" } });
+        needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames);
       const factory = new Function("$", js);
       res = { ok: true, errors: [], warnings, js, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };

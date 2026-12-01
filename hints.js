@@ -233,7 +233,7 @@
     "logicsrc.rs": "The output resistance: about 25–50 Ω for a microcontroller's push-pull pin.",
     "timer555.model": "The timer type. NE555: the bipolar original, 4.5–16 V; its output rises only to about VCC − 1.4 V.",
     "mcu.board": "The board: its chip, pin names, supply voltage and what each pin can do (PWM, analogue inputs, DAC). Wires stay on the pins of the same name.",
-    "mcu.power": "USB: the board has its 5 V from a computer or a charger, up to 500 mA. The circuit: it starts only when your circuit feeds its VIN pin (7–12 V on an Arduino) or its 5V pin.",
+    "mcu.power": "USB: the board has its 5 V from a computer or a charger, up to 500 mA. The circuit: it starts only when your circuit feeds its VIN pin (7–12 V on an Arduino) or its 5V pin. A Pro Mini and the ESP32 module have no USB: the circuit feeds them.",
     "mcu.code": "The board's program (an Arduino sketch), kept in the circuit's file. Edit code opens it in the Code tab under the schematic.",
     "rail.name": "The rail's name (VCC, +12V, B+). Every rail and sheet connector with this name is one net, on any sheet.",
     "rail.v": "The rail's voltage against ground, negative for a negative rail (VEE, bias). Rails with one name should have one voltage; Checks reports a mismatch.",

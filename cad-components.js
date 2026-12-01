@@ -437,26 +437,30 @@
   const mcuGeomCache = new Map();
   function mcuGeom(B) {
     if (mcuGeomCache.has(B.id)) return mcuGeomCache.get(B.id);
-    const esp = B.arch === "esp32", rst = esp ? "EN" : "RESET";
+    const S = B.sym, rst = S.rst, W = B.power, E = B.elec, pwm = k => B.pwm[k] || (B.aw && B.aw.pins && B.aw.pins.includes(k));
     const by = k => B.pin(k), P = (id, x, y, side, label, name) => ({ id, x, y, side, label, name });
-    const io = k => { const q = by(k); return [k, q.label, q.note ? `${q.label.replace(/^~/, "")}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}` : q.label.replace(/^~/, "") + (B.pwm[k] ? " (PWM)" : q.adc !== undefined ? " (analogue input)" : "")]; };
-    const left = [[rst, rst, esp ? "EN: low holds the chip in reset (pulled up on the board)" : "RESET: low restarts the sketch (pulled up on the board)"]];
-    if (!esp) left.push(["AREF", "AREF", "AREF: the analogue reference, for analogReference(EXTERNAL)"], null);
-    const right = [];
-    if (esp) {
-      [36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13].forEach(n => left.push(io("IO" + n)));
-      [23, 22, 1, 3, 21, 19, 18, 5, 17, 16, 4, 0, 2, 15].forEach(n => right.push(io("IO" + n)));
-    } else {
-      B.pins.filter(q => q.adc !== undefined).forEach(q => left.push(io(q.key)));
-      for (let n = 0; n <= 13; n++) right.push(io("D" + n));
-    }
+    const io = k => { const q = by(k); return [k, q.label, q.note ? `${q.label.replace(/^~/, "")}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}` : q.label.replace(/^~/, "") + (pwm(k) ? " (PWM)" : q.adc !== undefined ? " (analogue input)" : "")]; };
+    const left = [[rst, rst, rst === "RESET" ? "RESET: low restarts the sketch (pulled up on the board)" : `${rst}: low holds the chip in reset (pulled up on the board)`]];
+    if (S.aref) left.push(["AREF", "AREF", B.arch === "avr" ? "AREF: the analogue reference, for analogReference(EXTERNAL)" : "AREF: the analogue reference, for analogReference(AR_EXTERNAL)"]);
+    if (S.rst === "RESET" || S.gap) left.push(null);
+    S.left.forEach(k => left.push(k ? io(k) : null));
+    const right = S.right.map(k => (k ? io(k) : null));
     const n = Math.max(left.length, right.length), y0 = -10 * Math.floor(n / 2), top = y0 - 20, bot = y0 + 10 * n;
     const pins = [];
     left.forEach((q, k) => { if (q) pins.push(P(q[0], -60, y0 + 10 * k, "l", q[1], q[2])); });
-    right.forEach((q, k) => pins.push(P(q[0], 60, y0 + 10 * k, "r", q[1], q[2])));
-    const sup = esp ? [["5V", -10], ["3V3", 10]] : [["VIN", -20], ["5V", 0], ["3V3", 20]];
-    const SUP = { VIN: `VIN: the board's supply input, ${B.power.vinMin} to ${B.power.vinMax} V, through its 5 V regulator`, "5V": esp ? "5V: the USB supply (or 5 V fed in here), the input of the 3.3 V regulator" : "5V: the chip's supply, from USB or the regulator (or 5 V fed in here)", "3V3": esp ? "3V3: the chip's supply, from the board's regulator" : `3V3: 3.3 V out, ${B.power.reg33.max * 1000} mA at most` };
-    sup.forEach(([id, x]) => pins.push(P(id, x, top - 10, "t", id, SUP[id])));
+    right.forEach((q, k) => { if (q) pins.push(P(q[0], 60, y0 + 10 * k, "r", q[1], q[2])); });
+    // the supplies on top: what each pin is on this board
+    const regOf = id => W.regs.find(r => r.out === id), fedBy = id => W.regs.find(r => r.in === id);
+    const sup = id => {
+      const r = regOf(id), f = fedBy(id);
+      if (W.vin && W.vin.pin === id && f && f.ext) return `${id}: the board's supply input, ${W.vin.min} to ${W.vin.max} V, through its ${f.v} V regulator`;
+      if (W.link && W.link.to === id) return `${id}: the board's supply, from USB through a diode, or ${W.vin.min} to ${W.vin.max} V fed in here; the input of the ${f.v} V regulator`;
+      if (id === W.vcc) return W.usbTo === id ? `${id}: the chip's supply, from USB or the regulator (or ${E.vcc} V fed in here)` : r ? `${id}: the chip's supply, from the board's regulator${r.ext ? ` (or ${E.vcc} V fed in here)` : ""}` : `${id}: the module's supply, ${E.vcc} V fed in here (it takes up to 0.5 A in bursts)`;
+      if (W.usbTo === id) return `${id}: the USB supply${W.link ? "" : ` (or 5 V fed in here)`}${f ? `, the input of the ${f.v} V regulator` : ""}`;
+      return `${id}: ${r.v} V out, ${r.small ? "a few tens of mA" : `${Math.round(r.max * 1000)} mA`} at most`;
+    };
+    const xs = W.rails.length === 1 ? [0] : W.rails.length === 2 ? [-10, 10] : [-20, 0, 20];
+    W.rails.forEach((id, k) => pins.push(P(id, xs[k], top - 10, "t", id, sup(id))));
     pins.push(P("GND", 0, bot + 10, "b", "GND", "GND: ground"));
     const g = { box: [-40, top, 40, bot], bbox: [-60, top - 10, 60, bot + 10], pins, rst };
     mcuGeomCache.set(B.id, g);
@@ -1124,7 +1128,7 @@
       ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = COL.value;
       ctx.fillText(B.short, 0, y0 + 8);
       // the on-board LED (L on an Arduino, GPIO 2 here): lit as the last simulation left it
-      const led = B.led || (B.arch === "esp32" ? "IO2" : null), on = led && root.McuState ? root.McuState.level(c.id, led) : 0;
+      const led = B.lamp, on = led && root.McuState ? root.McuState.level(c.id, led, B.ledLow) : 0;
       if (led) {
         ctx.save(); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, y1 - 8, 3, 0, Math.PI * 2);
         if (on > 0) { ctx.fillStyle = `rgba(255, 179, 0, ${Math.min(1, 0.25 + 0.75 * on)})`; ctx.shadowColor = "#ffb300"; ctx.shadowBlur = 8 * on; ctx.fill(); }
@@ -4561,31 +4565,63 @@
       value: c => mcuBoard(c).chip,
       partNo: c => mcuBoard(c).mpn,
       fields: [
-        { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, `${b.name} · ${b.chip}, ${b.elec.vcc} V`]) },
-        { key: "power", label: "Powered from", kind: "select", wide: true, options: [["usb", "USB (5 V from the computer)"], ["ext", "The circuit (VIN or 5V pin)"]] },
+        { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, `${b.name} · ${b.chip}, ${b.elec.vcc} V`, b.group]) },
+        { key: "power", label: "Powered from", kind: "select", wide: true, get: c => (mcuBoard(c).power.usb ? c.params.power : "ext"),
+          options: c => { const W = mcuBoard(c).power, own = `The circuit (${W.rails.filter(r => r !== "VBUS" && (r === W.vcc || !W.regs.some(q => q.out === r))).join(" or ")} pin)`; return W.usb ? [["usb", "USB (5 V from the computer)"], ["ext", own]] : [["ext", own]]; } },
         { key: "code", label: "Sketch", kind: "code", wide: true }],
       info: c => {
-        const B = mcuBoard(c), E = B.elec, esp = B.arch === "esp32";
-        return `${B.name} (${B.chip}): ${E.vcc} V pins, ${Math.round(E.pinRated * 1000)} mA a pin (${Math.round(E.pinMax * 1000)} mA is its limit), ${Math.round(E.total * 1000)} mA for all pins together. `
+        const B = mcuBoard(c), E = B.elec, W = B.power, A = B.arch, mA = v => Math.round(v * 1000);
+        const names = l => l.map(k => B.pinName(k).replace(/^(D|IO|GP)(?=\d)/, "")), list = l => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0]);
+        const strap = B.pins.filter(q => q.strap).map(q => q.key), inOnly = B.pins.filter(q => !q.out && !q.analogOnly).map(q => q.key);
+        let adc, pwm, more = "";
+        if (A === "avr") {
+          const slow = Object.keys(B.pwm).filter(k => !B.pwm[k].fast), fast = Object.keys(B.pwm).filter(k => B.pwm[k].fast);
+          adc = `analogRead() gives 0 to 1023 over 0 to ${E.vcc} V (or AREF)`;
+          pwm = `analogWrite() is ${Math.round(B.pwm[slow[0]].f)} Hz PWM on pins ${list(names(slow))} and ${Math.round(B.pwm[fast[0]].f)} Hz on ${list(names(fast))}`;
+        } else if (A === "esp32") {
+          adc = `analogRead() gives 0 to 4095 over about ${B.adc.att[3][0] || 0} to ${B.adc.att[3][1]} V (11 dB attenuation)`;
+          pwm = "PWM is ledcAttach() and ledcWrite()" + (B.dac.length ? `, GPIO ${list(names(B.dac))} have a DAC (dacWrite)` : "");
+          more = (inOnly.length ? `GPIO ${list(names(inOnly))} are inputs only; ` : "") + `GPIO ${list(names(strap))} set the chip's start-up mode, so keep loads off them at reset. Wi-Fi and Bluetooth calls answer but send nothing. `;
+        } else if (A === "esp8266") {
+          adc = "analogRead(A0) gives 0 to 1023 over 0 to 3.2 V, the board's only analogue input";
+          pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";
+          more = "D3, D4 and D8 set the chip's start-up mode (the board holds them with its own resistors): keep loads off them at reset. Wi-Fi calls answer but send nothing. ";
+        } else if (A === "rp2040") {
+          adc = "analogRead() gives 0 to 1023 over 0 to 3.3 V on GP26 to GP28 (analogReadResolution(12) for 0 to 4095)";
+          pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";
+          more = "The sketch is the one of the Arduino core for the Pico (Earle Philhower's). ";
+        } else {
+          adc = "analogRead() gives 0 to 1023 over 0 to 5 V (analogReadResolution(14) for 0 to 16383)";
+          pwm = `analogWrite() is 490 Hz PWM on pins ${list(names(B.aw.pins))}, and a true analogue voltage on A0, its DAC`;
+        }
+        const vin = W.vin ? W.rails.filter(r => r === W.vin.pin).map(r => `Feed ${r} with ${W.vin.min} to ${W.vin.max} V`)[0] : null;
+        const er = W.regs.find(r => r.ext);
+        const feed = !W.usb && !W.regs.length ? `Feed its ${W.vcc} pin with ${E.vcc} V. ` : vin ? `${vin}${er ? `, or the ${er.out} pin with ${er.v} V` : ""}. ` : `Without USB, feed its ${W.usbTo} pin with 5 V. `;
+        return `${B.name} (${B.chip}): ${E.vcc} V pins, ${mA(E.pinRated)} mA a pin${E.pinMax > E.pinRated ? ` (${mA(E.pinMax)} mA is its limit)` : ""}${E.total ? `, ${mA(E.total)} mA for all pins together` : ""}. `
           + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
-          + (esp ? "analogRead() gives 0 to 4095 over about 0.1 to 3.1 V (11 dB attenuation), PWM is ledcAttach() and ledcWrite(), GPIO 25 and 26 have a DAC (dacWrite). GPIO 34 to 39 are inputs only; 0, 2, 5, 12 and 15 set the chip's start-up mode, so keep loads off them at reset. A pin stands 3.6 V at most: 5 V on a pin damages the chip. Wi-Fi and Bluetooth calls answer but send nothing. "
-            : `analogRead() gives 0 to 1023 over 0 to 5 V (or AREF), analogWrite() is 490 Hz PWM on pins 3, 9, 10, 11 and 980 Hz on 5 and 6. Feed VIN with ${B.power.vinMin} to ${B.power.vinMax} V, or the 5V pin with 5 V. `)
-          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold, the timers" + (esp ? "" : " and port registers") + ", Servo and EEPROM. Not modelled: the libraries for displays and sensors (they come in a later version).";
+          + `${adc}, ${pwm}. ${feed}${more}`
+          + (E.vcc < 4 ? `A pin stands ${(E.vcc + E.vmax).toFixed(1)} V at most: 5 V on a pin damages the chip. ` : "")
+          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold" + (A === "esp32" ? ", the timers" : B.ports ? ", the timers and port registers" : "") + ", Servo and EEPROM. Not modelled: the libraries for displays and sensors (they come in a later version)"
+          + (A === "avr" && !B.ports ? `, the ${B.chip}'s registers (those of the ATmega328P boards are)` : "") + (W.link ? "; the buck-boost converter is taken as a low-drop regulator, so below 3.4 V on VSYS the simulation gives less than the real board" : "") + ".";
       },
       build: (c, net, alloc, out, ctx) => {
         const B = mcuBoard(c), G = mcuGeom(B), P = B.power, E = B.elec, wired = id => !ctx || !ctx.wired || ctx.wired(id), in_ = id => ({ id: c.id + "#" + id, internal: true });
-        const g = net("GND"), v5 = net("5V"), v33 = net("3V3"), vcc = E.vcc > 4 ? v5 : v33;
+        const g = net("GND"), vcc = net(P.vcc);
         // a gigohm to ground: a board left unwired does not float
-        out.push(Object.assign(in_("lg"), { kind: "R", nodes: [g, 0], r: 1e9 }), Object.assign(in_("l5"), { kind: "R", nodes: [v5, g], r: 1e6 }));
+        out.push(Object.assign(in_("lg"), { kind: "R", nodes: [g, 0], r: 1e9 }));
+        P.leak.forEach(id => out.push(Object.assign(in_(id === "5V" ? "l5" : "l" + id), { kind: "R", nodes: [net(id), g], r: 1e6 })));
         // USB: 5 V (less a diode on the boards that have one) behind the cable and the fuse
-        if (c.params.power !== "ext") { const u = alloc(); out.push(Object.assign(in_("usb"), { kind: "V", nodes: [u, g], v: P.usb }), Object.assign(in_("usbr"), { kind: "R", nodes: [u, v5], r: P.usbR })); }
+        if (P.usb && c.params.power !== "ext") { const u = alloc(); out.push(Object.assign(in_("usb"), { kind: "V", nodes: [u, g], v: P.usb }), Object.assign(in_("usbr"), { kind: "R", nodes: [u, net(P.usbTo)], r: P.usbR })); }
+        // a Schottky diode from the USB supply to the board's own (the Pico's VBUS to VSYS)
+        if (P.link) out.push(Object.assign(in_(P.link.id), { kind: "D", nodes: [net(P.link.from), net(P.link.to)], is: 1e-6, n: 1.05 }));
         const reg = (id, i, o, r) => out.push(Object.assign(in_(id), { kind: "REG", nodes: [i, o, g], model: regModel({ adj: 0, pol: 1, vref: r.v, iq: 5e-3, line: 3e-4, g: 100, ilim: r.max * 1.3, vdo: r.drop, vsat: 0.3 }) }));
-        if (P.reg5 && net("VIN") !== undefined && wired("VIN")) reg("reg5", net("VIN"), v5, P.reg5);
-        reg("reg33", v5, v33, P.reg33);
+        P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) reg(r.id, net(r.in), net(r.out), r); });
         // the chip's own current, the reset pull-up
         out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
         const rst = net(G.rst), aref = net("AREF");
         out.push(Object.assign(in_("rst"), { kind: "R", nodes: [vcc, rst], r: 10e3 }));
+        // the board's own resistors on its pins (start-up levels, an input divider)
+        (B.ext || []).forEach(x => { if (net(x.a) !== undefined && wired(x.a)) out.push(Object.assign(in_(x.id), { kind: "R", nodes: [net(x.a), x.b === "VCC" ? vcc : g], r: x.r })); });
         // the pins' protection diodes, to the supply and to ground through a few ohms each way
         const ch = alloc(), cl = alloc();
         out.push(Object.assign(in_("ch"), { kind: "R", nodes: [ch, vcc], r: 5 }), Object.assign(in_("cl"), { kind: "R", nodes: [cl, g], r: 5 }));
@@ -5007,7 +5043,7 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
-    { group: "Microcontroller boards", items: [["mcu", null, "Arduino UNO R3"], ["mcu", { board: "nano" }, "Arduino Nano"], ["mcu", { board: "esp32" }, "ESP32-DevKitC"]] },
+    { group: "Microcontroller boards", items: (root.McuBoards ? root.McuBoards.list : []).map(b => ["mcu", b.id === "uno" ? null : { board: b.id }, b.name]) },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },
       ["opamp", { model: "TL071" }, "TL071 (JFET)"], ["opamp", { model: "TL072" }, "TL072 (dual JFET)"], ["opamp", { model: "TL074" }, "TL074 (quad JFET)"],
