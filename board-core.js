@@ -1135,14 +1135,14 @@
       case "vactrol": return ["VTL5C", "WIRE-4"];
       // a neon on the board or on the panel; a magic eye in its socket (often on the front panel: wired)
       case "neon": return ["NEON-T2", "WIRE-2"];
-      case "eye": { const d = `SOCKET-${(L.EYES[p.model] || {}).base || "UX6"}`; return [d, "WIRE-4"]; }
+      case "eye": { const d = `SOCKET-${(L.EYES[p.model] || {}).base || "UX6"}`; return [d, `WIRE-${wires}`]; }
       // a mercury-vapour rectifier in its UX4 socket (the 866A's anode on its top cap); a lamp, a battery
       // and a panel meter on the chassis or the front panel, wired; a nixie's flying leads, wired
       case "hgrect": { const m = L.HGRECTS[p.model] || L.HGRECTS["83"]; return [m.cap ? "SOCKET-UX4-CAP" : "SOCKET-UX4", m.full ? "WIRE-3" : "WIRE-2"]; }
       case "lamp": return ["WIRE-2", t2];
       case "battery": return ["WIRE-2", t2];
       case "meter": return ["WIRE-2", t2];
-      case "nixie": return ["WIRE-11"];
+      case "nixie": case "vfd": return [`WIRE-${wires}`];
       case "speaker": return [t2, "JACK-6.35", "WIRE-2"];
       case "siggen": return ["JACK-RCA", "JACK-6.35", "JACK-3.5", t2, "WIRE-2"];
       // a logic source stands for the board or microcontroller pin that drives it: two terminals

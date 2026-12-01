@@ -389,7 +389,7 @@
   // the lit LEDs' colours (r,g,b)
   const LED_GLOW = { red: "255,69,58", yellow: "255,214,10", green: "48,209,88", blue: "64,156,255" };
   // the glow of a neon (orange), a gas regulator (violet) and a magic eye's target (green)
-  const GAS_GLOW = { neon: "255,112,40", gasreg: "190,120,255", eye: "90,255,160", hg: "120,170,255" };
+  const GAS_GLOW = { neon: "255,112,40", gasreg: "190,120,255", eye: "90,255,160", hg: "120,170,255", vfd: "80,255,210" };
   const COL = { body: "#58a6ff", bodySel: "#00e5ff", tube: "#e6edf3", hot: "#ff7b72", text: "#e6edf3", value: "#79c0ff", fill: "#0d1420" };
   function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
 
@@ -1101,17 +1101,55 @@
     },
     // a nixie tube: the envelope, the anode mesh above, the cathodes' leads below and the digit
     // that glows (c._digit 0–9 and c._lit its brightness), the other digits faint behind it
+    // A top-viewing tube (read through its dome) is drawn round, a side-viewing one as its tall
+    // bulb on its side; decimal points (c._dl, c._dr: their brightness) sit low beside the digit
     nixie(ctx, c) {
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-48, -30, 96, 62, 14) : ctx.rect(-48, -30, 96, 62); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
-      line(ctx, [0, -40, 0, -24]); ctx.save(); ctx.setLineDash([2, 2]); line(ctx, [-16, -24, 16, -24]); ctx.restore();
-      for (let k = 0; k < 10; k++) line(ctx, [-45 + 10 * k, 40, -45 + 10 * k, 32]);
+      const m = (c && NIXIES[c.params.model]) || NIXIES["IN-14"], top = m.view === "top", dps = m.dp || "";
+      ctx.beginPath();
+      if (top) ctx.arc(0, 2, 30, 0, Math.PI * 2);
+      else if (ctx.roundRect) ctx.roundRect(-48, -30, 96, 62, 14); else ctx.rect(-48, -30, 96, 62);
+      ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      line(ctx, [0, -40, 0, top ? -28 : -24]); ctx.save(); ctx.setLineDash([2, 2]); line(ctx, [-16, -24, 16, -24]); ctx.restore();
+      for (let k = 0; k < 10; k++) line(ctx, [-45 + 10 * k, 40, -45 + 10 * k, top ? Math.min(40, 2 + Math.sqrt(Math.max(0, 900 - (-45 + 10 * k) ** 2))) : 32]);
+      if (dps.includes("L")) line(ctx, [-50, 10, top ? -28 : -48, 10]);
+      if (dps.includes("R")) line(ctx, [50, 10, top ? 28 : 48, 10]);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = "34px ui-monospace, monospace"; ctx.fillStyle = "rgba(160,170,180,0.18)"; ctx.fillText("8", 0, 4);
+      ctx.font = `${top ? 30 : 34}px ui-monospace, monospace`; ctx.fillStyle = "rgba(160,170,180,0.18)"; ctx.fillText("8", 0, 4);
+      const dot = (x, a) => { ctx.beginPath(); ctx.arc(x, 15, 2.2, 0, Math.PI * 2); if (a > 0) { ctx.save(); ctx.fillStyle = `rgba(${GAS_GLOW.neon},${(0.35 + 0.65 * a).toFixed(3)})`; ctx.shadowColor = `rgba(${GAS_GLOW.neon},0.95)`; ctx.shadowBlur = 6 + 6 * a; ctx.fill(); ctx.restore(); } else { ctx.fillStyle = "rgba(160,170,180,0.25)"; ctx.fill(); } };
+      if (dps.includes("L")) dot(-13, (c && c._dl) || 0);
+      if (dps.includes("R")) dot(13, (c && c._dr) || 0);
       const d = c && c._digit, lit = c && c._lit;
       if (d !== undefined && d !== null && lit > 0) {
         ctx.save(); ctx.fillStyle = `rgba(${GAS_GLOW.neon},${(0.35 + 0.65 * lit).toFixed(3)})`; ctx.shadowColor = `rgba(${GAS_GLOW.neon},0.95)`; ctx.shadowBlur = 10 + 10 * lit; ctx.fillText(String(d), 0, 4); ctx.restore();
       }
       ctx.textBaseline = "alphabetic";
+    },
+    // a VFD: its bulb, the digits as seven segments and a point (the service digit of an ИВ-18 a bar,
+    // a minus and a point), faint, the lit ones glowing green from c._vfd [digit][segment] 0–1;
+    // the leads from the anodes above and from the grids and the filament below
+    vfd(ctx, c) {
+      const m = VFDS[c && c.params.model] || VFDS["IV-11"], G = vfdGeom(m), hw = G.hw, lit = c && c._vfd;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-hw + 4, -38, 2 * hw - 8, 76, 16); else ctx.rect(-hw + 4, -38, 2 * hw - 8, 76);
+      ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      G.pins.forEach(p => line(ctx, [p.x, p.y, p.x, p.y < 0 ? -38 : 38]));
+      const n = G.grids, cw = Math.min(30, (2 * hw - 20) / n), w = cw * 0.55, h = Math.min(40, w * 1.7), x0 = -cw * n / 2 + cw / 2, y0 = -2;
+      const segLines = (cx, k) => {
+        const l = cx - w / 2, r = cx + w / 2, t = y0 - h / 2, b = y0 + h / 2, mid = y0;
+        if (m.svc && k === m.digits) return [[cx, t + 4, cx, b - 4], [l, mid, r, mid], null];
+        return [[l, t, r, t], [r, t, r, mid], [r, mid, r, b], [l, b, r, b], [l, mid, l, b], [l, t, l, mid], [l, mid, r, mid], null];
+      };
+      ctx.save(); ctx.lineCap = "round";
+      for (let k = 0; k < n; k++) {
+        const cx = x0 + cw * k, ls = segLines(cx, k), lv = (lit && lit[k]) || [];
+        ls.forEach((sg, j) => {
+          const a = lv[j] || 0, dot = !sg;
+          ctx.lineWidth = dot ? 1 : 2.4;
+          ctx.strokeStyle = a > 0 ? `rgba(${GAS_GLOW.vfd},${(0.35 + 0.65 * a).toFixed(3)})` : "rgba(160,170,180,0.22)";
+          ctx.fillStyle = ctx.strokeStyle; ctx.shadowColor = `rgba(${GAS_GLOW.vfd},0.9)`; ctx.shadowBlur = a > 0 ? 4 + 6 * a : 0;
+          if (dot) { ctx.beginPath(); ctx.arc(cx + w / 2 + 3, y0 + h / 2, 1.8, 0, Math.PI * 2); ctx.fill(); } else line(ctx, sg);
+        });
+      }
+      ctx.restore();
     },
     // a magic eye: in its envelope the target, a disc whose green fan lights round the cathode's
     // cap but for the shadow (opening upwards, 90° wide at most), and below it the triode: plate,
@@ -1122,8 +1160,10 @@
       ctx.beginPath(); ctx.arc(0, 2, 28, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
       line(ctx, [0, -40, 0, -26]); line(ctx, [0, 40, 0, 28]); line(ctx, [-8, 28, 8, 28]);
       line(ctx, [-30, 20, -10, 20]); ctx.save(); ctx.setLineDash([3, 2.5]); line(ctx, [-10, 20, 10, 20]); ctx.restore();
-      line(ctx, [-8, 10, 8, 10]); line(ctx, [8, 10, 30, 10]);
       const m = EYES[c && c.params.model] || {};
+      // a dual eye: two plates side by side, the second's lead to the left
+      if (m.sec2) { line(ctx, [1, 10, 8, 10]); line(ctx, [8, 10, 30, 10]); line(ctx, [-8, 10, -1, 10]); line(ctx, [-30, 10, -8, 10]); }
+      else { line(ctx, [-8, 10, 8, 10]); line(ctx, [8, 10, 30, 10]); }
       if (m.kind === "bar") {
         // a bar indicator (EM84): two green bars growing towards each other, the shadow between them
         const gap = 3 + 22 * (e ? e.shadow : 1), bw = (34 - gap) / 2, y0 = -14, h = 8;
@@ -1135,9 +1175,15 @@
         return;
       }
       const sh = (e ? e.shadow : 1) * Math.PI / 2, a0 = -Math.PI / 2 + sh / 2, a1 = 3 * Math.PI / 2 - sh / 2;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
-      if (e && e.glow > 0) { ctx.fillStyle = `rgba(${GAS_GLOW.eye},${(0.25 + 0.75 * e.glow).toFixed(3)})`; ctx.fill(); }
-      ctx.stroke();
+      // (a dual eye: its second shadow at the bottom, so two sectors of light, left and right)
+      const sh2 = m.sec2 ? (e ? e.shadow2 || 0 : 1) * Math.PI / 2 : -1;
+      const fans = sh2 >= 0 ? [[a0, Math.PI / 2 - sh2 / 2], [Math.PI / 2 + sh2 / 2, a1]] : [[a0, a1]];
+      fans.forEach(([s0, s1]) => {
+        if (!(s1 > s0)) return;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, s0, s1); ctx.closePath();
+        if (e && e.glow > 0) { ctx.fillStyle = `rgba(${GAS_GLOW.eye},${(0.25 + 0.75 * e.glow).toFixed(3)})`; ctx.fill(); }
+        ctx.stroke();
+      });
       ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
     },
     opt_pp(ctx) {
@@ -1871,7 +1917,20 @@
     // 6Е1П (the Soviet EM80 kind; datasheet): µ 24, the triode fitted to its averaged anode curves;
     // target 250 V up to 4 mA, plate through 0.5 MΩ; its shadow widens as the grid goes negative:
     // about 7° at 0 V, 33° at −5 V, 50° at −10 V, 55° at −15 V (the datasheet's curve), cut off at −15 ± 5 V
-    "6E1P": { mu: 24, kg: 2884, kp: 50, kvb: 300, x: 1.3, perv: 4e-3 / Math.pow(250, 1.5), vt: 250, it: 4e-3, rl: 0.5e6, ip0: 0.47e-3, ec0: -15, kind: "fan", shade: [[16.7, 7 / 90], [131, 50 / 90], [170, 55 / 90]], base: "B9A", pins: { G: "1", K: "2", T: "3,8,9", P: "7" }, heater: "pins 4 and 5", ih: 0.3, use: "6Е1П, noval fan, shadow widens to 55° at −15 V" }
+    "6E1P": { mu: 24, kg: 2884, kp: 50, kvb: 300, x: 1.3, perv: 4e-3 / Math.pow(250, 1.5), vt: 250, it: 4e-3, rl: 0.5e6, ip0: 0.47e-3, ec0: -15, kind: "fan", shade: [[16.7, 7 / 90], [131, 50 / 90], [170, 55 / 90]], base: "B9A", pins: { G: "1", K: "2", T: "3,8,9", P: "7" }, heater: "pins 4 and 5", ih: 0.3, use: "6Е1П, noval fan, shadow widens to 55° at −15 V" },
+    // EM87 (Philips 1969): bars like the EM84's; plate and deflector (pins 9, 7) through 100 kΩ from
+    // 250 V: 2.0 mA and 21 mm of shadow at 0 V, 0.5 mA and the bars meeting at −10 V, 0.2 mA and
+    // overlapping at −15 V; screen 1.0–2.0 mA. The triode fitted to those three points
+    "EM87": { mu: 20, kg: 3614, kp: 100, kvb: 100, x: 1.4, perv: 1.8e-3 / Math.pow(250, 1.5), vt: 250, it: 1.8e-3, rl: 100e3, ip0: 2e-3, ec0: -10, kind: "bar", len: 21, shade: [[50, 1], [189.3, 0]], base: "B9A", pins: { G: "1", K: "3", T: "6", P: "7,9" }, heater: "pins 4 and 5", ih: 0.3, use: "bar indicator, bars meet at −10 V" },
+    // EM34 (Mazda-Belvu 1968): two triodes on one grid, two shadows opposite each other. Each plate
+    // through 1 MΩ from 250 V; target 0.75 mA (0.2 mA at 100 V); both shadows 90° at 0 V, the
+    // sensitive one (anode 1) down to 5° at −5 V, the other (anode 2) at −16 V; at 100 V they close
+    // at −2.5 V and −8 V. µ 45 and 14 set those cutoffs (estimated, the sheet gives no plate curves);
+    // shade per section from the model's plate voltages at those points. kind "fan2": shadow 1 at the
+    // top of the fan, shadow 2 at the bottom
+    "EM34": { mu: 45, kg: 40929, kp: 200, kvb: 300, x: 1.4, perv: 0.75e-3 / Math.pow(250, 1.5), vt: 250, it: 0.75e-3, rl: 1e6, ip0: 0.15e-3, ec0: -5, kind: "fan2", shade: [[100, 1], [219.7, 5 / 90], [235.5, 0]],
+      sec2: { mu: 14, kg: 209103, kp: 200, kvb: 300, x: 1.4, ec0: -16, shade: [[100, 1], [235.7, 5 / 90], [249, 0]] },
+      base: "OCTAL", pins: { P: "3", P2: "6", G: "4", T: "5", K: "8" }, heater: "pins 2 and 7", ih: 0.2, use: "dual sensitivity, shadows close at −5 V and −16 V" }
   };
   // A tube's anode, cooled by radiation: P = k·(T⁴ − T0⁴), at about 400 °C at its rated dissipation
   // inside a chassis at 40 °C. It glows dull red from the Draper point (525 °C, about twice the
@@ -1884,19 +1943,22 @@
   }
   // the shadow of an eye, 0 (closed) to 1 (90°), and its target's glow, 0 to 1, from the target's
   // and the ray-control electrode's voltages over the cathode
-  function eyeShadow(m, vt, vp) {
-    if (!(vt > 1)) return { shadow: 0, glow: 0 };
+  // (a dual eye, EM34: vp2 its second plate, and shadow2 the second shadow)
+  function eyeShadow(m, vt, vp, vp2) {
+    if (!(vt > 1)) return m.sec2 ? { shadow: 0, shadow2: 0, glow: 0 } : { shadow: 0, glow: 0 };
     const glow = Math.min(1, Math.sqrt(m.perv * Math.pow(vt, 1.5) / m.it));
-    if (m.shade) {
-      const q = m.shade, v = vp * m.vt / vt;
+    const shaded = (q, vp) => {
+      const v = vp * m.vt / vt;
       let sh = v <= q[0][0] ? q[0][1] : q[q.length - 1][1];
       for (let i = 1; i < q.length; i++) if (v >= q[i - 1][0] && v <= q[i][0]) { const u = (v - q[i - 1][0]) / (q[i][0] - q[i - 1][0]); sh = q[i - 1][1] + u * (q[i][1] - q[i - 1][1]); break; }
-      return { shadow: Math.min(1, Math.max(0, sh)), glow };
-    }
+      return Math.min(1, Math.max(0, sh));
+    };
+    if (m.sec2) return { shadow: shaded(m.shade, vp), shadow2: isFinite(vp2) ? shaded(m.sec2.shade, vp2) : 0, glow };
+    if (m.shade) return { shadow: shaded(m.shade, vp), glow };
     return { shadow: Math.min(1, Math.max(0, (vt - vp) / (m.span * vt))), glow };
   }
   // how an eye's shadow reads: degrees of its fan, or mm between its bars
-  const eyeShadowText = (m, s) => (m.kind === "bar" ? `${(m.len * s).toFixed(1)} mm between the bars` : `${Math.round(90 * s)}°`);
+  const eyeShadowText = (m, s, s2) => (m.kind === "bar" ? `${(m.len * s).toFixed(1)} mm between the bars` : m.sec2 ? `${Math.round(90 * s)}° (anode 1), ${Math.round(90 * (s2 || 0))}° (anode 2)` : `${Math.round(90 * s)}°`);
   // Mercury-vapour rectifiers (hgrect part): once its vapour ionises an anode conducts with a near
   // constant arc drop of about 15 V whatever the current (the GLOW element: strikes at vs, holds vm
   // plus r·i, out below iext), and blocks the other way. 83: full-wave, 5 V 3 A filament, 225 mA DC,
@@ -1981,11 +2043,75 @@
   }
   // Nixie tubes (nixie part): ten cold cathodes shaped as digits round one anode mesh. Each glows
   // (the GLOW element) when its cathode is pulled low enough to strike; the lit one is the cathode
-  // carrying the current. ИН-14: strikes at 170 V or less, burns at 150 V or less (catalogue), about
-  // 2.5 mA a digit; needs 200 V or more through an anode resistor
+  // carrying the current. vs: strikes; vm + r·i: burns at current i (the rated one); iext: goes out.
+  // h: digit height (mm); view: read through the top (dome) or the side; dp: decimal points left /
+  // right (DL, DR pins); leads: pins into a socket or flying wires; src: where the data comes from.
+  // Soviet tubes from tec.org.ru's product pages and ru.wikipedia's table (no burning voltage given:
+  // 150 V taken); Philips, RFT, Lorenz and Burroughs from their data sheets
+  // (/mnt/project-files/parts-batches/data-nixies.txt)
   const NIXIES = {
-    "IN-14": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, use: "ИН-14, side view, 0–9" }
+    "IN-1": { vs: 200, vm: 90, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 17, view: "top", leads: "pins", use: "ИН-1, top view, 17 mm", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 200 V, burns ≤ 100 V, 2.5–3 mA" },
+    "IN-2": { vs: 200, vm: 94, r: 4000, iext: 0.3e-3, i: 1.5e-3, h: 9, view: "top", leads: "pins", use: "ИН-2, top view, 9 mm", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 200 V, burns ≤ 100 V, 1.5–2 mA" },
+    "IN-4": { vs: 170, vm: 145, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 17, view: "top", leads: "pins", use: "ИН-4, top view, 17 mm", src: "tec.org.ru, ru.wikipedia: strikes ≤ 170 V, burns about 160 V (155 V taken), 2.5–3 mA" },
+    "IN-8": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 18, view: "side", leads: "pins", use: "ИН-8, side view, 18 mm", src: "rudatasheet.ru (Soviet handbook data): strikes ≤ 170 V, burns ≤ 150 V, 2.5–3.5 mA" },
+    "IN-8-2": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 18, view: "side", dp: "L", leads: "wire", use: "ИН-8-2, side view, 18 mm, comma", src: "rudatasheet.ru (Soviet handbook data): strikes ≤ 170 V, burns ≤ 150 V, 2.5–3.5 mA, comma 0.3–0.7 mA" },
+    "IN-12A": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 18, view: "top", leads: "pins", use: "ИН-12А, top view, 18 mm", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 170 V, burns ≤ 150 V, 2–3.5 mA" },
+    "IN-12B": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 18, view: "top", dp: "R", leads: "pins", use: "ИН-12Б, top view, 18 mm, comma", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 170 V, burns ≤ 150 V, 2–3.5 mA, comma 0.3–0.7 mA" },
+    "IN-14": { vs: 170, vm: 140, r: 4000, iext: 0.3e-3, i: 2.5e-3, h: 18, view: "side", dp: "LR", leads: "wire", use: "ИН-14, side view, 18 mm, two commas", src: "rudatasheet.ru (Soviet handbook data): strikes ≤ 170 V, burns 115–170 V (150 V taken), 2–3.5 mA, commas ≤ 0.7 mA" },
+    "IN-16": { vs: 170, vm: 132, r: 4000, iext: 0.3e-3, i: 2e-3, h: 13, view: "side", dp: "LR", leads: "wire", use: "ИН-16, side view, 13 mm, two commas", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 170 V, goes out ≤ 115 V (burns about 140 V taken), 1.5–3.5 mA" },
+    "IN-17": { vs: 170, vm: 134, r: 4000, iext: 0.3e-3, i: 1.5e-3, h: 9, view: "top", leads: "wire", use: "ИН-17, top view, 9 mm", src: "rudatasheet.ru (Soviet handbook data): strikes ≤ 170 V, burns ≥ 105 V (140 V taken), 1.5–2 mA" },
+    "IN-18": { vs: 170, vm: 130, r: 4000, iext: 0.3e-3, i: 5e-3, h: 40, view: "side", leads: "pins", use: "ИН-18, side view, 40 mm", src: "rudatasheet.ru (Soviet handbook data), tec.org.ru: strikes ≤ 170 V, burns ≤ 150 V, 4–7 mA" },
+    "ZM1000": { vs: 170, vm: 125, r: 6000, iext: 0.3e-3, i: 0.0025, h: 14, view: "side", dp: "L", leads: "wire", use: "Philips, side view, 14 mm, point", src: "Philips data 1970 (Vm = 125 V + 6 V/mA)" },
+    "ZM1040": { vs: 170, vm: 126, r: 3333, iext: 0.3e-3, i: 0.0045, h: 30, view: "side", leads: "pins", use: "Philips, side view, 30 mm", src: "Philips data 1970 (136 V at 3 mA, 146 V at 6 mA)" },
+    "ZM1080": { vs: 170, vm: 128, r: 6000, iext: 0.3e-3, i: 0.002, h: 13, view: "side", leads: "wire", use: "Philips, side view, 13 mm", src: "Philips data 1970 (140 V at 2 mA)" },
+    "Z560M": { vs: 145, vm: 128, r: 4000, iext: 0.3e-3, i: 0.00175, h: 15.5, view: "top", leads: "pins", use: "RFT, top view, 15.5 mm", src: "RFT catalogue (strike 145 V, burning 135 V)" },
+    "Z566M": { vs: 150, vm: 131, r: 2000, iext: 0.3e-3, i: 0.0045, h: 30, view: "side", leads: "pins", use: "RFT, side view, 30 mm", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "Z568M": { vs: 150, vm: 129, r: 2000, iext: 0.3e-3, i: 0.0055, h: 50, view: "side", leads: "pins", use: "RFT, side view, 50 mm", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "Z570M": { vs: 150, vm: 132, r: 4000, iext: 0.3e-3, i: 0.002, h: 13, view: "side", leads: "wire", use: "RFT, side view, 13 mm", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "Z573M": { vs: 150, vm: 132, r: 4000, iext: 0.3e-3, i: 0.002, h: 13, view: "side", dp: "R", leads: "wire", use: "RFT, side view, 13 mm, point right", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "Z574M": { vs: 150, vm: 132, r: 4000, iext: 0.3e-3, i: 0.002, h: 13, view: "side", dp: "L", leads: "wire", use: "RFT, side view, 13 mm, point left", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "Z590M": { vs: 150, vm: 134, r: 4000, iext: 0.3e-3, i: 0.0015, h: 10, view: "side", dp: "LR", leads: "wire", use: "RFT, side view, 10 mm, two points", src: "RFT catalogue (strike 150 V, burning 140 V)" },
+    "GN-4": { vs: 170, vm: 132, r: 4000, iext: 0.3e-3, i: 0.002, h: 15.5, view: "top", leads: "pins", use: "Lorenz / Burroughs, top view, 15.5 mm", src: "Lorenz data 1964 (170 V through 15 kΩ: 2 mA)" },
+    "B5991": { vs: 170, vm: 135, r: 4000, iext: 0.3e-3, i: 0.00225, h: 15.3, view: "top", leads: "pins", use: "Burroughs, top view, 15.3 mm", src: "Burroughs data (strike 170 V, 1.5–3 mA)" }
   };
+  // Vacuum fluorescent displays (vfd part): a directly heated filament (the cathode), a grid (mesh)
+  // over each digit and the segment anodes coated with phosphor; a segment glows green where its
+  // anode and its digit's grid are both positive. Each segment of each digit is a triode (plate = its
+  // anode, grid = its digit's grid, cathode = the filament's middle), µ 20 so a grid at the cathode
+  // blanks its digit (multiplexing); iseg at va on anode and grid; each grid draws ig at va.
+  // ИВ-11 (handbook): 1.5 ± 0.15 V 100 mA filament, anodes and grid 25–30 V static (50–70 V pulsed),
+  // ≤ 0.8 mA a segment, 3.5–5 mA all anodes, grid 12–17 mA; pins 1, 11 cathode, 2 grid, 3–10 anodes
+  // (from its table of digits: a 6, b 5, c 3, d 10, e 9, f 8, g 7, point 4). ИВ-18 (type 1, data
+  // sheet): eight digits and a service one, multiplexed (duty 1/10): 5 V 85 mA filament, anodes and
+  // grids 50 V pulsed, 45 mA all anodes (about 0.6 mA a segment), ≤ 1.3 mA a segment, 10 mA two grids;
+  // pins 1, 13 cathode; a 12, b 10, c 4, d 3, e 5, f 11, g 9, point 2 shared by digits 1–8; the
+  // service digit's bar 6, minus 7, point 8; grids 1–9 on pins 15, 22, 16, 21, 17, 20, 19, 18, 14
+  const VFDS = {
+    "IV-11": { digits: 1, svc: false, vf: 1.5, if: 0.1, va: 27.5, iseg: 0.6e-3, ig: 14.5e-3, h: 21, mux: false,
+      pins: { F1: "1", F2: "11", G1: "2", a: "6", b: "5", c: "3", d: "10", e: "9", f: "8", g: "7", p: "4" }, use: "ИВ-11, one digit and a point, 1.5 V filament", src: "ИВ-11 handbook sheet" },
+    "IV-18": { digits: 8, svc: true, vf: 5, if: 0.085, va: 50, iseg: 0.6e-3, ig: 5e-3, h: 10.5, mux: true,
+      pins: { F1: "1", F2: "13", a: "12", b: "10", c: "4", d: "3", e: "5", f: "11", g: "9", p: "2", s1: "6", s2: "7", s3: "8", G1: "15", G2: "22", G3: "16", G4: "21", G5: "17", G6: "20", G7: "19", G8: "18", G9: "14" }, use: "ИВ-18, eight digits and a service one, multiplexed, 5 V filament", src: "ИВ-18 data sheet (type 1)" }
+  };
+  const VFD_SEGS = ["a", "b", "c", "d", "e", "f", "g", "p"], VFD_SVC = ["s1", "s2", "s3"];
+  // a VFD's pins: the segment anodes along the top, the grids and then the filament along the bottom
+  function vfdGeom(m) {
+    const grids = m.digits + (m.svc ? 1 : 0), top = VFD_SEGS.concat(m.svc ? VFD_SVC : []), bot = Array.from({ length: grids }, (_, k) => "G" + (k + 1)).concat(["F1", "F2"]);
+    const hw = 10 * Math.ceil(Math.max(top.length, bot.length) / 2) + 10, x0 = n => -10 * Math.floor(n / 2);
+    const name = { a: "segment a (top)", b: "segment b", c: "segment c", d: "segment d (bottom)", e: "segment e", f: "segment f", g: "segment g (middle)", p: "decimal point", s1: "service bar", s2: "service minus", s3: "service point", F1: "filament (cathode)", F2: "filament (cathode)" };
+    return { hw, grids, pins: top.map((id, k) => ({ id, x: x0(top.length) + 10 * k, y: -50, name: name[id] })).concat(bot.map((id, k) => ({ id, x: x0(bot.length) + 10 * k, y: 50, name: name[id] || `grid of digit ${k + 1}${m.svc && k === grids - 1 ? " (service)" : ""}` }))) };
+  }
+  // the segments of digit k (0-based) of a VFD: a–g and the point, the service digit its own three
+  const vfdSegs = (m, k) => (m.svc && k === m.digits ? VFD_SVC : VFD_SEGS);
+  // the triode of one segment, sized to iseg with anode and grid at va (Koren, as the tube triodes)
+  const vfdTriode = m => ({ mu: 20, kp: 50, kvb: 1, x: 1.5, kg: 2 * Math.pow(m.va * (1 + 1 / 20), 1.5) / m.iseg });
+  // how bright each segment is, 0–1, from the pins' voltages over the cathode (v: pin → V, the
+  // filament's middle at 0): [digit][segment index] (a segment glows from about 2.5 V, full at iseg)
+  function vfdLit(m, v) {
+    const t = vfdTriode(m), sp = u => (u > 30 ? u : Math.log1p(Math.exp(u)));
+    const ip = (va, vg) => (va > 0 ? 2 * Math.pow(va / t.kp * sp(t.kp * (1 / t.mu + vg / Math.sqrt(t.kvb + va * va))), t.x) / t.kg : 0);
+    const grids = m.digits + (m.svc ? 1 : 0);
+    return Array.from({ length: grids }, (_, k) => vfdSegs(m, k).map(s => { const a = v[s], g = v["G" + (k + 1)]; if (!isFinite(a) || !isFinite(g)) return 0; const i = ip(a, g); return i > m.iseg * 0.02 ? Math.min(1, Math.sqrt(i / m.iseg)) : 0; }));
+  }
   const OPAMPS = {
     "LM741": { units: 1, a0: 200e3, gbw: 1e6, sr: 0.5e6, rin: 2e6, ib: 80e-9, ro: 150, isc: 25e-3, isk: 25e-3, dhi: 1, dlo: 1, iq: 1.7e-3, vmax: 36, cc: 30e-12, input: "bipolar (NPN)", use: "the classic general-purpose op-amp" },
     "LM301A": { units: 1, a0: 160e3, gbw: 1e6, sr: 0.5e6, rin: 2e6, ib: 70e-9, ro: 150, isc: 25e-3, isk: 25e-3, dhi: 1, dlo: 1, iq: 1.8e-3, vmax: 36, cc: 0, input: "bipolar (NPN)", use: "externally compensated, 30 pF between pins 1 and 8" },
@@ -2764,24 +2890,29 @@
       // its grid (G) and the cathode (K). The heater is not drawn, as on the other tubes
       name: "Magic eye (tuning indicator)", prefix: "VL", group: "Gas-discharge tubes", bbox: [-30, -40, 30, 40],
       defaults: { model: "6E5" },
-      pins: () => [{ id: "T", x: 0, y: -40, name: "target" }, { id: "P", x: 30, y: 10, name: "triode plate" }, { id: "G", x: -30, y: 20, name: "grid" }, { id: "K", x: 0, y: 40, name: "cathode" }],
+      pins: c => [{ id: "T", x: 0, y: -40, name: "target" }, { id: "P", x: 30, y: 10, name: (EYES[c && c.params.model] || {}).sec2 ? "triode plate 1 (sensitive)" : "triode plate" }, { id: "G", x: -30, y: 20, name: "grid" }, { id: "K", x: 0, y: 40, name: "cathode" },
+        ...((EYES[c && c.params.model] || {}).sec2 ? [{ id: "P2", x: -30, y: 10, name: "triode plate 2" }] : [])],
       pinNumbers: c => Object.assign({}, (EYES[c.params.model] || EYES["6E5"]).pins),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(EYES).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
       info: c => {
         const m = EYES[c.params.model] || EYES["6E5"];
-        const how = m.kind === "bar"
+        const how = m.sec2
+          ? `Two triodes share the grid, each plate (P and P2) through ${fmtEng(m.rl, "Ω")} from the target's supply, and each draws one of the two shadows opposite each other: both open to 90° with the grid at the cathode; as the grid goes negative the shadow of anode 1 closes first, by about ${m.ec0} V, so a weak station shows, and the other by about ${m.sec2.ec0} V, so a strong one is not out of range. `
+          : m.kind === "bar"
           ? `With the grid at the cathode the plate sits low and the two green bars stand ${m.len} mm apart; as the grid goes negative (the AGC of a tuned radio, a rectified signal for a recording level meter) the plate rises and the bars grow until they meet at about ${m.ec0} V. The deflector (pin 7) is joined to the plate (pin 9), as the datasheet runs it. `
           : m.shade && m.shade[m.shade.length - 1][1] > m.shade[0][1]
             ? `With the grid at the cathode the shadow is a narrow ${Math.round(90 * m.shade[0][1])}°; as the grid goes negative it widens, to about ${Math.round(90 * m.shade[m.shade.length - 1][1])}° near cutoff (${m.ec0} V), as the datasheet's curve. `
             : `With the grid at the cathode the plate sits low and the shadow opens to 90°; as the grid goes negative (the AGC of a tuned radio, a rectified signal for a level meter) the plate rises towards the target and the shadow closes, shut at about ${m.ec0} V. `;
         return `${c.params.model} (${m.use}): the target at ${m.vt} V draws about ${fmtEng(m.it, "A")} and glows green; the triode's plate goes to the same supply through ${fmtEng(m.rl, "Ω")}. ` + how +
-          `Under Animate the eye moves with its grid. Pins: target ${m.pins.T}, plate ${m.pins.P}, grid ${m.pins.G}, cathode ${m.pins.K}, heater ${m.heater} (6.3 V, ${m.ih || 0.3} A), ${m.base === "OCTAL" ? "octal" : m.base === "B9A" ? "noval (B9A)" : "6-pin"} base.`;
+          `Under Animate the eye moves with its grid. Pins: target ${m.pins.T}, plate ${m.pins.P}${m.pins.P2 ? `, plate 2 ${m.pins.P2}` : ""}, grid ${m.pins.G}, cathode ${m.pins.K}, heater ${m.heater} (6.3 V, ${m.ih || 0.3} A), ${m.base === "OCTAL" ? "octal" : m.base === "B9A" ? "noval (B9A)" : "6-pin"} base.`;
       },
       build: (c, net, alloc, out) => {
         const m = EYES[c.params.model] || EYES["6E5"];
         out.push({ id: c.id, kind: "TRIODE", nodes: [net("P"), net("G"), net("K")], model: { mu: m.mu, kg: m.kg, kp: m.kp, kvb: m.kvb, x: m.x } });
         out.push({ id: c.id + "#t", kind: "VDIODE", nodes: [net("T"), net("K")], perveance: m.perv, part: "target" });
+        // a dual eye's second triode, on the same grid and cathode
+        if (m.sec2) out.push({ id: c.id + "#2", kind: "TRIODE", nodes: [net("P2"), net("G"), net("K")], model: { mu: m.sec2.mu, kg: m.sec2.kg, kp: m.sec2.kp, kvb: m.sec2.kvb, x: m.sec2.x } });
       }
     },
     hgrect: {
@@ -2862,16 +2993,51 @@
       // HG (ГОСТ 2.710): a nixie tube, its anode and the ten digit cathodes (NIXIES)
       name: "Nixie tube", prefix: "HG", group: "Gas-discharge tubes", bbox: [-50, -40, 50, 40],
       defaults: { model: "IN-14" },
-      pins: () => [{ id: "A", x: 0, y: -40, name: "anode" }, ...Array.from({ length: 10 }, (_, k) => ({ id: "K" + k, x: -45 + 10 * k, y: 40, name: "cathode " + k }))],
+      pins: c => { const dp = ((NIXIES[c.params.model] || NIXIES["IN-14"]).dp) || "";
+        return [{ id: "A", x: 0, y: -40, name: "anode" }, ...Array.from({ length: 10 }, (_, k) => ({ id: "K" + k, x: -45 + 10 * k, y: 40, name: "cathode " + k })),
+          ...(dp.includes("L") ? [{ id: "DL", x: -50, y: 10, name: "decimal point, left" }] : []), ...(dp.includes("R") ? [{ id: "DR", x: 50, y: 10, name: "decimal point, right" }] : [])]; },
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(NIXIES).map(([k, m]) => [k, m.use]) }],
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(NIXIES).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
       info: c => {
         const m = NIXIES[c.params.model] || NIXIES["IN-14"];
-        return `${m.use}: the anode goes to 200 V or more through a resistor (about 15–33 kΩ for ${fmtEng(m.i, "A")} from 200–250 V); pull one cathode down (a switch, a K155ID1 / 74141 driver, a high-voltage transistor) and its digit strikes at about ${m.vs} V and burns at about ${m.vm + m.r * m.i} V. The digit with the current glows orange on the sheet, settled and under Animate; with a rotary selector on the cathodes a click under Animate steps the digit. The tube has flying leads: wire it to the board.`;
+        const burn = m.vm + m.r * m.i, ra = v => Math.round((v - burn) / m.i / 1000);
+        const dp = m.dp === "LR" ? " Decimal points left and right (DL, DR)." : m.dp === "L" ? " A decimal point left of the digit (DL)." : m.dp === "R" ? " A decimal point right of the digit (DR)." : "";
+        return `${c.params.model} (${m.use}): ${m.h} mm digits, ${m.view === "top" ? "read through the top of the bulb" : "read through the side of the bulb"}.${dp} The anode goes to ${Math.max(170, m.vs)} V or more through a resistor (about ${ra(200)} kΩ from 200 V, ${ra(250)} kΩ from 250 V for ${fmtEng(m.i, "A")}); pull one cathode down (a switch, a К155ИД1 / 74141 driver, a high-voltage transistor) and its digit strikes at about ${m.vs} V and burns at about ${Math.round(burn)} V, going out below ${fmtEng(m.iext, "A")}. ` +
+          `The digit with the current glows orange on the sheet, settled and under Animate${m.dp ? ", and so does a decimal point" : ""}; with a rotary selector on the cathodes a click under Animate steps the digit. ${m.leads === "pins" ? "It plugs into a socket: wire the socket to the board." : "The tube has flying leads: wire it to the board."} Data: ${m.src}.`;
       },
       build: (c, net, alloc, out) => {
         const m = NIXIES[c.params.model] || NIXIES["IN-14"], g = { vm: m.vm, vs: m.vs, r: m.r, iext: m.iext };
         for (let k = 0; k < 10; k++) out.push({ id: k ? c.id + "#" + k : c.id, kind: "GLOW", nodes: [net("A"), net("K" + k)], model: g });
+        // a decimal point: a small cathode of its own, lit like a digit (its resistor, often 100 kΩ or more, sets its smaller current)
+        // (a point burns on far less current than a digit: it goes out below 50 µA, not the digit's 0.3 mA)
+        for (const d of m.dp || "") if (net("D" + d) !== undefined) out.push({ id: c.id + "#d" + d, kind: "GLOW", nodes: [net("A"), net("D" + d)], model: Object.assign({}, g, { iext: 0.05e-3 }) });
+      }
+    },
+    vfd: {
+      // HG (ГОСТ 2.710): a vacuum fluorescent display (VFDS): filament, grids, segment anodes
+      name: "VFD (vacuum fluorescent display)", prefix: "HG", group: "Gas-discharge tubes",
+      bbox: c => { const hw = vfdGeom(VFDS[c && c.params.model] || VFDS["IV-11"]).hw; return [-hw, -50, hw, 50]; },
+      defaults: { model: "IV-11" },
+      pins: c => vfdGeom(VFDS[c && c.params.model] || VFDS["IV-11"]).pins,
+      pinNumbers: c => Object.assign({}, (VFDS[c.params.model] || VFDS["IV-11"]).pins),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(VFDS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = VFDS[c.params.model] || VFDS["IV-11"], seg = fmtEng(m.iseg, "A");
+        return `${c.params.model} (${m.use}): ${m.h} mm digits glowing green. Heat the filament F1–F2 with ${m.vf} V, ${fmtEng(m.if, "A")} (it is the cathode: tie one end, or a centre tap, to the ground of the anode supply). ` +
+          (m.mux
+            ? `Multiplexed: the segment anodes are shared by all the digits; drive one grid (G1–G${m.digits}, G${m.digits + 1} the service digit) at a time to ${m.va} V with the segments of that digit at ${m.va} V too, the other grids at 0 V or below; each segment then draws about ${seg}, each grid about ${fmtEng(m.ig, "A")}. `
+            : `Put the grid G1 and the segment anodes you want lit at ${m.va} V (25–30 V); each lit segment draws about ${seg}, the grid about ${fmtEng(m.ig, "A")}; a segment at 0 V, or the grid at 0 V, stays dark. `) +
+          `The segments glow on the sheet, settled and under Animate (a multiplexed display scans its digits under Animate; settled, each digit shows as bright as its share of the time). Its leads are flexible: wire it to the board. Data: ${m.src}.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = VFDS[c.params.model] || VFDS["IV-11"], t = vfdTriode(m), mid = alloc(), rf = m.vf / m.if / 2;
+        out.push({ id: c.id + "#f1", kind: "R", nodes: [net("F1"), mid], r: rf }, { id: c.id + "#f2", kind: "R", nodes: [mid, net("F2")], r: rf });
+        for (let k = 0; k < m.digits + (m.svc ? 1 : 0); k++) {
+          const g = net("G" + (k + 1)); if (g === undefined) continue;
+          out.push({ id: `${c.id}#g${k + 1}`, kind: "VDIODE", nodes: [g, mid], perveance: m.ig / Math.pow(m.va, 1.5), part: "grid" });
+          for (const s of vfdSegs(m, k)) { const a = net(s); if (a !== undefined) out.push({ id: `${c.id}#${k + 1}${s}`, kind: "TRIODE", nodes: [a, g, mid], model: t }); }
+        }
       }
     },
     opt_cat: {
@@ -4074,7 +4240,9 @@
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
       { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
-      ["eye", { model: "EM84" }, "Magic eye EM84 (bar)"], ["eye", { model: "6E1P" }, "Magic eye 6E1P (noval fan)"], ["nixie", null, "Nixie tube IN-14"], ["lamp", null, "Pilot lamp #47 (6.3 V)"], ["lamp", { model: "60W" }, "Bulb 60 W 230 V (dim-bulb)"],
+      ["eye", { model: "EM84" }, "Magic eye EM84 (bar)"], ["eye", { model: "6E1P" }, "Magic eye 6E1P (noval fan)"], ["eye", { model: "EM87" }, "Magic eye EM87 (bar)"], ["eye", { model: "EM34" }, "Magic eye EM34 (two shadows)"],
+      ["nixie", null, "Nixie tube IN-14"], ["nixie", { model: "IN-12A" }, "Nixie tube IN-12A (top view)"], ["nixie", { model: "IN-18" }, "Nixie tube IN-18 (40 mm)"], ["nixie", { model: "ZM1000" }, "Nixie tube ZM1000 (with point)"], ["nixie", { model: "B5991" }, "Nixie tube B5991 (top view)"],
+      ["vfd", null, "VFD IV-11 (one digit)"], ["vfd", { model: "IV-18" }, "VFD IV-18 (eight digits)"], ["lamp", null, "Pilot lamp #47 (6.3 V)"], ["lamp", { model: "60W" }, "Bulb 60 W 230 V (dim-bulb)"],
       { sub: "Rectifiers" }, ["hgrect", null, "Mercury-vapour rectifier 83"], ["hgrect", { model: "866A" }, "Mercury-vapour rectifier 866A"]] },
     { group: "Instruments", items: [["scope"], ["meter", null, "Panel meter (moving coil)"], ["meter", { kind: "vu" }, "VU meter"]] },
     { group: "Document", items: [["frame"], ["note"]] }
@@ -4488,14 +4656,25 @@
       return cur[k] > m.iext ? R.kv("Lit digit", String(k)) + R.kv("Current", fmtEng(cur[k], "A", 2) + ` · about ${fmtEng(m.i, "A")} wanted`, cur[k] > 2 * m.i ? "bad" : "") : R.note(`Dark: pull a cathode down and give the anode ${m.vs} V or more to strike.`, "warn");
     }
   };
+  UI.vfd = {
+    // what it shows: each digit's lit segments (as the sheet's settled view), and the filament
+    readout: (c, R) => {
+      const m = VFDS[c.params.model] || VFDS["IV-11"], vf = R.vAcross("F1", "F2");
+      const v = {}; vfdGeom(m).pins.forEach(p => { if (p.id[0] !== "F") { const a = R.vAcross(p.id, "F1"), b = R.vAcross(p.id, "F2"); if (a !== null && b !== null) v[p.id] = (a + b) / 2; } });
+      const lit = vfdLit(m, v), names = k => vfdSegs(m, k).map(s => (s === "p" ? "point" : s === "s1" ? "bar" : s === "s2" ? "minus" : s === "s3" ? "point" : s));
+      const rows = lit.map((r, k) => { const on = names(k).filter((_, i) => r[i] > 0.3); return on.length ? `${m.svc && k === m.digits ? "service" : "digit " + (k + 1)}: ${on.join(" ")}` : null; }).filter(Boolean);
+      return R.kv("Filament", vf === null ? "—" : fmtEng(Math.abs(vf), "V", 3), vf !== null && Math.abs(vf) > 1.1 * m.vf ? "bad" : "") +
+        (rows.length ? R.kv("Lit", rows.join("; ")) : R.note(`Dark: put a grid and the segments you want at about ${m.va} V over the filament.`, "warn"));
+    }
+  };
   UI.eye = {
     readout: (c, R) => {
       // with a signal on (a rectified audio level on its grid): the averages over the cycle, as the eye follows them
       const V = R.sig.on ? R.sig.vAcross : R.vAcross, m = EYES[c.params.model] || EYES["6E5"], vt = V("T", "K"), vp = V("P", "K"), vg = V("G", "K");
       if (vt === null || vp === null) return R.note("No data.");
-      const e = eyeShadow(m, vt, vp), moved = R.sig.on && R.sig.differs(vp, R.vAcross("P", "K"), 0.5);
+      const e = eyeShadow(m, vt, vp, m.sec2 ? V("P2", "K") : undefined), moved = R.sig.on && R.sig.differs(vp, R.vAcross("P", "K"), 0.5);
       return R.kv("Target", fmtEng(vt, "V", 3), vt > 1.1 * m.vt ? "bad" : "") + R.kv("Triode plate", fmtEng(vp, "V", 3)) + R.kv("Grid", fmtEng(vg, "V", 3)) +
-        R.kv("Shadow", `${eyeShadowText(m, e.shadow)}${m.shade ? "" : e.shadow > 0.98 ? " (fully open)" : e.shadow < 0.02 ? " (closed)" : ""}`) + (R.r.dcAveraged || moved ? R.note("Averages over the settled cycle: Animate shows it moving.") : "");
+        R.kv("Shadow", `${eyeShadowText(m, e.shadow, e.shadow2)}${m.shade ? "" : e.shadow > 0.98 ? " (fully open)" : e.shadow < 0.02 ? " (closed)" : ""}`) + (R.r.dcAveraged || moved ? R.note("Averages over the settled cycle: Animate shows it moving.") : "");
     }
   };
   UI.tl431 = {
@@ -4596,5 +4775,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);
