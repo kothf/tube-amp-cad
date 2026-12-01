@@ -109,6 +109,20 @@
     if ((t.category === "power" || t.category === "rectifier") && ph >= 5) return { cls: "heavy indirectly heated cathode", ph, tau: Math.min(12, Math.max(8, 5 + 0.5 * ph)) };
     return { cls: "indirectly heated cathode", ph, tau: Math.min(8, Math.max(5, 4 + 1.2 * Math.sqrt(ph))) };
   }
+  // A valve's hardware. Shields: the spring-loaded can that clips into a skirted B9A or B7G socket,
+  // in the standard heights (1-3/4", 1-15/16", 2-3/8": 44, 49, 60 mm), the first that covers the
+  // bulb. Retainers: a big or hot valve held in its socket (octal, magnoval, UX4, a noval power
+  // valve), by a spring from the chassis or a clamp ring round the base. Top caps: the connector
+  // for the anode (or a damper's cathode) on top: 9/16" (14.3 mm) on the big transmitting
+  // valves (811A, 572B, 813), 1/4" on sweep tubes and the like (RF Parts' sizes)
+  const SHIELD_H = [[44, '1-3/4"'], [49, '1-15/16"'], [60, '2-3/8"']];
+  function tubeHardware(t) {
+    const base = t && root.tubeSocketBase ? root.tubeSocketBase(t) : null, b = (t && t.bulb) || {};
+    const cap = t && /top cap/i.test(t.socket || "") ? (/^(811A|813|572B)$/.test(t.commonName) ? '9/16"' : '1/4"') : null;
+    const sh = (base === "B9A" || base === "B7G") && !cap ? SHIELD_H.find(([h]) => h >= (b.h || (base === "B9A" ? 49 : 44))) : null;
+    const retainer = base === "OCTAL" || base === "B9D" || base === "UX4" || (!!t && t.category === "power" && base !== "B7G");
+    return { base, cap, shield: sh ? sh[1] : null, shieldH: sh ? sh[0] : 0, retainer: !!retainer };
+  }
   function tubeWarmup(t, c) {
     if (!t) return null;
     const dh = !!t.directlyHeated, ik = (+t.ikMax > 0 ? +t.ikMax : 50) / 1000, w = warmupClass(t), own = c && +c.params.warmTau;
@@ -789,7 +803,7 @@
     spst(ctx, c) {
       const shut = (c.params.pos === "on") !== (c.params.kind === "nc");
       line(ctx, [-30, 0, -12, 0]); line(ctx, [12, 0, 30, 0]);
-      if (c.params.kind === "toggle") { line(ctx, [-12, 0, 12, shut ? -2 : -11]); line(ctx, [12, 0, 12, -4]); }
+      if (c.params.kind === "toggle" || c.params.kind === "standby") { line(ctx, [-12, 0, 12, shut ? -2 : -11]); line(ctx, [12, 0, 12, -4]); if (c.params.kind === "standby") { ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.fillText("STBY", 0, 8); } }
       else {
         const nc = c.params.kind === "nc", y = shut ? (nc ? 0 : -1.5) : (nc ? -10 : -7), yb = nc ? (c.params.pos === "on" ? -10 : -3) : (c.params.pos === "on" ? -3 : -10);
         line(ctx, [-12, y, 12, y]); line(ctx, [-12, 0, -12, y]); line(ctx, [12, 0, 12, nc ? 4 : y]);
@@ -810,6 +824,43 @@
       ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       for (let k = 1; k <= n; k++) ctx.fillText(String(k), 18, 10 * (2 * k - n - 1) - 5);
       ctx.textBaseline = "alphabetic";
+    },
+    // a 3PDT footswitch: three change-over contacts (as the Switch's) one above the other, linked by
+    // the dashed line of one actuator, a foot-operated push (IEC 60617 S00256) on top
+    footsw(ctx, c) {
+      const b = c.params.pos === "B";
+      for (const y of [-30, 0, 30]) {
+        line(ctx, [-30, y, -12, y]); line(ctx, [8, y - 10, 30, y - 10]); line(ctx, [8, y + 10, 30, y + 10]);
+        line(ctx, [8, y - 10, 8, y - 6]); line(ctx, [8, y + 10, 8, y + 6]);
+        line(ctx, [-12, y, 8, y + (b ? 6 : -6)]);
+      }
+      ctx.save(); ctx.setLineDash([2, 2]); ctx.lineWidth = 1; line(ctx, [-2, -42, -2, 33]); ctx.restore();
+      line(ctx, [-8, -42, 4, -42]); line(ctx, [-8, -42, -8, -39]);
+    },
+    // a mains switch: two make contacts on one lever (dashed), and a lit rocker's neon across the
+    // switched side
+    mainssw(ctx, c) {
+      const on = c.params.pos === "on";
+      for (const y of [-20, 20]) { line(ctx, [-30, y, -10, y]); line(ctx, [10, y, 30, y]); line(ctx, [-10, y, 10, on ? y - 2 : y - 10]); line(ctx, [10, y, 10, y - 4]); }
+      ctx.save(); ctx.setLineDash([2, 2]); ctx.lineWidth = 1; line(ctx, [0, -16, 0, 16]); ctx.restore();
+      if (c.params.kind !== "toggle") {
+        line(ctx, [20, -20, 20, -7]); line(ctx, [20, 7, 20, 20]);
+        const lit = on && c._lit;
+        ctx.beginPath(); ctx.arc(20, 0, 6, 0, Math.PI * 2);
+        if (lit) { ctx.fillStyle = `rgba(${GAS_GLOW.neon},0.8)`; ctx.fill(); }
+        ctx.stroke(); line(ctx, [17, -3, 17, 3]); line(ctx, [23, -3, 23, 3]);
+      }
+    },
+    // a thermal delay relay: the heater (a resistor's box with the heat sign, IEC 60617 S00305 with
+    // a thermal relay's mark) and its normally open contact, linked by the dashed line
+    delayrelay(ctx, c) {
+      const on = !!(c && c._on);
+      line(ctx, [-20, -30, -20, -12]); line(ctx, [-20, 12, -20, 30]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-28, -12, 16, 24); ctx.strokeRect(-28, -12, 16, 24);
+      line(ctx, [-28, -4, -24, -4, -24, 4, -16, 4, -16, -4, -12, -4]);
+      line(ctx, [20, -30, 20, -10]); line(ctx, [20, 30, 20, 10]); line(ctx, [16, -10, 20, -10]);
+      line(ctx, [20, 10, on ? 20 : 13, on ? -9 : -7]);
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1; line(ctx, [-12, 0, on ? 20 : 16, 0]); ctx.restore();
     },
     // a relay (IEC 60617 S00305 coil, S00229 change-over contacts) with the contacts linked to the
     // coil by a dashed line; drawn at rest, or pulled in when the simulation has it so (c._on)
@@ -971,6 +1022,19 @@
     // under the tip that rests on it until a plug goes in; the body on the plug's side
     jack(ctx, c) {
       const j = JACKS[c.params.kind] || JACKS["TS-SW"];
+      if (j.at) {
+        // a chassis socket: its body with the kind written in, a lead to each pin; the DC socket's
+        // switch drawn as the jack's is, resting on the sleeve with no plug
+        const ys = j.pins.map(id => j.at[id][0]);
+        ctx.fillStyle = COL.fill; ctx.fillRect(-12, -28, 26, 56); ctx.strokeRect(-12, -28, 26, 56);
+        j.pins.forEach((id, i) => { if (id !== "SW") line(ctx, [-30, ys[i], -12, ys[i]]); });
+        ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        j.pins.forEach((id, i) => { if (id !== "SW") ctx.fillText(id.replace("-", "−"), -10, ys[i]); });
+        ctx.save(); ctx.translate(8, 0); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillText(j.tag, 0, 0); ctx.restore();
+        if (j.sw === "S") { const shut = c.params.plug !== "in"; line(ctx, [-30, -10, -20, -10, -20, 0, shut ? -20 : -14, shut ? 20 : 12]); }
+        ctx.textBaseline = "alphabetic";
+        return;
+      }
       ctx.fillStyle = COL.fill; ctx.fillRect(4, -28, 10, 56); ctx.strokeRect(4, -28, 10, 56);
       line(ctx, [-30, 20, 4, 20]);
       line(ctx, [-30, -20, -4, -20, 0, -24, 4, -20]);
@@ -1019,10 +1083,12 @@
       ctx.beginPath(); ctx.arc(4, 0, 1.5, 0, Math.PI * 2); ctx.stroke();
     },
     // IEC 60617 S00362 fuse: the body with the fuse wire through it
-    fuse(ctx) {
+    fuse(ctx, c) {
       line(ctx, [-30, 0, -15, 0]); line(ctx, [15, 0, 30, 0]);
       ctx.fillStyle = COL.fill; ctx.fillRect(-15, -6, 30, 12); ctx.strokeRect(-15, -6, 30, 12);
       line(ctx, [-15, 0, 15, 0]);
+      // a thermal fuse: the temperature mark (IEC 60617 S00228's θ) beside it
+      if (c && c.params && c.params.speed === "TF") { ctx.font = "8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.fillText("θ", 0, -9); }
     },
     // IEC 60617 S00566 resistor with inherent variability: the slanted line with its foot, "−t°"
     // (an NTC thermistor) or "U" (a voltage-dependent resistor)
@@ -1801,8 +1867,29 @@
     "TS": { pins: ["+", "-"], size: "6.35", use: "6.35 mm mono (speaker, line)" },
     "TRS": { pins: ["+", "R", "-"], size: "6.35", use: "6.35 mm stereo (headphones)" },
     "TRS-3.5": { pins: ["+", "R", "-"], size: "3.5", use: "3.5 mm stereo" },
-    "RCA": { pins: ["+", "-"], size: "RCA", use: "RCA (phono) socket" }
+    "RCA": { pins: ["+", "-"], size: "RCA", use: "RCA (phono) socket" },
+    // the other sockets on a chassis: at lists each pin's place on the symbol and its name, tag the
+    // word drawn in the box; mpn and rating from the makers' pages. XLR (IEC 61076-2-103, AES14):
+    // pin 1 the shield, 2 hot, 3 cold; Neutrik DLX D-size solder-cup receptacles, 16 A 50 V a contact.
+    // speakON NL4MPXX (the NL4MP's successor): poles 1+ 1− 2+ 2−, 25 A rms a contact. The 2.1 mm DC
+    // socket of guitar pedals: the plug's centre pin (C, negative by the pedal convention), its
+    // sleeve S, and the switch contact SW that rests on the sleeve with no plug in (it cuts the
+    // battery's − when a plug goes in). Binding posts and banana sockets: a red and a black, 19 mm
+    // (3/4") apart, so a dual banana plug fits
+    "XLR-F": { pins: ["1", "2", "3"], size: "XLR", tag: "XLR", mpn: "Neutrik NC3FD-LX", rating: "16 A, 50 V", use: "XLR female, 3 pole (balanced input)",
+      at: { 2: [-20, "pin 2, hot (+)"], 3: [0, "pin 3, cold (−)"], 1: [20, "pin 1, shield (ground)"] } },
+    "XLR-M": { pins: ["1", "2", "3"], size: "XLR", tag: "XLR", mpn: "Neutrik NC3MD-LX", rating: "16 A, 50 V", use: "XLR male, 3 pole (balanced output)",
+      at: { 2: [-20, "pin 2, hot (+)"], 3: [0, "pin 3, cold (−)"], 1: [20, "pin 1, shield (ground)"] } },
+    "NL4": { pins: ["1+", "1-", "2+", "2-"], size: "NL4", tag: "NL4", mpn: "Neutrik NL4MPXX", rating: "25 A rms, 250 V", use: "speakON NL4, 4 pole (speaker output)",
+      at: { "1+": [-20, "pole 1+ (speaker +)"], "1-": [-10, "pole 1− (speaker −)"], "2+": [10, "pole 2+ (second speaker or bi-amp)"], "2-": [20, "pole 2−"] } },
+    "DC21": { pins: ["C", "S", "SW"], size: "2.1", tag: "DC", sw: "S", mpn: "", rating: "", use: "2.1 mm DC socket, switched (pedal power)",
+      at: { C: [-20, "centre pin (− on pedals)"], SW: [-10, "switch (on the sleeve with no plug)"], S: [20, "sleeve (+ on pedals)"] } },
+    "POSTS": { pins: ["+", "-"], size: "posts", tag: "+ −", mpn: "", rating: "", use: "5-way binding posts, red and black (speaker output)",
+      at: { "+": [-20, "red post"], "-": [20, "black post"] } },
+    "BANANA": { pins: ["+", "-"], size: "4 mm", tag: "4 mm", mpn: "", rating: "", use: "4 mm banana sockets, red and black",
+      at: { "+": [-20, "red socket"], "-": [20, "black socket"] } }
   };
+  JACKS["TS-SW"].sw = "+";
   // Amass XT power connectors (drone and RC batteries, chargers, ESCs; Amass catalogue and spec
   // sheets): series, M (male: pins) or F (female: sockets), mount (pw: right-angle on the board,
   // pb: upright on the board, v: the cable connector's solder cups pushed into the board, cable: on
@@ -2191,9 +2278,22 @@
   // armature's travel takes the rest); the armature lets go after the release time (sim-engine ARM)
   const RELAYS = {
     "G5LE-1": { poles: 1, pw: 0.4, op: 0.75, rel: 0.1, top: 10e-3, trel: 5e-3, ron: 0.1, use: "SPDT power relay, 10 A at 250 V AC" },
-    "G5V-2": { poles: 2, pw: 0.5, op: 0.75, rel: 0.05, top: 7e-3, trel: 3e-3, ron: 0.05, use: "DPDT signal relay, 2 A at 30 V DC" }
+    "G5V-2": { poles: 2, pw: 0.5, op: 0.75, rel: 0.05, top: 7e-3, trel: 3e-3, ron: 0.05, use: "DPDT signal relay, 2 A at 30 V DC" },
+    // small signal relays for input selectors and muting. r: the coil's resistance at each rated
+    // voltage (the makers' coil tables, 23 °C / 20 °C), which sets its power. Omron G6K-2P (through
+    // hole; G6K-2F/2G the SMD ones): 237 / 1,315 / 5,220 Ω, must operate 80 %, release 10 %, 3 ms /
+    // 3 ms max, 100 mΩ, 1 A switched, 2 A carried. Panasonic TQ2: 178 / 1,028 / 2,880 Ω, pick-up
+    // 75 %, drop-out 10 %, 3 ms / 3 ms max, 50 mΩ, 1 A 30 V DC switched, gold-clad contacts
+    "G6K-2": { poles: 2, r: { 5: 237, 12: 1315, 24: 5220 }, op: 0.8, rel: 0.1, top: 3e-3, trel: 3e-3, ron: 0.1, maker: "Omron", order: v => `G6K-2P DC${v}`, use: "DPDT signal relay, 1 A at 30 V DC, 10 × 6.5 mm" },
+    "TQ2": { poles: 2, r: { 5: 178, 12: 1028, 24: 2880 }, op: 0.75, rel: 0.1, top: 3e-3, trel: 3e-3, ron: 0.05, maker: "Panasonic", order: v => `TQ2-${v}V`, use: "DPDT signal relay, 1 A at 30 V DC, gold-clad contacts" }
   };
-  const relayCoil = (m, v) => { const r = v * v / m.pw; return { r, l: r * 0.6 * m.top / Math.log(1 / (1 - m.op)) }; };
+  // thermal delay relays (Amperite: 115 V heater, NO contact, the delay in seconds in the type;
+  // heater about 2 W, contacts 3 A at 115 V AC; octal base: heater 2–3, contact 5–7)
+  const DELAY_RELAYS = {
+    "115NO30": { vh: 115, ph: 2, t: 30, contacts: "3 A at 115 V AC", use: "115 V heater, normally open, 30 s" },
+    "115NO60": { vh: 115, ph: 2, t: 60, contacts: "3 A at 115 V AC", use: "115 V heater, normally open, 60 s (mercury rectifiers)" }
+  };
+  const relayCoil = (m, v) => { const r = (m.r && m.r[v]) || v * v / m.pw; return { r, pw: v * v / r, l: r * 0.6 * m.top / Math.log(1 / (1 - m.op)) }; };
   // Vactrols (LED and CdS cell in one light-tight case; sim-engine.js LDR): the cell's typical
   // resistance at 1 mA and 10 mA of LED current, its dark resistance (10 s after), the turn-on
   // time (to 63 % of the final conductance) and turn-off time (to 100 kΩ from 10 mA)
@@ -3154,9 +3254,9 @@
       defaults: { kind: "toggle", pos: "off" },
       flip: c => (c.params.pos === "on" ? "off" : "on"),
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
-      value: c => (c.params.kind === "toggle" ? (c.params.pos === "on" ? "on" : "off") : c.params.pos === "on" ? "pressed" : "released"),
-      fields: [{ key: "kind", label: "Kind", kind: "select", options: [["toggle", "Toggle (stays where it is put)"], ["no", "Push button, normally open (makes while pressed)"], ["nc", "Push button, normally closed (breaks while pressed)"]], wide: true },
-        { key: "pos", label: "Position", kind: "select", options: c => (c.params.kind === "toggle" ? [["off", "Off (open)"], ["on", "On (closed)"]] : [["off", "Released"], ["on", "Pressed"]]) }],
+      value: c => (c.params.kind === "standby" ? (c.params.pos === "on" ? "play" : "standby") : c.params.kind === "toggle" ? (c.params.pos === "on" ? "on" : "off") : c.params.pos === "on" ? "pressed" : "released"),
+      fields: [{ key: "kind", label: "Kind", kind: "select", options: [["toggle", "Toggle (stays where it is put)"], ["standby", "Standby toggle (breaks the B+)"], ["no", "Push button, normally open (makes while pressed)"], ["nc", "Push button, normally closed (breaks while pressed)"]], wide: true },
+        { key: "pos", label: "Position", kind: "select", options: c => (c.params.kind === "standby" ? [["off", "Standby (open)"], ["on", "Play (closed)"]] : c.params.kind === "toggle" ? [["off", "Off (open)"], ["on", "On (closed)"]] : [["off", "Released"], ["on", "Pressed"]]) }],
       // closed 10 mΩ, open 10 GΩ (as the changeover switch)
       build: (c, net, alloc, out) => { const shut = (c.params.pos === "on") !== (c.params.kind === "nc"); out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: shut ? 0.01 : 1e10 }); }
     },
@@ -3174,6 +3274,76 @@
       build: (c, net, alloc, out) => {
         const n = rotaryWays(c), on = Math.min(Math.max(Math.round(+c.params.pos) || 1, 1), n);
         for (let k = 1; k <= n; k++) out.push({ id: k === on ? c.id : c.id + "#" + k, kind: "R", nodes: [net("C"), net(String(k))], r: k === on ? 0.01 : 1e10 });
+      }
+    },
+    // a 3PDT footswitch (latching, the guitar pedal's stomp switch): three changeover poles that move
+    // together, common kC to kA (bypass: the switch's off) or kB (effect on). Its nine solder lugs
+    // sit in a 3 × 3 grid, each pole a column with the common in the middle row
+    footsw: {
+      name: "Footswitch 3PDT", prefix: "SA", group: "Switches & relays", bbox: [-30, -44, 30, 44],
+      defaults: { pos: "A" },
+      flip: c => (c.params.pos === "B" ? "A" : "B"),
+      pins: () => [1, 2, 3].flatMap(k => { const y = (k - 2) * 30; return [{ id: k + "C", x: -30, y, name: `pole ${k} common` }, { id: k + "A", x: 30, y: y - 10, name: `pole ${k} bypass side (A)` }, { id: k + "B", x: 30, y: y + 10, name: `pole ${k} effect side (B)` }]; }),
+      // the lugs as they are numbered looking at them: 1 2 3 / 4 5 6 / 7 8 9, the commons 4 5 6
+      pinNumbers: () => ({ "1A": "1", "2A": "2", "3A": "3", "1C": "4", "2C": "5", "3C": "6", "1B": "7", "2B": "8", "3B": "9" }),
+      value: c => (c.params.pos === "B" ? "on (B)" : "bypass (A)"),
+      fields: [{ key: "pos", label: "Position", kind: "select", options: [["A", "A: bypass (off)"], ["B", "B: effect on"]] }],
+      info: () => "A latching 3PDT stomp switch: each press moves all three poles from A to B and back. True bypass: pole 1 takes the input jack to the effect's input (B) or straight to pole 2 (A), pole 2 takes the output jack from the effect's output (B) or that bypass wire (A), pole 3 lights the LED (B) or grounds the effect's input (A, so it stays quiet). Lugs 1–9 as seen from below, 4 5 6 the commons. Double-click it on the sheet to stomp.",
+      build: (c, net, alloc, out) => {
+        const on = c.params.pos === "B" ? "B" : "A", off = on === "A" ? "B" : "A";
+        for (const k of [1, 2, 3]) {
+          out.push({ id: k === 1 ? c.id : c.id + "#" + k, kind: "R", nodes: [net(k + "C"), net(k + on)], r: 0.01 });
+          out.push({ id: c.id + "#" + k + "off", kind: "R", nodes: [net(k + "C"), net(k + off)], r: 1e10 });
+        }
+      }
+    },
+    // the mains switch on the back panel: both poles (line and neutral) switched, a lit rocker's
+    // neon (with its built-in resistor) across the switched side
+    mainssw: {
+      name: "Mains switch", prefix: "SA", group: "Switches & relays", bbox: [-30, -30, 30, 30],
+      defaults: { kind: "rocker", pos: "on", mains: "230" },
+      flip: c => (c.params.pos === "on" ? "off" : "on"),
+      pins: () => [{ id: "L1", x: -30, y: -20, name: "line in" }, { id: "L2", x: 30, y: -20, name: "line out (switched)" }, { id: "N1", x: -30, y: 20, name: "neutral in" }, { id: "N2", x: 30, y: 20, name: "neutral out (switched)" }],
+      value: c => (c.params.pos === "on" ? "on" : "off"),
+      fields: [{ key: "kind", label: "Kind", kind: "select", wide: true, options: [["rocker", "Lit rocker, DPST, neon (10 A 250 V AC)"], ["toggle", "Toggle, DPST, no lamp (6 A 250 V AC)"]] },
+        { key: "mains", label: "Lamp for", kind: "select", options: [["230", "230 V mains"], ["120", "120 V mains"]], when: c => c.params.kind !== "toggle" },
+        { key: "pos", label: "Position", kind: "select", options: [["off", "Off"], ["on", "On"]] }],
+      info: c => `A double-pole mains switch: it breaks line and neutral both, so nothing in the amp stays live when it is off even with a reversed plug. ${c.params.kind === "toggle" ? "A toggle without a lamp, 6 A at 250 V AC (a typical rating; check yours)." : `A lit rocker: a neon with its resistor inside (about ${c.params.mains === "120" ? "100 kΩ" : "330 kΩ"} for ${c.params.mains} V) glows while it is on. 10 A at 250 V AC (a typical rating; check yours).`} Checks compares the current through it with that rating. Put the mains fuse before it, on the line. Double-click it on the sheet to switch.`,
+      build: (c, net, alloc, out) => {
+        const on = c.params.pos === "on";
+        out.push({ id: c.id, kind: "R", nodes: [net("L1"), net("L2")], r: on ? 0.01 : 1e10 }, { id: c.id + "#n", kind: "R", nodes: [net("N1"), net("N2")], r: on ? 0.01 : 1e10 });
+        if (c.params.kind !== "toggle") {
+          const m = NEONS["NE-2"], mid = alloc(), mid2 = alloc(), g = { vm: m.vm, vs: m.vs, r: m.r, iext: m.iext };
+          out.push({ id: c.id + "#lamp", kind: "GLOW", nodes: [net("L2"), mid], model: g }, { id: c.id + "#lamprev", kind: "GLOW", nodes: [mid, net("L2")], model: g });
+          out.push({ id: c.id + "#rl", kind: "R", nodes: [mid, mid2], r: c.params.mains === "120" ? 100e3 : 330e3 }, { id: c.id + "#rs", kind: "R", nodes: [mid2, net("N2")], r: 100 });
+        }
+      }
+    },
+    // a thermal delay relay (Amperite style, in a glass envelope on an octal base): a heater (pins 2,
+    // 3) warms a bimetal strip that closes its contact (5, 7) after the delay. Simulated as heat:
+    // the heater's power warms a thermal node (1 V per watt) with the time constant that reaches
+    // pull-in (half the rated power's rise) at the rated delay; it opens again when cooled below 45 %
+    delayrelay: {
+      name: "Delay relay (thermal)", prefix: "K", group: "Switches & relays", bbox: [-30, -30, 30, 30],
+      defaults: { model: "115NO30" },
+      pins: () => [{ id: "H1", x: -20, y: -30, name: "heater" }, { id: "H2", x: -20, y: 30, name: "heater" }, { id: "C1", x: 20, y: -30, name: "contact" }, { id: "C2", x: 20, y: 30, name: "contact" }],
+      pinNumbers: () => ({ H1: "2", H2: "3", C1: "5", C2: "7" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DELAY_RELAYS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = DELAY_RELAYS[c.params.model] || DELAY_RELAYS["115NO30"];
+        return `Amperite ${c.params.model}: ${m.use}. A ${m.vh} V heater (about ${m.ph} W, AC or DC) bends a bimetal strip that closes the contact ${m.t} s after power comes on (normally open, ${m.contacts}); it plugs into an octal socket (heater pins 2 and 3, contact 5 and 7). ` +
+          "Put the contact in the B+ line (or across a soft-start resistor): the heaters warm before the anodes get their voltage. Simulated by the heater's power, so the delay is shorter on a higher voltage. It needs time to cool when the amp is switched off: switched on again soon, the delay is short. Run the power-on scope to see it.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = DELAY_RELAYS[c.params.model] || DELAY_RELAYS["115NO30"], r = m.vh * m.vh / m.ph, th = alloc(), nc = alloc(), h2 = net("H2");
+        // τ such that the rise to half the rated power's (1 V a watt) takes the rated delay: 1 − e^(−t/τ) = 1/2
+        const tau = m.t / Math.LN2, cth = tau;   // R_th = 1 Ω (1 V per watt), C_th = τ
+        out.push({ id: c.id + "#h", kind: "R", nodes: [net("H1"), h2], r });
+        // the heat: P = V²/R into the thermal node, returned to H2 (so no current leaves the circuit)
+        out.push({ id: c.id + "#p", kind: "B", nodes: [h2, th, net("H1"), h2], out: "i", ast: BX.div(BX.mul(BX.v(2, 3), BX.v(2, 3)), BX.n(r)) });
+        out.push({ id: c.id + "#rth", kind: "R", nodes: [th, h2], r: 1 }, { id: c.id + "#cth", kind: "C", nodes: [th, h2], c: cth });
+        out.push({ id: c.id, kind: "RELAY", nodes: [th, h2, net("C1"), nc, net("C2")], model: { von: m.ph / 2, voff: m.ph * 0.45, ron: 0.05, roff: 1e10, tau: 0 } });
       }
     },
     // a relay: the coil (A1–A2: its resistance, then its inductance) and the contacts of each pole,
@@ -3194,7 +3364,7 @@
         { key: "v", label: "Coil voltage", kind: "select", options: [["5", "5 V DC"], ["12", "12 V DC"], ["24", "24 V DC"]] }],
       info: c => {
         const m = RELAYS[c.params.model] || RELAYS["G5LE-1"], v = +c.params.v || 12, k = relayCoil(m, v);
-        return `Omron ${c.params.model}, ${m.use}. Coil ${v} V: ${fmtEng(k.r, "Ω")}, ${fmtEng(v / k.r, "A")} (${fmtEng(m.pw, "W")}); it pulls in at ${fmtEng(m.op * v, "V")} (${m.op * 100} %) and drops out below ${fmtEng(m.rel * v, "V")} (${m.rel * 100} %), operate time ${fmtEng(m.top, "s")}, release time ${fmtEng(m.trel, "s")} max. ` +
+        return `${m.maker || "Omron"} ${c.params.model}, ${m.use}. Coil ${v} V: ${fmtEng(k.r, "Ω")}, ${fmtEng(v / k.r, "A")} (${fmtEng(k.pw, "W")}); it pulls in at ${fmtEng(m.op * v, "V")} (${m.op * 100} %) and drops out below ${fmtEng(m.rel * v, "V")} (${m.rel * 100} %), operate time ${fmtEng(m.top, "s")}, release time ${fmtEng(m.trel, "s")} max. ` +
           `Contacts ${fmtEng(m.ron, "Ω")} closed. Simulated: the coil's resistance and inductance (${fmtEng(k.l, "H")}, so its current builds up as a real coil's does), the armature letting go its release time after the current is cut, and the contacts switching with it. Put a diode across the coil when a transistor drives it: the inductance kicks back when it lets go.`;
       },
       build: (c, net, alloc, out) => {
@@ -3792,6 +3962,14 @@
         { key: "sock", label: "Tube socket", kind: "select", wide: true, shared: true, options: c => socketOptions(root.tubeSocketBase ? root.tubeSocketBase(tubeByName(c.params.tube)) : null),
           when: c => !!(root.tubeSocketBase && root.tubeSocketBase(tubeByName(c.params.tube))) },
         { key: "connection", label: "Model", kind: "select", options: [["pentode", "Pentode / beam (A G1 G2 K)"], ["triode", "Triode-connected (A G K)"]], when: c => tubeKind(tubeByName(c.params.tube)) === "pentode" },
+        // its hardware, for the BOM and the board's 3D: a shield over a small valve, a retainer
+        // holding a big one in its socket, the top cap's connector (tubeHardware)
+        { key: "shield", label: "Tube shield", kind: "select", shared: true, options: c => [["", "None"], ["yes", `Shield, ${tubeHardware(tubeByName(c.params.tube)).shield || ""} (skirted socket)`]],
+          when: c => !!tubeHardware(tubeByName(c.params.tube)).shield },
+        { key: "retainer", label: "Retainer", kind: "select", shared: true, options: [["", "None"], ["spring", "Spring retainer (on the chassis)"], ["clamp", "Clamp ring (round the base)"]],
+          when: c => !!tubeHardware(tubeByName(c.params.tube)).retainer },
+        { key: "capc", label: "Top cap", kind: "select", shared: true, options: c => [["", `Connector, ${tubeHardware(tubeByName(c.params.tube)).cap} cap`], ["no", "No connector (lead soldered to the cap)"]],
+          when: c => !!tubeHardware(tubeByName(c.params.tube)).cap },
         // the heater's DC potential, for the heater-to-cathode check: 0 V for a grounded heater or
         // centre tap, more for a heater raised to protect cathode followers and stacked stages
         { key: "heaterV", label: "Heater DC potential", unit: "V", kind: "number", min: -1000, max: 1000, dflt: 0,
@@ -4734,19 +4912,28 @@
       name: "Jack socket", prefix: "XS", group: "Ground & connectors", bbox: [-30, -30, 14, 30],
       defaults: { kind: "TS-SW", plug: "out" },
       pins: c => {
-        const j = JACKS[c.params.kind] || JACKS["TS-SW"], at = { "+": [-30, -20, "tip"], R: [-30, 0, "ring"], "-": [-30, 20, "sleeve"], SW: [-30, -10, "tip switch (closed with no plug)"] };
-        return j.pins.map(id => ({ id, x: at[id][0], y: at[id][1], name: at[id][2] }));
+        const j = JACKS[c.params.kind] || JACKS["TS-SW"], at = j.at || { "+": [-20, "tip"], R: [0, "ring"], "-": [20, "sleeve"], SW: [-10, "tip switch (closed with no plug)"] };
+        return j.pins.map(id => ({ id, x: -30, y: at[id][0], name: at[id][1] }));
       },
-      value: c => (JACKS[c.params.kind] || JACKS["TS-SW"]).size === "RCA" ? "RCA" : (JACKS[c.params.kind] || {}).size + " mm",
+      value: c => { const j = JACKS[c.params.kind] || JACKS["TS-SW"]; return j.at ? j.tag === "DC" ? "DC 2.1 mm" : j.tag === "+ −" ? "posts" : j.size === "XLR" ? c.params.kind : j.size : j.size === "RCA" ? "RCA" : j.size + " mm"; },
       fields: [{ key: "kind", label: "Kind", kind: "select", options: () => Object.entries(JACKS).map(([k, j]) => [k, j.use]), wide: true },
-        { key: "plug", label: "Plug", kind: "select", options: [["out", "Nothing plugged in"], ["in", "A plug in"]], when: c => c.params.kind === "TS-SW" }],
-      info: c => (c.params.kind === "TS-SW"
-        ? "Tip +, sleeve −, and the tip's switch contact SW, which rests on the tip while nothing is plugged in (wire SW to ground and an open input is shorted, so it stays quiet). The Plug field opens it. Double-click the jack to plug in or pull out."
-        : "Tip +, ring R (stereo), sleeve −. It joins the wires from its plug to the circuit; nothing of it is simulated."),
+        { key: "plug", label: "Plug", kind: "select", options: [["out", "Nothing plugged in"], ["in", "A plug in"]], when: c => !!(JACKS[c.params.kind] || {}).sw }],
+      partNo: c => (JACKS[c.params.kind] || {}).mpn || "",
+      info: c => {
+        const k = c.params.kind, j = JACKS[k] || JACKS["TS-SW"], dbl = " The Plug field opens it; double-click the socket to plug in or pull out.";
+        if (k === "TS-SW") return "Tip +, sleeve −, and the tip's switch contact SW, which rests on the tip while nothing is plugged in (wire SW to ground and an open input is shorted, so it stays quiet)." + dbl;
+        if (k === "DC21") return "A 2.1 mm DC power socket as on guitar pedals: centre pin C (negative on pedals, the Boss convention: check the adapter), sleeve S (positive), and the switch contact SW that rests on the sleeve while nothing is plugged in. Wire the battery's + to the sleeve's supply and its − to SW and ground through the switch: plugging the adapter in disconnects the battery." + dbl;
+        if (k === "XLR-F" || k === "XLR-M") return `${j.mpn}, ${j.use}: pin 2 hot (+), pin 3 cold (−), pin 1 the cable's shield (to the chassis at the input or output; AES48). ${j.rating} a contact. It joins the wires from its plug to the circuit; nothing of it is simulated.`;
+        if (k === "NL4") return `${j.mpn}, ${j.use}: 1+ and 1− carry the speaker (a speakON cable's usual pair), 2+ and 2− a second speaker or the other band of a bi-amped cabinet. ${j.rating} a contact; it locks, and no contact is touchable, so it is the safe speaker socket for high power. Nothing of it is simulated.`;
+        if (j.at) return `${j.use}: they take ${k === "BANANA" ? "4 mm banana plugs" : "bare wire, spade lugs or 4 mm banana plugs"}, 19 mm (3/4") apart for a dual plug. They join the wires to the circuit; nothing of them is simulated.`;
+        return "Tip +, ring R (stereo), sleeve −. It joins the wires from its plug to the circuit; nothing of it is simulated.";
+      },
       build: (c, net, alloc, out) => {
-        if (c.params.kind !== "TS-SW") return;
-        // the switch contact: 10 mΩ to the tip with no plug, open (10 GΩ, so it never floats) with one
-        out.push({ id: c.id + "#sw", kind: "R", nodes: [net("+"), net("SW")], r: c.params.plug === "in" ? 1e10 : 0.01 });
+        const j = JACKS[c.params.kind] || JACKS["TS-SW"];
+        if (!j.sw) return;
+        // the switch contact: 10 mΩ to the tip (the DC socket's sleeve) with no plug, open (10 GΩ, so
+        // it never floats) with one
+        out.push({ id: c.id + "#sw", kind: "R", nodes: [net(j.sw), net("SW")], r: c.params.plug === "in" ? 1e10 : 0.01 });
       }
     },
     iec: {
@@ -4807,11 +4994,15 @@
       name: "Fuse", prefix: "FU", group: "Passive", bbox: [-30, -8, 30, 8],
       defaults: { a: 1, speed: "T", size: "5x20" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
-      value: c => `${c.params.speed}${fmtEng(+c.params.a, "A")}`,
+      value: c => (c.params.speed === "TF" ? `${c.params.tc || 130} °C ${fmtEng(+c.params.a, "A")}` : `${c.params.speed}${fmtEng(+c.params.a, "A")}`),
       fields: [{ key: "a", label: "Rating", kind: "select", options: FUSE_RATINGS.map(a => [a, fmtEng(a, "A")]) },
-        { key: "speed", label: "Kind", kind: "select", options: [["T", "T, time-lag (mains, inrush)"], ["F", "F, fast-acting (HT, outputs)"]] },
-        { key: "size", label: "Size", kind: "select", options: [["5x20", "5 × 20 mm"], ["6.3x32", "6.3 × 32 mm"], ["TR5", "TR5 subminiature"]] }],
-      info: c => `A ${c.params.speed === "F" ? "fast-acting" : "time-lag"} ${fmtEng(+c.params.a, "A")} fuse, simulated as its typical cold resistance, ${fmtEng(fuseCold(c.params.a), "Ω")}. Checks compares its rms current with the rating: run a fuse at 75 % of it or less.`,
+        { key: "speed", label: "Kind", kind: "select", wide: true, options: [["T", "T, time-lag (mains, inrush)"], ["F", "F, fast-acting (HT, outputs)"], ["TF", "Thermal fuse (opens when too hot: a transformer's winding)"]] },
+        { key: "tc", label: "Opens at", kind: "select", options: [[102, "102 °C"], [115, "115 °C"], [130, "130 °C"], [145, "145 °C"]], when: c => c.params.speed === "TF" },
+        { key: "size", label: "Size", kind: "select", options: [["5x20", "5 × 20 mm"], ["6.3x32", "6.3 × 32 mm"], ["TR5", "TR5 subminiature"]], when: c => c.params.speed !== "TF" },
+        { key: "holder", label: "Holder", kind: "select", wide: true, options: [["", "Clips on the board"], ["panel", "Panel holder on the chassis (wired)"]], when: c => c.params.speed !== "TF" && c.params.size !== "TR5" }],
+      info: c => (c.params.speed === "TF"
+        ? `A thermal fuse (thermal cutoff) that opens for good at ${c.params.tc || 130} °C: it sits against or inside a transformer's winding, under its wrapping, and cuts the primary if the transformer overheats (a shorted secondary, a blocked vent) before its insulation fails; ${fmtEng(+c.params.a, "A")} at 250 V AC. Pick its temperature from the transformer maker's data: above the winding's hottest normal temperature, below its insulation's class (130 °C for class B). Simulated as a closed contact, ${fmtEng(fuseCold(c.params.a), "Ω")}; Checks compares its rms current with its rating.`
+        : `A ${c.params.speed === "F" ? "fast-acting" : "time-lag"} ${fmtEng(+c.params.a, "A")} fuse${c.params.holder === "panel" ? " in a panel holder on the chassis (wired to the board: put line on the holder's end contact, so the fuse's cap is dead when it is pulled)" : ""}, simulated as its typical cold resistance, ${fmtEng(fuseCold(c.params.a), "Ω")}. Checks compares its rms current with the rating: run a fuse at 75 % of it or less.`),
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: fuseCold(c.params.a) })
     },
     ntc: {
@@ -4969,10 +5160,12 @@
       ["speaker", (({ r, re, le, fs, qms, qes }) => ({ model: "ts", r, re, le, fs, qms, qes }))(SPEAKER_PRESETS.find(p => p.id === "hp300")), "Headphones (300 Ω)"],
       { sub: "Chokes: Hammond catalog" }, ["inductor", { model: "193J", l: 10, dcr: 79, imax: 0.2, vmax: 600 }, "Choke 10 H 200 mA (193J)"], ["inductor", { model: "159P", l: 10, dcr: 145.9, imax: 0.125, vmax: 500 }, "Choke 10 H 125 mA (159P)"],
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
-      { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"], ["cmchoke"],
+      { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["mov"], ["cmchoke"],
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
-      { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"],
+      ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
+      { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"], ["relay", { model: "G6K-2", v: "5" }, "Relay G6K-2 (DPDT, small signal)"], ["relay", { model: "TQ2", v: "5" }, "Relay TQ2 (DPDT, small signal)"],
+      ["delayrelay", null, "Delay relay 115NO30 (thermal, B+ delay)"],
       { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"], ["optocoupler", null, "Optocoupler PC817"], ["vactrol", { model: "H11F1" }, "Photo-FET H11F1"]] },
     { group: "Transformers", items: [
       { sub: "Generic: set the values yourself" },
@@ -4990,7 +5183,9 @@
       { sub: "Instruments and records" }, ["pickup", null, "Guitar pickup, single coil"], ["pickup", { preset: "paf", r: 8e3, l: 4.4, c: 150e-12, amp: 0.3 }, "Guitar pickup, humbucker"], ["phono", null, "Phono cartridge, moving magnet"], ["phono", { preset: "dl103", mv: 0.3e-3, r: 40, l: 30e-6 }, "Phono cartridge, moving coil"],
       { sub: "Controlled sources" }, ["vcvs", null, "Voltage-controlled voltage (E)"], ["vccs", null, "Voltage-controlled current (G)"]] },
     { group: "Ground & connectors", items: [["ground"], ["netlabel"], ["offsheet"], ["sheetsym", null, "Hierarchical sheet"], ["hport", null, "Sheet port (hierarchy)"],
-      { sub: "Connectors" }, ["jack", null, "Jack, 6.35 mm switched"], ["jack", { kind: "RCA" }, "RCA socket"], ["iec"], ["terminal"], ["header"], ["faston"],
+      { sub: "Connectors" }, ["jack", null, "Jack, 6.35 mm switched"], ["jack", { kind: "RCA" }, "RCA socket"], ["jack", { kind: "XLR-F" }, "XLR female (input)"], ["jack", { kind: "XLR-M" }, "XLR male (output)"],
+      ["jack", { kind: "NL4" }, "speakON NL4"], ["jack", { kind: "POSTS" }, "Binding posts (speaker)"], ["jack", { kind: "BANANA" }, "Banana sockets 4 mm"], ["jack", { kind: "DC21" }, "DC socket 2.1 mm (pedal)"],
+      ["iec"], ["terminal"], ["header"], ["faston"],
       { sub: "Power connectors (XT)" }, ["xt", { model: "XT30PW-M" }, "XT30 male, PCB"], ["xt", { model: "XT30PW-F" }, "XT30 female, PCB"], ["xt", null, "XT60 male, PCB"], ["xt", { model: "XT60PW-F" }, "XT60 female, PCB"],
       ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"]] },
     { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
@@ -5115,7 +5310,7 @@
       }
     },
     switch: { info: () => "Double-click the switch on the sheet to flip it. Sections named like SF1.1 and SF1.2 are one switch and flip together." },
-    spst: { info: c => (c.params.kind === "toggle" ? "Double-click the switch on the sheet to flip it." : "Double-click the button on the sheet to press it (it stays pressed until you double-click again). ") + " Sections named like SA1.1 and SA1.2 are one switch and move together (a DPST)." },
+    spst: { info: c => (c.params.kind === "standby" ? "A standby switch: it opens the B+ so the heaters stay warm while the anodes get nothing. Most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc: put it in the power transformer's centre tap (AC, before the rectifier) or use a switch rated for the DC. Checks warns when it sits on more than 250 V DC. Double-click it on the sheet to flip it." : c.params.kind === "toggle" ? "Double-click the switch on the sheet to flip it." : "Double-click the button on the sheet to press it (it stays pressed until you double-click again). ") + " Sections named like SA1.1 and SA1.2 are one switch and move together (a DPST)." },
     rotary: { info: () => "Double-click the switch on the sheet to turn it to the next way. Sections named like SA1.1 and SA1.2 are the poles of one selector and turn together." },
     relay: {
       readout: (c, R) => {
@@ -5572,5 +5767,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

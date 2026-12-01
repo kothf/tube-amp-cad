@@ -46,9 +46,13 @@
       case "capcan": { const m = L.CANCAPS[p.model]; return ["Capacitor, electrolytic, multi-section can", m ? m.cs.map(x => Math.round(x * 1e6)).join(" + ") + " µF" : "", m ? `${m.v} V, common minus` : ""]; }
       case "inductor": { const m = L.CHOKE_TX && L.CHOKE_TX[p.model]; return ["Choke", m ? `${m.name}, ${f(p.l, "H")}` : f(p.l, "H"), "DCR " + f(p.dcr, "Ω") + (+p.imax > 0 ? ", " + f(+p.imax, "A") + " DC" : "")]; }
       case "switch": return ["Changeover switch" + (n > 1 ? ", " + n + " poles" : ""), "", ""];
-      case "spst": return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
+      case "spst": if (p.kind === "standby") return ["Standby switch, toggle, on–off" + (n > 1 ? ", " + n + " poles" : ""), "", "rated for the B+ (DC) it breaks"];
+        return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
+      case "footsw": return ["Footswitch, 3PDT, latching", "", "solder lugs, 12 mm bushing"];
+      case "mainssw": return p.kind === "toggle" ? ["Mains switch, toggle, DPST", "", "6 A 250 V AC"] : ["Mains switch, rocker, DPST, lit", `neon ${p.mains === "120" ? "120" : "230"} V`, "10 A 250 V AC"];
+      case "delayrelay": { const m = L.DELAY_RELAYS[p.model] || {}; return ["Delay relay, thermal (octal socket)", `Amperite ${p.model}`, m.vh ? `${m.vh} V heater, ${m.t} s, normally open, ${m.contacts}` : ""]; }
       case "rotary": return ["Rotary switch", `${n} pole${n > 1 ? "s" : ""}, ${p.ways} ways`, ""];
-      case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `Omron ${p.model} DC${p.v}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
+      case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `${m.maker || "Omron"} ${m.order ? m.order(p.v) : `${p.model} DC${p.v}`}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
       case "vactrol": { const m = L.VACTROLS[p.model] || {}; return [m.fet ? "Optocoupler, LED and photo-FET" : "Optocoupler, LED and photoresistor (vactrol)", p.model, m.r10 ? `${f(m.r10, "Ω")} at 10 mA, ${f(m.rdark, "Ω")} dark` : ""]; }
       case "pickup": return ["Guitar pickup (source)", f(p.l, "H") + " " + f(p.r, "Ω"), ""];
       case "phono": return ["Phono cartridge (source)", f(p.mv, "V"), ""];
@@ -62,11 +66,12 @@
       case "tube": { const t = L.tubeByName(p.tube); return ["Vacuum tube" + (t && t.type ? ", " + t.type.toLowerCase() : ""), p.tube, t && t.socket ? t.socket : ""]; }
       case "diode": { const d = L && L.DIODES && L.DIODES[p.model]; return ["Diode", p.model, d ? `${d.v} V ${d.i} A ${d.pkg}` : ""]; }
       case "bridge": { const b = L && L.BRIDGES && L.BRIDGES[p.model]; return ["Bridge rectifier", p.model, b ? `${b.v} V ${b.i} A ${b.pkg}` : ""]; }
-      case "fuse": return [`Fuse, ${p.speed === "F" ? "fast-acting" : "time-lag"}, ${{ "6.3x32": "6.3 × 32 mm", TR5: "TR5" }[p.size] || "5 × 20 mm"}`, `${p.speed}${f(+p.a, "A")}`, "250 V"];
+      case "fuse": return p.speed === "TF" ? ["Thermal fuse (thermal cutoff)", `${p.tc || 130} °C`, `${f(+p.a, "A")}, 250 V AC`]
+        : [`Fuse, ${p.speed === "F" ? "fast-acting" : "time-lag"}, ${{ "6.3x32": "6.3 × 32 mm", TR5: "TR5" }[p.size] || "5 × 20 mm"}${p.holder === "panel" && p.size !== "TR5" ? ", with a panel fuse holder" : ""}`, `${p.speed}${f(+p.a, "A")}`, "250 V"];
       case "ntc": { const m = L.NTCS[p.model] || {}; return ["Inrush current limiter (NTC)", p.model, m.r25 ? `${m.r25} Ω cold, ${m.imax} A max` : ""]; }
       case "mov": { const m = L.MOVS[p.model] || {}; return ["Varistor (MOV)", p.model, m.vrms ? `${m.vrms} V AC, ${m.v1ma} V at 1 mA` : ""]; }
       case "cmchoke": { const m = L.CMCHOKES[p.model] || {}; return ["Common-mode choke, Schaffner", p.model, m.l ? `2 × ${f(m.l, "H")}, ${m.a} A, 300 V AC` : ""]; }
-      case "jack": { const j = L.JACKS[p.kind] || {}; return ["Jack socket", j.use || "", ""]; }
+      case "jack": { const j = L.JACKS[p.kind] || {}; return j.at ? [j.use.replace(/ \(.*\)$/, ""), j.mpn || "", j.rating || ""] : ["Jack socket", j.use || "", ""]; }
       case "iec": return ["IEC mains inlet, C14", "", "250 V 10 A"];
       case "terminal": return ["Terminal block", `${p.ways} ways`, `${p.pitch} mm pitch`];
       case "header": return ["Pin header, 2.54 mm", `1 × ${p.ways}`, ""];
@@ -204,6 +209,19 @@
       // what the part number says the part is (mpn.js): its package and size, and where it disagrees with the schematic
       const L = lines.get(key);
       if (partno && !L.mpn && root.PartNo) L.mpn = root.PartNo.resolve(c.params.partno ? c.params : { ...c.params, partno }, c.type);
+      // a valve's hardware (its Tube shield, Retainer and Top cap fields): a line each, after the parts
+      if (c.type === "tube" && root.CadLib.tubeHardware) {
+        const t = root.CadLib.tubeByName(c.params.tube), hw = root.CadLib.tubeHardware(t), pick = k => (members.find(m => m.params[k]) || { params: {} }).params[k] || "";
+        const hwl = [];
+        if (hw.shield && pick("shield") === "yes") hwl.push([`Tube shield, ${hw.base === "B9A" ? "9-pin" : "7-pin"}, spring-loaded`, hw.shield, "needs a skirted socket"]);
+        if (hw.retainer && pick("retainer")) hwl.push([pick("retainer") === "clamp" ? "Tube clamp ring" : "Tube retainer, spring", hw.base === "OCTAL" ? "octal" : hw.base === "B9A" ? "noval" : hw.base, `for ${t.commonName}`]);
+        if (hw.cap && pick("capc") !== "no") hwl.push(["Top-cap connector, insulated", hw.cap, `for ${t.commonName}`]);
+        hwl.forEach(([d, v, r]) => {
+          const k = "hw\u0001" + d + "\u0001" + v + "\u0001" + r;
+          if (!lines.has(k)) lines.set(k, { refs: [], comps: [], desc: d, value: v, rating: r, partno: "", socket: true });
+          lines.get(k).refs.push(ref);
+        });
+      }
       if (opts.sockets && c.type === "tube" && rating && !/wire leads/i.test(rating)) {
         const id = socketOf(members, bp), k = rating + "\u0001" + (id || "");
         if (!sockets.has(k)) sockets.set(k, { rating, id, refs: [] });

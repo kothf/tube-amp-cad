@@ -90,7 +90,20 @@ test("jacks: the switched jack shorts its tip to SW until a plug goes in; connec
     assert.ok(closed ? r.dc.nodes[2] < 1e-4 : r.dc.nodes[2] > 0.999, `plug ${plug}: tip at ${r.dc.nodes[2]} V`);
   }
   for (const type of ["iec", "terminal", "header", "faston"]) assert.equal(circuit([{ type, pins: {} }]).elements.length, 0, type);
-  for (const kind of Object.keys(L.JACKS)) if (kind !== "TS-SW") assert.equal(circuit([{ type: "jack", params: { kind }, pins: {} }]).elements.length, 0, kind);
+  for (const kind of Object.keys(L.JACKS)) if (!L.JACKS[kind].sw) assert.equal(circuit([{ type: "jack", params: { kind }, pins: {} }]).elements.length, 0, kind);
+  // the pedal DC socket: its switch rests on the sleeve, so a battery's − on SW reaches the
+  // circuit's ground (on the sleeve's side) only while no adapter is plugged in
+  for (const [plug, closed] of [["out", true], ["in", false]]) {
+    const r = E.simulate(circuit([{ type: "vdc", params: { v: 9 }, pins: { "+": 1, "-": 2 } }, { type: "resistor", params: { r: 1000 }, pins: { 1: 1, 2: 0 } },
+      { type: "jack", params: { kind: "DC21", plug }, pins: { C: 3, S: 0, SW: 2 } }]), { budgetMs: 5000 });
+    assert.ok(r.ok, r.error);
+    assert.ok(closed ? r.dc.nodes[1] > 8.99 : Math.abs(r.dc.nodes[1]) < 1e-3, `DC21 plug ${plug}: ${r.dc.nodes[1]} V`);
+  }
+  // every socket's pins have their own places on the symbol
+  for (const [kind, j] of Object.entries(L.JACKS)) {
+    const ps = L.LIB.jack.pins({ params: { kind } }), ys = ps.map(p => p.y);
+    assert.equal(ps.length, j.pins.length, kind); assert.equal(new Set(ys).size, ys.length, kind + " pin places");
+  }
 });
 
 test("board: every connector and protection part on every footprint it offers, all pins on pads, with a 3D body", () => {
