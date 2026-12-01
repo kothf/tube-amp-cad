@@ -9,8 +9,8 @@ import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
 globalThis.window = globalThis;
-for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "ai-circuit.js", "sch-layout.js", "ai-design.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
-const { AiDesign: D, CadLib, SchLayout } = globalThis;
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "ai-circuit.js", "sch-learn.js", "sch-motifs.js", "sch-layout.js", "ai-design.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
+const { AiDesign: D, CadLib, SchLayout, SchLearn, SchMotifs } = globalThis;
 
 const stage = () => ({
   title: "12AX7 stage",
@@ -136,4 +136,96 @@ test("partial: the parts complete so far, while the answer is written, cut anywh
   const out = D.layout(D.check({ parts: half.parts, rails: half.rails }), { title: half.title });
   assert.ok(out.comps.some(c => c.label === "VL1") && !out.comps.some(c => c.label === "R2"));
   assert.deepEqual(D.partial("no json here").parts, []);
+});
+
+// drawing by example (sch-learn.js): the stages of hand-drawn circuits, copied onto the AI's
+const exNetlist = f => {
+  const ex = JSON.parse(readFileSync(new URL("../examples/" + f, import.meta.url), "utf8"));
+  const N = netsOf(ex), names = new Map(), rails = new Map();
+  ex.comps.forEach(c => { if (c.type === "rail") { names.set(N.find(`${c.x},${c.y}`), c.params.name); rails.set(c.params.name, c.params.v); } });
+  const gnd = N.named.has("GND") ? N.find(N.named.get("GND")) : null;
+  const parts = ex.comps.filter(c => c.label && !["frame", "note", "ground", "rail", "offsheet", "netlabel"].includes(c.type)).map(c => {
+    const s = SchLayout.shape({ type: c.type, params: c.params, ref: c.label }, c.rot, c.params.flip === "yes"), pins = {};
+    s.pins.forEach(q => { const k = N.find(`${c.x + q.x},${c.y + q.y}`); pins[q.id] = k === gnd ? "GND" : names.get(k) || "N" + k; });
+    const params = Object.assign({}, c.params); delete params.flip;
+    return { ref: c.label, type: c.type, params, pins };
+  });
+  return { ex, parts, rails };
+};
+
+test("learn: a hand-drawn stage kept in the device's own frame; the library is built from the examples", () => {
+  const { ex } = exNetlist("13-2a3-single-ended-1627sea.json");
+  const st = SchLearn.learn(ex);
+  const tri = st.filter(m => m.key === "tube:A,G,K");
+  assert.ok(tri.length >= 2);
+  // the cathode resistor and its bypass capacitor stand under the cathode, going down
+  const k = tri[0].sats.filter(q => q.pin === "K");
+  assert.ok(k.length >= 2 && k.every(q => q.other === "gnd" && q.f[1] > q.n[1] && q.n[1] >= 50));
+  assert.ok(Array.isArray(SchMotifs) && SchMotifs.length >= 60, "sch-motifs.js holds the learned stages");
+  // a stage of a new circuit finds the drawn stage sharing most of its parts
+  const m = SchLearn.match({ sats: [{ i: 7, pin: "K", near: "1", far: "2", other: "gnd", t: "resistor" }, { i: 8, pin: "K", near: "+", far: "-", other: "gnd", t: "electrolytic" }] }, "tube:A,G,K", SchMotifs);
+  assert.ok(m && m.places.has(7) && m.places.has(8));
+  // a redrawn circuit given as placed parts learns the same way
+  const placed = [
+    { type: "npn", x: 0, y: 0, pins: { C: "C", B: "B", E: "E" } },
+    { type: "resistor", x: 10, y: 90, rot: 1, pins: { 1: "E", 2: "GND" } },
+    { type: "resistor", x: 10, y: -90, rot: 1, pins: { 1: "V", 2: "C" } }];
+  const got = SchLearn.learnPlaced(placed, { V: 12 });
+  assert.equal(got.length, 1); assert.equal(got[0].sats.length, 2);
+  assert.deepEqual(got[0].sats.find(q => q.pin === "E"), { pin: "E", t: "resistor", other: "gnd", n: [10, 60], f: [10, 120] });
+});
+
+test("layout: a push-pull pair drawn one over the other, mirrored; parts on supplies only stand aside", () => {
+  const { parts, rails } = exNetlist("14-el84-push-pull-ultralinear-1608.json");
+  const out = D.layout({ parts, rails }, { title: "pp" });
+  assert.deepEqual(sameNets(parts, out), []);
+  const v2 = out.comps.find(c => c.label === "VL2"), v3 = out.comps.find(c => c.label === "VL3");
+  assert.equal(v2.x, v3.x);
+  assert.notEqual(v2.rot, v3.rot);
+  // the output transformer stands right of the output tubes, not pulled forward by the feedback loop
+  assert.ok(out.comps.find(c => c.label === "T1").x > v2.x);
+  // drawing without the learned stages still joins everything
+  const plain = D.layout({ parts, rails }, { title: "pp", learned: false });
+  assert.deepEqual(sameNets(parts, plain), []);
+});
+
+test("remember: the user's saved circuits join the library, kept in this browser; forget clears them", () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  try {
+    const { ex } = exNetlist("02-2n3904-ce-bypassed.json");
+    const before = SchLearn.library().length;
+    assert.ok(SchLearn.remember(ex) > 0);
+    assert.equal(SchLearn.userCount(), SchLearn.learn(ex).length);
+    SchLearn.remember(ex);                                              // the same stages once
+    assert.equal(SchLearn.library().length, before + SchLearn.userCount());
+    SchLearn.forget();
+    assert.equal(SchLearn.userCount(), 0);
+  } finally { delete globalThis.localStorage; }
+});
+
+test("layout: an op-amp's text clear of its supply leads, a pot's text away from its wiper, held parts stay put", () => {
+  const L = CadLib.LIB, P = t => Object.assign({}, L[t].defaults);
+  for (const [rot, flip] of [[0, false], [2, true], [0, true]]) {
+    const s = SchLayout.shape({ type: "opamp", params: P("opamp"), ref: "U1A" }, rot, flip);
+    assert.ok(s.text[2] < 0 || s.text[0] > 0, "op-amp text beside the middle (V+ / V− leads)");
+    assert.ok(s.text[3] <= s.box[1], "op-amp text above the body");
+  }
+  const turns = SchLayout.turnsOf({ type: "pot", params: P("pot") }, 3);
+  turns.forEach(([rot, flip]) => {
+    const s = SchLayout.shape({ type: "pot", params: P("pot"), ref: "VR1" }, rot, flip), w = s.pins.find(q => q.id === "W");
+    if (w.x < -5) assert.ok(s.text[0] > 0, "text right of a pot whose wiper points left");
+    if (w.x > 5) assert.ok(s.text[2] < 0, "text left of a pot whose wiper points right");
+    if (w.y < -5) assert.ok(s.text[1] > 0, "text below a pot whose wiper points up");
+  });
+  assert.ok(turns.some(t => t[0] === 1) && turns.some(t => t[0] === 3), "a pot may stand");
+  // opts.hold: the parts in opts.prev are drawn exactly there
+  const parts = [
+    { ref: "R1", type: "resistor", params: P("resistor"), pins: { 1: "IN", 2: "A" } },
+    { ref: "C1", type: "capacitor", params: P("capacitor"), pins: { 1: "A", 2: "GND" } },
+    { ref: "R2", type: "resistor", params: P("resistor"), pins: { 1: "A", 2: "B" } },
+    { ref: "R3", type: "resistor", params: P("resistor"), pins: { 1: "B", 2: "GND" } }];
+  const prev = { R1: { x: 100, y: 100, o: 0 }, C1: { x: 300, y: 200, o: 1 }, R2: { x: 400, y: 100, o: 0 }, R3: { x: 600, y: 200, o: 1 } };
+  const out = SchLayout.draw({ parts, rails: new Map() }, { prev, hold: true, learned: false, library: [] });
+  parts.forEach(p => { const c = out.comps.find(k => k.label === p.ref); assert.deepEqual([c.x, c.y], [prev[p.ref].x, prev[p.ref].y], p.ref + " held"); });
 });

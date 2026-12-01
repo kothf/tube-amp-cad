@@ -1111,6 +1111,7 @@
         </div>
         <div class="set-head">AI</div>
         <label class="set-row" title="On: the AI features get the app's design knowledge (tube, transistor, op-amp, power-supply, logic and board-layout rules) with each question. Off: shorter, cheaper prompts"><input type="checkbox" id="set-ai-knowledge"><span><b>Design knowledge in AI prompts</b><small>Design from a description, Edit by command, Fix the checks, Design review, Build and power-up guide, Substitutes, Find a fault, Voicing and the assistant get the design rules of the circuit's kinds (ratings margins, bias, supplies, feedback and stability, grounding and board layout) in their prompts. The AI designs closer to what a careful builder would; each question costs a few thousand tokens more.</small></span></label>
+        <label class="set-row" title="On: each circuit you save teaches the AI's drawing how you draw stages (where the load, cathode or emitter parts and grid or base parts go round each tube, transistor or op-amp). Kept in this browser only"><input type="checkbox" id="set-learn-drawing"><span><b>Learn my drawing style</b><small>The AI draws each stage the way a hand-drawn stage of the same tube, transistor or IC is drawn: the examples, ten redrawn published circuits, and every circuit you save while this is on. <span id="set-learn-count"></span> <button class="btn" id="btn-set-forget" type="button" title="Forget the stages learned from your circuits (the built-in ones stay)">Forget mine</button></small></span></label>
         <div class="set-head">Keys</div>
         <div class="new-form set-form">
           <span title="Your API key for Claude, ChatGPT, Gemini or any OpenAI-compatible model, for the AI menu (kept in this browser only)">AI</span><span class="set-pair"><span id="set-ai-state" class="set-state"></span><button class="btn" id="btn-set-ai" title="Open AI settings: provider, key and model">Edit…</button></span>
@@ -1567,6 +1568,8 @@
   <script src="ai-skill.js?v=dev"></script>
   <script src="cad-ai.js?v=dev"></script>
   <script src="cad-tune.js?v=dev"></script>
+  <script src="sch-learn.js?v=dev"></script>
+  <script src="sch-motifs.js?v=dev"></script>
   <script src="sch-layout.js?v=dev"></script>
   <script src="ai-design.js?v=dev"></script>
   <script src="cad-design.js?v=dev"></script>

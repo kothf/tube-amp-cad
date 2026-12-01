@@ -6,8 +6,14 @@
 const V = self.location.search;   // same ?v= as the page, so caches never mix versions
 importScripts("tube-db.js" + V, "spice-model.js" + V, "spice-net.js" + V, "sim-engine.js" + V, "cad-components.js" + V, "mpn.js" + V, "board-outline.js" + V, "board-core.js" + V, "board-hs.js" + V, "board-sat.js" + V, "board-place.js" + V, "board-pathfinder.js" + V);
 
+// the grid router's search as WebAssembly (board-router.wasm); without it the JavaScript does the same work
+const routerReady = fetch("board-router.wasm" + V).then(r => (r.ok ? r.arrayBuffer() : null))
+  .then(b => (b ? BoardPathfinder.loadWasm(new Uint8Array(b)) : false)).catch(() => false);
+
 const FNS = new Set(["exact", "bridge", "escape", "passage", "access", "smooth", "design", "pathfinder"]);
-self.onmessage = e => {
+// (messages wait for the module once, in the order they came)
+self.onmessage = e => { routerReady.then(() => run(e)); };
+function run(e) {
   const { seq, fn, board, model, conn, rats, netlist, hv, amps, opts } = e.data;
   try {
     if (!FNS.has(fn)) throw new Error(`no step ${fn}`);
@@ -18,4 +24,4 @@ self.onmessage = e => {
   } catch (err) {
     self.postMessage({ seq, error: String(err && err.message ? err.message : err) });
   }
-};
+}

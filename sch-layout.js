@@ -14,6 +14,12 @@
    - a power rail is a rail symbol over the pin (one symbol for neighbours on one rail)
    - labels only where a wire would be long or tangled (a feedback loop across the drawing, the
      oscilloscope's probes): a net label at each end
+   - each stage drawn as hand-drawn stages of the same device are (sch-learn.js, sch-motifs.js):
+     the parts hanging off a device go where a drawn stage has them and move and turn with it
+   - pairs mirrored: push-pull on one transformer and NPN/PNP one over the other, long-tailed and
+     differential pairs and current mirrors side by side
+   - the signal order goes into a device by its input pins only, so feedback does not pull the
+     output stage forward; parts on supplies and ground only stand in a row at the bottom right
    Placement is simulated annealing over the parts' positions and turns (seeded, so the same
    netlist always draws the same), routing is A* on the grid, a net at a time, shortest first. */
 (function (root) {
@@ -26,6 +32,21 @@
   const SOURCES = /^(siggen|pickup|phono)$/;
   const SUPPLIES = /^(vdc|battery|isrc|logicsrc|mains|ptx|ptx_cat)$/;
   const INSTR = /^(scope)$/;
+  // a part on supplies and ground only
+  const quiet = (p, kinds) => { const ns = Object.values(p.pins); return ns.length > 0 && !SOURCES.test(p.type) && !INSTR.test(p.type) && ns.every(nt => /^(gnd|rail|neg)$/.test(kinds.get(nt))); };
+  // a device's input pins (the signal goes in there and out of the others), where it is known
+  function INPUTS(t) {
+    if (t === "tube") return /^(G|G1)$/;
+    if (/^(npn|pnp)$/.test(t)) return /^B$/;
+    if (/^(nmos|pmos|njf|pjf)$/.test(t)) return /^G$/;
+    if (/^(opamp|chipamp|comparator)$/.test(t)) return /^[+-]$/;
+    if (/^(opt_se|opt_pp|itx|xfmr|otx)/.test(t)) return /^(P\d*|U\d|CT)$/;
+    if (t === "logic") return /^(A|B|C|D)$/;
+    if (t === "timer555") return /^(2|4|5|6)$/;
+    return null;
+  }
+  // devices whose input pins are never outputs (all of the above)
+  const OUTPUTS_ONLY = t => !!INPUTS(t);
 
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -39,6 +60,9 @@
     if (p.type === "tube") return mir ? [[0, false], [0, true]] : [[0, false]];
     if (L().isTransistor(p.type)) return [[0, false], [0, true], [2, true], [2, false]];
     if (/^(opamp|chipamp|logic)$/.test(p.type)) return mir ? [[0, false], [2, true]] : [[0, false]];
+    // a pot lying (wiper up) or standing (wiper to either side), as people draw volume and tone pots
+    if (p.type === "offsheet" || p.type === "netlabel") return [[0, false], [1, false], [2, false], [3, false]];
+    if (p.type === "pot") return [[0, false], [0, true], [1, false], [1, true], [3, false], [3, true]];
     if (SOURCES.test(p.type) || SUPPLIES.test(p.type) || p.type === "speaker") return [[0, false], [2, false]];
     if (nPins === 2) return [[0, false], [1, false], [2, false], [3, false]];
     return mir ? [[0, false], [0, true]] : [[0, false]];
@@ -70,6 +94,9 @@
     if (def.noLabel || INSTR.test(p.type)) text = null;
     else if (p.type === "tube") { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-30 - w, -42, -30, -10] : [30, -42, 30 + w, -10]; }
     else if (L().isTransistor(p.type)) { const bp = pins.find(q => q.id === "B" || q.id === "G"); text = bp && bp.x < -5 ? [box[2] + 3, -14, box[2] + 5 + w, 14] : [box[0] - 5 - w, -14, box[0] - 3, 14]; }
+    else if (p.type === "opamp" && (rot & 1) === 0) { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-8 - w, box[1] - 29, -8, box[1] - 2] : [8, box[1] - 29, 8 + w, box[1] - 2]; }
+    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.x < -5) && (box[3] - box[1]) > (box[2] - box[0])) text = [box[2] + 3, -14, box[2] + 5 + w, 14];
+    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.y < -5) && (box[3] - box[1]) <= (box[2] - box[0])) text = [-w / 2, box[3] + 2, w / 2, box[3] + (val ? 29 : 16)];
     else if ((box[3] - box[1]) > (box[2] - box[0]) * 1.2) text = [box[0] - 5 - w, -14, box[0] - 3, 14];
     else text = [-w / 2, box[1] - (val ? 29 : 16), w / 2, box[1] - 2];
     return { pins, box, text };
@@ -81,7 +108,7 @@
   function place(parts, kinds, opts) {
     const n = parts.length, rand = rng(opts.seed || 1);
     const pinIds = parts.map(p => Object.keys(p.pins));
-    const turns = parts.map((p, i) => turnsOf(p, pinIds[i].length));
+    const turns = parts.map((p, i) => { const t = turnsOf(p, pinIds[i].length); return p.type === "tube" && t.length > 1 ? t.concat([[2, true], [2, false]]) : t; });
     const shapes = parts.map((p, i) => turns[i].map(([r, f]) => shape(p, r, f)));
     // the nets: the signal ones are wired (cost: their spanning tree), ground and rail pins only
     // want to face down or up
@@ -96,11 +123,33 @@
     netList.forEach((nt, k) => { new Set(nt.pins.map(q => q.i)).forEach(i => netsOfPart[i].push(k)); });
     const pinIndex = parts.map((p, i) => turns[i].map((t, o) => { const m = new Map(); shapes[i][o].pins.forEach(q => m.set(q.id, q)); return m; }));
 
-    // signal order: from each source a part at a time along the signal nets; blocks the AI named
-    // go left to right in the order they came
-    const depth = parts.map(() => -1), queue = [];
-    parts.forEach((p, i) => { if (SOURCES.test(p.type)) { depth[i] = 0; queue.push(i); } });
-    if (!queue.length && n) { const first = parts.findIndex(p => !SUPPLIES.test(p.type) && !INSTR.test(p.type)); if (first >= 0) { depth[first] = 0; queue.push(first); } }
+    // signal order: from each source along the signal nets, into a device only by its input (a
+    // grid, a base, an op-amp's inputs, a transformer's primary) and out by its other pins, so a
+    // feedback loop back to a cathode does not pull the output stage forward; two steps a device,
+    // one a part between devices; blocks the AI named go left to right in the order they came
+    const depth = parts.map(() => -1), isDev = pinIds.map((ids, i) => ids.length > 2 && !SOURCES.test(parts[i].type));
+    const inPin = (i, id) => { const t = parts[i].type; if (!isDev[i]) return true; const r = INPUTS(t); return !r || r.test(id); };
+    const outPin = (i, id) => { const t = parts[i].type; if (!isDev[i]) return true; const r = INPUTS(t); return !r || !r.test(id) || !OUTPUTS_ONLY(t); };
+    let starts = [];
+    parts.forEach((p, i) => { if (SOURCES.test(p.type)) starts.push(i); });
+    if (!starts.length && n) { const first = parts.findIndex(p => !SUPPLIES.test(p.type) && !INSTR.test(p.type)); if (first >= 0) starts = [first]; }
+    starts.forEach(i => { depth[i] = 0; });
+    for (let changed = true, round = 0; changed && round < 4 * n + 4; round++) {
+      changed = false;
+      for (let i = 0; i < n; i++) {
+        if (depth[i] < 0) continue;
+        netList.forEach(nt => {
+          const mine = nt.pins.filter(q => q.i === i && outPin(i, q.id)); if (!mine.length) return;
+          nt.pins.forEach(q => {
+            if (q.i === i || !inPin(q.i, q.id)) return;
+            const d = depth[i] + (isDev[q.i] ? (isDev[i] ? 2 : 1) : (isDev[i] ? 1 : 0));
+            if (depth[q.i] < 0 || d < depth[q.i]) { depth[q.i] = d; changed = true; }
+          });
+        });
+      }
+    }
+    // what the signal does not reach that way: next to what it is wired to
+    const queue = parts.map((p, i) => i).filter(i => depth[i] >= 0);
     while (queue.length) {
       const i = queue.shift();
       netsOfPart[i].forEach(k => netList[k].pins.forEach(q => { if (depth[q.i] < 0) { depth[q.i] = depth[i] + 1; queue.push(q.i); } }));
@@ -135,7 +184,48 @@
       colY[c] += (s.box[3] - s.box[1]) + 90;
     });
     // instruments stand aside: not placed with the rest
-    const fixed = parts.map(p => INSTR.test(p.type));
+    // instruments stand aside, and so do parts only on supplies and ground (decoupling capacitors,
+    // a supply connector): they go in a row beside the drawing when it is wired
+    // opts.hold: the parts in opts.prev stay exactly where they are (a drawing redrawn as it was)
+    const fixed = parts.map(p => INSTR.test(p.type) || quiet(p, kinds) || !!(opts.hold && prev && prev[p.ref]));
+
+    // stages drawn as people drew them (sch-learn.js): a device carries the parts that hang off it
+    // at the places a hand-drawn stage of the same device has them, turning with it
+    // rel[i][o]: [{ s, os, dx, dy }] the members' turns and offsets when device i takes turn o
+    const memberOf = new Array(n).fill(-1), rel = parts.map(() => null);
+    const SL = root.SchLearn, lib = opts.library || (SL ? SL.library() : []);
+    if (SL && lib.length && opts.learned !== false) {
+      SL.stagesOf(parts.map((p, i) => fixed[i] ? { type: "scope", pins: {} } : Object.assign({ n: shapes[i][0].pins.length }, p)), net => kinds.get(net) || "sig").forEach(st => {
+        const i = st.dev;
+        if (turns[i].length === 0 || (prev && prev[parts[i].ref])) return;
+        const m = SL.match(st, SL.devKey(parts[i].type, shapes[i][0].pins.map(q => q.id)), lib);
+        if (!m) return;
+        rel[i] = turns[i].map(([r, f]) => {
+          const M = [rotPt(f ? -1 : 1, 0, r), rotPt(0, 1, r)], tr = ([x, y]) => [M[0][0] * x + M[1][0] * y, M[0][1] * x + M[1][1] * y];
+          const list = [];
+          st.sats.forEach(s => {
+            const pl = m.places.get(s.i); if (!pl || (prev && prev[parts[s.i].ref])) return;
+            const pn = tr(pl.n), pf = tr(pl.f), vx = pf[0] - pn[0], vy = pf[1] - pn[1];
+            // the member's turn that puts its far pin the way the drawn one went
+            let os = -1, bd = Infinity;
+            shapes[s.i].forEach((sh, o) => {
+              const a = sh.pins.find(q => q.id === s.near), b = sh.pins.find(q => q.id === s.far); if (!a || !b) return;
+              const ux = b.x - a.x, uy = b.y - a.y, d = Math.abs(ux - vx) + Math.abs(uy - vy) + (Math.sign(ux) !== Math.sign(vx) || Math.sign(uy) !== Math.sign(vy) ? 1000 : 0);
+              if (d < bd) { bd = d; os = o; }
+            });
+            if (os < 0 || bd >= 1000) return;
+            const a = shapes[s.i][os].pins.find(q => q.id === s.near);
+            list.push({ s: s.i, os, dx: snap(pn[0] - a.x), dy: snap(pn[1] - a.y) });
+          });
+          return list;
+        });
+        // a member is one in every turn of the device
+        const every = rel[i][0].map(e => e.s).filter(s => rel[i].every(l => l.some(e => e.s === s) && memberOf[s] < 0));
+        if (!every.length) { rel[i] = null; return; }
+        every.forEach(s => { memberOf[s] = i; });
+        rel[i] = rel[i].map(l => l.filter(e => every.includes(e.s)));
+      });
+    }
 
     const pinAt = (i, id, o = O[i], x = X[i], y = Y[i]) => { const q = pinIndex[i][o].get(id); return q ? { x: x + q.x, y: y + q.y, dx: q.dx, dy: q.dy } : null; };
     const W = { len: 1, bend: 45, jog: 120, back: 90, side: 40, gndSide: 160, gndUp: 320, overlap: 4000, overlapA: 3, flow: 5, size: 0.35 };
@@ -218,7 +308,72 @@
       const w = x2 - x1, h = y2 - y1;
       return W.size * (w + h) + (h > 0.8 * w ? 0.6 * (h - 0.8 * w) : 0);
     }
+    // pairs drawn as mirror images, as people draw them: a push-pull pair on one output
+    // transformer and a complementary pair (NPN over PNP) one over the other, a long-tailed or
+    // differential pair (a shared cathode, emitter or source) side by side; the second of a pair
+    // goes with the first, mirrored. mate[i]: { j, v (one over the other), map: turn → its turn }
+    const mate = parts.map(() => null), isMate = new Array(n).fill(false);
+    {
+      const devOf = parts.map((p, i) => isDev[i] && !fixed[i] && memberOf[i] < 0 && !(prev && prev[p.ref]));
+      const netPins = new Map(); parts.forEach((p, i) => Object.entries(p.pins).forEach(([id, nt]) => { if (!netPins.has(nt)) netPins.set(nt, []); netPins.get(nt).push({ i, id }); }));
+      const same = (a, b) => { const A = pinIds[a].slice().sort().join(), B = pinIds[b].slice().sort().join(); return A === B && (parts[a].type === parts[b].type || /^(npn|pnp)$/.test(parts[a].type) && /^(npn|pnp)$/.test(parts[b].type) || /^(nmos|pmos)$/.test(parts[a].type) && /^(nmos|pmos)$/.test(parts[b].type)); };
+      const COMMON = /^(K|E|S)$/;
+      // the net a pin's net reaches through one resistor, when that is all on it
+      const tail = (nt, i) => { const on = (netPins.get(nt) || []).filter(q => q.i !== i); if (on.length !== 1 || parts[on[0].i].type !== "resistor") return null; const r = parts[on[0].i], other = Object.entries(r.pins).find(([id]) => id !== on[0].id); return other && kinds.get(other[1]) === "sig" ? other[1] : null; };
+      // the turn of b that mirrors a's turn o: pins across (v: up and down) where a has them
+      const mirrorTurn = (a, b, o, v) => {
+        const pa = shapes[a][o].pins;
+        return turns[b].findIndex((t, ob) => { const pb = shapes[b][ob].pins; return pa.every(q => { const r = pb.find(z => z.id === q.id); return r && (v ? r.x === q.x && r.y === -q.y : r.x === -q.x && r.y === q.y); }); });
+      };
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+        if (!devOf[a] || !devOf[b] || mate[a] || mate[b] || isMate[a] || isMate[b] || !same(a, b)) continue;
+        const A = parts[a].pins, B = parts[b].pins;
+        const shared = pinIds[a].filter(id => A[id] !== undefined && A[id] === B[id] && kinds.get(A[id]) === "sig");
+        let v = null;
+        // both on one transformer, by the same pin, on different nets: push-pull
+        const onXfmr = pinIds[a].some(id => A[id] !== B[id] && A[id] !== undefined && B[id] !== undefined && (netPins.get(A[id]) || []).some(q => q.i !== a && /^(opt_pp|itx|otx)/.test(parts[q.i].type) && (netPins.get(B[id]) || []).some(r => r.i === q.i)));
+        if (onXfmr) v = true;
+        else if (parts[a].type !== parts[b].type && shared.some(id => COMMON.test(id))) v = true;
+        else if (shared.length && shared.every(id => COMMON.test(id))) v = false;
+        // a current mirror (bases or gates joined) or a pair whose emitters or cathodes meet
+        // through a resistor each: side by side
+        else if (parts[a].type === parts[b].type && shared.length && shared.every(id => /^(B|G)$/.test(id)) && L().isTransistor(parts[a].type)) v = false;
+        else if (parts[a].type === parts[b].type && !shared.length && pinIds[a].some(id => COMMON.test(id) && A[id] !== undefined && B[id] !== undefined && tail(A[id], a) && tail(A[id], a) === tail(B[id], b))) v = false;
+        if (v === null) continue;
+        // the upper one first: the NPN (N-channel) of a complementary pair
+        let top = a, bot = b;
+        if (v && /^(pnp|pmos)$/.test(parts[a].type) && /^(npn|nmos)$/.test(parts[b].type)) { top = b; bot = a; }
+        const map = turns[top].map((t, o) => mirrorTurn(top, bot, o, v));
+        if (map.every(o => o < 0)) continue;
+        mate[top] = { j: bot, v, map }; isMate[bot] = true;
+        // the parts on a net the two share (a shared cathode resistor) are the pair's, not one
+        // side's: they find their own place, between or beside the two
+        const sharedNets = new Set(shared.map(id => A[id]));
+        [top, bot].forEach(d => { if (!rel[d]) return; rel[d] = rel[d].map(l => l.filter(e => { const own = !Object.values(parts[e.s].pins).some(nt => sharedNets.has(nt)); if (!own) memberOf[e.s] = -1; return own; })); });
+      }
+      // the mirrored turn costs the second of a pair nothing
+      parts.forEach((p, i) => { if (!mate[i]) return; const m = mate[i]; m.map.forEach(ob => { if (ob >= 0) turnCost[m.j][ob] = 0; }); });
+    }
+    // where the parts a part carries go when it takes turn o at (x, y): its members, its mate and
+    // the mate's members → [[j, o, x, y]]
+    const unitRoom = (list) => list.map(([j, oj, xj, yj]) => { const b = roomBox[j][oj]; return [b[0] + xj, b[1] + yj, b[2] + xj, b[3] + yj]; }).reduce((u, b) => [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])]);
+    const own = (i, o, x, y) => [[i, o, x, y]].concat(rel[i] ? rel[i][o].map(e => [e.s, e.os, x + e.dx, y + e.dy]) : []);
+    const mateGap = new Map();
+    function carried(i, o, x, y) {
+      const list = own(i, o, x, y), m = mate[i];
+      if (!m || m.map[o] < 0) return list;
+      const key = i + ":" + o;
+      if (!mateGap.has(key)) {
+        const ua = unitRoom(own(i, o, 0, 0)), ub = unitRoom(own(m.j, m.map[o], 0, 0));
+        mateGap.set(key, m.v ? [0, snap(ua[3] - ub[1] + 20)] : [snap(ua[2] - ub[0] + 40), 0]);
+      }
+      const [gx, gy] = mateGap.get(key);
+      return list.concat(own(m.j, m.map[o], x + gx, y + gy));
+    }
+    const turnOk = (i, o) => !mate[i] || mate[i].map[o] >= 0;
     const movable = []; for (let i = 0; i < n; i++) if (!fixed[i]) movable.push(i);
+    // the parts moved by themselves: a stage's members go with their device
+    const pickable = movable.filter(i => memberOf[i] < 0 && !isMate[i]);
     if (!prev) build();
     const nc = netList.map((nt, k) => netCost(k));
     // the start, built as a person draws: the devices (tubes, transistors, ICs) and the input in
@@ -227,9 +382,22 @@
     function build() {
       const anchor = i => pinIds[i].length !== 2 || SOURCES.test(parts[i].type);
       const placed = new Array(n).fill(false);
-      const anchors = movable.filter(anchor).sort((a, b) => order[a] - order[b] || a - b);
-      const rk = [...new Set(anchors.map(i => order[i]))].sort((a, b) => a - b), colN = new Map();
-      anchors.forEach(i => { const c = rk.indexOf(order[i]), k = colN.get(c) || 0; colN.set(c, k + 1); X[i] = c * 260; Y[i] = k * 260; O[i] = 0; placed[i] = true; });
+      const anchors = movable.filter(i => anchor(i) && memberOf[i] < 0 && !isMate[i]).sort((a, b) => order[a] - order[b] || a - b);
+      const rk = [...new Set(anchors.map(i => order[i]))].sort((a, b) => a - b);
+      // a device's room with the parts it carries
+      const o0 = i => { const k = turns[i].findIndex((t, o) => turnOk(i, o)); return k < 0 ? 0 : k; };
+      const unitBox = i => unitRoom(carried(i, o0(i), 0, 0));
+      const cols = rk.map(() => []); anchors.forEach(i => cols[rk.indexOf(order[i])].push(i));
+      let cx = 0;
+      cols.forEach(list => {
+        const bs = list.map(unitBox), left = Math.min(...bs.map(b => b[0])), right = Math.max(...bs.map(b => b[2]));
+        const x = snap(cx - left); let y = 0;
+        list.forEach((i, k) => {
+          carried(i, o0(i), x, snap(y - bs[k][1])).forEach(([j, oj, xj, yj]) => { X[j] = xj; Y[j] = yj; O[j] = oj; placed[j] = true; });
+          y += bs[k][3] - bs[k][1] + 40;
+        });
+        cx = x + right + 60;
+      });
       const score = (i, o, x, y) => {
         let c = partCost(i, o);
         netsOfPart[i].forEach(kk => netList[kk].pins.forEach(a => {
@@ -278,10 +446,21 @@
       return { d, newNc };
     }
     function apply(i, o, x, y, newNc) { O[i] = o; X[i] = x; Y[i] = y; netsOfPart[i].forEach((k, t) => { nc[k] = newNc[t]; }); }
+    // a move of a part with the parts it carries: made at once, its cost change d; undo() takes it back
+    function tryMove(i, o, x, y) {
+      const list = carried(i, o, x, y);
+      const save = []; let d = 0;
+      for (const [j, oj, xj, yj] of list) {
+        save.push({ j, o: O[j], x: X[j], y: Y[j], nc: netsOfPart[j].map(kk => nc[kk]) });
+        const a = delta(j, oj, xj, yj); d += a.d; apply(j, oj, xj, yj, a.newNc);
+      }
+      const undo = () => { for (let t = save.length - 1; t >= 0; t--) { const v = save[t]; O[v.j] = v.o; X[v.j] = v.x; Y[v.j] = v.y; netsOfPart[v.j].forEach((kk, q) => { nc[kk] = v.nc[q]; }); } };
+      return { d, undo };
+    }
 
     function groupOf(i) {
-      const g = [i], seen = new Set(g);
-      for (let t = 0; t < g.length && g.length < 6; t++) netsOfPart[g[t]].forEach(kk => { if (netList[kk].pins.length > 4) return; netList[kk].pins.forEach(b => { if (!seen.has(b.i) && !fixed[b.i] && pinIds[b.i].length === 2 && g.length < 6) { seen.add(b.i); g.push(b.i); } }); });
+      const g = carried(i, O[i], X[i], Y[i]).map(e => e[0]), seen = new Set(g), cap = g.length + 5;
+      for (let t = 0; t < g.length && g.length < cap; t++) netsOfPart[g[t]].forEach(kk => { if (netList[kk].pins.length > 4) return; netList[kk].pins.forEach(b => { if (!seen.has(b.i) && !fixed[b.i] && memberOf[b.i] < 0 && !rel[b.i] && pinIds[b.i].length === 2 && g.length < cap) { seen.add(b.i); g.push(b.i); } }); });
       return g;
     }
     const iters = movable.length < 2 ? 0 : Math.round((opts.effort || 1) * Math.min(70000, 1800 * movable.length));
@@ -289,7 +468,7 @@
     const Tend = 1.5, k = iters ? Math.pow(Tend / T, 1 / iters) : 1;
     const step = () => { const r = rand(); return (r < 0.5 ? 1 : r < 0.8 ? 3 : 10) * (rand() < 0.5 ? -1 : 1) * G * (1 + Math.floor(rand() * 3)); };
     for (let it = 0; it < iters; it++, T *= k) {
-      const i = movable[Math.floor(rand() * movable.length)];
+      const i = pickable[Math.floor(rand() * pickable.length)];
       let o = O[i], x = X[i], y = Y[i];
       const r = rand();
       if (r < 0.15 && turns[i].length > 1) o = Math.floor(rand() * turns[i].length);
@@ -305,8 +484,8 @@
         }
       } else if (r < 0.55) {
         // trade places with another part
-        const j = movable[Math.floor(rand() * movable.length)];
-        if (j !== i) {
+        const j = pickable[Math.floor(rand() * pickable.length)];
+        if (j !== i && !rel[i] && !rel[j] && !mate[i] && !mate[j]) {
           const a = delta(i, O[i], X[j], Y[j]); const xi = X[i], yi = Y[i];
           if (a.d < Infinity) {
             const save = { o: O[i], x: X[i], y: Y[i], nc: netsOfPart[i].map(kk => nc[kk]) };
@@ -329,6 +508,8 @@
       } else { if (rand() < 0.5) x += step(); else y += step(); }
       x = snap(x); y = snap(y);
       if (o === O[i] && x === X[i] && y === Y[i]) continue;
+      if (!turnOk(i, o)) continue;
+      if (rel[i] || mate[i]) { const mv = tryMove(i, o, x, y); if (!(mv.d <= 0 || rand() < Math.exp(-mv.d / T))) mv.undo(); continue; }
       const { d, newNc } = delta(i, o, x, y);
       if (d <= 0 || rand() < Math.exp(-d / T)) apply(i, o, x, y, newNc);
     }
@@ -336,7 +517,7 @@
     // with a pin it is wired to (and a step either way), keeping the best; until nothing improves
     for (let round = 0; round < 4; round++) {
       let better = false;
-      for (const i of movable) {
+      for (const i of pickable) {
         let bestD = -1e-6, bestM = null;
         for (let o = 0; o < turns[i].length; o++) {
           const cand = [[X[i], Y[i]]];
@@ -347,11 +528,13 @@
           for (const [x0, y0] of cand) {
             const x = snap(x0), y = snap(y0);
             if (o === O[i] && x === X[i] && y === Y[i]) continue;
+            if (!turnOk(i, o)) continue;
+            if (rel[i] || mate[i]) { const mv = tryMove(i, o, x, y); mv.undo(); if (mv.d < bestD) { bestD = mv.d; bestM = { o, x, y }; } continue; }
             const { d, newNc } = delta(i, o, x, y);
             if (d < bestD) { bestD = d; bestM = { o, x, y, newNc }; }
           }
         }
-        if (bestM) { apply(i, bestM.o, bestM.x, bestM.y, bestM.newNc); better = true; }
+        if (bestM) { if (rel[i] || mate[i]) tryMove(i, bestM.o, bestM.x, bestM.y); else apply(i, bestM.o, bestM.x, bestM.y, bestM.newNc); better = true; }
       }
       if (!better) break;
     }
@@ -359,6 +542,8 @@
     nc.forEach(c => { total += c; });
     movable.forEach(i => { total += partCost(i, O[i]); movable.forEach(j => { if (j > i) total += overlap(i, O[i], X[i], Y[i], j); }); });
     total += sizeCost(null);
+    // a supply part turned the way its supply and ground want
+    parts.forEach((p, i) => { if (!quiet(p, kinds) || (prev && prev[p.ref])) return; let bo = 0; for (let o = 1; o < turns[i].length; o++) if (partCost(i, o) < partCost(i, bo)) bo = o; O[i] = bo; });
     const res = parts.map((p, i) => ({ x: X[i], y: Y[i], o: O[i], rot: turns[i][O[i]][0], flip: turns[i][O[i]][1], shape: shapes[i][O[i]] }));
     res.cost = total;
     return res;
@@ -399,7 +584,7 @@
 
   // the cheapest way from a pin (leaving the way it faces) to any cell of its net already drawn
   function search(g, net, start, sd, isTarget, limit, tgt) {
-    const COST = { step: 1, bend: 60, cross: 14, text: 25, near: 1, beside: 3, four: 40 };
+    const COST = { step: 1, bend: 60, cross: 100, text: 25, near: 1, beside: 3, four: 40 };
     const N = g.N, best = new Float64Array(N * 4).fill(Infinity), prev = new Int32Array(N * 4).fill(-1);
     // binary heap of [f, state]
     const heap = [], push = (f, s) => { heap.push([f, s]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -465,11 +650,14 @@
     // a drawing that leaves a connection open (no room for a wire or labels) is drawn again from
     // another start; the best of the tries
     let best = null;
+    const better = out => !best || out.open.length < best.open.length || (out.open.length === best.open.length && out.labels.length < best.labels.length);
     for (let t = 0; t < (opts.prev ? 1 : 4); t++) {
       const out = drawOnce(checked, opts, t);
-      if (!best || out.open.length < best.open.length || (out.open.length === best.open.length && out.labels.length < best.labels.length)) best = out;
+      if (better(out)) best = out;
       if (!best.open.length) break;
     }
+    // still open: the stages drawn freely, not as learned
+    if (best.open.length && opts.learned !== false) for (let t = 0; t < (opts.prev ? 1 : 2) && best.open.length; t++) { const out = drawOnce(checked, Object.assign({}, opts, { learned: false }), t); if (better(out)) best = out; }
     return best;
   }
   function drawOnce(checked, opts, attempt) {
@@ -482,7 +670,7 @@
     const seed = hash(parts.map(p => p.ref + ":" + p.type + ":" + Object.entries(p.pins).map(e => e.join("=")).join(",")).join(";"));
     let at = null;
     for (let r = 0; r < (opts.prev ? 1 : 3); r++) {
-      const a = place(parts, kinds, { seed: seed + attempt * 7919 + r * 104729, prev: opts.prev, effort: opts.effort, t0: undefined });
+      const a = place(parts, kinds, { seed: seed + attempt * 7919 + r * 104729, prev: opts.prev, hold: opts.hold, effort: opts.effort, library: opts.library, learned: opts.learned });
       if (!at || a.cost < at.cost) at = a;
     }
     const out0 = route(at);
@@ -494,8 +682,18 @@
 
     // the oscilloscope (instruments) beside the drawing, at its top right
     let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
-    parts.forEach((p, i) => { if (INSTR.test(p.type)) return; const s = at[i].shape, r = [s.box].concat(s.text ? [s.text] : []); r.forEach(b => { bx1 = Math.min(bx1, at[i].x + b[0]); by1 = Math.min(by1, at[i].y + b[1]); bx2 = Math.max(bx2, at[i].x + b[2]); by2 = Math.max(by2, at[i].y + b[3]); }); });
+    parts.forEach((p, i) => { if (INSTR.test(p.type) || quiet(p, kinds)) return; const s = at[i].shape, r = [s.box].concat(s.text ? [s.text] : []); r.forEach(b => { bx1 = Math.min(bx1, at[i].x + b[0]); by1 = Math.min(by1, at[i].y + b[1]); bx2 = Math.max(bx2, at[i].x + b[2]); by2 = Math.max(by2, at[i].y + b[3]); }); });
     if (!isFinite(bx1)) { bx1 = by1 = 0; bx2 = by2 = 100; }
+    // the supply parts in a row at the bottom right, standing (supply up, ground down), each with
+    // room for its symbols and text
+    let sx = snap(bx2 + 100);
+    parts.forEach((p, i) => {
+      if (!quiet(p, kinds) || (opts.prev && opts.prev[p.ref])) return;
+      const s = at[i].shape, w = Math.max(s.box[2] - s.box[0], s.text ? s.text[2] - s.text[0] : 0);
+      at[i].x = snap(sx - Math.min(s.box[0], s.text ? s.text[0] : 0)); at[i].y = snap(by2 - 60 - s.box[3]);
+      sx = at[i].x + Math.max(s.box[2], s.text ? s.text[2] : 0) + 50 + 0 * w;
+      bx2 = Math.max(bx2, at[i].x + s.box[2]);
+    });
     let ix = snap(bx2 + 160);
     parts.forEach((p, i) => { if (!INSTR.test(p.type)) return; const s = at[i].shape; at[i].x = snap(ix - s.box[0]); at[i].y = snap(by1 + 40 - s.box[1]); ix = at[i].x + s.box[2] + 120; });
 

@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.288.0] - 2026-12-01
+
 ### Added
 - **Run live** for the boards' sketches (*Code* tab, *▶ Run live*): the transient goes on in a worker of its own, close
   to real time, until it is stopped. On the sheet a push button is held while the mouse button is, a switch is clicked,
@@ -37,6 +39,55 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `tests/mcu.test.mjs`: a live run in pieces with a switch thrown and a line typed, against the batch run; the
   strapping pins of every ESP board; an RC filter's ripple behind a PWM pin against theory.
   `tests/e2e/10d-mcu-live.mjs`: Run live in the app (button held, pot turned, line typed, the live plot, stopping).
+
+## [3.287.0] - 2026-12-01
+
+### Changed
+- **The AI's drawings learn from hand-drawn schematics.** Each stage of a circuit the AI designs is drawn the way a
+  hand-drawn stage of the same tube, transistor, op-amp or transformer is: the parts hanging off the device (its load,
+  its cathode or emitter resistor and bypass capacitor, its grid or base resistor) go where the drawn stage has them,
+  and move and turn with the device while the drawing is placed. The stages are learned from the examples and ten
+  published amplifier, preamp and op-amp circuits redrawn for it (`sch-learn.js`, `sch-motifs.js`, built by
+  `scripts/build-sch-motifs.mjs`), and from every circuit you save: Settings → AI → **Learn my drawing style** (on by
+  default, kept in this browser, **Forget mine** clears it). A drawing the AI made and you saved unchanged teaches
+  nothing.
+- **Pairs drawn as mirror images:** a push-pull pair on one output transformer and a complementary NPN/PNP pair one
+  over the other, a long-tailed or differential pair and a current mirror side by side.
+- **The signal order follows inputs:** a device is entered only at its grid, base, op-amp input or transformer primary,
+  so a feedback loop no longer pulls the output transformer to the left of the output tubes.
+- Parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right.
+- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.8 a drawing, bends per part
+  from 1.71 to 1.56 and small steps from 7.5 to 5.8; a drawing that would leave a connection open is drawn again
+  without the learned stages.
+- The ten published circuits are redrawn in full: every part with its value and type (Soviet transistors as their
+  nearest Western type), the parts where the original has them, and the wires drawn by the app itself; each drawing
+  is checked for open or shorted nets, wires through a part or its text, overlapping symbols and loose wire ends.
+- An AI drawing can stand a potentiometer up (wiper to either side), as volume and tone pots are usually drawn.
+
+### Fixed
+- An op-amp's designation and type were written over its V+ lead and supply symbol: they now stand above the inputs'
+  side.
+- A potentiometer's designation and value now go to the side away from its wiper (they were on the wiper's side,
+  where its wire leaves).
+
+## [3.286.0] - 2026-12-01
+
+### Changed
+- **Simulation about a fifth quicker, results unchanged.** Each Newton solve used to make new working arrays (the
+  right-hand side, the solution and the kept stamps of the linear parts) for every time step, about a million times
+  over the examples' runs; they are now kept with the circuit and reused. Over the 20 examples' live, full, AC and
+  power-on runs: 29.2 s → 23.7 s (power-on 19.9 → 15.9 s), every result bit-identical.
+
+## [3.285.0] - 2026-12-01
+
+### Changed
+- **The board grid router's search runs as WebAssembly compiled from Rust** (`wasm/router`, built into
+  `board-router.wasm`, loaded by the board worker). It takes the same steps in the same order with the same heap,
+  so it lays exactly the copper the JavaScript did: identical on all 33 benchmark boards, where routing took
+  50.2 s instead of 61.9 s (1.23x; the search itself 1.7x). The JavaScript stays as the fallback where
+  WebAssembly is missing. `npm run build:wasm` builds both kernels (Rust pinned by `rust-toolchain.toml`), CI
+  checks the committed .wasm files against their sources, and `tests/router-wasm.test.mjs` routes six real
+  boards both ways and requires the same copper.
 
 ## [3.284.0] - 2026-12-01
 

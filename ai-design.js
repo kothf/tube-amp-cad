@@ -59,7 +59,7 @@
   // on the sheet (parts added to a drawing), each pin on one ends in a sheet connector of its name
   function layout(checked, opts) {
     opts = opts || {};
-    const out = root.SchLayout.draw(checked, { prev: opts.prev, effort: opts.effort, external: opts.external });
+    const out = root.SchLayout.draw(checked, { prev: opts.prev, effort: opts.effort, external: opts.external, library: opts.library, learned: opts.learned });
     // (out.places: where each part went, for the next drawing of a design in progress)
     // the extent: parts, their text and the wires
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;

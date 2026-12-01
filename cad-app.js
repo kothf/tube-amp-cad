@@ -1867,6 +1867,35 @@
       ctx.textAlign = "left";
       return;
     }
+    if (c.type === "opamp" && (c.rot & 1) === 0) {
+      // above the inputs' side: clear of the supply lead (V+ / V− run on through the middle,
+      // with their supply symbols and its text on the output side)
+      const side = ((c.rot & 2) ? -1 : 1) * flipX(c);
+      ctx.textAlign = side > 0 ? "right" : "left";
+      ctx.fillText(desig(c), c.x - 8 * side, b.y1 - 17);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x - 8 * side, b.y1 - 5);
+      ctx.textAlign = "left";
+      return;
+    }
+    // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
+    const wiper = c.type === "pot" ? compPins(c).find(p => p.id === "W") : null;
+    if (vertical && wiper && wiper.x < c.x - 5) {
+      ctx.textAlign = "left";
+      ctx.fillText(desig(c), b.x2 + 5, c.y - 2);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, b.x2 + 5, c.y + 11);
+      ctx.textAlign = "left";
+      return;
+    }
+    if (!vertical && wiper && wiper.y < c.y - 5) {
+      ctx.textAlign = "center";
+      ctx.fillText(desig(c), c.x, b.y2 + 12);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x, b.y2 + 24);
+      ctx.textAlign = "left";
+      return;
+    }
     if (vertical) {
       ctx.textAlign = "right";
       ctx.fillText(desig(c), b.x1 - 5, c.y - 2);
@@ -3315,6 +3344,7 @@
     setCurFile(null, "");
     storeBoard(null);
     commit(); fitStart();
+    S.aiDrawn = S.history[S.hIndex];
     sendBoardNetlist(true);
   }
   // the design while the AI writes it: drawn on the sheet as a preview (no undo step, not simulated,
@@ -3554,7 +3584,7 @@
     try {
       const w = await h.createWritable(); await w.write(circuitJSON()); await w.close();
       setCurFile(h, h.name); markClean(); setStatus("ok", "Saved " + h.name);
-      recent.addFile(h.name, h, circuitJSON());
+      recent.addFile(h.name, h, circuitJSON()); learnDrawing();
     } catch (err) { setStatus("error", "Could not save " + h.name + ": " + err.message); }
   }
   function downloadJSON(name) {
@@ -3562,10 +3592,16 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setCurFile(null, name); markClean(); setStatus("ok", "Downloaded " + name);
-    recent.addFile(name, null, circuitJSON());
+    recent.addFile(name, null, circuitJSON()); learnDrawing();
   }
   const jsonName = n => { n = String(n || "").trim().replace(/[\\/:*?"<>|]+/g, "-"); return n ? (/\.json$/i.test(n) ? n : n + ".json") : ""; };
   // Save: the opened (or last saved) file is overwritten after a confirmation; otherwise Save as
+  // a saved circuit teaches the AI's drawing how its stages are drawn (Settings › Learn my drawing
+  // style; sch-learn.js); a drawing the AI made and nobody moved since teaches nothing
+  function learnDrawing() {
+    if (!window.SchLearn || !window.CadSettings || window.CadSettings.get("learnDrawing") === false || (S.aiDrawn && S.aiDrawn === S.history[S.hIndex])) return;
+    try { window.SchLearn.remember({ comps: S.comps, wires: S.wires }); } catch (e) { /* not a drawing it can read */ }
+  }
   function saveFile() {
     if (!curFile.handle) { saveFileAs(); return; }
     saveDialog("overwrite");

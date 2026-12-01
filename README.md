@@ -136,7 +136,10 @@ Firefox is not tested.
     draws it on the sheet live, part by part while the answer is written
     (Stop or Esc puts the old circuit back), the way a person draws a
     schematic: stages left to right in columns joined by straight wires
-    with few bends,
+    with few bends and crossings, each stage's parts where hand-drawn
+    stages of the same device have them (learned from the examples, ten
+    redrawn published circuits and the circuits you save), push-pull and
+    complementary pairs one over the other, differential pairs side by side,
     supplies as rail symbols on top, one ground line along the bottom, net
     labels only for far connections and the scope, simulates it and sends the
     Checks back for revisions; asking the assistant to "draw me …" or to
@@ -1069,6 +1072,10 @@ the circuit file, so one file holds both.
   Freerouting…*, [Freerouting](https://www.freerouting.app) (free, GPL-3)
   routes first and the grid router finishes what it leaves. Freerouting runs
   on this site's server, your own computer, or another one on your network.
+  The grid router's search runs as WebAssembly compiled from Rust
+  (`wasm/router`, built into `board-router.wasm`): the same routes as its
+  JavaScript twin, which takes over where WebAssembly is missing, and about
+  1.2x quicker over a whole route (1.7x for the search itself).
   - Start its API server with Java 25 and `freerouting.jar`:
 
     ```sh
@@ -1569,7 +1576,11 @@ In the Board window: <kbd>X</kbd> route, <kbd>V</kbd> via / switch the active la
   where WebAssembly is missing. Work grows about linearly with the circuit.
   The first solve picks the pivots; later Newton iterations refactor the
   numbers on the same pattern and pivots, without the search, and pivot afresh
-  only when a kept pivot falls below 10⁻³ of its column (as KLU does).
+  only when a kept pivot falls below 10⁻³ of its column (as KLU does). Each
+  Newton solve reuses the circuit's scratch arrays (right-hand side, solution,
+  the linear parts' kept stamps) rather than allocating them per time step:
+  over the 20 examples' live, full, AC and power-on runs, 29.2 s → 23.7 s
+  with identical results.
   Together with shooting, this settles the 10-tube stereo EL84 amplifier in
   1.6 s in the browser (36 s with the dense JavaScript solver of 3.50).
 - **Fast Newton iterations.** Resistors, capacitors at the step, inductors,
@@ -1830,9 +1841,12 @@ npm ci
 npx playwright install chromium
 npm test            # engine accuracy tests, browser end-to-end tests, reference circuits
 npm run package     # dist/tube-amp-cad/ and a versioned .tar.gz
-npm run build:wasm  # sim-solver.wasm from wasm/solver.ts, after changing the solver
+npm run build:wasm  # sim-solver.wasm (wasm/solver.ts) and board-router.wasm (wasm/router, Rust), after changing them
 ```
 
+- `npm run build:wasm` needs [rustup](https://rustup.rs) for the router kernel;
+  `wasm/router/rust-toolchain.toml` pins the compiler, so the bytes match CI's
+  `npm run build:wasm -- --check`.
 - `npm run test:engine` runs the solver and model tests (Node, no browser).
 - `npm run test:e2e` drives the real pages in headless Chromium: editing with
   mouse and keyboard, simulation, instruments, exports, BOM, panels and
