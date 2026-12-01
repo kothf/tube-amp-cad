@@ -49,14 +49,16 @@
   const setAnimations = on => set("animations", !!on);
   // the mains new parts get: { v, f }
   const mains = () => { const [v, f] = prefs.mains.split("/").map(Number); return { v, f }; };
-  // the values a new part of this type starts with, over its library defaults (a part placed, never one loaded)
-  function partDefaults(type) {
+  // the values a new part of this type starts with, over its library defaults (a part placed, never one
+  // loaded); params: the ones it is placed with, which win over these
+  function partDefaults(type, params) {
     const m = mains();
     if (type === "mains") return { vrms: m.v, freq: String(m.f) };
     if (type === "ptx") return { freq: m.f };
     if (type === "ptx_cat") {
-      // the primary tap nearest the mains (a Hammond 300 has 100/110/120 and 200/220/230/240)
-      const lib = root.CadLib, tx = lib && lib.POWER_TX && lib.POWER_TX["373BX"];
+      // the primary tap nearest the mains (a Hammond 300 has 100/110/120 and 200/220/230/240; a 290 / 291
+      // has its own taps, a 120 V-only one stays on 120 V)
+      const lib = root.CadLib, tx = lib && lib.POWER_TX && (lib.POWER_TX[params && params.model] || lib.POWER_TX["373BX"]);
       if (!tx || !tx.taps) return {};
       const t = tx.taps.reduce((a, b) => (Math.abs(b - m.v) < Math.abs(a - m.v) ? b : a));
       return { tap: String(t) };

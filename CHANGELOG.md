@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.272.0] - 2026-12-01
+
+### Added
+- **Hammond 290 / 291 guitar-amp power transformers**, 33 models (290AX–290XX, 291AX–291LX) in the catalog power
+  transformer (now "Power transformer (Hammond 290 / 291 / 300)"), each read from Hammond's drawing: no-load
+  volts, every winding's resistance, the excitation current. Primaries by model: one 120 V (117 V) winding, two
+  120 V windings (series 240 V, parallel 120 V, 290SX also a 100 V tap) or one winding tapped 100–240 V; the tap
+  moves to the model's nearest when the model changes, and a 120 V-only part says it needs a step-down on 230 V
+  mains. Centre-tapped HV or a single winding for a bridge (no CT pin); a bias tap B, or a separate bias winding
+  X1 X2 on the models that have one. Parts panel: Power 291KX, guitar amp; search "guitar" or a part number.
+  Part number in the BOM; one wire pad per pin on the board.
+
 ## [3.271.0] - 2026-12-01
 
 ### Added

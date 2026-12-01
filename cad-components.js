@@ -187,19 +187,89 @@
   const POWER_TX = {};
   Object.entries(HAMMOND).forEach(([k, [v, ma, nlv, nlvBias, iex, rp1, rp2, rhv, heaters]]) => {
     POWER_TX[k] = { name: "Hammond " + k, ma, rated: `${v}-0-${v} V ${ma} mA`, nlv: nlv / 2, nlvBias, vRef: 120, iex: iex / 1000, rp1, rp2, rHalf: rhv / 2, heaters,
-      taps: [100, 110, 120, 200, 220, 230, 240] };
+      taps: [100, 110, 120, 200, 220, 230, 240], series: "300", ct: true, bias: { v: 50, nlv: nlvBias, r: null, est: false }, aux: null, note: "" };
+  });
+  // Hammond 290 / 291 guitar-amp power transformers (replacements for the classic amps' own), from
+  // each part's drawing. Unlike the 300 series their primaries differ: one 120 V (or 117 V) winding,
+  // two 120 V windings (series 240 V, parallel 120 V), or one winding tapped 100 … 240 V; the HV is
+  // centre-tapped or a single winding (bridge); some have a bias tap on one HV half, some a separate
+  // bias / auxiliary winding. Values at the drawing's reference primary voltage (vRef), 60 Hz:
+  //   pri: R of the one primary | ["dual", R1, R2(, R of 100 V tap)] | [[tap V, R from the common], …]
+  //   hv: [rated V (per half if CT, else the whole winding), rated mA, no-load V of the whole winding,
+  //        DCR of the whole winding Ω, centre-tapped]
+  //   bias: [rated V from the centre tap, no-load V (null: not on the drawing), DCR of the tap's part (null)]
+  //   aux: [rated V, rated mA, no-load V, DCR Ω, centre-tapped]
+  //   iex: max excitation mA at vRef. Some 291s are the 290s' twins (the same drawing values).
+  const HAMMOND_GTR = {
+    "290AX": { pri: 3.927, hv: [325, 100, 702.4, 277.1, true], iex: 184, heaters: "6.3 V CT 2.25 A, 5 V 3 A", note: "also 275 V taps (not drawn)" },
+    "290BX": { pri: 3.261, hv: [330, 138, 701.89, 112.5, true], bias: [50, null, null], iex: 216, heaters: "6.3 V 3 A, 5 V 3 A" },
+    "290CX": { pri: 1.539, hv: [325, 207, 714.2, 83.99, true], bias: [50, 53.01, null], iex: 258, heaters: "5 V 3 A, 6.3 V CT 4.5 A" },
+    "290DX": { pri: 1.262, hv: [325, 230, 712.3, 70.27, true], bias: [50, 53.01, null], iex: 282, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "290EX": { pri: 1.291, hv: [330, 275, 686.2, 35.64, true], bias: [53, 55.21, 2.877], iex: 700, heaters: "6.4 V CT 4 A" },
+    "290FX": { pri: 0.785, hv: [320, 518, 665.26, 20.82, true], bias: [60, null, null], iex: 500, heaters: "6.5 V 5.5 A" },
+    "290GX": { pri: [[120, 4.015], [220, 7.361], [240, 8.03]], hv: [345, 150, 705.03, 91.5, true], iex: 473, heaters: "6.3 V CT 5 A", note: "primary tap resistances estimated in proportion to the whole primary's" },
+    "290HX": { pri: [[120, 2.415], [220, 4.428], [240, 4.830]], hv: [175, 420, 370.3, 21.08, true], aux: [98, 50, 104.5, 52.17, false], iex: 200, heaters: "6.3 V CT 7 A", note: "primary tap resistances estimated in proportion to the whole primary's" },
+    "290JX": { pri: ["dual", 2.178, 2.488], hv: [360, 450, 374.6, 14.24, false], aux: [43, 250, 45.08, 4.232, true], iex: 200, heaters: "6.3 V CT 8 A" },
+    "290KX": { pri: ["dual", 3.36, 3.80], hv: [332, 300, 345, 20.1, false], aux: [41, 100, 43.46, 12.0, true], iex: 193, heaters: "6.6 V CT 4 A" },
+    "290LX": { pri: ["dual", 3.42, 3.92], hv: [300, 230, 659.26, 77.8, true], iex: 220, heaters: "5 V 2 A, 6.3 V CT 4 A" },
+    "290MX": { pri: ["dual", 3.810, 4.251], hv: [275, 230, 617.45, 79.6, true], iex: 225.6, heaters: "5 V 3 A, 6.3 V CT 6 A" },
+    "290NX": { pri: [[100, 1.200], [120, 1.450], [220, 4.860], [230, 5.205], [240, 5.550]], vRef: 240, hv: [290, 265, 591.4, 68.30, true], iex: 212, heaters: "5 V 3.42 A, 6.3 V CT 6.8 A", note: "thermal fuse in the primary; 230 V tap resistance interpolated" },
+    "290PX": { pri: ["dual", 6.784, 8.055], hv: [305, 120, 669, 236.863, true], iex: 142, heaters: "5.1 V CT 3 A, 6.66 V CT 4 A" },
+    "290QX": { pri: ["dual", 7.903, 9.569], hv: [325, 270, 353.7, 49.11, false], aux: [25, 60, 27.27, 17.71, false], iex: 131, heaters: "6.3 V 3.1 A" },
+    "290RX": { pri: 0.510, hv: [168.5, 1100, 350.8, 5.865, true], aux: [54, 250, 56.22, 3.760, false], iex: 304, heaters: "6.4 V 3 A" },
+    "290SX": { pri: ["dual", 1.340, 1.240, 1.100], hv: [165, 1500, 348.7, 4.720, true], aux: [53, 750, 55.85, 1.680, false], iex: 306, heaters: "6.3 V 3.75 A" },
+    "290TX": { pri: 1.180, hv: [348, 500, 747.9, 46.16, true], bias: [52, 57.85, 6.140], iex: 237, heaters: "6.5 V 2 A, 5 V 2 A" },
+    "290UX": { pri: 4.140, vRef: 117, hv: [319, 120, 331.3, 44.94, false], aux: [39, 250, 40.95, 4.800, false], iex: 200, heaters: "6.6 V 3.75 A" },
+    "290VX": { pri: 1.520, vRef: 117, hv: [342, 500, 355.7, 10.34, false], aux: [52, 250, 55.12, 4.750, true], iex: 291, heaters: "6.3 V 3.75 A" },
+    "290WX": { pri: 22.92, hv: [237, 50, 255.9, 182.8, false], iex: 78, heaters: "6.6 V CT 1.05 A" },
+    "290XX": { pri: 4.708, vRef: 117, hv: [260, 170, 284.3, 52.17, false], aux: [20, 100, 21.20, 4.154, false], iex: 275, heaters: "6.3 V 3 A" },
+    "291AX": { pri: 4.892, hv: [325, 81, 698.6, 333.2, true], iex: 175, heaters: "6.3 V CT 2 A, 5 V 3 A" },
+    "291BX": { pri: 3.261, hv: [330, 138, 701.89, 112.5, true], bias: [50, null, null], iex: 216, heaters: "6.3 V 3 A, 5 V 3 A" },
+    "291CX": { pri: 1.539, hv: [325, 207, 715.18, 83.99, true], bias: [50, null, null], iex: 258, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "291DX": { pri: 1.262, hv: [325, 230, 712.29, 70.27, true], bias: [50, null, null], iex: 282, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "291EX": { pri: 1.415, hv: [330, 276, 688.70, 40.13, true], bias: [53, null, null], iex: 398, heaters: "6.5 V 3.15 A" },
+    "291FX": { pri: 0.785, hv: [320, 518, 665.26, 20.82, true], bias: [60, null, null], iex: 500, heaters: "6.5 V 5.5 A" },
+    "291GX": { pri: 0.987, hv: [390, 200, 820.4, 81.22, true], iex: 367.2, heaters: "5 V 4 A, 6.3 V CT 8 A" },
+    "291HX": { pri: [[100, 2.966], [115, 3.409], [230, 9.114]], vRef: 115, hv: [320, 300, 337.5, 31.98, false], aux: [24, 300, 25.39, 2.574, true], iex: 168, heaters: "6.3 V CT 3 A" },
+    "291JX": { pri: 1.443, hv: [320, 500, 331.7, 11.76, false], aux: [60, 20, 62.31, 9.421, false], iex: 370, heaters: "6.65 V CT 2.5 A" },
+    "291KX": { pri: [[100, 1.262], [120, 1.513], [220, 4.458], [230, 4.666], [240, 4.862]], vRef: 240, hv: [345, 150, 707.1, 51.54, true], iex: 210, heaters: "5 V 2 A, 6.3 V CT 5 A" },
+    "291LX": { pri: 2.895, hv: [350, 100, 747.8, 265.1, true], iex: 200, heaters: "6.3 V CT 3 A, 5 V 3 A" }
+  };
+  Object.entries(HAMMOND_GTR).forEach(([k, g]) => {
+    const [v, ma, nlvW, rW, ct] = g.hv, nlv = ct ? nlvW / 2 : nlvW;
+    const taps = typeof g.pri === "number" ? [g.vRef || 120] : g.pri[0] === "dual" ? (g.pri.length > 3 ? [100, 120, 240] : [120, 240]) : g.pri.map(t => t[0]);
+    const bias = g.bias ? { v: g.bias[0], nlv: g.bias[1] || g.bias[0] * nlv / v, r: g.bias[2], est: !g.bias[1] } : null;
+    POWER_TX[k] = { name: "Hammond " + k, series: k.slice(0, 3), ma, rated: ct ? `${v}-0-${v} V ${ma} mA` : `${v} V ${ma} mA (no centre tap)`, nlv, nlvBias: bias ? bias.nlv : null, bias,
+      vRef: g.vRef || 120, iex: g.iex / 1000, rHalf: ct ? rW / 2 : rW, ct, heaters: g.heaters, taps, pri: g.pri,
+      aux: g.aux ? { v: g.aux[0], ma: g.aux[1], nlv: g.aux[2], r: g.aux[3], ct: g.aux[4] } : null, note: g.note || "" };
   });
   // The transformer for a primary tap: two 120 V windings in series on a
   // 200-240 V tap (both at tap/2), in parallel on 100-120 V. Winding "turns" are
   // volts at no load: tap volts on the primary give nlv on each HV half.
   // Magnetizing inductance from the maximum excitation current (a lower bound).
+  // A 290 / 291 primary: the tap in use (the nearest one the model has), its resistance; magnetizing
+  // inductance from the excitation current at the drawing's primary voltage, scaled by the turns in use.
+  const nearestTap = (m, t) => m.taps.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
   function powerTx(model, tap) {
-    const m = POWER_TX[model] || POWER_TX["373BX"], t = +tap || 230, series = t > 150;
-    const f = (series ? t / 2 : t) / m.vRef;                      // fraction of each 120 V winding in use
-    const rPri = series ? (m.rp1 + m.rp2) * f : (m.rp1 * f * m.rp2 * f) / (m.rp1 * f + m.rp2 * f);
-    const l120 = m.vRef / (2 * Math.PI * 60 * m.iex);             // one full 120 V winding
-    const lPri = l120 * Math.pow(series ? 2 * f : f, 2);
-    return { m, tap: t, series, rPri, lPri, nlv: m.nlv, nlvBias: m.nlvBias, rHalf: m.rHalf };
+    const m = POWER_TX[model] || POWER_TX["373BX"];
+    const base = { m, nlv: m.nlv, nlvBias: m.nlvBias, rHalf: m.rHalf, ct: m.ct, bias: m.bias, aux: m.aux };
+    if (m.series === "300") {
+      const t = +tap || 230, series = t > 150;
+      const f = (series ? t / 2 : t) / m.vRef;                      // fraction of each 120 V winding in use
+      const rPri = series ? (m.rp1 + m.rp2) * f : (m.rp1 * f * m.rp2 * f) / (m.rp1 * f + m.rp2 * f);
+      const l120 = m.vRef / (2 * Math.PI * 60 * m.iex);             // one full 120 V winding
+      const lPri = l120 * Math.pow(series ? 2 * f : f, 2);
+      return { ...base, tap: t, series, rPri, lPri };
+    }
+    const t = nearestTap(m, +tap || 120), p = m.pri;
+    let rPri, series = false;
+    if (typeof p === "number") rPri = p;
+    else if (p[0] === "dual") {
+      if (t === 100) rPri = p[3];                                    // the 100 V tap of the first winding alone
+      else if (t > 150) { rPri = p[1] + p[2]; series = true; } else rPri = p[1] * p[2] / (p[1] + p[2]);
+    } else rPri = p.find(q => q[0] === t)[1];
+    const lPri = m.vRef / (2 * Math.PI * 60 * m.iex) * Math.pow(t / m.vRef, 2);
+    return { ...base, tap: t, series, rPri, lPri };
   }
 
   // ---------------------------------------------------------------------------
@@ -892,10 +962,16 @@
       // primary (left), iron core, centre-tapped HV secondary (right)
       ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.arc(-12, -30 + 5 + i * 10, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
       ctx.beginPath(); for (let i = 0; i < 8; i++) ctx.arc(12, -40 + 5 + i * 10, 5, Math.PI * 1.5, Math.PI / 2, true); ctx.stroke();
-      line(ctx, [0, -42, 0, 42]);
+      const m = powerTx(c.params.model).m, on = c.params.bias === "yes", aux = on && m.aux;
+      line(ctx, [0, -42, 0, aux ? 82 : 42]);
       line(ctx, [-40, -30, -12, -30]); line(ctx, [-40, 30, -12, 30]);
-      line(ctx, [12, -40, 40, -40]); line(ctx, [12, 0, 40, 0]); line(ctx, [12, 40, 40, 40]);
-      if (c.params.bias === "yes") line(ctx, [12, -20, 40, -20]);
+      line(ctx, [12, -40, 40, -40]); line(ctx, [12, 40, 40, 40]);
+      if (m.ct) line(ctx, [12, 0, 40, 0]);
+      if (on && m.bias) line(ctx, [12, -20, 40, -20]);
+      if (aux) {   // the separate bias winding, below the HV
+        ctx.beginPath(); for (let i = 0; i < 2; i++) ctx.arc(12, 60 + 5 + i * 10, 5, Math.PI * 1.5, Math.PI / 2, true); ctx.stroke();
+        line(ctx, [12, 60, 40, 60]); line(ctx, [12, 80, 40, 80]);
+      }
     },
     mains(ctx) {
       // IEC 60617 voltage source with the qualifying symbol for alternating current
@@ -2846,44 +2922,72 @@
       }
     },
     ptx_cat: {
-      name: "Power transformer (Hammond 300 series)", prefix: "T", group: "Transformers", bbox: [-40, -44, 40, 44],
+      name: "Power transformer (Hammond 290 / 291 / 300)", prefix: "T", group: "Transformers",
+      bbox: c => (c && powerTx(c.params.model).aux && c.params.bias === "yes" ? [-40, -44, 40, 84] : [-40, -44, 40, 44]),
       defaults: { model: "373BX", tap: "230", bias: "no" },
-      // primary on the left (wire an AC mains source to it), HV winding on the right
+      // primary on the left (wire an AC mains source to it), HV winding on the right (no CT pin on a
+      // single-winding HV); the bias tap B on the HT1 half, or a separate winding X1 X2 below
       pins: c => {
-        const p = [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" },
-          { id: "HT1", x: 40, y: -40 }, { id: "CT", x: 40, y: 0, name: "centre tap" }, { id: "HT2", x: 40, y: 40 }];
-        if (c.params.bias === "yes") p.push({ id: "B", x: 40, y: -20, name: "bias tap" });
+        const m = powerTx(c.params.model).m, on = c.params.bias === "yes";
+        const p = [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" }, { id: "HT1", x: 40, y: -40 }];
+        if (m.ct) p.push({ id: "CT", x: 40, y: 0, name: "centre tap" });
+        p.push({ id: "HT2", x: 40, y: 40 });
+        if (on && m.bias) p.push({ id: "B", x: 40, y: -20, name: "bias tap" });
+        if (on && m.aux) p.push({ id: "X1", x: 40, y: 60, name: "bias winding" }, { id: "X2", x: 40, y: 80, name: "bias winding" });
         return p;
       },
-      value: c => `${c.params.model} ${c.params.tap}V`,
+      value: c => `${c.params.model} ${powerTx(c.params.model, c.params.tap).tap}V`,
       fields: [
-        { key: "model", label: "Model", kind: "select", options: () => Object.entries(POWER_TX).map(([k, m]) => [k, `${k} · ${m.rated}`]), wide: true },
-        { key: "tap", label: "Primary tap", kind: "select", options: c => (POWER_TX[c.params.model] || POWER_TX["373BX"]).taps.map(t => [String(t), t + (t > 150 ? " V (primaries in series)" : " V (primaries in parallel)")]), wide: true },
-        { key: "bias", label: "Bias tap pin", kind: "select", options: [["no", "Hidden"], ["yes", "Shown (≈50 V)"]] }
+        { key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(POWER_TX).map(([k, m]) => [k, `${k} · ${m.rated}`]),
+          // a tap the new model lacks moves to its nearest one
+          apply: (c, v) => { c.params.model = v; const m = POWER_TX[v]; if (m && !m.taps.includes(+c.params.tap)) c.params.tap = String(nearestTap(m, +c.params.tap || 120)); if (m && !m.bias && !m.aux) c.params.bias = "no"; } },
+        { key: "tap", label: "Primary tap", kind: "select", wide: true, options: c => {
+          const m = POWER_TX[c.params.model] || POWER_TX["373BX"], dual = m.series === "300" || (Array.isArray(m.pri) && m.pri[0] === "dual");
+          return m.taps.map(t => [String(t), t + " V" + (!dual ? "" : t === 100 && m.series !== "300" ? " (100 V tap of one primary)" : t > 150 ? " (primaries in series)" : " (primaries in parallel)")]);
+        } },
+        { key: "bias", label: "Bias tap pin", kind: "select", options: c => {
+          const m = POWER_TX[c.params.model] || POWER_TX["373BX"];
+          if (m.bias) return [["no", "Hidden"], ["yes", `Shown (≈${m.bias.v} V tap)`]];
+          if (m.aux) return [["no", "Hidden"], ["yes", `Shown (${m.aux.v} V winding, X1 X2)`]];
+          return [["no", "None on this model"]];
+        } }
       ],
       info: c => {
-        const h = powerTx(c.params.model, c.params.tap), m = h.m;
-        return `${m.name}: ${m.rated} under load, 50 V bias tap, heaters ${m.heaters} (not simulated). ` +
-          `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V per HV half at no load (${(h.nlv * 2).toFixed(1)} V CT). ` +
-          `DCR ${(h.rHalf).toFixed(1)} Ω per half, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. Wire an AC mains source to the primary.`;
+        const h = powerTx(c.params.model, c.params.tap), m = h.m, half = m.ct ? "per HV half" : "on the HV winding";
+        const extra = m.bias ? `${m.bias.v} V bias tap${m.bias.est ? " (no-load volts estimated)" : ""}` : m.aux ? `separate ${m.aux.v} V${m.aux.ct ? " CT" : ""} ${m.aux.ma} mA bias winding (no-load ${m.aux.nlv} V${m.aux.ct ? ", centre tap not drawn" : ""})` : "no bias tap";
+        const mains = m.taps.every(t => t < 150) ? ` It has a ${m.taps.join(" / ")} V primary only: on 230 V mains it needs a step-down transformer.` : "";
+        return `${m.name}: ${m.rated} under load, ${extra}, heaters ${m.heaters} (not simulated). ` +
+          `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V ${half} at no load${m.ct ? ` (${(h.nlv * 2).toFixed(1)} V CT)` : " (for a bridge rectifier)"}. ` +
+          `DCR ${(h.rHalf).toFixed(1)} Ω ${m.ct ? "per half" : ""}, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. ${m.note ? m.note[0].toUpperCase() + m.note.slice(1) + ". " : ""}Wire an AC mains source to the primary.${mains}`;
       },
+      partNo: c => (POWER_TX[c.params.model] ? c.params.model : ""),
       build: (c, net, alloc, out) => {
-        const h = powerTx(c.params.model, c.params.tap), bias = c.params.bias === "yes";
-        const pa = alloc(), h1 = alloc(), h2 = alloc();
+        const h = powerTx(c.params.model, c.params.tap), on = c.params.bias === "yes", bias = on && h.bias, aux = on && h.aux;
+        const pa = alloc(), h1 = alloc();
         out.push({ id: c.id + "#rp", kind: "R", nodes: [net("P1"), pa], r: Math.max(h.rPri, 1e-3) });
         const windings = [{ a: pa, b: net("P2"), turns: h.tap }];
-        if (bias) {   // the bias tap sits on the HT1 half, 50 V from the centre tap: HT1 -> B -> CT
-          const fb = h.nlvBias / h.nlv, bb = alloc();
-          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: h.rHalf * (1 - fb) });
+        // a single HV winding: one winding HT1 -> HT2 (its "half" is the whole)
+        const mid = h.ct ? net("CT") : null;
+        if (bias) {   // the bias tap sits on the HT1 half, a few tens of volts from the centre tap: HT1 -> B -> CT
+          const fb = h.nlvBias / h.nlv, bb = alloc(), rb = h.bias.r !== null && h.bias.r !== undefined ? Math.min(h.bias.r, h.rHalf) : h.rHalf * fb;
+          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: Math.max(h.rHalf - rb, 1e-3) });
           windings.push({ a: h1, b: net("B"), turns: h.nlv - h.nlvBias });
-          out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), bb], r: h.rHalf * fb });
-          windings.push({ a: bb, b: net("CT"), turns: h.nlvBias });
+          out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), bb], r: Math.max(rb, 1e-3) });
+          windings.push({ a: bb, b: mid, turns: h.nlvBias });
         } else {
-          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: h.rHalf });
-          windings.push({ a: h1, b: net("CT"), turns: h.nlv });
+          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: Math.max(h.rHalf, 1e-3) });
+          windings.push({ a: h1, b: h.ct ? mid : net("HT2"), turns: h.nlv });
         }
-        out.push({ id: c.id + "#r2", kind: "R", nodes: [net("HT2"), h2], r: h.rHalf });
-        windings.push({ a: net("CT"), b: h2, turns: h.nlv });
+        if (h.ct) {
+          const h2 = alloc();
+          out.push({ id: c.id + "#r2", kind: "R", nodes: [net("HT2"), h2], r: h.rHalf });
+          windings.push({ a: mid, b: h2, turns: h.nlv });
+        }
+        if (aux) {
+          const xa = alloc();
+          out.push({ id: c.id + "#rx", kind: "R", nodes: [net("X1"), xa], r: Math.max(h.aux.r, 1e-3) });
+          windings.push({ a: xa, b: net("X2"), turns: h.aux.nlv });
+        }
         out.push({ id: c.id, kind: "XFMR", nodes: [], lp: h.lPri, k: 0.999, primaryTurns: h.tap, windings });
       }
     },
@@ -3881,7 +3985,7 @@
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
-      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"],
+      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"],
       ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
