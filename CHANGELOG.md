@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.281.0] - 2026-12-01
+
+### Added
+- **Interrupts in the boards' sketches.** `attachInterrupt()` calls its routine at the edge of the pin (pins 2 and 3 on
+  the Arduino UNO R3 and Nano, any pin on the ESP32), at the moment the pin's voltage crosses the chip's input
+  threshold: the transient cuts its step there, as it does for a logic input, so a frequency meter on a 555 or a
+  comparator counts and times its pulses exactly, also while `loop()` waits in `delay()`. `noInterrupts()`,
+  `interrupts()`, `cli()`, `sei()` and `detachInterrupt()` work; a routine that calls `delay()` or runs for more than
+  10 ms stops the run with a note that says why. `pulseIn()`, `shiftOut()` and `shiftIn()` are in.
+- **The ATmega328P's registers.** Ports B, C and D (`DDRx`, `PORTx`, `PINx`, one with `pinMode` and `digitalWrite`),
+  timers 0, 1 and 2 by `TCCRnA/B`, `OCRnA/B`, `ICR1`, `TCNTn` and `TIMSKn` (normal, CTC, fast and phase-correct PWM
+  with every top, the prescalers, the compare outputs on their pins), their interrupts as `ISR(TIMER1_COMPA_vect)`
+  and the like, and the pin interrupts by `EICRA`/`EIMSK` (`INT0_vect`, `INT1_vect`) and `PCICR`/`PCMSKn`
+  (`PCINT0_vect` to `PCINT2_vect`). `analogWrite()` sets the bits the Arduino core sets, so a sketch that changes
+  timer 1's prescaler gets 31.4 kHz on pins 9 and 10 as on the board.
+- **The ESP32's hardware timers**: `timerBegin()` (the calls of core 3 and of core 2), `timerAttachInterrupt()`,
+  `timerAlarm()`, `timerAlarmWrite()`/`Enable()`, `timerRead()` and the rest, `IRAM_ATTR`, and
+  `portENTER_CRITICAL()`/`portEXIT_CRITICAL()`.
+- **Servo, EEPROM and Preferences.** `#include <Servo.h>` (or `<ESP32Servo.h>`): the pin carries the servo's pulses,
+  0.544 to 2.4 ms at 50 Hz. `#include <EEPROM.h>`: `read`, `write`, `update`, `get`, `put`, `EEPROM[i]`, with the
+  AVR's 3.3 ms a byte; the memory lives through a reset within a run. On the ESP32 `EEPROM.begin()`/`commit()` and
+  the `Preferences` library.
+- Five more example sketches: a frequency meter, a timer 1 tick, a servo sweep, an EEPROM start counter and the
+  ESP32's timer interrupt.
+
 ## [3.280.0] - 2026-12-01
 
 ### Added

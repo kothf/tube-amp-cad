@@ -778,14 +778,22 @@ the circuit that was on the sheet.
     `dacWrite()`; the pins the sketch drives appear as logic traces;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
+  - interrupts at the pin's real threshold crossing (`attachInterrupt`,
+    `noInterrupts`), `pulseIn`, `shiftOut`/`shiftIn`; on the ATmega328P the
+    port registers, the three timers by their registers (your own PWM
+    frequency, `ISR(TIMER1_COMPA_vect)` at an exact rate) and the INT/PCINT
+    vectors; on the ESP32 the hardware timers (`timerBegin`, `timerAlarm`);
+  - the Servo library (50 Hz pulses on the pin), the EEPROM (it lives
+    through a reset within the run) and the ESP32's Preferences;
   - ready examples (Blink, Fade, Button, analogue input, fan control,
-    soft-start relay, bias monitor, DC protection, ESP32 LEDC and DAC), *Open
-    sketch…* and *Save sketch* for `.ino` files;
+    soft-start relay, bias monitor, DC protection, frequency meter, timer
+    tick, servo sweep, EEPROM start counter, ESP32 LEDC, DAC and timer),
+    *Open sketch…* and *Save sketch* for `.ino` files;
   - the other analyses hold the pins as the sketch leaves them at its first
     wait in `loop()`; Checks compare pin currents, pin voltages, VIN and the
     USB current with the board's ratings.
   The sketch is interpreted (`mcu-sketch.js`: Arduino C/C++ with the chip's
-  integer widths; no interrupts, pointers, classes or device libraries yet)
+  integer widths; no pointers, classes or display and sensor libraries yet)
   and tested by `tests/mcu.test.mjs`.
 - **KiCad.** *Export KiCad project* (File menu) writes a ZIP for KiCad 7 or
   later: the schematic (each symbol as drawn here, dual valves as units of
