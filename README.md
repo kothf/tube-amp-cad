@@ -286,6 +286,7 @@ Firefox is not tested.
 | Ground & connectors | Ground, net label, sheet connector; **jacks** (6.35 mm mono switched, mono, stereo, 3.5 mm stereo, RCA), **IEC C14 inlet**, **terminal blocks** (2–8 ways, 5.08 / 7.5 mm), **pin headers** (2.54 mm), **Faston tabs** (6.3 / 4.8 mm), **XT power connectors** (Amass XT30 / XT60 / XT90, male and female, right-angle or vertical PCB, solder cups, on a lead, XT90-S anti-spark; Amass order codes in the BOM; detailed 3D / STEP bodies with shroud, pins and sockets), with the makers' footprints |
 | Integrated circuits | **op-amps**: TL071, TL072 (dual), TL074 (quad) with JFET inputs, LM741, LM301A (compensated by your own capacitor between pins 1 and 8), LM324 (quad, single supply, inputs and output down to V−) and the audio types NE5532 (dual, low noise), OPA134 / OPA2134 (FET input), LM4562 (55 MHz), NE5534, LM833, OPA1612, OPA1656 (CMOS, rail-to-rail output) and RC4558; each with its datasheet's open-loop gain, gain-bandwidth, slew rate, output swing, short-circuit current, input bias and supply current. The amplifiers of a dual or quad (DA1.1 … DA1.4) share one DIP-8 or DIP-14 on the board; **NE555 timer** (DIP-8 on the board): the 5k–5k–5k divider, both comparators, the latch, reset, the output (VCC − 1.4 V high, 8 Ω low, about 120–250 mA at most) and discharge stages and the chip's supply current, from TI's data. Its latch switches at the instant a comparator crosses, not on the time grid, so the timing does not depend on the step; the inspector reads the output's frequency and duty cycle; **logic ICs**: 74HC00/02/04/08/14/32/86 gates, 74HC74 flip-flops, 74HC393 and 74HC4040 counters, CD4001/4011/4069/4070/4093/40106 gates, CD4013, CD4017 and CD4040; analogue pins (thresholds as shares of the supply, Schmitt hysteresis on the 14/40106/4093, input capacitance, clamp diodes, outputs rail to rail behind 50 or 300 Ω) around the logic simulator, the datasheets' delays; one symbol per gate (DD1.1 … DD1.4 share a DIP-14/16); the SPICE export writes them as XSPICE subcircuits for ngspice, each matching it edge for edge; **voltage regulators**: LM317, LM317L, LM338, LM337 (adjustable) and 7805, 7809, 7812, 7815, 7824, 78L05, 78L12, 7905, 7912, 7915 (fixed), with the reference, error amplifier, current limit, dropout, line regulation (ripple rejection) and an LM317's minimum load; **TL431** shunt reference; **power amplifiers** LM386 (internal gain network, 20–200), TDA2050, LM1875, LM3886 (with its mute current), TDA7293 (mute and standby) and the TPA6120A2 headphone amplifier, their output power at clipping as the datasheets; **regulators 3.278.0**: TL783 (125 V), LR8 (450 V), LM1084, LT1085, LT3080 and LT3045 (SET pin), LM334 current source; **charge-pump inverters** ICL7660 and LM2662 (averaged: −V+ behind the output resistance) |
 | Microcontroller boards | **Arduino UNO R3** and **Arduino Nano** (ATmega328P, 5 V) and **ESP32-DevKitC** (ESP32-WROOM-32E, 3.3 V), each with its own sketch (Arduino C/C++) that runs with the circuit in the Transient analysis: pins with their output resistance, pull-ups, thresholds and protection diodes, `analogRead()` of the circuit's voltages, PWM as real edges, the ESP32's LEDC and DAC, `Serial` to a monitor; USB or circuit power through the board's regulators; header-socket footprints and 3D bodies |
+| Displays | Character LCDs with the HD44780 (**16×1, 8×2, 16×2, 20×2, 24×2, 40×2, 20×4**; 16-pin parallel or a **PCF8574 I²C backpack**; blue, yellow-green or no backlight), graphic LCDs **ST7920** and **KS0108** 128×64 (JHD12864E and GDM12864H pinouts), **Nokia 5110** (PCD8544, 84×48), OLEDs **SSD1306** 128×64 / 128×32 and **SH1106** 128×64. The symbol shows the screen the sketch draws; Animate plays a Transient run back |
 | Instruments | two-channel oscilloscope (its screen live on the schematic, full window on double-click), with the spectrum analyzer and the Bode plotter reading its channels; **panel meters**: moving-coil ammeter or voltmeter and a VU meter, the needle on the sheet with a meter's ballistics under Animate |
 | Document | IEC 61082 drawing frame with title block, text note |
 
@@ -778,14 +779,22 @@ the circuit that was on the sheet.
     `dacWrite()`; the pins the sketch drives appear as logic traces;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
+  - display libraries run as on the chip: `Wire`, `LiquidCrystal`,
+    `LiquidCrystal_I2C`, `Adafruit_SSD1306`, `Adafruit_SH1106G`,
+    `Adafruit_PCD8544` with `Adafruit_GFX`, and `U8g2`; the display parts
+    (`sim-lcd.js`) decode the bytes on their pins (HD44780, ST7920, KS0108,
+    PCD8544, SSD1306, SH1106) and draw the screen on their symbol; checks
+    for a wrong I²C address, contrast, supply and SPI clock
+    (`tests/lcd.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
-    soft-start relay, bias monitor, DC protection, ESP32 LEDC and DAC), *Open
+    soft-start relay, bias monitor, DC protection, ESP32 LEDC and DAC, LCD
+    16×2, I²C LCD B+ meter, OLED level bar, ESP32 OLED with U8g2), *Open
     sketch…* and *Save sketch* for `.ino` files;
   - the other analyses hold the pins as the sketch leaves them at its first
     wait in `loop()`; Checks compare pin currents, pin voltages, VIN and the
     USB current with the board's ratings.
   The sketch is interpreted (`mcu-sketch.js`: Arduino C/C++ with the chip's
-  integer widths; no interrupts, pointers, classes or device libraries yet)
+  integer widths; no interrupts, pointers or classes; display libraries in `mcu-libs.js`)
   and tested by `tests/mcu.test.mjs`.
 - **KiCad.** *Export KiCad project* (File menu) writes a ZIP for KiCad 7 or
   later: the schematic (each symbol as drawn here, dual valves as units of

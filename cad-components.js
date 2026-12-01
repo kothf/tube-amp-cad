@@ -4370,7 +4370,7 @@
       pins: c => lcdGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
       value: c => { const m = lcdModel(c); return m.kind === "char" ? `LCD ${m.title}${c.params.iface === "i2c" ? " I²C" : ""}` : m.title; },
       fields: [
-        { key: "model", label: "Display", kind: "select", wide: true, options: () => root.TubeLcd.ORDER.map(k => { const m = root.TubeLcd.MODELS[k]; return [k, m.kind === "char" ? `Character LCD ${m.title} · ${m.use}` : `${m.title} · ${m.use}`]; }) },
+        { key: "model", label: "Model", kind: "select", wide: true, options: () => root.TubeLcd.ORDER.map(k => { const m = root.TubeLcd.MODELS[k]; return [k, m.kind === "char" ? `Character LCD ${m.title} · ${m.use}` : `${m.title} · ${m.use}`]; }) },
         { key: "iface", label: "Interface", kind: "select", wide: true, options: [["par", "16-pin header (4-bit or 8-bit bus)"], ["i2c", "I²C backpack (PCF8574): SDA, SCL"]], when: c => lcdModel(c).kind === "char" },
         { key: "addr", label: "I²C address", kind: "select", wide: true, options: c => (lcdModel(c).kind === "char" ? [["27", "0x27 (PCF8574, A0–A2 open)"], ["20", "0x20 (PCF8574, A0–A2 bridged)"], ["3f", "0x3F (PCF8574A, A0–A2 open)"], ["38", "0x38 (PCF8574A, A0–A2 bridged)"]] : [["3c", "0x3C (SA0 low, as sold)"], ["3d", "0x3D (SA0 high)"]]),
           when: c => (lcdModel(c).kind === "char" && c.params.iface === "i2c") || !!lcdModel(c).oled },
