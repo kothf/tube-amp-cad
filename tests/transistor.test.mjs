@@ -66,6 +66,17 @@ const BJT_DATA = {
   "BD140": { hfe: [[0.15, 2, 40, 250], [0.5, 2, 25, null]], vbe: [0.5, 2, 1.0], v: 80, i: 1.5, p: 12.5, pins: "ECB" },  // onsemi
   "MPSA92": { hfe: [[0.01, 10, 40, null], [0.03, 10, 25, null]], v: 300, i: 0.5, p: 0.625, pins: "EBC" },  // onsemi
   "MJE350": { hfe: [[0.05, 10, 30, 240]], v: 300, i: 0.5, p: 20, pins: "ECB" },  // onsemi
+  "2N5551": { hfe: [[0.01, 5, 80, 250], [0.05, 5, 30, null]], v: 160, i: 0.6, p: 0.625, cob: 6, pins: "EBC" },  // onsemi
+  "2N5401": { hfe: [[0.01, 5, 60, 240], [0.05, 5, 50, null]], v: 150, i: 0.6, p: 0.625, cob: 6, pins: "EBC" },  // onsemi 2N5401/D
+  "DMMT5401": { hfe: [[0.01, 5, 60, 240], [0.05, 5, 50, null]], v: 150, cob: 6 },  // Diodes Inc. DS30437 (a pair: wired)
+  "BC550C": { hfe: [[0.002, 5, 420, 800]], vbe: [0.002, 5, 0.7], v: 45, i: 0.1, p: 0.5, cob: 6, pins: "CBE" },  // onsemi BC550/D
+  "BC560C": { hfe: [[0.002, 5, 380, 800]], vbe: [0.002, 5, 0.7], v: 45, i: 0.1, p: 0.5, pins: "CBE" },  // onsemi
+  "2SC2240": { hfe: [[0.002, 6, 200, 400]], v: 120, i: 0.1, p: 0.3, cob: 3, pins: "ECB" },  // Toshiba, GR
+  "2SA970": { hfe: [[0.002, 6, 200, 400]], v: 120, i: 0.1, p: 0.3, cob: 4, pins: "ECB" },  // Toshiba, GR
+  "KSC3503": { hfe: [[0.01, 10, 60, 120]], v: 300, i: 0.1, p: 7, cob: 2.6, pins: "ECB" },  // onsemi KSC3503/D, D grade
+  "KSA1381": { hfe: [[0.01, 10, 100, 200]], v: 300, i: 0.1, p: 7, cob: 3.1, pins: "ECB" },  // onsemi KSA1381/D, E grade
+  "THAT340 NPN": { v: 36 },  // THAT Corporation 300 series
+  "THAT340 PNP": { v: 36 },
   "2SD669A": { hfe: [[0.15, 5, 60, 200], [0.5, 5, 30, null]], vbe: [0.15, 5, 1.5], v: 160, i: 1.5, p: 20, cob: 14, pins: "ECB" },  // Hitachi
   "2SB649A": { hfe: [[0.15, 5, 60, 200], [0.5, 5, 30, null]], vbe: [0.15, 5, 1.5], v: 160, i: 1.5, p: 20, cob: 27, pins: "ECB" },  // Hitachi
   "2SC4793": { hfe: [[0.1, 5, 100, 320]], vbe: [0.5, 5, 1.0], v: 230, i: 1, p: 20, cob: 20, pins: "BCE" },  // Toshiba
@@ -205,6 +216,12 @@ const MOS_DATA = {
   // lateral pairs (Renesas, Exicon): 0.1 A at 0.55 V, 0.8 A at 1.85 V (VDS 10 V), within 0.4 V
   "2SK1058": { curve: [[0.1, 0.55], [0.8, 1.85]], vds: 10, tol: 0.4, v: 160, i: 7, p: 100, cgs: 590, cgd: 10, pins: "GSD" },
   "2SJ162": { curve: [[0.1, 0.55], [0.8, 1.85]], vds: 10, tol: 0.4, v: 160, i: 7, p: 100, cgs: 860, cgd: 40, pins: "GSD" },
+  // Toshiba 2SK3767: ID–VDS curves at 20 V (0.4 A at 4.5 V, 1.2 A at 5 V, 1.6 A at 5.25 V); Ciss 320, Crss 30
+  "2SK3767": { curve: [[0.4, 4.5], [1.2, 5], [1.6, 5.25]], vds: 20, v: 600, i: 2, p: 25, cgs: 290, cgd: 30, pins: "GDS" },
+  "IRFBG30": { v: 1000, i: 3.1, p: 125, pins: "GDS" },   // Vishay
+  "IXTP01N100D": { idss: [0.25, null], v: 1000, i: 0.1, p: 25, cgs: 117, cgd: 3, pins: "GDS" },  // IXYS 98809A: ID(on) ≥ 250 mA, Ciss 120, Crss 3
+  // IXYS DS98704 Fig. 4: plateau current against VGS
+  "IXCP10M45S": { curve: [[0.012, -3], [0.12, -2], [0.4, -1]], vds: 10, v: 450, i: 0.1, p: 40, pins: "GDS" },
   "ECX10N20": { v: 200, i: 8, p: 125, cgd: 10, pins: "GSD" },
   "ECX10P20": { v: 200, i: 8, p: 125, cgd: 10, pins: "GSD" }
 };

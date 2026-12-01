@@ -31,7 +31,7 @@ const VF_MAX = {
   "1N4001": [1, 1.1], "1N4004": [1, 1.1], "1N4007": [1, 1.1], "1N5404": [3, 1], "1N5408": [3, 1],
   UF4007: [1, 1.7], UF5408: [3, 1.7], MUR160: [1, 1.25], MUR460: [4, 1.28], HER108: [1, 1.7], FR107: [1, 1.3],
   "1N4148": [0.01, 1], BAT85: [0.1, 0.8], "1N5817": [1, 0.45], "1N5819": [1, 0.6], "1N5822": [3, 0.525], SB1100: [1, 0.85],
-  C3D02060A: [2, 1.7], C3D04060A: [4, 1.8], C4D02120A: [2, 1.8]
+  C3D02060A: [2, 1.7], C3D04060A: [4, 1.8], C4D02120A: [2, 1.8], HFA08TB60: [8, 1.7], BYV26E: [1, 2.5]
 };
 
 test("diodes: forward voltage at the rated current under the datasheet maximum, and above the kind's knee", () => {
@@ -129,7 +129,9 @@ test("zeners: each type's voltage at its test current, its dynamic resistance ar
       assert.ok(r.ok, `${model}: ${r.error}`); return r.dc.nodes[1];
     };
     near(at(z.izt), z.bv, 0.005, `${model} at ${z.izt * 1000} mA`);
-    near((at(z.izt * 1.1) - at(z.izt * 0.9)) / (0.2 * z.izt), z.zzt, 0.1, `${model} dynamic resistance`);
+    // a TVS: the clamp's slope at its peak pulse current
+    const i0 = z.tvs ? z.ipp : z.izt;
+    near((at(i0 * 1.1) - at(i0 * 0.9)) / (0.2 * i0), z.zzt, 0.1, `${model} dynamic resistance`);
   }
 });
 
@@ -144,7 +146,7 @@ test("SPICE: a diode's model carries its stored charge and junction capacitance"
 
 test("board: diodes and bridges in their packages, every pin on a pad, pad 1 the cathode or the maker's first pin", () => {
   const part = (type, params, pins) => ({ id: "x", type, label: "X1", params: Object.assign({}, L.LIB[type].defaults, params), pins: Object.entries(pins).map(([id, net]) => ({ id, net })) });
-  const want = { "DO-35": "DIODE-7.62", "DO-41": "DIODE-10.16", "DO-201AD": "DO-201AD", "TO-220-2": "TO-220-KA" };
+  const want = { "DO-35": "DIODE-7.62", "DO-41": "DIODE-10.16", "SOD-57": "DIODE-10.16", "DO-201AD": "DO-201AD", "TO-220-2": "TO-220-KA" };
   for (const [model, d] of Object.entries(L.DIODES)) {
     const g = B.physicalParts({ parts: [part("diode", { model }, { A: 1, K: 2 })] })[0];
     assert.equal(g.defaultFp, want[d.pkg], model);

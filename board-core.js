@@ -953,7 +953,15 @@
     // regulators by their pins: I input, O output, A adjust, G ground (the TO-220 and TO-92 drawings);
     // the TL431: R reference, A anode, K cathode
     "LM317": ["AOI"], "LM317L": ["AOI"], "LM338": ["AOI"], "LM337": ["AIO"], "7805": ["IGO"], "7809": ["IGO"], "7812": ["IGO"], "7815": ["IGO"], "7824": ["IGO"],
-    "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"]
+    "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"],
+    // TL783, LM1084, LT1085: ADJ, OUT (tab), IN; LT3080's 3-lead SOT-223: SET, OUT (tab), IN; LR8 TO-92 as the maker draws it
+    "TL783": ["AOI"], "LM1084": ["AOI"], "LT1085": ["AOI"], "LT3080": ["AOI"], "LT3045": ["AOI"], "LR8": ["IOA", "verify"],
+    // high-voltage and low-noise pairs: onsemi TO-92 E-B-C, the TO-126 KSC3503/KSA1381 E-C-B,
+    // Toshiba's TO-92 (2-5F1B) E-C-B; the 600–1000 V MOSFETs G-D-S, the IXCP10M45S G, A (drain), K (source)
+    "2N5551": ["EBC"], "2N5401": ["EBC"], "BC550C": ["CBE"], "BC560C": ["CBE"], "2SC2240": ["ECB"], "2SA970": ["ECB"], "KSC3503": ["ECB"], "KSA1381": ["ECB"],
+    "2SK3767": ["GDS"], "IRFBG30": ["GDS"], "IXTP01N100D": ["GDS"], "IXCP10M45S": ["GDS"],
+    // the LM334 in TO-92: V+, R, V− (P, R, M)
+    "LM334": ["PRM"]
   };
   const AXIAL_FOR_WATTS = { "": 10.16, "0.125": 7.62, "0.25": 10.16, "0.5": 12.7, "1": 15.24, "2": 20.32, "3": 25.4, "5": 30.48, "10": 40.64, "20": 50.8 };
   const radialFor = c => { const u = c * 1e6; return u <= 4.7 ? [5, 2] : u <= 10 ? [6.3, 2.5] : u <= 47 ? [8, 3.5] : u <= 100 ? [10, 5] : u <= 220 ? [12.5, 5] : u <= 470 ? [16, 7.5] : u <= 1000 ? [18, 7.5] : [22, 10]; };
@@ -1226,13 +1234,24 @@
       case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0]; return [`TO-92-${order}`, `TO-18-${order}`, "WIRE-3"]; }
       // a regulator in its case (a TO-220 one on the board's edge, its heatsink bolted on), or wired
       // (the other case is another part, with its own pinout: an LM317L, a 78L05)
-      case "reg": { const m = L.REGS[p.model] || {}; return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${(PINOUT[p.model] || ["AOI"])[0]}`, "WIRE-3"]; }
+      case "reg": {
+        const m = L.REGS[p.model] || {}, o = (PINOUT[p.model] || ["AOI"])[0];
+        // an SOT-223 part on its own pattern; an MSOP/DFN one (LT3045) on a module, wired
+        if (m.pkg === "SOT-223") return [`SOT-223-${o}`, `TO-220-${o}`, "WIRE-3"];
+        if (/MSOP|DFN/.test(m.pkg || "")) return ["WIRE-3", `SOT-223-${o}`];
+        return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${o}`, "WIRE-3"];
+      }
+      // an LM334 in its TO-92, a current-regulator diode like a small diode, a PC817 in its DIP-4
+      case "ccsic": return ["TO-92-PRM", "WIRE-3"];
+      case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
+      case "optocoupler": return ["DIP-4", "WIRE-4"];
       case "tl431": return ["TO-92-RAK", "WIRE-3"];
       case "npn": case "pnp": case "nmos": case "pmos": {
         const m = (t === "npn" || t === "pnp" ? L.BJTS : L.MOSFETS)[p.model] || {}, order = (PINOUT[p.model] || [t[1] === "m" ? "GDS" : "EBC"])[0];
         const all = ["TO-92", "TO-18", "TO-126", "TO-220", "TO-247", "TO-3P", "TO-264"].map(k => `${k}-${order}`);
-        // a TO-3 can sits on the chassis heatsink, wired to the board
-        if (m.pkg === "TO-3" || m.pkg === "SOT-9") return ["WIRE-3", ...all];
+        // a TO-3 can sits on the chassis heatsink, wired to the board; one transistor of an array
+        // (THAT340, DMMT5401) is wired to where the IC sits
+        if (m.pkg === "TO-3" || m.pkg === "SOT-9" || / array$/.test(m.pkg || "")) return ["WIRE-3", ...all];
         // germanium cans: their own pattern first, the other cans next
         if (CANS[m.pkg]) return [`${m.pkg}-${order}`, ...["TO-1", "TO-5", "MP"].filter(k => k !== m.pkg).map(k => `${k}-${order}`), ...all, "WIRE-3"];
         const pkg = /TO-220/.test(m.pkg) ? "TO-220" : /TO-126/.test(m.pkg) ? "TO-126" : /TO-18/.test(m.pkg) ? "TO-18" : /TO-264/.test(m.pkg) ? "TO-264" : /TO-3P/.test(m.pkg) ? "TO-3P" : /TO-247/.test(m.pkg) ? "TO-247" : "TO-92";
