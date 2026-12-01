@@ -151,6 +151,7 @@
           if (TR.view && !(TR.view[0] >= result.t[0] && TR.view[1] <= result.tStop)) TR.view = null;
           ["a", "b"].forEach(k => { if (TR.cur[k] !== null && !(TR.cur[k] >= result.t[0] && TR.cur[k] <= result.tStop)) TR.cur[k] = null; });
         } else { TR.result = null; TR.error = result.error || "The transient failed"; }
+        if (cad.onTran) cad.onTran(result, TR.error);
         setStatus(result.ok ? "ok" : "error", result.ok ? `Transient: ${fmtEng(result.tStop, "s")} in ${(result.elapsedMs / 1000).toFixed(1)} s · ${result.steps} steps${result.rejected ? ` (${result.rejected} retaken shorter)` : ""}` : "Transient: " + TR.error);
         render(); cmds.sync();
       };
@@ -159,7 +160,7 @@
       if (!pool.ok) { setTimeout(() => done(TubeSimEngine.transient(netlist, options)), 0); return; }
       job = pool.run({ netlist, options, kind: "tran" }, {
         urgent: true, onResult: done,
-        onProgress: f => { if (TR.seq !== seq) return; TR.progress = f; setStatus("busy", `Transient… ${Math.floor(f * 100)} %`, f); const b = document.getElementById("btn-tr-run"); if (b) b.textContent = `■ Stop · ${Math.floor(f * 100)} %`; }
+        onProgress: f => { if (TR.seq !== seq) return; TR.progress = f; setStatus("busy", `Transient… ${Math.floor(f * 100)} %`, f); if (cad.onTranProgress) cad.onTranProgress(f); const b = document.getElementById("btn-tr-run"); if (b) b.textContent = `■ Stop · ${Math.floor(f * 100)} %`; }
       });
     }
     // what a DC sweep can step: the parts with a numeric value ([{ id, name, fields }]), and the
@@ -669,6 +670,7 @@
       render();
     }
     return {
+      runFor: v => { opts.stop = String(v); save(); const el = document.getElementById("tr-stop"); if (el) el.value = opts.stop; run(); },
       changed, init, render, run, stop, exportCsv, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
       setMode: m => { opts.mode = m === "dc" ? "dc" : "tran"; TR.meas = []; const el = document.getElementById("tr-mode"); if (el) el.value = opts.mode; TR.result = null; TR.view = null; TR.cur = { a: null, b: null }; render(); },
       setDc: o => { Object.assign(opts, o); ["dcFrom", "dcTo", "dcSteps"].forEach(k => { const el = document.getElementById("tr-dc-" + k.slice(2).toLowerCase()); if (el) el.value = opts[k]; }); render(); },

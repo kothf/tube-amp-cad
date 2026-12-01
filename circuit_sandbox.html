@@ -336,6 +336,44 @@
     .tol-num { width: 56px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font: inherit; color: var(--text); }
 
     /* AI: the conversation in the panel under the sheet, the settings dialog */
+    /* the Code tab (cad-mcu.js): the editor, the problems under it, the serial monitor beside it */
+    .cd-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .cd-pane[hidden], .cd-main[hidden] { display: none; }
+    .cd-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 34%); flex: 1; min-height: 0; }
+    .cd-edit { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+    .cd-code { display: flex; flex: 1; min-height: 60px; background: var(--bg); font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cd-gutter-box { flex: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--panel); }
+    #cd-gutter { margin: 0; padding: 6px 6px 6px 8px; min-width: 30px; text-align: right; color: var(--muted); font: inherit; user-select: none; }
+    #cd-gutter span.err { color: var(--bad); font-weight: 700; } #cd-gutter span.warn { color: var(--warn); font-weight: 700; }
+    .cd-area { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+    #cd-hl, #cd-text { margin: 0; padding: 6px 8px; font: inherit; tab-size: 2; white-space: pre; letter-spacing: 0; }
+    #cd-hl { position: absolute; left: 0; top: 0; min-width: 100%; pointer-events: none; color: var(--text); }
+    #cd-text { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; background: transparent; color: transparent; caret-color: var(--text); overflow: auto; }
+    #cd-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    #cd-text::selection { background: rgba(0, 229, 255, 0.28); color: transparent; }
+    .cd-line.err { background: rgba(255, 123, 114, 0.16); box-shadow: inset 2px 0 0 var(--bad); } .cd-line.warn { background: rgba(255, 179, 0, 0.1); box-shadow: inset 2px 0 0 var(--warn); }
+    .cd-line { display: inline-block; min-width: 100%; }
+    .cd-c { color: #6e7f93; font-style: italic; } .cd-s { color: #a5d6a7; } .cd-p { color: #c792ea; } .cd-n { color: #f78c6c; } .cd-k { color: #79c0ff; } .cd-f { color: #ffd54f; }
+    .cd-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 3px 10px; border-top: 1px solid var(--line); font-size: 12px; }
+    .cd-foot #cd-keys { margin-left: auto; }
+    .cd-st.ok { color: var(--ok); } .cd-st.warn { color: var(--warn); } .cd-st.bad { color: var(--bad); font-weight: 600; }
+    .cd-st.ok::before { content: "✓ "; } .cd-st.warn::before { content: "● "; } .cd-st.bad::before { content: "✕ "; }
+    .cd-problems { list-style: none; margin: 0; padding: 0 0 2px; max-height: 34%; overflow: auto; border-top: 1px solid var(--line); flex: none; }
+    .cd-prob { display: flex; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 3px 10px; font-size: 12px; color: var(--text); cursor: pointer; }
+    .cd-prob:hover, .cd-prob:focus-visible { background: var(--panel2); }
+    .cd-tag { flex: none; font-weight: 700; } .cd-prob.err .cd-tag { color: var(--bad); } .cd-prob.warn .cd-tag { color: var(--warn); }
+    .cd-ln { flex: none; color: var(--muted); font-family: ui-monospace, monospace; }
+    .cd-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .cd-side-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .cd-side-head .btn { padding: 1px 8px; font-size: 12px; } .cd-grow { flex: 1; }
+    .cd-note { padding: 6px 10px; font-size: 12px; color: var(--muted); line-height: 1.5; } .cd-note[hidden] { display: none; }
+    .cd-note.warn { color: var(--warn); } .cd-note.bad { color: var(--bad); } .cd-note .btn { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
+    #cd-serial { flex: 1; min-height: 0; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
+    #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    #cd-stop[aria-invalid="true"] { border-color: var(--bad); }
+    #cd-undo { color: var(--muted); } #cd-undo .btn { padding: 0 8px; font-size: 12px; }
+    #cd-empty p { margin: 0 0 10px; max-width: 60ch; }
+    @media (max-width: 760px) { .cd-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); } .cd-edit { border-right: 0; border-bottom: 1px solid var(--line); } .cd-foot #cd-keys { display: none; } }
     .ai-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
     .ai-pane[hidden] { display: none; }
     .ai-log { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
@@ -849,6 +887,7 @@
         <button class="menu-item check" data-ico="noise" role="menuitemcheckbox" aria-checked="false" id="btn-noise" title="Noise and hum at the output with no signal: the signal-to-noise ratio in dB(A), the input noise and the parts it comes from, the supply's ripple and AC heater hum">Noise and hum<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="sweep" role="menuitemcheckbox" aria-checked="false" id="btn-sweep" title="One part's value stepped over a range, the circuit simulated at each step: how every tube, transistor, speaker and scope channel follows">Parameter sweep<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="tr" role="menuitemcheckbox" aria-checked="false" id="btn-transient" title="The circuit run from its operating point (or from zero) for as long as you set, at the steps it needs: start-up, pulses and steps, oscillators, switching supplies; or a DC sweep of a supply, a part's value or the temperature. Any net, current or expression plotted, with measurements">Transient<kbd>under the schematic</kbd></button>
+        <button class="menu-item check" data-ico="chip" role="menuitemcheckbox" aria-checked="false" id="btn-code" title="The sketch of an Arduino or ESP32 board on the sheet: written and checked here, run with the circuit, with a serial monitor for what it prints">Code (Arduino, ESP32)<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="listen" role="menuitemcheckbox" aria-checked="false" id="btn-listen" title="Hear the circuit: a recording (WAV, MP3, a guitar riff or the generator's tone) played through it, A/B against the input">Listen<kbd>under the schematic</kbd></button>
       </div>
     </div>
@@ -889,6 +928,7 @@
             <button class="dock-tab" role="tab" data-tab="noise" aria-controls="nz-pane" title="Noise and hum at the output with no signal: S/N in dB(A), input noise, supply ripple, AC heaters">Noise</button>
             <button class="dock-tab" role="tab" data-tab="sweep" aria-controls="sw-pane" title="One part's value stepped over a range">Sweep</button>
             <button class="dock-tab" role="tab" data-tab="transient" aria-controls="tr-pane" title="The circuit run from its operating point (or from zero) for as long as you set: start-up, pulses, oscillators, switching supplies">Transient</button>
+            <button class="dock-tab" role="tab" data-tab="code" aria-controls="cd-pane" title="The sketch of an Arduino or ESP32 board on the sheet: write it, check it, run it with the circuit and read what it prints">Code</button>
             <button class="dock-tab" role="tab" data-tab="listen" aria-controls="ls-pane" title="Hear a recording played through the circuit">Listen</button>
             <button class="dock-tab" role="tab" data-tab="tune" aria-controls="tune-pane" title="Auto-tune: part values changed until the simulated circuit meets your goals (no AI key needed)">Tune</button>
             <button class="dock-tab" role="tab" data-tab="ai" aria-controls="ai-pane" title="The AI assistant: ask about this circuit or the app (your own key for Claude, ChatGPT, Gemini or any OpenAI-compatible model)">AI</button>
@@ -930,6 +970,14 @@
             <label title="How many values">Steps <input type="number" id="sw-steps" class="tol-num" min="2" max="60" step="1"></label>
             <label title="Evenly spaced, or evenly in ratio (as resistor values are)"><select id="sw-log" class="tol-sel"><option value="log">Log</option><option value="lin">Linear</option></select></label>
             <button class="btn" id="btn-sw-run" title="Run the sweep; press again to stop">▶ Run</button>
+          </span>
+          <span class="bom-tools" data-for="code">
+            <label class="cd-need" title="The board whose sketch is shown">Board <select id="cd-board" class="tol-sel"></select></label>
+            <label class="cd-need" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
+            <button class="btn cd-need" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
+            <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
+            <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
+            <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
           </span>
           <span class="bom-tools" data-for="transient">
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>
@@ -1008,6 +1056,7 @@
         <div class="bom-scroll" id="sw-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="nz-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="tr-pane" role="tabpanel" hidden></div>
+        <div class="cd-pane" id="cd-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="tune-pane" role="tabpanel" hidden></div>
         <div class="ai-pane" id="ai-pane" role="tabpanel" hidden>
           <div class="ai-log" id="ai-log" aria-live="polite"></div>
@@ -1451,6 +1500,8 @@
   <script src="spice-net.js?v=dev"></script>
   <script src="bsim3.js?v=dev"></script>
   <script src="bsim4.js?v=dev"></script>
+  <script src="mcu-boards.js?v=dev"></script>
+  <script src="mcu-sketch.js?v=dev"></script>
   <script src="sim-digital.js?v=dev"></script>
   <script src="sim-engine.js?v=dev"></script>
   <script src="koren-fit.js?v=dev"></script>
@@ -1471,6 +1522,7 @@
   <script src="cad-power.js?v=dev"></script>
   <script src="wave-math.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
+  <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>
   <script src="cad-listen.js?v=dev"></script>
   <script src="cad-sweep.js?v=dev"></script>

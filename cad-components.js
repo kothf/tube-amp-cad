@@ -319,6 +319,38 @@
   // the glow of a neon (orange), a gas regulator (violet) and a magic eye's target (green)
   const GAS_GLOW = { neon: "255,112,40", gasreg: "190,120,255", eye: "90,255,160", hg: "120,170,255" };
   const COL = { body: "#58a6ff", bodySel: "#00e5ff", tube: "#e6edf3", hot: "#ff7b72", text: "#e6edf3", value: "#79c0ff", fill: "#0d1420" };
+  // Microcontroller boards (mcu-boards.js): the drawing's box and pins of a board. The analogue and
+  // control pins on the left, the digital ones on the right, the supplies on top, ground below
+  const MCU_BLINK = "// Blink: the on-board LED, a second on, a second off\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(1000);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(1000);\n}\n";
+  const mcuBoard = c => root.McuBoards.get(c && c.params ? c.params.board : c);
+  const mcuGeomCache = new Map();
+  function mcuGeom(B) {
+    if (mcuGeomCache.has(B.id)) return mcuGeomCache.get(B.id);
+    const esp = B.arch === "esp32", rst = esp ? "EN" : "RESET";
+    const by = k => B.pin(k), P = (id, x, y, side, label, name) => ({ id, x, y, side, label, name });
+    const io = k => { const q = by(k); return [k, q.label, q.note ? `${q.label.replace(/^~/, "")}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}` : q.label.replace(/^~/, "") + (B.pwm[k] ? " (PWM)" : q.adc !== undefined ? " (analogue input)" : "")]; };
+    const left = [[rst, rst, esp ? "EN: low holds the chip in reset (pulled up on the board)" : "RESET: low restarts the sketch (pulled up on the board)"]];
+    if (!esp) left.push(["AREF", "AREF", "AREF: the analogue reference, for analogReference(EXTERNAL)"], null);
+    const right = [];
+    if (esp) {
+      [36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13].forEach(n => left.push(io("IO" + n)));
+      [23, 22, 1, 3, 21, 19, 18, 5, 17, 16, 4, 0, 2, 15].forEach(n => right.push(io("IO" + n)));
+    } else {
+      B.pins.filter(q => q.adc !== undefined).forEach(q => left.push(io(q.key)));
+      for (let n = 0; n <= 13; n++) right.push(io("D" + n));
+    }
+    const n = Math.max(left.length, right.length), y0 = -10 * Math.floor(n / 2), top = y0 - 20, bot = y0 + 10 * n;
+    const pins = [];
+    left.forEach((q, k) => { if (q) pins.push(P(q[0], -60, y0 + 10 * k, "l", q[1], q[2])); });
+    right.forEach((q, k) => pins.push(P(q[0], 60, y0 + 10 * k, "r", q[1], q[2])));
+    const sup = esp ? [["5V", -10], ["3V3", 10]] : [["VIN", -20], ["5V", 0], ["3V3", 20]];
+    const SUP = { VIN: `VIN: the board's supply input, ${B.power.vinMin} to ${B.power.vinMax} V, through its 5 V regulator`, "5V": esp ? "5V: the USB supply (or 5 V fed in here), the input of the 3.3 V regulator" : "5V: the chip's supply, from USB or the regulator (or 5 V fed in here)", "3V3": esp ? "3V3: the chip's supply, from the board's regulator" : `3V3: 3.3 V out, ${B.power.reg33.max * 1000} mA at most` };
+    sup.forEach(([id, x]) => pins.push(P(id, x, top - 10, "t", id, SUP[id])));
+    pins.push(P("GND", 0, bot + 10, "b", "GND", "GND: ground"));
+    const g = { box: [-40, top, 40, bot], bbox: [-60, top - 10, 60, bot + 10], pins, rst };
+    mcuGeomCache.set(B.id, g);
+    return g;
+  }
   function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
 
   // filled arrowhead with its tip at (x, y), pointing along (dx, dy)
@@ -863,6 +895,29 @@
       ctx.fillText(m.fam === "cd" ? "VDD" : "VCC", G.pins.find(p => p.id === "VCC").x - 2, y0 - 4); ctx.fillText(m.fam === "cd" ? "VSS" : "GND", G.pins.find(p => p.id === "GND").x - 2, y1 + 4);
       ctx.textBaseline = "alphabetic";
       void ids;
+    },
+    mcu(ctx, c) {
+      // a board as a box: its name on top, every pin's name as printed on the board, the on-board LED
+      const B = mcuBoard(c), G = mcuGeom(B), [x0, y0, x1, y1] = G.box;
+      ctx.fillStyle = COL.fill; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      G.pins.forEach(p => line(ctx, [p.x, p.y, p.side === "l" ? x0 : p.side === "r" ? x1 : p.x, p.side === "t" ? y0 : p.side === "b" ? y1 : p.y]));
+      ctx.textBaseline = "middle"; ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      G.pins.forEach(p => {
+        if (p.side === "l") { ctx.textAlign = "left"; ctx.fillText(p.label, x0 + 3, p.y); }
+        else if (p.side === "r") { ctx.textAlign = "right"; ctx.fillText(p.label, x1 - 3, p.y); }
+      });
+      ctx.fillStyle = COL.text; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "right";
+      G.pins.forEach(p => { if (p.side === "t") ctx.fillText(p.label, p.x - 2, y0 - 5); else if (p.side === "b") ctx.fillText(p.label, p.x - 2, y1 + 5); });
+      ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = COL.value;
+      ctx.fillText(B.short, 0, y0 + 8);
+      // the on-board LED (L on an Arduino, GPIO 2 here): lit as the last simulation left it
+      const led = B.led || (B.arch === "esp32" ? "IO2" : null), on = led && root.McuState ? root.McuState.level(c.id, led) : 0;
+      if (led) {
+        ctx.save(); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, y1 - 8, 3, 0, Math.PI * 2);
+        if (on > 0) { ctx.fillStyle = `rgba(255, 179, 0, ${Math.min(1, 0.25 + 0.75 * on)})`; ctx.shadowColor = "#ffb300"; ctx.shadowBlur = 8 * on; ctx.fill(); }
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.textBaseline = "alphabetic";
     },
     logicsrc(ctx, c) {
       // IEC 60617 generator (square with G) qualified with a pulse train
@@ -3514,6 +3569,49 @@
         out.push({ id: c.id + "#rs", kind: "R", nodes: [net("+"), mid], r: Math.max(+p.rs || 0, 1e-3) });
       }
     },
+    // a microcontroller board with its sketch (mcu-boards.js, mcu-sketch.js): the pins as the board
+    // prints them, the sketch run by the simulation (sim-digital.js MCU)
+    mcu: {
+      name: "Microcontroller board", prefix: "A", group: "Microcontroller boards",
+      defaults: { board: "uno", power: "usb", code: MCU_BLINK },
+      bbox: c => mcuGeom(mcuBoard(c)).bbox,
+      pins: c => mcuGeom(mcuBoard(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
+      value: c => mcuBoard(c).chip,
+      partNo: c => mcuBoard(c).mpn,
+      fields: [
+        { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, `${b.name} · ${b.chip}, ${b.elec.vcc} V`]) },
+        { key: "power", label: "Powered from", kind: "select", wide: true, options: [["usb", "USB (5 V from the computer)"], ["ext", "The circuit (VIN or 5V pin)"]] },
+        { key: "code", label: "Sketch", kind: "code", wide: true }],
+      info: c => {
+        const B = mcuBoard(c), E = B.elec, esp = B.arch === "esp32";
+        return `${B.name} (${B.chip}): ${E.vcc} V pins, ${Math.round(E.pinRated * 1000)} mA a pin (${Math.round(E.pinMax * 1000)} mA is its limit), ${Math.round(E.total * 1000)} mA for all pins together. `
+          + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
+          + (esp ? "analogRead() gives 0 to 4095 over about 0.1 to 3.1 V (11 dB attenuation), PWM is ledcAttach() and ledcWrite(), GPIO 25 and 26 have a DAC (dacWrite). GPIO 34 to 39 are inputs only; 0, 2, 5, 12 and 15 set the chip's start-up mode, so keep loads off them at reset. A pin stands 3.6 V at most: 5 V on a pin damages the chip. Wi-Fi and Bluetooth calls answer but send nothing. "
+            : `analogRead() gives 0 to 1023 over 0 to 5 V (or AREF), analogWrite() is 490 Hz PWM on pins 3, 9, 10, 11 and 980 Hz on 5 and 6. Feed VIN with ${B.power.vinMin} to ${B.power.vinMax} V, or the 5V pin with 5 V. `)
+          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current. Not modelled: interrupts, timers set by hand, the libraries for displays and servos (they come in a later version).";
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const B = mcuBoard(c), G = mcuGeom(B), P = B.power, E = B.elec, wired = id => !ctx || !ctx.wired || ctx.wired(id), in_ = id => ({ id: c.id + "#" + id, internal: true });
+        const g = net("GND"), v5 = net("5V"), v33 = net("3V3"), vcc = E.vcc > 4 ? v5 : v33;
+        // a gigohm to ground: a board left unwired does not float
+        out.push(Object.assign(in_("lg"), { kind: "R", nodes: [g, 0], r: 1e9 }), Object.assign(in_("l5"), { kind: "R", nodes: [v5, g], r: 1e6 }));
+        // USB: 5 V (less a diode on the boards that have one) behind the cable and the fuse
+        if (c.params.power !== "ext") { const u = alloc(); out.push(Object.assign(in_("usb"), { kind: "V", nodes: [u, g], v: P.usb }), Object.assign(in_("usbr"), { kind: "R", nodes: [u, v5], r: P.usbR })); }
+        const reg = (id, i, o, r) => out.push(Object.assign(in_(id), { kind: "REG", nodes: [i, o, g], model: regModel({ adj: 0, pol: 1, vref: r.v, iq: 5e-3, line: 3e-4, g: 100, ilim: r.max * 1.3, vdo: r.drop, vsat: 0.3 }) }));
+        if (P.reg5 && net("VIN") !== undefined && wired("VIN")) reg("reg5", net("VIN"), v5, P.reg5);
+        reg("reg33", v5, v33, P.reg33);
+        // the chip's own current, the reset pull-up
+        out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
+        const rst = net(G.rst), aref = net("AREF");
+        out.push(Object.assign(in_("rst"), { kind: "R", nodes: [vcc, rst], r: 10e3 }));
+        // the pins' protection diodes, to the supply and to ground through a few ohms each way
+        const ch = alloc(), cl = alloc();
+        out.push(Object.assign(in_("ch"), { kind: "R", nodes: [ch, vcc], r: 5 }), Object.assign(in_("cl"), { kind: "R", nodes: [cl, g], r: 5 }));
+        const keys = B.pins.map(q => q.key).filter(k => net(k) !== undefined);
+        keys.forEach(k => { if (wired(k)) out.push(Object.assign(in_("dh" + k), { kind: "D", nodes: [net(k), ch], is: 1e-14, n: 1 }), Object.assign(in_("dl" + k), { kind: "D", nodes: [cl, net(k)], is: 1e-14, n: 1 })); });
+        out.push({ id: c.id, kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF") } });
+      }
+    },
     note: {
       name: "Text note", prefix: "", group: "Document", noLabel: true, noRotate: true,
       bbox: c => { const h = +c.params.size || 12, w = Math.max(20, String(c.params.text || "").length * h * 0.62); return [0, -h, w, 3]; },
@@ -3908,6 +4006,7 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
+    { group: "Microcontroller boards", items: [["mcu", null, "Arduino UNO R3"], ["mcu", { board: "nano" }, "Arduino Nano"], ["mcu", { board: "esp32" }, "ESP32-DevKitC"]] },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },
       ["opamp", { model: "TL071" }, "TL071 (JFET)"], ["opamp", { model: "TL072" }, "TL072 (dual JFET)"], ["opamp", { model: "TL074" }, "TL074 (quad JFET)"],
@@ -4444,5 +4543,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

@@ -685,6 +685,34 @@
     return fp(`DIP-${n}`, `DIP-${n}, 2.54 mm pitch, rows 7.62 mm apart (pin 1 square, the notch at the top)`, pads,
       [{ t: "rect", x: -2.6, y: -L / 2, w: 5.2, h: L }, { t: "circle", x: 0, y: -L / 2, r: 0.9, from: 0, to: 180 }]);
   }
+  // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
+  // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
+  function mcuBoardFp(kind) {
+    const hp = (n, x, y, name, first) => pad(n, +x.toFixed(3), +y.toFixed(3), 1.7, 1.0, first ? "rect" : "circle", name);
+    if (kind === "UNO") {
+      // Arduino UNO R3: 68.58 × 53.34 mm, the USB socket and the barrel jack on the left; inches from the lower left corner
+      const X = i => i * 25.4 - 34.29, Y = i => 26.67 - i * 25.4, pads = [];
+      let n = 1;
+      [["NC", 1.1], ["5V", 1.2], ["RESET", 1.3], ["3V3", 1.4], ["5V", 1.5], ["GND", 1.6], ["GND", 1.7], ["VIN", 1.8], ["A0", 2.0], ["A1", 2.1], ["A2", 2.2], ["A3", 2.3], ["A4", 2.4], ["A5", 2.5]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(0.1), nm, n === 2)));
+      for (let d = 0; d <= 7; d++) pads.push(hp(n++, X(2.5 - d * 0.1), Y(2.0), "D" + d));
+      [["D8", 1.64], ["D9", 1.54], ["D10", 1.44], ["D11", 1.34], ["D12", 1.24], ["D13", 1.14], ["GND", 1.04], ["AREF", 0.94], ["A4", 0.84], ["A5", 0.74]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(2.0), nm)));
+      return fp("ARDUINO-UNO", "Arduino UNO R3 on header sockets (68.6 × 53.3 mm), USB and power jack at the left", pads,
+        [{ t: "rect", x: -34.29, y: -26.67, w: 68.58, h: 53.34 }, { t: "rect", x: -40.6, y: -17.1, w: 16, h: 12 }, { t: "rect", x: -36.2, y: 14.3, w: 13.5, h: 9 }],
+        [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4]].map(([x, y]) => ({ x: +X(x).toFixed(2), y: +Y(y).toFixed(2), d: 3.2 })));
+    }
+    const two = (name, title, left, right, row, w, h, usbTop) => {
+      const nL = left.length, y0 = -(nL - 1) / 2 * 2.54, pads = [];
+      left.forEach((nm, i) => pads.push(hp(i + 1, -row / 2, y0 + i * 2.54, nm, i === 0)));
+      right.forEach((nm, i) => pads.push(hp(nL + i + 1, row / 2, y0 + i * 2.54, nm)));
+      return fp(name, title, pads, [{ t: "rect", x: -w / 2, y: -h / 2, w, h }, { t: "rect", x: -4, y: usbTop ? -h / 2 - 1.5 : h / 2 - 5, w: 8, h: 6.5 }]);
+    };
+    if (kind === "NANO") return two("ARDUINO-NANO", "Arduino Nano on two 15-pin sockets (rows 15.24 mm apart), USB at the top",
+      ["D1", "D0", "RESET", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12"],
+      ["VIN", "GND", "RESET", "5V", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "AREF", "3V3", "D13"], 15.24, 18, 43.2, true);
+    return two("ESP32-DEVKITC", "ESP32-DevKitC V4 on two 19-pin sockets (rows 25.4 mm apart), antenna at the top, USB at the bottom",
+      ["3V3", "EN", "IO36", "IO39", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14", "IO12", "GND", "IO13", "NC", "NC", "NC", "5V"],
+      ["GND", "IO23", "IO22", "IO1", "IO3", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "NC", "NC", "NC"], 25.4, 27.94, 48.26, false);
+  }
   function starPoint(size) {
     const D = size === "M4" ? 8 : 7, drill = size === "M4" ? 4.3 : 3.4;
     return fp(`STAR-${size}`, `Star ground point: a plated ${size} hole for a solder lug or ring terminal`, [pad(1, 0, 0, D, drill, "circle", "GND")], [{ t: "circle", x: 0, y: 0, r: D / 2 + 0.5 }]);
@@ -846,6 +874,9 @@
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?$/.exec(name))) return /^\d+$/.test(m[1]) ? socket(null, +m[1], !!m[2]) : socket(m[1], 0, !!m[2]);
     if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16].includes(+m[1])) return dip(+m[1]);
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
+    if (name === "ARDUINO-UNO") return mcuBoardFp("UNO");
+    if (name === "ARDUINO-NANO") return mcuBoardFp("NANO");
+    if (name === "ESP32-DEVKITC") return mcuBoardFp("ESP32");
     if ((m = /^(CHIP|LED)-(\d{4})$/.exec(name)) && CHIPS[m[2]] && (m[1] === "CHIP" || ["0805", "1206"].includes(m[2]))) return chip(m[2], m[1] === "LED");
     if (SMD_DIODES[name]) return smdDiode(name);
     if ((m = /^CP-SMD-D([\d.]+)$/.exec(name)) && SMD_ECAP[m[1]]) return smdEcap(+m[1]);
@@ -1150,6 +1181,8 @@
       // the ideal current source stands for a small current-source board: wired in by two terminals
       case "isrc": return [t2, "WIRE-2"];
       case "timer555": return ["DIP-8", "WIRE-8"];
+      // a microcontroller board on its header sockets
+      case "mcu": return [p.board === "nano" ? "ARDUINO-NANO" : p.board === "esp32" ? "ESP32-DEVKITC" : "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
       case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : "TO-220-5S", `WIRE-${wires}`];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
