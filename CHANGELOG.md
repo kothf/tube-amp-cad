@@ -6,6 +6,50 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.284.0] - 2026-12-01
+
+### Added
+- **Twelve more microcontroller boards**, each with its drawing, sketch runtime, footprint and 3D body:
+  - **Arduino Mega 2560** (ATmega2560: D0 to D53, A0 to A15, PWM on 2 to 13 and 44 to 46 with timer 0's 980 Hz on 4
+    and 13, interrupts on 2, 3 and 18 to 21, the 1.1 V and 2.56 V references, 4 kB of EEPROM);
+  - **Arduino Leonardo** and **Micro** (ATmega32U4: PWM on 3, 5, 6, 9, 10, 11 and 13, interrupts on 0, 1, 2, 3 and 7,
+    A6 to A11 on pins 4, 6, 8, 9, 10 and 12, the 2.56 V reference; the Micro's MISO, SCK, MOSI and SS pins);
+  - **Arduino Pro Mini** 5 V / 16 MHz and 3.3 V / 8 MHz (ATmega328P with its registers and vectors; at 8 MHz every
+    instruction takes twice as long, PWM is 245 and 490 Hz, `micros()` steps by 8; no USB, RAW through its regulator);
+  - **Arduino UNO R4 Minima** (Renesas RA4M1, 5 V: `analogReadResolution()` to 14 bits, the DAC on A0 by
+    `analogWrite(DAC, value)`, `analogWriteResolution()` to 12 bits, 8 mA a pin, 8 kB of EEPROM, VIN 6 to 24 V);
+  - **ESP32-S3-DevKitC-1** (GPIO 0 to 21 and 35 to 48, analogue inputs on 1 to 20 with 3.1 V full scale) and
+    **ESP32-C3-DevKitM-1** (GPIO 0 to 10 and 18 to 21, analogue inputs on 0 to 4 with 2.5 V full scale), each with its
+    strapping pins named and its RGB LED as `LED_BUILTIN`;
+  - the **ESP32-WROOM-32E module** on its own, surface mount on its 38 pads and ground pad, fed with 3.3 V;
+  - **NodeMCU** and **Wemos D1 mini** (ESP8266): the pins by their printed names `D0` to `D8`, `A0` over 0 to 3.2 V
+    through the board's divider, the start-up resistors on D3, D4 and D8, the LED on D4 lit when low, software PWM
+    with `analogWriteFreq()` and `analogWriteRange()`, no interrupt on D0;
+  - **Raspberry Pi Pico** (RP2040 with the Arduino core for the Pico: `GP0` to `GP28`, 10 or 12 bit `analogRead()` on
+    GP26 to GP28, PWM on any pin with `analogWriteFreq()`, `analogWriteRange()`, `analogWriteResolution()`; VBUS,
+    VSYS and the 3.3 V converter).
+- **Examples for the new boards**: a sine wave from the UNO R4's DAC, the Pico's 20 kHz PWM with a 12-bit reading,
+  an ESP8266 button with its interrupt. The *Example* list offers each sketch only for the boards it is written for
+  (the UNO's sketches also on the Mega, Leonardo, Micro, Pro Mini and UNO R4).
+- The *Board* list of the inspector is grouped by maker; *Powered from* offers USB only on boards that have it.
+
+### Changed
+- A sketch gets a plain message when it calls what its board does not have: `ledcAttach()`, `dacWrite()` and
+  `analogReadMilliVolts()` outside the ESP32, registers and `ISR()` on the chips whose registers are not simulated,
+  `EEPROM.commit()` on a board that keeps every write at once.
+- `analogRead()` on the ATmega328P boards reads against the supply until `analogReference(EXTERNAL)` is called (a
+  wired AREF pin was taken as the reference before).
+
+### Fixed
+- `digitalRead()` of an output pin straight after `digitalWrite()` to it returns the level just written (found by the
+  ESP8266 example: `digitalWrite(LED_BUILTIN, !digitalRead(D6))` right after toggling D6 read D6's level from before
+  the toggle on the fast chips, where the circuit had not yet been solved between the two lines).
+
+### Tests
+- `tests/mcu.test.mjs`: every board's pins, constants and Blink, and each family's analogue ranges, PWM, interrupts
+  and EEPROM; `tests/board.test.mjs`: every board's footprint against the makers' drawings and its 3D body;
+  the end-to-end test compiles and runs every example on every board it is offered for.
+
 ## [3.283.0] - 2026-12-01
 
 ### Added

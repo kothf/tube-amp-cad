@@ -12,8 +12,9 @@
   // what the last run left on the pins: { compId: { key: 0…1 } }
   const state = new Map();
   root.McuState = {
-    level: (id, key) => { const m = state.get(id); return m && m[key] ? m[key] : 0; },
-    set(id, pins) { const m = {}; (pins || []).forEach(p => { m[p.key] = p.pwm ? p.pwm.duty : p.mode >= 3 ? p.level : 0; }); state.set(id, m); },
+    // a lamp wired to the supply (low: true) is lit by a pin driven low
+    level: (id, key, low) => { const m = state.get(id), q = m && m[key]; return !q ? 0 : low ? (q.on ? 1 - q.v : 0) : q.v; },
+    set(id, pins) { const m = {}; (pins || []).forEach(p => { const on = !!p.pwm || p.mode >= 3; m[p.key] = { v: p.pwm ? p.pwm.duty : on ? p.level : 0, on }; }); state.set(id, m); },
     clear: () => state.clear()
   };
 
@@ -48,7 +49,7 @@ void loop() {
   else digitalWrite(LED_BUILTIN, LOW);
 }
 ` },
-    { id: "analog", name: "Read a voltage, print it", arch: "avr", code: `// A voltage on A0 (0 to 5 V), printed ten times a second
+    { id: "analog", name: "Read a voltage, print it", v5: true, arch: "avr", code: `// A voltage on A0 (0 to 5 V), printed ten times a second
 void setup() {
   Serial.begin(9600);
 }
@@ -103,7 +104,7 @@ void setup() {
 void loop() {
 }
 ` },
-    { id: "bias", name: "Bias monitor for a power tube", arch: "avr", code: `// Bias monitor: the voltage over a 10 ohm cathode resistor on A0, as milliamps.
+    { id: "bias", name: "Bias monitor for a power tube", only: ["uno", "nano", "promini5"], arch: "avr", code: `// Bias monitor: the voltage over a 10 ohm cathode resistor on A0, as milliamps.
 // The LED on pin 4 lights when the current leaves 30 to 45 mA.
 const int SENSE = A0;
 const int WARN = 4;
@@ -127,7 +128,7 @@ void loop() {
   delay(250);
 }
 ` },
-    { id: "dcprot", name: "Speaker DC protection", arch: "avr", code: `// DC protection: A0 reads the amplifier's output through 47k, with 22k to 5 V,
+    { id: "dcprot", name: "Speaker DC protection", v5: true, arch: "avr", code: `// DC protection: A0 reads the amplifier's output through 47k, with 22k to 5 V,
 // 41.2k to ground and 10 uF to ground: 2.5 V with no DC, 0.23 V per volt of DC.
 // More than about 1.3 V of DC for 100 ms opens the speaker relay on pin 8,
 // and it stays open until reset.
@@ -179,7 +180,7 @@ void loop() {
   Serial.println(" Hz");
 }
 ` },
-    { id: "tick", name: "Timer 1 interrupt: a 1 kHz tick", arch: "avr", code: `// Timer 1 calls its routine 1000 times a second (16 MHz / 64 / 250),
+    { id: "tick", name: "Timer 1 interrupt: a 1 kHz tick", only: ["uno", "nano", "promini5"], arch: "avr", code: `// Timer 1 calls its routine 1000 times a second (16 MHz / 64 / 250),
 // whatever loop() is doing: the LED turns over every half second
 volatile unsigned int ms = 0;
 
@@ -252,7 +253,7 @@ void loop() {
   for (int duty = 1023; duty >= 0; duty -= 16) { ledcWrite(LED, duty); delay(10); }
 }
 ` },
-    { id: "espadc", name: "ESP32: read a voltage, set the DAC", arch: "esp32", code: `// ESP32: the voltage on GPIO 34 (0 to 3.1 V) printed, and repeated on the DAC of GPIO 25
+    { id: "espadc", name: "ESP32: read a voltage, set the DAC", only: ["esp32", "wroom32e"], arch: "esp32", code: `// ESP32: the voltage on GPIO 34 (0 to 3.1 V) printed, and repeated on the DAC of GPIO 25
 void setup() {
   Serial.begin(115200);
 }
@@ -284,12 +285,87 @@ void loop() {
   delay(250);
   Serial.println(ticks);
 }
+` },
+    { id: "r4dac", name: "UNO R4: a sine wave from the DAC", arch: "renesas", code: `// UNO R4: pin A0 is a true analogue output. A 50 Hz sine wave, 0.5 to 4.5 V,
+// from 12-bit steps; A1 reads it back with the 14-bit converter
+void setup() {
+  Serial.begin(115200);
+  analogWriteResolution(12);             // 0 to 4095
+  analogReadResolution(14);              // 0 to 16383
+}
+
+void loop() {
+  float angle = TWO_PI * (micros() % 20000) / 20000.0;
+  analogWrite(DAC, 2048 + (int)(1638 * sin(angle)));
+  delayMicroseconds(500);
+  static unsigned long last = 0;
+  if (millis() - last >= 5) {
+    last = millis();
+    Serial.println(analogRead(A1) * 5.0 / 16384, 3);
+  }
+}
+` },
+    { id: "picofade", name: "Pico: fade an LED, read a voltage", arch: "rp2040", code: `// Raspberry Pi Pico: an LED on GP15 (through 330 ohm to ground) fades,
+// 20 kHz PWM in 1000 steps; GP26 (A0) reads a voltage of 0 to 3.3 V
+const int LED = 15;
+
+void setup() {
+  Serial.begin(115200);
+  analogWriteFreq(20000);
+  analogWriteRange(1000);
+  analogReadResolution(12);              // 0 to 4095
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  for (int duty = 0; duty <= 1000; duty += 50) {
+    analogWrite(LED, duty);
+    delay(10);
+  }
+  digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
+  Serial.print(analogRead(A0) * 3.3 / 4096, 3);
+  Serial.println(" V");
+}
+` },
+    { id: "e82button", name: "ESP8266: button, LED and the analogue input", arch: "esp8266", code: `// ESP8266: a push button from D5 to ground switches an LED on D6
+// (through 330 ohm to ground); the on-board LED is lit when its pin is LOW.
+// A0 reads 0 to 3.2 V: the board's only analogue input
+volatile bool pressed = false;
+
+void IRAM_ATTR onButton() {
+  pressed = true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(D5, INPUT_PULLUP);
+  pinMode(D6, OUTPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, HIGH);       // off
+  attachInterrupt(digitalPinToInterrupt(D5), onButton, FALLING);
+}
+
+void loop() {
+  if (pressed) {
+    pressed = false;
+    digitalWrite(D6, !digitalRead(D6));
+    digitalWrite(LED_BUILTIN, !digitalRead(D6));
+    Serial.print("A0: ");
+    Serial.print(analogRead(A0) * 3.2 / 1024, 2);
+    Serial.println(" V");
+  }
+  delay(20);
+}
 ` }
   ];
+  // an example is offered for the boards it is written for and builds on: the UNO's sketches also on the UNO R4
+  // (only: the boards a sketch's own numbers hold for; v5: it reckons with a 5 V supply)
+  const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.v5 || B.elec.vcc > 4)
+    && (x.code === null || root.McuSketch.compile(x.code, B).ok);
 
   // ---- colours: one pass over the text, a span per token ----
   const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t Servo Preferences hw_timer_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN RISING FALLING CHANGE".split(" "));
-  const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial|attachInterrupt|detachInterrupt|digitalPinToInterrupt|interrupts|noInterrupts|pulseIn|shiftOut|shiftIn|ISR|EEPROM|timerBegin|timerAttachInterrupt|timerAlarm|bitRead|bitSet|bitClear|bitWrite)$/;
+  const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogWriteFreq|analogWriteRange|analogWriteResolution|analogReadResolution|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial|attachInterrupt|detachInterrupt|digitalPinToInterrupt|interrupts|noInterrupts|pulseIn|shiftOut|shiftIn|ISR|EEPROM|timerBegin|timerAttachInterrupt|timerAlarm|bitRead|bitSet|bitClear|bitWrite)$/;
   const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(^[ \t]*#[^\n]*)|(\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+\.?\d*(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
   const escH = s => s.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
   function highlight(src) {
@@ -427,7 +503,7 @@ void loop() {
       pre.textContent = text;
       const notes = [];
       if (M.stale) notes.push(`From the run before your last change. <button type="button" class="btn" data-act="run">Run again</button>`);
-      if (!run.powered && !run.serial.length) notes.push("The board had no supply in this run, so the sketch did not start: power it from USB (Powered from, in the inspector), or feed its VIN or 5V pin.");
+      if (!run.powered && !run.serial.length) notes.push(boardOf(c).power.usb ? "The board had no supply in this run, so the sketch did not start: power it from USB (Powered from, in the inspector), or feed its VIN or 5V pin." : "The board had no supply in this run, so the sketch did not start: feed its supply pins from the circuit (this board has no USB).");
       else if (!run.ok) notes.push("The sketch has errors, so it did not run.");
       else if (run.error) notes.push(`The sketch stopped at line ${run.error.line}: ${escH(run.error.msg)}.`);
       else if (!run.serial.length) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
@@ -446,7 +522,7 @@ void loop() {
         sel.title = list.length < 2 ? "The board whose sketch is shown (this sheet has one)" : "The board whose sketch is shown";
       }
       if (ex && c) {
-        const arch = boardOf(c).arch, html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => x.arch === "any" || x.arch === arch).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("");
+        const B = boardOf(c), html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => exampleFits(x, B)).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("");
         if (ex.innerHTML !== html) ex.innerHTML = html;
       }
       if (st && document.activeElement !== st) st.value = transient.opts.stop;
@@ -602,6 +678,6 @@ void loop() {
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
     return { init, render: sync, open, onTransient, progress, changed, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
   }
-  CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES;
+  CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -103,11 +103,42 @@ import { cad, check } from "./harness.mjs";
     return { pins: C.compPins(c).map(p => p.id), ex: [...document.getElementById("cd-example").options].map(o => o.value), info: document.getElementById("inspector").textContent };
   }, built);
   check(esp.pins.includes("IO25") && esp.pins.includes("EN") && !esp.pins.includes("D13") && esp.ex.includes("ledc") && !esp.ex.includes("fade") && /ESP32-WROOM-32E/.test(esp.info), `as an ESP32-DevKitC it has GPIO pins and its own examples (${esp.pins.length} pins)`);
-  // every example sketch compiles for its boards (interrupts, timers, Servo and EEPROM among them)
-  const exs = await cad.evaluate(() => TubeCAD.mcu().examples.filter(x => x.code).map(x => {
-    const bad = McuBoards.list.filter(b => x.arch === "any" || x.arch === b.arch).map(b => McuSketch.compile(x.code, b)).filter(r => !r.ok);
-    return { id: x.id, err: bad.length ? `line ${bad[0].errors[0].line}: ${bad[0].errors[0].msg}` : "" };
-  }));
-  check(exs.length >= 14 && exs.every(x => !x.err), `all ${exs.length} example sketches compile${exs.filter(x => x.err).map(x => `; ${x.id}: ${x.err}`).join("")}`);
+  // every example sketch runs on every board it is offered for (against a board with nothing on its pins), and
+  // every board is offered more than Blink
+  const exs = await cad.evaluate(() => {
+    const out = [], few = [];
+    for (const b of McuBoards.list) {
+      const fits = TubeCAD.mcu().examples.filter(x => CadMcu.exampleFits(x, b));
+      if (fits.length < 2) few.push(b.id);
+      for (const x of fits) {
+        const c = McuSketch.compile(x.code || CadLib.MCU_BLINK, b);
+        if (!c.ok) { out.push(`${x.id} on ${b.id}: line ${c.errors[0].line}: ${c.errors[0].msg}`); continue; }
+        let did = 0, t = 0, soft = 0;
+        const host = { mode: () => did++, write: () => did++, latch: () => {}, pwm: () => did++, dac: () => did++, read: () => (Math.floor(t * 200) % 2), volts: () => b.elec.vcc * 0.3, vcc: () => b.elec.vcc, aref: () => b.elec.vcc };
+        const r = c.start(host);
+        for (let k = 0; k < 2e5 && t < 1.2; k++) { if (r.poll(t)) soft = t; if (t >= soft) { const w = r.step(t, 1e-4); if (w === Infinity) break; soft = Math.max(w, t); } t = Math.max(t, Math.min(soft, r.alarm, t + 1e-3)); }
+        if (r.error) out.push(`${x.id} on ${b.id}: line ${r.error.line}: ${r.error.msg}`);
+        else if (!did && !r.serial.length) out.push(`${x.id} on ${b.id}: it did nothing`);
+      }
+    }
+    return { bad: out, few, n: McuBoards.list.length, runs: McuBoards.list.reduce((q, b) => q + TubeCAD.mcu().examples.filter(x => CadMcu.exampleFits(x, b)).length, 0) };
+  });
+  check(exs.n === 15 && exs.runs >= 100 && !exs.bad.length && !exs.few.length, `every example runs on every board it is offered for (${exs.runs} runs on ${exs.n} boards)${exs.bad.slice(0, 4).map(q => `; ${q}`).join("")}${exs.few.length ? `; only Blink for ${exs.few}` : ""}`);
+  // each board on the sheet: its drawing, its supply at the operating point, its footprint on the board
+  const each = await cad.evaluate(async ({ id }) => {
+    const C = TubeCAD, c = C.state.comps.find(k => k.id === id), out = [];
+    for (const b of McuBoards.list) {
+      c.params.board = b.id; c.params.power = "usb"; C.commit(); C.updateInspector();
+      if (C.state.sim) C.state.sim.stress = null;
+      const r = C.runSim(); for (let k = 0; k < 100 && !(C.state.sim && C.state.sim.stress && C.state.sim.stress.get(c.id)); k++) await new Promise(q => setTimeout(q, 30));
+      const pins = C.compPins(c), sel = document.querySelector('#inspector select[data-key="power"], #inspector select'), info = document.getElementById("inspector").textContent;
+      const st = C.state.sim.stress && C.state.sim.stress.get(c.id);
+      out.push({ id: b.id, pins: pins.length, dup: pins.length - new Set(pins.map(p => p.x + "," + p.y)).size, grid: pins.every(p => p.x % 10 === 0 && p.y % 10 === 0), info: info.includes(b.chip), note: st ? st.note || "" : "none", usb: !!b.power.usb, ok: !!(r === undefined || r) && !!sel });
+    }
+    c.params.board = "uno"; C.commit(); C.updateInspector();
+    return out;
+  }, built);
+  const badEach = each.filter(q => q.dup || !q.grid || !q.info || (q.usb ? /no supply/.test(q.note) : !/no supply/.test(q.note)));
+  check(each.length === 15 && !badEach.length, `each of the ${each.length} boards draws its pins on the grid and has its supply from USB, the two Pro Minis and the module say they have none${badEach.map(q => `; ${q.id}: ${JSON.stringify(q)}`).join("")}`);
   await cad.evaluate(() => { TubeCAD.toggleBom(false); });
 }

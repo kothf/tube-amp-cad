@@ -470,7 +470,7 @@
         let gh = 0, gl = 1 / el.leak;
         if (p.mode === OUT || p.mode === DACM) { const s = steady ? p.target : pinS(m, p, t), r = p.mode === DACM ? el.dacR || 1000 : el.rout; gh = s / r; gl += (1 - s) / r; }
         else if (p.mode === PU) gh = 1 / el.rpu;
-        else if (p.mode === PD && el.rpd > 0) gl += 1 / el.rpd;
+        else if (p.mode === PD && (el.rpd > 0 || el.rpd1 > 0)) gl += 1 / (el.rpd || el.rpd1);
         g[2 * k] = gh; g[2 * k + 1] = gl;
       });
       return g;
