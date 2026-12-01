@@ -16,7 +16,7 @@
     const B = S.build = { busy: false, sheets: [] };
     const esc = s => root.AiCircuit.esc(s);
     let ai = null;
-    const MAINS = ["mains", "ptx", "ptx_cat", "iec"];
+    const MAINS = ["mains", "ptx", "ptx_cat", "htx", "iec"];
 
     // what to expect: the test points with their bands, the heaters, the power, the stored charge
     function gather() {

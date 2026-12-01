@@ -1685,7 +1685,7 @@
         prevFill.call(this, t, 0, 0, mw); this.restore();
       };
     }
-    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
+    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
     ctx.lineWidth = 2;
     c._sel = sel;
     // the parts' animations, unless Settings turned them off (CadSettings): drawn plain then
@@ -2303,7 +2303,7 @@
     const host = document.getElementById("inspector");
     const c = selectedComp();
     announceSelectedTube(c);
-    const sig = c ? c.id + ":" + c.type + ":" + c.params.tube + ":" + c.params.connection + ":" + (c.type === "ptx_cat" ? [c.params.model, c.params.tap, c.params.bias].join("/") : "") : (S.sel.wires.size ? "wires" : "none") + S.sel.comps.size;
+    const sig = c ? c.id + ":" + c.type + ":" + c.params.tube + ":" + c.params.connection + ":" + (c.type === "ptx_cat" ? [c.params.model, c.params.tap, c.params.bias].join("/") : c.type === "htx" ? [c.params.model, c.params.tap, c.params.wiring].join("/") : "") : (S.sel.wires.size ? "wires" : "none") + S.sel.comps.size;
     if (!liveOnly || sig !== inspectorFor) {
       inspectorFor = sig;
       host.innerHTML = "";
@@ -2649,7 +2649,7 @@
     });
     if (open.length) issues.push("Unconnected pins: " + open.slice(0, 8).join(", ") + (open.length > 8 ? ` (+${open.length - 8})` : ""));
     // parts whose terminals are wired together
-    const shortPairs = { resistor: [["1", "2"]], capacitor: [["1", "2"]], electrolytic: [["+", "-"]], inductor: [["1", "2"]], speaker: [["+", "-"]], fuse: [["1", "2"]], ntc: [["1", "2"]], mov: [["1", "2"]], gasreg: [["A", "K"]], neon: [["A", "K"]], eye: [["T", "K"]], itx: [["P1", "P2"], ["S1", "S2"]], diode: [["A", "K"]], bridge: [["+", "-"], ["AC1", "AC2"]], zener: [["A", "K"]], led: [["A", "K"]], npn: [["C", "E"]], pnp: [["C", "E"]], nmos: [["D", "S"]], pmos: [["D", "S"]], njf: [["D", "S"]], pjf: [["D", "S"]], reg: [["I", "O"]], tl431: [["K", "A"]], vdc: [["+", "-"]], pickup: [["+", "-"]], phono: [["+", "-"]], relay: [["A1", "A2"]], vactrol: [["A", "K"]], isrc: [["+", "-"]], opamp: [["V+", "V-"]], chipamp: [["V+", "V-"]], siggen: [["+", "-"]],
+    const shortPairs = { resistor: [["1", "2"]], capacitor: [["1", "2"]], electrolytic: [["+", "-"]], inductor: [["1", "2"]], speaker: [["+", "-"]], fuse: [["1", "2"]], ntc: [["1", "2"]], mov: [["1", "2"]], gasreg: [["A", "K"]], neon: [["A", "K"]], eye: [["T", "K"]], itx: [["P1", "P2"], ["S1", "S2"]], htx: [["P1", "P2"], ["S1", "S2"]], diode: [["A", "K"]], bridge: [["+", "-"], ["AC1", "AC2"]], zener: [["A", "K"]], led: [["A", "K"]], npn: [["C", "E"]], pnp: [["C", "E"]], nmos: [["D", "S"]], pmos: [["D", "S"]], njf: [["D", "S"]], pjf: [["D", "S"]], reg: [["I", "O"]], tl431: [["K", "A"]], vdc: [["+", "-"]], pickup: [["+", "-"]], phono: [["+", "-"]], relay: [["A1", "A2"]], vactrol: [["A", "K"]], isrc: [["+", "-"]], opamp: [["V+", "V-"]], chipamp: [["V+", "V-"]], siggen: [["+", "-"]],
       opt_se: [["P1", "P2"], ["S1", "S2"]], opt_cat: [["P1", "P2"], ["S1", "S2"]], opt_pp: [["P1", "CT"], ["CT", "P2"], ["S1", "S2"]], ptx: [["HT1", "CT"], ["CT", "HT2"]] };
     const shorted = [];
     S.comps.forEach(c => (shortPairs[c.type] || []).forEach(([a, b]) => {
@@ -2866,6 +2866,23 @@
       if (i === null) return;
       if (lim > 0 && Math.abs(i) > lim) issues.push(`${c.label} has ${fmtEng(Math.abs(i), "A", 2)} DC in its primary, more than the ${fmtEng(lim, "A")} it is gapped for: the core saturates.`);
       else if (lim === 0 && Math.abs(i) > 0.5e-3) issues.push(`${c.label} is ungapped but has ${fmtEng(Math.abs(i), "A", 2)} DC in its primary: feed it through a capacitor (parafeed) or use a gapped one.`);
+    });
+    // chokes: the DC current within the rating, the winding's DC to ground within its insulation;
+    // heater transformers: the primary on its rated voltage, the secondary within its current
+    S.comps.forEach(c => {
+      if (!S.sim.result) return;
+      if (c.type === "inductor") {
+        const va = netDC(pinNetOf(c, "1")), vb = netDC(pinNetOf(c, "2")), im = +c.params.imax || 0, vm = +c.params.vmax || 0;
+        if (va === null || vb === null) return;
+        const i = Math.abs(va - vb) / Math.max(+c.params.dcr || 0, 1e-3);
+        if (im > 0 && i > im) issues.push(`${c.label} carries ${fmtEng(i, "A", 2)} DC, more than the ${fmtEng(im, "A")} it is rated for: its inductance falls to ${fmtEng(CadLib.chokeAt(+c.params.l, im, i), "H", 2)} and it runs hot.`);
+        if (vm > 0 && Math.max(Math.abs(va), Math.abs(vb)) > vm) issues.push(`${c.label} sits at ${fmtEng(Math.max(Math.abs(va), Math.abs(vb)), "V", 1)} DC, above the ${vm} V its insulation to the core is rated for.`);
+      }
+      if (c.type === "htx") {
+        const h = CadLib.heaterTx(c.params.model, c.params.tap, c.params.wiring), vp = vRmsAcross(c, "P1", "P2"), is = CadLib.heaterTxCurrent(h, waveOf(c, "P1"), waveOf(c, "P2"), waveOf(c, "S1"), waveOf(c, "S2"));
+        if (vp !== null && vp > 1.1 * h.vp) issues.push(`${c.label} (Hammond ${h.id}) has ${fmtEng(vp, "V", 3)} on its ${h.vp} V primary: it saturates and burns.${h.dual ? " Wire its primaries in series (234 V)." : " On 230 V mains use the 266 series."}`);
+        if (is !== null && is > h.ia * 1.02) issues.push(`${c.label} (Hammond ${h.id}) delivers about ${fmtEng(is, "A", 2)} rms, more than its ${h.ia} A rating.`);
+      }
     });
     // varistors: the voltage across them within their continuous rating
     S.comps.forEach(c => {

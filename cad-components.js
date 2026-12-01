@@ -203,6 +203,99 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Real filter chokes: Hammond 193 (open frame, four mounting slots) and 159 (channel
+  // frame) series, from each part's drawing or page (hammfg.com/files/parts/pdf/<model>.pdf):
+  //   [inductance H (at the rated DC current), rated DC current A, DCR Ω (20 °C), max DC volts to the core]
+  // The core is gapped: the inductance holds to about the rated current, then falls. Hammond's one
+  // published sweep (159ZJ: 11 mH unloaded, 10 mH at the rated 5 A, 4.5 mH at 10 A) is met by a soft
+  // saturation (sim-engine coreFlux, p 4) that puts the rated current at half the knee: the slope there
+  // is 0.927 of the unloaded inductance, 0.42 at twice the rating.
+  // ---------------------------------------------------------------------------
+  const CHOKES = {
+    "193A": [200, 0.030, 2000, 600], "193B": [12, 0.100, 145.4, 600], "193C": [20, 0.100, 184.0, 800], "193D": [8, 0.150, 77.05, 600],
+    "193G": [10, 0.150, 102.5, 800], "193H": [5, 0.200, 65.0, 600], "193J": [10, 0.200, 79.0, 600], "193K": [2.6, 0.300, 19.28, 800],
+    "193M": [10, 0.300, 63.0, 800], "193P": [5, 0.500, 28.02, 600], "193Q": [10, 0.500, 57, 1000], "193S": [1, 1.0, 6.00, 1000],
+    "193T": [0.05, 2.0, 0.670, 600], "193U": [0.2, 2.0, 1.60, 300], "193V": [0.15, 3.0, 1.00, 600],
+    "159M": [15, 0.100, 256, 500], "159P": [10, 0.125, 145.9, 500], "159Q": [7, 0.150, 100.2, 500], "159R": [6, 0.200, 150, 500],
+    "159S": [4, 0.225, 60.60, 500], "159T": [2.5, 0.300, 40.17, 500], "159V": [1.5, 0.500, 27, 500], "159Y": [0.6, 0.750, 10.40, 500],
+    "159ZA": [0.3, 1.0, 6, 500], "159ZB": [0.32, 0.600, 7.8, 400], "159ZC": [0.060, 2.0, 0.700, 500], "159ZE": [0.028, 3.0, 0.430, 500],
+    "159ZG": [0.015, 4.0, 0.200, 500], "159ZJ": [0.010, 5.0, 0.160, 0]
+  };
+  const CHOKE_TX = {};
+  Object.entries(CHOKES).forEach(([k, [l, i, dcr, v]]) => { CHOKE_TX[k] = { name: "Hammond " + k, series: k.slice(0, 3), l, i, dcr, v }; });
+  const CHOKE_KEYS = ["l", "dcr", "imax", "vmax"];
+  // a choke's catalogue entry and the fields set away from it (an "(edited)" part)
+  function chokeModel(c) {
+    const m = CHOKE_TX[c.params.model]; if (!m) return null;
+    const d = { l: m.l, dcr: m.dcr, imax: m.i, vmax: m.v };
+    return { ...m, id: c.params.model, edited: CHOKE_KEYS.filter(k => Math.abs((+c.params[k] || 0) - d[k]) > 1e-9 * Math.max(1, Math.abs(d[k]))) };
+  }
+  // the gapped core of a choke rated for imax amps (see CHOKES): unloaded inductance and knee
+  const CHOKE_KNEE = 0.5, CHOKE_AIR = 0.05;
+  function chokeCore(l, imax) {
+    const lp = l / ((1 - CHOKE_AIR) * Math.pow(1 + Math.pow(CHOKE_KNEE, 4), -1.25) + CHOKE_AIR);
+    return { lp, sat: { ls: lp * imax / CHOKE_KNEE, p: 4, air: CHOKE_AIR } };
+  }
+  // the choke's slope inductance at a DC current i (A)
+  function chokeAt(l, imax, i) {
+    if (!(+imax > 0)) return l;
+    const { lp, sat } = chokeCore(l, imax), x = lp * Math.abs(i) / sat.ls, q = 1 + Math.pow(x, sat.p);
+    return lp * ((1 - sat.air) * Math.pow(q, -1 / sat.p) / q + sat.air);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Heater (filament) transformers: Hammond 166 (one 115 V primary, 60 Hz; 166M6 and 166M12
+  // 117 V 50/60 Hz) and 266 (two 117 V primaries for 117 or 234 V, 50/60 Hz, and two secondaries
+  // in series for the centre-tapped voltage or in parallel for half of it at twice the current).
+  // Ratings from each part's page (hammfg.com/files/parts/pdf/<model>.pdf):
+  //   [primary V, secondary V (C.T.), rated A, VA, and where the drawing gives them: no-load
+  //    secondary V, primary DCR Ω, secondary DCR Ω, max excitation mA]
+  // Hammond gives no-load volts and resistances only on the drawings of 166F6, 166E12, 166M12 and
+  // 266M6; for the others the regulation is fitted to those (22.7·VA^−0.163 %: 20.7 % at 1.9 VA,
+  // 12.6 % at 38 VA) and the excitation current to 0.022·VA^0.35 A, both marked as estimates.
+  // ---------------------------------------------------------------------------
+  const HEATER_TX = {
+    "166F6": [115, 6.3, 0.3, 1.89, 7.604, 340.9, 1.690, 26.4], "166J6": [115, 6.3, 1, 6.3], "166L6": [115, 6.3, 2, 12.6], "166M6": [117, 6.3, 3, 18.9],
+    "166N6": [115, 6.3, 4, 25.2], "166Q6": [115, 6.3, 6, 37.8], "166S6": [115, 6.3, 10, 63],
+    "166E12": [115, 12, 0.15, 1.8, 14.46, 340.9, 6.422, 27.6], "166J12": [115, 12.6, 1, 12.6], "166L12": [115, 12.6, 2.5, 31.5],
+    "166M12": [117, 12.6, 3, 37.8, 14.19, 13.81, 0.205, 79], "166N12": [115, 12.6, 4, 50.4], "166Q12": [115, 12.6, 6, 75.6],
+    "166J5": [115, 5, 1, 5], "166L5": [115, 5, 2, 10], "166R5": [115, 5, 8, 40],
+    "166L2": [115, 2.5, 2.5, 6.25], "166M2": [115, 2.5, 3, 7.5], "166Q2": [115, 2.5, 6, 15],
+    "166M10": [115, 10, 3, 30], "166N10": [115, 10, 4, 40],
+    "266F6": [234, 6.3, 0.3, 1.89], "266J6": [234, 6.3, 1, 6.3], "266L6": [234, 6.3, 2, 12.6],
+    "266M6": [234, 6.3, 3, 18.9, 7.304, 129.11, 0.157, 50], "266S6": [234, 6.3, 10, 63],
+    "266J12": [234, 12.6, 1, 12.6], "266K12": [234, 12.6, 1.5, 18.9], "266L12": [234, 12.6, 2.5, 31.5], "266M12": [234, 12.6, 3, 38], "266N12": [234, 12.6, 4, 50.4]
+  };
+  // the model for a part: windings' no-load volts, the resistances (primary, secondary) and the
+  // magnetizing inductance, for the primary in use (a 266 on 117 V has its two primaries in parallel)
+  function heaterTx(model, tap, wiring) {
+    const k = HEATER_TX[model] ? model : "266L6", [vp, vs, ia, va, nlv0, rp0, rs0, iex0] = HEATER_TX[k], dual = k.startsWith("266");
+    const measured = nlv0 > 0, reg = measured ? nlv0 / vs - 1 : 0.227 * Math.pow(va, -0.163);
+    const nlv = vs * (1 + reg), rTot = (nlv - vs) / ia;                       // referred to the whole secondary, rated load
+    // split as the drawing's resistances share it (half and half when not given)
+    let rs = rTot / 2, rpRef = rTot / 2;
+    if (measured) { const rpr = rp0 * Math.pow(nlv / vp, 2); rs = rTot * rs0 / (rs0 + rpr); rpRef = rTot - rs; }
+    const v = dual && +tap < 150 ? 117 : vp, par = dual && wiring === "par";
+    const rp = rpRef * Math.pow(vp / nlv, 2) * (dual && v === 117 ? 0.25 : 1);   // two 117 V halves in parallel: a quarter
+    // the excitation current as measured on 115–117 V (a 266's primaries in parallel); on 234 V in series it halves
+    const iex = (iex0 > 0 ? iex0 / 1000 : 0.022 * Math.pow(va, 0.35)) * (dual && v !== 117 ? 0.5 : 1);
+    // the secondary's turns (open volts) a little above the no-load reading: the magnetizing current's
+    // drop in the primary's resistance takes that back off at no load
+    const x = v / iex, open = (par ? nlv / 2 : nlv) * Math.hypot(rp, x) / x;
+    return { id: k, dual, vp: v, vs: par ? vs / 2 : vs, ia: par ? 2 * ia : ia, va, nlv: par ? nlv / 2 : nlv, open, rs: par ? rs / 4 : rs, rp, lp: v / (2 * Math.PI * 60 * iex),
+      ct: !par, measured, reg, iex };
+  }
+
+  // a heater transformer's rms secondary current from its terminals' waves: what the winding's open
+  // voltage (the primary's, stepped down) loses across its resistance (the magnetizing current left out)
+  function heaterTxCurrent(h, p1, p2, s1, s2) {
+    if (!p1 || !p2 || !s1 || !s2) return null;
+    const n = h.open / h.vp, rt = h.rs + h.rp * n * n; let q = 0;
+    for (let k = 0; k < p1.length; k++) { const i = ((p1[k] - p2[k]) * n - (s1[k] - s2[k])) / rt; q += i * i; }
+    return Math.sqrt(q / p1.length);
+  }
+
+  // ---------------------------------------------------------------------------
   // Drawing sheet (IEC 61082-1: ISO 5457 frame with a reference grid, ISO 7200
   // title block). 4 drawing units per millimetre; landscape sheets.
   // ---------------------------------------------------------------------------
@@ -827,6 +920,10 @@
       line(ctx, [0, -32, 0, 32]);
       line(ctx, [-40, -30, -12, -30]); line(ctx, [-40, 30, -12, 30]); line(ctx, [12, -30, 40, -30]); line(ctx, [12, 30, 40, 30]);
       ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(-20, -24, 2, 0, Math.PI * 2); ctx.arc(20, -24, 2, 0, Math.PI * 2); ctx.fill();
+    },
+    htx(ctx, c) {
+      DRAW.opt_se(ctx);
+      if (c && heaterTx(c.params.model, c.params.tap, c.params.wiring).ct) line(ctx, [12, 0, 40, 0]);
     },
     itx(ctx, c) {
       DRAW.opt_se(ctx);
@@ -2279,12 +2376,28 @@
       name: "Inductor / choke", prefix: "L", group: "Passive", bbox: [-30, -12, 30, 6],
       defaults: { l: 5, dcr: 100 },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
-      value: c => fmtEng(c.params.l, "H"),
-      fields: [{ key: "l", label: "Inductance", unit: "H", kind: "eng" }, { key: "dcr", label: "DC resistance", unit: "Ω", kind: "eng" }],
+      value: c => fmtEng(c.params.l, "H") + (+c.params.imax > 0 ? " " + fmtEng(+c.params.imax, "A") : ""),
+      fields: [
+        { key: "model", label: "Model", kind: "select", wide: true,
+          options: c => { const m = chokeModel(c); return [["", "Custom (your values)"]].concat(Object.entries(CHOKE_TX).map(([k, x]) => [k, `${x.name} · ${fmtEng(x.l, "H")} ${fmtEng(x.i, "A")} ${fmtEng(x.dcr, "Ω")}${m && m.id === k && m.edited.length ? " (edited)" : ""}`])); },
+          get: c => (CHOKE_TX[c.params.model] ? c.params.model : ""),
+          apply: (c, v) => { const m = CHOKE_TX[v]; if (m) { Object.assign(c.params, { model: v, l: m.l, dcr: m.dcr, imax: m.i, vmax: m.v }); } else c.params.model = ""; } },
+        { key: "l", label: "Inductance (at the rated current)", unit: "H", kind: "eng" }, { key: "dcr", label: "DC resistance", unit: "Ω", kind: "eng" },
+        { key: "imax", label: "Rated DC current (empty: never saturates)", unit: "A", kind: "eng" },
+        { key: "vmax", label: "Insulation, max DC to the core", unit: "V", kind: "eng" }],
+      info: c => {
+        const p = c.params, m = chokeModel(c), im = +p.imax || 0;
+        let t = m ? `${m.name}: ${fmtEng(m.l, "H")} at ${fmtEng(m.i, "A")} DC, ${fmtEng(m.dcr, "Ω")}${m.v ? `, ${m.v} V DC max to the core` : ""} (${m.series === "193" ? "open frame, four mounting slots" : "channel frame"}, chassis mount, leads)${m.edited.length ? `; your own ${m.edited.map(k => ({ l: "inductance", dcr: "DC resistance", imax: "rated current", vmax: "insulation" })[k]).join(", ")}` : ""}. ` : "Custom choke: your own values (pick a Model to fill in a Hammond 193 or 159). ";
+        t += im > 0 ? `Gapped core: the inductance holds near ${fmtEng(+p.l, "H")} up to the rated ${fmtEng(im, "A")} (${fmtEng(chokeAt(+p.l, im, 0), "H")} unloaded), then falls: ${fmtEng(chokeAt(+p.l, im, 1.5 * im), "H")} at 1.5×, ${fmtEng(chokeAt(+p.l, im, 2 * im), "H")} at twice the rating, so the ripple it lets through rises. Simulated with that saturation.`
+          : "No current rating: an ideal inductor that never saturates.";
+        return t;
+      },
+      partNo: c => (CHOKE_TX[c.params.model] && !(chokeModel(c) || {}).edited.length ? c.params.model : ""),
       build: (c, net, alloc, out) => {
-        const mid = alloc();
-        out.push({ id: c.id + "#dcr", kind: "R", nodes: [net("1"), mid], r: Math.max(c.params.dcr, 1e-3) });
-        out.push({ id: c.id, kind: "L", nodes: [mid, net("2")], l: Math.max(c.params.l, 1e-9) });
+        const p = c.params, mid = alloc(), l = Math.max(+p.l || 0, 1e-9), im = +p.imax || 0;
+        out.push({ id: c.id + "#dcr", kind: "R", nodes: [net("1"), mid], r: Math.max(+p.dcr || 0, 1e-3) });
+        if (im > 0) { const k = chokeCore(l, im); out.push({ id: c.id, kind: "XFMR", nodes: [], lp: k.lp, k: 1, primaryTurns: 1, sat: k.sat, windings: [{ a: mid, b: net("2"), turns: 1 }] }); }
+        else out.push({ id: c.id, kind: "L", nodes: [mid, net("2")], l });
       }
     },
     switch: {
@@ -2772,6 +2885,36 @@
         out.push({ id: c.id + "#r2", kind: "R", nodes: [net("HT2"), h2], r: h.rHalf });
         windings.push({ a: net("CT"), b: h2, turns: h.nlv });
         out.push({ id: c.id, kind: "XFMR", nodes: [], lp: h.lPri, k: 0.999, primaryTurns: h.tap, windings });
+      }
+    },
+    htx: {
+      // a heater (filament) transformer: the primary on the left (wire an AC mains source to it), the
+      // low-voltage secondary on the right with its centre tap (a 266 in parallel has none)
+      name: "Heater transformer (Hammond 166 / 266)", prefix: "T", group: "Transformers", bbox: [-40, -34, 40, 34],
+      defaults: { model: "266L6", tap: "234", wiring: "ser" },
+      pins: c => [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" }, { id: "S1", x: 40, y: -30, name: "secondary" },
+        ...(heaterTx(c.params.model, c.params.tap, c.params.wiring).ct ? [{ id: "CT", x: 40, y: 0, name: "centre tap" }] : []), { id: "S2", x: 40, y: 30, name: "secondary" }],
+      value: c => { const h = heaterTx(c.params.model, c.params.tap, c.params.wiring); return `${h.id} ${h.vs}V${h.ct ? " CT" : ""} ${h.ia}A`; },
+      fields: [
+        { key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(HEATER_TX).map(([k, [vp, vs, ia]]) => [k, `${k} · ${vs} V CT ${ia} A · ${k.startsWith("266") ? "117/234 V primary" : vp + " V primary"}`]) },
+        { key: "tap", label: "Primary", kind: "select", wide: true, options: c => (String(c.params.model).startsWith("266") ? [["234", "234 V (primaries in series)"], ["117", "117 V (primaries in parallel)"]] : [[String((HEATER_TX[c.params.model] || [115])[0]), (HEATER_TX[c.params.model] || [115])[0] + " V (one primary)"]]) },
+        { key: "wiring", label: "Secondaries", kind: "select", wide: true, options: c => (String(c.params.model).startsWith("266") ? [["ser", "In series: full voltage, centre tap"], ["par", "In parallel: half the voltage, twice the current"]] : [["ser", "One winding, centre-tapped"]]) }
+      ],
+      info: c => {
+        const h = heaterTx(c.params.model, c.params.tap, c.params.wiring);
+        return `Hammond ${h.id}: ${h.vs} V${h.ct ? " C.T." : ""} at ${h.ia} A (${h.va} VA) from a ${h.vp} V primary${h.dual ? "" : `, 60 Hz${h.id === "166M6" || h.id === "166M12" ? " (50/60 Hz)" : ""}: on 230 V mains it needs the 266 series or a step-down`}. ` +
+          `No load ${h.nlv.toFixed(2)} V (${Math.round(h.reg * 100)} % regulation)${h.measured ? ", from Hammond's drawing" : ", estimated: Hammond gives no-load volts only on some drawings, so this is fitted to theirs by size"}. ` +
+          `Winding resistance ${fmtEng(h.rs, "Ω")} secondary, ${fmtEng(h.rp, "Ω")} primary; magnetizing ${fmtEng(h.lp, "H")}. Chassis mount, flying leads. ` +
+          "The centre tap (or a hum-balance pot) goes to ground or to an elevation voltage; a DC heater supply rectifies it.";
+      },
+      partNo: c => (HEATER_TX[c.params.model] ? c.params.model : ""),
+      build: (c, net, alloc, out) => {
+        const h = heaterTx(c.params.model, c.params.tap, c.params.wiring), pa = alloc(), a = alloc(), b = alloc();
+        out.push({ id: c.id + "#rp", kind: "R", nodes: [net("P1"), pa], r: Math.max(h.rp, 1e-3) });
+        out.push({ id: c.id + "#r1", kind: "R", nodes: [net("S1"), a], r: Math.max(h.rs / 2, 1e-4) });
+        out.push({ id: c.id + "#r2", kind: "R", nodes: [b, net("S2")], r: Math.max(h.rs / 2, 1e-4) });
+        const sec = h.ct ? [{ a, b: net("CT"), turns: h.open / 2 }, { a: net("CT"), b, turns: h.open / 2 }] : [{ a, b, turns: h.open }];
+        out.push({ id: c.id, kind: "XFMR", nodes: [], lp: h.lp, k: 0.999, primaryTurns: h.vp, windings: [{ a: pa, b: net("P2"), turns: h.vp }, ...sec] });
       }
     },
     mains: {
@@ -3728,6 +3871,7 @@
   const PALETTE = [
     { group: "Passive", items: [["resistor"], ["pot"], ["capacitor"], ["electrolytic"], ["inductor"], ["speaker"],
       ["speaker", (({ r, re, le, fs, qms, qes }) => ({ model: "ts", r, re, le, fs, qms, qes }))(SPEAKER_PRESETS.find(p => p.id === "hp300")), "Headphones (300 Ω)"],
+      { sub: "Chokes: Hammond catalog" }, ["inductor", { model: "193J", l: 10, dcr: 79, imax: 0.2, vmax: 600 }, "Choke 10 H 200 mA (193J)"], ["inductor", { model: "159P", l: 10, dcr: 145.9, imax: 0.125, vmax: 500 }, "Choke 10 H 125 mA (159P)"],
       { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"],
@@ -3737,7 +3881,8 @@
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
-      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"]] },
+      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"],
+      ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"],
@@ -3884,7 +4029,24 @@
     },
     pickup: { readout: (c, R) => R.kv("Signal at the pins", fmtEng((R.stats(R.wave("+")) || {}).rmsAC, "Vrms", 3)) },
     phono: { readout: (c, R) => R.kv("Signal at the pins", fmtEng((R.stats(R.wave("+")) || {}).rmsAC, "Vrms", 3)) },
-    inductor: { readout: (c, R) => { const v = R.vAcross("1", "2"); return R.kv("DC current", fmtEng(v / Math.max(c.params.dcr, 1e-3), "A", 2)) + R.kv("DC drop", fmtEng(v, "V", 2)); } },
+    inductor: {
+      readout: (c, R) => {
+        const v = R.vAcross("1", "2"), i = v === null ? null : v / Math.max(+c.params.dcr || 0, 1e-3), im = +c.params.imax || 0, vm = +c.params.vmax || 0;
+        let h = R.kv("DC current", fmtEng(i, "A", 2) + (im > 0 && i !== null ? ` · ${Math.round(Math.abs(i) / im * 100)}% of ${fmtEng(im, "A")}` : ""), im > 0 && i !== null && Math.abs(i) > im ? "bad" : im > 0 && i !== null && Math.abs(i) > 0.9 * im ? "warn" : "") + R.kv("DC drop", fmtEng(v, "V", 2));
+        if (im > 0 && i !== null) h += R.kv("Inductance at that current", fmtEng(chokeAt(+c.params.l, im, i), "H", 3));
+        if (vm > 0) { const top = Math.max(Math.abs(R.netDC(R.pinNet("1")) || 0), Math.abs(R.netDC(R.pinNet("2")) || 0)); h += R.kv("Highest DC to ground", `${fmtEng(top, "V", 1)} · ${Math.round(top / vm * 100)}% of ${vm} V`, top > vm ? "bad" : ""); }
+        return h;
+      }
+    },
+    htx: {
+      readout: (c, R) => {
+        const h = heaterTx(c.params.model, c.params.tap, c.params.wiring), vs = R.vRms("S1", "S2"), vp = R.vRms("P1", "P2"), is = heaterTxCurrent(h, R.wave("P1"), R.wave("P2"), R.wave("S1"), R.wave("S2"));
+        let t = R.kv("Primary (rms)", fmtEng(vp, "V", 3), vp !== null && vp > 1.1 * h.vp ? "bad" : "") + R.kv("Secondary (rms)", fmtEng(vs, "V", 3) + ` · rated ${h.vs} V`, vs !== null && vs > 1.08 * h.vs && is !== null && is > 0.5 * h.ia ? "warn" : "");
+        if (is !== null) t += R.kv("Secondary current (rms)", `${fmtEng(is, "A", 3)} · ${Math.round(is / h.ia * 100)}% of ${h.ia} A`, is > h.ia ? "bad" : is > 0.9 * h.ia ? "warn" : "");
+        if (vp !== null && vp > 1.1 * h.vp) t += R.note(`The primary is rated ${h.vp} V: ${fmtEng(vp, "V", 3)} overloads it (it saturates and burns).`, "warn");
+        return t;
+      }
+    },
     speaker: {
       panel: (c, R) => (c.params.model === "ts" ? speakerPlot(c) : null),
       readout: (c, R) => {
@@ -4282,5 +4444,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

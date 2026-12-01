@@ -16,7 +16,7 @@
     const RV = S.review = { busy: false, last: null };
     let ai = null;
     const refOf = c => desig(c) || c.label || c.id;
-    const hasMains = () => S.comps.some(c => c.type === "mains" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "iec");
+    const hasMains = () => S.comps.some(c => c.type === "mains" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "iec");
     const sleep = ms => new Promise(res => setTimeout(res, ms));
 
     // ---- the sheet: what the CAD measured, nothing judged by the AI ----

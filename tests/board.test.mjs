@@ -352,7 +352,7 @@ test("every part has a through-hole footprint, and every footprint it offers tak
       const [g] = B.physicalParts(nl);
       // transformers, filter chokes and the mains inlet go on the chassis: wire pads by default
       // (and panel switches: a toggle, a rotary selector; the panel's lamps, meters, nixies and the battery)
-      const chassis = /^(opt_|ptx)/.test(type) || ["iec", "rotary", "lamp", "battery", "meter", "nixie"].includes(type) || (type === "spst" && params.kind === "toggle") || (type === "inductor" && (+params.l || 0) >= 0.05);
+      const chassis = /^(opt_|ptx|htx)/.test(type) || ["iec", "rotary", "lamp", "battery", "meter", "nixie"].includes(type) || (type === "spst" && params.kind === "toggle") || (type === "inductor" && (+params.l || 0) >= 0.05);
       if (type !== "tube") assert.equal(/^WIRE-/.test(g.options[0]), chassis, `${type}: ${chassis ? "wire pads" : "a real footprint"} by default (${g.options[0]})`);
       for (const o of g.options) {
         const f = B.footprint(o, g.members.flatMap(m => m.pins.map(p => (sections > 1 ? m.label.split(".").pop() + "." : "") + p.id)));
