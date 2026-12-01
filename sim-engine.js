@@ -1435,13 +1435,26 @@
     return (circ[key] = { lin, nl, n: circ.els.length });
   }
 
+  // Newton's scratch arrays (b, the solution, the linear parts' kept stamps), kept with the circuit and
+  // used again by its next solve: a time step's solve is short, and making them afresh each time cost
+  // more than some solves (a solve inside another's stamping, should there be one, gets its own)
   function newtonSolve(circ, x0, mode, opts) {
+    const n = circ.nUnk;
+    let ws = circ._ws;
+    if (!ws || ws.n !== n || ws.busy) {
+      ws = { n, busy: false, b: new Float64Array(n), sol: new Float64Array(n), linB: new Float64Array(n), linV: new Float64Array(64) };
+      if (!circ._ws || !circ._ws.busy) circ._ws = ws;
+    }
+    ws.busy = true;
+    try { return newtonRun(circ, x0, mode, opts, ws); } finally { ws.busy = false; }
+  }
+  function newtonRun(circ, x0, mode, opts, ws) {
     circ._stuck = null;
     BT.t = mode.dc ? 0 : mode.t || 0;
     const n = circ.nUnk;
     const x = x0.slice();
     const A = circ.matrix && circ.matrix.n === n ? circ.matrix : (circ.matrix = new SparseMatrix(n));   // kept with the circuit: its pattern and column order
-    const b = new Float64Array(n);
+    const b = ws.b; b.fill(0);
     const gmin = opts.gmin;
     const maxStep = mode.dc ? 25 : 15;
     const maxIter = opts.maxIter || (mode.dc ? 300 : 60);
@@ -1844,8 +1857,8 @@
     // saturation, sources, controlled sources, relays held) stamp the same numbers on every
     // iteration of a solve: stamped once, kept, and copied back before the nonlinear parts stamp
     const part = linearSplit(circ, mode.dc);
-    let linV = null, linB = null, linN = 0;
-    const sol = new Float64Array(n);
+    let linV = null, linN = 0;
+    const linB = ws.linB, sol = ws.sol; sol.fill(0);
     for (let iter = 0; iter < maxIter; iter++) {
       if (st) st.newton++;
       limited = false;
@@ -1856,9 +1869,11 @@
         // as a capacitor C = g·h to ground holds it over a step h
         if (opts.pt) for (let i = 1; i < circ.nNodes; i++) { addA(i, i, opts.pt.g); b[i - 1] += opts.pt.g * opts.pt.x[i - 1]; }
         for (const e of part.lin) stampEl(e);
-        linN = A.nnz; linV = A.vals.slice(0, linN); linB = b.slice();
+        linN = A.nnz;
+        if (ws.linV.length < linN) ws.linV = new Float64Array(Math.max(linN, 2 * ws.linV.length));
+        linV = ws.linV; linV.set(A.vals.subarray(0, linN)); linB.set(b);
       } else {
-        A.vals.set(linV); if (A.nnz > linN) A.vals.fill(0, linN, A.nnz);
+        A.vals.set(linV.subarray(0, linN)); if (A.nnz > linN) A.vals.fill(0, linN, A.nnz);
         b.set(linB);
       }
       for (const e of part.nl) stampEl(e);
