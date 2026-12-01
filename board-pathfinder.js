@@ -17,6 +17,9 @@
    allows a track entering a pad). Grid nets pay more to run within the coupling gap of anode and
    heater nets, on either side of the board.
    The caller puts the result on the board and keeps it only if the check agrees it is better.
+   The search (astar) runs as WebAssembly (wasm/router, Rust, built into board-router.wasm) once loadWasm has
+   the module: the same steps in the same order, so the same paths, about 1.7x quicker. Its arrays then live in
+   the module's memory (a fresh instance per route, freed with it); without it the JavaScript does the same work.
    Depends on: board-core.js
    ============================================================================= */
 (function (root) {
@@ -79,6 +82,23 @@
     while ((outl.w / p + 1) * (outl.h / p + 1) > 600000) p *= 1.25;
     const nx = Math.floor(outl.w / p) + 1, ny = Math.floor(outl.h / p) + 1, N = nx * ny, NL = L.length;
     const X = c => (c % nx) * p, Y = c => Math.floor(c / nx) * p;
+    // the WebAssembly search: a fresh instance per route (its memory is freed with it), arrays laid out from 64 KiB on
+    let W = null;
+    if (wasmModule && wasmOn) { try { W = new WebAssembly.Instance(wasmModule, {}).exports; } catch (e) { W = null; } }
+    const O = {};
+    let wOff = 65536, wBuf = null, Iw = null, Fw = null, SIw = null;
+    const walloc = bytes => {
+      const at = (wOff + 15) & ~15; wOff = at + bytes;
+      const m = W.memory; if (m.buffer.byteLength < wOff) m.grow(Math.ceil((wOff - m.buffer.byteLength) / 65536));
+      return at;
+    };
+    function views() {
+      if (!W || wBuf === W.memory.buffer) return;
+      const b = wBuf = W.memory.buffer;
+      Iw = new Int32Array(b); Fw = new Float64Array(b);
+      if (O.softT !== undefined) { softT = new Uint16Array(b, O.softT, NL * N); softV = new Uint16Array(b, O.softV, N); histT = new Float32Array(b, O.histT, NL * N); histV = new Float32Array(b, O.histV, N); nearT = new Uint8Array(b, O.nearT, N); }
+      if (O.SB !== undefined) SIw = new Int32Array(b, O.SB, 4 * (NL * N + 1));
+    }
     // the nets: their copper that may come up (keep), what stays (pads, locked copper)
     const nets = new Map();
     const netRec = n => { if (!nets.has(n)) nets.set(n, { id: n, ver: 0, w: widthOf(n), vr: viaRof(n), fixed: [], keep: [], paths: [], vias: [], dirty: false, groupsLeft: 0 }); return nets.get(n); };
@@ -149,8 +169,9 @@
     // the cells shut to net r: track[l * N + c], via[c]
     const hardCache = new Map();
     function hard(r) {
-      if (hardCache.has(r.id)) return hardCache.get(r.id);
-      const T = new Uint8Array(NL * N), V = new Uint8Array(N), hw = r.w / 2, ec = R.edgeClearance || 0.5, viaR = r.vr;
+      if (hardCache.has(r.id)) { const h = hardCache.get(r.id); if (!W) return h; views(); return { T: new Uint8Array(wBuf, h.to, NL * N), V: new Uint8Array(wBuf, h.vo, N), to: h.to, vo: h.vo }; }
+      const to = W ? walloc(NL * N) : 0, vo = W ? walloc(N) : 0; views();
+      const T = W ? new Uint8Array(wBuf, to, NL * N) : new Uint8Array(NL * N), V = W ? new Uint8Array(wBuf, vo, N) : new Uint8Array(N), hw = r.w / 2, ec = R.edgeClearance || 0.5, viaR = r.vr;
       // an inner layer's thinner, cooler copper needs a wider track for the same current: such a net stays outside
       L.forEach((Ly, l) => { if (/^In\d\.Cu$/.test(Ly) && amps[r.id] && C.currentWidth(amps[r.id], R, board.stackup, Ly) > r.w + 1e-9) T.fill(1, l * N, (l + 1) * N); });
       for (let c = 0; c < N; c++) { if (edge[c] < ec + hw) { for (let l = 0; l < NL; l++) T[l * N + c] = 1; } if (edge[c] < ec + viaR) V[c] = 1; }
@@ -212,7 +233,7 @@
           if (inside(x, y, viaR + MARGIN)) V[c] = 1;
         }
       });
-      const h = { T, V }; hardCache.set(r.id, h);
+      const h = { T, V, to, vo }; hardCache.set(r.id, W ? { to, vo } : h);
       return h;
     }
     // a net's copper as shapes: the keep (board copper) and its grid paths' straight runs
@@ -262,7 +283,12 @@
       return out;
     }
     // the price map for net r: per cell, how many other nets it would come too close to (and which one last)
-    const softT = new Uint16Array(NL * N), softV = new Uint16Array(N), whoT = new Int32Array(NL * N), whoV = new Int32Array(N), seenT = new Int32Array(NL * N), seenV = new Int32Array(N);
+    // the arrays the search reads: in the WebAssembly instance's memory when it runs (byte offsets in O, the views
+    // made again whenever the memory grows, which detaches the old ones), else plain typed arrays
+    let softT, softV, histT, histV, nearT;
+    if (W) { O.softT = walloc(2 * NL * N); O.softV = walloc(2 * N); O.histT = walloc(4 * NL * N); O.histV = walloc(4 * N); O.nearT = walloc(N); views(); }
+    else { softT = new Uint16Array(NL * N); softV = new Uint16Array(N); histT = new Float32Array(NL * N); histV = new Float32Array(N); nearT = new Uint8Array(N); }
+    const whoT = new Int32Array(NL * N), whoV = new Int32Array(N), seenT = new Int32Array(NL * N), seenV = new Int32Array(N);
     let token = 0;
     const netIds = [...nets.keys()], idx = new Map(netIds.map((n, i) => [n, i]));
     // (each net's cells at a given distance are kept until its copper changes: q.ver)
@@ -305,7 +331,7 @@
     // a pour's layer costs other nets more: tracks there cut the pour, and pads it joined come apart
     const pourLayer = new Map(); (board.zones || []).forEach(z => { const l = li(z.layer); if (l >= 0 && nameId.has(z.net)) pourLayer.set(l, nameId.get(z.net)); });
     const POUR = o.pour === undefined ? 1 : o.pour;
-    const LIM = R.couplingGap > 0 ? R.couplingGap : 2, nearT = new Uint8Array(N), COUPLE = o.couple || 4;
+    const LIM = R.couplingGap > 0 ? R.couplingGap : 2, COUPLE = o.couple || 4;
     // The map is kept from one net to the next: a net's cells stay counted while its copper and the distance
     // asked of it are the same (stamped: net id -> its cells now in softT / softV), so going on to the next
     // net takes off and puts on only what differs, not every net's cells again. Which net a cell's price is
@@ -352,7 +378,6 @@
     }
     // per-shape stamping counts a net once per shape, not per net: a net's two overlapping shapes count twice.
     // that only raises the price; conflicts are judged by >0
-    const histT = new Float32Array(NL * N), histV = new Float32Array(N);
     // terminal cells of a piece of copper: the cells inside it (within r - w/4), at least the nearest one
     function cellsOf(it, w) {
       const out = [], ls = it.layers.map(li).filter(l => l >= 0);
@@ -360,13 +385,15 @@
       if (!out.length) { const i = Math.min(nx - 1, Math.max(0, Math.round(it.s[0] / p))), j = Math.min(ny - 1, Math.max(0, Math.round(it.s[1] / p))); ls.forEach(l => out.push(l * N + j * nx + i)); }
       return out;
     }
-    const S2 = NL * N, SINK = S2, SB = new ArrayBuffer(16 * (S2 + 1)), SD = new Float64Array(SB), SI = new Int32Array(SB), goal = new Int32Array(S2 + 1), Q = heap(1 << 16);
+    const S2 = NL * N, SINK = S2, SB = W ? null : new ArrayBuffer(16 * (S2 + 1)), SD = W ? null : new Float64Array(SB), SI = W ? null : new Int32Array(SB), goal = W ? null : new Int32Array(S2 + 1), Q = W ? null : heap(1 << 16);
+    if (W) { O.goal = walloc(4 * (S2 + 1)); O.tcost = walloc(8 * (S2 + 1)); O.term = walloc(4 * (S2 + 1)); O.SB = walloc(16 * (S2 + 1)); O.pm = walloc(8 * NL); O.tab = walloc(4 * 32); O.hCap = o.wasmHeap || 1 << 16; O.heap = walloc(16 * O.hCap); O.scr = 0; O.scrCap = 0; O.termTok = 0; views(); }
     let run = 0;
     const VIA = o.viaCost || 3, BEND = 0.1;
     // A* from the tree's cells to any cell of the target group; returns the path (states, tree end first) or null
     // A* from the tree's cells to the target group's (a cell's start or finish cost: the tail to its pad);
     // returns the path (states, tree end first) or null
     function astar(r, H, tree, target, tb, pf) {
+      if (W) return astarWasm(r, H, tree, target, tb, pf);
       run += 2;   // (a state's mark: run when it is reached or bettered, run + 1 once its neighbours are looked at)
       const run1 = run + 1;
       target.forEach((v, s) => { goal[s] = run; });
@@ -413,6 +440,32 @@
       if (found < 0) return null;
       const path = []; for (let s = found; s >= 0; s = SI[4 * s + 2]) path.push(s);
       return path.reverse();
+    }
+    // the same search as WebAssembly (wasm/router/src/lib.rs): the tree, the target, the net's terminals and the
+    // pour prices go into its memory, the table of offsets at O.tab; the path comes back through the parents in SB
+    function astarWasm(r, H, tree, target, tb, pf) {
+      for (;;) {
+        run += 2;
+        const need = 16 * (tree.size + target.size) + 64;
+        if (need > O.scrCap) { O.scrCap = 2 * need; O.scr = walloc(O.scrCap); }
+        views();
+        const ts = O.scr >> 2, tc = (O.scr + 4 * tree.size + 7) >> 3, gs = (8 * (tc + tree.size)) >> 2, gc = (8 * (tc + tree.size) + 4 * target.size + 7) >> 3;
+        let k = 0;
+        tree.forEach((v, s) => { Iw[ts + k] = s; Fw[tc + k] = v.c; k++; });
+        k = 0;
+        target.forEach((v, s) => { Iw[gs + k] = s; Fw[gc + k] = v.c; k++; });
+        for (let l = 0; l < NL; l++) Fw[(O.pm >> 3) + l] = pourLayer.has(l) && pourLayer.get(l) !== r.id ? POUR : 0;
+        // the net's terminals: marked with a token of their own whenever the set is a new one
+        if (O.termOf !== r.term) { O.termOf = r.term; O.termTok++; const tm = O.term >> 2, tok = O.termTok; r.term.forEach(s => { Iw[tm + s] = tok; }); }
+        const t = [H.to, H.vo, O.histT, O.histV, O.nearT, O.softT, O.softV, O.goal, O.tcost, O.term, O.termTok, O.SB, O.heap, O.hCap, O.pm, 4 * ts, 8 * tc, tree.size, 4 * gs, 8 * gc, target.size, nx, ny, N, NL, run];
+        for (let q = 0; q < t.length; q++) Iw[(O.tab >> 2) + q] = t[q];
+        const found = W.astar(O.tab, p, pf, VIA, COUPLE, BEND, tb[0], tb[1], tb[2], tb[3]);
+        if (found === -2) { O.hCap *= 2; O.heap = walloc(16 * O.hCap); continue; }   // the heap was full: a bigger one, and again
+        views();
+        if (found < 0) return null;
+        const path = []; for (let s = found; s >= 0; s = SIw[4 * s + 2]) path.push(s);
+        return path.reverse();
+      }
     }
     // what a tail costs: its length outside the pad, dearer where other nets are near. The cells it is
     // sampled at are the same every time, so they are kept per entry cell of a pad: { off, idx, w, none }
@@ -706,5 +759,15 @@
     return { cut: { tracks: cutT, vias: cutV }, add: { tracks: addT, vias: addV }, open, conflicts: total, iters: it, ms: Date.now() - t0, pitch: p };
   }
 
-  root.BoardPathfinder = { route };
+  // The search as WebAssembly (wasm/router, built into board-router.wasm): loadWasm(bytes) compiles it once,
+  // every route then runs it in a fresh instance; useWasm(false) goes back to the JavaScript (tests compare both).
+  let wasmModule = null, wasmOn = true;
+  function loadWasm(bytes) {
+    try { wasmModule = new WebAssembly.Module(bytes); if (!WebAssembly.Module.exports(wasmModule).some(e => e.name === "astar")) wasmModule = null; } catch (e) { wasmModule = null; }
+    return !!wasmModule;
+  }
+  const useWasm = on => { wasmOn = on !== false; return !!(wasmModule && wasmOn); };
+  const engine = () => (wasmModule && wasmOn ? "wasm" : "js");
+
+  root.BoardPathfinder = { route, loadWasm, useWasm, engine };
 })(typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : globalThis);

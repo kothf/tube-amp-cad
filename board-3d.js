@@ -783,35 +783,55 @@
       // the disc on edge over its leads (a varistor blue, an inrush thermistor black)
       const r = +m[2] / 2, w = fp.silk.find(q => q.t === "rect").h, zc = r + 3;
       out.push(cylY(0, zc, r, -w / 2, w / 2, m[1] === "MOV" ? C.trim : C.black, to)); pads.forEach(p => lead(p.x, p.y, zc - r * 0.6));
-    } else if (name === "ARDUINO-UNO" || name === "ARDUINO-NANO" || name === "ESP32-DEVKITC") {
+    } else if (fp.mcu && fp.smd) {
+      // a radio module soldered down: its small board, the shield can, the antenna end left bare
+      const r = fp.silk[0];
+      out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, 0, 0.8, [0.08, 0.08, 0.09], to), box(r.x + 1, r.y + 7, r.x + r.w - 1, r.y + r.h - 1.2, 0.8, 3.1, C.metal, to));
+    } else if (fp.mcu) {
       // a microcontroller board on header sockets: the sockets (8.5 mm), the board's pins, its PCB, and on it
       // the chip (or the radio module under its can), the USB socket, the power jack
-      const r = fp.silk[0], zs = 8.5, zb = 11, zt = zb + 1.6, uno = name === "ARDUINO-UNO", esp = name === "ESP32-DEVKITC";
-      const pcb = uno ? [0, 0.42, 0.47] : esp ? [0.1, 0.1, 0.11] : [0.08, 0.2, 0.5];
-      // the socket strips: the pads in runs of one row, 2.54 mm apart
-      const rows = new Map();
-      pads.forEach(p => { const k = uno ? "y" + p.y : "x" + p.x; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(p); });
-      rows.forEach(list => {
-        list.sort((a, b) => (uno ? a.x - b.x : a.y - b.y));
-        let run = [list[0]];
-        const flush = () => { const a = run[0], b = run[run.length - 1]; out.push(box(Math.min(a.x, b.x) - 1.27, Math.min(a.y, b.y) - 1.27, Math.max(a.x, b.x) + 1.27, Math.max(a.y, b.y) + 1.27, 0, zs, C.black, to)); };
-        for (let i = 1; i < list.length; i++) { const q = list[i], l = run[run.length - 1]; if (Math.abs((uno ? q.x - l.x : q.y - l.y) - 2.54) > 0.05) { flush(); run = []; } run.push(q); }
-        flush();
-      });
+      const r = fp.silk[0], zs = 8.5, zb = 11, zt = zb + 1.6, id = fp.mcu, unoForm = /^(uno|leonardo|unor4|mega)$/.test(id), esp = id === "esp32";
+      const pcb = id === "uno" || id === "mega" || id === "leonardo" ? [0, 0.42, 0.47] : id === "unor4" ? [0.05, 0.3, 0.5] : id === "pico" ? [0.05, 0.35, 0.15] : /^(nano|micro|promini|d1mini)$/.test(id) ? [0.08, 0.2, 0.5] : [0.1, 0.1, 0.11];
+      // the socket strips: the pads in runs of three or more along x, the rest in runs along y, 2.54 mm apart
+      const strip = run => { const a = run[0], b = run[run.length - 1]; out.push(box(Math.min(a.x, b.x) - 1.27, Math.min(a.y, b.y) - 1.27, Math.max(a.x, b.x) + 1.27, Math.max(a.y, b.y) + 1.27, 0, zs, C.black, to)); };
+      const runs = (list, u, v, least) => {
+        const rows = new Map(), rest = [];
+        list.forEach(p => { const k = p[v].toFixed(2); if (!rows.has(k)) rows.set(k, []); rows.get(k).push(p); });
+        rows.forEach(row => {
+          row.sort((a, b) => a[u] - b[u]);
+          let run = [row[0]];
+          const flush = () => { if (run.length >= least) strip(run); else rest.push(...run); };
+          for (let i = 1; i < row.length; i++) { if (Math.abs(row[i][u] - run[run.length - 1][u] - 2.54) > 0.05) { flush(); run = []; } run.push(row[i]); }
+          flush();
+        });
+        return rest;
+      };
+      runs(runs(pads, "x", "y", 3), "y", "x", 1);
       pads.forEach(p => { lead(p.x, p.y, 0.5); out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, zs, zb, C.gold, to)); });
       out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, zb, zt, pcb, to));
-      if (uno) {
-        // the ATmega328P in its DIP socket, the USB-B socket, the barrel jack, the crystal and the two regulators' capacitors
-        out.push(box(-1, 7, 35, 15.5, zt, zt + 4.2, C.black, to), box(0, 8, 34, 14.5, zt + 4.2, zt + 7.6, [0.14, 0.14, 0.15], to));
-        out.push(box(-40.6, -17.1, -24.6, -5.1, zt, zt + 11, C.metal, to), box(-36.2, 14.3, -22.7, 23.3, zt, zt + 11, C.black, to));
-        out.push(cylZ(-14, 17, 3.2, zt, zt + 5.5, C.ecapTop, to), cylZ(-6, 17, 3.2, zt, zt + 5.5, C.ecapTop, to), box(-16, -2, -5, 2.6, zt, zt + 3.5, C.metal, to));
+      if (unoForm) {
+        // the UNO's board: the chip (the R3's in its DIP socket), the USB socket, the barrel jack, the capacitors
+        const x0 = r.x + 34.29;      // the left end's parts keep their place on the longer Mega
+        if (id === "uno") out.push(box(x0 - 1, 7, x0 + 35, 15.5, zt, zt + 4.2, C.black, to), box(x0, 8, x0 + 34, 14.5, zt + 4.2, zt + 7.6, [0.14, 0.14, 0.15], to));
+        else { const cx = id === "mega" ? 8 : x0 + 8, h = id === "mega" ? 8 : id === "unor4" ? 5 : 3.8; out.push(box(cx - h, 4 - h, cx + h, 4 + h, zt, zt + 1.2, C.black, to)); }
+        if (id === "leonardo" || id === "unor4") out.push(box(x0 - 35.8, -15.1 + (id === "unor4" ? 0 : 0.5), x0 - 28.3, -6.6 - (id === "unor4" ? 0 : 0.5), zt, zt + 3.2, C.metal, to));
+        else out.push(box(x0 - 40.6, -17.1, x0 - 24.6, -5.1, zt, zt + 11, C.metal, to));
+        out.push(box(x0 - 36.2, 14.3, x0 - 22.7, 23.3, zt, zt + 11, C.black, to));
+        out.push(cylZ(x0 - 14, 17, 3.2, zt, zt + 5.5, C.ecapTop, to), cylZ(x0 - 6, 17, 3.2, zt, zt + 5.5, C.ecapTop, to), box(x0 - 16, -2, x0 - 5, 2.6, zt, zt + 3.5, C.metal, to));
       } else if (esp) {
         // the WROOM module: its shield can, the antenna end over the board's top edge; USB, the two buttons
         out.push(box(-9, r.y - 6, 9, r.y + 19.5, zt, zt + 0.8, [0.08, 0.08, 0.09], to), box(-8, r.y + 1.5, 8, r.y + 18.5, zt + 0.8, zt + 3.1, C.metal, to));
         out.push(box(-3.8, r.y + r.h - 5.6, 3.8, r.y + r.h + 0.4, zt, zt + 2.6, C.metal, to), box(-10.5, r.y + r.h - 5, -7, r.y + r.h - 1.5, zt, zt + 1.6, C.metal, to), box(7, r.y + r.h - 5, 10.5, r.y + r.h - 1.5, zt, zt + 1.6, C.metal, to));
-      } else {
+      } else if (id === "nano") {
         // the Nano: the ATmega328P (TQFP) in the middle, the mini-USB socket at the top, the reset button
         out.push(box(-3.5, -2, 3.5, 5, zt, zt + 1.2, C.black, to), box(-3.9, r.y - 1.5, 3.9, r.y + 7.5, zt, zt + 3.9, C.metal, to), box(-1.7, 9, 1.7, 12.4, zt, zt + 2, C.metal, to));
+      } else {
+        // the other boards, from their footprint's list: the chip, a radio module (its board, then its can), sockets, buttons
+        (fp.body || []).forEach(q => {
+          const [x1, y1, x2, y2] = q.box;
+          if (q.k === "can") { const m = q.base; out.push(box(m[0], m[1], m[2], m[3], zt, zt + 0.8, [0.08, 0.08, 0.09], to), box(x1, y1, x2, y2, zt + 0.8, zt + 0.8 + q.h, C.metal, to)); }
+          else out.push(box(x1, y1, x2, y2, zt, zt + q.h, q.k === "chip" ? C.black : C.metal, to));
+        });
       }
     } else if (/^DIP-\d+$/.test(name)) {
       // the moulded body (7.62 mm row pitch: 6.35 mm wide, 3.3 mm thick) standing on its leads

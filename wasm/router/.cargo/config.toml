@@ -1,0 +1,7 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+[target.wasm32-unknown-unknown]
+# a small stack at the start of memory: the search keeps its locals in registers, and the
+# arrays board-pathfinder.js lays out start at 64 KiB
+rustflags = ["-C", "link-arg=-zstack-size=16384", "--remap-path-prefix=/=/"]
