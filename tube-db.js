@@ -1977,7 +1977,32 @@ var TUBE_DATABASE = [
       { pin: 11, sym: "G2", role: "Screen Grid", isScreen: true },
       { pin: 12, sym: "H", role: "Heater", isHeater: true }
     ]
+  },  {
+    nameGost: "6LF6", nameWestern: "6LF6 (Compactron beam power tube)", commonName: "6LF6",
+    type: "Beam Power Tube — TV line output (sweep tube)", category: "power", origin: "Western", socket: "Compactron 12-pin (duodecar E12-74) + anode top cap", pinCount: 12,
+    vh: 6.3, ih: 2.0, heaterWarning: "HEAVY HEATER: pins 1 & 12, 6.3V @ 2.0A. Anode on the top cap. Pins 6, 7 and 8: do not use.",
+    vaMax: 990, paMax: 40, ikMax: 1400, vg2Max: 275,
+    koren: {
+      Pentode: { vk: 35.15, ks: 1.214, mu: 3.981, kg: 269.6, kp: 20.65, lam: 460.5, x: 1.33, kg2: 3040 },
+      Ultralinear: { vk: 35.15, ks: 1.214, mu: 3.981, kg: 269.6, kp: 20.65, lam: 460.5, x: 1.33, kg2: 3040 },
+      Triode: { mu: 3.539, kg: 571.6, kp: 21.43, kvb: 62.42, x: 1.58 }
+    },
+    pinout: [
+      { pin: 1, sym: "H", role: "Heater", isHeater: true },
+      { pin: 2, sym: "K", role: "Cathode", isCathode: true },
+      { pin: 3, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 4, sym: "G3", role: "Beam plates" },
+      { pin: 5, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 6, sym: "NC", role: "No Connection" },
+      { pin: 7, sym: "IC", role: "Internal connection: leave free" },
+      { pin: 8, sym: "NC", role: "No Connection" },
+      { pin: 9, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 10, sym: "G3", role: "Beam plates" },
+      { pin: 11, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 12, sym: "H", role: "Heater", isHeater: true }
+    ]
   },
+
   {
     nameGost: "7591", nameWestern: "7591 / 7591A (beam power tube)", commonName: "7591",
     type: "Beam Power Tube", category: "power", origin: "Western", socket: "Octal K8A", pinCount: 8,
@@ -2522,6 +2547,7 @@ var TUBE_RATINGS = {
   "EL86": { pg2: 1.75, vhk: 200, rg: 1e6, source: "Philips EL86 (1969)" },
   "6HJ5": { pg2: 6, vhk: 200, rg: 1e6, source: "RCA 6HJ5 (1964); Va max is the plate supply rating" },
   "6KD6": { pg2: 5, vhk: 200, rg: 2.2e6, source: "RCA 6KD6 (1969); Va max is the plate supply rating" },
+  "6LF6": { pg2: 5, vhk: 200, rg: 2.2e6, source: "Sylvania Technical Manual p. 322 (6LF6); Va max is the plate supply rating, Ik max the peak cathode current; Pg2, Vhk and Rg not given there: the 6KD6's" },
   "7591": { pg2: 3.3, vhk: 200, rg: 1e6, rgFixed: 0.3e6, source: "Tung-Sol 7591 (1961)" },
   "7868": { pg2: 3.3, vhk: 200, rg: 1e6, rgFixed: 0.3e6, source: "RCA 7868 (1961)" },
   "6973": { pg2: 2, vhk: 200, rg: 1e6, rgFixed: 0.5e6, source: "RCA 6973 (1960)" },
@@ -2596,6 +2622,7 @@ var TUBE_CAPS = {
   "KT77": { cin: 16.5, cga: 1.0, cout: 9.0, source: "GEC KT77" },
   "EL86": { cin: 13, cga: 0.6, cout: 6.8, source: "Philips EL86" },
   "6KD6": { cin: 40, cga: 0.8, cout: 16, source: "RCA 6KD6" },
+  "6LF6": { cin: 37, cga: 3.0, cout: 18.5, source: "Sylvania Technical Manual p. 322 (6LF6)" },
   "7591": { cin: 10, cga: 0.25, cout: 5, source: "Tung-Sol 7591" },
   "7868": { cin: 11, cga: 0.15, cout: 4.4, source: "RCA 7868" },
   "6973": { cin: 9, cga: 0.4, cout: 6, source: "RCA 6973" },

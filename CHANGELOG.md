@@ -18,6 +18,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   RN152, 0.8 to 10 A, 1.8 to 33 mH. Two windings on one core (dots at 1 and 3) with their resistance and the
   datasheet's 1 % leakage inductance: common-mode noise meets the full inductance, the mains current only the
   resistance. The RN housings' four-pin footprints, a potted body in 3D, and a BOM row.
+- **6LF6** sweep tube (compactron, anode top cap, 40 W): ratings, pinout and capacitances from Sylvania's
+  sheet. It publishes only pulse characteristics, so the model is the 6KD6's curve shape scaled to its two pulse
+  points (both within 3 %).
 
 ## [3.274.0] - 2026-12-01
 
