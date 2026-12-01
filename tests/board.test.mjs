@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "sim-engine.js", "cad-components.js", "board-core.js", "pdf-export.js", "board-fab.js", "board-route.js", "board-3d.js", "kicad-export.js", "board-hs.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "board-core.js", "pdf-export.js", "board-fab.js", "board-route.js", "board-3d.js", "kicad-export.js", "board-hs.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const B = globalThis.BoardCore, L = globalThis.CadLib, F = globalThis.BoardFab, BR = globalThis.BoardRoute;
 // the rules before 3.113.0 (1 mm signal, 2 mm power tracks, 0.6 mm clearance): the geometry of some checks below is drawn for them
 const classic = board => (Object.assign(board.rules, { track: 1, power: 2, clearance: 0.6 }), board);
@@ -1289,4 +1289,26 @@ test("a track joining two pads of one footprint may pass a third as close as the
   const eg = B.entryGap([10, 10.16, 10, 5.08], items[0], items);
   assert.ok(Math.abs(eg - 3.68) < 1e-6, `pin 2's spacing to pin 1, not pin 3's (${eg})`);
   assert.equal(B.entryGap([20, 0, 30, 0], items[0], items), null, "a track from elsewhere gets no allowance");
+});
+
+test("microcontroller boards: each on its header sockets, every pin on a pad, the pads where the board's pins are, closed 3D bodies", () => {
+  const D3 = globalThis.Board3D, def = L.LIB.mcu;
+  const want = { uno: ["ARDUINO-UNO", 32], nano: ["ARDUINO-NANO", 30], esp32: ["ESP32-DEVKITC", 38] };
+  for (const [board, [name, n]] of Object.entries(want)) {
+    const params = { ...def.defaults, board }, pins = def.pins({ params });
+    const [g] = B.physicalParts({ parts: [{ id: "c0", type: "mcu", label: "A1", params, pins: pins.map((p, i) => ({ id: p.id, net: i + 1 })) }] });
+    assert.deepEqual(g.options, [name]);
+    const fp = B.footprint(name, pins.map(p => p.id));
+    assert.equal(fp.pads.length, n, `${name}: pads`);
+    assert.equal(new Set(fp.pads.map(p => p.num)).size, n, `${name}: pad numbers unique`);
+    const got = new Set([...B.padMap(g, fp).values()].flat().map(x => x.pin));
+    pins.forEach(p => assert.ok(got.has(p.id), `${name}: pin ${p.id} has a pad`));
+    // every pad on the 2.54 mm grid of its row
+    const xs = [...new Set(fp.pads.map(p => p.x))].sort((a, b) => a - b), ys = [...new Set(fp.pads.map(p => p.y))].sort((a, b) => a - b);
+    if (board === "uno") { assert.equal(ys.length, 2); assert.ok(Math.abs(ys[1] - ys[0] - 1.9 * 25.4) < 1e-6, "UNO: the rows 1.9 in apart"); const d7 = fp.pads.find(p => p.name === "D7"), d8 = fp.pads.find(p => p.name === "D8"); assert.ok(Math.abs(d7.x - d8.x - 0.16 * 25.4) < 1e-6, "UNO: the 0.16 in gap between D7 and D8"); assert.equal(fp.holes.length, 4); }
+    else { assert.equal(xs.length, 2); assert.ok(Math.abs(xs[1] - xs[0] - (board === "nano" ? 15.24 : 25.4)) < 1e-6, `${name}: row spacing`); assert.ok(Math.abs(ys[1] - ys[0] - 2.54) < 1e-6, `${name}: pitch`); }
+    for (const side of ["F", "B"]) for (const rot of [0, 1]) D3.partBodies({ ...g, fp, place: { x: 60, y: 50, rot, side } }, 1.6, {}).forEach(b => { const err = solidCheck(b); assert.equal(err, null, `${name} ${side} rot ${rot}: ${b.name}: ${err}`); });
+    const top = Math.max(...D3.partBodies({ ...g, fp, place: { x: 0, y: 0, rot: 0, side: "F" } }, 1.6, {}).flatMap(b => b.verts.map(v => v[2] - 1.6)));
+    assert.ok(top > 13 && top < 25, `${name}: stands on its sockets, ${top.toFixed(1)} mm tall`);
+  }
 });

@@ -6,6 +6,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.275.0] - 2026-12-01
+
+### Added
+- **Arduino and ESP32 boards with their own code.** A new palette group, *Microcontroller boards*: **Arduino UNO
+  R3** and **Arduino Nano** (ATmega328P, 5 V) and **ESP32-DevKitC** (ESP32-WROOM-32E, 3.3 V). Each board carries a
+  sketch (Arduino C/C++, kept in the circuit's file) that runs with the circuit in the Transient analysis, on the
+  simulation's own clock: `delay()`, `millis()`, `digitalWrite()` / `digitalRead()` through each pin's output
+  resistance, pull-up, thresholds and protection diodes, `analogRead()` of the circuit's voltages (10 bit over
+  5 V or AREF; 12 bit over 0.1–3.1 V on the ESP32), `analogWrite()` PWM as real edges (490 Hz on pins 3, 9, 10,
+  11, 980 Hz on 5 and 6), the ESP32's `ledcAttach()` / `ledcWrite()` and `dacWrite()`, `Serial`. The board is
+  powered from USB or from the circuit (VIN through its regulator, or the 5V pin), starts when its supply is up
+  and RESET is high, and restarts after a supply drop. The other analyses hold the pins as the sketch leaves
+  them at its first wait in `loop()`, a PWM pin at its average.
+- **Code tab** (*Analyze ▾ → Code*, or *Edit code* in the board's inspector): an editor with line numbers and
+  colours, the sketch checked when the typing pauses with every problem listed by its line, *▶ Run sketch*
+  (Ctrl+Enter) for the time set, a serial monitor (with the time of each line on request), ten ready examples
+  (your own sketch comes back with one press), *Open sketch…* and *Save sketch* for `.ino` files. The pins the
+  sketch drove appear on the Transient plot as logic traces.
+- Checks for the boards: each pin's current against its rating and limit, all pins together, a pin above the
+  supply (5 V on an ESP32 pin), VIN out of range, more than 500 mA from USB, a sketch with an error. BOM lines
+  with the order numbers; header-socket footprints (ARDUINO-UNO, ARDUINO-NANO, ESP32-DEVKITC) with the boards'
+  outlines and 3D bodies. Manual (EN and RU, section 6.11), README, hover hints (EN and RU), Russian interface,
+  `tests/mcu.test.mjs`, `tests/e2e/10c-mcu.mjs`.
+
 ## [3.274.0] - 2026-12-01
 
 ### Added

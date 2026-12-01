@@ -99,6 +99,7 @@
     "pal-passive": `<path d="M1 8h3M12 8h3"/><rect x="4" y="5.5" width="8" height="5" rx=".5"/>`,
     "pal-switch": `<circle cx="3.5" cy="11" r="1.3"/><circle cx="12.5" cy="11" r="1.3"/><path d="M1 11h1.2M13.8 11H15M4.6 10.3 12 5.5"/>`,
     "pal-transformer": `<path d="M4 1.5v1a1.6 1.6 0 0 1 0 3.2 1.6 1.6 0 0 1 0 3.2 1.6 1.6 0 0 1 0 3.2v1.4M12 1.5v1a1.6 1.6 0 0 0 0 3.2 1.6 1.6 0 0 0 0 3.2 1.6 1.6 0 0 0 0 3.2v1.4M7.3 2v12M8.7 2v12"/>`,
+    "pal-mcu": `<rect x="1.5" y="3" width="13" height="10" rx="1"/><rect x="6" y="6" width="5" height="4"/><path d="M4 3v1.5M6 3v1.5M8 3v1.5M10 3v1.5M12 3v1.5M4 11.5V13M6 11.5V13M8 11.5V13M10 11.5V13M12 11.5V13"/>`,
     "pal-source": `<circle cx="8" cy="8" r="6"/><path d="M4.5 8c1-2.6 2.5-2.6 3.5 0s2.5 2.6 3.5 0"/>`,
     "pal-ground": `<path d="M8 1.5V8M2.5 8h11M4.8 10.8h6.4M7 13.6h2"/>`,
     "pal-semi": `<path d="M1 8h4M11 8h4M5 3.8v8.4L11 8z"/><path d="M11 3.8v8.4"/>`,

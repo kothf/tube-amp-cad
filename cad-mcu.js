@@ -1,0 +1,503 @@
+/* The Code tab under the schematic (Analyze ▾ → Code): the sketch of a microcontroller board on the sheet
+   (mcu-boards.js, mcu-sketch.js), with what the simulation made of it.
+     left   the editor: line numbers, colours, the line of a problem marked; the sketch is kept in the part
+            (params.code) as it is typed, checked when the typing pauses
+     under  the problems, each a link to its line
+     right  the serial monitor: what the sketch printed in the last Transient run
+   ▶ Run sketch runs the Transient analysis for the time set here (the Transient tab's stop time).
+   McuState holds what the last run left on each board's pins: the drawing lights the on-board LED from it. */
+(function (root) {
+  "use strict";
+
+  // what the last run left on the pins: { compId: { key: 0…1 } }
+  const state = new Map();
+  root.McuState = {
+    level: (id, key) => { const m = state.get(id); return m && m[key] ? m[key] : 0; },
+    set(id, pins) { const m = {}; (pins || []).forEach(p => { m[p.key] = p.pwm ? p.pwm.duty : p.mode >= 3 ? p.level : 0; }); state.set(id, m); },
+    clear: () => state.clear()
+  };
+
+  const EXAMPLES = [
+    { id: "blink", name: "Blink", arch: "any", code: null },
+    { id: "fade", name: "Fade an LED (PWM)", arch: "avr", code: `// Fade: an LED on pin 9 (through 220 ohm to ground) grows bright and dim
+const int LED = 9;
+int level = 0;
+int step = 5;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  analogWrite(LED, level);
+  level += step;
+  if (level <= 0 || level >= 255) step = -step;
+  delay(30);
+}
+` },
+    { id: "button", name: "Button and LED", arch: "avr", code: `// Button: a push button from pin 2 to ground switches the on-board LED
+const int BUTTON = 2;
+
+void setup() {
+  pinMode(BUTTON, INPUT_PULLUP);   // HIGH until the button pulls it to ground
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(BUTTON) == LOW) digitalWrite(LED_BUILTIN, HIGH);
+  else digitalWrite(LED_BUILTIN, LOW);
+}
+` },
+    { id: "analog", name: "Read a voltage, print it", arch: "avr", code: `// A voltage on A0 (0 to 5 V), printed ten times a second
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(A0);            // 0 to 1023
+  float volts = raw * 5.0 / 1023.0;
+  Serial.print("A0 = ");
+  Serial.print(volts, 2);
+  Serial.println(" V");
+  delay(100);
+}
+` },
+    { id: "fan", name: "Fan speed from a temperature sensor", arch: "avr", code: `// A fan on pin 9 (through a MOSFET) runs faster as the voltage
+// of the temperature sensor's divider on A0 rises
+const int SENSOR = A0;
+const int FAN = 9;
+
+void setup() {
+  pinMode(FAN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(SENSOR);
+  int speed = map(raw, 300, 700, 0, 255);   // below 300 off, above 700 full
+  speed = constrain(speed, 0, 255);
+  if (speed > 0 && speed < 60) speed = 60;  // a fan needs a minimum to turn
+  analogWrite(FAN, speed);
+  Serial.print(raw);
+  Serial.print(" -> ");
+  Serial.println(speed);
+  delay(200);
+}
+` },
+    { id: "softstart", name: "Soft start: delay relay for an amplifier", arch: "avr", code: `// Soft start: the inrush resistor is bridged 2 s after switch-on,
+// the speaker relay closes 3 s later, when the supply has settled
+const int BYPASS = 7;    // relay across the inrush resistor (via a transistor)
+const int SPEAKER = 8;   // speaker relay (via a transistor)
+
+void setup() {
+  pinMode(BYPASS, OUTPUT);
+  pinMode(SPEAKER, OUTPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+  delay(2000);
+  digitalWrite(BYPASS, HIGH);
+  delay(3000);
+  digitalWrite(SPEAKER, HIGH);
+  digitalWrite(LED_BUILTIN, HIGH);   // ready
+}
+
+void loop() {
+}
+` },
+    { id: "bias", name: "Bias monitor for a power tube", arch: "avr", code: `// Bias monitor: the voltage over a 10 ohm cathode resistor on A0, as milliamps.
+// The LED on pin 4 lights when the current leaves 30 to 45 mA.
+const int SENSE = A0;
+const int WARN = 4;
+const float R_CATHODE = 10.0;
+
+void setup() {
+  pinMode(WARN, OUTPUT);
+  analogReference(INTERNAL);   // 1.1 V full scale: 0.11 mA a step
+  Serial.begin(9600);
+}
+
+void loop() {
+  long sum = 0;
+  for (int i = 0; i < 16; i++) sum += analogRead(SENSE);
+  float volts = (sum / 16.0) * 1.1 / 1023.0;
+  float mA = volts / R_CATHODE * 1000.0;
+  Serial.print("Bias ");
+  Serial.print(mA, 1);
+  Serial.println(" mA");
+  digitalWrite(WARN, mA < 30.0 || mA > 45.0);
+  delay(250);
+}
+` },
+    { id: "dcprot", name: "Speaker DC protection", arch: "avr", code: `// DC protection: A0 reads the amplifier's output through 47k, with 22k to 5 V,
+// 41.2k to ground and 10 uF to ground: 2.5 V with no DC, 0.23 V per volt of DC.
+// More than about 1.3 V of DC for 100 ms opens the speaker relay on pin 8,
+// and it stays open until reset.
+const int SENSE = A0;
+const int RELAY = 8;
+const int LIMIT = 60;          // steps from the middle (512): 0.3 V at the pin
+unsigned long since = 0;
+bool tripped = false;
+
+void setup() {
+  pinMode(RELAY, OUTPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+  delay(1500);                 // let the amplifier settle
+  digitalWrite(RELAY, HIGH);
+}
+
+void loop() {
+  int offset = analogRead(SENSE) - 512;
+  if (abs(offset) < LIMIT) since = millis();
+  if (!tripped && millis() - since > 100) {
+    tripped = true;
+    digitalWrite(RELAY, LOW);
+    digitalWrite(LED_BUILTIN, HIGH);
+  }
+  delay(5);
+}
+` },
+    { id: "ledc", name: "ESP32: fade an LED (LEDC PWM)", arch: "esp32", code: `// ESP32: an LED on GPIO 18 (through 220 ohm to ground) fades,
+// with 5 kHz, 10 bit PWM
+const int LED = 18;
+
+void setup() {
+  ledcAttach(LED, 5000, 10);   // pin, frequency, bits
+}
+
+void loop() {
+  for (int duty = 0; duty <= 1023; duty += 16) { ledcWrite(LED, duty); delay(10); }
+  for (int duty = 1023; duty >= 0; duty -= 16) { ledcWrite(LED, duty); delay(10); }
+}
+` },
+    { id: "espadc", name: "ESP32: read a voltage, set the DAC", arch: "esp32", code: `// ESP32: the voltage on GPIO 34 (0 to 3.1 V) printed, and repeated on the DAC of GPIO 25
+void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  int raw = analogRead(34);              // 0 to 4095
+  int mV = analogReadMilliVolts(34);
+  dacWrite(25, raw / 16);                // 0 to 255
+  Serial.printf("raw %d, %d mV\\n", raw, mV);
+  delay(100);
+}
+` }
+  ];
+
+  // ---- colours: one pass over the text, a span per token ----
+  const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN".split(" "));
+  const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial)$/;
+  const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(^[ \t]*#[^\n]*)|(\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+\.?\d*(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
+  const escH = s => s.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
+  function highlight(src) {
+    let out = "", last = 0, m;
+    TOK.lastIndex = 0;
+    while ((m = TOK.exec(src))) {
+      out += escH(src.slice(last, m.index)); last = m.index + m[0].length;
+      const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "p" : m[4] ? "n" : KW.has(m[5]) ? "k" : FN.test(m[5]) ? "f" : "";
+      out += cls ? `<span class="cd-${cls}">${escH(m[0])}</span>` : escH(m[0]);
+      if (!m[0].length) TOK.lastIndex++;
+    }
+    return out + escH(src.slice(last));
+  }
+
+  function CadMcu(cad) {
+    const { S, commit, desig, parseEng, render, setStatus, showDock, startPlacing, transient } = cad;
+    const KEY = "tubecad_code";
+    const opts = { times: false };
+    try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* no storage */ }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* no storage */ } };
+    // M.id: the board shown; problems: the check's; run: what the last Transient made of this board; stale: the
+    // sketch (or the circuit) changed since; fromHere: that run was started here (its pins go to the plot)
+    const M = { id: null, problems: [], run: null, runError: null, stale: false, fromHere: false, built: false, undo: null };
+    let checkTimer = null, commitTimer = null, typed = false;
+    const $ = id => document.getElementById(id);
+    const boards = () => S.comps.filter(c => c.type === "mcu");
+    const current = () => { const list = boards(); return list.find(c => c.id === M.id) || list[0] || null; };
+    const boardOf = c => McuBoards.get(c.params.board);
+    const nameOf = c => `${desig(c) || "board"} · ${boardOf(c).name}`;
+
+    // ---- the check: the sketch compiled for its board (mcu-sketch.js), and what the last run said ----
+    function check() {
+      const c = current(); M.problems = [];
+      if (!c) return;
+      const r = McuSketch.compile(String(c.params.code || ""), boardOf(c));
+      r.errors.forEach(e => M.problems.push({ kind: "err", line: e.line || 0, msg: e.msg }));
+      r.warnings.forEach(w => M.problems.push({ kind: "warn", line: w.line || 0, msg: w.msg }));
+      const run = M.run;
+      if (run && !M.stale && r.ok) {
+        if (run.error) M.problems.push({ kind: "err", line: run.error.line || 0, msg: `the sketch stopped here in the run: ${run.error.msg}` });
+        run.warnings.forEach(w => { if (!M.problems.some(p => w.endsWith(p.msg))) M.problems.push({ kind: "warn", line: 0, msg: w }); });
+      }
+    }
+    function showProblems() {
+      const ul = $("cd-problems"), st = $("cd-status"); if (!ul) return;
+      const errs = M.problems.filter(p => p.kind === "err").length, warns = M.problems.length - errs;
+      ul.innerHTML = M.problems.map((p, k) => `<li><button type="button" class="cd-prob ${p.kind}" data-k="${k}" title="${p.line ? "Go to this line" : ""}"><span class="cd-tag">${p.kind === "err" ? "Error" : "Note"}</span>${p.line ? `<span class="cd-ln">line ${p.line}</span>` : ""}<span>${escH(p.msg)}</span></button></li>`).join("");
+      ul.hidden = !M.problems.length;
+      const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+      st.className = errs ? "cd-st bad" : warns ? "cd-st warn" : "cd-st ok";
+      st.textContent = errs ? `${n(errs, "error")}${warns ? `, ${n(warns, "note")}` : ""}: the sketch cannot run yet` : warns ? `Ready to run · ${n(warns, "note")}` : "Ready to run · no problems found";
+      paint();
+    }
+
+    // ---- the editor ----
+    function paint() {
+      const ta = $("cd-text"); if (!ta) return;
+      const src = ta.value, lines = src.split("\n"), bad = new Map();
+      M.problems.forEach(p => { if (p.line > 0 && (p.kind === "err" || !bad.has(p.line))) bad.set(p.line, p.kind); });
+      const html = highlight(src).split("\n");
+      $("cd-hl").innerHTML = html.map((h, i) => `<span class="cd-line${bad.has(i + 1) ? " " + bad.get(i + 1) : ""}">${h || " "}</span>`).join("\n") + "\n";
+      $("cd-gutter").innerHTML = lines.map((_, i) => `<span class="${bad.has(i + 1) ? bad.get(i + 1) : ""}">${i + 1}</span>`).join("\n");
+      scroll();
+    }
+    function scroll() {
+      const ta = $("cd-text"), hl = $("cd-hl"), g = $("cd-gutter");
+      hl.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`; g.style.transform = `translateY(${-ta.scrollTop}px)`;
+    }
+    function gotoLine(n) {
+      const ta = $("cd-text"), lines = ta.value.split("\n");
+      n = Math.max(1, Math.min(lines.length, n));
+      let a = 0; for (let i = 0; i < n - 1; i++) a += lines[i].length + 1;
+      ta.focus(); ta.setSelectionRange(a, a + lines[n - 1].length);
+      const lh = parseFloat(getComputedStyle(ta).lineHeight) || 17;
+      ta.scrollTop = Math.max(0, (n - 4) * lh); scroll();
+    }
+    // the typed text into the part: at once (a run started now takes it), an undo step when the typing pauses
+    function onInput() {
+      const c = current(), ta = $("cd-text"); if (!c) return;
+      c.params.code = ta.value; typed = true; M.undo = null;
+      if (M.run || M.runError) M.stale = true;
+      paint();
+      $("cd-saved").textContent = "";
+      clearTimeout(checkTimer); checkTimer = setTimeout(() => { check(); showProblems(); showSerial(); }, 600);
+      clearTimeout(commitTimer); commitTimer = setTimeout(flush, 1200);
+    }
+    function flush() {
+      clearTimeout(commitTimer); commitTimer = null;
+      if (!typed) return;
+      typed = false; commit();
+      const el = $("cd-saved"); if (el) el.textContent = "Kept in the circuit";
+    }
+    function onKey(e) {
+      const ta = e.target;
+      if (e.key === "Escape") { ta.dataset.free = "1"; $("cd-keys").textContent = "Tab now leaves the editor"; return; }
+      if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (ta.dataset.free) return;   // after Esc, Tab moves on (no keyboard trap)
+        e.preventDefault();
+        const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, ls = v.lastIndexOf("\n", a - 1) + 1;
+        if (a === b && !e.shiftKey) { ta.setRangeText("  ", a, b, "end"); }
+        else {
+          const block = v.slice(ls, b), out = e.shiftKey ? block.replace(/^ {1,2}/gm, "") : block.replace(/^/gm, "  ");
+          ta.setRangeText(out, ls, b, "select");
+        }
+        onInput(); return;
+      }
+      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+        // the new line starts where this one does, two further in after a {
+        const v = ta.value, a = ta.selectionStart, ls = v.lastIndexOf("\n", a - 1) + 1, line = v.slice(ls, a), ind = /^[ \t]*/.exec(line)[0] + (/\{\s*$/.test(line) ? "  " : "");
+        e.preventDefault(); ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end"); onInput(); return;
+      }
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); runSketch(); return; }
+      if (e.key === "}" ) {
+        const v = ta.value, a = ta.selectionStart, ls = v.lastIndexOf("\n", a - 1) + 1;
+        if (/^ {2,}$/.test(v.slice(ls, a))) { e.preventDefault(); ta.setRangeText("}", a - 2, ta.selectionEnd, "end"); onInput(); }
+      }
+    }
+
+    // ---- the serial monitor ----
+    function showSerial() {
+      const pre = $("cd-serial"), note = $("cd-serial-note"), baud = $("cd-baud"); if (!pre) return;
+      const c = current(), run = M.run, busy = !!(S.tran && S.tran.job);
+      const say = (html, cls) => { note.innerHTML = html; note.className = "cd-note" + (cls ? " " + cls : ""); note.hidden = !html; };
+      pre.setAttribute("aria-busy", String(busy));
+      baud.textContent = run && run.baud ? `${run.baud} baud` : "";
+      $("btn-cd-copy").hidden = !(run && run.serial.length);
+      $("cd-times-wrap").hidden = !(run && run.serial.length);
+      if (!c) { pre.textContent = ""; say(""); return; }
+      if (busy && M.fromHere) { pre.textContent = ""; say(`Running… ${Math.floor((S.tran.progress || 0) * 100)} %`); return; }
+      if (M.runError) { pre.textContent = ""; say(`The run did not finish: ${escH(M.runError)} <button type="button" class="btn" data-act="run">Run again</button>`, "bad"); return; }
+      if (!run) { pre.textContent = ""; say("Nothing yet. ▶ Run sketch runs the sketch with the circuit for the time set above; what it prints with Serial.print() appears here. <a href=\"help.html#sim-mcu\" target=\"_blank\" rel=\"noopener\">How it works</a>"); return; }
+      let text = "";
+      if (opts.times) { let open = false; run.serial.forEach(q => q.s.split(/(?<=\n)/).forEach((ln, i) => { text += (open && i === 0 ? "" : `[${q.t.toFixed(3)} s] `) + ln; open = !ln.endsWith("\n"); })); }
+      else text = run.serial.map(q => q.s).join("");
+      pre.textContent = text;
+      const notes = [];
+      if (M.stale) notes.push(`From the run before your last change. <button type="button" class="btn" data-act="run">Run again</button>`);
+      if (!run.powered && !run.serial.length) notes.push("The board had no supply in this run, so the sketch did not start: power it from USB (Powered from, in the inspector), or feed its VIN or 5V pin.");
+      else if (!run.ok) notes.push("The sketch has errors, so it did not run.");
+      else if (run.error) notes.push(`The sketch stopped at line ${run.error.line}: ${escH(run.error.msg)}.`);
+      else if (!run.serial.length) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
+      if (run.ok && run.powered && !run.error) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${run.resets > 1 ? `, the board restarted ${run.resets - 1} time${run.resets === 2 ? "" : "s"} (its supply dropped)` : ""}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
+      say(notes.join("<br>"), M.stale ? "warn" : "");
+      pre.scrollTop = pre.scrollHeight;
+    }
+
+    // ---- the tools and the whole tab ----
+    function syncTools() {
+      const sel = $("cd-board"), ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
+      if (sel && document.activeElement !== sel) {
+        const html = list.length ? list.map(b => `<option value="${b.id}">${escH(nameOf(b))}</option>`).join("") : `<option value="">No board</option>`;
+        if (sel.innerHTML !== html) sel.innerHTML = html;
+        sel.value = c ? c.id : ""; sel.disabled = list.length < 2;
+        sel.title = list.length < 2 ? "The board whose sketch is shown (this sheet has one)" : "The board whose sketch is shown";
+      }
+      if (ex && c) {
+        const arch = boardOf(c).arch, html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => x.arch === "any" || x.arch === arch).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("");
+        if (ex.innerHTML !== html) ex.innerHTML = html;
+      }
+      if (st && document.activeElement !== st) st.value = transient.opts.stop;
+      const run = $("btn-cd-run"), busy = !!(S.tran && S.tran.job);
+      if (run) run.textContent = busy ? `■ Stop · ${Math.floor((S.tran.progress || 0) * 100)} %` : "▶ Run sketch";
+      document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
+    }
+    function build() {
+      const host = $("cd-pane"); if (!host || M.built) return;
+      M.built = true;
+      host.innerHTML = `<div class="bom-empty" id="cd-empty" hidden><p>This sheet has no microcontroller board yet. Place one, wire its pins, and its sketch is written and run here. <a href="help.html#sim-mcu" target="_blank" rel="noopener">How it works</a></p>
+          <p><button type="button" class="btn primary" data-add="uno">Add an Arduino UNO R3</button> <button type="button" class="btn" data-add="nano">Add an Arduino Nano</button> <button type="button" class="btn" data-add="esp32">Add an ESP32-DevKitC</button></p></div>
+        <div class="cd-main" id="cd-main">
+          <div class="cd-edit">
+            <div class="cd-code"><div class="cd-gutter-box" aria-hidden="true"><pre id="cd-gutter"></pre></div>
+              <div class="cd-area"><pre id="cd-hl" aria-hidden="true"></pre><textarea id="cd-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch" aria-describedby="cd-status cd-keys"></textarea></div></div>
+            <div class="cd-foot"><span id="cd-status" class="cd-st" role="status" aria-live="polite"></span><span id="cd-saved" class="muted" role="status" aria-live="polite"></span><span id="cd-undo"></span><span id="cd-keys" class="muted">Tab indents · Esc, then Tab leaves the editor · Ctrl+Enter runs</span></div>
+            <ul id="cd-problems" class="cd-problems" aria-label="Problems in the sketch" hidden></ul>
+          </div>
+          <div class="cd-side" role="region" aria-label="Serial monitor">
+            <div class="cd-side-head"><b>Serial monitor</b><span id="cd-baud" class="muted"></span><span class="cd-grow"></span>
+              <label id="cd-times-wrap" title="The simulation's time in front of each line" hidden><input type="checkbox" id="cd-times"> Time of each line</label>
+              <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
+            <div id="cd-serial-note" class="cd-note" role="status" aria-live="polite"></div>
+            <pre id="cd-serial" role="log" aria-label="What the sketch printed" tabindex="0"></pre>
+          </div>
+        </div>`;
+      const ta = $("cd-text");
+      ta.addEventListener("input", onInput);
+      ta.addEventListener("keydown", onKey);
+      ta.addEventListener("scroll", scroll);
+      ta.addEventListener("focus", () => { delete ta.dataset.free; $("cd-keys").textContent = "Tab indents · Esc, then Tab leaves the editor · Ctrl+Enter runs"; });
+      ta.addEventListener("blur", flush);
+      host.addEventListener("click", e => {
+        const p = e.target.closest(".cd-prob"); if (p) { const q = M.problems[+p.dataset.k]; if (q && q.line) gotoLine(q.line); return; }
+        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
+        const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
+      });
+      $("cd-times").checked = opts.times;
+      $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
+      $("btn-cd-copy").addEventListener("click", () => {
+        const text = $("cd-serial").textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => setStatus("ok", "Serial output copied"), () => setStatus("warn", "The browser did not allow copying: select the text and press Ctrl+C"));
+      });
+    }
+    // the tab drawn again: after an edit elsewhere (undo, another file, the board deleted) the editor follows
+    function sync(force) {
+      const host = $("cd-pane"); if (!host) return;
+      syncTools();
+      if (host.hidden) return;
+      build();
+      const sel = S.sel && S.sel.comps && S.sel.comps.size === 1 ? S.comps.find(k => S.sel.comps.has(k.id)) : null;
+      if (sel && sel.type === "mcu" && sel.id !== M.id && document.activeElement !== $("cd-text")) pick(sel.id);
+      const c = current();
+      $("cd-empty").hidden = !!c; $("cd-main").hidden = !c;
+      if (!c) { M.id = null; return; }
+      if (M.id !== c.id) { M.id = c.id; M.run = null; M.runError = null; M.stale = false; force = true; }
+      const ta = $("cd-text"), code = String(c.params.code || "");
+      if (ta.value !== code || force) {
+        if (ta.value !== code) ta.value = code;
+        check(); showProblems(); showSerial();
+      }
+      syncTools();
+    }
+    function pick(id) { flush(); M.id = id; M.run = lastOf(id); M.runError = null; M.stale = false; M.undo = null; const u = $("cd-undo"); if (u) u.innerHTML = ""; }
+    let lastResult = null;
+    const lastOf = id => (lastResult && lastResult.mcu && lastResult.mcu[id]) || null;
+
+    function loadExample(id) {
+      const c = current(), x = EXAMPLES.find(q => q.id === id); if (!c || !x) return;
+      flush();
+      const was = String(c.params.code || ""), code = x.code || CadLib.MCU_BLINK;
+      if (was === code) return;
+      c.params.code = code; M.stale = !!M.run; commit(); sync(true);
+      // the sketch that was there comes back with one press (and with Ctrl+Z on the sheet)
+      M.undo = { id: c.id, code: was };
+      $("cd-undo").innerHTML = `Example “${escH(x.name)}” loaded. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
+      setStatus("ok", `${desig(c)}: example “${x.name}” loaded (Ctrl+Z brings the sketch back)`);
+    }
+    function undoExample() {
+      const u = M.undo, c = u && S.comps.find(k => k.id === u.id); M.undo = null; $("cd-undo").innerHTML = "";
+      if (!c) return;
+      c.params.code = u.code; commit(); sync(true); $("cd-text").focus();
+    }
+    function openFile(file) {
+      const c = current(); if (!c || !file) return;
+      if (file.size > 400000) { setStatus("error", `${file.name} is too large for a sketch (400 kB at most)`); return; }
+      file.text().then(text => {
+        flush();
+        const was = String(c.params.code || "");
+        c.params.code = text.replace(/\r\n?/g, "\n"); c.params.file = file.name; M.stale = !!M.run; commit(); sync(true);
+        M.undo = { id: c.id, code: was };
+        $("cd-undo").innerHTML = `${escH(file.name)} opened. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
+        setStatus("ok", `${desig(c)}: sketch ${file.name} opened`);
+      }, () => setStatus("error", `${file.name} could not be read`));
+    }
+    function saveFile() {
+      const c = current(); if (!c) return;
+      flush();
+      const name = c.params.file && /\.(ino|cpp|c|txt)$/i.test(c.params.file) ? c.params.file : `${(desig(c) || "sketch").replace(/[^\w.-]+/g, "_")}.ino`;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([String(c.params.code || "")], { type: "text/plain;charset=utf-8" }));
+      a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setStatus("ok", `Saved ${name}`);
+    }
+    function runSketch() {
+      const c = current(); if (!c) return;
+      if (S.tran && S.tran.job) { transient.stop(); return; }
+      flush(); check(); showProblems();
+      const bad = M.problems.find(p => p.kind === "err");
+      // an error: nothing runs, the first one is shown (the button stays pressable, it says why)
+      if (bad) { if (bad.line) gotoLine(bad.line); else { const b = document.querySelector(".cd-prob.err"); if (b) b.focus(); } setStatus("error", `${desig(c)}: the sketch has an error${bad.line ? ` on line ${bad.line}` : ""}: ${bad.msg}`); return; }
+      const st = $("cd-stop"), v = st ? st.value.trim() : transient.opts.stop;
+      if (!(parseEng(v) > 0)) { if (st) { st.setAttribute("aria-invalid", "true"); st.focus(); } setStatus("error", "Run for: type how long the sketch should run, in seconds (3, 500m, 0.2)"); return; }
+      if (st) st.removeAttribute("aria-invalid");
+      M.fromHere = true; M.runError = null;
+      transient.setMode("tran"); transient.runFor(v);
+      showSerial(); syncTools();
+    }
+    // a Transient run ended (cad-transient.js): what each board did
+    function onTransient(result, error) {
+      lastResult = result && result.ok ? result : null;
+      root.McuState.clear();
+      if (lastResult && lastResult.mcu) Object.keys(lastResult.mcu).forEach(id => root.McuState.set(id, lastResult.mcu[id].pins));
+      const c = current();
+      if (c) {
+        M.run = lastOf(c.id); M.runError = lastResult ? null : (boards().length ? error || "the transient failed" : null); M.stale = false;
+        // a run started here: the pins the sketch drove go to the plot, as logic traces
+        if (M.fromHere && M.run) {
+          const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
+          M.run.pins.slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
+        }
+      }
+      M.fromHere = false;
+      check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
+      render();
+    }
+    function progress() { if (M.built && !$("cd-pane").hidden) { showSerial(); syncTools(); } }
+    // the circuit changed: the run shown is of the circuit before
+    function changed() { if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); } }
+
+    function init() {
+      const sel = $("cd-board"), ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file");
+      if (sel) sel.addEventListener("change", () => { pick(sel.value); sync(true); });
+      if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
+      if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
+      const bo = $("btn-cd-open"), bs = $("btn-cd-save"), br = $("btn-cd-run");
+      if (bo && file) { bo.addEventListener("click", () => file.click()); file.addEventListener("change", () => { openFile(file.files[0]); file.value = ""; }); }
+      if (bs) bs.addEventListener("click", saveFile);
+      if (br) br.addEventListener("click", runSketch);
+      sync();
+    }
+    // the inspector's Edit code button: the tab, on this board
+    function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
+    return { init, render: sync, open, onTransient, progress, changed, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+  }
+  CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES;
+  root.CadMcu = CadMcu;
+})(typeof window !== "undefined" ? window : globalThis);

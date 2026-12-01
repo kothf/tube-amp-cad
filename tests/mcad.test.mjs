@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { runInThisContext } from "node:vm";
-for (const f of ["tube-db.js", "sim-engine.js", "cad-components.js", "board-outline.js", "board-core.js", "board-fab.js", "board-3d.js", "board-thermal.js", "board-brep.js", "board-mcad.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "board-outline.js", "board-core.js", "board-fab.js", "board-3d.js", "board-thermal.js", "board-brep.js", "board-mcad.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const B = globalThis.BoardCore, L = globalThis.CadLib, T = globalThis.BoardThermal, M = globalThis.BoardMcad, B3 = globalThis.Board3D, BR = globalThis.BoardBrep;
 const part = (id, type, label, params, pins) => ({ id, type, label, params: Object.assign({}, L.LIB[type].defaults, params), pins: Object.entries(pins).map(([pid, net]) => ({ id: pid, net })) });
 const R = (id, label, w, pins) => part(id, "resistor", label, { r: 1000, w }, pins);
