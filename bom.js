@@ -63,6 +63,7 @@
       case "fuse": return [`Fuse, ${p.speed === "F" ? "fast-acting" : "time-lag"}, ${{ "6.3x32": "6.3 × 32 mm", TR5: "TR5" }[p.size] || "5 × 20 mm"}`, `${p.speed}${f(+p.a, "A")}`, "250 V"];
       case "ntc": { const m = L.NTCS[p.model] || {}; return ["Inrush current limiter (NTC)", p.model, m.r25 ? `${m.r25} Ω cold, ${m.imax} A max` : ""]; }
       case "mov": { const m = L.MOVS[p.model] || {}; return ["Varistor (MOV)", p.model, m.vrms ? `${m.vrms} V AC, ${m.v1ma} V at 1 mA` : ""]; }
+      case "cmchoke": { const m = L.CMCHOKES[p.model] || {}; return ["Common-mode choke, Schaffner", p.model, m.l ? `2 × ${f(m.l, "H")}, ${m.a} A, 300 V AC` : ""]; }
       case "jack": { const j = L.JACKS[p.kind] || {}; return ["Jack socket", j.use || "", ""]; }
       case "iec": return ["IEC mains inlet, C14", "", "250 V 10 A"];
       case "terminal": return ["Terminal block", `${p.ways} ways`, `${p.pitch} mm pitch`];

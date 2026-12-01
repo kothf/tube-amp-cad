@@ -245,6 +245,45 @@
       vRef: g.vRef || 120, iex: g.iex / 1000, rHalf: ct ? rW / 2 : rW, ct, heaters: g.heaters, taps, pri: g.pri,
       aux: g.aux ? { v: g.aux[0], ma: g.aux[1], nlv: g.aux[2], r: g.aux[3], ct: g.aux[4] } : null, note: g.note || "" };
   });
+  // Antek toroidal tube power transformers (AS-05T…, AS-05TC…, AS-1T…, AS-2T…, AS-4T…), from each
+  // part's test sheet (antekinc.com/content/<model>.pdf): two 115 V primaries (in series on 230 V, in
+  // parallel on 115 V), tested at 120 V 60 Hz with the primaries in parallel:
+  //   [rated V (per winding), rated A (AC, per winding), two HV windings (CT in series), no-load V of
+  //    one winding, open-circuit primary A at 120 V, primary coil DCR Ω, HV coil DCR Ω, heaters, or
+  //    instead of the DCRs the short-circuit test [W, A] (sheets without a DCR test: the copper loss
+  //    split evenly between primary and secondary)]
+  // An AS-05T's single HV winding has a tap (e.g. 220 V on the 240 V one) that is not drawn.
+  const ANTEK = {
+    "AS-05T120": [120, 0.2, false, 124, 0.008, null, null, "6.3 V 2 A, 6.3 V 2 A", [5.6, 0.46]],
+    "AS-05T160": [160, 0.15, false, 166, 0.006, null, null, "6.3 V 2 A, 6.3 V 2 A", [5.8, 0.46], 140],
+    "AS-05T200": [200, 0.13, false, 207, 0.006, null, null, "6.3 V 2 A, 6.3 V 2 A", [5.9, 0.48], 180],
+    "AS-05T240": [240, 0.1, false, 249, 0.009, null, null, "6.3 V 2 A, 6.3 V 2 A", [5.9, 0.47], 220],
+    "AS-05T280": [280, 0.09, false, 290, 0.006, null, null, "6.3 V 2 A, 6.3 V 2 A", [5.7, 0.46], 260],
+    "AS-05T320": [320, 0.08, false, 330, 0.006, null, null, "6.3 V 2 A, 6.3 V 2 A", [6.4, 0.47], 300],
+    "AS-05TC200": [200, 0.1, true, 207, 0.01, 22, 91, "6.3 V 2 A, 6.3 V (5 V tap) 2 A"],
+    "AS-05TC250": [250, 0.07, true, 259, 0.01, 22, 136, "6.3 V 3 A, 6.3 V (5 V tap) 3 A"],
+    "AS-05TC300": [300, 0.055, true, 310, 0.01, 22, 235, "6.3 V 2 A, 6.3 V (5 V tap) 2 A"],
+    "AS-1T150": [150, 0.33, true, 157, 0.02, 7, 18, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T175": [175, 0.28, true, 178, 0.02, 7, 22, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T200": [200, 0.25, true, 203, 0.02, 7, 30, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T230": [230, 0.22, true, 233, 0.02, 7, 42, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T250": [250, 0.2, true, 257, 0.02, 6.8, 50, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T275": [275, 0.18, true, 284, 0.015, null, null, "6.3 V 3 A, 6.3 V 3 A", [6.6, 0.89]],
+    "AS-1T300": [300, 0.17, true, 310, 0.02, 6.8, 107, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-1T350": [350, 0.12, true, 360, 0.02, 6.8, 128, "6.3 V 3 A, 6.3 V 3 A"],
+    "AS-2T300": [300, 0.33, true, 303, 0.02, 4.3, 56, "6.3 V 4 A, 6.3 V 4 A"],
+    "AS-2T350": [350, 0.25, true, 353, 0.02, 4.3, 72, "6.3 V 4 A, 6.3 V 4 A"],
+    "AS-4T360": [360, 0.55, true, 365, 0.04, 1.9, 22, "6.3 V 4 A, 6.3 V 4 A"]
+  };
+  Object.entries(ANTEK).forEach(([k, [v, a, two, nlv1, ioc, rp, rs, heaters, sc, tap]]) => {
+    // a sheet without DCRs: the short-circuit test's copper loss (primary-referred, primaries in parallel), half each side
+    let rPri = rp, rHv = rs;
+    if (!rp) { const req = sc[0] / (sc[1] * sc[1]), n = nlv1 / 120; rPri = req; rHv = req / 2 * n * n * (two ? 2 : 1); }
+    const ma = Math.round(a * 1000);
+    POWER_TX[k] = { name: "Antek " + k, series: "Antek", toroid: true, ma, rated: two ? `${v}-0-${v} V ${ma} mA AC (two ${v} V windings in series)` : `${v} V ${ma} mA AC (one winding${tap ? `, ${tap} V tap not drawn` : ""})`,
+      nlv: nlv1, nlvBias: null, bias: null, vRef: 120, iex: ioc, rHalf: rHv, ct: two, heaters, taps: [120, 240], pri: ["dual", rPri, rPri], aux: null,
+      note: `toroidal; ratings are AC: with a capacitor-input rectifier draw about 60 % of it as DC${rp ? "" : "; DCRs from the short-circuit test (not on its sheet)"}` };
+  });
   // The transformer for a primary tap: two 120 V windings in series on a
   // 200-240 V tap (both at tap/2), in parallel on 100-120 V. Winding "turns" are
   // volts at no load: tap volts on the primary give nlv on each HV half.
@@ -515,6 +554,15 @@
       // IEC 60617 S00585 inductor with magnetic core: one line parallel to the winding
       ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-15 + i * 10, 0, 5, Math.PI, 0); ctx.stroke();
       line(ctx, [-20, -9, 20, -9]);
+    },
+    cmchoke(ctx) {
+      // IEC 60617 S00585 twice: two windings on one core (the two core lines between them), the
+      // dots at the start of each winding
+      line(ctx, [-30, -10, -20, -10]); line(ctx, [20, -10, 30, -10]); line(ctx, [-30, 10, -20, 10]); line(ctx, [20, 10, 30, 10]);
+      ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-15 + i * 10, -10, 5, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-15 + i * 10, 10, 5, 0, Math.PI); ctx.stroke();
+      line(ctx, [-20, -2, 20, -2]); line(ctx, [-20, 2, 20, 2]);
+      ctx.fillStyle = ctx.strokeStyle; [-16, 16].forEach(y => { ctx.beginPath(); ctx.arc(-22, y, 1.6, 0, 2 * Math.PI); ctx.fill(); });
     },
     speaker(ctx) {
       line(ctx, [0, -20, 0, -8, -4, -8]); line(ctx, [0, 20, 0, 8, -4, 8]);
@@ -1532,6 +1580,33 @@
   // voltage around it (the slope nVt = v1ma/35), and a series resistance that brings the clamp
   // voltage at ic to vc
   const movModel = m => { const nvt = m.v1ma / 35, n = nvt / 0.025852, is = 1e-3 * Math.exp(-m.v1ma / nvt); return { n, is, rs: Math.max((m.vc - m.v1ma - nvt * Math.log(m.ic / 1e-3)) / m.ic, 0.01) }; };
+  // Mains common-mode chokes, Schaffner RN series (datasheet "Common-mode Chokes RN series"): rated
+  // current ln (A, at 40 °C), inductance per winding (mH) and resistance per winding (mΩ), both
+  // measured at 10 kHz; the leakage (stray) inductance is typically 1 % of L. 300 V AC, DC to 400 Hz.
+  // Windings 1-2 and 3-4, dotted at 1 and 3. Housings: pin spacing a (along a winding) and b
+  // (between the windings), body l × w, height h, pin diameter (mm)
+  const CMCHOKES = {
+    "RN112-0.8-02-10M": { a: 0.8, l: 10e-3, r: 0.38, h: "RN112" },
+    "RN112-1.2-02-6M8": { a: 1.2, l: 6.8e-3, r: 0.25, h: "RN112" },
+    "RN114-1-02-15M": { a: 1, l: 15e-3, r: 0.37, h: "RN114" },
+    "RN114-2-02-4M2": { a: 2, l: 4.2e-3, r: 0.1, h: "RN114" },
+    "RN122-1-02-18M": { a: 1, l: 18e-3, r: 0.63, h: "RN122" },
+    "RN122-2-02-6M8": { a: 2, l: 6.8e-3, r: 0.156, h: "RN122" },
+    "RN122-4-02-3M3": { a: 4, l: 3.3e-3, r: 0.046, h: "RN122" },
+    "RN142-1-02-33M": { a: 1, l: 33e-3, r: 0.81, h: "RN142" },
+    "RN142-2-02-6M8": { a: 2, l: 6.8e-3, r: 0.192, h: "RN142" },
+    "RN142-4-02-3M3": { a: 4, l: 3.3e-3, r: 0.067, h: "RN142" },
+    "RN142-6-02-1M8": { a: 6, l: 1.8e-3, r: 0.02, h: "RN142" },
+    "RN152-4-02-6M8": { a: 4, l: 6.8e-3, r: 0.087, h: "RN152" },
+    "RN152-10-02-1M8": { a: 10, l: 1.8e-3, r: 0.014, h: "RN152" }
+  };
+  const CMC_HOUSINGS = {
+    RN112: { a: 15, b: 10, h: 12.6, l: 17.7, w: 17.1, pin: 0.8 },
+    RN114: { a: 20.1, b: 12.5, h: 13.2, l: 22.5, w: 21.5, pin: 0.8 },
+    RN122: { a: 25, b: 15, h: 16.5, l: 28, w: 27, pin: 0.8 },
+    RN142: { a: 30, b: 20, h: 19.7, l: 33.1, w: 32.5, pin: 0.8 },
+    RN152: { a: 40, b: 15, h: 25, l: 43, w: 41.8, pin: 1.2 }
+  };
   // Fuses, 5 × 20 mm (and 6.3 × 32 mm) glass cartridges: the ratings offered, and the nominal cold
   // resistance of each (Littelfuse 218 time-lag datasheet; log-log between ratings off the table)
   const FUSE_RATINGS = [0.1, 0.125, 0.16, 0.2, 0.25, 0.315, 0.4, 0.5, 0.63, 0.8, 1, 1.25, 1.6, 2, 2.5, 3.15, 4, 5, 6.3, 8, 10];
@@ -3133,7 +3208,7 @@
       }
     },
     ptx_cat: {
-      name: "Power transformer (Hammond 290 / 291 / 300)", prefix: "T", group: "Transformers",
+      name: "Power transformer (Hammond 290 / 291 / 300, Antek)", prefix: "T", group: "Transformers",
       bbox: c => (c && powerTx(c.params.model).aux && c.params.bias === "yes" ? [-40, -44, 40, 84] : [-40, -44, 40, 44]),
       defaults: { model: "373BX", tap: "230", bias: "no" },
       // primary on the left (wire an AC mains source to it), HV winding on the right (no CT pin on a
@@ -4077,6 +4152,22 @@
         out.push({ id: c.id + "#c", kind: "C", nodes: [net("1"), net("2")], c: m.c });
       }
     },
+    cmchoke: {
+      name: "Mains common-mode choke", prefix: "L", group: "Passive", bbox: [-30, -20, 30, 20],
+      defaults: { model: "RN122-2-02-6M8" },
+      pins: () => [{ id: "1", x: -30, y: -10, name: "winding A in" }, { id: "2", x: 30, y: -10, name: "winding A out" }, { id: "3", x: -30, y: 10, name: "winding B in" }, { id: "4", x: 30, y: 10, name: "winding B out" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(CMCHOKES).map(([k, m]) => [k, `${k} · ${fmtEng(m.l, "H")} ${fmtEng(m.a, "A")}`]) }],
+      info: c => { const m = CMCHOKES[c.params.model] || CMCHOKES["RN122-2-02-6M8"]; return `Schaffner ${c.params.model}: two windings of ${fmtEng(m.l, "H")} on one ring core, ${fmtEng(m.r, "Ω")} each, ${m.a} A rated, 300 V AC. Put live through 1–2 and neutral through 3–4 (dots at 1 and 3): the mains current flows in opposite directions, its fields cancel and it sees only the DC resistance and the 1 % leakage inductance (${fmtEng(m.l / 100, "H")}); noise on both lines together (common mode) meets the full ${fmtEng(m.l, "H")}. Use it with an X capacitor across the line and Y capacitors to earth.`; },
+      partNo: c => c.params.model,
+      build: (c, net, alloc, out) => {
+        const m = CMCHOKES[c.params.model] || CMCHOKES["RN122-2-02-6M8"], a = alloc(), b = alloc();
+        out.push({ id: c.id + "#r1", kind: "R", nodes: [net("1"), a], r: m.r });
+        out.push({ id: c.id + "#r3", kind: "R", nodes: [net("3"), b], r: m.r });
+        // one core, two equal windings; the stray inductance 1 % of L: k = √(1 − 0.01)
+        out.push({ id: c.id, kind: "XFMR", nodes: [], lp: m.l, k: Math.sqrt(0.99), primaryTurns: 1, windings: [{ a, b: net("2"), turns: 1 }, { a: b, b: net("4"), turns: 1 }] });
+      }
+    },
     // A part that runs a SPICE model as written: a maker's .SUBCKT (an op-amp, a regulator, a power
     // MOSFET) or a lone .MODEL (spice-net.js turns it into the simulator's own elements). params:
     // name; text (the model), sub (which subcircuit or model in it); pinNames (the model's pins);
@@ -4190,7 +4281,7 @@
     { group: "Passive", items: [["resistor"], ["pot"], ["capacitor"], ["electrolytic"], ["inductor"], ["speaker"],
       ["speaker", (({ r, re, le, fs, qms, qes }) => ({ model: "ts", r, re, le, fs, qms, qes }))(SPEAKER_PRESETS.find(p => p.id === "hp300")), "Headphones (300 Ω)"],
       { sub: "Chokes: Hammond catalog" }, ["inductor", { model: "193J", l: 10, dcr: 79, imax: 0.2, vmax: 600 }, "Choke 10 H 200 mA (193J)"], ["inductor", { model: "159P", l: 10, dcr: 145.9, imax: 0.125, vmax: 500 }, "Choke 10 H 125 mA (159P)"],
-      { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"]] },
+      { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"], ["cmchoke"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"],
       { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"]] },
@@ -4199,7 +4290,7 @@
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
-      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"], ["itx", itxPreset("ll1660v"), "Interstage LL1660 (Lundahl), SE to PP"], ["itx", itxPreset("ll1538"), "Mic input LL1538 (Lundahl)"],
+      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"], ["ptx_cat", { model: "AS-1T250", tap: "240" }, "Power Antek AS-1T250, toroidal"], ["itx", itxPreset("ll1660v"), "Interstage LL1660 (Lundahl), SE to PP"], ["itx", itxPreset("ll1538"), "Mic input LL1538 (Lundahl)"],
       ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
@@ -4775,5 +4866,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

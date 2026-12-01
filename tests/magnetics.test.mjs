@@ -149,6 +149,38 @@ test("guitar power transformers (290 / 291): no-load volts as on the drawings, C
   }
 });
 
+test("Antek toroidal power transformers: no-load volts and the loaded volts of each test sheet's load test", () => {
+  // the sheet's load test: 120 V 60 Hz on the primaries in parallel, a resistor on one HV winding
+  // (an AS-05T) or on the two in parallel (here: across one half, at half the current)
+  const run = (model, rl) => {
+    const m = L.POWER_TX[model], pins = { P1: 1, P2: 2, HT1: 3, HT2: 4 };
+    if (m.ct) pins.CT = 0;
+    const parts = [{ type: "mains", params: { vrms: 120, freq: "60", rs: 0.01 }, pins: { L: 1, N: 2 } },
+      { type: "ptx_cat", params: { model, tap: "120", bias: "no" }, pins }, { type: "resistor", params: { r: rl }, pins: { 1: 3, 2: m.ct ? 0 : 4 } }];
+    if (!m.ct) parts.push({ type: "resistor", params: { r: 1e7 }, pins: { 1: 4, 2: 0 } });
+    const r = E.simulate(circuit(parts), { budgetMs: 20000 });
+    assert.ok(r.ok, `${model}: ${r.error}`);
+    return rms(r.tran.nodes[3], m.ct ? r.tran.nodes[3].map(() => 0) : r.tran.nodes[4]);
+  };
+  const ants = Object.keys(L.POWER_TX).filter(k => /^AS-/.test(k));
+  assert.equal(ants.length, 20);
+  // [model, no-load V, loaded V, load A (both windings / the one winding)] from the sheets
+  const sheets = [["AS-05T240", 249, 206, 0.21], ["AS-05TC250", 259, 248, 0.08], ["AS-1T150", 157, 137, 0.8], ["AS-1T250", 257, 237, 0.5], ["AS-1T275", 284, 264, 0.35],
+    ["AS-1T350", 360, 346, 0.3], ["AS-2T300", 303, 275, 1.0], ["AS-4T360", 365, 342, 1.2]];
+  for (const [k, v0, v1, a] of sheets) {
+    const m = L.POWER_TX[k];
+    near(run(k, 1e7), v0, 0.01, `${k} no load`);
+    // one half carries half of the test's current at the test's voltage
+    const vl = run(k, m.ct ? v1 / (a / 2) : v1 / a);
+    // (within 8 %: the model has the windings' resistance but not their leakage inductance, which the
+    // smaller ones' tests at or past full load show; most land within 3 %)
+    assert.ok(Math.abs(vl - v1) / v1 < 0.08, `${k}: ${vl.toFixed(1)} V loaded, the sheet ${v1} V`);
+  }
+  const c = { type: "ptx_cat", params: { model: "AS-1T250", tap: "240", bias: "no" } };
+  assert.match(L.LIB.ptx_cat.info(c), /250-0-250 V 200 mA AC/);
+  assert.match(L.LIB.ptx_cat.info(c), /toroidal/i);
+});
+
 test("Lundahl interstage and input transformers: the datasheet's ratio and band", () => {
   const P = id => L.ITX_PRESETS.find(p => p.id === id);
   // LL1538 from 200 Ω: ×5 at 1 kHz, within 0.3 dB at 10 Hz (its inductance is fitted to that)
@@ -172,4 +204,35 @@ test("Lundahl interstage and input transformers: the datasheet's ratio and band"
   near(rms(r.tran.nodes[2], r.tran.nodes[3]), 2 * 0.889 / Math.SQRT2, 0.02, "LL1660 Alt V, grid to grid");
   const c = { type: "itx", params: P("ll1660s") }; c.params.preset = "ll1660s";
   assert.match(L.LIB.itx.info(c), /Datasheet: LL1660\/10mA Alt S/);
+});
+
+test("Schaffner RN mains common-mode chokes: noise on both lines meets L, the mains current only the DC resistance and the leakage", () => {
+  assert.equal(Object.keys(L.CMCHOKES).length, 13);
+  assert.deepEqual(L.CMCHOKES["RN122-2-02-6M8"], { a: 2, l: 6.8e-3, r: 0.156, h: "RN122" });
+  for (const [k, m] of Object.entries(L.CMCHOKES)) {
+    assert.ok(L.CMC_HOUSINGS[m.h], k);
+    assert.ok(k.startsWith(m.h), k);
+    // the datasheet's codes carry the current and the inductance: RN122-2-02-6M8 is 2 A, 6.8 mH
+    const [, a, , lc] = k.split("-"); assert.equal(+a, m.a, k); assert.equal(+lc.replace("M", "."), m.l * 1e3, k);
+  }
+  const chokeOut = (pins, f, load, src) => {
+    const parts = [src, { type: "cmchoke", params: { model: "RN122-2-02-6M8" }, pins }].concat(load);
+    const r = E.simulate(circuit(parts), { budgetMs: 20000 }); assert.ok(r.ok, r.error); return r;
+  };
+  // common mode at 10 kHz: both windings fed from one 50 Ω source, each output into 50 Ω: about
+  // 25 / |75 + j·2π·10k·6.8m| = 0.058 of the source, where a wire would give 0.333
+  const cm = chokeOut({ 1: 1, 3: 1, 2: 2, 4: 3 }, 1e4, [{ type: "resistor", params: { r: 50 }, pins: { 1: 2, 2: 0 } }, { type: "resistor", params: { r: 50 }, pins: { 1: 3, 2: 0 } }],
+    { type: "siggen", params: { amp: 1, freq: 1e4, rs: 50 }, pins: { "+": 1, "-": 0 } });
+  const z = cm.tran.nodes[2].map(() => 0), vcm = rms(cm.tran.nodes[2], z) / (1 / Math.SQRT2);
+  near(vcm, 25 / Math.hypot(75, 2 * Math.PI * 1e4 * 6.8e-3), 0.1, "common-mode output at 10 kHz");
+  // differential: 230 V 50 Hz through live 1-2, a 50 Ω load, back through neutral 4-3: the load
+  // sees 230 · 50 / (50 + 2 · 0.156) less the leakage's tiny drop
+  const dm = chokeOut({ 1: 1, 2: 2, 4: 3, 3: 4 }, 50, [{ type: "resistor", params: { r: 50 }, pins: { 1: 2, 2: 3 } }],
+    { type: "mains", params: { vrms: 230, freq: "50", rs: 0.01 }, pins: { L: 1, N: 4 } });
+  near(rms(dm.tran.nodes[2], dm.tran.nodes[3]), 230 * 50 / 50.312, 0.01, "mains across the load");
+  // its board pattern: four pins a × b apart, the potted body over them, and the BOM row
+  const fp = B.footprint("CMC-RN122");
+  assert.deepEqual(fp.pads.map(p => [p.name, p.x, p.y]), [["1", 0, 15], ["2", 25, 15], ["3", 0, 0], ["4", 25, 0]]);
+  assert.equal(fp.silk[0].w, 28);
+  assert.match(L.LIB.cmchoke.info({ params: { model: "RN142-4-02-3M3" } }), /two windings of 3\.3mH/);
 });

@@ -733,6 +733,10 @@
       // the sealed case (Omron: G5LE 22.5 × 16.5 × 18.8 mm, G5V-2 20.5 × 10.1 × 11.5 mm) over its outline
       const b = fp.silk.find(q => q.t === "rect");
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, m[1] === "G5LE-1" ? 18.8 : 11.5, m[1] === "G5LE-1" ? C.black : C.generic, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name))) {
+      // the potted Schaffner RN housing (height h from its datasheet) over its outline
+      const b = fp.silk.find(q => q.t === "rect"), hh = ((root.CadLib && root.CadLib.CMC_HOUSINGS) || {})[m[1]];
+      out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hh ? hh.h : 15, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if (name === "VTL5C") {
       // the black sealed case lying on the board, its leads bent down at each end
       const b = fp.silk.find(q => q.t === "rect"), zc = b.h / 2 + 0.4;
