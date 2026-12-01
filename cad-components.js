@@ -1605,7 +1605,18 @@
     { id: "is11pp", name: "Interstage 1:1 centre-tapped, ungapped (push-pull driver)", ratio: 1, lp: 150, dcrp: 600, dcrs: 650, llk: 25e-3, cs: 150e-12, idc: 0, ct: "yes" },
     { id: "mic10", name: "Microphone input 1:10 (150 Ω : 15 kΩ)", ratio: 10, lp: 8, dcrp: 20, dcrs: 2500, llk: 0.5e-3, cs: 50e-12, idc: 0, ct: "no" },
     { id: "mc10", name: "Moving-coil step-up 1:10 (40 Ω : 4 kΩ)", ratio: 10, lp: 2, dcrp: 3, dcrs: 300, llk: 0.1e-3, cs: 80e-12, idc: 0, ct: "no" },
-    { id: "line11", name: "Line input 1:1 (10 kΩ : 10 kΩ)", ratio: 1, lp: 20, dcrp: 50, dcrs: 60, llk: 2e-3, cs: 100e-12, idc: 0, ct: "no" }
+    { id: "line11", name: "Line input 1:1 (10 kΩ : 10 kΩ)", ratio: 1, lp: 20, dcrp: 50, dcrs: 60, llk: 2e-3, cs: 100e-12, idc: 0, ct: "no" },
+    // Lundahl parts, from their datasheets (lundahltransformers.com/wp-content/uploads/datasheets/<n>.pdf): turns
+    // ratio, inductance, DC current and the winding table's resistances in the named connection. Lundahl gives no
+    // leakage or capacitance (and no inductance for the LL1538): those are typical values that keep the
+    // datasheet's band (the leakage resonating with the capacitance at about twice its top, the LL1538's
+    // inductance 0.3 dB down at 10 Hz from 200 Ω and its own 22 Ω), and the info says so.
+    { id: "ll1538", name: "Lundahl LL1538 microphone input 1:5 (primaries in parallel)", ratio: 5, lp: 13, dcrp: 22, dcrs: 1760, llk: 0.5e-3, cs: 50e-12, idc: 0, ct: "no",
+      src: "LL1538: 1+1 : 5, 44 Ω per primary (two in parallel), 880 Ω per secondary half, 10 Hz – 100 kHz ±0.3 dB from 200 Ω, unterminated; inductance, leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1660s", name: "Lundahl LL1660/10mA single-ended interstage 1:1.125 (Alt S)", ratio: 1.125, lp: 130, dcrp: 1110, dcrs: 1250, llk: 31e-3, cs: 100e-12, idc: 10e-3, ct: "no",
+      src: "LL1660/10mA Alt S: 4 : 4.5, 130 H gapped for 10 mA, 25 Hz – 40 kHz ±1 dB from 14 kΩ, primaries 2 × 315 + 2 × 240 Ω in series, secondaries 2 × 625 Ω; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1660v", name: "Lundahl LL1660/10mA single-ended to push-pull grids 1:1.78 CT (Alt V)", ratio: 1.778, lp: 42, dcrp: 312, dcrs: 1110, llk: 22e-3, cs: 100e-12, idc: 18e-3, ct: "yes",
+      src: "LL1660/10mA Alt V: 2.25 : 2 + 2, 42 H gapped for 18 mA, 25 Hz – 30 kHz ±1 dB from 3.5 kΩ, primary the two 625 Ω sections in parallel, secondary 2 × 315 + 2 × 240 Ω; leakage and capacitance typical (not on the datasheet)" }
   ];
   const ITX_KEYS = ["ratio", "lp", "dcrp", "dcrs", "llk", "cs", "idc", "ct"];
   const ITX_FIELD_NAMES = { ratio: "turns ratio", lp: "primary inductance", dcrp: "primary DCR", dcrs: "secondary DCR", llk: "leakage", cs: "winding capacitance", idc: "DC rating", ct: "centre tap" };
@@ -2689,7 +2700,7 @@
           `It steps the voltage up ${fmtEng(n, "")} times and the impedance ${fmtEng(n * n, "")} times. The bass falls where the primary inductance (${fmtEng(p.lp, "H")}) meets the source resistance; ` +
           `the treble where the leakage inductance (${fmtEng(p.llk, "H")}) resonates with the secondary's capacitance (${fmtEng(p.cs, "F")}, ${fmtEng(p.cs * n * n, "F")} seen at the primary): ` +
           `load the secondary to damp that peak. ${+p.idc > 0 ? `Gapped for ${fmtEng(p.idc, "A")} of DC in the primary (the driver's idle current, parafeed not needed).` : "Ungapped: keep DC out of the primary (parafeed through a capacitor, or a push-pull driver)."} ` +
-          "Not modelled: core saturation and losses (Checks warn when the DC exceeds the rating).";
+          "Not modelled: core saturation and losses (Checks warn when the DC exceeds the rating)." + (m && m.src ? ` Datasheet: ${m.src}.` : "");
       },
       build: (c, net, alloc, out) => {
         const p = c.params, n = Math.max(+p.ratio || 1, 1e-3), lp = Math.max(+p.lp || 1, 1e-3), k = Math.min(0.99999, Math.sqrt(Math.max(0, 1 - Math.max(+p.llk || 0, 0) / lp)));
@@ -4016,7 +4027,7 @@
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
-      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"],
+      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"], ["itx", itxPreset("ll1660v"), "Interstage LL1660 (Lundahl), SE to PP"], ["itx", itxPreset("ll1538"), "Mic input LL1538 (Lundahl)"],
       ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },

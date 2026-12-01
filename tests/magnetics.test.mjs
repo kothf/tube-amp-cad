@@ -148,3 +148,28 @@ test("guitar power transformers (290 / 291): no-load volts as on the drawings, C
     assert.equal(g.options[0], `WIRE-${pins.length}`, model);
   }
 });
+
+test("Lundahl interstage and input transformers: the datasheet's ratio and band", () => {
+  const P = id => L.ITX_PRESETS.find(p => p.id === id);
+  // LL1538 from 200 Ω: ×5 at 1 kHz, within 0.3 dB at 10 Hz (its inductance is fitted to that)
+  const gain = (f) => {
+    const r = E.simulate(circuit([{ type: "siggen", params: { amp: 0.1, freq: f, rs: 200 }, pins: { "+": 1, "-": 0 } },
+      { type: "itx", params: P("ll1538"), pins: { P1: 1, P2: 0, S1: 2, S2: 0 } }, { type: "resistor", params: { r: 1e7 }, pins: { 1: 2, 2: 0 } }]), { budgetMs: 20000 });
+    assert.ok(r.ok, r.error);
+    const z = r.tran.nodes[2].map(() => 0); return rms(r.tran.nodes[2], z) / (0.1 / Math.SQRT2);
+  };
+  const g1k = gain(1000);
+  near(g1k, 5, 0.02, "LL1538 at 1 kHz");
+  const g10 = gain(10);
+  assert.ok(20 * Math.log10(g10 / g1k) > -0.35, `LL1538 at 10 Hz: ${(20 * Math.log10(g10 / g1k)).toFixed(2)} dB`);
+  // LL1660 Alt V: 2.25 : 2 + 2, each grid gets 0.89 of the primary's swing, in opposite phase
+  const r = E.simulate(circuit([{ type: "siggen", params: { amp: 1, freq: 1000, rs: 100 }, pins: { "+": 1, "-": 0 } },
+    { type: "itx", params: P("ll1660v"), pins: { P1: 1, P2: 0, S1: 2, SC: 0, S2: 3 } },
+    { type: "resistor", params: { r: 1e6 }, pins: { 1: 2, 2: 0 } }, { type: "resistor", params: { r: 1e6 }, pins: { 1: 3, 2: 0 } }]), { budgetMs: 20000 });
+  assert.ok(r.ok, r.error);
+  const z = r.tran.nodes[2].map(() => 0);
+  near(rms(r.tran.nodes[2], z), 0.889 / Math.SQRT2, 0.02, "LL1660 Alt V, one grid");
+  near(rms(r.tran.nodes[2], r.tran.nodes[3]), 2 * 0.889 / Math.SQRT2, 0.02, "LL1660 Alt V, grid to grid");
+  const c = { type: "itx", params: P("ll1660s") }; c.params.preset = "ll1660s";
+  assert.match(L.LIB.itx.info(c), /Datasheet: LL1660\/10mA Alt S/);
+});

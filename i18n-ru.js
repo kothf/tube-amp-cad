@@ -225,7 +225,7 @@
     "Relay G5V-2 (DPDT, signal)": "Реле G5V-2 (сигнальное)", "Optocouplers": "Оптопары", "Vactrol VTL5C3 (LED + LDR)": "Вактрол VTL5C3 (светодиод + фоторезистор)", "Vactrol VTL5C1": "Вактрол VTL5C1",
     "Transformers": "Трансформаторы", "Generic: set the values yourself": "Общие: параметры задаёте вы", "Output, single-ended": "Выходной, однотактный",
     "Output, push-pull / UL": "Выходной, двухтактный / УЛ", "Power, with mains": "Силовой, с сетью", "Interstage 1:1": "Межкаскадный 1:1",
-    "Interstage 1:2 CT (to push-pull)": "Межкаскадный 1:2 со средней точкой", "Input, microphone 1:10": "Входной, микрофонный 1:10",
+    "Interstage 1:2 CT (to push-pull)": "Межкаскадный 1:2 со средней точкой", "Input, microphone 1:10": "Входной, микрофонный 1:10", "Interstage LL1660 (Lundahl), SE to PP": "Межкаскадный LL1660 (Lundahl), однотакт на двухтакт", "Mic input LL1538 (Lundahl)": "Микрофонный входной LL1538 (Lundahl)",
     "Input, moving-coil step-up": "Входной, повышающий для MC", "Manufactured: Hammond catalog": "Серийные: каталог Hammond",
     "Sources": "Источники", "DC supplies": "Источники постоянного тока", "DC supply": "Источник питания", "Power rail": "Шина питания",
     "Current source": "Источник тока", "AC sources": "Источники переменного тока", "Signal generator": "Генератор сигнала", "AC mains": "Сеть",

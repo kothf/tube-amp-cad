@@ -232,7 +232,7 @@
     "meter.ref": "The line level that reads 0 VU: +4 dBu (1.228 V) in studios, 0 dBu (0.775 V) on older gear.",
     "nixie.model": "The tube: ИН-14, side-view digits 0–9, about 2.5 mA a digit from 200 V or more.",
     "gasreg.model": "The regulator: its maintaining voltage, its current range and its base (B7G miniature or octal). Choose the series resistor for the middle of the range at the normal load.",
-    "itx.preset": "Typical values for each use, to start from: then type your transformer's datasheet values over them. The kind stays shown, marked (edited), when you do; pick Custom for your own transformer.",
+    "itx.preset": "Typical values for each use, or a Lundahl part (LL1538, LL1660) from its datasheet, to start from: then type your transformer's datasheet values over them. The kind stays shown, marked (edited), when you do; pick Custom for your own transformer.",
     "itx.ratio": "Secondary turns per primary turn: 2 for a 1:2 step-up. The voltage rises n times, the impedance n² times.",
     "itx.ct": "A centre-tapped secondary (pin SC) drives the two grids of a push-pull pair in antiphase.",
     "itx.lp": "Primary inductance. The bass corner is where its reactance meets the source:\n= f−3dB ≈ (rp ‖ R reflected) / (2π · Lp)\nA gapped core (DC in the primary) has far less than an ungapped one.",
