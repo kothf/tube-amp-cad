@@ -308,6 +308,8 @@
     "Speaker DC protection": "Защита акустики от постоянного напряжения",
     "ESP32: fade an LED (LEDC PWM)": "ESP32: плавное мигание светодиода (ШИМ LEDC)",
     "ESP32: read a voltage, set the DAC": "ESP32: измерить напряжение, задать ЦАП",
+    "Frequency meter (interrupt on pin 2)": "Частотомер (прерывание на выводе 2)", "Timer 1 interrupt: a 1 kHz tick": "Прерывание таймера 1: такт 1 кГц",
+    "Servo sweep": "Качание сервопривода", "EEPROM: count the starts": "EEPROM: счётчик запусков", "ESP32: hardware timer interrupt": "ESP32: прерывание аппаратного таймера",
     "Logic": "Логика", "Logic IC": "Логическая микросхема", "Logic source": "Логический источник",
     "74HC00 quad NAND": "74HC00, 4 × 2И-НЕ", "74HC04 hex inverter": "74HC04, 6 инверторов", "74HC14 Schmitt inverter": "74HC14, инвертор с триггером Шмитта",
     "74HC74 dual D flip-flop": "74HC74, два D-триггера", "74HC393 dual 4-bit counter": "74HC393, два 4-разрядных счётчика", "74HC4040 12-bit counter": "74HC4040, 12-разрядный счётчик",

@@ -16,17 +16,24 @@ E.loadWasm(readFileSync(new URL("../sim-solver.wasm", import.meta.url)));
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: got ${a}, expected ${b} ±${tol}`);
 
 // a sketch run against a mock board: the pins' voltages given, what it did recorded
-function run(code, { board = "uno", tStop = 1, volts = {}, input = "" } = {}) {
+// (dt: the most the mock's time moves at once, for inputs that change by themselves; kept: what outlives the run)
+function run(code, { board = "uno", tStop = 1, volts = {}, input = "", dt = Infinity, kept = null } = {}) {
   const b = B.get(board), c = K.compile(code, b);
   if (!c.ok) return { errors: c.errors };
   const ev = []; let now = 0;
   const v = k => (typeof volts[k] === "function" ? volts[k](now) : volts[k] || 0);
   const host = { mode: (k, m) => ev.push([now, "mode", k, m]), write: (k, x) => ev.push([now, "write", k, x]), latch: () => {}, pwm: (k, f, d) => ev.push([now, "pwm", k, f, d]), dac: (k, s) => ev.push([now, "dac", k, s]),
     read: k => (v(k) > b.elec.vcc / 2 ? 1 : 0), volts: v, vcc: () => b.elec.vcc, aref: () => b.elec.vcc };
+  if (kept) host.store = (name, make) => kept[name] || (kept[name] = make());
   const r = c.start(host); if (input) r.input(input);
-  let t = 0;
-  for (let k = 0; k < 5e6 && t < tStop; k++) { now = t; const w = r.step(t, 1e-4); if (w === Infinity) break; t = Math.max(w, t); }
-  return { ev, out: r.serial.map(x => x.s).join(""), error: r.error, warnings: r.warnings.concat(c.warnings.map(w => w.msg)), loops: r.loops };
+  let t = 0, soft = 0;
+  for (let k = 0; k < 5e6 && t < tStop; k++) {
+    now = t;
+    if (r.poll(t)) soft = t;
+    if (t >= soft) { const w = r.step(t, 1e-4); if (w === Infinity) break; soft = Math.max(w, t); }
+    t = Math.max(t, Math.min(soft, r.alarm, t + dt));
+  }
+  return { ev, notes: r.notes, out: r.serial.map(x => x.s).join(""), error: r.error, warnings: r.warnings.concat(c.warnings.map(w => w.msg)), loops: r.loops };
 }
 const lines = r => r.out.trim().split("\n");
 const sketch = body => `void setup() { Serial.begin(9600);\n${body}\n}\nvoid loop() {}`;
@@ -94,9 +101,18 @@ test("mistakes are reported with their line, in plain words", () => {
   assert.equal(err("void setup() {\n  int x = 5\n  Serial.println(x);\n}\nvoid loop() {}").line, 3);
   assert.match(err("void setup() { foo(3); } void loop() {}").msg, /foo\(\) is not declared/);
   assert.match(err("void setup() {}").msg, /needs a loop\(\)/);
-  assert.match(err("#include <Servo.h>\nvoid setup() {} void loop() {}").msg, /Servo is not in the simulation yet/);
+  assert.match(err("#include <LiquidCrystal.h>\nvoid setup() {} void loop() {}").msg, /LiquidCrystal is not in the simulation yet/);
+  assert.match(err("Servo s;\nvoid setup() {} void loop() {}").msg, /Servo needs #include <Servo\.h>/);
+  assert.match(err("void setup() { EEPROM.write(0, 1); } void loop() {}").msg, /EEPROM needs #include <EEPROM\.h>/);
   assert.match(err("class Foo { }; void setup() {} void loop() {}").msg, /class is not supported/);
-  assert.match(err("void setup() { PORTB = 1; } void loop() {}").msg, /direct AVR registers/);
+  assert.match(err("void setup() { ADMUX = 1; } void loop() {}").msg, /ADMUX: this register is not in the simulation/);
+  assert.match(run("void setup() { PORTB = 1; } void loop() {}", { board: "esp32" }).errors[0].msg, /register of the AVR boards/);
+  assert.match(err("ISR(TIMER0_OVF_vect) {}\nvoid setup() {} void loop() {}").msg, /millis\(\)/);
+  assert.match(err("ISR(ADC_vect) {}\nvoid setup() {} void loop() {}").msg, /the simulation runs the timer vectors/);
+  assert.match(run("ISR(TIMER1_COMPA_vect) {}\nvoid setup() {} void loop() {}", { board: "esp32" }).errors[0].msg, /ISR\(\) belongs to the AVR boards/);
+  assert.match(err("void setup() { timerBegin(1000); } void loop() {}").msg, /ESP32 function/);
+  assert.match(err("void tick(int a) {}\nvoid setup() { attachInterrupt(0, tick, RISING); } void loop() {}").msg, /takes arguments/);
+  assert.match(err("int x;\nvoid setup() { attachInterrupt(0, x, RISING); } void loop() {}").msg, /needs the name of a function/);
   // at run time: the line the sketch stopped on
   const r = run("int a[3];\nint n = 5;\nvoid setup() {\n  a[n] = 1;\n}\nvoid loop() {}");
   assert.equal(r.error.line, 4); assert.match(r.error.msg, /index 5 is outside the array/);
@@ -126,6 +142,133 @@ test("time, pins and Serial against a mock board", () => {
   near(+lines(e)[0], 2048, 2048 * 0.03, "analogRead of 1.65 V");
   const led = e.ev.filter(x => x[1] === "pwm").pop(); assert.equal(led[3], 5000); near(led[4], 0.5, 1e-9, "LEDC duty");
   near(e.ev.find(x => x[1] === "dac")[3], 128 / 255, 1e-9, "the DAC's share");
+});
+
+// ---- phase 2: interrupts, timers, registers, the libraries the simulation runs ----
+const sq = (f, lo = 0, hi = 5) => t => ((t * f) % 1 < 0.5 ? hi : lo);
+const pwms = (r, key) => r.ev.filter(e => e[1] === "pwm" && e[2] === key);
+
+test("attachInterrupt: a 1 kHz square on pin 2 is counted edge by edge; noInterrupts() holds the routine back", () => {
+  const code = mode => `volatile unsigned long n = 0; volatile unsigned long first = 0, last = 0;
+void onEdge() { if (!n) first = micros(); last = micros(); n++; }
+void setup() { Serial.begin(115200); Serial.println(digitalPinToInterrupt(3)); Serial.println(digitalPinToInterrupt(7)); attachInterrupt(digitalPinToInterrupt(2), onEdge, ${mode}); }
+void loop() { delay(500); noInterrupts(); unsigned long c = n, a = first, b = last; n = 0; interrupts(); Serial.print(c); Serial.print(' '); Serial.println(c > 1 ? (b - a) / (c - 1) : 0); }`;
+  const r = run(code("RISING"), { tStop: 1.01, volts: { D2: sq(1000) }, dt: 50e-6 });
+  assert.equal(r.error, null);
+  const l = lines(r); assert.deepEqual(l.slice(0, 2), ["1", "-1"]);
+  l.slice(2).forEach(q => { const [c, per] = q.split(" ").map(Number); near(c, 500, 1, "rising edges in 500 ms"); near(per, 1000, 4, "their spacing in microseconds"); });
+  near(+lines(run(code("CHANGE"), { tStop: 0.51, volts: { D2: sq(1000) }, dt: 50e-6 }))[2].split(" ")[0], 1000, 2, "every edge with CHANGE");
+  near(+lines(run(code("FALLING"), { tStop: 0.51, volts: { D2: sq(1000) }, dt: 50e-6 }))[2].split(" ")[0], 500, 1, "falling edges");
+  // held back: edges during noInterrupts() leave one flag, served at interrupts()
+  const h = run("volatile int n = 0; void hit() { n++; }\nvoid setup() { Serial.begin(9600); attachInterrupt(0, hit, RISING); noInterrupts(); delay(20); Serial.println(n); interrupts(); Serial.println(n); detachInterrupt(0); delay(20); Serial.println(n); }\nvoid loop() {}", { tStop: 0.1, volts: { D2: sq(1000) }, dt: 50e-6 });
+  assert.deepEqual(lines(h), ["0", "1", "1"]);
+  // the usual slips, said plainly
+  assert.match(run("void f() {}\nvoid setup() { attachInterrupt(2, f, RISING); } void loop() {}").error.msg, /interrupts on pins 2 and 3 only.*digitalPinToInterrupt\(2\)/);
+  assert.match(run("void f() { delay(5); }\nvoid setup() { attachInterrupt(0, f, RISING); } void loop() {}", { tStop: 0.01, volts: { D2: sq(1000) }, dt: 50e-6 }).error.msg, /delay\(\) does not work inside an interrupt/);
+  assert.match(run("void f() { while (1) {} }\nvoid setup() { attachInterrupt(0, f, RISING); } void loop() {}", { tStop: 0.01, volts: { D2: sq(1000) }, dt: 50e-6 }).error.msg, /more than 10 ms/);
+});
+
+test("the AVR's registers: ports, timer 1 in CTC with its ISR, PWM frequency by prescaler and by ICR1, INT0 and pin change by register", () => {
+  // DDRB/PORTB/PINB against pinMode/digitalWrite
+  const p = run("void setup() { Serial.begin(9600); DDRB |= _BV(DDB5) | _BV(DDB0); PORTB |= (1 << PORTB5); PORTB &= ~(1 << PORTB5); PINB = _BV(PINB0); pinMode(10, OUTPUT); digitalWrite(10, HIGH); Serial.println(PORTB, BIN); Serial.println(DDRB, BIN); PORTD |= _BV(PD4); Serial.println(PIND & _BV(PD7) ? 1 : 0); }\nvoid loop() {}", { volts: { D7: 5 } });
+  assert.equal(p.error, null);
+  assert.deepEqual(p.ev.filter(e => e[1] === "write").map(e => [e[2], e[3]]), [["D13", 1], ["D13", 0], ["D8", 1], ["D10", 1]]);
+  assert.deepEqual(p.ev.filter(e => e[1] === "mode").map(e => [e[2], e[3]]), [["D8", 1], ["D13", 1], ["D10", 1], ["D4", 2]], "a PORT bit of an input pin is its pull-up");
+  assert.deepEqual(lines(p), ["101", "100101", "1"]);
+  // timer 1, CTC at 1 kHz (16 MHz / 64 / 250), its compare interrupt toggles the LED and counts
+  const t1 = run(`volatile unsigned int ticks = 0;
+ISR(TIMER1_COMPA_vect) { ticks++; PINB = _BV(PINB5); }
+void setup() { Serial.begin(9600); pinMode(13, OUTPUT); cli(); TCCR1A = 0; TCCR1B = 0; TCNT1 = 0; OCR1A = 249; TCCR1B |= (1 << WGM12) | (1 << CS11) | (1 << CS10); TIMSK1 |= (1 << OCIE1A); sei(); }
+void loop() { delay(250); Serial.println(ticks); }`, { tStop: 1.01 });
+  assert.equal(t1.error, null); assert.deepEqual(lines(t1), ["250", "500", "750", "1000"]);
+  const tg = t1.ev.filter(e => e[1] === "write" && e[2] === "D13"); near(tg[11][0] - tg[1][0], 0.01, 1e-6, "ten toggles, 1 ms apart");
+  // analogWrite after a prescaler change: 31.4 kHz on pin 9; fast PWM with ICR1 as its top: 20 kHz, 25 %
+  const f = run("void setup() { TCCR1B = (TCCR1B & 0xF8) | 1; analogWrite(9, 64); analogWrite(3, 64); }\nvoid loop() {}");
+  near(pwms(f, "D9").pop()[3], 16e6 / 510, 0.5, "pin 9 at prescaler 1"); near(pwms(f, "D9").pop()[4], 64 / 255, 1e-9, "its duty"); near(pwms(f, "D3").pop()[3], 490.2, 0.05, "timer 2 is untouched");
+  const g = run("void setup() { pinMode(9, OUTPUT); pinMode(10, OUTPUT); TCCR1A = _BV(COM1A1) | _BV(COM1B1) | _BV(COM1B0) | _BV(WGM11); TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10); ICR1 = 799; OCR1A = 199; OCR1B = 199; }\nvoid loop() {}");
+  near(pwms(g, "D9").pop()[3], 20000, 1e-6, "16 MHz / 800"); near(pwms(g, "D9").pop()[4], 0.25, 1e-9, "200 of 800"); near(pwms(g, "D10").pop()[4], 0.75, 1e-9, "the inverted output");
+  // a square wave by toggling OC2A in CTC: 16 MHz / 32 / 250 / 2 = 1 kHz
+  const sqw = run("void setup() { pinMode(11, OUTPUT); TCCR2A = _BV(COM2A0) | _BV(WGM21); TCCR2B = _BV(CS21) | _BV(CS20); OCR2A = 249; }\nvoid loop() {}");
+  near(pwms(sqw, "D11").pop()[3], 1000, 1e-6, "OC2A toggling"); near(pwms(sqw, "D11").pop()[4], 0.5, 1e-9, "a square");
+  // TCNT1 counts: 16 MHz / 8 over 10 ms is 20000
+  near(+lines(run("void setup() { Serial.begin(9600); TCCR1A = 0; TCCR1B = _BV(CS11); TCNT1 = 0; delay(10); Serial.println(TCNT1); }\nvoid loop() {}"))[0], 20000, 40, "TCNT1 after 10 ms");
+  // INT0 and a pin-change group set by their registers
+  const ext = run(`volatile int a = 0, b = 0;
+ISR(INT0_vect) { a++; }
+ISR(PCINT1_vect) { b++; }
+void setup() { Serial.begin(9600); EICRA = _BV(ISC01); EIMSK = _BV(INT0); PCICR = _BV(PCIE1); PCMSK1 = _BV(PCINT9); }
+void loop() { delay(100); Serial.print(a); Serial.print(' '); Serial.println(b); }`, { tStop: 0.11, volts: { D2: sq(100), A1: sq(200), A0: sq(700) }, dt: 100e-6 });
+  assert.equal(ext.error, null);
+  const [a, b] = lines(ext)[0].split(" ").map(Number); near(a, 10, 1, "falling edges of 100 Hz in 100 ms"); near(b, 40, 1, "every edge of 200 Hz on A1 (A0 is masked out)");
+  assert.match(run("void setup() { TIMSK1 = _BV(OCIE1A); } void loop() {}").warnings.join(), /no ISR\(TIMER1_COMPA_vect\)/);
+});
+
+test("pulseIn, shiftOut, shiftIn", () => {
+  // a 1.5 ms pulse every 20 ms (a servo signal) on pin 7
+  const pulse = t => ((t % 0.02) < 1.5e-3 ? 5 : 0);
+  const r = run("void setup() { Serial.begin(9600); Serial.println(pulseIn(7, HIGH)); Serial.println(pulseIn(7, LOW)); Serial.println(pulseIn(8, HIGH, 30000)); Serial.println(millis()); }\nvoid loop() {}", { tStop: 0.2, volts: { D7: pulse }, dt: 10e-6 });
+  assert.equal(r.error, null);
+  const l = lines(r).map(Number); near(l[0], 1500, 12, "the high pulse"); near(l[1], 18500, 12, "the low time"); assert.equal(l[2], 0, "nothing on pin 8: the timeout"); assert.ok(l[3] >= 90 && l[3] < 93, `21.5 ms, to 60 ms, then the 30 ms timeout (${l[3]})`);
+  const so = run("void setup() { pinMode(4, OUTPUT); pinMode(5, OUTPUT); shiftOut(4, 5, MSBFIRST, 0xA5); shiftOut(4, 5, LSBFIRST, 0x01); }\nvoid loop() {}");
+  const bits = []; let d = 0; so.ev.filter(e => e[1] === "write").forEach(e => { if (e[2] === "D4") d = e[3]; else if (e[3] === 1) bits.push(d); });
+  assert.equal(bits.join(""), "1010010110000000");
+  assert.equal(lines(run("void setup() { Serial.begin(9600); pinMode(5, OUTPUT); Serial.println(shiftIn(4, 5, MSBFIRST)); }\nvoid loop() {}", { volts: { D4: 5 } }))[0], "255");
+});
+
+test("Servo: 50 Hz, 1.5 ms from attach(), write() in degrees or microseconds", () => {
+  const r = run("#include <Servo.h>\nServo s; Servo arm[2];\nvoid setup() { Serial.begin(9600); s.attach(9); delay(100); s.write(0); delay(100); s.write(180); delay(100); s.write(90); Serial.println(s.read()); s.writeMicroseconds(1000); Serial.println(s.readMicroseconds()); arm[1].attach(6, 1000, 2000); arm[1].write(180); Serial.println(s.attached() + arm[0].attached()); s.detach(); }\nvoid loop() {}");
+  assert.equal(r.error, null);
+  const p = pwms(r, "D9"); p.forEach(e => assert.equal(e[3], 50));
+  [1500, 544, 2400, 1472, 1000].forEach((us, i) => near(p[i][4] * 20000, us, 1e-6, `pulse ${i}`));
+  near(pwms(r, "D6").pop()[4] * 20000, 2000, 1e-6, "attach(pin, min, max)");
+  assert.deepEqual(lines(r), ["90", "1000", "1"]);
+  assert.deepEqual(r.ev.filter(e => e[1] === "write" && e[2] === "D9").pop().slice(2), ["D9", 0], "detach() leaves the pin low");
+  const e = run("#include <ESP32Servo.h>\nServo s;\nvoid setup() { s.setPeriodHertz(50); s.attach(18, 500, 2500); s.write(90); }\nvoid loop() {}", { board: "esp32" });
+  assert.equal(e.error, null); near(pwms(e, "IO18").pop()[4] * 20000, 1500, 1e-6, "the ESP32's servo");
+});
+
+test("EEPROM and Preferences: bytes, get/put of numbers and structs, what a reset keeps", () => {
+  const code = `#include <EEPROM.h>
+struct Cfg { int gain; float bias; byte ch[3]; };
+void setup() { Serial.begin(9600);
+  Serial.println(EEPROM.read(0)); Serial.println(EEPROM.length());
+  byte boots = EEPROM.read(0) == 255 ? 0 : EEPROM.read(0); EEPROM.write(0, boots + 1); Serial.println(EEPROM[0]);
+  Cfg c = {-7, 1.25, {1, 2, 3}}; EEPROM.put(10, c); Cfg d; EEPROM.get(10, d); Serial.print(d.gain); Serial.print(' '); Serial.print(d.bias); Serial.print(' '); Serial.println(d.ch[2]);
+  long big = 123456789; EEPROM.put(40, big); long back; EEPROM.get(40, back); Serial.println(back); Serial.println(EEPROM.read(40));
+  unsigned long t0 = millis(); EEPROM.update(0, boots + 1); unsigned long t1 = millis(); EEPROM.write(1, 5); Serial.print(t1 - t0); Serial.print(' '); Serial.println(millis() - t1);
+  EEPROM[2] = 9; EEPROM[2] += 1; Serial.println(EEPROM.read(2)); }
+void loop() {}`;
+  const kept = {}, r = run(code, { kept });
+  assert.equal(r.error, null);
+  assert.deepEqual(lines(r), ["255", "1024", "1", "-7 1.25 3", "123456789", "21", "0 3", "10"]);
+  assert.equal(lines(run(code, { kept }))[2], "2", "the next start finds what the last one wrote");
+  assert.match(run("#include <EEPROM.h>\nvoid setup() { EEPROM.write(1024, 1); } void loop() {}").error.msg, /address 1024 is outside the memory \(0 to 1023\)/);
+  // the ESP32: begin() first, commit() to keep
+  const e = run("#include <EEPROM.h>\nvoid setup() { Serial.begin(115200); EEPROM.begin(64); EEPROM.put(0, 3.5f); float f; EEPROM.get(0, f); Serial.println(f); }\nvoid loop() {}", { board: "esp32" });
+  assert.deepEqual(lines(e), ["3.50"]); assert.match(e.notes.join(), /without EEPROM\.commit\(\)/);
+  assert.match(run("#include <EEPROM.h>\nvoid setup() { EEPROM.write(0, 1); } void loop() {}", { board: "esp32" }).error.msg, /EEPROM\.begin\(size\) has to come first/);
+  const pr = `#include <Preferences.h>\nPreferences prefs;\nvoid setup() { Serial.begin(115200); prefs.begin("amp", false); unsigned int n = prefs.getUInt("boots", 0) + 1; prefs.putUInt("boots", n); prefs.putString("name", "left"); Serial.print(n); Serial.print(' '); Serial.print(prefs.getString("name", "?")); Serial.print(' '); Serial.print(prefs.getFloat("gain", 2.5)); Serial.println(prefs.isKey("boots")); prefs.end(); }\nvoid loop() {}`;
+  const k2 = {}; assert.deepEqual(lines(run(pr, { board: "esp32", kept: k2 })), ["1 left 2.501"]); assert.deepEqual(lines(run(pr, { board: "esp32", kept: k2 })), ["2 left 2.501"]);
+  assert.match(run("#include <Preferences.h>\nvoid setup() {} void loop() {}").errors[0].msg, /Preferences is an ESP32 library/);
+});
+
+test("the ESP32: hardware timers (both cores' calls), an interrupt on any pin, critical sections", () => {
+  const core3 = `hw_timer_t *timer = NULL; volatile int ticks = 0; portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+void IRAM_ATTR onTimer() { portENTER_CRITICAL_ISR(&mux); ticks++; portEXIT_CRITICAL_ISR(&mux); }
+void setup() { Serial.begin(115200); timer = timerBegin(1000000); timerAttachInterrupt(timer, &onTimer); timerAlarm(timer, 10000, true, 0); }
+void loop() { delay(250); portENTER_CRITICAL(&mux); int n = ticks; portEXIT_CRITICAL(&mux); Serial.println(n); if (n >= 75 && timer) { timerEnd(timer); timer = NULL; } }`;
+  const r = run(core3, { board: "esp32", tStop: 1.3 });
+  assert.equal(r.error, null); assert.deepEqual(lines(r), ["25", "50", "75", "75", "75"]);
+  const core2 = `hw_timer_t *timer = NULL; volatile int ticks = 0;
+void IRAM_ATTR onTimer() { ticks++; }
+void setup() { Serial.begin(115200); timer = timerBegin(0, 80, true); timerAttachInterrupt(timer, &onTimer, true); timerAlarmWrite(timer, 1000, true); timerAlarmEnable(timer); }
+void loop() { delay(100); Serial.println(ticks); }`;
+  assert.deepEqual(lines(run(core2, { board: "esp32", tStop: 0.25 })), ["100", "200"]);
+  // one shot; timerRead in ticks
+  assert.deepEqual(lines(run("hw_timer_t *t; volatile int n = 0; void once() { n++; }\nvoid setup() { Serial.begin(115200); t = timerBegin(1000000); timerAttachInterrupt(t, once); timerAlarm(t, 5000, false, 0); delay(50); Serial.println(n); Serial.println(timerRead(t) / 1000); }\nvoid loop() {}", { board: "esp32" })), ["1", "50"]);
+  const io = run("volatile int n = 0; void IRAM_ATTR hit() { n++; }\nvoid setup() { Serial.begin(115200); pinMode(4, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(4), hit, CHANGE); }\nvoid loop() { delay(100); Serial.println(n); }", { board: "esp32", tStop: 0.11, volts: { IO4: sq(200, 0, 3.3) }, dt: 100e-6 });
+  near(+lines(io)[0], 40, 1, "both edges of 200 Hz in 100 ms");
+  assert.match(run("hw_timer_t *t = NULL;\nvoid setup() { timerAlarm(t, 5, true, 0); } void loop() {}", { board: "esp32" }).error.msg, /timer is NULL/);
 });
 
 // ---- the boards in the simulation ----
@@ -206,4 +349,43 @@ test("a sketch that reacts to the circuit: a threshold on A0 switches a pin with
   assert.ok(r.ok, r.error);
   const d = dig(r, "U1#D8"), tUp = d.t[[...d.v].lastIndexOf(1)];
   near(tUp, 0.02 * 513 / 1024, 3e-4, "pin 8 rises when A0 passes 2.5 V (within two conversions)");
+});
+
+// ---- phase 2 in the circuit ----
+const src = (f, pw) => ({ id: "V2", kind: "V", nodes: [2, 0], v: 0, tw: { type: "pulse", v1: 0, v2: 5, td: 1e-4, tr: 1e-6, tf: 1e-6, pw: pw || 0.5 / f, per: 1 / f } });
+const said = r => r.mcu.U1.serial.map(q => q.s).join("").trim().split("\n");
+
+test("a frequency counter on attachInterrupt: 1234 Hz is counted and timed within 0.5 %", () => {
+  const code = `volatile unsigned long n = 0, first = 0, last = 0;
+void onEdge() { unsigned long m = micros(); if (!n) first = m; last = m; n++; }
+void setup() { Serial.begin(115200); attachInterrupt(digitalPinToInterrupt(2), onEdge, RISING); }
+void loop() { delay(200); noInterrupts(); unsigned long c = n, a = first, b = last; n = 0; interrupts(); Serial.print(c); Serial.print(' '); Serial.println(1e6 * (c - 1) / (b - a)); }`;
+  const r = E.transient(uno(code, ["D2"], [2], [src(1234)], 3), { tStop: 0.41 });
+  assert.ok(r.ok, r.error); assert.equal(r.mcu.U1.error, null);
+  said(r).forEach(l => { const [c, f] = l.split(" ").map(Number); near(c, 246.8, 1, "edges in 200 ms"); near(f, 1234, 1234 * 0.005, "the frequency from the edges' times"); });
+});
+
+test("timer 1's compare interrupt toggles a pin every millisecond; pulseIn reads a 1.5 ms pulse; a servo gets its pulses", () => {
+  const tog = `ISR(TIMER1_COMPA_vect) { PINB = _BV(PINB5); }
+void setup() { pinMode(13, OUTPUT); TCCR1A = 0; TCCR1B = _BV(WGM12) | _BV(CS11) | _BV(CS10); OCR1A = 249; TIMSK1 = _BV(OCIE1A); }
+void loop() { delay(1000); }`;
+  const a = E.transient(uno(tog, ["D13"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e3 }], 3), { tStop: 0.05 });
+  assert.ok(a.ok, a.error); assert.equal(a.mcu.U1.error, null);
+  const d = dig(a, "U1#D13"); near(d.t[42] - d.t[2], 0.04, 2e-6, "forty toggles, while the sketch sleeps in delay()"); near(at(a, 2, d.t[2] + 5e-4), 5 * 1000 / 1025, 0.02, "the pin is high after the first");
+  const b = E.transient(uno("void setup() { Serial.begin(9600); }\nvoid loop() { Serial.println(pulseIn(2, HIGH)); }", ["D2"], [2], [src(50, 1.5e-3)], 3), { tStop: 0.1 });
+  assert.ok(b.ok, b.error); assert.ok(said(b).length >= 4); said(b).forEach(l => near(+l, 1500, 8, "the pulse in microseconds"));
+  const c = E.transient(uno("#include <Servo.h>\nServo s;\nvoid setup() { s.attach(9); delay(100); s.write(180); }\nvoid loop() {}", ["D9"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 10e3 }], 3), { tStop: 0.2 });
+  assert.ok(c.ok, c.error); assert.equal(c.mcu.U1.error, null);
+  const p = dig(c, "U1#D9"), ups = [...p.t].filter((_, i) => p.v[i] === 1), width = t => { const i = [...p.t].findIndex((x, k) => p.v[k] === 1 && x >= t); return p.t[i + 1] - p.t[i]; };
+  near(ups[2] - ups[1], 0.02, 1e-7, "50 Hz"); near(width(0.03), 1.5e-3, 1e-7, "1.5 ms from attach()"); near(width(0.15), 2.4e-3, 1e-7, "2.4 ms at 180 degrees");
+});
+
+test("the EEPROM lives through a reset: a start counter reads 2 after RESET was pulled low", () => {
+  const code = "#include <EEPROM.h>\nvoid setup() { Serial.begin(9600); byte b = EEPROM.read(0); if (b == 255) b = 0; EEPROM.write(0, b + 1); Serial.println(b + 1); }\nvoid loop() {}";
+  const nl = { nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [2, 0], v: 5, tw: { type: "pulse", v1: 5, v2: 0, td: 0.02, tr: 1e-5, tf: 1e-5, pw: 0.01, per: 1 } },
+    { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 2, 0, 3], keys: ["D13"], has: { reset: true } }, { id: "R1", kind: "R", nodes: [3, 0], r: 1e3 }] };
+  const r = E.transient(nl, { tStop: 0.06 });
+  assert.ok(r.ok, r.error); assert.equal(r.mcu.U1.resets, 2); assert.deepEqual(said(r), ["2"]);
+  // a new run starts from an erased memory
+  assert.deepEqual(said(E.transient(nl, { tStop: 0.01 })), ["1"]);
 });

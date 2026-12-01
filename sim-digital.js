@@ -314,11 +314,11 @@
     // analogue steps: it reads the last accepted solution and sleeps until its wake time, which the engine
     // lands on (softTime: a time to step to, not a corner); a pin that changes its drive kicks the analogue side.
     const Z = 0, PU = 1, PD = 2, OUT = 3, DACM = 4;
-    const Q_MIN = 10e-6, Q_MAX = 1e-3;
+    const Q_MIN = 10e-6, Q_MAX = 1e-3, Q_IRQ = 100e-6;   // the sketch's time slice; Q_IRQ the most while interrupts are on
     function mcuMake(e) {
       const board = root.McuBoards ? root.McuBoards.get(e.board) : null;
       if (!board || !root.McuSketch) throw new Error("the microcontroller boards (mcu-boards.js, mcu-sketch.js) are not loaded");
-      const m = { id: e.id, type: "mcu", e, board, ins: [], outs: [], wake: Infinity, soft: Infinity, pins: new Map(), run: null, off: 0, q: Q_MIN, powered: false, comp: null, log: [], floats: new Set(), resets: 0, t: 0 };
+      const m = { id: e.id, type: "mcu", e, board, ins: [], outs: [], wake: Infinity, soft: Infinity, alarm: Infinity, kept: {}, pins: new Map(), run: null, off: 0, q: Q_MIN, powered: false, comp: null, log: [], floats: new Set(), resets: 0, t: 0 };
       board.pins.forEach(p => m.pins.set(p.key, mcuPin(p.key, -1)));
       (e.keys || []).forEach((key, k) => { const p = m.pins.get(key); if (p && (!e.wired || e.wired[k])) p.node = e.nodes[4 + k]; });
       m.comp = root.McuSketch.compile(String(e.code || ""), board);
@@ -400,12 +400,14 @@
           return p.rd;
         },
         volts: key => mcuVolts(m, key),
+        // what outlives a reset within the run: the EEPROM, the Preferences
+        store: (name, make) => m.kept[name] || (m.kept[name] = make()),
         vcc: () => mcuVcc(m),
         aref: () => (m.e.has && m.e.has.aref ? xv(m.e.nodes[3]) - xv(m.e.nodes[0]) : mcuVcc(m))
       };
     }
     function mcuReset(m, t) {
-      m.run = null; m.soft = Infinity; m.wake = Infinity;
+      m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity;
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; pinSet(m, p, Z, 0, t); });
     }
     // is the chip running: its supply above the brown-out level, its reset pin (when wired) high
@@ -423,10 +425,15 @@
       if (!m.powered) { m.powered = true; if (t > 0) m.log.push({ t, s: "on" }); }
       if (!m.comp.ok) return;
       if (!m.run) { m.run = m.comp.start(mcuHost(m)); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++; }
-      if (t < m.soft - eps(t)) return;
-      const w = m.run.step(t - m.off, m.q);
-      m.q = m.run.active ? Q_MIN : Math.min(Q_MAX, m.q * 2);
-      m.soft = w === Infinity ? Infinity : Math.max(w + m.off, t * (1 + 1e-12) + 1e-12);
+      const run = m.run, after = w => (w === Infinity ? Infinity : Math.max(w + m.off, t * (1 + 1e-12) + 1e-12));
+      // interrupts first: the edges of the watched pins, the timers due; an edge a pulseIn() waited for wakes the sketch
+      if (run.poll(t - m.off)) m.soft = t;
+      if (t >= m.soft - eps(t)) {
+        const w = run.step(t - m.off, m.q);
+        m.q = run.active ? Q_MIN : Math.min(run.fast ? Q_IRQ : Q_MAX, m.q * 2);
+        m.soft = after(w);
+      }
+      m.alarm = after(run.alarm);
     }
     // DC and the steady analyses: the sketch from reset, on the solution x, until it first waits in loop()
     // (or has gone through loop() once): its pins as they are then, a PWM pin as its average
@@ -436,10 +443,12 @@
       const before = sig();
       m.powered = mcuPower(m);
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.mode = Z; p.target = 0; p.s0 = 0; p.rt = [0]; p.rv = [UNK]; });
-      m.run = null; m.soft = Infinity; m.wake = Infinity;
+      m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity;
       if (m.powered && m.comp.ok && !sim.mcuHold) {
         sim.steady = true;
-        const run = m.comp.start(mcuHost(m));
+        const host = mcuHost(m), own = {};
+        host.store = (name, make) => own[name] || (own[name] = make());   // what this trial run stores is not the run's
+        const run = m.comp.start(host);
         let ts = 0;
         for (let k = 0; k < 20000 && ts < 20; k++) {
           run.$.slept = false;
@@ -467,13 +476,13 @@
       return g;
     };
     // the time the engine should step to next for a sketch (its wake): no corner, only a landing
-    sim.softTime = t => { let s = Infinity; mcus.forEach(m => { if (m.soft > t && m.soft < s) s = m.soft; }); return s; };
+    sim.softTime = t => { let s = Infinity; mcus.forEach(m => { if (m.soft > t && m.soft < s) s = m.soft; if (m.alarm > t && m.alarm < s) s = m.alarm; }); return s; };
     // what each board did: its serial output, an error with its line, warnings, the pins it drove
     sim.mcuReport = () => {
       const out = {};
       mcus.forEach(m => {
         const run = m.run || m.dcRun, c = m.comp;
-        const warnings = c.warnings.map(w => (w.line ? `line ${w.line}: ` : "") + w.msg).concat(run ? run.warnings : []);
+        const warnings = c.warnings.map(w => (w.line ? `line ${w.line}: ` : "") + w.msg).concat(run ? run.warnings : [], run ? run.notes : []);
         if (m.floats.size) warnings.push(`${[...m.floats].map(k => m.board.pinName(k)).join(", ")} ${m.floats.size > 1 ? "are" : "is"} read but not wired: an open input floats on the real board (here it reads 0)`);
         out[m.id] = {
           board: m.board.id, ok: c.ok, errors: c.errors, warnings,
@@ -519,7 +528,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.log = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; }); });
+      mcus.forEach(m => { m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.log = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       sim.t = 0;
@@ -587,6 +596,20 @@
           if (best === null || f < best) best = f;
         }
       }
+      // a pin a sketch watches for an edge (an interrupt, pulseIn): its input thresholds, with their hysteresis
+      mcus.forEach(m => {
+        if (!m.run || !m.run.watch.size) return;
+        const g = m.e.nodes[0], el = m.board.elec, vp = vAt(xp, m.e.nodes[1]) - vAt(xp, g), vn = vAt(xn, m.e.nodes[1]) - vAt(xn, g);
+        if (vp < 0.5 || vn < 0.5) return;
+        m.run.watch.forEach((lv, key) => {
+          const p = m.pins.get(key); if (!p || p.node < 0) return;
+          const up = (vAt(xp, p.node) - vAt(xp, g)) / vp, un = (vAt(xn, p.node) - vAt(xn, g)) / vn, th = p.rd ? el.vil : el.vih;
+          if (p.rd ? un > th : un < th) return;
+          if ((up - th) * (un - th) > 0 || up === un) return;
+          const f = Math.max(0, Math.min(1, (th - up) / (un - up)));
+          if (best === null || f < best) best = f;
+        });
+      });
       return best;
     };
     // an accepted time t with the analogue solution x: the ADCs read, the events due run;

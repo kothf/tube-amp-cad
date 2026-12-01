@@ -155,6 +155,90 @@ void loop() {
   delay(5);
 }
 ` },
+    { id: "tach", name: "Frequency meter (interrupt on pin 2)", arch: "avr", code: `// Frequency meter: every rising edge on pin 2 calls onPulse();
+// twice a second loop() prints how many came
+volatile unsigned long pulses = 0;
+
+void onPulse() {
+  pulses++;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(2, INPUT);
+  attachInterrupt(digitalPinToInterrupt(2), onPulse, RISING);
+}
+
+void loop() {
+  delay(500);
+  noInterrupts();                  // read and clear in one piece
+  unsigned long n = pulses;
+  pulses = 0;
+  interrupts();
+  Serial.print(n * 2);
+  Serial.println(" Hz");
+}
+` },
+    { id: "tick", name: "Timer 1 interrupt: a 1 kHz tick", arch: "avr", code: `// Timer 1 calls its routine 1000 times a second (16 MHz / 64 / 250),
+// whatever loop() is doing: the LED turns over every half second
+volatile unsigned int ms = 0;
+
+ISR(TIMER1_COMPA_vect) {
+  ms++;
+  if (ms >= 500) {
+    ms = 0;
+    PINB = _BV(PINB5);             // toggles pin 13
+  }
+}
+
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+  noInterrupts();
+  TCCR1A = 0;
+  TCCR1B = _BV(WGM12) | _BV(CS11) | _BV(CS10);   // CTC, prescaler 64
+  OCR1A = 249;
+  TIMSK1 = _BV(OCIE1A);
+  interrupts();
+}
+
+void loop() {
+  delay(1000);                     // the timer does the work
+}
+` },
+    { id: "servo", name: "Servo sweep", arch: "avr", code: `// Servo: its signal wire on pin 9; the pulse goes from 0.544 ms (0 degrees)
+// to 2.4 ms (180 degrees), fifty times a second
+#include <Servo.h>
+
+Servo arm;
+
+void setup() {
+  arm.attach(9);
+}
+
+void loop() {
+  for (int angle = 0; angle <= 180; angle += 30) {
+    arm.write(angle);
+    delay(200);
+  }
+}
+` },
+    { id: "boots", name: "EEPROM: count the starts", arch: "avr", code: `// The EEPROM keeps its bytes without power: this counts how often
+// the board has started (in the simulation it lives through a reset)
+#include <EEPROM.h>
+
+void setup() {
+  Serial.begin(9600);
+  byte starts = EEPROM.read(0);
+  if (starts == 255) starts = 0;   // an erased byte reads 255
+  starts++;
+  EEPROM.update(0, starts);
+  Serial.print("Start number ");
+  Serial.println(starts);
+}
+
+void loop() {
+}
+` },
     { id: "ledc", name: "ESP32: fade an LED (LEDC PWM)", arch: "esp32", code: `// ESP32: an LED on GPIO 18 (through 220 ohm to ground) fades,
 // with 5 kHz, 10 bit PWM
 const int LED = 18;
@@ -180,12 +264,32 @@ void loop() {
   Serial.printf("raw %d, %d mV\\n", raw, mV);
   delay(100);
 }
+` },
+    { id: "esptimer", name: "ESP32: hardware timer interrupt", arch: "esp32", code: `// ESP32: a hardware timer calls onTimer() every 10 ms; loop() prints the count
+hw_timer_t *timer = NULL;
+volatile unsigned long ticks = 0;
+
+void IRAM_ATTR onTimer() {
+  ticks++;
+}
+
+void setup() {
+  Serial.begin(115200);
+  timer = timerBegin(1000000);             // counts microseconds
+  timerAttachInterrupt(timer, &onTimer);
+  timerAlarm(timer, 10000, true, 0);       // every 10000 counts, again and again
+}
+
+void loop() {
+  delay(250);
+  Serial.println(ticks);
+}
 ` }
   ];
 
   // ---- colours: one pass over the text, a span per token ----
-  const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN".split(" "));
-  const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial)$/;
+  const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t Servo Preferences hw_timer_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN RISING FALLING CHANGE".split(" "));
+  const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial|attachInterrupt|detachInterrupt|digitalPinToInterrupt|interrupts|noInterrupts|pulseIn|shiftOut|shiftIn|ISR|EEPROM|timerBegin|timerAttachInterrupt|timerAlarm|bitRead|bitSet|bitClear|bitWrite)$/;
   const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(^[ \t]*#[^\n]*)|(\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+\.?\d*(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
   const escH = s => s.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
   function highlight(src) {
