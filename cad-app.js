@@ -1123,7 +1123,7 @@
     if (S.anim.on && S.tool === "select") return;   // Animate: a single click already flipped it
     // a switch, a push button or a selector moves on to its next position
     if (c && LIB[c.type].flip && !S.wiring) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); }
-    if (c && c.type === "jack" && c.params.kind === "TS-SW" && !S.wiring) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); }
+    if (c && c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw && !S.wiring) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); }
     // a double-click on a wire (not on a part) puts a net label on it there
     if (!c && !S.wiring && !S.placing && S.tool === "select") { const w = hitWire(m.wx, m.wy); if (w && !isLocked(w)) labelWire(w, m.wx, m.wy); }
   }
@@ -1192,7 +1192,7 @@
   function playPress(c, m) {
     if (playKnob(c)) { S.drag = { kind: "knob", c, pos0: c.params.pos, moved: false }; setKnob(c, knobAt(c, m)); return true; }
     if (LIB[c.type].flip) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); return true; }
-    if (c.type === "jack" && c.params.kind === "TS-SW") { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); return true; }
+    if (c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); return true; }
     return false;
   }
   function onWheel(e) {
@@ -1346,7 +1346,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (S.anim.on && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && k.params.kind === "TS-SW"); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (S.anim.on && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1701,7 +1701,9 @@
     if (c.type === "eye" && live) c._eye = eyeLevel(c);
     if (c.type === "tube" && live) { const h = anodeHeat(c); if (h) c._hot = h.glow; c._heat = heaterLevel(c); }
     // a relay drawn pulled in when the simulation has it so (under Animate, at the cycle's phase)
-    if (c.type === "relay" && live) c._on = !!relayOn(c);
+    if ((c.type === "relay" || c.type === "delayrelay") && live) c._on = !!relayOn(c);
+    // a lit mains switch's neon: glowing while switched on in a simulated circuit
+    if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     DRAW[c.type](ctx, c);
     delete c._sel; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
@@ -2851,12 +2853,31 @@
       const r = McuSketch.compile(String(c.params.code || ""), B);
       if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
     });
+    // mains switches within their contacts' rating; a standby switch on high DC (toggles are rated
+    // for AC); a thermal delay relay's heater near its voltage
+    S.comps.forEach(c => {
+      if (!S.sim.result) return;
+      if (c.type === "mainssw" && c.params.pos === "on") {
+        const a = c.params.kind === "toggle" ? 6 : 10, v = vRmsAcross(c, "L1", "L2"), i = v === null ? null : v / 0.01;
+        if (i !== null && i > a) issues.push(`${c.label} (mains switch, ${a} A) carries ${fmtEng(i, "A", 2)} rms, more than its contacts' rating.`);
+      }
+      if (c.type === "spst" && c.params.kind === "standby") {
+        const hi = Math.max(...["1", "2"].map(p => Math.abs(netDC(pinNetOf(c, p)) || 0)));
+        if (hi > 250) issues.push(`${c.label} (standby switch) sits on ${fmtEng(hi, "V", 3)} DC: most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc. Put it in the transformer's centre tap, or use a switch rated for that DC.`);
+      }
+      if (c.type === "delayrelay") {
+        const m = CadLib.DELAY_RELAYS[c.params.model], v = vRmsAcross(c, "H1", "H2");
+        if (m && v !== null && v > 1.1 * m.vh) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(v, "V", 3)} on its ${m.vh} V heater: it overheats and its delay is far shorter. Use a dropping resistor or a heater for that voltage.`);
+        else if (m && v !== null && v > 0.1 * m.vh && v < 0.75 * m.vh) issues.push(`${c.label} (${c.params.model}) has only ${fmtEng(v, "V", 3)} on its ${m.vh} V heater: its delay is much longer, or it never closes.`);
+      }
+    });
     // fuses at 75 % of their rating or less (the makers' derating), inrush limiters within their current
     S.comps.forEach(c => {
       if ((c.type !== "fuse" && c.type !== "ntc") || !S.sim.result) return;
       const sp = seriesPart(c); if (!sp) return;
       if (c.type === "fuse") {
         const a = +c.params.a;
+        if (c.params.speed === "TF") { if (sp.i > a) issues.push(`${c.label} (thermal fuse, ${fmtEng(a, "A")}) carries ${fmtEng(sp.i, "A", 2)} rms, more than its rating: its contact overheats and it opens.`); return; }
         if (sp.i > a) issues.push(`${c.label} (${c.params.speed}${fmtEng(a, "A")}) carries ${fmtEng(sp.i, "A", 2)} rms, more than its rating: it blows.`);
         else if (sp.i > 0.75 * a) issues.push(`${c.label} (${c.params.speed}${fmtEng(a, "A")}) runs at ${Math.round(sp.i / a * 100)} % of its rating: keep a fuse at 75 % or less, or it ages and blows.`);
       } else {

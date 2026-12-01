@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.281.0] - 2026-12-01
+
+### Added
+- **Relays:** Omron **G6K-2** (G6K-2P) and Panasonic **TQ2**, DPDT signal relays with the makers' coil tables
+  (G6K-2 237 / 1,315 / 5,220 Ω, must operate 80 %; TQ2 178 / 1,028 / 2,880 Ω, pick-up 75 %; both release 10 %,
+  3 ms / 3 ms), their datasheet PCB patterns and 3D bodies; BOM order codes (G6K-2P DC5, TQ2-12V).
+- **Delay relay** (Amperite 115NO30 / 115NO60, thermal, octal base): a 115 V ~2 W heater warms a thermal node, the
+  contact closes after the rated delay (shorter on a higher voltage, short again when restarted warm).
+- **Footswitch 3PDT** (latching, true bypass), **mains switch** (DPST lit rocker with its neon, or a toggle) and a
+  **standby** kind of the on–off switch; Checks for the mains switch's current, a standby switch on more than
+  250 V DC and a delay relay's heater voltage.
+- **Sockets:** XLR female / male (Neutrik NC3FD-LX / NC3MD-LX: 1 shield, 2 hot, 3 cold), speakON NL4 (NL4MPXX),
+  5-way binding posts, 4 mm banana sockets and the switched 2.1 mm DC socket of pedals (its switch on the sleeve).
+- **Fuses:** a panel holder option and a **thermal fuse** kind (102–145 °C, wired to the transformer).
+- **Valve hardware:** Tube shield (B9A / B7G, the standard heights), Retainer (spring or clamp) and Top-cap
+  connector (1/4" or 9/16") fields: BOM lines and 3D bodies.
+- Tests: tests/hardware7.test.mjs; G6K-2 / TQ2 in tests/switching.test.mjs.
+
 ## [3.280.0] - 2026-12-01
 
 ### Added
