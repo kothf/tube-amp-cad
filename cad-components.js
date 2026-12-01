@@ -4953,6 +4953,7 @@
       value: c => mcuBoard(c).chip,
       partNo: c => mcuBoard(c).mpn,
       fields: [
+        { key: "name", label: "Name", kind: "text", wide: true, placeholder: "what this board does (Protection, Display…)" },
         { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, `${b.name} · ${b.chip}, ${b.elec.vcc} V`, b.group]) },
         { key: "power", label: "Powered from", kind: "select", wide: true, get: c => (mcuBoard(c).power.usb ? c.params.power : "ext"),
           options: c => { const W = mcuBoard(c).power, own = `The circuit (${W.rails.filter(r => r !== "VBUS" && (r === W.vcc || !W.regs.some(q => q.out === r))).join(" or ")} pin)`; return W.usb ? [["usb", "USB (5 V from the computer)"], ["ext", own]] : [["ext", own]]; } },
@@ -5015,7 +5016,7 @@
         out.push(Object.assign(in_("ch"), { kind: "R", nodes: [ch, vcc], r: 5 }), Object.assign(in_("cl"), { kind: "R", nodes: [cl, g], r: 5 }));
         const keys = B.pins.map(q => q.key).filter(k => net(k) !== undefined);
         keys.forEach(k => { if (wired(k)) out.push(Object.assign(in_("dh" + k), { kind: "D", nodes: [net(k), ch], is: 1e-14, n: 1 }), Object.assign(in_("dl" + k), { kind: "D", nodes: [cl, net(k)], is: 1e-14, n: 1 })); });
-        out.push({ id: c.id, kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF") } });
+        out.push({ id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF") } });
       }
     },
     note: {

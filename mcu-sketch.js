@@ -610,6 +610,7 @@
     "MQTT": { objects: [], classes: ["PubSubClient"], consts: {} }
   };
 
+  let lastNames = null;
   function generate(ast, board, stubNames) {
     const W = { int: board.int, dbl: board.dbl }, BT = P.baseTypes(W);
     const INT = BT.int, LONG = BT.long, ULONG = BT["unsigned long"], DBL = BT.double, FLT = BT.float, CHAR = BT.char, BOOL = T.bool, VOID = T.void, STR = T.string, CSTR = T.cstr;
@@ -862,6 +863,7 @@
       if (stubNames.consts[n.name] !== undefined) return { c: num(stubNames.consts[n.name]), t: INT, cv: stubNames.consts[n.name] };
       if (/^B[01]{1,8}$/.test(n.name)) { const v = parseInt(n.name.slice(1), 2); return { c: num(v), t: INT, cv: v }; }
       if (n.name === "Serial") return { c: "1", t: { k: "serial" } };
+      if (/^Serial[1-3]$/.test(n.name) && board.uarts && board.uarts[n.name.slice(6)]) return { c: "1", t: { k: "serial", port: +n.name.slice(6) } };
       if (/^Serial\d$/.test(n.name) || n.name === "SerialBT" || n.name === "ESP") return { c: "0", t: { k: "stub", name: n.name } };
       if (n.name === "EEPROM") { if (!stubNames.libs.has("EEPROM")) fail("EEPROM needs #include <EEPROM.h> at the top of the sketch", n.tok); return { c: "$.ee", t: OBJ("EEPROM") }; }
       if (REGS[n.name]) return { c: `$.regR("${n.name}")`, t: T.int(REGS[n.name], false), lv: true, reg: n.name };
@@ -1075,30 +1077,31 @@
 
     // methods: Serial's, a String's, the stand-in libraries'
     function method(n) {
-      const o = ex(n.f.a), m = n.f.name, a = n.args.map(ex), nm = `${tname(o.t) === "serial" ? "Serial" : tname(o.t)}.${m}`;
+      const o = ex(n.f.a), m = n.f.name, a = n.args.map(ex), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
       const need = (lo, hi) => { if (a.length < lo || a.length > (hi === undefined ? lo : hi)) fail(`${nm}() takes ${lo === (hi === undefined ? lo : hi) ? lo : `${lo} to ${hi}`} argument${lo === 1 && (hi === undefined || hi === 1) ? "" : "s"}, not ${a.length}`, n.tok); };
       if (o.t.k === "serial") {
+        const SP = o.t.port ? `$.port(${o.t.port})` : "$.ser";
         switch (m) {
-          case "begin": need(1, 4); return { c: `$.ser.begin(${conv(a[0], T.float(64), n.tok)})`, t: VOID };
+          case "begin": need(1, 4); return { c: `${SP}.begin(${conv(a[0], T.float(64), n.tok)}${a.length === 4 ? `,${conv(a[2], INT, n.tok)},${conv(a[3], INT, n.tok)}` : ""})`, t: VOID };
           case "end": case "flush": case "setDebugOutput": case "setRxBufferSize": case "setTxBufferSize": return { c: "0", t: VOID };
-          case "setTimeout": need(1); return { c: `$.ser.setTimeout(${conv(a[0], T.float(64), n.tok)})`, t: VOID };
+          case "setTimeout": need(1); return { c: `${SP}.setTimeout(${conv(a[0], T.float(64), n.tok)})`, t: VOID };
           case "print": case "println": {
             need(m === "print" ? 1 : 0, 2);
             const s = a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""';
-            return { c: `$.ser.p(${s}${m === "println" ? '+"\\n"' : ""})`, t: BT.size_t };
+            return { c: `${SP}.p(${s}${m === "println" ? '+"\\n"' : ""})`, t: BT.size_t };
           }
-          case "write": need(1, 2); return { c: `$.ser.p(${isText(a[0].t) ? `$.cs(${a[0].c})${a.length > 1 ? `.slice(0,${a[1].c})` : ""}` : `String.fromCharCode(${conv(a[0], INT, n.tok)}&255)`})`, t: BT.size_t };
-          case "printf": if (!a.length) fail("Serial.printf(format, …)", n.tok); return { c: `$.ser.p($.fmt(${text({ f: { name: "Serial.printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)}))`, t: BT.size_t };
-          case "available": need(0); return { c: "$.ser.available()", t: INT };
+          case "write": need(1, 2); return { c: `${SP}.p(${isText(a[0].t) ? `$.cs(${a[0].c})${a.length > 1 ? `.slice(0,${a[1].c})` : ""}` : `String.fromCharCode(${conv(a[0], INT, n.tok)}&255)`})`, t: BT.size_t };
+          case "printf": if (!a.length) fail("Serial.printf(format, …)", n.tok); return { c: `${SP}.p($.fmt(${text({ f: { name: "Serial.printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)}))`, t: BT.size_t };
+          case "available": need(0); return { c: `${SP}.available()`, t: INT };
           case "availableForWrite": need(0); return { c: "63", t: INT };
-          case "read": need(0); return { c: "$.ser.read()", t: INT };
-          case "peek": need(0); return { c: "$.ser.peek()", t: INT };
-          case "readString": need(0); return { c: "(yield* $.ser.readString())", t: STR };
-          case "readStringUntil": need(1); return { c: `(yield* $.ser.readString(${conv(a[0], INT, n.tok)}))`, t: STR };
-          case "parseInt": need(0); return { c: "(yield* $.ser.parseInt())", t: LONG };
-          case "parseFloat": need(0); return { c: "Math.fround(yield* $.ser.parseFloat())", t: FLT };
+          case "read": need(0); return { c: `${SP}.read()`, t: INT };
+          case "peek": need(0); return { c: `${SP}.peek()`, t: INT };
+          case "readString": need(0); return { c: `(yield* ${SP}.readString())`, t: STR };
+          case "readStringUntil": need(1); return { c: `(yield* ${SP}.readString(${conv(a[0], INT, n.tok)}))`, t: STR };
+          case "parseInt": need(0); return { c: `(yield* ${SP}.parseInt())`, t: LONG };
+          case "parseFloat": need(0); return { c: `Math.fround(yield* ${SP}.parseFloat())`, t: FLT };
         }
-        return fail(`Serial.${m}() is not in the simulation`, n.tok);
+        return fail(`${nm}() is not in the simulation`, n.tok);
       }
       if (o.t.k === "obj") {
         const cls = LIBC[o.t.name];
@@ -1309,6 +1312,7 @@
     const setup = need("setup"), loop = need("loop");
     // a prototype without a body, called: found when run; say so now
     funcs.forEach((list, name) => list.forEach(fd => { if (!fd.defined) fnSrc.push(`function* ${fd.js}(){throw $.err(${JSON.stringify(`${name}() is declared but has no body`)});}`); }));
+    lastNames = { fns: Object.keys(BUILTIN).concat(Object.keys(SPECIAL)), later: Object.keys(LATER_FN), regs: Object.keys(REGS), classes: Object.fromEntries(Object.entries(LIBC).map(([k, v]) => [k, Object.keys(v.m).filter(m => !v.m[m].esp || esp || board.arch === "esp8266")])) };
     return `"use strict";\n${globals.length ? `let ${globals.join(",")};\n` : ""}function* __init(){\n${initBody.join("\n")}\n}\n${fnSrc.join("\n")}\nreturn{init:__init,setup:${setup},loop:${loop},vect:{${vects.map(v => `${v[0]}:${v[1]}`).join(",")}}};`;
   }
 
@@ -1376,28 +1380,34 @@
     $.stub = name => { if (!(opts.quiet && opts.quiet.has(name.split(".")[0]))) warn(`${name.split(".")[0]} does nothing in the simulation (it still works on the real board)`); $.t += K.call; return 0; };
 
     // serial
-    const ser = $.ser = { baud: 0, out: [], size: 0, inbuf: "", timeout: 1 };
-    ser.begin = baud => { ser.baud = baud; $.t += K.call; };
-    ser.setTimeout = ms => { ser.timeout = ms / 1000; };
-    ser.p = s => {
-      if (!ser.baud) { warn("Serial.print before Serial.begin(): nothing is sent"); return 0; }
-      $.t += K.serChar * s.length;
-      if (ser.size > 400000) { if (!ser.cut) { ser.cut = true; warn("the serial log is full: later output is left out"); } return s.length; }
-      ser.size += s.length;
-      const last = ser.out[ser.out.length - 1];
-      if (last && !last.s.endsWith("\n") && last.s.length < 2000) last.s += s; else ser.out.push({ t: $.t, s });
-      return s.length;
+    const ports = [];
+    const makeSer = port => {
+      const ser = { port, name: "Serial" + (port || ""), baud: 0, out: [], size: 0, inbuf: "", timeout: 1 };
+      ser.begin = (baud, rx, tx) => { ser.baud = baud; if (rx !== undefined && rx >= 0) ser.rxPin = rx; if (tx !== undefined && tx >= 0) ser.txPin = tx; $.t += K.call; };
+      ser.setTimeout = ms => { ser.timeout = ms / 1000; };
+      ser.p = s => {
+        if (!ser.baud) { warn(`${ser.name}.print before ${ser.name}.begin(): nothing is sent`); return 0; }
+        $.t += K.serChar * s.length;
+        if (ser.size > 400000) { if (!ser.cut) { ser.cut = true; warn(port ? `${ser.name} has sent more than the run keeps: later output is left out` : "the serial log is full: later output is left out"); } return s.length; }
+        ser.size += s.length;
+        const last = ser.out[ser.out.length - 1];
+        if (last && !last.s.endsWith("\n") && last.s.length < 2000) last.s += s; else ser.out.push({ t: $.t, s });
+        return s.length;
+      };
+      ser.available = () => { $.t += K.call; return ser.inbuf.length; };
+      ser.read = () => { $.t += K.call; if (!ser.inbuf.length) return -1; const c = ser.inbuf.charCodeAt(0); ser.inbuf = ser.inbuf.slice(1); return c; };
+      ser.peek = () => (ser.inbuf.length ? ser.inbuf.charCodeAt(0) : -1);
+      ser.readString = function* (until) {
+        if (!ser.inbuf.length) { $.t += ser.timeout; $.rxWait = ser; yield; $.rxWait = null; }
+        let s = ser.inbuf; if (until !== undefined) { const i = s.indexOf(String.fromCharCode(until)); if (i >= 0) { ser.inbuf = s.slice(i + 1); return s.slice(0, i); } }
+        ser.inbuf = ""; return s;
+      };
+      ser.parseInt = function* () { if (!/\d/.test(ser.inbuf)) { $.t += ser.timeout; $.rxWait = ser; yield; $.rxWait = null; } const m = /[-+]?\d+/.exec(ser.inbuf); if (!m) { ser.inbuf = ""; return 0; } ser.inbuf = ser.inbuf.slice(m.index + m[0].length); return parseInt(m[0], 10) | 0; };
+      ser.parseFloat = function* () { if (!/\d/.test(ser.inbuf)) { $.t += ser.timeout; $.rxWait = ser; yield; $.rxWait = null; } const m = /[-+]?\d*\.?\d+/.exec(ser.inbuf); if (!m) { ser.inbuf = ""; return 0; } ser.inbuf = ser.inbuf.slice(m.index + m[0].length); return parseFloat(m[0]); };
+      return ser;
     };
-    ser.available = () => { $.t += K.call; return ser.inbuf.length; };
-    ser.read = () => { $.t += K.call; if (!ser.inbuf.length) return -1; const c = ser.inbuf.charCodeAt(0); ser.inbuf = ser.inbuf.slice(1); return c; };
-    ser.peek = () => (ser.inbuf.length ? ser.inbuf.charCodeAt(0) : -1);
-    ser.readString = function* (until) {
-      if (!ser.inbuf.length) { $.t += ser.timeout; yield; }
-      let s = ser.inbuf; if (until !== undefined) { const i = s.indexOf(String.fromCharCode(until)); if (i >= 0) { ser.inbuf = s.slice(i + 1); return s.slice(0, i); } }
-      ser.inbuf = ""; return s;
-    };
-    ser.parseInt = function* () { if (!/\d/.test(ser.inbuf)) { $.t += ser.timeout; yield; } const m = /[-+]?\d+/.exec(ser.inbuf); if (!m) { ser.inbuf = ""; return 0; } ser.inbuf = ser.inbuf.slice(m.index + m[0].length); return parseInt(m[0], 10) | 0; };
-    ser.parseFloat = function* () { if (!/\d/.test(ser.inbuf)) { $.t += ser.timeout; yield; } const m = /[-+]?\d*\.?\d+/.exec(ser.inbuf); if (!m) { ser.inbuf = ""; return 0; } ser.inbuf = ser.inbuf.slice(m.index + m[0].length); return parseFloat(m[0]); };
+    const ser = $.ser = ports[0] = makeSer(0);
+    $.port = n => ports[n] || (ports[n] = makeSer(n));
 
     // pins
     const pin = p => { const k = board.pinOf(p); if (k === null) throw err((board.why && board.why(p)) || `pin ${p} does not exist on the ${board.name}`); return k; };
@@ -1418,6 +1428,9 @@
       if (avr && m !== MODE.OUTPUT) { lvl.set(k, m === MODE.INPUT_PULLUP ? 1 : 0); host.latch(k, lvl.get(k)); }
       modes.set(k, m); host.mode(k, m); $.act = true;
       if (avr && m === MODE.OUTPUT && ocOf.has(k)) tmApply(ocOf.get(k).n);
+      // a pin made an input (its pull-up switched on or off) settles before the next line reads it: the circuit is
+      // solved again a microsecond on, as a real pin's few picofarads charge through the pull-up
+      if (m !== MODE.OUTPUT) { $.t += 1e-6; yield; }
     };
     $.digitalWrite = function* (p, v) {
       const k = pin(p); $.t += K.digitalWrite; if ($.t > $.simT) yield;
@@ -1963,7 +1976,10 @@
       get fast() { return irq.size > 0 || alarms.size > 0 || pcint.some(Boolean); },
       get notes() { return board.eeBegin && ee.dirty ? ["EEPROM was written without EEPROM.commit() after it: the real board would not keep the data"] : []; },
       get line() { return $.l; }, get loops() { return $.loops; }, get active() { return $.act; },
-      input(text) { ser.inbuf += text; }
+      // bytes for a port; true when the sketch was waiting in a read of that port (readStringUntil, parseInt): it
+      // goes on at t. A sketch in a delay() is left to finish it, as on the real board
+      input(text, port, t) { const sp = port ? $.port(port) : ser; sp.inbuf += text; if ($.rxWait === sp && t !== undefined && t < $.t) { $.t = t; return true; } return false; },
+      port: n => ports[n] || null
     };
     return run;
   }
@@ -1996,7 +2012,7 @@
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames);
       const factory = new Function("$", js);
-      res = { ok: true, errors: [], warnings, js, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };
+      res = { ok: true, errors: [], warnings, js, names: lastNames, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };
     } catch (e) {
       if (!(e instanceof SketchError)) throw e;
       res = { ok: false, errors: [{ line: e.line, col: e.col, msg: e.message }], warnings };
@@ -2006,5 +2022,7 @@
     return res;
   }
 
-  root.McuSketch = { compile, MODE, SketchError, format: fmt };
+  // the names the runtime knows on this board: its functions and the methods of its library classes (for completion)
+  function names(board) { const r = compile("void setup(){}\nvoid loop(){}", board); return r.ok ? r.names : { fns: [], later: [], regs: [], classes: {} }; }
+  root.McuSketch = { compile, names, MODE, SketchError, format: fmt };
 })(typeof window !== "undefined" ? window : globalThis);

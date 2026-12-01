@@ -6,7 +6,7 @@
   "use strict";
 
   const COMMON = {
-    HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3,
+    HIGH: 1, LOW: 0, SERIAL_8N1: 6, SERIAL_8E1: 38, SERIAL_8O1: 54, SERIAL_8N2: 14, SERIAL_7E1: 36, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3,
     PI: Math.PI, HALF_PI: Math.PI / 2, TWO_PI: Math.PI * 2, DEG_TO_RAD: Math.PI / 180, RAD_TO_DEG: 180 / Math.PI, EULER: Math.E,
     DEC: 10, HEX: 16, OCT: 8, BIN: 2, LSBFIRST: 0, MSBFIRST: 1, CHANGE: 1, FALLING: 2, RISING: 3
   };
@@ -388,6 +388,18 @@
   const LIST = [UNO, NANO, MEGA, u4("leonardo", "Arduino Leonardo", "Leonardo", "A000057", false), u4("micro", "Arduino Micro", "Micro", "A000053", true), proMini(false), proMini(true), R4,
     ESP32, S3, C3, WROOM, NODEMCU, D1MINI, PICO];
   LIST.forEach(b => { b.sym = SYM[b.id]; });
+  // The hardware serial ports: [RX pin, TX pin] of Serial (0, absent where Serial is the USB port itself), Serial1…
+  // null: the port is there but has no pin until begin(baud, config, rx, tx) names one (the ESP32 family)
+  const USB_SERIAL = new Set(["leonardo", "micro", "unor4", "pico"]);
+  const UARTS = { mega: { 1: ["D19", "D18"], 2: ["D17", "D16"], 3: ["D15", "D14"] }, leonardo: { 1: ["D0", "D1"] }, micro: { 1: ["D0", "D1"] }, unor4: { 1: ["D0", "D1"] },
+    pico: { 1: ["GP1", "GP0"], 2: ["GP9", "GP8"] }, esp32: { 1: [null, null], 2: ["IO16", "IO17"] }, wroom32e: { 1: [null, null], 2: ["IO16", "IO17"] }, esp32s3: { 1: [null, null], 2: [null, null] }, esp32c3: { 1: [null, null] },
+    nodemcu: { 1: [null, "D4"] }, d1mini: { 1: [null, "D4"] } };
+  LIST.forEach(b => {
+    const u = {}, lab = k => b.pins.find(p => new RegExp(`(^|/)${k}$`).test(p.label));
+    if (!USB_SERIAL.has(b.id) && lab("TX")) u[0] = [lab("RX") ? lab("RX").key : null, lab("TX").key];
+    Object.keys(UARTS[b.id] || {}).forEach(n => { u[n] = UARTS[b.id][n].map(k => (k && b.pin(k) ? k : null)); });
+    b.uarts = u; b.usbSerial = USB_SERIAL.has(b.id); b.remapUart = b.arch === "esp32";
+  });
   const MAP = new Map(LIST.map(b => [b.id, b]));
   root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -244,6 +244,7 @@
     "logicsrc.vhi": "The high level: the logic's supply for a pin driving CMOS logic (5 V for 74HC at 5 V).",
     "logicsrc.rs": "The output resistance: about 25–50 Ω for a microcontroller's push-pull pin.",
     "timer555.model": "The timer type. NE555: the bipolar original, 4.5–16 V; its output rises only to about VCC − 1.4 V.",
+    "mcu.name": "A name of your own for this board (Protection, Display): shown over the board, on its tab in the Code tab and in the serial monitor's log, so that two boards are easy to tell apart.",
     "mcu.board": "The board: its chip, pin names, supply voltage and what each pin can do (PWM, analogue inputs, DAC). Wires stay on the pins of the same name.",
     "mcu.power": "USB: the board has its 5 V from a computer or a charger, up to 500 mA. The circuit: it starts only when your circuit feeds its VIN pin (7–12 V on an Arduino) or its 5V pin. A Pro Mini and the ESP32 module have no USB: the circuit feeds them.",
     "mcu.code": "The board's program (an Arduino sketch), kept in the circuit's file. Edit code opens it in the Code tab under the schematic, where Run sketch runs it for a set time and Run live runs it on and on while you press buttons and turn pots on the sheet.",
