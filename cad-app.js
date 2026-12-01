@@ -2741,6 +2741,10 @@
       if (pd > m.pmax) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(pd, "W", 2)}${pd > d.pd ? " on average with the signal on" : ""}, more than the ${m.pmax} W its package can${c.params.model === "LM386" ? "" : " on a large heatsink"}.`);
       const mu = (S.sim.result.dc.devices[c.id + "#mute"] || {}).main;
       if (c.params.model === "LM3886" && mu && !(mu.i > 0.5e-3 || -mu.i > 0.5e-3)) issues.push(`${c.label} (LM3886) is muted: draw 0.5 mA or more from its mute pin (8), a resistor to V− (10 kΩ from −28 V).`);
+      if (c.params.model === "TDA7293") {
+        const g = netDC(pinNetOf(c, "GND")), low = ["MUTE", "STBY"].filter(k => { const v = netDC(pinNetOf(c, k)); return v !== null && g !== null && v - g < 3.5; });
+        if (low.length) issues.push(`${c.label} (TDA7293) is ${low.includes("STBY") ? "in standby" : "muted"}: ${low.map(k => (k === "MUTE" ? "MUTE (pin 10)" : "STAND-BY (pin 9)")).join(" and ")} must be above 3.5 V over its GND, a resistor from a 5 V or so rail.`);
+      }
     });
     S.comps.forEach(c => {
       if (c.type !== "reg" || !S.sim.result) return;
@@ -2803,6 +2807,12 @@
         else if (v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(2)} V across it; it needs ${m.vmin} V to hold its current.`);
         if (i !== null && Math.abs(i) > m.imax) issues.push(`${c.label} (${c.params.model}) is set for ${fmtEng(Math.abs(i), "A", 2)}, more than its ${fmtEng(m.imax, "A")}: raise the resistor from R to V−.`);
         if (i !== null && v !== null && Math.abs(v * i) > m.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(Math.abs(v * i), "W", 2)}, more than its ${m.p} W.`);
+      } else if (c.type === "chargepump") {
+        const m = CadLib.CHARGE_PUMPS[c.params.model], v = dv("V+", "GND"), i = worstPinCurrent(c, "OUT");
+        if (!m || v === null) return;
+        if (v > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V from V+ to GND, more than its ${m.vmax} V.`);
+        else if (v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(1)} V from V+ to GND; it needs ${m.vmin} V${c.params.model === "ICL7660" ? " (down to 1.5 V with LV, pin 6, to GND)" : ""}.`);
+        if (i !== null && Math.abs(i) > m.imax) issues.push(`${c.label} (${c.params.model}) delivers ${fmtEng(Math.abs(i), "A", 2)} from its output, more than its ${fmtEng(m.imax, "A")}.`);
       } else if (c.type === "optocoupler") {
         const m = CadLib.OPTOS[c.params.model], i = worstPinCurrent(c, "A"), v = dv("C", "E"), ic = pinCurrent(c, "C");
         if (!m) return;

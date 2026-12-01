@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.279.0] - 2026-12-01
+
+### Added
+- **Op-amps:** NE5534 (single, 10 MHz, 13 V/µs), LM833 (dual, 16 MHz), RC4558 (the dual of overdrive pedals),
+  OPA1612 (1.1 nV/√Hz bipolar, 40 MHz, 27 V/µs) and OPA1656 (CMOS, 10 pA, output to 0.25 V of the rails, 100 mA),
+  each with its datasheet's gain, bandwidth, slew rate, swing, output current, bias and supply current (TI).
+- **Power amplifier ICs:** LM1875 (TO-220-5, 25 W into 8 Ω at ±25 V), TDA7293 (Multiwatt15, 80 W into 4 Ω at
+  ±29 V; MUTE, STAND-BY, BOOTSTRAP pins, Checks says when it is muted or in standby) and TPA6120A2 (dual
+  current-feedback headphone amplifier, 1300 V/µs, 700 mA: DA1.1 left, DA1.2 right). New board footprint
+  TO-220-15S for the Multiwatt15 (1.27 mm pitch, rows 5.08 mm apart, ST's drawing), with its 3D body.
+- **Charge-pump inverters** (new part): ICL7660 (3–10 V, 55 Ω) and LM2662 (3.5–5.5 V, 3.5 Ω, 200 mA), averaged:
+  −V+ behind the output resistance, the load's current drawn from V+; Checks for supply range and output current.
+- Tests: tests/ics6.test.mjs; the chip amps' gain and output power in tests/indicators.test.mjs.
+
 ## [3.278.0] - 2026-12-01
 
 ### Added

@@ -331,12 +331,14 @@
   // multiwatt TO-220s with staggered leads, standing (KiCad TO-220-5_P3.4x3.7mm_StaggerOdd, the
   // Pentawatt of a TDA2050; TO-220-11_P3.4x5.08mm_StaggerOdd, an LM3886T): 1.7 mm between
   // neighbours, the even pins in the row by the body, the odd ones bent the stagger further out,
-  // away from the tab (ST's Pentawatt V drawing: 1, 3, 5 the long leads; TI's NDA0011B)
+  // away from the tab (ST's Pentawatt V drawing: 1, 3, 5 the long leads; TI's NDA0011B). The
+  // Multiwatt15 V of a TDA7293 (TO-220-15S): 1.27 mm between neighbours, the rows 5.08 mm apart,
+  // a 20 mm body (ST's drawing: G 1.27, G1 17.78, M1 5.08, leads 0.75 × 0.55 mm)
   function to220Stagger(n) {
-    const row = n > 5 ? 5.08 : 3.7, L = n > 5 ? 20 : 10.4, x0 = -(n - 1) / 2 * 1.7, pads = [];
-    for (let k = 1; k <= n; k++) pads.push(pad(k, +(x0 + (k - 1) * 1.7).toFixed(3), k % 2 ? row : 0, 1.8, 1.1, k === 1 ? "rect" : "circle"));
+    const e = n > 11 ? 1.27 : 1.7, row = n > 5 ? 5.08 : 3.7, L = n > 5 ? 20 : 10.4, x0 = -(n - 1) / 2 * e, pads = [];
+    for (let k = 1; k <= n; k++) pads.push(pad(k, +(x0 + (k - 1) * e).toFixed(3), k % 2 ? row : 0, n > 11 ? 1.7 : 1.8, n > 11 ? 1.0 : 1.1, k === 1 ? "rect" : "circle"));
     const y0 = -4.6 - 1.3;
-    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050"}), tab at the top`, pads,
+    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 11 ? "Multiwatt15, TDA7293V" : n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050, LM1875T"}), tab at the top`, pads,
       [{ t: "rect", x: -L / 2, y: y0, w: L, h: 4.6 }, { t: "line", x1: -L / 2, y1: y0 + 1.2, x2: L / 2, y2: y0 + 1.2 }]);
   }
   // DO-201AD: a 3–5 A axial rectifier (Ø 5.3 × 9.5 mm, leads Ø 1.3 mm), 15.24 mm lead spacing
@@ -874,7 +876,7 @@
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
     if (name === "VTL5C") return vtl5c();
     if (name === "NEON-T2") return neonFp();
-    if (name === "TO-220-5S" || name === "TO-220-11S") return to220Stagger(name === "TO-220-5S" ? 5 : 11);
+    if ((m = /^TO-220-(5|11|15)S$/.exec(name))) return to220Stagger(+m[1]);
     if (name === "SW-PUSH-6MM") return push6();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
@@ -1082,7 +1084,7 @@
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
-      case "timer555": return ["SOIC-8"];
+      case "timer555": case "chargepump": return ["SOIC-8"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
@@ -1226,7 +1228,7 @@
       // a microcontroller board on its header sockets
       case "mcu": return [p.board === "nano" ? "ARDUINO-NANO" : p.board === "esp32" ? "ESP32-DEVKITC" : "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
-      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : "TO-220-5S", `WIRE-${wires}`];
+      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : p.model === "TDA7293" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
@@ -1243,6 +1245,7 @@
       }
       // an LM334 in its TO-92, a current-regulator diode like a small diode, a PC817 in its DIP-4
       case "ccsic": return ["TO-92-PRM", "WIRE-3"];
+      case "chargepump": return ["DIP-8", "WIRE-5"];
       case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
       case "optocoupler": return ["DIP-4", "WIRE-4"];
       case "tl431": return ["TO-92-RAK", "WIRE-3"];
