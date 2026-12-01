@@ -584,7 +584,7 @@
         if (!d) return;
         out.push({ key: c.id + ":i", label: `${name} ${bip ? "Ic" : "Id"}`, unit: "A", v: Math.abs(bip ? d.ic : d.id), max: m && m.i },
           { key: c.id + ":pd", label: `${name} dissipation`, unit: "W", v: d.pd, max: m && m.p });
-      } else if (c.type === "speaker") {
+      } else if (c.type === "speaker" || c.type === "loadbox") {
         const sp = speakerPower(c);
         if (sp) out.push({ key: c.id + ":p", label: `${name} output`, unit: "W", v: sp.p });
       } else if (c.type === "scope") {
@@ -646,9 +646,9 @@
       } else if (c.type === "scope") {
         const ch = scopeChannels(c);
         if (ch) summary.scopes.push({ id: c.id, label: c.label, dt: ch.dt, ch1: ch.ch1 ? Array.from(ch.ch1) : null, ch2: ch.ch2 ? Array.from(ch.ch2) : null });
-      } else if (c.type === "speaker") {
+      } else if (c.type === "speaker" || c.type === "loadbox") {
         const sp = speakerPower(c);
-        if (sp) summary.speakers.push({ label: c.label, pAvg: sp.p, r: c.params.r });
+        if (sp) summary.speakers.push({ label: c.label, pAvg: sp.p, r: c.type === "loadbox" ? +c.params.z : c.params.r });
       }
     });
     return summary;
@@ -2585,7 +2585,7 @@
     const r = S.sim.result; if (!r) return null;
     let out = 0, tubes = 0, res = 0, semi = 0, ics = 0, sup = 0, haveSup = false;
     S.comps.forEach(c => {
-      if (c.type === "speaker") { const sp = speakerPower(c); if (sp) out += sp.p; }
+      if (c.type === "speaker" || c.type === "loadbox") { const sp = speakerPower(c); if (sp) out += sp.p; }
       else if (c.type === "resistor") { const p = resistorPower(c); if (p) res += p; }
       else if (c.type === "tube") { const d = tubeData(c); if (d && d.dc && d.kind !== "rectifier") tubes += (d.metrics ? d.metrics.pAvg : d.dc.vak * d.dc.ia) + (d.dc.vg2k && d.dc.ig2 ? d.dc.vg2k * d.dc.ig2 : 0); }
       else if (c.type === "opamp" || c.type === "chipamp") { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) ics += d.pd; }
@@ -2864,6 +2864,15 @@
       if (c.type === "spst" && c.params.kind === "standby") {
         const hi = Math.max(...["1", "2"].map(p => Math.abs(netDC(pinNetOf(c, p)) || 0)));
         if (hi > 250) issues.push(`${c.label} (standby switch) sits on ${fmtEng(hi, "V", 3)} DC: most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc. Put it in the transformer's centre tap, or use a switch rated for that DC.`);
+      }
+      if (c.type === "reverb") {
+        const m = CadLib.reverbModel(c.params), f = signalFreq() || 1000, v = vRmsAcross(c, "IN", "IN-"), i = v === null ? null : v / Math.hypot(m.ri, 2 * Math.PI * f * m.li), idc = pinCurrent(c, "IN");
+        if (i !== null && i > 1.25 * m.idrive) issues.push(`${c.label} (reverb tank ${m.code}) is driven with ${fmtEng(i, "A", 2)} rms, more than its rated ${fmtEng(m.idrive, "A", 2)}: the input coil's core saturates and the reverb distorts. Drive it less (a larger series resistor) or pick an input coil of higher impedance.`);
+        if (idc !== null && Math.abs(idc) > 0.1 * m.idrive) issues.push(`${c.label} (reverb tank ${m.code}) has ${fmtEng(Math.abs(idc), "A", 2)} DC in its input coil: it pre-saturates the core. Couple the drive through a capacitor or a transformer.`);
+      }
+      if (c.type === "loadbox") {
+        const v = vRmsAcross(c, "+", "-"), pw = +c.params.pw || 100, sp = speakerPower(c), p = sp ? sp.p : v === null ? null : v * v / (+c.params.z || 8);
+        if (p !== null && p > pw) issues.push(`${c.label} (load box, ${pw} W) takes ${fmtEng(p, "W", 3)}: more than its rating, it overheats. Use one rated for the amp's full power with margin.`);
       }
       if (c.type === "delayrelay") {
         const m = CadLib.DELAY_RELAYS[c.params.model], v = vRmsAcross(c, "H1", "H2");

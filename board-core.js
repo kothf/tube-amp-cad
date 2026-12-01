@@ -995,7 +995,7 @@
   // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
-  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono"]);
+  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
     // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
@@ -1228,6 +1228,8 @@
       case "footsw": case "mainssw": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
       // an Amperite delay relay plugs into an octal socket (heater 2, 3; contact 5, 7)
       case "delayrelay": return ["SOCKET-OCTAL", `WIRE-${wires}`];
+      // a reverb tank in the cabinet, its RCA leads to the board
+      case "reverb": return ["WIRE-4", "TERM-5.08-4"];
       case "relay": return [`RELAY-${L.RELAYS[p.model] ? p.model : "G5LE-1"}`, `WIRE-${wires}`];
       case "vactrol": return ["VTL5C", "WIRE-4"];
       // a neon on the board or on the panel; a magic eye in its socket (often on the front panel: wired)

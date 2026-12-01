@@ -60,7 +60,7 @@
       const out = [];
       S.comps.forEach(c => {
         const name = desig(c) || c.id;
-        if (c.type === "speaker") out.push({ id: c.id, label: `${name} speaker`, unit: "W" });
+        if (c.type === "speaker" || c.type === "loadbox") out.push({ id: c.id, label: `${name} ${c.type === "loadbox" ? "load box" : "speaker"}`, unit: "W" });
         else if (c.type === "scope") ["CH1", "CH2"].forEach(ch => out.push({ id: c.id + ":" + ch, label: `${name} ${ch}`, unit: "Vrms" }));
       });
       return out;

@@ -135,8 +135,11 @@
       if (!a || !b) return null;
       const n = a.length, v = new Float32Array(n), i = new Float32Array(n);
       let inner = null;
-      if (c.params.model === "ts") { const e = buildNetlist().elements.find(x => x.id === c.id + "#re"); inner = e && r.tran.nodes[e.nodes[1]]; }
-      const re = c.params.model === "ts" ? CadLib.speakerTS(c.params).re : Math.max(c.params.r, 0.1);
+      // a load box (cad-components.js loadbox) takes power as a speaker does: its reactive network's
+      // voice coil, or its resistor
+      const ts = c.type === "loadbox" ? (c.params.kind === "resistive" ? null : CadLib.loadboxTS(+c.params.z || 8)) : c.params.model === "ts" ? c.params : null;
+      if (ts) { const e = buildNetlist().elements.find(x => x.id === c.id + "#re"); inner = e && r.tran.nodes[e.nodes[1]]; }
+      const re = ts ? CadLib.speakerTS(ts).re : c.type === "loadbox" ? (+c.params.z || 8) : Math.max(c.params.r, 0.1);
       for (let k = 0; k < n; k++) { v[k] = a[k] - b[k]; i[k] = inner ? (a[k] - inner[k]) / re : v[k] / re; }
       return { v, i };
     }

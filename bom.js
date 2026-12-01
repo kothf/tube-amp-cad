@@ -14,7 +14,7 @@
   ];
   // parts without a designator (frame, note, ground, sheet connector) never appear;
   // sources and instruments only when asked for
-  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "pickup", "phono", "mains", "scope"]);
+  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "pickup", "phono", "mains", "scope", "biasprobe", "loadbox", "variac"]);
 
   // A capacitor's voltage rating for the bill (when the part has none set): the first of its makers' standard ratings at or
   // above the simulated peak voltage across it plus a 25 % margin (the part runs at 80 % or less
@@ -50,13 +50,20 @@
         return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
       case "footsw": return ["Footswitch, 3PDT, latching", "", "solder lugs, 12 mm bushing"];
       case "mainssw": return p.kind === "toggle" ? ["Mains switch, toggle, DPST", "", "6 A 250 V AC"] : ["Mains switch, rocker, DPST, lit", `neon ${p.mains === "120" ? "120" : "230"} V`, "10 A 250 V AC"];
+      case "reverb": { const m = L.reverbModel(p); return ["Reverb tank (spring)", m.code, `${L.REVERB.types[m.t].name}, in ${f(m.zi, "Ω")}, out ${f(m.zo, "Ω")}, decay ${(L.REVERB.decay[p.decay] || "").replace(/ \(.*/, "")}`]; }
+      case "loadbox": return [p.kind === "resistive" ? "Dummy load (bench)" : "Reactive load box (bench)", `${p.z} Ω`, `${p.pw} W${p.att !== "off" ? `, speaker out ${p.att} dB` : ""}`];
+      case "variac": return ["Variac (bench)", `${p.mains} V`, `${p.a} A`];
+      case "biasprobe": return ["Bias probe, 1 Ω (bench)", p.base === "b9a" ? "noval" : "octal", ""];
       case "delayrelay": { const m = L.DELAY_RELAYS[p.model] || {}; return ["Delay relay, thermal (octal socket)", `Amperite ${p.model}`, m.vh ? `${m.vh} V heater, ${m.t} s, normally open, ${m.contacts}` : ""]; }
       case "rotary": return ["Rotary switch", `${n} pole${n > 1 ? "s" : ""}, ${p.ways} ways`, ""];
       case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `${m.maker || "Omron"} ${m.order ? m.order(p.v) : `${p.model} DC${p.v}`}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
       case "vactrol": { const m = L.VACTROLS[p.model] || {}; return [m.fet ? "Optocoupler, LED and photo-FET" : "Optocoupler, LED and photoresistor (vactrol)", p.model, m.r10 ? `${f(m.r10, "Ω")} at 10 mA, ${f(m.rdark, "Ω")} dark` : ""]; }
       case "pickup": return ["Guitar pickup (source)", f(p.l, "H") + " " + f(p.r, "Ω"), ""];
       case "phono": return ["Phono cartridge (source)", f(p.mv, "V"), ""];
-      case "speaker": { const hp = p.model === "ts" && (L.SPEAKER_PRESETS || []).find(q => q.id.startsWith("hp") && q.r === +p.r && q.re === +p.re); return [hp ? "Headphones (load)" : "Loudspeaker", f(p.r, "Ω"), hp ? hp.name.replace(/^Headphones, /, "") : ""]; }
+      case "speaker": {
+        const q = p.model === "ts" && (L.SPEAKER_PRESETS || []).find(k => ["r", "re", "le", "fs", "qms", "qes"].every(x => Math.abs(k[x] - p[x]) <= 1e-9 * Math.max(1, Math.abs(k[x])))), hp = q && q.id.startsWith("hp"), named = q && /^(Jensen|Celestion)/.test(q.name);
+        return [hp ? "Headphones (load)" : named ? `Loudspeaker, ${q.name.replace(/,.*/, "")}` : "Loudspeaker", f(p.r, "Ω"), hp ? q.name.replace(/^Headphones, /, "") : named ? (q.name.match(/\((.*)\)/) || ["", ""])[1] : ""];
+      }
       case "opt_se": { const m = L.optModel && L.optModel({ type: "opt_se", params: p }); return ["Output transformer, single-ended", (m ? m.name + " " : "") + f(p.zp, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, ${m.ma} mA DC` : "Lp " + f(p.lp, "H") + ", DCR " + f(p.dcrp, "Ω")]; }
       case "opt_cat": { const m = L.OUTPUT_TX[p.model] || {}; return ["Output transformer, single-ended", m.name || p.model, m.w + " W, " + m.ma + " mA DC"]; }
       case "opt_pp": { const m = L.optModel && L.optModel({ type: "opt_pp", params: p }); return ["Output transformer, push-pull", (m ? m.name + " " : "") + f(p.zaa, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, UL tap ${p.tap} %` : "UL tap " + p.tap + " %, Lp " + f(p.lp, "H")]; }
