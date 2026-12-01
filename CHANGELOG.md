@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.286.0] - 2026-12-01
+## [3.287.0] - 2026-12-01
 
 ### Changed
 - **The AI's drawings learn from hand-drawn schematics.** Each stage of a circuit the AI designs is drawn the way a
@@ -35,6 +35,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
   side.
 - A potentiometer's designation and value now go to the side away from its wiper (they were on the wiper's side,
   where its wire leaves).
+
+## [3.286.0] - 2026-12-01
+
+### Changed
+- **Simulation about a fifth quicker, results unchanged.** Each Newton solve used to make new working arrays (the
+  right-hand side, the solution and the kept stamps of the linear parts) for every time step, about a million times
+  over the examples' runs; they are now kept with the circuit and reused. Over the 20 examples' live, full, AC and
+  power-on runs: 29.2 s → 23.7 s (power-on 19.9 → 15.9 s), every result bit-identical.
 
 ## [3.285.0] - 2026-12-01
 
