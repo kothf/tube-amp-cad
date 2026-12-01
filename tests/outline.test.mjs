@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "sim-engine.js", "cad-components.js", "mpn.js", "board-outline.js", "board-core.js", "pdf-export.js", "board-fab.js", "kicad-export.js", "kicad-import.js", "board-route.js", "board-3d.js", "board-construct.js", "board-dims.js", "board-sat.js", "board-place.js", "board-pathfinder.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "mpn.js", "board-outline.js", "board-core.js", "pdf-export.js", "board-fab.js", "kicad-export.js", "kicad-import.js", "board-route.js", "board-3d.js", "board-construct.js", "board-dims.js", "board-sat.js", "board-place.js", "board-pathfinder.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const B = globalThis.BoardCore, L = globalThis.CadLib, F = globalThis.BoardFab, O = globalThis.BoardOutline, K = globalThis.BoardConstruct, D3 = globalThis.Board3D;
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 

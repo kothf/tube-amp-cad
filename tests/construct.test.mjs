@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "cad-components.js", "mpn.js", "board-core.js", "board-fab.js", "board-construct.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "mcu-boards.js", "cad-components.js", "mpn.js", "board-core.js", "board-fab.js", "board-construct.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const K = globalThis.BoardConstruct, B = globalThis.BoardCore, F = globalThis.BoardFab;
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 const nearP = (p, q, tol = 1e-6) => { assert.ok(p, `no point (want ${q})`); near(p[0], q[0], tol); near(p[1], q[1], tol); };

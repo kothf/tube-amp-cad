@@ -1321,7 +1321,7 @@
     // nodes no nonlinear part is on (between resistors, capacitors and linear sources: the inside
     // of a maker's macromodel is full of them, some behind a gain of a million): Newton's step
     // there needs no limit, and must not hold the other nodes' steps back
-    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, DAC: 1, ADC: 1, DIG: 1 }, free = new Uint8Array(nNodes).fill(1);
+    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, DAC: 1, ADC: 1, DIG: 1, MCU: 1 }, free = new Uint8Array(nNodes).fill(1);
     let anyFree = false;
     // (a behavioural source counts as linear here: its expressions are smooth, and a gain node of a
     // macromodel may have to travel a megavolt, 25 V an iteration would never get it there)
@@ -1332,7 +1332,7 @@
     // evaluations the Jacobians took, and the solves that did not converge
     // logic (sim-digital.js): its nets and parts, met through the ADC and DAC bridges
     let dig = null;
-    if (els.some(e => e.kind === "DIG" || e.kind === "ADC" || e.kind === "DAC")) {
+    if (els.some(e => e.kind === "DIG" || e.kind === "ADC" || e.kind === "DAC" || e.kind === "MCU")) {
       if (!root.TubeDigital) throw new Error("the logic simulator (sim-digital.js) is not loaded");
       dig = root.TubeDigital.create(els);
     }
@@ -1398,7 +1398,7 @@
   // ---------------------------------------------------------------------------
   // a circuit's elements split into those whose stamps do not depend on the iterate (lin) and
   // the rest (nl), for the DC operating point or a transient step
-  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "DAC", "ADC", "DIG"]);
+  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "DAC", "ADC", "DIG", "MCU"]);
 
   // A lossless transmission line (TLINE: ports a1 b1 and a2 b2, impedance z0, delay td), by Branin's
   // method: each port is z0 in series with the wave that left the other port td before,
@@ -1637,6 +1637,14 @@
           if (lo > 0) { addAu(lo - 1, br, -(1 - sh)); addAu(br, lo - 1, -(1 - sh)); }
           if (hi > 0) { addAu(hi - 1, br, -sh); addAu(br, hi - 1, -sh); }
           b[br] += c * srcScale;
+          break;
+        }
+        case "MCU": {
+          // a microcontroller board's wired pins (sim-digital.js): each a conductance to the chip's supply
+          // and one to its ground, as the sketch drives it at this time
+          const g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw);
+          e._g = g;
+          for (let k = 4; k < nd.length; k++) { const gh = g[2 * (k - 4)], gl = g[2 * (k - 4) + 1]; if (gh > 0) stampG(nd[k], nd[1], gh); if (gl > 0) stampG(nd[k], nd[0], gl); }
           break;
         }
         case "I": {
@@ -2142,6 +2150,13 @@
       case "L": case "V": case "VSRC": case "E": return two(x[e.branch]);
       case "DAC": { const i = x[e.branch], sh = e._s || 0, hi = nd.length > 2 ? nd[2] : nd[1]; return hi === nd[1] ? two(i) : [[nd[0], i], [nd[1], -(1 - sh) * i], [hi, -sh * i]]; }
       case "ADC": return [];
+      case "MCU": {
+        const g = e._g || [], out = [];
+        let ig = 0, iv = 0;
+        for (let k = 4; k < nd.length; k++) { const ih = (g[2 * (k - 4)] || 0) * (v[k] - v[1]), il = (g[2 * (k - 4) + 1] || 0) * (v[k] - v[0]); out.push([nd[k], ih + il]); iv -= ih; ig -= il; }
+        out.push([nd[0], ig], [nd[1], iv]);
+        return out;
+      }
       case "G": return two(e.gm * (v[2] - v[3]));
       case "B": return two(e.out === "v" ? x[e.branch] : bValue(e, x));
       case "D": return two(deviceState(e, x).i);
@@ -3126,6 +3141,8 @@
     if (circ.nNodes < 2) return { ok: false, error: "Circuit is empty" };
     // a SPICE part's own SIN, PULSE… sources play their waveforms here (elsewhere their DC value)
     circ.tw = true;
+    // a microcontroller's sketch starts with the run: the operating point has its board in reset (pins open)
+    if (circ.dig) circ.dig.mcuHold = true;
     const icNodes = Object.keys(ic).map(Number).filter(k => k > 0 && k < circ.nNodes && isFinite(+ic[k]));
     // the starting state
     let x;
@@ -3139,6 +3156,7 @@
         const R = 1e-3, els = netlist.elements.slice();
         icNodes.forEach(k => { els.push({ id: "#ic" + k, kind: "R", nodes: [k, 0], r: R }, { id: "#ic" + k + "i", kind: "I", nodes: [0, k], i: +ic[k] / R }); });
         c0 = buildCircuit(Object.assign({}, netlist, { elements: els }));
+        if (c0.dig) c0.dig.mcuHold = true;
       }
       const dc = dcOperatingPoint(c0);
       if (!dc.ok) return { ok: false, error: dc.error === "singular matrix" ? "The circuit has a floating node or a loop of voltage sources (no DC operating point)" : "No DC operating point: " + (dc.error || "did not converge"), stuck: stuckOf(c0) };
@@ -3231,7 +3249,9 @@
     while (t < tStop * (1 - 1e-12)) {
       // land on the next corner (or tStart, or tStop): a step that would end just short of it is
       // stretched to it, one that would leave a sliver is halved
-      const target = tStart > t * (1 + 1e-12) && tStart < nb ? tStart : nb;
+      let target = tStart > t * (1 + 1e-12) && tStart < nb ? tStart : nb;
+      // a sketch's wake (sim-digital.js softTime): a time to land on, not a corner
+      if (dig && dig.mcus.size) { const s = dig.softTime(t); if (s < target) target = s; }
       let hh = Math.min(h, maxStep), corner = false;
       if (t + hh >= target - 1e-9 * hh) { hh = target - t; corner = target === nb; }
       else if (t + 1.5 * hh > target) hh = (target - t) / 2;
@@ -3301,6 +3321,7 @@
     if (hotB.length) { result.thermal = {}; hotB.forEach(e => { result.thermal[e.id] = { tj: e._tj }; }); }
     // the logic nets: each one's changes (t, state 0/1/2 = X), from the start
     if (dig) result.digital = dig.record();
+    if (dig && dig.mcus.size) result.mcu = dig.mcuReport();
     return result;
   }
   // ---------------------------------------------------------------------------
@@ -3497,6 +3518,11 @@
           break;
         }
         case "V": case "VSRC": branch(nd[0], nd[1], e.branch); drive(e, e.branch, 1); break;
+        case "MCU": {
+          const g = circ.dig.mcuStamp(e.id, 0, true);
+          for (let k = 4; k < nd.length; k++) { if (g[2 * (k - 4)] > 0) stamp2(addG, nd[k], nd[1], g[2 * (k - 4)]); if (g[2 * (k - 4) + 1] > 0) stamp2(addG, nd[k], nd[0], g[2 * (k - 4) + 1]); }
+          break;
+        }
         case "DAC": {
           // the logic level held: the output follows its rails in their shares
           const { s: sh } = circ.dig.dacStamp(e.id, 0, true), br = e.branch, hi = nd.length > 2 ? nd[2] : nd[1];

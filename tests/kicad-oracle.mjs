@@ -10,7 +10,7 @@ import { runInThisContext } from "node:vm";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-for (const f of ["tube-db.js", "sim-engine.js", "cad-components.js", "board-core.js", "kicad-import.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "board-core.js", "kicad-import.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const L = globalThis.CadLib, K = globalThis.KicadImport;
 const rotPt = (x, y, r) => (r === 1 ? [-y, x] : r === 2 ? [-x, -y] : r === 3 ? [y, -x] : [x, y]);
 export function compPins(c) {

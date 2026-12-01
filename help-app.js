@@ -43,7 +43,7 @@
     "The parts list could not be built here": "Список деталей здесь построить не удалось", "version ": "версия ", "development build": "сборка для разработки",
     "Nothing found": "Ничего не найдено", "triode": "триод", "pentode": "пентод", "rectifier": "кенотрон", "datasheet": "даташит",
     "Passive": "Пассивные", "Switches & relays": "Переключатели и реле", "Transformers": "Трансформаторы", "Sources": "Источники", "Ground & connectors": "Земля и разъёмы",
-    "Tubes": "Лампы", "Semiconductors": "Полупроводники", "Integrated circuits": "Микросхемы", "Gas-discharge tubes": "Газоразрядные приборы", "Instruments": "Приборы", "Document": "Документ",
+    "Tubes": "Лампы", "Semiconductors": "Полупроводники", "Integrated circuits": "Микросхемы", "Microcontroller boards": "Платы микроконтроллеров", "Gas-discharge tubes": "Газоразрядные приборы", "Instruments": "Приборы", "Document": "Документ",
     "Tube operating point": "Рабочая точка лампы", "With signal": "С сигналом", "Circuit summary": "Сводка схемы", "Other parts": "Другие детали", "Ratings (curve tracer)": "Предельные значения (характериограф)",
     "Koren model coefficients": "Коэффициенты модели Корена", "Oscilloscope": "Осциллограф", "Spectrum analyzer": "Анализатор спектра", "Bode plotter": "АЧХ и ФЧХ", "Board rules": "Правила платы",
     "Tube": "Лампа", "Type": "Тип", "Kind": "Вид", "Socket": "Цоколь", "Heater": "Накал", "Capacitances pF": "Ёмкости пФ", "Source": "Источник" };
@@ -69,7 +69,7 @@
       ["Transformers", ["opt_se", "opt_cat", "opt_pp", "ptx", "ptx_cat", "itx", "htx"]],
       ["Sources", ["vdc", "rail", "isrc", "siggen", "logicsrc", "mains", "pickup", "phono", "vcvs", "vccs"]], ["Ground & connectors", ["ground", "netlabel", "bus", "offsheet", "jack", "iec", "terminal", "header", "faston", "xt"]],
       ["Tubes", ["tube"]], ["Semiconductors", ["diode", "bridge", "zener", "led", "npn", "pnp", "nmos", "pmos", "njf", "pjf"]],
-      ["Integrated circuits", ["opamp", "chipamp", "timer555", "logic", "reg", "tl431"]], ["Gas-discharge tubes", ["gasreg", "neon", "eye"]], ["Instruments", ["scope"]], ["Document", ["frame", "note"]]];
+      ["Integrated circuits", ["opamp", "chipamp", "timer555", "logic", "reg", "tl431"]], ["Microcontroller boards", ["mcu"]], ["Gas-discharge tubes", ["gasreg", "neon", "eye"]], ["Instruments", ["scope"]], ["Document", ["frame", "note"]]];
     let h = "";
     order.forEach(([g, types]) => {
       h += `<h4>${esc(T(g))}</h4>`;

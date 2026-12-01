@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "cad-components.js", "cad-erc.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "cad-erc.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const ERC = globalThis.CadErc;
 const part = (label, type, pins, params) => ({ label, type, params: params || {}, pins: Object.entries(pins).map(([id, net]) => ({ id, net })) });
 const texts = parts => ERC.check({ parts }).map(i => i.text).join(" | ");

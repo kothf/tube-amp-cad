@@ -312,6 +312,7 @@
     tolerance.changed();
     power.changed();
     transient.changed();
+    if (mcu) mcu.changed();
     noise.changed();
     listen.changed();
     sweep.changed();
@@ -379,7 +380,7 @@
       const net = pid => T.pinNet.get(c.id + ":" + pid);
       // power rails of one net are one supply: the first of them is its source
       if (c.type === "rail") { if (railNets.has(net("1"))) return; railNets.add(net("1")); }
-      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements); return; }
+      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid) }); return; }
       // a unit of a package from the user's library: its model may need pins of the package's other units
       const sibs = packageUnits(c);
       LIB.part.build(c, pid => { const k = net(pid); if (k !== undefined) return k; for (const o of sibs) { const q = T.pinNet.get(o.id + ":" + pid); if (q !== undefined) return q; } return undefined; }, alloc, elements, { first: !sibs.some(o => +o.params.unit < +c.params.unit) });
@@ -1269,6 +1270,7 @@
     .add({ id: "listen", label: "Listen", run: () => toggleBom(undefined, "listen"), check: () => bomOpts.open && bomOpts.tab === "listen" })
     .add({ id: "power", label: "Power sweep", run: () => toggleBom(undefined, "power"), check: () => bomOpts.open && bomOpts.tab === "power" })
     .add({ id: "noise", label: "Noise and hum", run: () => toggleBom(undefined, "noise"), check: () => bomOpts.open && bomOpts.tab === "noise" })
+    .add({ id: "code", label: "Code (Arduino, ESP32)", run: () => toggleBom(undefined, "code"), check: () => bomOpts.open && bomOpts.tab === "code" })
     .add({ id: "transient", label: "Transient", run: () => toggleBom(undefined, "transient"), check: () => bomOpts.open && bomOpts.tab === "transient" })
     .add({ id: "zoom-in", keys: ["+", "=", "NumpadAdd", "Equal"], anyCtrl: true, run: () => zoomBy(1.2), help: "zoom in · wheel zooms at the pointer", helpKeys: ["+"] })
     .add({ id: "zoom-out", keys: ["-", "NumpadSubtract", "Minus"], anyCtrl: true, run: () => zoomBy(1 / 1.2), help: "zoom out", helpKeys: ["-"] })
@@ -2416,6 +2418,15 @@
         imp.onclick = () => SpiceImport.open(done);
         el = document.createElement("div"); el.className = "tube-pick"; el.appendChild(sel); el.appendChild(imp);
       }
+      else if (f.kind === "code") {
+        // a board's sketch: how long it is, and the Code tab on it (cad-mcu.js)
+        const n = String(c.params.code || "").split("\n").filter(l => l.trim()).length;
+        const name = document.createElement("span"); name.className = "spice-name"; name.textContent = n ? `${n} line${n === 1 ? "" : "s"}` : "empty";
+        const btn = document.createElement("button"); btn.className = "btn"; btn.id = "btn-mcu-code"; btn.textContent = "Edit code";
+        btn.title = "Open the Code tab under the schematic on this board's sketch: write it, check it, run it with the circuit";
+        btn.onclick = () => { if (mcu) mcu.open(c); };
+        el = document.createElement("div"); el.className = "tube-pick"; el.appendChild(name); el.appendChild(btn);
+      }
       else if (f.kind === "spice") {
         // a SPICE part's model: its name, and the dialog that takes one (spice-part.js)
         const name = document.createElement("span"); name.className = "spice-name"; name.textContent = c.params.text ? (c.type === "part" ? c.params.sub : c.params.name || c.params.sub) : "none yet";
@@ -2616,7 +2627,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
     // net labels: two names on one net, and a label named like a connector or rail it does not reach (a label stays on its sheet)
@@ -2758,6 +2769,14 @@
       if (c.type !== "led" || !S.sim.result) return;
       const l = CadLib.LEDS[c.params.color], i = worstPinCurrent(c, "A");
       if (l && i !== null && i > l.i) issues.push(`${c.label} (LED, ${c.params.color}) carries ${fmtEng(i, "A", 2)} on average, more than its ${l.i * 1000} mA maximum: raise its series resistor.`);
+    });
+    // microcontroller boards: the pins against their ratings (cad-bom.js partStress), a sketch that cannot run
+    S.comps.forEach(c => {
+      if (c.type !== "mcu") return;
+      const B = McuBoards.get(c.params.board), st = S.sim.stress && S.sim.stress.get(c.id);
+      if (st && st.warn && st.note) st.note.split("; ").forEach(n => issues.push(`${c.label} (${B.name}): ${n}.`));
+      const r = McuSketch.compile(String(c.params.code || ""), B);
+      if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
     });
     // fuses at 75 % of their rating or less (the makers' derating), inrush limiters within their current
     S.comps.forEach(c => {
@@ -3138,14 +3157,16 @@
   // Power sweep: the Power tab (cad-power.js)
   const power = CadPower({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Free transient: the Transient tab (cad-transient.js)
-  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo });
+  // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
+  let mcu = null;
+  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { if (mcu) mcu.onTransient(r, err); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
   const sweep = CadSweep({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, measurements, parseEng: CadLib.parseEng, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Listen: the Listen tab (cad-listen.js)
   const listen = CadListen({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, pool, setStatus, topo });
-  const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); noise.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
+  const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); if (mcu) mcu.render(); noise.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
   // The AI assistant: the AI tab and the AI menu (cad-ai.js)
   const ai = CadAi({ S, VERSION, circuitIssues, commit, compPins, desig, fmtEng, harmonics, measurements, netAC, netDC, runSim, selectParts: selectFromBoard, setStatus, signalFreq, speakerWave, toggleBom, topo, tubeData, undo, whenSimulated });
   // Auto-tune: the Tune tab (cad-tune.js)
@@ -3679,6 +3700,9 @@
           }));
           break;
         }
+        case "MCU":
+          lines.push(`* ${id}: a microcontroller board (${McuBoards.get(e.board).name}). Its sketch runs in Tube Amp CAD's own simulator only: here its pins are left open`);
+          break;
         case "TRIODE": case "PENTODE": {
           if (e.model.spice) {
             // an imported model goes out as it came in; its pins wired by their roles
@@ -3833,6 +3857,7 @@
     cmds.bind("btn-sweep", "sweep");
     cmds.bind("btn-noise", "noise");
     cmds.bind("btn-transient", "transient");
+    cmds.bind("btn-code", "code");
     bind("btn-sim", () => { if (S.sim.busy && S.sim.mode === "full") { cancelRun(); setStatus("idle", "Stopped"); } else runSim("full"); });
     cmds.bind("btn-volts", "volts").bind("btn-amps", "amps").bind("btn-legend", "legend").bind("btn-anim", "anim");
     bind("btn-kicad", () => exportKicad());
@@ -3845,6 +3870,8 @@
     tolerance.init();
     power.init();
     transient.init();
+    mcu = CadMcu({ S, commit, desig, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, transient });
+    mcu.init();
     listen.init();
     noise.init();
     sweep.init();
@@ -3910,6 +3937,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
+  window.TubeCAD = { mcu: () => mcu, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

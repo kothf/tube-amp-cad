@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
 globalThis.window = globalThis;
-for (const f of ["tube-db.js", "sim-engine.js", "cad-components.js", "ai-client.js", "ai-circuit.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "ai-client.js", "ai-circuit.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
 const { AiClient: C, AiCircuit: A, CadLib } = globalThis;
 
 const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
