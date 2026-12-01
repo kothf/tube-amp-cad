@@ -22,9 +22,9 @@ const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
 const near = (actual, expected, relTol, msg) =>
   assert.ok(Math.abs(actual - expected) <= relTol * Math.abs(expected), `${msg}: got ${actual}, expected ${expected} ±${relTol * 100}%`);
 
-test("tube database: 146 tubes, every amplifier tube has Koren parameters", () => {
+test("tube database: 147 tubes, every amplifier tube has Koren parameters", () => {
   const db = globalThis.TUBE_DATABASE;
-  assert.equal(db.length, 146);
+  assert.equal(db.length, 147);
   for (const t of db) {
     if (t.category === "rectifier") assert.ok(E.RECTIFIER_PERVEANCE[t.commonName], `${t.commonName}: rectifier perveance`);
     else for (const k of ["mu", "kg", "kp", "kvb", "x"]) assert.ok(t.koren.Triode[k] > 0, `${t.commonName}: Triode.${k}`);
@@ -66,6 +66,7 @@ test("schematic tube symbols: pin numbers of the section, from the handbook pino
   assert.deepEqual(pins("EL86", "VL1", "pentode"), { A: "7", G: "2", G1: "2", G2: "9", K: "3", H: "4,5" });
   assert.deepEqual(pins("6HJ5", "VL1", "pentode"), { A: "7", G: "3,11", G1: "3,11", G2: "5,9", K: "2,4,10", H: "1,12" });
   assert.deepEqual(pins("6KD6", "VL1", "pentode"), { A: "cap", G: "5,9", G1: "5,9", G2: "3,11", K: "2,4,10", H: "1,12" });
+  assert.deepEqual(pins("6LF6", "VL1", "pentode"), { A: "cap", G: "5,9", G1: "5,9", G2: "3,11", K: "2,4,10", H: "1,12" });
   assert.deepEqual([pins("ECL86-T", "VL1.1"), pins("ECL86-P", "VL1.2", "pentode")].map(p => [p.A, p.G, p.K]), [["9", "1", "2"], ["6", "8", "7"]]);
   // the 12DW7's two different triodes: each entry is its own section, whatever the designation says
   assert.deepEqual([pins("12DW7-H", "VL1.1"), pins("12DW7-L", "VL1.2"), pins("12DW7-H", "VL1.2")].map(p => [p.A, p.G, p.K]), [["6", "7", "8"], ["1", "2", "3"], ["6", "7", "8"]]);

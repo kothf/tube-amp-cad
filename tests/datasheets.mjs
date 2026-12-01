@@ -259,6 +259,8 @@ export const DATASHEETS = [
     { va: 135, vg2: 135, vg: -22, ia: 80, ig2: 5.5, gm: 10, rp: 5 }] },
   { tube: "6KD6", kind: "pentode", mu: 4, source: "RCA 6KD6, 5-69 (150 V, 110 V, −22.5 V: 100 mA, 2 mA, 14 mA/V, 6 kΩ)", points: [
     { va: 150, vg2: 110, vg: -22.5, ia: 100, ig2: 2, gm: 14, rp: 6 }] },
+  { tube: "6LF6", kind: "pentode", mu: 4, source: "Sylvania Technical Manual p. 322, 6LF6: only pulse characteristics (160 V, 160 V, 0 V: 1400 mA, 45 mA; 50 V, 175 V, −10 V: 800 mA). The 6KD6's curve shape scaled to them: both points within 3 %", points: [
+    { va: 160, vg2: 160, vg: 0, ia: 1400, ig2: 45 }, { va: 50, vg2: 175, vg: -10, ia: 800 }] },
   { tube: "7591", kind: "pentode", mu: 16.8, source: "Tung-Sol 7591, 1961 (300 V, 300 V, −10 V: 60 mA, 8 mA, 10.2 mA/V, 29 kΩ)", points: [
     { va: 300, vg2: 300, vg: -10, ia: 60, ig2: 8, gm: 10.2, rp: 29 }],
     largeSignal: [{ b: 300, vg2: 300, bias: -10, rl: 3000, vrms: 10 / Math.SQRT2, pout: 11, thd: 13, ia: 75, ig2: 15, tol: { pout: 0.2, ig2: 0.2 } }] },

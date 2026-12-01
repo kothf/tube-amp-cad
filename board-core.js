@@ -548,6 +548,13 @@
     const r = RELAY_FP[k];
     return fp(`RELAY-${k}`, r.title, r.pads.map(([n, x, y, nm], i) => pad(n, x, y, r.d, r.dr, i ? "circle" : "rect", nm)), [{ t: "rect", x: r.box[0], y: r.box[1], w: r.box[2], h: r.box[3] }]);
   }
+  // a mains common-mode choke, Schaffner RN housing (datasheet's mechanical data, top view): pins 3 4
+  // above 1 2, a apart along each winding and b between the windings; the potted body l × w centred
+  function cmcFp(k) {
+    const h = root.CadLib.CMC_HOUSINGS[k], d = h.pin + 0.4, pd = Math.max(d + 1, 2);
+    const pads = [["1", 0, h.b], ["2", h.a, h.b], ["3", 0, 0], ["4", h.a, 0]].map(([n, x, y], i) => pad(n, x, y, pd, d, i ? "circle" : "rect", n));
+    return fp(`CMC-${k}`, `Schaffner ${k} common-mode choke housing`, pads, [{ t: "rect", x: (h.a - h.l) / 2, y: (h.b - h.w) / 2, w: h.l, h: h.w }]);
+  }
   // a vactrol (KiCad OptoDevice PerkinElmer_VTL5C): the LED's leads (K pin 1, A pin 2) at one end of
   // the body, the cell's at the other
   const vtl5c = () => fp("VTL5C", "Vactrol VTL5C, axial (KiCad PerkinElmer_VTL5C)", [pad(1, 0, 0, 1.4, 0.7, "rect", "K"), pad(2, 0, 3.8, 1.4, 0.7, "circle", "A"), pad(3, 15, -0.64, 1.4, 0.7, "circle", "1"), pad(4, 15, 4.44, 1.4, 0.7, "circle", "2")],
@@ -864,6 +871,7 @@
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
     if ((m = /^RELAY-(G5LE-1|G5V-2)$/.exec(name))) return relayFp(m[1]);
+    if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
     if (name === "VTL5C") return vtl5c();
     if (name === "NEON-T2") return neonFp();
     if (name === "TO-220-5S" || name === "TO-220-11S") return to220Stagger(name === "TO-220-5S" ? 5 : 11);
@@ -1142,6 +1150,7 @@
       case "fuse": { const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2"); }
       case "ntc": { const m = L.NTCS[p.model] || L.NTCS["SL22 10005"]; return [`NTC-D${m.d}-P${m.p}`, "WIRE-2"]; }
       case "mov": { const m = L.MOVS[p.model] || L.MOVS.S10K275; return [`MOV-D${m.d}-P${m.p}`, "WIRE-2"]; }
+      case "cmchoke": { const m = L.CMCHOKES[p.model] || L.CMCHOKES["RN122-2-02-6M8"]; return [`CMC-${m.h}`, "WIRE-4"]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return first(z.p >= 5 ? "DIODE-15.24" : "DIODE-10.16", diodes); }
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];
       // transformers and filter chokes sit on the chassis (their weight, their field, their heat): wire pads

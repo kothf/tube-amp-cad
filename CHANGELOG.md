@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.276.0] - 2026-12-01
+
+### Added
+- **Antek toroidal power transformers** (20 models on *Power transformer*: AS-05T120 … AS-05T320,
+  AS-05TC200 … AS-05TC300, AS-1T150 … AS-1T350, AS-2T300, AS-2T350, AS-4T360), each from its test sheet: two
+  120 V primaries (120 V or the 240 V tap), the no-load volts and current, and the winding resistances (from the
+  short-circuit test where the sheet gives none). The loaded volts of each sheet's load test come out within 8 %.
+  In the parts panel: Transformers › Power Antek AS-1T250.
+- **Mains common-mode choke** (new part, Passive › Protection): Schaffner RN series, 13 models from RN112 to
+  RN152, 0.8 to 10 A, 1.8 to 33 mH. Two windings on one core (dots at 1 and 3) with their resistance and the
+  datasheet's 1 % leakage inductance: common-mode noise meets the full inductance, the mains current only the
+  resistance. The RN housings' four-pin footprints, a potted body in 3D, and a BOM row.
+- **6LF6** sweep tube (compactron, anode top cap, 40 W): ratings, pinout and capacitances from Sylvania's
+  sheet. It publishes only pulse characteristics, so the model is the 6KD6's curve shape scaled to its two pulse
+  points (both within 3 %).
+
 ## [3.275.0] - 2026-12-01
 
 ### Added
