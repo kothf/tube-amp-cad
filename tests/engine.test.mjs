@@ -22,9 +22,9 @@ const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
 const near = (actual, expected, relTol, msg) =>
   assert.ok(Math.abs(actual - expected) <= relTol * Math.abs(expected), `${msg}: got ${actual}, expected ${expected} ±${relTol * 100}%`);
 
-test("tube database: 111 tubes, every amplifier tube has Koren parameters", () => {
+test("tube database: 146 tubes, every amplifier tube has Koren parameters", () => {
   const db = globalThis.TUBE_DATABASE;
-  assert.equal(db.length, 111);
+  assert.equal(db.length, 146);
   for (const t of db) {
     if (t.category === "rectifier") assert.ok(E.RECTIFIER_PERVEANCE[t.commonName], `${t.commonName}: rectifier perveance`);
     else for (const k of ["mu", "kg", "kp", "kvb", "x"]) assert.ok(t.koren.Triode[k] > 0, `${t.commonName}: Triode.${k}`);
@@ -58,6 +58,35 @@ test("schematic tube symbols: pin numbers of the section, from the handbook pino
   assert.deepEqual([pins("12BH7A", "VL1.1"), pins("12BH7A", "VL1.2")].map(p => [p.A, p.G, p.K]), [["6", "7", "8"], ["1", "2", "3"]]);
   assert.deepEqual([pins("6AS7G", "VL1.1"), pins("6AS7G", "VL1.2")].map(p => [p.A, p.G, p.K, p.H]), [["5", "4", "6", "7,8"], ["2", "1", "3", "7,8"]]);
   assert.deepEqual(pins("KT66", "VL1", "pentode"), pins("6L6GC", "VL1", "pentode"));
+  // the 3.273.0 batch
+  for (const t of ["KT120", "KT150", "KT77"]) assert.deepEqual(pins(t, "VL1", "pentode"), pins("6L6GC", "VL1", "pentode"), t);
+  assert.deepEqual(pins("7591", "VL1", "pentode"), { A: "3", G: "6", G1: "6", G2: "4,8", K: "5", H: "2,7" });       // not the 6L6's
+  assert.deepEqual(pins("7868", "VL1", "pentode"), { A: "9", G: "2,6", G1: "2,6", G2: "1,7", K: "3", H: "4,5" });
+  assert.deepEqual(pins("6973", "VL1", "pentode"), { A: "9", G: "3,6", G1: "3,6", G2: "1,8", K: "7", H: "4,5" });
+  assert.deepEqual(pins("EL86", "VL1", "pentode"), { A: "7", G: "2", G1: "2", G2: "9", K: "3", H: "4,5" });
+  assert.deepEqual(pins("6HJ5", "VL1", "pentode"), { A: "7", G: "3,11", G1: "3,11", G2: "5,9", K: "2,4,10", H: "1,12" });
+  assert.deepEqual(pins("6KD6", "VL1", "pentode"), { A: "cap", G: "5,9", G1: "5,9", G2: "3,11", K: "2,4,10", H: "1,12" });
+  assert.deepEqual([pins("ECL86-T", "VL1.1"), pins("ECL86-P", "VL1.2", "pentode")].map(p => [p.A, p.G, p.K]), [["9", "1", "2"], ["6", "8", "7"]]);
+  // the 12DW7's two different triodes: each entry is its own section, whatever the designation says
+  assert.deepEqual([pins("12DW7-H", "VL1.1"), pins("12DW7-L", "VL1.2"), pins("12DW7-H", "VL1.2")].map(p => [p.A, p.G, p.K]), [["6", "7", "8"], ["1", "2", "3"], ["6", "7", "8"]]);
+  for (const t of ["5751", "12AV7", "6922"]) assert.deepEqual([pins(t, "VL1.1"), pins(t, "VL1.2")].map(p => [p.A, p.G, p.K]), [["6", "7", "8"], ["1", "2", "3"]], t);
+  assert.deepEqual(pins("6SJ7", "VL1", "pentode"), { A: "8", G: "4", G1: "4", G2: "6", K: "5,3", H: "2,7" });
+  assert.deepEqual(pins("EF184", "VL1", "pentode"), { A: "7", G: "2", G1: "2", G2: "8", K: "1,3,9", H: "4,5" });
+  assert.deepEqual(pins("6AU6", "VL1", "pentode"), { A: "5", G: "1", G1: "1", G2: "6", K: "7,2", H: "3,4" });
+  for (const t of ["45", "801A", "10Y"]) assert.deepEqual(pins(t, "VL1"), pins("2A3", "VL1"), t);
+  assert.deepEqual(pins("PX4", "VL1"), { A: "1", G: "2", G1: "", G2: "", K: "3,4" });                                // British B4
+  assert.deepEqual(pins("811A", "VL1"), { A: "cap", G: "3", G1: "", G2: "", K: "1,4" });
+  assert.deepEqual(pins("813", "VL1", "pentode"), { A: "cap", G: "4", G1: "4", G2: "3", K: "1,7,5" });
+  // ГУ-29: two tetrodes on one cathode and one screen, each anode a lead on top of the bulb
+  assert.deepEqual([pins("GU-29", "VL1.1", "pentode"), pins("GU-29", "VL1.2", "pentode")].map(p => [p.A, p.G1, p.G2, p.K, p.H]), [["cap1", "6", "3", "4", "1,5,7"], ["cap2", "2", "3", "4", "1,5,7"]]);
+  for (const t of ["6CW4", "7586"]) assert.deepEqual(pins(t, "VL1"), { A: "2", G: "4", G1: "", G2: "", K: "8", H: "10,12" }, t);
+  assert.deepEqual(pins("4P1L", "VL1", "pentode"), { A: "2", G: "6", G1: "6", G2: "3", K: "1,7,8,4" });
+  // the 3.274.0 rectifiers
+  for (const t of ["GZ37", "5V4G"]) assert.deepEqual(pins(t, "VL1"), { A1: "6", A2: "4", K: "8", H: "2,8" }, t);   // the GZ34's base
+  assert.deepEqual(pins("5R4GY", "VL1"), { A1: "6", A2: "4", K: "2,8" });                          // the 5U4G's base
+  assert.deepEqual(pins("EZ80", "VL1"), { A1: "1", A2: "7", K: "3", H: "4,5" });
+  assert.deepEqual(pins("6AX4GT", "VL1"), { A1: "5", K: "3", H: "7,8" });                          // one anode
+  assert.deepEqual(pins("6D22S", "VL1"), { A1: "1,3,6,8", K: "cap", H: "4,5" });          // the cathode on the top cap
   assert.deepEqual(pins("211", "VL1"), pins("845", "VL1"));
   assert.deepEqual(pins("5Y3GT", "VL1"), pins("5U4G", "VL1"));
   for (const [t, k] of [["EZ81", "3"], ["6X4", "7"]]) assert.equal(pins(t, "VL1").K, k, t);
@@ -275,6 +304,27 @@ test("choke-input supply from cold: steady state matches an independent RK4 inte
   near(avg(r.tran.nodes[6]), sum / n, 0.002, "B+ vs RK4 reference");
 });
 
+// a full-wave capacitor-input supply: two anodes each through rs, C, a resistive load; B+ averaged
+function fullWave(name, vrms, rs, C, RL, f) {
+  const vpk = vrms * Math.SQRT2, P = E.RECTIFIER_PERVEANCE[name];
+  const r = E.simulate({ nodeCount: 7, elements: [
+    { id: "HT1", kind: "VSRC", nodes: [1, 3], wave: "sine", freq: f, amp: vpk, dcValue: 0 },
+    { id: "HT2", kind: "VSRC", nodes: [3, 2], wave: "sine", freq: f, amp: vpk, dcValue: 0 },
+    { id: "Rct", kind: "R", nodes: [3, 0], r: 0.01 },
+    { id: "R1", kind: "R", nodes: [1, 5], r: rs }, { id: "R2", kind: "R", nodes: [2, 6], r: rs },
+    { id: "U", part: "a1", kind: "VDIODE", nodes: [5, 4], perveance: P }, { id: "U", part: "a2", kind: "VDIODE", nodes: [6, 4], perveance: P },
+    { id: "C1", kind: "C", nodes: [4, 0], c: C }, { id: "RL", kind: "R", nodes: [4, 0], r: RL }] }, { budgetMs: 6000 });
+  assert.ok(r.ok && r.tran.settled, `${name}: ${r.error || "not settled"}`);
+  return avg(r.tran.nodes[4]);
+}
+test("EZ80 and 5R4GY: capacitor-input supplies give their datasheets' output voltages", () => {
+  // Philips EZ80: 50 µF, 90 mA, protecting resistance per anode
+  for (const [v, rt, out] of [[250, 125, 260], [300, 215, 310], [350, 300, 360]]) near(fullWave("EZ80", v, rt, 50e-6, out / 0.09, 50), out, 0.03, `EZ80 2 × ${v} V`);
+  // RCA 5R4-GY (60 Hz): 4 µF, 700 V a plate, 125 Ω a plate: 700 V at 250 mA, 790 V at half load
+  near(fullWave("5R4GY", 700, 125, 4e-6, 700 / 0.25, 60), 700, 0.03, "5R4GY full load");
+  near(fullWave("5R4GY", 700, 125, 4e-6, 790 / 0.125, 60), 790, 0.03, "5R4GY half load");
+});
+
 test("5Y3GT, EZ81, 6X4: capacitor-input supply at the rated current matches RK4, drop in the datasheet order", () => {
   const drop = {};
   for (const [name, ma] of [["5Y3GT", 125], ["EZ81", 150], ["6X4", 70], ["GZ34", 150]]) {
@@ -362,7 +412,8 @@ for (const t of globalThis.TUBE_DATABASE.filter(t => t.category !== "rectifier")
   }
   if (t.koren.Pentode) {
     test(`${t.commonName}: triode-connected model matches the pentode strapped as a triode`, () => {
-      const P = t.koren.Pentode, T = t.koren.Triode, va = Math.min(250, t.vg2Max);
+      // at the voltage the triode connection was fitted around (scripts/fit-tubes.mjs): 250 V for most, more for a transmitting tube
+      const P = t.koren.Pentode, T = t.koren.Triode, va = Math.min(Math.max(...ds.points.map(p => p.va), 250), t.vg2Max);
       for (const frac of [0.25, 0.5, 1]) {
         // grid bias giving `frac` of the zero-bias strapped current
         const full = E.Koren.pentodeIa(va, 0, va, P) + E.Koren.screenI(0, va, P, va);
@@ -392,17 +443,19 @@ for (const [name, rk, ia, ig2, src] of [["EL84", 135, 48, 5.5, "Philips EL84"], 
 
 // Large signal: the published single-ended class-A results at full drive
 // (output power, THD and average currents) simulated in the datasheet's own
-// circuit. Tolerances: power ±10 %, THD ±30 %, currents ±12 %.
+// circuit. Tolerances: power ±10 %, THD ±30 %, currents ±12 %, wider where an entry's tol says so
+// (a model fitted to one idle point, carried to full drive).
 const { seStage } = await import("../scripts/fit-tubes.mjs");
 for (const ds of (await import("./datasheets.mjs")).DATASHEETS.filter(d => d.largeSignal)) {
   for (const ls of ds.largeSignal) {
     test(`full drive: ${ds.tube} single-ended, ${ls.b} V into ${ls.rl} Ω (${ds.source})`, () => {
       const m = seStage(tube(ds.tube).koren.Pentode, ls);
       assert.ok(m, "simulates");
-      near(m.pout, ls.pout, 0.1, `${ds.tube} output power (W)`);
-      near(m.thd, ls.thd, 0.3, `${ds.tube} THD (%)`);
-      if (ls.ia) near(m.ia, ls.ia, 0.12, `${ds.tube} average plate current at full drive (mA)`);
-      if (ls.ig2) near(m.ig2, ls.ig2, 0.12, `${ds.tube} average screen current at full drive (mA)`);
+      const tol = ls.tol || {};
+      near(m.pout, ls.pout, tol.pout || 0.1, `${ds.tube} output power (W)`);
+      near(m.thd, ls.thd, tol.thd || 0.3, `${ds.tube} THD (%)`);
+      if (ls.ia) near(m.ia, ls.ia, tol.ia || 0.12, `${ds.tube} average plate current at full drive (mA)`);
+      if (ls.ig2) near(m.ig2, ls.ig2, tol.ig2 || 0.12, `${ds.tube} average screen current at full drive (mA)`);
     });
   }
 }

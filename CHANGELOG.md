@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.274.0] - 2026-12-01
+
 ### Added
 - **Arduino and ESP32 boards with their own code.** A new palette group, *Microcontroller boards*: **Arduino UNO
   R3** and **Arduino Nano** (ATmega328P, 5 V) and **ESP32-DevKitC** (ESP32-WROOM-32E, 3.3 V). Each board carries a
@@ -27,6 +29,44 @@ and the project uses [Semantic Versioning](https://semver.org/).
   with the order numbers; header-socket footprints (ARDUINO-UNO, ARDUINO-NANO, ESP32-DEVKITC) with the boards'
   outlines and 3D bodies. Manual (EN and RU, section 6.11), README, hover hints (EN and RU), Russian interface,
   `tests/mcu.test.mjs`, `tests/e2e/10c-mcu.mjs`.
+
+## [3.273.0] - 2026-12-01
+
+### Added
+- **29 more tubes**, each from its maker's datasheet with its Koren model fitted to the published
+  operating points, its ratings, capacitances, socket and pinout: KT77, KT120, KT150, EL86 / 6CW5, 6973, 7591,
+  7868 (novar), the sweep tubes 6HJ5 and 6KD6 (compactron), ECL86 / 6GW8 (two sections), 12DW7 / ECC832 (its two
+  different triodes as 12DW7-H and 12DW7-L), 5751, 12AV7, 6922, 6SJ7, 6AU6 / EF94, EF184, the directly heated
+  triodes 45, PX4, 10Y and 801A, the transmitting 811A, 813 and ГУ-29 / 829B (two tetrodes, anodes on top
+  leads), the nuvistors 6CW4 and 7586, and the directly heated pentode 4П1Л. Full-drive single-ended results of
+  the EL86, 7591 and ECL86 are checked against their datasheets.
+- **6 more rectifiers**: GZ37, 5R4GY, 5V4G, EZ80 and the half-wave damper diodes 6AX4-GT and 6Д22С (cathode on the
+  top cap, slow warm-up), with perveances from the datasheets' plate curves and tables; the EZ80's and 5R4GY's
+  capacitor-input supplies reproduce their printed output voltages. 146 tubes in all.
+- The pentode triode-connection test now checks a transmitting tube at the voltage its model was fitted around.
+
+## [3.272.0] - 2026-12-01
+
+### Added
+- **Hammond 290 / 291 guitar-amp power transformers**, 33 models (290AX–290XX, 291AX–291LX) in the catalog power
+  transformer (now "Power transformer (Hammond 290 / 291 / 300)"), each read from Hammond's drawing: no-load
+  volts, every winding's resistance, the excitation current. Primaries by model: one 120 V (117 V) winding, two
+  120 V windings (series 240 V, parallel 120 V, 290SX also a 100 V tap) or one winding tapped 100–240 V; the tap
+  moves to the model's nearest when the model changes, and a 120 V-only part says it needs a step-down on 230 V
+  mains. Centre-tapped HV or a single winding for a bridge (no CT pin); a bias tap B, or a separate bias winding
+  X1 X2 on the models that have one. Parts panel: Power 291KX, guitar amp; search "guitar" or a part number.
+  Part number in the BOM; one wire pad per pin on the board.
+- **Hammond 1750 guitar-amp output transformers**: the Model list of the push-pull output transformer gains
+  1750D–1750Z (20 parts, 1700–10000 Ω, 15–100 W, 2/4/8/16 Ω secondaries) beside the 1750H, and the single-ended
+  one 1750A, 1750B and 1750C, from each drawing (whole-primary inductance and leakage, winding resistances, band).
+  A 1 kHz leakage figure that would miss the band the part is sold for (1750E, 1750J, 1750Z, 1750A, 1750B), a
+  missing one (1750G, 1750X) and the single-ended DC rating Hammond leaves out are worked out from the band and
+  the rated power, and the inspector says so. A model's secondary impedance is now its own (2, 3.2, 4, 8 or 16 Ω).
+- **Lundahl transformers** in the interstage / input transformer's Kind list: LL1538 microphone input (1:5,
+  primaries in parallel), LL1660/10mA single-ended interstage (Alt S, 1:1.125) and single-ended to push-pull grids
+  (Alt V, 1:1.78 CT), with the datasheets' ratios, inductances, DC currents and winding resistances; leakage and
+  capacitance (and the LL1538's inductance), which Lundahl does not give, are typical values that keep the
+  datasheet's band, and the inspector quotes the datasheet. Parts panel: Interstage LL1660, Mic input LL1538.
 
 ## [3.271.0] - 2026-12-01
 

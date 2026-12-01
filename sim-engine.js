@@ -135,7 +135,13 @@
     "GZ34": 3.5e-3,     // Mullard 5AR4: ~17 V @ 250 mA
     "5Y3GT": 3.31e-4,   // ~45 V @ 100 mA (the highest drop of the octal family)
     "EZ81": 1.01e-3,    // ~28 V @ 150 mA
-    "6X4": 6.78e-4      // ~22 V @ 70 mA
+    "6X4": 6.78e-4,     // ~22 V @ 70 mA
+    "GZ37": 7.6e-4,     // Chelmer GZ37 plate curve: 200 mA at 40 V, 400 mA at 67 V
+    "5R4GY": 4.7e-4,    // RCA plate curve: 200 mA at 52 V, 400 mA at 90 V, 600 mA at 120 V
+    "5V4G": 1.65e-3,    // RCA plate curve: 160 mA at 20 V, 400 mA at 40 V
+    "EZ80": 8.4e-4,     // Philips: 50 µF, 90 mA from 2 × 250…350 V gives the printed 260…360 V
+    "6AX4GT": 1.38e-3,  // RCA: 32 V at 250 mA (instantaneous)
+    "6D22S": 6.4e-3     // no drop on Svetlana's sheet: the 6DL3's 25 V at 800 mA (RCA), the tube it follows
   };
 
   // ---------------------------------------------------------------------------

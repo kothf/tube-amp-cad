@@ -116,6 +116,8 @@
     return { tau: own > 0 ? own : Math.round(w.tau * 10) / 10, auto: Math.round(w.tau * 10) / 10, own: own > 0, cls: w.cls, ph: w.ph,
       emit: 12 * ik, rated: ik, peak: bookPk > 0 ? bookPk / 1000 : 3 * ik, peakFromBook: bookPk > 0, directly: dh };
   }
+  // a single-anode rectifier (a TV damper diode, the 6Ц13П): one anode on its symbol, no second
+  const halfWave = t => !!(t && t.category === "rectifier" && t.pinout && !t.pinout.some(p => p.sym === "A2"));
   function tubeKind(t) {
     if (!t) return "triode";
     if (t.category === "rectifier") return "rectifier";
@@ -187,19 +189,89 @@
   const POWER_TX = {};
   Object.entries(HAMMOND).forEach(([k, [v, ma, nlv, nlvBias, iex, rp1, rp2, rhv, heaters]]) => {
     POWER_TX[k] = { name: "Hammond " + k, ma, rated: `${v}-0-${v} V ${ma} mA`, nlv: nlv / 2, nlvBias, vRef: 120, iex: iex / 1000, rp1, rp2, rHalf: rhv / 2, heaters,
-      taps: [100, 110, 120, 200, 220, 230, 240] };
+      taps: [100, 110, 120, 200, 220, 230, 240], series: "300", ct: true, bias: { v: 50, nlv: nlvBias, r: null, est: false }, aux: null, note: "" };
+  });
+  // Hammond 290 / 291 guitar-amp power transformers (replacements for the classic amps' own), from
+  // each part's drawing. Unlike the 300 series their primaries differ: one 120 V (or 117 V) winding,
+  // two 120 V windings (series 240 V, parallel 120 V), or one winding tapped 100 … 240 V; the HV is
+  // centre-tapped or a single winding (bridge); some have a bias tap on one HV half, some a separate
+  // bias / auxiliary winding. Values at the drawing's reference primary voltage (vRef), 60 Hz:
+  //   pri: R of the one primary | ["dual", R1, R2(, R of 100 V tap)] | [[tap V, R from the common], …]
+  //   hv: [rated V (per half if CT, else the whole winding), rated mA, no-load V of the whole winding,
+  //        DCR of the whole winding Ω, centre-tapped]
+  //   bias: [rated V from the centre tap, no-load V (null: not on the drawing), DCR of the tap's part (null)]
+  //   aux: [rated V, rated mA, no-load V, DCR Ω, centre-tapped]
+  //   iex: max excitation mA at vRef. Some 291s are the 290s' twins (the same drawing values).
+  const HAMMOND_GTR = {
+    "290AX": { pri: 3.927, hv: [325, 100, 702.4, 277.1, true], iex: 184, heaters: "6.3 V CT 2.25 A, 5 V 3 A", note: "also 275 V taps (not drawn)" },
+    "290BX": { pri: 3.261, hv: [330, 138, 701.89, 112.5, true], bias: [50, null, null], iex: 216, heaters: "6.3 V 3 A, 5 V 3 A" },
+    "290CX": { pri: 1.539, hv: [325, 207, 714.2, 83.99, true], bias: [50, 53.01, null], iex: 258, heaters: "5 V 3 A, 6.3 V CT 4.5 A" },
+    "290DX": { pri: 1.262, hv: [325, 230, 712.3, 70.27, true], bias: [50, 53.01, null], iex: 282, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "290EX": { pri: 1.291, hv: [330, 275, 686.2, 35.64, true], bias: [53, 55.21, 2.877], iex: 700, heaters: "6.4 V CT 4 A" },
+    "290FX": { pri: 0.785, hv: [320, 518, 665.26, 20.82, true], bias: [60, null, null], iex: 500, heaters: "6.5 V 5.5 A" },
+    "290GX": { pri: [[120, 4.015], [220, 7.361], [240, 8.03]], hv: [345, 150, 705.03, 91.5, true], iex: 473, heaters: "6.3 V CT 5 A", note: "primary tap resistances estimated in proportion to the whole primary's" },
+    "290HX": { pri: [[120, 2.415], [220, 4.428], [240, 4.830]], hv: [175, 420, 370.3, 21.08, true], aux: [98, 50, 104.5, 52.17, false], iex: 200, heaters: "6.3 V CT 7 A", note: "primary tap resistances estimated in proportion to the whole primary's" },
+    "290JX": { pri: ["dual", 2.178, 2.488], hv: [360, 450, 374.6, 14.24, false], aux: [43, 250, 45.08, 4.232, true], iex: 200, heaters: "6.3 V CT 8 A" },
+    "290KX": { pri: ["dual", 3.36, 3.80], hv: [332, 300, 345, 20.1, false], aux: [41, 100, 43.46, 12.0, true], iex: 193, heaters: "6.6 V CT 4 A" },
+    "290LX": { pri: ["dual", 3.42, 3.92], hv: [300, 230, 659.26, 77.8, true], iex: 220, heaters: "5 V 2 A, 6.3 V CT 4 A" },
+    "290MX": { pri: ["dual", 3.810, 4.251], hv: [275, 230, 617.45, 79.6, true], iex: 225.6, heaters: "5 V 3 A, 6.3 V CT 6 A" },
+    "290NX": { pri: [[100, 1.200], [120, 1.450], [220, 4.860], [230, 5.205], [240, 5.550]], vRef: 240, hv: [290, 265, 591.4, 68.30, true], iex: 212, heaters: "5 V 3.42 A, 6.3 V CT 6.8 A", note: "thermal fuse in the primary; 230 V tap resistance interpolated" },
+    "290PX": { pri: ["dual", 6.784, 8.055], hv: [305, 120, 669, 236.863, true], iex: 142, heaters: "5.1 V CT 3 A, 6.66 V CT 4 A" },
+    "290QX": { pri: ["dual", 7.903, 9.569], hv: [325, 270, 353.7, 49.11, false], aux: [25, 60, 27.27, 17.71, false], iex: 131, heaters: "6.3 V 3.1 A" },
+    "290RX": { pri: 0.510, hv: [168.5, 1100, 350.8, 5.865, true], aux: [54, 250, 56.22, 3.760, false], iex: 304, heaters: "6.4 V 3 A" },
+    "290SX": { pri: ["dual", 1.340, 1.240, 1.100], hv: [165, 1500, 348.7, 4.720, true], aux: [53, 750, 55.85, 1.680, false], iex: 306, heaters: "6.3 V 3.75 A" },
+    "290TX": { pri: 1.180, hv: [348, 500, 747.9, 46.16, true], bias: [52, 57.85, 6.140], iex: 237, heaters: "6.5 V 2 A, 5 V 2 A" },
+    "290UX": { pri: 4.140, vRef: 117, hv: [319, 120, 331.3, 44.94, false], aux: [39, 250, 40.95, 4.800, false], iex: 200, heaters: "6.6 V 3.75 A" },
+    "290VX": { pri: 1.520, vRef: 117, hv: [342, 500, 355.7, 10.34, false], aux: [52, 250, 55.12, 4.750, true], iex: 291, heaters: "6.3 V 3.75 A" },
+    "290WX": { pri: 22.92, hv: [237, 50, 255.9, 182.8, false], iex: 78, heaters: "6.6 V CT 1.05 A" },
+    "290XX": { pri: 4.708, vRef: 117, hv: [260, 170, 284.3, 52.17, false], aux: [20, 100, 21.20, 4.154, false], iex: 275, heaters: "6.3 V 3 A" },
+    "291AX": { pri: 4.892, hv: [325, 81, 698.6, 333.2, true], iex: 175, heaters: "6.3 V CT 2 A, 5 V 3 A" },
+    "291BX": { pri: 3.261, hv: [330, 138, 701.89, 112.5, true], bias: [50, null, null], iex: 216, heaters: "6.3 V 3 A, 5 V 3 A" },
+    "291CX": { pri: 1.539, hv: [325, 207, 715.18, 83.99, true], bias: [50, null, null], iex: 258, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "291DX": { pri: 1.262, hv: [325, 230, 712.29, 70.27, true], bias: [50, null, null], iex: 282, heaters: "5 V 3 A, 6.3 V CT 4 A" },
+    "291EX": { pri: 1.415, hv: [330, 276, 688.70, 40.13, true], bias: [53, null, null], iex: 398, heaters: "6.5 V 3.15 A" },
+    "291FX": { pri: 0.785, hv: [320, 518, 665.26, 20.82, true], bias: [60, null, null], iex: 500, heaters: "6.5 V 5.5 A" },
+    "291GX": { pri: 0.987, hv: [390, 200, 820.4, 81.22, true], iex: 367.2, heaters: "5 V 4 A, 6.3 V CT 8 A" },
+    "291HX": { pri: [[100, 2.966], [115, 3.409], [230, 9.114]], vRef: 115, hv: [320, 300, 337.5, 31.98, false], aux: [24, 300, 25.39, 2.574, true], iex: 168, heaters: "6.3 V CT 3 A" },
+    "291JX": { pri: 1.443, hv: [320, 500, 331.7, 11.76, false], aux: [60, 20, 62.31, 9.421, false], iex: 370, heaters: "6.65 V CT 2.5 A" },
+    "291KX": { pri: [[100, 1.262], [120, 1.513], [220, 4.458], [230, 4.666], [240, 4.862]], vRef: 240, hv: [345, 150, 707.1, 51.54, true], iex: 210, heaters: "5 V 2 A, 6.3 V CT 5 A" },
+    "291LX": { pri: 2.895, hv: [350, 100, 747.8, 265.1, true], iex: 200, heaters: "6.3 V CT 3 A, 5 V 3 A" }
+  };
+  Object.entries(HAMMOND_GTR).forEach(([k, g]) => {
+    const [v, ma, nlvW, rW, ct] = g.hv, nlv = ct ? nlvW / 2 : nlvW;
+    const taps = typeof g.pri === "number" ? [g.vRef || 120] : g.pri[0] === "dual" ? (g.pri.length > 3 ? [100, 120, 240] : [120, 240]) : g.pri.map(t => t[0]);
+    const bias = g.bias ? { v: g.bias[0], nlv: g.bias[1] || g.bias[0] * nlv / v, r: g.bias[2], est: !g.bias[1] } : null;
+    POWER_TX[k] = { name: "Hammond " + k, series: k.slice(0, 3), ma, rated: ct ? `${v}-0-${v} V ${ma} mA` : `${v} V ${ma} mA (no centre tap)`, nlv, nlvBias: bias ? bias.nlv : null, bias,
+      vRef: g.vRef || 120, iex: g.iex / 1000, rHalf: ct ? rW / 2 : rW, ct, heaters: g.heaters, taps, pri: g.pri,
+      aux: g.aux ? { v: g.aux[0], ma: g.aux[1], nlv: g.aux[2], r: g.aux[3], ct: g.aux[4] } : null, note: g.note || "" };
   });
   // The transformer for a primary tap: two 120 V windings in series on a
   // 200-240 V tap (both at tap/2), in parallel on 100-120 V. Winding "turns" are
   // volts at no load: tap volts on the primary give nlv on each HV half.
   // Magnetizing inductance from the maximum excitation current (a lower bound).
+  // A 290 / 291 primary: the tap in use (the nearest one the model has), its resistance; magnetizing
+  // inductance from the excitation current at the drawing's primary voltage, scaled by the turns in use.
+  const nearestTap = (m, t) => m.taps.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
   function powerTx(model, tap) {
-    const m = POWER_TX[model] || POWER_TX["373BX"], t = +tap || 230, series = t > 150;
-    const f = (series ? t / 2 : t) / m.vRef;                      // fraction of each 120 V winding in use
-    const rPri = series ? (m.rp1 + m.rp2) * f : (m.rp1 * f * m.rp2 * f) / (m.rp1 * f + m.rp2 * f);
-    const l120 = m.vRef / (2 * Math.PI * 60 * m.iex);             // one full 120 V winding
-    const lPri = l120 * Math.pow(series ? 2 * f : f, 2);
-    return { m, tap: t, series, rPri, lPri, nlv: m.nlv, nlvBias: m.nlvBias, rHalf: m.rHalf };
+    const m = POWER_TX[model] || POWER_TX["373BX"];
+    const base = { m, nlv: m.nlv, nlvBias: m.nlvBias, rHalf: m.rHalf, ct: m.ct, bias: m.bias, aux: m.aux };
+    if (m.series === "300") {
+      const t = +tap || 230, series = t > 150;
+      const f = (series ? t / 2 : t) / m.vRef;                      // fraction of each 120 V winding in use
+      const rPri = series ? (m.rp1 + m.rp2) * f : (m.rp1 * f * m.rp2 * f) / (m.rp1 * f + m.rp2 * f);
+      const l120 = m.vRef / (2 * Math.PI * 60 * m.iex);             // one full 120 V winding
+      const lPri = l120 * Math.pow(series ? 2 * f : f, 2);
+      return { ...base, tap: t, series, rPri, lPri };
+    }
+    const t = nearestTap(m, +tap || 120), p = m.pri;
+    let rPri, series = false;
+    if (typeof p === "number") rPri = p;
+    else if (p[0] === "dual") {
+      if (t === 100) rPri = p[3];                                    // the 100 V tap of the first winding alone
+      else if (t > 150) { rPri = p[1] + p[2]; series = true; } else rPri = p[1] * p[2] / (p[1] + p[2]);
+    } else rPri = p.find(q => q[0] === t)[1];
+    const lPri = m.vRef / (2 * Math.PI * 60 * m.iex) * Math.pow(t / m.vRef, 2);
+    return { ...base, tap: t, series, rPri, lPri };
   }
 
   // ---------------------------------------------------------------------------
@@ -947,10 +1019,16 @@
       // primary (left), iron core, centre-tapped HV secondary (right)
       ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.arc(-12, -30 + 5 + i * 10, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
       ctx.beginPath(); for (let i = 0; i < 8; i++) ctx.arc(12, -40 + 5 + i * 10, 5, Math.PI * 1.5, Math.PI / 2, true); ctx.stroke();
-      line(ctx, [0, -42, 0, 42]);
+      const m = powerTx(c.params.model).m, on = c.params.bias === "yes", aux = on && m.aux;
+      line(ctx, [0, -42, 0, aux ? 82 : 42]);
       line(ctx, [-40, -30, -12, -30]); line(ctx, [-40, 30, -12, 30]);
-      line(ctx, [12, -40, 40, -40]); line(ctx, [12, 0, 40, 0]); line(ctx, [12, 40, 40, 40]);
-      if (c.params.bias === "yes") line(ctx, [12, -20, 40, -20]);
+      line(ctx, [12, -40, 40, -40]); line(ctx, [12, 40, 40, 40]);
+      if (m.ct) line(ctx, [12, 0, 40, 0]);
+      if (on && m.bias) line(ctx, [12, -20, 40, -20]);
+      if (aux) {   // the separate bias winding, below the HV
+        ctx.beginPath(); for (let i = 0; i < 2; i++) ctx.arc(12, 60 + 5 + i * 10, 5, Math.PI * 1.5, Math.PI / 2, true); ctx.stroke();
+        line(ctx, [12, 60, 40, 60]); line(ctx, [12, 80, 40, 80]);
+      }
     },
     mains(ctx) {
       // IEC 60617 voltage source with the qualifying symbol for alternating current
@@ -1161,6 +1239,7 @@
         ctx.lineWidth = 1.6;
       };
       if (kind === "rectifier") {
+        if (halfWave(t)) { line(ctx, [-6, -16, 6, -16]); line(ctx, [0, -16, 0, -50]); cathode(); return; }
         line(ctx, [-24, -16, -14, -16]); line(ctx, [-20, -16, -20, -50]);
         line(ctx, [14, -16, 24, -16]); line(ctx, [20, -16, 20, -50]);
         cathode();
@@ -1584,7 +1663,18 @@
     { id: "is11pp", name: "Interstage 1:1 centre-tapped, ungapped (push-pull driver)", ratio: 1, lp: 150, dcrp: 600, dcrs: 650, llk: 25e-3, cs: 150e-12, idc: 0, ct: "yes" },
     { id: "mic10", name: "Microphone input 1:10 (150 Ω : 15 kΩ)", ratio: 10, lp: 8, dcrp: 20, dcrs: 2500, llk: 0.5e-3, cs: 50e-12, idc: 0, ct: "no" },
     { id: "mc10", name: "Moving-coil step-up 1:10 (40 Ω : 4 kΩ)", ratio: 10, lp: 2, dcrp: 3, dcrs: 300, llk: 0.1e-3, cs: 80e-12, idc: 0, ct: "no" },
-    { id: "line11", name: "Line input 1:1 (10 kΩ : 10 kΩ)", ratio: 1, lp: 20, dcrp: 50, dcrs: 60, llk: 2e-3, cs: 100e-12, idc: 0, ct: "no" }
+    { id: "line11", name: "Line input 1:1 (10 kΩ : 10 kΩ)", ratio: 1, lp: 20, dcrp: 50, dcrs: 60, llk: 2e-3, cs: 100e-12, idc: 0, ct: "no" },
+    // Lundahl parts, from their datasheets (lundahltransformers.com/wp-content/uploads/datasheets/<n>.pdf): turns
+    // ratio, inductance, DC current and the winding table's resistances in the named connection. Lundahl gives no
+    // leakage or capacitance (and no inductance for the LL1538): those are typical values that keep the
+    // datasheet's band (the leakage resonating with the capacitance at about twice its top, the LL1538's
+    // inductance 0.3 dB down at 10 Hz from 200 Ω and its own 22 Ω), and the info says so.
+    { id: "ll1538", name: "Lundahl LL1538 microphone input 1:5 (primaries in parallel)", ratio: 5, lp: 13, dcrp: 22, dcrs: 1760, llk: 0.5e-3, cs: 50e-12, idc: 0, ct: "no",
+      src: "LL1538: 1+1 : 5, 44 Ω per primary (two in parallel), 880 Ω per secondary half, 10 Hz – 100 kHz ±0.3 dB from 200 Ω, unterminated; inductance, leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1660s", name: "Lundahl LL1660/10mA single-ended interstage 1:1.125 (Alt S)", ratio: 1.125, lp: 130, dcrp: 1110, dcrs: 1250, llk: 31e-3, cs: 100e-12, idc: 10e-3, ct: "no",
+      src: "LL1660/10mA Alt S: 4 : 4.5, 130 H gapped for 10 mA, 25 Hz – 40 kHz ±1 dB from 14 kΩ, primaries 2 × 315 + 2 × 240 Ω in series, secondaries 2 × 625 Ω; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1660v", name: "Lundahl LL1660/10mA single-ended to push-pull grids 1:1.78 CT (Alt V)", ratio: 1.778, lp: 42, dcrp: 312, dcrs: 1110, llk: 22e-3, cs: 100e-12, idc: 18e-3, ct: "yes",
+      src: "LL1660/10mA Alt V: 2.25 : 2 + 2, 42 H gapped for 18 mA, 25 Hz – 30 kHz ±1 dB from 3.5 kΩ, primary the two 625 Ω sections in parallel, secondary 2 × 315 + 2 × 240 Ω; leakage and capacitance typical (not on the datasheet)" }
   ];
   const ITX_KEYS = ["ratio", "lp", "dcrp", "dcrs", "llk", "cs", "idc", "ct"];
   const ITX_FIELD_NAMES = { ratio: "turns ratio", lp: "primary inductance", dcrp: "primary DCR", dcrs: "secondary DCR", llk: "leakage", cs: "winding capacitance", idc: "DC rating", ct: "centre tap" };
@@ -1617,6 +1707,10 @@
     "1628SEA": ["Hammond", 5000, 30, 120, 48, 0, 171, 0.514, 20, 20000],
     "1629SEA": ["Hammond", 6500, 30, 100, 55, 0, 197, 0.517, 20, 20000],
     "1640SEA": ["Hammond", 1250, 30, 200, 14, 0, 28, 0.520, 20, 20000],
+    // small guitar amps' single-ended replacements; no DC rating on the drawings (0: the rated power's)
+    "1750A": ["Hammond", 25000, 3.5, 0, 31.0, 0, 1065, 0.966, 70, 15000],
+    "1750B": ["Hammond", 5482, 10, 0, 6.54, 0, 254.6, 0.420, 70, 10000],
+    "1750C": ["Hammond", 5000, 5, 50, 14.25, 54.28e-3, 255.84, 0.295, 70, 15000, 0, 3.2],
     "XSE15-5K": ["Edcor", 5000, 15, 100, 0, 0, 0, 0, 70, 18000, 0.5],
     "GXSE15-5K": ["Edcor", 5000, 15, 100, 0, 0, 0, 0, 40, 18000, 0.5],
     "CXSE25-3K": ["Edcor", 3000, 25, 200, 0, 0, 0, 0, 20, 20000, 0.5],
@@ -1639,6 +1733,31 @@
     // a guitar amp's replacement (Fender Deluxe style, 2 × 6V6): the drawing gives the whole primary,
     // 21.4 H and 13.54 mH, so a half is a quarter and a half of them
     "1750H": ["Hammond", 6600, 20, 5.35, 6.77e-3, 214, 0.41, 70, 15000],
+    // the other 1750 guitar-amp replacements, the same way (whole-primary figures: a half is a quarter of the
+    // inductance and half the leakage; 1750G, 1750P, 1750S, 1750X and 1750Z measured at 50–400 Hz and 10–240 V,
+    // 1750X's from its excitation current). Leakage 0 where the drawing's 1 kHz, 1 V figure would miss the band
+    // it is sold for (1750E, 1750J, 1750Z) or none is given (1750G, 1750X); a last entry is the secondary's
+    // impedance for its DCR when the part has no 8 Ω tap
+    "1750D": ["Hammond", 2350, 100, 2.55, 0.00283, 33.96, 0.69, 70, 15000],
+    "1750E": ["Hammond", 8500, 15, 6, 0, 150, 0.45, 70, 10000],
+    "1750F": ["Hammond", 6950, 15, 0.9975, 0.003515, 97.36, 0.409, 70, 15000],
+    "1750G": ["Hammond", 3800, 50, 31.83, 0, 47.81, 0.25, 50, 12000, 0, 16],
+    "1750J": ["Hammond", 4000, 40, 4.95, 0, 92.5, 0.4, 70, 15000, 0, 4],
+    "1750K": ["Hammond", 4000, 50, 3.125, 0.00167, 44.72, 0.18, 70, 15000, 0, 2],
+    "1750L": ["Hammond", 4200, 60, 1.63, 0.002465, 49.3, 0.17, 70, 15000, 0, 4],
+    "1750M": ["Hammond", 4200, 50, 1.4, 0.004015, 34, 0.355, 70, 15000],
+    "1750N": ["Hammond", 3200, 50, 4.575, 0.006705, 42.44, 0.77, 50, 12000, 0, 4],
+    "1750P": ["Hammond", 3400, 50, 5.6625, 0.00515, 41.09, 0.506, 50, 12000],
+    "1750Q": ["Hammond", 7371, 50, 9.5, 0.009935, 42.44, 0.58, 70, 15000, 0, 16],
+    "1750R": ["Hammond", 2000, 100, 1.21, 0.005685, 12.86, 0.222, 50, 12000, 0, 16],
+    "1750S": ["Hammond", 5100, 25, 14.1, 0.005685, 190, 0.751, 50, 12000],
+    "1750T": ["Hammond", 4000, 30, 3.8, 0.002305, 57, 0.52, 70, 15000, 0, 16],
+    "1750U": ["Hammond", 1700, 100, 2.2125, 0.003985, 15.96, 0.32, 50, 12000, 0, 16],
+    "1750V": ["Hammond", 4000, 30, 1.575, 0.00257, 70.34, 0.72, 70, 15000, 0, 16],
+    "1750W": ["Hammond", 2000, 100, 0.625, 0.000655, 11.4, 0.41, 70, 15000, 0, 4],
+    "1750X": ["Hammond", 1700, 100, 1.5925, 0, 16.31, 0.17, 50, 12000],
+    "1750Y": ["Hammond", 6200, 15, 3.65, 0.00702, 144.5, 0.48, 70, 15000],
+    "1750Z": ["Hammond", 10000, 20, 41, 0, 630.1, 0.706, 70, 15000],
     "XPP15-8K": ["Edcor", 8000, 15, 0, 0, 0, 0, 70, 18000, 1],
     "GXPP15-8K": ["Edcor", 8000, 15, 0, 0, 0, 0, 40, 18000, 1],
     "CXPP25-6.6K": ["Edcor", 6600, 25, 0, 0, 0, 0, 20, 20000, 1],
@@ -1656,22 +1775,24 @@
   };
   // each model as the generic part's fields (zs 8 Ω; cw a typical winding capacitance, which no maker gives)
   const OPT_SE = {}, OPT_PP = {};
-  Object.entries(OPT_SE_DATA).forEach(([k, [maker, zp, w, ma, lp, llk, dcrp, dcrs, flo, fhi, loss]]) => {
+  Object.entries(OPT_SE_DATA).forEach(([k, [maker, zp, w, ma, lp, llk, dcrp, dcrs, flo, fhi, loss, zs = 8]]) => {
     const est = [];
+    // a class-A stage's quiescent current for its rated power (P = I² Zp / 2)
+    if (!ma) { ma = Math.round(1000 * Math.sqrt(2 * w / zp)); est.push("DC rating"); }
     if (!lp) { lp = optDerive.lp(zp, flo); est.push("primary inductance"); }
     if (!llk) { llk = optDerive.llk(zp, fhi); est.push("leakage"); }
     if (!dcrp) { dcrp = optDerive.dcr(zp, loss); dcrs = dcrp * 8 / zp; est.push("winding resistances"); }
     OPT_SE[k] = { name: `${maker} ${k}`, maker, w, ma, flo, fhi, est,
-      p: { zp, zs: 8, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 200e-12, dcrp: +dcrp.toPrecision(3), dcrs: +dcrs.toPrecision(3), idc: ma / 1000, pw: w, flo } };
+      p: { zp, zs, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 200e-12, dcrp: +dcrp.toPrecision(3), dcrs: +dcrs.toPrecision(3), idc: ma / 1000, pw: w, flo } };
   });
-  Object.entries(OPT_PP_DATA).forEach(([k, [maker, zaa, w, lh, llkh, dcrh, dcrs, flo, fhi, loss]]) => {
+  Object.entries(OPT_PP_DATA).forEach(([k, [maker, zaa, w, lh, llkh, dcrh, dcrs, flo, fhi, loss, zs = 8]]) => {
     const est = [];
     let lp = 4 * lh, llk = 2 * llkh;
     if (!lh) { lp = optDerive.lp(zaa, flo); est.push("primary inductance"); }
     if (!llkh) { llk = optDerive.llk(zaa, fhi); est.push("leakage"); }
     if (!dcrh) { const r = optDerive.dcr(zaa, loss); dcrh = r / 2; dcrs = r * 8 / zaa; est.push("winding resistances"); }
     OPT_PP[k] = { name: `${maker} ${k}`, maker, w, flo, fhi, est,
-      p: { zaa, zs: 8, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 300e-12, tap: 40, dcrp: +dcrh.toPrecision(4), dcrs: +dcrs.toPrecision(3), pw: w, flo } };
+      p: { zaa, zs, lp: +lp.toPrecision(3), llk: +llk.toPrecision(3), cw: 300e-12, tap: 40, dcrp: +dcrh.toPrecision(4), dcrs: +dcrs.toPrecision(3), pw: w, flo } };
   });
   // the fields a model sets, and those that must match for the part to show the model's name (the
   // secondary impedance and its resistance may be changed: another tap of the same transformer)
@@ -1725,7 +1846,7 @@
     t += cw > 0 && llk > 0 ? `, and the leakage resonates with the winding capacitance at ${f(1 / (2 * Math.PI * Math.sqrt(llk * cw)))}. ` : ". ";
     if (+p.pw > 0 && +p.flo > 0) t += `The core takes ${fmtEng(+p.pw, "W")} down to ${f(+p.flo)}${pp ? "" : ` with ${fmtEng(+p.idc || 0, "A")} DC`}; below that the power it passes before saturating falls with the square of the frequency, and past it the bass distorts and the primary current peaks${pp ? ". DC out of balance between the halves shifts the core towards saturation" : ""}. `;
     else t += "Rated power 0: the core never saturates. ";
-    if (m && m.est.length) t += `Not given by ${m.maker}, worked out from the band and the insertion loss: ${m.est.join(", ")}. `;
+    if (m && m.est.length) t += m.maker === "Hammond" ? `Not on the drawing, or out of keeping with the band the part is sold for, so worked out from the band and the rated power: ${m.est.join(", ")}. ` : `Not given by ${m.maker}, worked out from the band and the insertion loss: ${m.est.join(", ")}. `;
     if (m) t += "Winding capacitance: typical (no maker gives it).";
     return t.trim();
   }
@@ -2637,7 +2758,7 @@
           `It steps the voltage up ${fmtEng(n, "")} times and the impedance ${fmtEng(n * n, "")} times. The bass falls where the primary inductance (${fmtEng(p.lp, "H")}) meets the source resistance; ` +
           `the treble where the leakage inductance (${fmtEng(p.llk, "H")}) resonates with the secondary's capacitance (${fmtEng(p.cs, "F")}, ${fmtEng(p.cs * n * n, "F")} seen at the primary): ` +
           `load the secondary to damp that peak. ${+p.idc > 0 ? `Gapped for ${fmtEng(p.idc, "A")} of DC in the primary (the driver's idle current, parafeed not needed).` : "Ungapped: keep DC out of the primary (parafeed through a capacitor, or a push-pull driver)."} ` +
-          "Not modelled: core saturation and losses (Checks warn when the DC exceeds the rating).";
+          "Not modelled: core saturation and losses (Checks warn when the DC exceeds the rating)." + (m && m.src ? ` Datasheet: ${m.src}.` : "");
       },
       build: (c, net, alloc, out) => {
         const p = c.params, n = Math.max(+p.ratio || 1, 1e-3), lp = Math.max(+p.lp || 1, 1e-3), k = Math.min(0.99999, Math.sqrt(Math.max(0, 1 - Math.max(+p.llk || 0, 0) / lp)));
@@ -2901,44 +3022,72 @@
       }
     },
     ptx_cat: {
-      name: "Power transformer (Hammond 300 series)", prefix: "T", group: "Transformers", bbox: [-40, -44, 40, 44],
+      name: "Power transformer (Hammond 290 / 291 / 300)", prefix: "T", group: "Transformers",
+      bbox: c => (c && powerTx(c.params.model).aux && c.params.bias === "yes" ? [-40, -44, 40, 84] : [-40, -44, 40, 44]),
       defaults: { model: "373BX", tap: "230", bias: "no" },
-      // primary on the left (wire an AC mains source to it), HV winding on the right
+      // primary on the left (wire an AC mains source to it), HV winding on the right (no CT pin on a
+      // single-winding HV); the bias tap B on the HT1 half, or a separate winding X1 X2 below
       pins: c => {
-        const p = [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" },
-          { id: "HT1", x: 40, y: -40 }, { id: "CT", x: 40, y: 0, name: "centre tap" }, { id: "HT2", x: 40, y: 40 }];
-        if (c.params.bias === "yes") p.push({ id: "B", x: 40, y: -20, name: "bias tap" });
+        const m = powerTx(c.params.model).m, on = c.params.bias === "yes";
+        const p = [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" }, { id: "HT1", x: 40, y: -40 }];
+        if (m.ct) p.push({ id: "CT", x: 40, y: 0, name: "centre tap" });
+        p.push({ id: "HT2", x: 40, y: 40 });
+        if (on && m.bias) p.push({ id: "B", x: 40, y: -20, name: "bias tap" });
+        if (on && m.aux) p.push({ id: "X1", x: 40, y: 60, name: "bias winding" }, { id: "X2", x: 40, y: 80, name: "bias winding" });
         return p;
       },
-      value: c => `${c.params.model} ${c.params.tap}V`,
+      value: c => `${c.params.model} ${powerTx(c.params.model, c.params.tap).tap}V`,
       fields: [
-        { key: "model", label: "Model", kind: "select", options: () => Object.entries(POWER_TX).map(([k, m]) => [k, `${k} · ${m.rated}`]), wide: true },
-        { key: "tap", label: "Primary tap", kind: "select", options: c => (POWER_TX[c.params.model] || POWER_TX["373BX"]).taps.map(t => [String(t), t + (t > 150 ? " V (primaries in series)" : " V (primaries in parallel)")]), wide: true },
-        { key: "bias", label: "Bias tap pin", kind: "select", options: [["no", "Hidden"], ["yes", "Shown (≈50 V)"]] }
+        { key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(POWER_TX).map(([k, m]) => [k, `${k} · ${m.rated}`]),
+          // a tap the new model lacks moves to its nearest one
+          apply: (c, v) => { c.params.model = v; const m = POWER_TX[v]; if (m && !m.taps.includes(+c.params.tap)) c.params.tap = String(nearestTap(m, +c.params.tap || 120)); if (m && !m.bias && !m.aux) c.params.bias = "no"; } },
+        { key: "tap", label: "Primary tap", kind: "select", wide: true, options: c => {
+          const m = POWER_TX[c.params.model] || POWER_TX["373BX"], dual = m.series === "300" || (Array.isArray(m.pri) && m.pri[0] === "dual");
+          return m.taps.map(t => [String(t), t + " V" + (!dual ? "" : t === 100 && m.series !== "300" ? " (100 V tap of one primary)" : t > 150 ? " (primaries in series)" : " (primaries in parallel)")]);
+        } },
+        { key: "bias", label: "Bias tap pin", kind: "select", options: c => {
+          const m = POWER_TX[c.params.model] || POWER_TX["373BX"];
+          if (m.bias) return [["no", "Hidden"], ["yes", `Shown (≈${m.bias.v} V tap)`]];
+          if (m.aux) return [["no", "Hidden"], ["yes", `Shown (${m.aux.v} V winding, X1 X2)`]];
+          return [["no", "None on this model"]];
+        } }
       ],
       info: c => {
-        const h = powerTx(c.params.model, c.params.tap), m = h.m;
-        return `${m.name}: ${m.rated} under load, 50 V bias tap, heaters ${m.heaters} (not simulated). ` +
-          `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V per HV half at no load (${(h.nlv * 2).toFixed(1)} V CT). ` +
-          `DCR ${(h.rHalf).toFixed(1)} Ω per half, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. Wire an AC mains source to the primary.`;
+        const h = powerTx(c.params.model, c.params.tap), m = h.m, half = m.ct ? "per HV half" : "on the HV winding";
+        const extra = m.bias ? `${m.bias.v} V bias tap${m.bias.est ? " (no-load volts estimated)" : ""}` : m.aux ? `separate ${m.aux.v} V${m.aux.ct ? " CT" : ""} ${m.aux.ma} mA bias winding (no-load ${m.aux.nlv} V${m.aux.ct ? ", centre tap not drawn" : ""})` : "no bias tap";
+        const mains = m.taps.every(t => t < 150) ? ` It has a ${m.taps.join(" / ")} V primary only: on 230 V mains it needs a step-down transformer.` : "";
+        return `${m.name}: ${m.rated} under load, ${extra}, heaters ${m.heaters} (not simulated). ` +
+          `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V ${half} at no load${m.ct ? ` (${(h.nlv * 2).toFixed(1)} V CT)` : " (for a bridge rectifier)"}. ` +
+          `DCR ${(h.rHalf).toFixed(1)} Ω ${m.ct ? "per half" : ""}, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. ${m.note ? m.note[0].toUpperCase() + m.note.slice(1) + ". " : ""}Wire an AC mains source to the primary.${mains}`;
       },
+      partNo: c => (POWER_TX[c.params.model] ? c.params.model : ""),
       build: (c, net, alloc, out) => {
-        const h = powerTx(c.params.model, c.params.tap), bias = c.params.bias === "yes";
-        const pa = alloc(), h1 = alloc(), h2 = alloc();
+        const h = powerTx(c.params.model, c.params.tap), on = c.params.bias === "yes", bias = on && h.bias, aux = on && h.aux;
+        const pa = alloc(), h1 = alloc();
         out.push({ id: c.id + "#rp", kind: "R", nodes: [net("P1"), pa], r: Math.max(h.rPri, 1e-3) });
         const windings = [{ a: pa, b: net("P2"), turns: h.tap }];
-        if (bias) {   // the bias tap sits on the HT1 half, 50 V from the centre tap: HT1 -> B -> CT
-          const fb = h.nlvBias / h.nlv, bb = alloc();
-          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: h.rHalf * (1 - fb) });
+        // a single HV winding: one winding HT1 -> HT2 (its "half" is the whole)
+        const mid = h.ct ? net("CT") : null;
+        if (bias) {   // the bias tap sits on the HT1 half, a few tens of volts from the centre tap: HT1 -> B -> CT
+          const fb = h.nlvBias / h.nlv, bb = alloc(), rb = h.bias.r !== null && h.bias.r !== undefined ? Math.min(h.bias.r, h.rHalf) : h.rHalf * fb;
+          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: Math.max(h.rHalf - rb, 1e-3) });
           windings.push({ a: h1, b: net("B"), turns: h.nlv - h.nlvBias });
-          out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), bb], r: h.rHalf * fb });
-          windings.push({ a: bb, b: net("CT"), turns: h.nlvBias });
+          out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), bb], r: Math.max(rb, 1e-3) });
+          windings.push({ a: bb, b: mid, turns: h.nlvBias });
         } else {
-          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: h.rHalf });
-          windings.push({ a: h1, b: net("CT"), turns: h.nlv });
+          out.push({ id: c.id + "#r1", kind: "R", nodes: [net("HT1"), h1], r: Math.max(h.rHalf, 1e-3) });
+          windings.push({ a: h1, b: h.ct ? mid : net("HT2"), turns: h.nlv });
         }
-        out.push({ id: c.id + "#r2", kind: "R", nodes: [net("HT2"), h2], r: h.rHalf });
-        windings.push({ a: net("CT"), b: h2, turns: h.nlv });
+        if (h.ct) {
+          const h2 = alloc();
+          out.push({ id: c.id + "#r2", kind: "R", nodes: [net("HT2"), h2], r: h.rHalf });
+          windings.push({ a: mid, b: h2, turns: h.nlv });
+        }
+        if (aux) {
+          const xa = alloc();
+          out.push({ id: c.id + "#rx", kind: "R", nodes: [net("X1"), xa], r: Math.max(h.aux.r, 1e-3) });
+          windings.push({ a: xa, b: net("X2"), turns: h.aux.nlv });
+        }
         out.push({ id: c.id, kind: "XFMR", nodes: [], lp: h.lPri, k: 0.999, primaryTurns: h.tap, windings });
       }
     },
@@ -2999,7 +3148,8 @@
       defaults: { tube: "12AX7", connection: "triode" },
       pins: c => {
         const t = tubeByName(c.params.tube), kind = tubeKind(t);
-        if (kind === "rectifier") return [{ id: "A1", x: -20, y: -50, name: "anode 1" }, { id: "A2", x: 20, y: -50, name: "anode 2" }, { id: "K", x: 0, y: 50, name: "cathode" }];
+        if (kind === "rectifier") return halfWave(t) ? [{ id: "A1", x: 0, y: -50, name: "anode" }, { id: "K", x: 0, y: 50, name: "cathode" }]
+          : [{ id: "A1", x: -20, y: -50, name: "anode 1" }, { id: "A2", x: 20, y: -50, name: "anode 2" }, { id: "K", x: 0, y: 50, name: "cathode" }];
         if ((c.params.connection || kind) === "pentode") return [{ id: "A", x: 0, y: -50, name: "anode" }, { id: "G1", x: -50, y: 0, name: "control grid" }, { id: "G2", x: 50, y: -10, name: "screen grid" }, { id: "K", x: 0, y: 50, name: "cathode" }];
         return [{ id: "A", x: 0, y: -50, name: "anode" }, { id: "G", x: -50, y: 0, name: "grid" }, { id: "K", x: 0, y: 50, name: "cathode" }];
       },
@@ -3021,7 +3171,7 @@
         if (!k.length) k = filament.length ? filament : heater;
         if (kind === "rectifier") {
           out.A1 = pick(["A1", "A"]); if (!out.A1.length) out.A1 = cap;
-          out.A2 = pick(["A2"]);
+          if (!halfWave(t)) out.A2 = pick(["A2"]);
         } else {
           out.A = pick(tp ? ["A" + tp] : twin ? ["A" + sec] : ["A"]); if (!out.A.length) out.A = cap;
           out.G = pick(tp === "T" ? ["GT"] : twin ? ["G" + sec, "G1" + q] : ["G", "G1"]);
@@ -3058,9 +3208,11 @@
         if (kind === "rectifier") {
           const P = (root.TubeSimEngine.RECTIFIER_PERVEANCE[t.commonName]) || 1e-3;
           out.push({ id: c.id, part: "a1", kind: "VDIODE", nodes: [net("A1"), net("K")], perveance: P, heat });
-          out.push({ id: c.id, part: "a2", kind: "VDIODE", nodes: [net("A2"), net("K")], perveance: P, heat });
           const C = t.caps && t.caps.rectifier;
-          if (C) out.push({ id: c.id + "#cak1", kind: "C", nodes: [net("A1"), net("K")], c: C.cak }, { id: c.id + "#cak2", kind: "C", nodes: [net("A2"), net("K")], c: C.cak });
+          if (C) out.push({ id: c.id + "#cak1", kind: "C", nodes: [net("A1"), net("K")], c: C.cak });
+          if (halfWave(t)) return;
+          out.push({ id: c.id, part: "a2", kind: "VDIODE", nodes: [net("A2"), net("K")], perveance: P, heat });
+          if (C) out.push({ id: c.id + "#cak2", kind: "C", nodes: [net("A2"), net("K")], c: C.cak });
         } else if ((c.params.connection || kind) === "pentode" && t.koren.Pentode) {
           out.push({ id: c.id, kind: "PENTODE", nodes: [net("A"), net("G1"), net("G2"), net("K")], model: t.koren.Pentode, heat });
           // interelectrode capacitances (tube-db.js TUBE_CAPS): input to the cathode, output from it
@@ -3979,7 +4131,7 @@
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
-      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"],
+      ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"], ["itx", itxPreset("ll1660v"), "Interstage LL1660 (Lundahl), SE to PP"], ["itx", itxPreset("ll1538"), "Mic input LL1538 (Lundahl)"],
       ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
@@ -4053,7 +4205,7 @@
         const d = R.tubeData(), kv = R.kv;
         if (!d) return R.note("No data.");
         if (d.kind === "rectifier")
-          return kv("Anode 1 current", fmtEng(d.a1 ? d.a1.i : 0, "A")) + kv("Anode 2 current", fmtEng(d.a2 ? d.a2.i : 0, "A")) + R.limitRows()
+          return (d.a2 ? kv("Anode 1 current", fmtEng(d.a1 ? d.a1.i : 0, "A")) + kv("Anode 2 current", fmtEng(d.a2.i, "A")) : kv("Anode current", fmtEng(d.a1 ? d.a1.i : 0, "A"))) + R.limitRows()
             + R.note("Anode currents are averages over the settled cycle; the peak is drawn while the reservoir capacitor charges.");
         const dc = d.dc, pa = dc.vak * dc.ia, over = pa > d.paMax;
         let h = kv("Va (anode–cathode)", fmtEng(dc.vak, "V", 1), dc.vak > d.vaMax ? "bad" : "");

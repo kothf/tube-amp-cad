@@ -2,7 +2,7 @@
  * Transformer models in the inspector: the Model (or Kind) picked is kept with the part, so its
  * type stays shown after a value is typed over it (marked edited), "Custom" stays custom, old
  * files are recognised by their values, and every example transformer from a catalogue shows
- * its model (node --test).
+ * its model, and the Hammond 1750 guitar-amp output transformers from their drawings (node --test).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,6 +12,7 @@ import { runInThisContext } from "node:vm";
 for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const L = globalThis.CadLib;
 const field = (type, key) => L.LIB[type].fields.find(f => f.key === key);
+const near = (a, e, tol, msg) => assert.ok(Math.abs(a - e) <= tol * Math.abs(e), `${msg}: got ${a}, expected ${e}`);
 const part = (type, params) => ({ type, params: Object.assign({}, L.LIB[type].defaults, params) });
 
 test("a picked output transformer model stays shown when a value is typed over it", () => {
@@ -62,4 +63,20 @@ test("every example transformer from a catalogue shows its model, with the datas
     }
   }
   assert.deepEqual(seen, { "04": "1627SEA", 13: "1627SEA", 14: "1608", 15: "1750H" });
+});
+
+test("the Hammond 1750 guitar-amp output transformers: the drawings' values, their own secondary impedance, the worked-out ones named", () => {
+  assert.deepEqual(Object.keys(L.OPT_PP).filter(k => /^1750/.test(k)).length, 21);
+  assert.deepEqual(Object.keys(L.OPT_SE).filter(k => /^1750/.test(k)), ["1750A", "1750B", "1750C"]);
+  // whole-primary figures as drawn: 1750M 4.2 kΩ, 5.60 H, 8.03 mH, 68.0 Ω (34.0 per half), 0.355 Ω on 8 Ω
+  const m = L.OPT_PP["1750M"].p;
+  assert.deepEqual([m.zaa, m.zs, m.lp, m.llk, m.dcrp, m.dcrs, m.pw], [4200, 8, 5.6, 0.00803, 34, 0.355, 50]);
+  assert.deepEqual([L.OPT_PP["1750K"].p.zs, L.OPT_PP["1750J"].p.zs, L.OPT_PP["1750Q"].p.zs, L.OPT_SE["1750C"].p.zs], [2, 4, 16, 3.2]);
+  assert.deepEqual(L.OPT_PP["1750J"].est, ["leakage"]);
+  assert.deepEqual(L.OPT_SE["1750A"].est, ["DC rating", "leakage"]);
+  near(L.OPT_SE["1750A"].p.idc, Math.sqrt(2 * 3.5 / 25000), 0.03, "1750A DC from its 3.5 W");
+  const c = part("opt_pp"); field("opt_pp", "model").apply(c, "1750J");
+  assert.match(L.LIB.opt_pp.info(c), /Not on the drawing, or out of keeping with the band .*: leakage\./);
+  // every drawn leakage keeps its band: the treble 1 dB point at or above the top of the band
+  for (const [k, x] of Object.entries(L.OPT_PP)) if (/^1750/.test(k)) assert.ok(x.p.llk <= 1.0176 * x.p.zaa / (2 * Math.PI * x.fhi) * 1.005, k);
 });
