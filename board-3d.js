@@ -783,6 +783,28 @@
       // the disc on edge over its leads (a varistor blue, an inrush thermistor black)
       const r = +m[2] / 2, w = fp.silk.find(q => q.t === "rect").h, zc = r + 3;
       out.push(cylY(0, zc, r, -w / 2, w / 2, m[1] === "MOV" ? C.trim : C.black, to)); pads.forEach(p => lead(p.x, p.y, zc - r * 0.6));
+    } else if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name)) && root.TubeLcd && root.TubeLcd.MODELS[m[1]]) {
+      // a display module standing on its header: the pins and their black spacer, the module's PCB at 10 mm,
+      // and on it the metal bezel with the glass (LCDs) or the bare glass panel (OLEDs); under a character
+      // module on its I²C backpack, the backpack board with its blue contrast trimmer
+      const md = root.TubeLcd.MODELS[m[1]], i2c = !!m[2], o = fp.silk[0], va = fp.silk[1], zb = 10, zt = zb + 1.6;
+      const p0 = g.members && g.members[0] && g.members[0].params, bl = md.kind === "char" ? (p0 && p0.backlight) || "blue" : md.ctl === "pcd8544" ? "pcd" : md.ctl === "st7920" ? "blue" : "yg";
+      const glass = md.oled ? [0.04, 0.04, 0.05] : bl === "blue" ? [0.1, 0.25, 0.75] : bl === "yg" ? [0.62, 0.78, 0.12] : [0.68, 0.72, 0.64];
+      const xs = pads.map(p => p.x), ys = pads.map(p => p.y), hx0 = Math.min(...xs) - 1.27, hx1 = Math.max(...xs) + 1.27, hy0 = Math.min(...ys) - 1.27, hy1 = Math.max(...ys) + 1.27;
+      out.push(box(hx0, hy0, hx1, hy1, 0, 2.5, C.black, to));
+      pads.forEach(p => { lead(p.x, p.y, 0.5); out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, 0, i2c ? zb - 3.2 : zb + 1.6, C.gold, to)); });
+      if (i2c) {
+        // the backpack (PCF8574) soldered under the module's own 16-pin header, its pins bent out to the 4-pin header
+        const b = fp.silk[2];
+        out.push(box(b.x, -9.5, o.x + 42, 9.5, zb - 4.8, zb - 3.2, [0.08, 0.08, 0.09], to), box(o.x + 10, -3, o.x + 17, 3, zb - 6.6, zb - 4.8, [0.15, 0.3, 0.85], to));
+      }
+      out.push(box(o.x, o.y, o.x + o.w, o.y + o.h, zb, zt, md.oled || md.ctl === "pcd8544" ? [0.1, 0.22, 0.55] : [0.06, 0.38, 0.18], to));
+      if (md.oled) {
+        out.push(box(va.x - 1.5, va.y - 1.2, va.x + va.w + 1.5, va.y + va.h + 3, zt, zt + 1.4, glass, to, { glass: true }));
+      } else {
+        const fx0 = Math.max(o.x + 1, va.x - 5), fx1 = Math.min(o.x + o.w - 1, va.x + va.w + 5), fy0 = Math.max(o.y + 5, va.y - 5), fy1 = Math.min(o.y + o.h - 1, va.y + va.h + 5);
+        out.push(box(fx0, fy0, fx1, fy1, zt, zt + (md.ctl === "pcd8544" ? 3 : 7), C.metal, to), box(va.x, va.y, va.x + va.w, va.y + va.h, zt, zt + (md.ctl === "pcd8544" ? 3.1 : 7.1), glass, to, { glass: true }));
+      }
     } else if (fp.mcu && fp.smd) {
       // a radio module soldered down: its small board, the shield can, the antenna end left bare
       const r = fp.silk[0];

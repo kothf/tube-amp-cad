@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["spice-model.js", "mcu-boards.js", "mcu-sketch.js", "sim-digital.js", "sim-engine.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["spice-model.js", "mcu-boards.js", "mcu-sketch.js", "sim-lcd.js", "mcu-libs.js", "sim-digital.js", "sim-engine.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const E = globalThis.TubeSimEngine, B = globalThis.McuBoards, K = globalThis.McuSketch;
 E.loadWasm(readFileSync(new URL("../sim-solver.wasm", import.meta.url)));
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: got ${a}, expected ${b} ±${tol}`);
@@ -101,7 +101,7 @@ test("mistakes are reported with their line, in plain words", () => {
   assert.equal(err("void setup() {\n  int x = 5\n  Serial.println(x);\n}\nvoid loop() {}").line, 3);
   assert.match(err("void setup() { foo(3); } void loop() {}").msg, /foo\(\) is not declared/);
   assert.match(err("void setup() {}").msg, /needs a loop\(\)/);
-  assert.match(err("#include <LiquidCrystal.h>\nvoid setup() {} void loop() {}").msg, /LiquidCrystal is not in the simulation yet/);
+  assert.match(err("#include <DHT.h>\nvoid setup() {} void loop() {}").msg, /DHT is not in the simulation yet/);
   assert.match(err("Servo s;\nvoid setup() {} void loop() {}").msg, /Servo needs #include <Servo\.h>/);
   assert.match(err("void setup() { EEPROM.write(0, 1); } void loop() {}").msg, /EEPROM needs #include <EEPROM\.h>/);
   assert.match(err("class Foo { }; void setup() {} void loop() {}").msg, /class is not supported/);
@@ -119,7 +119,7 @@ test("mistakes are reported with their line, in plain words", () => {
   assert.match(run("void setup() { pinMode(34, OUTPUT); } void loop() {}", { board: "esp32" }).error.msg, /input-only/);
   assert.match(run("void setup() { digitalWrite(6, 1); } void loop() {}", { board: "esp32" }).error.msg, /flash memory/);
   // a library that only talks to the outside: it does nothing, with a note
-  const w = run("#include <Wire.h>\nvoid setup() { Wire.begin(); Wire.beginTransmission(0x3C); Wire.write(1); Wire.endTransmission(); Serial.begin(9600); Serial.println(F(\"ok\")); }\nvoid loop() {}");
+  const w = run("#include <SPI.h>\nvoid setup() { SPI.begin(); SPI.transfer(0x3C); Serial.begin(9600); Serial.println(F(\"ok\")); }\nvoid loop() {}");
   assert.equal(w.out, "ok\n"); assert.equal(w.warnings.length, 1); assert.match(w.warnings[0], /does nothing in the simulation/);
 });
 

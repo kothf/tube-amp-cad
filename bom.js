@@ -100,6 +100,8 @@
       case "njf": case "pjf": { const m = L.JFETS[p.model]; return ["JFET, " + (c.type === "njf" ? "N" : "P") + "-channel", p.model, m ? `${m.v} V, ${m.p} W, ${m.pkg}` : ""]; }
       case "reg": { const m = L.REGS[p.model]; return ["Voltage regulator" + (m ? (m.adj ? ", adjustable" : ", fixed") + (m.pol < 0 ? ", negative" : "") : ""), p.model, m ? `${m.use}, ${m.pkg}` : ""]; }
       case "mcu": { const b = root.McuBoards ? root.McuBoards.get(p.board) : null; return ["Microcontroller board", b ? b.name : p.board, b ? `${b.chip}, ${b.elec.vcc} V pins; on header sockets, 2.54 mm` : ""]; }
+      case "lcd": { const T = root.TubeLcd, m = T && T.MODELS[p.model || "1602"]; if (!m) return ["Display module", p.model, ""]; const i2c = m.kind === "char" && p.iface === "i2c";
+        return [m.kind === "char" ? `Character LCD module, HD44780${i2c ? ", on a PCF8574 I²C backpack" : ""}` : m.oled ? "OLED display module" : "Graphic LCD module", m.title, `${m.kind === "char" ? (T.BACKLIGHTS[p.backlight || "blue"] || {}).name + " backlight, " : ""}${m.pcb[0]} × ${m.pcb[1]} mm, ${m.vmin}–${m.vmax} V${i2c ? `, address 0x${T.I2C_ADDR(p.addr).toString(16).toUpperCase()}` : ""}`]; }
       case "tl431": { const m = L.SHUNTS[p.model]; return ["Shunt voltage reference", p.model, m ? `${m.vref} V ref., ${m.v} V, ${m.pkg}` : ""]; }
       case "vdc": return ["DC supply (bench)", f(p.v, "V"), ""];
       case "siggen": return ["Signal generator (bench)", "", ""];

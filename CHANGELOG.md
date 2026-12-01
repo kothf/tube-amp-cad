@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.290.0] - 2026-12-01
+
+### Added
+- **Displays** (new part, palette group Displays): character LCDs with the HD44780 (16×1, 8×2, 16×2, 20×2, 24×2,
+  40×2, 20×4) on the 16-pin header or a PCF8574 I²C backpack (0x27/0x20/0x3F/0x38), blue, yellow-green or no
+  backlight; graphic LCDs ST7920 and KS0108 128×64 (JHD12864E and GDM12864H pinouts), Nokia 5110 (PCD8544); OLEDs
+  SSD1306 128×64 and 128×32 and SH1106 128×64. Each decodes the bytes on its pins as its controller does (busy
+  times, 4/8-bit bus, CGRAM, DDRAM addressing of 16×1 and 20×4, the ST7920 serial bus, KS0108 chip halves, the
+  SH1106's 132 columns) and its symbol shows the screen, letters and pixels, with contrast from V0 and the backlight's
+  current. After Simulate the screen as the sketch leaves it at its first wait in loop(); after Run sketch,
+  ∿ Animate plays the run back in real time.
+- **Display libraries in sketches**: `Wire`, `LiquidCrystal`, `LiquidCrystal_I2C`, `Adafruit_SSD1306`,
+  `Adafruit_SH1106G`, `Adafruit_PCD8544` with `Adafruit_GFX`, and `U8g2` (SSD1306, SH1106, ST7920, KS0108, PCD8544;
+  full buffer or page loop) run as on the chip and send the same bytes; four new Code-tab examples.
+- Checks: a display not powered or over its supply rating, a sketch talking to an I²C address nobody answers
+  (including Adafruit's begin() with no address = 0x3D), text with no setTextColor(), contrast too low or high, a backlight LED with no series resistor (with the value it needs),
+  writes lost to a busy controller, an SPI clock over the PCD8544's 4 MHz.
+- Board: each module's header footprint named by its pins, mounting holes, outline and visible area in silk; a 3D
+  module (PCB, bezel, glass in the backlight's colour, OLED glass, the I²C backpack); a BOM row.
+
 ## [3.289.0] - 2026-12-02
 
 ### Added

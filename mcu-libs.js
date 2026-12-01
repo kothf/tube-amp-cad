@@ -1,0 +1,793 @@
+/* =============================================================================
+   Display libraries for the sketch interpreter (mcu-sketch.js): Wire, LiquidCrystal,
+   LiquidCrystal_I2C, Adafruit_GFX with Adafruit_SSD1306 / Adafruit_SH1106G / Adafruit_PCD8544,
+   and the common part of U8g2.
+
+   Each one drives the board's pins as the real library does, from its own source: the same
+   start-up sequence, the same commands, the same bytes and the same timing (Wire bit by bit at
+   its clock, the 4-bit nibbles with their enable pulses, software SPI). The display modules
+   (sim-lcd.js) read those pins, so a wrong wire, address or pin number shows as it would.
+
+   The interpreter asks this file what the libraries declare (HEADERS: classes, objects,
+   constants; methodOf) and, when a sketch runs, for its objects (runtime).
+   ============================================================================= */
+/* eslint-disable require-yield -- every library method is a generator, so the sketch calls each with yield* */
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // What each header declares. A method is "return/min args/max args".
+  // ---------------------------------------------------------------------------
+  const PRINT = { print: "size_t/1/2", println: "size_t/0/2", write: "size_t/1/2", printf: "size_t/1/20" };
+  const GFX = Object.assign({}, PRINT, {
+    begin: "bool/0/4", display: "void/0", clearDisplay: "void/0", invertDisplay: "void/1", dim: "void/1",
+    drawPixel: "void/3", drawLine: "void/5", drawFastHLine: "void/4", drawFastVLine: "void/4", drawRect: "void/5", fillRect: "void/5",
+    fillScreen: "void/1", drawCircle: "void/4", fillCircle: "void/4", drawRoundRect: "void/6", fillRoundRect: "void/6",
+    drawTriangle: "void/7", fillTriangle: "void/7", drawBitmap: "void/6/7", drawXBitmap: "void/6", drawChar: "void/6/7",
+    setCursor: "void/2", getCursorX: "int16_t/0", getCursorY: "int16_t/0", setTextSize: "void/1/2", setTextColor: "void/1/2",
+    setTextWrap: "void/1", cp437: "void/0/1", setRotation: "void/1", getRotation: "uint8_t/0", width: "int16_t/0", height: "int16_t/0",
+    getPixel: "bool/2", ssd1306_command: "void/1", oled_command: "void/1", startscrollright: "void/2", startscrollleft: "void/2",
+    startscrolldiagright: "void/2", startscrolldiagleft: "void/2", stopscroll: "void/0", setContrast: "void/1", setBias: "void/1",
+    getContrast: "uint8_t/0", setFont: "void/0/1"
+  });
+  const LCD = Object.assign({}, PRINT, {
+    begin: "void/0/3", clear: "void/0", home: "void/0", setCursor: "void/2", noDisplay: "void/0", display: "void/0",
+    noCursor: "void/0", cursor: "void/0", noBlink: "void/0", blink: "void/0", scrollDisplayLeft: "void/0", scrollDisplayRight: "void/0",
+    leftToRight: "void/0", rightToLeft: "void/0", autoscroll: "void/0", noAutoscroll: "void/0", createChar: "void/2", command: "void/1",
+    setRowOffsets: "void/4"
+  });
+  const LCD_I2C = Object.assign({}, LCD, { init: "void/0", backlight: "void/0", noBacklight: "void/0", setBacklight: "void/1", printstr: "void/1", load_custom_character: "void/2", on: "void/0", off: "void/0" });
+  const U8G2 = Object.assign({}, PRINT, {
+    begin: "bool/0", initDisplay: "void/0", clearBuffer: "void/0", sendBuffer: "void/0", clearDisplay: "void/0", clear: "void/0",
+    firstPage: "void/0", nextPage: "uint8_t/0", setFont: "void/1", setFontMode: "void/1", setDrawColor: "void/1", setBitmapMode: "void/1",
+    setFontPosBaseline: "void/0", setFontPosTop: "void/0", setFontPosCenter: "void/0", setFontPosBottom: "void/0", setFontDirection: "void/1",
+    drawStr: "uint16_t/3", drawUTF8: "uint16_t/3", drawGlyph: "uint16_t/3", getStrWidth: "uint16_t/1", getUTF8Width: "uint16_t/1",
+    drawPixel: "void/2", drawLine: "void/4", drawHLine: "void/3", drawVLine: "void/3", drawFrame: "void/4", drawBox: "void/4",
+    drawRFrame: "void/5", drawRBox: "void/5", drawCircle: "void/3/4", drawDisc: "void/3/4", drawTriangle: "void/6",
+    drawXBM: "void/5", drawXBMP: "void/5", drawBitmap: "void/5", setCursor: "void/2", getDisplayWidth: "uint16_t/0", getDisplayHeight: "uint16_t/0",
+    getWidth: "uint16_t/0", getHeight: "uint16_t/0", getAscent: "int8_t/0", getDescent: "int8_t/0", getMaxCharHeight: "int8_t/0", getMaxCharWidth: "int8_t/0",
+    setContrast: "void/1", setPowerSave: "void/1", setFlipMode: "void/1", enableUTF8Print: "void/0", setBusClock: "void/1", setI2CAddress: "void/1",
+    home: "void/0", updateDisplay: "void/0", getBufferTileHeight: "uint8_t/0", getBufferTileWidth: "uint8_t/0", getCursorX: "int16_t/0", getCursorY: "int16_t/0"
+  });
+  const WIRE = { begin: "void/0/3", end: "void/0", setClock: "void/1", beginTransmission: "void/1", write: "size_t/1/2", endTransmission: "uint8_t/0/1", requestFrom: "uint8_t/2/3", available: "int/0", read: "int/0", peek: "int/0", setTimeOut: "void/1", setWireTimeout: "void/0/2" };
+  const COLORS_OLED = { SSD1306_WHITE: 1, SSD1306_BLACK: 0, SSD1306_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2, SSD1306_SWITCHCAPVCC: 2, SSD1306_EXTERNALVCC: 1 };
+  const HEADERS = {
+    "Wire.h": { lib: "Wire", classes: { TwoWire: WIRE }, objects: { Wire: "TwoWire", Wire1: "TwoWire" }, consts: {} },
+    "LiquidCrystal.h": { lib: "LiquidCrystal", classes: { LiquidCrystal: LCD }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4 } },
+    "LiquidCrystal_I2C.h": { lib: "LiquidCrystal_I2C", classes: { LiquidCrystal_I2C: LCD_I2C }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4, POSITIVE: 1, NEGATIVE: 0 }, uses: ["Wire.h"] },
+    "Adafruit_GFX.h": { lib: "Adafruit GFX", classes: {}, consts: {} },
+    "Adafruit_SSD1306.h": { lib: "Adafruit SSD1306", classes: { Adafruit_SSD1306: GFX }, consts: COLORS_OLED, uses: ["Wire.h"] },
+    "Adafruit_SH110X.h": { lib: "Adafruit SH110X", classes: { Adafruit_SH1106G: GFX }, consts: { SH110X_WHITE: 1, SH110X_BLACK: 0, SH110X_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2 }, uses: ["Wire.h"] },
+    "Adafruit_PCD8544.h": { lib: "Adafruit PCD8544", classes: { Adafruit_PCD8544: GFX }, consts: { BLACK: 1, WHITE: 0, PCD8544_BLACK: 1, PCD8544_WHITE: 0 } },
+    "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
+  };
+  // the U8g2 constructors this simulation runs: controller, size, buffer, bus
+  const U8RE = /^U8G2_(SSD1306|SH1106|ST7920|KS0108|PCD8544|[A-Z0-9]+)_(\d+)X(\d+)(?:_([A-Z0-9]+))?_([F12])(?:_(HW_I2C|SW_I2C|SW_SPI|HW_SPI|4W_SW_SPI|4W_HW_SPI|3W_SW_SPI|8080|6800))?$/;
+  const U8OK = { "SSD1306 128x64": ["HW_I2C", "SW_I2C"], "SSD1306 128x32": ["HW_I2C", "SW_I2C"], "SH1106 128x64": ["HW_I2C", "SW_I2C"], "ST7920 128x64": ["SW_SPI", "HW_SPI", "8080"], "KS0108 128x64": [""], "PCD8544 84x48": ["4W_SW_SPI", "4W_HW_SPI"] };
+  function u8Info(name) {
+    const m = U8RE.exec(name); if (!m) return null;
+    const ctl = m[1], w = +m[2], h = +m[3], bus = m[6] || "", key = `${ctl} ${w}x${h}`;
+    const ok = U8OK[key] && U8OK[key].includes(bus);
+    return { ctl, w, h, variant: m[4] || "", buf: m[5], bus, why: ok ? null : U8OK[key] ? `${name}: the ${ctl} ${w}×${h} runs in the simulation over ${U8OK[key].map(b => b || "its parallel bus").join(", ")} only` : `${name}: only the SSD1306, SH1106, ST7920, KS0108 and PCD8544 U8g2 displays are in the simulation` };
+  }
+  // the classes, objects and constants of the headers a sketch includes; names it uses for U8g2
+  function declare(headers, ids) {
+    const out = { classes: new Map(), objects: new Map(), consts: {}, libs: [], u8g2: false };
+    const add = h => {
+      const H = HEADERS[h]; if (!H || out.libs.includes(H.lib)) return;
+      out.libs.push(H.lib);
+      (H.uses || []).forEach(add);
+      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c] }));
+      Object.entries(H.objects || {}).forEach(([o, c]) => out.objects.set(o, c));
+      Object.assign(out.consts, H.consts);
+      if (H.u8g2) out.u8g2 = true;
+    };
+    headers.forEach(add);
+    if (out.u8g2) (ids || []).forEach(id => { const u = /^U8G2_/.test(id) && u8Info(id); if (u) out.classes.set(id, { methods: U8G2, u8: u, why: u.why }); });
+    return out;
+  }
+  const methodOf = (cls, name) => { const s = cls.methods[name]; if (!s) return null; const [ret, lo, hi] = s.split("/"); return { ret, lo: +lo, hi: hi === undefined ? +lo : +hi }; };
+  const isFont = id => /^u8g2_font_\w+$/.test(id) || /^u8x8_font_\w+$/.test(id);
+
+  // ---------------------------------------------------------------------------
+  // A 1-bit picture in pages of 8 rows (byte x + (y >> 3) · w, bit y & 7), as the libraries keep it
+  // ---------------------------------------------------------------------------
+  function Canvas(w, h, setter) {
+    const c = { W: w, H: h, buf: new Uint8Array(w * Math.ceil(h / 8)), rot: 0 };
+    // set: (buf, index, bit, color) → the device's own colour rules
+    c.raw = (x, y, color) => { if (x < 0 || y < 0 || x >= w || y >= h) return; setter(c.buf, x + (y >> 3) * w, 1 << (y & 7), color); };
+    c.width = () => (c.rot & 1 ? h : w); c.height = () => (c.rot & 1 ? w : h);
+    c.px = (x, y, color) => {
+      x = Math.trunc(x); y = Math.trunc(y);
+      switch (c.rot & 3) {
+        case 1: { const t = x; x = w - 1 - y; y = t; break; }
+        case 2: x = w - 1 - x; y = h - 1 - y; break;
+        case 3: { const t = x; x = y; y = h - 1 - t; break; }
+      }
+      c.raw(x, y, color);
+    };
+    c.get = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return 0; return (c.buf[x + (y >> 3) * w] >> (y & 7)) & 1; };
+    c.hline = (x, y, n, col) => { for (let i = 0; i < n; i++) c.px(x + i, y, col); };
+    c.vline = (x, y, n, col) => { for (let i = 0; i < n; i++) c.px(x, y + i, col); };
+    c.rect = (x, y, rw, rh, col) => { if (rw <= 0 || rh <= 0) return; c.hline(x, y, rw, col); c.hline(x, y + rh - 1, rw, col); c.vline(x, y, rh, col); c.vline(x + rw - 1, y, rh, col); };
+    c.fill = (x, y, rw, rh, col) => { for (let i = 0; i < rw; i++) c.vline(x + i, y, rh, col); };
+    // Bresenham, as Adafruit GFX writeLine
+    c.line = (x0, y0, x1, y1, col) => {
+      x0 = Math.trunc(x0); y0 = Math.trunc(y0); x1 = Math.trunc(x1); y1 = Math.trunc(y1);
+      const steep = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+      if (steep) { [x0, y0] = [y0, x0]; [x1, y1] = [y1, x1]; }
+      if (x0 > x1) { [x0, x1] = [x1, x0]; [y0, y1] = [y1, y0]; }
+      const dx = x1 - x0, dy = Math.abs(y1 - y0), ys = y0 < y1 ? 1 : -1;
+      let err = Math.trunc(dx / 2);
+      for (; x0 <= x1; x0++) { if (steep) c.px(y0, x0, col); else c.px(x0, y0, col); err -= dy; if (err < 0) { y0 += ys; err += dx; } }
+    };
+    c.circle = (x0, y0, r, col, corners) => {
+      let f = 1 - r, ddx = 1, ddy = -2 * r, x = 0, y = r;
+      const all = corners === undefined;
+      if (all) { c.px(x0, y0 + r, col); c.px(x0, y0 - r, col); c.px(x0 + r, y0, col); c.px(x0 - r, y0, col); }
+      while (x < y) {
+        if (f >= 0) { y--; ddy += 2; f += ddy; }
+        x++; ddx += 2; f += ddx;
+        if (all) { c.px(x0 + x, y0 + y, col); c.px(x0 - x, y0 + y, col); c.px(x0 + x, y0 - y, col); c.px(x0 - x, y0 - y, col); c.px(x0 + y, y0 + x, col); c.px(x0 - y, y0 + x, col); c.px(x0 + y, y0 - x, col); c.px(x0 - y, y0 - x, col); continue; }
+        if (corners & 4) { c.px(x0 + x, y0 + y, col); c.px(x0 + y, y0 + x, col); }
+        if (corners & 2) { c.px(x0 + x, y0 - y, col); c.px(x0 + y, y0 - x, col); }
+        if (corners & 8) { c.px(x0 - y, y0 + x, col); c.px(x0 - x, y0 + y, col); }
+        if (corners & 1) { c.px(x0 - y, y0 - x, col); c.px(x0 - x, y0 - y, col); }
+      }
+    };
+    c.fillHelper = (x0, y0, r, corners, delta, col) => {
+      let f = 1 - r, ddx = 1, ddy = -2 * r, x = 0, y = r, px = x, py = y;
+      delta++;
+      while (x < y) {
+        if (f >= 0) { y--; ddy += 2; f += ddy; }
+        x++; ddx += 2; f += ddx;
+        if (x < y + 1) { if (corners & 1) c.vline(x0 + x, y0 - y, 2 * y + delta, col); if (corners & 2) c.vline(x0 - x, y0 - y, 2 * y + delta, col); }
+        if (y !== py) { if (corners & 1) c.vline(x0 + py, y0 - px, 2 * px + delta, col); if (corners & 2) c.vline(x0 - py, y0 - px, 2 * px + delta, col); py = y; }
+        px = x;
+      }
+    };
+    c.disc = (x0, y0, r, col) => { c.vline(x0, y0 - r, 2 * r + 1, col); c.fillHelper(x0, y0, r, 3, 0, col); };
+    c.rrect = (x, y, rw, rh, r, col) => {
+      r = Math.min(r, Math.trunc(Math.min(rw, rh) / 2));
+      c.hline(x + r, y, rw - 2 * r, col); c.hline(x + r, y + rh - 1, rw - 2 * r, col); c.vline(x, y + r, rh - 2 * r, col); c.vline(x + rw - 1, y + r, rh - 2 * r, col);
+      c.circle(x + r, y + r, r, col, 1); c.circle(x + rw - r - 1, y + r, r, col, 2); c.circle(x + rw - r - 1, y + rh - r - 1, r, col, 4); c.circle(x + r, y + rh - r - 1, r, col, 8);
+    };
+    c.rfill = (x, y, rw, rh, r, col) => {
+      r = Math.min(r, Math.trunc(Math.min(rw, rh) / 2));
+      c.fill(x + r, y, rw - 2 * r, rh, col);
+      c.fillHelper(x + rw - r - 1, y + r, r, 1, rh - 2 * r - 1, col); c.fillHelper(x + r, y + r, r, 2, rh - 2 * r - 1, col);
+    };
+    c.tri = (x0, y0, x1, y1, x2, y2, col) => { c.line(x0, y0, x1, y1, col); c.line(x1, y1, x2, y2, col); c.line(x2, y2, x0, y0, col); };
+    // filled: each row between the edges, as Adafruit GFX fillTriangle
+    c.ftri = (x0, y0, x1, y1, x2, y2, col) => {
+      if (y0 > y1) { [y0, y1] = [y1, y0]; [x0, x1] = [x1, x0]; }
+      if (y1 > y2) { [y2, y1] = [y1, y2]; [x2, x1] = [x1, x2]; }
+      if (y0 > y1) { [y0, y1] = [y1, y0]; [x0, x1] = [x1, x0]; }
+      if (y0 === y2) { const a = Math.min(x0, x1, x2), b = Math.max(x0, x1, x2); c.hline(a, y0, b - a + 1, col); return; }
+      const dx01 = x1 - x0, dy01 = y1 - y0, dx02 = x2 - x0, dy02 = y2 - y0, dx12 = x2 - x1, dy12 = y2 - y1;
+      let sa = 0, sb = 0, y;
+      const last = y1 === y2 ? y1 : y1 - 1;
+      for (y = y0; y <= last; y++) { let a = x0 + Math.trunc(sa / dy01), b = x0 + Math.trunc(sb / dy02); sa += dx01; sb += dx02; if (a > b) [a, b] = [b, a]; c.hline(a, y, b - a + 1, col); }
+      sa = dx12 * (y - y1); sb = dx02 * (y - y0);
+      for (; y <= y2; y++) { let a = x1 + Math.trunc(sa / dy12), b = x0 + Math.trunc(sb / dy02); sa += dx12; sb += dx02; if (a > b) [a, b] = [b, a]; c.hline(a, y, b - a + 1, col); }
+    };
+    // bitmaps: rows of bytes, the leftmost dot the top bit (msb) or bit 0 (XBM)
+    c.bitmap = (x, y, bm, bw, bh, col, bg, lsb) => {
+      const bytes = Math.trunc((bw + 7) / 8);
+      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+        const b = bm[j * bytes + (i >> 3)] & 255, on = lsb ? (b >> (i & 7)) & 1 : (b << (i & 7)) & 0x80;
+        if (on) c.px(x + i, y + j, col); else if (bg !== undefined) c.px(x + i, y + j, bg);
+      }
+    };
+    c.clear = () => c.buf.fill(0);
+    return c;
+  }
+  // the 5×7 font (Adafruit GFX's classic one, from sim-lcd.js): 5 columns a character, bit 0 the top dot
+  const FONT = () => (root.TubeLcd ? root.TubeLcd.FONT_GFX : new Uint8Array(256 * 5));
+  // a glyph scaled sx × sy at x, y (its top left)
+  function glyph(cv, x, y, ch, col, bg, sx, sy) {
+    const F = FONT();
+    for (let i = 0; i < 5; i++) {
+      let line = F[ch * 5 + i];
+      for (let j = 0; j < 8; j++, line >>= 1) {
+        if (line & 1) { if (sx === 1 && sy === 1) cv.px(x + i, y + j, col); else cv.fill(x + i * sx, y + j * sy, sx, sy, col); }
+        else if (bg !== undefined && bg !== col) { if (sx === 1 && sy === 1) cv.px(x + i, y + j, bg); else cv.fill(x + i * sx, y + j * sy, sx, sy, bg); }
+      }
+    }
+    if (bg !== undefined && bg !== col) cv.fill(x + 5 * sx, y, sx, 8 * sy, bg);
+  }
+  // a U8g2 font by its name: the height and the width of its letters (drawn with the 5×7 font, scaled near them)
+  function fontOf(name) {
+    const n = String(name || ""), wh = /_(\d+)x(\d+)/.exec(n), num = /(?:B|R|_)(\d{2})_/.exec(n) || /(\d{2})_/.exec(n) || /(\d+)_[a-z]+$/.exec(n);
+    let h = 8, w = 6;
+    if (wh) { w = +wh[1]; h = +wh[2]; }
+    else if (num) { h = +num[1]; w = Math.round(h * 0.6) + 1; }
+    const sy = Math.max(1, Math.round(h / 10)), sx = Math.max(1, Math.round(w / 6));
+    return { name: n, h, w: Math.max(w, 6 * sx), sx, sy, ascent: 7 * sy, descent: -sy };
+  }
+
+  // ---------------------------------------------------------------------------
+  // The objects of a running sketch
+  // ---------------------------------------------------------------------------
+  // ctx: { $, host, board, K, pin, warn, err }
+  function runtime(ctx) {
+    const { $, host, board, K, warn } = ctx;
+    const avr = board.arch === "avr";
+    const steady = () => !!host.steady;
+    // the circuit has to be at the sketch's time before a pin changes or is read; inside a transfer
+    // (a burst: an I²C transmission, a byte to a display) the displays read the pins straight away and
+    // the circuit catches up at its end, unless McuLibs.exact asks for an analogue step at every edge
+    let burst = 0;
+    const sync = function* () { if ($.t > $.simT && !steady() && !burst) yield; };
+    function* X(g) {
+      if (root.McuLibs.exact) return yield* g;
+      if (!burst++ && host.burst) host.burst(true);
+      let r;
+      try { r = yield* g; } finally { if (!--burst && host.burst) host.burst(false); }
+      yield* sync();
+      return r;
+    }
+    const lv = new Map();
+    // a push-pull output
+    function* out(k, v) {
+      v = v ? 1 : 0;
+      if (lv.get(k) === v) return;
+      yield* sync(); lv.set(k, v); host.write(k, v); $.act = true;
+    }
+    // an open-drain line (Wire): low, or let go to the pull-ups (the chip's own and the module's)
+    function* od(k, low) {
+      const v = low ? 0 : 2;
+      if (lv.get(k) === v) return;
+      yield* sync(); lv.set(k, v);
+      if (low) host.write(k, 0); else host.mode(k, 2);
+      $.act = true;
+    }
+    function* inp(k) { yield* sync(); return host.read(k); }
+    const wait = dt => { $.t += dt; };
+    const pinOrNone = p => (p === undefined || p === null || p < 0 || p === 255 ? null : ctx.pin(p));
+    const dw = K.digitalWrite || 4e-6;
+
+    // ---- Wire: an I²C master bit by bit at its clock ----
+    function TwoWire(which) {
+      const W = { sda: -1, scl: -1, hz: 100000, began: false, tx: null, rx: [], max: avr ? 32 : 128 };
+      const q = () => 0.25 / W.hz;
+      W.begin = function* (a, b) {
+        if (avr && a !== undefined && b === undefined) { warn("Wire.begin(address) makes the board an I²C slave: that is not in the simulation"); return; }
+        const sda = a !== undefined && b !== undefined && !avr ? a : which ? board.consts.SDA1 : board.consts.SDA;
+        const scl = a !== undefined && b !== undefined && !avr ? b : which ? board.consts.SCL1 : board.consts.SCL;
+        if (sda === undefined || scl === undefined) throw ctx.err("this board has no second I²C bus in the simulation");
+        W.sda = ctx.pin(sda); W.scl = ctx.pin(scl); W.began = true;
+        wait(K.call);
+        yield* od(W.sda, false); yield* od(W.scl, false);
+      };
+      W.end = function* () { W.began = false; };
+      W.setClock = function* (hz) { if (hz > 0) W.hz = Math.min(hz, avr ? 1e6 : 1e6); };
+      W.setTimeOut = W.setWireTimeout = function* () {};
+      W.beginTransmission = function* (a) { W.tx = { addr: a & 127, buf: [] }; wait(K.call); };
+      W.write = function* (x, n) {
+        if (!W.tx) { warn("Wire.write() outside beginTransmission() … endTransmission(): the byte is not sent"); return 0; }
+        const add = b => { if (W.tx.buf.length >= W.max) { W.tx.over = true; return 0; } W.tx.buf.push(b & 255); return 1; };
+        wait(K.call);
+        if (typeof x === "string" || x instanceof Int8Array) { x = $.cs(x); let s = 0; for (let i = 0; i < x.length && (n === undefined || i < n); i++) s += add(x.charCodeAt(i)); return s; }
+        if (x && typeof x === "object" && x.length !== undefined) { let s = 0; for (let i = 0; i < Math.min(x.length, n === undefined ? x.length : n); i++) s += add(x[i]); return s; }
+        return add(+x || 0);
+      };
+      function* start() {
+        yield* od(W.sda, false); yield* od(W.scl, false); wait(q());
+        yield* od(W.sda, true); wait(2 * q());
+        yield* od(W.scl, true); wait(q());
+      }
+      function* bit(b) { yield* od(W.sda, !b); wait(q()); yield* od(W.scl, false); wait(2 * q()); yield* od(W.scl, true); wait(q()); }
+      function* rbit() { yield* od(W.sda, false); wait(q()); yield* od(W.scl, false); wait(q()); const v = yield* inp(W.sda); wait(q()); yield* od(W.scl, true); wait(q()); return v; }
+      function* stop() { yield* od(W.sda, true); wait(q()); yield* od(W.scl, false); wait(q()); yield* od(W.sda, false); wait(2 * q()); }
+      function* byte(b) { for (let i = 7; i >= 0; i--) yield* bit((b >> i) & 1); return (yield* rbit()) === 0; }
+      W.endTransmission = function* (sendStop) { return yield* X(endTx(sendStop)); };
+      W.requestFrom = function* (a, n) { return yield* X(reqFrom(a, n)); };
+      function* endTx(sendStop) {
+        const tx = W.tx; W.tx = null;
+        if (!tx) return 4;
+        if (!W.began) { warn("Wire.endTransmission() before Wire.begin(): nothing is sent"); return 4; }
+        if (tx.over) warn(`Wire sends at most ${W.max} bytes at a time on this board: the rest were dropped`);
+        wait(K.call * 4);
+        yield* start();
+        if (!(yield* byte(tx.addr << 1))) { yield* stop(); return 2; }
+        for (const b of tx.buf) if (!(yield* byte(b))) { yield* stop(); return 3; }
+        if (sendStop !== 0 && sendStop !== false) yield* stop();
+        return 0;
+      }
+      function* reqFrom(a, n) {
+        W.rx = [];
+        if (!W.began) { warn("Wire.requestFrom() before Wire.begin()"); return 0; }
+        yield* start();
+        if (!(yield* byte(((a & 127) << 1) | 1))) { yield* stop(); return 0; }
+        for (let i = 0; i < n; i++) {
+          let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | (yield* rbit());
+          yield* bit(i === n - 1 ? 1 : 0);
+          W.rx.push(b);
+        }
+        yield* stop();
+        return n;
+      }
+      W.available = function* () { return W.rx.length; };
+      W.read = function* () { return W.rx.length ? W.rx.shift() : -1; };
+      W.peek = function* () { return W.rx.length ? W.rx[0] : -1; };
+      return W;
+    }
+    const wires = { Wire: TwoWire(0), Wire1: TwoWire(1) };
+    const wire0 = wires.Wire;
+
+    // the Print class's print(): text out a character at a time through write()
+    const printer = o => {
+      o.print = function* (s) { let n = 0; for (let i = 0; i < s.length; i++) n += yield* o.write(s.charCodeAt(i) & 255); return n; };
+      o.println = function* (s) { return yield* o.print((s || "") + "\r\n"); };
+      o.printf = function* (s) { return yield* o.print(s); };
+    };
+
+    // ---- the HD44780's command set, shared by LiquidCrystal and LiquidCrystal_I2C ----
+    function hd44780(o, send, cols0, rows0) {
+      o.cols = cols0 || 16; o.rows = rows0 || 1; o.fn = 0; o.ctl = 0x04; o.mode = 0x02; o.off = [0, 0x40, o.cols, 0x40 + o.cols];
+      const cmd = function* (v) { yield* send(v & 255, 0); };
+      o.command = cmd;
+      o.clear = function* () { yield* cmd(0x01); wait(2000e-6); };
+      o.home = function* () { yield* cmd(0x02); wait(2000e-6); };
+      o.setRowOffsets = function* (a, b, c, d) { o.off = [a, b, c, d]; };
+      o.setCursor = function* (c, r) { const max = 4; if (r >= max) r = max - 1; if (r >= o.lines) r = o.lines - 1; yield* cmd(0x80 | ((c + o.off[Math.max(0, r)]) & 255)); };
+      o.noDisplay = function* () { o.ctl &= ~0x04; yield* cmd(0x08 | o.ctl); };
+      o.display = function* () { o.ctl |= 0x04; yield* cmd(0x08 | o.ctl); };
+      o.noCursor = function* () { o.ctl &= ~0x02; yield* cmd(0x08 | o.ctl); };
+      o.cursor = function* () { o.ctl |= 0x02; yield* cmd(0x08 | o.ctl); };
+      o.noBlink = function* () { o.ctl &= ~0x01; yield* cmd(0x08 | o.ctl); };
+      o.blink = function* () { o.ctl |= 0x01; yield* cmd(0x08 | o.ctl); };
+      o.scrollDisplayLeft = function* () { yield* cmd(0x18); };
+      o.scrollDisplayRight = function* () { yield* cmd(0x1c); };
+      o.leftToRight = function* () { o.mode |= 0x02; yield* cmd(0x04 | o.mode); };
+      o.rightToLeft = function* () { o.mode &= ~0x02; yield* cmd(0x04 | o.mode); };
+      o.autoscroll = function* () { o.mode |= 0x01; yield* cmd(0x04 | o.mode); };
+      o.noAutoscroll = function* () { o.mode &= ~0x01; yield* cmd(0x04 | o.mode); };
+      o.createChar = function* (loc, map) { loc &= 7; yield* cmd(0x40 | (loc << 3)); for (let i = 0; i < 8; i++) yield* send(map && i < map.length ? map[i] & 255 : 0, 1); };
+      o.write = function* (v) { yield* send(v & 255, 1); return 1; };
+      printer(o);
+    }
+
+    // ---- LiquidCrystal (Arduino's, 1.0.7): parallel, 4 or 8 bits ----
+    function LiquidCrystal(a) {
+      const n = a.length, o = {};
+      let rs, rw = -1, en, d;
+      if (n === 6) { [rs, en] = a; d = a.slice(2); }
+      else if (n === 7) { [rs, rw, en] = a; d = a.slice(3); }
+      else if (n === 10) { [rs, en] = a; d = a.slice(2); }
+      else if (n === 11) { [rs, rw, en] = a; d = a.slice(3); }
+      else throw ctx.err(`LiquidCrystal(…) takes 6, 7, 10 or 11 pin numbers, not ${n}`);
+      const P = { rs: ctx.pin(rs), rw: pinOrNone(rw), en: ctx.pin(en), d: d.map(p => ctx.pin(p)) }, eight = P.d.length === 8;
+      const wr = function* (k, v) { wait(dw); yield* out(k, v); };
+      const pulse = function* () { yield* wr(P.en, 0); wait(1e-6); yield* wr(P.en, 1); wait(1e-6); yield* wr(P.en, 0); wait(100e-6); };
+      const bits = function* (v, nb) { yield* X((function* () { for (let i = 0; i < nb; i++) yield* wr(P.d[i], (v >> i) & 1); yield* pulse(); })()); };
+      const send = function* (v, mode) {
+        if (!o.began) { o.began = true; warn("LiquidCrystal: a write before lcd.begin(): the display has not been set up"); }
+        yield* X((function* () {
+          yield* wr(P.rs, mode); if (P.rw !== null) yield* wr(P.rw, 0);
+          if (eight) yield* bits(v, 8); else { yield* bits(v >> 4, 4); yield* bits(v, 4); }
+        })());
+      };
+      hd44780(o, send, 16, 1);
+      o.lines = 1;
+      o.begin = function* (cols, lines, dots) {
+        o.began = true;
+        cols = cols === undefined ? 16 : cols; lines = lines === undefined ? 1 : lines;
+        o.cols = cols; o.lines = lines; o.off = [0, 0x40, cols, 0x40 + cols];
+        o.fn = (eight ? 0x10 : 0) | (lines > 1 ? 0x08 : 0) | (dots && lines === 1 ? 0x04 : 0);
+        wait(K.pinMode * (3 + P.d.length));
+        wait(50000e-6);
+        yield* wr(P.rs, 0); yield* wr(P.en, 0); if (P.rw !== null) yield* wr(P.rw, 0);
+        if (!eight) { yield* bits(0x03, 4); wait(4500e-6); yield* bits(0x03, 4); wait(4500e-6); yield* bits(0x03, 4); wait(150e-6); yield* bits(0x02, 4); }
+        else { yield* send(0x20 | o.fn, 0); wait(4500e-6); yield* send(0x20 | o.fn, 0); wait(150e-6); yield* send(0x20 | o.fn, 0); }
+        yield* send(0x20 | o.fn, 0);
+        o.ctl = 0x04; yield* send(0x08 | o.ctl, 0);
+        yield* o.clear();
+        o.mode = 0x02; yield* send(0x04 | o.mode, 0);
+      };
+      return o;
+    }
+
+    // ---- LiquidCrystal_I2C (1.1.2, Frank de Brabander's): a PCF8574 backpack, 4-bit nibbles over Wire ----
+    function LiquidCrystal_I2C(a) {
+      if (a.length !== 3) throw ctx.err(`LiquidCrystal_I2C(address, columns, rows) takes 3 values, not ${a.length}`);
+      const o = {}, addr = a[0] & 127, W = wire0;
+      let bl = 0x00, warnedNack = false;
+      const exp = function* (data) {
+        yield* W.beginTransmission(addr); yield* W.write((data | bl) & 255);
+        const r = yield* W.endTransmission();
+        if (r && !warnedNack) { warnedNack = true; warn(`LiquidCrystal_I2C: nothing answers at 0x${addr.toString(16).toUpperCase()} (check the address and the SDA/SCL wires)`); }
+      };
+      const nib = function* (v) { yield* exp(v); yield* exp(v | 0x04); wait(1e-6); yield* exp(v & ~0x04); wait(50e-6); };
+      const send = function* (v, mode) { yield* nib((v & 0xf0) | mode); yield* nib(((v << 4) & 0xf0) | mode); };
+      hd44780(o, send, a[1], a[2]);
+      o.lines = a[2];
+      o.begin = function* (cols, lines) {
+        if (cols !== undefined) o.cols = cols; if (lines !== undefined) o.lines = lines;
+        o.off = [0, 0x40, o.cols, 0x40 + o.cols];
+        o.fn = (o.lines > 1 ? 0x08 : 0);
+        wait(50e-3);
+        yield* exp(bl); wait(1000e-3);
+        yield* nib(0x03 << 4); wait(4500e-6); yield* nib(0x03 << 4); wait(4500e-6); yield* nib(0x03 << 4); wait(150e-6);
+        yield* nib(0x02 << 4);
+        yield* send(0x20 | o.fn, 0);
+        o.ctl = 0x04; yield* send(0x08 | o.ctl, 0);
+        yield* o.clear();
+        o.mode = 0x02; yield* send(0x04 | o.mode, 0);
+        yield* o.home();
+      };
+      o.init = function* () { if (!W.began) yield* W.begin(); yield* o.begin(); };
+      const begin0 = o.begin;
+      o.begin = function* (c, r) { if (!W.began) yield* W.begin(); yield* begin0(c, r); };
+      o.backlight = function* () { bl = 0x08; yield* exp(0); };
+      o.noBacklight = function* () { bl = 0x00; yield* exp(0); };
+      o.setBacklight = function* (v) { if (v) yield* o.backlight(); else yield* o.noBacklight(); };
+      o.on = function* () { yield* o.display(); yield* o.backlight(); };
+      o.off = function* () { yield* o.noBacklight(); yield* o.noDisplay(); };
+      o.printstr = function* (s) { return yield* o.print(s); };
+      o.load_custom_character = o.createChar;
+      return o;
+    }
+
+    // ---- Adafruit GFX: the drawing calls over a canvas; the device sends it ----
+    function gfx(o, cv) {
+      o.cv = cv; o.cx = 0; o.cy = 0; o.sx = 1; o.sy = 1; o.fg = 0xffff; o.bg = 0xffff; o.wrap = true; o.cp437 = false;
+      const C = v => (v === undefined ? 0xffff : v);
+      o.drawPixel = function* (x, y, c) { cv.px(x, y, c); };
+      o.drawLine = function* (x0, y0, x1, y1, c) { cv.line(x0, y0, x1, y1, c); };
+      o.drawFastHLine = function* (x, y, w, c) { cv.hline(x, y, w, c); };
+      o.drawFastVLine = function* (x, y, h, c) { cv.vline(x, y, h, c); };
+      o.drawRect = function* (x, y, w, h, c) { cv.rect(x, y, w, h, c); };
+      o.fillRect = function* (x, y, w, h, c) { cv.fill(x, y, w, h, c); };
+      o.fillScreen = function* (c) { cv.fill(0, 0, cv.width(), cv.height(), c); };
+      o.drawCircle = function* (x, y, r, c) { cv.circle(x, y, r, c); };
+      o.fillCircle = function* (x, y, r, c) { cv.disc(x, y, r, c); };
+      o.drawRoundRect = function* (x, y, w, h, r, c) { cv.rrect(x, y, w, h, r, c); };
+      o.fillRoundRect = function* (x, y, w, h, r, c) { cv.rfill(x, y, w, h, r, c); };
+      o.drawTriangle = function* (x0, y0, x1, y1, x2, y2, c) { cv.tri(x0, y0, x1, y1, x2, y2, c); };
+      o.fillTriangle = function* (x0, y0, x1, y1, x2, y2, c) { cv.ftri(x0, y0, x1, y1, x2, y2, c); };
+      o.drawBitmap = function* (x, y, bm, w, h, c, bg) { cv.bitmap(x, y, bm, w, h, c, bg, false); };
+      o.drawXBitmap = function* (x, y, bm, w, h, c) { cv.bitmap(x, y, bm, w, h, c, undefined, true); };
+      o.drawChar = function* (x, y, ch, c, bg, sx, sy) { glyph(cv, x, y, ch & 255, c, bg, sx || 1, sy || sx || 1); };
+      o.setCursor = function* (x, y) { o.cx = x; o.cy = y; };
+      o.getCursorX = function* () { return o.cx; };
+      o.getCursorY = function* () { return o.cy; };
+      o.setTextSize = function* (x, y) { o.sx = Math.max(1, x | 0); o.sy = Math.max(1, (y === undefined ? x : y) | 0); };
+      o.setTextColor = function* (c, bg) { o.fg = c; o.bg = bg === undefined ? c : bg; };
+      o.setTextWrap = function* (w) { o.wrap = !!w; };
+      o.cp437 = function* (x) { o.cp437on = x === undefined ? true : !!x; };
+      o.setRotation = function* (r) { cv.rot = r & 3; };
+      o.getRotation = function* () { return cv.rot; };
+      o.width = function* () { return cv.width(); };
+      o.height = function* () { return cv.height(); };
+      o.getPixel = function* (x, y) { return cv.get(x, y); };
+      o.setFont = function* () { warn("setFont(): other fonts are drawn with the built-in 5×7 font in the simulation"); };
+      o.write = function* (ch) {
+        ch &= 255;
+        if (ch === 10) { o.cx = 0; o.cy += o.sy * 8; return 1; }
+        if (ch === 13) return 1;
+        if (o.wrap && o.cx + o.sx * 6 > cv.width()) { o.cx = 0; o.cy += o.sy * 8; }
+        if (o.fg === 0xffff && !o.noColorWarned && o.colorRule === "oled") { o.noColorWarned = true; warn("text with no setTextColor(): this display's library draws nothing in that colour, on the real one too (add display.setTextColor(SSD1306_WHITE))"); }
+        glyph(cv, o.cx, o.cy, !o.cp437on && ch >= 176 ? ch + 1 : ch, C(o.fg), o.bg === o.fg ? undefined : o.bg, o.sx, o.sy);
+        o.cx += o.sx * 6;
+        return 1;
+      };
+      printer(o);
+    }
+    // the OLEDs' colour rule (SSD1306_WHITE sets, BLACK clears, INVERSE flips; anything else draws nothing)
+    const oledSet = (b, i, m, c) => { if (c === 1) b[i] |= m; else if (c === 0) b[i] &= ~m; else if (c === 2) b[i] ^= m; };
+    // the PCD8544's (BLACK = 1 sets a dot, any other colour clears it)
+    const pcdSet = (b, i, m, c) => { if (c) b[i] |= m; else b[i] &= ~m; };
+
+    // ---- Adafruit_SSD1306 (2.5): over Wire, 32 bytes a transmission on an AVR ----
+    function Adafruit_SSD1306(a) {
+      let w = 128, h = 64, W = wire0, rst = -1, clkDuring = 400000, clkAfter = 100000;
+      if (a.length >= 3 && a[2] && a[2].beginTransmission) { w = a[0]; h = a[1]; W = a[2]; rst = a.length > 3 ? a[3] : -1; if (a.length > 4) clkDuring = a[4]; if (a.length > 5) clkAfter = a[5]; }
+      else if (a.length >= 5) throw ctx.err("Adafruit_SSD1306 over SPI: the OLED parts here are I²C modules (use Adafruit_SSD1306(128, 64, &Wire, -1))");
+      else if (a.length === 2) { w = a[0]; h = a[1]; }
+      else if (a.length === 1) { rst = a[0]; }
+      const o = { colorRule: "oled" }, cv = Canvas(w, h, oledSet);
+      gfx(o, cv);
+      let addr = 0, vcc = 2, contrast = 0x8f;
+      const wireMax = avr ? 32 : 128;
+      const cmds = function* (list) {
+        yield* W.beginTransmission(addr); yield* W.write(0x00); let n = 1;
+        for (const c of list) { if (n >= wireMax) { yield* W.endTransmission(); yield* W.beginTransmission(addr); yield* W.write(0x00); n = 1; } yield* W.write(c); n++; }
+        return yield* W.endTransmission();
+      };
+      o.begin = function* (vcs, ad, reset, periph) {
+        vcc = vcs === undefined ? 2 : vcs; addr = ad ? ad & 127 : h === 32 ? 0x3c : 0x3d;
+        if (periph !== false && periph !== 0) yield* W.begin();
+        if (reset !== false && reset !== 0 && rst >= 0) { const k = ctx.pin(rst); wait(K.pinMode); yield* out(k, 1); wait(1e-3); yield* out(k, 0); wait(10e-3); yield* out(k, 1); }
+        cv.clear();
+        const hz = W.hz; yield* W.setClock(clkDuring);
+        let comPins = 0x02; contrast = 0x8f;
+        if (w === 128 && h === 64) { comPins = 0x12; contrast = vcc === 1 ? 0x9f : 0xcf; }
+        else if (w === 96 && h === 16) { comPins = 0x2; contrast = vcc === 1 ? 0x10 : 0xaf; }
+        const r = yield* cmds([0xae, 0xd5, 0x80, 0xa8, h - 1, 0xd3, 0x00, 0x40, 0x8d, vcc === 1 ? 0x10 : 0x14, 0x20, 0x00, 0xa1, 0xc8,
+          0xda, comPins, 0x81, contrast, 0xd9, vcc === 1 ? 0x22 : 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0x2e, 0xaf]);
+        yield* W.setClock(clkAfter || hz);
+        if (r) warn(`Adafruit_SSD1306: nothing answers at 0x${addr.toString(16).toUpperCase()}${ad ? "" : " (begin() with no address takes 0x3D for a 64-row display; most modules answer at 0x3C: display.begin(SSD1306_SWITCHCAPVCC, 0x3C))"}`);
+        return 1;
+      };
+      o.display = function* () {
+        const hz = W.hz; yield* W.setClock(clkDuring);
+        yield* cmds([0x22, 0x00, 0xff, 0x21, 0x00, w - 1]);
+        yield* W.beginTransmission(addr); yield* W.write(0x40); let n = 1;
+        for (let i = 0; i < cv.buf.length; i++) { if (n >= wireMax) { yield* W.endTransmission(); yield* W.beginTransmission(addr); yield* W.write(0x40); n = 1; } yield* W.write(cv.buf[i]); n++; }
+        yield* W.endTransmission();
+        yield* W.setClock(clkAfter || hz);
+      };
+      o.clearDisplay = function* () { cv.clear(); };
+      o.invertDisplay = function* (i) { yield* cmds([i ? 0xa7 : 0xa6]); };
+      o.dim = function* (d) { yield* cmds([0x81, d ? 0 : contrast]); };
+      o.ssd1306_command = o.oled_command = function* (c) { yield* cmds([c & 255]); };
+      o.setContrast = function* (c) { yield* cmds([0x81, c & 255]); };
+      o.startscrollright = o.startscrollleft = o.startscrolldiagright = o.startscrolldiagleft = function* () { warn("the SSD1306's own scrolling is not in the simulation: the picture stays still"); };
+      o.stopscroll = function* () { yield* cmds([0x2e]); };
+      return o;
+    }
+    // ---- Adafruit_SH1106G (Adafruit_SH110X 2.1): the SH1106, a page at a time, columns from 2 ----
+    function Adafruit_SH1106G(a) {
+      const w = a[0] || 128, h = a[1] || 64, W = a[2] && a[2].beginTransmission ? a[2] : wire0, rst = a.length > 3 ? a[3] : -1;
+      const o = { colorRule: "oled" }, cv = Canvas(w, h, oledSet);
+      gfx(o, cv);
+      let addr = 0x3c;
+      const wireMax = avr ? 32 : 128;
+      const cmds = function* (list) { yield* W.beginTransmission(addr); yield* W.write(0x00); for (const c of list) yield* W.write(c); return yield* W.endTransmission(); };
+      o.begin = function* (ad, reset) {
+        addr = ad === undefined ? 0x3c : ad & 127;
+        yield* W.begin();
+        if (reset !== false && reset !== 0 && rst >= 0) { const k = ctx.pin(rst); yield* out(k, 1); wait(1e-3); yield* out(k, 0); wait(10e-3); yield* out(k, 1); }
+        cv.clear();
+        const r = yield* cmds([0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0xad, 0x8b, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xff, 0xd9, 0x1f, 0xdb, 0x40, 0x33, 0xa6, 0xa4]);
+        wait(100e-3);
+        yield* cmds([0xaf]);
+        if (r) warn(`Adafruit_SH1106G: nothing answers at 0x${addr.toString(16).toUpperCase()}`);
+        return 1;
+      };
+      o.display = function* () {
+        for (let p = 0; p < h / 8; p++) {
+          yield* cmds([0xb0 + p, 0x10 | (2 >> 4), 2 & 0x0f]);
+          let i = 0;
+          while (i < w) { yield* W.beginTransmission(addr); yield* W.write(0x40); for (let n = 1; n < wireMax && i < w; n++, i++) yield* W.write(cv.buf[p * w + i]); yield* W.endTransmission(); }
+        }
+      };
+      o.clearDisplay = function* () { cv.clear(); };
+      o.invertDisplay = function* (i) { yield* cmds([i ? 0xa7 : 0xa6]); };
+      o.dim = function* (d) { yield* cmds([0x81, d ? 0 : 0xff]); };
+      o.oled_command = o.ssd1306_command = function* (c) { yield* cmds([c & 255]); };
+      o.setContrast = function* (c) { yield* cmds([0x81, c & 255]); };
+      o.startscrollright = o.startscrollleft = o.startscrolldiagright = o.startscrolldiagleft = o.stopscroll = function* () {};
+      return o;
+    }
+    // ---- Adafruit_PCD8544 (2.0): software SPI on 5 pins, or the board's SPI at 4 MHz ----
+    function Adafruit_PCD8544(a) {
+      let sclk, din, dc, cs, rst, hw = false;
+      if (a.length === 5) [sclk, din, dc, cs, rst] = a;
+      else if (a.length === 4) { [sclk, din, dc, rst] = a; cs = -1; }
+      else if (a.length === 3) { [dc, cs, rst] = a; hw = true; sclk = board.consts.SCK; din = board.consts.MOSI; }
+      else throw ctx.err(`Adafruit_PCD8544(…) takes 5 pins (SCLK, DIN, DC, CS, RST), or 3 (DC, CS, RST) on the board's SPI, not ${a.length}`);
+      const P = { sclk: ctx.pin(sclk), din: ctx.pin(din), dc: ctx.pin(dc), cs: pinOrNone(cs), rst: pinOrNone(rst) };
+      const o = {}, cv = Canvas(84, 48, pcdSet);
+      gfx(o, cv);
+      o.fg = 1; o.bg = 1;
+      let vop = 40, bias = 4;
+      const half = hw ? 0.125e-6 : avr ? 1e-6 : 0.5e-6;
+      const spi = function* (b) { for (let i = 7; i >= 0; i--) { yield* out(P.din, (b >> i) & 1); wait(half); yield* out(P.sclk, 1); wait(half); yield* out(P.sclk, 0); } };
+      const tx = function* (dcv, bytes) { yield* X((function* () { yield* out(P.dc, dcv); if (P.cs !== null) yield* out(P.cs, 0); for (const b of bytes) yield* spi(b); if (P.cs !== null) yield* out(P.cs, 1); })()); wait(K.call); };
+      o.command = function* (c) { yield* tx(0, [c & 255]); };
+      o.begin = function* (contrast, b) {
+        vop = contrast === undefined ? 40 : contrast & 127; bias = b === undefined ? 4 : b & 7;
+        wait(K.pinMode * 5);
+        yield* out(P.sclk, 0);
+        if (P.rst !== null) { yield* out(P.rst, 0); wait(1e-3); yield* out(P.rst, 1); }
+        yield* tx(0, [0x21, 0x10 | bias, 0x20]);
+        yield* tx(0, [0x21, 0x80 | vop, 0x20]);
+        yield* tx(0, [0x20, 0x0c]);
+        cv.clear();
+        return 1;
+      };
+      o.setContrast = function* (v) { vop = Math.min(127, v & 127); yield* tx(0, [0x21, 0x80 | vop, 0x20]); };
+      o.getContrast = function* () { return vop; };
+      o.setBias = function* (v) { bias = v & 7; yield* tx(0, [0x21, 0x10 | bias, 0x20]); };
+      o.invertDisplay = function* (i) { yield* tx(0, [0x20, i ? 0x0d : 0x0c]); };
+      o.display = function* () {
+        for (let p = 0; p < 6; p++) { yield* tx(0, [0x40 | p, 0x80]); yield* tx(1, cv.buf.subarray(p * 84, p * 84 + 84)); }
+        yield* tx(0, [0x40]);
+      };
+      o.clearDisplay = function* () { cv.clear(); };
+      o.dim = o.startscrollright = o.startscrollleft = o.startscrolldiagright = o.startscrolldiagleft = o.stopscroll = function* () {};
+      o.ssd1306_command = o.oled_command = o.command;
+      return o;
+    }
+
+    // ---- U8g2 (2.35): one full-frame buffer whatever the constructor's F / 1 / 2 ----
+    function U8g2(info, a) {
+      const { ctl, w, h, bus } = info, o = {}, cv = Canvas(w, h, oledSet);
+      cv.rot = (a[0] | 0) & 3;
+      let color = 1, font = fontOf("u8g2_font_6x10_tf"), fontPos = "baseline", addr = ctl === "SSD1306" || ctl === "SH1106" ? 0x3c : 0;
+      o.cx = 0; o.cy = 0;
+      const pins = a.slice(1);
+      // the bus the constructor names, as a "send" of commands and data
+      let busOut;
+      if (bus === "HW_I2C" || bus === "SW_I2C") {
+        // SW_I2C(rotation, clock, data, reset): its own pins, bit-banged, as slow as U8g2's own (about 100 kHz)
+        let W = wire0;
+        if (bus === "SW_I2C") { W = TwoWire(0); W.swPins = [pins[1], pins[0]]; }
+        const begin = function* () { if (bus === "SW_I2C") { if (!W.began) { W.sda = ctx.pin(W.swPins[0]); W.scl = ctx.pin(W.swPins[1]); W.began = true; yield* od(W.sda, false); yield* od(W.scl, false); } } else if (!W.began) yield* W.begin(); };
+        const max = avr ? 32 : 128;
+        busOut = {
+          begin, clock: bus === "HW_I2C" ? 400000 : 100000,
+          cmds: function* (list) { yield* W.setClock(busOut.clock); yield* W.beginTransmission(addr); yield* W.write(0x00); for (const c of list) yield* W.write(c); const r = yield* W.endTransmission(); if (r && !o.nackWarned) { o.nackWarned = true; warn(`U8g2: nothing answers at 0x${addr.toString(16).toUpperCase()} (check the address and the SDA/SCL wires)`); } },
+          data: function* (bytes) { let i = 0; while (i < bytes.length) { yield* W.beginTransmission(addr); yield* W.write(0x40); for (let n = 1; n < max && i < bytes.length; n++, i++) yield* W.write(bytes[i]); yield* W.endTransmission(); } }
+        };
+      } else if (bus === "4W_SW_SPI" || bus === "4W_HW_SPI") {
+        const P = bus === "4W_SW_SPI" ? { sclk: ctx.pin(pins[0]), din: ctx.pin(pins[1]), cs: pinOrNone(pins[2]), dc: ctx.pin(pins[3]), rst: pinOrNone(pins[4]) }
+          : { sclk: ctx.pin(board.consts.SCK), din: ctx.pin(board.consts.MOSI), cs: pinOrNone(pins[0]), dc: ctx.pin(pins[1]), rst: pinOrNone(pins[2]) };
+        const half = bus === "4W_HW_SPI" ? 0.125e-6 : avr ? 2e-6 : 0.5e-6;
+        const spi = function* (b) { for (let i = 7; i >= 0; i--) { yield* out(P.din, (b >> i) & 1); wait(half); yield* out(P.sclk, 1); wait(half); yield* out(P.sclk, 0); } };
+        const tx = function* (dcv, bytes) { yield* out(P.dc, dcv); if (P.cs !== null) yield* out(P.cs, 0); for (const b of bytes) yield* spi(b); if (P.cs !== null) yield* out(P.cs, 1); };
+        busOut = {
+          begin: function* () { yield* out(P.sclk, 0); if (P.cs !== null) yield* out(P.cs, 1); if (P.rst !== null) { yield* out(P.rst, 1); wait(1e-3); yield* out(P.rst, 0); wait(1e-3); yield* out(P.rst, 1); wait(1e-3); } },
+          cmds: function* (list) { yield* tx(0, list); }, data: function* (bytes) { yield* tx(1, bytes); }
+        };
+      } else if (ctl === "ST7920" && (bus === "SW_SPI" || bus === "HW_SPI")) {
+        // ST7920 serial: CS high while sending; each byte as sync (F8 | RS << 1), high nibble, low nibble
+        const P = bus === "SW_SPI" ? { sclk: ctx.pin(pins[0]), sid: ctx.pin(pins[1]), cs: ctx.pin(pins[2]), rst: pinOrNone(pins[3]) }
+          : { sclk: ctx.pin(board.consts.SCK), sid: ctx.pin(board.consts.MOSI), cs: ctx.pin(pins[0]), rst: pinOrNone(pins[1]) };
+        const half = bus === "HW_SPI" ? 0.5e-6 : avr ? 2e-6 : 0.5e-6;
+        const spi = function* (b) { for (let i = 7; i >= 0; i--) { yield* out(P.sid, (b >> i) & 1); wait(half); yield* out(P.sclk, 1); wait(half); yield* out(P.sclk, 0); } };
+        const one = function* (rs, b) { yield* spi(0xf8 | (rs << 1)); yield* spi(b & 0xf0); yield* spi((b << 4) & 0xf0); wait(80e-6); };
+        busOut = {
+          begin: function* () { yield* out(P.sclk, 0); yield* out(P.cs, 0); if (P.rst !== null) { yield* out(P.rst, 1); wait(1e-3); yield* out(P.rst, 0); wait(1e-3); yield* out(P.rst, 1); wait(50e-3); } },
+          cmds: function* (list) { yield* out(P.cs, 1); for (const c of list) { yield* one(0, c); if (c === 0x01) wait(1.7e-3); } yield* out(P.cs, 0); },
+          data: function* (bytes) { yield* out(P.cs, 1); for (const b of bytes) yield* one(1, b); yield* out(P.cs, 0); }
+        };
+      } else {
+        // the parallel buses: ST7920 8080 (rotation, d0…d7, enable, cs, dc, reset); KS0108 (rotation, d0…d7, enable, dc, cs0, cs1, cs2, reset)
+        const ks = ctl === "KS0108";
+        const P = { d: pins.slice(0, 8).map(p => ctx.pin(p)), en: ctx.pin(pins[8]), dc: ctx.pin(ks ? pins[9] : pins[10]), cs: ks ? [pinOrNone(pins[10]), pinOrNone(pins[11]), pinOrNone(pins[12])] : [pinOrNone(pins[9])], rst: pinOrNone(ks ? pins[13] : pins[11]) };
+        const wr = function* (k, v) { wait(dw); yield* out(k, v); };
+        const byte = function* (dcv, b) {
+          yield* wr(P.dc, dcv);
+          for (let i = 0; i < 8; i++) yield* wr(P.d[i], (b >> i) & 1);
+          yield* wr(P.en, 1); wait(1e-6); yield* wr(P.en, 0); wait(ks ? 1e-6 : 80e-6);
+        };
+        o.chip = 0;
+        const sel = function* (chip) { if (!ks) { if (P.cs[0] !== null) yield* wr(P.cs[0], 1); return; } for (let i = 0; i < 3; i++) if (P.cs[i] !== null) yield* wr(P.cs[i], chip === i ? 1 : 0); };
+        busOut = {
+          begin: function* () { yield* wr(P.en, 0); if (P.rst !== null) { yield* wr(P.rst, 1); wait(1e-3); yield* wr(P.rst, 0); wait(1e-3); yield* wr(P.rst, 1); wait(50e-3); } },
+          cmds: function* (list) { yield* sel(o.chip); for (const c of list) { yield* byte(0, c); if (!ks && c === 0x01) wait(1.7e-3); } },
+          data: function* (bytes) { yield* sel(o.chip); for (const b of bytes) yield* byte(1, b); },
+          sel
+        };
+      }
+      const cmds0 = busOut.cmds, data0 = busOut.data;
+      busOut.cmds = function* (list) { yield* X(cmds0(list)); };
+      busOut.data = function* (bytes) { yield* X(data0(bytes)); };
+      // the controller's start-up and how a frame goes out
+      const ctlOps = {
+        SSD1306: {
+          init: [0xae, 0xd5, 0x80, 0xa8, h - 1, 0xd3, 0x00, 0x40, 0x8d, 0x14, 0x20, 0x00, 0xa1, 0xc8, 0xda, h === 32 ? 0x02 : 0x12, 0x81, 0xcf, 0xd9, 0xf1, 0xdb, 0x40, 0x2e, 0xa4, 0xa6],
+          frame: function* () { for (let p = 0; p < h / 8; p++) { yield* busOut.cmds([0x10, 0x00, 0xb0 | p]); yield* busOut.data(cv.buf.subarray(p * w, p * w + w)); } }
+        },
+        SH1106: {
+          init: [0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0xad, 0x8b, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xcf, 0xd9, 0x22, 0xdb, 0x40, 0xa4, 0xa6],
+          frame: function* () { for (let p = 0; p < 8; p++) { yield* busOut.cmds([0x10, 0x02, 0xb0 | p]); yield* busOut.data(cv.buf.subarray(p * w, p * w + w)); } }
+        },
+        PCD8544: {
+          init: [0x21, 0x06, 0x13, 0xc0, 0x20, 0x08],
+          frame: function* () { for (let p = 0; p < 6; p++) { yield* busOut.cmds([0x20, 0x80, 0x40 | p]); yield* busOut.data(cv.buf.subarray(p * 84, p * 84 + 84)); } }
+        },
+        ST7920: {
+          init: [bus === "8080" ? 0x38 : 0x30, 0x08, 0x06, 0x02, 0x01, 0x0c, 0x34, 0x36],
+          frame: function* () {
+            for (let y = 0; y < 64; y++) {
+              yield* busOut.cmds([0x80 | (y & 31), 0x80 | (y < 32 ? 0 : 8)]);
+              const row = new Uint8Array(16);
+              for (let x = 0; x < 128; x++) if (cv.get(x, y)) row[x >> 3] |= 0x80 >> (x & 7);
+              yield* busOut.data(row);
+            }
+          }
+        },
+        KS0108: {
+          init: [0xc0, 0x3f],
+          frame: function* () {
+            for (let p = 0; p < 8; p++) for (let chip = 0; chip < 2; chip++) { o.chip = chip; yield* busOut.cmds([0xb8 | p, 0x40]); yield* busOut.data(cv.buf.subarray(p * 128 + chip * 64, p * 128 + chip * 64 + 64)); }
+          }
+        }
+      }[ctl];
+      o.begin = function* () {
+        yield* busOut.begin();
+        if (ctl === "KS0108") { for (let chip = 0; chip < 2; chip++) { o.chip = chip; yield* busOut.cmds(ctlOps.init); } }
+        else yield* busOut.cmds(ctlOps.init);
+        cv.clear(); yield* ctlOps.frame();
+        yield* o.setPowerSave(0);
+        return 1;
+      };
+      o.initDisplay = function* () { yield* busOut.begin(); yield* busOut.cmds(ctlOps.init); };
+      o.setPowerSave = function* (v) {
+        const c = { SSD1306: v ? 0xae : 0xaf, SH1106: v ? 0xae : 0xaf, PCD8544: null, ST7920: null, KS0108: v ? 0x3e : 0x3f }[ctl];
+        if (ctl === "PCD8544") yield* busOut.cmds(v ? [0x24] : [0x20, 0x0c]);
+        else if (ctl === "ST7920") yield* busOut.cmds([0x30, v ? 0x08 : 0x0c, 0x34, 0x36]);
+        else if (ctl === "KS0108") { for (let chip = 0; chip < 2; chip++) { o.chip = chip; yield* busOut.cmds([c]); } }
+        else yield* busOut.cmds([c]);
+      };
+      o.setContrast = function* (v) {
+        if (ctl === "SSD1306" || ctl === "SH1106") yield* busOut.cmds([0x81, v & 255]);
+        else if (ctl === "PCD8544") yield* busOut.cmds([0x21, 0x80 | (v >> 1), 0x20]);
+      };
+      o.setFlipMode = function* (v) { cv.rot = v ? 2 : 0; };
+      o.clearBuffer = function* () { cv.clear(); };
+      o.sendBuffer = function* () { yield* ctlOps.frame(); };
+      o.updateDisplay = o.sendBuffer;
+      o.clearDisplay = o.clear = function* () { cv.clear(); yield* ctlOps.frame(); o.cx = 0; o.cy = 0; };
+      o.home = function* () { o.cx = 0; o.cy = 0; };
+      // the picture loop: the whole frame in one pass (the real one draws it a page at a time; the picture is the same)
+      o.firstPage = function* () { cv.clear(); };
+      o.nextPage = function* () { yield* ctlOps.frame(); return 0; };
+      o.setFont = function* (f) { font = typeof f === "string" ? fontOf(f) : fontOf(""); };
+      o.setFontMode = function* () {};
+      o.setBitmapMode = function* () {};
+      o.setDrawColor = function* (c) { color = c & 3; };
+      o.setFontPosBaseline = function* () { fontPos = "baseline"; };
+      o.setFontPosTop = function* () { fontPos = "top"; };
+      o.setFontPosCenter = function* () { fontPos = "center"; };
+      o.setFontPosBottom = function* () { fontPos = "bottom"; };
+      o.setFontDirection = function* () {};
+      o.enableUTF8Print = o.setBusClock = function* () {};
+      o.setI2CAddress = function* (a8) { addr = (a8 >> 1) & 127; };
+      const top = y => (fontPos === "top" ? y : fontPos === "center" ? y - Math.round(font.ascent / 2) : fontPos === "bottom" ? y - font.ascent - 1 : y - font.ascent + 1);
+      const str = (x, y, s) => {
+        const y0 = top(y);
+        for (let i = 0; i < s.length; i++) glyph(cv, x + i * font.w, y0, s.charCodeAt(i) & 255, color, undefined, font.sx, font.sy);
+        return s.length * font.w;
+      };
+      o.drawStr = o.drawUTF8 = function* (x, y, s) { return str(x, y, $.cs(s)); };
+      o.drawGlyph = function* (x, y, c) { return str(x, y, String.fromCharCode(c & 255)); };
+      o.getStrWidth = o.getUTF8Width = function* (s) { return $.cs(s).length * font.w; };
+      o.getAscent = function* () { return font.ascent; };
+      o.getDescent = function* () { return font.descent; };
+      o.getMaxCharHeight = function* () { return font.h; };
+      o.getMaxCharWidth = function* () { return font.w; };
+      o.setCursor = function* (x, y) { o.cx = x; o.cy = y; };
+      o.getCursorX = function* () { return o.cx; };
+      o.getCursorY = function* () { return o.cy; };
+      o.write = function* (ch) { if (ch === 10 || ch === 13) return 1; o.cx += str(o.cx, o.cy, String.fromCharCode(ch & 255)); return 1; };
+      printer(o);
+      o.drawPixel = function* (x, y) { cv.px(x, y, color); };
+      o.drawLine = function* (x0, y0, x1, y1) { cv.line(x0, y0, x1, y1, color); };
+      o.drawHLine = function* (x, y, n) { cv.hline(x, y, n, color); };
+      o.drawVLine = function* (x, y, n) { cv.vline(x, y, n, color); };
+      o.drawFrame = function* (x, y, fw, fh) { cv.rect(x, y, fw, fh, color); };
+      o.drawBox = function* (x, y, fw, fh) { cv.fill(x, y, fw, fh, color); };
+      o.drawRFrame = function* (x, y, fw, fh, r) { cv.rrect(x, y, fw, fh, r, color); };
+      o.drawRBox = function* (x, y, fw, fh, r) { cv.rfill(x, y, fw, fh, r, color); };
+      o.drawCircle = function* (x, y, r, opt) { cv.circle(x, y, r, color, opt === undefined || opt === 15 ? undefined : (opt & 1 ? 2 : 0) | (opt & 2 ? 1 : 0) | (opt & 4 ? 8 : 0) | (opt & 8 ? 4 : 0)); };
+      o.drawDisc = function* (x, y, r) { cv.disc(x, y, r, color); };
+      o.drawTriangle = function* (x0, y0, x1, y1, x2, y2) { cv.ftri(x0, y0, x1, y1, x2, y2, color); };
+      o.drawXBM = o.drawXBMP = function* (x, y, bw, bh, bm) { cv.bitmap(x, y, bm, bw, bh, color, undefined, true); };
+      o.drawBitmap = function* (x, y, cnt, bh, bm) { cv.bitmap(x, y, bm, cnt * 8, bh, color, undefined, false); };
+      o.getDisplayWidth = o.getWidth = function* () { return cv.width(); };
+      o.getDisplayHeight = o.getHeight = function* () { return cv.height(); };
+      o.getBufferTileHeight = function* () { return h / 8; };
+      o.getBufferTileWidth = function* () { return w / 8; };
+      return o;
+    }
+
+    const CTORS = { LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544 };
+    return {
+      Wire: wires.Wire, Wire1: wires.Wire1,
+      make(name, args) {
+        if (CTORS[name]) return CTORS[name](args);
+        const u = u8Info(name);
+        if (u && !u.why) return U8g2(u, args);
+        throw ctx.err(u && u.why ? u.why : `${name} is not in the simulation`);
+      }
+    };
+  }
+
+  root.McuLibs = { HEADERS, declare, methodOf, isFont, fontOf, u8Info, runtime, Canvas };
+})(typeof window !== "undefined" ? window : globalThis);

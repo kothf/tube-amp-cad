@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "board-core.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "board-core.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const E = globalThis.TubeSimEngine, L = globalThis.CadLib, SN = globalThis.SpiceNet, B = globalThis.BoardCore;
 E.loadWasm(readFileSync(new URL("../sim-solver.wasm", import.meta.url)));
 const fixture = name => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");

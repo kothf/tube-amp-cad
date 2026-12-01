@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const L = globalThis.CadLib;
 const field = (type, key) => L.LIB[type].fields.find(f => f.key === key);
 const near = (a, e, tol, msg) => assert.ok(Math.abs(a - e) <= tol * Math.abs(e), `${msg}: got ${a}, expected ${e}`);

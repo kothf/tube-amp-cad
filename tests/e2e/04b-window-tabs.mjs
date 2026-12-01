@@ -98,6 +98,8 @@ import { U, browser, check, errors } from "./harness.mjs";
   await p.click("#btn-view"); await p.click("#btn-board-tab"); await p.keyboard.press("Escape");
   const off = await p.evaluate(() => document.getElementById("win-tabs").hidden && !document.querySelector("iframe.tab-frame") && localStorage.getItem("tubecad_tabs") === "0");
   const [sw] = await Promise.all([tc.waitForEvent("page"), p.click("#btn-analyze").then(() => p.click("#btn-open-spectrum"))]);
+  // the new window's page event can come while it is still about:blank: wait for its own address
+  await sw.waitForURL(/spectrum_analyzer\.html/, { timeout: 10000 }).catch(() => {});
   check(off && /spectrum_analyzer\.html/.test(sw.url()), "View ▾ → Windows as tabs unticked: the strip and the frames go, the spectrum analyzer opens in a window of its own");
   await tc.close();
 }

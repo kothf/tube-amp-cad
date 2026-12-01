@@ -1321,7 +1321,7 @@
     // nodes no nonlinear part is on (between resistors, capacitors and linear sources: the inside
     // of a maker's macromodel is full of them, some behind a gain of a million): Newton's step
     // there needs no limit, and must not hold the other nodes' steps back
-    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, DAC: 1, ADC: 1, DIG: 1, MCU: 1 }, free = new Uint8Array(nNodes).fill(1);
+    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, DAC: 1, ADC: 1, DIG: 1, MCU: 1, DISP: 1 }, free = new Uint8Array(nNodes).fill(1);
     let anyFree = false;
     // (a behavioural source counts as linear here: its expressions are smooth, and a gain node of a
     // macromodel may have to travel a megavolt, 25 V an iteration would never get it there)
@@ -1332,7 +1332,7 @@
     // evaluations the Jacobians took, and the solves that did not converge
     // logic (sim-digital.js): its nets and parts, met through the ADC and DAC bridges
     let dig = null;
-    if (els.some(e => e.kind === "DIG" || e.kind === "ADC" || e.kind === "DAC" || e.kind === "MCU")) {
+    if (els.some(e => e.kind === "DIG" || e.kind === "ADC" || e.kind === "DAC" || e.kind === "MCU" || e.kind === "DISP")) {
       if (!root.TubeDigital) throw new Error("the logic simulator (sim-digital.js) is not loaded");
       dig = root.TubeDigital.create(els);
     }
@@ -1398,7 +1398,7 @@
   // ---------------------------------------------------------------------------
   // a circuit's elements split into those whose stamps do not depend on the iterate (lin) and
   // the rest (nl), for the DC operating point or a transient step
-  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "DAC", "ADC", "DIG", "MCU"]);
+  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "DAC", "ADC", "DIG", "MCU", "DISP"]);
 
   // A lossless transmission line (TLINE: ports a1 b1 and a2 b2, impedance z0, delay td), by Branin's
   // method: each port is z0 in series with the wave that left the other port td before,
@@ -1658,6 +1658,14 @@
           const g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw, mode.dc ? 0 : mode.h);
           e._g = g;
           for (let k = 4; k < nd.length; k++) { const gh = g[2 * (k - 4)], gl = g[2 * (k - 4) + 1]; if (gh > 0) stampG(nd[k], nd[1], gh); if (gl > 0) stampG(nd[k], nd[0], gl); }
+          break;
+        }
+        case "DISP": {
+          // a display module (sim-lcd.js): its ACKs pulling pins to its ground, its supply current
+          const g = circ.dig.dispStamp(e.id), nk = nd.length - 2;
+          e._g = g;
+          for (let k = 0; k < nk; k++) if (g[k] > 0) stampG(nd[2 + k], nd[0], g[k]);
+          if (g[nk] > 0) stampG(nd[1], nd[0], g[nk]);
           break;
         }
         case "I": {
@@ -2172,6 +2180,14 @@
         out.push([nd[0], ig], [nd[1], iv]);
         return out;
       }
+      case "DISP": {
+        const g = e._g || [], out = [], nk = nd.length - 2;
+        let ig = 0;
+        for (let k = 0; k < nk; k++) { const i = (g[k] || 0) * (v[2 + k] - v[0]); out.push([nd[2 + k], i]); ig -= i; }
+        const is = (g[nk] || 0) * (v[1] - v[0]);
+        out.push([nd[1], is], [nd[0], ig - is]);
+        return out;
+      }
       case "G": return two(e.gm * (v[2] - v[3]));
       case "B": return two(e.out === "v" ? x[e.branch] : bValue(e, x));
       case "D": return two(deviceState(e, x).i);
@@ -2512,6 +2528,8 @@
       if (th.runaway) result.warnings.push(`Overheating: ${th.runaway.id.split("#")[0]} passes ${RUNAWAY} °C, held there (thermal runaway, its heat raising its current, or more dissipation than its cooling takes): more emitter resistance, the bias transistor on its heatsink, or a bigger heatsink`);
     }
     result.dc = { nodes: [0].concat(dc.x.slice(0, nodeCount - 1)), devices: {} };
+    // display modules: what they show at the operating point (a sketch's set-up done)
+    if (circ.dig && circ.dig.disps.size) result.disp = circ.dig.dispReport();
     circ.els.forEach(e => { if (e.id) result.dc.devices[e.id] = Object.assign(result.dc.devices[e.id] || {}, { [e.kind === "VDIODE" ? e.part || "d" : "main"]: deviceState(e, dc.x, true) }); });
     result.dc.currents = currentsOf(circ, dc.x, [], true);
     progress(0.05);
@@ -3360,6 +3378,7 @@
     // the logic nets: each one's changes (t, state 0/1/2 = X), from the start
     if (dig) res.digital = dig.record();
     if (dig && dig.mcus.size) res.mcu = dig.mcuReport();
+    if (dig && dig.disps.size) res.disp = dig.dispReport();
     return res;
     };
     if (!live) return { tStop, run, result };
@@ -3573,6 +3592,12 @@
           break;
         }
         case "V": case "VSRC": branch(nd[0], nd[1], e.branch); drive(e, e.branch, 1); break;
+        case "DISP": {
+          const g = circ.dig.dispStamp(e.id), nk = nd.length - 2;
+          for (let k = 0; k < nk; k++) if (g[k] > 0) stamp2(addG, nd[2 + k], nd[0], g[k]);
+          if (g[nk] > 0) stamp2(addG, nd[1], nd[0], g[nk]);
+          break;
+        }
         case "MCU": {
           const g = circ.dig.mcuStamp(e.id, 0, true);
           for (let k = 4; k < nd.length; k++) { if (g[2 * (k - 4)] > 0) stamp2(addG, nd[k], nd[1], g[2 * (k - 4)]); if (g[2 * (k - 4) + 1] > 0) stamp2(addG, nd[k], nd[0], g[2 * (k - 4) + 1]); }

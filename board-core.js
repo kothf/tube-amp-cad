@@ -802,6 +802,20 @@
     }
     return null;
   }
+  // Display modules (sim-lcd.js MODELS): the module stands over the board on its header, so the footprint is the
+  // header's pads named by the module's pins, its four mounting holes, its outline and its visible area in silk.
+  // A character LCD on its I²C backpack: the backpack's 4-pin header at the module's left edge instead.
+  function lcdFp(id, i2c) {
+    const L = root.TubeLcd, m = L && L.MODELS[id]; if (!m) return null;
+    const [w, h] = m.pcb, ids = L.pinsOf(m, i2c ? { iface: "i2c" } : {}), x0 = -w / 2, y0 = -h / 2, r3 = v => +v.toFixed(3);
+    const pads = i2c ? ids.map((nm, k) => pad(k + 1, r3(x0 - 3.5), r3((k - 1.5) * 2.54), 1.7, 1.0, k ? "circle" : "rect", nm))
+      : m.pinsLeft ? ids.map((nm, k) => pad(k + 1, r3(x0 + m.pin1[0]), r3(y0 + m.pin1[1] + k * 2.54), 1.7, 1.0, k ? "circle" : "rect", nm))
+        : ids.map((nm, k) => pad(k + 1, r3(x0 + m.pin1[0] + k * 2.54), r3(y0 + m.pin1[1]), 1.7, 1.0, k ? "circle" : "rect", nm));
+    const [vw, vh] = m.va, silk = [{ t: "rect", x: x0, y: y0, w, h }, { t: "rect", x: r3(-vw / 2), y: r3(-vh / 2 + (m.kind === "char" ? 1.5 : 0)), w: vw, h: vh }];
+    if (i2c) silk.push({ t: "rect", x: r3(x0 - 5.5), y: r3(-6), w: 4, h: 12 });
+    const d = m.oled ? 2.2 : 3.0, holes = m.holes ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: r3(a * m.holes[0] / 2), y: r3(b * m.holes[1] / 2), d })) : [];
+    return fp(`LCD-${id}${i2c ? "-I2C" : ""}`, `${m.kind === "char" ? `Character LCD ${m.title}` : m.title} module (${w} × ${h} mm) on its ${i2c ? "I²C backpack's 4-pin" : ids.length + "-pin"} header, standing over the board`, pads, silk, holes);
+  }
   function starPoint(size) {
     const D = size === "M4" ? 8 : 7, drill = size === "M4" ? 4.3 : 3.4;
     return fp(`STAR-${size}`, `Star ground point: a plated ${size} hole for a solder lug or ring terminal`, [pad(1, 0, 0, D, drill, "circle", "GND")], [{ t: "circle", x: 0, y: 0, r: D / 2 + 0.5 }]);
@@ -965,6 +979,7 @@
     if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18].includes(+m[1])) return dip(+m[1]);
     if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
+    if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
     if (Object.values(MCU_FP).includes(name)) return mcuBoardFp(name);
     if ((m = /^(CHIP|LED)-(\d{4})$/.exec(name)) && CHIPS[m[2]] && (m[1] === "CHIP" || ["0805", "1206"].includes(m[2]))) return chip(m[2], m[1] === "LED");
     if (SMD_DIODES[name]) return smdDiode(name);
@@ -1317,6 +1332,8 @@
       // the ideal current source stands for a small current-source board: wired in by two terminals
       case "isrc": return [t2, "WIRE-2"];
       case "timer555": return ["DIP-8", "WIRE-8"];
+      // a display module on its header (sim-lcd.js), or wired to one on the front panel
+      case "lcd": return [`LCD-${p.model || "1602"}${(p.iface === "i2c" && /^\d/.test(p.model || "1602")) ? "-I2C" : ""}`, `WIRE-${wires}`];
       // a microcontroller board on its header sockets
       case "mcu": return [MCU_FP[p.board] || "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink

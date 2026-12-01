@@ -15,7 +15,7 @@
   const KEY = "tubecad_palette", RECENT_MAX = 8, FAV_MAX = 40, DRAG_TYPE = "application/x-tubecad-part";
   const GROUP_ICON = {
     Favorites: "star", Recent: "history", Passive: "pal-passive", "Switches & relays": "pal-switch", Transformers: "pal-transformer",
-    Sources: "pal-source", "Ground & connectors": "pal-ground", Semiconductors: "pal-semi", "Integrated circuits": "chip", "Microcontroller boards": "pal-mcu",
+    Sources: "pal-source", "Ground & connectors": "pal-ground", Semiconductors: "pal-semi", "Integrated circuits": "chip", "Microcontroller boards": "pal-mcu", Displays: "pal-lcd",
     "Gas-discharge tubes": "pal-neon", Instruments: "scope", Document: "netlist", Tubes: "pal-tube", Value: "pal-passive"
   };
   const HOW = "Click, then click on the sheet to place (Shift-click places several).";

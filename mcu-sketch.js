@@ -108,10 +108,10 @@
     return out;
   }
   const KNOWN_HEADERS = new Set(["Arduino.h", "math.h", "stdint.h", "stdlib.h", "string.h", "stdio.h", "stdbool.h", "avr/pgmspace.h", "pgmspace.h", "avr/io.h", "avr/interrupt.h", "util/delay.h", "limits.h", "ctype.h", "float.h", "inttypes.h", "HardwareSerial.h", "WString.h"]);
-  const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "Wire.h": "I²C (Wire)", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
+  const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences" };
-  const LATER_HEADERS = { "LiquidCrystal.h": "LiquidCrystal", "LiquidCrystal_I2C.h": "LiquidCrystal I²C", "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "OneWire.h": "OneWire", "DallasTemperature.h": "DallasTemperature", "DHT.h": "DHT", "Adafruit_SSD1306.h": "SSD1306 display", "U8g2lib.h": "U8g2 display", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "Stepper.h": "Stepper", "AccelStepper.h": "AccelStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "OneWire.h": "OneWire", "DallasTemperature.h": "DallasTemperature", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "Stepper.h": "Stepper", "AccelStepper.h": "AccelStepper", "TimerOne.h": "TimerOne" };
 
   function preprocess(src, defines) {
     const text = stripComments(String(src || "").replace(/\r\n?/g, "\n"));
@@ -252,7 +252,7 @@
   const isInt = t => t && (t.k === "int" || t.k === "bool");
   const isNum = t => t && (t.k === "int" || t.k === "bool" || t.k === "float");
   const isArith = isNum;
-  const tname = t => !t ? "?" : t.k === "obj" ? t.name : t.k === "int" ? `${t.sgn ? "" : "u"}int${t.bits}` : t.k === "float" ? (t.bits === 32 ? "float" : "double") : t.k === "array" ? `${tname(t.of)}[${t.n === undefined ? "" : t.n}]` : t.k === "struct" ? t.name : t.k === "string" ? "String" : t.k === "cstr" ? "char*" : t.k === "stub" ? t.name : t.k;
+  const tname = t => !t ? "?" : (t.k === "obj" || t.k === "lib") ? t.name : t.k === "int" ? `${t.sgn ? "" : "u"}int${t.bits}` : t.k === "float" ? (t.bits === 32 ? "float" : "double") : t.k === "array" ? `${tname(t.of)}[${t.n === undefined ? "" : t.n}]` : t.k === "struct" ? t.name : t.k === "string" ? "String" : t.k === "cstr" ? "char*" : t.k === "stub" ? t.name : t.k;
   // the board's basic types (AVR: int 16 bit, double = float; ESP32: int 32 bit)
   function baseTypes(w) {
     const I = w.int, L = 32;
@@ -383,7 +383,7 @@
         const spec = typeSpec();
         if (eat(";")) continue;   // struct S { … }; or enum { … };
         const d = declarator(spec);
-        if (at("(") && d.dims.length === 0) {
+        if (at("(") && d.dims.length === 0 && !(stubs.has(spec.base.name) && !d.ptr && !at(")", 1) && !isTypeStart(1))) {
           // a function's definition or prototype
           k++;
           const params = [];
@@ -563,7 +563,7 @@
         if (t.v === "true" || t.v === "false") return { kind: "Num", v: t.v === "true" ? 1 : 0, bool: true, tok: t };
         if (t.v === "nullptr" || t.v === "NULL") return { kind: "Num", v: 0, suf: "", tok: t };
         // a type used as a function: int(x), float(x), String(x), byte(x)
-        if ((TYPE_WORDS.has(t.v) || typedefs.has(t.v)) && at("(")) return { kind: "TypeCall", name: t.v, tok: t };
+        if ((TYPE_WORDS.has(t.v) || typedefs.has(t.v) || stubs.has(t.v)) && at("(")) return { kind: "TypeCall", name: t.v, tok: t };
         return { kind: "Id", name: t.v, tok: t };
       }
       if (t.v === "(") { const e = expr(); expect(")", "closing the bracket"); return e; }
@@ -664,6 +664,7 @@
       if (typedefs.has(n)) return declType(typedefs.get(n));
       if (structs.has(n)) return structType(n, spec.tok);
       if (enums.has(n)) return INT;
+      if (stubNames.dlibs.has(n)) { const L = stubNames.dlibs.get(n); if (L.why) fail(L.why, spec.tok); return { k: "lib", name: n }; }
       if (stubNames.classes.has(n)) return { k: "stub", name: n };
       if (LIBC[n] && stubNames.libs.has(n)) return OBJ(n);
       return fail(`"${n}" is not a type the simulation knows`, spec.tok);
@@ -737,6 +738,7 @@
         if (f.k === "float") return to.bits === 64 ? `$.f2i(${e.c})` : wrap(`$.f2i(${e.c})`, to);
         return fits(f, to) ? e.c : wrap(e.c, to);
       }
+      if (to.k === "lib") { if (e.t.k === "lib" && e.t.name === to.name) return e.c; fail(`a ${tname(f)} is not a ${to.name}`, tok); }
       if (to.k === "string") return str(e, tok);
       if (to.k === "cstr") {
         if (f.k === "cstr" || f.k === "string" || isCharArr(f)) return e.c;
@@ -841,7 +843,7 @@
           return fail(`a ${tname(a.t)} has no member "${n.name}" (a method needs its brackets)`, n.tok);
         }
         case "Call": return call(n);
-        case "Addr": { const q = n.a.kind === "Id" ? lookup(n.a.name) : null; if (q && q.type.k === "obj") return ex(n.a); }
+        case "Addr": { const q = n.a.kind === "Id" ? lookup(n.a.name) : null; if (q && q.type.k === "obj") return ex(n.a); const a = ex(n.a); if (a.t.k === "lib") return a; }
         // falls through
         case "AddrNo": fail("& (the address of a variable) is not supported in the simulation: pass the variable itself, or use a reference parameter", n.tok); break;
         case "Deref": fail("* (pointers) is not supported in the simulation: use an array or a reference parameter", n.tok); break;
@@ -865,6 +867,8 @@
       if (n.name === "Serial") return { c: "1", t: { k: "serial" } };
       if (/^Serial[1-3]$/.test(n.name) && board.uarts && board.uarts[n.name.slice(6)]) return { c: "1", t: { k: "serial", port: +n.name.slice(6) } };
       if (/^Serial\d$/.test(n.name) || n.name === "SerialBT" || n.name === "ESP") return { c: "0", t: { k: "stub", name: n.name } };
+      if (stubNames.libObjects.has(n.name)) return { c: `$.L.${n.name}`, t: { k: "lib", name: stubNames.libObjects.get(n.name) } };
+      if (stubNames.u8g2 && root.McuLibs.isFont(n.name)) return { c: JSON.stringify(n.name), t: { k: "lib", name: "font" } };
       if (n.name === "EEPROM") { if (!stubNames.libs.has("EEPROM")) fail("EEPROM needs #include <EEPROM.h> at the top of the sketch", n.tok); return { c: "$.ee", t: OBJ("EEPROM") }; }
       if (REGS[n.name]) return { c: `$.regR("${n.name}")`, t: T.int(REGS[n.name], false), lv: true, reg: n.name };
       if (stubNames.objects.has(n.name)) return { c: "0", t: { k: "stub", name: n.name } };
@@ -929,6 +933,8 @@
       const f = n.f;
       if (f.kind === "TypeCall") {
         const args = n.args.map(ex);
+        if (stubNames.dlibs.has(f.name)) { specType({ base: { name: f.name }, tok: n.tok }); return { c: `$.L.make(${JSON.stringify(f.name)},[${args.map((e, i) => libArg(e, n.args[i].tok)).join(",")}])`, t: { k: "lib", name: f.name } }; }
+        if (stubNames.classes.has(f.name)) return { c: "0", t: { k: "stub", name: f.name } };
         if (f.name === "String") {
           if (!args.length) return { c: '""', t: STR };
           if (args.length === 2) { const a = args[0]; if (!isNum(a.t)) fail("String(value, format) needs a number", n.tok); return { c: str(a, n.tok, conv(args[1], INT, n.tok)), t: STR }; }
@@ -1075,6 +1081,14 @@
       pgm_read_byte: (n, a) => { argc(n, 1); return a[0]; }, pgm_read_word: (n, a) => { argc(n, 1); return a[0]; }
     };
 
+    // a value handed to a library: a number, text, an array (a bitmap, a custom character) or a library object
+    function libArg(e, tok) {
+      if (e.t.k === "lib") return e.c;
+      if (e.t.k === "string" || e.t.k === "array") return e.c;
+      if (isText(e.t)) return `$.cs(${e.c})`;
+      if (isNum(e.t)) return e.c;
+      return fail(`a ${tname(e.t)} cannot be handed to a library`, tok);
+    }
     // methods: Serial's, a String's, the stand-in libraries'
     function method(n) {
       const o = ex(n.f.a), m = n.f.name, a = n.args.map(ex), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
@@ -1119,6 +1133,19 @@
         const c = `${o.c}.${d.js || m}(${cs.join(",")})`;
         return { c: d.g ? `(yield* ${c})` : c, t: d.r };
       }
+      if (o.t.k === "lib") {
+        const cls = stubNames.dlibs.get(o.t.name), spec = cls && root.McuLibs.methodOf(cls, m), on = o.t.name;
+        if (!spec) fail(`${on}.${m}() is not in the simulation`, n.tok);
+        if (a.length < spec.lo || a.length > spec.hi) fail(`${on}.${m}() takes ${spec.lo === spec.hi ? spec.lo : `${spec.lo} to ${spec.hi}`} argument${spec.hi === 1 ? "" : "s"}, not ${a.length}`, n.tok);
+        const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : BT[spec.ret] || INT;
+        if (m === "print" || m === "println") {
+          const s = a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""';
+          return { c: `(yield* ${o.c}.${m}(${s}))`, t: rt };
+        }
+        if (m === "printf") return { c: `(yield* ${o.c}.print($.fmt(${text({ f: { name: on + ".printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)})))`, t: rt };
+        if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* ${o.c}.print($.cs(${a[0].c})))`, t: rt };
+        return { c: `(yield* ${o.c}.${m}(${a.map((e, i) => libArg(e, n.args[i].tok)).join(",")}))`, t: rt };
+      }
       if (o.t.k === "stub") { stubNames.used.add(o.t.name); return { c: `$.stub(${JSON.stringify(nm)},[${a.map(e => (isNum(e.t) || isText(e.t) ? e.c : "0")).join(",")}])`, t: INT }; }
       if (o.t.k === "string") {
         const s = o.c, mut = c => { if (!o.lv) fail(`${nm}() changes the String: it needs a variable`, n.tok); return { c: `(${s}=${c})`, t: VOID }; };
@@ -1158,6 +1185,12 @@
     const ARR = t => (t.k === "bool" ? "u8" : t.k === "float" ? (t.bits === 32 ? "f32" : "f64") : t.bits === 64 ? "f64" : (t.sgn ? "i" : "u") + t.bits);
     // a variable's starting value: its initializer converted, or zero
     function initOf(t, init, tok) {
+      if (t.k === "lib") {
+        const L = stubNames.dlibs.get(t.name);
+        if (!init || init.kind === "Ctor") return `$.L.make(${JSON.stringify(t.name)},[${(init ? init.args : []).map(q => libArg(ex(q), q.tok)).join(",")}])`;
+        if (L && init.kind === "List") fail(`${t.name} starts from its constructor: ${t.name} name(…);`, tok);
+        return conv(ex(init), t, tok);
+      }
       if (t.k === "obj") {
         if (init && init.kind === "Ctor") { if (init.args.length > 1) fail(`a ${t.name} takes no starting values`, tok); init = init.args[0] || null; }
         if (init && init.kind === "List") fail(`a ${t.name} cannot start from a { } list`, tok);
@@ -1287,7 +1320,7 @@
       const d = fd.declNode;
       fd.ret = d.decl.ptr && !(specType(d.decl.spec).k === "int" && specType(d.decl.spec).bits === 8) ? fail("a function returning a pointer is not supported", d.tok) : declType(d.decl);
       fd.params = fd.astParams.map(p => ({ name: p.decl.name, type: declType(p.decl, { param: true }), ref: p.decl.ref, def: p.def, tok: p.decl.tok }));
-      fd.params.forEach(p => { if (p.type.k === "array" || p.type.k === "stub") p.ref = false; });
+      fd.params.forEach(p => { if (p.type.k === "array" || p.type.k === "stub" || p.type.k === "lib") p.ref = false; });
     }));
     ast.decls.forEach(d => {
       if (d.kind === "Enum") {
@@ -1562,6 +1595,8 @@
       if (!board.dac || !board.dac.includes(k)) throw err(`${board.pinName(k)} has no DAC${board.dac && board.dac.length ? ` (the DAC pins are ${board.dac.map(q => board.pinName(q)).join(" and ")})` : " (this board has none)"}`);
       modes.set(k, MODE.OUTPUT); host.dac(k, Math.max(0, Math.min(255, v | 0)) / 255); $.act = true;
     };
+    // the display libraries' objects (mcu-libs.js)
+    $.L = root.McuLibs ? root.McuLibs.runtime({ $, host, board, K, pin, warn, err }) : null;
     $.dacDisable = function* (p) { const k = pin(p); if ($.t > $.simT) yield; host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); $.act = true; };
     // time
     $.delay = function* (ms) {
@@ -1994,9 +2029,20 @@
     try {
       const pp = P.preprocess(code, board.defines);
       const esp = board.arch === "esp32";
-      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []) };
+      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []), dlibs: new Map(), libObjects: new Map(), u8g2: false };
+      // the display libraries this simulation runs (mcu-libs.js)
+      const LH = root.McuLibs ? root.McuLibs.HEADERS : {}, libHeaders = pp.headers.filter(({ h }) => LH[h]).map(({ h }) => h);
+      if (libHeaders.length) {
+        const ids = []; pp.toks.forEach(t => { if (t.t === "id" && /^U8G2_/.test(t.v)) ids.push(t.v); });
+        const D = root.McuLibs.declare(libHeaders, ids);
+        D.classes.forEach((c, name) => stubNames.dlibs.set(name, c));
+        D.objects.forEach((c, name) => stubNames.libObjects.set(name, c));
+        Object.assign(stubNames.consts, D.consts); stubNames.u8g2 = D.u8g2;
+      }
       pp.headers.forEach(({ h, line }) => {
-        if (P.KNOWN_HEADERS.has(h)) return;
+        if (P.KNOWN_HEADERS.has(h) || LH[h]) return;
+        // SPI.h beside a display library: only included, it needs no warning
+        if (h === "SPI.h" && libHeaders.length) { STUB_SETS.SPI.classes.forEach(c => stubNames.classes.add(c)); STUB_SETS.SPI.objects.forEach(o => stubNames.objects.add(o)); Object.assign(stubNames.consts, STUB_SETS.SPI.consts); return; }
         if (P.LIB_HEADERS[h]) {
           const name = P.LIB_HEADERS[h];
           if (!esp && h === "ESP32Servo.h") throw new SketchError("#include <ESP32Servo.h>: on this board the servo library is <Servo.h>", line, 1);
@@ -2008,7 +2054,7 @@
         if (P.LATER_HEADERS[h]) throw new SketchError(`#include <${h}>: ${P.LATER_HEADERS[h]} is not in the simulation yet (it still works on the real board)`, line, 1);
         throw new SketchError(`#include <${h}>: this library is not in the simulation (it still works on the real board)`, line, 1);
       });
-      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes], laterClasses: ["LiquidCrystal", "SoftwareSerial", "Adafruit_NeoPixel", "Stepper"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
+      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel", "Stepper"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames);
       const factory = new Function("$", js);

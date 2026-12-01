@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "cad-components.js", "mpn.js", "mpn-online.js", "board-core.js", "board-3d.js", "pdf-export.js", "bom.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "mpn.js", "mpn-online.js", "board-core.js", "board-3d.js", "pdf-export.js", "bom.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what || ""}: ${a} vs ${b} ± ${tol}`);
 const P = globalThis.PartNo, PS = globalThis.PartSearch, B = globalThis.BoardCore, L = globalThis.CadLib, D3 = globalThis.Board3D, BOM = globalThis.BomLib;
 const look = (pn, type, params) => P.lookup(pn, type, params || {});
