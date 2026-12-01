@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.278.0] - 2026-12-01
+
+### Added
+- **Transistors:** 2N5551/2N5401 (160/150 V), KSC3503/KSA1381 (300 V, TO-126, low Cob), BC550C/BC560C, Toshiba
+  2SC2240/2SA970 (low noise, 120 V), a section of a THAT340 array or a DMMT5401 matched pair (wired on the board);
+  MOSFETs 2SK3767 (600 V, fitted to Toshiba's curves), IRFBG30 (1000 V), depletion IXTP01N100D (1000 V) and the
+  IXCP10M45S current regulator (450 V, fitted to its plateau-current curve).
+- **Diodes:** HFA08TB60 (8 A 600 V hyperfast, TO-220-2), BYV26E (1 A 1000 V); **TVS diodes** P6KE and 1.5KE
+  (6.8–400 V, Vishay's VBR, VWM, VC at IPPM) on the zener part, with a stand-off check.
+- **Current-regulator diode** (new part): J505 and Semitec E-102, the JFET inside them fitted to the rated current,
+  the knee voltage and the dynamic impedance.
+- **Regulators:** TL783 (125 V, its dropout curve), LR8 (450 V), LM1084 (5 A LDO), LT1085 (3 A LDO), LT3080 and
+  LT3045 (SET-pin regulators: Vout = Iset × Rset). **LM334 current source** (new part): 67.7 mV / Rset,
+  1–40 V, +0.336 %/°C.
+- **Optocouplers:** PC817 by CTR rank (new part: LED, photocurrent into the transistor's base, fitted to the 4 µs /
+  3 µs switching test), H11F1 photo-FET on the vactrol part.
+- Checks for current-regulator diodes, the LM334 and optocouplers (voltage, current, power, reversed); BOM rows;
+  footprints (TO-92 V+ R V− for the LM334, DIP-4 for the PC817, the makers' pinouts for the rest).
+- tests/semis5.test.mjs puts each new part in a small circuit against its datasheet.
+
+### Notes
+- Values for LR8, LT3045, LT1085, IRFBG30, HFA08TB60, BYV26E, 2N5551, 2SC2240/2SA970, THAT340, H11F1 and PC817
+  are the makers' published figures as known; their PDFs could not be fetched for this release, so the BOM
+  part's own datasheet is worth a look before ordering. The others were read from the datasheets.
+
 ## [3.277.0] - 2026-12-01
 
 ### Added

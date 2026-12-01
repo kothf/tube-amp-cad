@@ -110,9 +110,11 @@ test("relays: a DC coil on AC holds through the zero crossings at mains frequenc
 
 test("vactrols: the cell's resistance at 1 mA and 10 mA in the LED, dark without; it brightens in ton and dims to 100 kΩ in toff", () => {
   for (const [model, m] of Object.entries(L.VACTROLS)) {
+    // the LED's drop: a red one's about 1.85 V, an infrared one's (H11F1) its own vf
+    const vled = m.vf ? m.vf + 0.05 : 1.85;
     for (const [i, want] of [[1e-3, m.r1], [10e-3, m.r10]]) {
       // the LED from a 10 V supply through a resistor for about i; the cell's resistance read at the current found
-      const r = E.simulate(circuit([vdc(10, 1), R((10 - 1.85) / i, 1, 2), { id: "U", type: "vactrol", params: { model }, pins: { A: 2, K: 0, 1: 3, 2: 0 } }, vdc(1, 4), R(1e3, 4, 3)]), { budgetMs: 5000 });
+      const r = E.simulate(circuit([vdc(10, 1), R((10 - vled) / i, 1, 2), { id: "U", type: "vactrol", params: { model }, pins: { A: 2, K: 0, 1: 3, 2: 0 } }, vdc(1, 4), R(1e3, 4, 3)]), { budgetMs: 5000 });
       assert.ok(r.ok, `${model}: ${r.error}`);
       const d = r.dc.devices.U.main, at = want * Math.pow(d.light / i, -Math.log10(m.r1 / m.r10));
       near(d.r, at, 0.01, `${model} at ${i * 1000} mA`);
@@ -122,14 +124,15 @@ test("vactrols: the cell's resistance at 1 mA and 10 mA in the LED, dark without
     near(dark.dc.devices.U.main.r, m.rdark, 1e-6, `${model}: dark`);
     // a 2 Hz square into the LED (10 mA on); the cell in a divider with 10 Ω from 1 V
     const gen = { id: "G", type: "siggen", params: { wave: "square", freq: 2, amp: 5, offset: 5, rs: 0.001 }, pins: { "+": 1, "-": 0 } };
-    const r = E.simulate(circuit([gen, R((10 - 1.85) / 0.01, 1, 2), { id: "U", type: "vactrol", params: { model }, pins: { A: 2, K: 0, 1: 3, 2: 0 } }, vdc(1, 4), R(10, 4, 3)]), { budgetMs: 20000 });
+    const r = E.simulate(circuit([gen, R((10 - vled) / 0.01, 1, 2), { id: "U", type: "vactrol", params: { model }, pins: { A: 2, K: 0, 1: 3, 2: 0 } }, vdc(1, 4), R(10, 4, 3)]), { budgetMs: 20000 });
     assert.ok(r.ok, `${model}: ${r.error}`);
     const v = r.tran.nodes[3], g = r.tran.nodes[1], dt = r.tran.dt, Rc = v.map(x => 10 * x / (1 - x));
     let rise = -1, fall = -1; for (let k = 1; k < g.length; k++) { if (rise < 0 && g[k - 1] < 5 && g[k] >= 5) rise = k; if (rise >= 0 && fall < 0 && g[k - 1] > 5 && g[k] <= 5) fall = k; }
     let t63 = -1; for (let k = rise; k < fall; k++) if (Rc[fall - 1] / Rc[k] >= 0.63) { t63 = (k - rise) * dt; break; }
     let t100 = -1; for (let k = fall; k < Rc.length; k++) if (Rc[k] >= 1e5) { t100 = (k - fall) * dt; break; }
     assert.ok(t63 >= 0 && t63 <= m.ton + dt, `${model}: brightens in ${t63 * 1e3} ms (${m.ton * 1e3} ms)`);
-    assert.ok(Math.abs(t100 - m.toff) <= dt, `${model}: dims to 100 kΩ in ${t100 * 1e3} ms (${m.toff * 1e3} ms)`);
+    // (a photo-FET follows within one step of this run: tens of µs against its milliseconds)
+    assert.ok(m.toff < dt ? t100 <= 2 * dt : Math.abs(t100 - m.toff) <= dt, `${model}: dims to 100 kΩ in ${t100 * 1e3} ms (${m.toff * 1e3} ms)`);
   }
 });
 

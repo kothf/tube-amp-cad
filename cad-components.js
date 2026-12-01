@@ -646,6 +646,21 @@
       ctx.font = "9px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       [["+", 25, -6], ["−", -25, -6], ["~", 6, -25], ["~", 6, 25]].forEach(([t, x, y]) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.fillText(t, 0, 0); ctx.restore(); });
     },
+    // IEC 60617 S00665-like current-regulator diode: a diode whose bar carries a constant-current mark
+    crd(ctx) {
+      line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]);
+      ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.stroke();
+      line(ctx, [7, -8, 7, 8]); line(ctx, [11, -8, 11, 8]);
+    },
+    // a current source IC: the current-source circle (arrow V+ to V−) with the R pin
+    ccsic(ctx) {
+      line(ctx, [0, -30, 0, -12]); line(ctx, [0, 12, 0, 30]); line(ctx, [-30, 10, -14, 10, -10, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, 2 * Math.PI); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      line(ctx, [0, -7, 0, 7]); arrowHead(ctx, 0, 8, 0, 1, 5, 2.5);
+      ctx.font = "8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("V+", 4, -20); ctx.fillText("V−", 4, 20); ctx.fillText("R", -26, 4);
+    },
+    optocoupler(ctx, c) { drawOpto(ctx, c, false); },
     zener(ctx) {
       DRAW.diode(ctx);
       // IEC 60617 S00661 breakdown diode: the cathode bar bent at its ends
@@ -1463,18 +1478,29 @@
     // the 65 V and the high-gain (C group) members of the family: same die, other selection
     "BC546B": { pol: 1, is: 7e-15, bf: 290, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 4.5 * pf, v: 65, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, 65 V (input pairs on ±30 V rails)" },
     "BC549C": { pol: 1, is: 7e-15, bf: 520, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 4.5 * pf, v: 30, i: 0.1, p: 0.5, pkg: "TO-92", use: "small signal, low noise, high gain" },
+    "BC550C": { pol: 1, is: 7e-15, bf: 520, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 3.5 * pf, v: 45, i: 0.1, p: 0.5, pkg: "TO-92", use: "small signal, low noise (NF 1.4 dB), high gain, 45 V" },
+    "2SC2240": { pol: 1, is: 7e-15, bf: 300, br: 7, vaf: 100, ikf: 0.1, cbe: 10 * pf, cbc: 3 * pf, v: 120, i: 0.1, p: 0.3, pkg: "TO-92", use: "low noise, 120 V, GR grade (hFE 200–400)" },
+    "2N5551": { pol: 1, is: 2.5e-15, bf: 150, br: 3.2, vaf: 100, ikf: 0.35, cbe: 18 * pf, cbc: 5 * pf, v: 160, i: 0.6, p: 0.625, pkg: "TO-92", use: "high voltage, 160 V, small signal" },
     "BD139": { pol: 1, is: 1.3e-13, bf: 150, br: 5, vaf: 100, ikf: 1, rb: 2.52, re: 0.046, cbe: 100 * pf, cbc: 30 * pf, v: 80, i: 1.5, p: 12.5, pkg: "TO-126", use: "driver, regulator pass" },
     "MPSA42": { pol: 1, is: 1e-14, bf: 120, br: 5, vaf: 200, ikf: 0.1, cbe: 50 * pf, cbc: 3 * pf, v: 300, i: 0.5, p: 0.625, pkg: "TO-92", use: "high voltage, CCS / cascode" },
     "MJE340": { pol: 1, is: 1e-13, bf: 100, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 15 * pf, v: 300, i: 0.5, p: 20, pkg: "TO-126", use: "high voltage, CCS / follower" },
+    "KSC3503": { pol: 1, is: 2e-14, bf: 90, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, cbc: 2.6 * pf, v: 300, i: 0.1, p: 7, pkg: "TO-126", use: "high voltage, 300 V, low Cob (D grade, hFE 60–120)" },
+    "THAT340 NPN": { pol: 1, is: 1e-14, bf: 100, br: 5, vaf: 100, ikf: 0.02, rb: 30, cbe: 10 * pf, cbc: 3 * pf, v: 36, i: 0.02, p: 0.1, pkg: "SO-14 array", use: "matched array: one NPN of a THAT340 (2 NPN + 2 PNP)" },
     "2N2907A": { pol: -1, is: 650.6e-18, bf: 231.7, br: 3.563, vaf: 115.7, ikf: 1.079, cbe: 30 * pf, cbc: 8 * pf, v: 60, i: 0.6, p: 0.4, pkg: "TO-18", use: "general purpose" },
     "2N3906": { pol: -1, is: 1.41e-15, bf: 180.7, br: 4.977, vaf: 18.7, ikf: 0.08, cbe: 10 * pf, cbc: 4.5 * pf, v: 40, i: 0.2, p: 0.625, pkg: "TO-92", use: "small signal" },
     "BC177": { pol: -1, is: 1e-14, bf: 150, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 45, i: 0.2, p: 0.3, pkg: "TO-18", use: "small signal (vintage)" },
     "BC557B": { pol: -1, is: 1e-14, bf: 250, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 45, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, low noise" },
     "BC556B": { pol: -1, is: 1e-14, bf: 250, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 65, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, 65 V" },
     "BC559C": { pol: -1, is: 1e-14, bf: 500, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 2.5 * pf, v: 30, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, low noise, high gain" },
+    "BC560C": { pol: -1, is: 1e-14, bf: 500, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 2.5 * pf, v: 45, i: 0.1, p: 0.5, pkg: "TO-92", use: "small signal, low noise, high gain, 45 V" },
+    "2SA970": { pol: -1, is: 1e-14, bf: 300, br: 7, vaf: 80, ikf: 0.1, cbe: 12 * pf, cbc: 4 * pf, v: 120, i: 0.1, p: 0.3, pkg: "TO-92", use: "low noise, 120 V, GR grade (hFE 200–400), 2SC2240 pair" },
+    "2N5401": { pol: -1, is: 2e-14, bf: 120, br: 3.5, vaf: 100, ikf: 0.18, cbe: 20 * pf, cbc: 5 * pf, v: 150, i: 0.6, p: 0.625, pkg: "TO-92", use: "high voltage, 150 V, 2N5551 pair" },
+    "DMMT5401": { pol: -1, is: 2e-14, bf: 120, br: 3.5, vaf: 100, ikf: 0.18, cbe: 20 * pf, cbc: 5 * pf, v: 150, i: 0.2, p: 0.15, pkg: "SOT-26 array", use: "matched pair: one PNP of a DMMT5401 (2 % hFE / VBE)" },
     "BD140": { pol: -1, is: 2.3e-13, bf: 150, br: 5, vaf: 100, ikf: 1, re: 0.067, cbe: 100 * pf, cbc: 40 * pf, v: 80, i: 1.5, p: 12.5, pkg: "TO-126", use: "driver, regulator pass" },
     "MPSA92": { pol: -1, is: 1e-14, bf: 100, br: 5, vaf: 200, ikf: 0.1, cbe: 50 * pf, cbc: 6 * pf, v: 300, i: 0.5, p: 0.625, pkg: "TO-92", use: "high voltage, CCS / cascode" },
     "MJE350": { pol: -1, is: 1e-13, bf: 100, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 20 * pf, v: 300, i: 0.5, p: 20, pkg: "TO-126", use: "high voltage, CCS / follower" },
+    "KSA1381": { pol: -1, is: 2e-14, bf: 150, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, cbc: 3.1 * pf, v: 300, i: 0.1, p: 7, pkg: "TO-126", use: "high voltage, 300 V, low Cob (E grade, hFE 100–200), KSC3503 pair" },
+    "THAT340 PNP": { pol: -1, is: 1e-14, bf: 75, br: 5, vaf: 60, ikf: 0.02, rb: 25, cbe: 10 * pf, cbc: 4 * pf, v: 36, i: 0.02, p: 0.1, pkg: "SO-14 array", use: "matched array: one PNP of a THAT340 (2 NPN + 2 PNP)" },
     // drivers and power output, as complementary pairs. Fitted to the datasheets: BF the mid-current
     // hFE, IKF where it has fallen to about half, IS from VBE(on), CBC the output capacitance Cob.
     // rb, re (Ω): base and emitter resistance, so VBE rises with the current as a real part's does.
@@ -1553,6 +1579,10 @@
     "IRF540": { pol: 1, vto: 3.25, kp: 9, lambda: 0.005, cgs: 1580 * pf, cgd: 120 * pf, v: 100, i: 28, p: 150, pkg: "TO-220", use: "power output, follower" },
     "IRF820": { pol: 1, vto: 3.76, kp: 1.25, lambda: 0.002, cgs: 323 * pf, cgd: 37 * pf, v: 500, i: 2.5, p: 50, pkg: "TO-220", use: "HV regulator, gyrator, follower" },
     "IRF840": { pol: 1, vto: 3.7, kp: 5, lambda: 0.002, cgs: 1180 * pf, cgd: 120 * pf, v: 500, i: 8, p: 125, pkg: "TO-220", use: "HV regulator, follower" },
+    "2SK3767": { pol: 1, vto: 3.71, kp: 1.35, lambda: 0.005, cgs: 290 * pf, cgd: 30 * pf, v: 600, i: 2, p: 25, pkg: "TO-220F", use: "600 V, shunt regulator / mu-follower" },
+    "IRFBG30": { pol: 1, vto: 3, kp: 0.95, lambda: 0.002, cgs: 954 * pf, cgd: 26 * pf, v: 1000, i: 3.1, p: 125, pkg: "TO-220", use: "1000 V, HV regulator / follower" },
+    "IXTP01N100D": { pol: 1, vto: -3.75, kp: 0.1125, lambda: 0.002, cgs: 117 * pf, cgd: 3 * pf, v: 1000, i: 0.1, p: 25, pkg: "TO-220", use: "depletion, 1000 V, CCS / cascode" },
+    "IXCP10M45S": { pol: 1, vto: -3.45, kp: 0.135, lambda: 0.01, cgs: 117 * pf, cgd: 3 * pf, v: 450, i: 0.1, p: 40, pkg: "TO-220", use: "current regulator, 450 V, 2–100 mA set by a resistor" },
     "DN2540": { pol: 1, vto: -1.5, kp: 0.28, lambda: 0.002, cgs: 190 * pf, cgd: 1 * pf, v: 400, i: 0.5, p: 15, pkg: "TO-220", use: "depletion, CCS / cascode" },
     "LND150": { pol: 1, vto: -2.0, kp: 0.001, lambda: 0.005, cgs: 7 * pf, cgd: 0.5 * pf, v: 500, i: 0.03, p: 0.74, pkg: "TO-92", use: "depletion, low-current CCS" },
     "BS250": { pol: -1, vto: -2.25, kp: 0.056, lambda: 0.01, cgs: 12 * pf, cgd: 3 * pf, v: 45, i: 0.23, p: 0.83, pkg: "TO-92", use: "small signal switch" },
@@ -1584,7 +1614,18 @@
     "1N4760A": { bv: 68, izt: 0.0037, zzt: 150, p: 1 }, "1N4761A": { bv: 75, izt: 0.0033, zzt: 175, p: 1 }, "1N4762A": { bv: 82, izt: 0.003, zzt: 200, p: 1 }, "1N4763A": { bv: 91, izt: 0.0028, zzt: 250, p: 1 },
     "1N4764A": { bv: 100, izt: 0.0025, zzt: 350, p: 1 },
     "1N5349B": { bv: 12, izt: 0.1, zzt: 2.5, p: 5 }, "1N5352B": { bv: 15, izt: 0.075, zzt: 2.5, p: 5 }, "1N5359B": { bv: 24, izt: 0.05, zzt: 3.5, p: 5 }, "1N5363B": { bv: 30, izt: 0.04, zzt: 8, p: 5 },
-    "1N5378B": { bv: 100, izt: 0.012, zzt: 90, p: 5 }, "1N5388B": { bv: 200, izt: 0.005, zzt: 480, p: 5 }
+    "1N5378B": { bv: 100, izt: 0.012, zzt: 90, p: 5 }, "1N5388B": { bv: 200, izt: 0.005, zzt: 480, p: 5 },
+    // TVS diodes (Vishay P6KE / 1.5KE, unidirectional "A" types): bv the middle of the VBR range at
+    // the test current IT, zzt the clamp's slope (VC at IPPM − VBR) / IPPM, p the steady 5 / 6.5 W
+    // (lead at 75 °C); vwm the stand-off voltage, vc the clamp at ipp (10/1000 µs), ppk the peak pulse power
+    "P6KE6.8A": { bv: 6.8, izt: 0.01, zzt: 0.065, p: 5, tvs: 1, vwm: 5.8, vc: 10.5, ipp: 57.1, ppk: 600 }, "P6KE10A": { bv: 10, izt: 0.001, zzt: 0.11, p: 5, tvs: 1, vwm: 8.55, vc: 14.5, ipp: 41.4, ppk: 600 },
+    "P6KE15A": { bv: 15.05, izt: 0.001, zzt: 0.22, p: 5, tvs: 1, vwm: 12.8, vc: 21.2, ipp: 28.3, ppk: 600 }, "P6KE18A": { bv: 18, izt: 0.001, zzt: 0.3, p: 5, tvs: 1, vwm: 15.3, vc: 25.2, ipp: 23.8, ppk: 600 },
+    "P6KE24A": { bv: 24, izt: 0.001, zzt: 0.51, p: 5, tvs: 1, vwm: 20.5, vc: 33.2, ipp: 18.1, ppk: 600 }, "P6KE33A": { bv: 33.05, izt: 0.001, zzt: 0.97, p: 5, tvs: 1, vwm: 28.2, vc: 45.7, ipp: 13.1, ppk: 600 },
+    "P6KE47A": { bv: 47.05, izt: 0.001, zzt: 1.91, p: 5, tvs: 1, vwm: 40.2, vc: 64.8, ipp: 9.3, ppk: 600 }, "P6KE100A": { bv: 100, izt: 0.001, zzt: 8.4, p: 5, tvs: 1, vwm: 85.5, vc: 137, ipp: 4.4, ppk: 600 },
+    "P6KE200A": { bv: 200, izt: 0.001, zzt: 33.6, p: 5, tvs: 1, vwm: 171, vc: 274, ipp: 2.2, ppk: 600 }, "P6KE400A": { bv: 400, izt: 0.001, zzt: 134, p: 5, tvs: 1, vwm: 342, vc: 548, ipp: 1.1, ppk: 600 },
+    "1.5KE15A": { bv: 15.05, izt: 0.001, zzt: 0.087, p: 6.5, tvs: 1, vwm: 12.8, vc: 21.2, ipp: 70.8, ppk: 1500 }, "1.5KE33A": { bv: 33.05, izt: 0.001, zzt: 0.39, p: 6.5, tvs: 1, vwm: 28.2, vc: 45.7, ipp: 32.8, ppk: 1500 },
+    "1.5KE47A": { bv: 47.05, izt: 0.001, zzt: 0.77, p: 6.5, tvs: 1, vwm: 40.2, vc: 64.8, ipp: 23.1, ppk: 1500 }, "1.5KE100A": { bv: 100, izt: 0.001, zzt: 3.4, p: 6.5, tvs: 1, vwm: 85.5, vc: 137, ipp: 10.9, ppk: 1500 },
+    "1.5KE200A": { bv: 200, izt: 0.001, zzt: 13.5, p: 6.5, tvs: 1, vwm: 171, vc: 274, ipp: 5.5, ppk: 1500 }, "1.5KE400A": { bv: 400, izt: 0.001, zzt: 54.8, p: 6.5, tvs: 1, vwm: 342, vc: 548, ipp: 2.7, ppk: 1500 }
   };
   // rectifier and signal diodes: saturation current is (A) and emission coefficient n fitted to the
   // datasheet's forward voltage, series resistance rs (Ω), transit time tt (s: the stored charge
@@ -1612,7 +1653,9 @@
     "SB1100": { kind: "schottky", is: 3e-8, n: 1.2, rs: 0.1, tt: 0, cj: 80e-12, v: 100, i: 1, pkg: "DO-41", use: "Schottky 1 A, 100 V" },
     "C3D02060A": { kind: "sic", is: 5e-14, n: 1.3, rs: 0.22, tt: 0, cj: 20e-12, v: 600, i: 2, pkg: "TO-220-2", use: "SiC Schottky 2 A, 600 V, no recovery" },
     "C3D04060A": { kind: "sic", is: 1e-13, n: 1.3, rs: 0.12, tt: 0, cj: 35e-12, v: 600, i: 4, pkg: "TO-220-2", use: "SiC Schottky 4 A, 600 V, no recovery" },
-    "C4D02120A": { kind: "sic", is: 2e-14, n: 1.3, rs: 0.22, tt: 0, cj: 20e-12, v: 1200, i: 2, pkg: "TO-220-2", use: "SiC Schottky 2 A, 1200 V, no recovery" }
+    "C4D02120A": { kind: "sic", is: 2e-14, n: 1.3, rs: 0.22, tt: 0, cj: 20e-12, v: 1200, i: 2, pkg: "TO-220-2", use: "SiC Schottky 2 A, 1200 V, no recovery" },
+    "HFA08TB60": { kind: "fast", is: 1.2e-10, n: 1.8, rs: 0.03, tt: 4e-8, cj: 10e-12, v: 600, i: 8, pkg: "TO-220-2", use: "HEXFRED hyperfast 8 A, 600 V, 18 ns, soft recovery", trr: 18e-9 },
+    "BYV26E": { kind: "fast", is: 1e-9, n: 2.4, rs: 0.3, tt: 1.67e-7, cj: 20e-12, v: 1000, i: 1, pkg: "SOD-57", use: "fast avalanche 1 A, 1000 V, 75 ns", trr: 75e-9 },
   };
   // bridge rectifiers: four diodes of one model (the parameters as DIODES), the ratings of the bridge
   // (v: VRRM per diode, i: average output current), the package (DIP-4, an inline SIL-4, or a
@@ -1756,6 +1799,13 @@
     "LM317L": { adj: 1, pol: 1, vref: 1.25, iadj: 50e-6, iq: 1.5e-3, line: 1.25e-4, g: 200, ilim: 0.2, vdo: 1.2, vsat: 0.4, vmax: 40, p: 0.625, pkg: "TO-92", use: "adjustable positive, 100 mA" },
     "LM338": { adj: 1, pol: 1, vref: 1.25, iadj: 45e-6, iq: 3.5e-3, line: 1.25e-4, g: 500, ilim: 8, vdo: 1.4, vsat: 0.6, vmax: 35, p: 25, pkg: "TO-220", use: "adjustable positive, 5 A (DC heaters)" },
     "LM337": { adj: 1, pol: -1, vref: 1.25, iadj: 65e-6, iq: 2.5e-3, line: 1.25e-4, g: 200, ilim: 2.2, vdo: 1.45, vsat: 0.5, vmax: 40, p: 15, pkg: "TO-220", use: "adjustable negative, −1.2 to −37 V, 1.5 A" },
+    "LM1084": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 500, ilim: 8, vdo: 0.9, vsat: 0.55, vmax: 29, p: 45, pkg: "TO-220", use: "adjustable low dropout, 5 A (1.3 V at 5 A)" },
+    "LT1085": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 400, ilim: 4, vdo: 1.0, vsat: 0.3, vmax: 30, p: 35, pkg: "TO-220", use: "adjustable low dropout, 3 A (1.3 V at 3 A)" },
+    "TL783": { adj: 1, pol: 1, vref: 1.27, iadj: 83e-6, iq: 6e-3, line: 1.27e-5, g: 300, ilim: 0.9, vdo: 4.4, vsat: 8.3, vmax: 125, p: 40, pkg: "TO-220", use: "high voltage adjustable, 1.25–125 V, 700 mA" },
+    "LR8": { adj: 1, pol: 1, vref: 1.2, iadj: 10e-6, iq: 0.5e-3, line: 1.2e-5, g: 20, ilim: 0.02, vdo: 11, vsat: 1, vmax: 450, p: 0.74, pkg: "TO-92", use: "high voltage adjustable, 1.2–440 V from up to 450 V, 10 mA" },
+    // SET-pin regulators: SET sources iadj into one resistor to ground and OUT follows SET (vref 0)
+    "LT3080": { adj: 1, pol: 1, vref: 0, iadj: 10e-6, iq: 0.3e-3, line: 3e-6, g: 100, ilim: 1.4, vdo: 1.15, vsat: 0.19, vmax: 36, p: 7, pkg: "SOT-223", use: "SET-pin LDO, 0–36 V, 1.1 A, Vout = 10 µA × Rset" },
+    "LT3045": { adj: 1, pol: 1, vref: 0, iadj: 100e-6, iq: 0, line: 1e-6, g: 200, ilim: 0.7, vdo: 0.2, vsat: 0.06, vmax: 20, p: 1.5, pkg: "MSOP-12", use: "ultra-low-noise SET-pin LDO, 0–15 V, 500 mA, Vout = 100 µA × Rset" },
     "7805": { adj: 0, pol: 1, vref: 5, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +5 V, 1.5 A" },
     "7809": { adj: 0, pol: 1, vref: 9, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +9 V, 1.5 A" },
     "7812": { adj: 0, pol: 1, vref: 12, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +12 V, 1.5 A" },
@@ -1775,6 +1825,32 @@
   const SHUNTS = {
     "TL431": { vref: 2.495, gm: 5, imax: 0.15, rref: 1.25e6, roff: 3.6e8, v: 36, p: 0.77, pkg: "TO-92", use: "adjustable shunt reference, 2.5–36 V, 1–100 mA" }
   };
+  // Current-regulator diodes (CRD: a JFET with its gate tied to its source, one case): the regulator
+  // current i at the test voltage vt, the limiting (knee) voltage vk at which it has 0.8·i, the peak
+  // operating voltage pov, the dynamic impedance zd (Ω), Ptot, capacitance. The model is that JFET:
+  // pinch-off at vk/(1 − √0.2) (the square law's knee), beta from i, lambda from zd; reversed, the
+  // gate–drain junction conducts like a diode (as the datasheets say: about 0.8 V)
+  const CRDS = {
+    J505: { i: 1e-3, vt: 25, vk: 0.9, pov: 50, zd: 2e6, p: 0.35, cj: 2.2e-12, maker: "Vishay / Linear Systems", pkg: "TO-92-2", use: "1.0 mA (0.8–1.2), 50 V" },
+    "E-102": { i: 1e-3, vt: 10, vk: 1.7, pov: 100, zd: 1.8e6, p: 0.3, cj: 3e-12, maker: "Semitec", pkg: "DO-35", use: "1.0 mA (0.88–1.32), 100 V" }
+  };
+  const crdModel = m => { const v = m.vk / (1 - Math.sqrt(0.2)), lambda = 1 / (m.zd * m.i); return { vto: -v, beta: m.i / (v * v * (1 + lambda * m.vt)), lambda }; };
+  // Three-terminal current source ICs (TI LM334): the sense voltage between R and V− that sets the
+  // current (Iset = vref / Rset at 25 °C, rising tc per °C), the V+ to V− range, the current maximum
+  const CCS_ICS = {
+    LM334: { vref: 0.0677, tc: 0.00336, vmin: 1, vmax: 40, imax: 10e-3, p: 0.4, pkg: "TO-92", use: "adjustable current source, 1 µA–10 mA, 1–40 V" }
+  };
+  // Phototransistor optocouplers (Sharp PC817, DIP-4): the infrared LED's vf at 20 mA, the current
+  // transfer ratio range (IC/IF at IF 5 mA, VCE 5 V) of each rank, the output's BVCEO, IC max and
+  // Ptot, rise/fall time (VCE 2 V, IC 2 mA, RL 100 Ω), isolation
+  const OPTOS = {
+    PC817: { vf: 1.2, ctr: [0.5, 6], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "any rank, CTR 50–600 %" },
+    PC817A: { vf: 1.2, ctr: [0.8, 1.6], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "rank A, CTR 80–160 %" },
+    PC817B: { vf: 1.2, ctr: [1.3, 2.6], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "rank B, CTR 130–260 %" },
+    PC817C: { vf: 1.2, ctr: [2, 4], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "rank C, CTR 200–400 %" },
+    PC817D: { vf: 1.2, ctr: [3, 6], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "rank D, CTR 300–600 %" }
+  };
+  const optoCtr = m => Math.sqrt(m.ctr[0] * m.ctr[1]);
   // LEDs, as used for cathode bias: forward voltage vf at 10 mA (emission coefficient 2), max current i (A)
   const LEDS = { red: { vf: 1.8, i: 0.02 }, yellow: { vf: 2.0, i: 0.02 }, green: { vf: 2.1, i: 0.02 }, blue: { vf: 3.0, i: 0.02 } };
   // the junction's share: the part's 5 Ω series resistance drops the other 50 mV at 10 mA
@@ -2033,7 +2109,10 @@
   // time (to 63 % of the final conductance) and turn-off time (to 100 kΩ from 10 mA)
   const VACTROLS = {
     VTL5C3: { r1: 10e3, r10: 1e3, rdark: 10e6, ton: 2.5e-3, toff: 35e-3, use: "tremolo, compressors" },
-    VTL5C1: { r1: 20e3, r10: 600, rdark: 50e6, ton: 2.5e-3, toff: 35e-3, use: "channel switching, wide range" }
+    VTL5C1: { r1: 20e3, r10: 600, rdark: 50e6, ton: 2.5e-3, toff: 35e-3, use: "channel switching, wide range" },
+    // a photo-FET coupler (onsemi H11F1M): an infrared LED (vf 1.25 V at 10 mA) and a bilateral FET
+    // channel, ≤ 200 Ω at 16 mA, 300 MΩ dark; it follows the LED in tens of µs (no CdS memory)
+    H11F1: { r1: 30e3, r10: 300, rdark: 300e6, ton: 25e-6, toff: 25e-6, vf: 1.25, maker: "onsemi", fet: 1, use: "photo-FET, fast: switching, AGC, ±30 V" }
   };
   // the engine's model: gamma from the two points; the time constants from the datasheet times
   function vactrolModel(m) {
@@ -3031,13 +3110,14 @@
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(VACTROLS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
       info: c => {
+        if (VACTROLS[c.params.model] && VACTROLS[c.params.model].fet) { const f = VACTROLS[c.params.model]; return `${c.params.model} (${f.maker}): an infrared LED (about ${f.vf} V) facing a photo-FET, a resistor to the signal of either polarity: ${fmtEng(f.r10, "Ω")} with 10 mA in the LED, ${fmtEng(f.r1, "Ω")} with 1 mA, ${fmtEng(f.rdark, "Ω")} dark (the datasheet guarantees ≤ 200 Ω at 16 mA; the curve between is typical). It follows the LED in about ${fmtEng(f.ton, "s")}, so unlike a vactrol it has no lag to smooth a tremolo. Keep the signal within ±30 V and the LED under 60 mA. Distortion stays low while the signal across it is under about 100 mV.`; }
         const m = VACTROLS[c.params.model] || VACTROLS.VTL5C3;
         return `${c.params.model} (Excelitas / Xvive): the cell is ${fmtEng(m.r1, "Ω")} with 1 mA in the LED and ${fmtEng(m.r10, "Ω")} with 10 mA (typical; parts spread widely), ${fmtEng(m.rdark, "Ω")} dark. It follows the light in ${fmtEng(m.ton, "s")} brightening and ${fmtEng(m.toff, "s")} dimming (to 100 kΩ): ` +
           "that lag is what makes a vactrol tremolo throb smoothly. The LED is a red one, about 1.7 V; keep it under 40 mA. The cell is a resistor to the signal: no distortion, at any level up to its rating.";
       },
       build: (c, net, alloc, out) => {
         const m = VACTROLS[c.params.model] || VACTROLS.VTL5C3, d = vactrolModel(m), a = alloc(), k = alloc();
-        out.push({ id: c.id + "#led", kind: "D", nodes: [net("A"), a], is: ledIs(LEDS.red.vf), n: 2 });
+        out.push({ id: c.id + "#led", kind: "D", nodes: [net("A"), a], is: ledIs(m.vf || LEDS.red.vf), n: 2 });
         out.push({ id: c.id + "#rs", kind: "R", nodes: [a, k], r: 5 }, { id: c.id + "#sense", kind: "R", nodes: [k, net("K")], r: d.rs });
         out.push({ id: c.id, kind: "LDR", nodes: [net("1"), net("2"), k, net("K")], model: d });
       }
@@ -3680,17 +3760,73 @@
       defaults: { model: "1N4742A" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(ZENERS).map(([k, z]) => [k, `${k} · ${z.bv} V ${z.p} W`]), wide: true }],
-      info: c => { const z = ZENERS[c.params.model] || ZENERS["1N4742A"]; return `${c.params.model}: ${z.bv} V at ${z.izt * 1000} mA, ${z.zzt} Ω dynamic resistance, ${z.p} W. Conducts forward like a silicon diode; reverse current flows above the zener voltage.`; },
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(ZENERS).map(([k, z]) => [k, z.tvs ? `${k} · TVS ${z.vwm} V stand-off, ${z.ppk} W peak` : `${k} · ${z.bv} V ${z.p} W`, z.tvs ? "TVS (transient suppressors)" : "Zener diodes"]), wide: true }],
+      info: c => { const z = ZENERS[c.params.model] || ZENERS["1N4742A"]; if (z.tvs) return `${c.params.model} (Vishay): a transient voltage suppressor. It stands off ${z.vwm} V (leaking only µA below that), breaks down at ${z.bv} V (${fmtEng(z.izt, "A")}) and clamps a ${z.ppk} W 10/1000 µs surge: ${z.vc} V at ${z.ipp} A. Steady power ${z.p} W. Modelled: the breakdown and the clamp's slope (${fmtEng(z.zzt, "Ω")}), forward a silicon diode. Put it across the rail it protects, cathode to +; the surge's energy is not tracked, only its voltage and current.`; return `${c.params.model}: ${z.bv} V at ${z.izt * 1000} mA, ${z.zzt} Ω dynamic resistance, ${z.p} W. Conducts forward like a silicon diode; reverse current flows above the zener voltage.`; },
       // forward junction A -> K; breakdown path K -> rz -> junction -> offset -> A, which together
       // drop bv at izt with zzt dynamic resistance
       build: (c, net, alloc, out) => {
         const z = ZENERS[c.params.model] || ZENERS["1N4742A"], a = net("A"), k = net("K"), m1 = alloc(), m2 = alloc();
-        const isb = 1e-14, vj = 0.025852 * Math.log(z.izt / isb), rz = Math.max(z.zzt - 0.025852 / z.izt, 0.1);
+        const isb = 1e-14, vj = 0.025852 * Math.log(z.izt / isb), rz = z.tvs ? z.zzt : Math.max(z.zzt - 0.025852 / z.izt, 0.1);
         out.push({ id: c.id, kind: "D", nodes: [a, k], is: 2.5e-9, n: 1.75 });
         out.push({ id: c.id + "#zz", kind: "R", nodes: [k, m1], r: rz });
         out.push({ id: c.id + "#bd", kind: "D", nodes: [m1, m2], is: isb, n: 1 });
         out.push({ id: c.id + "#bv", kind: "V", nodes: [m2, a], v: z.bv - vj - z.izt * rz });
+      }
+    },
+    // a current-regulator diode: holds its current from the knee voltage up to its rating
+    crd: {
+      name: "Current-regulator diode", prefix: "VD", group: "Semiconductors", bbox: [-20, -10, 20, 10],
+      defaults: { model: "J505" },
+      pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
+      // the band (pad 1) on the cathode
+      pinNumbers: () => ({ K: "1", A: "2" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(CRDS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = CRDS[c.params.model] || CRDS.J505; return `${c.params.model} (${m.maker}), ${m.pkg}: passes ${fmtEng(m.i, "A")} (at ${m.vt} V) from anode to cathode whatever the voltage, from its knee (${m.vk} V for 80 % of the current) up to ${m.pov} V; ${fmtEng(m.zd, "Ω")} dynamic impedance, ${m.p} W. Modelled as the JFET inside it (gate tied to source), so it rounds off below the knee and conducts like a diode reversed (about 0.8 V). The current drifts with temperature (a few tenths of a % per °C).`; },
+      build: (c, net, alloc, out) => {
+        const m = CRDS[c.params.model] || CRDS.J505, j = crdModel(m), a = net("A"), k = net("K");
+        out.push({ id: c.id, kind: "MOS", nodes: [a, k, k], model: { pol: 1, vto: j.vto, kp: 2 * j.beta, lambda: j.lambda, jf: { beta: j.beta, is: 1e-14 } } });
+        out.push({ id: c.id + "#gd", kind: "D", nodes: [k, a], is: 1e-14, n: 1, internal: true }, { id: c.id + "#c", kind: "C", nodes: [a, k], c: m.cj });
+      }
+    },
+    // a three-terminal current source IC: Iset = vref / Rset (Rset from R to V−) flows into V+ and out of V−
+    ccsic: {
+      name: "Current source IC (LM334)", prefix: "DA", group: "Integrated circuits", bbox: [-30, -30, 14, 30],
+      defaults: { model: "LM334" },
+      pins: () => [{ id: "P", x: 0, y: -30, name: "V+" }, { id: "R", x: -30, y: 10, name: "R (set resistor to V−)" }, { id: "M", x: 0, y: 30, name: "V−" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(CCS_ICS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true },
+        { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: 0, max: 70, dflt: 25 }],
+      info: c => { const m = CCS_ICS[c.params.model] || CCS_ICS.LM334, t = isFinite(c.params.temp) ? +c.params.temp : 25; return `${c.params.model} (TI), ${m.pkg}: a current source between V+ and V−. A resistor from R to V− sets it: I = ${(m.vref * 1000 * (1 + m.tc * (t - 25))).toFixed(1)} mV / Rset at ${t} °C (68 Ω for 1 mA, 680 Ω for 100 µA), up to ${fmtEng(m.imax, "A")}. It needs ${m.vmin} V across it and stands ${m.vmax} V. The current rises ${(m.tc * 100).toFixed(2)} %/°C (proportional to absolute temperature): set Temperature for a warm chassis. Modelled: the sense voltage, the compliance, ${((m.vref * 1e-4) * 1e3).toFixed(4)} mV/V line regulation. Not modelled: reverse polarity (it blocks up to 20 V).`; },
+      build: (c, net, alloc, out) => {
+        const m = CCS_ICS[c.params.model] || CCS_ICS.LM334, t = isFinite(c.params.temp) ? +c.params.temp : 25, v = m.vref * (1 + m.tc * (t - 25));
+        out.push({ id: c.id, kind: "REG", nodes: [net("P"), net("R"), net("M")], model: { adj: 1, pol: 1, vref: v, line: v * 2e-4, iadj: 0, iq: 0, g: 20, ilim: m.imax * 1.5, vdo: 0.8, vsat: 0.1, rdiv: 1e9 } });
+      }
+    },
+    // a phototransistor optocoupler: the LED's current, sensed in a 1 Ω resistor, drives the
+    // output transistor's base (a current from its collector, the photodiode), so IC = CTR·IF
+    // until the transistor saturates
+    optocoupler: {
+      name: "Optocoupler (phototransistor)", prefix: "U", group: "Semiconductors", bbox: [-30, -24, 30, 24],
+      defaults: { model: "PC817B" },
+      pins: () => [{ id: "A", x: -30, y: -10, name: "LED anode" }, { id: "K", x: -30, y: 10, name: "LED cathode" }, { id: "C", x: 30, y: -10, name: "collector" }, { id: "E", x: 30, y: 10, name: "emitter" }],
+      // the DIP-4: 1 anode, 2 cathode, 3 emitter, 4 collector
+      pinNumbers: () => ({ A: "1", K: "2", E: "3", C: "4" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(OPTOS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = OPTOS[c.params.model] || OPTOS.PC817B; return `${c.params.model} (Sharp), DIP-4: an infrared LED (${m.vf} V at 20 mA, 50 mA max) and a phototransistor, ${m.viso} V rms between them. The collector current is the LED current times the CTR, ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} % (the model takes ${Math.round(optoCtr(m) * 100)} %), until the transistor saturates (about 0.1 V). VCEO ${m.vceo} V, ${fmtEng(m.ic, "A")}, ${m.p} W. Slow: about ${fmtEng(m.tr, "s")} rise, ${fmtEng(m.tf, "s")} fall into 100 Ω, slower with a larger load resistor.`; },
+      build: (c, net, alloc, out) => {
+        const m = OPTOS[c.params.model] || OPTOS.PC817B, a = alloc(), b = alloc(), bf = 300, q = bjtAt({ pol: 1, is: 1e-14, bf, br: 1, vaf: 100, ikf: 0.5 }, 25);
+        out.push({ id: c.id + "#led", kind: "D", nodes: [net("A"), a], is: 0.02 / Math.exp(m.vf / (2 * 0.025852)), n: 2 });
+        out.push({ id: c.id + "#sense", kind: "R", nodes: [a, net("K")], r: 1 });
+        // the photocurrent into the base, a little over CTR·IF/bf: the base–emitter leak (rbe, which also
+        // makes the CTR fall at small LED currents, as the datasheet's curve does) takes its share at IF 5 mA
+        const ctr = optoCtr(m), rbe = 3e5, ib5 = ctr * 5e-3 / bf;
+        out.push({ id: c.id + "#ph", kind: "G", nodes: [net("C"), b, a, net("K")], gm: (ib5 + 0.71 / rbe) / 5e-3 });
+        out.push({ id: c.id, kind: "BJT", nodes: [net("C"), b, net("E")], model: { pol: 1, is: q.is, bf: q.bf, br: q.br, vaf: q.vaf, ikf: q.ikf, nf: 1, vt: q.vt, rb: 0, re: 0 } });
+        // the base's charge and the photodiode's junction: what makes it slow (fitted to the datasheet's
+        // 4 µs rise and 3 µs fall at VCE 2 V, IC 2 mA, RL 100 Ω)
+        out.push({ id: c.id + "#cbe", kind: "C", nodes: [b, net("E")], c: 200e-12 }, { id: c.id + "#cbc", kind: "C", nodes: [b, net("C")], c: 5e-12 }, { id: c.id + "#rbe", kind: "R", nodes: [b, net("E")], r: rbe });
       }
     },
     led: {
@@ -4557,7 +4693,7 @@
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"],
-      { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"]] },
+      { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"], ["optocoupler", null, "Optocoupler PC817"], ["vactrol", { model: "H11F1" }, "Photo-FET H11F1"]] },
     { group: "Transformers", items: [
       { sub: "Generic: set the values yourself" },
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
@@ -4577,9 +4713,10 @@
       { sub: "Connectors" }, ["jack", null, "Jack, 6.35 mm switched"], ["jack", { kind: "RCA" }, "RCA socket"], ["iec"], ["terminal"], ["header"], ["faston"],
       { sub: "Power connectors (XT)" }, ["xt", { model: "XT30PW-M" }, "XT30 male, PCB"], ["xt", { model: "XT30PW-F" }, "XT30 female, PCB"], ["xt", null, "XT60 male, PCB"], ["xt", { model: "XT60PW-F" }, "XT60 female, PCB"],
       ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"]] },
-    { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["bridge"], ["zener"], ["led"],
+    { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
-      ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["pmos", null, "P-MOSFET"],
+      ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
+      ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["nmos", { model: "IXTP01N100D" }, "N-MOSFET, depletion, 1000 V"], ["nmos", { model: "IXCP10M45S" }, "Current regulator IXCP10M45S"], ["pmos", null, "P-MOSFET"],
       ["njf", null, "N-JFET"], ["njf", { model: "2SK170" }, "N-JFET, low noise"], ["pjf", null, "P-JFET"],
       // every germanium transistor of BJTS, under its own heading at the bottom of the transistors
       { sub: "Germanium transistors" },
@@ -4601,7 +4738,8 @@
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"],
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
-      ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"], ["tl431", null, "TL431 shunt reference"],
+      ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
+      ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"],
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
       { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
@@ -5150,5 +5288,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

@@ -2780,6 +2780,38 @@
       if (z && v !== null && w !== null && i !== null && Math.abs((v - w) * i) > z.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(Math.abs((v - w) * i), "W", 2)}, more than its ${z.p} W rating.`);
       else if (z && ps > z.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(ps, "W", 2)} on average with the signal on, more than its ${z.p} W rating.`);
     });
+    // TVS diodes: conducting at the operating point (the rail above the stand-off voltage);
+    // current-regulator diodes, the LM334 and optocouplers: their voltage, current and power ratings
+    S.comps.forEach(c => {
+      if (!S.sim.result) return;
+      const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
+      if (c.type === "zener") {
+        const z = CadLib.ZENERS[c.params.model], v = dv("K", "A");
+        if (z && z.tvs && v !== null && v > z.vwm) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V across it, above its ${z.vwm} V stand-off voltage: a TVS must sit idle at the working voltage and conduct only in a surge. Take the next higher type.`);
+      } else if (c.type === "crd") {
+        const m = CadLib.CRDS[c.params.model], v = dv("A", "K"), i = pinCurrent(c, "A");
+        if (!m || v === null) return;
+        if (v > m.pov) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(0)} V across it, more than its ${m.pov} V peak operating voltage: put a resistor or a zener in series to take the rest.`);
+        else if (i !== null && Math.abs(v * i) > m.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(Math.abs(v * i), "W", 2)}, more than its ${m.p} W.`);
+        else if (v >= 0 && v < m.vk) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(2)} V across it, below its ${m.vk} V knee: it is not regulating, its current follows the voltage.`);
+        else if (v < -0.3) issues.push(`${c.label} (${c.params.model}) is reversed: it conducts like a plain diode that way. Turn it round (current flows from anode to cathode).`);
+      } else if (c.type === "ccsic") {
+        const m = CadLib.CCS_ICS[c.params.model], v = dv("P", "M"), i = pinCurrent(c, "P");
+        if (!m || v === null) return;
+        if (v > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(0)} V from V+ to V−, more than its ${m.vmax} V.`);
+        else if (v < -0.3) issues.push(`${c.label} (${c.params.model}) is reversed: it blocks (up to 20 V) and passes no current. V+ goes to the positive side.`);
+        else if (v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(2)} V across it; it needs ${m.vmin} V to hold its current.`);
+        if (i !== null && Math.abs(i) > m.imax) issues.push(`${c.label} (${c.params.model}) is set for ${fmtEng(Math.abs(i), "A", 2)}, more than its ${fmtEng(m.imax, "A")}: raise the resistor from R to V−.`);
+        if (i !== null && v !== null && Math.abs(v * i) > m.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(Math.abs(v * i), "W", 2)}, more than its ${m.p} W.`);
+      } else if (c.type === "optocoupler") {
+        const m = CadLib.OPTOS[c.params.model], i = worstPinCurrent(c, "A"), v = dv("C", "E"), ic = pinCurrent(c, "C");
+        if (!m) return;
+        if (i !== null && i > 0.05) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(i, "A", 2)} in its LED, more than the 50 mA it is rated for: raise its series resistor.`);
+        if (v !== null && v > m.vceo) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(0)} V from collector to emitter, more than its ${m.vceo} V.`);
+        if (v !== null && v < -0.5) issues.push(`${c.label} (${c.params.model}) has its output reversed: the collector must be positive to the emitter.`);
+        if (ic !== null && Math.abs(ic) > m.ic) issues.push(`${c.label} (${c.params.model}) passes ${fmtEng(Math.abs(ic), "A", 2)} in its transistor, more than ${fmtEng(m.ic, "A")}.`);
+      }
+    });
     // LEDs: the average current, with the signal on too, within the maximum
     S.comps.forEach(c => {
       if (c.type !== "led" || !S.sim.result) return;
