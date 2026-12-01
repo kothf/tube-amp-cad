@@ -661,7 +661,7 @@
       out.push(box(-4.75, -2.4, 4.75, 2.4, 0.5, 10, C.trim, to), cylZ(-3.9, -1.5, 0.9, 10, 11, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?(?:\.([A-Z0-9-]+))?$/.exec(name))) {
       // the valve's own envelope where its datasheet gives it (tube-db.js TUBE_BULBS), else the socket's usual one
-      const k = m[1], S = D.SOCKETS[k] || { body: 26 }, tb = tubeOf(g), [td, th] = (tb && tb.bulb && tb.bulb.d ? [tb.bulb.d, tb.bulb.h] : null) || TUBE[k] || [22, 50];
+      const k = m[1], S = D.SOCKETS[k] || { body: 26 }, tb = tubeOf(g), [td, th] = (tb && tb.bulb && tb.bulb.d ? [tb.bulb.d, tb.bulb.h] : null) || (g.type === "delayrelay" ? [28, 68] : null) || TUBE[k] || [22, 50];   // an Amperite delay relay's glass: 28 × 68 mm (r-type.org)
       const real = m[3] && (root.TUBE_SOCKETS || []).find(x => x.id === m[3] && x.body);
       const dark = k === "OCTAL" || k === "UX4" || k === "UX6";
       let zs = 6;
@@ -691,6 +691,17 @@
           cylZ(0, 0, rr * 0.45, zs + th * 0.95, zs + th, C.glass, to, { alpha: 0.3, glass: true, heat: true }),
           box(-rr * 0.55, -rr * 0.25, rr * 0.55, rr * 0.25, zs + th * 0.2, zs + th * 0.7, C.plate, to, { inner: true }),
           cylZ(0, 0, rr * 0.6, zs + th * 0.8, zs + th * 0.82, C.getter, to, { inner: true }));
+        // its hardware (the Tube shield, Retainer and Top cap fields; CadLib.tubeHardware)
+        const L = root.CadLib, hw = L && L.tubeHardware && tb ? L.tubeHardware(tb) : null, ps = (g.members || []).map(q => q.params || {});
+        const pick = k => (ps.find(q => q[k]) || {})[k] || "";
+        if (hw && hw.shield && pick("shield") === "yes") out.push(cylZ(0, 0, rr + 1.2, zs, zs + hw.shieldH, C.metal, to, { alpha: 0.9 }), cylZ(0, 0, rr * 0.5, zs + hw.shieldH, zs + hw.shieldH + 0.6, C.metal, to));
+        if (hw && hw.retainer && pick("retainer") === "clamp") out.push(cylZ(0, 0, rr + 1, zs, zs + Math.min(12, th * 0.15), C.metal, to));
+        if (hw && hw.retainer && pick("retainer") === "spring") {
+          // two spring wires up the sides from the chassis to a ring over the bulb's shoulder
+          const zt = zs + th * 0.9;
+          out.push(cylZ(-(rr + 1.5), 0, 0.6, 0, zt, C.metal, to), cylZ(rr + 1.5, 0, 0.6, 0, zt, C.metal, to), cylX(0, zt, 0.6, -(rr + 1.5), rr + 1.5, C.metal, to));
+        }
+        if (hw && hw.cap && m[2] && pick("capc") !== "no") { const rc = hw.cap === '9/16"' ? 9 : 5; out.push(cylZ(0, 0, rc, zs + th + 2, zs + th + 14, C.ceramic, to)); }
       }
     } else if ((m = /^(?:XFMR-EI(\d+)-\w+|CHOKE-EI(\d+))$/.exec(name))) {
       const s = +(m[1] || m[2]), W = s, Dd = Math.round(s * 0.85), H = s * 0.82;
@@ -729,10 +740,11 @@
       const b = fp.silk.find(q => q.t === "rect"), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, 17, C.jack, to), cylZ(cx, cy, 4.75, 17, 23, C.metal, to), cylZ(cx, cy, 3.25, 23, 23.05, C.black, to));
       pads.forEach(p => lead(p.x, p.y, 0.5));
-    } else if ((m = /^RELAY-(G5LE-1|G5V-2)$/.exec(name))) {
-      // the sealed case (Omron: G5LE 22.5 × 16.5 × 18.8 mm, G5V-2 20.5 × 10.1 × 11.5 mm) over its outline
-      const b = fp.silk.find(q => q.t === "rect");
-      out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, m[1] === "G5LE-1" ? 18.8 : 11.5, m[1] === "G5LE-1" ? C.black : C.generic, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) {
+      // the sealed case (Omron: G5LE 22.5 × 16.5 × 18.8 mm, G5V-2 20.5 × 10.1 × 11.5 mm, G6K-2P
+      // 10 × 6.5 × 5 mm; Panasonic TQ2 14 × 9 × 5 mm) over its outline
+      const b = fp.silk.find(q => q.t === "rect"), hz = { "G5LE-1": 18.8, "G5V-2": 11.5, "G6K-2": 5, TQ2: 5 }[m[1]];
+      out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hz, m[1] === "G5LE-1" ? C.black : C.generic, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name))) {
       // the potted Schaffner RN housing (height h from its datasheet) over its outline
       const b = fp.silk.find(q => q.t === "rect"), hh = ((root.CadLib && root.CadLib.CMC_HOUSINGS) || {})[m[1]];

@@ -6,6 +6,41 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.283.0] - 2026-12-01
+
+### Added
+- **Reverb tank** (Passive › Guitar amp): a spring reverb tank by its Accutronics / Belton part number, from fields
+  (type 1/4/8/9, input coil A–F, output coil A–C, decay, connectors, mounting), e.g. 4AB3C1B and 8EB2C1B. Both coils
+  from the impedance and DC-resistance tables (the 8 Ω coil 1 Ω and 1.26 mH), the springs as a 100 Hz–4 kHz band,
+  about 2 mV out at the rated drive (28 mA into 8 Ω, the same power for every input). Not simulated: the echoes.
+  Checks: drive over 1.25 × rated, DC in the input coil. Board: 4 wire pads; BOM with the code.
+- **Guitar speakers** in the Driver list: Jensen C12N and P12N, 8 and 16 Ω (Jensen's Thiele–Small sheets), and the
+  Celestion G12M Greenback, 8 and 16 Ω (Celestion's Fs and Re; typical Q and Le). The BOM names the speaker.
+- **Test gear** (Instruments › Test gear): a **load box / attenuator** (reactive 12″ cab or resistive, 4/8/16 Ω,
+  50–200 W, a speaker output 6–30 dB down; the readout, the power sweep and Checks take its power as a speaker's), a
+  **variac** (0–117 % of 230 or 120 V, 1–10 A, 2 % winding drop) and a **bias probe** (1 Ω in the cathode lead;
+  cathode current, anode voltage and dissipation). Test gear stays off the board and the bill. A 60 W 120 V
+  dim-bulb lamp.
+- Tests: tests/hardware8.test.mjs.
+
+## [3.282.0] - 2026-12-01
+
+### Added
+- **Relays:** Omron **G6K-2** (G6K-2P) and Panasonic **TQ2**, DPDT signal relays with the makers' coil tables
+  (G6K-2 237 / 1,315 / 5,220 Ω, must operate 80 %; TQ2 178 / 1,028 / 2,880 Ω, pick-up 75 %; both release 10 %,
+  3 ms / 3 ms), their datasheet PCB patterns and 3D bodies; BOM order codes (G6K-2P DC5, TQ2-12V).
+- **Delay relay** (Amperite 115NO30 / 115NO60, thermal, octal base): a 115 V ~2 W heater warms a thermal node, the
+  contact closes after the rated delay (shorter on a higher voltage, short again when restarted warm).
+- **Footswitch 3PDT** (latching, true bypass), **mains switch** (DPST lit rocker with its neon, or a toggle) and a
+  **standby** kind of the on–off switch; Checks for the mains switch's current, a standby switch on more than
+  250 V DC and a delay relay's heater voltage.
+- **Sockets:** XLR female / male (Neutrik NC3FD-LX / NC3MD-LX: 1 shield, 2 hot, 3 cold), speakON NL4 (NL4MPXX),
+  5-way binding posts, 4 mm banana sockets and the switched 2.1 mm DC socket of pedals (its switch on the sleeve).
+- **Fuses:** a panel holder option and a **thermal fuse** kind (102–145 °C, wired to the transformer).
+- **Valve hardware:** Tube shield (B9A / B7G, the standard heights), Retainer (spring or clamp) and Top-cap
+  connector (1/4" or 9/16") fields: BOM lines and 3D bodies.
+- Tests: tests/hardware7.test.mjs; G6K-2 / TQ2 in tests/switching.test.mjs.
+
 ## [3.281.0] - 2026-12-01
 
 ### Added
