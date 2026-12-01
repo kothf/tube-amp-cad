@@ -60,6 +60,9 @@
     if (p.type === "tube") return mir ? [[0, false], [0, true]] : [[0, false]];
     if (L().isTransistor(p.type)) return [[0, false], [0, true], [2, true], [2, false]];
     if (/^(opamp|chipamp|logic)$/.test(p.type)) return mir ? [[0, false], [2, true]] : [[0, false]];
+    // a pot lying (wiper up) or standing (wiper to either side), as people draw volume and tone pots
+    if (p.type === "offsheet" || p.type === "netlabel") return [[0, false], [1, false], [2, false], [3, false]];
+    if (p.type === "pot") return [[0, false], [0, true], [1, false], [1, true], [3, false], [3, true]];
     if (SOURCES.test(p.type) || SUPPLIES.test(p.type) || p.type === "speaker") return [[0, false], [2, false]];
     if (nPins === 2) return [[0, false], [1, false], [2, false], [3, false]];
     return mir ? [[0, false], [0, true]] : [[0, false]];
@@ -91,6 +94,9 @@
     if (def.noLabel || INSTR.test(p.type)) text = null;
     else if (p.type === "tube") { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-30 - w, -42, -30, -10] : [30, -42, 30 + w, -10]; }
     else if (L().isTransistor(p.type)) { const bp = pins.find(q => q.id === "B" || q.id === "G"); text = bp && bp.x < -5 ? [box[2] + 3, -14, box[2] + 5 + w, 14] : [box[0] - 5 - w, -14, box[0] - 3, 14]; }
+    else if (p.type === "opamp" && (rot & 1) === 0) { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-8 - w, box[1] - 29, -8, box[1] - 2] : [8, box[1] - 29, 8 + w, box[1] - 2]; }
+    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.x < -5) && (box[3] - box[1]) > (box[2] - box[0])) text = [box[2] + 3, -14, box[2] + 5 + w, 14];
+    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.y < -5) && (box[3] - box[1]) <= (box[2] - box[0])) text = [-w / 2, box[3] + 2, w / 2, box[3] + (val ? 29 : 16)];
     else if ((box[3] - box[1]) > (box[2] - box[0]) * 1.2) text = [box[0] - 5 - w, -14, box[0] - 3, 14];
     else text = [-w / 2, box[1] - (val ? 29 : 16), w / 2, box[1] - 2];
     return { pins, box, text };
@@ -180,7 +186,8 @@
     // instruments stand aside: not placed with the rest
     // instruments stand aside, and so do parts only on supplies and ground (decoupling capacitors,
     // a supply connector): they go in a row beside the drawing when it is wired
-    const fixed = parts.map(p => INSTR.test(p.type) || quiet(p, kinds));
+    // opts.hold: the parts in opts.prev stay exactly where they are (a drawing redrawn as it was)
+    const fixed = parts.map(p => INSTR.test(p.type) || quiet(p, kinds) || !!(opts.hold && prev && prev[p.ref]));
 
     // stages drawn as people drew them (sch-learn.js): a device carries the parts that hang off it
     // at the places a hand-drawn stage of the same device has them, turning with it
@@ -663,7 +670,7 @@
     const seed = hash(parts.map(p => p.ref + ":" + p.type + ":" + Object.entries(p.pins).map(e => e.join("=")).join(",")).join(";"));
     let at = null;
     for (let r = 0; r < (opts.prev ? 1 : 3); r++) {
-      const a = place(parts, kinds, { seed: seed + attempt * 7919 + r * 104729, prev: opts.prev, effort: opts.effort, library: opts.library, learned: opts.learned });
+      const a = place(parts, kinds, { seed: seed + attempt * 7919 + r * 104729, prev: opts.prev, hold: opts.hold, effort: opts.effort, library: opts.library, learned: opts.learned });
       if (!at || a.cost < at.cost) at = a;
     }
     const out0 = route(at);

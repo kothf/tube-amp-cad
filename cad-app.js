@@ -1860,6 +1860,35 @@
       ctx.textAlign = "left";
       return;
     }
+    if (c.type === "opamp" && (c.rot & 1) === 0) {
+      // above the inputs' side: clear of the supply lead (V+ / V− run on through the middle,
+      // with their supply symbols and its text on the output side)
+      const side = ((c.rot & 2) ? -1 : 1) * flipX(c);
+      ctx.textAlign = side > 0 ? "right" : "left";
+      ctx.fillText(desig(c), c.x - 8 * side, b.y1 - 17);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x - 8 * side, b.y1 - 5);
+      ctx.textAlign = "left";
+      return;
+    }
+    // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
+    const wiper = c.type === "pot" ? compPins(c).find(p => p.id === "W") : null;
+    if (vertical && wiper && wiper.x < c.x - 5) {
+      ctx.textAlign = "left";
+      ctx.fillText(desig(c), b.x2 + 5, c.y - 2);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, b.x2 + 5, c.y + 11);
+      ctx.textAlign = "left";
+      return;
+    }
+    if (!vertical && wiper && wiper.y < c.y - 5) {
+      ctx.textAlign = "center";
+      ctx.fillText(desig(c), c.x, b.y2 + 12);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x, b.y2 + 24);
+      ctx.textAlign = "left";
+      return;
+    }
     if (vertical) {
       ctx.textAlign = "right";
       ctx.fillText(desig(c), b.x1 - 5, c.y - 2);

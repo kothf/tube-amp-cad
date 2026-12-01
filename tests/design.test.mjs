@@ -203,3 +203,29 @@ test("remember: the user's saved circuits join the library, kept in this browser
     assert.equal(SchLearn.userCount(), 0);
   } finally { delete globalThis.localStorage; }
 });
+
+test("layout: an op-amp's text clear of its supply leads, a pot's text away from its wiper, held parts stay put", () => {
+  const L = CadLib.LIB, P = t => Object.assign({}, L[t].defaults);
+  for (const [rot, flip] of [[0, false], [2, true], [0, true]]) {
+    const s = SchLayout.shape({ type: "opamp", params: P("opamp"), ref: "U1A" }, rot, flip);
+    assert.ok(s.text[2] < 0 || s.text[0] > 0, "op-amp text beside the middle (V+ / V− leads)");
+    assert.ok(s.text[3] <= s.box[1], "op-amp text above the body");
+  }
+  const turns = SchLayout.turnsOf({ type: "pot", params: P("pot") }, 3);
+  turns.forEach(([rot, flip]) => {
+    const s = SchLayout.shape({ type: "pot", params: P("pot"), ref: "VR1" }, rot, flip), w = s.pins.find(q => q.id === "W");
+    if (w.x < -5) assert.ok(s.text[0] > 0, "text right of a pot whose wiper points left");
+    if (w.x > 5) assert.ok(s.text[2] < 0, "text left of a pot whose wiper points right");
+    if (w.y < -5) assert.ok(s.text[1] > 0, "text below a pot whose wiper points up");
+  });
+  assert.ok(turns.some(t => t[0] === 1) && turns.some(t => t[0] === 3), "a pot may stand");
+  // opts.hold: the parts in opts.prev are drawn exactly there
+  const parts = [
+    { ref: "R1", type: "resistor", params: P("resistor"), pins: { 1: "IN", 2: "A" } },
+    { ref: "C1", type: "capacitor", params: P("capacitor"), pins: { 1: "A", 2: "GND" } },
+    { ref: "R2", type: "resistor", params: P("resistor"), pins: { 1: "A", 2: "B" } },
+    { ref: "R3", type: "resistor", params: P("resistor"), pins: { 1: "B", 2: "GND" } }];
+  const prev = { R1: { x: 100, y: 100, o: 0 }, C1: { x: 300, y: 200, o: 1 }, R2: { x: 400, y: 100, o: 0 }, R3: { x: 600, y: 200, o: 1 } };
+  const out = SchLayout.draw({ parts, rails: new Map() }, { prev, hold: true, learned: false, library: [] });
+  parts.forEach(p => { const c = out.comps.find(k => k.label === p.ref); assert.deepEqual([c.x, c.y], [prev[p.ref].x, prev[p.ref].y], p.ref + " held"); });
+});

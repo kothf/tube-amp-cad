@@ -22,9 +22,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **The signal order follows inputs:** a device is entered only at its grid, base, op-amp input or transformer primary,
   so a feedback loop no longer pulls the output transformer to the left of the output tubes.
 - Parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right.
-- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.7 a drawing, bends per part
-  from 1.71 to 1.54 and small steps from 7.5 to 6.6; a drawing that would leave a connection open is drawn again
+- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.8 a drawing, bends per part
+  from 1.71 to 1.56 and small steps from 7.5 to 5.8; a drawing that would leave a connection open is drawn again
   without the learned stages.
+- The ten published circuits are redrawn in full: every part with its value and type (Soviet transistors as their
+  nearest Western type), the parts where the original has them, and the wires drawn by the app itself; each drawing
+  is checked for open or shorted nets, wires through a part or its text, overlapping symbols and loose wire ends.
+- An AI drawing can stand a potentiometer up (wiper to either side), as volume and tone pots are usually drawn.
+
+### Fixed
+- An op-amp's designation and type were written over its V+ lead and supply symbol: they now stand above the inputs'
+  side.
+- A potentiometer's designation and value now go to the side away from its wiper (they were on the wiper's side,
+  where its wire leaves).
 
 ## [3.283.0] - 2026-12-01
 

@@ -260,7 +260,7 @@
 
 <h3 id="standards">4.5 Drawing standards</h3>
 <ul>
-  <li>Symbols follow <b>IEC 60617</b>; drawings follow <b>IEC 61082-1</b>: labels to the left of vertical symbols and above horizontal ones.</li>
+  <li>Symbols follow <b>IEC 60617</b>; drawings follow <b>IEC 61082-1</b>: labels to the left of vertical symbols and above horizontal ones. An op-amp's designation and type stand above its inputs' side, clear of the supply lead; a potentiometer's text goes to the side away from its wiper.</li>
   <li>Designations use the classic letter codes (as in ГОСТ 2.710): R resistor, C capacitor, L choke, T transformer, VL tube, VD diode, VT transistor, HL lamp/LED, SA switch, BA loudspeaker, G generator/source, P instrument. A dual tube's sections are VL1.1 and VL1.2.</li>
   <li><b>Renumber designations</b> (inspector, nothing selected) numbers every part in reading order, sheet by sheet.</li>
   <li>Resistors carry their power rating inside the symbol per ГОСТ 2.728.</li>
@@ -1092,7 +1092,7 @@ Ig    = 2 · Vgeff^1.5 / kg1 / (1 + 40 · √(Vacc / (µ · Vgeff)))      Vacc =
     <ul>
       <li>the signal flows left to right: the generator at the left, the load and output at the right, the blocks the model named (input stage, driver, output stage, power supply) in order;</li>
       <li>higher voltage at the top, ground at the bottom: each stage stands in a column, the anode or collector load above the tube or transistor, the cathode or emitter resistor and its bypass capacitor below it; tubes upright;</li>
-      <li id="ai-drawing-learned"><b>each stage drawn the way people draw it</b>: the parts hanging off a tube, transistor, op-amp or transformer (its load, its cathode or emitter parts, its grid or base resistor, a bypass capacitor) go where a hand-drawn stage of the same device has them, and move and turn with it. The drawings it learns from: the examples, ten published amplifier, preamp and op-amp circuits redrawn for it, and the circuits you save yourself (<a href="#settings">Settings</a> → <b>Learn my drawing style</b>, on by default, kept in this browser; <b>Forget mine</b> clears what it learned from yours). A drawing the AI made and you saved without moving anything teaches it nothing;</li>
+      <li id="ai-drawing-learned"><b>each stage drawn the way people draw it</b>: the parts hanging off a tube, transistor, op-amp or transformer (its load, its cathode or emitter parts, its grid or base resistor, a bypass capacitor) go where a hand-drawn stage of the same device has them, and move and turn with it. The drawings it learns from: the examples, ten published amplifier, preamp and op-amp circuits redrawn in full for it (every part and value, the parts where the original has them, wired by the app), and the circuits you save yourself (<a href="#settings">Settings</a> → <b>Learn my drawing style</b>, on by default, kept in this browser; <b>Forget mine</b> clears what it learned from yours). A drawing the AI made and you saved without moving anything teaches it nothing;</li>
       <li>pairs are drawn as mirror images: a push-pull pair on one output transformer and a complementary pair (NPN over PNP) one over the other, a long-tailed or differential pair and a current mirror side by side;</li>
       <li>a feedback loop does not pull the output stage forward: the signal order follows each device in at its input (grid, base, op-amp input, transformer primary) and out at its other pins;</li>
       <li>parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right;</li>
