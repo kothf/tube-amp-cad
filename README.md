@@ -778,8 +778,18 @@ the circuit that was on the sheet.
     `digitalRead()`, `analogRead()` of the circuit's voltages, `analogWrite()`
     PWM as real edges (490 / 980 Hz), the ESP32's `ledcWrite()` and
     `dacWrite()`; the pins the sketch drives appear as logic traces;
+  - *▶ Run live* runs it on and on, close to real time, until you stop it:
+    hold a push button on the sheet, click a switch, turn a pot, type a line
+    to the sketch in the serial monitor; LEDs glow by their current, relays
+    move, each pin shows its state as a dot (a bar for PWM), and the
+    Transient tab draws the last seconds as they come;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
+  - in the steady-state run a PWM pin switches as the square wave it is when
+    nothing else sets the cycle, so a filter after it shows its ripple;
+  - the ESP chips' strapping pins are checked as a board starts: a load that
+    holds one the wrong way keeps the sketch from starting, and the Checks
+    say which pin and why; a pin left between the two levels gets a warning;
   - interrupts at the pin's real threshold crossing (`attachInterrupt`,
     `noInterrupts`), `pulseIn`, `shiftOut`/`shiftIn`; on the ATmega328P the
     port registers, the three timers by their registers (your own PWM

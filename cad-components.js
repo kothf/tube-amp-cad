@@ -1236,6 +1236,26 @@
       G.pins.forEach(p => { if (p.side === "t") ctx.fillText(p.label, p.x - 2, y0 - 5); else if (p.side === "b") ctx.fillText(p.label, p.x - 2, y1 + 5); });
       ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = COL.value;
       ctx.fillText(B.short, 0, y0 + 8);
+      // Run live and Animate: a dot on each pin the sketch uses (driven high red, low blue, an input grey,
+      // ringed when its pull resistor is on), a PWM pin a bar filled to its duty
+      const dots = root.McuState ? root.McuState.pins(c.id) : null;
+      if (dots) {
+        ctx.save(); ctx.lineWidth = 0.8;
+        G.pins.forEach(p => {
+          const q = dots[p.id]; if (!q) return;
+          const hor = p.side === "l" || p.side === "r", cx = hor ? (p.side === "l" ? x0 - 4 : x1 + 4) : p.x, cy = hor ? p.y : (p.side === "t" ? y0 - 4 : y1 + 4);
+          if (q.pwm) {
+            const w = hor ? 7 : 3, h = hor ? 3 : 7, bx = cx - w / 2, by = cy - h / 2;
+            ctx.fillStyle = "#1e88e5"; ctx.fillRect(bx, by, w, h); ctx.fillStyle = "#e53935";
+            if (hor) ctx.fillRect(bx, by, w * q.v, h); else ctx.fillRect(bx, by + h * (1 - q.v), w, h * q.v);
+          } else {
+            ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+            ctx.fillStyle = !q.on ? "#9e9e9e" : q.v >= 0.5 ? "#e53935" : "#1e88e5"; ctx.fill();
+            if (q.pull) { ctx.strokeStyle = COL.text; ctx.stroke(); }
+          }
+        });
+        ctx.restore();
+      }
       // the on-board LED (L on an Arduino, GPIO 2 here): lit as the last simulation left it
       const led = B.lamp, on = led && root.McuState ? root.McuState.level(c.id, led, B.ledLow) : 0;
       if (led) {

@@ -6,6 +6,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Run live** for the boards' sketches (*Code* tab, *▶ Run live*): the transient goes on in a worker of its own, close
+  to real time, until it is stopped. On the sheet a push button is held while the mouse button is, a switch is clicked,
+  a pot's wiper dragged or turned with the wheel, and the running circuit takes the new resistance at once; LEDs and
+  neons glow by their current averaged over each piece of the run (a PWM's brightness), relays move, the board's own
+  LED lights. The serial monitor fills as the sketch prints and has a *To the sketch* line (Enter sends, with the line
+  ending chosen) that feeds `Serial.read()`. The Transient tab draws the last seconds as they come, with the pins the
+  sketch drives; its Run button reads *■ Stop live*, and the last window stays as a run to zoom and measure. A circuit
+  slower to work out than real time runs behind the clock and the monitor says by how much; a change to the sketch or
+  the wiring stops the run and says why.
+- **Pin dots** on a board under Run live and Animate: red driven high, blue driven low, grey an input (ringed with its
+  pull resistor on), a bar filled to its duty for PWM. The on-board LED and the dots also follow the operating point.
+- **PWM as a square wave in the steady state.** When nothing else sets the cycle (no generator, mains or free-running
+  555), a board's PWM pins switch at their real frequency in the steady-state run, so an RC filter shows its ripple
+  (within 1 % of theory in the tests) and Animate shows the pin switching. The slowest PWM sets the cycle; pins at a
+  whole multiple play too, others stay at their average, as every PWM pin does at the operating point.
+- **Strapping pins.** A board is checked as it leaves reset: GPIO 0 low or GPIO 12 high on the ESP32, GPIO 0 low or
+  GPIO 45 high on the ESP32-S3, GPIO 9 or GPIO 2 low on the ESP32-C3, D3 or D4 low or D8 high on the ESP8266 boards
+  keep the sketch from starting. The Checks and the serial monitor name the pin, its voltage and what the chip does
+  instead. A pin left between the two levels (an LED and its resistor to 3.3 V on GPIO 12) gets a warning, *the sketch
+  may not start*. The chip's own pull resistor on such a pin (45 kΩ) is in the circuit until the sketch sets the pin.
+
+### Changed
+- The engine's transient is a session (`transientSession`): `transient()` runs it to its stop time as before,
+  `transientLive()` keeps it and runs it piece by piece, with `take()`, `patch()` (a resistor's new value) and
+  `serial()`. `simulate()` returns each board's report (`result.mcu`).
+
+### Tests
+- `tests/mcu.test.mjs`: a live run in pieces with a switch thrown and a line typed, against the batch run; the
+  strapping pins of every ESP board; an RC filter's ripple behind a PWM pin against theory.
+  `tests/e2e/10d-mcu-live.mjs`: Run live in the app (button held, pot turned, line typed, the live plot, stopping).
+
 ## [3.284.0] - 2026-12-01
 
 ### Added
