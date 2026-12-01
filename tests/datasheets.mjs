@@ -16,7 +16,8 @@
  *               vrms, output power, THD, average Ia/Ig2 at full drive; rg2: an
  *               unbypassed screen series resistor, vg2: a separate screen supply). The
  *               fitter simulates that circuit to set the knee and the screen
- *               share; the reference tests measure it in the app.
+ *               share; the reference tests measure it in the app (tol: wider
+ *               test tolerances for an entry whose model rests on one idle point).
  * Rectifiers are not listed: they are simulated as vacuum diodes (perveance
  * from the datasheet drop, sim-engine.js RECTIFIER_PERVEANCE).
  */
@@ -244,6 +245,81 @@ export const DATASHEETS = [
   { tube: "6AQ5A", alias: "6V6GT", source: "6AQ5A = the 6V6GT in a B7G bulb (RCA: same 250 V characteristics)" },
   { tube: "ECL82-P", alias: "6F3P-P", source: "6Ф3П = ECL82" },
   { tube: "6S4P", alias: "6S3P", source: "6С4П = 6С3П with another pinout (same handbook data)" },
+  // ---- batch added 3.273.0: maker datasheets (frank.pocnet.net scans) ----
+  { tube: "KT120", kind: "pentode", mu: 8, source: "Tung-Sol KT120 (400 V, 225 V, −14 V: 135–165 mA, gm ≥ 12.5 mA/V; µ g1-g2 not published, taken as the KT88's)", points: [
+    { va: 400, vg2: 225, vg: -14, ia: 150, gm: 12.5 }] },
+  { tube: "KT150", kind: "pentode", mu: 8, source: "Tung-Sol KT150 (400 V, 225 V, −14 V: 150–180 mA, gm ≥ 12.6 mA/V; µ g1-g2 not published, taken as the KT88's)", points: [
+    { va: 400, vg2: 225, vg: -14, ia: 165, gm: 12.6 }] },
+  { tube: "KT77", kind: "pentode", mu: 11.5, source: "GEC KT77, issue 2, 1963 (250 V, 250 V: 110 mA, 10 mA, 10.5 mA/V, 23 kΩ; bias not printed)", points: [
+    { va: 250, vg2: 250, vg: null, ia: 110, ig2: 10, gm: 10.5, rp: 23 }] },
+  { tube: "EL86", kind: "pentode", mu: 8, source: "Philips EL86, 1969 (170 V, 170 V, −12.5 V: 70 mA, 5 mA, 11 mA/V, 26 kΩ)", points: [
+    { va: 170, vg2: 170, vg: -12.5, ia: 70, ig2: 5, gm: 11, rp: 26 }],
+    largeSignal: [{ b: 200, rg2: 470, rk: 215, rl: 2500, vrms: 7.0, pout: 5.3, thd: 10, ia: 64, ig2: 11.4, tol: { thd: 0.4 } }] },
+  { tube: "6HJ5", kind: "pentode", mu: 4.2, source: "RCA 6HJ5, 4-64 (135 V, 135 V, −22 V: 80 mA, 5.5 mA, 10 mA/V, 5 kΩ)", points: [
+    { va: 135, vg2: 135, vg: -22, ia: 80, ig2: 5.5, gm: 10, rp: 5 }] },
+  { tube: "6KD6", kind: "pentode", mu: 4, source: "RCA 6KD6, 5-69 (150 V, 110 V, −22.5 V: 100 mA, 2 mA, 14 mA/V, 6 kΩ)", points: [
+    { va: 150, vg2: 110, vg: -22.5, ia: 100, ig2: 2, gm: 14, rp: 6 }] },
+  { tube: "7591", kind: "pentode", mu: 16.8, source: "Tung-Sol 7591, 1961 (300 V, 300 V, −10 V: 60 mA, 8 mA, 10.2 mA/V, 29 kΩ)", points: [
+    { va: 300, vg2: 300, vg: -10, ia: 60, ig2: 8, gm: 10.2, rp: 29 }],
+    largeSignal: [{ b: 300, vg2: 300, bias: -10, rl: 3000, vrms: 10 / Math.SQRT2, pout: 11, thd: 13, ia: 75, ig2: 15, tol: { pout: 0.2, ig2: 0.2 } }] },
+  { tube: "7868", alias: "7591", source: "RCA 7868, 7-61: the 7591's characteristics on a novar base" },
+  { tube: "6973", kind: "pentode", mu: 8.8, source: "RCA 6973, 10-60 (250 V, 250 V, −15 V: 46 mA, 3.5 mA, 4.8 mA/V, 73 kΩ; push-pull idle 350 V, 280 V, −22 V: 29 mA a valve; µ g1-g2 from these two)", points: [
+    { va: 250, vg2: 250, vg: -15, ia: 46, ig2: 3.5, gm: 4.8, rp: 73 },
+    { va: 350, vg2: 280, vg: -22, ia: 29 }] },
+  { tube: "ECL86-T", kind: "triode", mu: 100, source: "Philips ECL86, 1970, triode (250 V, −1.9 V: 1.2 mA, 1.6 mA/V, µ 100)", points: [
+    { va: 250, vg: -1.9, ia: 1.2, gm: 1.6, rp: 62.5 }] },
+  { tube: "ECL86-P", kind: "pentode", mu: 21, source: "Philips ECL86, 1970, pentode (250 V, 250 V, −7 V: 36 mA, 6 mA, 10 mA/V, 48 kΩ)", points: [
+    { va: 250, vg2: 250, vg: -7, ia: 36, ig2: 6, gm: 10, rp: 48 }],
+    largeSignal: [{ b: 250, rk: 170, rl: 7000, vrms: 3.2, pout: 4.0, thd: 10, ia: 37, ig2: 10.2, tol: { ia: 0.15 } }] },
+  { tube: "12DW7-H", alias: "12AX7", source: "Sylvania 12DW7, 1961: section 1 has the 12AX7's characteristics (250 V, −2 V: 1.2 mA, 1.6 mA/V, 62.5 kΩ)" },
+  { tube: "12DW7-L", alias: "12AU7", source: "Sylvania 12DW7, 1961: section 2 has the 12AU7's characteristics (250 V, −8.5 V: 10.5 mA, 2.2 mA/V, 7.7 kΩ)" },
+  { tube: "5751", kind: "triode", mu: 70, source: "RCA 5751, 1953", points: [
+    { va: 100, vg: -1, ia: 0.9, gm: 1.2, rp: 58 },
+    { va: 250, vg: -3, ia: 1.0, gm: 1.2, rp: 58 }] },
+  { tube: "12AV7", kind: "triode", mu: 41, source: "GE 12AV7, 4-60 (100 V supply, 120 Ω cathode resistor: 9 mA; 150 V, 56 Ω: 18 mA; Va and Vg1 less the resistor's drop)", points: [
+    { va: 98.9, vg: -1.08, ia: 9, gm: 6.1, rp: 6.1 },
+    { va: 149, vg: -1.01, ia: 18, gm: 8.5, rp: 4.8 }] },
+  { tube: "6922", kind: "triode", mu: 33, source: "RCA 6922, 5-62 (100 V supply, +9 V on the grid, 680 Ω cathode resistor: 15 mA, 12.5 mA/V, µ 33)", points: [
+    { va: 89.8, vg: -1.2, ia: 15, gm: 12.5, rp: 2.64 }] },
+  { tube: "6SJ7", kind: "pentode", mu: 19, source: "RCA 6SJ7, 1948 (µ of the triode connection)", points: [
+    { va: 100, vg2: 100, vg: -3, ia: 2.9, ig2: 0.9, gm: 1.575, rp: 700, tol: { rp: 0.5 } },
+    { va: 250, vg2: 100, vg: -3, ia: 3.0, ig2: 0.8, gm: 1.65 }] },
+  { tube: "EF184", kind: "pentode", mu: 60, source: "Philips EF184, 1970 (200 V, 200 V, −2.5 V: 10 mA, 4.1 mA, 15 mA/V, 380 kΩ)", points: [
+    { va: 200, vg2: 200, vg: -2.5, ia: 10, ig2: 4.1, gm: 15, rp: 380, tol: { rp: 0.5 } }] },
+  { tube: "6AU6", kind: "pentode", mu: 36, source: "Mazda 6AU6 / EF94, 1968 (cathode resistors 150, 100, 68 Ω; Va, Vg2, Vg1 less their drop; µ of the triode connection)", points: [
+    { va: 98.9, vg2: 98.9, vg: -1.1, ia: 5.2, ig2: 2.1, gm: 3.9, rp: 500, tol: { rp: 0.5 } },
+    { va: 249, vg2: 124, vg: -1.06, ia: 7.6, ig2: 3.0, gm: 4.5 },
+    { va: 249, vg2: 149, vg: -1.03, ia: 10.8, ig2: 4.3, gm: 5.2 }] },
+  { tube: "45", kind: "triode", mu: 3.5, source: "RCA 45, class A1", points: [
+    { va: 180, vg: -31.5, ia: 31, gm: 2.125, rp: 1.65 },
+    { va: 250, vg: -50, ia: 34, gm: 2.175, rp: 1.61 },
+    { va: 275, vg: -56, ia: 36, gm: 2.05, rp: 1.7 }] },
+  { tube: "PX4", kind: "triode", mu: 5, source: "Marconi PX4 (approximate operating data; µ 5, 830 Ω, 6 mA/V at 100 V, 0 V)", points: [
+    { va: 250, vg: -33, ia: 48 },
+    { va: 200, vg: -26, ia: 40 },
+    { va: 150, vg: -16, ia: 36 }] },
+  { tube: "801A", kind: "triode", mu: 8, source: "RCA 801-A, 1940, class A1", points: [
+    { va: 425, vg: -40, ia: 18, gm: 1.6, rp: 5.0 },
+    { va: 500, vg: -45, ia: 24, gm: 1.725, rp: 4.6 },
+    { va: 600, vg: -55, ia: 30, gm: 1.84, rp: 4.3 }] },
+  { tube: "10Y", alias: "801A", source: "10Y: the 801-A's electrodes (µ 8, 7.5 V 1.25 A filament) with lower ratings; its own sheet has class C data only" },
+  { tube: "811A", kind: "triode", mu: 160, source: "RCA 811-A, 4-63, class B zero-signal plate current of one tube", points: [
+    { va: 750, vg: 0, ia: 16 },
+    { va: 1000, vg: 0, ia: 22 },
+    { va: 1250, vg: 0, ia: 25 },
+    { va: 1500, vg: -4.5, ia: 16 }] },
+  { tube: "813", kind: "pentode", mu: 8.5, source: "RCA 813, 9-55 (3.75 mA/V at 2000 V, 400 V, 50 mA; class AB1 idle 2000 V, 750 V, −90 V: 25 mA a tube)", points: [
+    { va: 2000, vg2: 400, vg: null, ia: 50, gm: 3.75 },
+    { va: 2000, vg2: 750, vg: -90, ia: 25 }] },
+  { tube: "GU-29", kind: "pentode", mu: 9, source: "ГУ-29 sheet (250 V, 175 V, −11 V: 38–85 mA a half); RCA 829B, 7-63 (8.5 mA/V at 60 mA; class AB1 idle 600 V, 200 V, −18 V: 20 mA a half)", points: [
+    { va: 250, vg2: 175, vg: -11, ia: 60, gm: 8.5 },
+    { va: 600, vg2: 200, vg: -18, ia: 20 }] },
+  { tube: "6CW4", kind: "triode", mu: 65, source: "RCA 6CW4, 1-63 (110 V supply, 130 Ω cathode resistor: 7 mA, 9.8 mA/V, 6.6 kΩ)", points: [
+    { va: 109.1, vg: -0.91, ia: 7, gm: 9.8, rp: 6.6 }] },
+  { tube: "7586", kind: "triode", mu: 33, source: "RCA 7586, 8-60 (75 V supply, 130 Ω cathode resistor: 10.5 mA, 11.5 mA/V, 2.9 kΩ)", points: [
+    { va: 73.6, vg: -1.365, ia: 10.5, gm: 11.5, rp: 2.9 }] },
+  { tube: "4P1L", kind: "pentode", mu: 10, source: "4П1Л reference data (150 V, 150 V: 35 mA at −7 ± 2.5 V, 4.5–7.8 mA/V; µ g1-g2 not published, taken as 10)", points: [
+    { va: 150, vg2: 150, vg: -7, ia: 35, gm: 6 }] },
   { tube: "KT88", kind: "pentode", mu: 8, source: "GE 6550A (KT88 class)", points: [
     { va: 250, vg2: 250, vg: -14, ia: 140, ig2: 12, gm: 11, rp: 15 }] },
   { tube: "GU-50", kind: "pentode", mu: 8, source: "ГУ-50 handbook (800 V, Vg2 250 V, Vg1 −40 ± 10 V, 50 mA, S 4 mA/V)", points: [

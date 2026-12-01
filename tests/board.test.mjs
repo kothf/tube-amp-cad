@@ -796,7 +796,7 @@ test("valve pinouts and sockets: the datasheets' pins on the right pads, a top c
   // every valve: each symbol terminal on at least one pad of its first footprint
   for (const t of TUBE_DATABASE) for (const conn of L.tubeKind(t) === "pentode" ? ["triode", "pentode"] : ["triode"]) {
     const q = pads(t.commonName, conn), want = L.LIB.tube.pins({ params: { tube: t.commonName, connection: conn } }).map(x => x.id);
-    want.filter(id => !(t.commonName === "6Ts13P" && id === "A2")).forEach(id => {
+    want.forEach(id => {
       assert.ok(q[id], `${t.commonName} (${conn}): ${id} has no pin`);
       assert.ok((q.on[id] || []).length && q.on[id].every(n => q.fpPads.includes(n)), `${t.commonName} (${conn}): ${id} on no pad of ${q.fp}`);
     });

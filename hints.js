@@ -30,7 +30,7 @@
     ptx: "A generic power transformer with its mains inlet: centre-tapped secondary for a full-wave rectifier.",
     ptx_cat: "A Hammond power transformer, 300 series or the 290 / 291 guitar-amp series, modelled from the maker's drawings: no-load voltages, winding resistances, magnetising current and ratings.",
     mains: "The AC mains outlet: feeds a power transformer's primary.",
-    tube: "A vacuum tube (one section). 110 types: Soviet receiving tubes from the Katsnelson & Larionov handbook and Western tubes from makers' datasheets, with ratings, pinouts and interelectrode capacitances. Your own SPICE models can be imported.",
+    tube: "A vacuum tube (one section). 146 types: Soviet receiving tubes from the Katsnelson & Larionov handbook and Western tubes from makers' datasheets, with ratings, pinouts and interelectrode capacitances. Your own SPICE models can be imported.",
     diode: "A diode: standard, fast and ultrafast rectifiers (1N400x, 1N540x, UF4007, MUR160, FR107…), Schottky (1N5817…1N5822, BAT85) and SiC Schottky (C3D02060A…), the 1N4148 signal diode. Reverse recovery simulated; Checks compares the peak reverse voltage with VRRM.",
     bridge: "A bridge rectifier: four diodes in one package (DF-M DIP-4, round W-series, inline B250C, GBU and KBU, chassis KBPC). AC in on the ~ pins, DC out on + and −.",
     fuse: "A cartridge fuse (5 × 20 mm, 6.3 × 32 mm or TR5), time-lag or fast-acting, at its cold resistance. Checks warns from 75 % of its rating.",
