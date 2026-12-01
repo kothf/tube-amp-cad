@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.279.0] - 2026-12-01
+## [3.281.0] - 2026-12-01
 
 ### Added
 - **Interrupts in the boards' sketches.** `attachInterrupt()` calls its routine at the edge of the pin (pins 2 and 3 on
@@ -31,6 +31,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Five more example sketches: a frequency meter, a timer 1 tick, a servo sweep, an EEPROM start counter and the
   ESP32's timer interrupt.
 
+## [3.279.0] - 2026-12-01
+
+### Added
 - **Op-amps:** NE5534 (single, 10 MHz, 13 V/µs), LM833 (dual, 16 MHz), RC4558 (the dual of overdrive pedals),
   OPA1612 (1.1 nV/√Hz bipolar, 40 MHz, 27 V/µs) and OPA1656 (CMOS, 10 pA, output to 0.25 V of the rails, 100 mA),
   each with its datasheet's gain, bandwidth, slew rate, swing, output current, bias and supply current (TI).
