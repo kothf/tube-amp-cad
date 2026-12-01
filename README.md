@@ -1563,7 +1563,11 @@ In the Board window: <kbd>X</kbd> route, <kbd>V</kbd> via / switch the active la
   where WebAssembly is missing. Work grows about linearly with the circuit.
   The first solve picks the pivots; later Newton iterations refactor the
   numbers on the same pattern and pivots, without the search, and pivot afresh
-  only when a kept pivot falls below 10⁻³ of its column (as KLU does).
+  only when a kept pivot falls below 10⁻³ of its column (as KLU does). Each
+  Newton solve reuses the circuit's scratch arrays (right-hand side, solution,
+  the linear parts' kept stamps) rather than allocating them per time step:
+  over the 20 examples' live, full, AC and power-on runs, 29.2 s → 23.7 s
+  with identical results.
   Together with shooting, this settles the 10-tube stereo EL84 amplifier in
   1.6 s in the browser (36 s with the dense JavaScript solver of 3.50).
 - **Fast Newton iterations.** Resistors, capacitors at the step, inductors,
