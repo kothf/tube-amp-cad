@@ -1059,6 +1059,10 @@ the circuit file, so one file holds both.
   Freerouting…*, [Freerouting](https://www.freerouting.app) (free, GPL-3)
   routes first and the grid router finishes what it leaves. Freerouting runs
   on this site's server, your own computer, or another one on your network.
+  The grid router's search runs as WebAssembly compiled from Rust
+  (`wasm/router`, built into `board-router.wasm`): the same routes as its
+  JavaScript twin, which takes over where WebAssembly is missing, and about
+  1.2x quicker over a whole route (1.7x for the search itself).
   - Start its API server with Java 25 and `freerouting.jar`:
 
     ```sh
@@ -1820,9 +1824,12 @@ npm ci
 npx playwright install chromium
 npm test            # engine accuracy tests, browser end-to-end tests, reference circuits
 npm run package     # dist/tube-amp-cad/ and a versioned .tar.gz
-npm run build:wasm  # sim-solver.wasm from wasm/solver.ts, after changing the solver
+npm run build:wasm  # sim-solver.wasm (wasm/solver.ts) and board-router.wasm (wasm/router, Rust), after changing them
 ```
 
+- `npm run build:wasm` needs [rustup](https://rustup.rs) for the router kernel;
+  `wasm/router/rust-toolchain.toml` pins the compiler, so the bytes match CI's
+  `npm run build:wasm -- --check`.
 - `npm run test:engine` runs the solver and model tests (Node, no browser).
 - `npm run test:e2e` drives the real pages in headless Chromium: editing with
   mouse and keyboard, simulation, instruments, exports, BOM, panels and

@@ -1,0 +1,5 @@
+# pinned, so the committed board-router.wasm is reproducible byte for byte (CI checks it)
+[toolchain]
+channel = "1.97.0"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

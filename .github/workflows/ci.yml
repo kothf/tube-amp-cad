@@ -30,8 +30,12 @@ jobs:
 
       - run: npm run lint
 
-      # the committed WebAssembly solver must be the one wasm/solver.ts builds
-      - name: Solver built from its source
+      # the committed WebAssembly kernels must be the ones their sources build: sim-solver.wasm from
+      # wasm/solver.ts, board-router.wasm from wasm/router (Rust, the compiler pinned in its rust-toolchain.toml)
+      - name: Rust for the router kernel
+        run: rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+
+      - name: WebAssembly built from its sources
         run: npm run build:wasm -- --check
 
       - name: Engine tests
