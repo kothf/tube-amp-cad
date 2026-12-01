@@ -153,7 +153,8 @@
       const m = s.m, n = m.cols * m.rows, px = new Uint8Array(Math.ceil(n * 40 / 8));
       let cursor = -1;
       const want2 = m.rows >= 2 || m.split;
-      const blocks = !two() && want2;
+      // (only before the sketch's function set: a sketch that asks for one line on purpose gets one line of text)
+      const blocks = !two() && want2 && !s.inited;
       for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) {
         const k = r * m.cols + c, a = s.cellAddr(r, c);
         if (a < 0) continue;
@@ -398,12 +399,13 @@
   const DEF = { PSB: 1, RST: 1, RW: 0 };
   // a backlight LED's share of its full brightness, from the voltage across it (the same diode and
   // series resistor as the netlist has: lcdBacklight)
-  function backlight(spec, v) {
+  // raw: the LED's current in amps instead of its brightness 0…1
+  function backlight(spec, v, raw) {
     if (!spec || !(v > 0)) return 0;
     const nvt = (spec.vf > 3.5 ? 4 : 2) * 0.025852, inom = spec.i, r = spec.r || 0.5;
     let i = Math.max(1e-9, (v - spec.vf) / Math.max(r, 1) > 0 ? (v - spec.vf) / Math.max(r, 1) : 1e-6);
     for (let k = 0; k < 40; k++) { const vd = spec.vf + nvt * Math.log(i / inom), f = vd + i * r - v, df = nvt / i + r; const ni = i - f / df; i = ni > 0 ? ni : i / 10; if (Math.abs(f) < 1e-6) break; }
-    return Math.max(0, Math.min(1, i / inom));
+    return raw ? i : Math.max(0, Math.min(1, i / inom));
   }
   // the backlight of a model with its options: { vf, r, i }
   function blSpec(m, opt) {
@@ -530,7 +532,10 @@
     // what the analogue side adds to the picture: the backlight and the liquid crystal's voltage.
     // V(key): a pin's voltage over the module's ground (undefined: not wired), V("_vdd") its supply
     d.extras = V => {
-      const vdd = V("_vdd") || 0, out = {}, sp = blSpec(m, opt), led = (a, k) => { const va = V(a), vk = k === "_gnd" ? 0 : V(k); return va === undefined || vk === undefined ? 0 : backlight(sp, va - vk); };
+      const vdd = V("_vdd") || 0, out = {}, sp = blSpec(m, opt), led = (a, k) => { const va = V(a), vk = k === "_gnd" ? 0 : V(k); if (va === undefined || vk === undefined) return 0;
+        const i = backlight(sp, va - vk, true);
+        if (sp && i > 1.5 * sp.i) warn(`its backlight LED takes ${Math.round(i * 1000)} mA, over its ${Math.round(sp.i * 1000)} mA: give it a series resistor of about ${Math.max(1, Math.round((5 - sp.vf - sp.i * (sp.r || 0)) / sp.i * 10) / 10)} Ω from 5 V`);
+        return backlight(sp, va - vk); };
       if (m.kind === "char") {
         if (i2c) { out.vlcd = 4.7 * vdd / 5; out.bl = sp && d.blOn ? Math.min(1, Math.max(0, (vdd - sp.vf) / (5 - sp.vf))) : 0; }
         else { const v0 = V("V0"); out.vlcd = v0 === undefined ? 0 : vdd - v0; out.bl = led("A", "K"); }

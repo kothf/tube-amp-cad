@@ -173,3 +173,13 @@ test("the Code tab's display examples run and draw", () => {
   assert.ok(count(d.disp.L.final) > 300, "U8g2 frame");
   for (const r of [a, b, c, d]) assert.ok(!r.mcu.U.error, r.mcu.U.error);
 });
+
+test("a yellow-green backlight straight on 5 V is warned with the resistor it needs; with the resistor it is quiet", () => {
+  const sk = uno(LC("16, 2", 'lcd.print("x");'));
+  const bare = run({ U: sk, L: ["lcd", { model: "1602", backlight: "yg" }] }, char4, 0.1);
+  assert.ok(bare.disp.L.warnings.some(w => /backlight LED takes \d+ mA, over its 100 mA: give it a series resistor of about [\d.]+ Ω/.test(w)), bare.disp.L.warnings.join(" | "));
+  const nets = { ...char4, V5: ["U.5V", "L.VDD", "R.1"], BL: ["R.2", "L.A"] };
+  const ok = run({ U: sk, L: ["lcd", { model: "1602", backlight: "yg" }], R: ["resistor", { r: 8.2 }] }, nets, 0.1);
+  assert.deepEqual(ok.disp.L.warnings, []);
+  assert.ok(ok.disp.L.final.bl > 0.8, `lit (${ok.disp.L.final.bl})`);
+});

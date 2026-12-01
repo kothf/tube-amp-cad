@@ -21,7 +21,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
   `Adafruit_SH1106G`, `Adafruit_PCD8544` with `Adafruit_GFX`, and `U8g2` (SSD1306, SH1106, ST7920, KS0108, PCD8544;
   full buffer or page loop) run as on the chip and send the same bytes; four new Code-tab examples.
 - Checks: a display not powered or over its supply rating, a sketch talking to an I²C address nobody answers
-  (including Adafruit's begin() with no address = 0x3D), text with no setTextColor(), contrast too low or high,
+  (including Adafruit's begin() with no address = 0x3D), text with no setTextColor(), contrast too low or high, a backlight LED with no series resistor (with the value it needs),
   writes lost to a busy controller, an SPI clock over the PCD8544's 4 MHz.
 - Board: each module's header footprint named by its pins, mounting holes, outline and visible area in silk; a 3D
   module (PCB, bezel, glass in the backlight's colour, OLED glass, the I²C backpack); a BOM row.
