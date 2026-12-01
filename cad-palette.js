@@ -60,6 +60,7 @@
       const out = [], X = (g, label, value, type, params, find) => out.push({ g, label, value, type, params, find });
       PALETTE.forEach(g => g.items.forEach(it => {
         if (it.sub) return;
+        if (it[0] === "speaker" && it[1]) return;
         if (it[1] && (L.BJTS[it[1].model] || L.MOSFETS[it[1].model] || L.JFETS[it[1].model] || L.REGS[it[1].model])) return;
         const e = libEntry(g.group, null, it); e.find = `${it[2] || ""} ${LIB[it[0]].name} ${e.value} ${it[0]}`; out.push(e);
       }));

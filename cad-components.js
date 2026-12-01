@@ -52,6 +52,15 @@
     { id: "g10-8", name: "10″ guitar speaker, 8 Ω (typical)", r: 8, re: 6.0, le: 0.4e-3, fs: 95, qms: 5, qes: 0.65 },
     { id: "hf8-8", name: "8″ full-range hi-fi, 8 Ω (typical)", r: 8, re: 6.2, le: 0.25e-3, fs: 50, qms: 3.5, qes: 0.45 },
     { id: "w10-8", name: "10″ hi-fi woofer, 8 Ω (typical)", r: 8, re: 5.8, le: 1.2e-3, fs: 30, qms: 4, qes: 0.4 },
+    // named guitar speakers. Jensen's spec sheets give the full Thiele–Small set (free air, C12N and
+    // P12N, 8 and 16 Ω); Celestion publishes only Fs 75 Hz and Re 6.7 / 13.1 Ω for the G12M
+    // Greenback, so its Q and Le are the typical 12″ guitar values above
+    { id: "c12n-8", name: "Jensen C12N, 8 Ω (12″, ceramic, 50 W)", r: 8, re: 6.05, le: 0.9e-3, fs: 113, qms: 7.52, qes: 1.18 },
+    { id: "c12n-16", name: "Jensen C12N, 16 Ω (12″, ceramic, 50 W)", r: 16, re: 12.5, le: 1.55e-3, fs: 110, qms: 6.84, qes: 1.25 },
+    { id: "p12n-8", name: "Jensen P12N, 8 Ω (12″, alnico, 50 W)", r: 8, re: 6.03, le: 0.87e-3, fs: 90, qms: 4.36, qes: 0.94 },
+    { id: "p12n-16", name: "Jensen P12N, 16 Ω (12″, alnico, 50 W)", r: 16, re: 12, le: 1.05e-3, fs: 91, qms: 5.77, qes: 0.98 },
+    { id: "g12m-8", name: "Celestion G12M Greenback, 8 Ω (12″, 25 W)", r: 8, re: 6.7, le: 0.5e-3, fs: 75, qms: 5.5, qes: 0.7 },
+    { id: "g12m-16", name: "Celestion G12M Greenback, 16 Ω (12″, 25 W)", r: 16, re: 13.1, le: 1e-3, fs: 75, qms: 5.5, qes: 0.7 },
     // headphones: dynamic drivers, a small impedance peak at their resonance (the impedance
     // plots of typical models: 32 Ω portable, 250 Ω and 300 Ω studio / hi-fi, 600 Ω vintage)
     { id: "hp32", name: "Headphones, 32 Ω (portable, closed)", r: 32, re: 30, le: 20e-6, fs: 100, qms: 2, qes: 6 },
@@ -861,6 +870,40 @@
       line(ctx, [20, -30, 20, -10]); line(ctx, [20, 30, 20, 10]); line(ctx, [16, -10, 20, -10]);
       line(ctx, [20, 10, on ? 20 : 13, on ? -9 : -7]);
       ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1; line(ctx, [-12, 0, on ? 20 : 16, 0]); ctx.restore();
+    },
+    // a reverb tank: the channel (a long box), a spring's coil between the two transducers' coils
+    reverb(ctx) {
+      line(ctx, [-40, -10, -30, -10]); line(ctx, [-40, 10, -30, 10]); line(ctx, [30, -10, 40, -10]); line(ctx, [30, 10, 40, 10]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-30, -16, 60, 32); ctx.strokeRect(-30, -16, 60, 32);
+      for (const x of [-24, 18]) { ctx.strokeRect(x, -10, 6, 20); line(ctx, [x + (x < 0 ? -6 : 12), -10, x + (x < 0 ? 0 : 6), -10]); line(ctx, [x + (x < 0 ? -6 : 12), 10, x + (x < 0 ? 0 : 6), 10]); }
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-18, 0);
+      for (let k = 0; k <= 18; k++) ctx.lineTo(-18 + k * 2, k % 2 ? -4 : 4);
+      ctx.lineTo(18, 0); ctx.stroke();
+    },
+    // a load box: a resistor's box with the heat sign, and the speaker output's tap
+    loadbox(ctx, c) {
+      line(ctx, [-30, -20, -10, -20, -10, -14]); line(ctx, [-30, 20, -10, 20, -10, 14]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-16, -14, 12, 28); ctx.strokeRect(-16, -14, 12, 28);
+      if (c && c.params.kind !== "resistive") { ctx.beginPath(); ctx.arc(-10, -4, 3, Math.PI, 0); ctx.arc(-10, 2, 3, Math.PI, 0); ctx.stroke(); }
+      line(ctx, [-2, -10, 2, -6, -2, -2, 2, 2]);
+      if (c && c.params.att !== "off") { line(ctx, [-4, -2, 12, -2, 12, -20, 30, -20]); arrowHead(ctx, -4, -2, -1, 0, 4, 2); line(ctx, [-10, 20, 30, 20]); }
+      else { ctx.save(); ctx.setLineDash([2, 2]); ctx.lineWidth = 1; line(ctx, [20, -20, 30, -20]); line(ctx, [20, 20, 30, 20]); ctx.restore(); }
+    },
+    // a variac (IEC 60617 S00843, an autotransformer with an adjustable tap): one winding, the wiper
+    variac(ctx) {
+      line(ctx, [-30, -20, -6, -20, -6, -16]); line(ctx, [-30, 20, -6, 20, -6, 16]);
+      ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.arc(-6, -12 + k * 8, 4, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      line(ctx, [30, -20, 10, -20, 10, -4]); line(ctx, [10, -4, 0, -4]); arrowHead(ctx, -1, -4, -1, 0, 4, 2);
+      line(ctx, [-18, 14, 6, -14]); arrowHead(ctx, 7, -15, 1, -1.2, 4, 2);
+    },
+    // a bias probe: the 1 Ω resistor in the cathode lead, a meter (mA) across it
+    biasprobe(ctx) {
+      line(ctx, [-30, -10, -18, -10]); line(ctx, [-30, 10, -18, 10]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-22, -6, 8, 12); ctx.strokeRect(-22, -6, 8, 12); line(ctx, [-18, -10, -18, -6]); line(ctx, [-18, 6, -18, 10]);
+      line(ctx, [-18, -10, 2, -10, 2, -7]); line(ctx, [-18, 10, 2, 10, 2, 7]);
+      ctx.beginPath(); ctx.arc(2, 0, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = "6px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("mA", 2, 0); ctx.textBaseline = "alphabetic";
+      line(ctx, [30, -10, 18, -10]); ctx.beginPath(); ctx.arc(18, -10, 1.8, 0, Math.PI * 2); ctx.stroke();
     },
     // a relay (IEC 60617 S00305 coil, S00229 change-over contacts) with the contacts linked to the
     // coil by a dashed line; drawn at rest, or pulled in when the simulation has it so (c._on)
@@ -2293,6 +2336,36 @@
     "115NO30": { vh: 115, ph: 2, t: 30, contacts: "3 A at 115 V AC", use: "115 V heater, normally open, 30 s" },
     "115NO60": { vh: 115, ph: 2, t: 60, contacts: "3 A at 115 V AC", use: "115 V heater, normally open, 60 s (mercury rectifiers)" }
   };
+  // spring reverb tanks, by the Accutronics / Belton part number (Amplified Parts' "Spring reverb
+  // tanks explained", from the Accutronics documents): the type (length, springs), the input and
+  // output coils' impedance at 1 kHz by letter, their DC resistance, the decay time
+  const REVERB = {
+    types: { "1": { springs: 2, len: 235, name: "short, 2 springs" }, "4": { springs: 2, len: 425, name: "long, 2 springs" }, "8": { springs: 3, len: 235, name: "short, 3 springs" }, "9": { springs: 3, len: 425, name: "long, 3 springs" } },
+    zin2: { A: 8, B: 150, C: 200, D: 250, E: 600, F: 1475 }, zin3: { A: 10, B: 190, C: 240, D: 310, E: 800, F: 1925 },
+    rin: { A: 1, B: 25, C: 30, D: 35, E: 60, F: 200 },
+    zout2: { A: 500, B: 2250, C: 10000 }, zout3: { A: 600, B: 2575, C: 12000 }, rout: { A: 40, B: 215, C: 800 },
+    decay: { "1": "1.2–2 s (short)", "2": "1.75–3 s (medium)", "3": "2.75–4 s (long)" },
+    conn: { A: "input and output grounded", B: "input grounded, output insulated", C: "input insulated, output grounded", D: "input and output insulated" },
+    mount: { A: "horizontal, open side up", B: "horizontal, open side down", C: "vertical, connectors up", D: "vertical, connectors down", E: "on end, input up", F: "on end, output up" },
+    width: 111, height: 33
+  };
+  // a tank's coils and drive from its part number: L from the 1 kHz impedance and the DC resistance;
+  // the rated drive the same power in every input (28 mA rms into the 8 Ω coil, 6.5 mA into 150 Ω:
+  // Accutronics' figures); the output about 2 mV rms at that drive into a 2250 Ω coil, rising with
+  // the square root of the output coil's impedance (more turns), within the makers' 1–5 mV
+  function reverbModel(p) {
+    const t = REVERB.types[p.type] ? p.type : "4", three = REVERB.types[t].springs === 3;
+    const zi = (three ? REVERB.zin3 : REVERB.zin2)[p.input] || 8, ri = REVERB.rin[p.input] || 1;
+    const zo = (three ? REVERB.zout3 : REVERB.zout2)[p.output] || 2250, ro = REVERB.rout[p.output] || 215, w = 2 * Math.PI * 1000;
+    const idrive = 0.028 * Math.sqrt(8 / zi), out = 2e-3 * Math.sqrt(zo / (three ? 2575 : 2250));
+    return { t, three, zi, ri, li: Math.sqrt(Math.max(zi * zi - ri * ri, 0)) / w, zo, ro, lo: Math.sqrt(Math.max(zo * zo - ro * ro, 0)) / w, idrive, k: out / idrive,
+      code: `${t}${p.input || "A"}${p.output || "B"}${p.decay || "3"}${p.conn || "C"}1${p.mount || "B"}` };
+  }
+  // a load box's speaker: a typical 12″ guitar cab (the 12″ preset, its resonance raised to 100 Hz by
+  // a closed back, the voice coil's inductance the Jensen C12N's, 0.9 mH at 8 Ω), scaled to the impedance
+  const loadboxTS = z => ({ r: z, re: 0.8 * z, le: 0.1125e-3 * z, fs: 100, qms: 5.5, qes: 0.7 });
+  // a variac's winding resistance: about 2 % of the mains voltage dropped at the rated current
+  const variacR = p => 0.02 * (+p.mains || 230) / (+p.a || 2);
   const relayCoil = (m, v) => { const r = (m.r && m.r[v]) || v * v / m.pw; return { r, pw: v * v / r, l: r * 0.6 * m.top / Math.log(1 / (1 - m.op)) }; };
   // Vactrols (LED and CdS cell in one light-tight case; sim-engine.js LDR): the cell's typical
   // resistance at 1 mA and 10 mA of LED current, its dark resistance (10 s after), the turn-on
@@ -2403,7 +2476,8 @@
     "44": { v: 6.3, i: 0.25, cold: 1 / 12, tau: 0.06, base: "BA9s", use: "#44 pilot lamp, 6.3 V 0.25 A" },
     "1869": { v: 10, i: 0.014, cold: 1 / 10, tau: 0.02, base: "T1¾ wire leads", use: "#1869, 10 V 14 mA, wire leads" },
     "327": { v: 28, i: 0.04, cold: 1 / 10, tau: 0.03, base: "T1¾ flanged", use: "#327, 28 V 40 mA" },
-    "60W": { v: 230, i: 60 / 230, cold: 1 / 15, tau: 0.1, base: "E27", use: "60 W 230 V bulb (dim-bulb tester)" }
+    "60W": { v: 230, i: 60 / 230, cold: 1 / 15, tau: 0.1, base: "E27", use: "60 W 230 V bulb (dim-bulb tester)" },
+    "60W-120": { v: 120, i: 0.5, cold: 1 / 15, tau: 0.1, base: "E26", use: "60 W 120 V bulb (dim-bulb tester)" }
   };
   const lampLaw = m => { const rh = m.v / m.i, n = -0.857; return { rh, r25: rh * m.cold, k: rh / Math.pow(m.i, -n), n }; };
   // the light of a lamp, 0 dark to 1 at its rating (a little over 1 above it), from its voltage
@@ -3344,6 +3418,122 @@
         out.push({ id: c.id + "#p", kind: "B", nodes: [h2, th, net("H1"), h2], out: "i", ast: BX.div(BX.mul(BX.v(2, 3), BX.v(2, 3)), BX.n(r)) });
         out.push({ id: c.id + "#rth", kind: "R", nodes: [th, h2], r: 1 }, { id: c.id + "#cth", kind: "C", nodes: [th, h2], c: cth });
         out.push({ id: c.id, kind: "RELAY", nodes: [th, h2, net("C1"), nc, net("C2")], model: { von: m.ph / 2, voff: m.ph * 0.45, ron: 0.05, roff: 1e10, tau: 0 } });
+      }
+    },
+    // a spring reverb tank (Accutronics / Belton numbering): the input coil (its DC resistance and
+    // inductance), the springs as a band-pass from the input coil's current to the output coil's EMF
+    // (no echoes: a steady-state run would need seconds of them), then the output coil
+    reverb: {
+      name: "Reverb tank", prefix: "E", group: "Passive", bbox: [-40, -20, 40, 20],
+      defaults: { type: "4", input: "A", output: "B", decay: "3", conn: "C", mount: "B" },
+      pins: () => [{ id: "IN", x: -40, y: -10, name: "input (drive)" }, { id: "IN-", x: -40, y: 10, name: "input return" }, { id: "OUT", x: 40, y: -10, name: "output (recovery)" }, { id: "OUT-", x: 40, y: 10, name: "output return" }],
+      value: c => reverbModel(c.params).code,
+      partNo: c => reverbModel(c.params).code,
+      fields: [
+        { key: "type", label: "Tank", kind: "select", options: () => Object.entries(REVERB.types).map(([k, t]) => [k, `Type ${k} · ${t.name}`]) },
+        { key: "input", label: "Input coil", kind: "select", options: c => Object.keys(REVERB.rin).map(k => [k, `${k} · ${fmtEng((REVERB.types[c.params.type] || {}).springs === 3 ? REVERB.zin3[k] : REVERB.zin2[k], "Ω")}`]) },
+        { key: "output", label: "Output coil", kind: "select", options: c => Object.keys(REVERB.rout).map(k => [k, `${k} · ${fmtEng((REVERB.types[c.params.type] || {}).springs === 3 ? REVERB.zout3[k] : REVERB.zout2[k], "Ω")}`]) },
+        { key: "decay", label: "Decay", kind: "select", options: () => Object.entries(REVERB.decay).map(([k, t]) => [k, `${k} · ${t}`]) },
+        { key: "conn", label: "Connectors", kind: "select", options: () => Object.entries(REVERB.conn).map(([k, t]) => [k, `${k} · ${t}`]), wide: true },
+        { key: "mount", label: "Mounting", kind: "select", options: () => Object.entries(REVERB.mount).map(([k, t]) => [k, `${k} · ${t}`]), wide: true }
+      ],
+      info: c => {
+        const m = reverbModel(c.params), t = REVERB.types[m.t];
+        return `Spring reverb tank ${m.code} (Accutronics / Belton numbering): type ${m.t}, ${t.name}, ${t.len} × ${REVERB.width} × ${REVERB.height} mm; input coil ${fmtEng(m.zi, "Ω")} at 1 kHz (${fmtEng(m.ri, "Ω")} DC, so ${fmtEng(m.li, "H")}), output coil ${fmtEng(m.zo, "Ω")} (${fmtEng(m.ro, "Ω")} DC, ${fmtEng(m.lo, "H")}); decay ${REVERB.decay[c.params.decay] || ""}; ${REVERB.conn[c.params.conn] || ""}; mounted ${REVERB.mount[c.params.mount] || ""}. ` +
+          `Drive the input coil with a current (a valve through a transformer, or an op-amp through a resistor more than 5 times the coil's impedance), about ${fmtEng(m.idrive, "A")} rms and no DC. The recovery stage gets about ${fmtEng(m.k * m.idrive, "V")} rms at that drive (the makers say 1 to 5 mV): give it a flat preamp with a high input impedance. ` +
+          "Simulated: both coils, and the springs as a band-pass (about 100 Hz to 4 kHz, typical of a tank) with that gain, so levels, the drive stage's load and the recovery stage's gain come out right. Not simulated: the echoes and their decay, which need seconds of time; an insulated connector (D, or the side the letter says) lets the coil float.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = reverbModel(c.params), i1 = alloc(), i2 = alloc(), ref = net("OUT-"), a = alloc(), b = alloc(), d = alloc(), e = alloc(), f = alloc(), g = alloc();
+        out.push({ id: c.id + "#ri", kind: "R", nodes: [net("IN"), i1], r: m.ri }, { id: c.id + "#li", kind: "L", nodes: [i1, i2], l: m.li });
+        out.push({ id: c.id + "#is", kind: "V", nodes: [i2, net("IN-")], v: 0 });
+        out.push({ id: c.id + "#k", kind: "B", nodes: [a, ref], out: "v", ast: BX.mul(BX.i(0), BX.n(m.k)), ctl: [c.id + "#is"] });
+        // the springs' band: a first-order high-pass at 100 Hz and low-pass at 4 kHz, buffered
+        out.push({ id: c.id + "#ch", kind: "C", nodes: [a, b], c: 1 / (2 * Math.PI * 100 * 1e3) }, { id: c.id + "#rh", kind: "R", nodes: [b, ref], r: 1e3 });
+        out.push({ id: c.id + "#b1", kind: "B", nodes: [d, ref, b, ref], out: "v", ast: BX.v(2, 3) });
+        out.push({ id: c.id + "#rl", kind: "R", nodes: [d, e], r: 1e3 }, { id: c.id + "#cl", kind: "C", nodes: [e, ref], c: 1 / (2 * Math.PI * 4000 * 1e3) });
+        out.push({ id: c.id + "#b2", kind: "B", nodes: [f, ref, e, ref], out: "v", ast: BX.v(2, 3) });
+        out.push({ id: c.id + "#ro", kind: "R", nodes: [f, g], r: m.ro }, { id: c.id + "#lo", kind: "L", nodes: [g, net("OUT")], l: m.lo });
+        out.push({ id: c.id + "#gi", kind: "R", nodes: [net("IN-"), 0], r: 1e9 }, { id: c.id + "#go", kind: "R", nodes: [ref, 0], r: 1e9 });
+      }
+    },
+    // a load box: the amp's load at full power, a resistor or a speaker's impedance (the Thiele–Small
+    // network of a typical 12″ guitar cab), with a speaker output at a lower level (an attenuator):
+    // a tap as an autotransformer's, so the speaker's load comes back to the amp divided by a²
+    loadbox: {
+      name: "Load box / attenuator", prefix: "RL", group: "Instruments", bbox: [-30, -30, 30, 30],
+      defaults: { kind: "reactive", z: "8", pw: "100", att: "off" },
+      pins: () => [{ id: "+", x: -30, y: -20, name: "from the amp +" }, { id: "-", x: -30, y: 20, name: "from the amp −" }, { id: "S+", x: 30, y: -20, name: "to the speaker +" }, { id: "S-", x: 30, y: 20, name: "to the speaker −" }],
+      value: c => `${c.params.z} Ω ${c.params.pw} W`,
+      fields: [
+        { key: "kind", label: "Load", kind: "select", options: [["reactive", "Reactive (a speaker's impedance)"], ["resistive", "Resistive (dummy load)"]] },
+        { key: "z", label: "Impedance", kind: "select", options: [["4", "4 Ω"], ["8", "8 Ω"], ["16", "16 Ω"]] },
+        { key: "pw", label: "Rated power", kind: "select", options: [["50", "50 W"], ["100", "100 W"], ["150", "150 W"], ["200", "200 W"]] },
+        { key: "att", label: "Speaker output", kind: "select", options: [["off", "Off (load only)"], ["-6", "−6 dB"], ["-12", "−12 dB"], ["-20", "−20 dB"], ["-30", "−30 dB"]] }
+      ],
+      info: c => {
+        const z = +c.params.z || 8, p = loadboxTS(z);
+        return (c.params.kind === "resistive" ? `A ${z} Ω dummy load, ${c.params.pw} W: a resistor, so the amp sees the same load at every frequency (cleaner than into a speaker, which rises at its resonance and in the treble). `
+          : `A ${z} Ω reactive load, ${c.params.pw} W: it takes a speaker's impedance (a 12″ guitar cab: ${fmtEng(p.re, "Ω")} and ${fmtEng(p.le, "H")} of voice coil, a resonance at ${p.fs} Hz rising to about ${fmtEng(speakerZ(Object.assign({ model: "ts" }, p), p.fs)[0], "Ω")}), so the output stage works as it does into a cab: the bass bump and the treble rise come through. `) +
+          "Never run a valve amp without a load: an open output transformer's flyback arcs and kills it. " + (c.params.att === "off" ? "The speaker pins are off." : `The speaker pins give the amp's voltage ${c.params.att} dB down, through a tap (an attenuator), so a speaker plays quieter while the amp runs flat out.`) +
+          " The readout, the power sweep (Analyze ▾) and Checks take the power into it as into a speaker; Checks compares it with the rating. Test gear: it is not on the board or in the bill.";
+      },
+      build: (c, net, alloc, out) => {
+        const p = c.params, z = +p.z || 8, P = net("+"), M = net("-");
+        if (p.kind === "resistive") out.push({ id: c.id + "#r", kind: "R", nodes: [P, M], r: z });
+        else {
+          const m = speakerTS(loadboxTS(z)), n1 = alloc(), n2 = alloc();
+          out.push({ id: c.id + "#re", kind: "R", nodes: [P, n1], r: m.re }, { id: c.id + "#le", kind: "L", nodes: [n1, n2], l: m.le });
+          out.push({ id: c.id + "#res", kind: "R", nodes: [n2, M], r: m.res }, { id: c.id + "#lces", kind: "L", nodes: [n2, M], l: m.lces }, { id: c.id + "#ces", kind: "C", nodes: [n2, M], c: m.ces });
+        }
+        const sp = net("S+"), sm = net("S-");
+        if (p.att === "off") { out.push({ id: c.id + "#s", kind: "R", nodes: [sp, sm], r: 1e9 }, { id: c.id + "#sg", kind: "R", nodes: [sm, M], r: 1e9 }); return; }
+        const a = Math.pow(10, (+p.att || -20) / 20), x = alloc(), y = alloc();
+        out.push({ id: c.id + "#t", kind: "B", nodes: [x, sm, P, M], out: "v", ast: BX.mul(BX.n(a), BX.v(2, 3)) });
+        out.push({ id: c.id + "#is", kind: "V", nodes: [x, y], v: 0 }, { id: c.id + "#rs", kind: "R", nodes: [y, sp], r: 0.05 });
+        out.push({ id: c.id + "#tr", kind: "B", nodes: [P, M], out: "i", ast: BX.mul(BX.i(0), BX.n(a)), ctl: [c.id + "#is"] });
+        out.push({ id: c.id + "#sg", kind: "R", nodes: [sm, M], r: 1e9 });
+      }
+    },
+    // a variac (a variable autotransformer): its output a set fraction of the mains, the load's
+    // current reflected into the mains by the same ratio, a winding resistance in the output
+    variac: {
+      name: "Variac", prefix: "T", group: "Instruments", bbox: [-30, -30, 30, 30],
+      defaults: { set: 100, mains: "230", a: "2" },
+      pins: () => [{ id: "L", x: -30, y: -20, name: "mains line in" }, { id: "N", x: -30, y: 20, name: "neutral (in and out)" }, { id: "O", x: 30, y: -20, name: "output (wiper)" }],
+      value: c => `${Math.round((+c.params.set || 0) / 100 * (+c.params.mains || 230))} V`,
+      fields: [
+        { key: "set", label: "Output, % of the mains", kind: "number", min: 0, max: 117 },
+        { key: "mains", label: "Mains", kind: "select", options: [["230", "230 V (0–260 V out)"], ["120", "120 V (0–140 V out)"]] },
+        { key: "a", label: "Rated current", kind: "select", options: [["1", "1 A"], ["2", "2 A"], ["5", "5 A"], ["10", "10 A"]] }
+      ],
+      info: c => {
+        const v = +c.params.mains || 230, a = +c.params.a || 2, s = +c.params.set || 0;
+        return `A variable autotransformer: ${s} % of the ${v} V mains, ${Math.round(s / 100 * v)} V, at up to ${a} A. Wire L and N from the mains part, and the transformer's primary from O and N. ` +
+          "Bring a new or repaired amp up slowly: start near 25 %, watch the heaters glow and the currents, then raise it step by step (with a dim-bulb lamp in series for the first switch-on). Run the power-on scope at each setting. " +
+          `Simulated as an ideal ratio with a winding resistance of ${fmtEng(variacR(c.params), "Ω")} in the output (about 2 % drop at full current, a typical value). It is not isolated: the output is tied to the mains. Test gear: it is not on the board or in the bill.`;
+      },
+      build: (c, net, alloc, out) => {
+        const r = Math.max(0, Math.min(1.17, (+c.params.set || 0) / 100)), L = net("L"), N = net("N"), x = alloc(), y = alloc();
+        out.push({ id: c.id + "#t", kind: "B", nodes: [x, N, L, N], out: "v", ast: BX.mul(BX.n(r), BX.v(2, 3)) });
+        out.push({ id: c.id + "#is", kind: "V", nodes: [x, y], v: 0 }, { id: c.id + "#rw", kind: "R", nodes: [y, net("O")], r: variacR(c.params) });
+        out.push({ id: c.id + "#tr", kind: "B", nodes: [L, N], out: "i", ast: BX.mul(BX.i(0), BX.n(r)), ctl: [c.id + "#is"] });
+        out.push({ id: c.id + "#m", kind: "R", nodes: [L, N], r: 1e6 });
+      }
+    },
+    // a bias probe: the valve plugs into it, it into the socket; the cathode lead through a 1 Ω
+    // resistor (1 mV per mA), the anode's voltage brought out to a second meter
+    biasprobe: {
+      name: "Bias probe", prefix: "PA", group: "Instruments", bbox: [-30, -24, 30, 24],
+      defaults: { base: "octal" },
+      pins: () => [{ id: "K", x: -30, y: -10, name: "valve's cathode" }, { id: "G", x: -30, y: 10, name: "socket's cathode pin (to the cathode circuit)" }, { id: "A", x: 30, y: -10, name: "anode (sense)" }],
+      value: () => "1 Ω",
+      fields: [{ key: "base", label: "Socket", kind: "select", options: [["octal", "Octal (6L6, EL34, KT88, 6V6)"], ["b9a", "Noval (EL84, 6P14P)"]] }],
+      info: () => "A bias probe, as builders set bias on the bench: it goes between the power valve and its socket, the cathode lead through a 1 Ω resistor (1 mV on the meter is 1 mA), the anode brought out to a second meter. " +
+        "Wire K to the valve's cathode, G to where the cathode went (ground, or the cathode resistor), A to the anode. The readout gives the cathode current, the anode-to-cathode voltage and the anode dissipation from them. " +
+        "The cathode current includes the screen's (5 to 10 % of it in a pentode or beam tetrode), so the anode's dissipation is a little lower than the figure. Test gear: it is not on the board or in the bill.",
+      build: (c, net, alloc, out) => {
+        out.push({ id: c.id + "#r", kind: "R", nodes: [net("K"), net("G")], r: 1 }, { id: c.id + "#a", kind: "R", nodes: [net("A"), net("G")], r: 1e9 });
       }
     },
     // a relay: the coil (A1–A2: its resistance, then its inductance) and the contacts of each pole,
@@ -5159,6 +5349,8 @@
     { group: "Passive", items: [["resistor"], ["pot"], ["pot", { r: 10e3, pos: 0.5, taper: "lin", body: "3296W" }, "Trimmer 10 kΩ, multi-turn (Bourns 3296W)"], ["attn"], ["capacitor"], ["electrolytic"], ["inductor"], ["speaker"],
       ["speaker", (({ r, re, le, fs, qms, qes }) => ({ model: "ts", r, re, le, fs, qms, qes }))(SPEAKER_PRESETS.find(p => p.id === "hp300")), "Headphones (300 Ω)"],
       { sub: "Chokes: Hammond catalog" }, ["inductor", { model: "193J", l: 10, dcr: 79, imax: 0.2, vmax: 600 }, "Choke 10 H 200 mA (193J)"], ["inductor", { model: "159P", l: 10, dcr: 145.9, imax: 0.125, vmax: 500 }, "Choke 10 H 125 mA (159P)"],
+      { sub: "Guitar amp: reverb and speakers" }, ["reverb", null, "Reverb tank 4AB3C1B (long, 8 Ω in)"], ["reverb", { type: "8", input: "E", output: "B", decay: "2", conn: "C", mount: "B" }, "Reverb tank 8EB2C1B (short, 800 Ω in)"],
+      ...["c12n-8", "p12n-8", "g12m-8"].map(id => { const q = SPEAKER_PRESETS.find(p => p.id === id); return ["speaker", { model: "ts", r: q.r, re: q.re, le: q.le, fs: q.fs, qms: q.qms, qes: q.qes }, q.name.replace(/ \(.*/, "")]; }),
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
       { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["mov"], ["cmchoke"],
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"]] },
@@ -5226,7 +5418,9 @@
       ["nixie", null, "Nixie tube IN-14"], ["nixie", { model: "IN-12A" }, "Nixie tube IN-12A (top view)"], ["nixie", { model: "IN-18" }, "Nixie tube IN-18 (40 mm)"], ["nixie", { model: "ZM1000" }, "Nixie tube ZM1000 (with point)"], ["nixie", { model: "B5991" }, "Nixie tube B5991 (top view)"],
       ["vfd", null, "VFD IV-11 (one digit)"], ["vfd", { model: "IV-18" }, "VFD IV-18 (eight digits)"], ["lamp", null, "Pilot lamp #47 (6.3 V)"], ["lamp", { model: "60W" }, "Bulb 60 W 230 V (dim-bulb)"],
       { sub: "Rectifiers" }, ["hgrect", null, "Mercury-vapour rectifier 83"], ["hgrect", { model: "866A" }, "Mercury-vapour rectifier 866A"]] },
-    { group: "Instruments", items: [["scope"], ["meter", null, "Panel meter (moving coil)"], ["meter", { kind: "vu" }, "VU meter"]] },
+    { group: "Instruments", items: [["scope"], ["meter", null, "Panel meter (moving coil)"], ["meter", { kind: "vu" }, "VU meter"],
+      { sub: "Test gear" }, ["biasprobe", null, "Bias probe (1 Ω cathode)"], ["loadbox", null, "Load box, reactive 8 Ω"], ["loadbox", { kind: "resistive" }, "Dummy load, 8 Ω"], ["loadbox", { att: "-20" }, "Attenuator (−20 dB to the speaker)"],
+      ["variac", null, "Variac (230 V)"], ["variac", { mains: "120" }, "Variac (120 V)"], ["lamp", { model: "60W" }, "Dim-bulb lamp 60 W 230 V"], ["lamp", { model: "60W-120" }, "Dim-bulb lamp 60 W 120 V"]] },
     { group: "Document", items: [["frame"], ["note"]] }
   ];
 
@@ -5341,6 +5535,35 @@
     },
     pickup: { readout: (c, R) => R.kv("Signal at the pins", fmtEng((R.stats(R.wave("+")) || {}).rmsAC, "Vrms", 3)) },
     phono: { readout: (c, R) => R.kv("Signal at the pins", fmtEng((R.stats(R.wave("+")) || {}).rmsAC, "Vrms", 3)) },
+    reverb: {
+      readout: (c, R) => {
+        const m = reverbModel(c.params), f = R.signalFreq() || 1000, z = Math.hypot(m.ri, 2 * Math.PI * f * m.li), v = R.vRms("IN", "IN-"), i = v === null ? null : v / z;
+        let h = R.kv("Drive current (rms)", i === null ? "—" : `${fmtEng(i, "A", 3)} · ${Math.round(i / m.idrive * 100)} % of the rated ${fmtEng(m.idrive, "A")}`, i !== null && i > 1.25 * m.idrive ? "warn" : "");
+        h += R.kv("Recovery signal (rms)", fmtEng(R.vRms("OUT", "OUT-"), "V", 3));
+        const idc = R.pinCurrent("IN");
+        if (idc !== null && Math.abs(idc) > 0.1 * m.idrive) h += R.note(`${fmtEng(Math.abs(idc), "A", 2)} DC flows in the input coil: it pre-saturates the core. Couple the drive through a capacitor or a transformer.`, "warn");
+        return h;
+      }
+    },
+    loadbox: {
+      readout: (c, R) => {
+        const z = +c.params.z || 8, v = R.vRms("+", "-"), sp = R.speakerPower(), p = sp ? sp.p : v === null ? null : v * v / z, pw = +c.params.pw || 100;
+        let h = R.kv("Power into it", p === null ? "—" : `${fmtEng(p, "W", 3)} · ${Math.round(p / pw * 100)} % of ${pw} W`, p !== null && p > pw ? "bad" : "") + R.kv("Voltage", fmtEng(v, "Vrms", 3));
+        if (c.params.att !== "off") h += R.kv("To the speaker", fmtEng(R.vRms("S+", "S-"), "Vrms", 3));
+        return h;
+      }
+    },
+    variac: {
+      readout: (c, R) => R.kv("Output (rms)", fmtEng(R.vRms("O", "N"), "V", 3)) + R.kv("Mains in (rms)", fmtEng(R.vRms("L", "N"), "V", 3))
+    },
+    biasprobe: {
+      readout: (c, R) => {
+        const ik = R.vAcross("K", "G"), vak = R.vAcross("A", "K");
+        let h = R.kv("Cathode current (1 mV = 1 mA)", fmtEng(ik, "A", 3)) + R.kv("Anode to cathode", fmtEng(vak, "V", 3));
+        if (ik !== null && vak !== null) h += R.kv("Anode dissipation (about)", fmtEng(Math.abs(ik * vak), "W", 3));
+        return h;
+      }
+    },
     inductor: {
       readout: (c, R) => {
         const v = R.vAcross("1", "2"), i = v === null ? null : v / Math.max(+c.params.dcr || 0, 1e-3), im = +c.params.imax || 0, vm = +c.params.vmax || 0;
@@ -5767,5 +5990,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
