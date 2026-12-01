@@ -74,6 +74,7 @@
       case "xt": { const m = L.XTS[p.model] || {}; return [`Power connector, Amass ${m.s || "XT"} ${m.g === "F" ? "female" : "male"}${m.spark ? ", anti-spark" : ""}, ${{ pw: "right-angle PCB", pb: "vertical PCB", v: "solder cups", cable: "cable" }[m.mount] || ""}`, p.model, m.a ? `${m.a} A, ${m.v} V DC` : ""]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return z.tvs ? ["TVS diode, unidirectional", p.model, `${z.vwm} V stand-off, ${z.ppk} W peak`] : ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
       case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }
+      case "chargepump": { const m = L.CHARGE_PUMPS[p.model] || {}; return ["Charge-pump voltage inverter", p.model, `DIP-8, ${m.use || ""}; two ${m.cap ? Math.round(m.cap * 1e6) + " µF" : ""} electrolytics`]; }
       case "ccsic": return ["Current source IC", p.model, "TO-92, set by a resistor (67.7 mV / R)"];
       case "optocoupler": { const m = L.OPTOS && L.OPTOS[p.model] || {}; return ["Optocoupler, phototransistor", p.model, m.ctr ? `CTR ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} %, DIP-4` : ""]; }
       case "led": { const l = L.LEDS[p.color] || {}; return ["LED, " + p.color, "", l.vf + " V at 10 mA, " + l.i * 1000 + " mA max"]; }

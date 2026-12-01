@@ -661,6 +661,13 @@
       ctx.fillText("V+", 4, -20); ctx.fillText("V−", 4, 20); ctx.fillText("R", -26, 4);
     },
     optocoupler(ctx, c) { drawOpto(ctx, c, false); },
+    // a charge-pump inverter: its box, the pump capacitor's pins on top, the output marked −V
+    chargepump(ctx) {
+      ctx.fillStyle = COL.fill; ctx.fillRect(-30, -20, 60, 40); ctx.strokeRect(-30, -20, 60, 40);
+      line(ctx, [-40, 0, -30, 0]); line(ctx, [30, 0, 40, 0]); line(ctx, [0, 20, 0, 30]); line(ctx, [-15, -30, -15, -20]); line(ctx, [15, -30, 15, -20]);
+      ctx.font = "8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("V+", -21, 0); ctx.fillText("−V", 21, 0); ctx.fillText("GND", 0, 13); ctx.fillText("C+", -15, -13); ctx.fillText("C−", 15, -13);
+    },
     zener(ctx) {
       DRAW.diode(ctx);
       // IEC 60617 S00661 breakdown diode: the cathode bar bent at its ends
@@ -701,13 +708,16 @@
       line(ctx, [-40, -10, -30, -10]); line(ctx, [-40, 10, -30, 10]); line(ctx, [30, 0, 40, 0]); line(ctx, [0, -40, 0, -30]); line(ctx, [0, 30, 0, 40]);
       const k = c && c.params.model;
       if (k === "LM386") { line(ctx, [-20, -40, -20, -30]); line(ctx, [20, -40, 20, -30]); line(ctx, [20, 30, 20, 40]); }
-      if (k === "LM3886") { line(ctx, [-20, 30, -20, 40]); line(ctx, [20, 30, 20, 40]); }
+      if (k === "LM3886" || k === "TDA7293") { line(ctx, [-20, 30, -20, 40]); line(ctx, [20, 30, 20, 40]); }
+      if (k === "TDA7293") { line(ctx, [-20, -40, -20, -30]); line(ctx, [20, -40, 20, -30]); }
       ctx.save(); ctx.lineWidth = 1.5; line(ctx, [-6, -22, 6, -16, -6, -10, -6, -22]); ctx.restore();
       ctx.font = "12px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText("−", -26, -10); ctx.fillText("+", -26, 10);
       ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "center";
       ctx.fillText("V+", 9, -24);
-      if (k === "LM3886") { ctx.fillText("V−", 0, 23); ctx.fillText("GND", -18, 23); ctx.fillText("MUTE", 19, 23); } else ctx.fillText(k === "LM386" ? "GND" : "V−", 9, 24);
+      if (k === "LM3886") { ctx.fillText("V−", 0, 23); ctx.fillText("GND", -18, 23); ctx.fillText("MUTE", 19, 23); }
+      else if (k === "TDA7293") { ctx.fillText("V−", 0, 23); ctx.fillText("GND", -18, 23); ctx.fillText("BST", 19, 23); ctx.fillText("MUTE", -16, -23); ctx.fillText("STBY", 18, -16); }
+      else ctx.fillText(k === "LM386" ? "GND" : "V−", 9, 24);
       if (k === "LM386") { ctx.fillText("G", -20, -24); ctx.fillText("G", 20, -24); ctx.fillText("BYP", 20, 16); }
       ctx.fillText("PWR", 14, 2);
     },
@@ -1840,6 +1850,13 @@
   const CCS_ICS = {
     LM334: { vref: 0.0677, tc: 0.00336, vmin: 1, vmax: 40, imax: 10e-3, p: 0.4, pkg: "TO-92", use: "adjustable current source, 1 µA–10 mA, 1–40 V" }
   };
+  // Switched-capacitor voltage inverters (Renesas ICL7660, TI LM2662), DIP-8: the output source
+  // resistance at the datasheet's capacitors (10 µF; 47 µF), the oscillator, the supply current
+  // with no load, the supply range (LV open) and the largest output current
+  const CHARGE_PUMPS = {
+    ICL7660: { rout: 55, fosc: 10e3, iq: 170e-6, vmin: 3, vmax: 10, imax: 20e-3, cap: 10e-6, maker: "Renesas", use: "−V from 3–10 V, 55 Ω, 20 mA" },
+    LM2662: { rout: 3.5, fosc: 20e3, iq: 1.3e-3, vmin: 3.5, vmax: 5.5, imax: 0.2, cap: 47e-6, maker: "TI", use: "−V from 3.5–5.5 V, 3.5 Ω, 200 mA" }
+  };
   // Phototransistor optocouplers (Sharp PC817, DIP-4): the infrared LED's vf at 20 mA, the current
   // transfer ratio range (IC/IF at IF 5 mA, VCE 5 V) of each rank, the output's BVCEO, IC max and
   // Ptot, rise/fall time (VCE 2 V, IC 2 mA, RL 100 Ω), isolation
@@ -2353,6 +2370,11 @@
     "OPA134": { units: 1, a0: 1e6, gbw: 8e6, sr: 20e6, rin: 1e13, ib: 5e-12, ro: 50, isc: 40e-3, isk: 40e-3, dhi: 1, dlo: 1, iq: 4e-3, vmax: 36, cc: 10e-12, input: "FET", use: "low-distortion FET input, audio" },
     "OPA2134": { units: 2, a0: 1e6, gbw: 8e6, sr: 20e6, rin: 1e13, ib: 5e-12, ro: 50, isc: 40e-3, isk: 40e-3, dhi: 1, dlo: 1, iq: 4e-3, vmax: 36, cc: 10e-12, input: "FET", use: "dual low-distortion FET input, audio" },
     "LM4562": { units: 2, a0: 1e7, gbw: 55e6, sr: 20e6, rin: 30e3, ib: 10e-9, ro: 50, isc: 53e-3, isk: 42e-3, dhi: 1.4, dlo: 1.4, iq: 5e-3, vmax: 34, cc: 10e-12, input: "bipolar (NPN)", use: "dual ultra-low distortion bipolar, audio" },
+    "NE5534": { units: 1, a0: 100e3, gbw: 10e6, sr: 13e6, rin: 100e3, ib: 500e-9, ro: 50, isc: 38e-3, isk: 38e-3, dhi: 2, dlo: 2, iq: 4e-3, vmax: 44, cc: 10e-12, input: "bipolar (NPN)", use: "single low-noise bipolar, drives 600 Ω (stable from a gain of 3; 22 pF on pins 5–8 for unity)" },
+    "LM833": { units: 2, a0: 316e3, gbw: 16e6, sr: 7e6, rin: 175e3, ib: 300e-9, ro: 37, isc: 29e-3, isk: 37e-3, dhi: 0.9, dlo: 0.4, iq: 2.05e-3, vmax: 36, cc: 10e-12, input: "bipolar (NPN)", use: "dual low-noise audio, 16 MHz" },
+    "RC4558": { units: 2, a0: 830e3, gbw: 4e6, sr: 2.2e6, rin: 5e6, ib: 80e-9, ro: 30, isc: 25e-3, isk: 25e-3, dhi: 1, dlo: 1, iq: 1.25e-3, vmax: 36, cc: 10e-12, input: "bipolar (NPN)", use: "dual, the JRC4558 of overdrive pedals" },
+    "OPA1612": { units: 2, a0: 3.16e6, gbw: 40e6, sr: 27e6, rin: 20e3, ib: 60e-9, ro: 20, isc: 55e-3, isk: 62e-3, dhi: 0.6, dlo: 0.6, iq: 3.6e-3, vmax: 40, cc: 10e-12, input: "bipolar (NPN)", use: "dual 1.1 nV/√Hz bipolar, audio" },
+    "OPA1656": { units: 2, a0: 3.16e7, gbw: 20e6, sr: 24e6, rin: 1e13, ib: 10e-12, ro: 26, isc: 100e-3, isk: 100e-3, dhi: 0.25, dlo: 0.25, iq: 3.9e-3, vmax: 40, cc: 10e-12, input: "CMOS", use: "dual low-distortion CMOS, rail-to-rail output, 100 mA" },
     "LM324": { units: 4, a0: 100e3, gbw: 1.2e6, sr: 0.5e6, rin: 2e6, ib: -20e-9, ro: 100, isc: 40e-3, isk: 20e-3, dhi: 1.5, dlo: 0.02, iq: 0.25e-3, vmax: 32, cc: 10e-12, input: "bipolar (PNP), down to V−", use: "quad, single supply: inputs and output reach V−" }
   };
   // the pins of each amplifier in its package: IN+, IN−, OUT and the supply (pins 1 and 8 of an
@@ -2378,8 +2400,17 @@
     "TDA2050": { a0: 1e4, gbw: 3e6, sr: 8e6, rin: 500e3, ib: 0.1e-6, ro: 0.2, isc: 4, isk: 4, dhi: 2.5, dlo: 2.5, iq: 55e-3, vmax: 50, vmin: 9, cc: 10e-12, pmax: 25, gmin: 16, pkg: "TO-220-5",
       pins: { "+": "1", "-": "2", "V-": "3", OUT: "4", "V+": "5" }, pout: "about 25 W into 4 Ω from ±18 V", use: "32 W hi-fi, Pentawatt" },
     "LM3886": { a0: 5.6e5, gbw: 8e6, sr: 19e6, rin: 1e6, ib: 0.2e-6, ro: 0.1, isc: 11.5, isk: 11.5, dhi: 3.2, dlo: 3.2, iq: 50e-3, vmax: 84, vmin: 20, cc: 10e-12, pmax: 125, gmin: 10, pkg: "TO-220-11",
-      pins: { "V+": "1,5", OUT: "3", "V-": "4", GND: "7", MUTE: "8", "-": "9", "+": "10" }, pout: "68 W into 4 Ω, 38 W into 8 Ω from ±28 V", use: "68 W, mute, overture series" }
+      pins: { "V+": "1,5", OUT: "3", "V-": "4", GND: "7", MUTE: "8", "-": "9", "+": "10" }, pout: "68 W into 4 Ω, 38 W into 8 Ω from ±28 V", use: "68 W, mute, overture series" },
+    "LM1875": { a0: 3.16e4, gbw: 5.5e6, sr: 8e6, rin: 1e6, ib: 0.2e-6, ro: 0.2, isc: 4, isk: 4, dhi: 3, dlo: 3, iq: 70e-3, vmax: 60, vmin: 16, cc: 10e-12, pmax: 25, gmin: 10, pkg: "TO-220-5",
+      pins: { "+": "1", "-": "2", "V-": "3", OUT: "4", "V+": "5" }, pout: "25 W into 8 Ω from ±25 V at 1 % THD", use: "20 W hi-fi, the TDA2050's pinout" },
+    "TDA7293": { a0: 1e4, gbw: 3e6, sr: 10e6, rin: 100e3, ib: 0.3e-6, ro: 0.1, isc: 6.5, isk: 6.5, dhi: 3, dlo: 3, iq: 50e-3, vmax: 100, vmin: 24, cc: 10e-12, pmax: 50, gmin: 20, pkg: "Multiwatt15",
+      pins: { GND: "1,4", "-": "2", "+": "3", BOOT: "6", "V+": "7,13", "V-": "8,15", STBY: "9", MUTE: "10", OUT: "14" }, pout: "80 W into 4 Ω from ±29 V at 1 % THD, 100 W at 10 %", use: "100 W DMOS, mute and standby, Multiwatt15" },
+    "TPA6120A2": { a0: 1e5, gbw: 80e6, sr: 1300e6, rin: 300e3, ib: 2e-6, ro: 0.5, isc: 0.7, isk: 0.7, dhi: 2.5, dlo: 2.8, iq: 11.5e-3, vmax: 33, vmin: 10, cc: 10e-12, pmax: 2.8, gmin: 1, pkg: "HSOP-20 PowerPAD",
+      pins: { "V-": "1", OUT: "2", "V+": "3", "+": "4", "-": "5" }, pins2: { "-": "16", "+": "17", "V+": "18", OUT: "19", "V-": "20" },
+      pout: "12.5 V peak into 25 Ω from ±15 V, 700 mA", use: "dual current-feedback headphone amplifier, 1300 V/µs" }
   };
+  // a TPA6120A2 holds two amplifiers: DA1.1 the left (pins 1–5), DA1.2 the right (16–20)
+  const chipampPins = c => { const m = CHIPAMPS[c.params.model] || CHIPAMPS.LM386; return m.pins2 && /\.2$/.test(c.label || "") ? m.pins2 : m.pins; };
   // ---------------------------------------------------------------------------
   // Logic ICs, 74HC and CD4000B: their logic runs in the logic simulator (sim-digital.js) in the
   // Transient tab; their pins are analogue. Each input reads high above a share of the supply and
@@ -3803,6 +3834,28 @@
         out.push({ id: c.id, kind: "REG", nodes: [net("P"), net("R"), net("M")], model: { adj: 1, pol: 1, vref: v, line: v * 2e-4, iadj: 0, iq: 0, g: 20, ilim: m.imax * 1.5, vdo: 0.8, vsat: 0.1, rdiv: 1e9 } });
       }
     },
+    // a charge-pump voltage inverter, averaged over its switching: OUT is −(V+ − GND) behind the
+    // output resistance, and V+ supplies the load's current (as the pump does, cycle by cycle) and
+    // its own. The pump capacitor between CAP+ and CAP− carries no current in this model.
+    chargepump: {
+      name: "Charge-pump inverter", prefix: "DA", group: "Integrated circuits", bbox: [-40, -30, 40, 30],
+      defaults: { model: "ICL7660" },
+      pins: () => [{ id: "V+", x: -40, y: 0, name: "V+ (pin 8)" }, { id: "OUT", x: 40, y: 0, name: "VOUT, −V (pin 5)" }, { id: "GND", x: 0, y: 30, name: "GND (pin 3)" },
+        { id: "CP", x: -15, y: -30, name: "CAP+ (pin 2)" }, { id: "CM", x: 15, y: -30, name: "CAP− (pin 4)" }],
+      pinNumbers: () => ({ "V+": "8", OUT: "5", GND: "3", CP: "2", CM: "4" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(CHARGE_PUMPS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = CHARGE_PUMPS[c.params.model] || CHARGE_PUMPS.ICL7660; return `${c.params.model} (${m.maker}), DIP-8: a switched-capacitor inverter, ${fmtEng(m.fosc, "Hz")} oscillator. It makes −V from a ${m.vmin}–${m.vmax} V supply: ${fmtEng(m.cap, "F")} from CAP+ (pin 2) to CAP− (pin 4), ${fmtEng(m.cap, "F")} from VOUT (pin 5) to GND (pin 3), the electrolytics' + to GND and CAP+. It behaves as −V+ behind ${m.rout} Ω (the datasheet's output resistance with those capacitors), so it drops ${fmtEng(m.rout * m.imax, "V", 2)} at its ${fmtEng(m.imax, "A")} maximum; its own current ${fmtEng(m.iq, "A")}. Pins 1, 6 (LV) and 7 (OSC) stay open above 3.5 V. Modelled: the averaged output and the supply current; not modelled: the ripple at the switching frequency, the doubler connection, smaller capacitors (they raise the output resistance by about 1/(f·C)).`; },
+      build: (c, net, alloc, out) => {
+        const m = CHARGE_PUMPS[c.params.model] || CHARGE_PUMPS.ICL7660, mid = alloc(), g = net("GND");
+        out.push({ id: c.id, kind: "E", nodes: [mid, g, g, net("V+")], gain: 1 });
+        out.push({ id: c.id + "#ro", kind: "R", nodes: [mid, net("OUT")], r: m.rout });
+        // the load's current, drawn from V+ to GND; the chip's own current a resistor at 5 V
+        out.push({ id: c.id + "#in", kind: "G", nodes: [net("V+"), g, net("OUT"), mid], gm: 1 / m.rout });
+        out.push({ id: c.id + "#iq", kind: "R", nodes: [net("V+"), g], r: 5 / m.iq });
+        out.push({ id: c.id + "#cp", kind: "R", nodes: [net("CP"), g], r: 1e7 }, { id: c.id + "#cm", kind: "R", nodes: [net("CM"), g], r: 1e7 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
+      }
+    },
     // a phototransistor optocoupler: the LED's current, sensed in a 1 Ω resistor, drives the
     // output transistor's base (a current from its collector, the photodiode), so IC = CTR·IF
     // until the transistor saturates
@@ -4133,16 +4186,19 @@
           { id: "V+", x: 0, y: -40, name: "positive supply" }, { id: "V-", x: 0, y: 40, name: c.params.model === "LM386" ? "ground" : "negative supply" }];
         if (c.params.model === "LM386") p.push({ id: "G1", x: -20, y: -40, name: "gain (pin 1)" }, { id: "G8", x: 20, y: -40, name: "gain (pin 8)" }, { id: "BYP", x: 20, y: 40, name: "bypass (pin 7)" });
         if (c.params.model === "LM3886") p.push({ id: "GND", x: -20, y: 40, name: "ground (pin 7)" }, { id: "MUTE", x: 20, y: 40, name: "mute (pin 8)" });
+        if (c.params.model === "TDA7293") p.push({ id: "GND", x: -20, y: 40, name: "ground (pins 1, 4)" }, { id: "BOOT", x: 20, y: 40, name: "bootstrap (pin 6)" }, { id: "MUTE", x: -20, y: -40, name: "mute (pin 10)" }, { id: "STBY", x: 20, y: -40, name: "standby (pin 9)" });
         return p;
       },
-      pinSpots: [["-", -36, -10, 0, -1], ["+", -36, 10, 0, 1], ["OUT", 36, 0, 0, -1], ["V+", 0, -36, 1, 0], ["V-", 0, 36, 1, 0], ["G1", -20, -36, -1, 0], ["G8", 20, -36, 1, 0], ["BYP", 20, 36, 1, 0], ["GND", -20, 36, -1, 0], ["MUTE", 20, 36, 1, 0]],
-      pinNumbers: c => Object.assign({}, (CHIPAMPS[c.params.model] || CHIPAMPS.LM386).pins),
+      pinSpots: c => [["-", -36, -10, 0, -1], ["+", -36, 10, 0, 1], ["OUT", 36, 0, 0, -1], ["V+", 0, -36, 1, 0], ["V-", 0, 36, 1, 0], ["G1", -20, -36, -1, 0], ["G8", 20, -36, 1, 0], ["BYP", 20, 36, 1, 0], ["GND", -20, 36, -1, 0], c.params.model === "TDA7293" ? ["MUTE", -20, -36, -1, 0] : ["MUTE", 20, 36, 1, 0], ["BOOT", 20, 36, 1, 0], ["STBY", 20, -36, 1, 0]],
+      pinNumbers: c => Object.assign({}, chipampPins(c)),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(CHIPAMPS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
       info: c => {
         const m = CHIPAMPS[c.params.model] || CHIPAMPS.LM386, k = c.params.model;
         const base = `${k} (${m.use}), ${m.pkg}: ${m.pout}. Supply ${m.vmin}–${m.vmax} V${k === "LM386" ? "" : ` (±${m.vmin / 2}–±${m.vmax / 2} V)`}, ${fmtEng(m.iq, "A")} quiescent, output current limit ${fmtEng(m.isc, "A")}, up to ${m.pmax} W dissipated ${k === "LM386" ? "(DIP-8, in still air)" : "on a heatsink"}. `;
         if (k === "LM386") return base + "Inside: 50 kΩ from each input to ground and the output biased at half the supply (pin 7: 10 µF to ground there quietens the supply's ripple). The gain is 20 with pins 1 and 8 open, 200 with 10 µF between them; a resistor in series with that capacitor sets it in between. Take the output through a capacitor (220 µF or more) to the speaker, and put 0.05 µF + 10 Ω from the output to ground (the Zobel) against oscillation.";
+        if (k === "TPA6120A2") return base + `A current-feedback amplifier: the feedback resistor sets its speed, so keep it near the datasheet's 1 kΩ (OUT to IN−) and set the gain with the resistor from IN− to ground; no capacitor across the feedback resistor. Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 (left: pins 1–5) and .2 (right: pins 16–20); both channels' supplies must be wired, to the same rails, and the PowerPAD soldered to a copper area. Modelled as a voltage-feedback amplifier of the same speed and output; not modelled: the bandwidth's dependence on the feedback resistor.`;
+        if (k === "TDA7293") return base + "Wire it as a non-inverting amplifier with a gain of 20 or more (26 dB): 22 kΩ from OUT to IN−, 680 Ω and 22 µF from IN− to ground. It plays once MUTE (pin 10) and STAND-BY (pin 9) are above 3.5 V over its GND (pins 1 and 4): a resistor from a 5 V or so rail, with a capacitor to ground for a slow, quiet turn-on. 22 µF from BOOTSTRAP (pin 6) to OUT; pin 5 (clip detector, open drain) and pins 11, 12 (for paralleled slaves) can stay open. The tab is on V− (pin 8). Not modelled: the bootstrap (the swing is the datasheet's with it), the mute and standby fade, the thermal protection; Checks warns while it is muted.";
         return base + `Wire it as a non-inverting amplifier with a gain of ${m.gmin} or more (it is not stable lower): feedback from OUT to IN−, a resistor and capacitor from IN− to ground. ` +
           (k === "LM3886" ? "Draw 0.5 mA or more from the mute pin (8), or it stays silent: 10 kΩ to V− from ±28 V. Pin 7 goes to ground. Not modelled: the mute itself (the simulation plays regardless; Checks warns), the SPiKe protection, the thermal shutdown." : "Not modelled: the thermal shutdown.");
       },
@@ -4171,6 +4227,12 @@
           const g = net("GND"), mid = alloc();
           out.push({ id: c.id + "#mute", kind: "V", nodes: [g, mid], v: 2.6 }, { id: c.id + "#rm", kind: "R", nodes: [mid, net("MUTE")], r: 1e3 });
           out.push({ id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
+        }
+        if (c.params.model === "TDA7293") {
+          // the mute and standby inputs over 100 kΩ to GND (low, muted, when left open); the bootstrap pin over 100 kΩ to V+
+          const g = net("GND");
+          out.push({ id: c.id + "#rmu", kind: "R", nodes: [net("MUTE"), g], r: 100e3 }, { id: c.id + "#rsb", kind: "R", nodes: [net("STBY"), g], r: 100e3 },
+            { id: c.id + "#rbs", kind: "R", nodes: [net("BOOT"), net("V+")], r: 100e3 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
         }
       }
     },
@@ -4732,14 +4794,16 @@
       { sub: "Op-amps" },
       ["opamp", { model: "TL071" }, "TL071 (JFET)"], ["opamp", { model: "TL072" }, "TL072 (dual JFET)"], ["opamp", { model: "TL074" }, "TL074 (quad JFET)"],
       ["opamp", { model: "LM741" }, "LM741"], ["opamp", { model: "LM301A" }, "LM301A (external comp.)"], ["opamp", { model: "LM324" }, "LM324 (quad, single supply)"], ["opamp", { model: "NE5532" }, "NE5532 (dual, low noise)"], ["opamp", { model: "OPA2134" }, "OPA2134 (dual FET, audio)"], ["opamp", { model: "LM4562" }, "LM4562 (dual, audio)"],
-      { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
+      ["opamp", { model: "NE5534" }, "NE5534 (low noise)"], ["opamp", { model: "RC4558" }, "RC4558 (dual, pedals)"], ["opamp", { model: "OPA1656" }, "OPA1656 (dual CMOS, audio)"],
+      { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "LM1875" }, "LM1875 (25 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
+      ["chipamp", { model: "TDA7293" }, "TDA7293 (100 W)"], ["chipamp", { model: "TPA6120A2" }, "TPA6120A2 (headphones)"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"],
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
-      ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"],
+      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"],
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
       { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
@@ -5288,5 +5352,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

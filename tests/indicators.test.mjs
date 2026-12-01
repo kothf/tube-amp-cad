@@ -145,6 +145,26 @@ test("TDA2050, LM3886: non-inverting gain 23; output power at clipping as the da
   near(run("LM3886", 28, 8, 0.1).dc.devices["U#mute"].main.i, (28 - 2.6) / 11e3, 0.01, "LM3886 mute current through 10 kΩ");
 });
 
+test("LM1875, TDA7293, TPA6120A2: gain 23 (TPA6120A2: 2 on its 1 kΩ), output power at clipping near the datasheets (LM1875 25 W / 8 Ω at ±25 V, TDA7293 80 W / 4 Ω at ±29 V)", () => {
+  const run = (model, vs, rl, vin, rf = 22e3, rg = 1e3) => {
+    const pins = { "+": 2, "-": 4, OUT: 3, "V+": 1, "V-": 9 };
+    const parts = [vdc(vs, 1), vdc(-vs, 9), gen(vin, 2), R(rf, 3, 4), R(rg, 4, 5), C(100e-6, 5, 0), R(rl, 3, 0)];
+    if (model === "TDA7293") { Object.assign(pins, { GND: 0, MUTE: 11, STBY: 11, BOOT: 12 }); parts.push(vdc(5, 11), C(22e-6, 12, 3)); }
+    parts.push({ id: "U", type: "chipamp", params: { model }, pins });
+    const r = E.simulate(circuit(parts), { budgetMs: 30000 });
+    assert.ok(r.ok, `${model}: ${r.error}`);
+    return r;
+  };
+  for (const model of ["LM1875", "TDA7293"]) near(peak(run(model, 25, 8, 0.1).tran.nodes[3]) / 0.1, 23, 0.01, `${model}: gain`);
+  near(peak(run("TPA6120A2", 15, 32, 0.5, 1e3, 1e3).tran.nodes[3]) / 0.5, 2, 0.01, "TPA6120A2: gain 2 into 32 Ω");
+  const pw = (rl, r) => Math.pow(peak(r.tran.nodes[3]), 2) / 2 / rl;
+  near(pw(8, run("LM1875", 25, 8, 1.5)), 25, 0.15, "LM1875 into 8 Ω");
+  near(pw(4, run("TDA7293", 29, 4, 1.5)), 80, 0.15, "TDA7293 into 4 Ω");
+  // 12.5 V peak into 25 Ω from ±15 V (TI: 11.8 V minimum)
+  const v = peak(run("TPA6120A2", 15, 25, 8, 1e3, 1e3).tran.nodes[3]);
+  assert.ok(v > 11.8 && v < 13, `TPA6120A2 swing into 25 Ω: ${v} V`);
+});
+
 test("headphone loads: the nominal impedance mid-band, the resonance peak (Re·Qms/Qes above Re)", () => {
   for (const p of L.SPEAKER_PRESETS.filter(q => q.id.startsWith("hp"))) {
     const q = Object.assign({ model: "ts" }, p);
@@ -185,12 +205,18 @@ test("footprints: neon, magic eyes in their sockets by the datasheet pins, chip 
   assert.equal(opt("eye", { model: "EM84" }), "SOCKET-B9A");
   assert.equal(opt("chipamp", { model: "TDA2050" }), "TO-220-5S");
   assert.equal(opt("chipamp", { model: "LM3886" }), "TO-220-11S");
+  assert.equal(opt("chipamp", { model: "LM1875" }), "TO-220-5S");
+  assert.equal(opt("chipamp", { model: "TDA7293" }), "TO-220-15S");
+  const t = B.padMap(B.physicalParts({ parts: [part("chipamp", { model: "TDA7293" })] })[0], B.footprint("TO-220-15S"));
+  assert.deepEqual(["3", "2", "14", "7", "13", "8", "15", "1", "4", "10", "9", "6"].map(k => t.get(k)[0].pin), ["+", "-", "OUT", "V+", "V+", "V-", "V-", "GND", "GND", "MUTE", "STBY", "BOOT"], "TDA7293 pinout");
+  const w = B.footprint("TO-220-15S"), xs = w.pads.map(p => p.x);
+  assert.ok(Math.abs(xs[14] - xs[0] - 17.78) < 1e-6, "Multiwatt15: 17.78 mm from pin 1 to 15");
   const g = B.physicalParts({ parts: [part("chipamp", { model: "LM3886" })] })[0], map = B.padMap(g, B.footprint("TO-220-11S"));
   assert.deepEqual(map.get("1").map(x => x.pin), ["V+"], "LM3886: V+ on 1");
   assert.deepEqual(map.get("5").map(x => x.pin), ["V+"], "LM3886: and on 5");
   assert.deepEqual(map.get("10").map(x => x.pin), ["+"], "LM3886: IN+ on 10");
   // the odd leads are the long ones, bent out away from the tab (the body above the pads)
-  for (const [name, row] of [["TO-220-5S", 3.7], ["TO-220-11S", 5.08]]) {
+  for (const [name, row] of [["TO-220-5S", 3.7], ["TO-220-11S", 5.08], ["TO-220-15S", 5.08]]) {
     const f = B.footprint(name), body = f.silk.find(s => s.t === "rect"), y = k => f.pads.find(p => p.num === String(k)).y;
     assert.ok(body.y + body.h < y(2), `${name}: body above the pads`);
     assert.ok(Math.abs(y(1) - y(2) - row) < 1e-9 && y(3) === y(1), `${name}: odd row ${row} mm further from the tab than the even one`);
