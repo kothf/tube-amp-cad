@@ -2403,6 +2403,89 @@ var TUBE_DATABASE = [
       { pin: 7, sym: "F-", role: "Filament", isHeater: true, isCathode: true },
       { pin: 8, sym: "FC", role: "Filament mid-point", isHeater: true, isCathode: true }
     ]
+  },
+  // ---------------- rectifiers added 3.274.0 (makers' datasheets) ----------------
+  {
+    nameGost: "GZ37", nameWestern: "GZ37 (Full-Wave Rectifier)", commonName: "GZ37",
+    type: "Full-Wave Indirectly Heated Rectifier", category: "rectifier", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 5.0, ih: 2.8, heaterWarning: "Heater 5.0V @ 2.8A on pins 2 & 8; pin 8 is also the cathode (B+ OUT), as on the GZ34. At most 4 µF straight after it.",
+    vaMax: 560, paMax: 0, ikMax: 350, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 4, sym: "A2", role: "Anode 2", isPlate: true },
+      { pin: 6, sym: "A1", role: "Anode 1", isPlate: true },
+      { pin: 8, sym: "K_H", role: "Heater / cathode, B+ OUT", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "5R4GY", nameWestern: "5R4GY (High-Voltage Full-Wave Rectifier)", commonName: "5R4GY",
+    type: "Full-Wave Directly Heated Rectifier", category: "rectifier", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 5.0, ih: 2.0, heaterWarning: "Directly heated: 5.0V @ 2.0A. B+ appears on filament pins 2 & 8. Up to 2800 V peak inverse.",
+    vaMax: 1400, paMax: 0, ikMax: 250, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 2, sym: "F+", role: "Filament / B+ OUT", isHeater: true, isCathode: true },
+      { pin: 4, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 6, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 8, sym: "F-", role: "Filament / B+ OUT", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "5V4G", nameWestern: "5V4G / GZ32 (Full-Wave Rectifier)", commonName: "5V4G",
+    type: "Full-Wave Indirectly Heated Rectifier", category: "rectifier", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 5.0, ih: 2.0, heaterWarning: "Heater 5.0V @ 2.0A on pins 2 & 8; pin 8 is also the cathode (B+ OUT). Pin 1: no connection.",
+    vaMax: 500, paMax: 0, ikMax: 175, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 4, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 6, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 8, sym: "K_H", role: "Heater / cathode, B+ OUT", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "EZ80", nameWestern: "EZ80 / 6V4 (Full-Wave Rectifier)", commonName: "EZ80",
+    type: "Full-Wave Indirectly Heated Rectifier", category: "rectifier", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 6.3, ih: 0.6, heaterWarning: "Heater pins 4 & 5: 6.3V @ 0.6A. The cathode (pin 3) carries B+. Pins 2, 6, 8, 9 are internal connections.",
+    vaMax: 350, paMax: 0, ikMax: 90, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 1, sym: "A1", role: "Anode 1", isPlate: true },
+      { pin: 3, sym: "K", role: "Cathode / B+ OUT", isCathode: true },
+      { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "H", role: "Heater", isHeater: true },
+      { pin: 7, sym: "A2", role: "Anode 2", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "6AX4GT", nameWestern: "6AX4-GT (Half-Wave Damper Diode)", commonName: "6AX4GT",
+    type: "Half-Wave Indirectly Heated Rectifier (TV damper)", category: "rectifier", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 6.3, ih: 1.2, heaterWarning: "Heater pins 7 & 8: 6.3V @ 1.2A. One anode (pin 5), cathode pin 3 (B+ OUT). Pins 1 and 2: do not use. Heater-cathode insulation up to 300 V (heater positive).",
+    vaMax: 1100, paMax: 0, ikMax: 137, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 3, sym: "K", role: "Cathode / B+ OUT", isCathode: true },
+      { pin: 5, sym: "A", role: "Plate", isPlate: true },
+      { pin: 7, sym: "H", role: "Heater", isHeater: true },
+      { pin: 8, sym: "H", role: "Heater", isHeater: true }
+    ]
+  },
+  {
+    nameGost: "6Д22С", nameWestern: "6D22S (Half-Wave Damper Diode)", commonName: "6D22S",
+    type: "Half-Wave Indirectly Heated Rectifier (TV damper)", category: "rectifier", origin: "Soviet", socket: "Magnoval B9D + cathode top cap", pinCount: 9,
+    vh: 6.3, ih: 1.9, heaterWarning: "Heater pins 4 & 5: 6.3V @ 1.9A. The anode is pins 1, 3, 6, 8; the CATHODE (B+ OUT) is the top cap. Slow warm-up, about 30 s.",
+    vaMax: 2000, paMax: 0, ikMax: 300, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 1, sym: "A", role: "Anode", isPlate: true },
+      { pin: 3, sym: "A", role: "Anode", isPlate: true },
+      { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "H", role: "Heater", isHeater: true },
+      { pin: 6, sym: "A", role: "Anode", isPlate: true },
+      { pin: 8, sym: "A", role: "Anode", isPlate: true },
+      { pin: "cap", sym: "K", role: "Cathode / B+ OUT (top cap)", isCathode: true }
+    ]
   }
 ];
 
@@ -2458,7 +2541,13 @@ var TUBE_RATINGS = {
   "GU-29": { pg2: 3.5, vhk: 100, source: "ГУ-29 sheet; RCA 829B (per half: the sheets rate the pair at 40 W anode, 7 W screen)" },
   "6CW4": { vhk: 100, rg: 2.2e6, rgFixed: 0.5e6, source: "RCA 6CW4 (1963)" },
   "7586": { vhk: 100, rg: 1e6, rgFixed: 0.5e6, source: "RCA 7586 (1960)" },
-  "4P1L": { pg2: 1.5, rg: 0.5e6, source: "4П1Л reference data (tec.org.ru)" }
+  "4P1L": { pg2: 1.5, rg: 0.5e6, source: "4П1Л reference data (tec.org.ru)" },
+  "GZ37": { piv: 1600, source: "Chelmer GZ37" },
+  "5R4GY": { piv: 2800, source: "RCA 5R4-GY (1948)" },
+  "5V4G": { piv: 1400, source: "RCA 5V4-G (1941)" },
+  "EZ80": { vhk: 500, source: "Philips EZ80 (1969)" },
+  "6AX4GT": { piv: 4400, vhk: 300, vhkNeg: 4400, source: "RCA 6AX4-GT (1961), damper ratings" },
+  "6D22S": { piv: 6000, vhk: 200, vhkNeg: 600, source: "Svetlana 6D22S (1997)" }
 };
 TUBE_DATABASE.forEach(t => {
   const L = (t.book && t.book.limits) || {}, own = TUBE_RATINGS[t.commonName] || {}, out = {};
@@ -2567,7 +2656,8 @@ var TUBE_BULBS = {
   "6P45S": { d: 45.6, h: 96.6, source: "Svetlana EL509" },
   "GU-29": { d: 61, h: 95, source: "ГУ-29 sheet (110 mm overall less the 15 mm pins)" },
   "813": { d: 65.1, h: 168.3, source: "RCA 813 (2-9/16 in, seated 6-5/8 in)" },
-  "4P1L": { d: 32, h: 75, source: "4П1Л reference data" }
+  "4P1L": { d: 32, h: 75, source: "4П1Л reference data" },
+  "6D22S": { d: 28.5, h: 76, source: "Svetlana 6D22S" }
 };
 var TUBE_BULBS_LIKE = { "6P14P": "EL84", "6P14P-EV": "EL84", "6P27S": "EL34", "6P6S": "6V6GT", "6N13S": "6AS7G", "2A3": "6S4S" };
 TUBE_DATABASE.forEach(t => { const b = TUBE_BULBS[t.commonName] || TUBE_BULBS[TUBE_BULBS_LIKE[t.commonName]]; if (b) t.bulb = b; });

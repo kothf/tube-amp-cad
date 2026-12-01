@@ -116,6 +116,8 @@
     return { tau: own > 0 ? own : Math.round(w.tau * 10) / 10, auto: Math.round(w.tau * 10) / 10, own: own > 0, cls: w.cls, ph: w.ph,
       emit: 12 * ik, rated: ik, peak: bookPk > 0 ? bookPk / 1000 : 3 * ik, peakFromBook: bookPk > 0, directly: dh };
   }
+  // a single-anode rectifier (a TV damper diode, the 6Ц13П): one anode on its symbol, no second
+  const halfWave = t => !!(t && t.category === "rectifier" && t.pinout && !t.pinout.some(p => p.sym === "A2"));
   function tubeKind(t) {
     if (!t) return "triode";
     if (t.category === "rectifier") return "rectifier";
@@ -1182,6 +1184,7 @@
         ctx.lineWidth = 1.6;
       };
       if (kind === "rectifier") {
+        if (halfWave(t)) { line(ctx, [-6, -16, 6, -16]); line(ctx, [0, -16, 0, -50]); cathode(); return; }
         line(ctx, [-24, -16, -14, -16]); line(ctx, [-20, -16, -20, -50]);
         line(ctx, [14, -16, 24, -16]); line(ctx, [20, -16, 20, -50]);
         cathode();
@@ -3090,7 +3093,8 @@
       defaults: { tube: "12AX7", connection: "triode" },
       pins: c => {
         const t = tubeByName(c.params.tube), kind = tubeKind(t);
-        if (kind === "rectifier") return [{ id: "A1", x: -20, y: -50, name: "anode 1" }, { id: "A2", x: 20, y: -50, name: "anode 2" }, { id: "K", x: 0, y: 50, name: "cathode" }];
+        if (kind === "rectifier") return halfWave(t) ? [{ id: "A1", x: 0, y: -50, name: "anode" }, { id: "K", x: 0, y: 50, name: "cathode" }]
+          : [{ id: "A1", x: -20, y: -50, name: "anode 1" }, { id: "A2", x: 20, y: -50, name: "anode 2" }, { id: "K", x: 0, y: 50, name: "cathode" }];
         if ((c.params.connection || kind) === "pentode") return [{ id: "A", x: 0, y: -50, name: "anode" }, { id: "G1", x: -50, y: 0, name: "control grid" }, { id: "G2", x: 50, y: -10, name: "screen grid" }, { id: "K", x: 0, y: 50, name: "cathode" }];
         return [{ id: "A", x: 0, y: -50, name: "anode" }, { id: "G", x: -50, y: 0, name: "grid" }, { id: "K", x: 0, y: 50, name: "cathode" }];
       },
@@ -3112,7 +3116,7 @@
         if (!k.length) k = filament.length ? filament : heater;
         if (kind === "rectifier") {
           out.A1 = pick(["A1", "A"]); if (!out.A1.length) out.A1 = cap;
-          out.A2 = pick(["A2"]);
+          if (!halfWave(t)) out.A2 = pick(["A2"]);
         } else {
           out.A = pick(tp ? ["A" + tp] : twin ? ["A" + sec] : ["A"]); if (!out.A.length) out.A = cap;
           out.G = pick(tp === "T" ? ["GT"] : twin ? ["G" + sec, "G1" + q] : ["G", "G1"]);
@@ -3149,9 +3153,11 @@
         if (kind === "rectifier") {
           const P = (root.TubeSimEngine.RECTIFIER_PERVEANCE[t.commonName]) || 1e-3;
           out.push({ id: c.id, part: "a1", kind: "VDIODE", nodes: [net("A1"), net("K")], perveance: P, heat });
-          out.push({ id: c.id, part: "a2", kind: "VDIODE", nodes: [net("A2"), net("K")], perveance: P, heat });
           const C = t.caps && t.caps.rectifier;
-          if (C) out.push({ id: c.id + "#cak1", kind: "C", nodes: [net("A1"), net("K")], c: C.cak }, { id: c.id + "#cak2", kind: "C", nodes: [net("A2"), net("K")], c: C.cak });
+          if (C) out.push({ id: c.id + "#cak1", kind: "C", nodes: [net("A1"), net("K")], c: C.cak });
+          if (halfWave(t)) return;
+          out.push({ id: c.id, part: "a2", kind: "VDIODE", nodes: [net("A2"), net("K")], perveance: P, heat });
+          if (C) out.push({ id: c.id + "#cak2", kind: "C", nodes: [net("A2"), net("K")], c: C.cak });
         } else if ((c.params.connection || kind) === "pentode" && t.koren.Pentode) {
           out.push({ id: c.id, kind: "PENTODE", nodes: [net("A"), net("G1"), net("G2"), net("K")], model: t.koren.Pentode, heat });
           // interelectrode capacitances (tube-db.js TUBE_CAPS): input to the cathode, output from it
@@ -4100,7 +4106,7 @@
         const d = R.tubeData(), kv = R.kv;
         if (!d) return R.note("No data.");
         if (d.kind === "rectifier")
-          return kv("Anode 1 current", fmtEng(d.a1 ? d.a1.i : 0, "A")) + kv("Anode 2 current", fmtEng(d.a2 ? d.a2.i : 0, "A")) + R.limitRows()
+          return (d.a2 ? kv("Anode 1 current", fmtEng(d.a1 ? d.a1.i : 0, "A")) + kv("Anode 2 current", fmtEng(d.a2.i, "A")) : kv("Anode current", fmtEng(d.a1 ? d.a1.i : 0, "A"))) + R.limitRows()
             + R.note("Anode currents are averages over the settled cycle; the peak is drawn while the reservoir capacitor charges.");
         const dc = d.dc, pa = dc.vak * dc.ia, over = pa > d.paMax;
         let h = kv("Va (anode–cathode)", fmtEng(dc.vak, "V", 1), dc.vak > d.vaMax ? "bad" : "");

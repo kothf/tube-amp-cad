@@ -22,9 +22,9 @@ const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
 const near = (actual, expected, relTol, msg) =>
   assert.ok(Math.abs(actual - expected) <= relTol * Math.abs(expected), `${msg}: got ${actual}, expected ${expected} ±${relTol * 100}%`);
 
-test("tube database: 140 tubes, every amplifier tube has Koren parameters", () => {
+test("tube database: 146 tubes, every amplifier tube has Koren parameters", () => {
   const db = globalThis.TUBE_DATABASE;
-  assert.equal(db.length, 140);
+  assert.equal(db.length, 146);
   for (const t of db) {
     if (t.category === "rectifier") assert.ok(E.RECTIFIER_PERVEANCE[t.commonName], `${t.commonName}: rectifier perveance`);
     else for (const k of ["mu", "kg", "kp", "kvb", "x"]) assert.ok(t.koren.Triode[k] > 0, `${t.commonName}: Triode.${k}`);
@@ -81,6 +81,12 @@ test("schematic tube symbols: pin numbers of the section, from the handbook pino
   assert.deepEqual([pins("GU-29", "VL1.1", "pentode"), pins("GU-29", "VL1.2", "pentode")].map(p => [p.A, p.G1, p.G2, p.K, p.H]), [["cap1", "6", "3", "4", "1,5,7"], ["cap2", "2", "3", "4", "1,5,7"]]);
   for (const t of ["6CW4", "7586"]) assert.deepEqual(pins(t, "VL1"), { A: "2", G: "4", G1: "", G2: "", K: "8", H: "10,12" }, t);
   assert.deepEqual(pins("4P1L", "VL1", "pentode"), { A: "2", G: "6", G1: "6", G2: "3", K: "1,7,8,4" });
+  // the 3.274.0 rectifiers
+  for (const t of ["GZ37", "5V4G"]) assert.deepEqual(pins(t, "VL1"), { A1: "6", A2: "4", K: "8", H: "2,8" }, t);   // the GZ34's base
+  assert.deepEqual(pins("5R4GY", "VL1"), { A1: "6", A2: "4", K: "2,8" });                          // the 5U4G's base
+  assert.deepEqual(pins("EZ80", "VL1"), { A1: "1", A2: "7", K: "3", H: "4,5" });
+  assert.deepEqual(pins("6AX4GT", "VL1"), { A1: "5", K: "3", H: "7,8" });                          // one anode
+  assert.deepEqual(pins("6D22S", "VL1"), { A1: "1,3,6,8", K: "cap", H: "4,5" });          // the cathode on the top cap
   assert.deepEqual(pins("211", "VL1"), pins("845", "VL1"));
   assert.deepEqual(pins("5Y3GT", "VL1"), pins("5U4G", "VL1"));
   for (const [t, k] of [["EZ81", "3"], ["6X4", "7"]]) assert.equal(pins(t, "VL1").K, k, t);
@@ -296,6 +302,27 @@ test("choke-input supply from cold: steady state matches an independent RK4 inte
     if (t > T - 0.02) { sum += y[2]; n++; }
   }
   near(avg(r.tran.nodes[6]), sum / n, 0.002, "B+ vs RK4 reference");
+});
+
+// a full-wave capacitor-input supply: two anodes each through rs, C, a resistive load; B+ averaged
+function fullWave(name, vrms, rs, C, RL, f) {
+  const vpk = vrms * Math.SQRT2, P = E.RECTIFIER_PERVEANCE[name];
+  const r = E.simulate({ nodeCount: 7, elements: [
+    { id: "HT1", kind: "VSRC", nodes: [1, 3], wave: "sine", freq: f, amp: vpk, dcValue: 0 },
+    { id: "HT2", kind: "VSRC", nodes: [3, 2], wave: "sine", freq: f, amp: vpk, dcValue: 0 },
+    { id: "Rct", kind: "R", nodes: [3, 0], r: 0.01 },
+    { id: "R1", kind: "R", nodes: [1, 5], r: rs }, { id: "R2", kind: "R", nodes: [2, 6], r: rs },
+    { id: "U", part: "a1", kind: "VDIODE", nodes: [5, 4], perveance: P }, { id: "U", part: "a2", kind: "VDIODE", nodes: [6, 4], perveance: P },
+    { id: "C1", kind: "C", nodes: [4, 0], c: C }, { id: "RL", kind: "R", nodes: [4, 0], r: RL }] }, { budgetMs: 6000 });
+  assert.ok(r.ok && r.tran.settled, `${name}: ${r.error || "not settled"}`);
+  return avg(r.tran.nodes[4]);
+}
+test("EZ80 and 5R4GY: capacitor-input supplies give their datasheets' output voltages", () => {
+  // Philips EZ80: 50 µF, 90 mA, protecting resistance per anode
+  for (const [v, rt, out] of [[250, 125, 260], [300, 215, 310], [350, 300, 360]]) near(fullWave("EZ80", v, rt, 50e-6, out / 0.09, 50), out, 0.03, `EZ80 2 × ${v} V`);
+  // RCA 5R4-GY (60 Hz): 4 µF, 700 V a plate, 125 Ω a plate: 700 V at 250 mA, 790 V at half load
+  near(fullWave("5R4GY", 700, 125, 4e-6, 700 / 0.25, 60), 700, 0.03, "5R4GY full load");
+  near(fullWave("5R4GY", 700, 125, 4e-6, 790 / 0.125, 60), 790, 0.03, "5R4GY half load");
 });
 
 test("5Y3GT, EZ81, 6X4: capacitor-input supply at the rated current matches RK4, drop in the datasheet order", () => {
