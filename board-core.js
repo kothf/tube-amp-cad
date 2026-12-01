@@ -694,6 +694,12 @@
     return fp(`DIP-${n}`, `DIP-${n}, 2.54 mm pitch, rows 7.62 mm apart (pin 1 square, the notch at the top)`, pads,
       [{ t: "rect", x: -2.6, y: -L / 2, w: 5.2, h: L }, { t: "circle", x: 0, y: -L / 2, r: 0.9, from: 0, to: 180 }]);
   }
+  // a single-in-line package (SIP-8: a THAT 2180), 2.54 mm pitch, the body standing over its leads
+  function sip(n) {
+    const x0 = -(n - 1) / 2 * 2.54, L = n * 2.54 - 0.3;
+    return fp(`SIP-${n}`, `SIP-${n}, 2.54 mm pitch (pin 1 square)`, Array.from({ length: n }, (_, i) => pad(i + 1, +(x0 + i * 2.54).toFixed(3), 0, 1.6, 0.8, i ? "circle" : "rect")),
+      [{ t: "rect", x: -L / 2, y: -1.6, w: L, h: 3.2 }]);
+  }
   // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
   // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
   function mcuBoardFp(kind) {
@@ -882,7 +888,8 @@
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?\.([A-Z0-9-]+)$/.exec(name))) return gcBoard(m[3]) && gcBoard(m[3]).base === m[1] ? gcSocket(m[3], !!m[2]) : null;
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?$/.exec(name))) return /^\d+$/.test(m[1]) ? socket(null, +m[1], !!m[2]) : socket(m[1], 0, !!m[2]);
-    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16].includes(+m[1])) return dip(+m[1]);
+    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18].includes(+m[1])) return dip(+m[1]);
+    if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
     if (name === "ARDUINO-UNO") return mcuBoardFp("UNO");
     if (name === "ARDUINO-NANO") return mcuBoardFp("NANO");
@@ -1084,7 +1091,8 @@
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
-      case "timer555": case "chargepump": return ["SOIC-8"];
+      case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
+      case "ota": return ["SOIC-16"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
@@ -1246,6 +1254,10 @@
       // an LM334 in its TO-92, a current-regulator diode like a small diode, a PC817 in its DIP-4
       case "ccsic": return ["TO-92-PRM", "WIRE-3"];
       case "chargepump": return ["DIP-8", "WIRE-5"];
+      case "ota": return ["DIP-16", `WIRE-${wires}`];
+      case "diffrx": case "balout": return ["DIP-8", `WIRE-${wires}`];
+      case "vca": return ["SIP-8", `WIRE-${wires}`];
+      case "bargraph": return ["DIP-18", `WIRE-${wires}`];
       case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
       case "optocoupler": return ["DIP-4", "WIRE-4"];
       case "tl431": return ["TO-92-RAK", "WIRE-3"];

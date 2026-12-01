@@ -31,6 +31,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Five more example sketches: a frequency meter, a timer 1 tick, a servo sweep, an EEPROM start counter and the
   ESP32's timer interrupt.
 
+## [3.280.0] - 2026-12-01
+
+### Added
+- **Audio ICs** (Integrated circuits › Audio ICs), each a new part:
+  - **LM13700** OTA (one of two in the DIP-16, DA1.1 / DA1.2): output current IABC·tanh(Vd / 2VT), so gm = 19.2 × IABC
+    (TI: 9.6 mS at 500 µA), the IABC pin two diodes over V−, linearizing diodes, the Darlington buffer, the output
+    cut off near the rails.
+  - **THAT 2180** VCA (SIP-8, new footprint and 3D body): current in at a virtual ground, out times
+    10^((EC+ − EC−) / 20 / 6.1 mV); V− 2.85 V under Gnd, fed by ISET.
+  - **THAT1240 / 1243 / 1246** balanced line receivers (0, −3, −6 dB; the op-amp and its trimmed resistors) and the
+    **THAT1646** OutSmarts driver: +6 dB, 25 Ω per output, floating outputs (5.3 dB into 600 Ω, 5.96 dB single-ended,
+    as the datasheet).
+  - **LM3915 / LM3916** LED bar-graph drivers (DIP-18): ten comparators at 3 dB steps or the VU scale under RHI,
+    LED current 10 × the reference's load, bar or dot by the MODE pin.
+- Checks for their supplies, IABC, the VCA's signal current and LED currents; BOM rows.
+- SPICE export writes behavioural sources (B elements) these parts are built with.
+- Tests: tests/ics6.test.mjs.
+
 ## [3.279.0] - 2026-12-01
 
 ### Added

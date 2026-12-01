@@ -465,6 +465,42 @@
   function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
 
   // filled arrowhead with its tip at (x, y), pointing along (dx, dy)
+  // behavioural-source expressions (the engine's B element: nodes are indices into its nodes list,
+  // i into its ctl list), built without a parser: exp by powers of e, so no function table is needed
+  const BX = {
+    n: v => ({ k: "n", v }), v: (a, b) => ({ k: "v", a, b }), i: n => ({ k: "i", n }), q: (c, a, b) => ({ k: "?", c, a, b }),
+    op: (op, a, b) => ({ k: "b", op, a, b }),
+    add: (a, b) => BX.op("+", a, b), sub: (a, b) => BX.op("-", a, b), mul: (...x) => x.reduce((a, b) => BX.op("*", a, b)), div: (a, b) => BX.op("/", a, b),
+    exp: x => BX.op("**", BX.n(Math.E), x),
+    // 1 / (1 + e^−x): 0 → 1 as x goes from below 0 to above it
+    sig: x => BX.div(BX.n(1), BX.add(BX.n(1), BX.exp(BX.mul(BX.n(-1), x)))),
+    // tanh(x) = 1 − 2 / (1 + e^2x)
+    tanh: x => BX.sub(BX.n(1), BX.div(BX.n(2), BX.add(BX.n(1), BX.exp(BX.mul(BX.n(2), x))))),
+    gt: (a, b) => BX.op(">", a, b)
+  };
+  // an expression's node indices moved up by k (the element's own two nodes come first)
+  function shiftAst(t, k) {
+    if (!t || typeof t !== "object") return t;
+    if (t.k === "v") return { k: "v", a: t.a + k, b: t.b + k };
+    const o = {}; for (const key in t) o[key] = Array.isArray(t[key]) ? t[key].map(x => shiftAst(x, k)) : (t[key] && typeof t[key] === "object" ? shiftAst(t[key], k) : t[key]); return o;
+  }
+  // an IC drawn as a box: each lead from its pin to the box's edge, the pin's short name (pin.t) inside
+  function icPins(ctx, c, b, slant) {
+    const def = c && LIB[c.type], pins = def ? def.pins(c) : [];
+    ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textBaseline = "middle";
+    pins.forEach(p => {
+      const [x0, y0, x1, y1] = b;
+      if (p.x < x0) { line(ctx, [p.x, p.y, x0, p.y]); ctx.textAlign = "left"; if (p.t) ctx.fillText(p.t, x0 + 3, p.y); }
+      else if (p.x > x1) { line(ctx, [p.x, p.y, x1, p.y]); ctx.textAlign = "right"; if (p.t) ctx.fillText(p.t, x1 - 3, p.y); }
+      else if (p.y < y0) { const e = slant ? y0 + (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y0; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e + 6); }
+      else if (p.y > y1) { const e = slant ? y1 - (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y1; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e - 6); }
+    });
+  }
+  function icBox(ctx, c, b, title) {
+    ctx.fillStyle = COL.fill; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); ctx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+    icPins(ctx, c, b, false);
+    ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(title, 0, 0);
+  }
   function arrowHead(ctx, x, y, dx, dy, len, half) {
     const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - ux * len - uy * half, y - uy * len + ux * half); ctx.lineTo(x - ux * len + uy * half, y - uy * len - ux * half); ctx.closePath();
@@ -661,6 +697,16 @@
       ctx.fillText("V+", 4, -20); ctx.fillText("V−", 4, 20); ctx.fillText("R", -26, 4);
     },
     optocoupler(ctx, c) { drawOpto(ctx, c, false); },
+    // the audio ICs of 3.280.0: a box with each pin's name inside by its lead (the LM13700's OTA a triangle)
+    ota(ctx, c) {
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.moveTo(-30, -35); ctx.lineTo(30, 0); ctx.lineTo(-30, 35); ctx.closePath(); ctx.fill(); ctx.stroke();
+      icPins(ctx, c, [-30, -35, 30, 35], true);
+      ctx.save(); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-8, 0, 6, 0, 2 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.arc(-2, 0, 6, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+    },
+    diffrx(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "RX"); },
+    balout(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "DRV"); },
+    vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
+    bargraph(ctx, c) { icBox(ctx, c, [-40, -60, 40, 60], (c && c.params.model) || "LM3915"); },
     // a charge-pump inverter: its box, the pump capacitor's pins on top, the output marked −V
     chargepump(ctx) {
       ctx.fillStyle = COL.fill; ctx.fillRect(-30, -20, 60, 40); ctx.strokeRect(-30, -20, 60, 40);
@@ -1856,6 +1902,33 @@
   const CHARGE_PUMPS = {
     ICL7660: { rout: 55, fosc: 10e3, iq: 170e-6, vmin: 3, vmax: 10, imax: 20e-3, cap: 10e-6, maker: "Renesas", use: "−V from 3–10 V, 55 Ω, 20 mA" },
     LM2662: { rout: 3.5, fosc: 20e3, iq: 1.3e-3, vmin: 3.5, vmax: 5.5, imax: 0.2, cap: 47e-6, maker: "TI", use: "−V from 3.5–5.5 V, 3.5 Ω, 200 mA" }
+  };
+  // Audio ICs of 3.280.0. The LM13700 dual OTA (TI): gm = IABC / (2 VT), 9600 µS at 500 µA, IABC up
+  // to 2 mA, the output to within 0.8 / 0.6 V of the rails, the input bias current IABC / 1250, the
+  // supply current 2.6 × IABC a channel, ±18 V
+  const OTAS = { LM13700: { iabcMax: 2e-3, ib: 1 / 1250, iq: 2.6, dhi: 0.8, dlo: 0.6, vmax: 36, buf: 20e-3, use: "dual OTA, linearizing diodes, Darlington buffers" } };
+  // THAT Corp. balanced line receivers (1240 series): the four resistors round the op-amp (R1 = R3
+  // from the inputs, R2 = R4 to Sense / Ref: gain R2 / R1; ZIN differential 2 × R1, common mode
+  // R1 + R2 = 18 kΩ), the op-amp's 12 V/µs, 8.6 MHz at 0 dB, the swing 2 V from the rails
+  const DIFF_RX = {
+    THAT1240: { r1: 9e3, r2: 9e3, db: 0, use: "0 dB" },
+    THAT1243: { r1: 10.5e3, r2: 7.43e3, db: -3, use: "−3 dB" },
+    THAT1246: { r1: 12e3, r2: 6e3, db: -6, use: "−6 dB (+6 dB with the inputs and Ref/Sense swapped)" }
+  };
+  const DIFF_RX_AMP = { a0: 1e5, gbw: 17e6, sr: 12e6, rin: 1e9, ib: 0, ro: 1, isc: 25e-3, isk: 25e-3, dhi: 2, dlo: 2, iq: 2e-3, cc: 10e-12 };
+  // THAT1646 OutSmarts balanced line driver: +6 dB from its input to the differential output, 25 Ω
+  // in each output (50 Ω balanced), the outputs floating (the common-mode current servoed to zero,
+  // so a grounded output doubles the other); 5 kΩ input, 15 V/µs, 70 mA, swing VCC − 2.2 / VEE + 2.25
+  const BAL_DRV_AMP = { a0: 1e5, gbw: 20e6, sr: 15e6, rin: 1e9, ib: 0, ro: 1, isc: 70e-3, isk: 70e-3, dhi: 2.2, dlo: 2.25, iq: 2.45e-3, cc: 10e-12 };
+  // THAT 2180 Blackmer VCAs (A/B/C: the same but for the THD grade): the output current the input
+  // current times 10^((EC+ − EC−) / 20 / 6.1 mV), V− four diode drops (2.85 V) below GND fed by ISET
+  const VCAS = { THAT2180: { mvdb: 6.1e-3, vneg: 2.85, iq: 2.4e-3, imax: 1.5e-3, vmax: 36, use: "Blackmer VCA, 6.1 mV/dB, SIP-8" } };
+  // LED bar-graph drivers (TI LM3915: 3 dB steps, 30 dB; LM3916: the VU scale): the thresholds in dB
+  // under the top of the divider (RHI), its resistance, the 1.25 V reference, LED current 10 × the
+  // reference's load, 75 µA from REF ADJ, the standby current
+  const BARGRAPHS = {
+    LM3915: { db: [-27, -24, -21, -18, -15, -12, -9, -6, -3, 0], rdiv: 28e3, use: "3 dB steps, 30 dB range" },
+    LM3916: { db: [-23, -13, -10, -8, -6, -4, -3, -2, -1, 0], rdiv: 12e3, use: "VU meter: −20 … +3 dB" }
   };
   // Phototransistor optocouplers (Sharp PC817, DIP-4): the infrared LED's vf at 20 mA, the current
   // transfer ratio range (IC/IF at IF 5 mA, VCE 5 V) of each rank, the output's BVCEO, IC max and
@@ -3856,6 +3929,151 @@
         out.push({ id: c.id + "#cp", kind: "R", nodes: [net("CP"), g], r: 1e7 }, { id: c.id + "#cm", kind: "R", nodes: [net("CM"), g], r: 1e7 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
       }
     },
+    // LM13700: one of its two OTAs (DA1.1, DA1.2 share the DIP-16), its linearizing diodes and its
+    // Darlington buffer. The output current IABC·tanh(Vd / 2VT) (gm = IABC / 2VT), cut off as the
+    // output nears a rail; IABC flows into its pin down two diodes to V−
+    ota: {
+      name: "OTA (LM13700)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
+      defaults: { model: "LM13700" },
+      pins: () => [{ id: "+", x: -50, y: -20, name: "non-inverting input", t: "+" }, { id: "-", x: -50, y: 20, name: "inverting input", t: "−" },
+        { id: "DB", x: -50, y: 0, name: "diode bias", t: "D" }, { id: "IABC", x: -20, y: -50, name: "amplifier bias input (IABC)", t: "I" },
+        { id: "OUT", x: 50, y: 0, name: "output (current)" }, { id: "BIN", x: 0, y: 50, name: "buffer input", t: "B" }, { id: "BOUT", x: 20, y: 50, name: "buffer output", t: "E" },
+        { id: "V+", x: 0, y: -50, name: "V+ (pin 11)", t: "+" }, { id: "V-", x: -20, y: 50, name: "V− (pin 6)", t: "−" }],
+      pinNumbers: c => (/\.2$/.test(c.label || "") ? { IABC: "16", DB: "15", "+": "14", "-": "13", OUT: "12", BIN: "10", BOUT: "9", "V+": "11", "V-": "6" }
+        : { IABC: "1", DB: "2", "+": "3", "-": "4", OUT: "5", BIN: "7", BOUT: "8", "V+": "11", "V-": "6" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(OTAS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const u = /\.2$/.test(c.label || "") ? 2 : 1; return `LM13700 (TI), DIP-16: an operational transconductance amplifier, its output a current IABC × tanh(Vd / 2VT), so gm = 19.2 × IABC (9.6 mS at 500 µA), set by the current into IABC (a resistor from V+, up to 2 mA; the pin sits about 1.2 V above V−). Keep the inputs within ±30 mV, or a few hundred mV with the linearizing diodes: feed DB a current (a resistor from V+) and the inputs through resistors with a few hundred ohms to ground. OUT is a current: load it with a resistor, or a capacitor for a filter; it swings to within 0.8 V of V+ and 0.6 V of V−. The Darlington buffer (BIN, BOUT; collector at V+) follows OUT about 1.4 V down; give BOUT a resistor to V−. Amplifier ${u} of 2: pins ${u === 2 ? "16, 15, 14, 13, 12, 10, 9" : "1, 2, 3, 4, 5, 7, 8"} (IABC, DB, +, −, OUT, BIN, BOUT); name them DA1.1 and DA1.2 to share a package. Not modelled: offset, the input resistance's change with IABC.`; },
+      build: (c, net, alloc, out) => {
+        const m = OTAS.LM13700, a = alloc(), b = alloc(), vp = net("V+"), vn = net("V-"), o = net("OUT"), VT = 0.025852;
+        // IABC: sensed in a 0 V source, then two diodes to V− (1.2 V at 500 µA)
+        out.push({ id: c.id + "#iabc", kind: "V", nodes: [net("IABC"), a], v: 0 });
+        out.push({ id: c.id + "#q1", kind: "D", nodes: [a, b], is: 4e-14, n: 1 }, { id: c.id + "#q2", kind: "D", nodes: [b, vn], is: 4e-14, n: 1 });
+        // the linearizing diodes, anodes at DB
+        out.push({ id: c.id + "#d1", kind: "D", nodes: [net("DB"), net("+")], is: 1e-14, n: 1 }, { id: c.id + "#d2", kind: "D", nodes: [net("DB"), net("-")], is: 1e-14, n: 1 });
+        // nodes of the expressions: 0 +, 1 −, 2 OUT, 3 V+, 4 V−
+        const N = [net("+"), net("-"), o, vp, vn], ia = BX.q(BX.gt(BX.i(0), BX.n(0)), BX.i(0), BX.n(0)), t = BX.tanh(BX.mul(BX.n(1 / (2 * VT)), BX.v(0, 1)));
+        const src = BX.mul(ia, BX.q(BX.gt(t, BX.n(0)), t, BX.n(0)), BX.sig(BX.mul(BX.n(20), BX.sub(BX.sub(BX.v(3, 2), BX.n(m.dhi)), BX.n(0)))));
+        const snk = BX.mul(ia, BX.q(BX.gt(t, BX.n(0)), BX.n(0), BX.mul(BX.n(-1), t)), BX.sig(BX.mul(BX.n(20), BX.sub(BX.v(2, 4), BX.n(m.dlo)))));
+        const ctl = [c.id + "#iabc"], B = (id, a2, b2, ast) => ({ id: c.id + id, kind: "B", nodes: [a2, b2].concat(N), out: "i", ast: shiftAst(ast, 2), ctl });
+        out.push(B("", vp, o, src), B("#snk", o, vn, snk));
+        // the input bias currents and the channel's own supply current
+        out.push(B("#ibp", net("+"), vn, BX.mul(BX.n(m.ib), ia)), B("#ibn", net("-"), vn, BX.mul(BX.n(m.ib), ia)), B("#iq", vp, vn, BX.mul(BX.n(m.iq), ia)));
+        // the Darlington buffer, collectors at V+
+        const q = bjtAt({ pol: 1, is: 1e-14, bf: 100, br: 1, vaf: 100, ikf: 0.1 }, 25), e1 = alloc(), mdl = { pol: 1, is: q.is, bf: q.bf, br: q.br, vaf: q.vaf, ikf: q.ikf, nf: 1, vt: q.vt, rb: 0, re: 0 };
+        out.push({ id: c.id + "#b1", kind: "BJT", nodes: [vp, net("BIN"), e1], model: mdl }, { id: c.id + "#b2", kind: "BJT", nodes: [vp, e1, net("BOUT")], model: mdl });
+        out.push({ id: c.id + "#le", kind: "R", nodes: [e1, vn], r: 1e6 }, { id: c.id + "#lp", kind: "R", nodes: [vp, 0], r: 1e9 }, { id: c.id + "#ln", kind: "R", nodes: [vn, 0], r: 1e9 });
+      }
+    },
+    // THAT 1240-series balanced line receiver: the op-amp and its four resistors, as the datasheet's diagram
+    diffrx: {
+      name: "Balanced line receiver", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      defaults: { model: "THAT1240" },
+      pins: () => [{ id: "IN-", x: -40, y: -10, name: "In− (pin 2)", t: "In−" }, { id: "IN+", x: -40, y: 10, name: "In+ (pin 3)", t: "In+" }, { id: "OUT", x: 40, y: 0, name: "Vout (pin 6)", t: "Out" },
+        { id: "SNS", x: 20, y: -40, name: "Sense (pin 5)", t: "Sns" }, { id: "REF", x: 20, y: 40, name: "Ref (pin 1)", t: "Ref" }, { id: "V+", x: -10, y: -40, name: "Vcc (pin 7)", t: "V+" }, { id: "V-", x: -10, y: 40, name: "Vee (pin 4)", t: "V−" }],
+      pinNumbers: () => ({ REF: "1", "IN-": "2", "IN+": "3", "V-": "4", SNS: "5", OUT: "6", "V+": "7" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(DIFF_RX).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = DIFF_RX[c.params.model] || DIFF_RX.THAT1240; return `${c.params.model} (THAT Corp.), DIP-8: a balanced line receiver, gain ${m.db} dB (R2/R1 = ${fmtEng(m.r2, "Ω")} / ${fmtEng(m.r1, "Ω")}, laser-trimmed for 90 dB of common-mode rejection). Signal into In+ and In−, Sense (pin 5) to Out, Ref (pin 1) to ground; input impedance ${fmtEng(2 * m.r1, "Ω")} differential, 18 kΩ each to ground. Supply ±3 to ±18 V, the output to within 2 V of the rails, 12 V/µs, ±25 mA. Pin-compatible with the INA134 and SSM2141.`; },
+      build: (c, net, alloc, out) => {
+        const m = DIFF_RX[c.params.model] || DIFF_RX.THAT1240, pp = alloc(), nn = alloc(), n1 = alloc(), n2 = alloc(), vn = net("V-");
+        out.push({ id: c.id + "#r1", kind: "R", nodes: [net("IN-"), nn], r: m.r1 }, { id: c.id + "#r2", kind: "R", nodes: [nn, net("SNS")], r: m.r2 },
+          { id: c.id + "#r3", kind: "R", nodes: [net("IN+"), pp], r: m.r1 }, { id: c.id + "#r4", kind: "R", nodes: [pp, net("REF")], r: m.r2 });
+        out.push({ id: c.id, kind: "OPAMP", nodes: [pp, nn, net("OUT"), net("V+"), vn, n1, n2], model: opampModel(DIFF_RX_AMP) });
+        out.push({ id: c.id + "#cc", kind: "C", nodes: [n1, n2], c: DIFF_RX_AMP.cc }, { id: c.id + "#c1", kind: "C", nodes: [n1, vn], c: 1e-12 }, { id: c.id + "#c2", kind: "C", nodes: [n2, vn], c: 3e-12 });
+        out.push({ id: c.id + "#lp", kind: "R", nodes: [net("V+"), 0], r: 1e9 }, { id: c.id + "#ln", kind: "R", nodes: [vn, 0], r: 1e9 }, { id: c.id + "#ls", kind: "R", nodes: [net("SNS"), net("OUT")], r: 1e6 });
+      }
+    },
+    // THAT1646 OutSmarts balanced driver: one amplifier sets Out+ − Out− = 2 × In behind 25 Ω each
+    // (the sense pins, tied to the outputs, only carry the feedback in the chip: here 1 MΩ), the other holds the outputs' common-mode current at zero, so the pair floats
+    balout: {
+      name: "Balanced line driver", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      defaults: { model: "THAT1646" },
+      pins: () => [{ id: "IN", x: -40, y: 0, name: "In (pin 4)", t: "In" }, { id: "GND", x: -20, y: 40, name: "Gnd (pin 3)", t: "G" },
+        { id: "OUT+", x: 40, y: -20, name: "Out+ (pin 8)", t: "O+" }, { id: "OUT-", x: 40, y: 20, name: "Out− (pin 1)", t: "O−" },
+        { id: "SNS+", x: 20, y: -40, name: "Sense+ (pin 7)", t: "S+" }, { id: "SNS-", x: 20, y: 40, name: "Sense− (pin 2)", t: "S−" },
+        { id: "V+", x: -10, y: -40, name: "Vcc (pin 6)", t: "V+" }, { id: "V-", x: 0, y: 40, name: "Vee (pin 5)", t: "V−" }],
+      pinNumbers: () => ({ "OUT-": "1", "SNS-": "2", GND: "3", IN: "4", "V-": "5", "V+": "6", "SNS+": "7", "OUT+": "8" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: [["THAT1646", "THAT1646 · OutSmarts balanced line driver, +6 dB"]], wide: true }],
+      info: () => "THAT1646 (THAT Corp.), DIP-8: a balanced line driver with floating outputs (OutSmarts): +6 dB from In to the difference of Out+ and Out−, 25 Ω in each output (50 Ω balanced, so 5.3 dB into 600 Ω). Tie each Sense pin to its output (or through 10 µF for less DC offset). Driving a single-ended input, ground Out−: Out+ then carries the whole 6 dB, as a transformer would. ±4 to ±18 V, 15 V/µs, 70 mA, the outputs to within 2.2 V of the rails; 5 kΩ input.",
+      build: (c, net, alloc, out) => {
+        const A = BAL_DRV_AMP, vp = net("V+"), vn = net("V-"), g = net("GND"), x = alloc(), y = alloc(), e2 = alloc(), p = alloc(), n = alloc(), q = alloc(), r = alloc();
+        const amp = (id, inp, inn, o) => { const a1 = alloc(), a2 = alloc(); out.push({ id: c.id + id, kind: "OPAMP", nodes: [inp, inn, o, vp, vn, a1, a2], model: opampModel(A) }, { id: c.id + id + "cc", kind: "C", nodes: [a1, a2], c: A.cc }, { id: c.id + id + "c1", kind: "C", nodes: [a1, vn], c: 1e-12 }, { id: c.id + id + "c2", kind: "C", nodes: [a2, vn], c: 3e-12 }); };
+        // 2 × In over Gnd; the input's 5 kΩ
+        out.push({ id: c.id + "#e2", kind: "E", nodes: [e2, g, net("IN"), g], gain: 2 }, { id: c.id + "#rin", kind: "R", nodes: [net("IN"), g], r: 5e3 });
+        // the difference amplifier: its outputs (inside the 25 Ω) X / 2 against (Y + 2 In) / 2, so the
+        // 50 Ω stays in series with the load, as the datasheet's 5.3 dB into 600 Ω shows
+        out.push({ id: c.id + "#ra", kind: "R", nodes: [x, n], r: 10e3 }, { id: c.id + "#rb", kind: "R", nodes: [n, g], r: 10e3 },
+          { id: c.id + "#rc", kind: "R", nodes: [y, p], r: 10e3 }, { id: c.id + "#rd", kind: "R", nodes: [p, e2], r: 10e3 });
+        amp("", p, n, x);
+        // the common-mode servo: the outputs' mean against the inside nodes' mean (equal: no common-mode current)
+        out.push({ id: c.id + "#re", kind: "R", nodes: [net("OUT+"), q], r: 10e3 }, { id: c.id + "#rf", kind: "R", nodes: [net("OUT-"), q], r: 10e3 },
+          { id: c.id + "#rg", kind: "R", nodes: [x, r], r: 10e3 }, { id: c.id + "#rh", kind: "R", nodes: [y, r], r: 10e3 });
+        amp("#cm", q, r, y);
+        out.push({ id: c.id + "#zo+", kind: "R", nodes: [x, net("OUT+")], r: 25 }, { id: c.id + "#zo-", kind: "R", nodes: [y, net("OUT-")], r: 25 });
+        out.push({ id: c.id + "#s+", kind: "R", nodes: [net("SNS+"), net("OUT+")], r: 1e6 }, { id: c.id + "#s-", kind: "R", nodes: [net("SNS-"), net("OUT-")], r: 1e6 },
+          { id: c.id + "#lp", kind: "R", nodes: [vp, 0], r: 1e9 }, { id: c.id + "#ln", kind: "R", nodes: [vn, 0], r: 1e9 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
+      }
+    },
+    // THAT 2180 VCA: IN a virtual ground (its current sensed), the output a current into OUT, the
+    // input's times the gain the control pins set
+    vca: {
+      name: "VCA (THAT 2180)", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      defaults: { model: "THAT2180" },
+      pins: () => [{ id: "IN", x: -40, y: 0, name: "Input (pin 1, a virtual ground)", t: "In" }, { id: "OUT", x: 40, y: 0, name: "Output (pin 8, a current)", t: "Out" },
+        { id: "ECP", x: -20, y: 40, name: "EC+ (pin 2)", t: "E+" }, { id: "ECM", x: 0, y: 40, name: "EC− (pin 3)", t: "E−" }, { id: "GND", x: 20, y: 40, name: "Gnd (pin 6)", t: "G" },
+        { id: "V+", x: -10, y: -40, name: "V+ (pin 7)", t: "V+" }, { id: "V-", x: 10, y: -40, name: "V− (pin 5, fed by ISET)", t: "V−" }],
+      pinNumbers: () => ({ IN: "1", ECP: "2", ECM: "3", "V-": "5", GND: "6", "V+": "7", OUT: "8" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(VCAS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: () => "THAT 2180 (A, B, C: the same but for the distortion grade), SIP-8: a Blackmer voltage-controlled amplifier working in currents. A resistor (20 kΩ) brings the signal into In, a virtual ground; Out gives that current times the gain into the virtual ground of an op-amp, whose feedback resistor (20 kΩ) turns it back into a voltage, in phase. Gain in dB = (EC+ − EC−) / 6.1 mV: +6.1 mV on EC+ (pin 2) is +1 dB, on EC− (pin 3) −1 dB. Feed V− (pin 5) from the negative rail through a resistor setting ISET (about 2.4 mA: 5.1 kΩ from −15 V); the pin sits 2.85 V below Gnd. Leave pin 4 (Sym) open. Not modelled: the gain's drift with temperature (it scales with absolute temperature), the ISET limit on the signal current (Checks warns above 1.5 mA rms).",
+      build: (c, net, alloc, out) => {
+        const m = VCAS.THAT2180, g = net("GND");
+        out.push({ id: c.id + "#in", kind: "V", nodes: [net("IN"), g], v: 0 });
+        const N = [net("ECP"), net("ECM")], gain = BX.op("**", BX.n(10), BX.mul(BX.n(1 / (20 * m.mvdb)), BX.v(2, 3)));
+        out.push({ id: c.id, kind: "B", nodes: [net("OUT"), g].concat(N), out: "i", ast: BX.mul(BX.i(0), gain), ctl: [c.id + "#in"] });
+        out.push({ id: c.id + "#vneg", kind: "V", nodes: [g, net("V-")], v: m.vneg }, { id: c.id + "#iq", kind: "R", nodes: [net("V+"), g], r: 15 / m.iq });
+        out.push({ id: c.id + "#ep", kind: "R", nodes: [net("ECP"), g], r: 1e7 }, { id: c.id + "#em", kind: "R", nodes: [net("ECM"), g], r: 1e7 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
+      }
+    },
+    // LM3915 / LM3916 LED bar-graph drivers: ten comparators on a divider from RLO to RHI, each sinking
+    // the LED current (10 × the reference's load) into its LED pin once the signal passes its step;
+    // dot mode lights only the highest. The 1.25 V reference from REF OUT over REF ADJ.
+    bargraph: {
+      name: "LED bar-graph driver", prefix: "DA", group: "Integrated circuits", bbox: [-50, -70, 50, 70],
+      defaults: { model: "LM3915" },
+      pins: () => [{ id: "SIG", x: -50, y: -40, name: "Signal (pin 5)", t: "SIG" }, { id: "RHI", x: -50, y: -20, name: "RHI (pin 6, top of the divider)", t: "RHI" },
+        { id: "RLO", x: -50, y: 0, name: "RLO (pin 4, bottom of the divider)", t: "RLO" }, { id: "REFOUT", x: -50, y: 20, name: "REF OUT (pin 7)", t: "REF" }, { id: "REFADJ", x: -50, y: 40, name: "REF ADJ (pin 8)", t: "ADJ" },
+        { id: "V+", x: 0, y: -70, name: "V+ (pin 3)", t: "V+" }, { id: "V-", x: 0, y: 70, name: "V− (pin 2)", t: "V−" }, { id: "MODE", x: -20, y: 70, name: "MODE (pin 9): to V+ for a bar, open for a dot", t: "M" }]
+        .concat(Array.from({ length: 10 }, (_, k) => ({ id: "L" + (k + 1), x: 50, y: 45 - 10 * k, name: `LED ${k + 1} (pin ${k ? 19 - k : 1})`, t: "L" + (k + 1) }))),
+      pinNumbers: () => Object.assign({ "V-": "2", "V+": "3", RLO: "4", SIG: "5", RHI: "6", REFOUT: "7", REFADJ: "8", MODE: "9" }, ...Array.from({ length: 10 }, (_, k) => ({ ["L" + (k + 1)]: String(k ? 19 - k : 1) }))),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(BARGRAPHS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = BARGRAPHS[c.params.model] || BARGRAPHS.LM3915; return `${c.params.model} (TI), DIP-18: drives ten LEDs, ${m.use}: the steps are ${m.db.map(d => d + " dB").join(", ")} under the voltage at RHI (pin 6; RLO, pin 4, to ground). The 1.25 V reference sits between REF OUT (7) and REF ADJ (8): a resistor R1 between them, R2 from REF ADJ to ground give 1.25 × (1 + R2/R1) V, tie REF OUT to RHI for that full scale. Each LED's current is about 10 × the reference's load: 12.5 V / R1 (1.2 kΩ for 10 mA). LEDs from V+ (or their own supply) into pins 1 and 10–18 (LED 1 lowest on pin 1). MODE (pin 9) to V+ lights a bar, open a dot. Supply 3–25 V; give the signal (pin 5) a resistor and a rectifier for audio: it reads the instantaneous voltage. Its standby current 2.4 mA.`; },
+      build: (c, net, alloc, out) => {
+        const m = BARGRAPHS[c.params.model] || BARGRAPHS.LM3915, vp = net("V+"), vn = net("V-"), k = alloc();
+        // the reference: REF OUT = REF ADJ + 1.25 V, its current from V+; REF ADJ gives 75 µA
+        const ro = alloc();
+        out.push({ id: c.id + "#vr", kind: "V", nodes: [k, 0], v: 1.25 }, { id: c.id + "#ea", kind: "E", nodes: [ro, k, net("REFADJ"), 0], gain: 1 });
+        // the reference's load current, sensed in a 0 V source on its way out of REF OUT
+        out.push({ id: c.id + "#ref", kind: "V", nodes: [ro, net("REFOUT")], v: 0 });
+        out.push({ id: c.id + "#adj", kind: "I", nodes: [vp, net("REFADJ")], i: 75e-6 });
+        out.push({ id: c.id + "#div", kind: "R", nodes: [net("RHI"), net("RLO")], r: m.rdiv }, { id: c.id + "#iq", kind: "R", nodes: [vp, vn], r: 5 / 2.4e-3 });
+        out.push({ id: c.id + "#mode", kind: "R", nodes: [net("MODE"), vn], r: 100e3 }, { id: c.id + "#lp", kind: "R", nodes: [vp, 0], r: 1e9 }, { id: c.id + "#ln", kind: "R", nodes: [vn, 0], r: 1e9 });
+        // expression nodes: 0 SIG, 1 RHI, 2 RLO, 3 V+, 4 V−, 5 MODE, 6 the LED pin
+        const iref = BX.q(BX.gt(BX.i(0), BX.n(0)), BX.i(0), BX.n(0));
+        const on = d => BX.sig(BX.mul(BX.n(2000), BX.sub(BX.v(0, 2), BX.mul(BX.v(1, 2), BX.n(Math.pow(10, d / 20))))));
+        const bar = BX.sig(BX.mul(BX.n(20), BX.sub(BX.v(5, 4), BX.sub(BX.v(3, 4), BX.n(0.5)))));
+        for (let j = 0; j < 10; j++) {
+          const s = on(m.db[j]), lit = j < 9 ? BX.add(BX.mul(bar, s), BX.mul(BX.sub(BX.n(1), bar), s, BX.sub(BX.n(1), on(m.db[j + 1])))) : s;
+          const ast = BX.mul(BX.n(10), iref, lit, BX.sub(BX.n(1), BX.exp(BX.mul(BX.n(-1 / 0.1), BX.v(6, 4)))));
+          const led = net("L" + (j + 1));
+          out.push({ id: c.id + "#l" + (j + 1), kind: "B", nodes: [led, vn, net("SIG"), net("RHI"), net("RLO"), vp, vn, net("MODE"), led], out: "i", ast: shiftAst(ast, 2), ctl: [c.id + "#ref"] });
+        }
+        out.push({ id: c.id + "#sig", kind: "R", nodes: [net("SIG"), vn], r: 1e8 });
+      }
+    },
     // a phototransistor optocoupler: the LED's current, sensed in a 1 Ω resistor, drives the
     // output transistor's base (a current from its collector, the photodiode), so IC = CTR·IF
     // until the transistor saturates
@@ -4797,6 +5015,8 @@
       ["opamp", { model: "NE5534" }, "NE5534 (low noise)"], ["opamp", { model: "RC4558" }, "RC4558 (dual, pedals)"], ["opamp", { model: "OPA1656" }, "OPA1656 (dual CMOS, audio)"],
       { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "LM1875" }, "LM1875 (25 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
       ["chipamp", { model: "TDA7293" }, "TDA7293 (100 W)"], ["chipamp", { model: "TPA6120A2" }, "TPA6120A2 (headphones)"],
+      { sub: "Audio ICs" }, ["ota", null, "LM13700 OTA"], ["vca", null, "THAT 2180 VCA"], ["diffrx", null, "THAT1240 line receiver"], ["diffrx", { model: "THAT1246" }, "THAT1246 line receiver, −6 dB"],
+      ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"],
@@ -5352,5 +5572,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);
