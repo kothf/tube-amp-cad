@@ -6,6 +6,65 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.279.0] - 2026-12-01
+
+### Added
+- **Op-amps:** NE5534 (single, 10 MHz, 13 V/µs), LM833 (dual, 16 MHz), RC4558 (the dual of overdrive pedals),
+  OPA1612 (1.1 nV/√Hz bipolar, 40 MHz, 27 V/µs) and OPA1656 (CMOS, 10 pA, output to 0.25 V of the rails, 100 mA),
+  each with its datasheet's gain, bandwidth, slew rate, swing, output current, bias and supply current (TI).
+- **Power amplifier ICs:** LM1875 (TO-220-5, 25 W into 8 Ω at ±25 V), TDA7293 (Multiwatt15, 80 W into 4 Ω at
+  ±29 V; MUTE, STAND-BY, BOOTSTRAP pins, Checks says when it is muted or in standby) and TPA6120A2 (dual
+  current-feedback headphone amplifier, 1300 V/µs, 700 mA: DA1.1 left, DA1.2 right). New board footprint
+  TO-220-15S for the Multiwatt15 (1.27 mm pitch, rows 5.08 mm apart, ST's drawing), with its 3D body.
+- **Charge-pump inverters** (new part): ICL7660 (3–10 V, 55 Ω) and LM2662 (3.5–5.5 V, 3.5 Ω, 200 mA), averaged:
+  −V+ behind the output resistance, the load's current drawn from V+; Checks for supply range and output current.
+- Tests: tests/ics6.test.mjs; the chip amps' gain and output power in tests/indicators.test.mjs.
+
+## [3.278.0] - 2026-12-01
+
+### Added
+- **Transistors:** 2N5551/2N5401 (160/150 V), KSC3503/KSA1381 (300 V, TO-126, low Cob), BC550C/BC560C, Toshiba
+  2SC2240/2SA970 (low noise, 120 V), a section of a THAT340 array or a DMMT5401 matched pair (wired on the board);
+  MOSFETs 2SK3767 (600 V, fitted to Toshiba's curves), IRFBG30 (1000 V), depletion IXTP01N100D (1000 V) and the
+  IXCP10M45S current regulator (450 V, fitted to its plateau-current curve).
+- **Diodes:** HFA08TB60 (8 A 600 V hyperfast, TO-220-2), BYV26E (1 A 1000 V); **TVS diodes** P6KE and 1.5KE
+  (6.8–400 V, Vishay's VBR, VWM, VC at IPPM) on the zener part, with a stand-off check.
+- **Current-regulator diode** (new part): J505 and Semitec E-102, the JFET inside them fitted to the rated current,
+  the knee voltage and the dynamic impedance.
+- **Regulators:** TL783 (125 V, its dropout curve), LR8 (450 V), LM1084 (5 A LDO), LT1085 (3 A LDO), LT3080 and
+  LT3045 (SET-pin regulators: Vout = Iset × Rset). **LM334 current source** (new part): 67.7 mV / Rset,
+  1–40 V, +0.336 %/°C.
+- **Optocouplers:** PC817 by CTR rank (new part: LED, photocurrent into the transistor's base, fitted to the 4 µs /
+  3 µs switching test), H11F1 photo-FET on the vactrol part.
+- Checks for current-regulator diodes, the LM334 and optocouplers (voltage, current, power, reversed); BOM rows;
+  footprints (TO-92 V+ R V− for the LM334, DIP-4 for the PC817, the makers' pinouts for the rest).
+- tests/semis5.test.mjs puts each new part in a small circuit against its datasheet.
+
+### Notes
+- Values for LR8, LT3045, LT1085, IRFBG30, HFA08TB60, BYV26E, 2N5551, 2SC2240/2SA970, THAT340, H11F1 and PC817
+  are the makers' published figures as known; their PDFs could not be fetched for this release, so the BOM
+  part's own datasheet is worth a look before ordering. The others were read from the datasheets.
+
+## [3.277.0] - 2026-12-01
+
+### Added
+- **Catalogue electrolytics with ESR and ripple current.** The electrolytic capacitor gets a *Model* field with
+  17 JJ Electronic TE 050 / TC 509 snap-in, clamp and axial capacitors (from JJ's sheets: capacitance, voltage,
+  size, tan δ, rated ripple at 100 Hz). The model adds the ESR from tan δ in series, Checks compare the ripple
+  current from the simulation with the rating, the BOM shows both, and snap-in parts get their footprint and size.
+- **Multi-section can capacitor** (new part `capcan`, Capacitors: catalogue): JJ TC 509 cans with two to four
+  sections on one negative, each section checked for voltage, polarity and ripple.
+- **X2 / Y2 safety and oil capacitors** on the film capacitor's *Model* field: KEMET R46 X2 (310 V AC), Vishay VY2
+  Y2 discs (300 V AC) and Jensen paper-in-oil (PIO). Checks warn when the AC rms across an X2/Y2 part is above its
+  rating; footprints and 3D bodies follow the datasheet sizes.
+- **Power resistor bodies**: the resistor's new *Body* field picks Yageo SQP cement resistors (3 to 20 W) or Vishay
+  Dale RH aluminium-housed ones (5 to 50 W, rating with and without a heatsink, chassis or board mount). More
+  wattage options (4.5 to 50 W) and a check on the body's voltage limit.
+- **Bourns 3296W 25-turn trimmer** on the potentiometer's *Body* field: footprint, part number from the value code,
+  and checks on its 0.5 W and 300 V limits.
+- **Stepped attenuator** (new part `attn`): 24-step shunt attenuator with the Allo/DACT-style Rx/Ry table, 10k to
+  100k, step picked in the inspector.
+
 ## [3.276.0] - 2026-12-01
 
 ### Added

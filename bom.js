@@ -38,16 +38,18 @@
   function describe(c, n) {
     const L = root.CadLib, f = L.fmtEng, p = c.params;
     switch (c.type) {
-      case "resistor": return ["Resistor", f(p.r, "Ω"), +p.w ? p.w + " W" : ""];
-      case "pot": return ["Potentiometer, " + (p.taper === "log" ? "audio (log)" : "linear"), f(p.r, "Ω"), ""];
-      case "capacitor": return ["Capacitor", f(p.c, "F"), +p.v ? p.v + " V" : ""];
-      case "electrolytic": return ["Capacitor, electrolytic", f(p.c, "F"), +p.v ? p.v + " V" : ""];
+      case "resistor": { const b = L.RES_BODIES && L.RES_BODIES[p.body]; return [b ? (b.kind === "cement" ? `Resistor, cement (${b.maker} ${p.body})` : `Resistor, aluminium housed, chassis mount (${b.maker} ${p.body})`) : "Resistor", f(p.r, "Ω"), +p.w ? p.w + " W" : ""]; }
+      case "pot": return p.body === "3296W" ? ["Trimmer, multi-turn, Bourns 3296W", f(p.r, "Ω"), "0.5 W, 25 turns"] : ["Potentiometer, " + (p.taper === "log" ? "audio (log)" : "linear"), f(p.r, "Ω"), ""];
+      case "attn": return ["Stepped attenuator, 24-step ladder (one channel)", f(+p.r, "Ω"), "log, 0.1 % resistors"];
+      case "capacitor": { const m = L.FILMCAPS && L.FILMCAPS[p.model]; return [m ? { x2: "Capacitor, class X2 (mains)", y2: "Capacitor, class Y2 (mains to earth)", oil: "Capacitor, paper in oil" }[m.kind] : "Capacitor", f(p.c, "F"), [+p.v ? p.v + " V" : "", +p.vac ? p.vac + " V AC" : ""].filter(Boolean).join(", ")]; }
+      case "electrolytic": return ["Capacitor, electrolytic", f(p.c, "F"), (+p.v ? p.v + " V" : "") + (+p.irip > 0 ? `${+p.v ? ", " : ""}${f(+p.irip, "A")} ripple` : "")];
+      case "capcan": { const m = L.CANCAPS[p.model]; return ["Capacitor, electrolytic, multi-section can", m ? m.cs.map(x => Math.round(x * 1e6)).join(" + ") + " µF" : "", m ? `${m.v} V, common minus` : ""]; }
       case "inductor": { const m = L.CHOKE_TX && L.CHOKE_TX[p.model]; return ["Choke", m ? `${m.name}, ${f(p.l, "H")}` : f(p.l, "H"), "DCR " + f(p.dcr, "Ω") + (+p.imax > 0 ? ", " + f(+p.imax, "A") + " DC" : "")]; }
       case "switch": return ["Changeover switch" + (n > 1 ? ", " + n + " poles" : ""), "", ""];
       case "spst": return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
       case "rotary": return ["Rotary switch", `${n} pole${n > 1 ? "s" : ""}, ${p.ways} ways`, ""];
       case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `Omron ${p.model} DC${p.v}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
-      case "vactrol": { const m = L.VACTROLS[p.model] || {}; return ["Optocoupler, LED and photoresistor (vactrol)", p.model, m.r10 ? `${f(m.r10, "Ω")} at 10 mA, ${f(m.rdark, "Ω")} dark` : ""]; }
+      case "vactrol": { const m = L.VACTROLS[p.model] || {}; return [m.fet ? "Optocoupler, LED and photo-FET" : "Optocoupler, LED and photoresistor (vactrol)", p.model, m.r10 ? `${f(m.r10, "Ω")} at 10 mA, ${f(m.rdark, "Ω")} dark` : ""]; }
       case "pickup": return ["Guitar pickup (source)", f(p.l, "H") + " " + f(p.r, "Ω"), ""];
       case "phono": return ["Phono cartridge (source)", f(p.mv, "V"), ""];
       case "speaker": { const hp = p.model === "ts" && (L.SPEAKER_PRESETS || []).find(q => q.id.startsWith("hp") && q.r === +p.r && q.re === +p.re); return [hp ? "Headphones (load)" : "Loudspeaker", f(p.r, "Ω"), hp ? hp.name.replace(/^Headphones, /, "") : ""]; }
@@ -70,7 +72,11 @@
       case "header": return ["Pin header, 2.54 mm", `1 × ${p.ways}`, ""];
       case "faston": return ["Quick-connect tab, board mount", `${p.size} mm`, ""];
       case "xt": { const m = L.XTS[p.model] || {}; return [`Power connector, Amass ${m.s || "XT"} ${m.g === "F" ? "female" : "male"}${m.spark ? ", anti-spark" : ""}, ${{ pw: "right-angle PCB", pb: "vertical PCB", v: "solder cups", cable: "cable" }[m.mount] || ""}`, p.model, m.a ? `${m.a} A, ${m.v} V DC` : ""]; }
-      case "zener": { const z = L.ZENERS[p.model] || {}; return ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
+      case "zener": { const z = L.ZENERS[p.model] || {}; return z.tvs ? ["TVS diode, unidirectional", p.model, `${z.vwm} V stand-off, ${z.ppk} W peak`] : ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
+      case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }
+      case "chargepump": { const m = L.CHARGE_PUMPS[p.model] || {}; return ["Charge-pump voltage inverter", p.model, `DIP-8, ${m.use || ""}; two ${m.cap ? Math.round(m.cap * 1e6) + " µF" : ""} electrolytics`]; }
+      case "ccsic": return ["Current source IC", p.model, "TO-92, set by a resistor (67.7 mV / R)"];
+      case "optocoupler": { const m = L.OPTOS && L.OPTOS[p.model] || {}; return ["Optocoupler, phototransistor", p.model, m.ctr ? `CTR ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} %, DIP-4` : ""]; }
       case "led": { const l = L.LEDS[p.color] || {}; return ["LED, " + p.color, "", l.vf + " V at 10 mA, " + l.i * 1000 + " mA max"]; }
       case "npn": case "pnp": { const m = L.BJTS[p.model]; return ["Transistor, " + c.type.toUpperCase(), p.model, m ? L.semiRating(m) : ""]; }
       case "nmos": case "pmos": { const m = L.MOSFETS[p.model], dep = m && (c.type === "nmos" ? m.vto < 0 : m.vto > 0); return ["MOSFET, " + (c.type === "nmos" ? "N" : "P") + "-channel" + (dep ? ", depletion" : ""), p.model, m ? L.semiRating(m) : ""]; }

@@ -189,7 +189,7 @@ test("setValue: engineering values, ratings from their options, tubes by name, b
   assert.equal(A.setValue(r, "r", 470).value, 470);
   assert.equal(A.setValue(r, "w", "2").value, "2");
   assert.equal(A.setValue(r, "w", "2 W").value, "2");
-  assert.match(A.setValue(r, "w", "7").error, /no option/);
+  assert.match(A.setValue(r, "w", "8").error, /no option/);
   assert.match(A.setValue(r, "r", "abc").error, /not a number/);
   assert.match(A.setValue(r, "c", "1u").error, /not a value/);
   const c = part("electrolytic");

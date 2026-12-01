@@ -68,11 +68,14 @@ test("JFETs: the gate conducts once forward-biased; a common-source stage's gain
 
 test("regulators: the LM317 family's Vout = 1.25 V·(1 + R2/R1) + Iadj·R2, the 78xx / 79xx their own voltage", () => {
   for (const [model, m] of Object.entries(L.REGS)) {
-    const p = m.pol, vin = p * (m.adj ? 15 : m.vref + 5), load = m.pkg === "TO-92" ? 500 : 50;
+    // the input well above the dropout (an LR8 needs 12 V of headroom, a TL783 about 5 V at 100 mA)
+    const p = m.pol, vin = p * (m.adj ? Math.max(15, 5 + m.vdo + 2 * m.vsat) : m.vref + 5), load = m.pkg === "TO-92" ? 500 : 50;
     const parts = [V(vin, 1), { id: "U", type: "reg", params: { model }, pins: m.adj ? { I: 1, O: 2, A: 3 } : { I: 1, O: 2, G: 0 } }, R(load, 2, 0)];
-    if (m.adj) parts.push(R(240, 2, 3), R(720, 3, 0));
+    // a SET-pin part (LT3080, LT3045: vref 0) takes one resistor from SET to ground, Vout = Iset·Rset
+    const set = m.adj && m.vref === 0, rset = set ? 3.3 / m.iadj : 0;
+    if (set) parts.push(R(rset, 3, 0)); else if (m.adj) parts.push(R(240, 2, 3), R(720, 3, 0));
     const r = run(parts, model), vo = Math.abs(r.dc.nodes[2]), io = vo / load;
-    const want = m.adj ? m.vref * 4 + m.iadj * 720 : m.vref;
+    const want = set ? 3.3 : m.adj ? m.vref * 4 + m.iadj * 720 : m.vref;
     // within the load regulation (Io / g) and the line regulation
     assert.ok(Math.abs(vo - want) < io / m.g * (m.adj ? 4 : 1) + 4 * m.line * 12 + 1e-3, `${model}: ${vo} V, expected ${want} V`);
     // the chip's heat: its output current (the bias current included) across IN − OUT, and the ADJ

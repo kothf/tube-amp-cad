@@ -331,12 +331,14 @@
   // multiwatt TO-220s with staggered leads, standing (KiCad TO-220-5_P3.4x3.7mm_StaggerOdd, the
   // Pentawatt of a TDA2050; TO-220-11_P3.4x5.08mm_StaggerOdd, an LM3886T): 1.7 mm between
   // neighbours, the even pins in the row by the body, the odd ones bent the stagger further out,
-  // away from the tab (ST's Pentawatt V drawing: 1, 3, 5 the long leads; TI's NDA0011B)
+  // away from the tab (ST's Pentawatt V drawing: 1, 3, 5 the long leads; TI's NDA0011B). The
+  // Multiwatt15 V of a TDA7293 (TO-220-15S): 1.27 mm between neighbours, the rows 5.08 mm apart,
+  // a 20 mm body (ST's drawing: G 1.27, G1 17.78, M1 5.08, leads 0.75 × 0.55 mm)
   function to220Stagger(n) {
-    const row = n > 5 ? 5.08 : 3.7, L = n > 5 ? 20 : 10.4, x0 = -(n - 1) / 2 * 1.7, pads = [];
-    for (let k = 1; k <= n; k++) pads.push(pad(k, +(x0 + (k - 1) * 1.7).toFixed(3), k % 2 ? row : 0, 1.8, 1.1, k === 1 ? "rect" : "circle"));
+    const e = n > 11 ? 1.27 : 1.7, row = n > 5 ? 5.08 : 3.7, L = n > 5 ? 20 : 10.4, x0 = -(n - 1) / 2 * e, pads = [];
+    for (let k = 1; k <= n; k++) pads.push(pad(k, +(x0 + (k - 1) * e).toFixed(3), k % 2 ? row : 0, n > 11 ? 1.7 : 1.8, n > 11 ? 1.0 : 1.1, k === 1 ? "rect" : "circle"));
     const y0 = -4.6 - 1.3;
-    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050"}), tab at the top`, pads,
+    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 11 ? "Multiwatt15, TDA7293V" : n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050, LM1875T"}), tab at the top`, pads,
       [{ t: "rect", x: -L / 2, y: y0, w: L, h: 4.6 }, { t: "line", x1: -L / 2, y1: y0 + 1.2, x2: L / 2, y2: y0 + 1.2 }]);
   }
   // DO-201AD: a 3–5 A axial rectifier (Ø 5.3 × 9.5 mm, leads Ø 1.3 mm), 15.24 mm lead spacing
@@ -888,7 +890,7 @@
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
     if (name === "VTL5C") return vtl5c();
     if (name === "NEON-T2") return neonFp();
-    if (name === "TO-220-5S" || name === "TO-220-11S") return to220Stagger(name === "TO-220-5S" ? 5 : 11);
+    if ((m = /^TO-220-(5|11|15)S$/.exec(name))) return to220Stagger(+m[1]);
     if (name === "SW-PUSH-6MM") return push6();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
@@ -968,7 +970,15 @@
     // regulators by their pins: I input, O output, A adjust, G ground (the TO-220 and TO-92 drawings);
     // the TL431: R reference, A anode, K cathode
     "LM317": ["AOI"], "LM317L": ["AOI"], "LM338": ["AOI"], "LM337": ["AIO"], "7805": ["IGO"], "7809": ["IGO"], "7812": ["IGO"], "7815": ["IGO"], "7824": ["IGO"],
-    "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"]
+    "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"],
+    // TL783, LM1084, LT1085: ADJ, OUT (tab), IN; LT3080's 3-lead SOT-223: SET, OUT (tab), IN; LR8 TO-92 as the maker draws it
+    "TL783": ["AOI"], "LM1084": ["AOI"], "LT1085": ["AOI"], "LT3080": ["AOI"], "LT3045": ["AOI"], "LR8": ["IOA", "verify"],
+    // high-voltage and low-noise pairs: onsemi TO-92 E-B-C, the TO-126 KSC3503/KSA1381 E-C-B,
+    // Toshiba's TO-92 (2-5F1B) E-C-B; the 600–1000 V MOSFETs G-D-S, the IXCP10M45S G, A (drain), K (source)
+    "2N5551": ["EBC"], "2N5401": ["EBC"], "BC550C": ["CBE"], "BC560C": ["CBE"], "2SC2240": ["ECB"], "2SA970": ["ECB"], "KSC3503": ["ECB"], "KSA1381": ["ECB"],
+    "2SK3767": ["GDS"], "IRFBG30": ["GDS"], "IXTP01N100D": ["GDS"], "IXCP10M45S": ["GDS"],
+    // the LM334 in TO-92: V+, R, V− (P, R, M)
+    "LM334": ["PRM"]
   };
   const AXIAL_FOR_WATTS = { "": 10.16, "0.125": 7.62, "0.25": 10.16, "0.5": 12.7, "1": 15.24, "2": 20.32, "3": 25.4, "5": 30.48, "10": 40.64, "20": 50.8 };
   const radialFor = c => { const u = c * 1e6; return u <= 4.7 ? [5, 2] : u <= 10 ? [6.3, 2.5] : u <= 47 ? [8, 3.5] : u <= 100 ? [10, 5] : u <= 220 ? [12.5, 5] : u <= 470 ? [16, 7.5] : u <= 1000 ? [18, 7.5] : [22, 10]; };
@@ -1022,6 +1032,13 @@
   function partNumber(g) {
     const P = root.PartNo, p = g.members[0].params || {};
     g.mpn = null; g.mpnFp = null; g.body = null;
+    // a catalogue electrolytic (its Model): the can's own diameter and height
+    const em = g.type === "electrolytic" && root.CadLib && root.CadLib.ECAPS && root.CadLib.ECAPS[p.model];
+    if (em) g.body = { d: em.d, h: em.l };
+    const fc = g.type === "capacitor" && root.CadLib && root.CadLib.FILMCAPS && root.CadLib.FILMCAPS[p.model];
+    const rb = g.type === "resistor" && root.CadLib && root.CadLib.RES_BODIES && root.CadLib.RES_BODIES[p.body];
+    if (rb && rb.kind === "cement") g.body = { l: rb.l, d: rb.d };
+    if (fc) g.body = fc.kind === "x2" ? { l: fc.l, w: fc.w, h: fc.h } : fc.kind === "y2" ? { d: fc.d } : { d: fc.d, l: fc.l };
     if (!P || !String(p.partno || "").trim()) return;
     g.mpn = P.resolve(p, g.type);
     const f = P.footprintFor(g.mpn, g.options);
@@ -1072,9 +1089,9 @@
   function smdOptions(g) {
     const L = root.CadLib, p = g.members[0].params, t = g.type, first = (d, all) => [d, ...all.filter(a => a !== d)];
     switch (t) {
-      case "resistor": { const d = SMD_R[String(p.w || "")]; return d ? first("CHIP-" + d, ["0603", "0805", "1206", "2010", "2512"].map(k => "CHIP-" + k)) : []; }
-      case "capacitor": { const d = p.c <= 1e-9 ? "0805" : p.c <= 100e-9 ? "1206" : p.c <= 1e-6 ? "1812" : "2220"; return first("CHIP-" + d, ["0603", "0805", "1206", "1210", "1812", "2220"].map(k => "CHIP-" + k)); }
-      case "electrolytic": { const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
+      case "resistor": { if (L.RES_BODIES && L.RES_BODIES[p.body]) return []; const d = SMD_R[String(p.w || "")]; return d ? first("CHIP-" + d, ["0603", "0805", "1206", "2010", "2512"].map(k => "CHIP-" + k)) : []; }
+      case "capacitor": { if (L.FILMCAPS && L.FILMCAPS[p.model]) return []; const d = p.c <= 1e-9 ? "0805" : p.c <= 100e-9 ? "1206" : p.c <= 1e-6 ? "1812" : "2220"; return first("CHIP-" + d, ["0603", "0805", "1206", "1210", "1812", "2220"].map(k => "CHIP-" + k)); }
+      case "electrolytic": { if (L.ECAPS && L.ECAPS[p.model]) return []; const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
       // the SMD twins: SS14 / US1M / ES1J (SMA), S3M / SS34 (SMC), the 1N4148W and BAT85 in SOD-123; SiC: none here
       case "diode": { const d = L.DIODES[p.model] || {}; return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" ? [] : ["SMA", "SMB", "SMC"]; }
       case "bridge": return [];
@@ -1082,7 +1099,7 @@
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
-      case "timer555": return ["SOIC-8"];
+      case "timer555": case "chargepump": return ["SOIC-8"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
@@ -1131,14 +1148,29 @@
     const diodes = ["DIODE-7.62", "DIODE-10.16", "DIODE-12.7", "DIODE-15.24", "DIODE-20.32"], t2 = "TERM-5.08-2";
     const eiFor = (kind, size) => first(kind === "CHOKE" ? `CHOKE-EI${size}` : `XFMR-EI${size}-${kind}`, EI.map(s => (kind === "CHOKE" ? `CHOKE-EI${s}` : `XFMR-EI${s}-${kind}`)));
     switch (t) {
-      case "resistor": { const d = "AXIAL-" + (AXIAL_FOR_WATTS[String(p.w || "")] || 10.16); return [...first(d, axials), "WIRE-2"]; }
+      case "resistor": {
+        // a power resistor's body: a cement one on the axial pattern it fits, an aluminium-housed one wired
+        const rb = L.RES_BODIES && L.RES_BODIES[p.body];
+        if (rb) { if (rb.kind === "housed") return ["WIRE-2"]; const k = Object.keys(AXIAL).map(Number).sort((x, y) => x - y).find(x => x >= rb.l + 5); return k ? [`AXIAL-${k}`, "WIRE-2"] : ["WIRE-2"]; }
+        const d = "AXIAL-" + (AXIAL_FOR_WATTS[String(p.w || "")] || 10.16); return [...first(d, axials), "WIRE-2"];
+      }
       // a dual-gang or switched pot sits on the front panel, wired
-      case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [`WIRE-${wires}`, `TERM-5.08-${wires}`] : ["POT-16MM", "POT-24MM", "POT-9MM", "TRIM-3296W", "TERM-5.08-3", "WIRE-3"];
+      case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [`WIRE-${wires}`, `TERM-5.08-${wires}`] : p.body === "3296W" ? ["TRIM-3296W", "POT-9MM", "TERM-5.08-3", "WIRE-3"] : ["POT-16MM", "POT-24MM", "POT-9MM", "TRIM-3296W", "TERM-5.08-3", "WIRE-3"];
+      // a stepped attenuator sits on the front panel: wire pads
+      case "attn": return ["WIRE-3"];
       case "capacitor": {
+        // a catalogue part: an X2 box on its lead spacing, a Y2 disc, an oil capacitor on the axial pattern it fits
+        const fm = L.FILMCAPS && L.FILMCAPS[p.model];
+        if (fm && fm.kind === "x2" && BOX[fm.pitch]) return [`BOX-${fm.pitch}`, "WIRE-2"];
+        if (fm && fm.kind === "y2") return ["DISC-7.62", "WIRE-2"];
+        if (fm && fm.kind === "oil") { const k = Object.keys(AXIAL).map(Number).sort((a, b) => a - b).find(x => x >= fm.l + 6); return k ? [`AXIAL-${k}`, "WIRE-2"] : ["WIRE-2"]; }
         const boxes = Object.keys(BOX).map(k => "BOX-" + k), discs = ["DISC-5.08", "DISC-2.54", "DISC-7.62"];
         return p.c <= 1e-9 ? [...discs, ...boxes, ...axials, "WIRE-2"] : [...first("BOX-" + boxFor(p.c), boxes), ...discs, ...axials, "WIRE-2"];
       }
       case "electrolytic": {
+        // a catalogue part: a snap-in on its own pattern, a clamp-mounted can on the chassis (wired)
+        const em = L.ECAPS && L.ECAPS[p.model];
+        if (em) return em.mount === "snapin" ? [`SNAPIN-D${em.d}`, "WIRE-2"] : ["WIRE-2", `SNAPIN-D${em.d}`];
         const [D, P] = radialFor(p.c), d = `RADIAL-D${D}-P${P}`;
         return [...first(d, RADIAL.map(([a, b]) => `RADIAL-D${a}-P${b}`)), ...SNAPIN.map(x => `SNAPIN-D${x}`), ...Object.keys(ECAP_AXIAL).map(k => `ECAP-AXIAL-${k}`), "WIRE-2"];
       }
@@ -1165,6 +1197,8 @@
       case "fuse": { const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2"); }
       case "ntc": { const m = L.NTCS[p.model] || L.NTCS["SL22 10005"]; return [`NTC-D${m.d}-P${m.p}`, "WIRE-2"]; }
       case "mov": { const m = L.MOVS[p.model] || L.MOVS.S10K275; return [`MOV-D${m.d}-P${m.p}`, "WIRE-2"]; }
+      // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
+      case "capcan": return [`WIRE-${wires}`];
       case "cmchoke": { const m = L.CMCHOKES[p.model] || L.CMCHOKES["RN122-2-02-6M8"]; return [`CMC-${m.h}`, "WIRE-4"]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return first(z.p >= 5 ? "DIODE-15.24" : "DIODE-10.16", diodes); }
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];
@@ -1211,7 +1245,7 @@
       case "lcd": return [`LCD-${p.model || "1602"}${(p.iface === "i2c" && /^\d/.test(p.model || "1602")) ? "-I2C" : ""}`, `WIRE-${wires}`];
       case "mcu": return [p.board === "nano" ? "ARDUINO-NANO" : p.board === "esp32" ? "ESP32-DEVKITC" : "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
-      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : "TO-220-5S", `WIRE-${wires}`];
+      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : p.model === "TDA7293" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
@@ -1219,13 +1253,25 @@
       case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0]; return [`TO-92-${order}`, `TO-18-${order}`, "WIRE-3"]; }
       // a regulator in its case (a TO-220 one on the board's edge, its heatsink bolted on), or wired
       // (the other case is another part, with its own pinout: an LM317L, a 78L05)
-      case "reg": { const m = L.REGS[p.model] || {}; return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${(PINOUT[p.model] || ["AOI"])[0]}`, "WIRE-3"]; }
+      case "reg": {
+        const m = L.REGS[p.model] || {}, o = (PINOUT[p.model] || ["AOI"])[0];
+        // an SOT-223 part on its own pattern; an MSOP/DFN one (LT3045) on a module, wired
+        if (m.pkg === "SOT-223") return [`SOT-223-${o}`, `TO-220-${o}`, "WIRE-3"];
+        if (/MSOP|DFN/.test(m.pkg || "")) return ["WIRE-3", `SOT-223-${o}`];
+        return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${o}`, "WIRE-3"];
+      }
+      // an LM334 in its TO-92, a current-regulator diode like a small diode, a PC817 in its DIP-4
+      case "ccsic": return ["TO-92-PRM", "WIRE-3"];
+      case "chargepump": return ["DIP-8", "WIRE-5"];
+      case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
+      case "optocoupler": return ["DIP-4", "WIRE-4"];
       case "tl431": return ["TO-92-RAK", "WIRE-3"];
       case "npn": case "pnp": case "nmos": case "pmos": {
         const m = (t === "npn" || t === "pnp" ? L.BJTS : L.MOSFETS)[p.model] || {}, order = (PINOUT[p.model] || [t[1] === "m" ? "GDS" : "EBC"])[0];
         const all = ["TO-92", "TO-18", "TO-126", "TO-220", "TO-247", "TO-3P", "TO-264"].map(k => `${k}-${order}`);
-        // a TO-3 can sits on the chassis heatsink, wired to the board
-        if (m.pkg === "TO-3" || m.pkg === "SOT-9") return ["WIRE-3", ...all];
+        // a TO-3 can sits on the chassis heatsink, wired to the board; one transistor of an array
+        // (THAT340, DMMT5401) is wired to where the IC sits
+        if (m.pkg === "TO-3" || m.pkg === "SOT-9" || / array$/.test(m.pkg || "")) return ["WIRE-3", ...all];
         // germanium cans: their own pattern first, the other cans next
         if (CANS[m.pkg]) return [`${m.pkg}-${order}`, ...["TO-1", "TO-5", "MP"].filter(k => k !== m.pkg).map(k => `${k}-${order}`), ...all, "WIRE-3"];
         const pkg = /TO-220/.test(m.pkg) ? "TO-220" : /TO-126/.test(m.pkg) ? "TO-126" : /TO-18/.test(m.pkg) ? "TO-18" : /TO-264/.test(m.pkg) ? "TO-264" : /TO-3P/.test(m.pkg) ? "TO-3P" : /TO-247/.test(m.pkg) ? "TO-247" : "TO-92";
