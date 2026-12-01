@@ -22,8 +22,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **The signal order follows inputs:** a device is entered only at its grid, base, op-amp input or transformer primary,
   so a feedback loop no longer pulls the output transformer to the left of the output tubes.
 - Parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right.
-- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.5 a drawing, bends per part
-  from 1.71 to 1.45 and small steps from 7.5 to 5.9; a drawing that would leave a connection open is drawn again
+- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.7 a drawing, bends per part
+  from 1.71 to 1.54 and small steps from 7.5 to 6.6; a drawing that would leave a connection open is drawn again
   without the learned stages.
 
 ## [3.283.0] - 2026-12-01
