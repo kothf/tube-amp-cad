@@ -580,3 +580,88 @@ test("with nothing else to set the time base, a PWM pin plays as a square wave i
   const s2 = E.simulate(nl2, {}); assert.ok(s2.ok, s2.error);
   near(s2.tran.fBase, 1000, 1e-9, "the generator's cycle"); const p = Array.from(s2.tran.nodes[2]); near(Math.max(...p) - Math.min(...p), 0, 1e-6, "the PWM pin at its average");
 });
+
+// ---- phase 2d: Serial between boards ----
+test("Serial between two boards: what one prints, the board with its RX on that TX reads; another baud rate reads rubbish and says so", () => {
+  const tx = "void setup(){ Serial.begin(9600); }\nvoid loop(){ Serial.println(\"T=42\"); delay(100); }";
+  const rx = baud => `int n = 0;\nvoid setup(){ Serial.begin(${baud}); pinMode(13, OUTPUT); }\nvoid loop(){ if (Serial.available()) { String s = Serial.readStringUntil('\\n'); n++; if (s == "T=42") digitalWrite(13, HIGH); Serial.print(n); Serial.print(":"); Serial.println(s); } }`;
+  // nodes: 1 the 5 V supply, 2 the line from U1's TX (D1) to U2's RX (D0), 3 U2's pin 13
+  const mk = (baud, board2 = "uno", rxKey = "D0") => ({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 },
+    { id: "U1", name: "A1", kind: "MCU", board: "uno", code: tx, nodes: [0, 1, 1, 0, 2], keys: ["D1"], has: {} },
+    { id: "U2", name: "A2", kind: "MCU", board: board2, code: rx(baud), nodes: [0, 1, 1, 0, 2, 3], keys: [rxKey, "D13"], has: {} }, { id: "R1", kind: "R", nodes: [3, 0], r: 1e4 }] });
+  const r = E.transient(mk(9600), { tStop: 0.35 }); assert.ok(r.ok, r.error);
+  assert.deepEqual([r.mcu.U1.uart.to, r.mcu.U1.uart.from], [["U2"], []]); assert.deepEqual([r.mcu.U2.uart.to, r.mcu.U2.uart.from], [[], ["U1"]]);
+  assert.deepEqual(r.mcu.U1.uart.ports, [{ port: 0, name: "Serial", tx: "D1", rx: "D0", begun: true, baud: 9600, to: ["U2"], from: [] }]);
+  assert.ok(Math.min(...r.nodes[2].slice(5)) > 4.5, "a port that has begun holds its TX line high");
+  const got = r.mcu.U2.serial.map(q => q.s).join("");
+  assert.match(got, /^1:T=42\n2:T=42\n3:T=42\n(4:T=42\n)?$/, "a line every 0.1 s, each read whole");
+  // the very first line goes out while the other board is still in its setup(): lost, as on the bench
+  near(r.mcu.U2.serial[0].t, r.mcu.U1.serial[1].t, 0.005, "read as it is sent");
+  assert.ok(r.nodes[3][r.nodes[3].length - 1] > 4, "and acted on: pin 13 went high");
+  // the receiver at 115200: rubbish, and a note
+  const bad = E.transient(mk(115200), { tStop: 0.25 });
+  assert.ok(!/T=42/.test(bad.mcu.U2.serial.map(q => q.s).join("")) && bad.nodes[3][bad.nodes[3].length - 1] < 0.5);
+  assert.ok(bad.mcu.U2.warnings.some(w => /Serial from A1 comes at 9600 baud, but Serial here listens at 115200/.test(w)));
+  // a Leonardo's Serial is its USB port, not pins 0 and 1: nothing arrives
+  const leo = E.transient(mk(9600, "leonardo"), { tStop: 0.25 });
+  assert.equal(leo.mcu.U2.serial.length, 0); assert.deepEqual(leo.mcu.U2.uart.ports.map(q => [q.name, q.begun, q.from]), [["Serial1", false, ["U1"]]], "the wire is seen on Serial1, which the sketch has not begun");
+  // the same sketch reading Serial1 on the Leonardo hears it, and its own Serial stays the USB monitor
+  const leo1 = E.transient(Object.assign(mk(9600, "leonardo"), {}), { tStop: 0.01 }); assert.ok(leo1.ok);
+  const net1 = mk(9600, "leonardo"); net1.elements[2].code = "void setup(){ Serial.begin(9600); Serial1.begin(9600); }\nvoid loop(){ if (Serial1.available()) { String s = Serial1.readStringUntil('\\n'); Serial.println(s); } }";
+  const l1 = E.transient(net1, { tStop: 0.35 }); assert.ok(l1.ok, l1.error);
+  assert.match(l1.mcu.U2.serial.map(q => q.s).join(""), /^(T=42\n){3,4}$/);
+  // not wired: nothing arrives
+  const open = mk(9600); open.nodeCount = 5; open.elements[2].nodes[4] = 4; open.elements.push({ id: "R2", kind: "R", nodes: [4, 0], r: 1e5 });
+  assert.equal(E.transient(open, { tStop: 0.25 }).mcu.U2.serial.length, 0);
+});
+
+test("Serial1 to Serial3 on a Mega, Serial2 on an ESP32 with its pins moved by begin(), the answer back", () => {
+  // nodes: 1 supply 5 V, 2 Mega TX2 (D16) -> ESP32 GPIO 25 (Serial2's RX, moved), 3 ESP32 GPIO 26 (TX, moved) -> Mega RX2 (D17)
+  const mega = "void setup(){ Serial.begin(115200); Serial2.begin(19200); delay(20); Serial2.println(\"PING\"); }\nvoid loop(){ if (Serial2.available()) { String s = Serial2.readStringUntil('\\n'); Serial.print(\"got \"); Serial.println(s); } }";
+  const esp = "void setup(){ Serial2.begin(19200, SERIAL_8N1, 25, 26); }\nvoid loop(){ if (Serial2.available()) { String s = Serial2.readStringUntil('\\n'); Serial2.print(s); Serial2.println(\" PONG\"); } }";
+  const net = { nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [4, 0], v: 3.3 },
+    { id: "U1", name: "A1", kind: "MCU", board: "mega", code: mega, nodes: [0, 1, 1, 0, 2, 3], keys: ["D16", "D17"], has: {} },
+    { id: "U2", name: "A2", kind: "MCU", board: "esp32", code: esp, nodes: [0, 4, 4, 0, 2, 3], keys: ["IO25", "IO26"], has: {} }] };
+  const r = E.transient(net, { tStop: 0.2 }); assert.ok(r.ok, r.error);
+  assert.equal(r.mcu.U1.serial.map(q => q.s).join(""), "got PING PONG\n");
+  assert.equal(r.mcu.U2.serial.length, 0, "Serial2 is not the monitor's port");
+  const p2 = r.mcu.U2.uart.ports.find(q => q.port === 2); assert.deepEqual([p2.rx, p2.tx, p2.to, p2.from], ["IO25", "IO26", ["U1"], ["U1"]]);
+  assert.equal(K.compile("void setup(){ Serial3.begin(9600); }\nvoid loop(){}", B.get("mega")).ok, true);
+});
+
+test("a pin read on the line after pinMode(INPUT_PULLUP) reads its pull-up, not the level from before", () => {
+  const code = "void setup(){ Serial.begin(9600); pinMode(2, INPUT_PULLUP); Serial.println(digitalRead(2) == HIGH ? \"HIGH\" : \"LOW\"); }\nvoid loop(){}";
+  const net = { nodeCount: 3, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "R1", kind: "R", nodes: [2, 0], r: 1e6 },
+    { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2], keys: ["D2"], has: {} }] };
+  const r = E.transient(net, { tStop: 0.02 }); assert.ok(r.ok, r.error);
+  assert.equal(r.mcu.U1.serial.map(q => q.s).join(""), "HIGH\n");
+});
+
+test("a serial line through a divider still links the boards; a divider that leaves too little does not, and says so", () => {
+  const tx = "void setup(){ Serial.begin(9600); delay(10); }\nvoid loop(){ Serial.println(\"hi\"); delay(50); }";
+  const rx = "void setup(){ Serial.begin(9600); }\nvoid loop(){ if (Serial.available()) { String s = Serial.readStringUntil('\\n'); Serial.println(s); } }";
+  // nodes: 1 5 V, 2 the UNO's TX, 3 the divider's tap on the ESP32's RX, 4 3.3 V
+  const mk = (r1, r2) => ({ nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [4, 0], v: 3.3 }, { id: "R1", kind: "R", nodes: [2, 3], r: r1 }, { id: "R2", kind: "R", nodes: [3, 0], r: r2 },
+    { id: "U1", name: "A1", kind: "MCU", board: "uno", code: tx, nodes: [0, 1, 1, 0, 2], keys: ["D1"], has: {} },
+    { id: "U2", name: "A2", kind: "MCU", board: "esp32", code: rx, nodes: [0, 4, 4, 0, 3], keys: ["IO3"], has: {} }] });
+  const ok = E.transient(mk(1000, 2000), { tStop: 0.15 }); assert.ok(ok.ok, ok.error);
+  assert.match(ok.mcu.U2.serial.map(q => q.s).join(""), /^(hi\n){2,3}$/);
+  assert.deepEqual(ok.mcu.U1.uart.to, ["U2"]);
+  const low = E.transient(mk(10000, 2000), { tStop: 0.15 }); assert.ok(low.ok, low.error);
+  assert.equal(low.mcu.U2.serial.length, 0);
+  assert.ok(low.mcu.U2.warnings.some(w => /Serial from A1 idles at 0\.8\d V on RX, below the 2\.4\d V this board reads as high: nothing is received/.test(w)), low.mcu.U2.warnings.join("; "));
+});
+
+test("bytes that arrive while a sketch sits in delay() do not cut the delay short; a read that waits goes on at once", () => {
+  const talk = "void setup(){ Serial.begin(9600); delay(20); Serial.println(\"A\"); }\nvoid loop(){}";
+  const slow = "void setup(){ Serial.begin(9600); pinMode(13, OUTPUT); }\nvoid loop(){ digitalWrite(13, HIGH); delay(100); digitalWrite(13, LOW); delay(100); }";
+  const wait = "void setup(){ Serial.begin(9600); Serial.setTimeout(5000); String s = Serial.readStringUntil('\\n'); Serial.println(millis()); }\nvoid loop(){}";
+  const mk = code => ({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "R1", kind: "R", nodes: [3, 0], r: 1e4 },
+    { id: "U1", name: "A1", kind: "MCU", board: "uno", code: talk, nodes: [0, 1, 1, 0, 2], keys: ["D1"], has: {} },
+    { id: "U2", name: "A2", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2, 3], keys: ["D0", "D13"], has: {} }] });
+  const r = E.transient(mk(slow), { tStop: 0.25 }); assert.ok(r.ok, r.error);
+  const y = r.nodes[3], dn = r.t.find((t, k) => k > 0 && y[k - 1] > 2.5 && y[k] <= 2.5);
+  near(dn, 0.1, 0.002, "pin 13 goes low after its 100 ms, though a byte came at 20 ms");
+  const w = E.transient(mk(wait), { tStop: 0.1 }); assert.ok(w.ok, w.error);
+  near(+w.mcu.U2.serial[0].s, 20, 2, "readStringUntil() returns when the line comes, not at its time-out");
+});

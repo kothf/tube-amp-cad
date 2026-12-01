@@ -354,6 +354,37 @@
     .cd-line.err { background: rgba(255, 123, 114, 0.16); box-shadow: inset 2px 0 0 var(--bad); } .cd-line.warn { background: rgba(255, 179, 0, 0.1); box-shadow: inset 2px 0 0 var(--warn); }
     .cd-line { display: inline-block; min-width: 100%; }
     .cd-c { color: #6e7f93; font-style: italic; } .cd-s { color: #a5d6a7; } .cd-p { color: #c792ea; } .cd-n { color: #f78c6c; } .cd-k { color: #79c0ff; } .cd-f { color: #ffd54f; }
+    .cd-tabs { display: flex; gap: 2px; padding: 3px 6px 0; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; flex: none; scrollbar-width: thin; }
+    .cd-tabs[hidden] { display: none; }
+    .cd-tab { flex: none; padding: 3px 10px 4px; font-size: 12px; color: var(--muted); background: none; border: 1px solid transparent; border-bottom: 0; border-radius: 5px 5px 0 0; cursor: pointer; white-space: nowrap; }
+    .cd-tab:hover { color: var(--text); background: var(--panel2); }
+    .cd-tab.active { color: var(--text); background: var(--bg); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
+    .cd-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .cd-dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle; }
+    .cd-comp { position: absolute; z-index: 5; min-width: 260px; max-width: min(520px, 96%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cd-comp[hidden] { display: none; }
+    .cd-comp ul { list-style: none; margin: 0; padding: 3px 0; max-height: 190px; overflow-y: auto; }
+    .cd-ci { display: flex; gap: 8px; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
+    .cd-ci[aria-selected="true"] { background: rgba(0, 229, 255, 0.16); box-shadow: inset 2px 0 0 var(--accent); }
+    .cd-ck { flex: none; width: 12px; text-align: center; color: var(--muted); } .cd-ci.k-net .cd-ck { color: var(--ok); } .cd-ci.k-fn .cd-ck, .cd-ci.k-method .cd-ck { color: #ffd54f; } .cd-ci.k-pin .cd-ck { color: #79c0ff; }
+    .cd-cl { flex: none; color: var(--text); } .cd-cd { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); text-align: right; }
+    .cd-cdoc { padding: 4px 8px; border-top: 1px solid var(--line); color: var(--muted); font: 12px/1.4 system-ui, sans-serif; white-space: normal; } .cd-cdoc[hidden] { display: none; }
+    .cd-box { display: flex; flex-direction: column; flex: 1; min-height: 0; } .cd-box[hidden] { display: none; }
+    .cd-ai-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: 6px; }
+    #cd-ai-form { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; font-size: 12px; } #cd-ai-form[hidden] { display: none; }
+    #cd-ai-text { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.4 system-ui, sans-serif; padding: 4px 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+    #cd-ai-text[aria-invalid="true"] { border-color: var(--bad); } #cd-ai-form .cd-note { padding: 0; }
+    .cd-ai-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 10px; font-size: 12px; } #cd-ai-form .cd-ai-row { padding: 0; }
+    .cd-ai-row .btn { padding: 2px 10px; font-size: 12px; }
+    .cd-ai-text { padding: 6px 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cd-ai-diffhead { padding: 6px 10px 2px; font-size: 12px; } .cd-plus { color: var(--ok); } .cd-minus { color: var(--bad); }
+    .cd-diff { margin: 2px 10px; border: 1px solid var(--line); border-radius: 4px; overflow: auto; max-height: 46vh; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); }
+    .cd-dl { display: flex; white-space: pre; min-width: max-content; } .cd-dl.add { background: rgba(63, 185, 80, 0.16); } .cd-dl.del { background: rgba(255, 123, 114, 0.14); }
+    .cd-dn { flex: none; width: 30px; padding-right: 6px; text-align: right; color: var(--muted); user-select: none; } .cd-ds { flex: none; width: 12px; color: var(--muted); }
+    .cd-dl.add .cd-ds { color: var(--ok); } .cd-dl.del .cd-ds { color: var(--bad); } .cd-dg { padding: 0 8px; color: var(--muted); font-style: italic; }
+    #cd-ai-seen { margin: 8px 10px 0; font-size: 12px; color: var(--muted); } #cd-ai-seen summary { cursor: pointer; }
+    #cd-ai-ctx { margin: 4px 0 0; padding: 6px 8px; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; color: var(--text); }
+    #cd-ai-wrap .menu-list { min-width: 220px; }
     .cd-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 3px 10px; border-top: 1px solid var(--line); font-size: 12px; }
     .cd-foot #cd-keys { margin-left: auto; }
     .cd-st.ok { color: var(--ok); } .cd-st.warn { color: var(--warn); } .cd-st.bad { color: var(--bad); font-weight: 600; }
@@ -370,6 +401,9 @@
     .cd-note.warn { color: var(--warn); } .cd-note.bad { color: var(--bad); } .cd-note .btn { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
     #cd-serial { flex: 1; min-height: 0; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    /* the monitor's notes never push the log out: they scroll within a third of the box */
+    #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .cd-send { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px; border-top: 1px solid var(--line); font-size: 12px; }
     .cd-send input[type=text] { flex: 1; min-width: 80px; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 2px 6px; }
     .cd-send .btn { padding: 1px 8px; font-size: 12px; }
@@ -975,9 +1009,18 @@
             <button class="btn" id="btn-sw-run" title="Run the sweep; press again to stop">▶ Run</button>
           </span>
           <span class="bom-tools" data-for="code">
-            <label class="cd-need" title="The board whose sketch is shown">Board <select id="cd-board" class="tol-sel"></select></label>
             <label class="cd-need" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
             <button class="btn cd-need" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
+            <button class="btn cd-need" id="btn-cd-consts" title="Write a constant for each named net on this board's pins into the sketch (a net RELAY on pin 7 gives const int RELAY = 7;). Typing a net's name in the editor offers the same">Pin names</button>
+            <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
+              <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
+              <span class="menu-list" role="menu" hidden>
+                <button class="menu-item" role="menuitem" data-ai-act="write" title="Describe what the board should do; the AI writes the sketch, with pin constants named after your nets">Write code…</button>
+                <button class="menu-item" role="menuitem" data-ai-act="explain" title="What the sketch does, or the lines selected in the editor">Explain</button>
+                <button class="menu-item" role="menuitem" data-ai-act="fix" title="The check's errors or what stopped the last run, turned into a fix you accept or discard">Fix errors</button>
+                <button class="menu-item" role="menuitem" data-ai-act="check" title="Mismatches between the sketch and the wiring: PWM on a pin without it, a button with no pull-up, a load straight on a pin, a voltage over the converter's range">Check against the circuit</button>
+                <button class="menu-item" role="menuitem" data-ai-act="change" title="Say what to change (debounce the button, add a 30 s delay); the change is shown line by line before it goes in">Change…</button>
+              </span></span></span>
             <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
             <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
             <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
@@ -1507,6 +1550,8 @@
   <script src="bsim4.js?v=dev"></script>
   <script src="mcu-boards.js?v=dev"></script>
   <script src="mcu-sketch.js?v=dev"></script>
+  <script src="mcu-complete.js?v=dev"></script>
+  <script src="mcu-ai.js?v=dev"></script>
   <script src="sim-digital.js?v=dev"></script>
   <script src="sim-engine.js?v=dev"></script>
   <script src="koren-fit.js?v=dev"></script>

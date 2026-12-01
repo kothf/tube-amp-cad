@@ -31,7 +31,7 @@ import { cad, check } from "./harness.mjs";
   await cad.click("#btn-mcu-code");
   await cad.waitForSelector("#cd-text");
   const tab = await cad.evaluate(() => ({ on: document.querySelector('.dock-tab[data-tab="code"]').classList.contains("active"), code: document.getElementById("cd-text").value, focus: document.activeElement.id,
-    status: document.getElementById("cd-status").textContent, gutter: document.getElementById("cd-gutter").textContent.split("\n").length, board: document.getElementById("cd-board").selectedOptions[0].textContent, note: document.getElementById("cd-serial-note").textContent }));
+    status: document.getElementById("cd-status").textContent, gutter: document.getElementById("cd-gutter").textContent.split("\n").length, board: document.querySelector(".cd-tab.active").textContent, note: document.getElementById("cd-serial-note").textContent }));
   check(tab.on && tab.code.startsWith("void setup()") && tab.focus === "cd-text", "Edit code opens the Code tab on the sketch, the cursor in the editor");
   check(/Ready to run/.test(tab.status) && tab.gutter === 14 && /A1 · Arduino UNO R3/.test(tab.board), `the sketch is checked (${tab.status}), its lines numbered, its board named (${tab.board})`);
   check(/Nothing yet/.test(tab.note), "the serial monitor says what to do before the first run");

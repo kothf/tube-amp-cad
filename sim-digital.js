@@ -325,6 +325,8 @@
       // the chip's own resistors on its strapping pins are on from reset until the sketch sets the pin
       m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined;
       m.bootPull = new Map(board.pins.filter(p => p.boot && p.boot.pull).map(p => [p.key, p.boot.pull]));
+      // the hardware serial ports and their pins (mcu-boards.js, uarts); so: how much of the port's output has gone out
+      m.uarts = Object.keys(board.uarts || {}).map(n => ({ port: +n, name: "Serial" + (+n || ""), rx: board.uarts[n][0], tx: board.uarts[n][1], so: { k: 0, n: 0 }, heard: new Set(), idle: false }));
       return m;
     }
     const mcuPin = (key, node) => ({ key, node, mode: Z, s0: 0, target: 0, t0: -1, pwm: null, lvl: 0, rd: 0, rt: [0], rv: [UNK], used: false, touched: false });
@@ -443,6 +445,66 @@
       return ok;
     }
     // an accepted time t: start, reset or wake the sketch
+    // Serial between boards: what one board prints goes to every board whose RX pin is wired to its TX pin, byte by
+    // byte as it is printed (the line's waveform itself is not played). A board listening at another baud rate gets
+    // rubbish, as on the bench, and its report says so.
+    // a port's pin now: the board's own, or the one begin(baud, config, rx, tx) named on a chip that can move them
+    function uartKey(m, u, k) {
+      const sp = m.run && m.run.port(u.port), n = sp && m.board.remapUart ? (k === "tx" ? sp.txPin : sp.rxPin) : undefined;
+      return n !== undefined ? m.board.pinOf(n) : u[k];
+    }
+    const uartNode = (m, u, k) => { const key = uartKey(m, u, k), p = key && m.pins.get(key); return p ? p.node : -1; };
+    // the ports of other boards whose RX pin is on this port's TX wire, or one resistor away from it (a series
+    // resistor, the tap of a divider that brings 5 V down for a 3.3 V board)
+    const uartRes = els.filter(e => e.kind === "R" && e.nodes && e.nodes.length === 2 && e.r > 0 && e.r <= 1e5);
+    function uartLinks(m, u) {
+      const n = uartNode(m, u, "tx"), out = [], g = m.e.nodes[0];
+      if (n < 0 || n === g) return out;
+      const reach = new Set([n]);
+      uartRes.forEach(e => { const k = e.nodes[0] === n ? e.nodes[1] : e.nodes[1] === n ? e.nodes[0] : -1; if (k > 0 && k !== g) reach.add(k); });
+      mcus.forEach(o => { if (o !== m) o.uarts.forEach(v => { const k = uartNode(o, v, "rx"); if (k !== o.e.nodes[0] && reach.has(k)) out.push({ m: o, u: v, direct: k === n }); }); });
+      // a supply rail is one resistor from many pins (pull-ups): a link through a resistor counts only where nothing is wired straight
+      return out.some(q => q.direct) ? out.filter(q => q.direct) : out;
+    }
+    // a port that has begun holds its TX pin high between bytes
+    function uartIdle(m, t) {
+      m.uarts.forEach(u => {
+        if (u.idle) return; const sp = m.run.port(u.port); if (!sp || !sp.baud) return;
+        u.idle = true; u.idleT = t; const key = uartKey(m, u, "tx"), p = key && m.pins.get(key);
+        if (p && !p.touched && p.mode !== OUT) { pinSet(m, p, OUT, 1, t); u.drove = true; }
+      });
+    }
+    // what a port has printed since the last call goes, a byte for a byte, to the ports that listen on its wire
+    function uartSend(m, t) {
+      m.uarts.forEach(u => {
+        const sp = m.run.port(u.port); if (!sp || !sp.baud) return;
+        const out = sp.out, so = u.so;
+        if (so.k >= out.length || (so.k === out.length - 1 && so.n >= out[so.k].s.length)) return;
+        let text = "";
+        for (; so.k < out.length; so.k++, so.n = 0) { text += out[so.k].s.slice(so.n); so.n = out[so.k].s.length; if (so.k === out.length - 1) break; }
+        const baud = sp.baud;
+        uartLinks(m, u).forEach(({ m: o, u: v }) => {
+          const rp = o.run && o.run.port(v.port);
+          if (!rp || !rp.baud) return;   // not started, or not listening: the bytes are lost
+          const same = Math.abs(rp.baud - baud) <= 0.03 * baud, key = m.id + ":" + u.port;
+          // the line's high level as this board's RX pin sees it (the TX pin idles high): too low to be read as high, nothing arrives
+          const rk = uartKey(o, v, "rx"), hi = rk && u.drove && t > u.idleT + 1e-5 ? mcuVolts(o, rk) : Infinity, need = o.board.elec.vih * mcuVcc(o);
+          if (hi < need) { if (!v.heard.has(key + "v")) { v.heard.add(key + "v"); o.run.warnings.push(`${u.name} from ${m.e.name || m.id} idles at ${hi.toFixed(2)} V on ${o.board.pinName(rk)}, below the ${need.toFixed(2)} V this board reads as high: nothing is received`); } return; }
+          if (!same && !v.heard.has(key)) { v.heard.add(key); o.run.warnings.push(`${u.name} from ${m.e.name || m.id} comes at ${baud} baud, but ${v.name} here listens at ${rp.baud}: it reads rubbish`); }
+          if (o.run.input(same ? text : text.replace(/[^]/g, "\uFFFD"), v.port, t - o.off)) o.soft = Math.min(o.soft, t);
+        });
+      });
+    }
+    // for the report: per port, the boards on each end of its wires
+    function uartReport(m) {
+      const ports = m.uarts.map(u => {
+        const sp = m.run && m.run.port(u.port), from = [];
+        mcus.forEach(o => { if (o !== m) o.uarts.forEach(v => { if (uartLinks(o, v).some(q => q.m === m && q.u === u)) from.push(o.id); }); });
+        return { port: u.port, name: u.name, tx: uartKey(m, u, "tx") || null, rx: uartKey(m, u, "rx") || null, begun: !!(sp && sp.baud), baud: sp ? sp.baud : 0, to: [...new Set(uartLinks(m, u).map(q => q.m.id))], from: [...new Set(from)] };
+      });
+      const p0 = ports.find(q => q.port === 0);
+      return { to: p0 ? p0.to : [], from: p0 ? p0.from : [], ports };
+    }
     function mcuAdvance(m, t) {
       m.t = t;
       const ok = mcuPower(m);
@@ -452,7 +514,7 @@
       if (!m.run) {
         if (m.boot === undefined) { m.boot = bootCheck(m); if (m.doubt === undefined) m.doubt = m.boot ? "" : bootDoubt(m); }
         if (m.boot) return;
-        m.run = m.comp.start(mcuHost(m)); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
+        m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
       }
       const run = m.run, after = w => (w === Infinity ? Infinity : Math.max(w + m.off, t * (1 + 1e-12) + 1e-12));
       // interrupts first: the edges of the watched pins, the timers due; an edge a pulseIn() waited for wakes the sketch
@@ -463,6 +525,8 @@
         m.soft = after(w);
       }
       m.alarm = after(run.alarm);
+      uartIdle(m, t);
+      if (!sim.steady) uartSend(m, t);
     }
     // DC and the steady analyses: the sketch from reset, on the solution x, until it first waits in loop()
     // (or has gone through loop() once): its pins as they are then, a PWM pin as its average
@@ -489,6 +553,8 @@
           ts = Math.max(w, ts + 1e-9);
           if (run.setupDone && (run.$.slept || run.loops >= 1)) break;
         }
+        // the serial ports the sketch has begun hold their TX pins high
+        m.uarts.forEach(u => { const sp = run.port(u.port), n = sp && sp.baud && m.board.remapUart && sp.txPin !== undefined ? m.board.pinOf(sp.txPin) : u.tx, p = sp && sp.baud && n ? m.pins.get(n) : null; if (p && !p.touched && p.mode !== OUT) pinSet(m, p, OUT, 1, 0); });
         sim.steady = false;
         m.dcRun = run;
         m.pins.forEach(p => { p.s0 = p.target; if (p.pwm) { p.spwm = { f: p.pwm.f, duty: p.pwm.duty }; p.s0 = p.target = p.pwm.duty; p.mode = OUT; p.pwm = null; } });
@@ -532,7 +598,7 @@
         if (m.floats.size) warnings.push(`${[...m.floats].map(k => m.board.pinName(k)).join(", ")} ${m.floats.size > 1 ? "are" : "is"} read but not wired: an open input floats on the real board (here it reads 0)`);
         out[m.id] = {
           board: m.board.id, ok: c.ok, errors: c.errors, warnings,
-          error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null,
+          error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : [], baud: run ? run.$.ser.baud : 0,
           line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
           pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
@@ -687,9 +753,9 @@
     sim.forget = () => {
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
-      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; if (m.run) { m.run.serial.length = 0; m.run.$.ser.size = 0; } });
+      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; if (m.run) { uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
     };
-    sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; m.run.input(text); m.soft = Math.min(m.soft, m.t); return true; };
+    sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
     sim.state = key => { const n = nets.get(key); return n ? n.v : null; };
     return sim;
   }

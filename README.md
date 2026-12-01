@@ -788,6 +788,27 @@ the circuit that was on the sheet.
     Transient tab draws the last seconds as they come;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
+  - the editor completes as you type (Ctrl+Space for the whole list): the
+    board's pins, the nets its pins are wired to (`LED_PIN`, `RELAY_PIN`
+    from your net labels), the Arduino functions with their arguments and a
+    line of help, your own functions and variables; *Pin names* writes the
+    `const int … = …;` lines for every wired pin, and a constant that no
+    longer matches the wiring gets a warning (*Pin names* puts it right);
+  - several boards on one sheet: a tab per board with a dot on the one whose
+    sketch has an error, a *Name* for each board (drawn over it), the edited
+    board framed on the sheet, double-click on a board opens its sketch, the
+    serial monitor for *This board* or *All boards* in one log, *Copy from
+    another board* in the examples list; boards wired TX to RX (and ground)
+    hear each other's `Serial.print()`, also through a series resistor or a
+    divider between a 5 V and a 3.3 V board; a baud mismatch gives garbage
+    and a warning, as on the bench; `Serial1` to `Serial3` on the Mega,
+    `Serial1` on the Leonardo, Micro, UNO R4 and Pico, `Serial2` on the
+    ESP32 (or any pins by `begin(baud, SERIAL_8N1, rx, tx)`);
+  - an *AI* menu in the editor (your own key, as the other AI features):
+    Write the sketch for this circuit, Explain, Fix the error, Check against
+    the circuit, Change…; the answer comes as a diff you accept or drop;
+    once accepted it is run with the circuit, and what fails goes back to
+    the model for one more try;
   - in the steady-state run a PWM pin switches as the square wave it is when
     nothing else sets the cycle, so a filter after it shows its ripple;
   - the ESP chips' strapping pins are checked as a board starts: a load that

@@ -384,7 +384,7 @@ void loop() {
   }
 
   function CadMcu(cad) {
-    const { S, buildNetlist, commit, desig, parseEng, render, setStatus, showDock, startPlacing, topo, transient, workerUrl } = cad;
+    const { S, aiParts, aiSettings, buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock, startPlacing, topo, transient, workerUrl } = cad;
     const KEY = "tubecad_code";
     const opts = { times: false };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* no storage */ }
@@ -397,7 +397,15 @@ void loop() {
     const boards = () => S.comps.filter(c => c.type === "mcu");
     const current = () => { const list = boards(); return list.find(c => c.id === M.id) || list[0] || null; };
     const boardOf = c => McuBoards.get(c.params.board);
-    const nameOf = c => `${desig(c) || "board"} · ${boardOf(c).name}`;
+    const ownName = c => String(c.params.name || "").trim();
+    const nameOf = c => `${desig(c) || "board"} · ${ownName(c) ? `${ownName(c)} (${boardOf(c).name})` : boardOf(c).name}`;
+    // the named nets on the board's pins a sketch can use: [{ key, net }] (a supply or ground net is not a pin's name)
+    function netsOf(c) {
+      const T = topo(), B = boardOf(c), out = [];
+      B.pins.forEach(p => { if (p.n === undefined) return; const net = T.pinNet.get(c.id + ":" + p.key); if (net === undefined || (net === 0 && T.hasGround)) return; const name = netName(net, T); if (name) out.push({ key: p.key, net: name }); });
+      return out;
+    }
+    const constsOf = c => McuComplete.netConsts(boardOf(c), netsOf(c), String(c.params.code || ""));
 
     // ---- the check: the sketch compiled for its board (mcu-sketch.js), and what the last run said ----
     function check() {
@@ -406,6 +414,7 @@ void loop() {
       const r = McuSketch.compile(String(c.params.code || ""), boardOf(c));
       r.errors.forEach(e => M.problems.push({ kind: "err", line: e.line || 0, msg: e.msg }));
       r.warnings.forEach(w => M.problems.push({ kind: "warn", line: w.line || 0, msg: w.msg }));
+      constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}). Pin names sets it to the wiring` }); });
       const run = M.run;
       if (run && !M.stale && r.ok) {
         if (run.error) M.problems.push({ kind: "err", line: run.error.line || 0, msg: `the sketch stopped here in the run: ${run.error.msg}` });
@@ -446,8 +455,9 @@ void loop() {
       ta.scrollTop = Math.max(0, (n - 4) * lh); scroll();
     }
     // the typed text into the part: at once (a run started now takes it), an undo step when the typing pauses
-    function onInput() {
+    function onInput(quiet) {
       const c = current(), ta = $("cd-text"); if (!c) return;
+      if (quiet === true) closeComp(); else if (opts.complete !== false) showComp(false); else closeComp();
       c.params.code = ta.value; typed = true; M.undo = null;
       if (M.run || M.runError) M.stale = true;
       paint();
@@ -461,8 +471,59 @@ void loop() {
       typed = false; commit();
       const el = $("cd-saved"); if (el) el.textContent = "Kept in the circuit";
     }
+    // ---- completion: what fits at the caret, in a list under it ----
+    const CP = { res: null, k: 0, cw: 0, over: -1 };
+    function caretXY(ta, pos) {
+      const before = ta.value.slice(0, pos), line = before.split("\n").length - 1, col = before.length - (before.lastIndexOf("\n") + 1), cs = getComputedStyle(ta);
+      if (!CP.cw) { const cv = document.createElement("canvas").getContext("2d"); cv.font = cs.font || `${cs.fontSize} ${cs.fontFamily}`; CP.cw = cv.measureText("M".repeat(20)).width / 20 || 7.2; }
+      const lh = parseFloat(cs.lineHeight) || 17;
+      return { x: parseFloat(cs.paddingLeft) + col * CP.cw - ta.scrollLeft, y: parseFloat(cs.paddingTop) + (line + 1) * lh - ta.scrollTop, lh };
+    }
+    function closeComp() {
+      const box = $("cd-comp"), ta = $("cd-text"); CP.res = null;
+      if (box && !box.hidden) { box.hidden = true; box.innerHTML = ""; ta.removeAttribute("aria-activedescendant"); ta.setAttribute("aria-expanded", "false"); }
+    }
+    function showComp(forced) {
+      const ta = $("cd-text"), box = $("cd-comp"), c = current(); if (!c || !box) return;
+      if (ta.selectionStart !== ta.selectionEnd) { closeComp(); return; }
+      const res = McuComplete.list(boardOf(c), ta.value, ta.selectionStart, netsOf(c), { forced });
+      if (!res) { closeComp(); if (forced) setStatus("idle", "Nothing to complete here"); return; }
+      CP.res = res; CP.k = 0; CP.forced = !!forced;
+      const KIND = { fn: "ƒ", method: "ƒ", net: "⏚", pin: "●", const: "#", key: "·", own: "x", snip: "…", obj: "○", header: "h" };
+      box.innerHTML = `<ul role="listbox" id="cd-comp-list" aria-label="Completions">${res.items.map((it, k) => `<li role="option" id="cd-comp-${k}" data-k="${k}" class="cd-ci k-${it.kind}" aria-selected="${k === 0}"><span class="cd-ck" aria-hidden="true">${KIND[it.kind] || ""}</span><span class="cd-cl">${escH(it.label)}</span><span class="cd-cd">${escH(it.detail)}</span></li>`).join("")}</ul><div class="cd-cdoc" id="cd-comp-doc"></div>`;
+      box.hidden = false; ta.setAttribute("aria-expanded", "true");
+      const xy = caretXY(ta, res.from), area = ta.parentElement, w = box.offsetWidth, h = box.offsetHeight;
+      box.style.left = Math.max(0, Math.min(xy.x, area.clientWidth - w - 4)) + "px";
+      box.style.top = (xy.y + h > area.clientHeight - 2 && xy.y - xy.lh - h > 0 ? xy.y - xy.lh - h : xy.y) + "px";
+      markComp();
+    }
+    function markComp() {
+      const res = CP.res; if (!res) return;
+      const ta = $("cd-text"), it = res.items[CP.k];
+      $("cd-comp").querySelectorAll(".cd-ci").forEach((li, k) => { li.setAttribute("aria-selected", String(k === CP.k)); if (k === CP.k) li.scrollIntoView({ block: "nearest" }); });
+      ta.setAttribute("aria-activedescendant", "cd-comp-" + CP.k);
+      $("cd-comp-doc").textContent = it.doc || (it.kind === "snip" ? it.detail : ""); $("cd-comp-doc").hidden = !$("cd-comp-doc").textContent;
+    }
+    function takeComp(k) {
+      const res = CP.res, ta = $("cd-text"); if (!res) return;
+      const o = McuComplete.apply(ta.value, res, res.items[k === undefined ? CP.k : k]);
+      closeComp(); ta.focus(); ta.setRangeText(o.code.slice(res.from, o.code.length - (ta.value.length - res.to)), res.from, res.to, "end"); ta.setSelectionRange(o.caret, o.caret);
+      onInput(true);
+      if (ta.value[o.caret] === ")" && ta.value[o.caret - 1] === "(") CP.over = o.caret;
+    }
     function onKey(e) {
       const ta = e.target;
+      if ((e.ctrlKey || e.metaKey) && (e.key === " " || e.code === "Space")) { e.preventDefault(); showComp(true); return; }
+      if (CP.res) {
+        const n = CP.res.items.length;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); CP.k = (CP.k + (e.key === "ArrowDown" ? 1 : n - 1)) % n; markComp(); return; }
+        if (e.key === "PageDown" || e.key === "PageUp") { e.preventDefault(); CP.k = Math.max(0, Math.min(n - 1, CP.k + (e.key === "PageDown" ? 8 : -8))); markComp(); return; }
+        if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); takeComp(); return; }
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeComp(); return; }
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") closeComp();
+      }
+      // the ")" completion wrote is typed over, not doubled
+      if (e.key === ")" && CP.over >= 0 && ta.selectionStart === ta.selectionEnd && ta.value[ta.selectionStart] === ")" && ta.selectionStart >= CP.over && !/\n/.test(ta.value.slice(CP.over, ta.selectionStart))) { e.preventDefault(); ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1); CP.over = -1; return; }
       if (e.key === "Escape") { ta.dataset.free = "1"; $("cd-keys").textContent = "Tab now leaves the editor"; return; }
       if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (ta.dataset.free) return;   // after Esc, Tab moves on (no keyboard trap)
@@ -473,12 +534,12 @@ void loop() {
           const block = v.slice(ls, b), out = e.shiftKey ? block.replace(/^ {1,2}/gm, "") : block.replace(/^/gm, "  ");
           ta.setRangeText(out, ls, b, "select");
         }
-        onInput(); return;
+        onInput(true); return;
       }
       if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
         // the new line starts where this one does, two further in after a {
         const v = ta.value, a = ta.selectionStart, ls = v.lastIndexOf("\n", a - 1) + 1, line = v.slice(ls, a), ind = /^[ \t]*/.exec(line)[0] + (/\{\s*$/.test(line) ? "  " : "");
-        e.preventDefault(); ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end"); onInput(); return;
+        e.preventDefault(); ta.setRangeText("\n" + ind, a, ta.selectionEnd, "end"); onInput(true); return;
       }
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); runSketch(); return; }
       if (e.key === "}" ) {
@@ -502,7 +563,13 @@ void loop() {
       if (M.runError) { pre.textContent = ""; say(`The run did not finish: ${escH(M.runError)} <button type="button" class="btn" data-act="run">Run again</button>`, "bad"); return; }
       if (!run) { pre.textContent = ""; say("Nothing yet. ▶ Run sketch runs the sketch with the circuit for the time set above; what it prints with Serial.print() appears here. <a href=\"help.html#sim-mcu\" target=\"_blank\" rel=\"noopener\">How it works</a>"); return; }
       let text = "";
-      if (opts.times) { let open = false; run.serial.forEach(q => q.s.split(/(?<=\n)/).forEach((ln, i) => { text += (open && i === 0 ? "" : `[${q.t.toFixed(3)} s] `) + ln; open = !ln.endsWith("\n"); })); }
+      const all = opts.who === "all" && boards().length > 1 ? (L.on && L.last && L.last.mcu) || (lastResult && lastResult.mcu) : null;
+      if (all) {
+        // every board's lines in the order they were printed, each with its board in front
+        const rows = []; boards().forEach(b => { const r = b.id === c.id ? run : all[b.id]; if (r) r.serial.forEach(q => rows.push({ t: q.t, s: q.s, who: desig(b) })); });
+        rows.sort((a, b) => a.t - b.t);
+        rows.forEach(q => q.s.replace(/\n$/, "").split("\n").forEach(ln => { text += `${opts.times ? `[${q.t.toFixed(3)} s] ` : ""}${q.who}: ${ln}\n`; }));
+      } else if (opts.times) { let open = false; run.serial.forEach(q => q.s.split(/(?<=\n)/).forEach((ln, i) => { text += (open && i === 0 ? "" : `[${q.t.toFixed(3)} s] `) + ln; open = !ln.endsWith("\n"); })); }
       else text = run.serial.map(q => q.s).join("");
       pre.textContent = text;
       const notes = [];
@@ -512,9 +579,24 @@ void loop() {
       if (!run.powered && !run.serial.length) notes.push(boardOf(c).power.usb ? "The board had no supply in this run, so the sketch did not start: power it from USB (Powered from, in the inspector), or feed its VIN or 5V pin." : "The board had no supply in this run, so the sketch did not start: feed its supply pins from the circuit (this board has no USB).");
       else if (run.boot) notes.push(`The board did not start its sketch: ${escH(run.boot)}.`);
       else if (!run.ok) notes.push("The sketch has errors, so it did not run.");
-      if (run.doubt && !run.boot) notes.push(`The real board may not start: ${escH(run.doubt)}.`);
       else if (run.error) notes.push(`The sketch stopped at line ${run.error.line}: ${escH(run.error.msg)}.`);
       else if (!run.serial.length) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
+      const ids = l => l.map(id => { const b = S.comps.find(k => k.id === id); return b ? desig(b) : id; }).join(", ");
+      const B0 = boardOf(c);
+      ((run.uart && run.uart.ports) || []).forEach(q => {
+        const pn = k => (k ? B0.pinName(k) : "");
+        if (q.port === 0) {
+          if (q.to.length) notes.push(`Its TX pin is wired to the RX pin of ${ids(q.to)}: what this sketch prints, ${q.to.length > 1 ? "they read" : "that board reads"}.`);
+          if (q.from.length) notes.push(`Its RX pin is wired to the TX pin of ${ids(q.from)}: Serial.read() takes what ${q.from.length > 1 ? "they print" : "that board prints"}.`);
+        } else if (q.begun) {
+          if (q.to.length) notes.push(`${q.name} sends on ${pn(q.tx)} to ${ids(q.to)}.`);
+          if (q.from.length) notes.push(`${q.name} hears ${ids(q.from)} on ${pn(q.rx)}.`);
+        } else if (q.to.length || q.from.length) {
+          notes.push(B0.usbSerial ? `On this board Serial is the USB port only. Pins ${pn(q.rx)} and ${pn(q.tx)}, wired to ${ids([...new Set(q.to.concat(q.from))])}, are ${q.name}: use ${q.name}.begin() and ${q.name}.print() to talk over them.`
+            : `Pins ${[pn(q.rx), pn(q.tx)].filter(Boolean).join(" and ")}, wired to ${ids([...new Set(q.to.concat(q.from))])}, are ${q.name}, which this sketch has not begun.`);
+        }
+      });
+      if (run.doubt && !run.boot) notes.push(`The real board may not start: ${escH(run.doubt)}.`);
       if (run.ok && run.powered && !run.error && !run.boot) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${run.resets > 1 ? `, the board restarted ${run.resets - 1} time${run.resets === 2 ? "" : "s"} (its supply dropped)` : ""}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
       say(notes.join("<br>"), M.stale && !L.on ? "warn" : "");
       if (!L.on || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !L.scrolled) pre.scrollTop = pre.scrollHeight;
@@ -522,16 +604,28 @@ void loop() {
     }
 
     // ---- the tools and the whole tab ----
+    // a tab per board: its designator and name, a dot when its sketch has errors
+    const sketchOk = b => McuSketch.compile(String(b.params.code || ""), boardOf(b)).ok;
+    function showTabs() {
+      const el = $("cd-tabs"), c = current(), list = boards(); if (!el) return;
+      // each tab is brought up to date in place: a tab replaced under the pointer would lose the click on it
+      const have = [...el.children], same = have.length === list.length && list.every((b, k) => have[k].dataset.id === b.id);
+      if (!same) el.innerHTML = list.map(b => `<button type="button" role="tab" class="cd-tab" id="cd-tab-${b.id}" data-id="${b.id}" aria-controls="cd-text"></button>`).join("");
+      list.forEach((b, k) => {
+        const t = el.children[k], on = b === c, bad = !sketchOk(b), html = `${escH(nameOf(b))}${bad ? `<span class="cd-dot" aria-hidden="true"></span><span class="sr-only">, has errors</span>` : ""}`;
+        if (t.dataset.html !== html) { t.dataset.html = html; t.innerHTML = html; }
+        t.classList.toggle("active", on); t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; t.title = `${boardOf(b).name}${bad ? ": its sketch has errors" : ""}`;
+      });
+      el.hidden = !list.length;
+    }
     function syncTools() {
-      const sel = $("cd-board"), ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
-      if (sel && document.activeElement !== sel) {
-        const html = list.length ? list.map(b => `<option value="${b.id}">${escH(nameOf(b))}</option>`).join("") : `<option value="">No board</option>`;
-        if (sel.innerHTML !== html) sel.innerHTML = html;
-        sel.value = c ? c.id : ""; sel.disabled = list.length < 2;
-        sel.title = list.length < 2 ? "The board whose sketch is shown (this sheet has one)" : "The board whose sketch is shown";
-      }
+      const ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
+      showTabs();
+      const who = $("cd-who"); if (who) { who.hidden = list.length < 2; who.value = opts.who === "all" ? "all" : "one"; }
       if (ex && c) {
-        const B = boardOf(c), html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => exampleFits(x, B)).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("");
+        const B = boardOf(c), others = list.filter(b => b !== c && String(b.params.code || "").trim());
+        const html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => exampleFits(x, B)).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("")
+          + (others.length ? `<optgroup label="${window.I18n && window.I18n.lang === "ru" ? window.I18n.ru("Copy from another board") : "Copy from another board"}">${others.map(b => `<option value="board:${b.id}">${escH(nameOf(b))}</option>`).join("")}</optgroup>` : "");
         if (ex.innerHTML !== html) ex.innerHTML = html;
       }
       if (st && document.activeElement !== st) st.value = transient.opts.stop;
@@ -540,7 +634,7 @@ void loop() {
       const lv = $("btn-cd-live");
       if (lv) { lv.textContent = L.on || L.starting ? "■ Stop live" : "▶ Run live"; lv.classList.toggle("active", L.on); lv.setAttribute("aria-pressed", String(L.on)); }
       const send = $("cd-send"), sb = $("btn-cd-send"), hint = $("cd-send-hint");
-      if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? "Enter sends" : "Works while Run live is on"; }
+      if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? (list.length > 1 && c ? `Enter sends to ${desig(c)}` : "Enter sends") : "Works while Run live is on"; }
       document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
     }
     function build() {
@@ -550,13 +644,15 @@ void loop() {
           <p><button type="button" class="btn primary" data-add="uno">Add an Arduino UNO R3</button> <button type="button" class="btn" data-add="nano">Add an Arduino Nano</button> <button type="button" class="btn" data-add="esp32">Add an ESP32-DevKitC</button></p></div>
         <div class="cd-main" id="cd-main">
           <div class="cd-edit">
+            <div id="cd-tabs" class="cd-tabs" role="tablist" aria-label="Boards on this sheet"></div>
             <div class="cd-code"><div class="cd-gutter-box" aria-hidden="true"><pre id="cd-gutter"></pre></div>
-              <div class="cd-area"><pre id="cd-hl" aria-hidden="true"></pre><textarea id="cd-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch" aria-describedby="cd-status cd-keys"></textarea></div></div>
-            <div class="cd-foot"><span id="cd-status" class="cd-st" role="status" aria-live="polite"></span><span id="cd-saved" class="muted" role="status" aria-live="polite"></span><span id="cd-undo"></span><span id="cd-keys" class="muted">Tab indents · Esc, then Tab leaves the editor · Ctrl+Enter runs</span></div>
+              <div class="cd-area"><pre id="cd-hl" aria-hidden="true"></pre><textarea id="cd-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch" aria-describedby="cd-status cd-keys" role="combobox" aria-multiline="true" aria-haspopup="listbox" aria-expanded="false" aria-controls="cd-comp-list" aria-autocomplete="list"></textarea><div id="cd-comp" class="cd-comp" hidden></div></div></div>
+            <div class="cd-foot"><span id="cd-status" class="cd-st" role="status" aria-live="polite"></span><span id="cd-saved" class="muted" role="status" aria-live="polite"></span><span id="cd-undo"></span><span id="cd-keys" class="muted">Tab indents · Ctrl+Space completes · Esc, then Tab leaves the editor · Ctrl+Enter runs</span></div>
             <ul id="cd-problems" class="cd-problems" aria-label="Problems in the sketch" hidden></ul>
           </div>
-          <div class="cd-side" role="region" aria-label="Serial monitor">
-            <div class="cd-side-head"><b>Serial monitor</b><span id="cd-baud" class="muted"></span><span class="cd-grow"></span>
+          <div class="cd-side">
+           <div class="cd-box" id="cd-ser-box" role="region" aria-label="Serial monitor">
+            <div class="cd-side-head"><b>Serial monitor</b><select id="cd-who" class="tol-sel" title="Whose output is shown: the board in the editor, or every board's in the order it was printed" aria-label="Whose output" hidden><option value="one">This board</option><option value="all">All boards</option></select><span id="cd-baud" class="muted"></span><span class="cd-grow"></span>
               <label id="cd-times-wrap" title="The simulation's time in front of each line" hidden><input type="checkbox" id="cd-times"> Time of each line</label>
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
             <div id="cd-serial-note" class="cd-note" role="status" aria-live="polite"></div>
@@ -566,22 +662,55 @@ void loop() {
               <select id="cd-eol" class="tol-sel" title="What is sent after the text" aria-label="Line ending"><option value="nl">Newline</option><option value="">No line ending</option><option value="cr">Carriage return</option><option value="crnl">Both NL and CR</option></select>
               <button type="submit" class="btn" id="btn-cd-send" disabled>Send</button><span id="cd-send-hint" class="muted"></span>
             </form>
+           </div>
+           <div class="cd-box" id="cd-ai" role="region" aria-label="AI helper" hidden>
+            <div class="cd-side-head"><b>AI helper</b><button type="button" class="btn link" id="cd-ai-who" title="The AI provider and model in use: change them in AI settings"></button><span class="cd-grow"></span>
+              <button type="button" class="btn" id="btn-cd-ai-close" title="Close the AI helper and show the serial monitor again">Serial monitor</button></div>
+            <div class="cd-ai-body" id="cd-ai-body">
+              <form id="cd-ai-form" autocomplete="off" hidden>
+                <label for="cd-ai-text" id="cd-ai-ask"></label>
+                <textarea id="cd-ai-text" rows="3" aria-describedby="cd-ai-need"></textarea>
+                <div class="cd-ai-row"><button type="submit" class="btn primary" id="btn-cd-ai-go"></button><span class="muted">Ctrl+Enter sends</span></div>
+                <div id="cd-ai-need" class="cd-note bad" role="alert" hidden></div>
+              </form>
+              <div id="cd-ai-status" class="cd-note" role="status" aria-live="polite" hidden></div>
+              <div id="cd-ai-out"></div>
+              <details id="cd-ai-seen"><summary>What the AI sees</summary><pre id="cd-ai-ctx" tabindex="0"></pre></details>
+            </div>
+           </div>
           </div>
         </div>`;
       const ta = $("cd-text");
       ta.addEventListener("input", onInput);
       ta.addEventListener("keydown", onKey);
-      ta.addEventListener("scroll", scroll);
-      ta.addEventListener("focus", () => { delete ta.dataset.free; $("cd-keys").textContent = "Tab indents · Esc, then Tab leaves the editor · Ctrl+Enter runs"; });
-      ta.addEventListener("blur", flush);
+      ta.addEventListener("scroll", () => { scroll(); closeComp(); });
+      ta.addEventListener("mousedown", () => { closeComp(); CP.over = -1; });
+      $("cd-comp").addEventListener("mousedown", e => { e.preventDefault(); const li = e.target.closest(".cd-ci"); if (li) takeComp(+li.dataset.k); });
+      ta.addEventListener("focus", () => { delete ta.dataset.free; $("cd-keys").textContent = "Tab indents · Ctrl+Space completes · Esc, then Tab leaves the editor · Ctrl+Enter runs"; });
+      ta.addEventListener("blur", () => { closeComp(); flush(); });
+      $("cd-tabs").addEventListener("keydown", e => {
+        const tabs = [...$("cd-tabs").querySelectorAll(".cd-tab")], k = tabs.indexOf(document.activeElement); if (k < 0) return;
+        const to = e.key === "ArrowRight" ? (k + 1) % tabs.length : e.key === "ArrowLeft" ? (k + tabs.length - 1) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+        if (to < 0) return;
+        e.preventDefault(); pick(tabs[to].dataset.id); sync(true); const t = $("cd-tabs").querySelector(".cd-tab.active"); if (t) t.focus();
+      });
       host.addEventListener("click", e => {
+        const tab = e.target.closest(".cd-tab"); if (tab) { if (tab.dataset.id !== M.id) { pick(tab.dataset.id); sync(true); } return; }
         const p = e.target.closest(".cd-prob"); if (p) { const q = M.problems[+p.dataset.k]; if (q && q.line) gotoLine(q.line); return; }
         const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
+      $("cd-ai").addEventListener("click", aiClick);
+      $("cd-ai").addEventListener("change", e => { if (e.target.id === "cd-ai-auto") { AIH.auto = e.target.checked; opts.aiAuto = AIH.auto; save(); } });
+      $("cd-ai-form").addEventListener("submit", aiSubmit);
+      $("cd-ai-text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("cd-ai-form").requestSubmit(); } });
+      $("cd-ai-who").addEventListener("click", aiSettings);
+      $("btn-cd-ai-close").addEventListener("click", aiClose);
+      $("cd-ai-seen").addEventListener("toggle", aiShow);
       $("cd-eol").value = opts.eol === undefined ? "nl" : opts.eol;
       $("cd-eol").addEventListener("change", e => { opts.eol = e.target.value; save(); });
+      $("cd-who").addEventListener("change", e => { opts.who = e.target.value; save(); showSerial(); });
       $("cd-times").checked = opts.times;
       $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
       $("btn-cd-copy").addEventListener("click", () => {
@@ -606,22 +735,33 @@ void loop() {
         if (ta.value !== code) ta.value = code;
         check(); showProblems(); showSerial();
       }
+      if (M.restore === c.id) { const v = views.get(c.id); M.restore = null; if (v) { ta.setSelectionRange(Math.min(v.a, code.length), Math.min(v.b, code.length)); ta.scrollTop = v.top; ta.scrollLeft = v.left; scroll(); } }
+      if (M.outlined !== editing()) { M.outlined = editing(); render(); }
       syncTools();
     }
-    function pick(id) { flush(); M.id = id; M.run = lastOf(id); M.runError = null; M.stale = false; M.undo = null; const u = $("cd-undo"); if (u) u.innerHTML = ""; }
+    // each board's place in its sketch (caret, scroll) is kept while another board is shown
+    const views = new Map();
+    function pick(id) {
+      const ta = $("cd-text"); if (ta && M.id && M.id !== id) views.set(M.id, { a: ta.selectionStart, b: ta.selectionEnd, top: ta.scrollTop, left: ta.scrollLeft });
+      flush(); closeComp(); M.id = id; M.run = lastOf(id); M.runError = null; M.stale = false; M.undo = null; const u = $("cd-undo"); if (u) u.innerHTML = "";
+      M.restore = id;
+    }
+    // the board whose sketch is on screen (the sheet outlines it), or null
+    const editing = () => { const h = $("cd-pane"), c = h && !h.hidden && M.built ? current() : null; return c && boards().length > 1 ? c.id : null; };
     let lastResult = null;
     const lastOf = id => (lastResult && lastResult.mcu && lastResult.mcu[id]) || null;
 
     function loadExample(id) {
-      const c = current(), x = EXAMPLES.find(q => q.id === id); if (!c || !x) return;
+      const from = /^board:/.test(id) ? S.comps.find(k => k.id === id.slice(6)) : null;
+      const c = current(), x = from ? { name: `copy of ${nameOf(from)}`, code: String(from.params.code || ""), copy: true } : EXAMPLES.find(q => q.id === id); if (!c || !x) return;
       flush();
       const was = String(c.params.code || ""), code = x.code || CadLib.MCU_BLINK;
       if (was === code) return;
       c.params.code = code; M.stale = !!M.run; commit(); sync(true);
       // the sketch that was there comes back with one press (and with Ctrl+Z on the sheet)
       M.undo = { id: c.id, code: was };
-      $("cd-undo").innerHTML = `Example “${escH(x.name)}” loaded. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
-      setStatus("ok", `${desig(c)}: example “${x.name}” loaded (Ctrl+Z brings the sketch back)`);
+      $("cd-undo").innerHTML = `${x.copy ? `Sketch copied from ${escH(nameOf(from))}` : `Example “${escH(x.name)}” loaded`}. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
+      setStatus("ok", x.copy ? `${desig(c)}: sketch copied from ${desig(from)} (Ctrl+Z brings the old one back)` : `${desig(c)}: example “${x.name}” loaded (Ctrl+Z brings the sketch back)`);
     }
     function undoExample() {
       const u = M.undo, c = u && S.comps.find(k => k.id === u.id); M.undo = null; $("cd-undo").innerHTML = "";
@@ -685,6 +825,7 @@ void loop() {
       M.fromHere = false;
       check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
       render();
+      aiAfterRun();
     }
     // a simulation ended (the operating point, the steady state): the boards' pins as the sketch holds them
     // there light the lamps and the pin dots (not while a live run shows its own)
@@ -694,7 +835,12 @@ void loop() {
     }
     function progress() { if (M.built && !$("cd-pane").hidden) { showSerial(); syncTools(); } }
     // the circuit changed: the run shown is of the circuit before
-    function changed() { if (L.on) { liveChanged(); return; } if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); } }
+    function changed() {
+      // the tabs (a board added, named or deleted), the editor (an undo) and the constants' check follow the sheet
+      if (M.built && !$("cd-pane").hidden) { sync(); clearTimeout(checkTimer); checkTimer = setTimeout(() => { check(); showProblems(); }, 300); }
+      if (L.on) { liveChanged(); return; }
+      if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); }
+    }
 
     // ---- Run live: the transient going on in a worker of its own, close to real time, until it is stopped ----
     // (sim-worker.js "live"; the engine's transientLive). The sheet shows it as it goes: the boards' pins and
@@ -840,11 +986,155 @@ void loop() {
       post({ op: "serial", id: c.id, text }).then(r => { if (r && r.ok === false) setStatus("warn", `${desig(c)}: the sketch is not running, so the text was not taken`); });
       el.value = ""; el.focus();
     }
+    // Pin names: a constant for each named net on the board's pins, written under the sketch's header
+    function addConsts() {
+      const c = current(); if (!c) return;
+      flush();
+      const list = constsOf(c), was = String(c.params.code || "");
+      if (!list.length) { setStatus("warn", `${desig(c)}: none of its pins is on a named net. Put a net label on a wire to a pin (double-click the wire), and its name becomes a constant here`); return; }
+      const out = McuComplete.insertConsts(was, list);
+      if (!out.added && !out.fixed) { setStatus("ok", `${desig(c)}: the sketch already has a constant for each of its ${list.length} named net${list.length === 1 ? "" : "s"}`); return; }
+      c.params.code = out.code; M.stale = !!M.run; commit(); sync(true);
+      M.undo = { id: c.id, code: was };
+      const n = (k, w) => `${k} pin constant${k === 1 ? "" : "s"} ${w}`, said = [out.added ? n(out.added, "written") : "", out.fixed ? n(out.fixed, "set to the wiring") : ""].filter(Boolean).join(", ");
+      $("cd-undo").innerHTML = `${said}. <button type="button" class="btn" data-act="undo">${out.added ? "Take them out" : "Take it back"}</button>`;
+      setStatus("ok", `${desig(c)}: ${said} (${list.filter(o => !o.declared || o.mismatch !== null).map(o => `${o.name} = ${o.expr}`).join(", ")})`);
+      gotoLine(out.at);
+    }
+    // ---- the AI code helper: writes, explains, fixes and changes the sketch, knowing what is on each pin ----
+    const AIH = { open: false, action: null, busy: null, ans: null, err: "", last: null, round: 0, wait: false, auto: opts.aiAuto !== false };
+    const uiLang = () => (document.documentElement.lang === "ru" ? "ru" : "en");
+    function aiContext(c) {
+      const B = boardOf(c), data = aiParts(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []);
+      const pins = B.pins.filter(p => p.n !== undefined && nets.get(p.key) && nets.get(p.key) !== "GND" && data.parts.some(o => o.id !== c.id && o.pins.some(q => q.net === nets.get(p.key)))).map(p => ({ key: p.key, name: B.pinName(p.key), net: nets.get(p.key) }));
+      const run = M.run && !M.stale ? M.run : null, st = S.sim.stress && S.sim.stress.get(c.id);
+      const ran = !run ? "" : !run.powered ? "the board had no supply, so the sketch did not start" : run.boot ? `the board did not start: ${run.boot}` : run.error ? `the sketch stopped at line ${run.error.line}: ${run.error.msg}` : `it ran; loop() ran ${run.loops} time${run.loops === 1 ? "" : "s"}`;
+      return McuAi.context({ ref: desig(c), board: B, power: B.power.usb && c.params.power !== "ext" ? "powered from USB" : "powered from the circuit", wiring: McuAi.wiring(own ? own.ref : desig(c), pins, data.parts, data.rails), rails: data.volts,
+        consts: constsOf(c), code: String(c.params.code || ""), problems: M.problems, run: ran, serial: run ? run.serial.map(q => q.s).join("") : "",
+        checks: [st && st.note ? `${desig(c)}: ${st.note}` : ""].concat(circuitIssues().map(String)).filter(Boolean).slice(0, 12),
+        others: boards().filter(b => b !== c).map(b => `${desig(b)} ${boardOf(b).name}${ownName(b) ? ` (${ownName(b)})` : ""}`) });
+    }
+    function aiShow() {
+      const box = $("cd-ai"), ser = $("cd-ser-box"); if (!box) return;
+      box.hidden = !AIH.open; ser.hidden = AIH.open;
+      if (!AIH.open) return;
+      const c = current(), cfg = AiClient.load(), ready = AiClient.ready(cfg), A = AIH.action ? McuAi.ACTIONS[AIH.action] : null;
+      $("cd-ai-who").textContent = ready ? AiClient.label(cfg) : "No API key";
+      const form = $("cd-ai-form"); form.hidden = !(A && A.needs) || !!AIH.busy;
+      if (A && A.needs) { $("cd-ai-ask").textContent = A.ask; $("btn-cd-ai-go").textContent = A.go; }
+      const st = $("cd-ai-status"), say = (html, cls) => { st.innerHTML = html; st.className = "cd-note" + (cls ? " " + cls : ""); st.hidden = !html; };
+      if (!ready) say(`The AI helper uses your own AI key (Claude, ChatGPT, Gemini or another model). <button type="button" class="btn" data-ai="settings">AI settings…</button>`, "warn");
+      else if (AIH.busy) say(`${escH(AIH.busy.what)} · asking ${escH(AiClient.label(cfg))}… <span id="cd-ai-t">${Math.round((Date.now() - AIH.busy.t0) / 1000)} s</span> <button type="button" class="btn" data-ai="stop">Stop</button>`);
+      else if (AIH.err) say(`${escH(AIH.err)} <button type="button" class="btn" data-ai="again">Try again</button>`, "bad");
+      else say(AIH.note || "");
+      const out = $("cd-ai-out"), a = AIH.ans;
+      if (AIH.busy) out.innerHTML = AIH.busy.partial ? `<div class="cd-ai-text">${escH(McuAi.parse(AIH.busy.partial).notes)}</div>` : "";
+      else if (!a) out.innerHTML = !A ? `<p class="cd-note">Choose what to do in the AI menu above the editor: write a sketch from a description, explain it, fix what the check or the last run reports, check it against the wiring, or change it by command.</p>` : "";
+      else {
+        let html = a.notes ? `<div class="cd-ai-text">${escH(a.notes)}</div>` : "";
+        if (a.mended) html += `<p class="cd-note">The first answer did not compile (line ${a.mended.line}: ${escH(a.mended.msg)}), so it was sent back; this is the second.</p>`;
+        if (a.cut) html += `<p class="cd-note warn">The answer was cut off before its code ended, so there is nothing to put in. <button type="button" class="btn" data-ai="again">Try again</button></p>`;
+        else if (a.fragment) html += `<p class="cd-note warn">The answer has only a piece of code, not a whole sketch, so the app cannot put it in for you.</p>`;
+        if (a.code && a.same) html += `<p class="cd-note">The sketch it gives is the one you have: nothing to change.</p>`;
+        else if (a.code && !a.done) {
+          const n = McuAi.stats(a.rows);
+          html += `<div class="cd-ai-diffhead"><b>Changes to the sketch</b> <span class="cd-plus">+${n.added}</span> <span class="cd-minus">−${n.removed}</span> lines${a.problems.length ? ` · <span class="cd-st bad">it has ${a.problems.length} error${a.problems.length === 1 ? "" : "s"}: ${escH(a.problems[0].msg)}${a.problems[0].line ? ` (line ${a.problems[0].line})` : ""}</span>` : ""}</div>`
+            + `<div class="cd-diff" role="group" aria-label="Changes to the sketch" tabindex="0">${McuAi.hunks(a.rows).map(r => (r.gap ? `<div class="cd-dg">… ${r.gap} line${r.gap === 1 ? "" : "s"} the same</div>` : `<div class="cd-dl ${r.t === "+" ? "add" : r.t === "-" ? "del" : ""}"><span class="cd-dn">${r.t === "+" ? r.b : r.a}</span><span class="cd-ds" aria-hidden="true">${r.t === " " ? " " : r.t === "+" ? "+" : "−"}</span><span class="sr-only">${r.t === "+" ? "added: " : r.t === "-" ? "removed: " : ""}</span><span class="cd-dt">${escH(r.s) || " "}</span></div>`)).join("")}</div>`
+            + `<div class="cd-ai-row"><button type="button" class="btn primary" data-ai="accept">Accept changes</button><button type="button" class="btn" data-ai="discard">Discard</button>`
+            + `<label title="After you accept, the sketch is run once with the circuit; if it stops or a check is raised, that is sent back to the AI for one more try"><input type="checkbox" id="cd-ai-auto"${AIH.auto ? " checked" : ""}> Run it and send back what fails</label></div>`;
+        } else if (a.done) html += `<p class="cd-note">${escH(a.done)}</p>`;
+        out.innerHTML = html;
+      }
+      if (c && !$("cd-ai-seen").open) $("cd-ai-ctx").textContent = ""; else if (c) $("cd-ai-ctx").textContent = AIH.seen || aiContext(c);
+    }
+    function aiOpen(action) {
+      const c = current(); if (!c) return;
+      flush(); check();
+      if (AIH.busy) { AIH.open = true; aiShow(); setStatus("warn", "The AI helper is still answering: stop it first, or wait"); return; }
+      AIH.open = true; AIH.action = action; AIH.ans = null; AIH.err = ""; AIH.note = ""; AIH.round = 0; AIH.wait = false; AIH.seen = "";
+      const A = McuAi.ACTIONS[action];
+      aiShow();
+      if (!AiClient.ready(AiClient.load())) { $("cd-ai-status").querySelector("button").focus(); return; }
+      if (A.needs) { const t = $("cd-ai-text"); t.value = ""; $("cd-ai-need").hidden = true; t.removeAttribute("aria-invalid"); t.focus(); return; }
+      const ta = $("cd-text"), sel = action === "explain" && ta.selectionEnd > ta.selectionStart ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : "";
+      if (action === "fix" && !M.problems.length && !(M.run && !M.stale && (M.run.error || M.run.boot)) && !(S.sim.stress && S.sim.stress.get(c.id) && S.sim.stress.get(c.id).note)) { AIH.note = "Nothing to fix: the check finds no problem in the sketch, and the last run raised none. Run the sketch first if it has not run since your last change."; aiShow(); return; }
+      aiSend(action, { selection: sel });
+    }
+    async function aiSend(action, extra) {
+      const c = current(); if (!c || AIH.busy) return;
+      const cfg = AiClient.load(); if (!AiClient.ready(cfg)) { aiShow(); return; }
+      const ctx = aiContext(c), req = McuAi.request(action, ctx, Object.assign({ lang: uiLang() }, extra)), ctl = typeof AbortController === "function" ? new AbortController() : null;
+      AIH.seen = ctx; AIH.last = { action, extra, id: c.id }; AIH.err = ""; AIH.note = ""; AIH.ans = null;
+      AIH.busy = { what: McuAi.ACTIONS[action].busy, ctl, t0: Date.now(), partial: "" };
+      const tick = setInterval(() => { const el = $("cd-ai-t"); if (el && AIH.busy) el.textContent = Math.round((Date.now() - AIH.busy.t0) / 1000) + " s"; }, 1000);
+      let paint = 0;
+      req.onText = t => { if (!AIH.busy) return; AIH.busy.partial = t; if (!paint) paint = setTimeout(() => { paint = 0; if (AIH.busy) { const o = $("cd-ai-out"); if (o) o.innerHTML = `<div class="cd-ai-text">${escH(McuAi.parse(AIH.busy.partial).notes)}</div>`; } }, 250); };
+      aiShow(); setStatus("busy", `${AIH.busy.what} · asking ${AiClient.label(cfg)}…`);
+      const was = String(c.params.code || ""); let again = null;
+      try {
+        const text = await AiClient.chat(cfg, req, null, ctl && ctl.signal), a = McuAi.parse(text);
+        if (a.code) { a.rows = McuAi.diff(was, a.code); a.same = a.code.trim() === was.trim(); const r = McuSketch.compile(a.code, boardOf(c)); a.problems = r.errors; }
+        a.from = was; a.id = c.id; AIH.ans = a;
+        // a sketch the app's compiler refuses goes back once, before it is shown
+        if (a.code && a.problems.length && !(extra && extra.draft)) again = { draft: a.code, failed: a.problems.slice(0, 6).map(q => `- line ${q.line}: ${q.msg}`).join("\n"), first: a.problems[0] };
+        else if (extra && extra.draft && a.code) a.mended = extra.first;
+        setStatus("ok", `${McuAi.ACTIONS[action].label.replace("…", "")}: answered by ${AiClient.label(cfg)} in ${((Date.now() - AIH.busy.t0) / 1000).toFixed(1)} s`);
+      } catch (e) {
+        if (e.name === "AbortError") { AIH.note = "Stopped."; setStatus("idle", "AI helper: stopped"); }
+        else { AIH.err = e.message || "the request failed"; setStatus("error", `AI helper: ${AIH.err}`); }
+      } finally { clearInterval(tick); clearTimeout(paint); AIH.busy = null; aiShow(); const f = $("cd-ai-out").querySelector("[data-ai=accept]") || $("cd-ai-status").querySelector("button"); if (f && AIH.open && !again) f.focus(); }
+      if (again) { AIH.ans = null; aiSend("fix", again); }
+    }
+    function aiAccept() {
+      const a = AIH.ans, c = a && S.comps.find(k => k.id === a.id); if (!a || !a.code || !c) return;
+      if (String(c.params.code || "") !== a.from) { AIH.ans.done = "The sketch was edited after this answer came, so the changes were not put in. Ask again."; aiShow(); return; }
+      pick(c.id); c.params.code = a.code; M.stale = !!M.run; commit(); sync(true);
+      M.undo = { id: c.id, code: a.from };
+      $("cd-undo").innerHTML = `The AI's changes are in. <button type="button" class="btn" data-act="undo">Take them back</button>`;
+      const auto = AIH.auto && !a.problems.length;
+      a.done = `The changes are in the sketch (Ctrl+Z, or “Take them back” under the editor, undoes them).${auto ? " Running it once with the circuit…" : ""}`;
+      setStatus("ok", `${desig(c)}: the AI's changes are in the sketch`);
+      aiShow();
+      if (auto) { AIH.wait = true; runSketch(); }
+    }
+    // the run after an accepted change: what stopped it or was raised goes back once
+    function aiAfterRun() {
+      if (!AIH.wait) return; AIH.wait = false;
+      const c = current(), a = AIH.ans; if (!c || !a || a.id !== c.id) return;
+      const run = M.run, st = S.sim.stress && S.sim.stress.get(c.id), fails = [];
+      if (M.runError) fails.push(`the run did not finish: ${M.runError}`);
+      if (run && run.error) fails.push(`the sketch stopped at line ${run.error.line}: ${run.error.msg}`);
+      if (run && run.boot) fails.push(`the board did not start: ${run.boot}`);
+      M.problems.filter(p => p.kind === "err").forEach(p => fails.push(`error${p.line ? ` at line ${p.line}` : ""}: ${p.msg}`));
+      if (st && st.note) fails.push(`check on the board: ${st.note}`);
+      if (!fails.length) { a.done = `The changes are in the sketch, and it ran once with the circuit: no error, no check raised${run && run.serial.length ? "; what it printed is in the serial monitor" : ""}.`; aiShow(); return; }
+      if (AIH.round >= 1) { a.done = `The changes are in the sketch, but the run still raises: ${fails.join("; ")}. Use Fix errors to go on, or take the changes back.`; aiShow(); return; }
+      AIH.round++; AIH.action = "fix";
+      aiSend("fix", { failed: fails.map(f => "- " + f).join("\n") });
+    }
+    function aiClick(e) {
+      const b = e.target.closest("[data-ai]"); if (!b) return;
+      const k = b.dataset.ai;
+      if (k === "settings") aiSettings();
+      else if (k === "stop") { if (AIH.busy && AIH.busy.ctl) AIH.busy.ctl.abort(); }
+      else if (k === "again") { if (AIH.last) aiSend(AIH.last.action, AIH.last.extra); }
+      else if (k === "accept") aiAccept();
+      else if (k === "discard") { AIH.ans.done = "Discarded: the sketch is as it was."; AIH.ans.code = null; aiShow(); $("cd-text").focus(); }
+    }
+    function aiSubmit(e) {
+      e.preventDefault();
+      const t = $("cd-ai-text"), need = $("cd-ai-need"), v = t.value.trim();
+      if (!v) { need.textContent = AIH.action === "write" ? "Say what the board should do, for example: close the relay on pin 7 thirty seconds after power-up." : "Say what to change, for example: debounce the button."; need.hidden = false; t.setAttribute("aria-invalid", "true"); t.focus(); return; }
+      need.hidden = true; t.removeAttribute("aria-invalid");
+      aiSend(AIH.action, { text: v });
+    }
+    function aiClose() { AIH.open = false; aiShow(); const ta = $("cd-text"); if (ta) ta.focus(); }
     const toggleLive = () => { if (L.on || L.starting) stopLive(); else startLive(); };
 
     function init() {
-      const sel = $("cd-board"), ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file");
-      if (sel) sel.addEventListener("change", () => { pick(sel.value); sync(true); });
+      const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file"), pc = $("btn-cd-consts");
+      if (pc) pc.addEventListener("click", addConsts);
+      const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
       if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
       const bo = $("btn-cd-open"), bs = $("btn-cd-save"), br = $("btn-cd-run");
@@ -856,7 +1146,7 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

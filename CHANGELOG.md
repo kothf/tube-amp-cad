@@ -6,6 +6,52 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.289.0] - 2026-12-02
+
+### Added
+- **Code completion in the sketch editor.** As you type (or Ctrl+Space for the whole list) the editor offers the
+  board's pins, the nets its pins are wired to as constants (`LED_PIN` from the net label *LED*), the Arduino functions
+  this board has, with their arguments and a line of help, `Serial.` and other objects' methods, your own functions
+  and variables, headers after `#include`, and a few snippets. Enter or Tab takes one, Esc closes. A function the
+  simulator does not run yet is marked.
+- **Pin names.** The *Pin names* button writes `const int NAME = pin;` for every wired pin of the board at the top of
+  the sketch, from the net labels. A constant whose name matches a net but whose pin no longer does gets a warning in
+  the Checks: *RELAY is 8 here, but net RELAY is wired to D7 (7)*, and *Pin names* sets it to the wiring.
+- **Several boards on one sheet.** The Code tab has a tab per board (arrow keys move between them), with a dot on a
+  board whose sketch does not compile; each keeps its caret and scroll. A board has a *Name* field, drawn over it; the
+  board being edited is framed on the sheet and a double-click on a board opens its sketch. The serial monitor shows
+  *This board* or *All boards* in one log with the board's name before each line. The examples list has *Copy from
+  another board*.
+- **Serial between boards.** Boards wired TX to RX hear each other: what one prints the other reads with
+  `Serial.read()`, in the Transient and under Run live, byte by byte at the baud rate. Different baud rates give
+  garbage and a warning. A series resistor or a divider's tap in the line is followed (5 V to 3.3 V through 1 kΩ and
+  2 kΩ); a line whose high level the receiver cannot read as high says *nothing is received*.
+- **Serial1, Serial2, Serial3.** The other hardware serial ports are simulated: three more on the Mega 2560, `Serial1`
+  on pins 0 and 1 of the Leonardo, Micro and UNO R4 Minima (whose `Serial` is the USB port only: the monitor says so
+  when those pins are wired to another board), `Serial1` and `Serial2` on the Pico, `Serial2` on the ESP32, and on the
+  ESP32 family any pins by `begin(baud, SERIAL_8N1, rx, tx)`. The completion offers them with their pins.
+- A serial port that has begun holds its TX pin high, at the operating point too, so the Checks see a 5 V TX wired
+  straight into a 3.3 V board's RX.
+- **AI helper for sketches** (*AI ▾* in the editor, with your own key): *Write the sketch for this circuit*,
+  *Explain*, *Fix the error*, *Check against the circuit*, *Change…*. The model gets the board, its wiring (which pin
+  goes to which part through what), the sketch and the last run's errors. Its sketch is shown as a diff and replaces
+  yours only when you accept it; it is then run once with the circuit, and an error or a raised check goes back for
+  one more try; one Undo brings yours back. A sketch the
+  app's compiler refuses goes back to the model once by itself before it is shown. A transistor on a pin is described
+  with what it switches, so the model knows which pin drives which relay.
+
+### Fixed
+- Serial monitor: the note about a strapping pin between two levels no longer hides the notes that follow it.
+- A pin read on the line after `pinMode(pin, INPUT_PULLUP)` read the level from before the pull-up was on (a button
+  seemed pressed at the start); the circuit is now solved again before the next line.
+- Text typed into the serial monitor under Run live while the sketch was in `delay()` cut the delay short; it now
+  waits in the buffer, and only a read that is waiting (`readStringUntil`, `parseInt`) goes on at once.
+
+### Tests
+- `tests/mcu-complete.test.mjs`, `tests/mcu-ai.test.mjs`, a UART test in `tests/mcu.test.mjs`, and the app test
+  `tests/e2e/10e-mcu-code.mjs` (completion, pin names, tabs, two boards over Serial, the AI helper with a canned
+  answer).
+
 ## [3.288.0] - 2026-12-01
 
 ### Added

@@ -1122,6 +1122,7 @@
     const c = hitComp(m.wx, m.wy);
     if (c && c.type === "scope" && !S.wiring) ToolWindows.open("oscilloscope.html", { scope: c.id });
     if (c && c.type === "sheetsym" && !S.wiring && !S.anim.on) { hier.enter(c); return; }
+    if (c && c.type === "mcu" && !S.wiring && S.tool === "select" && !playing()) { mcu.open(c); return; }
     if (playing() && S.tool === "select") return;   // Animate: a single click already flipped it
     // a switch, a push button or a selector moves on to its next position
     if (c && LIB[c.type].flip && !S.wiring) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); }
@@ -1727,6 +1728,12 @@
     drawBody(c, sel, ghost);
 
     if (c.type === "scope" && !S.printing) drawScopeScreen(c);
+    if (c.type === "mcu" && !ghost) {
+      // its own name over the board; a dashed frame round the board whose sketch is in the Code tab
+      const b = compBBox(c), name = String(c.params.name || "").trim();
+      if (name) { ctx.save(); ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.textAlign = "right"; ctx.fillStyle = sel ? COL.bodySel : "#ff9e64"; ctx.fillText(name, b.x2 - 2, b.y1 - 5); ctx.restore(); }
+      if (!S.printing && mcu && mcu.editing() === c.id) { ctx.save(); ctx.strokeStyle = COL.bodySel; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(b.x1 - 6, b.y1 - 6, b.x2 - b.x1 + 12, b.y2 - b.y1 + 12); ctx.restore(); }
+    }
     if (isLocked(c) && !S.printing && !ghost) {
       // padlock in the filing margin, outside the frame: shows the sheet stays put
       ctx.save(); ctx.translate(c.x + 34, c.y + 34); ctx.strokeStyle = ctx.fillStyle = sel ? COL.bodySel : "#8b949e"; ctx.lineWidth = 2;
@@ -3325,6 +3332,14 @@
   // Listen: the Listen tab (cad-listen.js)
   const listen = CadListen({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, pool, setStatus, topo });
   const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); if (mcu) mcu.render(); noise.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
+  // the circuit as the AI code helper is told it: each part with its value and the net on each pin; the supplies
+  function aiParts() {
+    const T = topo(), names = ai.netNames(), rails = new Set(), volts = [];
+    S.comps.forEach(c => { if (c.type !== "rail" && c.type !== "offsheet") return; const n = String(c.params.name || "").trim(); if (!n) return; rails.add(n); if (c.type === "rail") { const v = netDC(T.pinNet.get(c.id + ":1")); if (v !== null && !volts.some(q => q.startsWith(n + ":"))) volts.push(`${n}: ${fmtEng(v, "V", 3)}`); } });
+    const parts = S.comps.filter(c => LIB[c.type] && !["frame", "note", "ground", "offsheet", "netlabel", "bus", "rail"].includes(c.type)).map(c => ({ id: c.id, ref: ai.refOf(c), kind: LIB[c.type].name, value: String((LIB[c.type].value ? LIB[c.type].value(c) : "") || ""),
+      pins: compPins(c).map(p => ({ id: p.id, net: names.get(T.pinNet.get(c.id + ":" + p.id)) || "" })) }));
+    return { parts, rails, volts };
+  }
   // The AI assistant: the AI tab and the AI menu (cad-ai.js)
   const ai = CadAi({ S, VERSION, circuitIssues, commit, compPins, desig, fmtEng, harmonics, measurements, netAC, netDC, runSim, selectParts: selectFromBoard, setStatus, signalFreq, speakerWave, toggleBom, topo, tubeData, undo, whenSimulated });
   // Auto-tune: the Tune tab (cad-tune.js)
@@ -4055,7 +4070,7 @@
     tolerance.init();
     power.init();
     transient.init();
-    mcu = CadMcu({ S, buildNetlist, commit, desig, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
+    mcu = CadMcu({ S, aiParts, aiSettings: () => ai.openSettings(), buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
     mcu.init();
     listen.init();
     noise.init();
