@@ -9,10 +9,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [3.274.0] - 2026-12-01
 
 ### Added
-- **Nixie tubes, Soviet and Western** (22 in all, *Type* on the nixie part): ИН-1, ИН-2, ИН-4, ИН-8 / ИН-8-2,
+- **Nixie tubes, Soviet and Western** (23 in all, *Type* on the nixie part): ИН-1, ИН-2, ИН-4, ИН-8, ИН-8-2,
   ИН-12А, ИН-12Б, ИН-14, ИН-16, ИН-17, ИН-18 and Philips ZM1000, ZM1040, ZM1080, RFT Z560M, Z566M, Z568M, Z570M,
   Z573M, Z574M, Z590M, Lorenz GN-4, Burroughs B5991, each with its striking and maintaining voltage at its rated
-  current from its data. Decimal points are pins of their own (DL, DR) and glow like the digit; a top-view tube
+  current from its data (Soviet ones from the handbook data on rudatasheet.ru, which gives the maintaining voltage as a limit: a value inside it is taken). Decimal points are pins of their own (DL, DR) and glow like the digit; a top-view tube
   is drawn round, a side-view one as its bulb on its side. The note gives the digit height, the view, the anode
   resistor and where the data comes from.
 - **Magic eyes EM87** (bars meeting at −10 V on a 100 kΩ plate) and **EM34** (two triodes on one grid, two
