@@ -557,6 +557,15 @@
       else if (w === 20) { X(-4); X(4); }
       ctx.restore();
     },
+    attn(ctx, c) {
+      // a resistor with a wiper and the step marks along it: a switched (stepped) control
+      line(ctx, [-30, 0, -15, 0]); line(ctx, [15, 0, 30, 0]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-15, -6, 30, 12); ctx.strokeRect(-15, -6, 30, 12);
+      for (let k = 0; k < 6; k++) line(ctx, [-12.5 + k * 5, 6, -12.5 + k * 5, 3]);
+      const wx = -15 + 30 * (Math.round(+c.params.step || 1) - 1) / 23;
+      line(ctx, [0, -20, 0, -14, wx, -14, wx, -7]);
+      ctx.beginPath(); ctx.moveTo(wx - 3, -11); ctx.lineTo(wx, -7); ctx.lineTo(wx + 3, -11); ctx.stroke();
+    },
     pot(ctx, c) {
       line(ctx, [-30, 0, -15, 0]); line(ctx, [15, 0, 30, 0]);
       ctx.fillStyle = COL.fill; ctx.fillRect(-15, -6, 30, 12); ctx.strokeRect(-15, -6, 30, 12);
@@ -580,6 +589,19 @@
       line(ctx, [-20, 0, -4, 0]); line(ctx, [4, 0, 20, 0]);
       ctx.lineWidth = 2.5; line(ctx, [-4, -11, -4, 11]); line(ctx, [4, -11, 4, 11]);
       ctx.lineWidth = 1.2; line(ctx, [-14, -10, -8, -10]); line(ctx, [-11, -13, -11, -7]);
+    },
+    capcan(ctx, c) {
+      // a polarized capacitor (IEC 60617 S00571) per section, their minus plates on one bus to the
+      // common minus pin, framed by a dashed line: one can
+      const n = (CANCAPS[c && c.params.model] || { cs: [0, 0] }).cs.length;
+      for (let k = 0; k < n; k++) {
+        const y = 24 * k;
+        line(ctx, [-20, y, -4, y]); line(ctx, [4, y, 12, y]);
+        ctx.lineWidth = 2.5; line(ctx, [-4, y - 9, -4, y + 9]); line(ctx, [4, y - 9, 4, y + 9]);
+        ctx.lineWidth = 1.2; line(ctx, [-13, y - 8, -8, y - 8]); line(ctx, [-10.5, y - 10.5, -10.5, y - 5.5]);
+      }
+      line(ctx, [12, 0, 12, 24 * (n - 1)]); line(ctx, [12, 0, 20, 0]);
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.strokeRect(-16, -12, 32, 24 * (n - 1) + 24); ctx.restore();
     },
     inductor(ctx) {
       line(ctx, [-30, 0, -20, 0]); line(ctx, [20, 0, 30, 0]);
@@ -2665,6 +2687,78 @@
   //   build(c, net, alloc, out): push solver elements; net(pinId) -> node index
   // ---------------------------------------------------------------------------
   // a capacitor's voltage rating: Checks warns from 80 % of it; left unset, the BOM picks one from the simulation
+  // JJ Electronic TC / TE aluminium electrolytics (JJ's "TC, TE series" sheet, table 1): capacitance
+  // per section (µF), rated volts, can Ø × length (mm), the largest tan δ at 100 Hz and the AC
+  // (ripple) current per section at 100 Hz and 70 °C (mA); 1000 h at 70 °C. TE: snap-in, two pins 10 mm
+  // apart (drawing 1); TC 309 / 509: solder lugs 14 mm apart, held by a clamp (drawing 2); TC 529 and
+  // TC 549: twist-lug multi-section cans with one common minus (drawings 3, 4). ESR = tan δ / (2π·100·C)
+  const JJ_CAPS = [
+    ["TE 030", [47], 385, 22, 42, 0.15, [250]], ["TE 030", [100], 385, 22, 42, 0.15, [450]], ["TE 030", [150], 385, 25, 42, 0.15, [540]],
+    ["TE 030", [220], 385, 30, 50, 0.15, [650]], ["TE 030", [330], 385, 30, 50, 0.15, [800]],
+    ["TC 309", [350], 385, 35, 50, 0.18, [830]], ["TC 309", [550], 385, 35, 68, 0.18, [1000]], ["TC 309", [800], 385, 35, 88, 0.18, [1200]],
+    ["TE 050", [47], 500, 22, 42, 0.18, [160]], ["TE 050", [68], 500, 22, 42, 0.18, [210]], ["TE 050", [100], 500, 25, 42, 0.18, [300]], ["TE 050", [200], 500, 30, 50, 0.18, [500]],
+    ["TC 509", [250], 500, 35, 68, 0.25, [600]], ["TC 509", [250], 500, 35, 88, 0.25, [650]], ["TC 509", [250], 500, 35, 114, 0.25, [1000]],
+    ["TC 509", [500], 500, 35, 88, 0.25, [1000]], ["TC 509", [800], 500, 40, 90, 0.25, [1000]],
+    ["TC 529", [16, 16], 500, 35, 50, 0.2, [100, 100]], ["TC 529", [32, 32], 500, 35, 50, 0.2, [150, 150]], ["TC 529", [50, 50], 500, 35, 50, 0.2, [200, 200]],
+    ["TC 529", [100, 100], 500, 35, 68, 0.2, [410, 410]], ["TC 549", [40, 20, 20, 20], 500, 40, 50, 0.2, [160, 80, 80, 80]]
+  ];
+  const ECAPS = {}, CANCAPS = {};
+  JJ_CAPS.forEach(([series, cs, v, d, l, tand, iac]) => {
+    const m = { maker: "JJ", series, cs: cs.map(u => u / 1e6), v, d, l, tand, iac: iac.map(i => i / 1000), temp: 70, life: 1000,
+      mount: series.startsWith("TE") ? "snapin" : cs.length > 1 ? "can" : "clamp", esr: cs.map(u => tand / (2 * Math.PI * 100 * u / 1e6)) };
+    const key = `JJ ${series} ${cs.join("+")}µF ${v}V${series === "TC 509" && cs[0] === 250 ? ` ${d}x${l}` : ""}`;
+    (cs.length > 1 ? CANCAPS : ECAPS)[key] = m;
+  });
+  // Catalogue film, paper and ceramic capacitors for the capacitor part's Model list: kind x2 (KEMET R46,
+  // class X2, 310 V AC 50/60 Hz, ≤ 630 V DC recommended, tan δ ≤ 0.001 at 1 kHz; KEMET's sheet F3095,
+  // table 1: thickness T, height H, length L, lead spacing S in mm), y2 (Vishay VY2 ceramic discs,
+  // class Y2 300 V AC (and X1 440 V AC), Y5U, body Ø and T 5.0 mm, made with 5 to 12.5 mm leads: the
+  // 7.5 mm ones here; Vishay doc 28535) and oil (Jensen aluminium foil paper-in-oil, axial in an
+  // aluminium tube, Ø × L mm from Jensen's 2000 catalogue, tan δ < 0.008 at 1 kHz)
+  const FILMCAPS = {};
+  [[0.01, 4, 9, 13, 10], [0.022, 4, 9, 13, 10], [0.047, 5, 11, 13, 10], [0.1, 6, 12, 13, 10], [0.1, 5, 11, 18, 15], [0.22, 7.5, 13.5, 18, 15], [0.47, 10, 16, 18, 15], [1.0, 10, 18.5, 26.5, 22.5], [2.2, 13, 25, 32, 27.5]]
+    .forEach(([u, t, h, l, sp]) => { FILMCAPS[`KEMET R46 X2 ${u}µF S${sp}`] = { kind: "x2", c: +(u * 1e-6).toPrecision(6), vac: 310, vdc: 630, w: t, h, l, pitch: sp, tand: 0.001 }; });
+  [[1000, 7.5], [2200, 9], [3300, 10.5], [4700, 12.5], [10000, 16]]
+    .forEach(([pf, d]) => { FILMCAPS[`Vishay VY2 Y2 ${pf >= 10000 ? "10nF" : pf / 1000 + "nF"}`] = { kind: "y2", c: pf * 1e-12, vac: 300, vdc: 0, d, w: 5, pitch: 7.5, tand: 0.025 }; });
+  [[0.01, 630, 9, 21], [0.022, 630, 11, 21], [0.047, 630, 14, 33], [0.1, 630, 16, 33], [0.22, 630, 19, 52], [0.47, 630, 25, 52], [1.0, 630, 30, 71],
+    [0.01, 1000, 11, 23], [0.047, 1000, 14, 33], [0.1, 1000, 16, 43], [0.22, 1000, 22, 45], [0.47, 1000, 25, 71]]
+    .forEach(([u, v, d, l]) => { FILMCAPS[`Jensen PIO ${u}µF ${v}V`] = { kind: "oil", c: +(u * 1e-6).toPrecision(6), vac: 0, vdc: v, d, l, tand: 0.008 }; });
+  // Power resistors for the resistor part's Body field: Yageo SQP cement resistors (Yageo's SQP / NSP sheet,
+  // V.5 2026: power at 40 °C (SQP15A up: at 25 °C), largest working voltage, body L × W × H mm, lead Ø)
+  // and Vishay Dale RH aluminium-housed chassis-mount wirewounds (doc 30201: power on the stated
+  // aluminium heat sink and in free air at 25 °C, largest working voltage, length D and width B
+  // over the housing, mm). An RH mounts on the chassis: the board gets wire pads
+  const RES_BODIES = {
+    SQP300: { maker: "Yageo", kind: "cement", w: 3, vmax: 350, l: 22, d: 8, h: 8, lead: 0.8 },
+    SQP500: { maker: "Yageo", kind: "cement", w: 5, vmax: 350, l: 22, d: 9.5, h: 9, lead: 0.8 },
+    SQP700: { maker: "Yageo", kind: "cement", w: 7, vmax: 500, l: 35, d: 9.5, h: 9, lead: 0.8 },
+    SQP10A: { maker: "Yageo", kind: "cement", w: 10, vmax: 500, l: 48, d: 9.5, h: 9, lead: 0.8 },
+    SQP15A: { maker: "Yageo", kind: "cement", w: 15, vmax: 500, l: 48, d: 12.5, h: 12.5, lead: 0.8 },
+    SQP20A: { maker: "Yageo", kind: "cement", w: 20, vmax: 500, l: 60, d: 12.5, h: 12.5, lead: 0.8 },
+    "RH-5": { maker: "Vishay Dale", kind: "housed", w: 7.5, wAir: 4.5, vmax: 160, l: 28.58, d: 12.45, h: 8.48 },
+    "RH-10": { maker: "Vishay Dale", kind: "housed", w: 12.5, wAir: 7.5, vmax: 265, l: 34.93, d: 15.88, h: 10.67 },
+    "RH-25": { maker: "Vishay Dale", kind: "housed", w: 25, wAir: 12.5, vmax: 550, l: 49.23, d: 19.84, h: 13.97 },
+    "RH-50": { maker: "Vishay Dale", kind: "housed", w: 50, wAir: 20, vmax: 1250, l: 70.64, d: 21.44, h: 16 }
+  };
+  const resBodyW = p => { const b = RES_BODIES[p.body]; return !b ? null : b.kind === "housed" && p.mount === "air" ? b.wAir : b.w; };
+  // Bourns 3296 trimmer (3/8" square, 25 turns, cermet; Bourns 3296 sheet): 0.5 W at 70 °C (0 W at 125 °C),
+  // 300 V at most, the standard values and their resistance codes; 3296W: top adjust, pins in a row
+  const TRIM_3296 = { w: 0.5, vmax: 300, turns: 25, values: [10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 10e3, 20e3, 25e3, 50e3, 100e3, 200e3, 250e3, 500e3, 1e6, 2e6] };
+  const resCode = r => { const e = Math.floor(Math.log10(r)) - 1, m = Math.round(r / Math.pow(10, e)); return `${m}${e}`; };
+  // A stepped attenuator: Allo's 24-step ladder (10 kΩ, log), each step a series resistor Rx from IN to OUT
+  // and a shunt Ry from OUT to ground, from Allo's resistor table (E192, 0.1 %; step 1 is mute). Other
+  // totals scale the table
+  const ATTN_STEPS = [[10000, 0], [10000, 2], [10000, 4.02], [10000, 6.98], [10000, 13], [10000, 22.1], [10000, 40.2], [9880, 70.6], [9880, 113], [9880, 178], [9760, 252], [9650, 357],
+    [9530, 499], [9310, 706], [8980, 1000], [8560, 1420], [7960, 2000], [7500, 2520], [6810, 3160], [6040, 3970], [4990, 4990], [3700, 6340], [2050, 7960], [0, 10000]];
+  const ATTN_DB = [-Infinity, -74, -67.9, -63.1, -57.7, -53.1, -48, -43, -38.9, -35, -32, -29, -26.1, -23, -20, -16.9, -13.9, -12, -10, -8, -6, -4, -2, 0];
+  // the ripple current through a capacitor over the captured cycle, from the voltage across it (i = C·dv/dt;
+  // the ESR's own share of that voltage adds a few per cent at most)
+  function capRipple(wa, wb, c, dt) {
+    if (!wa || !wb || !(dt > 0) || wa.length < 3) return null;
+    let s = 0; const n = wa.length;
+    for (let k = 1; k < n; k++) { const i = c * ((wa[k] - wb[k]) - (wa[k - 1] - wb[k - 1])) / dt; s += i * i; }
+    return Math.sqrt(s / (n - 1));
+  }
   const capRatingField = list => ({ key: "v", label: "Voltage rating", kind: "select", options: [["", "Not set (the BOM picks one)"]].concat(list.map(v => [String(v), v + " V"])) });
   // the signal generator's waveforms: sine, square and triangle repeat at its frequency; pulse
   // (SPICE's PULSE), PWL, exponential (EXP) and FM (SFFM) are time waveforms for the engine (srcAt)
@@ -2702,7 +2796,18 @@
       // the rating is marked in the body; the text repeats it from 1 W up (small ones are the usual default)
       value: c => fmtEng(c.params.r, "Ω") + (+c.params.w >= 1 ? " " + (+c.params.w) + "W" : ""),
       fields: [{ key: "r", label: "Resistance", unit: "Ω", kind: "eng" },
-        { key: "w", label: "Power rating", kind: "select", options: [["", "Not specified"], ["0.125", "0.125 W"], ["0.25", "0.25 W"], ["0.5", "0.5 W"], ["1", "1 W"], ["2", "2 W"], ["3", "3 W"], ["5", "5 W"], ["10", "10 W"], ["20", "20 W"]] }],
+        { key: "w", label: "Power rating", kind: "select", options: [["", "Not specified"], ["0.125", "0.125 W"], ["0.25", "0.25 W"], ["0.5", "0.5 W"], ["1", "1 W"], ["2", "2 W"], ["3", "3 W"], ["4.5", "4.5 W"], ["5", "5 W"], ["7", "7 W"], ["7.5", "7.5 W"], ["10", "10 W"], ["12.5", "12.5 W"], ["15", "15 W"], ["20", "20 W"], ["25", "25 W"], ["50", "50 W"]] },
+        { key: "body", label: "Body (power resistors)", kind: "select", wide: true,
+          options: () => [["", "Usual (film or wirewound by the rating)"]].concat(Object.entries(RES_BODIES).map(([k, b]) => [k, b.kind === "cement" ? `${b.maker} ${k} cement, ${b.w} W, ${b.l} × ${b.d} mm` : `${b.maker} ${k} aluminium housed, ${b.w} W on a heat sink (${b.wAir} W in free air)`])),
+          apply: (c, v) => { c.params.body = v; const w = resBodyW(c.params); if (w !== null) c.params.w = String(w); } },
+        { key: "mount", label: "Mounting (aluminium housed)", kind: "select", when: c => (RES_BODIES[c.params.body] || {}).kind === "housed",
+          options: [["sink", "Bolted to the chassis or a heat sink (the maker's test sink)"], ["air", "In free air"]],
+          apply: (c, v) => { c.params.mount = v; const w = resBodyW(c.params); if (w !== null) c.params.w = String(w); } }],
+      info: c => {
+        const b = RES_BODIES[c.params.body]; if (!b) return "";
+        return b.kind === "cement" ? `${b.maker} ${c.params.body}: a wirewound (or film, high values) element in a ceramic case filled with cement, ${b.w} W at 40 °C, ${b.vmax} V at most, ${b.l} × ${b.d} × ${b.h} mm on axial leads (Yageo SQP sheet). Lift it a few mm off the board: it runs at well over 100 °C at full power.`
+          : `${b.maker} ${c.params.body}: wirewound in an aluminium housing for bolting to the chassis, ${b.w} W on the maker's aluminium test sink, ${b.wAir} W in free air at 25 °C, ${b.vmax} V at most, ${b.l} × ${b.d} mm over the housing (Vishay doc 30201). Cathode resistors of power stages, dummy loads, bleeders. The board gets wire pads.`;
+      },
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: Math.max(c.params.r, 1e-3) })
     },
     pot: {
@@ -2717,9 +2822,13 @@
         { key: "r", label: "Total resistance", unit: "Ω", kind: "eng" },
         { key: "taper", label: "Taper", kind: "select", options: [["lin", "Linear"], ["log", "Audio (log)"], ["rlog", "Reverse log (anti-log)"]] },
         { key: "sw", label: "Switch", kind: "select", options: [["", "None"], ["spst", "On–off switch at the start (switched pot)"]] },
+        { key: "body", label: "Body", kind: "select", wide: true, options: [["", "Panel pot (board or chassis)"], ["3296W", "Trimmer Bourns 3296W, 25 turns, top adjust"]],
+          apply: (c, v) => { c.params.body = v; if (v === "3296W") { c.params.taper = "lin"; c.params.sw = ""; } } },
         { key: "pos", label: "Wiper position", kind: "range", min: 0, max: 1, step: 0.01, format: v => Math.round(v * 100) + "%" }
       ],
+      partNo: c => (c.params.body === "3296W" && TRIM_3296.values.some(v => Math.abs(v - +c.params.r) < 1e-6 * v) ? `3296W-1-${resCode(+c.params.r)}LF` : ""),
       info: c => `${c.params.taper === "log" ? "Audio (log) taper: about 10 % of the track at half travel, for volume." : c.params.taper === "rlog" ? "Reverse log taper: about 90 % of the track at half travel (the mirror of audio taper), for a control that turns the other way." : "Linear taper."} ` +
+        (c.params.body === "3296W" ? `Bourns 3296W multi-turn trimmer: 25 turns end to end for bias and hum adjustment, ${TRIM_3296.w} W at 70 °C, ${TRIM_3296.vmax} V at most, cermet, linear; ${TRIM_3296.values.some(v => Math.abs(v - +c.params.r) < 1e-6 * v) ? `order 3296W-1-${resCode(+c.params.r)}LF` : "not a standard value (10 Ω, 20, 50, 100 … 1 MΩ, 2 MΩ): Bourns makes the 1-2-5 values and 25k, 250k"}. Checks compare its power and voltage with those. ` : "") +
         `Name two pots R1.1 and R1.2 and they are one dual-gang (stereo) pot: they turn together, on the sheet and in the inspector.${c.params.sw === "spst" ? " The switch (S1–S2) closes as the knob leaves its anticlockwise end (above 3 %), as on a radio's volume-and-power knob." : ""} Under Animate drag its wiper or use the wheel over it.`,
       build: (c, net, alloc, out) => {
         let f = c.params.pos;
@@ -2730,13 +2839,45 @@
         out.push({ id: c.id + "#b", kind: "R", nodes: [net("W"), net("2")], r: Math.max(r * (1 - f), 0.1) });
         if (c.params.sw === "spst") out.push({ id: c.id + "#sw", kind: "R", nodes: [net("S1"), net("S2")], r: c.params.pos > 0.03 ? 0.01 : 1e9 });
       }
+    },    attn: {
+      // a stepped attenuator, one channel: IN, OUT and its ground; at each step a series Rx (IN–OUT) and a
+      // shunt Ry (OUT–GND) from the table, so the input sees about the total at every step
+      name: "Stepped attenuator (24 steps)", prefix: "R", group: "Passive", bbox: [-30, -22, 30, 10],
+      defaults: { r: 10e3, step: 21 },
+      pins: () => [{ id: "IN", x: -30, y: 0, name: "input" }, { id: "GND", x: 30, y: 0, name: "ground" }, { id: "OUT", x: 0, y: -20, name: "output" }],
+      value: c => `${fmtEng(+c.params.r, "Ω")} ${Math.round(+c.params.step)}/24`,
+      fields: [
+        { key: "r", label: "Total resistance", kind: "select", options: [["10000", "10 kΩ (Allo's table)"], ["25000", "25 kΩ (the table scaled)"], ["50000", "50 kΩ (the table scaled)"], ["100000", "100 kΩ (the table scaled)"]] },
+        { key: "step", label: "Step", kind: "range", min: 1, max: 24, step: 1, format: v => `${Math.round(v)}: ${Math.round(v) === 1 ? "mute" : ATTN_DB[Math.round(v) - 1].toFixed(1) + " dB"}` }
+      ],
+      info: c => { const k = Math.min(24, Math.max(1, Math.round(+c.params.step))), [rx, ry] = ATTN_STEPS[k - 1], f = +c.params.r / 10000; return `A 24-step ladder attenuator (Allo's 10 kΩ log table, 0.1 % E192 resistors; other totals scale it). Step ${k}: ${k === 1 ? "mute" : ATTN_DB[k - 1].toFixed(1) + " dB"} into a high impedance, Rx ${fmtEng(rx * f, "Ω")} from IN to OUT, Ry ${fmtEng(ry * f, "Ω")} from OUT to ground. Each channel is one part (two for stereo); it mounts on the panel and the board gets wire pads.`; },
+      build: (c, net, alloc, out) => {
+        const k = Math.min(24, Math.max(1, Math.round(+c.params.step))), [rx, ry] = ATTN_STEPS[k - 1], f = Math.max(+c.params.r || 10000, 1) / 10000;
+        out.push({ id: c.id + "#x", kind: "R", nodes: [net("IN"), net("OUT")], r: Math.max(rx * f, 1e-3) });
+        out.push({ id: c.id + "#y", kind: "R", nodes: [net("OUT"), net("GND")], r: Math.max(ry * f, 1e-3) });
+      }
     },
+
     capacitor: {
       name: "Capacitor", prefix: "C", group: "Passive", bbox: [-20, -12, 20, 12],
       defaults: { c: 0.1e-6, v: "" },
       pins: () => [{ id: "1", x: -20, y: 0 }, { id: "2", x: 20, y: 0 }],
       value: c => fmtEng(c.params.c, "F") + (+c.params.v ? " " + c.params.v + "V" : ""),
-      fields: [{ key: "c", label: "Capacitance", unit: "F", kind: "eng" }, capRatingField([50, 63, 100, 160, 250, 400, 630, 1000, 1600, 2000, 3000])],
+      fields: [
+        { key: "model", label: "Model", kind: "select", wide: true,
+          options: () => [["", "Custom (your values)"]].concat(Object.entries(FILMCAPS).map(([k, m]) => [k, k + (m.kind === "x2" ? ` · ${m.l}×${m.w}×${m.h} mm` : m.kind === "y2" ? ` · disc Ø${m.d} mm` : ` · axial Ø${m.d}×${m.l} mm`)])),
+          get: c => (FILMCAPS[c.params.model] ? c.params.model : ""),
+          apply: (c, v) => { const m = FILMCAPS[v]; if (m) Object.assign(c.params, { model: v, c: m.c, v: m.vdc ? String(m.vdc) : "", vac: m.vac || "" }); else { c.params.model = ""; c.params.vac = ""; } } },
+        { key: "c", label: "Capacitance", unit: "F", kind: "eng" }, capRatingField([50, 63, 100, 160, 250, 400, 630, 1000, 1600, 2000, 3000]),
+        { key: "vac", label: "AC rating, rms (X / Y safety class; empty: none)", unit: "V", kind: "eng" }],
+      info: c => {
+        const m = FILMCAPS[c.params.model];
+        if (!m) return "";
+        if (m.kind === "x2") return `${c.params.model}: KEMET R46, class X2 metallised polypropylene, ${m.vac} V AC 50/60 Hz (up to ${m.vdc} V DC), ${m.l} × ${m.w} × ${m.h} mm on ${m.pitch} mm leads, tan δ ≤ ${m.tand} at 1 kHz. Across the mains line (live to neutral), after the fuse: when it fails it fails open, never as a short to earth. Checks compare the rms voltage across it with ${m.vac} V.`;
+        if (m.kind === "y2") return `${c.params.model}: Vishay VY2 ceramic disc, class Y2 ${m.vac} V AC (X1 440 V AC), Ø${m.d} × ${m.w} mm on 7.5 mm leads. From a mains line to the protective earth (chassis): a Y capacitor is made never to fail short, so it cannot put the mains on the chassis; keep it small (a few nF), since its current flows into the earth. Checks compare the rms voltage across it with ${m.vac} V.`;
+        return `${c.params.model}: Jensen aluminium foil, paper in oil, ${m.vdc} V DC, axial Ø${m.d} × ${m.l} mm in an aluminium tube, tan δ under ${m.tand} at 1 kHz. A coupling capacitor; the board gets the axial pattern it fits on, or wire pads when it is too long.`;
+      },
+      partNo: c => { const m = FILMCAPS[c.params.model]; return m && Math.abs(+c.params.c - m.c) < 1e-15 ? c.params.model : ""; },
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "C", nodes: [net("1"), net("2")], c: Math.max(c.params.c, 1e-15) })
     },
     electrolytic: {
@@ -2744,10 +2885,42 @@
       defaults: { c: 47e-6, v: "", temp: 105, life: 2000 },
       pins: () => [{ id: "+", x: -20, y: 0 }, { id: "-", x: 20, y: 0 }],
       value: c => fmtEng(c.params.c, "F") + (+c.params.v ? " " + c.params.v + "V" : ""),
-      fields: [{ key: "c", label: "Capacitance", unit: "F", kind: "eng" }, capRatingField([6.3, 10, 16, 25, 35, 50, 63, 100, 160, 200, 250, 350, 400, 450, 500, 550]),
+      fields: [
+        { key: "model", label: "Model", kind: "select", wide: true,
+          options: () => [["", "Custom (your values)"]].concat(Object.entries(ECAPS).map(([k, m]) => [k, `${k} · ${m.mount === "snapin" ? "snap-in" : "clamp, solder lugs"} Ø${m.d}×${m.l} · ${Math.round(m.iac[0] * 1000)} mA`])),
+          get: c => (ECAPS[c.params.model] ? c.params.model : ""),
+          apply: (c, v) => { const m = ECAPS[v]; if (m) Object.assign(c.params, { model: v, c: m.cs[0], v: String(m.v), esr: +m.esr[0].toPrecision(3), irip: m.iac[0], temp: m.temp, life: m.life }); else c.params.model = ""; } },
+        { key: "c", label: "Capacitance", unit: "F", kind: "eng" }, capRatingField([6.3, 10, 16, 25, 35, 50, 63, 100, 160, 200, 250, 350, 385, 400, 450, 500, 550]),
+        { key: "esr", label: "ESR at 100 Hz (empty: none)", unit: "Ω", kind: "eng" },
+        { key: "irip", label: "Ripple current rating, rms at 100 Hz (empty: not checked)", unit: "A", kind: "eng" },
         { key: "temp", label: "Rated temperature", unit: "°C", kind: "number", min: 60, max: 200, dflt: 105 },
         { key: "life", label: "Life at that temperature", unit: "h", kind: "number", min: 100, max: 100000, dflt: 2000 }],
-      build: (c, net, alloc, out) => out.push({ id: c.id, kind: "C", nodes: [net("+"), net("-")], c: Math.max(c.params.c, 1e-15) })
+      info: c => {
+        const m = ECAPS[c.params.model], p = c.params;
+        let t = m ? `${c.params.model}: ${m.mount === "snapin" ? "snap-in, two pins 10 mm apart" : "solder lugs 14 mm apart, held by a clamp on the chassis"}, Ø${m.d} × ${m.l} mm, tan δ ${m.tand} at 100 Hz (ESR ${fmtEng(m.esr[0], "Ω")}), ${Math.round(m.iac[0] * 1000)} mA ripple at 100 Hz and ${m.temp} °C, ${m.life} h (JJ's TC / TE sheet). ` : "";
+        t += +p.irip > 0 ? `Checks compare the ripple current through it (C·dv/dt over the simulated cycle) with ${fmtEng(+p.irip, "A")}: past it the capacitor heats and dries out.` : "Give it a ripple current rating (or pick a Model) and Checks compare the ripple current through it with it.";
+        return t;
+      },
+      partNo: c => { const m = ECAPS[c.params.model]; return m && Math.abs(+c.params.c - m.cs[0]) < 1e-9 && +c.params.v === m.v ? c.params.model : ""; },
+      build: (c, net, alloc, out) => {
+        const esr = +c.params.esr || 0, mid = esr > 0 ? alloc() : net("-");
+        out.push({ id: c.id, kind: "C", nodes: [net("+"), mid], c: Math.max(c.params.c, 1e-15) });
+        if (esr > 0) out.push({ id: c.id + "#esr", kind: "R", nodes: [mid, net("-")], r: esr });
+      }
+    },
+    capcan: {
+      name: "Can capacitor (multi-section)", prefix: "C", group: "Passive", bbox: c => [-20, -12, 20, 12 + 24 * ((CANCAPS[c && c.params.model] || { cs: [0, 0] }).cs.length - 1)],
+      defaults: { model: "JJ TC 529 50+50µF 500V" },
+      // each section a capacitor from its + pin to the common minus, the sections stacked downwards
+      pins: c => { const n = (CANCAPS[c.params.model] || CANCAPS["JJ TC 529 50+50µF 500V"]).cs.length; return [{ id: "-", x: 20, y: 0, name: "common minus (the can)" }].concat(Array.from({ length: n }, (_, k) => ({ id: "+" + (k + 1), x: -20, y: 24 * k, name: "section " + (k + 1) }))); },
+      value: c => { const m = CANCAPS[c.params.model] || CANCAPS["JJ TC 529 50+50µF 500V"]; return m.cs.map(x => Math.round(x * 1e6)).join("+") + "µF " + m.v + "V"; },
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(CANCAPS).map(([k, m]) => [k, `${k} · Ø${m.d}×${m.l} · ${m.iac.map(i => Math.round(i * 1000)).join("+")} mA`]) }],
+      info: c => { const m = CANCAPS[c.params.model] || CANCAPS["JJ TC 529 50+50µF 500V"]; return `${c.params.model}: ${m.cs.length} sections in one Ø${m.d} × ${m.l} mm can with a common minus (the can, twist lugs on the chassis), ${m.v} V, tan δ ${m.tand} at 100 Hz (ESR ${m.esr.map(e => fmtEng(e, "Ω")).join(", ")}), ripple ${m.iac.map(i => Math.round(i * 1000)).join(" + ")} mA at 100 Hz and ${m.temp} °C, ${m.life} h (JJ's TC / TE sheet). Checks watch each section's voltage and ripple current.`; },
+      partNo: c => (CANCAPS[c.params.model] ? c.params.model : ""),
+      build: (c, net, alloc, out) => {
+        const m = CANCAPS[c.params.model] || CANCAPS["JJ TC 529 50+50µF 500V"];
+        m.cs.forEach((cv, k) => { const mid = alloc(); out.push({ id: c.id + "#c" + (k + 1), kind: "C", nodes: [net("+" + (k + 1)), mid], c: cv }); out.push({ id: c.id + "#esr" + (k + 1), kind: "R", nodes: [mid, net("-")], r: m.esr[k] }); });
+      }
     },
     inductor: {
       name: "Inductor / choke", prefix: "L", group: "Passive", bbox: [-30, -12, 30, 6],
@@ -4376,10 +4549,12 @@
 
   // Palette layout
   const PALETTE = [
-    { group: "Passive", items: [["resistor"], ["pot"], ["capacitor"], ["electrolytic"], ["inductor"], ["speaker"],
+    { group: "Passive", items: [["resistor"], ["pot"], ["pot", { r: 10e3, pos: 0.5, taper: "lin", body: "3296W" }, "Trimmer 10 kΩ, multi-turn (Bourns 3296W)"], ["attn"], ["capacitor"], ["electrolytic"], ["inductor"], ["speaker"],
       ["speaker", (({ r, re, le, fs, qms, qes }) => ({ model: "ts", r, re, le, fs, qms, qes }))(SPEAKER_PRESETS.find(p => p.id === "hp300")), "Headphones (300 Ω)"],
       { sub: "Chokes: Hammond catalog" }, ["inductor", { model: "193J", l: 10, dcr: 79, imax: 0.2, vmax: 600 }, "Choke 10 H 200 mA (193J)"], ["inductor", { model: "159P", l: 10, dcr: 145.9, imax: 0.125, vmax: 500 }, "Choke 10 H 125 mA (159P)"],
-      { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"], ["cmchoke"]] },
+      { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
+      { sub: "Protection" }, ["fuse"], ["ntc"], ["mov"], ["cmchoke"],
+      ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"],
       { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"]] },
@@ -4503,8 +4678,18 @@
     capacitor: { readout: (c, R) => R.kv("DC voltage across", fmtEng(R.vAcross("1", "2"), "V", 1)) },
     electrolytic: {
       readout: (c, R) => {
-        const v = R.vAcross("+", "-");
-        return R.kv("DC voltage across", fmtEng(v, "V", 1), v < -0.5 ? "bad" : "") + (v < -0.5 ? R.note("Reverse-biased electrolytic.", "warn") : "");
+        const v = R.vAcross("+", "-"), ir = +c.params.irip || 0, ri = R.r && R.r.tran ? capRipple(R.wave("+"), R.wave("-"), +c.params.c, R.r.tran.dt) : null;
+        return R.kv("DC voltage across", fmtEng(v, "V", 1), v < -0.5 ? "bad" : "") + (v < -0.5 ? R.note("Reverse-biased electrolytic.", "warn") : "")
+          + (ri !== null && ri > 1e-6 ? R.kv("Ripple current (rms)", fmtEng(ri, "A", 2) + (ir > 0 ? ` · ${Math.round(ri / ir * 100)}% of ${fmtEng(ir, "A")}` : ""), ir > 0 && ri > ir ? "bad" : ir > 0 && ri > 0.8 * ir ? "warn" : "") : "");
+      }
+    },
+    capcan: {
+      readout: (c, R) => {
+        const m = CANCAPS[c.params.model]; if (!m) return R.note("No data.");
+        return m.cs.map((cv, k) => {
+          const pin = "+" + (k + 1), v = R.vAcross(pin, "-"), ri = R.r && R.r.tran ? capRipple(R.wave(pin), R.wave("-"), cv, R.r.tran.dt) : null;
+          return R.kv(`Section ${k + 1} (${Math.round(cv * 1e6)} µF)`, fmtEng(v, "V", 1) + (ri !== null && ri > 1e-6 ? ` · ripple ${fmtEng(ri, "A", 2)} rms, ${Math.round(ri / m.iac[k] * 100)}%` : ""), (v !== null && (v > m.v || v < -0.5)) || (ri !== null && ri > m.iac[k]) ? "bad" : "");
+        }).join("");
       }
     },
     switch: { info: () => "Double-click the switch on the sheet to flip it. Sections named like SF1.1 and SF1.2 are one switch and flip together." },
@@ -4965,5 +5150,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);

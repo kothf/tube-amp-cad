@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.277.0] - 2026-12-01
+
+### Added
+- **Catalogue electrolytics with ESR and ripple current.** The electrolytic capacitor gets a *Model* field with
+  17 JJ Electronic TE 050 / TC 509 snap-in, clamp and axial capacitors (from JJ's sheets: capacitance, voltage,
+  size, tan δ, rated ripple at 100 Hz). The model adds the ESR from tan δ in series, Checks compare the ripple
+  current from the simulation with the rating, the BOM shows both, and snap-in parts get their footprint and size.
+- **Multi-section can capacitor** (new part `capcan`, Capacitors: catalogue): JJ TC 509 cans with two to four
+  sections on one negative, each section checked for voltage, polarity and ripple.
+- **X2 / Y2 safety and oil capacitors** on the film capacitor's *Model* field: KEMET R46 X2 (310 V AC), Vishay VY2
+  Y2 discs (300 V AC) and Jensen paper-in-oil (PIO). Checks warn when the AC rms across an X2/Y2 part is above its
+  rating; footprints and 3D bodies follow the datasheet sizes.
+- **Power resistor bodies**: the resistor's new *Body* field picks Yageo SQP cement resistors (3 to 20 W) or Vishay
+  Dale RH aluminium-housed ones (5 to 50 W, rating with and without a heatsink, chassis or board mount). More
+  wattage options (4.5 to 50 W) and a check on the body's voltage limit.
+- **Bourns 3296W 25-turn trimmer** on the potentiometer's *Body* field: footprint, part number from the value code,
+  and checks on its 0.5 W and 300 V limits.
+- **Stepped attenuator** (new part `attn`): 24-step shunt attenuator with the Allo/DACT-style Rx/Ry table, 10k to
+  100k, step picked in the inspector.
+
 ## [3.276.0] - 2026-12-01
 
 ### Added
