@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.273.0] - 2026-12-01
+
+### Added
+- **29 more tubes** (140 in all), each from its maker's datasheet with its Koren model fitted to the published
+  operating points, its ratings, capacitances, socket and pinout: KT77, KT120, KT150, EL86 / 6CW5, 6973, 7591,
+  7868 (novar), the sweep tubes 6HJ5 and 6KD6 (compactron), ECL86 / 6GW8 (two sections), 12DW7 / ECC832 (its two
+  different triodes as 12DW7-H and 12DW7-L), 5751, 12AV7, 6922, 6SJ7, 6AU6 / EF94, EF184, the directly heated
+  triodes 45, PX4, 10Y and 801A, the transmitting 811A, 813 and ГУ-29 / 829B (two tetrodes, anodes on top
+  leads), the nuvistors 6CW4 and 7586, and the directly heated pentode 4П1Л. Full-drive single-ended results of
+  the EL86, 7591 and ECL86 are checked against their datasheets.
+- The pentode triode-connection test now checks a transmitting tube at the voltage its model was fitted around.
+
 ## [3.272.0] - 2026-12-01
 
 ### Added
