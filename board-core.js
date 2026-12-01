@@ -1007,6 +1007,13 @@
   function partNumber(g) {
     const P = root.PartNo, p = g.members[0].params || {};
     g.mpn = null; g.mpnFp = null; g.body = null;
+    // a catalogue electrolytic (its Model): the can's own diameter and height
+    const em = g.type === "electrolytic" && root.CadLib && root.CadLib.ECAPS && root.CadLib.ECAPS[p.model];
+    if (em) g.body = { d: em.d, h: em.l };
+    const fc = g.type === "capacitor" && root.CadLib && root.CadLib.FILMCAPS && root.CadLib.FILMCAPS[p.model];
+    const rb = g.type === "resistor" && root.CadLib && root.CadLib.RES_BODIES && root.CadLib.RES_BODIES[p.body];
+    if (rb && rb.kind === "cement") g.body = { l: rb.l, d: rb.d };
+    if (fc) g.body = fc.kind === "x2" ? { l: fc.l, w: fc.w, h: fc.h } : fc.kind === "y2" ? { d: fc.d } : { d: fc.d, l: fc.l };
     if (!P || !String(p.partno || "").trim()) return;
     g.mpn = P.resolve(p, g.type);
     const f = P.footprintFor(g.mpn, g.options);
@@ -1057,9 +1064,9 @@
   function smdOptions(g) {
     const L = root.CadLib, p = g.members[0].params, t = g.type, first = (d, all) => [d, ...all.filter(a => a !== d)];
     switch (t) {
-      case "resistor": { const d = SMD_R[String(p.w || "")]; return d ? first("CHIP-" + d, ["0603", "0805", "1206", "2010", "2512"].map(k => "CHIP-" + k)) : []; }
-      case "capacitor": { const d = p.c <= 1e-9 ? "0805" : p.c <= 100e-9 ? "1206" : p.c <= 1e-6 ? "1812" : "2220"; return first("CHIP-" + d, ["0603", "0805", "1206", "1210", "1812", "2220"].map(k => "CHIP-" + k)); }
-      case "electrolytic": { const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
+      case "resistor": { if (L.RES_BODIES && L.RES_BODIES[p.body]) return []; const d = SMD_R[String(p.w || "")]; return d ? first("CHIP-" + d, ["0603", "0805", "1206", "2010", "2512"].map(k => "CHIP-" + k)) : []; }
+      case "capacitor": { if (L.FILMCAPS && L.FILMCAPS[p.model]) return []; const d = p.c <= 1e-9 ? "0805" : p.c <= 100e-9 ? "1206" : p.c <= 1e-6 ? "1812" : "2220"; return first("CHIP-" + d, ["0603", "0805", "1206", "1210", "1812", "2220"].map(k => "CHIP-" + k)); }
+      case "electrolytic": { if (L.ECAPS && L.ECAPS[p.model]) return []; const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
       // the SMD twins: SS14 / US1M / ES1J (SMA), S3M / SS34 (SMC), the 1N4148W and BAT85 in SOD-123; SiC: none here
       case "diode": { const d = L.DIODES[p.model] || {}; return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" ? [] : ["SMA", "SMB", "SMC"]; }
       case "bridge": return [];
@@ -1116,14 +1123,29 @@
     const diodes = ["DIODE-7.62", "DIODE-10.16", "DIODE-12.7", "DIODE-15.24", "DIODE-20.32"], t2 = "TERM-5.08-2";
     const eiFor = (kind, size) => first(kind === "CHOKE" ? `CHOKE-EI${size}` : `XFMR-EI${size}-${kind}`, EI.map(s => (kind === "CHOKE" ? `CHOKE-EI${s}` : `XFMR-EI${s}-${kind}`)));
     switch (t) {
-      case "resistor": { const d = "AXIAL-" + (AXIAL_FOR_WATTS[String(p.w || "")] || 10.16); return [...first(d, axials), "WIRE-2"]; }
+      case "resistor": {
+        // a power resistor's body: a cement one on the axial pattern it fits, an aluminium-housed one wired
+        const rb = L.RES_BODIES && L.RES_BODIES[p.body];
+        if (rb) { if (rb.kind === "housed") return ["WIRE-2"]; const k = Object.keys(AXIAL).map(Number).sort((x, y) => x - y).find(x => x >= rb.l + 5); return k ? [`AXIAL-${k}`, "WIRE-2"] : ["WIRE-2"]; }
+        const d = "AXIAL-" + (AXIAL_FOR_WATTS[String(p.w || "")] || 10.16); return [...first(d, axials), "WIRE-2"];
+      }
       // a dual-gang or switched pot sits on the front panel, wired
-      case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [`WIRE-${wires}`, `TERM-5.08-${wires}`] : ["POT-16MM", "POT-24MM", "POT-9MM", "TRIM-3296W", "TERM-5.08-3", "WIRE-3"];
+      case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [`WIRE-${wires}`, `TERM-5.08-${wires}`] : p.body === "3296W" ? ["TRIM-3296W", "POT-9MM", "TERM-5.08-3", "WIRE-3"] : ["POT-16MM", "POT-24MM", "POT-9MM", "TRIM-3296W", "TERM-5.08-3", "WIRE-3"];
+      // a stepped attenuator sits on the front panel: wire pads
+      case "attn": return ["WIRE-3"];
       case "capacitor": {
+        // a catalogue part: an X2 box on its lead spacing, a Y2 disc, an oil capacitor on the axial pattern it fits
+        const fm = L.FILMCAPS && L.FILMCAPS[p.model];
+        if (fm && fm.kind === "x2" && BOX[fm.pitch]) return [`BOX-${fm.pitch}`, "WIRE-2"];
+        if (fm && fm.kind === "y2") return ["DISC-7.62", "WIRE-2"];
+        if (fm && fm.kind === "oil") { const k = Object.keys(AXIAL).map(Number).sort((a, b) => a - b).find(x => x >= fm.l + 6); return k ? [`AXIAL-${k}`, "WIRE-2"] : ["WIRE-2"]; }
         const boxes = Object.keys(BOX).map(k => "BOX-" + k), discs = ["DISC-5.08", "DISC-2.54", "DISC-7.62"];
         return p.c <= 1e-9 ? [...discs, ...boxes, ...axials, "WIRE-2"] : [...first("BOX-" + boxFor(p.c), boxes), ...discs, ...axials, "WIRE-2"];
       }
       case "electrolytic": {
+        // a catalogue part: a snap-in on its own pattern, a clamp-mounted can on the chassis (wired)
+        const em = L.ECAPS && L.ECAPS[p.model];
+        if (em) return em.mount === "snapin" ? [`SNAPIN-D${em.d}`, "WIRE-2"] : ["WIRE-2", `SNAPIN-D${em.d}`];
         const [D, P] = radialFor(p.c), d = `RADIAL-D${D}-P${P}`;
         return [...first(d, RADIAL.map(([a, b]) => `RADIAL-D${a}-P${b}`)), ...SNAPIN.map(x => `SNAPIN-D${x}`), ...Object.keys(ECAP_AXIAL).map(k => `ECAP-AXIAL-${k}`), "WIRE-2"];
       }
@@ -1150,6 +1172,8 @@
       case "fuse": { const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2"); }
       case "ntc": { const m = L.NTCS[p.model] || L.NTCS["SL22 10005"]; return [`NTC-D${m.d}-P${m.p}`, "WIRE-2"]; }
       case "mov": { const m = L.MOVS[p.model] || L.MOVS.S10K275; return [`MOV-D${m.d}-P${m.p}`, "WIRE-2"]; }
+      // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
+      case "capcan": return [`WIRE-${wires}`];
       case "cmchoke": { const m = L.CMCHOKES[p.model] || L.CMCHOKES["RN122-2-02-6M8"]; return [`CMC-${m.h}`, "WIRE-4"]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return first(z.p >= 5 ? "DIODE-15.24" : "DIODE-10.16", diodes); }
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];

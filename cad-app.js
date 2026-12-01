@@ -2697,6 +2697,22 @@
       if (pk > 0.95) issues.push(`${c.label}: the output transformer's core saturates (flux ${Math.round(pk * 100)} % of its knee): bass distortion. Less drive at this frequency${c.type === "opt_pp" ? ", the halves' DC in balance" : ", less DC"}, or a bigger transformer.`);
     });
     S.comps.forEach(c => { if (c.type !== "resistor" || !+c.params.w) return; const p = resistorPower(c); if (p !== null && p > +c.params.w) issues.push(`${c.label} dissipates ${fmtEng(p, "W", 2)}, more than its ${+c.params.w} W rating.`); });
+    // a 3296 trimmer: its 0.5 W and 300 V
+    S.comps.forEach(c => {
+      if (c.type !== "pot" || c.params.body !== "3296W" || !S.sim.result) return;
+      const T = CadLib.TRIM_3296, v = ["1", "W", "2"].map(k => netDC(pinNetOf(c, k)));
+      if (v.some(x => x === null)) return;
+      const f = Math.min(Math.max(+c.params.pos, 0.001), 0.999), r = +c.params.r, p = (v[0] - v[1]) ** 2 / (r * f) + (v[1] - v[2]) ** 2 / (r * (1 - f)), top = Math.abs(v[0] - v[2]);
+      if (p > T.w) issues.push(`${c.label} (3296W trimmer) dissipates ${fmtEng(p, "W", 2)}, more than its ${T.w} W.`);
+      if (top > T.vmax) issues.push(`${c.label} (3296W trimmer) has ${fmtEng(top, "V", 1)} across its track, more than its ${T.vmax} V.`);
+    });
+    // a power resistor's body: its largest working voltage
+    S.comps.forEach(c => {
+      const b = c.type === "resistor" && CadLib.RES_BODIES[c.params.body]; if (!b || !S.sim.result) return;
+      const wa = waveOf(c, "1"), wb = waveOf(c, "2"), va = netDC(pinNetOf(c, "1")), vb = netDC(pinNetOf(c, "2"));
+      let pk = null; if (wa && wb) { pk = 0; for (let k = 0; k < wa.length; k++) pk = Math.max(pk, Math.abs(wa[k] - wb[k])); } else if (va !== null && vb !== null) pk = Math.abs(va - vb);
+      if (pk !== null && pk > b.vmax) issues.push(`${c.label} (${c.params.body}) has ${fmtEng(pk, "V", 1)} across it, more than its ${b.vmax} V working voltage.`);
+    });
     S.comps.forEach(c => {
       if (!CadLib.isTransistor(c.type) || !S.sim.result) return;
       const d = (S.sim.result.dc.devices[c.id] || {}).main, m = CadLib.semiTable(c.type)[c.params.model];
@@ -2917,9 +2933,28 @@
       let pk = null;
       if (wa && wb) { pk = 0; for (let k = 0; k < wa.length; k++) pk = Math.max(pk, Math.abs(wa[k] - wb[k])); } else if (va !== null && vb !== null) pk = Math.abs(va - vb);
       const vr = +c.params.v;
+      const vac = c.type === "capacitor" ? +c.params.vac : 0, vrms = vac > 0 ? vRmsAcross(c, "1", "2") : null;
+      if (vrms !== null && vrms > vac) issues.push(`${c.label} has ${fmtEng(vrms, "V", 1)} rms across it, more than its ${vac} V AC rating.`);
       if (vr && pk !== null && pk > vr) issues.push(`${c.label} has ${fmtEng(pk, "V", 1)} peak across it, more than its ${vr} V rating.`);
       else if (vr && pk !== null && pk > 0.8 * vr) issues.push(`${c.label} runs at ${Math.round(pk / vr * 100)} % of its ${vr} V rating: keep a capacitor at 80 % or less.`);
       if (c.type === "electrolytic" && va !== null && vb !== null && va - vb < -1) issues.push(`${c.label} is reversed: its − is ${fmtEng(vb - va, "V", 1)} above its +.`);
+      const ir = c.type === "electrolytic" ? +c.params.irip : 0, ri = ir > 0 && S.sim.result.tran ? CadLib.capRipple(wa, wb, +c.params.c, S.sim.result.tran.dt) : null;
+      if (ri !== null && ri > ir) issues.push(`${c.label} carries ${fmtEng(ri, "A", 2)} rms ripple current, more than its ${fmtEng(ir, "A", 2)} rating: it heats and dries out. Use a bigger or a second capacitor, or a choke before it.`);
+    });
+    // can capacitors: each section's voltage, polarity and ripple current
+    S.comps.forEach(c => {
+      if (c.type !== "capcan" || !S.sim.result) return;
+      const m = CadLib.CANCAPS[c.params.model]; if (!m) return;
+      const wb = waveOf(c, "-"), vb = netDC(pinNetOf(c, "-"));
+      m.cs.forEach((cv, k) => {
+        const pin = "+" + (k + 1), wa = waveOf(c, pin), va = netDC(pinNetOf(c, pin));
+        let pk = null;
+        if (wa && wb) { pk = 0; for (let j = 0; j < wa.length; j++) pk = Math.max(pk, Math.abs(wa[j] - wb[j])); } else if (va !== null && vb !== null) pk = Math.abs(va - vb);
+        if (pk !== null && pk > m.v) issues.push(`${c.label} section ${k + 1} has ${fmtEng(pk, "V", 1)} peak across it, more than its ${m.v} V rating.`);
+        if (va !== null && vb !== null && va - vb < -1) issues.push(`${c.label} section ${k + 1} is reversed: the can is ${fmtEng(vb - va, "V", 1)} above its +.`);
+        const ri = S.sim.result.tran ? CadLib.capRipple(wa, wb, cv, S.sim.result.tran.dt) : null;
+        if (ri !== null && ri > m.iac[k]) issues.push(`${c.label} section ${k + 1} carries ${fmtEng(ri, "A", 2)} rms ripple current, more than its ${fmtEng(m.iac[k], "A", 2)} rating.`);
+      });
     });
     // tubes: the plate's average dissipation over the signal cycle (with a reactive load the
     // path may cross the Pa max curve for part of a cycle, which is normal); the DC value without signal

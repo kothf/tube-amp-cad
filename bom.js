@@ -38,10 +38,12 @@
   function describe(c, n) {
     const L = root.CadLib, f = L.fmtEng, p = c.params;
     switch (c.type) {
-      case "resistor": return ["Resistor", f(p.r, "Ω"), +p.w ? p.w + " W" : ""];
-      case "pot": return ["Potentiometer, " + (p.taper === "log" ? "audio (log)" : "linear"), f(p.r, "Ω"), ""];
-      case "capacitor": return ["Capacitor", f(p.c, "F"), +p.v ? p.v + " V" : ""];
-      case "electrolytic": return ["Capacitor, electrolytic", f(p.c, "F"), +p.v ? p.v + " V" : ""];
+      case "resistor": { const b = L.RES_BODIES && L.RES_BODIES[p.body]; return [b ? (b.kind === "cement" ? `Resistor, cement (${b.maker} ${p.body})` : `Resistor, aluminium housed, chassis mount (${b.maker} ${p.body})`) : "Resistor", f(p.r, "Ω"), +p.w ? p.w + " W" : ""]; }
+      case "pot": return p.body === "3296W" ? ["Trimmer, multi-turn, Bourns 3296W", f(p.r, "Ω"), "0.5 W, 25 turns"] : ["Potentiometer, " + (p.taper === "log" ? "audio (log)" : "linear"), f(p.r, "Ω"), ""];
+      case "attn": return ["Stepped attenuator, 24-step ladder (one channel)", f(+p.r, "Ω"), "log, 0.1 % resistors"];
+      case "capacitor": { const m = L.FILMCAPS && L.FILMCAPS[p.model]; return [m ? { x2: "Capacitor, class X2 (mains)", y2: "Capacitor, class Y2 (mains to earth)", oil: "Capacitor, paper in oil" }[m.kind] : "Capacitor", f(p.c, "F"), [+p.v ? p.v + " V" : "", +p.vac ? p.vac + " V AC" : ""].filter(Boolean).join(", ")]; }
+      case "electrolytic": return ["Capacitor, electrolytic", f(p.c, "F"), (+p.v ? p.v + " V" : "") + (+p.irip > 0 ? `${+p.v ? ", " : ""}${f(+p.irip, "A")} ripple` : "")];
+      case "capcan": { const m = L.CANCAPS[p.model]; return ["Capacitor, electrolytic, multi-section can", m ? m.cs.map(x => Math.round(x * 1e6)).join(" + ") + " µF" : "", m ? `${m.v} V, common minus` : ""]; }
       case "inductor": { const m = L.CHOKE_TX && L.CHOKE_TX[p.model]; return ["Choke", m ? `${m.name}, ${f(p.l, "H")}` : f(p.l, "H"), "DCR " + f(p.dcr, "Ω") + (+p.imax > 0 ? ", " + f(+p.imax, "A") + " DC" : "")]; }
       case "switch": return ["Changeover switch" + (n > 1 ? ", " + n + " poles" : ""), "", ""];
       case "spst": return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
