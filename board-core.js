@@ -544,7 +544,12 @@
   // pin: coil A1 A2, poles COM 11/21, NC 12/22, NO 14/24
   const RELAY_FP = {
     "G5LE-1": { pads: [[1, 0, 0, "11"], [2, -6, 2, "A1"], [3, -6, 14.2, "14"], [4, 6, 14.2, "12"], [5, 6, 2, "A2"]], d: 2.5, dr: 1.3, box: [-8.5, -2.91, 17, 23.11], title: "Omron G5LE-1 relay, SPDT (KiCad Relay_SPDT_Omron-G5LE-1)" },
-    "G5V-2": { pads: [[1, 0, 0, "A1"], [4, 0, 7.62, "11"], [6, 0, 12.7, "12"], [8, 0, 17.78, "14"], [9, 7.62, 17.78, "24"], [11, 7.62, 12.7, "22"], [13, 7.62, 7.62, "21"], [16, 7.62, 0, "A2"]], d: 1.4, dr: 0.7, box: [-1.54, -1.55, 10.64, 20.85], title: "Omron G5V-2 relay, DPDT (KiCad Relay_DPDT_Omron_G5V-2)" }
+    "G5V-2": { pads: [[1, 0, 0, "A1"], [4, 0, 7.62, "11"], [6, 0, 12.7, "12"], [8, 0, 17.78, "14"], [9, 7.62, 17.78, "24"], [11, 7.62, 12.7, "22"], [13, 7.62, 7.62, "21"], [16, 7.62, 0, "A2"]], d: 1.4, dr: 0.7, box: [-1.54, -1.55, 10.64, 20.85], title: "Omron G5V-2 relay, DPDT (KiCad Relay_DPDT_Omron_G5V-2)" },
+    // from the datasheets' PCB patterns, top view: G6K-2P 2 × 4 pins 2.54 mm apart, the rows 5.08 mm
+    // apart, 0.85 mm holes, body 10 × 6.5 mm; TQ2 2 × 5 places 2.54 mm apart (5 and 6 not fitted),
+    // the rows 7.62 mm apart, 1.0 mm holes, body 14 × 9 mm
+    "G6K-2": { pads: [[1, 0, 0, "A1"], [2, 0, 2.54, "12"], [3, 0, 5.08, "11"], [4, 0, 7.62, "14"], [5, 5.08, 7.62, "24"], [6, 5.08, 5.08, "21"], [7, 5.08, 2.54, "22"], [8, 5.08, 0, "A2"]], d: 1.4, dr: 0.85, box: [-0.71, -1.19, 6.5, 10], title: "Omron G6K-2P relay, DPDT (datasheet PCB holes)" },
+    "TQ2": { pads: [[1, 0, 0, "A1"], [2, 0, 2.54, "12"], [3, 0, 5.08, "11"], [4, 0, 7.62, "14"], [7, 7.62, 7.62, "24"], [8, 7.62, 5.08, "21"], [9, 7.62, 2.54, "22"], [10, 7.62, 0, "A2"]], d: 1.6, dr: 1.0, box: [-0.69, -1.92, 9, 14], title: "Panasonic TQ2 relay, DPDT (datasheet PC board pattern)" }
   };
   function relayFp(k) {
     const r = RELAY_FP[k];
@@ -947,7 +952,7 @@
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
-    if ((m = /^RELAY-(G5LE-1|G5V-2)$/.exec(name))) return relayFp(m[1]);
+    if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) return relayFp(m[1]);
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
     if (name === "VTL5C") return vtl5c();
     if (name === "NEON-T2") return neonFp();
@@ -1057,7 +1062,7 @@
   // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
-  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono"]);
+  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
     // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
@@ -1245,6 +1250,8 @@
       // connectors: the maker's pattern, or wire pads where the part sits on the chassis
       case "jack": {
         const k = p.kind || "TS-SW";
+        const jk = L.JACKS && L.JACKS[k];
+        if (jk && jk.at) return [`WIRE-${jk.pins.length}`];
         return k === "TS-SW" ? ["JACK-NMJ4HCD2", "JACK-NJ5FD-V", "JACK-6.35", "WIRE-3"] : k === "TS" ? ["JACK-NMJ4HCD2", "JACK-NJ2FD-V", "JACK-6.35", "WIRE-2"] : k === "TRS" ? ["JACK-NMJ6HCD2", "JACK-NJ3FD-V", "WIRE-3"] : k === "TRS-3.5" ? ["JACK-3.5", "WIRE-3"] : ["JACK-RCA", "WIRE-2"];
       }
       case "iec": return ["WIRE-3", "TERM-7.5-3"];
@@ -1254,7 +1261,11 @@
       // XT power connectors: the board-mount ones on their own pattern, the cable ones wired
       case "xt": { const k = L.XTS && L.XTS[p.model] ? p.model : "XT60PW-M"; return XT_FP[k] ? [`AMASS-${k}`, "WIRE-2"] : ["WIRE-2"]; }
       // a fuse in board clips (or a panel holder on the chassis, wired)
-      case "fuse": { const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2"); }
+      case "fuse": {
+        // a thermal fuse rides on its transformer, a panel holder on the chassis: wired to the board
+        if (p.speed === "TF" || (p.holder === "panel" && p.size !== "TR5")) return ["WIRE-2"];
+        const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2");
+      }
       case "ntc": { const m = L.NTCS[p.model] || L.NTCS["SL22 10005"]; return [`NTC-D${m.d}-P${m.p}`, "WIRE-2"]; }
       case "mov": { const m = L.MOVS[p.model] || L.MOVS.S10K275; return [`MOV-D${m.d}-P${m.p}`, "WIRE-2"]; }
       // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
@@ -1278,8 +1289,14 @@
       case "htx": return L.heaterTx(p.model, p.tap, p.wiring).ct ? ["WIRE-5", "TERM-5.08-5"] : ["WIRE-4", "TERM-5.08-4"];
       case "switch": return g.members.length === 1 ? ["TOGGLE-SPDT", "TERM-5.08-3", "WIRE-3"] : g.members.length === 2 ? ["TOGGLE-DPDT", `TERM-5.08-${wires}`, `WIRE-${wires}`] : [`TERM-5.08-${wires}`, `WIRE-${wires}`];
       // a push button on the board; a toggle or a rotary selector on the panel, wired
-      case "spst": return p.kind !== "toggle" && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      case "spst": return (p.kind === "no" || p.kind === "nc") && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
       case "rotary": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      // on the enclosure, wired: the footswitch's nine lugs, the mains switch's four
+      case "footsw": case "mainssw": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      // an Amperite delay relay plugs into an octal socket (heater 2, 3; contact 5, 7)
+      case "delayrelay": return ["SOCKET-OCTAL", `WIRE-${wires}`];
+      // a reverb tank in the cabinet, its RCA leads to the board
+      case "reverb": return ["WIRE-4", "TERM-5.08-4"];
       case "relay": return [`RELAY-${L.RELAYS[p.model] ? p.model : "G5LE-1"}`, `WIRE-${wires}`];
       case "vactrol": return ["VTL5C", "WIRE-4"];
       // a neon on the board or on the panel; a magic eye in its socket (often on the front panel: wired)

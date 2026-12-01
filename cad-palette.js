@@ -60,6 +60,7 @@
       const out = [], X = (g, label, value, type, params, find) => out.push({ g, label, value, type, params, find });
       PALETTE.forEach(g => g.items.forEach(it => {
         if (it.sub) return;
+        if (it[0] === "speaker" && it[1]) return;
         if (it[1] && (L.BJTS[it[1].model] || L.MOSFETS[it[1].model] || L.JFETS[it[1].model] || L.REGS[it[1].model])) return;
         const e = libEntry(g.group, null, it); e.find = `${it[2] || ""} ${LIB[it[0]].name} ${e.value} ${it[0]}`; out.push(e);
       }));
@@ -79,13 +80,14 @@
       Object.entries(L.CHIPAMPS).forEach(([k, m]) => X("Integrated circuits", `Power amplifier · ${k}`, m.use, "chipamp", { model: k }, `${k} power amplifier chip amp gainclone ic ${m.pkg} ${m.use}`));
       Object.entries(L.NEONS).forEach(([k, m]) => X("Gas-discharge tubes", `Neon lamp · ${k}`, m.use, "neon", { model: k }, `${k} neon lamp glow indicator pilot light ne2 ${m.use}`));
       Object.entries(L.EYES).forEach(([k, m]) => X("Gas-discharge tubes", `Magic eye · ${k}`, m.use, "eye", { model: k }, `${k} magic eye tuning indicator electron ray cat's eye level meter ${m.use}`));
-      Object.entries(L.RELAYS).forEach(([k, m]) => X("Switches & relays", `Relay · ${k}`, m.use, "relay", { model: k }, `${k} relay omron ${m.poles > 1 ? "dpdt" : "spdt"} coil ${m.use} mute standby channel`));
+      Object.entries(L.RELAYS).forEach(([k, m]) => X("Switches & relays", `Relay · ${k}`, m.use, "relay", { model: k }, `${k} relay ${(m.maker || "omron").toLowerCase()} ${m.poles > 1 ? "dpdt" : "spdt"} coil ${m.use} mute standby channel`));
+      Object.entries(L.DELAY_RELAYS || {}).forEach(([k, m]) => X("Switches & relays", `Delay relay · ${k}`, m.use, "delayrelay", { model: k }, `${k} amperite thermal delay relay time delay b+ hv standby soft start warm up ${m.use}`));
       Object.entries(L.VACTROLS).forEach(([k, m]) => X("Switches & relays", `Vactrol · ${k}`, m.use, "vactrol", { model: k }, `${k} vactrol optocoupler opto ldr photoresistor led cds ${m.use}`));
       L.PICKUPS.forEach(p => X("Sources", `Guitar pickup · ${p.name}`, `${fmtEng(p.l, "H")} ${fmtEng(p.r, "Ω")}`, "pickup", { preset: p.id, r: p.r, l: p.l, c: p.c, amp: p.amp }, `${p.name} guitar pickup bass single coil humbucker source`));
       L.CARTRIDGES.forEach(p => X("Sources", `Phono cartridge · ${p.name}`, fmtEng(p.mv, "V"), "phono", { preset: p.id, mv: p.mv, r: p.r, l: p.l }, `${p.name} phono cartridge turntable record riaa mm mc vinyl source`));
       L.ITX_PRESETS.forEach(p => X("Transformers", p.name, "", "itx", Object.assign({ preset: p.id }, ...["ratio", "lp", "dcrp", "dcrs", "llk", "cs", "idc", "ct"].map(k => ({ [k]: p[k] }))), `${p.name} transformer interstage input step-up`));
       Object.entries(L.XTS).forEach(([k, m]) => X("Ground & connectors", `Power connector · ${k}`, m.use, "xt", { model: k }, `${k} ${m.s} amass xt power connector drone rc lipo battery esc charger ${m.g === "M" ? "male plug" : "female socket"} ${m.use}${m.spark ? " anti-spark antispark" : ""}`));
-      Object.entries(L.JACKS).forEach(([k, j]) => X("Ground & connectors", `Jack · ${j.use}`, k, "jack", { kind: k }, `jack socket input output ${k} ${j.use} phone headphone`));
+      Object.entries(L.JACKS).forEach(([k, j]) => X("Ground & connectors", `${j.at ? "Connector" : "Jack"} · ${j.use}`, k, "jack", { kind: k }, `jack socket input output ${k} ${j.use} ${j.at ? (j.mpn || "") + " connector chassis panel" : "phone headphone"}`));
       Object.entries(L.OUTPUT_TX).forEach(([k, m]) => X("Transformers", `Output · ${m.name}`, `${m.w} W ${m.ma} mA`, "opt_cat", { model: k }, `${k} ${m.name} output transformer single-ended`));
       Object.entries(L.OPT_SE).forEach(([k, m]) => X("Transformers", `Output · ${m.name}`, `SE ${fmtEng(m.p.zp, "Ω")} ${m.w} W ${m.ma} mA`, "opt_se", Object.assign({ model: k }, m.p), `${k} ${m.name} output transformer single-ended ${m.maker}`));
       Object.entries(L.OPT_PP).forEach(([k, m]) => X("Transformers", `Output · ${m.name}`, `PP ${fmtEng(m.p.zaa, "Ω")} ${m.w} W`, "opt_pp", Object.assign({ model: k }, m.p), `${k} ${m.name} output transformer push-pull ultralinear ${m.maker}`));
