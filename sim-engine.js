@@ -1435,13 +1435,26 @@
     return (circ[key] = { lin, nl, n: circ.els.length });
   }
 
+  // Newton's scratch arrays (b, the solution, the linear parts' kept stamps), kept with the circuit and
+  // used again by its next solve: a time step's solve is short, and making them afresh each time cost
+  // more than some solves (a solve inside another's stamping, should there be one, gets its own)
   function newtonSolve(circ, x0, mode, opts) {
+    const n = circ.nUnk;
+    let ws = circ._ws;
+    if (!ws || ws.n !== n || ws.busy) {
+      ws = { n, busy: false, b: new Float64Array(n), sol: new Float64Array(n), linB: new Float64Array(n), linV: new Float64Array(64) };
+      if (!circ._ws || !circ._ws.busy) circ._ws = ws;
+    }
+    ws.busy = true;
+    try { return newtonRun(circ, x0, mode, opts, ws); } finally { ws.busy = false; }
+  }
+  function newtonRun(circ, x0, mode, opts, ws) {
     circ._stuck = null;
     BT.t = mode.dc ? 0 : mode.t || 0;
     const n = circ.nUnk;
     const x = x0.slice();
     const A = circ.matrix && circ.matrix.n === n ? circ.matrix : (circ.matrix = new SparseMatrix(n));   // kept with the circuit: its pattern and column order
-    const b = new Float64Array(n);
+    const b = ws.b; b.fill(0);
     const gmin = opts.gmin;
     const maxStep = mode.dc ? 25 : 15;
     const maxIter = opts.maxIter || (mode.dc ? 300 : 60);
@@ -1642,7 +1655,7 @@
         case "MCU": {
           // a microcontroller board's wired pins (sim-digital.js): each a conductance to the chip's supply
           // and one to its ground, as the sketch drives it at this time
-          const g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw);
+          const g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw, mode.dc ? 0 : mode.h);
           e._g = g;
           for (let k = 4; k < nd.length; k++) { const gh = g[2 * (k - 4)], gl = g[2 * (k - 4) + 1]; if (gh > 0) stampG(nd[k], nd[1], gh); if (gl > 0) stampG(nd[k], nd[0], gl); }
           break;
@@ -1852,8 +1865,8 @@
     // saturation, sources, controlled sources, relays held) stamp the same numbers on every
     // iteration of a solve: stamped once, kept, and copied back before the nonlinear parts stamp
     const part = linearSplit(circ, mode.dc);
-    let linV = null, linB = null, linN = 0;
-    const sol = new Float64Array(n);
+    let linV = null, linN = 0;
+    const linB = ws.linB, sol = ws.sol; sol.fill(0);
     for (let iter = 0; iter < maxIter; iter++) {
       if (st) st.newton++;
       limited = false;
@@ -1864,9 +1877,11 @@
         // as a capacitor C = g·h to ground holds it over a step h
         if (opts.pt) for (let i = 1; i < circ.nNodes; i++) { addA(i, i, opts.pt.g); b[i - 1] += opts.pt.g * opts.pt.x[i - 1]; }
         for (const e of part.lin) stampEl(e);
-        linN = A.nnz; linV = A.vals.slice(0, linN); linB = b.slice();
+        linN = A.nnz;
+        if (ws.linV.length < linN) ws.linV = new Float64Array(Math.max(linN, 2 * ws.linV.length));
+        linV = ws.linV; linV.set(A.vals.subarray(0, linN)); linB.set(b);
       } else {
-        A.vals.set(linV); if (A.nnz > linN) A.vals.fill(0, linN, A.nnz);
+        A.vals.set(linV.subarray(0, linN)); if (A.nnz > linN) A.vals.fill(0, linN, A.nnz);
         b.set(linB);
       }
       for (const e of part.nl) stampEl(e);
@@ -2521,6 +2536,8 @@
 
     // Time base from sources
     const freqs = circ.els.filter(e => e.kind === "VSRC" && e.freq > 0 && e.amp !== 0).map(e => e.freq);
+    // a board's PWM sets the time base when nothing else does (sim-digital.js pwmBase): its pins play as square waves
+    if (!freqs.length && circ.dig && circ.dig.mcus.size && !circ.timers.some(e => e.kind !== "RELAY")) { const f = circ.dig.pwmBase(); if (f > 0) freqs.push(f); }
     const fMin = freqs.length ? Math.min.apply(null, freqs) : 0;
     const fMax = freqs.length ? Math.max.apply(null, freqs) : 0;
     const window = opts.window || (fMin ? Math.max(1 / fMin, 2 / fMax, 0.002) : 0.005);
@@ -2870,6 +2887,8 @@
     }
     if (settled) progress(1);
     result.ok = true;
+    // each board as its sketch holds it here: its pins, and whether it started (sim-digital.js bootCheck)
+    if (circ.dig && circ.dig.mcus.size) result.mcu = circ.dig.mcuReport();
     result.elapsedMs = Date.now() - t0; result.solver = wasm ? "wasm" : "js"; result.stats = circ.stats;
     return result;
   }
@@ -3147,9 +3166,19 @@
   // a step's distance from the predictor may be this many times the tolerance (reltol·|v| + vntol):
   // its true error is a fraction of that distance (a twelfth for the trapezoid)
   const LTE_TOL = 2;
+  // A transient is a session: set up once, then run to a time. transient() runs it to its stop time and
+  // returns the record; transientLive() (Run live) keeps it, runs it piece by piece for as long as it is
+  // wanted, hands out each piece's record, and lets a resistor's value change on the way (a switch, a pot).
   function transient(netlist, opts) {
-    opts = opts || {};
-    const t0w = Date.now(), tStop = +opts.tStop, budgetMs = opts.budgetMs || 120000;
+    const s = transientSession(netlist, opts || {});
+    if (s.ok === false) return s;
+    return s.run(s.tStop) || s.result();
+  }
+  function transientLive(netlist, opts) { return transientSession(netlist, Object.assign({}, opts, { live: true })); }
+  function transientSession(netlist, opts) {
+    const live = !!opts.live, horizon = live ? Infinity : +opts.tStop;
+    let t0w = Date.now();
+    const tStop = +opts.tStop, budgetMs = opts.budgetMs || 120000;
     if (!(tStop > 0)) return { ok: false, error: "Set a stop time" };
     const tStart = Math.max(0, Math.min(+opts.tStart || 0, tStop));
     const maxStep = opts.maxStep > 0 ? Math.min(+opts.maxStep, tStop) : tStop / 500;
@@ -3189,7 +3218,7 @@
     circ.els.forEach(e => { delete e._vlast; });
     // the sources' corners
     const waves = circ.els.filter(e => e.tw).map(e => e.tw);
-    const nextBreak = t => { let b = tStop; for (const w of waves) { const v = srcBreak(w, t); if (v < b) b = v; } if (dig) b = Math.min(b, dig.nextTime(t)); return b; };
+    const nextBreak = t => { let b = horizon; for (const w of waves) { const v = srcBreak(w, t); if (v < b) b = v; } if (dig) b = Math.min(b, dig.nextTime(t)); return b; };
     // the record: every unknown at each kept step, and with opts.currents every part's terminal
     // currents after them (as currentsOf lists them; a capacitor's from its charge over the step)
     const curIds = opts.currents ? currentsOf(circ, x, []) : null, nI = curIds ? curIds.length / 3 : 0, curVals = new Float64Array(nI);
@@ -3220,7 +3249,7 @@
     // self-heated transistors start at their ambient and warm through the run, as in startup()
     const hotB = heatedBjts(circ), clock = hotB.length ? thermalClock(hotB) : null;
     const latchesOf = xs => circ.timers.map(e => xs[e.latch]);
-    const hMin = Math.max(1e-18, tStop * 1e-13);
+    let hMin = Math.max(1e-18, tStop * 1e-13);
     // history: the accepted states [t, x] since the last corner (the predictor and Gear-2 use them)
     let hist = [[0, x]];
     let t = 0, h = Math.min(maxStep, tStop * 1e-5), steps = 0, rejected = 0, lastProg = 0, prevBreak = 0;
@@ -3264,10 +3293,15 @@
       return e;
     };
     let fails = 0, lastErr = 0, lastErr2 = 0, landTries = 0;
-    while (t < tStop * (1 - 1e-12)) {
+    // run to tEnd (a live run: or until wallMs of the clock have gone): null, or the failure
+    const run = (tEnd, wallMs) => {
+    if (live) t0w = Date.now();
+    while (t < tEnd * (1 - 1e-12)) {
+      if (live) hMin = Math.max(1e-18, tStop * 1e-13, t * 1e-12);
       // land on the next corner (or tStart, or tStop): a step that would end just short of it is
       // stretched to it, one that would leave a sliver is halved
       let target = tStart > t * (1 + 1e-12) && tStart < nb ? tStart : nb;
+      if (tEnd < target) target = tEnd;   // (a live run's piece ends between corners: a landing, no corner)
       // a sketch's wake (sim-digital.js softTime): a time to land on, not a corner
       if (dig && dig.mcus.size) { const s = dig.softTime(t); if (s < target) target = s; }
       let hh = Math.min(h, maxStep), corner = false;
@@ -3307,7 +3341,7 @@
       if (clock) clock(heatOf(hotB, x), hh);
       // (a step a latch's flip cut in pieces: its currents over the whole step, backward Euler)
       curPrev = xp; curH = hh; curRule = lastSolve && lastSolve.xp === xp && lastSolve.xn === xn ? lastSolve.rule : null;
-      keep(t, x, corner || t >= tStop * (1 - 1e-12));
+      keep(t, x, corner || t >= horizon * (1 - 1e-12));
       // (an error that dips where the third derivative crosses zero does not lengthen the step: the
       // larger of the last two steps' errors is the floor; a rising error is taken to go on rising)
       const ahead = lastErr > 0 && err > lastErr ? err * Math.min(4, err / lastErr) : err;
@@ -3328,20 +3362,41 @@
       h = Math.max(Math.min(h, maxStep), hMin);
       if (fails) fails = 0;
       if (opts.onProgress && t / tStop - lastProg >= 0.01) { lastProg = t / tStop; opts.onProgress(lastProg); }
-      if (Date.now() - t0w > budgetMs) return { ok: false, error: `Stopped at t = ${fmtTime(t)}: the run took longer than ${Math.round(budgetMs / 1000)} s`, at: t };
+      if (live) { if (wallMs > 0 && (steps & 15) === 0 && Date.now() - t0w > wallMs) return null; }
+      else if (Date.now() - t0w > budgetMs) return { ok: false, error: `Stopped at t = ${fmtTime(t)}: the run took longer than ${Math.round(budgetMs / 1000)} s`, at: t };
     }
+    return null;
+    };
+    const result = () => {
     const nodes = [null];
     for (let k = 0; k < nv; k++) nodes.push(X[k].slice(0, m));
     const currents = {};
     circ.els.forEach(e => { if (e.branch !== undefined && e.id && !currents[e.id]) currents[e.id] = X[e.branch].slice(0, m); });
-    const result = { ok: true, t: T.slice(0, m), nodes, currents, points: m,
+    const res = { ok: true, t: T.slice(0, m), nodes, currents, points: m,
       pinI: nI ? { ids: Array.from({ length: nI }, (_, k) => [curIds[3 * k], curIds[3 * k + 1]]), vals: X.slice(n).map(a => a.slice(0, m)) } : null, steps, rejected, tStop, tStart, maxStep, elapsedMs: Date.now() - t0w, stats: circ.stats };
-    if (hotB.length) { result.thermal = {}; hotB.forEach(e => { result.thermal[e.id] = { tj: e._tj }; }); }
+    if (hotB.length) { res.thermal = {}; hotB.forEach(e => { res.thermal[e.id] = { tj: e._tj }; }); }
     // the logic nets: each one's changes (t, state 0/1/2 = X), from the start
-    if (dig) result.digital = dig.record();
-    if (dig && dig.mcus.size) result.mcu = dig.mcuReport();
-    if (dig && dig.disps.size) result.disp = dig.dispReport();
-    return result;
+    if (dig) res.digital = dig.record();
+    if (dig && dig.mcus.size) res.mcu = dig.mcuReport();
+    if (dig && dig.disps.size) res.disp = dig.dispReport();
+    return res;
+    };
+    if (!live) return { tStop, run, result };
+    return {
+      ok: true, tStop, run,
+      time: () => t,
+      // the record since the last take, and a new one started (the logic's changes likewise)
+      take() { const r = result(); m = 0; stride = 1; skip = 0; if (dig) dig.forget(); r.latches = {}; circ.timers.forEach(e => { if (e.id) r.latches[e.id] = x[e.latch]; }); return r; },
+      // a resistor's new value (a switch thrown, a pot turned), from now on: a corner
+      patch(list) {
+        let n = 0;
+        list.forEach(q => { circ.els.forEach(e => { if (e.id === q.id && e.kind === "R" && q.r > 0 && e.r !== q.r) { e.r = q.r; n++; } }); });
+        if (n) { hist = [[t, x]]; h = Math.max(hMin, Math.min(h, maxStep) / 100); }
+        return n;
+      },
+      // text typed into a board's serial monitor
+      serial(id, text) { return !!(dig && dig.mcuInput && dig.mcuInput(id, text)); }
+    };
   }
   // ---------------------------------------------------------------------------
   // DC sweep (SPICE's .dc, and .temp stepped): the operating point of each netlist in turn, the
@@ -3791,7 +3846,7 @@
     return { ok: true, freqs, total, gain: { re: gRe, im: gIm }, sources: src.map((p, j) => ({ id: p.id, kind: p.kind, psd: psd[j] })), elapsedMs: Date.now() - t0 };
   }
 
-  const Engine = { Tube, Koren, Semi, NE555, tubeCurrents, tubeJacobian, capAt, chargeAt, dcPseudoTransient, stuckOf, cathodeWarm, CATHODE, timerCurrents, terminalCurrents, Spice, RECTIFIER_PERVEANCE, simulate, startup, transient, dcSweep, srcAt, srcBreak, audio, acSweep, acPoints, loopGain, noiseSweep, opMagnetising, coreFlux, buildCircuit, dcOperatingPoint, solveLinear, invertMatrix, SparseMatrix,
+  const Engine = { Tube, Koren, Semi, NE555, tubeCurrents, tubeJacobian, capAt, chargeAt, dcPseudoTransient, transientLive, stuckOf, cathodeWarm, CATHODE, timerCurrents, terminalCurrents, Spice, RECTIFIER_PERVEANCE, simulate, startup, transient, dcSweep, srcAt, srcBreak, audio, acSweep, acPoints, loopGain, noiseSweep, opMagnetising, coreFlux, buildCircuit, dcOperatingPoint, solveLinear, invertMatrix, SparseMatrix,
     loadWasm, useWasm, solver: () => (wasm ? "wasm" : "js") };
   root.TubeSimEngine = Engine;
 })(globalThis);

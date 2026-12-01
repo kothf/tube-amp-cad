@@ -185,6 +185,9 @@
     function ledLevel(c) {
       const g = glowSpec(c); if (!g) return null;
       let i = null;
+      // Run live (cad-mcu.js): its current in the run, now
+      const lv = S.live && S.live.on && S.live.leds.has(c.id) ? S.live.leds.get(c.id) : null;
+      if (lv !== null) return lv > g.min ? Math.min(1, Math.sqrt(lv / g.full)) : 0;
       const P = powerOn(), d = !P && cycle();
       if (P && P.ok) { const a = P.leds.get(c.id); if (a && a.length) i = a[Math.min(a.length - 1, Math.floor(P.t / P.dt))]; }
       // the brightest of the last 1.5 % of the cycle: a neon flasher's brief flash still shows
@@ -201,6 +204,7 @@
     // pulses moves its contacts within the cycle), else when the settled result has it in for more
     // than half the time; null with nothing simulated
     function relayOn(c) {
+      if (S.live && S.live.on && S.live.relays.has(c.id)) return S.live.relays.get(c.id);
       const d = cycle(), a = d && d.relays && d.relays.get(c.id);
       if (a && a.length) return a[Math.floor(S.anim.phase * a.length) % a.length] > 0.5;
       const m = S.sim.result && S.sim.result.dc && (S.sim.result.dc.devices[c.id] || {}).main;

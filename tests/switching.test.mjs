@@ -34,7 +34,7 @@ const relayRig = (model, coil, extra) => [{ id: "K", type: "relay", params: { mo
 test("relays: pulled in from the must-operate voltage up, at rest below it; the contacts follow", () => {
   for (const [model, m] of Object.entries(L.RELAYS)) for (const coil of ["5", "12", "24"]) {
     const v = +coil;
-    for (const [vc, want] of [[v, 1], [0.8 * v, 1], [0.7 * v, 0], [0.2 * v, 0]]) {
+    for (const [vc, want] of [[v, 1], [1.03 * m.op * v, 1], [0.95 * m.op * v, 0], [0.2 * v, 0]]) {
       const r = E.simulate(circuit(relayRig(model, coil, [vdc(vc, 1)])), { budgetMs: 5000 });
       assert.ok(r.ok, `${model} ${coil} V: ${r.error}`);
       assert.equal(r.dc.devices.K.main.q, want, `${model} ${coil} V coil at ${vc} V`);
@@ -43,7 +43,10 @@ test("relays: pulled in from the must-operate voltage up, at rest below it; the 
     }
     // the coil's resistance: its rated power at its rated voltage
     const r = E.simulate(circuit(relayRig(model, coil, [vdc(v, 1)])), { budgetMs: 5000 });
-    near(-r.dc.devices[`p${4}`].main.i * v, m.pw, 1e-5, `${model} ${coil} V: coil power`);
+    near(-r.dc.devices[`p${4}`].main.i * v, L.relayCoil(m, v).pw, 1e-5, `${model} ${coil} V: coil power`);
+    // the makers' coil tables: G6K-2 237 / 1,315 / 5,220 Ω (21.1 / 9.1 / 4.6 mA), TQ2 178 / 1,028 / 2,880 Ω (28.1 / 11.7 / 8.3 mA)
+    const table = { "G6K-2": { 5: 21.1e-3, 12: 9.1e-3, 24: 4.6e-3 }, TQ2: { 5: 28.1e-3, 12: 11.7e-3, 24: 8.3e-3 } }[model];
+    if (table) near(-r.dc.devices[`p${4}`].main.i, table[v], 0.01, `${model} ${coil} V: coil current`);
   }
 });
 
@@ -80,8 +83,13 @@ test("relays: with nothing across the coil, a transistor cutting its current let
       if (fall >= 0 && open < 0 && no[i] < 2.5) open = i;
     }
     assert.ok(fall >= 0 && open > fall, `${model}: it drops out`);
-    assert.ok(Math.abs((open - fall) * dt - m.trel) <= 1.5 * dt, `${model}: drop-out ${((open - fall) * dt * 1e3).toFixed(2)} ms (datasheet release time ${m.trel * 1e3} ms)`);
-    assert.ok(Math.max(...r.tran.nodes[6]) > 100, `${model}: and the coil kicks the collector far above the supply`);
+    // (the settled run's capture samples every 1/3 ms: within 2.5 of them. A free transient at 2 µs
+    // steps lets go 0.39 ms after the datasheet's time on every model, the transistor's own turn-off)
+    assert.ok(Math.abs((open - fall) * dt - m.trel) <= 2.5 * dt, `${model}: drop-out ${((open - fall) * dt * 1e3).toFixed(2)} ms (datasheet release time ${m.trel * 1e3} ms)`);
+    // the kick lasts microseconds, between the capture's samples: a free transient at 5 µs steps sees it
+    const k = E.transient(circuit([vdc(12, 1), { id: "K", type: "relay", params: { model, v: "12" }, pins: { A1: 1, A2: 6, 11: 2, 12: 3, 14: 4 } }, vdc(5, 2), R(1e3, 3, 0), R(1e3, 4, 0), gen, R(1e3, 5, 7), { type: "npn", params: {}, pins: { C: 6, B: 7, E: 0 } }]), { tStop: 0.11, maxStep: 5e-6, budgetMs: 30000 });
+    assert.ok(k.ok, k.error);
+    assert.ok(k.nodes[6].reduce((a, b) => Math.max(a, b), 0) > 100, `${model}: and the coil kicks the collector far above the supply`);
   }
 });
 
@@ -184,6 +192,12 @@ test("footprints: the relays' pads by their datasheet numbers, the vactrol's and
   assert.deepEqual(by(g5le), { 1: "11", 2: "A1", 3: "14", 4: "12", 5: "A2" });
   assert.deepEqual(by(g5v), { 1: "A1", 4: "11", 6: "12", 8: "14", 9: "24", 11: "22", 13: "21", 16: "A2" });
   assert.deepEqual(by(vtl), { 1: "K", 2: "A", 3: "1", 4: "2" });
+  // Omron G6K-2P: coil 1 (+) and 8, pole 1 COM 3 NC 2 NO 4, pole 2 COM 6 NC 7 NO 5; Panasonic TQ2:
+  // coil 1 (+) and 10, COM 3 NC 2 NO 4, COM 8 NC 9 NO 7 (the datasheets' terminal diagrams)
+  assert.deepEqual(by(B.footprint("RELAY-G6K-2")), { 1: "A1", 2: "12", 3: "11", 4: "14", 5: "24", 6: "21", 7: "22", 8: "A2" });
+  assert.deepEqual(by(B.footprint("RELAY-TQ2")), { 1: "A1", 2: "12", 3: "11", 4: "14", 7: "24", 8: "21", 9: "22", 10: "A2" });
+  const pitch = f => { const ps = f.pads.slice().sort((a, b) => a.num - b.num); return Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y); };
+  near(pitch(B.footprint("RELAY-G6K-2")), 2.54, 1e-9, "G6K-2P pin pitch"); near(pitch(B.footprint("RELAY-TQ2")), 2.54, 1e-9, "TQ2 pin pitch");
   assert.deepEqual(sw.pads.map(p => p.name), ["1", "1", "2", "2"]);
   const parts = B.physicalParts({ parts: [{ id: "k", type: "relay", label: "K1", params: { model: "G5V-2", v: "12" }, pins: L.LIB.relay.pins({ params: { model: "G5V-2" } }).map((p, i) => ({ id: p.id, net: i + 1 })) },
     { id: "g", type: "pickup", label: "BM1", params: L.LIB.pickup.defaults, pins: [{ id: "+", net: 1 }, { id: "-", net: 0 }] }] });

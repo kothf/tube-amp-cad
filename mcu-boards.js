@@ -6,10 +6,12 @@
   "use strict";
 
   const COMMON = {
-    HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3,
+    HIGH: 1, LOW: 0, SERIAL_8N1: 6, SERIAL_8E1: 38, SERIAL_8O1: 54, SERIAL_8N2: 14, SERIAL_7E1: 36, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3,
     PI: Math.PI, HALF_PI: Math.PI / 2, TWO_PI: Math.PI * 2, DEG_TO_RAD: Math.PI / 180, RAD_TO_DEG: 180 / Math.PI, EULER: Math.E,
     DEC: 10, HEX: 16, OCT: 8, BIN: 2, LSBFIRST: 0, MSBFIRST: 1, CHANGE: 1, FALLING: 2, RISING: 3
   };
+  // interrupt modes as the sketch interpreter knows them (each board's own numbers map onto these)
+  const IRQ = { LOW: 0, CHANGE: 1, FALLING: 2, RISING: 3, HIGH: 4 };
 
   // ---- ATmega328P boards (UNO R3, Nano) ----
   // Timing of the Arduino core at 16 MHz, in seconds: a plain statement is a few instructions, digitalWrite about 4 us,
@@ -30,11 +32,28 @@
     }
     return pins;
   }
+  // the ATmega328P's ports, timer outputs and the bit names of the registers the simulation runs
+  const AVR_PORTS = { B: ["D8", "D9", "D10", "D11", "D12", "D13", null, null], C: ["A0", "A1", "A2", "A3", "A4", "A5", null, null], D: ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7"] };
+  const AVR_OC = { "0A": "D6", "0B": "D5", "1A": "D9", "1B": "D10", "2A": "D11", "2B": "D3" };
+  const AVR_BITS = (() => {
+    const b = { NOT_AN_INTERRUPT: -1, ICNC1: 7, ICES1: 6, WGM13: 4, WGM12: 3, WGM02: 3, WGM22: 3, ICIE1: 5, ICF1: 5,
+      ISC11: 3, ISC10: 2, ISC01: 1, ISC00: 0, INT1: 1, INT0: 0, INTF1: 1, INTF0: 0, PCIE2: 2, PCIE1: 1, PCIE0: 0, PCIF2: 2, PCIF1: 1, PCIF0: 0, PSRSYNC: 0, PSRASY: 1, TSM: 7 };
+    for (let n = 0; n < 3; n++) {
+      Object.assign(b, { [`COM${n}A1`]: 7, [`COM${n}A0`]: 6, [`COM${n}B1`]: 5, [`COM${n}B0`]: 4, [`WGM${n}1`]: 1, [`WGM${n}0`]: 0, [`CS${n}2`]: 2, [`CS${n}1`]: 1, [`CS${n}0`]: 0,
+        [`OCIE${n}B`]: 2, [`OCIE${n}A`]: 1, [`TOIE${n}`]: 0, [`OCF${n}B`]: 2, [`OCF${n}A`]: 1, [`TOV${n}`]: 0, [`FOC${n}A`]: 7, [`FOC${n}B`]: 6 });
+    }
+    for (let i = 0; i < 8; i++) {
+      ["B", "C", "D"].forEach((p, k) => { b[`P${p}${i}`] = i; b[`PORT${p}${i}`] = i; b[`DD${p}${i}`] = i; b[`PIN${p}${i}`] = i; b[`PCINT${k * 8 + i}`] = i; });
+    }
+    return b;
+  })();
   function avrConsts(analog) {
-    const k = Object.assign({}, COMMON, { LED_BUILTIN: 13, DEFAULT: 1, INTERNAL: 3, EXTERNAL: 0, SS: 10, MOSI: 11, MISO: 12, SCK: 13, SDA: 18, SCL: 19, F_CPU: 16000000 });
+    const k = Object.assign({}, COMMON, AVR_BITS, { LED_BUILTIN: 13, DEFAULT: 1, INTERNAL: 3, EXTERNAL: 0, SS: 10, MOSI: 11, MISO: 12, SCK: 13, SDA: 18, SCL: 19, F_CPU: 16000000 });
     for (let i = 0; i < analog; i++) k[`A${i}`] = 14 + i;
     return k;
   }
+  // what the ATmega328P boards share beyond their pins: two interrupt pins, 1 kB of EEPROM, the registers
+  const AVR_CHIP = { irq: ["D2", "D3"], irqModes: [IRQ.LOW, IRQ.CHANGE, IRQ.FALLING, IRQ.RISING], ports: AVR_PORTS, oc: AVR_OC, eeprom: 1024, fcpu: 16e6 };
 
   // ---- ESP32-DevKitC (ESP32-WROOM-32E) ----
   // 240 MHz: plain statements take tens of nanoseconds, analogRead about 40 us in the Arduino core
@@ -49,12 +68,20 @@
     1: "Serial transmit (USB)", 3: "Serial receive (USB)", 25: "DAC 1", 26: "DAC 2", 34: "Input only, no pull resistors", 35: "Input only, no pull resistors", 36: "Input only, no pull resistors (VP)", 39: "Input only, no pull resistors (VN)",
     21: "SDA (I2C)", 22: "SCL (I2C)"
   };
+  // What a strapping pin has to be while the chip leaves reset, or the sketch never starts (the chips' data
+  // sheets, "Strapping pins"): need 1 high / 0 low; pull: the chip's own resistor at reset ("up", "down");
+  // fail: what the chip does instead. Checked against the circuit when a board starts (sim-digital.js).
+  const BOOT_LOADER = "the chip waits in its bootloader for an upload", BOOT_FLASH = "the chip sets its flash supply to 1.8 V and cannot read its program";
+  const ESP_BOOT = { 0: { need: 1, pull: "up", fail: BOOT_LOADER }, 12: { need: 0, pull: "down", fail: BOOT_FLASH } };
+  const S3_BOOT = { 0: { need: 1, pull: "up", fail: BOOT_LOADER }, 45: { need: 0, pull: "down", fail: BOOT_FLASH } };
+  const C3_BOOT = { 9: { need: 1, pull: "up", fail: BOOT_LOADER }, 2: { need: 1, fail: "the chip does not start its program" } };
+  const E82_BOOT = { D3: { need: 1, fail: BOOT_LOADER }, D4: { need: 1, fail: "the chip does not start its program" }, D8: { need: 0, fail: "the chip tries to start from an SD card" } };
   const ESP_FLASH = [6, 7, 8, 9, 10, 11];   // wired to the module's flash chip
   function espPins() {
     const pins = [];
     [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39].forEach(n => {
       const inOnly = n >= 34;
-      pins.push({ key: `IO${n}`, n, adc: ESP_ADC[n], label: n === 1 ? "TX" : n === 3 ? "RX" : n === 36 ? "VP" : n === 39 ? "VN" : `IO${n}`, out: !inOnly, pull: !inOnly, strap: [0, 2, 5, 12, 15].includes(n), note: ESP_NOTE[n] || "" });
+      pins.push({ key: `IO${n}`, n, adc: ESP_ADC[n], label: n === 1 ? "TX" : n === 3 ? "RX" : n === 36 ? "VP" : n === 39 ? "VN" : `IO${n}`, out: !inOnly, pull: !inOnly, strap: [0, 2, 5, 12, 15].includes(n), boot: ESP_BOOT[n], note: ESP_NOTE[n] || "" });
     });
     return pins;
   }
@@ -62,21 +89,174 @@
     const k = Object.assign({}, COMMON, {
       LED_BUILTIN: 2, SS: 5, MOSI: 23, MISO: 19, SCK: 18, SDA: 21, SCL: 22, RX: 3, TX: 1, VP: 36, VN: 39, DAC1: 25, DAC2: 26,
       ADC_0db: 0, ADC_2_5db: 1, ADC_6db: 2, ADC_11db: 3, ADC_12db: 3, ADC_ATTEN_DB_0: 0, ADC_ATTEN_DB_2_5: 1, ADC_ATTEN_DB_6: 2, ADC_ATTEN_DB_11: 3, ADC_ATTEN_DB_12: 3,
-      F_CPU: 240000000, DEFAULT: 1
+      F_CPU: 240000000, DEFAULT: 1, RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5, portMUX_INITIALIZER_UNLOCKED: 0
     });
     Object.keys(ESP_ADC).forEach(n => { k[`A${ESP_ADC[n]}`] = +n; });
     return k;
   }
 
+  // ---- the other AVR boards ----
+  // the 8 MHz, 3.3 V Pro Mini: every instruction takes twice as long, the timers run at half the frequency
+  const scale = (o, k) => Object.fromEntries(Object.entries(o).map(([q, v]) => [q, v * k]));
+  const AVR_COST8 = Object.assign(scale(AVR_COST, 2), { analogRead: 112e-6 * 2 });
+  const AVR_PWM8 = Object.fromEntries(Object.entries(AVR_PWM).map(([k, w]) => [k, Object.assign({}, w, { f: w.f / 2 })]));
+  // ATmega328P at 3.3 V: weaker outputs (about 0.5 V lost at 10 mA), about 4 mA for the chip at 8 MHz
+  const AVR_ELEC33 = Object.assign({}, AVR_ELEC, { vcc: 3.3, rout: 50, pinRated: 0.01, idle: 0.006 });
+  // the analogue reference by analogReference()'s number: the supply, the AREF pin or an internal voltage
+  const AVR_ADC = { native: 10, refs: { 0: "aref", 1: "vcc", 3: 1.1 }, ref: 1 };
+  const PM = (f, fast) => (fast ? { f: f / 64 / 256, fast: true } : { f: f / 64 / 510 });
+
+  // Arduino Mega 2560: D0 to D53, A0 to A15 (54 to 69). Timer 0 (fast PWM) has pins 4 and 13, the others phase-correct
+  function megaPins() {
+    const pins = [], NOTE = { 0: "Serial receive (USB)", 1: "Serial transmit (USB)", 13: "On-board LED L", 2: "Interrupt pin", 3: "Interrupt pin", 14: "Serial3 transmit", 15: "Serial3 receive", 16: "Serial2 transmit", 17: "Serial2 receive",
+      18: "Serial1 transmit; interrupt pin", 19: "Serial1 receive; interrupt pin", 20: "SDA (I2C); interrupt pin", 21: "SCL (I2C); interrupt pin", 50: "MISO (SPI)", 51: "MOSI (SPI)", 52: "SCK (SPI)", 53: "SS (SPI)" };
+    for (let i = 0; i <= 53; i++) pins.push({ key: `D${i}`, n: i, label: i === 0 ? "D0/RX" : i === 1 ? "D1/TX" : (i >= 2 && i <= 13) || (i >= 44 && i <= 46) ? `~D${i}` : `D${i}`, out: true, pull: true, note: NOTE[i] || "" });
+    for (let i = 0; i < 16; i++) pins.push({ key: `A${i}`, n: 54 + i, adc: i, label: `A${i}`, out: true, pull: true, note: "" });
+    return pins;
+  }
+  const MEGA_PWM = (() => { const w = {}; for (let i = 2; i <= 13; i++) w[`D${i}`] = PM(16e6, i === 4 || i === 13); [44, 45, 46].forEach(i => { w[`D${i}`] = PM(16e6); }); return w; })();
+  function megaConsts() {
+    const k = Object.assign({}, COMMON, { NOT_AN_INTERRUPT: -1, LED_BUILTIN: 13, DEFAULT: 1, INTERNAL1V1: 2, INTERNAL2V56: 3, EXTERNAL: 0, SS: 53, MOSI: 51, MISO: 50, SCK: 52, SDA: 20, SCL: 21, F_CPU: 16000000 });
+    for (let i = 0; i < 16; i++) k[`A${i}`] = 54 + i;
+    return k;
+  }
+  // ATmega32U4 boards (Leonardo, Micro): D0 to D13, A0 to A5 (18 to 23); A6 to A11 are pins 4, 6, 8, 9, 10 and 12
+  const U4_ADC = { D4: 6, D6: 7, D8: 8, D9: 9, D10: 10, D12: 11 };
+  const U4_PWM = { D3: PM(16e6, true), D5: PM(16e6), D6: PM(16e6), D9: PM(16e6), D10: PM(16e6), D11: PM(16e6, true), D13: PM(16e6) };
+  function u4Pins(spi) {
+    const pins = [], NOTE = { 0: "Serial1 receive; interrupt pin", 1: "Serial1 transmit; interrupt pin", 2: "SDA (I2C); interrupt pin", 3: "SCL (I2C); interrupt pin", 7: "Interrupt pin", 13: "On-board LED L" };
+    for (let i = 0; i <= 13; i++) { const key = `D${i}`; pins.push({ key, n: i, adc: U4_ADC[key], label: i === 0 ? "D0/RX" : i === 1 ? "D1/TX" : U4_PWM[key] ? `~D${i}` : key, out: true, pull: true, note: [NOTE[i], U4_ADC[key] !== undefined ? `also analogue input A${U4_ADC[key]}` : ""].filter(Boolean).join("; ") }); }
+    for (let i = 0; i < 6; i++) pins.push({ key: `A${i}`, n: 18 + i, adc: i, label: `A${i}`, out: true, pull: true, note: "" });
+    if (spi) [["MISO", 14], ["SCK", 15], ["MOSI", 16], ["SS", 17]].forEach(([key, n]) => pins.push({ key, n, label: key, out: true, pull: true, note: key === "SS" ? "SPI select; the RX LED" : `${key} (SPI)` }));
+    return pins;
+  }
+  function u4Consts() {
+    const k = Object.assign({}, COMMON, { NOT_AN_INTERRUPT: -1, LED_BUILTIN: 13, LED_BUILTIN_RX: 17, LED_BUILTIN_TX: 30, DEFAULT: 1, INTERNAL: 3, EXTERNAL: 0, SS: 17, MOSI: 16, MISO: 14, SCK: 15, SDA: 2, SCL: 3, F_CPU: 16000000 });
+    for (let i = 0; i < 12; i++) k[`A${i}`] = 18 + i;
+    return k;
+  }
+  const U4_ALIAS = { 24: "D4", 25: "D6", 26: "D8", 27: "D9", 28: "D10", 29: "D12" };
+  // board typicals: the 5 V regulator of the UNO family (NCP1117, about 1.1 V dropout), the 3.3 V of the Leonardo and Micro 50 mA
+  const UNO_POWER = (usb, max33) => ({ usb, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "5V", rails: ["VIN", "5V", "3V3"], leak: ["5V"], vin: { pin: "VIN", min: 7, max: 12, abs: 20 },
+    regs: [{ id: "reg5", in: "VIN", out: "5V", v: 5, drop: 1.1, max: 0.8, ext: true }, { id: "reg33", in: "5V", out: "3V3", v: 3.3, drop: 0.3, max: max33 }] });
+
+  // ---- Arduino UNO R4 Minima (Renesas RA4M1, 5 V, 48 MHz) ----
+  // The core of ArduinoCore-API: the interrupt modes LOW 0, HIGH 1, CHANGE 2, FALLING 3, RISING 4
+  const API_CONSTS = { CHANGE: 2, FALLING: 3, RISING: 4, NOT_AN_INTERRUPT: -1 };
+  const API_IRQ = [IRQ.LOW, IRQ.HIGH, IRQ.CHANGE, IRQ.FALLING, IRQ.RISING];
+  const R4_COST = { stmt: 0.1e-6, call: 0.3e-6, loop: 1e-6, pinMode: 3e-6, digitalWrite: 1e-6, digitalRead: 1e-6, analogRead: 25e-6, analogWrite: 6e-6, serChar: 1e-6 };
+  // the board's data sheet: 8 mA a pin; the RA4M1's: pull-up 20 k typical, thresholds 0.2 and 0.8 of the supply, 60 mA for all outputs
+  const R4_ELEC = { vcc: 5, rout: 60, rpu: 20e3, rpd: 0, vil: 0.2, vih: 0.8, cin: 8e-12, leak: 100e6, pinMax: 0.008, pinRated: 0.008, total: 0.06, vmax: 0.3, idle: 0.034, edge: 5e-9, dacR: 100 };   // the DAC's output taken as 100 ohm: it wants a load of 30 kohm or more
+  const R4_PWM = { D3: 1, D5: 1, D6: 1, D9: 1, D10: 1, D11: 1 };
+  function r4Pins() {
+    const pins = [], NOTE = { 0: "Serial1 receive", 1: "Serial1 transmit", 2: "Interrupt pin", 3: "Interrupt pin", 13: "On-board LED L" };
+    for (let i = 0; i <= 13; i++) pins.push({ key: `D${i}`, n: i, label: i === 0 ? "D0/RX" : i === 1 ? "D1/TX" : R4_PWM[`D${i}`] ? `~D${i}` : `D${i}`, out: true, pull: true, note: NOTE[i] || "" });
+    for (let i = 0; i < 6; i++) pins.push({ key: `A${i}`, n: 14 + i, adc: i, label: `A${i}`, out: true, pull: true, note: i === 0 ? "Also the DAC: analogWrite(DAC, value), for loads of 30 kohm and more" : i === 4 ? "Also SDA (I2C)" : i === 5 ? "Also SCL (I2C)" : "" });
+    return pins;
+  }
+  function r4Consts() {
+    const k = Object.assign({}, COMMON, API_CONSTS, { LED_BUILTIN: 13, DAC: 14, AR_DEFAULT: 0, AR_INTERNAL: 1, AR_EXTERNAL: 2, SS: 10, MOSI: 11, MISO: 12, SCK: 13, SDA: 18, SCL: 19, F_CPU: 48000000 });
+    for (let i = 0; i < 6; i++) k[`A${i}`] = 14 + i;
+    for (let i = 0; i <= 15; i++) k[`D${i}`] = i;
+    return k;
+  }
+
+  // ---- ESP32-S3-DevKitC-1 and ESP32-C3-DevKitM-1 ----
+  // Zero and full scale of analogRead() by attenuation (0, 2.5, 6, 11 dB), from Espressif's ADC documents
+  const ESP_ATT = [[0.075, 1.07], [0.08, 1.4], [0.1, 1.95], [0.13, 3.15]];
+  const S3_ATT = [[0, 0.95], [0, 1.25], [0, 1.75], [0, 3.1]], C3_ATT = [[0, 0.75], [0, 1.05], [0, 1.3], [0, 2.5]];
+  const ESP_IRQ = [null, IRQ.RISING, IRQ.FALLING, IRQ.CHANGE, IRQ.LOW, IRQ.HIGH];
+  const ESP_K = { ADC_0db: 0, ADC_2_5db: 1, ADC_6db: 2, ADC_11db: 3, ADC_12db: 3, ADC_ATTEN_DB_0: 0, ADC_ATTEN_DB_2_5: 1, ADC_ATTEN_DB_6: 2, ADC_ATTEN_DB_11: 3, ADC_ATTEN_DB_12: 3,
+    DEFAULT: 1, RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5, portMUX_INITIALIZER_UNLOCKED: 0 };
+  const ESP_DEFS = { ARDUINO: 10819, ESP32: 1, ARDUINO_ARCH_ESP32: 1, ESP_ARDUINO_VERSION_MAJOR: 3, IRAM_ATTR: "", ARDUINO_ISR_ATTR: "", DRAM_ATTR: "", RTC_DATA_ATTR: "" };
+  // the board's RGB LED: LED_BUILTIN is a number past the GPIOs (the core then drives the LED's data line); here a lamp of its own
+  const rgbPin = n => ({ key: "RGB", n, label: "RGB", out: true, pull: false, onboard: true, note: "The board's RGB LED" });
+  function s3Pins() {
+    const pins = [], NOTE = { 0: "Strapping pin: low at reset starts the bootloader (the BOOT button)", 3: "Strapping pin", 45: "Strapping pin", 46: "Strapping pin", 19: "USB D-", 20: "USB D+", 43: "Serial transmit (USB bridge)", 44: "Serial receive (USB bridge)",
+      8: "SDA (I2C)", 9: "SCL (I2C)", 35: "Taken by the memory on modules with octal flash or PSRAM", 36: "Taken by the memory on modules with octal flash or PSRAM", 37: "Taken by the memory on modules with octal flash or PSRAM", 38: "RGB LED's data on board version 1.1", 48: "RGB LED's data on board version 1.0" };
+    for (let n = 0; n <= 48; n++) {
+      if (n > 21 && n < 35) continue;
+      pins.push({ key: `IO${n}`, n, adc: n >= 1 && n <= 20 ? n - 1 : undefined, label: n === 43 ? "TX" : n === 44 ? "RX" : `IO${n}`, out: true, pull: true, strap: [0, 3, 45, 46].includes(n), boot: S3_BOOT[n], note: NOTE[n] || "" });
+    }
+    pins.push(rgbPin(49 + 48));
+    return pins;
+  }
+  function s3Consts() {
+    const k = Object.assign({}, COMMON, ESP_K, { LED_BUILTIN: 97, RGB_BUILTIN: 97, BUILTIN_LED: 97, RGB_BRIGHTNESS: 64, SS: 10, MOSI: 11, MISO: 13, SCK: 12, SDA: 8, SCL: 9, RX: 44, TX: 43, F_CPU: 240000000 });
+    for (let i = 0; i < 20; i++) k[`A${i}`] = i + 1;
+    return k;
+  }
+  function c3Pins() {
+    const pins = [], NOTE = { 2: "Strapping pin", 8: "Strapping pin; the RGB LED's data; SDA (I2C)", 9: "Strapping pin: low at reset starts the bootloader (the BOOT button); SCL (I2C)", 18: "USB D-", 19: "USB D+", 20: "Serial receive (USB bridge)", 21: "Serial transmit (USB bridge)", 5: "ADC2: its readings are not reliable" };
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21].forEach(n => pins.push({ key: `IO${n}`, n, adc: n <= 5 ? n : undefined, label: n === 21 ? "TX" : n === 20 ? "RX" : `IO${n}`, out: true, pull: true, strap: [2, 8, 9].includes(n), boot: C3_BOOT[n], note: NOTE[n] || "" }));
+    pins.push(rgbPin(22 + 8));
+    return pins;
+  }
+  function c3Consts() {
+    const k = Object.assign({}, COMMON, ESP_K, { LED_BUILTIN: 30, RGB_BUILTIN: 30, BUILTIN_LED: 30, RGB_BRIGHTNESS: 64, SS: 7, MOSI: 6, MISO: 5, SCK: 4, SDA: 8, SCL: 9, RX: 20, TX: 21, F_CPU: 160000000 });
+    for (let i = 0; i <= 5; i++) k[`A${i}`] = i;
+    return k;
+  }
+  // a development board of Espressif: USB through a Schottky diode to the 5V pin, 3.3 V from a low-drop regulator
+  const ESP_POWER = drop => ({ usb: 4.7, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: ["5V", "3V3"], leak: ["5V"], regs: [{ id: "reg33", in: "5V", out: "3V3", v: 3.3, drop, max: 0.8 }] });
+
+  // ---- Raspberry Pi Pico (RP2040, 3.3 V), with the Arduino core of Earle Philhower ----
+  const PICO_COST = { stmt: 0.06e-6, call: 0.2e-6, loop: 1e-6, pinMode: 2e-6, digitalWrite: 0.4e-6, digitalRead: 0.4e-6, analogRead: 10e-6, analogWrite: 5e-6, serChar: 1e-6 };
+  // RP2040 data sheet: 12 mA the strongest drive of a pin, 50 mA for all pins together, pulls 50 to 80 k,
+  // thresholds 0.8 and 2.0 V at 3.3 V
+  const PICO_ELEC = { vcc: 3.3, rout: 40, rpu: 60e3, rpd: 60e3, vil: 0.24, vih: 0.61, cin: 5e-12, leak: 100e6, pinMax: 0.012, pinRated: 0.012, total: 0.05, vmax: 0.3, idle: 0.025, edge: 3e-9 };
+  function picoPins() {
+    const pins = [], NOTE = { 0: "Serial1 transmit", 1: "Serial1 receive", 4: "SDA (I2C)", 5: "SCL (I2C)", 16: "MISO (SPI)", 17: "SS (SPI)", 18: "SCK (SPI)", 19: "MOSI (SPI)" };
+    for (let n = 0; n <= 28; n++) {
+      if (n === 23 || n === 24) continue;     // the regulator's mode and the USB supply's sense, inside the board
+      pins.push({ key: `GP${n}`, n, adc: n >= 26 ? n - 26 : undefined, label: `GP${n}`, out: true, pull: true, onboard: n === 25, note: n === 25 ? "On-board LED" : NOTE[n] || (n >= 26 ? `Analogue input A${n - 26}` : "") });
+    }
+    return pins;
+  }
+  function picoConsts() {
+    return Object.assign({}, COMMON, API_CONSTS, { LED_BUILTIN: 25, PIN_LED: 25, A0: 26, A1: 27, A2: 28, SS: 17, MOSI: 19, MISO: 16, SCK: 18, SDA: 4, SCL: 5, F_CPU: 133000000 });
+  }
+
+  // ---- ESP8266 boards (NodeMCU, D1 mini): the pins by the names printed on the board, D0 to D8 ----
+  const E82_COST = { stmt: 0.1e-6, call: 0.25e-6, loop: 2e-6, pinMode: 2e-6, digitalWrite: 0.6e-6, digitalRead: 0.6e-6, analogRead: 100e-6, analogWrite: 5e-6, serChar: 2e-6 };
+  // ESP8266EX data sheet: 12 mA a pin, thresholds 0.25 and 0.75 of the supply, 3.6 V the most a pin stands; pull-ups 30 to 100 k
+  const E82_ELEC = { vcc: 3.3, rout: 35, rpu: 50e3, rpd: 0, rpd1: 50e3, vil: 0.25, vih: 0.75, cin: 5e-12, leak: 100e6, pinMax: 0.012, pinRated: 0.012, total: null, vmax: 0.3, idle: 0.08, edge: 5e-9 };
+  const E82_GPIO = { D0: 16, D1: 5, D2: 4, D3: 0, D4: 2, D5: 14, D6: 12, D7: 13, D8: 15, RX: 3, TX: 1 };
+  function e82Pins(rp) {
+    const k = rp / 1000, NOTE = { D0: "No interrupt, no pull-up; wakes the chip from deep sleep (wired to RST)", D1: "SCL (I2C)", D2: "SDA (I2C)", D3: `Low at reset starts the bootloader (the FLASH button); ${k} k pull-up on the board`,
+      D4: `On-board LED, lit when LOW; has to be high at reset; ${k} k pull-up on the board`, D5: "SCK (SPI)", D6: "MISO (SPI)", D7: "MOSI (SPI)", D8: `SS (SPI); has to be low at reset; ${k} k pull-down on the board`, RX: "Serial receive (USB)", TX: "Serial transmit (USB)" };
+    const pins = Object.keys(E82_GPIO).map(key => ({ key, n: E82_GPIO[key], label: key, out: true, pull: key !== "D0", pd: key === "D0", strap: ["D3", "D4", "D8"].includes(key), boot: E82_BOOT[key], note: NOTE[key] }));
+    pins.push({ key: "A0", n: 17, adc: 0, label: "A0", out: false, pull: false, analogOnly: true, note: "Analogue input only: 0 to 3.2 V through the board's divider (320 k to ground)" });
+    return pins;
+  }
+  function e82Consts() {
+    const k = Object.assign({}, COMMON, E82_GPIO, { LED_BUILTIN: 2, BUILTIN_LED: 2, A0: 17, SS: 15, MOSI: 13, MISO: 12, SCK: 14, SDA: 4, SCL: 5, D9: 3, D10: 1, RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5, INPUT_PULLDOWN_16: 4, OUTPUT_OPEN_DRAIN: 3, F_CPU: 80000000 });
+    delete k.INPUT_PULLDOWN;
+    return k;
+  }
+  const e82 = (rp, vinPin) => ({
+    chip: "ESP8266 (ESP-12)", arch: "esp8266", int: 32, dbl: 64, group: "Espressif",
+    defines: { ARDUINO: 10819, ESP8266: 1, ARDUINO_ARCH_ESP8266: 1, ICACHE_RAM_ATTR: "", IRAM_ATTR: "", ICACHE_FLASH_ATTR: "" },
+    consts: e82Consts(), irq: "any", irqPins: ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "RX", "TX"], irqModes: ESP_IRQ, irqNames: "RISING, FALLING, CHANGE, ONLOW or ONHIGH", eeprom: 4096, eeBegin: true,
+    cost: E82_COST, adcBits: 10, adc: { native: 10, refs: { 0: 3.2 }, ref: 0 }, pwm: {}, pwmFreq: 1000, aw: { range: 255, res: [4, 16], freq: [100, 40000], rangeLim: [15, 65535] }, dac: [], pins: e82Pins(rp), elec: E82_ELEC, led: "D4", ledLow: true, lamp: "D4", flash: [6, 7, 8, 9, 10, 11],
+    // the board's own parts on the pins: the start-up resistors and the divider of A0 (220 k + 100 k)
+    ext: [{ id: "pu3", a: "D3", b: "VCC", r: rp }, { id: "pu4", a: "D4", b: "VCC", r: rp }, { id: "pd8", a: "D8", b: "GND", r: rp }, { id: "ra0", a: "A0", b: "GND", r: 320e3 }],
+    // USB through a Schottky diode to the VIN (5V) pin, 3.3 V from a regulator
+    power: { usb: 4.7, usbTo: vinPin, usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: [vinPin, "3V3"], leak: [vinPin], regs: [{ id: "reg33", in: vinPin, out: "3V3", v: 3.3, drop: 1.1, max: 0.8 }] }
+  });
+
   function make(def) {
     const byN = new Map(), byKey = new Map(), byAdc = new Map();
     def.pins.forEach(p => { byN.set(p.n, p); byKey.set(p.key, p); if (p.adc !== undefined) byAdc.set(p.adc, p); });
+    Object.keys(def.alias || {}).forEach(n => byN.set(+n, byKey.get(def.alias[n])));
     const avr = def.arch === "avr";
+    def.adc = def.adc || (avr ? AVR_ADC : null);
+    if (def.lamp === undefined) def.lamp = def.led;
     return Object.assign(def, {
       pin: key => byKey.get(key) || null,
       // the sketch's pin number -> key; on an AVR analogRead(0) means A0
       pinOf(n) { const p = byN.get(n); return p && !p.analogOnly ? p.key : null; },
-      adcPin(n) { let p = byN.get(n); if (avr && n >= 0 && n < 14 && byAdc.has(n)) p = byAdc.get(n); return p && p.adc !== undefined ? p.key : null; },
+      adcPin(n) { let p = byN.get(n); if (avr && n >= 0 && n < (def.adcLow || 14) && byAdc.has(n)) p = byAdc.get(n); return p && p.adc !== undefined ? p.key : null; },
       // why a pin number has no pin, for the message
       why(n) {
         if (def.flash && def.flash.includes(n)) return `GPIO ${n} is wired to the module's flash memory: it cannot be used`;
@@ -86,37 +266,140 @@
       },
       pinName: key => (byKey.get(key) || { label: key }).label.replace(/^~/, ""),
       canOutput: key => !!(byKey.get(key) || {}).out,
-      canPull(key, mode) { if (mode !== 2 && mode !== 3) return true; const p = byKey.get(key) || {}; return !!p.pull && (mode === 2 || def.elec.rpd > 0); }
+      canPull(key, mode) { if (mode !== 2 && mode !== 3) return true; const p = byKey.get(key) || {}; return mode === 2 ? !!p.pull : p.pd !== undefined ? !!p.pd : !!p.pull && def.elec.rpd > 0; }
     });
   }
 
+  const A328 = { chip: "ATmega328P", arch: "avr", int: 16, dbl: 32, group: "Arduino", cost: AVR_COST, adcBits: 10, pwm: AVR_PWM, pwmFreq: 490, dac: [], elec: AVR_ELEC, led: "D13", usTick: 4e-6, irqNames: "RISING, FALLING, CHANGE or LOW", ...AVR_CHIP };
   const UNO = make({
-    id: "uno", name: "Arduino UNO R3", short: "UNO R3", chip: "ATmega328P", arch: "avr", int: 16, dbl: 32,
+    id: "uno", name: "Arduino UNO R3", short: "UNO R3", ...A328,
     defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_AVR_UNO: 1, ARDUINO_ARCH_AVR: 1 },
-    consts: avrConsts(6), cost: AVR_COST, adcBits: 10, pwm: AVR_PWM, pwmFreq: 490, dac: [], pins: avrPins(6), elec: AVR_ELEC, led: "D13",
+    consts: avrConsts(6), pins: avrPins(6),
     // the board's own supply: USB behind a 500 mA polyfuse, VIN through the 5 V regulator (NCP1117, about 1.1 V dropout)
     // and the reverse diode of the barrel jack is not on VIN; 3.3 V from the LP2985 (150 mA)
-    power: { usb: 5, usbR: 0.5, usbMax: 0.5, vinMin: 7, vinMax: 12, vinAbs: 20, reg5: { v: 5, drop: 1.1, max: 0.8 }, reg33: { v: 3.3, drop: 0.3, max: 0.15 }, pins: ["VIN", "5V", "3V3", "GND", "RESET", "IOREF", "AREF"] },
+    power: UNO_POWER(5, 0.15),
     mpn: "A000066", maker: "Arduino", desc: "Arduino UNO R3 board (ATmega328P, 5 V, 16 MHz)"
   });
   const NANO = make({
-    id: "nano", name: "Arduino Nano", short: "Nano", chip: "ATmega328P", arch: "avr", int: 16, dbl: 32,
+    id: "nano", name: "Arduino Nano", short: "Nano", ...A328,
     defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_AVR_NANO: 1, ARDUINO_ARCH_AVR: 1 },
-    consts: avrConsts(8), cost: AVR_COST, adcBits: 10, pwm: AVR_PWM, pwmFreq: 490, dac: [], pins: avrPins(8), elec: AVR_ELEC, led: "D13",
+    consts: avrConsts(8), pins: avrPins(8),
     // USB through a Schottky diode, VIN through the 5 V regulator; 3.3 V from the USB chip (about 50 mA)
-    power: { usb: 4.7, usbR: 0.5, usbMax: 0.5, vinMin: 7, vinMax: 12, vinAbs: 20, reg5: { v: 5, drop: 1.1, max: 0.8 }, reg33: { v: 3.3, drop: 0.3, max: 0.05 }, pins: ["VIN", "5V", "3V3", "GND", "RESET", "AREF"] },
+    power: UNO_POWER(4.7, 0.05),
     mpn: "A000005", maker: "Arduino", desc: "Arduino Nano board (ATmega328P, 5 V, 16 MHz)"
   });
+  // Arduino Pro Mini (SparkFun's design): no USB, a small regulator (MIC5205, 150 mA) from RAW to VCC
+  const proMini = v33 => make({
+    id: v33 ? "promini3" : "promini5", name: `Arduino Pro Mini ${v33 ? "3.3 V, 8 MHz" : "5 V, 16 MHz"}`, short: v33 ? "Pro Mini 3V3" : "Pro Mini 5V", ...A328,
+    defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_AVR_PRO: 1, ARDUINO_ARCH_AVR: 1, F_CPU: v33 ? 8000000 : 16000000 },
+    consts: Object.assign(avrConsts(8), { F_CPU: v33 ? 8000000 : 16000000 }), pins: avrPins(8),
+    ...(v33 ? { cost: AVR_COST8, pwm: AVR_PWM8, pwmFreq: 245, elec: AVR_ELEC33, usTick: 8e-6, fcpu: 8e6 } : {}),
+    power: { usb: null, vcc: "VCC", rails: ["RAW", "VCC"], leak: [], vin: { pin: "RAW", min: v33 ? 3.5 : 5.5, max: 12, abs: 16 }, regs: [{ id: "reg5", in: "RAW", out: "VCC", v: v33 ? 3.3 : 5, drop: 0.35, max: 0.15, ext: true }] },
+    mpn: v33 ? "DEV-11114" : "DEV-11113", maker: "SparkFun", desc: `Arduino Pro Mini board (ATmega328P, ${v33 ? "3.3 V, 8 MHz" : "5 V, 16 MHz"})`
+  });
+  const MEGA = make({
+    id: "mega", name: "Arduino Mega 2560", short: "Mega 2560", chip: "ATmega2560", arch: "avr", int: 16, dbl: 32, group: "Arduino",
+    defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega2560__: 1, ARDUINO_AVR_MEGA2560: 1, ARDUINO_ARCH_AVR: 1 },
+    consts: megaConsts(), irq: ["D2", "D3", "D21", "D20", "D19", "D18"], irqModes: AVR_CHIP.irqModes, irqNames: A328.irqNames, eeprom: 4096, fcpu: 16e6, usTick: 4e-6,
+    cost: AVR_COST, adcBits: 10, adc: { native: 10, refs: { 0: "aref", 1: "vcc", 2: 1.1, 3: 2.56 }, ref: 1 }, adcLow: 54, pwm: MEGA_PWM, pwmFreq: 490, dac: [], pins: megaPins(), elec: Object.assign({}, AVR_ELEC, { idle: 0.07 }), led: "D13",
+    power: UNO_POWER(5, 0.05),
+    mpn: "A000067", maker: "Arduino", desc: "Arduino Mega 2560 Rev3 board (ATmega2560, 5 V, 16 MHz)"
+  });
+  const u4 = (id, name, short, mpn, spi) => make({
+    id, name, short, chip: "ATmega32U4", arch: "avr", int: 16, dbl: 32, group: "Arduino",
+    defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega32U4__: 1, [id === "micro" ? "ARDUINO_AVR_MICRO" : "ARDUINO_AVR_LEONARDO"]: 1, ARDUINO_ARCH_AVR: 1 },
+    consts: u4Consts(), alias: U4_ALIAS, irq: ["D3", "D2", "D0", "D1", "D7"], irqModes: AVR_CHIP.irqModes, irqNames: A328.irqNames, eeprom: 1024, fcpu: 16e6, usTick: 4e-6,
+    cost: AVR_COST, adcBits: 10, adc: { native: 10, refs: { 0: "aref", 1: "vcc", 3: 2.56 }, ref: 1 }, adcLow: 12, pwm: U4_PWM, pwmFreq: 490, dac: [], pins: u4Pins(spi), elec: AVR_ELEC, led: "D13",
+    power: UNO_POWER(5, 0.05),
+    mpn, maker: "Arduino", desc: `${name} board (ATmega32U4, 5 V, 16 MHz, its own USB)`
+  });
+  const R4 = make({
+    id: "unor4", name: "Arduino UNO R4 Minima", short: "UNO R4", chip: "RA4M1", arch: "renesas", int: 32, dbl: 64, group: "Arduino",
+    defines: { ARDUINO: 10819, ARDUINO_ARCH_RENESAS: 1, ARDUINO_ARCH_RENESAS_UNO: 1, ARDUINO_UNOR4_MINIMA: 1, ARDUINO_MINIMA: 1 },
+    consts: r4Consts(), irq: "any", irqPins: ["D2", "D3"], irqModes: API_IRQ, irqNames: "RISING, FALLING, CHANGE or LOW", eeprom: 8192,
+    cost: R4_COST, adcBits: 10, adc: { native: 14, refs: { 0: "vcc", 1: 1.5, 2: "aref" }, ref: 0, res: [10, 14] }, pwm: {}, pwmFreq: 490, aw: { range: 255, res: [1, 12], pins: Object.keys(R4_PWM) }, dac: ["A0"], dacBy: "analogWrite", pins: r4Pins(), elec: R4_ELEC, led: "D13",
+    // USB through a Schottky diode, VIN (6 to 24 V) through a buck converter (taken here as a regulator that needs 1 V more
+    // than it gives); 3.3 V from the chip's own small regulator
+    power: { usb: 4.7, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "5V", rails: ["VIN", "5V", "3V3"], leak: ["5V"], vin: { pin: "VIN", min: 6, max: 24, abs: 24 },
+      regs: [{ id: "reg5", in: "VIN", out: "5V", v: 5, drop: 1, max: 1.2, ext: true }, { id: "reg33", in: "5V", out: "3V3", v: 3.3, drop: 0.3, max: 0.05, small: true }] },
+    mpn: "ABX00080", maker: "Arduino", desc: "Arduino UNO R4 Minima board (Renesas RA4M1, 5 V, 48 MHz)"
+  });
+  const ESP_BASE = { arch: "esp32", int: 32, dbl: 64, group: "Espressif", irq: "any", irqModes: ESP_IRQ, irqNames: "RISING, FALLING, CHANGE, ONLOW or ONHIGH", eeprom: 4096, eeBegin: true, cost: ESP_COST, adcBits: 12, pwm: {}, pwmFreq: 1000, elec: ESP_ELEC, led: null, servoLib: "ESP32Servo.h" };
   const ESP32 = make({
-    id: "esp32", name: "ESP32-DevKitC", short: "ESP32", chip: "ESP32-WROOM-32E", arch: "esp32", int: 32, dbl: 64,
-    defines: { ARDUINO: 10819, ESP32: 1, ARDUINO_ARCH_ESP32: 1, ESP_ARDUINO_VERSION_MAJOR: 3, CONFIG_IDF_TARGET_ESP32: 1 },
-    consts: espConsts(), cost: ESP_COST, adcBits: 12, pwm: {}, pwmFreq: 1000, dac: ["IO25", "IO26"], pins: espPins(), elec: ESP_ELEC, led: null, flash: ESP_FLASH,
+    id: "esp32", name: "ESP32-DevKitC", short: "ESP32", chip: "ESP32-WROOM-32E", ...ESP_BASE,
+    defines: { ...ESP_DEFS, CONFIG_IDF_TARGET_ESP32: 1 },
+    // every pin can interrupt; 0 unused, then RISING 1, FALLING 2, CHANGE 3, ONLOW 4, ONHIGH 5
+    consts: espConsts(), adc: { att: ESP_ATT }, dac: ["IO25", "IO26"], pins: espPins(), lamp: "IO2", flash: ESP_FLASH,
     // USB through a Schottky diode to the 5V pin, 3.3 V from the AMS1117 (about 1.1 V dropout, 800 mA)
-    power: { usb: 4.7, usbR: 0.5, usbMax: 0.5, vinMin: 4.5, vinMax: 5.5, vinAbs: 12, reg33: { v: 3.3, drop: 1.1, max: 0.8 }, pins: ["5V", "3V3", "GND", "EN"] },
+    power: ESP_POWER(1.1),
     mpn: "ESP32-DevKitC-32E", maker: "Espressif", desc: "ESP32-DevKitC V4 board (ESP32-WROOM-32E, 3.3 V, Wi-Fi + Bluetooth)"
   });
+  // the module alone, for a board of your own: no USB, no regulator, 3.3 V on its 3V3 pads (0.5 A at the radio's peaks)
+  const WROOM = make({
+    id: "wroom32e", name: "ESP32-WROOM-32E module", short: "WROOM-32E", chip: "ESP32-WROOM-32E", ...ESP_BASE,
+    defines: { ...ESP_DEFS, CONFIG_IDF_TARGET_ESP32: 1 },
+    consts: espConsts(), adc: { att: ESP_ATT }, dac: ["IO25", "IO26"], pins: espPins(), flash: ESP_FLASH, module: true,
+    power: { usb: null, vcc: "3V3", rails: ["3V3"], leak: [], regs: [] },
+    mpn: "ESP32-WROOM-32E-N4", maker: "Espressif", desc: "ESP32-WROOM-32E module (3.3 V, Wi-Fi + Bluetooth, 4 MB flash), surface mount"
+  });
+  const S3 = make({
+    id: "esp32s3", name: "ESP32-S3-DevKitC-1", short: "ESP32-S3", chip: "ESP32-S3-WROOM-1", ...ESP_BASE,
+    defines: { ...ESP_DEFS, CONFIG_IDF_TARGET_ESP32S3: 1 },
+    consts: s3Consts(), adc: { att: S3_ATT }, dac: [], pins: s3Pins(), led: "RGB", flash: [26, 27, 28, 29, 30, 31, 32],
+    power: ESP_POWER(0.5),
+    mpn: "ESP32-S3-DevKitC-1-N8R2", maker: "Espressif", desc: "ESP32-S3-DevKitC-1 board (ESP32-S3-WROOM-1, 3.3 V, Wi-Fi + Bluetooth LE, USB)"
+  });
+  const C3 = make({
+    id: "esp32c3", name: "ESP32-C3-DevKitM-1", short: "ESP32-C3", chip: "ESP32-C3-MINI-1", ...ESP_BASE,
+    defines: { ...ESP_DEFS, CONFIG_IDF_TARGET_ESP32C3: 1 },
+    consts: c3Consts(), cost: scale(ESP_COST, 1.5), adc: { att: C3_ATT }, dac: [], pins: c3Pins(), led: "RGB", flash: [11, 12, 13, 14, 15, 16, 17],
+    power: ESP_POWER(0.5),
+    mpn: "ESP32-C3-DevKitM-1", maker: "Espressif", desc: "ESP32-C3-DevKitM-1 board (ESP32-C3-MINI-1, 3.3 V, Wi-Fi + Bluetooth LE, RISC-V)"
+  });
+  const PICO = make({
+    id: "pico", name: "Raspberry Pi Pico", short: "Pico", chip: "RP2040", arch: "rp2040", int: 32, dbl: 64, group: "Raspberry Pi",
+    defines: { ARDUINO: 10819, ARDUINO_ARCH_RP2040: 1, ARDUINO_RASPBERRY_PI_PICO: 1, PICO_RP2040: 1 },
+    consts: picoConsts(), irq: "any", irqModes: API_IRQ, irqNames: "RISING, FALLING, CHANGE, LOW or HIGH", eeprom: 4096, eeBegin: true,
+    cost: PICO_COST, adcBits: 10, adc: { native: 12, refs: { 0: "vcc" }, ref: 0, res: [1, 16] }, pwm: {}, pwmFreq: 1000, aw: { range: 255, res: [2, 16], freq: [100, 1e6], rangeLim: [16, 65535] }, dac: [], pins: picoPins(), elec: PICO_ELEC, led: "GP25",
+    // USB on VBUS, through a Schottky diode to VSYS, from there the 3.3 V buck-boost converter (RT6150), taken here as a
+    // low-drop regulator: the real one also works from 1.8 V up
+    power: { usb: 5, usbTo: "VBUS", usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: ["VBUS", "VSYS", "3V3"], leak: ["VBUS", "VSYS"], link: { id: "dsys", from: "VBUS", to: "VSYS" }, vin: { pin: "VSYS", min: 1.8, max: 5.5, abs: 5.5 },
+      regs: [{ id: "reg33", in: "VSYS", out: "3V3", v: 3.3, drop: 0.1, max: 0.3 }] },
+    mpn: "SC0915", maker: "Raspberry Pi", desc: "Raspberry Pi Pico board (RP2040, 3.3 V, dual Cortex-M0+)"
+  });
+  const NODEMCU = make({ id: "nodemcu", name: "NodeMCU (ESP8266)", short: "NodeMCU", ...e82(12e3, "VIN"), mpn: "NodeMCU V2 (ESP-12E)", maker: "Ai-Thinker / Amica", desc: "NodeMCU V2 board (ESP8266 ESP-12E, 3.3 V, Wi-Fi)" });
+  const D1MINI = make({ id: "d1mini", name: "Wemos D1 mini (ESP8266)", short: "D1 mini", ...e82(10e3, "5V"), mpn: "D1 mini V4", maker: "Wemos (Lolin)", desc: "Wemos D1 mini board (ESP8266, 3.3 V, Wi-Fi)" });
 
-  const LIST = [UNO, NANO, ESP32];
+  // The drawing of each board: the reset pin's name, the pins down the left and the right side (null: a gap)
+  const io = (pre, list) => list.map(n => (n === null ? null : pre + n)), seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const unoSym = (analog, extra) => ({ rst: "RESET", aref: true, left: io("A", seq(0, analog - 1)), right: io("D", seq(0, 13)).concat(extra || []) });
+  const ESP_SYM = { rst: "EN", left: io("IO", [36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13]), right: io("IO", [23, 22, 1, 3, 21, 19, 18, 5, 17, 16, 4, 0, 2, 15]) };
+  const E82_SYM = { rst: "RST", left: ["A0"], right: io("D", seq(0, 8)).concat(["RX", "TX"]) };
+  const SYM = {
+    uno: unoSym(6), nano: unoSym(8), leonardo: unoSym(6), micro: unoSym(6, ["MISO", "SCK", "MOSI", "SS"]), unor4: unoSym(6),
+    promini5: Object.assign(unoSym(8), { aref: false }), promini3: Object.assign(unoSym(8), { aref: false }),
+    mega: { rst: "RESET", aref: true, left: io("A", seq(0, 15)).concat([null], io("D", seq(38, 53))), right: io("D", seq(0, 37)) },
+    esp32: ESP_SYM, wroom32e: ESP_SYM,
+    esp32s3: { rst: "RST", left: io("IO", [4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14]), right: io("IO", [43, 44, 1, 2, 42, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19]) },
+    esp32c3: { rst: "RST", left: io("IO", [2, 3, 0, 1, 10]), right: io("IO", [21, 20, 9, 8, 7, 6, 5, 4, 18, 19]) },
+    pico: { rst: "RUN", left: io("GP", [26, 27, 28, null, 16, 17, 18, 19, 20, 21, 22]), right: io("GP", seq(0, 15)) },
+    nodemcu: E82_SYM, d1mini: E82_SYM
+  };
+  const LIST = [UNO, NANO, MEGA, u4("leonardo", "Arduino Leonardo", "Leonardo", "A000057", false), u4("micro", "Arduino Micro", "Micro", "A000053", true), proMini(false), proMini(true), R4,
+    ESP32, S3, C3, WROOM, NODEMCU, D1MINI, PICO];
+  LIST.forEach(b => { b.sym = SYM[b.id]; });
+  // The hardware serial ports: [RX pin, TX pin] of Serial (0, absent where Serial is the USB port itself), Serial1…
+  // null: the port is there but has no pin until begin(baud, config, rx, tx) names one (the ESP32 family)
+  const USB_SERIAL = new Set(["leonardo", "micro", "unor4", "pico"]);
+  const UARTS = { mega: { 1: ["D19", "D18"], 2: ["D17", "D16"], 3: ["D15", "D14"] }, leonardo: { 1: ["D0", "D1"] }, micro: { 1: ["D0", "D1"] }, unor4: { 1: ["D0", "D1"] },
+    pico: { 1: ["GP1", "GP0"], 2: ["GP9", "GP8"] }, esp32: { 1: [null, null], 2: ["IO16", "IO17"] }, wroom32e: { 1: [null, null], 2: ["IO16", "IO17"] }, esp32s3: { 1: [null, null], 2: [null, null] }, esp32c3: { 1: [null, null] },
+    nodemcu: { 1: [null, "D4"] }, d1mini: { 1: [null, "D4"] } };
+  LIST.forEach(b => {
+    const u = {}, lab = k => b.pins.find(p => new RegExp(`(^|/)${k}$`).test(p.label));
+    if (!USB_SERIAL.has(b.id) && lab("TX")) u[0] = [lab("RX") ? lab("RX").key : null, lab("TX").key];
+    Object.keys(UARTS[b.id] || {}).forEach(n => { u[n] = UARTS[b.id][n].map(k => (k && b.pin(k) ? k : null)); });
+    b.uarts = u; b.usbSerial = USB_SERIAL.has(b.id); b.remapUart = b.arch === "esp32";
+  });
   const MAP = new Map(LIST.map(b => [b.id, b]));
-  root.McuBoards = { list: LIST, get: id => MAP.get(id) || UNO };
+  root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO };
 })(typeof window !== "undefined" ? window : globalThis);

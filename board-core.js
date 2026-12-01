@@ -544,7 +544,12 @@
   // pin: coil A1 A2, poles COM 11/21, NC 12/22, NO 14/24
   const RELAY_FP = {
     "G5LE-1": { pads: [[1, 0, 0, "11"], [2, -6, 2, "A1"], [3, -6, 14.2, "14"], [4, 6, 14.2, "12"], [5, 6, 2, "A2"]], d: 2.5, dr: 1.3, box: [-8.5, -2.91, 17, 23.11], title: "Omron G5LE-1 relay, SPDT (KiCad Relay_SPDT_Omron-G5LE-1)" },
-    "G5V-2": { pads: [[1, 0, 0, "A1"], [4, 0, 7.62, "11"], [6, 0, 12.7, "12"], [8, 0, 17.78, "14"], [9, 7.62, 17.78, "24"], [11, 7.62, 12.7, "22"], [13, 7.62, 7.62, "21"], [16, 7.62, 0, "A2"]], d: 1.4, dr: 0.7, box: [-1.54, -1.55, 10.64, 20.85], title: "Omron G5V-2 relay, DPDT (KiCad Relay_DPDT_Omron_G5V-2)" }
+    "G5V-2": { pads: [[1, 0, 0, "A1"], [4, 0, 7.62, "11"], [6, 0, 12.7, "12"], [8, 0, 17.78, "14"], [9, 7.62, 17.78, "24"], [11, 7.62, 12.7, "22"], [13, 7.62, 7.62, "21"], [16, 7.62, 0, "A2"]], d: 1.4, dr: 0.7, box: [-1.54, -1.55, 10.64, 20.85], title: "Omron G5V-2 relay, DPDT (KiCad Relay_DPDT_Omron_G5V-2)" },
+    // from the datasheets' PCB patterns, top view: G6K-2P 2 × 4 pins 2.54 mm apart, the rows 5.08 mm
+    // apart, 0.85 mm holes, body 10 × 6.5 mm; TQ2 2 × 5 places 2.54 mm apart (5 and 6 not fitted),
+    // the rows 7.62 mm apart, 1.0 mm holes, body 14 × 9 mm
+    "G6K-2": { pads: [[1, 0, 0, "A1"], [2, 0, 2.54, "12"], [3, 0, 5.08, "11"], [4, 0, 7.62, "14"], [5, 5.08, 7.62, "24"], [6, 5.08, 5.08, "21"], [7, 5.08, 2.54, "22"], [8, 5.08, 0, "A2"]], d: 1.4, dr: 0.85, box: [-0.71, -1.19, 6.5, 10], title: "Omron G6K-2P relay, DPDT (datasheet PCB holes)" },
+    "TQ2": { pads: [[1, 0, 0, "A1"], [2, 0, 2.54, "12"], [3, 0, 5.08, "11"], [4, 0, 7.62, "14"], [7, 7.62, 7.62, "24"], [8, 7.62, 5.08, "21"], [9, 7.62, 2.54, "22"], [10, 7.62, 0, "A2"]], d: 1.6, dr: 1.0, box: [-0.69, -1.92, 9, 14], title: "Panasonic TQ2 relay, DPDT (datasheet PC board pattern)" }
   };
   function relayFp(k) {
     const r = RELAY_FP[k];
@@ -694,33 +699,108 @@
     return fp(`DIP-${n}`, `DIP-${n}, 2.54 mm pitch, rows 7.62 mm apart (pin 1 square, the notch at the top)`, pads,
       [{ t: "rect", x: -2.6, y: -L / 2, w: 5.2, h: L }, { t: "circle", x: 0, y: -L / 2, r: 0.9, from: 0, to: 180 }]);
   }
+  // a single-in-line package (SIP-8: a THAT 2180), 2.54 mm pitch, the body standing over its leads
+  function sip(n) {
+    const x0 = -(n - 1) / 2 * 2.54, L = n * 2.54 - 0.3;
+    return fp(`SIP-${n}`, `SIP-${n}, 2.54 mm pitch (pin 1 square)`, Array.from({ length: n }, (_, i) => pad(i + 1, +(x0 + i * 2.54).toFixed(3), 0, 1.6, 0.8, i ? "circle" : "rect")),
+      [{ t: "rect", x: -L / 2, y: -1.6, w: L, h: 3.2 }]);
+  }
   // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
   // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
+  const MCU_FP = { uno: "ARDUINO-UNO", nano: "ARDUINO-NANO", mega: "ARDUINO-MEGA", leonardo: "ARDUINO-LEONARDO", micro: "ARDUINO-MICRO", promini5: "ARDUINO-PRO-MINI", promini3: "ARDUINO-PRO-MINI", unor4: "ARDUINO-UNO-R4",
+    esp32: "ESP32-DEVKITC", esp32s3: "ESP32-S3-DEVKITC", esp32c3: "ESP32-C3-DEVKITM", wroom32e: "ESP32-WROOM-32E", nodemcu: "NODEMCU-ESP8266", d1mini: "WEMOS-D1-MINI", pico: "RPI-PICO" };
+  const mcuList = (pre, a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => pre + (a + (b >= a ? i : -i)));
   function mcuBoardFp(kind) {
     const hp = (n, x, y, name, first) => pad(n, +x.toFixed(3), +y.toFixed(3), 1.7, 1.0, first ? "rect" : "circle", name);
-    if (kind === "UNO") {
-      // Arduino UNO R3: 68.58 × 53.34 mm, the USB socket and the barrel jack on the left; inches from the lower left corner
-      const X = i => i * 25.4 - 34.29, Y = i => 26.67 - i * 25.4, pads = [];
+    const mark = (f, id, body) => Object.assign(f, { mcu: id, body: body || [] });
+    if (kind === "ARDUINO-UNO" || kind === "ARDUINO-LEONARDO" || kind === "ARDUINO-UNO-R4" || kind === "ARDUINO-MEGA") {
+      // The UNO's outline: 68.58 × 53.34 mm (the Mega 101.6 mm long), the USB socket and the barrel jack on the left;
+      // inches from the lower left corner. The Leonardo has D2 and D3 on the two pads past AREF (SDA, SCL), the others A4 and A5
+      const mega = kind === "ARDUINO-MEGA", leo = kind === "ARDUINO-LEONARDO", r4 = kind === "ARDUINO-UNO-R4", W = mega ? 101.6 : 68.58;
+      const X = i => i * 25.4 - W / 2, Y = i => 26.67 - i * 25.4, pads = [];
       let n = 1;
-      [["NC", 1.1], ["5V", 1.2], ["RESET", 1.3], ["3V3", 1.4], ["5V", 1.5], ["GND", 1.6], ["GND", 1.7], ["VIN", 1.8], ["A0", 2.0], ["A1", 2.1], ["A2", 2.2], ["A3", 2.3], ["A4", 2.4], ["A5", 2.5]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(0.1), nm, n === 2)));
+      [["NC", 1.1], ["5V", 1.2], ["RESET", 1.3], ["3V3", 1.4], ["5V", 1.5], ["GND", 1.6], ["GND", 1.7], ["VIN", 1.8]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(0.1), nm, n === 2)));
+      for (let i = 0; i < (mega ? 8 : 6); i++) pads.push(hp(n++, X(2.0 + i * 0.1), Y(0.1), "A" + i));
+      if (mega) for (let i = 8; i < 16; i++) pads.push(hp(n++, X(2.1 + i * 0.1), Y(0.1), "A" + i));
       for (let d = 0; d <= 7; d++) pads.push(hp(n++, X(2.5 - d * 0.1), Y(2.0), "D" + d));
-      [["D8", 1.64], ["D9", 1.54], ["D10", 1.44], ["D11", 1.34], ["D12", 1.24], ["D13", 1.14], ["GND", 1.04], ["AREF", 0.94], ["A4", 0.84], ["A5", 0.74]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(2.0), nm)));
-      return fp("ARDUINO-UNO", "Arduino UNO R3 on header sockets (68.6 × 53.3 mm), USB and power jack at the left", pads,
-        [{ t: "rect", x: -34.29, y: -26.67, w: 68.58, h: 53.34 }, { t: "rect", x: -40.6, y: -17.1, w: 16, h: 12 }, { t: "rect", x: -36.2, y: 14.3, w: 13.5, h: 9 }],
-        [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4]].map(([x, y]) => ({ x: +X(x).toFixed(2), y: +Y(y).toFixed(2), d: 3.2 })));
+      [["D8", 1.64], ["D9", 1.54], ["D10", 1.44], ["D11", 1.34], ["D12", 1.24], ["D13", 1.14], ["GND", 1.04], ["AREF", 0.94], [mega ? "D20" : leo ? "D2" : "A4", 0.84], [mega ? "D21" : leo ? "D3" : "A5", 0.74]].forEach(([nm, x]) => pads.push(hp(n++, X(x), Y(2.0), nm)));
+      if (mega) {
+        for (let d = 14; d <= 21; d++) pads.push(hp(n++, X(2.7 + (d - 14) * 0.1), Y(2.0), "D" + d));
+        // the double row at the right end: 5V, D22 to D53, GND
+        pads.push(hp(n++, X(3.7), Y(2.0), "5V"), hp(n++, X(3.8), Y(2.0), "5V"));
+        for (let d = 22; d <= 53; d++) pads.push(hp(n++, X(d % 2 ? 3.8 : 3.7), Y(1.9 - Math.floor((d - 22) / 2) * 0.1), "D" + d));
+        pads.push(hp(n++, X(3.7), Y(0.3), "GND"), hp(n++, X(3.8), Y(0.3), "GND"));
+      }
+      const usbC = r4, silk = [{ t: "rect", x: -W / 2, y: -26.67, w: W, h: 53.34 }, usbC ? { t: "rect", x: +(-W / 2 - 1.5).toFixed(2), y: -15.6, w: 7.5, h: 9 } : leo ? { t: "rect", x: +(-W / 2 - 1.5).toFixed(2), y: -15.1, w: 6, h: 8 } : { t: "rect", x: +(-W / 2 - 6.31).toFixed(2), y: -17.1, w: 16, h: 12 }, { t: "rect", x: +(-W / 2 - 1.91).toFixed(2), y: 14.3, w: 13.5, h: 9 }];
+      const holes = (mega ? [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4], [3.8, 0.1], [3.55, 2.0]] : [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4]]).map(([x, y]) => ({ x: +X(x).toFixed(2), y: +Y(y).toFixed(2), d: 3.2 }));
+      const title = mega ? "Arduino Mega 2560 on header sockets (101.6 × 53.3 mm), USB and power jack at the left" : `Arduino ${leo ? "Leonardo" : r4 ? "UNO R4 Minima" : "UNO R3"} on header sockets (68.6 × 53.3 mm), USB and power jack at the left`;
+      return mark(fp(kind, title, pads, silk, holes), mega ? "mega" : leo ? "leonardo" : r4 ? "unor4" : "uno");
     }
-    const two = (name, title, left, right, row, w, h, usbTop) => {
-      const nL = left.length, y0 = -(nL - 1) / 2 * 2.54, pads = [];
+    // two rows of pins down the long sides: left and right from the top, the board's outline w × h with its middle
+    // dy below the pins' middle, the USB socket (or the antenna) at the top or the bottom edge
+    const two = (title, left, right, row, w, h, o) => {
+      o = o || {};
+      const nL = left.length, y0 = -(Math.max(nL, right.length) - 1) / 2 * 2.54, dy = o.dy || 0, pads = [];
       left.forEach((nm, i) => pads.push(hp(i + 1, -row / 2, y0 + i * 2.54, nm, i === 0)));
       right.forEach((nm, i) => pads.push(hp(nL + i + 1, row / 2, y0 + i * 2.54, nm)));
-      return fp(name, title, pads, [{ t: "rect", x: -w / 2, y: -h / 2, w, h }, { t: "rect", x: -4, y: usbTop ? -h / 2 - 1.5 : h / 2 - 5, w: 8, h: 6.5 }]);
+      (o.more || []).forEach(([nm, x, y]) => pads.push(hp(pads.length + 1, x, y, nm)));
+      const silk = [{ t: "rect", x: -w / 2, y: dy - h / 2, w, h }];
+      if (o.usb) silk.push({ t: "rect", x: -4, y: o.usb === "top" ? dy - h / 2 - 1.5 : dy + h / 2 - 5, w: 8, h: 6.5 });
+      if (o.ant) silk.push({ t: "rect", x: -w / 2 + 1, y: dy - h / 2 - o.ant, w: w - 2, h: o.ant });
+      return fp(kind, title, pads, silk);
     };
-    if (kind === "NANO") return two("ARDUINO-NANO", "Arduino Nano on two 15-pin sockets (rows 15.24 mm apart), USB at the top",
+    if (kind === "ARDUINO-NANO") return mark(two("Arduino Nano on two 15-pin sockets (rows 15.24 mm apart), USB at the top",
       ["D1", "D0", "RESET", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12"],
-      ["VIN", "GND", "RESET", "5V", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "AREF", "3V3", "D13"], 15.24, 18, 43.2, true);
-    return two("ESP32-DEVKITC", "ESP32-DevKitC V4 on two 19-pin sockets (rows 25.4 mm apart), antenna at the top, USB at the bottom",
+      ["VIN", "GND", "RESET", "5V", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "AREF", "3V3", "D13"], 15.24, 18, 43.2, { usb: "top" }), "nano");
+    if (kind === "ESP32-DEVKITC") return mark(two("ESP32-DevKitC V4 on two 19-pin sockets (rows 25.4 mm apart), antenna at the top, USB at the bottom",
       ["3V3", "EN", "IO36", "IO39", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14", "IO12", "GND", "IO13", "NC", "NC", "NC", "5V"],
-      ["GND", "IO23", "IO22", "IO1", "IO3", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "NC", "NC", "NC"], 25.4, 27.94, 48.26, false);
+      ["GND", "IO23", "IO22", "IO1", "IO3", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "NC", "NC", "NC"], 25.4, 27.94, 48.26, { usb: "bottom" }), "esp32");
+    // Arduino Micro: 48 × 18 mm, USB at the top
+    if (kind === "ARDUINO-MICRO") return mark(two("Arduino Micro on two 17-pin sockets (rows 15.24 mm apart), USB at the top",
+      ["MOSI", "SS", "D1", "D0", "RESET", "GND", ...mcuList("D", 2, 12)],
+      ["SCK", "MISO", "VIN", "GND", "RESET", "5V", "NC", "NC", ...mcuList("A", 5, 0), "AREF", "3V3", "D13"], 15.24, 18, 48, { usb: "top" }), "micro",
+      [{ k: "chip", box: [-3.6, -1, 3.6, 6.2], h: 1 }, { k: "usb", box: [-3.9, -25.5, 3.9, -19.5], h: 2.6 }, { k: "btn", box: [-1.7, 14, 1.7, 17.4], h: 2 }]);
+    // Arduino Pro Mini: 33 × 17.8 mm, the six programming pins across the top, A4 to A7 on pads inside the rows
+    if (kind === "ARDUINO-PRO-MINI") return mark(two("Arduino Pro Mini on two 12-pin sockets (rows 15.24 mm apart), the programming header at the top",
+      ["D1", "D0", "RESET", "GND", ...mcuList("D", 2, 9)], ["RAW", "GND", "RESET", "VCC", "A3", "A2", "A1", "A0", "D13", "D12", "D11", "D10"], 15.24, 17.78, 33.02,
+      { dy: -1.27, more: [["A4", 4.694, -2.659], ["A5", 4.694, -5.199], ["A7", 4.694, 5.214], ["A6", 4.694, 7.755], ["NC", 6.35, -16.51], ["D1", 3.81, -16.51], ["D0", 1.27, -16.51], ["VCC", -1.27, -16.51], ["GND", -3.81, -16.51], ["GND", -6.35, -16.51]] }), "promini",
+      [{ k: "chip", box: [-3.6, -1.5, 3.6, 5.7], h: 1 }, { k: "btn", box: [-1.7, 9.5, 1.7, 12.9], h: 2 }]);
+    // Espressif's boards: 25.4 mm wide, rows 22.86 mm apart, the module's antenna over the top edge, USB at the bottom
+    if (kind === "ESP32-S3-DEVKITC") return mark(two("ESP32-S3-DevKitC-1 on two 22-pin sockets (rows 22.86 mm apart), antenna at the top, USB at the bottom",
+      ["3V3", "3V3", "RST", ...mcuList("IO", 4, 7), "IO15", "IO16", "IO17", "IO18", "IO8", "IO3", "IO46", ...mcuList("IO", 9, 14), "5V", "GND"],
+      ["GND", "IO43", "IO44", "IO1", "IO2", ...mcuList("IO", 42, 35), "IO0", "IO45", "IO48", "IO47", "IO21", "IO20", "IO19", "GND", "GND"], 22.86, 25.4, 63.4, { dy: 4.18, usb: "bottom", ant: 6.2 }), "esp32s3",
+      [{ k: "can", box: [-7.9, -26.5, 7.9, -7.5], h: 2.4, base: [-9, -33.7, 9, -8.2] }, { k: "usb", box: [-10.5, 28.6, -2.5, 36.2], h: 3.2 }, { k: "usb", box: [2.5, 28.6, 10.5, 36.2], h: 3.2 }, { k: "btn", box: [-11, 3, -7.5, 6.5], h: 1.6 }, { k: "btn", box: [7.5, 3, 11, 6.5], h: 1.6 }]);
+    if (kind === "ESP32-C3-DEVKITM") return mark(two("ESP32-C3-DevKitM-1 on two 15-pin sockets (rows 22.86 mm apart), antenna at the top, USB at the bottom",
+      ["GND", "3V3", "3V3", "IO2", "IO3", "GND", "RST", "GND", "IO0", "IO1", "IO10", "GND", "5V", "5V", "GND"],
+      ["GND", "IO21", "IO20", "GND", "IO9", "IO8", "GND", "IO7", "IO6", "IO5", "IO4", "GND", "IO18", "IO19", "GND"], 22.86, 25.4, 38.9, { dy: 0.35, usb: "bottom", ant: 5.7 }), "esp32c3",
+      [{ k: "can", box: [-5.6, -15.5, 5.6, -5.5], h: 2.2, base: [-6.6, -24.8, 6.6, -4.9] }, { k: "usb", box: [-3.8, 13.6, 3.8, 20], h: 2.6 }, { k: "btn", box: [-11, 9, -7.5, 12.5], h: 1.6 }, { k: "btn", box: [7.5, 9, 11, 12.5], h: 1.6 }]);
+    // Raspberry Pi Pico: 51 × 21 mm, rows 17.78 mm apart, USB at the top; pin 1 top left, pin 40 top right
+    if (kind === "RPI-PICO") return mark(two("Raspberry Pi Pico on two 20-pin sockets (rows 17.78 mm apart), USB at the top",
+      ["GP0", "GP1", "GND", "GP2", "GP3", "GP4", "GP5", "GND", "GP6", "GP7", "GP8", "GP9", "GND", "GP10", "GP11", "GP12", "GP13", "GND", "GP14", "GP15"],
+      ["VBUS", "VSYS", "GND", "NC", "3V3", "NC", "GP28", "GND", "GP27", "GP26", "RUN", "GP22", "GND", "GP21", "GP20", "GP19", "GP18", "GND", "GP17", "GP16"], 17.78, 21, 51, { usb: "top" }), "pico",
+      [{ k: "chip", box: [-3.5, -1.5, 3.5, 5.5], h: 0.9 }, { k: "usb", box: [-3.8, -26.8, 3.8, -20.8], h: 2.6 }, { k: "btn", box: [-6.5, -15.5, -2, -11.5], h: 2.4 }]);
+    // ESP8266 boards: rows 22.86 mm apart, antenna at the top, USB at the bottom
+    if (kind === "NODEMCU-ESP8266") return mark(two("NodeMCU V2 on two 15-pin sockets (rows 22.86 mm apart), antenna at the top, USB at the bottom",
+      ["A0", "NC", "NC", "NC", "NC", "NC", "NC", "NC", "NC", "GND", "3V3", "NC", "RST", "GND", "VIN"],
+      ["D0", "D1", "D2", "D3", "D4", "3V3", "GND", "D5", "D6", "D7", "D8", "RX", "TX", "GND", "3V3"], 22.86, 25.6, 48.3, { usb: "bottom" }), "nodemcu",
+      [{ k: "can", box: [-6, -17, 6, -2], h: 2.6, base: [-8, -24.1, 8, -0.1] }, { k: "usb", box: [-3.8, 18.4, 3.8, 24.6], h: 2.6 }, { k: "btn", box: [-10.5, 18.5, -7, 22], h: 1.6 }, { k: "btn", box: [7, 18.5, 10.5, 22], h: 1.6 }]);
+    if (kind === "WEMOS-D1-MINI") return mark(two("Wemos D1 mini on two 8-pin sockets (rows 22.86 mm apart), antenna at the top, USB at the bottom",
+      ["RST", "A0", "D0", "D5", "D6", "D7", "D8", "3V3"], ["TX", "RX", "D1", "D2", "D3", "D4", "GND", "5V"], 22.86, 25.6, 34.2, { usb: "bottom" }), "d1mini",
+      [{ k: "can", box: [-6, -9.5, 6, 5.5], h: 2.6, base: [-8, -17, 8, 7] }, { k: "btn", box: [8.3, 12.5, 11.8, 16], h: 1.6 }]);
+    if (kind === "ESP32-WROOM-32E") {
+      // the module itself, soldered down: 18 × 25.5 mm, 38 castellated pads 1.27 mm apart and the ground pad under it;
+      // the antenna end (the top 6.2 mm) wants no copper under it
+      const L = ["GND", "3V3", "EN", "IO36", "IO39", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14", "IO12"], Bm = ["GND", "IO13", "NC", "NC", "NC", "NC", "NC", "NC", "IO15", "IO2"],
+        R = ["IO0", "IO4", "IO16", "IO17", "IO5", "IO18", "IO19", "NC", "IO21", "IO3", "IO1", "IO22", "IO23", "GND"], pads = [];
+      let n = 1;
+      L.forEach((nm, i) => pads.push(smdPad(n++, -8.75, +(-5.26 + i * 1.27).toFixed(3), 1.5, 0.9, nm)));
+      Bm.forEach((nm, i) => pads.push(smdPad(n++, +(-5.715 + i * 1.27).toFixed(3), 12.5, 0.9, 1.5, nm)));
+      R.forEach((nm, i) => pads.push(smdPad(n++, 8.75, +(11.25 - i * 1.27).toFixed(3), 1.5, 0.9, nm)));
+      pads.push(smdPad(n++, -1.5, 2.46, 3.7, 3.7, "GND"));
+      return mark(smdFp(kind, "ESP32-WROOM-32E module, surface mount (18 × 25.5 mm, pads 1.27 mm apart); keep copper away from under the antenna at the top",
+        pads, [{ t: "rect", x: -9, y: -12.75, w: 18, h: 25.5 }, { t: "line", x1: -9, y1: -6.55, x2: 9, y2: -6.55 }]), "wroom32e");
+    }
+    return null;
   }
   // Display modules (sim-lcd.js MODELS): the module stands over the board on its header, so the footprint is the
   // header's pads named by the module's pins, its four mounting holes, its outline and its visible area in silk.
@@ -886,7 +966,7 @@
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
-    if ((m = /^RELAY-(G5LE-1|G5V-2)$/.exec(name))) return relayFp(m[1]);
+    if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) return relayFp(m[1]);
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
     if (name === "VTL5C") return vtl5c();
     if (name === "NEON-T2") return neonFp();
@@ -896,12 +976,11 @@
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?\.([A-Z0-9-]+)$/.exec(name))) return gcBoard(m[3]) && gcBoard(m[3]).base === m[1] ? gcSocket(m[3], !!m[2]) : null;
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?$/.exec(name))) return /^\d+$/.test(m[1]) ? socket(null, +m[1], !!m[2]) : socket(m[1], 0, !!m[2]);
-    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16].includes(+m[1])) return dip(+m[1]);
+    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18].includes(+m[1])) return dip(+m[1]);
+    if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
     if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
-    if (name === "ARDUINO-UNO") return mcuBoardFp("UNO");
-    if (name === "ARDUINO-NANO") return mcuBoardFp("NANO");
-    if (name === "ESP32-DEVKITC") return mcuBoardFp("ESP32");
+    if (Object.values(MCU_FP).includes(name)) return mcuBoardFp(name);
     if ((m = /^(CHIP|LED)-(\d{4})$/.exec(name)) && CHIPS[m[2]] && (m[1] === "CHIP" || ["0805", "1206"].includes(m[2]))) return chip(m[2], m[1] === "LED");
     if (SMD_DIODES[name]) return smdDiode(name);
     if ((m = /^CP-SMD-D([\d.]+)$/.exec(name)) && SMD_ECAP[m[1]]) return smdEcap(+m[1]);
@@ -998,7 +1077,7 @@
   // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
-  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono"]);
+  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
     // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
@@ -1099,7 +1178,8 @@
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
-      case "timer555": case "chargepump": return ["SOIC-8"];
+      case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
+      case "ota": return ["SOIC-16"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
@@ -1185,6 +1265,8 @@
       // connectors: the maker's pattern, or wire pads where the part sits on the chassis
       case "jack": {
         const k = p.kind || "TS-SW";
+        const jk = L.JACKS && L.JACKS[k];
+        if (jk && jk.at) return [`WIRE-${jk.pins.length}`];
         return k === "TS-SW" ? ["JACK-NMJ4HCD2", "JACK-NJ5FD-V", "JACK-6.35", "WIRE-3"] : k === "TS" ? ["JACK-NMJ4HCD2", "JACK-NJ2FD-V", "JACK-6.35", "WIRE-2"] : k === "TRS" ? ["JACK-NMJ6HCD2", "JACK-NJ3FD-V", "WIRE-3"] : k === "TRS-3.5" ? ["JACK-3.5", "WIRE-3"] : ["JACK-RCA", "WIRE-2"];
       }
       case "iec": return ["WIRE-3", "TERM-7.5-3"];
@@ -1194,7 +1276,11 @@
       // XT power connectors: the board-mount ones on their own pattern, the cable ones wired
       case "xt": { const k = L.XTS && L.XTS[p.model] ? p.model : "XT60PW-M"; return XT_FP[k] ? [`AMASS-${k}`, "WIRE-2"] : ["WIRE-2"]; }
       // a fuse in board clips (or a panel holder on the chassis, wired)
-      case "fuse": { const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2"); }
+      case "fuse": {
+        // a thermal fuse rides on its transformer, a panel holder on the chassis: wired to the board
+        if (p.speed === "TF" || (p.holder === "panel" && p.size !== "TR5")) return ["WIRE-2"];
+        const k = { "6.3x32": "FUSE-6.3X32", TR5: "FUSE-TR5" }[p.size] || "FUSE-5X20"; return first(k, ["FUSE-5X20", "FUSE-6.3X32", "FUSE-TR5"]).concat("WIRE-2");
+      }
       case "ntc": { const m = L.NTCS[p.model] || L.NTCS["SL22 10005"]; return [`NTC-D${m.d}-P${m.p}`, "WIRE-2"]; }
       case "mov": { const m = L.MOVS[p.model] || L.MOVS.S10K275; return [`MOV-D${m.d}-P${m.p}`, "WIRE-2"]; }
       // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
@@ -1218,8 +1304,14 @@
       case "htx": return L.heaterTx(p.model, p.tap, p.wiring).ct ? ["WIRE-5", "TERM-5.08-5"] : ["WIRE-4", "TERM-5.08-4"];
       case "switch": return g.members.length === 1 ? ["TOGGLE-SPDT", "TERM-5.08-3", "WIRE-3"] : g.members.length === 2 ? ["TOGGLE-DPDT", `TERM-5.08-${wires}`, `WIRE-${wires}`] : [`TERM-5.08-${wires}`, `WIRE-${wires}`];
       // a push button on the board; a toggle or a rotary selector on the panel, wired
-      case "spst": return p.kind !== "toggle" && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      case "spst": return (p.kind === "no" || p.kind === "nc") && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
       case "rotary": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      // on the enclosure, wired: the footswitch's nine lugs, the mains switch's four
+      case "footsw": case "mainssw": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
+      // an Amperite delay relay plugs into an octal socket (heater 2, 3; contact 5, 7)
+      case "delayrelay": return ["SOCKET-OCTAL", `WIRE-${wires}`];
+      // a reverb tank in the cabinet, its RCA leads to the board
+      case "reverb": return ["WIRE-4", "TERM-5.08-4"];
       case "relay": return [`RELAY-${L.RELAYS[p.model] ? p.model : "G5LE-1"}`, `WIRE-${wires}`];
       case "vactrol": return ["VTL5C", "WIRE-4"];
       // a neon on the board or on the panel; a magic eye in its socket (often on the front panel: wired)
@@ -1240,10 +1332,10 @@
       // the ideal current source stands for a small current-source board: wired in by two terminals
       case "isrc": return [t2, "WIRE-2"];
       case "timer555": return ["DIP-8", "WIRE-8"];
-      // a microcontroller board on its header sockets
       // a display module on its header (sim-lcd.js), or wired to one on the front panel
       case "lcd": return [`LCD-${p.model || "1602"}${(p.iface === "i2c" && /^\d/.test(p.model || "1602")) ? "-I2C" : ""}`, `WIRE-${wires}`];
-      case "mcu": return [p.board === "nano" ? "ARDUINO-NANO" : p.board === "esp32" ? "ESP32-DEVKITC" : "ARDUINO-UNO"];
+      // a microcontroller board on its header sockets
+      case "mcu": return [MCU_FP[p.board] || "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
       case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : p.model === "TDA7293" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
@@ -1263,6 +1355,10 @@
       // an LM334 in its TO-92, a current-regulator diode like a small diode, a PC817 in its DIP-4
       case "ccsic": return ["TO-92-PRM", "WIRE-3"];
       case "chargepump": return ["DIP-8", "WIRE-5"];
+      case "ota": return ["DIP-16", `WIRE-${wires}`];
+      case "diffrx": case "balout": return ["DIP-8", `WIRE-${wires}`];
+      case "vca": return ["SIP-8", `WIRE-${wires}`];
+      case "bargraph": return ["DIP-18", `WIRE-${wires}`];
       case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
       case "optocoupler": return ["DIP-4", "WIRE-4"];
       case "tl431": return ["TO-92-RAK", "WIRE-3"];

@@ -14,7 +14,7 @@
   ];
   // parts without a designator (frame, note, ground, sheet connector) never appear;
   // sources and instruments only when asked for
-  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "pickup", "phono", "mains", "scope"]);
+  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "pickup", "phono", "mains", "scope", "biasprobe", "loadbox", "variac"]);
 
   // A capacitor's voltage rating for the bill (when the part has none set): the first of its makers' standard ratings at or
   // above the simulated peak voltage across it plus a 25 % margin (the part runs at 80 % or less
@@ -46,13 +46,24 @@
       case "capcan": { const m = L.CANCAPS[p.model]; return ["Capacitor, electrolytic, multi-section can", m ? m.cs.map(x => Math.round(x * 1e6)).join(" + ") + " µF" : "", m ? `${m.v} V, common minus` : ""]; }
       case "inductor": { const m = L.CHOKE_TX && L.CHOKE_TX[p.model]; return ["Choke", m ? `${m.name}, ${f(p.l, "H")}` : f(p.l, "H"), "DCR " + f(p.dcr, "Ω") + (+p.imax > 0 ? ", " + f(+p.imax, "A") + " DC" : "")]; }
       case "switch": return ["Changeover switch" + (n > 1 ? ", " + n + " poles" : ""), "", ""];
-      case "spst": return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
+      case "spst": if (p.kind === "standby") return ["Standby switch, toggle, on–off" + (n > 1 ? ", " + n + " poles" : ""), "", "rated for the B+ (DC) it breaks"];
+        return [p.kind === "toggle" ? "Toggle switch, on–off" + (n > 1 ? ", " + n + " poles" : "") : `Push button, normally ${p.kind === "nc" ? "closed" : "open"}`, "", p.kind === "toggle" ? "" : "6 × 6 mm tactile"];
+      case "footsw": return ["Footswitch, 3PDT, latching", "", "solder lugs, 12 mm bushing"];
+      case "mainssw": return p.kind === "toggle" ? ["Mains switch, toggle, DPST", "", "6 A 250 V AC"] : ["Mains switch, rocker, DPST, lit", `neon ${p.mains === "120" ? "120" : "230"} V`, "10 A 250 V AC"];
+      case "reverb": { const m = L.reverbModel(p); return ["Reverb tank (spring)", m.code, `${L.REVERB.types[m.t].name}, in ${f(m.zi, "Ω")}, out ${f(m.zo, "Ω")}, decay ${(L.REVERB.decay[p.decay] || "").replace(/ \(.*/, "")}`]; }
+      case "loadbox": return [p.kind === "resistive" ? "Dummy load (bench)" : "Reactive load box (bench)", `${p.z} Ω`, `${p.pw} W${p.att !== "off" ? `, speaker out ${p.att} dB` : ""}`];
+      case "variac": return ["Variac (bench)", `${p.mains} V`, `${p.a} A`];
+      case "biasprobe": return ["Bias probe, 1 Ω (bench)", p.base === "b9a" ? "noval" : "octal", ""];
+      case "delayrelay": { const m = L.DELAY_RELAYS[p.model] || {}; return ["Delay relay, thermal (octal socket)", `Amperite ${p.model}`, m.vh ? `${m.vh} V heater, ${m.t} s, normally open, ${m.contacts}` : ""]; }
       case "rotary": return ["Rotary switch", `${n} pole${n > 1 ? "s" : ""}, ${p.ways} ways`, ""];
-      case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `Omron ${p.model} DC${p.v}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
+      case "relay": { const m = L.RELAYS[p.model] || {}; return ["Relay, " + (m.poles > 1 ? "DPDT" : "SPDT"), `${m.maker || "Omron"} ${m.order ? m.order(p.v) : `${p.model} DC${p.v}`}`, m.use || ""]; }   // Omron's ordering code: model, then the coil as DC12
       case "vactrol": { const m = L.VACTROLS[p.model] || {}; return [m.fet ? "Optocoupler, LED and photo-FET" : "Optocoupler, LED and photoresistor (vactrol)", p.model, m.r10 ? `${f(m.r10, "Ω")} at 10 mA, ${f(m.rdark, "Ω")} dark` : ""]; }
       case "pickup": return ["Guitar pickup (source)", f(p.l, "H") + " " + f(p.r, "Ω"), ""];
       case "phono": return ["Phono cartridge (source)", f(p.mv, "V"), ""];
-      case "speaker": { const hp = p.model === "ts" && (L.SPEAKER_PRESETS || []).find(q => q.id.startsWith("hp") && q.r === +p.r && q.re === +p.re); return [hp ? "Headphones (load)" : "Loudspeaker", f(p.r, "Ω"), hp ? hp.name.replace(/^Headphones, /, "") : ""]; }
+      case "speaker": {
+        const q = p.model === "ts" && (L.SPEAKER_PRESETS || []).find(k => ["r", "re", "le", "fs", "qms", "qes"].every(x => Math.abs(k[x] - p[x]) <= 1e-9 * Math.max(1, Math.abs(k[x])))), hp = q && q.id.startsWith("hp"), named = q && /^(Jensen|Celestion)/.test(q.name);
+        return [hp ? "Headphones (load)" : named ? `Loudspeaker, ${q.name.replace(/,.*/, "")}` : "Loudspeaker", f(p.r, "Ω"), hp ? q.name.replace(/^Headphones, /, "") : named ? (q.name.match(/\((.*)\)/) || ["", ""])[1] : ""];
+      }
       case "opt_se": { const m = L.optModel && L.optModel({ type: "opt_se", params: p }); return ["Output transformer, single-ended", (m ? m.name + " " : "") + f(p.zp, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, ${m.ma} mA DC` : "Lp " + f(p.lp, "H") + ", DCR " + f(p.dcrp, "Ω")]; }
       case "opt_cat": { const m = L.OUTPUT_TX[p.model] || {}; return ["Output transformer, single-ended", m.name || p.model, m.w + " W, " + m.ma + " mA DC"]; }
       case "opt_pp": { const m = L.optModel && L.optModel({ type: "opt_pp", params: p }); return ["Output transformer, push-pull", (m ? m.name + " " : "") + f(p.zaa, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, UL tap ${p.tap} %` : "UL tap " + p.tap + " %, Lp " + f(p.lp, "H")]; }
@@ -62,11 +73,12 @@
       case "tube": { const t = L.tubeByName(p.tube); return ["Vacuum tube" + (t && t.type ? ", " + t.type.toLowerCase() : ""), p.tube, t && t.socket ? t.socket : ""]; }
       case "diode": { const d = L && L.DIODES && L.DIODES[p.model]; return ["Diode", p.model, d ? `${d.v} V ${d.i} A ${d.pkg}` : ""]; }
       case "bridge": { const b = L && L.BRIDGES && L.BRIDGES[p.model]; return ["Bridge rectifier", p.model, b ? `${b.v} V ${b.i} A ${b.pkg}` : ""]; }
-      case "fuse": return [`Fuse, ${p.speed === "F" ? "fast-acting" : "time-lag"}, ${{ "6.3x32": "6.3 × 32 mm", TR5: "TR5" }[p.size] || "5 × 20 mm"}`, `${p.speed}${f(+p.a, "A")}`, "250 V"];
+      case "fuse": return p.speed === "TF" ? ["Thermal fuse (thermal cutoff)", `${p.tc || 130} °C`, `${f(+p.a, "A")}, 250 V AC`]
+        : [`Fuse, ${p.speed === "F" ? "fast-acting" : "time-lag"}, ${{ "6.3x32": "6.3 × 32 mm", TR5: "TR5" }[p.size] || "5 × 20 mm"}${p.holder === "panel" && p.size !== "TR5" ? ", with a panel fuse holder" : ""}`, `${p.speed}${f(+p.a, "A")}`, "250 V"];
       case "ntc": { const m = L.NTCS[p.model] || {}; return ["Inrush current limiter (NTC)", p.model, m.r25 ? `${m.r25} Ω cold, ${m.imax} A max` : ""]; }
       case "mov": { const m = L.MOVS[p.model] || {}; return ["Varistor (MOV)", p.model, m.vrms ? `${m.vrms} V AC, ${m.v1ma} V at 1 mA` : ""]; }
       case "cmchoke": { const m = L.CMCHOKES[p.model] || {}; return ["Common-mode choke, Schaffner", p.model, m.l ? `2 × ${f(m.l, "H")}, ${m.a} A, 300 V AC` : ""]; }
-      case "jack": { const j = L.JACKS[p.kind] || {}; return ["Jack socket", j.use || "", ""]; }
+      case "jack": { const j = L.JACKS[p.kind] || {}; return j.at ? [j.use.replace(/ \(.*\)$/, ""), j.mpn || "", j.rating || ""] : ["Jack socket", j.use || "", ""]; }
       case "iec": return ["IEC mains inlet, C14", "", "250 V 10 A"];
       case "terminal": return ["Terminal block", `${p.ways} ways`, `${p.pitch} mm pitch`];
       case "header": return ["Pin header, 2.54 mm", `1 × ${p.ways}`, ""];
@@ -74,6 +86,11 @@
       case "xt": { const m = L.XTS[p.model] || {}; return [`Power connector, Amass ${m.s || "XT"} ${m.g === "F" ? "female" : "male"}${m.spark ? ", anti-spark" : ""}, ${{ pw: "right-angle PCB", pb: "vertical PCB", v: "solder cups", cable: "cable" }[m.mount] || ""}`, p.model, m.a ? `${m.a} A, ${m.v} V DC` : ""]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return z.tvs ? ["TVS diode, unidirectional", p.model, `${z.vwm} V stand-off, ${z.ppk} W peak`] : ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
       case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }
+      case "ota": return ["Operational transconductance amplifier", p.model, "DIP-16, dual"];
+      case "diffrx": return ["Balanced line receiver", p.model, "DIP-8, THAT Corp."];
+      case "balout": return ["Balanced line driver", p.model, "DIP-8, THAT Corp."];
+      case "vca": return ["Voltage-controlled amplifier", p.model, "SIP-8, THAT Corp."];
+      case "bargraph": return ["LED bar-graph driver", p.model, "DIP-18"];
       case "chargepump": { const m = L.CHARGE_PUMPS[p.model] || {}; return ["Charge-pump voltage inverter", p.model, `DIP-8, ${m.use || ""}; two ${m.cap ? Math.round(m.cap * 1e6) + " µF" : ""} electrolytics`]; }
       case "ccsic": return ["Current source IC", p.model, "TO-92, set by a resistor (67.7 mV / R)"];
       case "optocoupler": { const m = L.OPTOS && L.OPTOS[p.model] || {}; return ["Optocoupler, phototransistor", p.model, m.ctr ? `CTR ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} %, DIP-4` : ""]; }
@@ -201,6 +218,19 @@
       // what the part number says the part is (mpn.js): its package and size, and where it disagrees with the schematic
       const L = lines.get(key);
       if (partno && !L.mpn && root.PartNo) L.mpn = root.PartNo.resolve(c.params.partno ? c.params : { ...c.params, partno }, c.type);
+      // a valve's hardware (its Tube shield, Retainer and Top cap fields): a line each, after the parts
+      if (c.type === "tube" && root.CadLib.tubeHardware) {
+        const t = root.CadLib.tubeByName(c.params.tube), hw = root.CadLib.tubeHardware(t), pick = k => (members.find(m => m.params[k]) || { params: {} }).params[k] || "";
+        const hwl = [];
+        if (hw.shield && pick("shield") === "yes") hwl.push([`Tube shield, ${hw.base === "B9A" ? "9-pin" : "7-pin"}, spring-loaded`, hw.shield, "needs a skirted socket"]);
+        if (hw.retainer && pick("retainer")) hwl.push([pick("retainer") === "clamp" ? "Tube clamp ring" : "Tube retainer, spring", hw.base === "OCTAL" ? "octal" : hw.base === "B9A" ? "noval" : hw.base, `for ${t.commonName}`]);
+        if (hw.cap && pick("capc") !== "no") hwl.push(["Top-cap connector, insulated", hw.cap, `for ${t.commonName}`]);
+        hwl.forEach(([d, v, r]) => {
+          const k = "hw\u0001" + d + "\u0001" + v + "\u0001" + r;
+          if (!lines.has(k)) lines.set(k, { refs: [], comps: [], desc: d, value: v, rating: r, partno: "", socket: true });
+          lines.get(k).refs.push(ref);
+        });
+      }
       if (opts.sockets && c.type === "tube" && rating && !/wire leads/i.test(rating)) {
         const id = socketOf(members, bp), k = rating + "\u0001" + (id || "");
         if (!sockets.has(k)) sockets.set(k, { rating, id, refs: [] });

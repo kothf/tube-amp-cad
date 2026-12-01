@@ -95,11 +95,12 @@
       if (c.type === "mcu") {
         // a microcontroller board: the busiest pin against its rating, all pins together, a pin beyond the
         // supply, the supply itself and what is taken from USB (the pins as the sketch holds them at DC)
-        const B = McuBoards.get(c.params.board), E = B.elec, P = B.power, at = id => netDC(pinNetOf(c, id)), g = at("GND"), vccRaw = at(E.vcc > 4 ? "5V" : "3V3");
+        const B = McuBoards.get(c.params.board), E = B.elec, P = B.power, at = id => netDC(pinNetOf(c, id)), g = at("GND"), vccRaw = at(P.vcc);
         if (g === null || vccRaw === null) return null;
         const vcc = vccRaw - g, notes = [];
         let worst = null, total = 0, over = null;
         B.pins.forEach(q => {
+          if (q.onboard) return;
           const i = pinCurrent(c, q.key), v = at(q.key);
           if (i !== null && Math.abs(i) > 1e-7) { total += Math.abs(i); if (!worst || Math.abs(i) > worst.i) worst = { k: B.pinName(q.key), i: Math.abs(i) }; }
           if (v !== null && (v - g > vcc + E.vmax || v - g < -E.vmax) && (!over || Math.abs(v - g) > Math.abs(over.v))) over = { k: B.pinName(q.key), v: v - g };
@@ -107,14 +108,21 @@
         if (over) notes.push(`${over.k} is at ${fmtEng(over.v, "V")}, beyond the chip's ${fmtEng(vcc, "V", 2)} supply: its protection diode conducts (a pin stands ${fmtEng(E.vcc + E.vmax, "V")} at most)`);
         if (worst && worst.i > E.pinMax) notes.push(`${worst.k} carries ${fmtEng(worst.i, "A")}, over the ${E.pinMax * 1000} mA a pin stands: add a series resistor or a transistor`);
         else if (worst && worst.i > E.pinRated) notes.push(`${worst.k} carries ${fmtEng(worst.i, "A")}, over the ${E.pinRated * 1000} mA a pin is rated for`);
-        if (total > E.total) notes.push(`all pins together carry ${fmtEng(total, "A")}, over the chip's ${E.total * 1000} mA`);
+        if (E.total && total > E.total) notes.push(`all pins together carry ${fmtEng(total, "A")}, over the chip's ${E.total * 1000} mA`);
         if (vcc > 1 && (vcc > E.vcc * 1.1 || vcc < E.vcc * 0.9)) notes.push(`its supply is ${fmtEng(vcc, "V", 3)}, not ${E.vcc} V`);
-        if (vcc <= 1) notes.push("it has no supply: power it from USB, or feed its VIN or 5V pin");
-        const vin = P.reg5 ? at("VIN") : null;
-        if (vin !== null && vin - g > 1 && (vin - g < P.vinMin || vin - g > P.vinMax)) notes.push(`VIN is ${fmtEng(vin - g, "V", 3)}: the regulator wants ${P.vinMin} to ${P.vinMax} V`);
-        const i5 = pinCurrent(c, "5V"), i33 = pinCurrent(c, "3V3"), usb = c.params.power !== "ext" && i5 !== null ? Math.max(0, -i5 - (i33 !== null ? Math.min(0, i33) : 0)) + E.idle : 0;
+        const feeds = P.rails.filter(r => r !== "VBUS" && (r === P.vcc || !P.regs.some(q => q.out === r)));
+        const boot = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).boot;
+        if (boot) notes.push(`the sketch does not start: ${boot}`);
+        const doubt = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).doubt;
+        if (doubt) notes.push(`the sketch may not start: ${doubt}`);
+        if (vcc <= 1) notes.push(`it has no supply: ${P.usb ? "power it from USB, or " : ""}feed its ${feeds.join(" or ")} pin`);
+        const vin = P.vin ? at(P.vin.pin) : null;
+        if (vin !== null && vin - g > 1 && (vin - g < P.vin.min || vin - g > P.vin.max)) notes.push(`${P.vin.pin} is ${fmtEng(vin - g, "V", 3)}: the regulator wants ${P.vin.min} to ${P.vin.max} V`);
+        // what USB gives: what leaves the board by its supply pins, and the chip's own current
+        let usb = 0;
+        if (P.usb && c.params.power !== "ext") { const i0 = pinCurrent(c, P.usbTo); if (i0 !== null) usb = Math.max(0, P.rails.reduce((q, r) => { const i = r === P.usbTo ? i0 : pinCurrent(c, r); return q - (i === null ? 0 : r === P.usbTo ? i : Math.min(0, i)); }, 0)) + E.idle; }
         if (usb > P.usbMax) notes.push(`it takes ${fmtEng(usb, "A")} from USB, over the ${P.usbMax * 1000} mA a USB port gives`);
-        return { v: worst ? worst.i : 0, text: `${worst ? `${worst.k} ${fmtEng(worst.i, "A")} · ` : ""}pins ${fmtEng(total, "A")}${share(total, E.total)}`, warn: notes.length > 0, note: notes.join("; ") };
+        return { v: worst ? worst.i : 0, text: `${worst ? `${worst.k} ${fmtEng(worst.i, "A")} · ` : ""}pins ${fmtEng(total, "A")}${E.total ? share(total, E.total) : ""}`, warn: notes.length > 0, note: notes.join("; ") };
       }
       if (c.type === "speaker") {
         const sp = speakerPower(c); return sp ? { v: sp.p, text: fmtEng(sp.p, "W") } : null;

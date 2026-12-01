@@ -1,0 +1,19 @@
+# The board grid router's search (board-pathfinder.js astar), compiled to WebAssembly by
+# scripts/build-wasm.mjs into board-router.wasm (npm run build:wasm).
+[package]
+name = "board_router"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+strip = true
+debug = false

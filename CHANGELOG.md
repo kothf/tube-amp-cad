@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.280.0] - 2026-12-01
+## [3.290.0] - 2026-12-01
 
 ### Added
 - **Displays** (new part, palette group Displays): character LCDs with the HD44780 (16×1, 8×2, 16×2, 20×2, 24×2,
@@ -25,6 +25,257 @@ and the project uses [Semantic Versioning](https://semver.org/).
   writes lost to a busy controller, an SPI clock over the PCD8544's 4 MHz.
 - Board: each module's header footprint named by its pins, mounting holes, outline and visible area in silk; a 3D
   module (PCB, bezel, glass in the backlight's colour, OLED glass, the I²C backpack); a BOM row.
+
+## [3.289.0] - 2026-12-02
+
+### Added
+- **Code completion in the sketch editor.** As you type (or Ctrl+Space for the whole list) the editor offers the
+  board's pins, the nets its pins are wired to as constants (`LED_PIN` from the net label *LED*), the Arduino functions
+  this board has, with their arguments and a line of help, `Serial.` and other objects' methods, your own functions
+  and variables, headers after `#include`, and a few snippets. Enter or Tab takes one, Esc closes. A function the
+  simulator does not run yet is marked.
+- **Pin names.** The *Pin names* button writes `const int NAME = pin;` for every wired pin of the board at the top of
+  the sketch, from the net labels. A constant whose name matches a net but whose pin no longer does gets a warning in
+  the Checks: *RELAY is 8 here, but net RELAY is wired to D7 (7)*, and *Pin names* sets it to the wiring.
+- **Several boards on one sheet.** The Code tab has a tab per board (arrow keys move between them), with a dot on a
+  board whose sketch does not compile; each keeps its caret and scroll. A board has a *Name* field, drawn over it; the
+  board being edited is framed on the sheet and a double-click on a board opens its sketch. The serial monitor shows
+  *This board* or *All boards* in one log with the board's name before each line. The examples list has *Copy from
+  another board*.
+- **Serial between boards.** Boards wired TX to RX hear each other: what one prints the other reads with
+  `Serial.read()`, in the Transient and under Run live, byte by byte at the baud rate. Different baud rates give
+  garbage and a warning. A series resistor or a divider's tap in the line is followed (5 V to 3.3 V through 1 kΩ and
+  2 kΩ); a line whose high level the receiver cannot read as high says *nothing is received*.
+- **Serial1, Serial2, Serial3.** The other hardware serial ports are simulated: three more on the Mega 2560, `Serial1`
+  on pins 0 and 1 of the Leonardo, Micro and UNO R4 Minima (whose `Serial` is the USB port only: the monitor says so
+  when those pins are wired to another board), `Serial1` and `Serial2` on the Pico, `Serial2` on the ESP32, and on the
+  ESP32 family any pins by `begin(baud, SERIAL_8N1, rx, tx)`. The completion offers them with their pins.
+- A serial port that has begun holds its TX pin high, at the operating point too, so the Checks see a 5 V TX wired
+  straight into a 3.3 V board's RX.
+- **AI helper for sketches** (*AI ▾* in the editor, with your own key): *Write the sketch for this circuit*,
+  *Explain*, *Fix the error*, *Check against the circuit*, *Change…*. The model gets the board, its wiring (which pin
+  goes to which part through what), the sketch and the last run's errors. Its sketch is shown as a diff and replaces
+  yours only when you accept it; it is then run once with the circuit, and an error or a raised check goes back for
+  one more try; one Undo brings yours back. A sketch the
+  app's compiler refuses goes back to the model once by itself before it is shown. A transistor on a pin is described
+  with what it switches, so the model knows which pin drives which relay.
+
+### Fixed
+- Serial monitor: the note about a strapping pin between two levels no longer hides the notes that follow it.
+- A pin read on the line after `pinMode(pin, INPUT_PULLUP)` read the level from before the pull-up was on (a button
+  seemed pressed at the start); the circuit is now solved again before the next line.
+- Text typed into the serial monitor under Run live while the sketch was in `delay()` cut the delay short; it now
+  waits in the buffer, and only a read that is waiting (`readStringUntil`, `parseInt`) goes on at once.
+
+### Tests
+- `tests/mcu-complete.test.mjs`, `tests/mcu-ai.test.mjs`, a UART test in `tests/mcu.test.mjs`, and the app test
+  `tests/e2e/10e-mcu-code.mjs` (completion, pin names, tabs, two boards over Serial, the AI helper with a canned
+  answer).
+
+## [3.288.0] - 2026-12-01
+
+### Added
+- **Run live** for the boards' sketches (*Code* tab, *▶ Run live*): the transient goes on in a worker of its own, close
+  to real time, until it is stopped. On the sheet a push button is held while the mouse button is, a switch is clicked,
+  a pot's wiper dragged or turned with the wheel, and the running circuit takes the new resistance at once; LEDs and
+  neons glow by their current averaged over each piece of the run (a PWM's brightness), relays move, the board's own
+  LED lights. The serial monitor fills as the sketch prints and has a *To the sketch* line (Enter sends, with the line
+  ending chosen) that feeds `Serial.read()`. The Transient tab draws the last seconds as they come, with the pins the
+  sketch drives; its Run button reads *■ Stop live*, and the last window stays as a run to zoom and measure. A circuit
+  slower to work out than real time runs behind the clock and the monitor says by how much; a change to the sketch or
+  the wiring stops the run and says why.
+- **Pin dots** on a board under Run live and Animate: red driven high, blue driven low, grey an input (ringed with its
+  pull resistor on), a bar filled to its duty for PWM. The on-board LED and the dots also follow the operating point.
+- **PWM as a square wave in the steady state.** When nothing else sets the cycle (no generator, mains or free-running
+  555), a board's PWM pins switch at their real frequency in the steady-state run, so an RC filter shows its ripple
+  (within 1 % of theory in the tests) and Animate shows the pin switching. The slowest PWM sets the cycle; pins at a
+  whole multiple play too, others stay at their average, as every PWM pin does at the operating point.
+- **Strapping pins.** A board is checked as it leaves reset: GPIO 0 low or GPIO 12 high on the ESP32, GPIO 0 low or
+  GPIO 45 high on the ESP32-S3, GPIO 9 or GPIO 2 low on the ESP32-C3, D3 or D4 low or D8 high on the ESP8266 boards
+  keep the sketch from starting. The Checks and the serial monitor name the pin, its voltage and what the chip does
+  instead. A pin left between the two levels (an LED and its resistor to 3.3 V on GPIO 12) gets a warning, *the sketch
+  may not start*. The chip's own pull resistor on such a pin (45 kΩ) is in the circuit until the sketch sets the pin.
+
+### Changed
+- The engine's transient is a session (`transientSession`): `transient()` runs it to its stop time as before,
+  `transientLive()` keeps it and runs it piece by piece, with `take()`, `patch()` (a resistor's new value) and
+  `serial()`. `simulate()` returns each board's report (`result.mcu`).
+
+### Tests
+- `tests/mcu.test.mjs`: a live run in pieces with a switch thrown and a line typed, against the batch run; the
+  strapping pins of every ESP board; an RC filter's ripple behind a PWM pin against theory.
+  `tests/e2e/10d-mcu-live.mjs`: Run live in the app (button held, pot turned, line typed, the live plot, stopping).
+
+## [3.287.0] - 2026-12-01
+
+### Changed
+- **The AI's drawings learn from hand-drawn schematics.** Each stage of a circuit the AI designs is drawn the way a
+  hand-drawn stage of the same tube, transistor, op-amp or transformer is: the parts hanging off the device (its load,
+  its cathode or emitter resistor and bypass capacitor, its grid or base resistor) go where the drawn stage has them,
+  and move and turn with the device while the drawing is placed. The stages are learned from the examples and ten
+  published amplifier, preamp and op-amp circuits redrawn for it (`sch-learn.js`, `sch-motifs.js`, built by
+  `scripts/build-sch-motifs.mjs`), and from every circuit you save: Settings → AI → **Learn my drawing style** (on by
+  default, kept in this browser, **Forget mine** clears it). A drawing the AI made and you saved unchanged teaches
+  nothing.
+- **Pairs drawn as mirror images:** a push-pull pair on one output transformer and a complementary NPN/PNP pair one
+  over the other, a long-tailed or differential pair and a current mirror side by side.
+- **The signal order follows inputs:** a device is entered only at its grid, base, op-amp input or transformer primary,
+  so a feedback loop no longer pulls the output transformer to the left of the output tubes.
+- Parts on supplies and ground only (decoupling capacitors, a supply connector) stand in a row at the bottom right.
+- Wires cross less: on the 20 examples' netlists drawn again, crossings fell from 5.5 to 3.8 a drawing, bends per part
+  from 1.71 to 1.56 and small steps from 7.5 to 5.8; a drawing that would leave a connection open is drawn again
+  without the learned stages.
+- The ten published circuits are redrawn in full: every part with its value and type (Soviet transistors as their
+  nearest Western type), the parts where the original has them, and the wires drawn by the app itself; each drawing
+  is checked for open or shorted nets, wires through a part or its text, overlapping symbols and loose wire ends.
+- An AI drawing can stand a potentiometer up (wiper to either side), as volume and tone pots are usually drawn.
+
+### Fixed
+- An op-amp's designation and type were written over its V+ lead and supply symbol: they now stand above the inputs'
+  side.
+- A potentiometer's designation and value now go to the side away from its wiper (they were on the wiper's side,
+  where its wire leaves).
+
+## [3.286.0] - 2026-12-01
+
+### Changed
+- **Simulation about a fifth quicker, results unchanged.** Each Newton solve used to make new working arrays (the
+  right-hand side, the solution and the kept stamps of the linear parts) for every time step, about a million times
+  over the examples' runs; they are now kept with the circuit and reused. Over the 20 examples' live, full, AC and
+  power-on runs: 29.2 s → 23.7 s (power-on 19.9 → 15.9 s), every result bit-identical.
+
+## [3.285.0] - 2026-12-01
+
+### Changed
+- **The board grid router's search runs as WebAssembly compiled from Rust** (`wasm/router`, built into
+  `board-router.wasm`, loaded by the board worker). It takes the same steps in the same order with the same heap,
+  so it lays exactly the copper the JavaScript did: identical on all 33 benchmark boards, where routing took
+  50.2 s instead of 61.9 s (1.23x; the search itself 1.7x). The JavaScript stays as the fallback where
+  WebAssembly is missing. `npm run build:wasm` builds both kernels (Rust pinned by `rust-toolchain.toml`), CI
+  checks the committed .wasm files against their sources, and `tests/router-wasm.test.mjs` routes six real
+  boards both ways and requires the same copper.
+
+## [3.284.0] - 2026-12-01
+
+### Added
+- **Twelve more microcontroller boards**, each with its drawing, sketch runtime, footprint and 3D body:
+  - **Arduino Mega 2560** (ATmega2560: D0 to D53, A0 to A15, PWM on 2 to 13 and 44 to 46 with timer 0's 980 Hz on 4
+    and 13, interrupts on 2, 3 and 18 to 21, the 1.1 V and 2.56 V references, 4 kB of EEPROM);
+  - **Arduino Leonardo** and **Micro** (ATmega32U4: PWM on 3, 5, 6, 9, 10, 11 and 13, interrupts on 0, 1, 2, 3 and 7,
+    A6 to A11 on pins 4, 6, 8, 9, 10 and 12, the 2.56 V reference; the Micro's MISO, SCK, MOSI and SS pins);
+  - **Arduino Pro Mini** 5 V / 16 MHz and 3.3 V / 8 MHz (ATmega328P with its registers and vectors; at 8 MHz every
+    instruction takes twice as long, PWM is 245 and 490 Hz, `micros()` steps by 8; no USB, RAW through its regulator);
+  - **Arduino UNO R4 Minima** (Renesas RA4M1, 5 V: `analogReadResolution()` to 14 bits, the DAC on A0 by
+    `analogWrite(DAC, value)`, `analogWriteResolution()` to 12 bits, 8 mA a pin, 8 kB of EEPROM, VIN 6 to 24 V);
+  - **ESP32-S3-DevKitC-1** (GPIO 0 to 21 and 35 to 48, analogue inputs on 1 to 20 with 3.1 V full scale) and
+    **ESP32-C3-DevKitM-1** (GPIO 0 to 10 and 18 to 21, analogue inputs on 0 to 4 with 2.5 V full scale), each with its
+    strapping pins named and its RGB LED as `LED_BUILTIN`;
+  - the **ESP32-WROOM-32E module** on its own, surface mount on its 38 pads and ground pad, fed with 3.3 V;
+  - **NodeMCU** and **Wemos D1 mini** (ESP8266): the pins by their printed names `D0` to `D8`, `A0` over 0 to 3.2 V
+    through the board's divider, the start-up resistors on D3, D4 and D8, the LED on D4 lit when low, software PWM
+    with `analogWriteFreq()` and `analogWriteRange()`, no interrupt on D0;
+  - **Raspberry Pi Pico** (RP2040 with the Arduino core for the Pico: `GP0` to `GP28`, 10 or 12 bit `analogRead()` on
+    GP26 to GP28, PWM on any pin with `analogWriteFreq()`, `analogWriteRange()`, `analogWriteResolution()`; VBUS,
+    VSYS and the 3.3 V converter).
+- **Examples for the new boards**: a sine wave from the UNO R4's DAC, the Pico's 20 kHz PWM with a 12-bit reading,
+  an ESP8266 button with its interrupt. The *Example* list offers each sketch only for the boards it is written for
+  (the UNO's sketches also on the Mega, Leonardo, Micro, Pro Mini and UNO R4).
+- The *Board* list of the inspector is grouped by maker; *Powered from* offers USB only on boards that have it.
+
+### Changed
+- A sketch gets a plain message when it calls what its board does not have: `ledcAttach()`, `dacWrite()` and
+  `analogReadMilliVolts()` outside the ESP32, registers and `ISR()` on the chips whose registers are not simulated,
+  `EEPROM.commit()` on a board that keeps every write at once.
+- `analogRead()` on the ATmega328P boards reads against the supply until `analogReference(EXTERNAL)` is called (a
+  wired AREF pin was taken as the reference before).
+
+### Fixed
+- `digitalRead()` of an output pin straight after `digitalWrite()` to it returns the level just written (found by the
+  ESP8266 example: `digitalWrite(LED_BUILTIN, !digitalRead(D6))` right after toggling D6 read D6's level from before
+  the toggle on the fast chips, where the circuit had not yet been solved between the two lines).
+
+### Tests
+- `tests/mcu.test.mjs`: every board's pins, constants and Blink, and each family's analogue ranges, PWM, interrupts
+  and EEPROM; `tests/board.test.mjs`: every board's footprint against the makers' drawings and its 3D body;
+  the end-to-end test compiles and runs every example on every board it is offered for.
+
+## [3.283.0] - 2026-12-01
+
+### Added
+- **Reverb tank** (Passive › Guitar amp): a spring reverb tank by its Accutronics / Belton part number, from fields
+  (type 1/4/8/9, input coil A–F, output coil A–C, decay, connectors, mounting), e.g. 4AB3C1B and 8EB2C1B. Both coils
+  from the impedance and DC-resistance tables (the 8 Ω coil 1 Ω and 1.26 mH), the springs as a 100 Hz–4 kHz band,
+  about 2 mV out at the rated drive (28 mA into 8 Ω, the same power for every input). Not simulated: the echoes.
+  Checks: drive over 1.25 × rated, DC in the input coil. Board: 4 wire pads; BOM with the code.
+- **Guitar speakers** in the Driver list: Jensen C12N and P12N, 8 and 16 Ω (Jensen's Thiele–Small sheets), and the
+  Celestion G12M Greenback, 8 and 16 Ω (Celestion's Fs and Re; typical Q and Le). The BOM names the speaker.
+- **Test gear** (Instruments › Test gear): a **load box / attenuator** (reactive 12″ cab or resistive, 4/8/16 Ω,
+  50–200 W, a speaker output 6–30 dB down; the readout, the power sweep and Checks take its power as a speaker's), a
+  **variac** (0–117 % of 230 or 120 V, 1–10 A, 2 % winding drop) and a **bias probe** (1 Ω in the cathode lead;
+  cathode current, anode voltage and dissipation). Test gear stays off the board and the bill. A 60 W 120 V
+  dim-bulb lamp.
+- Tests: tests/hardware8.test.mjs.
+
+## [3.282.0] - 2026-12-01
+
+### Added
+- **Relays:** Omron **G6K-2** (G6K-2P) and Panasonic **TQ2**, DPDT signal relays with the makers' coil tables
+  (G6K-2 237 / 1,315 / 5,220 Ω, must operate 80 %; TQ2 178 / 1,028 / 2,880 Ω, pick-up 75 %; both release 10 %,
+  3 ms / 3 ms), their datasheet PCB patterns and 3D bodies; BOM order codes (G6K-2P DC5, TQ2-12V).
+- **Delay relay** (Amperite 115NO30 / 115NO60, thermal, octal base): a 115 V ~2 W heater warms a thermal node, the
+  contact closes after the rated delay (shorter on a higher voltage, short again when restarted warm).
+- **Footswitch 3PDT** (latching, true bypass), **mains switch** (DPST lit rocker with its neon, or a toggle) and a
+  **standby** kind of the on–off switch; Checks for the mains switch's current, a standby switch on more than
+  250 V DC and a delay relay's heater voltage.
+- **Sockets:** XLR female / male (Neutrik NC3FD-LX / NC3MD-LX: 1 shield, 2 hot, 3 cold), speakON NL4 (NL4MPXX),
+  5-way binding posts, 4 mm banana sockets and the switched 2.1 mm DC socket of pedals (its switch on the sleeve).
+- **Fuses:** a panel holder option and a **thermal fuse** kind (102–145 °C, wired to the transformer).
+- **Valve hardware:** Tube shield (B9A / B7G, the standard heights), Retainer (spring or clamp) and Top-cap
+  connector (1/4" or 9/16") fields: BOM lines and 3D bodies.
+- Tests: tests/hardware7.test.mjs; G6K-2 / TQ2 in tests/switching.test.mjs.
+
+## [3.281.0] - 2026-12-01
+
+### Added
+- **Interrupts in the boards' sketches.** `attachInterrupt()` calls its routine at the edge of the pin (pins 2 and 3 on
+  the Arduino UNO R3 and Nano, any pin on the ESP32), at the moment the pin's voltage crosses the chip's input
+  threshold: the transient cuts its step there, as it does for a logic input, so a frequency meter on a 555 or a
+  comparator counts and times its pulses exactly, also while `loop()` waits in `delay()`. `noInterrupts()`,
+  `interrupts()`, `cli()`, `sei()` and `detachInterrupt()` work; a routine that calls `delay()` or runs for more than
+  10 ms stops the run with a note that says why. `pulseIn()`, `shiftOut()` and `shiftIn()` are in.
+- **The ATmega328P's registers.** Ports B, C and D (`DDRx`, `PORTx`, `PINx`, one with `pinMode` and `digitalWrite`),
+  timers 0, 1 and 2 by `TCCRnA/B`, `OCRnA/B`, `ICR1`, `TCNTn` and `TIMSKn` (normal, CTC, fast and phase-correct PWM
+  with every top, the prescalers, the compare outputs on their pins), their interrupts as `ISR(TIMER1_COMPA_vect)`
+  and the like, and the pin interrupts by `EICRA`/`EIMSK` (`INT0_vect`, `INT1_vect`) and `PCICR`/`PCMSKn`
+  (`PCINT0_vect` to `PCINT2_vect`). `analogWrite()` sets the bits the Arduino core sets, so a sketch that changes
+  timer 1's prescaler gets 31.4 kHz on pins 9 and 10 as on the board.
+- **The ESP32's hardware timers**: `timerBegin()` (the calls of core 3 and of core 2), `timerAttachInterrupt()`,
+  `timerAlarm()`, `timerAlarmWrite()`/`Enable()`, `timerRead()` and the rest, `IRAM_ATTR`, and
+  `portENTER_CRITICAL()`/`portEXIT_CRITICAL()`.
+- **Servo, EEPROM and Preferences.** `#include <Servo.h>` (or `<ESP32Servo.h>`): the pin carries the servo's pulses,
+  0.544 to 2.4 ms at 50 Hz. `#include <EEPROM.h>`: `read`, `write`, `update`, `get`, `put`, `EEPROM[i]`, with the
+  AVR's 3.3 ms a byte; the memory lives through a reset within a run. On the ESP32 `EEPROM.begin()`/`commit()` and
+  the `Preferences` library.
+- Five more example sketches: a frequency meter, a timer 1 tick, a servo sweep, an EEPROM start counter and the
+  ESP32's timer interrupt.
+
+## [3.280.0] - 2026-12-01
+
+### Added
+- **Audio ICs** (Integrated circuits › Audio ICs), each a new part:
+  - **LM13700** OTA (one of two in the DIP-16, DA1.1 / DA1.2): output current IABC·tanh(Vd / 2VT), so gm = 19.2 × IABC
+    (TI: 9.6 mS at 500 µA), the IABC pin two diodes over V−, linearizing diodes, the Darlington buffer, the output
+    cut off near the rails.
+  - **THAT 2180** VCA (SIP-8, new footprint and 3D body): current in at a virtual ground, out times
+    10^((EC+ − EC−) / 20 / 6.1 mV); V− 2.85 V under Gnd, fed by ISET.
+  - **THAT1240 / 1243 / 1246** balanced line receivers (0, −3, −6 dB; the op-amp and its trimmed resistors) and the
+    **THAT1646** OutSmarts driver: +6 dB, 25 Ω per output, floating outputs (5.3 dB into 600 Ω, 5.96 dB single-ended,
+    as the datasheet).
+  - **LM3915 / LM3916** LED bar-graph drivers (DIP-18): ten comparators at 3 dB steps or the VU scale under RHI,
+    LED current 10 × the reference's load, bar or dot by the MODE pin.
+- Checks for their supplies, IABC, the VCA's signal current and LED currents; BOM rows.
+- SPICE export writes behavioural sources (B elements) these parts are built with.
+- Tests: tests/ics6.test.mjs.
 
 ## [3.279.0] - 2026-12-01
 

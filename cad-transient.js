@@ -121,6 +121,8 @@
       if (TR.job) { TR.job = null; TR.seq++; setStatus("idle", "Transient stopped"); render(); cmds.sync(); }
     }
     function run() {
+      // Run live is on (cad-mcu.js): the button stops it
+      if (TR.result && TR.result.live && cad.stopLive) { cad.stopLive(); return; }
       stop();
       if (opts.mode === "dc") return runDc();
       const T = topo();
@@ -451,7 +453,7 @@
     function render() {
       syncMode();
       const host = document.getElementById("tr-pane"), btn = document.getElementById("btn-tr-run");
-      if (btn) btn.textContent = TR.job ? `■ Stop · ${Math.floor(TR.progress * 100)} %` : "▶ Run";
+      if (btn) btn.textContent = TR.job ? `■ Stop · ${Math.floor(TR.progress * 100)} %` : TR.result && TR.result.live ? "■ Stop live" : "▶ Run";
       const add = document.getElementById("tr-add");
       if (add && document.activeElement !== add) {
         const list = TR.nets && TR.result ? TR.nets : netNames(), have = new Set((TR.traces || []).map(x => x.expr.toUpperCase()));
@@ -494,7 +496,7 @@
         return `<tr><td><i class="tr-sw" style="background:${q.color}"></i>${esc(q.name)}</td>${["min", "max", "pp", "avg", "rms", "end"].map(k => `<td class="n mono">${esc(fmtEng(st[k], q.unit, 4))}</td>`).join("")}${at("a")}${at("b")}${both ? `<td class="n mono">${esc(fmtEng(valueAt(t, q.y, cb) - valueAt(t, q.y, ca), q.unit, 4))}</td>` : ""}</tr>`;
       }).join("");
       const over = both ? "from A to B" : "over the time shown";
-      const note = (TR.stale ? `<div class="bom-empty tol-note">The circuit changed since this run: press ▶ Run again.</div>` : "")
+      const note = (r.live ? `<div class="bom-empty tol-note" role="status">Run live: the last ${esc(fmtEng(t[t.length - 1] - t[0], "s", 2))} of the run, drawn as it goes. Press ■ Stop live to zoom and measure.</div>` : TR.stale ? `<div class="bom-empty tol-note">The circuit changed since this run: press ▶ Run again.</div>` : "")
         + (TR.job ? `<div class="bom-empty tol-note">Running again…</div>` : "");
       host.innerHTML = note + `<div class="tr-wrap"><div class="tr-chips">${isDc() ? `<span class="muted tr-info" title="The swept value and how many points were solved">DC sweep of ${esc(r.sweepName)} · ${r.points} points${r.failed.length ? ` · ${r.failed.length} without an operating point` : ""}${TR.view ? ` · showing ${esc(fmtX(v0))} to ${esc(fmtX(v1))}` : ""}</span>` : `<span class="muted tr-info" title="Steps the run took, and how many were taken again shorter because the waveform turned faster than the step">${esc(fmtEng(r.tStop, "s"))} · ${r.steps} steps · ${r.points} points${TR.view ? ` · showing ${esc(fmtX(v0))} to ${esc(fmtX(v1))}` : ""}</span>`}`
         + `<button class="btn" id="btn-tr-pane" title="Add a pane under the others: traces added next go there (each pane has its own scale)">+ Pane</button>`
@@ -671,6 +673,14 @@
     }
     return {
       runFor: v => { opts.stop = String(v); save(); const el = document.getElementById("tr-stop"); if (el) el.value = opts.stop; run(); },
+      // Run live (cad-mcu.js): the last seconds of a run that goes on, shown as a run
+      live(result, list, T) {
+        stop(); result.kind = "tran"; result.live = true;
+        TR.result = result; TR.nets = list; TR.T = T; TR.error = null; TR.stale = false; TR.view = null; TR.cur = { a: null, b: null };
+        if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
+        render();
+      },
+      liveEnd() { if (TR.result && TR.result.live) { TR.result.live = false; render(); } },
       changed, init, render, run, stop, exportCsv, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
       setMode: m => { opts.mode = m === "dc" ? "dc" : "tran"; TR.meas = []; const el = document.getElementById("tr-mode"); if (el) el.value = opts.mode; TR.result = null; TR.view = null; TR.cur = { a: null, b: null }; render(); },
       setDc: o => { Object.assign(opts, o); ["dcFrom", "dcTo", "dcSteps"].forEach(k => { const el = document.getElementById("tr-dc-" + k.slice(2).toLowerCase()); if (el) el.value = opts[k]; }); render(); },

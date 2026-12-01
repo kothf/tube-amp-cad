@@ -489,6 +489,7 @@
     simButton();
     {
       S.sim.result = result.ok ? result : null;
+      if (mcu) mcu.onSim(S.sim.result);
       S.sim.error = result.ok ? null : result.error;
       S.sim.kept = result.ok ? { key: S.sim.runKey, result, full: (S.sim.kept && S.sim.kept.result === result && S.sim.kept.full) || S.sim.mode === "full" || !(result.tran && !result.tran.settled) } : null;
       // the engine names a part by its id: the sheet's label instead (a self-heated transistor's warnings)
@@ -599,7 +600,7 @@
         if (!d) return;
         out.push({ key: c.id + ":i", label: `${name} ${bip ? "Ic" : "Id"}`, unit: "A", v: Math.abs(bip ? d.ic : d.id), max: m && m.i },
           { key: c.id + ":pd", label: `${name} dissipation`, unit: "W", v: d.pd, max: m && m.p });
-      } else if (c.type === "speaker") {
+      } else if (c.type === "speaker" || c.type === "loadbox") {
         const sp = speakerPower(c);
         if (sp) out.push({ key: c.id + ":p", label: `${name} output`, unit: "W", v: sp.p });
       } else if (c.type === "scope") {
@@ -661,9 +662,9 @@
       } else if (c.type === "scope") {
         const ch = scopeChannels(c);
         if (ch) summary.scopes.push({ id: c.id, label: c.label, dt: ch.dt, ch1: ch.ch1 ? Array.from(ch.ch1) : null, ch2: ch.ch2 ? Array.from(ch.ch2) : null });
-      } else if (c.type === "speaker") {
+      } else if (c.type === "speaker" || c.type === "loadbox") {
         const sp = speakerPower(c);
-        if (sp) summary.speakers.push({ label: c.label, pAvg: sp.p, r: c.params.r });
+        if (sp) summary.speakers.push({ label: c.label, pAvg: sp.p, r: c.type === "loadbox" ? +c.params.z : c.params.r });
       }
     });
     return summary;
@@ -1015,7 +1016,7 @@
 
     if (S.tool === "probe") { S.probe.pin = probeAt(m.wx, m.wy); S.probe.hover = null; render(); return; }
     // while Animate plays, the sheet is the amp's front panel: drag a pot's wiper, click a switch
-    if (S.anim.on && S.tool === "select" && !e.shiftKey) { const k = hitComp(m.wx, m.wy); if (k && playPress(k, m)) return; }
+    if (playing() && S.tool === "select" && !e.shiftKey) { const k = hitComp(m.wx, m.wy); if (k && playPress(k, m)) return; }
 
     const pin = hitPin(m.wx, m.wy);
     if (pin && S.tool === "select") { S.wiring = { x: pin.p.x, y: pin.p.y, hFirst: null }; S.sel.comps.clear(); S.sel.wires.clear(); updateInspector(); render(); return; }
@@ -1098,6 +1099,7 @@
     const d = S.drag;
     S.drag = null;
     if (!d) return;
+    if (d.kind === "push") { setSwitch(d.c, "off"); updateInspector(); return; }
     if (d.kind === "comps" && d.copied && d.comps0.every(o => { const c = S.comps.find(k => k.id === o.id); return c && c.x === o.x && c.y === o.y; }) && S.wires.every(w => !S.sel.wires.has(w.id) || d.wires0.some(o => o.id === w.id && o.x1 === w.x1 && o.y1 === w.y1))) {
       // a copy dropped back onto the originals is no copy: it goes away
       undoDrag(); setStatus("ok", "Copy dropped where it started: nothing copied"); render(); return;
@@ -1135,10 +1137,11 @@
     const c = hitComp(m.wx, m.wy);
     if (c && c.type === "scope" && !S.wiring) ToolWindows.open("oscilloscope.html", { scope: c.id });
     if (c && c.type === "sheetsym" && !S.wiring && !S.anim.on) { hier.enter(c); return; }
-    if (S.anim.on && S.tool === "select") return;   // Animate: a single click already flipped it
+    if (c && c.type === "mcu" && !S.wiring && S.tool === "select" && !playing()) { mcu.open(c); return; }
+    if (playing() && S.tool === "select") return;   // Animate: a single click already flipped it
     // a switch, a push button or a selector moves on to its next position
     if (c && LIB[c.type].flip && !S.wiring) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); }
-    if (c && c.type === "jack" && c.params.kind === "TS-SW" && !S.wiring) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); }
+    if (c && c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw && !S.wiring) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); }
     // a double-click on a wire (not on a part) puts a net label on it there
     if (!c && !S.wiring && !S.placing && S.tool === "select") { const w = hitWire(m.wx, m.wy); if (w && !isLocked(w)) labelWire(w, m.wx, m.wy); }
   }
@@ -1202,19 +1205,24 @@
     setStatus("ok", `${desig(c) || LIB[c.type].name} turned to ${Math.round(pos * 100)} %`);
     clearTimeout(knobTimer);
     knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60);
+    if (mcu && S.live && S.live.on) mcu.changed();
     render();
   }
+  // the front panel is played under Animate and in Run live (cad-mcu.js), where the circuit goes on running
+  const playing = () => S.anim.on || !!(S.live && S.live.on);
   function playPress(c, m) {
+    // Run live: a push button is held while the mouse button is (it lets go on mouse-up)
+    if (S.live && S.live.on && c.type === "spst" && (c.params.kind === "no" || c.params.kind === "nc") && c.params.pos !== "on") { setSwitch(c, "on"); S.drag = { kind: "push", c }; updateInspector(); return true; }
     if (playKnob(c)) { S.drag = { kind: "knob", c, pos0: c.params.pos, moved: false }; setKnob(c, knobAt(c, m)); return true; }
     if (LIB[c.type].flip) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); return true; }
-    if (c.type === "jack" && c.params.kind === "TS-SW") { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); return true; }
+    if (c.type === "jack" && (CadLib.JACKS[c.params.kind] || {}).sw) { c.params.plug = c.params.plug === "in" ? "out" : "in"; commit(); updateInspector(); return true; }
     return false;
   }
   function onWheel(e) {
     e.preventDefault();
     const m = evPos(e);
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
-    const k = S.anim.on && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
+    const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
       setKnob(k, Math.round(Math.min(1, Math.max(0, p0 + (e.deltaY < 0 ? 0.02 : -0.02))) * 100) / 100);
@@ -1361,7 +1369,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (S.anim.on && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && k.params.kind === "TS-SW"); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1717,7 +1725,9 @@
     if (c.type === "eye" && live) c._eye = eyeLevel(c);
     if (c.type === "tube" && live) { const h = anodeHeat(c); if (h) c._hot = h.glow; c._heat = heaterLevel(c); }
     // a relay drawn pulled in when the simulation has it so (under Animate, at the cycle's phase)
-    if (c.type === "relay" && live) c._on = !!relayOn(c);
+    if ((c.type === "relay" || c.type === "delayrelay") && live) c._on = !!relayOn(c);
+    // a lit mains switch's neon: glowing while switched on in a simulated circuit
+    if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     DRAW[c.type](ctx, c);
     delete c._sel; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
@@ -1734,6 +1744,12 @@
     drawBody(c, sel, ghost);
 
     if (c.type === "scope" && !S.printing) drawScopeScreen(c);
+    if (c.type === "mcu" && !ghost) {
+      // its own name over the board; a dashed frame round the board whose sketch is in the Code tab
+      const b = compBBox(c), name = String(c.params.name || "").trim();
+      if (name) { ctx.save(); ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.textAlign = "right"; ctx.fillStyle = sel ? COL.bodySel : "#ff9e64"; ctx.fillText(name, b.x2 - 2, b.y1 - 5); ctx.restore(); }
+      if (!S.printing && mcu && mcu.editing() === c.id) { ctx.save(); ctx.strokeStyle = COL.bodySel; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(b.x1 - 6, b.y1 - 6, b.x2 - b.x1 + 12, b.y2 - b.y1 + 12); ctx.restore(); }
+    }
     if (isLocked(c) && !S.printing && !ghost) {
       // padlock in the filing margin, outside the frame: shows the sheet stays put
       ctx.save(); ctx.translate(c.x + 34, c.y + 34); ctx.strokeStyle = ctx.fillStyle = sel ? COL.bodySel : "#8b949e"; ctx.lineWidth = 2;
@@ -1871,6 +1887,35 @@
       ctx.fillText(desig(c), tx, c.y - 2);
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
       ctx.fillText(val, tx, c.y + 11);
+      ctx.textAlign = "left";
+      return;
+    }
+    if (c.type === "opamp" && (c.rot & 1) === 0) {
+      // above the inputs' side: clear of the supply lead (V+ / V− run on through the middle,
+      // with their supply symbols and its text on the output side)
+      const side = ((c.rot & 2) ? -1 : 1) * flipX(c);
+      ctx.textAlign = side > 0 ? "right" : "left";
+      ctx.fillText(desig(c), c.x - 8 * side, b.y1 - 17);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x - 8 * side, b.y1 - 5);
+      ctx.textAlign = "left";
+      return;
+    }
+    // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
+    const wiper = c.type === "pot" ? compPins(c).find(p => p.id === "W") : null;
+    if (vertical && wiper && wiper.x < c.x - 5) {
+      ctx.textAlign = "left";
+      ctx.fillText(desig(c), b.x2 + 5, c.y - 2);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, b.x2 + 5, c.y + 11);
+      ctx.textAlign = "left";
+      return;
+    }
+    if (!vertical && wiper && wiper.y < c.y - 5) {
+      ctx.textAlign = "center";
+      ctx.fillText(desig(c), c.x, b.y2 + 12);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x, b.y2 + 24);
       ctx.textAlign = "left";
       return;
     }
@@ -2599,7 +2644,7 @@
     const r = S.sim.result; if (!r) return null;
     let out = 0, tubes = 0, res = 0, semi = 0, ics = 0, sup = 0, haveSup = false;
     S.comps.forEach(c => {
-      if (c.type === "speaker") { const sp = speakerPower(c); if (sp) out += sp.p; }
+      if (c.type === "speaker" || c.type === "loadbox") { const sp = speakerPower(c); if (sp) out += sp.p; }
       else if (c.type === "resistor") { const p = resistorPower(c); if (p) res += p; }
       else if (c.type === "tube") { const d = tubeData(c); if (d && d.dc && d.kind !== "rectifier") tubes += (d.metrics ? d.metrics.pAvg : d.dc.vak * d.dc.ia) + (d.dc.vg2k && d.dc.ig2 ? d.dc.vg2k * d.dc.ig2 : 0); }
       else if (c.type === "opamp" || c.type === "chipamp") { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) ics += d.pd; }
@@ -2829,6 +2874,21 @@
         if (v > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V from V+ to GND, more than its ${m.vmax} V.`);
         else if (v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(1)} V from V+ to GND; it needs ${m.vmin} V${c.params.model === "ICL7660" ? " (down to 1.5 V with LV, pin 6, to GND)" : ""}.`);
         if (i !== null && Math.abs(i) > m.imax) issues.push(`${c.label} (${c.params.model}) delivers ${fmtEng(Math.abs(i), "A", 2)} from its output, more than its ${fmtEng(m.imax, "A")}.`);
+      } else if (c.type === "ota") {
+        const i = worstPinCurrent(c, "IABC"), v = dv("V+", "V-");
+        if (i !== null && Math.abs(i) > 2e-3) issues.push(`${c.label} (LM13700) has ${fmtEng(Math.abs(i), "A", 2)} into IABC, more than its 2 mA: raise the resistor feeding it.`);
+        if (v !== null && v > 36) issues.push(`${c.label} (LM13700) has ${v.toFixed(1)} V between V+ and V−, more than its 36 V.`);
+      } else if (c.type === "diffrx" || c.type === "balout") {
+        const v = dv("V+", "V-");
+        if (v !== null && v > 36) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V between its supply pins, more than its 36 V (±18 V).`);
+      } else if (c.type === "vca") {
+        const i = worstPinCurrent(c, "IN"), v = dv("V+", "V-");
+        if (i !== null && Math.abs(i) > 1.5e-3 * Math.SQRT2) issues.push(`${c.label} (THAT 2180) takes ${fmtEng(Math.abs(i), "A", 2)} at its input, past its 1.5 mA rms: raise the input resistor.`);
+        if (v !== null && v > 36) issues.push(`${c.label} (THAT 2180) has ${v.toFixed(1)} V between V+ and V−, more than its 36 V.`);
+      } else if (c.type === "bargraph") {
+        const v = dv("V+", "V-");
+        if (v !== null && v > 25) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V on its supply, more than its 25 V.`);
+        for (let k = 1; k <= 10; k++) { const i = worstPinCurrent(c, "L" + k); if (i !== null && Math.abs(i) > 30e-3) { issues.push(`${c.label} (${c.params.model}) sinks ${fmtEng(Math.abs(i), "A", 2)} at LED ${k}, more than 30 mA: raise the resistor from REF OUT to REF ADJ.`); break; } }
       } else if (c.type === "optocoupler") {
         const m = CadLib.OPTOS[c.params.model], i = worstPinCurrent(c, "A"), v = dv("C", "E"), ic = pinCurrent(c, "C");
         if (!m) return;
@@ -2865,6 +2925,33 @@
         const k = TubeLcd.contrast(m, d.final.vlcd), fix = low => (m.ctl === "pcd8544" ? `set ${low ? "a higher" : "a lower"} contrast in the sketch (setContrast)` : m.ctl === "st7920" ? `${low ? "raise" : "lower"} V0` : `bring V0 nearer ${low ? (m.vee ? "VEE" : "ground") : m.vee ? "ground" : "VDD"}`);
         if (k.on < 0.35) issues.push(`${name}: the contrast is too low to read (${d.final.vlcd.toFixed(1)} V across the liquid crystal, it wants about ${m.vlcd[1]}–${m.vlcd[2]} V): ${fix(true)}.`);
         else if (k.off > 0.5) issues.push(`${name}: the contrast is too high (${d.final.vlcd.toFixed(1)} V across the liquid crystal): the unlit dots show dark too; ${fix(false)}.`);
+        }
+      });
+    // mains switches within their contacts' rating; a standby switch on high DC (toggles are rated
+    // for AC); a thermal delay relay's heater near its voltage
+    S.comps.forEach(c => {
+      if (!S.sim.result) return;
+      if (c.type === "mainssw" && c.params.pos === "on") {
+        const a = c.params.kind === "toggle" ? 6 : 10, v = vRmsAcross(c, "L1", "L2"), i = v === null ? null : v / 0.01;
+        if (i !== null && i > a) issues.push(`${c.label} (mains switch, ${a} A) carries ${fmtEng(i, "A", 2)} rms, more than its contacts' rating.`);
+      }
+      if (c.type === "spst" && c.params.kind === "standby") {
+        const hi = Math.max(...["1", "2"].map(p => Math.abs(netDC(pinNetOf(c, p)) || 0)));
+        if (hi > 250) issues.push(`${c.label} (standby switch) sits on ${fmtEng(hi, "V", 3)} DC: most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc. Put it in the transformer's centre tap, or use a switch rated for that DC.`);
+      }
+      if (c.type === "reverb") {
+        const m = CadLib.reverbModel(c.params), f = signalFreq() || 1000, v = vRmsAcross(c, "IN", "IN-"), i = v === null ? null : v / Math.hypot(m.ri, 2 * Math.PI * f * m.li), idc = pinCurrent(c, "IN");
+        if (i !== null && i > 1.25 * m.idrive) issues.push(`${c.label} (reverb tank ${m.code}) is driven with ${fmtEng(i, "A", 2)} rms, more than its rated ${fmtEng(m.idrive, "A", 2)}: the input coil's core saturates and the reverb distorts. Drive it less (a larger series resistor) or pick an input coil of higher impedance.`);
+        if (idc !== null && Math.abs(idc) > 0.1 * m.idrive) issues.push(`${c.label} (reverb tank ${m.code}) has ${fmtEng(Math.abs(idc), "A", 2)} DC in its input coil: it pre-saturates the core. Couple the drive through a capacitor or a transformer.`);
+      }
+      if (c.type === "loadbox") {
+        const v = vRmsAcross(c, "+", "-"), pw = +c.params.pw || 100, sp = speakerPower(c), p = sp ? sp.p : v === null ? null : v * v / (+c.params.z || 8);
+        if (p !== null && p > pw) issues.push(`${c.label} (load box, ${pw} W) takes ${fmtEng(p, "W", 3)}: more than its rating, it overheats. Use one rated for the amp's full power with margin.`);
+      }
+      if (c.type === "delayrelay") {
+        const m = CadLib.DELAY_RELAYS[c.params.model], v = vRmsAcross(c, "H1", "H2");
+        if (m && v !== null && v > 1.1 * m.vh) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(v, "V", 3)} on its ${m.vh} V heater: it overheats and its delay is far shorter. Use a dropping resistor or a heater for that voltage.`);
+        else if (m && v !== null && v > 0.1 * m.vh && v < 0.75 * m.vh) issues.push(`${c.label} (${c.params.model}) has only ${fmtEng(v, "V", 3)} on its ${m.vh} V heater: its delay is much longer, or it never closes.`);
       }
     });
     // fuses at 75 % of their rating or less (the makers' derating), inrush limiters within their current
@@ -2873,6 +2960,7 @@
       const sp = seriesPart(c); if (!sp) return;
       if (c.type === "fuse") {
         const a = +c.params.a;
+        if (c.params.speed === "TF") { if (sp.i > a) issues.push(`${c.label} (thermal fuse, ${fmtEng(a, "A")}) carries ${fmtEng(sp.i, "A", 2)} rms, more than its rating: its contact overheats and it opens.`); return; }
         if (sp.i > a) issues.push(`${c.label} (${c.params.speed}${fmtEng(a, "A")}) carries ${fmtEng(sp.i, "A", 2)} rms, more than its rating: it blows.`);
         else if (sp.i > 0.75 * a) issues.push(`${c.label} (${c.params.speed}${fmtEng(a, "A")}) runs at ${Math.round(sp.i / a * 100)} % of its rating: keep a fuse at 75 % or less, or it ages and blows.`);
       } else {
@@ -3267,7 +3355,7 @@
   // Free transient: the Transient tab (cad-transient.js)
   // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
   let mcu = null;
-  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; if (mcu) mcu.onTransient(r, err); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
+  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
@@ -3275,6 +3363,14 @@
   // Listen: the Listen tab (cad-listen.js)
   const listen = CadListen({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, pool, setStatus, topo });
   const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); if (mcu) mcu.render(); noise.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
+  // the circuit as the AI code helper is told it: each part with its value and the net on each pin; the supplies
+  function aiParts() {
+    const T = topo(), names = ai.netNames(), rails = new Set(), volts = [];
+    S.comps.forEach(c => { if (c.type !== "rail" && c.type !== "offsheet") return; const n = String(c.params.name || "").trim(); if (!n) return; rails.add(n); if (c.type === "rail") { const v = netDC(T.pinNet.get(c.id + ":1")); if (v !== null && !volts.some(q => q.startsWith(n + ":"))) volts.push(`${n}: ${fmtEng(v, "V", 3)}`); } });
+    const parts = S.comps.filter(c => LIB[c.type] && !["frame", "note", "ground", "offsheet", "netlabel", "bus", "rail"].includes(c.type)).map(c => ({ id: c.id, ref: ai.refOf(c), kind: LIB[c.type].name, value: String((LIB[c.type].value ? LIB[c.type].value(c) : "") || ""),
+      pins: compPins(c).map(p => ({ id: p.id, net: names.get(T.pinNet.get(c.id + ":" + p.id)) || "" })) }));
+    return { parts, rails, volts };
+  }
   // The AI assistant: the AI tab and the AI menu (cad-ai.js)
   const ai = CadAi({ S, VERSION, circuitIssues, commit, compPins, desig, fmtEng, harmonics, measurements, netAC, netDC, runSim, selectParts: selectFromBoard, setStatus, signalFreq, speakerWave, toggleBom, topo, tubeData, undo, whenSimulated });
   // Auto-tune: the Tune tab (cad-tune.js)
@@ -3294,6 +3390,7 @@
     setCurFile(null, "");
     storeBoard(null);
     commit(); fitStart();
+    S.aiDrawn = S.history[S.hIndex];
     sendBoardNetlist(true);
   }
   // the design while the AI writes it: drawn on the sheet as a preview (no undo step, not simulated,
@@ -3533,7 +3630,7 @@
     try {
       const w = await h.createWritable(); await w.write(circuitJSON()); await w.close();
       setCurFile(h, h.name); markClean(); setStatus("ok", "Saved " + h.name);
-      recent.addFile(h.name, h, circuitJSON());
+      recent.addFile(h.name, h, circuitJSON()); learnDrawing();
     } catch (err) { setStatus("error", "Could not save " + h.name + ": " + err.message); }
   }
   function downloadJSON(name) {
@@ -3541,10 +3638,16 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setCurFile(null, name); markClean(); setStatus("ok", "Downloaded " + name);
-    recent.addFile(name, null, circuitJSON());
+    recent.addFile(name, null, circuitJSON()); learnDrawing();
   }
   const jsonName = n => { n = String(n || "").trim().replace(/[\\/:*?"<>|]+/g, "-"); return n ? (/\.json$/i.test(n) ? n : n + ".json") : ""; };
   // Save: the opened (or last saved) file is overwritten after a confirmation; otherwise Save as
+  // a saved circuit teaches the AI's drawing how its stages are drawn (Settings › Learn my drawing
+  // style; sch-learn.js); a drawing the AI made and nobody moved since teaches nothing
+  function learnDrawing() {
+    if (!window.SchLearn || !window.CadSettings || window.CadSettings.get("learnDrawing") === false || (S.aiDrawn && S.aiDrawn === S.history[S.hIndex])) return;
+    try { window.SchLearn.remember({ comps: S.comps, wires: S.wires }); } catch (e) { /* not a drawing it can read */ }
+  }
   function saveFile() {
     if (!curFile.handle) { saveFileAs(); return; }
     saveDialog("overwrite");
@@ -3767,6 +3870,26 @@
           lines.push(`X${id} ${nd.join(" ")} ${name}`);
           break;
         }
+        // a behavioural source a part is built with (an OTA, a VCA, a bar-graph driver): its expression
+        // written out, V(a,b) by node and I() of the 0 V sources it reads
+        case "B": {
+          if (!e.ast) break;
+          const ctl = (e.ctl || []).map(c => "V" + c.replace(/[^A-Za-z0-9_]/g, "_"));
+          const tx = t => {
+            switch (t.k) {
+              case "n": return String(+t.v);
+              case "v": return `(V(${nd[t.a]})-V(${nd[t.b]}))`;
+              case "i": return `I(${ctl[t.n]})`;
+              case "u": return `(${t.op}${tx(t.x)})`;
+              case "b": return t.op === "**" ? `pwr(${tx(t.a)},${tx(t.b)})` : `(${tx(t.a)}${t.op}${tx(t.b)})`;
+              case "?": return `(${tx(t.c)}?${tx(t.a)}:${tx(t.b)})`;
+              case "f": return `${t.s}(${t.args.map(tx).join(",")})`;
+            }
+            return "0";
+          };
+          lines.push(`B${id} ${nd[0]} ${nd[1]} ${e.out === "v" ? "V" : "I"}=${tx(e.ast)}`);
+          break;
+        }
         // a logic IC's unit: an XSPICE subcircuit per type (ngspice's code models; LTspice has none),
         // its pins found from the pin elements the part was built of
         case "DIG": {
@@ -3981,7 +4104,7 @@
     tolerance.init();
     power.init();
     transient.init();
-    mcu = CadMcu({ S, commit, desig, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, transient });
+    mcu = CadMcu({ S, aiParts, aiSettings: () => ai.openSettings(), buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
     mcu.init();
     listen.init();
     noise.init();

@@ -11,6 +11,10 @@
                                                                  kTo for a piece of the sweep, so several workers share it)
                 { seq, netlist, options, kind: "loop" }         loop gain (loopGain; options.at, options.op)
                 { seq, netlist, options, kind: "noise" }        noise at an output (noiseSweep; options.out, options.op)
+                { seq, kind: "live", op, … }                    Run live (transientLive), a session this worker keeps:
+                                                                 op "start" (netlist, options), "run" (until, wallMs: runs on and
+                                                                 answers with the piece's record and time), "patch" (list:
+                                                                 resistors' new values), "serial" (id, text), "stop"
    Message out: { seq, result }, and { seq, progress } (0…1) along the way; a startup run with
    options.partial also sends { seq, partial } (the engine's onPartial snapshots). */
 importScripts("spice-model.js" + self.location.search, "bsim3.js" + self.location.search, "bsim4.js" + self.location.search, "mcu-boards.js" + self.location.search, "mcu-sketch.js" + self.location.search, "sim-lcd.js" + self.location.search, "mcu-libs.js" + self.location.search, "sim-digital.js" + self.location.search, "sim-engine.js" + self.location.search);   // same ?v= as the page, so caches never mix versions
@@ -19,8 +23,34 @@ importScripts("spice-model.js" + self.location.search, "bsim3.js" + self.locatio
 const solverReady = fetch("sim-solver.wasm" + self.location.search).then(r => (r.ok ? r.arrayBuffer() : null))
   .then(b => (b ? TubeSimEngine.loadWasm(new Uint8Array(b)) : false)).catch(() => false);
 
+let liveRun = null;
+function liveMessage(d) {
+  const { seq, op } = d;
+  try {
+    if (op === "start") {
+      liveRun = TubeSimEngine.transientLive(d.netlist, d.options);
+      if (liveRun.ok === false) { const r = liveRun; liveRun = null; return self.postMessage({ seq, result: r }); }
+      return self.postMessage({ seq, result: { ok: true, time: 0 } });
+    }
+    if (op === "stop") { liveRun = null; return self.postMessage({ seq, result: { ok: true } }); }
+    if (!liveRun) return self.postMessage({ seq, result: { ok: false, error: "No live run" } });
+    if (op === "patch") return self.postMessage({ seq, result: { ok: true, n: liveRun.patch(d.list) } });
+    if (op === "serial") return self.postMessage({ seq, result: { ok: liveRun.serial(d.id, d.text) } });
+    const bad = liveRun.run(d.until, d.wallMs), r = liveRun.take();
+    r.time = liveRun.time();
+    if (bad) { r.ok = false; r.error = bad.error; r.stuck = bad.stuck; liveRun = null; }
+    const transfer = [r.t.buffer];
+    r.nodes.forEach(a => { if (a) transfer.push(a.buffer); }); Object.values(r.currents).forEach(a => transfer.push(a.buffer)); if (r.pinI) r.pinI.vals.forEach(a => transfer.push(a.buffer));
+    self.postMessage({ seq, result: r }, transfer);
+  } catch (err) {
+    liveRun = null;
+    self.postMessage({ seq, result: { ok: false, error: "Engine error: " + (err && err.message ? err.message : err) } });
+  }
+}
+
 self.onmessage = async (e) => {
   await solverReady;
+  if (e.data.kind === "live") return liveMessage(e.data);
   const { seq, netlist, options, kind } = e.data;
   const onProgress = f => self.postMessage({ seq, progress: f });
   let result;

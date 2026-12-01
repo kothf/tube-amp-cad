@@ -33,7 +33,7 @@ const NETLIST = {
 
 test("every footprint option of every part and every tube resolves to pads", () => {
   for (const type of Object.keys(L.LIB)) {
-    if (["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "kicad", "part"].includes(type)) continue;
+    if (["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac", "kicad", "part"].includes(type)) continue;
     const variants = type === "tube" ? globalThis.TUBE_DATABASE.map(t => ({ tube: t.commonName })) : type === "npn" || type === "pnp" ? Object.keys(L.BJTS).filter(k => (L.BJTS[k].pol > 0) === (type === "npn")).map(model => ({ model }))
       : type === "nmos" || type === "pmos" ? Object.keys(L.MOSFETS).filter(k => (L.MOSFETS[k].pol > 0) === (type === "nmos")).map(model => ({ model })) : type === "zener" ? Object.keys(L.ZENERS).map(model => ({ model }))
         : type === "njf" || type === "pjf" ? Object.keys(L.JFETS).filter(k => (L.JFETS[k].pol > 0) === (type === "njf")).map(model => ({ model })) : type === "reg" ? Object.keys(L.REGS).map(model => ({ model })) : [{}];
@@ -345,14 +345,14 @@ test("board setup: corner mounting holes sit inset from each corner; an older bo
 test("every part has a through-hole footprint, and every footprint it offers takes all its pins", () => {
   const L = globalThis.CadLib.LIB;
   for (const [type, def] of Object.entries(L)) {
-    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "kicad", "part"].includes(type)) continue;
+    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac", "kicad", "part"].includes(type)) continue;
     const params = { ...(def.defaults || {}) }, pins = (typeof def.pins === "function" ? def.pins({ params }) : def.pins);
     for (const sections of type === "switch" ? [1, 2] : [1]) {
       const nl = { parts: Array.from({ length: sections }, (_, k) => ({ id: "c" + k, type, label: sections > 1 ? `X1.${k + 1}` : "X1", params, pins: pins.map((p, i) => ({ id: p.id, net: k * 10 + i + 1 })) })) };
       const [g] = B.physicalParts(nl);
       // transformers, filter chokes and the mains inlet go on the chassis: wire pads by default
-      // (and panel switches: a toggle, a rotary selector, a stepped attenuator; the panel's lamps, meters, nixies, VFDs, the battery and a can capacitor)
-      const chassis = /^(opt_|ptx|htx)/.test(type) || ["iec", "rotary", "lamp", "battery", "meter", "nixie", "vfd", "capcan", "attn"].includes(type) || (type === "spst" && params.kind === "toggle") || (type === "inductor" && (+params.l || 0) >= 0.05);
+      // (and panel switches: a toggle, a rotary selector, a footswitch, the mains switch, a stepped attenuator; the panel's lamps, meters, nixies, VFDs, the battery and a can capacitor)
+      const chassis = /^(opt_|ptx|htx)/.test(type) || ["iec", "rotary", "footsw", "mainssw", "lamp", "battery", "meter", "nixie", "vfd", "capcan", "attn", "reverb"].includes(type) || (type === "spst" && params.kind === "toggle") || (type === "inductor" && (+params.l || 0) >= 0.05);
       if (type !== "tube") assert.equal(/^WIRE-/.test(g.options[0]), chassis, `${type}: ${chassis ? "wire pads" : "a real footprint"} by default (${g.options[0]})`);
       for (const o of g.options) {
         const f = B.footprint(o, g.members.flatMap(m => m.pins.map(p => (sections > 1 ? m.label.split(".").pop() + "." : "") + p.id)));
@@ -628,7 +628,7 @@ test("rule checks: overlapping parts, keep-out areas (and pours keep out of them
 test("no footprint has silkscreen over its own pads", () => {
   const seen = new Set(), bad = [];
   for (const [type, def] of Object.entries(L.LIB)) {
-    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "kicad", "part"].includes(type)) continue;
+    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac", "kicad", "part"].includes(type)) continue;
     const params = { ...(def.defaults || {}) }, pins = typeof def.pins === "function" ? def.pins({ params }) : def.pins;
     const variants = type === "tube" ? globalThis.TUBE_DATABASE.map(t => ({ tube: t.commonName })) : [{}];
     for (const v of variants) for (const sec of type === "switch" ? [1, 2] : [1]) {
@@ -667,7 +667,7 @@ function solidCheck(sol) {
 test("3D: every footprint's body and the drilled board are closed, outward solids; the board's volume is right", () => {
   const D3 = globalThis.Board3D, seen = new Set();
   for (const [type, def] of Object.entries(L.LIB)) {
-    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "kicad", "part"].includes(type)) continue;
+    if (["note", "frame", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac", "kicad", "part"].includes(type)) continue;
     const params = { ...(def.defaults || {}) }, pins = typeof def.pins === "function" ? def.pins({ params }) : def.pins;
     for (const sec of type === "switch" ? [1, 2] : [1]) {
       const nl = { parts: Array.from({ length: sec }, (_, k) => ({ id: "c" + k, type, label: sec > 1 ? `X1.${k + 1}` : "X1", params, pins: pins.map(p => ({ id: p.id, net: 1 })) })) };
@@ -1293,7 +1293,10 @@ test("a track joining two pads of one footprint may pass a third as close as the
 
 test("microcontroller boards: each on its header sockets, every pin on a pad, the pads where the board's pins are, closed 3D bodies", () => {
   const D3 = globalThis.Board3D, def = L.LIB.mcu;
-  const want = { uno: ["ARDUINO-UNO", 32], nano: ["ARDUINO-NANO", 30], esp32: ["ESP32-DEVKITC", 38] };
+  const want = { uno: ["ARDUINO-UNO", 32], nano: ["ARDUINO-NANO", 30], esp32: ["ESP32-DEVKITC", 38], mega: ["ARDUINO-MEGA", 86], leonardo: ["ARDUINO-LEONARDO", 32], unor4: ["ARDUINO-UNO-R4", 32], micro: ["ARDUINO-MICRO", 34],
+    promini5: ["ARDUINO-PRO-MINI", 34], promini3: ["ARDUINO-PRO-MINI", 34], esp32s3: ["ESP32-S3-DEVKITC", 44], esp32c3: ["ESP32-C3-DEVKITM", 30], wroom32e: ["ESP32-WROOM-32E", 39], nodemcu: ["NODEMCU-ESP8266", 30], d1mini: ["WEMOS-D1-MINI", 16], pico: ["RPI-PICO", 40] };
+  assert.deepEqual(Object.keys(want).sort(), globalThis.McuBoards.list.map(b => b.id).sort(), "every board has its footprint");
+  const ROW = { nano: 15.24, micro: 15.24, promini5: 15.24, promini3: 15.24, esp32: 25.4, esp32s3: 22.86, esp32c3: 22.86, nodemcu: 22.86, d1mini: 22.86, pico: 17.78 };
   for (const [board, [name, n]] of Object.entries(want)) {
     const params = { ...def.defaults, board }, pins = def.pins({ params });
     const [g] = B.physicalParts({ parts: [{ id: "c0", type: "mcu", label: "A1", params, pins: pins.map((p, i) => ({ id: p.id, net: i + 1 })) }] });
@@ -1305,10 +1308,13 @@ test("microcontroller boards: each on its header sockets, every pin on a pad, th
     pins.forEach(p => assert.ok(got.has(p.id), `${name}: pin ${p.id} has a pad`));
     // every pad on the 2.54 mm grid of its row
     const xs = [...new Set(fp.pads.map(p => p.x))].sort((a, b) => a - b), ys = [...new Set(fp.pads.map(p => p.y))].sort((a, b) => a - b);
-    if (board === "uno") { assert.equal(ys.length, 2); assert.ok(Math.abs(ys[1] - ys[0] - 1.9 * 25.4) < 1e-6, "UNO: the rows 1.9 in apart"); const d7 = fp.pads.find(p => p.name === "D7"), d8 = fp.pads.find(p => p.name === "D8"); assert.ok(Math.abs(d7.x - d8.x - 0.16 * 25.4) < 1e-6, "UNO: the 0.16 in gap between D7 and D8"); assert.equal(fp.holes.length, 4); }
-    else { assert.equal(xs.length, 2); assert.ok(Math.abs(xs[1] - xs[0] - (board === "nano" ? 15.24 : 25.4)) < 1e-6, `${name}: row spacing`); assert.ok(Math.abs(ys[1] - ys[0] - 2.54) < 1e-6, `${name}: pitch`); }
+    if (board === "wroom32e") { assert.ok(fp.smd && fp.pads.every(p => p.smd), "the module is soldered down"); assert.ok(Math.abs(xs[xs.length - 1] - xs[0] - 17.5) < 1e-6, "the side pads 17.5 mm apart"); const left = fp.pads.filter(p => p.x === xs[0]).map(p => p.y).sort((a, b) => a - b); assert.equal(left.length, 14); assert.ok(Math.abs(left[1] - left[0] - 1.27) < 1e-6, "1.27 mm pitch"); }
+    else if (board === "mega") { assert.equal(fp.holes.length, 6); const a15 = fp.pads.find(p => p.name === "A15"), a0 = fp.pads.find(p => p.name === "A0"), d53 = fp.pads.find(p => p.name === "D53"), d22 = fp.pads.find(p => p.name === "D22"); assert.ok(Math.abs(a15.x - a0.x - 1.6 * 25.4) < 1e-6, "Mega: A0 to A15 with the 0.1 in gap after A7"); assert.ok(Math.abs(d53.x - d22.x - 2.54) < 1e-6 && Math.abs(d53.y - d22.y - 15 * 2.54) < 1e-6, "Mega: the double row"); }
+    else if (board === "uno" || board === "leonardo" || board === "unor4") { assert.equal(ys.length, 2); assert.ok(Math.abs(ys[1] - ys[0] - 1.9 * 25.4) < 1e-6, "UNO: the rows 1.9 in apart"); const d7 = fp.pads.find(p => p.name === "D7"), d8 = fp.pads.find(p => p.name === "D8"); assert.ok(Math.abs(d7.x - d8.x - 0.16 * 25.4) < 1e-6, "UNO: the 0.16 in gap between D7 and D8"); assert.equal(fp.holes.length, 4); }
+    else { const rows = fp.pads.filter(p => Math.abs(Math.abs(p.x) - ROW[board] / 2) < 1e-6); assert.ok(rows.length >= fp.pads.length - 10, `${name}: two rows ${ROW[board]} mm apart`); const col = rows.filter(p => p.x < 0).map(p => p.y).sort((a, b) => a - b); assert.ok(col.every((y, i) => !i || Math.abs(y - col[i - 1] - 2.54) < 1e-6), `${name}: pitch`); }
     for (const side of ["F", "B"]) for (const rot of [0, 1]) D3.partBodies({ ...g, fp, place: { x: 60, y: 50, rot, side } }, 1.6, {}).forEach(b => { const err = solidCheck(b); assert.equal(err, null, `${name} ${side} rot ${rot}: ${b.name}: ${err}`); });
     const top = Math.max(...D3.partBodies({ ...g, fp, place: { x: 0, y: 0, rot: 0, side: "F" } }, 1.6, {}).flatMap(b => b.verts.map(v => v[2] - 1.6)));
-    assert.ok(top > 13 && top < 25, `${name}: stands on its sockets, ${top.toFixed(1)} mm tall`);
+    if (board === "wroom32e") assert.ok(top > 2.5 && top < 4, `${name}: the module's can, ${top.toFixed(1)} mm tall`);
+    else assert.ok(top > 13 && top < 25, `${name}: stands on its sockets, ${top.toFixed(1)} mm tall`);
   }
 });

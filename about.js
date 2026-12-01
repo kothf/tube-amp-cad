@@ -4,7 +4,8 @@
    loads, so the language switch translates the dialog like the rest of the app. Names, titles
    and licences stay as written (data-i18n-skip).
    The app ships no third-party code: the solver in sim-solver.wasm is our own, compiled by
-   AssemblyScript (whose small runtime is inside it). Add a line here for anything that changes that. */
+   AssemblyScript (whose small runtime is inside it), and the router's search in board-router.wasm is our
+   own Rust (no_std: no runtime, only the compiler's core). Add a line here for anything that changes that. */
 (function (root) {
   "use strict";
   const REPO = "https://github.com/kothf/tube-amp-cad";
@@ -14,6 +15,9 @@
     ["AssemblyScript", "https://www.assemblyscript.org",
       "Compiles the circuit solver to WebAssembly; its runtime is inside sim-solver.wasm.",
       "Компилирует решатель схем в WebAssembly; его среда выполнения входит в sim-solver.wasm.", "Apache-2.0"],
+    ["Rust", "https://www.rust-lang.org",
+      "Compiles the board grid router's search to WebAssembly (board-router.wasm).",
+      "Компилирует поиск трасс сеточного трассировщика платы в WebAssembly (board-router.wasm).", "MIT / Apache-2.0"],
     ["Freerouting", "https://www.freerouting.app",
       "Optional autorouter for the board. It runs as its own server and is not part of the app.",
       "Необязательный автотрассировщик платы. Работает отдельным сервером и не входит в приложение.", "GPL-3.0"],
