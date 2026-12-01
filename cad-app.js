@@ -524,6 +524,21 @@
 
   // AC animation (View ▾ → Animate): dots for each wire's current, a tint for each node's AC (cad-anim.js)
   const { animData, changed: animChanged, drawAnimDots, drawAnimHud, drawAnimTint, eyeLevel, relayOn, heaterLevel, lampLevel, ledLevel, meterReading, needleLevel, nixieLevel, vfdLevel, setAnim } = CadAnim({ S, buildNetlist, fmtEng, getCtx: () => ctx, netAvg, netDC, pinCurrent, pinMap, sigPinCurrent, pool, render, setStatus, signalFreq, stats, topo, wireCurrents });
+  // what a display (part lcd) shows: the last Transient's screen, played back in real time under
+  // Animate (the run, then 1.5 s of its last screen, in a loop); else the screen after setup() from
+  // the operating point. time drives the cursor blink.
+  function lcdLevel(c, live) {
+    const now = performance.now() / 1000, tr = S.lcdTran && S.lcdTran.topo === topo() ? S.lcdTran.disp[c.id] : null;
+    if (tr) {
+      if (live && S.anim.on && S.anim.since && tr.frames && tr.frames.length > 1) {
+        const span = tr.frames[tr.frames.length - 1].t + 1.5, t = ((performance.now() - S.anim.since) / 1000) % span;
+        return { snap: TubeLcd.frameAt(tr, t), time: t };
+      }
+      return { snap: tr.final, time: live ? now : 0 };
+    }
+    const r = S.sim.result, d = r && r.disp && r.disp[c.id];
+    return { snap: d ? d.final : null, time: live ? now : 0 };
+  }
 
   function limitRows(c) {
     return tubeLimits(c).filter(o => o.key !== "Vg2k").map(o => kv(o.label, `${o.value} · ${Math.round(o.share * 100)}% of ${o.lim}`, o.share > 1 ? "bad" : o.share > 0.85 ? "warn" : "")).join("");
@@ -1697,13 +1712,14 @@
     if (c.type === "lamp" && live) c._lit = lampLevel(c);
     if (c.type === "nixie" && live) { const n = nixieLevel(c); if (n) { c._digit = n.digit; c._lit = n.lit; c._dl = n.dl; c._dr = n.dr; } }
     if (c.type === "vfd" && live) c._vfd = vfdLevel(c);
+    if (c.type === "lcd" && !ghost) { const l = lcdLevel(c, live); c._lcd = l.snap; c._lcdTime = l.time; }
     if (c.type === "meter" && live) c._needle = needleLevel(c);
     if (c.type === "eye" && live) c._eye = eyeLevel(c);
     if (c.type === "tube" && live) { const h = anodeHeat(c); if (h) c._hot = h.glow; c._heat = heaterLevel(c); }
     // a relay drawn pulled in when the simulation has it so (under Animate, at the cycle's phase)
     if (c.type === "relay" && live) c._on = !!relayOn(c);
     DRAW[c.type](ctx, c);
-    delete c._sel; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle;
+    delete c._sel; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
     ctx.restore();
   }
@@ -2627,7 +2643,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
     // net labels: two names on one net, and a label named like a connector or rail it does not reach (a label stays on its sheet)
@@ -2777,6 +2793,15 @@
       if (st && st.warn && st.note) st.note.split("; ").forEach(n => issues.push(`${c.label} (${B.name}): ${n}.`));
       const r = McuSketch.compile(String(c.params.code || ""), B);
       if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
+    });
+    // displays (sim-lcd.js): what they noticed on their pins in the last run (Transient, or the operating point)
+    S.comps.forEach(c => {
+      if (c.type !== "lcd") return;
+      const tr = S.lcdTran && S.lcdTran.topo === topo() ? S.lcdTran.disp : null, r = S.sim.result, d = (tr && tr[c.id]) || (r && r.disp && r.disp[c.id]);
+      if (!d) return;
+      const m = CadLib.lcdModel(c), name = `${c.label} (${m.kind === "char" ? "LCD " + m.title : m.title})`;
+      if (!d.final.power) issues.push(`${name} is not powered: its supply is under ${m.vmin} V.`);
+      d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
     // fuses at 75 % of their rating or less (the makers' derating), inrush limiters within their current
     S.comps.forEach(c => {
@@ -3159,7 +3184,7 @@
   // Free transient: the Transient tab (cad-transient.js)
   // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
   let mcu = null;
-  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { if (mcu) mcu.onTransient(r, err); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
+  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; if (mcu) mcu.onTransient(r, err); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
@@ -3700,6 +3725,9 @@
           }));
           break;
         }
+        case "DISP":
+          lines.push(`* ${id}: a display module (${e.model}). Its controller runs in Tube Amp CAD's own simulator only: here its pull-ups, backlight and supply stay, its logic is left out`);
+          break;
         case "MCU":
           lines.push(`* ${id}: a microcontroller board (${McuBoards.get(e.board).name}). Its sketch runs in Tube Amp CAD's own simulator only: here its pins are left open`);
           break;

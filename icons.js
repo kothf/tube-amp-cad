@@ -103,6 +103,7 @@
     "pal-source": `<circle cx="8" cy="8" r="6"/><path d="M4.5 8c1-2.6 2.5-2.6 3.5 0s2.5 2.6 3.5 0"/>`,
     "pal-ground": `<path d="M8 1.5V8M2.5 8h11M4.8 10.8h6.4M7 13.6h2"/>`,
     "pal-semi": `<path d="M1 8h4M11 8h4M5 3.8v8.4L11 8z"/><path d="M11 3.8v8.4"/>`,
+    "pal-lcd": `<rect x="1.5" y="3" width="13" height="10" rx="1"/><rect x="3.5" y="5" width="9" height="6"/><path d="M5 7h1M7.5 7h1M10 7h1M5 9h4"/>`,
     "pal-neon": `<circle cx="8" cy="8" r="6.3"/><path d="M5.8 4.5v7M10.2 4.5v7M8 1.7v-.2M8 14.3v.2"/>`,
     "pal-tube": `<circle cx="8" cy="8" r="6.5"/><path d="M5.5 4.5h5M8 1.5v3M4.8 8h1.3M7.35 8h1.3M9.9 8h1.3M5.5 11.2h5"/>`
   };

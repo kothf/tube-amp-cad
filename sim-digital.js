@@ -370,6 +370,9 @@
     const mcuVcc = m => xv(m.e.nodes[1]) - xv(m.e.nodes[0]);
     function mcuVolts(m, key) {
       const p = m.pins.get(key), vcc = mcuVcc(m);
+      const virt = sim.steady || m.burst;
+      if (p.node >= 0 && virt && sim.pulledLow && sim.pulledLow(p.node)) return 0;
+      if (p.node >= 0 && virt && p.mode === PU) return vcc;
       if (p.node >= 0) return xv(p.node) - xv(m.e.nodes[0]);
       // a pin with no wire: its own drive, a pull resistor, or nothing (it reads 0 here; a real open pin floats)
       if (p.mode === OUT || p.mode === DACM) return p.target * vcc;
@@ -379,10 +382,17 @@
     }
     function mcuHost(m) {
       const el = m.board.elec;
+      const poke = () => {
+        if (sim.steady) { sim.steadyT = m.steadyRun ? m.steadyRun.$.t : 0; sim.dispPoke(); }
+        else if (m.burst && m.run) { sim.steadyT = m.off + m.run.$.t; sim.dispPoke(true); }
+      };
       const pwmOff = p => { if (p.pwm) { p.pwm = null; mcuEdges(m, m.t); } };
       return {
-        mode(key, mode) { const p = m.pins.get(key); pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t); },
-        write(key, v) { const p = m.pins.get(key); p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t); },
+        mode(key, mode) { const p = m.pins.get(key); pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t); poke(); },
+        write(key, v) { const p = m.pins.get(key); p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t); poke(); },
+        // a library's transfer (mcu-libs.js): the displays read its every edge straight from the pins'
+        // drive, at the sketch's own time, with no analogue step between (the bus lines show its end)
+        burst(on) { m.burst = !!on; },
         latch(key, v) { m.pins.get(key).lvl = v; },
         pwm(key, f, duty, until) {
           const p = m.pins.get(key);
@@ -399,13 +409,14 @@
           p.rd = u >= el.vih ? 1 : u <= el.vil ? 0 : p.rd;
           return p.rd;
         },
+        get steady() { return !!sim.steady; },
         volts: key => mcuVolts(m, key),
         vcc: () => mcuVcc(m),
         aref: () => (m.e.has && m.e.has.aref ? xv(m.e.nodes[3]) - xv(m.e.nodes[0]) : mcuVcc(m))
       };
     }
     function mcuReset(m, t) {
-      m.run = null; m.soft = Infinity; m.wake = Infinity;
+      m.run = null; m.soft = Infinity; m.wake = Infinity; m.burst = false;
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; pinSet(m, p, Z, 0, t); });
     }
     // is the chip running: its supply above the brown-out level, its reset pin (when wired) high
@@ -440,6 +451,7 @@
       if (m.powered && m.comp.ok && !sim.mcuHold) {
         sim.steady = true;
         const run = m.comp.start(mcuHost(m));
+        m.steadyRun = run;
         let ts = 0;
         for (let k = 0; k < 20000 && ts < 20; k++) {
           run.$.slept = false;
@@ -448,8 +460,8 @@
           ts = Math.max(w, ts + 1e-9);
           if (run.setupDone && (run.$.slept || run.loops >= 1)) break;
         }
-        sim.steady = false;
-        m.dcRun = run;
+        sim.steady = false; m.burst = false;
+        m.dcRun = run; m.steadyRun = null;
         m.pins.forEach(p => { p.s0 = p.target; if (p.pwm) { p.s0 = p.target = p.pwm.duty; p.mode = OUT; p.pwm = null; } });
       }
       return sig() !== before;
@@ -488,6 +500,59 @@
 
     els.forEach(e => { if (e.kind === "MCU") { const m = mcuMake(e); mcus.set(e.id, m); devs.push(m); } });
 
+    // --- display modules (sim-lcd.js) ---------------------------------------------------
+    // Element: { kind: "DISP", id, model, opt, nodes: [gnd, vdd, pin…], keys: [pin…], wired: [bool…] }
+    // Each reads its pins' levels at every accepted time; while a sketch runs for the operating point
+    // (no analogue solution between its steps) it reads the levels the sketch's pins drive instead.
+    const disps = new Map();
+    els.forEach(e => {
+      if (e.kind !== "DISP") return;
+      if (!root.TubeLcd) throw new Error("the display modules (sim-lcd.js) are not loaded");
+      const d = root.TubeLcd.make(e);
+      d.nodeOf = new Map(); (e.keys || []).forEach((k, j) => { if (!e.wired || e.wired[j]) d.nodeOf.set(k, e.nodes[2 + j]); });
+      disps.set(e.id, d);
+    });
+    sim.disps = disps;
+    const G_PULL = 1 / 60;   // an I²C slave's SDA pulled low for its ACK (about 60 ohm)
+    // is a node pulled low by a display's ACK
+    const pulledLow = node => { for (const d of disps.values()) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; return false; };
+    sim.pulledLow = pulledLow;
+    // a node's level as the sketch's pins drive it (the operating point's run): an output its level,
+    // an ACK low, a pull-up high, otherwise the analogue solution read against the thresholds
+    function virtualLevel(node, gnd, th) {
+      if (pulledLow(node)) return 0;
+      let pu = false;
+      for (const m of mcus.values()) for (const p of m.pins.values()) if (p.node === node) { if (p.mode === OUT || p.mode === DACM) return p.target >= 0.5 ? 1 : 0; if (p.mode === PU) pu = true; }
+      if (pu) return 1;
+      const v = xv(node) - xv(gnd);
+      return v >= th[1] ? 1 : v <= th[0] ? 0 : undefined;
+    }
+    const dispVdd = d => xv(d.e.nodes[1]) - xv(d.e.nodes[0]);
+    const dispV = d => k => { if (k === "_vdd") return dispVdd(d); const n = d.nodeOf.get(k); return n === undefined ? undefined : xv(n) - xv(d.e.nodes[0]); };
+    function dispSample(d, t, virtual) {
+      // a library's transfer runs ahead of the circuit (sim.dispPoke): the circuit's own samples after it are no earlier
+      if (d.tMax !== undefined && t < d.tMax) t = d.tMax;
+      d.tMax = t;
+      const vdd = dispVdd(d), th = d.thresholds(vdd), lv = {}, gnd = d.e.nodes[0];
+      d.nodeOf.forEach((node, k) => {
+        if (virtual) { lv[k] = virtualLevel(node, gnd, th); return; }
+        const v = xv(node) - xv(gnd);
+        lv[k] = v >= th[1] ? 1 : v <= th[0] ? 0 : undefined;
+        // a pin driven past the module's supply
+        if (vdd > 1 && v > vdd + 0.6 && !d.overWarned) { d.overWarned = true; d.warnings.push(`${k} sees ${v.toFixed(1)} V, over its ${vdd.toFixed(1)} V supply: drive it from the module's own voltage (a level shifter, or a divider)`); }
+      });
+      const pulls = d.lastPulls;
+      d.sample(lv, t, vdd);
+      if (d.lastPulls !== pulls) sim.kick = true;
+      const g = d.current() / Math.max(vdd, d.m.vmin * 0.8);
+      if (Math.abs(g - d.gSupply) > 0.02 * d.gSupply + 1e-9) { d.gSupply = g; sim.kick = true; }
+      d.note(t, () => d.extras(dispV(d)));
+    }
+    sim.dispPoke = force => { if ((sim.steady || force) && disps.size) disps.forEach(d => dispSample(d, sim.steadyT || 0, true)); };
+    // the module's stamp: the ACKs pulling pins low, the supply current as a conductance
+    sim.dispStamp = id => { const d = disps.get(id), keys = d.e.keys || [], g = new Float64Array(keys.length + 1); keys.forEach((k, j) => { if (d.pulls.has(k)) g[j] = G_PULL; }); g[keys.length] = d.gSupply; return g; };
+    sim.dispReport = () => { const out = {}, answered = new Set([...disps.values()].map(d => d.i2cAddr()).filter(a => a !== null)); disps.forEach((d, id) => { out[id] = d.report(() => d.extras(dispV(d)), answered); }); return out; };
+
     // --- running ---------------------------------------------------------------------
     // apply every event due by t, evaluate the parts they reach, until nothing more is due
     function settle(t, dc) {
@@ -522,6 +587,7 @@
       mcus.forEach(m => { m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.log = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
+      disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
       sim.t = 0;
     };
     // after an analogue solution at DC: true when a DAC now drives another level
@@ -531,7 +597,10 @@
       adcCheck(0, x, true);
       settle(0, true);
       let moved = false;
+      // a fresh start for the displays at each round: they read the solution, then the sketches' pins
+      disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.tMax = undefined; dispSample(d, 0, false); });
       mcus.forEach(m => { if (mcuDc(m)) moved = true; });
+      disps.forEach(d => { d.frames = []; });
       // the parts with a time of their own (clock, pattern) start from their state at 0
       return moved || [...dacs.values()].some((d, k) => d.drive !== before[k]);
     };
@@ -541,6 +610,8 @@
         if (d.type === "dac") { d.t0 = 0; d.v0 = dacLevel(d, d.drive); }
       });
       settle(0, false);
+      // the displays start blank with the sketch that writes them (the operating point's picture was its setup's)
+      if (sim.x) disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.tMax = undefined; dispSample(d, 0, false); });
       // the sketches start with the run (their boards powered by the starting state)
       if (sim.x) mcus.forEach(m => mcuAdvance(m, 0));
       sim.t = 0; sim.kick = false;
@@ -596,6 +667,7 @@
       adcCheck(t, x, false);
       mcus.forEach(m => { m.t = t; });
       settle(t, false);
+      disps.forEach(d => dispSample(d, t, false));
       mcus.forEach(m => mcuAdvance(m, t));
       // (a sketch that started PWM set its board's wake: no settle needed, the wake is a time of its own)
       return sim.kick;

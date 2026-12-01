@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "mcu-boards.js", "cad-components.js", "mpn.js", "board-outline.js", "board-core.js", "board-fab.js", "board-construct.js", "board-dims.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "mpn.js", "board-outline.js", "board-core.js", "board-fab.js", "board-construct.js", "board-dims.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const D = globalThis.BoardDims, B = globalThis.BoardCore, K = globalThis.BoardConstruct;
 const near = (a, b, tol = 1e-4) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 function board() {

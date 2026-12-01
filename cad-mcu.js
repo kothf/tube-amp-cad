@@ -180,7 +180,98 @@ void loop() {
   Serial.printf("raw %d, %d mV\\n", raw, mV);
   delay(100);
 }
-` }
+` },
+    { id: "lcd1602", name: "LCD 16×2: show a voltage", arch: "avr", code: `// LCD 16x2 (HD44780) on the 4-bit bus: RS on 12, E on 11, D4-D7 on 5, 4, 3, 2;
+// R/W to ground, contrast (V0) from a 10k pot. Line 1 a title, line 2 the voltage on A0.
+#include <LiquidCrystal.h>
+
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+
+void setup() {
+  lcd.begin(16, 2);
+  lcd.print("Bias monitor");
+}
+
+void loop() {
+  float v = analogRead(A0) * 5.0 / 1023.0;
+  lcd.setCursor(0, 1);
+  lcd.print(v, 2);
+  lcd.print(" V   ");
+  delay(200);
+}
+` },
+    { id: "lcdi2c", name: "LCD with I²C backpack: B+ meter", arch: "avr", code: `// LCD 16x2 on a PCF8574 backpack at 0x27: SDA on A4, SCL on A5.
+// A0 reads B+ through a 1M / 10k divider (101:1); the display shows it in volts.
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  lcd.print("B+ supply");
+}
+
+void loop() {
+  float v = analogRead(A0) * 5.0 / 1023.0 * 101.0;
+  lcd.setCursor(0, 1);
+  lcd.print(v, 0);
+  lcd.print(" V    ");
+  delay(250);
+}
+` },
+    { id: "oled", name: "OLED 128×64: level bar", arch: "avr", code: `// OLED 0.96" (SSD1306) at 0x3C: SDA on A4, SCL on A5. A bar as long as
+// the voltage on A0, with the number over it.
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+void setup() {
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+void loop() {
+  int raw = analogRead(A0);
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0, 0);
+  display.print(raw * 5.0 / 1023.0, 2);
+  display.print(" V");
+  display.drawRect(0, 40, 128, 16, SSD1306_WHITE);
+  display.fillRect(2, 42, map(raw, 0, 1023, 0, 124), 12, SSD1306_WHITE);
+  display.display();
+  delay(100);
+}
+` },
+    { id: "u8g2", name: "ESP32: OLED with U8g2", arch: "esp32", code: `// ESP32 and an OLED 0.96" (SSD1306) at 0x3C: SDA on GPIO 21, SCL on GPIO 22.
+// U8g2's full buffer: draw, then sendBuffer() sends the whole frame.
+#include <U8g2lib.h>
+
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE);
+int n = 0;
+
+void setup() {
+  u8g2.begin();
+}
+
+void loop() {
+  u8g2.clearBuffer();
+  u8g2.setFont(u8g2_font_ncenB14_tr);
+  u8g2.drawStr(0, 20, "ESP32");
+  u8g2.setFont(u8g2_font_6x10_tf);
+  u8g2.setCursor(0, 40);
+  u8g2.print("count ");
+  u8g2.print(n++);
+  u8g2.drawFrame(0, 48, 128, 16);
+  u8g2.drawBox(2, 50, n % 124, 12);
+  u8g2.sendBuffer();
+  delay(100);
+}
+` },
   ];
 
   // ---- colours: one pass over the text, a span per token ----

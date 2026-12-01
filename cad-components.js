@@ -462,6 +462,18 @@
     mcuGeomCache.set(B.id, g);
     return g;
   }
+  // Display modules (sim-lcd.js): the module as a box, its glass showing the picture of the last run,
+  // the header's pins along the bottom in the module's own order
+  const lcdModel = c => (root.TubeLcd ? root.TubeLcd.MODELS[c && c.params ? c.params.model : c] || root.TubeLcd.MODELS["1602"] : null);
+  const lcdPinIds = c => root.TubeLcd.pinsOf(lcdModel(c), c.params || {});
+  function lcdGeom(c) {
+    const m = lcdModel(c), ids = lcdPinIds(c), n = ids.length, x0 = -Math.floor((n - 1) / 2) * 10;
+    const sw = m.kind === "char" ? m.cols * 7 : m.w, sh = m.kind === "char" ? m.rows * 12 : m.h;
+    const span = [x0, x0 + (n - 1) * 10], hw = Math.ceil(Math.max(sw / 2 + 10, -span[0] + 10, span[1] + 10) / 10) * 10, h = Math.ceil((sh + 40) / 20) * 20;
+    const top = -h / 2, bot = h / 2;
+    const pins = ids.map((id, k) => ({ id, x: x0 + 10 * k, y: bot + 10, name: `${k + 1} ${root.TubeLcd.PIN_NAMES[id] || id}` }));
+    return { box: [-hw, top, hw, bot], bbox: [-hw, top, hw, bot + 10], screen: [-sw / 2, top + 9, sw, sh], pins, m };
+  }
   function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
 
   // filled arrowhead with its tip at (x, y), pointing along (dx, dy)
@@ -1015,6 +1027,22 @@
       ctx.fillText(m.fam === "cd" ? "VDD" : "VCC", G.pins.find(p => p.id === "VCC").x - 2, y0 - 4); ctx.fillText(m.fam === "cd" ? "VSS" : "GND", G.pins.find(p => p.id === "GND").x - 2, y1 + 4);
       ctx.textBaseline = "alphabetic";
       void ids;
+    },
+    lcd(ctx, c) {
+      // a display module: its board, the glass with what the last run left on it (sim-lcd.js), the header's pins
+      if (!root.TubeLcd) return;
+      const G = lcdGeom(c), [x0, y0, x1, y1] = G.box, [sx, sy, sw, sh] = G.screen, m = G.m, p = c.params || {};
+      ctx.fillStyle = m.oled ? "#0b1220" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.save();
+      ctx.fillStyle = "#11161d"; ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 6);
+      root.TubeLcd.draw(ctx, c._lcd || null, sx, sy, sw, sh, { model: m.id, backlight: m.kind === "char" ? p.backlight || "blue" : m.oled ? "" : m.ctl === "pcd8544" ? "pcd" : m.ctl === "st7920" ? "blue" : "yg", time: c._lcdTime || 0 });
+      ctx.restore();
+      G.pins.forEach(q => line(ctx, [q.x, q.y, q.x, y1]));
+      // the pins' names as the module prints them, reading upward from the header (as the MCU boards' are drawn)
+      ctx.save(); ctx.fillStyle = m.oled ? COL.value : "#d7f5e3"; ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      G.pins.forEach(q => { ctx.save(); ctx.translate(q.x, y1 - 3); ctx.rotate(-Math.PI / 2); ctx.fillText(q.id, 0, 0.5); ctx.restore(); });
+      ctx.restore();
+      ctx.textBaseline = "alphabetic";
     },
     mcu(ctx, c) {
       // a board as a box: its name on top, every pin's name as printed on the board, the on-board LED
@@ -3962,6 +3990,75 @@
         out.push({ id: c.id + "#rs", kind: "R", nodes: [net("+"), mid], r: Math.max(+p.rs || 0, 1e-3) });
       }
     },
+    // a display module (sim-lcd.js): a character LCD (HD44780, on its 16-pin header or an I²C backpack),
+    // a graphic LCD (ST7920, KS0108, PCD8544) or an OLED (SSD1306, SH1106); its controller reads its pins
+    lcd: {
+      name: "Display module (LCD, OLED)", prefix: "HG", group: "Displays",
+      defaults: { model: "1602", iface: "par", backlight: "blue", addr: "27" },
+      bbox: c => lcdGeom(c).bbox,
+      pins: c => lcdGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
+      value: c => { const m = lcdModel(c); return m.kind === "char" ? `LCD ${m.title}${c.params.iface === "i2c" ? " I²C" : ""}` : m.title; },
+      fields: [
+        { key: "model", label: "Display", kind: "select", wide: true, options: () => root.TubeLcd.ORDER.map(k => { const m = root.TubeLcd.MODELS[k]; return [k, m.kind === "char" ? `Character LCD ${m.title} · ${m.use}` : `${m.title} · ${m.use}`]; }) },
+        { key: "iface", label: "Interface", kind: "select", wide: true, options: [["par", "16-pin header (4-bit or 8-bit bus)"], ["i2c", "I²C backpack (PCF8574): SDA, SCL"]], when: c => lcdModel(c).kind === "char" },
+        { key: "addr", label: "I²C address", kind: "select", wide: true, options: c => (lcdModel(c).kind === "char" ? [["27", "0x27 (PCF8574, A0–A2 open)"], ["20", "0x20 (PCF8574, A0–A2 bridged)"], ["3f", "0x3F (PCF8574A, A0–A2 open)"], ["38", "0x38 (PCF8574A, A0–A2 bridged)"]] : [["3c", "0x3C (SA0 low, as sold)"], ["3d", "0x3D (SA0 high)"]]),
+          when: c => (lcdModel(c).kind === "char" && c.params.iface === "i2c") || !!lcdModel(c).oled },
+        { key: "backlight", label: "Backlight", kind: "select", wide: true, options: () => [["blue", "Blue, white letters (white LED, own 100 Ω)"], ["yg", "Yellow-green (LED 4.2 V, needs a series resistor)"], ["none", "None (reflective)"]], when: c => lcdModel(c).kind === "char" }],
+      info: c => {
+        const m = lcdModel(c), p = c.params, i2c = m.kind === "char" && p.iface === "i2c";
+        const run = " What it shows is drawn on its glass: after Simulate, the picture the sketch has made when it first waits in loop(); after a Transient run, the last picture, and under Animate the run played back in real time. Its controller is read from its pins as the real one reads them, so it works from a sketch (LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_PCD8544, U8g2) or from logic.";
+        if (m.kind === "char") {
+          const bl = (p.backlight || "blue") === "blue" ? "The blue module's white backlight has its own 100 Ω: A to +5 V and K to ground light it (about 18 mA)." : p.backlight === "yg" ? `The yellow-green backlight is LEDs of about 4.2 V and ${Math.round(m.blYg * 1000)} mA with no resistor of their own: feed A from 5 V through ${Math.round(0.8 / m.blYg)} Ω or more.` : "No backlight: A and K are left open.";
+          const addr = { 27: "0x27", 20: "0x20", "3f": "0x3F", 38: "0x38" }[p.addr || "27"] || "0x27";
+          return `Character LCD ${m.title}, HD44780-compatible (${m.use}), 5×8 dots, the ROM's own font (A00: ASCII with ¥ for \\, arrows at 7E and 7F, katakana from A0, ° at DF) and 8 characters of your own (createChar). VDD 4.5–5.5 V, about 1.5 mA. ` +
+            (i2c ? `On an I²C backpack (PCF8574) at ${addr}: GND, VCC (5 V), SDA, SCL, with 4.7 kΩ pull-ups and the contrast trimmer on the backpack; P3 switches the backlight (lcd.backlight()). Use LiquidCrystal_I2C lcd(${addr}, ${m.cols}, ${m.rows}). `
+              : `Contrast: the liquid crystal sees VDD − V0, best about 4.7 V: V0 to ground through about 1 kΩ, or a 10 kΩ pot from VDD to ground with its wiper on V0 (V0 has about 10 kΩ of the module's bias divider to VDD; left open, nothing shows). RS, R/W and DB0–DB7 have pull-ups of about 40 kΩ (125 µA); tie R/W to ground to only write. ${bl} `) +
+            "Timing: E latches the bus as it falls; each instruction or character takes 37 µs and clear or home 1.52 ms, and a write while the controller is busy is lost (Checks say so). A module still in one-line mode after power-up shows a row of blocks when the contrast is high." + run;
+        }
+        if (m.ctl === "st7920") return `128×64 graphic LCD with an ST7920 (2.7–5.5 V, about 2 mA): a text mode of 4 lines of 16 characters and a graphic RAM shown over it. PSB high (left open: the module's pull-up) takes the parallel bus RS, R/W, E, DB0–DB7; PSB low the 3-wire serial bus: CS on RS (high while sending), SID on R/W, SCLK on E (U8g2's ST7920 SW_SPI). RST low resets it. V0 open leaves the module's own contrast trimmer; wired, V0 sets the LCD voltage (best about 4.6 V). The blue backlight on BLA and BLK has its own resistor (about 30 mA from 5 V). Each instruction takes 72 µs, clear 1.6 ms. VOUT (the voltage doubler) is not modelled.` + run;
+        if (m.ctl === "ks0108") return `128×64 graphic LCD with two KS0108 controllers, each driving a 64×64 half: CS1 the left one, CS2 the right one (both select on ${m.csHigh ? "high" : "low"} on this module). D/I 0 instruction, 1 data; E latches the bus as it falls; RST low resets. VDD 4.75–5.25 V, about 2.5 mA. Contrast: VDD − V0 about 9.5 V, from the module's own −10 V on VEE: a 10–20 kΩ pot from VEE to ground (or VDD) with its wiper on V0; left open, nothing shows. Backlight A, K: LEDs of 4.2 V, ${m.csHigh ? "its own resistor from 5 V" : "about 160 mA: feed A through a resistor"}.` + run;
+        if (m.ctl === "pcd8544") return "84×48 graphic LCD (Nokia 5110 module) with a PCD8544: VCC 2.7–3.3 V (7 V the absolute maximum), 240 µA, logic at its own supply (5 V on its pins needs a level shifter or 10 kΩ series resistors). SPI: CE low while a byte is sent, D/C 0 command 1 data, DIN read as CLK rises, up to 4 MHz. RST must pulse low after power-up, or it ignores everything. Contrast by command: VLCD = 3.06 V + 0.06 V × Vop (setContrast). BL high lights its four white LEDs through the module's resistors." + run;
+        const addr = (p.addr || "3c") === "3d" ? "0x3D" : "0x3C";
+        return `${m.title}: ${m.w}×${m.h} OLED on I²C at ${addr} (GND, VCC 3.3–5 V through the module's 3.3 V regulator, SCL, SDA with 4.7 kΩ pull-ups to 3.3 V). ${m.ctl === "sh1106" ? "The SH1106 keeps 132 columns of memory and shows columns 2–129; it has page addressing only, so a sketch written for the SSD1306 draws a garbled picture: use U8G2_SH1106_128X64_NONAME_F_HW_I2C or Adafruit_SH1106G. Its DC-DC converter is on from reset." : "The panel lights only once the charge pump is switched on (8D 14: begin(SSD1306_SWITCHCAPVCC, 0x3C)); 128×32 modules want COM pins 02, 128×64 ones 12, or every other line goes missing."} Current: about 11.5 mA for the panel plus 11.6 mA at all dots lit (17.3 mA at half, the UG-2864HSWEG01 figures).` + run;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = lcdModel(c), p = c.params, ids = lcdPinIds(c), wired = id => net(id) !== undefined && (!ctx || !ctx.wired || ctx.wired(id)), in_ = id => ({ id: c.id + "#" + id, internal: true });
+        const gK = ids.includes("VSS") ? "VSS" : "GND", vK = ids.includes("VDD") ? "VDD" : "VCC", g = net(gK), v = net(vK);
+        if (g === undefined || v === undefined) return;
+        out.push(Object.assign(in_("lg"), { kind: "R", nodes: [g, 0], r: 1e9 }), Object.assign(in_("lv"), { kind: "R", nodes: [v, g], r: 10e6 }));
+        const R = (id, a, b, r) => out.push(Object.assign(in_(id), { kind: "R", nodes: [a, b], r }));
+        const led = (id, a, k, sp) => { if (!sp || a === undefined || k === undefined) return; const nvt = (sp.vf > 3.5 ? 4 : 2) * 0.025852, mid = alloc(); out.push(Object.assign(in_(id), { kind: "D", nodes: [a, mid], is: sp.i / Math.exp(sp.vf / nvt), n: nvt / 0.025852 })); R(id + "r", mid, k, Math.max(sp.r || 0, 0.5)); };
+        const sp = root.TubeLcd.blSpec(m, p), i2c = m.kind === "char" ? p.iface === "i2c" : !!m.oled;
+        // the inputs: the HD44780's pull-up MOS (125 µA: about 40 kΩ), the others' leakage
+        ids.forEach(id => {
+          if (id === gK || id === vK || !wired(id)) return;
+          if (m.kind === "char" && !i2c && /^(RS|RW|D\d)$/.test(id)) R("pu" + id, net(id), v, 40e3);
+          else if (!/^(A|K|BLA|BLK|BL|V0|VEE|VOUT|NC|SDA|SCL)$/.test(id)) R("lk" + id, net(id), g, 10e6);
+        });
+        if (m.kind === "char" && !i2c) {
+          // V0 into the module's bias divider (about 10 kΩ to VDD); the backlight
+          if (wired("V0")) R("v0", net("V0"), v, 10e3);
+          led("bl", net("A"), net("K"), sp);
+        }
+        if (m.kind === "char" && i2c) { R("pus", net("SDA"), v, 4.7e3); R("puc", net("SCL"), v, 4.7e3); }
+        if (m.ctl === "st7920") { if (wired("V0")) R("v0", net("V0"), g, 100e3); led("bl", net("BLA"), net("BLK"), sp); }
+        if (m.ctl === "ks0108") {
+          // the module's own −10 V (VEE: twice VDD below ground, behind 1 kΩ), V0 into the bias divider
+          const mid = alloc(); out.push(Object.assign(in_("vee"), { kind: "E", nodes: [mid, g, v, g], gain: -2 })); if (net("VEE") !== undefined) R("veer", mid, net("VEE"), 1e3); else R("veer", mid, g, 1e6);
+          if (wired("V0")) R("v0", net("V0"), v, 20e3);
+          led("bl", net("A"), net("K"), sp);
+        }
+        if (m.ctl === "pcd8544") led("bl", net("BL"), g, sp);
+        if (m.oled) {
+          // the module's 3.3 V regulator (662K) and the I²C pull-ups to its output
+          const o = alloc();
+          out.push(Object.assign(in_("ldo"), { kind: "REG", nodes: [v, o, g], model: regModel({ adj: 0, pol: 1, vref: 3.3, iq: 1e-4, line: 3e-4, g: 100, ilim: 0.2, vdo: 0.25, vsat: 0.2 }) }));
+          R("ldol", o, g, 100e3); R("pus", net("SDA"), o, 4.7e3); R("puc", net("SCL"), o, 4.7e3);
+        }
+        const keys = ids.filter(id => id !== gK && id !== vK && net(id) !== undefined);
+        out.push({ id: c.id, kind: "DISP", model: m.id, opt: { iface: p.iface, addr: p.addr, backlight: p.backlight }, nodes: [g, v, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)) });
+      }
+    },
     // a microcontroller board with its sketch (mcu-boards.js, mcu-sketch.js): the pins as the board
     // prints them, the sketch run by the simulation (sim-digital.js MCU)
     mcu: {
@@ -3981,7 +4078,7 @@
           + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
           + (esp ? "analogRead() gives 0 to 4095 over about 0.1 to 3.1 V (11 dB attenuation), PWM is ledcAttach() and ledcWrite(), GPIO 25 and 26 have a DAC (dacWrite). GPIO 34 to 39 are inputs only; 0, 2, 5, 12 and 15 set the chip's start-up mode, so keep loads off them at reset. A pin stands 3.6 V at most: 5 V on a pin damages the chip. Wi-Fi and Bluetooth calls answer but send nothing. "
             : `analogRead() gives 0 to 1023 over 0 to 5 V (or AREF), analogWrite() is 490 Hz PWM on pins 3, 9, 10, 11 and 980 Hz on 5 and 6. Feed VIN with ${B.power.vinMin} to ${B.power.vinMax} V, or the 5V pin with 5 V. `)
-          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current. Not modelled: interrupts, timers set by hand, the libraries for displays and servos (they come in a later version).";
+          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current. Display libraries run as the real ones do (Wire, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, U8g2), driving the display parts pin by pin. Not modelled: interrupts, timers set by hand, servos (they come in a later version).";
       },
       build: (c, net, alloc, out, ctx) => {
         const B = mcuBoard(c), G = mcuGeom(B), P = B.power, E = B.elec, wired = id => !ctx || !ctx.wired || ctx.wired(id), in_ = id => ({ id: c.id + "#" + id, internal: true });
@@ -4415,6 +4512,9 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
+    { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
+      ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
+      ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"]] },
     { group: "Microcontroller boards", items: [["mcu", null, "Arduino UNO R3"], ["mcu", { board: "nano" }, "Arduino Nano"], ["mcu", { board: "esp32" }, "ESP32-DevKitC"]] },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },
@@ -4965,5 +5065,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
+  root.CadLib = { lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, VACTROLS, vactrolModel, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup };
 })(globalThis);
