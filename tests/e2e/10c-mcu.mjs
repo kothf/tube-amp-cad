@@ -103,5 +103,11 @@ import { cad, check } from "./harness.mjs";
     return { pins: C.compPins(c).map(p => p.id), ex: [...document.getElementById("cd-example").options].map(o => o.value), info: document.getElementById("inspector").textContent };
   }, built);
   check(esp.pins.includes("IO25") && esp.pins.includes("EN") && !esp.pins.includes("D13") && esp.ex.includes("ledc") && !esp.ex.includes("fade") && /ESP32-WROOM-32E/.test(esp.info), `as an ESP32-DevKitC it has GPIO pins and its own examples (${esp.pins.length} pins)`);
+  // every example sketch compiles for its boards (interrupts, timers, Servo and EEPROM among them)
+  const exs = await cad.evaluate(() => TubeCAD.mcu().examples.filter(x => x.code).map(x => {
+    const bad = McuBoards.list.filter(b => x.arch === "any" || x.arch === b.arch).map(b => McuSketch.compile(x.code, b)).filter(r => !r.ok);
+    return { id: x.id, err: bad.length ? `line ${bad[0].errors[0].line}: ${bad[0].errors[0].msg}` : "" };
+  }));
+  check(exs.length >= 14 && exs.every(x => !x.err), `all ${exs.length} example sketches compile${exs.filter(x => x.err).map(x => `; ${x.id}: ${x.err}`).join("")}`);
   await cad.evaluate(() => { TubeCAD.toggleBom(false); });
 }

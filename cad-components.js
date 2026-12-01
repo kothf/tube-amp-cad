@@ -4290,7 +4290,7 @@
           + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
           + (esp ? "analogRead() gives 0 to 4095 over about 0.1 to 3.1 V (11 dB attenuation), PWM is ledcAttach() and ledcWrite(), GPIO 25 and 26 have a DAC (dacWrite). GPIO 34 to 39 are inputs only; 0, 2, 5, 12 and 15 set the chip's start-up mode, so keep loads off them at reset. A pin stands 3.6 V at most: 5 V on a pin damages the chip. Wi-Fi and Bluetooth calls answer but send nothing. "
             : `analogRead() gives 0 to 1023 over 0 to 5 V (or AREF), analogWrite() is 490 Hz PWM on pins 3, 9, 10, 11 and 980 Hz on 5 and 6. Feed VIN with ${B.power.vinMin} to ${B.power.vinMax} V, or the 5V pin with 5 V. `)
-          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current. Not modelled: interrupts, timers set by hand, the libraries for displays and servos (they come in a later version).";
+          + "Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold, the timers" + (esp ? "" : " and port registers") + ", Servo and EEPROM. Not modelled: the libraries for displays and sensors (they come in a later version).";
       },
       build: (c, net, alloc, out, ctx) => {
         const B = mcuBoard(c), G = mcuGeom(B), P = B.power, E = B.elec, wired = id => !ctx || !ctx.wired || ctx.wired(id), in_ = id => ({ id: c.id + "#" + id, internal: true });
