@@ -1185,6 +1185,34 @@
       ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
       ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
     },
+    // a DC motor: a circle with M, a mark on its rim that turns with the shaft (c._ang, degrees)
+    dcmotor(ctx, c) {
+      const ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
+      line(ctx, [-30, -10, -8, -10, -4, -6]); line(ctx, [-30, 10, -8, 10, -4, 6]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(14, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 14, 1);
+      ctx.lineWidth = 3; line(ctx, [14 + 13 * Math.cos(th), 13 * Math.sin(th), 14 + 19 * Math.cos(th), 19 * Math.sin(th)]); ctx.lineWidth = 2;
+      ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
+    },
+    // a motorised pot: its track or two, the wipers at the place the simulation has them (c._pos), the motor
+    // under them, joined to the wipers by the shaft (dashed)
+    motorpot(ctx, c) {
+      const two = +c.params.gangs !== 1, pos = c && c._pos !== undefined && c._pos !== null ? c._pos : +c.params.pos || 0, ym = two ? 50 : 10;
+      const track = y => {
+        line(ctx, [-30, y, -15, y]); line(ctx, [15, y, 30, y]);
+        ctx.fillStyle = COL.fill; ctx.fillRect(-15, y - 6, 30, 12); ctx.strokeRect(-15, y - 6, 30, 12);
+        const wx = -15 + 30 * pos;
+        line(ctx, [0, y - 20, 0, y - 14, wx, y - 14, wx, y - 7]);
+        ctx.beginPath(); ctx.moveTo(wx - 3, y - 11); ctx.lineTo(wx, y - 7); ctx.lineTo(wx + 3, y - 11); ctx.stroke();
+      };
+      track(-30); if (two) track(10);
+      line(ctx, [-30, ym, -9, ym]); line(ctx, [9, ym, 30, ym]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(0, ym, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 9px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 0, ym + 0.5);
+      ctx.font = "7px ui-monospace, monospace"; ctx.fillText("+", -24, ym - 6); ctx.fillText("−", 24, ym - 6);
+      ctx.save(); ctx.setLineDash([2, 2]); ctx.lineWidth = 1; line(ctx, [20, ym - 9, 20, -24]); ctx.restore();
+    },
+    l298n(ctx, c) { icBox(ctx, c, [-28, -70, 28, 70], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("L298N", 0, 0); ctx.restore(); },
     // a stepper motor: its case seen from the shaft, the rotor's mark at its angle (the simulation's, c._ang
     // in degrees), its leads with their names
     stepper(ctx, c) {
@@ -2047,6 +2075,25 @@
     DRV8825: { name: "DRV8825", vm: [8.2, 45], imax: 2.5, cool: 1.5, micro: 32, vref: 0.5, t: { MS1: "M0", MS2: "M1", MS3: "M2", "1A": "A1", "1B": "A2", "2A": "B1", "2B": "B2", VDD: "FLT" } }
   };
   const stepdrvModel = c => STEPDRVS[c && c.params ? c.params.model : c] || STEPDRVS.A4988;
+  // brushed DC motors: v (rated V), r (winding, Ω), i0 (A with a free shaft at v), n (the motor's own turns a
+  // minute with a free shaft at v), ratio (gearbox), tm (s: how fast it comes up to speed)
+  const DCMOTORS = {
+    "TT-6V": { v: 6, r: 4, i0: 0.16, n: 9600, ratio: 48, tm: 0.05, use: "yellow TT gear motor 1:48, 3–6 V, 200 turns a minute" },
+    "N20-6V": { v: 6, r: 9, i0: 0.04, n: 30000, ratio: 100, tm: 0.03, use: "N20 micro gear motor 1:100, 6 V, 300 turns a minute" },
+    "130-3V": { v: 3, r: 1.4, i0: 0.2, n: 12000, ratio: 1, tm: 0.03, use: "130-size toy motor, 1.5–3 V, 12 000 turns a minute" },
+    "JGA25-12V": { v: 12, r: 5.5, i0: 0.1, n: 5964, ratio: 21.3, tm: 0.04, use: "JGA25-370 gear motor 1:21, 12 V, 280 turns a minute" },
+    "RS385-12V": { v: 12, r: 2.4, i0: 0.3, n: 12000, ratio: 1, tm: 0.04, use: "RS-385 motor, 12 V, 12 000 turns a minute, 5 A stalled" }
+  };
+  const dcMotor = c => DCMOTORS[c && c.params ? c.params.model : c] || DCMOTORS["TT-6V"];
+  // what a motor is in the circuit: k (V for each rad/s), the capacitor that stands for its inertia, and across
+  // it its friction: a part that grows with the speed (a resistor, rf) and a part that does not (a current, ic:
+  // most of a small motor's friction, and its load: a share of the stall torque). The steady part is why a
+  // motor does not start on short pulses
+  const dcMotorNet = (m, load) => { const e0 = m.v - m.i0 * m.r, k = e0 / (m.n * Math.PI / 30); return { k, e0, c: m.tm / m.r, rf: e0 / (0.3 * m.i0), ic: 0.7 * m.i0 + (+load || 0) * m.v / m.r }; };
+  const dcMotorEls = (id, a, x, b, m, q) => [{ id: id + "#r", kind: "R", nodes: [a, x], r: m.r }, { id: id + "#j", kind: "C", nodes: [x, b], c: q.c }, { id: id + "#f", kind: "R", nodes: [x, b], r: q.rf },
+    { id: id + "#fc", kind: "B", nodes: [x, b], out: "i", ast: BX.mul(BX.n(q.ic), BX.tanh(BX.mul(BX.n(1 / (0.03 * q.e0)), BX.v(0, 1)))), internal: true }, { id: id + "#lk", kind: "R", nodes: [b, 0], r: 1e9, internal: true }];
+  // the motor of a motorised potentiometer (Alps RK168 and the like): 4.5 V, about 100 mA, most of it friction
+  const POTMOTOR = { v: 4.5, r: 20, i0: 0.1, n: 6000, ratio: 1, tm: 0.02 };
   // Allegro ACS712 Hall current sensors: the range (A), the sensitivity at 5 V (V/A)
   const ACS712 = { "05B": { range: 5, sens: 0.185 }, "20A": { range: 20, sens: 0.100 }, "30A": { range: 30, sens: 0.066 } };
   const acsModel = c => ACS712[c && c.params ? c.params.model : c] || ACS712["05B"];
@@ -5661,6 +5708,91 @@
         out.push({ id: c.id + "#q", kind: "R", nodes: [v, g], r: 500, internal: true });
       }
     },
+    // a brushed DC motor: its winding's resistance in series with a capacitor that stands for the rotor's
+    // inertia (its voltage is the voltage the turning makes) and a resistor across that for friction and load
+    dcmotor: {
+      name: "DC motor", prefix: "M", group: "Sensors & actuators", bbox: [-30, -24, 36, 24],
+      defaults: { model: "TT-6V", load: "0" },
+      pins: () => [{ id: "M+", x: -30, y: -10, name: "plus: with plus here it turns clockwise" }, { id: "M-", x: -30, y: 10, name: "minus" }],
+      value: c => (DCMOTORS[c.params.model] ? c.params.model : "TT-6V"),
+      fields: [{ key: "model", label: "Motor", kind: "select", wide: true, options: () => Object.entries(DCMOTORS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "load", label: "Load on the shaft", kind: "select", wide: true, options: [["0", "None (free shaft)"], ["0.15", "Light (a small robot on the floor)"], ["0.4", "Heavy"]] }],
+      info: c => {
+        const m = dcMotor(c), q = dcMotorNet(m, c.params.load);
+        return `${DCMOTORS[c.params.model] ? c.params.model : "TT-6V"} (${m.use}): winding ${m.r} Ω. On ${m.v} V with a free shaft it takes ${fmtEng(m.i0, "A", 2)} and turns at ${Math.round(m.n / m.ratio)} turns a minute${m.ratio > 1 ? " at the gearbox's shaft" : ""}; held still (and for an instant at every start) it takes ${fmtEng(m.v / m.r, "A", 2)}. `
+          + `Its speed follows its voltage, its current the load: it comes up to speed in about ${Math.round(m.tm * 3000)} ms. Swap the two wires and it turns the other way. `
+          + "A board's pin cannot drive it: use a transistor with a diode across the motor for one direction, or an H-bridge (Sensors & actuators › L298N motor driver) for both, with the speed set by analogWrite() on the bridge's enable pin. Give it its own supply: its starting current pulls a board's 5 V pin down. "
+          + `Here it is its winding's resistance in series with a ${fmtEng(q.c, "F", 2)} capacitor that stands for the rotor's inertia: the capacitor's voltage is the voltage its turning makes. The winding's inductance and the brushes' noise are not simulated. The mark on its rim turns in Run live.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = dcMotor(c), q = dcMotorNet(m, c.params.load), x = alloc();
+        out.push(...dcMotorEls(c.id, net("M+"), x, net("M-"), m, q));
+        out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v }, nodes: [0, 0, net("M+"), x, net("M-")], keys: ["M+", "X", "M-"], wired: [true, true, true] });
+      }
+    },
+    // a motorised potentiometer (Alps RK168 and the like): one or two tracks on one shaft and a small motor
+    // that turns it through a slipping clutch, so the knob can also be turned by hand
+    motorpot: {
+      name: "Motorised potentiometer", prefix: "R", group: "Sensors & actuators", bbox: c => (c && +c.params.gangs === 1 ? [-30, -52, 30, 22] : [-30, -52, 30, 62]),
+      defaults: { r: 100e3, taper: "log", gangs: 2, pos: 0.3, travel: 10 },
+      pins: c => {
+        const two = !c || +c.params.gangs !== 1, ym = two ? 50 : 10;
+        return [{ id: "1", x: -30, y: -30, name: "track's start (the anticlockwise end)" }, { id: "2", x: 30, y: -30, name: "track's end (the clockwise end)" }, { id: "W", x: 0, y: -50, name: "wiper" },
+          ...(two ? [{ id: "1b", x: -30, y: 10, name: "second track's start" }, { id: "2b", x: 30, y: 10, name: "second track's end" }, { id: "Wb", x: 0, y: -10, name: "second wiper" }] : []),
+          { id: "M+", x: -30, y: ym, name: "motor plus: with plus here it turns clockwise (up)" }, { id: "M-", x: 30, y: ym, name: "motor minus" }];
+      },
+      value: c => `${fmtEng(c.params.r, "Ω")} ${Math.round((c._pos !== undefined && c._pos !== null ? c._pos : +c.params.pos || 0) * 100)}%`,
+      fields: [
+        { key: "r", label: "Total resistance", unit: "Ω", kind: "eng" },
+        { key: "taper", label: "Taper", kind: "select", options: [["log", "Audio (log)"], ["lin", "Linear"]] },
+        { key: "gangs", label: "Tracks", kind: "select", options: [[2, "Two (stereo)"], [1, "One"]], apply: (c, v) => { c.params.gangs = +v === 1 ? 1 : 2; } },
+        { key: "pos", label: "Position at the start", kind: "range", min: 0, max: 1, step: 0.01, format: v => Math.round(v * 100) + "%" },
+        { key: "travel", label: "End to end at 4.5 V", unit: "s", kind: "number", min: 2, max: 60, dflt: 10 }
+      ],
+      info: c => `A potentiometer with a motor on its shaft (Alps RK168 and the like), the volume control of an amplifier with a remote: ${+c.params.gangs === 1 ? "one track" : "two tracks on one shaft"}, ${c.params.taper === "lin" ? "linear" : "audio (log) taper: about 10 % of the track at half travel"}. `
+        + `The motor is made for 4.5 V and takes about 100 mA; plus on M+ turns it clockwise (the wiper towards pin 2), plus on M− back, end to end in about ${+c.params.travel || 10} s at 4.5 V and slower on less. A slipping clutch sits between motor and shaft: at an end stop the motor turns on and nothing breaks, and the knob can always be turned by hand. `
+        + "Drive it from an H-bridge (Sensors & actuators › L298N motor driver; a bridge loses about 2 V, so 7 V in gives the motor its 4.5 V), never from a board's pins. A sketch that must know where the knob stands reads a wiper: on a stereo pot of an amplifier both tracks carry sound, so most remotes only run the motor while a key is held. "
+        + "In a run the wipers move with the motor, and the drawing and the percentage follow; Position at the start is where a run begins. The motor's inductance and noise are not simulated.",
+      build: (c, net, alloc, out) => {
+        const m = POTMOTOR, q = dcMotorNet(m, 0), x = alloc(), two = +c.params.gangs !== 1, keys = ["M+", "X", "M-", "1", "W", "2"].concat(two ? ["1b", "Wb", "2b"] : []);
+        out.push(...dcMotorEls(c.id, net("M+"), x, net("M-"), m, q));
+        ["1", "W", "2"].concat(two ? ["1b", "Wb", "2b"] : []).forEach(k => out.push({ id: c.id + "#l" + k, kind: "R", nodes: [net(k), 0], r: 1e10, internal: true }));
+        out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: 1, r: m.r, v0: m.v, pot: { r: Math.max(+c.params.r || 100e3, 1), taper: c.params.taper === "lin" ? "lin" : "log", gangs: two ? 2 : 1, pos: Math.max(0, Math.min(1, +c.params.pos || 0)), e0: q.e0, travel: Math.max(1, +c.params.travel || 10) } },
+          nodes: [0, 0, net("M+"), x, ...keys.slice(2).map(k => net(k))], keys, wired: keys.map(() => true) });
+      }
+    },
+    // the L298N motor driver module (the red board with the heatsink): two full bridges; the model in
+    // sim-chips.js sets each output by its input and its bridge's enable; here the module's 5 V regulator,
+    // and what it takes at rest
+    l298n: {
+      name: "L298N motor driver", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -74, 40, 74],
+      defaults: { reg: "on" },
+      pins: () => [...[["ENA", "enable of bridge A: high runs it; PWM here sets the speed (a jumper holds it high when nothing is wired)"], ["IN1", "bridge A: high puts OUT1 on the supply, low on ground"], ["IN2", "bridge A: high puts OUT2 on the supply, low on ground"], ["IN3", "bridge B: OUT3"], ["IN4", "bridge B: OUT4"], ["ENB", "enable of bridge B (a jumper holds it high when nothing is wired)"]].map(([id, name], i) => ({ id, x: -40, y: -50 + i * 20, t: id, name })),
+        ...[["OUT1", "OUT1", "bridge A, to the motor"], ["OUT2", "OUT2", "bridge A, to the motor"], ["VS", "12V", "motor supply plus, 5 to 35 V (to 12 V with the regulator's jumper on)"], ["GND", "GND", "ground: the supply's minus and the sketch board's ground"], ["5V", "5V", "5 V out from the module's regulator (jumper on), or its logic supply in (jumper off)"], ["OUT3", "OUT3", "bridge B, to the motor"], ["OUT4", "OUT4", "bridge B, to the motor"]].map(([id, t, name], i) => ({ id, x: 40, y: -60 + i * 20, t, name }))],
+      value: () => "L298N",
+      fields: [{ key: "reg", label: "5 V regulator jumper", kind: "select", wide: true, options: [["on", "On: the module makes its own 5 V (supply 7 to 12 V)"], ["off", "Off: feed the 5V pin from the board (supply over 12 V)"]] }],
+      info: c => "The L298N motor driver module: two full bridges for two DC motors or one two-coil stepper, 5 to 35 V, 2 A a bridge. IN1 and IN2 set the two ends of motor A (OUT1, OUT2): one high and one low runs it one way, swapped the other way, both the same brakes it; ENA high runs the bridge, low lets the motor coast, and analogWrite() on ENA sets the speed. IN3, IN4 and ENB do the same for motor B. The module's jumpers hold ENA and ENB high: leave the pins open for full speed. "
+        + "The chip is an old bipolar one: about 2 V of the supply stays in it at 1 A (1.2 V even with no load), so a 6 V motor wants 8 V in, and it runs hot above 1 A. "
+        + (c.params.reg === "off" ? "With the regulator's jumper off the 5V pin is the logic supply: wire it to the board's 5 V pin. " : "With the regulator's jumper on (as sold) the module makes its own 5 V from a supply of 7 to 12 V and the 5V pin is an output that can feed the sketch board; over 12 V take the jumper off. ")
+        + "Join GND to the sketch board's ground. For a stepper: Stepper motor(200, IN1, IN2, IN3, IN4); with one coil on OUT1 and OUT2 and the other on OUT3 and OUT4. The chip's switching times and its heat are not simulated.",
+      build: (c, net, alloc, out, ctx) => {
+        const g = net("GND"), vs = net("VS"), v5 = net("5V"), reg = c.params.reg !== "off";
+        if (g === undefined) return;
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        const INS = ["ENA", "IN1", "IN2", "IN3", "IN4", "ENB"], OUTS = ["OUT1", "OUT2", "OUT3", "OUT4"];
+        R("lg", g, 0, 1e9); R("qs", vs, g, 800); R("q5", v5, g, 140);
+        INS.forEach(k => R("pi" + k, net(k), g, 1e6));
+        if (reg) {
+          // the 78M05: 5 V once the supply is 7 V, 2 V under the supply below that
+          const raw = alloc(), head = BX.sub(BX.v(2, 3), BX.n(2));
+          out.push({ id: c.id + "#reg", kind: "B", nodes: [raw, g, vs, g], out: "v", ast: BX.q(BX.gt(head, BX.n(5)), BX.n(5), BX.q(BX.gt(head, BX.n(0)), head, BX.n(0))), internal: true });
+          R("ro", raw, v5, 1);
+        }
+        OUTS.forEach(k => R("lo" + k, net(k), g, 10e6));
+        const keys = [...INS, ...OUTS, "VS", "5V"];
+        out.push({ id: c.id, kind: "DISP", chip: "L298N", model: "L298N", opt: { open: INS.filter(k => !wired(k)), reg }, nodes: [g, g, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)) });
+      }
+    },
     // a stepper motor: each coil a resistor in the circuit (no inductance: its current follows its voltage at
     // once), and a model that reads the coils' currents and turns the rotor after their field (sim-chips.js)
     stepper: {
@@ -6093,6 +6225,7 @@
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"],
+      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
@@ -6232,6 +6365,43 @@
         else h += R.note("No pulse reached its signal pin in the run.", "warn");
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
         q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    dcmotor: {
+      readout: (c, R) => {
+        const m = dcMotor(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its speed shows after Simulate, a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        const rpm = Math.round(f.rpm), still = Math.abs(f.rpm) < 0.5;
+        let h = R.kv("Speed", still ? "at rest" : `${Math.abs(rpm)} turns a minute ${rpm > 0 ? "clockwise" : "anticlockwise"}${m.ratio > 1 ? ` (the motor itself ${Math.abs(Math.round(f.rpm * m.ratio))})` : ""}`)
+          + R.kv("Voltage across it", fmtEng(f.v, "V", 3), Math.abs(f.v) > 1.5 * m.v + 0.2 ? "bad" : "")
+          + R.kv("Current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most · ${fmtEng(m.v / m.r, "A", 2)} stalled on ${m.v} V`)
+          + R.kv("Turned", `${f.turns > 0 ? "+" : ""}${Math.abs(f.turns) >= 100 ? Math.round(f.turns) : f.turns.toFixed(1)} turns`);
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    motorpot: {
+      readout: (c, R) => {
+        const d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Where the knob stands shows after Simulate, a Transient run or in Run live.");
+        const pos = f.pos === null ? +c.params.pos || 0 : f.pos, law = c.params.taper === "lin" ? pos : (Math.pow(10, 2 * pos) - 1) / 99, r = Math.max(+c.params.r || 100e3, 1), run = Math.abs(f.rpm) > 60;
+        let h = R.kv("Knob", `${(pos * 100).toFixed(1)} % of its travel`) + R.kv("Pin 1 to wiper", `${fmtEng(r * law, "Ω", 3)} of ${fmtEng(r, "Ω", 3)}`)
+          + R.kv("Motor", run ? `${f.slip ? "turning against the end stop: the clutch slips" : f.rpm > 0 ? "turning clockwise (up)" : "turning anticlockwise (down)"} · ${fmtEng(f.v, "V", 2)} · ${fmtEng(Math.abs(f.i), "A", 2)}` : "at rest", run && f.slip ? "warn" : "");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    l298n: {
+      readout: (c, R) => {
+        const d = R.chip && R.chip(), f = d && d.final, vs = R.vAcross("VS", "GND"), v5 = R.vAcross("5V", "GND");
+        let h = (vs === null ? "" : R.kv("Motor supply", fmtEng(vs, "V", 3), vs > 35 ? "bad" : "")) + (v5 === null ? "" : R.kv("Logic 5 V", fmtEng(v5, "V", 3), v5 < 4 ? "warn" : ""));
+        if (!f) return h + R.note("What its bridges do shows after Simulate, a Transient run or in Run live.");
+        const br = (name, q, o1, o2) => R.kv(`Bridge ${name}`, q.mode === "off" ? "off" : q.mode === "coast" ? `not enabled: the motor coasts${q.pwm ? ` (enabled ${Math.round(q.duty * 100)} % of the time)` : ""}`
+          : `${q.mode === "brake" ? `brake (${o1} and ${o2} both ${q.a ? "high" : "low"})` : q.mode === "forward" ? `${o1} high, ${o2} low` : `${o1} low, ${o2} high`} · ${fmtEng(q.i, "A", 2)}${q.pwm ? ` · enabled ${Math.round(q.duty * 100)} % of the time (PWM)` : q.jumper ? " · enabled by its jumper" : ""}`, q.peak > 2 ? "bad" : "");
+        h += br("A", f.A, "OUT1", "OUT2") + br("B", f.B, "OUT3", "OUT4");
+        if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, "warn");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
     },
@@ -6832,5 +7002,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

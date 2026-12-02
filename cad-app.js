@@ -1819,10 +1819,12 @@
     if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     if (c.type === "servo" && live) c._ang = servoLevel(c);
     if (c.type === "stepper" && live) { const d = chipState(c); c._ang = d && d.final && d.final.driven ? d.final.angle : null; }
+    if (c.type === "dcmotor" && live) { const d = chipState(c); c._ang = d && d.final ? d.final.angle : null; }
+    if (c.type === "motorpot" && live) { const d = chipState(c); c._pos = d && d.final && d.final.pos !== null ? d.final.pos : null; }
     if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
     DRAW[c.type](ctx, c);
-    delete c._sel; delete c._ang; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
+    delete c._sel; delete c._ang; delete c._pos; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
     ctx.restore();
   }
@@ -2781,7 +2783,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3023,6 +3025,14 @@
       if (c.type === "stepdrv" && !d.power) { issues.push(`${name} is not powered: ${CadLib.stepdrvModel(c).name === "DRV8825" ? "its logic runs from VMOT and wants 8.2 V or more" : "wire VDD to the board's 5 V or 3.3 V pin"}.`); return; }
       if (c.type === "stepdrv" && f && f.why && !d.warnings.some(w => w.startsWith(f.why))) issues.push(`${name}: ${f.why}.`);
       if (c.type === "stepdrv" && f && f.active && (f.open[0] || f.open[1])) issues.push(`${name}: no coil between its ${f.open[0] ? "first" : "second"} pair of outputs: each of the motor's coils goes to one pair.`);
+      d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
+    });
+    // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
+    S.comps.forEach(c => {
+      if (c.type !== "dcmotor" && c.type !== "motorpot" && c.type !== "l298n") return;
+      const d = chipState(c); if (!d) return;
+      const name = `${c.label} (${c.type === "dcmotor" ? c.params.model || "TT-6V" : c.type === "motorpot" ? "motorised pot" : "L298N"})`, f = d.final;
+      if (c.type === "l298n" && f && f.why) issues.push(`${name}: ${f.why}.`);
       d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
     // bus chips (sim-chips.js): what they noticed on their pins in the last run
@@ -4066,6 +4076,8 @@
           break;
         }
         case "DISP":
+          if (e.chip === "MOTOR") { lines.push(`* ${id}: a DC motor${e.opt && e.opt.pot ? " turning a potentiometer: the wiper stays where it starts here; it moves in Tube Amp CAD's own simulator only" : ". Its winding, inertia (a capacitor) and friction are the elements beside this line"}`); break; }
+          if (e.chip === "L298N") { lines.push(`* ${id}: an L298N bridge module. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open`); break; }
           if (e.chip === "STEPPER") { lines.push(`* ${id}: a stepper motor. Its coils stay as resistors; its rotor turns in Tube Amp CAD's own simulator only`); break; }
           if (e.chip === "A4988" || e.chip === "DRV8825") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }
           if (e.chip) { lines.push(`* ${id}: ${e.chip}. It runs in Tube Amp CAD's own simulator only (its bus, and what it then does to the circuit): here its pins keep only their leakage`); break; }

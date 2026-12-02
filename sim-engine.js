@@ -3308,7 +3308,7 @@
       }
       return e;
     };
-    let fails = 0, lastErr = 0, lastErr2 = 0, landTries = 0;
+    let fails = 0, lastErr = 0, lastErr2 = 0, landTries = 0, stepped = false;
     // run to tEnd (a live run: or until wallMs of the clock have gone): null, or the failure
     const run = (tEnd, wallMs) => {
     if (live) t0w = Date.now();
@@ -3372,6 +3372,12 @@
         // a contact the logic opened or closed (an encoder's, an infrared receiver's output): its edge within a microsecond
         if (kicked && dig.snap) h = Math.min(h, 1e-6);
         hist = [[t, x]]; nb = nb2;
+        // (a chip that changed what it puts into the circuit, a bridge's output switched: the step that follows
+        // holds the jump, and the slopes across it say nothing about what comes after)
+        stepped = !!(kicked && dig.jump);
+      } else if (stepped) {
+        stepped = false; hist = [[t, x]]; h = hh;
+        if (dig) nb = nextBreak(t);
       } else {
         hist.push([t, x, xd]); if (hist.length > 3) hist.shift();
         h = hh * grow;

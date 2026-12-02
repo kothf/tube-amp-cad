@@ -6,6 +6,39 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.296.0] - 2026-12-02
+
+### Added
+- **DC motors, the L298N driver and a motorised pot** (palette group Sensors & actuators):
+  - **DC motor**: the yellow TT gear motor (3–6 V), N20 6 V, a 130-size toy motor, JGA25-370 12 V and RS-385 12 V.
+    In the circuit it is its winding in series with its own voltage, which grows with the speed, so the starting
+    current, coasting, braking, a turn-round at full speed and PWM all come out of the run; friction keeps it still
+    on very short pulses. **Load on the shaft** slows it and raises its current. The mark on its rim turns in Run
+    live; the inspector shows speed (output shaft and motor), voltage, current now, at most and stalled, and turns.
+  - **L298N motor driver** module: two full bridges with about 1.2 V and 0.9 Ω left in each, forward, backward,
+    **brake** (both inputs the same) and **coast** (enable low), enable jumpers for pins left unwired, PWM on the
+    enable pin or on an input, and the **5 V regulator jumper** (on: the module makes 5 V from 7 to 12 V and can
+    feed the board; off: feed its 5V pin). It also runs a two-coil stepper with the `Stepper` library. The
+    inspector shows the supply, the logic's 5 V and what each bridge does.
+  - **Motorised potentiometer** (Alps RK168 and the like), one or two tracks, audio or linear: its 4.5 V motor
+    takes the knob from end to end in 10 s, the wipers move in the drawing and in the circuit, and the clutch
+    slips at an end stop.
+  - The `L298N` library (Andrea Lombardo's: `setSpeed`, `forward`, `backward`, `run`, `stop`, `reset`,
+    `forwardFor`, `backwardFor`, `runFor`, `isMoving`, `getDirection`, `getSpeed`, `L298N::FORWARD`…) is built in.
+  - Example sketches **L298N: a DC motor both ways, speed by PWM** and **Motorised pot: the volume knob to a set
+    place** in the Code window.
+  - **Checks** name a bridge carrying over 2 A (or over 2.5 A for an instant, as at a turn-round at full speed), a motor supply too low for the module's regulator or over 35 V,
+    the regulator's jumper left on over 12 V, logic without its 5 V, and a motor with more than one and a half
+    times its voltage across it. A motor straight on a board's pin shows as the pin's overload.
+  - On the board: a DC motor on a two-way screw terminal or wired from the panel; the module and the pot are
+    wired from the panel. Bill of materials and SPICE export notes for all three.
+- Not simulated: the winding's inductance (so no current ripple under PWM and no spikes), the bridge's heat, the
+  load's own inertia.
+
+### Fixed
+- A Transient run with a sketch could stall, its steps shrinking to nothing, when a chip switched an output that
+  drives a large capacitance many times a second (PWM): the step that follows such a switch now starts afresh.
+
 ## [3.295.0] - 2026-12-02
 
 ### Added
