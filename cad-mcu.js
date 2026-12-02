@@ -946,6 +946,9 @@ void loop() {
       r.errors.forEach(e => M.problems.push({ kind: "err", line: e.line || 0, msg: e.msg }));
       r.warnings.forEach(w => M.problems.push({ kind: "warn", line: w.line || 0, msg: w.msg }));
       constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}). Pin names sets it to the wiring` }); });
+      // the pin planner's conflicts (a pin that cannot do what the sketch asks, a timer two things need)
+      M.plan = pinPlan(c);
+      if (r.ok) M.plan.issues.forEach(q => { if (q.level === "bad") M.problems.push({ kind: "warn", line: q.line, msg: q.msg, pin: q.pin }); });
       const run = M.run;
       if (run && !M.stale && r.ok) {
         if (run.error) M.problems.push({ kind: "err", line: run.error.line || 0, msg: `the sketch stopped here in the run: ${run.error.msg}` });
@@ -954,6 +957,7 @@ void loop() {
     }
     function showProblems() {
       const ul = $("cd-problems"), st = $("cd-status"); if (!ul) return;
+      showPins();
       const errs = M.problems.filter(p => p.kind === "err").length, warns = M.problems.length - errs;
       ul.innerHTML = M.problems.map((p, k) => `<li><button type="button" class="cd-prob ${p.kind}" data-k="${k}" title="${p.line ? "Go to this line" : ""}"><span class="cd-tag">${p.kind === "err" ? "Error" : "Note"}</span>${p.line ? `<span class="cd-ln">line ${p.line}</span>` : ""}<span>${escH(p.msg)}</span></button></li>`).join("");
       ul.hidden = !M.problems.length;
@@ -1194,6 +1198,20 @@ void loop() {
               <button type="submit" class="btn" id="btn-cd-send" disabled>Send</button><span id="cd-send-hint" class="muted"></span>
             </form>
            </div>
+           <div class="cd-box" id="cd-pins" role="region" aria-label="Pins" hidden>
+            <div class="cd-side-head"><b>Pins</b><span id="cd-pn-board" class="muted"></span><span class="cd-grow"></span>
+              <button type="button" class="btn" id="btn-cd-pn-close" title="Close the pin planner and show the serial monitor again">Serial monitor</button></div>
+            <div id="cd-pn-status" class="cd-st" role="status" aria-live="polite"></div>
+            <div class="cd-pn-find"><label for="cd-pn-job">Find a free pin for</label>
+              <select id="cd-pn-job" class="tol-sel"><option value="">Choose a job…</option>${Object.keys(McuPins.JOBS).map(k => `<option value="${k}">${McuPins.JOBS[k]}</option>`).join("")}</select>
+              <label title="Also the pins that are neither wired nor used by the sketch, with what each can do"><input type="checkbox" id="cd-pn-all"> Show every pin</label>
+              <div id="cd-pn-found" role="status" aria-live="polite"></div></div>
+            <div class="cd-pn-body" tabindex="0" role="group" aria-label="Conflicts and the board's pins">
+              <ul id="cd-pn-issues" class="cd-problems cd-pn-issues" aria-label="Pin conflicts" hidden></ul>
+              <div class="cd-pn-scroll">
+                <table class="cd-pn-table"><thead><tr><th scope="col">Board pin</th><th scope="col">Can do</th><th scope="col">Wired to</th><th scope="col">Used by the sketch as</th></tr></thead><tbody id="cd-pn-rows"></tbody></table></div>
+            </div>
+           </div>
            <div class="cd-box" id="cd-ai" role="region" aria-label="AI helper" hidden>
             <div class="cd-side-head"><b>AI helper</b><button type="button" class="btn link" id="cd-ai-who" title="The AI provider and model in use: change them in AI settings"></button><span class="cd-grow"></span>
               <button type="button" class="btn" id="btn-cd-ai-close" title="Close the AI helper and show the serial monitor again">Serial monitor</button></div>
@@ -1232,6 +1250,10 @@ void loop() {
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
+      $("cd-pins").addEventListener("click", pinsClick);
+      $("btn-cd-pn-close").addEventListener("click", () => togglePins(false));
+      $("cd-pn-job").addEventListener("change", e => { PN.job = e.target.value; showFound(); });
+      $("cd-pn-all").addEventListener("change", e => { PN.all = e.target.checked; opts.pinsAll = PN.all; save(); showPins(); });
       $("cd-ai").addEventListener("click", aiClick);
       $("cd-ai").addEventListener("change", e => { if (e.target.id === "cd-ai-auto") { AIH.auto = e.target.checked; opts.aiAuto = AIH.auto; save(); } });
       $("cd-ai-form").addEventListener("submit", aiSubmit);
@@ -1268,6 +1290,8 @@ void loop() {
       }
       if (M.restore === c.id) { const v = views.get(c.id); M.restore = null; if (v) { ta.setSelectionRange(Math.min(v.a, code.length), Math.min(v.b, code.length)); ta.scrollTop = v.top; ta.scrollLeft = v.left; scroll(); } }
       if (M.outlined !== editing()) { M.outlined = editing(); render(); }
+      // the wiring changed under an open planner: it follows
+      if (PN.open && pinSig(c) !== PN.sig) { check(); showProblems(); }
       syncTools();
     }
     // each board's place in its sketch (caret, scroll) is kept while another board is shown
@@ -1542,6 +1566,74 @@ void loop() {
       setStatus("ok", `${desig(c)}: ${said} (${list.filter(o => !o.declared || o.mismatch !== null).map(o => `${o.name} = ${o.expr}`).join(", ")})`);
       gotoLine(out.at);
     }
+    // ---- the pin planner: every pin of the board, what it can do, what is wired to it, what the sketch uses it
+    // for, and where these do not fit (mcu-pins.js) ----
+    const PN = { open: false, job: "", all: !!opts.pinsAll, sig: "" };
+    // what the circuit wires to each pin: Map(key → { net, parts }); a supply or ground net is told by its name alone
+    function wiredOf(c) {
+      const B = boardOf(c), T = topo(), data = aiParts(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []), m = new Map();
+      B.pins.forEach(p => {
+        if (p.n === undefined || !T.pinConnected.get(c.id + ":" + p.key)) return;
+        const net = nets.get(p.key) || "", supply = net === "GND" || data.rails.has(net);
+        m.set(p.key, { net: net || "a wire", parts: supply || !net ? [] : data.parts.filter(o => o.id !== c.id && o.pins.some(q => q.net === net)).map(o => o.ref) });
+      });
+      return m;
+    }
+    const pinPlan = c => McuPins.plan(boardOf(c), wiredOf(c), String(c.params.code || ""));
+    const pinSig = c => c.id + "|" + c.params.board + "|" + [...wiredOf(c)].map(([k, w]) => `${k}:${w.net}:${w.parts.join(",")}`).join(";");
+    const PN_TAG = { bad: "Conflict", warn: "Check", info: "Note" };
+    function showPins() {
+      const box = $("cd-pins"), btn = $("btn-cd-pins"), c = current(), P = c ? M.plan : null;
+      if (btn) {
+        const n = P ? P.bad + P.warn : 0;
+        btn.textContent = n ? `Pins · ${n}` : "Pins"; btn.classList.toggle("active", PN.open); btn.setAttribute("aria-pressed", String(PN.open));
+        btn.classList.toggle("cd-pn-has", !!(P && P.bad));
+      }
+      if (!box) return;
+      const side = AIH.open ? "ai" : PN.open ? "pins" : "serial";
+      box.hidden = side !== "pins"; $("cd-ser-box").hidden = side !== "serial"; $("cd-ai").hidden = side !== "ai";
+      if (box.hidden || !P) return;
+      PN.sig = pinSig(c);
+      const B = P.board, n = (k, one, many) => `${k} ${k === 1 ? one : many}`, inUse = P.rows.filter(r => r.used || r.wired).length;
+      $("cd-pn-board").textContent = `${desig(c)} · ${B.name}`;
+      const st = $("cd-pn-status"), parts = [P.bad ? n(P.bad, "conflict", "conflicts") : "", P.warn ? n(P.warn, "thing to check", "things to check") : "", P.info ? n(P.info, "note", "notes") : ""].filter(Boolean);
+      st.className = "cd-st cd-pn-st " + (P.bad ? "bad" : P.warn ? "warn" : "ok");
+      st.textContent = (parts.length ? parts.join(", ") : "No conflicts found") + ` · ${n(inUse, "pin", "pins")} in use of ${P.rows.length}`
+        + (P.sketch === "error" ? ` · the sketch has an error${P.error && P.error.line ? ` in line ${P.error.line}` : ""}, so only the wiring is shown` : P.sketch === "empty" ? " · no sketch yet, so only the wiring is shown" : "");
+      $("cd-pn-issues").innerHTML = P.issues.map((q, k) => `<li><button type="button" class="cd-prob ${q.level === "bad" ? "err" : q.level}" data-pn="${k}" title="${q.line ? "Go to this line" : q.pin ? "Show this pin in the table" : ""}"><span class="cd-tag">${PN_TAG[q.level]}</span>${q.line ? `<span class="cd-ln">line ${q.line}</span>` : ""}<span>${escH(q.msg)}</span></button></li>`).join("");
+      $("cd-pn-issues").hidden = !P.issues.length;
+      const rows = PN.all ? P.rows : P.rows.filter(r => r.used || r.wired);
+      $("cd-pn-all").checked = PN.all;
+      $("cd-pn-rows").innerHTML = rows.length ? rows.map(r => `<tr data-key="${r.key}" class="${r.level ? "cd-pn-" + r.level : ""}${r.free ? " cd-pn-free" : ""}"><th scope="row">${escH(r.name)}${r.level ? ` <span class="cd-pn-mark">${PN_TAG[r.level]}</span>` : ""}</th>`
+        + `<td title="${escH(r.note)}">${escH(r.can.concat(r.timer ? [r.timer] : []).join(", ")) || "—"}</td><td>${r.wired ? escH(r.parts.length ? r.parts.join(", ") + (/^N\d+$|^a wire$/.test(r.net) ? "" : ` (${r.net})`) : r.net) : `<span class="muted">—</span>`}</td>`
+        + `<td>${r.used ? (r.line ? `<button type="button" class="btn link" data-line="${r.line}" title="Go to line ${r.line}">${escH(r.roles.join(", "))}</button>` : escH(r.roles.join(", "))) : `<span class="muted">—</span>`}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="muted">No pin is wired or used by the sketch yet. Tick Show every pin to see what each one can do.</td></tr>`;
+      showFound();
+    }
+    function showFound() {
+      const out = $("cd-pn-found"), sel = $("cd-pn-job"), c = current(), P = M.plan; if (!out || !c || !P) return;
+      sel.value = PN.job;
+      if (!PN.job) { out.innerHTML = ""; return; }
+      const B = P.board, list = McuPins.find(P, PN.job), good = list.filter(x => x.ok).slice(0, 8), rest = list.filter(x => !x.ok).slice(0, 5);
+      const chip = x => { const e = x.keys.length === 1 ? McuComplete.pinExpr(B, x.keys[0]) : null; return e === null ? `<span class="cd-pn-chip">${escH(x.name)}</span>` : `<button type="button" class="btn cd-pn-chip" data-put="${escH(e)}" title="Write ${escH(e)} at the caret in the sketch">${escH(x.name)}</button>`; };
+      const why = x => (x.why ? ` <span class="muted">(${escH(x.why)})</span>` : "");
+      out.innerHTML = !list.length ? `<span class="cd-note warn">No free pin of the ${escH(B.short || B.name)} can do this: every one that could is wired or used by the sketch.</span>`
+        : (good.length ? `<div>${good.map(x => chip(x) + why(x)).join(" ")}</div>` : `<div class="cd-note warn">No plain free pin is left.</div>`) + (rest.length ? `<div class="cd-pn-rest">With a catch: ${rest.map(x => chip(x) + why(x)).join(" ")}</div>` : "");
+    }
+    function togglePins(on) {
+      build(); PN.open = on === undefined ? !PN.open : on;
+      if (PN.open) { AIH.open = false; flush(); check(); }
+      showProblems(); aiShow();
+      if (PN.open) $("cd-pn-job").focus(); else { const b = $("btn-cd-pins"); if (b) b.focus(); }
+    }
+    function pinsClick(e) {
+      const q = e.target.closest("[data-pn]"), P = M.plan;
+      if (q && P) { const it = P.issues[+q.dataset.pn]; if (it && it.line) gotoLine(it.line); else if (it && it.pin) { if (!PN.all && !P.rows.some(r => r.key === it.pin && (r.used || r.wired))) { PN.all = true; showPins(); } const tr = $("cd-pn-rows").querySelector(`tr[data-key="${it.pin}"]`); if (tr) { tr.scrollIntoView({ block: "nearest" }); tr.classList.add("cd-pn-flash"); setTimeout(() => tr.classList.remove("cd-pn-flash"), 1200); } } return; }
+      const ln = e.target.closest("[data-line]"); if (ln) { gotoLine(+ln.dataset.line); return; }
+      const put = e.target.closest("[data-put]");
+      if (put) { const ta = $("cd-text"), v = put.dataset.put; ta.focus(); ta.setRangeText(v, ta.selectionStart, ta.selectionEnd, "end"); onInput(true); setStatus("ok", `${v} written at the caret in the sketch (${put.textContent})`); }
+    }
+
     // ---- the AI code helper: writes, explains, fixes and changes the sketch, knowing what is on each pin ----
     const AIH = { open: false, action: null, busy: null, ans: null, err: "", last: null, round: 0, wait: false, auto: opts.aiAuto !== false };
     const uiLang = () => (document.documentElement.lang === "ru" ? "ru" : "en");
@@ -1557,7 +1649,8 @@ void loop() {
     }
     function aiShow() {
       const box = $("cd-ai"), ser = $("cd-ser-box"); if (!box) return;
-      box.hidden = !AIH.open; ser.hidden = AIH.open;
+      const pn = $("cd-pins");
+      box.hidden = !AIH.open; ser.hidden = AIH.open || PN.open; if (pn) pn.hidden = AIH.open || !PN.open;
       if (!AIH.open) return;
       const c = current(), cfg = AiClient.load(), ready = AiClient.ready(cfg), A = AIH.action ? McuAi.ACTIONS[AIH.action] : null;
       $("cd-ai-who").textContent = ready ? AiClient.label(cfg) : "No API key";
@@ -1591,7 +1684,8 @@ void loop() {
     function aiOpen(action) {
       const c = current(); if (!c) return;
       flush(); check();
-      if (AIH.busy) { AIH.open = true; aiShow(); setStatus("warn", "The AI helper is still answering: stop it first, or wait"); return; }
+      if (AIH.busy) { PN.open = false; AIH.open = true; showPins(); aiShow(); setStatus("warn", "The AI helper is still answering: stop it first, or wait"); return; }
+      PN.open = false; showPins();
       AIH.open = true; AIH.action = action; AIH.ans = null; AIH.err = ""; AIH.note = ""; AIH.round = 0; AIH.wait = false; AIH.seen = "";
       const A = McuAi.ACTIONS[action];
       aiShow();
@@ -1675,6 +1769,7 @@ void loop() {
     function init() {
       const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file"), pc = $("btn-cd-consts");
       if (pc) pc.addEventListener("click", addConsts);
+      const pp = $("btn-cd-pins"); if (pp) pp.addEventListener("click", () => togglePins());
       const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
       if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
@@ -1687,7 +1782,7 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

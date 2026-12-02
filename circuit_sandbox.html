@@ -394,6 +394,27 @@
     .cd-prob:hover, .cd-prob:focus-visible { background: var(--panel2); }
     .cd-tag { flex: none; font-weight: 700; } .cd-prob.err .cd-tag { color: var(--bad); } .cd-prob.warn .cd-tag { color: var(--warn); }
     .cd-ln { flex: none; color: var(--muted); font-family: ui-monospace, monospace; }
+    .cd-prob.info .cd-tag { color: var(--muted); }
+    #cd-pins { display: flex; flex-direction: column; min-height: 0; } #cd-pins[hidden] { display: none; }
+    .cd-pn-body { flex: 1; min-height: 0; overflow: auto; }
+    .cd-pn-st { flex: none; padding: 4px 10px; font-size: 12px; }
+    .cd-pn-issues { max-height: none; overflow: visible; border-top: 0; }
+    .cd-pn-find { flex: none; padding: 2px 10px 6px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; border-bottom: 1px solid var(--line); }
+    #cd-pn-found { flex-basis: 100%; line-height: 24px; } #cd-pn-found:empty { display: none; }
+    .cd-pn-chip { padding: 0 7px; font: 12px ui-monospace, monospace; } span.cd-pn-chip { border: 1px solid var(--line); border-radius: 4px; display: inline-block; }
+    .cd-pn-rest { color: var(--muted); }
+    .cd-pn-scroll { border-top: 1px solid var(--line); } #cd-pn-found { max-height: 74px; overflow: auto; }
+    .cd-pn-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .cd-pn-table th, .cd-pn-table td { text-align: left; padding: 2px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .cd-pn-table thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; z-index: 1; }
+    .cd-pn-table tbody th { font: 600 12px ui-monospace, monospace; white-space: nowrap; }
+    .cd-pn-table .btn.link { padding: 0; font-size: 12px; text-align: left; }
+    .cd-pn-mark { font: 700 10px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+    tr.cd-pn-bad .cd-pn-mark { color: var(--bad); } tr.cd-pn-warn .cd-pn-mark { color: var(--warn); } tr.cd-pn-info .cd-pn-mark { color: var(--muted); }
+    tr.cd-pn-bad > th { box-shadow: inset 3px 0 0 var(--bad); } tr.cd-pn-warn > th { box-shadow: inset 3px 0 0 var(--warn); }
+    tr.cd-pn-free td, tr.cd-pn-free th { color: var(--muted); }
+    tr.cd-pn-flash { background: var(--panel2); }
+    #btn-cd-pins.cd-pn-has { border-color: var(--bad); }
     .cd-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     .cd-side-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--line); font-size: 12px; }
     .cd-side-head .btn { padding: 1px 8px; font-size: 12px; } .cd-grow { flex: 1; }
@@ -1012,6 +1033,7 @@
             <label class="cd-need" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
             <button class="btn cd-need" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
             <button class="btn cd-need" id="btn-cd-consts" title="Write a constant for each named net on this board's pins into the sketch (a net RELAY on pin 7 gives const int RELAY = 7;). Typing a net's name in the editor offers the same">Pin names</button>
+            <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
               <span class="menu-list" role="menu" hidden>
@@ -1555,6 +1577,7 @@
   <script src="mcu-libs.js?v=dev"></script>
   <script src="mcu-complete.js?v=dev"></script>
   <script src="mcu-ai.js?v=dev"></script>
+  <script src="mcu-pins.js?v=dev"></script>
   <script src="sim-digital.js?v=dev"></script>
   <script src="sim-engine.js?v=dev"></script>
   <script src="koren-fit.js?v=dev"></script>
