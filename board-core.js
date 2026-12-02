@@ -580,6 +580,9 @@
   // a servo's lead on a 3-pin header: ground (brown), supply (red), signal (orange), as its plug has them
   const servoHdr = () => fp("SERVO-HDR", "Servo lead on a 3-pin header, 2.54 mm (GND · V+ · signal)", [pad(1, -2.54, 0, 1.7, 1.0, "rect", "GND"), pad(2, 0, 0, 1.7, 1.0, "circle", "V+"), pad(3, 2.54, 0, 1.7, 1.0, "circle", "SIG")],
     [{ t: "rect", x: -3.81, y: -1.27, w: 7.62, h: 2.54 }]);
+  // an infrared receiver (VS1838B, TSOP382xx): three leads 2.54 mm apart, seen from the lens OUT · GND · VS
+  const irRx = () => fp("IR-RX", "Infrared receiver, 3 leads 2.54 mm apart (OUT · GND · VS, lens to the front)", [pad(1, -2.54, 0, 1.6, 0.8, "rect", "OUT"), pad(2, 0, 0, 1.6, 0.8, "circle", "GND"), pad(3, 2.54, 0, 1.6, 0.8, "circle", "VS")],
+    [{ t: "rect", x: -3.8, y: -2.6, w: 7.6, h: 4.2 }]);
   // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
   const buzzer12 = () => fp("BUZZER-12MM", "Buzzer 12 mm, leads 7.6 mm apart (square pad: plus)", [pad(1, -3.8, 0, 1.8, 0.9, "rect", "+"), pad(2, 3.8, 0, 1.8, 0.9, "circle", "-")], [{ t: "circle", x: 0, y: 0, r: 6 }]);
   // an NTC bead on its two leads, 2.54 mm
@@ -986,6 +989,7 @@
     if (name === "SW-PUSH-6MM") return push6();
     if (name === "ENC-EC11") return ec11();
     if (name === "SERVO-HDR") return servoHdr();
+    if (name === "IR-RX") return irRx();
     if (name === "BUZZER-12MM") return buzzer12();
     if (name === "NTC-BEAD") return ntcBead();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
@@ -1093,7 +1097,7 @@
   // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
-  const SKIP = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
+  const SKIP = new Set(["frame", "note", "irremote", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
     // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
@@ -1347,6 +1351,7 @@
       // an encoder on the board (or on the panel, wired); a servo's lead on its header; a buzzer; a sensor bead (or on its wires)
       case "encoder": return ["ENC-EC11", "WIRE-5"];
       case "servo": return ["SERVO-HDR", "WIRE-3"];
+      case "irrecv": return ["IR-RX", "WIRE-3"];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];

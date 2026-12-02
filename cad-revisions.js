@@ -87,7 +87,7 @@
   }
   const show = v => (v === undefined || v === null || v === "" ? "–" : typeof v === "number" ? num(v) : typeof v === "object" ? JSON.stringify(v) : String(v));
   const name = c => c.label || c.type;
-  const NOPIN = new Set(["frame", "note"]);
+  const NOPIN = new Set(["frame", "note", "irremote"]);
   // which pins share a net, part by part: opts.netsOf(design) → { net: Map("part:pin" → net), pins: Map("part:pin" → pin name) }
   // (cad-app.js computes it). A pin "rewired" is one whose net holds other pins than before, among
   // the parts in both designs; redrawing a wire without changing what it joins is no change.
