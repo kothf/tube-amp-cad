@@ -29,6 +29,10 @@
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
+    // a brushed DC motor, also the one inside a motorised potentiometer (it reads the voltage its turning makes),
+    // and the L298N bridge module (it reads its pins' voltages itself: its logic supply is one of them)
+    MOTOR: { title: "MOTOR", use: "DC motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    L298N: { title: "L298N", use: "dual H-bridge, 5–35 V, 2 A a bridge", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 }
   };
 
@@ -626,7 +630,152 @@
     }
 
     // (called again at each power-up: the chip starts from its power-on state)
-    const init = { DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
+    // ---- a brushed DC motor, and the motorised potentiometer it turns ----
+    // In the circuit the motor is its winding's resistance in series with a capacitor that stands for the
+    // rotor's inertia: the capacitor's voltage is the voltage the turning makes (k times the speed). This
+    // model reads that voltage, counts the turns, and for a motorised pot moves the wiper with them.
+    //   opt: k (V for each rad/s of the motor), ratio (gearbox), r (winding, Ω), v0 (rated V),
+    //        pot: { r, taper, gangs, pos (0…1 at the start), e0 (V made at the rated speed), travel (s end to end at that speed) }
+    function motor() {
+      const k = +opt.k || 0.01, ratio = +opt.ratio || 1, R = +opt.r || 10, v0 = +opt.v0 || 6, pot = opt.pot || null;
+      const K = d.keep || (d.keep = {});
+      if (pot && K.pos === undefined) { K.pos = Math.max(0, Math.min(1, +pot.pos || 0)); K.q = Math.round(K.pos * 500) / 500; }
+      // (kept through the rounds a moving wiper asks for: the average, the peak and the angle go on)
+      const fresh = () => ({ ang: 0, w: 0, tLast: null, i: 0, peak: 0, v: 0, va: 0, slip: false, moved: 0, first: undefined, over: null, said: false });
+      st = K.st || (K.st = fresh());
+      const law = f => (pot.taper === "log" ? (Math.pow(10, 2 * f) - 1) / 99 : f);
+      d.onSample = t => {
+        const v = key => { const u = V ? V(key) : undefined; return u === undefined ? 0 : u; };
+        // (a run begun again starts afresh; nothing said yet in this run: nothing counts as said)
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = false;
+        const emf = has("X") && has("M-") ? v("X") - v("M-") : 0, w = emf / k, dt = st.tLast === null ? 0 : t - st.tLast;
+        st.tLast = t;
+        if (dt > 0) {
+          const mid = (st.w + w) / 2;
+          st.ang += mid * dt / ratio;
+          if (pot) {
+            const was = K.pos, to = was + mid * k / pot.e0 * dt / pot.travel;
+            K.pos = Math.max(0, Math.min(1, to));
+            // (at an end the clutch slips: the motor turns on, the wiper stays)
+            if (to !== K.pos && Math.abs(mid * k) > 0.05 * pot.e0) st.slip = true; else if (Math.abs(K.pos - was) > 0) st.slip = false;
+            st.moved += Math.abs(K.pos - was);
+            const q = Math.round(K.pos * 500) / 500;
+            if (q !== K.q) { K.q = q; changed(); }
+          }
+        }
+        st.w = w;
+        if (!d.virtual) {
+          // (its voltage averaged over 30 ms: PWM's pulses count by what they come to)
+          if (dt > 0) st.va += (st.v - st.va) * (1 - Math.exp(-dt / 0.03));
+          st.v = has("M+") && has("M-") ? v("M+") - v("M-") : 0;
+          if (st.first === undefined) { st.first = false; st.va = st.v; }
+          st.i = has("M+") && has("X") ? (v("M+") - v("X")) / R : 0;
+          if (Math.abs(st.i) > st.peak) st.peak = Math.abs(st.i);
+          // (said 0.15 s after it went over, when the average has caught up with what is across the motor)
+          if (Math.abs(st.va) <= 1.5 * v0 + 0.2) st.over = null; else if (st.over === null || st.over === undefined) st.over = t;
+          if (st.over !== null && st.over !== undefined && t - st.over > 0.15 && !st.said) { st.said = true; warn(pot ? `its motor has ${Math.abs(st.va).toFixed(1)} V across it: it is made for ${v0} V. Feed the bridge from less, or pulse the input that is high (analogWrite) with the other one low` : `it has ${Math.abs(st.va).toFixed(1)} V across it: it is a ${v0} V motor and wears out fast`); }
+        }
+      };
+      d.stamps = () => {
+        if (!pot) return [];
+        const o = [], f = law(K.q), ra = Math.max(pot.r * f, 0.1), rb = Math.max(pot.r * (1 - f), 0.1);
+        [["1", "W", "2"], ["1b", "Wb", "2b"]].slice(0, pot.gangs === 2 ? 2 : 1).forEach(([a, w, b]) => {
+          if (has(a) && has(w)) o.push(["g", a, w, 1 / ra]); if (has(w) && has(b)) o.push(["g", w, b, 1 / rb]);
+        });
+        return o;
+      };
+      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, turns: st.ang / (2 * Math.PI), angle: st.ang * 180 / Math.PI, i: st.i, peak: st.peak, v: st.v, va: st.va, pos: pot ? K.pos : null, slip: st.slip, moved: st.moved, v0 });
+    }
+
+    // ---- the L298N dual H-bridge module ----
+    // Each of the four outputs follows its input while its bridge is enabled: high is the motor supply less
+    // about 1.2 V, low is ground through about 0.6 Ω (the chip's saturation voltages: about 2 V lost in all at
+    // 1 A); with the enable low the output is open, and of a bridge's two open outputs the lower one is held
+    // near ground, as the chip's diodes hold it while a motor runs on. IN1, IN2 and ENA are bridge A (OUT1, OUT2), IN3, IN4 and
+    // ENB bridge B. The module's jumpers hold ENA and ENB high when nothing is wired to them.
+    function l298n() {
+      const open = new Set(opt.open || []), RH = 0.3, RL = 0.6, RC = 100, VD = 1.2, IMAX = 2;
+      const INS = ["ENA", "IN1", "IN2", "IN3", "IN4", "ENB"], OUTS = ["OUT1", "OUT2", "OUT3", "OUT4"], DEF = { ENA: 1, ENB: 1, IN1: 0, IN2: 0, IN3: 0, IN4: 0 };
+      const K = d.keep || (d.keep = { o: ["z", "z", "z", "z"], vs: 0 });
+      const fresh = () => ({ lv: {}, vs: 0, v5: 0, why: "", i: [0, 0, 0, 0], peak: [0, 0], ov: [null, null], said: {}, tLast: null, hi: { ENA: 0, ENB: 0 }, tot: 0, edges: { ENA: 0, ENB: 0 } });
+      st = K.st || (K.st = fresh());
+      d.onSample = t => {
+        // (a run begun again starts afresh; nothing said yet in this run: nothing counts as said)
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = {};
+        const v = key => { const u = V && has(key) ? V(key) : undefined; return u === undefined ? 0 : u; };
+        const vs = Math.max(0, v("VS")), v5 = v("5V");
+        // the inputs: high above 2.3 V, low under 1.5 V, as they were between
+        INS.forEach(key => {
+          if (open.has(key) || !has(key)) { st.lv[key] = DEF[key]; return; }
+          const u = v(key), was = st.lv[key];
+          const now = u > 2.3 ? 1 : u < 1.5 ? 0 : was === undefined ? 0 : was;
+          if ((key === "ENA" || key === "ENB") && was !== undefined && now !== was) st.edges[key]++;
+          st.lv[key] = now;
+        });
+        const dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        if (dt > 0) { st.tot += dt; if (st.lv.ENA) st.hi.ENA += dt; if (st.lv.ENB) st.hi.ENB += dt; }
+        st.vs = vs; st.v5 = v5;
+        st.why = v5 < 4 ? (opt.reg ? (vs < 6.5 ? `its motor supply is ${vs.toFixed(1)} V: the module's 5 V regulator wants 7 V or more to feed the chip's logic` : "its logic has no 5 V")
+          : "its logic has no 5 V: with the regulator's jumper off, feed the 5V pin from the board's 5 V pin") : vs < 2.5 ? "no motor supply on its 12V terminal" : "";
+        const o = OUTS.map((key, j) => { const en = j < 2 ? st.lv.ENA : st.lv.ENB; return st.why || !en ? "z" : st.lv["IN" + (j + 1)] ? "h" : "l"; });
+        // (the currents first, by the outputs as the last solution had them)
+        if (!d.virtual) OUTS.forEach((key, j) => { st.i[j] = !has(key) ? 0 : K.o[j] === "h" ? (K.vs - VD - v(key)) / RH : K.o[j] === "l" || K.o[j] === "c" ? -v(key) / (K.o[j] === "l" ? RL : RC) : 0; });
+        // an open bridge: its lower output is the one the diodes hold
+        [0, 2].forEach(j => {
+          if (o[j] !== "z" || o[j + 1] !== "z") return;
+          const was = K.o[j] === "c" ? j : K.o[j + 1] === "c" ? j + 1 : -1, a = v(OUTS[j]), b = v(OUTS[j + 1]);
+          const low = was < 0 ? (K.o[j] === "l" || (K.o[j] !== "h" && a <= b) ? j : j + 1) : (v(OUTS[was === j ? j + 1 : j]) < -0.3 ? (was === j ? j + 1 : j) : was);
+          o[low] = "c";
+        });
+        let ch = false;
+        o.forEach((x, j) => { if (x !== K.o[j]) { K.o[j] = x; ch = true; } });
+        if (Math.abs(vs - K.vs) > 0.01 * Math.max(1, K.vs)) { K.vs = vs; ch = true; }
+        if (ch) changed();
+        // (peaks and overloads only as time goes on: in the rounds at one instant the outputs are still settling)
+        if (!d.virtual && dt > 0) {
+          [0, 1].forEach(b => {
+            const i = Math.max(Math.abs(st.i[2 * b]), Math.abs(st.i[2 * b + 1]));
+            if (i > st.peak[b]) st.peak[b] = i;
+            // (over its 2 A for good, or over the 2.5 A it stands for the instant of a start or a turn-round; each said once)
+            // (an episode ends when the current has stayed under for 5 ms: PWM's gaps and a stepper's steps do not end it)
+            const ov = st.ov[b];
+            if (i > IMAX * 1.02) {
+              if (!ov) st.ov[b] = { t: t, last: t, i: i }; else { ov.last = t; if (i > ov.i) ov.i = i; }
+              if (ov && t - ov.t > 0.1 && !st.said["over" + b]) { st.said["over" + b] = true; warn(`bridge ${"AB"[b]} carries ${ov.i.toFixed(1)} A: over the ${IMAX} A a bridge of the L298N stands. The load is too heavy for it`); }
+            } else if (ov && t - ov.last > 0.005) {
+              if (ov.i > 2.5 && !st.said["over" + b] && !st.said["inst" + b]) { st.said["inst" + b] = true; warn(`bridge ${"AB"[b]} carried ${ov.i.toFixed(1)} A for ${Math.max(1, Math.round((ov.last - ov.t) * 1000))} ms: over the 2.5 A a bridge of the L298N stands even for an instant. A motor takes its stalled current at each start and nearly twice that when it is turned round at full speed: a smaller motor, a lower supply or a stop before the turn-round keeps it under`); }
+              st.ov[b] = null;
+            }
+          });
+        }
+        if (!d.virtual) {
+          if (st.said.vs) { /* said */ } else if (vs > 35.5) { st.said.vs = true; warn(`its motor supply is ${vs.toFixed(1)} V, over the module's 35 V`); }
+          else if (opt.reg && vs > 12.6) { st.said.vs = true; warn(`its motor supply is ${vs.toFixed(1)} V with the 5 V regulator's jumper on: over 12 V take the jumper off (the regulator overheats) and feed the 5V pin from the board`); }
+        }
+      };
+      d.stamps = () => {
+        const o = [];
+        OUTS.forEach((key, j) => {
+          if (!has(key)) return;
+          if (K.o[j] === "h" && has("VS") && K.vs > 1.3) { o.push(["g", key, "VS", 1 / RH]); o.push(["gm", "VS", key, "VS", "_gnd", VD / (RH * K.vs)]); }
+          else if (K.o[j] === "l" || K.o[j] === "c") o.push(["g", key, "_gnd", 1 / (K.o[j] === "l" ? RL : RC)]);
+          else o.push(["g", key, "_gnd", 1e-7]);
+        });
+        return o;
+      };
+      d.state = () => {
+        const br = b => {
+          const en = b ? st.lv.ENB : st.lv.ENA, a = st.lv["IN" + (2 * b + 1)], c = st.lv["IN" + (2 * b + 2)], key = b ? "ENB" : "ENA";
+          return { en: !!en, a: !!a, b: !!c, mode: st.why ? "off" : !en ? "coast" : a === c ? "brake" : a ? "forward" : "backward", i: Math.max(Math.abs(st.i[2 * b]), Math.abs(st.i[2 * b + 1])), peak: st.peak[b],
+            duty: st.tot > 0 ? st.hi[key] / st.tot : en ? 1 : 0, pwm: st.edges[key] > 3, jumper: open.has(key) };
+        };
+        return { vs: st.vs, v5: st.v5, why: st.why, on: !st.why, A: br(0), B: br(1) };
+      };
+    }
+
+    const init = { MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

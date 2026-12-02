@@ -404,6 +404,73 @@ void loop() {
   motor.run();                       // call it as often as you can
 }
 ` },
+    { id: "l298n", name: "L298N: a DC motor both ways, speed by PWM", arch: "avr", code: `// L298N motor driver: ENA on pin 9 (take its jumper off), IN1 on pin 8, IN2 on pin 7;
+// the motor on OUT1 and OUT2, 9 V on the module's 12V terminal, its GND also to the board's GND.
+const int ENA = 9, IN1 = 8, IN2 = 7;
+
+void run(int speed) {                // -255 … 255: the sign is the direction, 0 brakes
+  digitalWrite(IN1, speed > 0);
+  digitalWrite(IN2, speed < 0);      // both low with ENA high: the motor is braked
+  analogWrite(ENA, speed == 0 ? 255 : abs(speed));
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println("forward");
+  run(255);
+  delay(600);
+  Serial.println("slower");
+  run(110);                          // under about 40 a small motor does not start
+  delay(600);
+  Serial.println("stop");            // before the turn-round: turned round at full speed
+  run(0);                            // a motor takes nearly twice its starting current
+  delay(600);
+  Serial.println("back");
+  run(-255);
+  delay(600);
+  Serial.println("stop");
+  run(0);
+  delay(600);
+}
+` },
+    { id: "motorpot", name: "Motorised pot: the volume knob to a set place", arch: "avr", code: `// Motorised volume pot on an L298N: IN1 on pin 9, IN2 on pin 10 (both PWM pins), the ENA
+// jumper left on, the pot's motor on OUT1 and OUT2, 9 V on the module. The pot's second track
+// tells where the knob stands: its ends on 5 V and GND, its wiper on A0 (a linear pot; an
+// audio one reads bent).
+const int UP = 9, DOWN = 10;
+const int SPEED = 150;               // of 255: about 4.3 V for the 4.5 V motor from 9 V
+int target = 700;                    // of 1023
+
+void setup() {
+  pinMode(UP, OUTPUT);
+  pinMode(DOWN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int now = analogRead(A0);
+  if (now < target - 8) {            // too low: turn up
+    digitalWrite(DOWN, LOW);
+    analogWrite(UP, SPEED);
+  } else if (now > target + 8) {     // too high: turn down
+    digitalWrite(UP, LOW);
+    analogWrite(DOWN, SPEED);
+  } else {                           // there: both low, the motor braked
+    digitalWrite(UP, LOW);
+    digitalWrite(DOWN, LOW);
+    Serial.println(now);
+    delay(500);
+    target = target == 700 ? 300 : 700;
+  }
+  delay(5);
+}
+` },
     { id: "melody", name: "Buzzer: a short tune with tone()", arch: "avr", code: `// A passive buzzer on pin 8 through 100 ohm plays a short tune.
 // (An active buzzer needs no tone(): digitalWrite(pin, HIGH) makes it sound.)
 const int BUZZER = 8;

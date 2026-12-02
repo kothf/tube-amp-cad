@@ -797,6 +797,7 @@
       d.sample(lv, t, vdd, d.chip ? dispV(d) : undefined);
       if (d.chip) d.lastPulls = [...d.pulls].join();
       if (d.lastPulls !== pulls || d.rev !== rev) sim.kick = true;
+      if (d.rev !== rev) sim.jump = true;
       const g = d.current() / Math.max(vdd, d.m.vmin * 0.8);
       if (Math.abs(g - d.gSupply) > 0.02 * d.gSupply + 1e-9) { d.gSupply = g; sim.kick = true; }
       d.note(t, () => d.extras(dispV(d)));
@@ -949,7 +950,7 @@
     // an accepted time t with the analogue solution x: the ADCs read, the events due run;
     // true when a DAC started a new ramp (the analogue side takes it as a corner)
     sim.advance = (t, x) => {
-      sim.kick = false; sim.snap = false; sim.t = t; sim.x = x;
+      sim.kick = false; sim.snap = false; sim.jump = false; sim.t = t; sim.x = x;
       adcCheck(t, x, false);
       mcus.forEach(m => { m.t = t; });
       settle(t, false);

@@ -76,6 +76,9 @@
     disableOutputs: "void/0", enableOutputs: "void/0", setMinPulseWidth: "void/1", setEnablePin: "void/0/1", setPinsInverted: "void/0/5" };
   const HEADERS = {
     "Stepper.h": { lib: "Stepper", classes: { Stepper: { setSpeed: "void/1", step: "void/1", version: "int/0" } }, consts: {} },
+    // Andrea Lombardo's L298N: one bridge of the module, an enable pin (PWM) and two direction pins
+    "L298N.h": { lib: "L298N", classes: { L298N: { setSpeed: "void/1", getSpeed: "int/0", forward: "void/0", backward: "void/0", run: "void/1", stop: "void/0", reset: "void/0", forwardFor: "void/1", backwardFor: "void/1", runFor: "void/2", isMoving: "bool/0", getDirection: "int/0" } },
+      consts: { "L298N::FORWARD": 0, "L298N::BACKWARD": 1, "L298N::STOP": -1 } },
     "AccelStepper.h": { lib: "AccelStepper", classes: { AccelStepper: ACCEL_M }, consts: { "AccelStepper::FUNCTION": 0, "AccelStepper::DRIVER": 1, "AccelStepper::FULL2WIRE": 2, "AccelStepper::FULL3WIRE": 3, "AccelStepper::FULL4WIRE": 4, "AccelStepper::HALF3WIRE": 6, "AccelStepper::HALF4WIRE": 8 } },
     "IRremote.h": IRREMOTE, "IRremote.hpp": IRREMOTE, "ACS712.h": ACS_LIB,
     "SPI.h": { lib: "SPI", classes: { SPIClass: SPI_M, SPISettings: {} }, objects: { SPI: "SPIClass" }, consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3, SPI_CLOCK_DIV2: 2, SPI_CLOCK_DIV4: 4, SPI_CLOCK_DIV8: 8, SPI_CLOCK_DIV16: 16, SPI_CLOCK_DIV32: 32, SPI_CLOCK_DIV64: 64, SPI_CLOCK_DIV128: 128 } },
@@ -1285,7 +1288,34 @@
       return o;
     }
 
-    const CTORS = { Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // Andrea Lombardo's L298N library (2.x), as it is written: forward() and backward() set the two
+    // direction pins and write the speed to the enable pin; stop() takes both direction pins low
+    function L298N(a) {
+      if (a.length !== 2 && a.length !== 3) throw ctx.err("L298N needs its pins: L298N motor(EN, IN1, IN2); or, with the enable jumper left on the module, L298N motor(IN1, IN2);");
+      const en = a.length === 3 ? a[0] : -1, in1 = a[a.length - 2], in2 = a[a.length - 1], o = {};
+      let pwm = 100, moving = false, can = true, last = 0, dir = -1, ready = false;
+      const init = function* () { if (ready) return; ready = true; if (en >= 0) yield* $.pinMode(en, 1); yield* $.pinMode(in1, 1); yield* $.pinMode(in2, 1); };
+      const go = function* (x, y, d, v) { yield* init(); yield* $.digitalWrite(in1, x); yield* $.digitalWrite(in2, y); if (en >= 0) yield* $.analogWrite(en, v); dir = d; moving = d !== -1; };
+      o.setSpeed = function* (v) { yield* init(); pwm = Math.max(0, Math.min(255, v | 0)); };
+      o.getSpeed = function* () { return pwm; };
+      o.forward = function* () { yield* go(1, 0, 0, pwm); };
+      o.backward = function* () { yield* go(0, 1, 1, pwm); };
+      o.stop = function* () { yield* go(0, 0, -1, 255); };
+      o.run = function* (d) { if (d === 0) yield* o.forward(); else if (d === 1) yield* o.backward(); else if (d === -1) yield* o.stop(); };
+      o.reset = function* () { can = true; };
+      const timed = function* (ms, d) {
+        const now = Math.floor($.t * 1000);
+        if (last === 0 && can) { last = now || 1; yield* o.run(d); }
+        if (now - last > ms && can) { yield* o.stop(); last = 0; can = false; }
+      };
+      o.forwardFor = function* (ms) { yield* timed(ms, 0); };
+      o.backwardFor = function* (ms) { yield* timed(ms, 1); };
+      o.runFor = function* (ms, d) { yield* timed(ms, d); };
+      o.isMoving = function* () { return moving ? 1 : 0; };
+      o.getDirection = function* () { return dir; };
+      return o;
+    }
+    const CTORS = { L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       make(name, args) {

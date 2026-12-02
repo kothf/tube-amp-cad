@@ -864,9 +864,18 @@ the circuit that was on the sheet.
     asked too fast are lost and counted; the `Stepper` and `AccelStepper`
     libraries are built in, the latter a port of 1.64 with its own ramps
     (`tests/stepper.test.mjs`, `tests/e2e/10k-stepper.mjs`);
+  - DC motors, the L298N module and a motorised pot (`sim-chips.js`
+    "MOTOR", "L298N"): a motor is its winding in series with a capacitor
+    that stands for its inertia (its voltage is the back-EMF), with
+    friction across it, so starting current, coasting, braking and PWM
+    come out of the circuit; the L298N's bridges with their 1.2 V and
+    0.9 Ω, brake and coast, enable jumpers and 5 V regulator; the pot's
+    wipers move with its motor and its clutch slips at the ends; the
+    `L298N` library is built in (`tests/motor.test.mjs`,
+    `tests/e2e/10l-motor.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
-    tick, servo sweep, stepper motor, A4988 with AccelStepper, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
+    tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
     UNO R4's DAC, the Pico's PWM, an ESP8266 button, LCD 16×2, I²C LCD B+
     meter, OLED level bar, ESP32 OLED with U8g2), offered for the boards
     they are written for,

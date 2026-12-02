@@ -1367,6 +1367,9 @@
       // a stepper motor's lead and the ULN2003 board's wires on a pin header (the 28BYJ-48's plug is 2.54 mm); a driver module in its two socket strips
       case "stepper": case "uln2003": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "stepdrv": return ["STEPDRV-16", "WIRE-16"];
+      // a DC motor on a screw terminal; the L298N module and a motorised pot sit off the board, on wires
+      case "dcmotor": return [t2, "WIRE-2"];
+      case "l298n": case "motorpot": return [`WIRE-${wires}`];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];

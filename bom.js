@@ -115,6 +115,9 @@
       case "thermistor": { const m = L.ntcSensor(p.model); return ["NTC thermistor", `${f(m.r25, "Ω")} B${m.b}`, "temperature sensor"]; }
       case "chip": { const m = L.busChip({ params: p }); return ["Integrated circuit", (p.model || "DS18B20") + (p.model === "MCP4131" ? "-" + (p.r || "103") : ""), `${m.name.replace(/^\S+ /, "")}, ${m.pkg}`]; }
       case "acs712": { const m = L.acsModel({ params: p }); return ["Current sensor module", `ACS712-${p.model || "05B"}`, `Hall effect, ±${m.range} A, ${m.sens * 1000} mV/A, 5 V`]; }
+      case "dcmotor": { const m = L.dcMotor({ params: p }); return ["DC motor", p.model || "TT-6V", m.use]; }
+      case "l298n": return ["Motor driver module", "L298N", "dual H-bridge, 5–35 V, 2 A a bridge, with a 5 V regulator"];
+      case "motorpot": return ["Motorised potentiometer", `${f(+p.r || 100e3, "Ω")} ${p.taper === "lin" ? "B (linear)" : "A (audio)"}`, `${+p.gangs === 1 ? "one track" : "stereo"}, 4.5 V motor with clutch (Alps RK168 or the like)`];
       case "stepper": { const m = L.stepperModel({ params: p }); return ["Stepper motor", p.model || "28BYJ-48", m.use]; }
       case "uln2003": return ["Stepper driver board", "ULN2003", "4 Darlington switches, 5–12 V, with the 28BYJ-48's socket"];
       case "stepdrv": { const m = L.stepdrvModel({ params: p }); return ["Stepper driver module", m.name, `STEP/DIR, ${m.vm[0]}–${m.vm[1]} V, to 1/${m.micro} step, limit set to ${f(Math.max(0.02, +p.ilim || 1), "A")}`]; }
