@@ -441,7 +441,7 @@
     #cd-serial { flex: 1; min-height: 0; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* the monitor's notes never push the log out: they scroll within a third of the box */
-    #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); }
+    #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); } #cd-ser-box:not(.plotting):has(#cd-serial:empty) #cd-serial-note { max-height: 75%; }
     /* the test script (mcu-test.js): the script, its lines that cannot be run, the verdicts */
     #cd-test { overflow-y: auto; } .cd-t-label { padding: 5px 10px 2px; font-size: 12px; color: var(--muted); }
     #cd-test-text { flex: 1 0 96px; min-height: 96px; margin: 0 10px 6px; padding: 5px 7px; resize: vertical; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; white-space: pre; overflow: auto; tab-size: 2; }

@@ -138,7 +138,7 @@
   const U4_ALIAS = { 24: "D4", 25: "D6", 26: "D8", 27: "D9", 28: "D10", 29: "D12" };
   // board typicals: the 5 V regulator of the UNO family (NCP1117, about 1.1 V dropout), the 3.3 V of the Leonardo and Micro 50 mA
   const UNO_POWER = (usb, max33) => ({ usb, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "5V", rails: ["VIN", "5V", "3V3"], leak: ["5V"], vin: { pin: "VIN", min: 7, max: 12, abs: 20 },
-    regs: [{ id: "reg5", in: "VIN", out: "5V", v: 5, drop: 1.1, max: 0.8, ext: true }, { id: "reg33", in: "5V", out: "3V3", v: 3.3, drop: 0.3, max: max33 }] });
+    regs: [{ id: "reg5", in: "VIN", out: "5V", v: 5, drop: 1.1, max: 0.8, ext: true }, { id: "reg33", in: "5V", out: "3V3", v: 3.3, drop: 0.3, max: max33, iq: 1e-4 }] });
 
   // ---- Arduino UNO R4 Minima (Renesas RA4M1, 5 V, 48 MHz) ----
   // The core of ArduinoCore-API: the interrupt modes LOW 0, HIGH 1, CHANGE 2, FALLING 3, RISING 4
@@ -168,7 +168,7 @@
   const ESP_IRQ = [null, IRQ.RISING, IRQ.FALLING, IRQ.CHANGE, IRQ.LOW, IRQ.HIGH];
   const ESP_K = { ADC_0db: 0, ADC_2_5db: 1, ADC_6db: 2, ADC_11db: 3, ADC_12db: 3, ADC_ATTEN_DB_0: 0, ADC_ATTEN_DB_2_5: 1, ADC_ATTEN_DB_6: 2, ADC_ATTEN_DB_11: 3, ADC_ATTEN_DB_12: 3,
     DEFAULT: 1, RISING: 1, FALLING: 2, CHANGE: 3, ONLOW: 4, ONHIGH: 5, portMUX_INITIALIZER_UNLOCKED: 0 };
-  const ESP_DEFS = { ARDUINO: 10819, ESP32: 1, ARDUINO_ARCH_ESP32: 1, ESP_ARDUINO_VERSION_MAJOR: 3, IRAM_ATTR: "", ARDUINO_ISR_ATTR: "", DRAM_ATTR: "", RTC_DATA_ATTR: "" };
+  const ESP_DEFS = { ARDUINO: 10819, ESP32: 1, ARDUINO_ARCH_ESP32: 1, ESP_ARDUINO_VERSION_MAJOR: 3, IRAM_ATTR: "", ARDUINO_ISR_ATTR: "", DRAM_ATTR: "", RTC_DATA_ATTR: "__rtc_data", RTC_NOINIT_ATTR: "__rtc_data", esp_sleep_wakeup_cause_t: "int", esp_sleep_source_t: "int", esp_reset_reason_t: "int", gpio_num_t: "int", esp_err_t: "int" };
   // the board's RGB LED: LED_BUILTIN is a number past the GPIOs (the core then drives the LED's data line); here a lamp of its own
   const rgbPin = n => ({ key: "RGB", n, label: "RGB", out: true, pull: false, onboard: true, note: "The board's RGB LED" });
   function s3Pins() {
@@ -242,7 +242,7 @@
     // the board's own parts on the pins: the start-up resistors and the divider of A0 (220 k + 100 k)
     ext: [{ id: "pu3", a: "D3", b: "VCC", r: rp }, { id: "pu4", a: "D4", b: "VCC", r: rp }, { id: "pd8", a: "D8", b: "GND", r: rp }, { id: "ra0", a: "A0", b: "GND", r: 320e3 }],
     // USB through a Schottky diode to the VIN (5V) pin, 3.3 V from a regulator
-    power: { usb: 4.7, usbTo: vinPin, usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: [vinPin, "3V3"], leak: [vinPin], regs: [{ id: "reg33", in: vinPin, out: "3V3", v: 3.3, drop: 1.1, max: 0.8 }] }
+    power: { usb: 4.7, usbTo: vinPin, usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: [vinPin, "3V3"], leak: [vinPin], regs: [{ id: "reg33", in: vinPin, out: "3V3", v: 3.3, drop: vinPin === "5V" ? 0.25 : 1.1, max: vinPin === "5V" ? 0.5 : 0.8, ...(vinPin === "5V" ? { iq: 5e-5 } : {}) }] }
   });
 
   function make(def) {
@@ -285,7 +285,7 @@
   const NANO = make({
     id: "nano", name: "Arduino Nano", short: "Nano", ...A328,
     defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_AVR_NANO: 1, ARDUINO_ARCH_AVR: 1 },
-    consts: avrConsts(8), pins: avrPins(8),
+    consts: avrConsts(8), pins: avrPins(8), elec: Object.assign({}, AVR_ELEC, { idle: 0.022 }),
     // USB through a Schottky diode, VIN through the 5 V regulator; 3.3 V from the USB chip (about 50 mA)
     power: UNO_POWER(4.7, 0.05),
     mpn: "A000005", maker: "Arduino", desc: "Arduino Nano board (ATmega328P, 5 V, 16 MHz)"
@@ -295,8 +295,8 @@
     id: v33 ? "promini3" : "promini5", name: `Arduino Pro Mini ${v33 ? "3.3 V, 8 MHz" : "5 V, 16 MHz"}`, short: v33 ? "Pro Mini 3V3" : "Pro Mini 5V", ...A328,
     defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_AVR_PRO: 1, ARDUINO_ARCH_AVR: 1, F_CPU: v33 ? 8000000 : 16000000 },
     consts: Object.assign(avrConsts(8), { F_CPU: v33 ? 8000000 : 16000000 }), pins: avrPins(8),
-    ...(v33 ? { cost: AVR_COST8, pwm: AVR_PWM8, pwmFreq: 245, elec: AVR_ELEC33, usTick: 8e-6, fcpu: 8e6 } : {}),
-    power: { usb: null, vcc: "VCC", rails: ["RAW", "VCC"], leak: [], vin: { pin: "RAW", min: v33 ? 3.5 : 5.5, max: 12, abs: 16 }, regs: [{ id: "reg5", in: "RAW", out: "VCC", v: v33 ? 3.3 : 5, drop: 0.35, max: 0.15, ext: true }] },
+    ...(v33 ? { cost: AVR_COST8, pwm: AVR_PWM8, pwmFreq: 245, elec: AVR_ELEC33, usTick: 8e-6, fcpu: 8e6 } : { elec: Object.assign({}, AVR_ELEC, { idle: 0.016 }) }),
+    power: { usb: null, vcc: "VCC", rails: ["RAW", "VCC"], leak: [], vin: { pin: "RAW", min: v33 ? 3.5 : 5.5, max: 12, abs: 16 }, regs: [{ id: "reg5", in: "RAW", out: "VCC", v: v33 ? 3.3 : 5, drop: 0.35, max: 0.15, ext: true, iq: 1e-4 }] },
     mpn: v33 ? "DEV-11114" : "DEV-11113", maker: "SparkFun", desc: `Arduino Pro Mini board (ATmega328P, ${v33 ? "3.3 V, 8 MHz" : "5 V, 16 MHz"})`
   });
   // ---- The bare chips: an ATmega328P or an ATtiny85 in its DIP case, with nothing around it ----
@@ -473,6 +473,46 @@
   TIMERS.micro = TIMERS.leonardo;
   const ADC2 = { esp32: p => p.adc >= 10, wroom32e: p => p.adc >= 10, esp32s3: p => p.adc >= 10, esp32c3: p => p.adc === 5 };
   LIST.forEach(b => { b.timers = TIMERS[b.id] || null; b.adc2 = ADC2[b.id] ? b.pins.filter(p => p.adc !== undefined && ADC2[b.id](p)).map(p => p.key) : []; });
+  // Sleep (typical figures, at the board's own voltage). run: the chip awake; idle, adc, standby, save, down: the
+  // chip in each of the AVR's sleep modes with the watchdog, the brown-out detector and the converter off; wdt,
+  // bod, adcOn: what each of the three adds while the chip sleeps; light, deep: the ESP chips' two sleeps.
+  // rest: what the board's other parts take whatever the chip does (regulator, USB chip, power lamp).
+  // (a board's USB chip and lamp, and its regulator where the supply does not pass through it in the model: Uno
+  // 34 mA, Nano 6 mA, Pro Mini 3.2 and 0.9 mA, as people measure them; the regulators in the supply's way take
+  // their own current in the circuit: 5 mA an AMS1117, 0.1 mA a MIC5205, 50 µA the D1 mini's ME6211)
+  // The chip figures are the datasheets' typical ones (ATmega328P tables 29-x and Nick Gammon's measurements for
+  // the converter and the detector, ATtiny85 21-x, ATmega2560 and 32U4 the same pages, Espressif's datasheets'
+  // "RTC timer + RTC memory" and light-sleep rows); the boards' rest is the board's current less the chip's.
+  const M328_5 = { run: 0.0093, idle: 0.0026, adc: 0.001, standby: 0.0008, save: 1.5e-6, down: 0.15e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.31e-3 };
+  const M328_3 = { run: 0.0035, idle: 0.0007, adc: 0.0004, standby: 0.0002, save: 0.9e-6, down: 0.1e-6, wdt: 4.2e-6, bod: 17e-6, adcOn: 0.11e-3 };
+  const T85_5 = { run: 0.005, idle: 0.0012, adc: 0.0006, standby: 0.0012, save: 0.15e-6, down: 0.15e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.25e-3 };
+  const T85_3 = { run: 0.00045, idle: 0.0001, adc: 0.00008, standby: 0.0001, save: 0.1e-6, down: 0.1e-6, wdt: 4e-6, bod: 17e-6, adcOn: 0.12e-3 };
+  const M2560 = { run: 0.02, idle: 0.006, adc: 0.002, standby: 0.0012, save: 2e-6, down: 0.2e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.31e-3 };
+  const M32U4 = { run: 0.027, idle: 0.006, adc: 0.002, standby: 0.001, save: 5e-6, down: 5e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.31e-3 };
+  const LOW = { uno: [M328_5, 0.034], nano: [M328_5, 0.006], promini5: [M328_5, 0.0032], promini3: [M328_3, 0.0009], atmega328p: [M328_5, 0], atmega328p8: [M328_3, 0], attiny85: [T85_5, 0], attiny85_1: [T85_3, 0],
+    mega: [M2560, 0.026], leonardo: [M32U4, 0.012], micro: [M32U4, 0.012],
+    esp32: [{ light: 0.8e-3, deep: 10e-6 }, 0.005], wroom32e: [{ light: 0.8e-3, deep: 10e-6 }, 0], esp32s3: [{ light: 0.24e-3, deep: 8e-6 }, 0.005], esp32c3: [{ light: 0.13e-3, deep: 5e-6 }, 0.003],
+    nodemcu: [{ deep: 20e-6 }, 0.004], d1mini: [{ deep: 20e-6 }, 0.0002] };
+  // run: the chip awake is the board's current less the rest
+  // the names the sleep headers bring (avr/sleep.h, avr/wdt.h, LowPower.h, esp_sleep.h); a board's own names stay
+  const AVR_SLEEP = { SLEEP_MODE_IDLE: 0, SLEEP_MODE_ADC: 2, SLEEP_MODE_PWR_DOWN: 4, SLEEP_MODE_PWR_SAVE: 6, SLEEP_MODE_STANDBY: 12, SLEEP_MODE_EXT_STANDBY: 14,
+    WDTO_15MS: 0, WDTO_30MS: 1, WDTO_60MS: 2, WDTO_120MS: 3, WDTO_250MS: 4, WDTO_500MS: 5, WDTO_1S: 6, WDTO_2S: 7, WDTO_4S: 8, WDTO_8S: 9,
+    SLEEP_15MS: 0, SLEEP_30MS: 1, SLEEP_60MS: 2, SLEEP_120MS: 3, SLEEP_250MS: 4, SLEEP_500MS: 5, SLEEP_1S: 6, SLEEP_2S: 7, SLEEP_4S: 8, SLEEP_8S: 9, SLEEP_FOREVER: 10,
+    ADC_OFF: 0, ADC_ON: 1, BOD_OFF: 0, BOD_ON: 1, TIMER0_OFF: 0, TIMER0_ON: 1, TIMER1_OFF: 0, TIMER1_ON: 1, TIMER2_OFF: 0, TIMER2_ON: 1, TIMER3_OFF: 0, TIMER3_ON: 1, TIMER4_OFF: 0, TIMER4_ON: 1, TIMER5_OFF: 0, TIMER5_ON: 1,
+    SPI_OFF: 0, SPI_ON: 1, USART0_OFF: 0, USART0_ON: 1, USART1_OFF: 0, USART1_ON: 1, USART2_OFF: 0, USART2_ON: 1, USART3_OFF: 0, USART3_ON: 1, TWI_OFF: 0, TWI_ON: 1, USB_OFF: 0, USB_ON: 1,
+    SE: 0, SM0: 1, SM1: 2, SM2: 3, BODS: 6, BODSE: 5, WDIF: 7, WDIE: 6, WDP3: 5, WDCE: 4, WDE: 3, WDP2: 2, WDP1: 1, WDP0: 0, WDRF: 3, BORF: 2, EXTRF: 1, PORF: 0,
+    ADEN: 7, ADSC: 6, ADATE: 5, ADIF: 4, ADIE: 3, ADPS2: 2, ADPS1: 1, ADPS0: 0, PRTWI: 7, PRTIM2: 6, PRTIM0: 5, PRTIM1: 3, PRSPI: 2, PRUSART0: 1, PRADC: 0 };
+  const T85_SLEEP = Object.assign({}, AVR_SLEEP, { SLEEP_MODE_ADC: 8, SLEEP_MODE_PWR_DOWN: 16, BODS: 7, BODSE: 2, PRTIM1: 3, PRTIM0: 2, PRUSI: 1 });
+  ["SLEEP_MODE_PWR_SAVE", "SLEEP_MODE_STANDBY", "SLEEP_MODE_EXT_STANDBY", "SM2", "PRTWI", "PRTIM2", "PRSPI", "PRUSART0"].forEach(k => delete T85_SLEEP[k]);
+  const ESP_SLEEP = { ESP_SLEEP_WAKEUP_UNDEFINED: 0, ESP_SLEEP_WAKEUP_ALL: 1, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_EXT1: 3, ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_TOUCHPAD: 5, ESP_SLEEP_WAKEUP_ULP: 6, ESP_SLEEP_WAKEUP_GPIO: 7, ESP_SLEEP_WAKEUP_UART: 8,
+    ESP_EXT1_WAKEUP_ALL_LOW: 0, ESP_EXT1_WAKEUP_ANY_HIGH: 1, ESP_EXT1_WAKEUP_ANY_LOW: 0, GPIO_INTR_LOW_LEVEL: 4, GPIO_INTR_HIGH_LEVEL: 5, ESP_OK: 0,
+    ESP_RST_UNKNOWN: 0, ESP_RST_POWERON: 1, ESP_RST_EXT: 2, ESP_RST_SW: 3, ESP_RST_PANIC: 4, ESP_RST_DEEPSLEEP: 8, ESP_RST_BROWNOUT: 9 };
+  for (let i = 0; i < 49; i++) ESP_SLEEP[`GPIO_NUM_${i}`] = i;
+  LIST.forEach(b => {
+    const add = b.arch === "avr" ? (b.tiny ? T85_SLEEP : AVR_SLEEP) : b.arch === "esp32" ? ESP_SLEEP : null;
+    if (add) Object.keys(add).forEach(k => { if (b.consts[k] === undefined) b.consts[k] = add[k]; });
+  });
+  LIST.forEach(b => { const l = LOW[b.id]; b.low = l ? Object.assign({}, l[0], { rest: l[1], run: b.elec.idle - l[1] }) : null; });
   const MAP = new Map(LIST.map(b => [b.id, b]));
   root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO };
 })(typeof window !== "undefined" ? window : globalThis);

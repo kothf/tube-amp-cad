@@ -682,6 +682,74 @@ void setup() {
 void loop() {
 }
 ` },
+    { id: "sleep", name: "Sleep: wake by the watchdog, battery life", only: ["uno", "nano", "promini5", "promini3", "atmega328p", "atmega328p8"], arch: "avr", code: `// A battery sensor: read A0, print it, then sleep for 8 s in power-down.
+// The watchdog wakes the chip (its interrupt, not its reset). Asleep the
+// ATmega328P takes a few microamperes; the Serial monitor's Sleep line gives
+// the average current and how long each battery of the circuit lasts.
+// millis() stands still while the chip sleeps: count the wakes instead.
+#include <avr/sleep.h>
+#include <avr/wdt.h>
+
+volatile unsigned int wakes = 0;
+
+ISR(WDT_vect) {
+  wakes++;
+}
+
+void sleep8s() {
+  ADCSRA &= ~(1 << ADEN);               // the converter off: it takes 0.3 mA
+  MCUSR &= ~(1 << WDRF);
+  WDTCSR |= (1 << WDCE) | (1 << WDE);   // unlock the watchdog's settings
+  WDTCSR = (1 << WDIE) | (1 << WDP3) | (1 << WDP0);   // interrupt every 8 s
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+  sleep_enable();
+  sleep_bod_disable();                  // the brown-out detector off in sleep
+  sleep_cpu();                          // asleep here until the watchdog
+  sleep_disable();
+  ADCSRA |= (1 << ADEN);
+}
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.print(wakes);
+  Serial.print(": ");
+  Serial.println(analogRead(A0));
+  Serial.flush();                       // let the last byte out before sleeping
+  sleep8s();
+}
+` },
+    { id: "sleeptiny", name: "ATtiny85: blink from a coin cell, asleep between", only: ["attiny85", "attiny85_1"], arch: "avr", code: `// ATtiny85 on a CR2032: an LED on PB0 (through 1 k to ground) flashes for
+// 20 ms, then the chip sleeps for 2 s in power-down with the watchdog as its
+// alarm clock. Run for 7 s or more: the Sleep line of the Serial monitor
+// gives the average current and the life of the cell.
+#include <avr/sleep.h>
+#include <avr/wdt.h>
+
+const int LED = 0;
+
+ISR(WDT_vect) {
+}
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  ADCSRA &= ~(1 << ADEN);               // the converter off for good
+}
+
+void loop() {
+  digitalWrite(LED, HIGH);
+  delay(20);
+  digitalWrite(LED, LOW);
+  WDTCR = (1 << WDIE) | (1 << WDP2) | (1 << WDP1) | (1 << WDP0);   // 2 s
+  set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+  sleep_enable();
+  sleep_bod_disable();
+  sleep_cpu();
+  sleep_disable();
+}
+` },
     { id: "ledc", name: "ESP32: fade an LED (LEDC PWM)", arch: "esp32", code: `// ESP32: an LED on GPIO 18 (through 220 ohm to ground) fades,
 // with 5 kHz, 10 bit PWM
 const int LED = 18;
@@ -726,6 +794,25 @@ void setup() {
 void loop() {
   delay(250);
   Serial.println(ticks);
+}
+` },
+    { id: "deepsleep", name: "ESP32: deep sleep, wake by its timer", arch: "esp32", code: `// ESP32 deep sleep: the chip counts its starts, prints and sleeps for 5 s. Waking is a
+// restart: the sketch runs from setup() again, and only the variables marked
+// RTC_DATA_ATTR keep their values. On a DevKit board the regulator, the USB
+// chip and the lamp go on taking current: the Sleep line shows how much.
+RTC_DATA_ATTR int boots = 0;
+
+void setup() {
+  Serial.begin(115200);
+  boots++;
+  Serial.printf("start %d, woken by %s\\n", boots,
+    esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER ? "the timer" : "power");
+  Serial.flush();
+  esp_sleep_enable_timer_wakeup(5 * 1000000ULL);   // microseconds
+  esp_deep_sleep_start();
+}
+
+void loop() {
 }
 ` },
     { id: "r4dac", name: "UNO R4: a sine wave from the DAC", arch: "renesas", code: `// UNO R4: pin A0 is a true analogue output. A 50 Hz sine wave, 0.5 to 4.5 V,
@@ -797,6 +884,21 @@ void loop() {
     Serial.println(" V");
   }
   delay(20);
+}
+` },
+    { id: "e82sleep", name: "ESP8266: deep sleep (D0 joined to RST)", arch: "esp8266", code: `// ESP8266 deep sleep: at the end of the time the chip pulls D0 (GPIO16) low.
+// That wakes it only when D0 is joined to RST: without the wire it sleeps for
+// ever. Waking is a restart from setup().
+void setup() {
+  Serial.begin(115200);
+  Serial.println();
+  Serial.print("A0 reads ");
+  Serial.println(analogRead(A0));
+  Serial.flush();
+  ESP.deepSleep(5e6);                   // microseconds
+}
+
+void loop() {
 }
 ` },
     { id: "lcd1602", name: "LCD 16×2: show a voltage", arch: "avr", code: `// LCD 16x2 (HD44780) on the 4-bit bus: RS on 12, E on 11, D4-D7 on 5, 4, 3, 2;
@@ -1153,7 +1255,8 @@ void loop() {
         }
       });
       if (run.doubt && !run.boot) notes.push(`The real board may not start: ${escH(run.doubt)}.`);
-      if (run.ok && run.powered && !run.error && !run.boot) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${run.resets > 1 ? `, the board restarted ${run.resets - 1} time${run.resets === 2 ? "" : "s"} (its supply dropped)` : ""}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
+      if (run.ok && run.powered && !run.error && !run.boot) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${restarts(run)}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
+      if (run.ok && run.powered && !run.boot) sleepNotes(run, L.on ? null : lastResult).forEach(q => notes.push(q));
       say(notes.join("<br>"), M.stale && !L.on ? "warn" : "");
       if (!L.on || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !L.scrolled) pre.scrollTop = pre.scrollHeight;
       L.scrolled = true;
@@ -1328,6 +1431,45 @@ void loop() {
         }
       } finally { keep.forEach(([k, p]) => { k.params = p; }); }
       return { events, errors };
+    }
+    // why the sketch started again in the run: its supply, the watchdog, a deep sleep's end, its own restart
+    function restarts(run) {
+      if (run.resets <= 1) return "";
+      const n = { watchdog: 0, wake: 0, restart: 0 }; (run.events || []).forEach(e => { if (n[e.s] !== undefined) n[e.s]++; });
+      const drop = run.resets - 1 - n.watchdog - n.wake - n.restart, x = k => `${k} time${k === 1 ? "" : "s"}`, out = [];
+      if (n.wake) out.push(`the chip woke from deep sleep ${x(n.wake)} (the sketch starts again from setup() each time)`);
+      if (n.watchdog) out.push(`the watchdog restarted the board ${x(n.watchdog)}`);
+      if (n.restart) out.push(`the sketch restarted the board ${x(n.restart)}`);
+      if (drop > 0) out.push(`the board restarted ${x(drop)} (its supply dropped)`);
+      return ", " + out.join(", ");
+    }
+    // The sleep of the run: the share of the time asleep, the board's own current asleep and awake, its average;
+    // and for each battery of the circuit its average current over whole sleep-and-wake cycles, as a life
+    const SLEEP_NAMES = { idle: "idle", adc: "ADC noise reduction", standby: "standby", save: "power-save", down: "power-down", light: "light sleep", deep: "deep sleep" };
+    const lifeText = h => (h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${h < 10 ? h.toFixed(1) : Math.round(h)} h` : h < 24 * 60 ? `${Math.round(h / 24)} days` : h < 24 * 365 * 2 ? `${Math.round(h / 24 / 30.4)} months` : `${(h / 24 / 365).toFixed(1)} years`);
+    const amps = i => (i >= 0.1 ? `${i.toFixed(2)} A` : i >= 1e-4 ? `${+(i * 1e3).toPrecision(2)} mA` : `${+(i * 1e6).toPrecision(2)} µA`);
+    function sleepNotes(run, result) {
+      const p = run.power; if (!p) return [];
+      const modes = Object.keys(p.t).filter(k => k !== "run" && k !== "off" && p.t[k] > 0);
+      if (!modes.length) return [];
+      const on = modes.reduce((q, k) => q + p.t[k], 0) + (p.t.run || 0), slept = on - (p.t.run || 0);
+      const avg = (modes.reduce((q, k) => q + p.t[k] * (p.amps[k] || 0), 0) + (p.t.run || 0) * (p.amps.run || 0)) / on;
+      const main = modes.slice().sort((a, b) => p.t[b] - p.t[a])[0], share = 100 * slept / on;
+      const out = [`Sleep: ${share >= 99.95 ? ">99.9" : share >= 10 ? share.toFixed(1) : share.toPrecision(2)} % of the time (${modes.map(k => SLEEP_NAMES[k] || k).join(", ")}). The board takes ${amps(p.amps[main])} asleep, ${amps(p.amps.run || 0)} awake, ${amps(avg)} on average.${p.rest > 2 * (p.amps[main] - p.rest) && p.rest >= 5e-4 ? ` Asleep, ${amps(p.rest)} of it goes to the board's other parts (regulator, USB chip, lamp), which never sleep.` : ""}`];
+      if (!result || !transient.evalTrace) return out;
+      const whole = p.starts.length >= 2, a = whole ? p.starts[0] : 0, b = whole ? p.starts[p.starts.length - 1] : Infinity;
+      const t = result.t, lib = window.CadLib;
+      S.comps.filter(k => k.type === "battery").slice(0, 3).forEach(g => {
+        const v = transient.evalTrace(`I(${desig(g)})`); if (!v || !v.y || !t || t.length < 2) return;
+        let sum = 0, dur = 0;
+        for (let i = 1; i < t.length; i++) { if (t[i - 1] < a || t[i] > b) continue; sum += (v.y[i] + v.y[i - 1]) / 2 * (t[i] - t[i - 1]); dur += t[i] - t[i - 1]; }
+        if (!(dur > 0)) return;
+        const i = Math.abs(sum / dur), m = lib.BATTERIES[g.params.model] || lib.BATTERIES.PP3, mah = m.mah * Math.min(1, Math.max(0, +g.params.charge));
+        if (!(i > 1e-9)) return;
+        const h = mah / 1000 / i;
+        out.push(`${desig(g)} (${escH(m.use)}, ${Math.round(mah)} mAh left): ${amps(i)} on average${whole ? ` over ${p.starts.length - 1} sleep${p.starts.length === 2 ? "" : "s"}` : ""}, about ${lifeText(h)}${h > 24 * 365 * 5 ? " by its capacity (self-discharge ends it sooner)" : ""}.${whole || !p.timed ? "" : " The run holds less than two sleeps: run for longer than two of them for the whole cycle's average."}`);
+      });
+      return out;
     }
     // a check's signal in the run: what McuTest.judge reads ({ t, y, step, unit, names }, { serial }, or { error })
     function testProbe(s, r) {
@@ -2216,7 +2358,7 @@ void loop() {
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
     // a line under the editor from elsewhere in the app (a module that was placed), with a way to its pin names
     function note(text) { const u = $("cd-undo"); if (u) u.innerHTML = `${escH(text)} <button type="button" class="btn" data-act="consts" title="Write a constant for each named net on this board's pins into the sketch">Write the pin names</button>`; }
-    return { init, render: sync, open, editing, note, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
+    return { init, render: sync, open, editing, note, netsOf, trace: expr => transient.evalTrace(expr), addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

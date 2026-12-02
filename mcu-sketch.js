@@ -107,10 +107,10 @@
     }
     return out;
   }
-  const KNOWN_HEADERS = new Set(["Arduino.h", "math.h", "stdint.h", "stdlib.h", "string.h", "stdio.h", "stdbool.h", "avr/pgmspace.h", "pgmspace.h", "avr/io.h", "avr/interrupt.h", "util/delay.h", "limits.h", "ctype.h", "float.h", "inttypes.h", "HardwareSerial.h", "WString.h"]);
+  const KNOWN_HEADERS = new Set(["Arduino.h", "math.h", "stdint.h", "stdlib.h", "string.h", "stdio.h", "stdbool.h", "avr/pgmspace.h", "pgmspace.h", "avr/io.h", "avr/interrupt.h", "util/delay.h", "limits.h", "ctype.h", "float.h", "inttypes.h", "HardwareSerial.h", "WString.h", "avr/sleep.h", "avr/wdt.h", "avr/power.h", "esp_sleep.h", "driver/rtc_io.h", "esp_system.h"]);
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
   // libraries the simulation runs itself (the class or object each header brings)
-  const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences" };
+  const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences", "LowPower.h": "LowPower" };
   const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
   function preprocess(src, defines) {
@@ -273,7 +273,7 @@
   // ---------------------------------------------------------------------------
   const TYPE_WORDS = new Set(["void", "bool", "boolean", "char", "byte", "short", "int", "long", "float", "double", "unsigned", "signed", "word", "String",
     "int8_t", "uint8_t", "int16_t", "uint16_t", "int32_t", "uint32_t", "int64_t", "uint64_t", "size_t", "int_fast8_t", "uint_fast8_t", "int_least8_t", "uint_least8_t"]);
-  const QUALS = new Set(["const", "volatile", "static", "extern", "inline", "register", "constexpr", "PROGMEM", "unsigned", "signed", "struct", "enum", "auto"]);
+  const QUALS = new Set(["__rtc_data", "const", "volatile", "static", "extern", "inline", "register", "constexpr", "PROGMEM", "unsigned", "signed", "struct", "enum", "auto"]);
 
   function parse(toks, opts) {
     let k = 0;
@@ -293,11 +293,12 @@
     // type specifiers: { base: "int"|struct name|…, quals } (unsigned long, const char …)
     function typeSpec() {
       const start = peek();
-      let words = [], isConst = false, isStatic = false, struct = null, en = null;
+      let words = [], isConst = false, isStatic = false, isRtc = false, struct = null, en = null;
       for (;;) {
         const t = peek(); if (!t || t.t !== "id") break;
         if (t.v === "const" || t.v === "constexpr") { isConst = true; k++; continue; }
         if (t.v === "static") { isStatic = true; k++; continue; }
+        if (t.v === "__rtc_data") { isRtc = true; k++; continue; }
         if (["volatile", "extern", "inline", "register", "PROGMEM", "auto"].includes(t.v)) { k++; continue; }
         if (t.v === "struct") { k++; struct = structDef(); continue; }
         if (t.v === "enum") { k++; en = enumDef(); continue; }
@@ -318,7 +319,7 @@
         if (w === "long long int") w = "long long";
         base = { name: w };
       }
-      return { base, isConst, isStatic, tok: start };
+      return { base, isConst, isStatic, isRtc, tok: start };
     }
     function structDef() {
       const nameTok = at("{") ? null : ident("a struct name"), name = nameTok ? nameTok.v : `__anon${k}`;
@@ -627,6 +628,9 @@
     const LIBC = {
       Servo: { make: true, m: { attach: { a: [INT, optT(INT), optT(INT)], r: INT, g: true }, write: { a: [INT], r: VOID, g: true }, writeMicroseconds: { a: [INT], r: VOID, g: true },
         read: { a: [], r: INT }, readMicroseconds: { a: [], r: INT }, attached: { a: [], r: BOOL }, detach: { a: [], r: VOID, g: true }, setPeriodHertz: { a: [INT], r: VOID, esp: true } } },
+      LowPower: { m: { powerDown: { a: [INT, INT, INT], r: VOID, g: true }, powerSave: { a: [INT, INT, INT, optT(INT)], r: VOID, g: true }, powerStandby: { a: [INT, INT, INT], r: VOID, g: true },
+        powerExtStandby: { a: [INT, INT, INT, optT(INT)], r: VOID, g: true }, adcNoiseReduction: { a: [INT, INT, optT(INT)], r: VOID, g: true },
+        idle: { a: [INT, INT, optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT), optT(INT)], r: VOID, g: true } } },
       EEPROM: { m: { read: { a: [INT], r: BT.byte }, write: { a: [INT, INT], r: VOID, g: true }, update: { a: [INT, INT], r: VOID, g: true }, length: { a: [], r: BT["unsigned int"] },
         begin: { a: [LONG], r: BOOL, esp: "ee" }, commit: { a: [], r: BOOL, esp: "ee" }, end: { a: [], r: VOID, esp: "ee" } } },
       Preferences: { make: true, m: Object.assign({ begin: { a: [CSTR, optT(BOOL)], r: BOOL }, end: { a: [], r: VOID }, clear: { a: [], r: BOOL }, remove: { a: [CSTR], r: BOOL }, isKey: { a: [CSTR], r: BOOL } },
@@ -637,20 +641,20 @@
     // the ATmega328P's registers the simulation runs: the ports, the three timers, the pin interrupts
     const REGS = {};
     // (the ATtiny85: port B, timer 0 as the ATmega's, its own timer 1, and the interrupt registers under its names)
-    if (avr && board.tiny) ["PORTB", "DDRB", "PINB", "TCCR0A", "TCCR0B", "TCNT0", "OCR0A", "OCR0B", "TCCR1", "TCNT1", "OCR1A", "OCR1B", "OCR1C", "GTCCR", "TIMSK", "TIFR", "GIMSK", "GIFR", "MCUCR", "PCMSK", "SREG"].forEach(r => { REGS[r] = 8; });
+    if (avr && board.tiny) ["PORTB", "DDRB", "PINB", "TCCR0A", "TCCR0B", "TCNT0", "OCR0A", "OCR0B", "TCCR1", "TCNT1", "OCR1A", "OCR1B", "OCR1C", "GTCCR", "TIMSK", "TIFR", "GIMSK", "GIFR", "MCUCR", "PCMSK", "SREG", "WDTCR", "MCUSR", "ADCSRA", "PRR"].forEach(r => { REGS[r] = 8; });
     else if (avr && board.ports) {
       ["B", "C", "D"].forEach(q => { REGS[`PORT${q}`] = 8; REGS[`DDR${q}`] = 8; REGS[`PIN${q}`] = 8; });
       [0, 1, 2].forEach(q => ["TCCR_A", "TCCR_B", "TCNT_", "OCR_A", "OCR_B", "TIMSK_", "TIFR_", "PCMSK_"].forEach(r => { REGS[r.replace("_", q)] = q === 1 && /^(TCNT|OCR)/.test(r) ? 16 : 8; }));
-      Object.assign(REGS, { ICR1: 16, TCCR1C: 8, GTCCR: 8, EICRA: 8, EIMSK: 8, EIFR: 8, PCICR: 8, PCIFR: 8, SREG: 8 });
+      Object.assign(REGS, { ICR1: 16, TCCR1C: 8, GTCCR: 8, EICRA: 8, EIMSK: 8, EIFR: 8, PCICR: 8, PCIFR: 8, SREG: 8, SMCR: 8, MCUCR: 8, WDTCSR: 8, MCUSR: 8, ADCSRA: 8, PRR: 8 });
     }
-    const VECTS = board.tiny ? /^(TIMER[01]_(COMPA|COMPB|OVF)|INT0|PCINT0)_vect$/ : /^(TIMER[012]_(COMPA|COMPB|OVF)|INT[01]|PCINT[012])_vect$/;
+    const VECTS = board.tiny ? /^(TIMER[01]_(COMPA|COMPB|OVF)|INT0|PCINT0|WDT)_vect$/ : /^(TIMER[012]_(COMPA|COMPB|OVF)|INT[01]|PCINT[012]|WDT)_vect$/;
     const store = (l, v) => (l.reg ? `(yield* $.regW("${l.reg}",${v}))` : `(${l.c}=${v})`);
     // a type as the EEPROM lays it out (get, put)
     const layout = (t, tok) => (t.k === "int" ? `{k:"i",b:${t.bits},s:${t.sgn ? 1 : 0}}` : t.k === "bool" ? '{k:"i",b:8,s:0}' : t.k === "float" ? `{k:"f",b:${t.bits}}` : t.k === "array" && t.n !== undefined ? `{k:"a",n:${t.n},of:${layout(t.of, tok)}}`
       : t.k === "struct" ? `{k:"s",f:[${t.fields.map(f => `["m_${f.name}",${layout(f.type, tok)}]`).join(",")}]}` : fail(`EEPROM.get() and put() need a number, a struct or an array of them, not a ${tname(t)} (for text use a char array)`, tok));
     const scopes = [new Map()];
     const funcs = new Map();
-    const globals = [], initBody = [], fnSrc = [];
+    const globals = [], initBody = [], fnSrc = [], rtcVars = [];
     let fn = null, staticN = 0, tempN = 0;
 
     // ---- types ----
@@ -878,6 +882,7 @@
       if (/^Serial\d$/.test(n.name) || n.name === "SerialBT" || n.name === "ESP") return { c: "0", t: { k: "stub", name: n.name } };
       if (stubNames.libObjects.has(n.name)) return { c: `$.L.${n.name}`, t: { k: "lib", name: stubNames.libObjects.get(n.name) } };
       if (stubNames.u8g2 && root.McuLibs.isFont(n.name)) return { c: JSON.stringify(n.name), t: { k: "lib", name: "font" } };
+      if (n.name === "LowPower") { if (!stubNames.libs.has("LowPower")) fail("LowPower needs #include <LowPower.h> at the top of the sketch", n.tok); if (!avr) fail("the LowPower library is for the AVR boards: this one sleeps with esp_deep_sleep_start()", n.tok); return { c: "$.lp", t: OBJ("LowPower") }; }
       if (n.name === "EEPROM") { if (!stubNames.libs.has("EEPROM")) fail("EEPROM needs #include <EEPROM.h> at the top of the sketch", n.tok); return { c: "$.ee", t: OBJ("EEPROM") }; }
       if (REGS[n.name]) return { c: `$.regR("${n.name}")`, t: T.int(REGS[n.name], false), lv: true, reg: n.name };
       if (stubNames.objects.has(n.name)) return { c: "0", t: { k: "stub", name: n.name } };
@@ -1028,6 +1033,14 @@
       analogSetAttenuation: (n, a) => G("analogSetAttenuation", n, a, [INT], VOID),
       analogSetPinAttenuation: (n, a) => G("analogSetPinAttenuation", n, a, [INT, INT], VOID),
       delay: (n, a) => G("delay", n, a, [T.float(64)], VOID, true),
+      set_sleep_mode: (n, a) => G("sleepMode", n, a, [INT], VOID), sleep_enable: n => { argc(n, 0); return { c: "$.sleepEn(1)", t: VOID }; }, sleep_disable: n => { argc(n, 0); return { c: "$.sleepEn(0)", t: VOID }; },
+      sleep_cpu: (n, a) => G("sleepCpu", n, a, [], VOID, true), sleep_mode: (n, a) => G("sleepNow", n, a, [], VOID, true), sleep_bod_disable: (n, a) => G("sleepBod", n, a, [], VOID),
+      wdt_enable: (n, a) => G("wdtEnable", n, a, [INT], VOID), wdt_disable: (n, a) => G("wdtDisable", n, a, [], VOID), wdt_reset: (n, a) => G("wdtReset", n, a, [], VOID),
+      ...Object.fromEntries(["adc", "all", "timer0", "timer1", "timer2", "spi", "twi", "usart0", "usi"].flatMap(q => [[`power_${q}_disable`, n => { argc(n, 0); return { c: `$.powerPart("${q}",0)`, t: VOID }; }], [`power_${q}_enable`, n => { argc(n, 0); return { c: `$.powerPart("${q}",1)`, t: VOID }; }]])),
+      esp_sleep_enable_timer_wakeup: (n, a) => G("espWakeTimer", n, a, [F64], INT), esp_deep_sleep_start: (n, a) => G("espDeep", n, a, [], VOID, true), esp_light_sleep_start: (n, a) => G("espLight", n, a, [], INT, true),
+      esp_deep_sleep: (n, a) => G("espDeepSleep", n, a, [F64], VOID, true), esp_sleep_enable_ext0_wakeup: (n, a) => G("espWakeExt0", n, a, [INT, INT], INT), esp_sleep_enable_ext1_wakeup: (n, a) => G("espWakeExt1", n, a, [F64, INT], INT),
+      esp_sleep_enable_gpio_wakeup: (n, a) => G("espWakeGpio", n, a, [], INT), gpio_wakeup_enable: (n, a) => G("espGpioWake", n, a, [INT, INT], INT), esp_sleep_get_wakeup_cause: (n, a) => G("espCause", n, a, [], INT),
+      esp_sleep_disable_wakeup_source: (n, a) => G("espWakeOff", n, a, [INT], INT), esp_reset_reason: (n, a) => G("espReason", n, a, [], INT), esp_restart: (n, a) => G("espRestart", n, a, [], VOID, true),
       delayMicroseconds: (n, a) => G("delayMicroseconds", n, a, [T.float(64)], VOID, true),
       millis: (n, a) => G("millis", n, a, [], ULONG), micros: (n, a) => G("micros", n, a, [], ULONG),
       yield: (n, a) => G("yieldNow", n, a, [], VOID, true),
@@ -1163,6 +1176,10 @@
         if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* ${o.c}.print($.cs(${a[0].c})))`, t: rt };
         return { c: `(yield* ${o.c}.${m}(${a.map((e, i) => libArg(e, n.args[i].tok)).join(",")}))`, t: rt };
       }
+      if (o.t.k === "stub" && o.t.name === "ESP" && (m === "deepSleep" || m === "restart" || m === "reset")) {
+        if (m === "deepSleep") { need(1, 2); return { c: `(yield* $.espDeepSleep(${conv(a[0], F64, n.tok)}))`, t: VOID }; }
+        need(0); return { c: "(yield* $.espRestart())", t: VOID };
+      }
       if (o.t.k === "stub") { stubNames.used.add(o.t.name); return { c: `$.stub(${JSON.stringify(nm)},[${a.map(e => (isNum(e.t) || isText(e.t) ? e.c : "0")).join(",")}])`, t: INT }; }
       if (o.t.k === "string") {
         const s = o.c, mut = c => { if (!o.lv) fail(`${nm}() changes the String: it needs a variable`, n.tok); return { c: `(${s}=${c})`, t: VOID }; };
@@ -1265,7 +1282,7 @@
       const hoist = isGlobal || d.spec.isStatic;
       const js = isGlobal ? `v_${d.name}` : d.spec.isStatic ? `s${++staticN}_${d.name}` : `v_${d.name}`;
       declare(d.name, { type: t, js, isConst: isConst && t.k !== "array" ? true : isConst && t.k === "array" ? false : false, cval, konst: isConst }, d.tok);
-      if (hoist) { globals.push(js); initBody.push(`$.l=${d.tok.line};${js}=${code};`); }
+      if (hoist) { globals.push(js); if (d.spec.isRtc && isGlobal) { rtcVars.push(js); initBody.push(`$.l=${d.tok.line};${js}=$.rtcGet("${js}",()=>(${code}));`); } else initBody.push(`$.l=${d.tok.line};${js}=${code};`); }
       else lines.push(`let ${js}=${code};`);
     }
 
@@ -1366,7 +1383,7 @@
     // a prototype without a body, called: found when run; say so now
     funcs.forEach((list, name) => list.forEach(fd => { if (!fd.defined) fnSrc.push(`function* ${fd.js}(){throw $.err(${JSON.stringify(`${name}() is declared but has no body`)});}`); }));
     lastNames = { fns: Object.keys(BUILTIN).concat(Object.keys(SPECIAL)), later: Object.keys(LATER_FN), regs: Object.keys(REGS), classes: Object.fromEntries(Object.entries(LIBC).map(([k, v]) => [k, Object.keys(v.m).filter(m => !v.m[m].esp || esp || board.arch === "esp8266")])) };
-    return `"use strict";\n${globals.length ? `let ${globals.join(",")};\n` : ""}function* __init(){\n${initBody.join("\n")}\n}\n${fnSrc.join("\n")}\nreturn{init:__init,setup:${setup},loop:${loop},vect:{${vects.map(v => `${v[0]}:${v[1]}`).join(",")}}};`;
+    return `"use strict";\n${globals.length ? `let ${globals.join(",")};\n` : ""}function* __init(){\n${initBody.join("\n")}\n}\n${fnSrc.join("\n")}\nreturn{init:__init,setup:${setup},loop:${loop},rtc:()=>({${rtcVars.map(v => `${v}:${v}`).join(",")}}),vect:{${vects.map(v => `${v[0]}:${v[1]}`).join(",")}}};`;
   }
 
   // ---------------------------------------------------------------------------
@@ -1651,8 +1668,8 @@
     };
     $.delayMicroseconds = function* (us) { if (us > 0) $.t += us * 1e-6; if ($.t > $.lim) yield; };
     $.yieldNow = function* () { if ($.t > $.lim) yield; };
-    $.millis = () => { $.t += K.call; return Math.floor($.t * 1000) >>> 0; };
-    $.micros = () => { $.t += K.call; return (board.usTick ? Math.floor($.t / board.usTick + 1e-9) * Math.round(board.usTick * 1e6) : Math.floor($.t * 1e6)) >>> 0; };
+    $.millis = () => { $.t += K.call; return Math.floor(($.t - lost) * 1000) >>> 0; };
+    $.micros = () => { $.t += K.call; return (board.usTick ? Math.floor(($.t - lost) / board.usTick + 1e-9) * Math.round(board.usTick * 1e6) : Math.floor(($.t - lost) * 1e6)) >>> 0; };
     // numbers
     let seed = 1;
     const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % 2147483648; };
@@ -1694,6 +1711,8 @@
         inIsr = false; isrEnd = $.t;
         // the main sketch loses the routine's time, unless it sleeps past it
         $.t = sv.t <= t ? $.t : Math.max(sv.t, $.t); $.lim = sv.lim; $.simT = sv.simT; $.l = sv.l; $.slept = sv.slept;
+        // an AVR asleep: any routine that ran woke it
+        if (slp && !slp.esp) wakeUp(isrEnd);
       }
     }
     function serve(now) {
@@ -1903,6 +1922,7 @@
       if (m) return portBits(m[2], m[1] === "PORT" ? k => lvl.get(k) : m[1] === "DDR" ? k => modes.get(k) === MODE.OUTPUT : k => { const v = readPin(k); seen(k, v); return v; });
       if (/^TCNT/.test(name)) return tcnt(+name[4]);
       if (name === "SREG") return ien ? 0x80 : 0;
+      if (name === "WDTCSR" || name === "WDTCR") return wdReg();
       if (tiny) {
         // the ATtiny85's own names over the same bits
         if (name === "TIMSK") { const a = reg.TIMSK0, b = reg.TIMSK1; return ((a & 1) << 1) | ((a & 2) << 3) | ((a & 4) << 1) | ((b & 1) << 2) | ((b & 2) << 5) | ((b & 4) << 3); }
@@ -1944,7 +1964,7 @@
           tmApply(0); tmApply(1); return v;
         }
         if (name === "GIMSK") { reg.EIMSK = (v >> 6) & 1; reg.PCICR = (v >> 5) & 1; extApply(); pcApply(); return v; }
-        if (name === "MCUCR") { reg.MCUCR = v; reg.EICRA = v & 3; extApply(); return v; }
+        if (name === "MCUCR") { reg.MCUCR = v; reg.EICRA = v & 3; extApply(); sleepReg(name, v); return v; }
         if (name === "PCMSK") { reg.PCMSK0 = v; pcApply(); return v; }
         if (name === "GTCCR") { if ($.t > $.simT) yield; reg.GTCCR = v; tmApply(1); return v; }
       }
@@ -1959,6 +1979,7 @@
       }
       if (name === "SREG") { ien = !!(v & 0x80); if (ien) serve($.t); return v; }
       if (/^(TIFR|EIFR|PCIFR)/.test(name)) return v;    // flags: writing a 1 clears one; a routine not yet run stays due here
+      if (/^(SMCR|MCUCR|WDTCS?R|PRR)$/.test(name)) { sleepReg(name, v); if (/^WDT/.test(name)) return v; }
       reg[name] = v;
       if (name === "EICRA" || name === "EIMSK") extApply();
       else if (/^PC(ICR|MSK)/.test(name)) pcApply();
@@ -1968,6 +1989,170 @@
     // ---- EEPROM, Preferences, Servo -------------------------------------------------------------------
     const local = {};
     const kept = (name, make) => (host.store ? host.store(name, make) : local[name] || (local[name] = make()));
+
+    // ---- sleep, the watchdog ----------------------------------------------------------------------------
+    // The chip asleep: the main sketch waits with no time of its own (Infinity) until something wakes it: an
+    // interrupt's routine (an AVR), the watchdog, the wake-up timer or pin (an ESP). The host reads power to
+    // work out the supply current. A watchdog reset and an ESP's deep sleep end the run: run.reset says why,
+    // and the next run reads the cause from the store that outlives it (with the RTC_DATA_ATTR variables).
+    const low = board.low, e82 = board.arch === "esp8266", bootMem = kept("boot", () => ({ cause: null, rtc: null }));
+    const bootCause = bootMem.cause, rtcMem = bootCause && /^deep/.test(bootCause) ? bootMem.rtc : null;
+    bootMem.cause = null; bootMem.rtc = null;
+    $.rtcGet = (name, make) => (rtcMem && Object.prototype.hasOwnProperty.call(rtcMem, name) ? rtcMem[name] : make());
+    let slp = null, sMode = "idle", sEn = false, bodSkip = false, lost = 0, woke = false, t0off = false, sawAdc = false, lightCause = 0;
+    // an ESP waking from deep sleep (or restarting itself) goes through its boot loader first: about a quarter
+    // of a second at full current before setup(), of which millis() counts the last 30 ms
+    if ((esp || e82) && bootCause) { $.t = 0.25; lost = 0.22; }
+    const SLEEP_OF = tiny ? { 0: "idle", 8: "adc", 16: "down" } : { 0: "idle", 2: "adc", 4: "down", 6: "save", 12: "standby", 14: "save" };
+    const WD_PER = [0.016, 0.032, 0.064, 0.125, 0.25, 0.5, 1, 2, 4, 8];
+    const wd = { ie: false, rst: false, p: 0, alarm: null, lp: false };
+    reg.ADCSRA = 0x87; reg.MCUSR = bootCause === "wdt" ? 8 : 1; reg.SMCR = 0; reg.PRR = 0; reg.MCUCR = 0;
+    const adcOn = () => (reg.ADCSRA & 0x80) !== 0;
+    const powerNote = () => { if (host.power) host.power(); };
+    const avrSleep = what => { if (!avr || !low) throw err(`${what} belongs to the AVR boards${esp || e82 ? `: the ${board.name} sleeps with ${e82 ? "ESP.deepSleep()" : "esp_deep_sleep_start() or esp_light_sleep_start()"}` : ": sleep is not in the simulation for this board"}`); };
+    const espSleepOnly = what => { if (!esp || !low) throw err(`${what} is an ESP32 function${avr ? ": this board sleeps with the <avr/sleep.h> functions or the LowPower library" : e82 ? ": the ESP8266 sleeps with ESP.deepSleep(microseconds)" : ": sleep is not in the simulation for this board"}`); };
+    function doReset(cause) {
+      bootMem.cause = cause; if (/^deep/.test(cause)) bootMem.rtc = P.rtc();
+      run.reset = cause; alarms.clear(); $.t = Infinity; woke = true;
+    }
+    function wdApply() {
+      if (wd.alarm) { alarms.delete(wd.alarm); wd.alarm = null; }
+      if (!wd.rst && !wd.ie) return;
+      const per = WD_PER[Math.min(wd.p, 9)], now = isFinite($.t) ? $.t : isrEnd;
+      wd.alarm = { t: now + per, per, wd: true, fn: null }; alarms.add(wd.alarm);
+    }
+    function wdFire(t) {
+      if (wd.lp) { if (slp) wakeUp(t); return; }
+      if (!wd.ie) { doReset("wdt"); return; }
+      const fn = vect.WDT_vect;
+      if (!fn) { warn("the watchdog's interrupt is on (WDIE) but the sketch has no ISR(WDT_vect): the real chip restarts there"); doReset("wdt"); return; }
+      if (wd.rst) wd.ie = false;        // interrupt first, reset the next time
+      raise(fn, t);
+    }
+    // the time millis() and the timers lose in a sleep that stops their clock; the oscillator's start after it
+    function wakeUp(t) {
+      const s = slp; slp = null;
+      if (s.frozen && !s.esp) { const d = Math.max(0, t - s.t0); lost += d; alarms.forEach(a => { if (!a.wd && !a.wk) a.t += d; }); }
+      const up = (s.mode === "down" || s.mode === "save") && !tiny && !(board.bare && !board.bare.xtal) ? 16384 / (board.fcpu || 16e6) : 0;
+      $.t = t + up + 4 / (board.fcpu || 16e6); woke = true;
+      powerNote();
+    }
+    const tickPer = (tiny && (board.fcpu || 8e6) <= 4e6 ? 8 : 64) * 256 / (board.fcpu || 16e6);
+    function* goSleep(mode, o) {
+      if (inIsr) throw err("the chip is put to sleep inside an interrupt routine: interrupts are off there, so nothing would wake it");
+      $.t += K.call; if ($.t > $.simT) yield;
+      const frozen = mode !== "idle", pins = irq.size > 0 || pcint.some(Boolean), tick = !frozen && !t0off && (!regs || (reg.TIMSK0 & 1) === 1);
+      let timers = false; alarms.forEach(a => { if (!a.wd && !a.wk && !frozen) timers = true; });
+      if (!ien) warn("the chip goes to sleep with its interrupts off (noInterrupts() or cli()): nothing but a reset wakes it then");
+      else if (!pins && !wd.alarm && !tick && !timers) warn("the chip goes to sleep and nothing is set to wake it: attach an interrupt or start the watchdog first");
+      const adc = mode === "adc" || (adcOn() && !o.adcOff);
+      if (frozen && mode !== "adc" && adc) sawAdc = true;
+      slp = { mode, t0: $.t, frozen, bod: !o.bodOff, adc };
+      powerNote();
+      $.t = tick ? (Math.floor($.t / tickPer + 1e-9) + 1) * tickPer : Infinity; $.slept = true;
+      yield;
+      if (slp) wakeUp($.t);        // the millis() tick woke it
+    }
+    $.sleepMode = m => { avrSleep("set_sleep_mode()"); const md = SLEEP_OF[m]; if (!md) throw err(`set_sleep_mode(${m}): the modes are SLEEP_MODE_IDLE, SLEEP_MODE_ADC${tiny ? " and SLEEP_MODE_PWR_DOWN" : ", SLEEP_MODE_PWR_DOWN, SLEEP_MODE_PWR_SAVE and SLEEP_MODE_STANDBY"}`); sMode = md; $.t += K.stmt; };
+    $.sleepEn = on => { avrSleep(on ? "sleep_enable()" : "sleep_disable()"); sEn = !!on; $.t += K.stmt; };
+    $.sleepBod = () => { avrSleep("sleep_bod_disable()"); bodSkip = true; };
+    $.sleepCpu = function* () { avrSleep("sleep_cpu()"); if (!sEn) { warn("sleep_cpu() without sleep_enable() before it: the chip does not sleep"); return; } const b = bodSkip; bodSkip = false; yield* goSleep(sMode, { bodOff: b }); };
+    $.sleepNow = function* () { avrSleep("sleep_mode()"); const b = bodSkip; bodSkip = false; yield* goSleep(sMode, { bodOff: b }); };
+    $.wdtEnable = p => { avrSleep("wdt_enable()"); if (!(p >= 0 && p <= 9)) throw err("wdt_enable(): the times are WDTO_15MS to WDTO_8S"); wd.p = p; wd.rst = true; wd.ie = false; wdApply(); };
+    $.wdtDisable = () => { avrSleep("wdt_disable()"); wd.rst = false; wd.ie = false; wdApply(); };
+    $.wdtReset = () => { avrSleep("wdt_reset()"); if (wd.alarm) wd.alarm.t = $.t + wd.alarm.per; $.t += K.stmt; };
+    $.powerPart = (q, on) => { avrSleep(`power_${q}_${on ? "enable" : "disable"}()`); if (q === "timer0" || q === "all") t0off = !on; };
+    // the sleep registers (the boards whose registers are simulated)
+    const sleepReg = (name, v) => {
+      if (name === "SMCR") { sEn = (v & 1) === 1; sMode = SLEEP_OF[v & 14] || "idle"; }
+      else if (name === "MCUCR") {
+        if (tiny) { sEn = ((v >> 5) & 1) === 1; sMode = SLEEP_OF[v & 24] || "idle"; if ((v & 0x80) && !(v & 4)) bodSkip = true; }
+        else if ((v & 0x40) && !(v & 0x20)) bodSkip = true;
+      } else if (name === "WDTCSR" || name === "WDTCR") {
+        if (v & 0x10) return;       // the timed unlock (WDCE): the next write sets it
+        wd.ie = (v & 0x40) !== 0; wd.rst = (v & 8) !== 0; wd.p = Math.min(9, (((v >> 5) & 1) << 3) | (v & 7)); wdApply();
+      } else if (name === "PRR") t0off = (v & (tiny ? 4 : 0x20)) !== 0;
+    };
+    const wdReg = () => (wd.ie ? 0x40 : 0) | (wd.rst ? 8 : 0) | ((wd.p & 8) ? 0x20 : 0) | (wd.p & 7);
+    // LowPower (Rocket Scream): the watchdog as the timer, the converter and the detector off as asked
+    function* lpSleep(mode, period, adc, bod) {
+      avrSleep("LowPower");
+      if (!(period >= 0 && period <= 10)) throw err("LowPower: the time is SLEEP_15MS to SLEEP_8S, or SLEEP_FOREVER");
+      const sv = { ie: wd.ie, rst: wd.rst, p: wd.p };
+      if (period < 10) { wd.ie = true; wd.rst = false; wd.p = period; wd.lp = true; wdApply(); }
+      yield* goSleep(mode, { bodOff: !bod, adcOff: !adc });
+      if (period < 10) { wd.ie = sv.ie; wd.rst = sv.rst; wd.p = sv.p; wd.lp = false; wdApply(); }
+    }
+    const t0Arg = /2560/.test(board.chip) ? 5 : /32U4/.test(board.chip) ? 3 : 2;
+    $.lp = {
+      powerDown: (p, adc, bod) => lpSleep("down", p, adc, bod), powerSave: (p, adc, bod) => lpSleep("save", p, adc, bod), powerStandby: (p, adc, bod) => lpSleep("standby", p, adc, bod),
+      powerExtStandby: (p, adc, bod) => lpSleep("save", p, adc, bod), adcNoiseReduction: p => lpSleep("adc", p, 1, 1),
+      idle: function* (p, adc, ...r) { const sv = t0off; if (r[t0Arg] === 0) t0off = true; yield* lpSleep("idle", p, adc, 1); t0off = sv; }
+    };
+    // the ESP32: wake-up sources, light sleep (the sketch goes on after it), deep sleep (it starts again)
+    let wTimer = null, wExt0 = null, wExt1 = null, wGpio = false;
+    const gpioW = new Map();
+    const CAUSE = { ext0: 2, ext1: 3, timer: 4, gpio: 7 };
+    $.espWakeTimer = us => { espSleepOnly("esp_sleep_enable_timer_wakeup()"); if (!(us >= 0)) throw err("esp_sleep_enable_timer_wakeup(): the time is in microseconds, 0 or more"); wTimer = us * 1e-6; return 0; };
+    $.espWakeExt0 = (p, level) => { espSleepOnly("esp_sleep_enable_ext0_wakeup()"); wExt0 = { k: pin(p), lv: level ? 1 : 0 }; return 0; };
+    $.espWakeExt1 = (mask, mode) => {
+      espSleepOnly("esp_sleep_enable_ext1_wakeup()");
+      const ks = []; for (let i = 0; i < 40; i++) if (Math.floor(mask / Math.pow(2, i)) % 2 === 1) ks.push(pin(i));
+      if (!ks.length) throw err("esp_sleep_enable_ext1_wakeup(): the mask names no pin (1ULL << pin for each one)");
+      wExt1 = { ks, any: mode === 1 }; return 0;
+    };
+    $.espWakeGpio = () => { espSleepOnly("esp_sleep_enable_gpio_wakeup()"); wGpio = true; return 0; };
+    $.espGpioWake = (p, type) => { espSleepOnly("gpio_wakeup_enable()"); if (type !== 4 && type !== 5) throw err("gpio_wakeup_enable(): the level is GPIO_INTR_LOW_LEVEL or GPIO_INTR_HIGH_LEVEL"); gpioW.set(pin(p), type === 5 ? 1 : 0); return 0; };
+    $.espWakeOff = src => { espSleepOnly("esp_sleep_disable_wakeup_source()"); if (src === 1 || src === 4) wTimer = null; if (src === 1 || src === 2) wExt0 = null; if (src === 1 || src === 3) wExt1 = null; if (src === 1 || src === 7) wGpio = false; return 0; };
+    $.espCause = () => { espSleepOnly("esp_sleep_get_wakeup_cause()"); return lightCause || (rtcMem !== null || /^deep/.test(bootCause || "") ? CAUSE[(bootCause || "").slice(5)] || 0 : 0); };
+    $.espReason = () => (/^deep/.test(bootCause || "") ? 8 : bootCause === "soft" ? 3 : 1);
+    $.espRestart = function* () { if (!esp && !e82) throw err("ESP.restart() is for the ESP boards"); $.t += K.call; if ($.t > $.simT) yield; doReset("soft"); yield; };
+    function wakeEsp(t, cause) {
+      const s = slp; if (!s || !s.esp) return;
+      s.off();
+      if (s.mode === "deep") { slp = null; doReset("deep:" + cause); powerNote(); return; }
+      slp = null; lightCause = CAUSE[cause] || 0; $.t = t + 1e-3; woke = true; powerNote();
+    }
+    function* espSleep(kind) {
+      if (inIsr) throw err("the chip is put to sleep inside an interrupt routine");
+      $.t += K.call; if ($.t > $.simT) yield;
+      const deep = kind === "deep", t0 = $.t, added = [], was = new Map();
+      // a deep sleep lets go of every pin
+      if (deep) modes.forEach((md, k) => { if (md !== MODE.INPUT) { host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); } });
+      const pinsW = [];
+      if (wExt0) pinsW.push({ ks: [wExt0.k], test: () => host.read(wExt0.k) === wExt0.lv, cause: "ext0" });
+      if (wExt1) pinsW.push({ ks: wExt1.ks, test: () => (wExt1.any ? wExt1.ks.some(k => host.read(k) === 1) : wExt1.ks.every(k => host.read(k) === 0)), cause: "ext1" });
+      if (wGpio && !deep) gpioW.forEach((lv, k) => pinsW.push({ ks: [k], test: () => host.read(k) === lv, cause: "gpio" }));
+      if (wTimer === null && !pinsW.length) warn(`${deep ? "esp_deep_sleep_start()" : "esp_light_sleep_start()"} with nothing set to wake the chip (esp_sleep_enable_timer_wakeup() or a pin): it sleeps until it is reset`);
+      slp = { mode: kind, t0, esp: true, frozen: true, off() { added.forEach(a => alarms.delete(a)); was.forEach((fn, k) => { if (fn) taps.set(k, fn); else taps.delete(k); }); rewatch(); } };
+      if (wTimer !== null) { const a = { t: t0 + Math.max(wTimer, 1e-4), per: 0, wk: t => wakeEsp(t, "timer"), fn: null }; alarms.add(a); added.push(a); }
+      let now = null;
+      pinsW.forEach(w => { if (now === null && w.test()) now = w.cause; w.ks.forEach(k => { if (!was.has(k)) was.set(k, taps.get(k) || null); taps.set(k, (lv, t) => { if (w.test()) wakeEsp(t, w.cause); }); }); });
+      rewatch();
+      if (now !== null) { const a = { t: t0 + 1e-4, per: 0, wk: t => wakeEsp(t, now), fn: null }; alarms.add(a); added.push(a); }
+      powerNote();
+      $.t = Infinity; $.slept = true;
+      yield;
+      return 0;
+    }
+    $.espDeep = function* () { espSleepOnly("esp_deep_sleep_start()"); yield* espSleep("deep"); };
+    $.espLight = function* () { espSleepOnly("esp_light_sleep_start()"); return yield* espSleep("light"); };
+    $.espDeepSleep = function* (us) {
+      if (esp) { if (!low) throw err("sleep is not in the simulation for this board"); wTimer = us > 0 ? us * 1e-6 : null; yield* espSleep("deep"); return; }
+      if (!e82) throw err("ESP.deepSleep() is for the ESP boards");
+      // the ESP8266: its timer pulls GPIO16 low at the end; that wakes the chip only through its RST pin
+      $.t += K.call; if ($.t > $.simT) yield;
+      const k16 = board.pinOf(16), t0 = $.t;
+      modes.forEach((md, k) => { if (md !== MODE.INPUT) { host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); } });
+      slp = { mode: "deep", t0, esp: true, frozen: true, off() {} };
+      if (us > 0) {
+        alarms.add({ t: t0 + us * 1e-6, per: 0, fn: null, wk: () => { bootMem.cause = "deep:timer"; host.mode(k16, MODE.OUTPUT); host.write(k16, 0); } });
+        alarms.add({ t: t0 + us * 1e-6 + 2e-3, per: 0, fn: null, wk: () => { bootMem.cause = null; warn(`ESP.deepSleep(): its time ran out and the chip pulled ${board.pinName(k16)} (GPIO16) low, but nothing reset it: join ${board.pinName(k16)} to RST, or it sleeps for ever`); } });
+      } else warn("ESP.deepSleep(0) sleeps until the chip is reset");
+      powerNote();
+      $.t = Infinity; $.slept = true;
+      yield;
+    };
     const ee = $.ee = { d: kept("eeprom", () => new Uint8Array(board.eeprom || 1024).fill(255)), n: board.eeBegin ? 0 : board.eeprom || 1024, dirty: false };
     ee.ix = i => {
       if (!ee.n) throw err(`EEPROM.begin(size) has to come first on the ${esp ? "ESP32" : board.name}`);
@@ -2064,7 +2249,7 @@
       $, warnings: [], error: null, setupDone: false, serial: ser.out,
       // run from the circuit's time simT until the sketch has to wait: returns the time it waits for
       step(simT, quantum) {
-        if (run.error) return Infinity;
+        if (run.error || run.reset) return Infinity;
         $.simT = simT; if ($.t < simT) $.t = simT;
         $.lim = simT + quantum; $.act = false;
         try { main.next(); } catch (e) { fault(e); return Infinity; }
@@ -2073,7 +2258,7 @@
       // an accepted time t of the circuit: the watched pins' edges, the timers due, then the routines they call.
       // True when the main sketch has to go on now (the edge its pulseIn() waited for).
       poll(t) {
-        if (run.error) return false;
+        if (run.error || run.reset) return false;
         let wake = false;
         try {
           watch.forEach((was, k) => {
@@ -2089,19 +2274,28 @@
           });
           alarms.forEach(a => {
             if (a.t > t + 1e-12 + t * 1e-12) return;
-            raise(a.fn, a.t); if (a.hit) a.hit(a);
+            if (slp && slp.frozen && !a.wd && !a.wk) return;      // its timer stands still while the chip sleeps
+            if (a.wd) wdFire(a.t); else if (a.wk) a.wk(a.t); else raise(a.fn, a.t);
+            if (a.hit) a.hit(a);
             if (a.per > 0) { while (a.t <= t + 1e-12 + t * 1e-12) a.t += a.per; } else alarms.delete(a);
           });
           serve(t);
         } catch (e) { fault(e); return false; }
         if (wake) $.t = t;
+        if (woke) { woke = false; wake = true; }
         return wake;
       },
       // the next time a timer calls its routine; the pins watched for edges; anything of the kind going on
-      get alarm() { let m = Infinity; alarms.forEach(a => { if (a.t < m) m = a.t; }); return m; },
+      get alarm() { let m = Infinity; alarms.forEach(a => { if (slp && slp.frozen && !a.wd && !a.wk) return; if (a.t < m) m = a.t; }); return m; },
+      // asleep: { mode, wdt, bod, adc } for the supply current; null awake
+      get power() { return slp ? { mode: slp.mode, wdt: !!wd.alarm, bod: slp.bod !== false, adc: !!slp.adc, timed: this.alarm < Infinity } : null; },
       get watch() { return watch; },
       get fast() { return irq.size > 0 || alarms.size > 0 || pcint.some(Boolean); },
-      get notes() { return board.eeBegin && ee.dirty ? ["EEPROM was written without EEPROM.commit() after it: the real board would not keep the data"] : []; },
+      get notes() {
+        const out = board.eeBegin && ee.dirty ? ["EEPROM was written without EEPROM.commit() after it: the real board would not keep the data"] : [];
+        if (sawAdc) out.push(`the chip slept with its converter on, which takes about ${Math.round(low.adcOn * 1e6)} µA more: switch it off before sleeping (ADCSRA &= ~(1 << ADEN);) and on again after waking`);
+        return out;
+      },
       get line() { return $.l; }, get loops() { return $.loops; }, get active() { return $.act; },
       // bytes for a port; true when the sketch was waiting in a read of that port (readStringUntil, parseInt): it
       // goes on at t. A sketch in a delay() is left to finish it, as on the real board

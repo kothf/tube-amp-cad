@@ -1663,6 +1663,8 @@
           const g = e._gSeq === seq ? e._g : (e._gSeq = seq, e._g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw, mode.dc ? 0 : mode.h));
           e._g = g;
           for (let k = 4; k < nd.length; k++) { const gh = g[2 * (k - 4)], gl = g[2 * (k - 4) + 1]; if (gh > 0) stampG(nd[k], nd[1], gh); if (gl > 0) stampG(nd[k], nd[0], gl); }
+          // the chip asleep: what it then takes less than its awake current (which its own resistor carries)
+          { const gs = g[2 * (nd.length - 4)]; if (gs) stampG(nd[1], nd[0], gs); }
           break;
         }
         case "DISP": {
@@ -2192,6 +2194,7 @@
         const g = e._g || [], out = [];
         let ig = 0, iv = 0;
         for (let k = 4; k < nd.length; k++) { const ih = (g[2 * (k - 4)] || 0) * (v[k] - v[1]), il = (g[2 * (k - 4) + 1] || 0) * (v[k] - v[0]); out.push([nd[k], ih + il]); iv -= ih; ig -= il; }
+        { const is = (g[2 * (nd.length - 4)] || 0) * (v[1] - v[0]); iv += is; ig -= is; }
         out.push([nd[0], ig], [nd[1], iv]);
         return out;
       }
@@ -2298,6 +2301,7 @@
         const nd = e.nodes, g = e._g || [], v0 = vn(x, nd[0]), v1 = vn(x, nd[1]);
         let ig = 0, iv = 0;
         for (let j = 4; j < nd.length; j++) { const vj = vn(x, nd[j]), ih = (g[2 * (j - 4)] || 0) * (vj - v1), il = (g[2 * (j - 4) + 1] || 0) * (vj - v0); vals[k++] = ih + il; iv -= ih; ig -= il; }
+        { const is = (g[2 * (nd.length - 4)] || 0) * (v1 - v0); iv += is; ig -= is; }
         vals[k++] = ig; vals[k++] = iv;
         return;
       }

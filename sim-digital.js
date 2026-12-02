@@ -552,6 +552,8 @@
         // (at its end the chips' pulls that ran out inside it are let go: a 1-Wire slave's last 0 must not stay in the circuit's next step)
         burst(on) { if (!on && m.burst) { before(); seen(null); } m.burst = !!on; },
         latch(key, v) { m.pins.get(key).lvl = v; },
+        // the chip went to sleep or woke: its supply current changes at once
+        power() { sim.kick = true; },
         pwm(key, f, duty, until) {
           const p = m.pins.get(key);
           if (duty <= 0 || duty >= 1) { p.pwm = null; pinSet(m, p, OUT, duty >= 1 ? 1 : 0, m.t); mcuEdges(m, m.t); return; }
@@ -727,11 +729,33 @@
       const p0 = ports.find(q => q.port === 0);
       return { to: p0 ? p0.to : [], from: p0 ? p0.from : [], ports };
     }
+    // the time spent in each state (awake "run", a sleep mode, "off"), the board's own current in it, the times
+    // it went to sleep: for the sleep line of the report
+    function pwNote(m, t, key, amps) {
+      const w = m.pw || (m.pw = { last: null, key: "off", t: {}, amps: {}, starts: [] });
+      if (w.last !== null && t > w.last) w.t[w.key] = (w.t[w.key] || 0) + (t - w.last);
+      w.last = t;
+      if (key !== w.key && key !== "run" && key !== "off") w.starts.push(t);
+      w.key = key; if (amps !== undefined) w.amps[key] = amps;
+    }
     function mcuAdvance(m, t) {
       m.t = t;
+      mcuAdvance1(m, t);
+      const p = m.run && m.run.power;
+      pwNote(m, t, !m.powered ? "off" : p ? p.mode : "run", !m.powered ? 0 : p && m.board.low ? sleepAmps(m, p) : m.board.elec.idle);
+      if (p && p.timed && m.powered) m.pw.timed = true;
+    }
+    function mcuAdvance1(m, t) {
       const ok = mcuPower(m);
-      if (!ok) { if (m.powered) { m.powered = false; m.log.push({ t, s: "off" }); mcuReset(m, t); } return; }
-      if (!m.powered) { m.powered = true; if (t > 0) m.log.push({ t, s: "on" }); }
+      if (!ok) {
+        if (m.powered) {
+          // an ESP8266 in deep sleep pulls its own RST low through GPIO16: that is its waking, not a supply drop
+          const wake = !!(m.run && m.run.power && m.run.power.mode === "deep" && m.board.arch === "esp8266");
+          m.powered = false; m.woke = wake; m.log.push({ t, s: wake ? "wake" : "off" }); mcuReset(m, t);
+        }
+        return;
+      }
+      if (!m.powered) { m.powered = true; if (t > 0 && !m.woke) m.log.push({ t, s: "on" }); m.woke = false; }
       if (!m.comp.ok) return;
       if (!m.run) {
         if (m.boot === undefined) { m.boot = bootCheck(m); if (m.doubt === undefined) m.doubt = m.boot ? "" : bootDoubt(m); }
@@ -747,6 +771,13 @@
         const w = run.step(t - m.off, m.q);
         m.q = run.active ? Q_MIN : Math.min(run.fast ? Q_IRQ : Q_MAX, m.q * 2);
         m.soft = after(w);
+      }
+      // a watchdog reset, an ESP waking from deep sleep or restarting itself: the sketch starts again
+      if (run.reset) {
+        const why = run.reset;
+        m.log.push({ t, s: why === "wdt" ? "watchdog" : /^deep/.test(why) ? "wake" : "restart" });
+        mcuReset(m, t); m.soft = t * (1 + 1e-12) + 1e-9; sim.kick = true;
+        return;
       }
       m.alarm = after(run.alarm);
       if (m.rxq.length && m.rxq[0].due < m.soft) m.soft = Math.max(m.rxq[0].due, t * (1 + 1e-12) + 1e-12);
@@ -801,10 +832,20 @@
     // the share of [a, b] a PWM is high (its periods start at 0)
     const pwmHigh = (w, t) => { const u = t * w.f, k = Math.floor(u + 1e-12); return k * w.duty + Math.min(Math.max(u - k, 0), w.duty); };
     const pwmShare = (w, a, b) => Math.min(1, Math.max(0, (pwmHigh(w, b) - pwmHigh(w, a)) / ((b - a) * w.f)));
+    // what the board takes in the sketch's sleep (null: awake). p: { mode, wdt, bod, adc } from the sketch's run
+    function sleepAmps(m, p) {
+      const L = m.board.low; if (!p || !p.mode || !L) return null;
+      if (p.mode === "light" || p.mode === "deep") return L.rest + (L[p.mode] || 0);
+      const deep = p.mode !== "idle";
+      return L.rest + (L[p.mode] || 0) + (deep && p.wdt ? L.wdt : 0) + (deep && p.bod ? L.bod : 0) + (deep && p.adc && p.mode !== "adc" ? L.adcOn : 0);
+    }
+    sim.sleepAmps = sleepAmps;
     sim.mcuStamp = (id, t, steady, h) => {
       const m = mcus.get(id), keys = m.e.keys || [], el = m.board.elec;
       if (!m.kp) m.kp = keys.map(key => m.pins.get(key) || null);
-      const g = new Float64Array(keys.length * 2), kp = m.kp;
+      const g = new Float64Array(keys.length * 2 + 1), kp = m.kp;
+      // asleep: the chip's current less its awake one (a negative conductance beside the board's own resistor)
+      if (!steady && m.run && m.board.low) { const i = sleepAmps(m, m.run.power); if (i !== null) g[keys.length * 2] = (i - el.idle) / el.vcc; }
       for (let k = 0; k < kp.length; k++) {
         const p = kp[k]; if (!p) continue; const key = keys[k];
         let gh = 0, gl = 1 / el.leak;
@@ -832,7 +873,7 @@
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
           line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
-          buses: busReport(m),
+          buses: busReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
           pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
         };
       });
@@ -952,7 +993,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
+      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
