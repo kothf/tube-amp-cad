@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.301.0] - 2026-12-02
+
 ### Added
 - **Logic analyser decode in the Transient tab.** *+ Decode…* reads lanes as a bus: I²C (start, address with
   R or W, every byte, stop; an address nobody answers and a refused byte are marked), SPI (modes 0 to 3, a CS
