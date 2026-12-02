@@ -335,6 +335,31 @@ void loop() {
   delay(500);
 }
 ` },
+    { id: "acs712", name: "ACS712: measure a current", v5: true, arch: "avr", code: `// ACS712 current sensor (the 5 A one: 185 mV for each ampere): VCC on 5 V, GND to ground,
+// OUT on A0. The current to measure goes in at IP+ and out at IP-, in series with the load.
+// With no current OUT is half the supply: 512 on the converter.
+// For the 20 A part set SENS to 0.100, for the 30 A one to 0.066.
+const float SENS = 0.185;    // volts per ampere
+float zero = 512.0;
+
+float readOut() {            // the mean of 64 readings: one step alone is 26 mA
+  long sum = 0;
+  for (int k = 0; k < 64; k++) sum += analogRead(A0);
+  return sum / 64.0;
+}
+
+void setup() {
+  Serial.begin(9600);
+  // zero = readOut();       // if the load is off at start: takes out the sensor's zero error
+}
+
+void loop() {
+  float amps = (readOut() - zero) * 5.0 / 1024.0 / SENS;
+  Serial.print(amps, 2);
+  Serial.println(" A");
+  delay(500);
+}
+` },
     { id: "melody", name: "Buzzer: a short tune with tone()", arch: "avr", code: `// A passive buzzer on pin 8 through 100 ohm plays a short tune.
 // (An active buzzer needs no tone(): digitalWrite(pin, HIGH) makes it sound.)
 const int BUZZER = 8;

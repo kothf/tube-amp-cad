@@ -61,10 +61,17 @@
     printIRResultShort: "void/1/2", printIRSendUsage: "void/1", printIRResultRawFormatted: "void/1/2", printIRResultMinimal: "void/1", getProtocolString: "String/0", setReceivePin: "void/1" };
   const IR_PROTO = { UNKNOWN: 0, PULSE_WIDTH: 1, PULSE_DISTANCE: 2, APPLE: 3, DENON: 4, JVC: 5, LG: 6, LG2: 7, NEC: 8, NEC2: 9, ONKYO: 10, PANASONIC: 11, KASEIKYO: 12, RC5: 17, RC6: 18, SAMSUNG: 19, SAMSUNGLG: 20, SAMSUNG48: 21, SHARP: 22, SONY: 23 };
   const IRREMOTE = { lib: "IRremote", classes: { IRrecv: IRRECV, IRsend: {} }, objects: { IrReceiver: "IRrecv", IrSender: "IRsend" }, fields: { IRrecv: { decodedIRData: "IRData" } },
-    consts: Object.assign({ IRDATA_FLAGS_EMPTY: 0, IRDATA_FLAGS_IS_REPEAT: 1, IRDATA_FLAGS_IS_AUTO_REPEAT: 2, IRDATA_FLAGS_PARITY_FAILED: 4, IRDATA_FLAGS_TOGGLE_BIT: 8, IRDATA_FLAGS_WAS_OVERFLOW: 0x40, IRDATA_FLAGS_IS_MSB_FIRST: 0x80, ENABLE_LED_FEEDBACK: 1, DISABLE_LED_FEEDBACK: 0, REPEAT: 0xFFFFFFFF, RAW_BUFFER_LENGTH: 200 }, IR_PROTO),
+    consts: Object.assign({ IRDATA_FLAGS_EMPTY: 0, IRDATA_FLAGS_IS_REPEAT: 1, IRDATA_FLAGS_IS_AUTO_REPEAT: 2, IRDATA_FLAGS_PARITY_FAILED: 4, IRDATA_FLAGS_TOGGLE_BIT: 8, IRDATA_FLAGS_WAS_OVERFLOW: 0x40, IRDATA_FLAGS_IS_MSB_FIRST: 0x80, ENABLE_LED_FEEDBACK: 1, DISABLE_LED_FEEDBACK: 0, REPEAT: 0xFFFFFFFF, RAW_BUFFER_LENGTH: 200, VERSION_IRREMOTE: "4.4.1" }, IR_PROTO),
     pre: "struct IRData { int protocol; uint16_t address; uint16_t command; uint16_t extra; uint32_t decodedRawData; uint16_t numberOfBits; uint8_t flags; }; struct decode_results { int decode_type; uint16_t address; uint32_t value; uint16_t bits; uint16_t command; bool isRepeat; uint16_t rawlen; bool overflow; };" };
+  // two libraries share the name ACS712.h: Rob Tillaart's (ACS712 ACS(A0, 5.0, 1023, 185)) and rkoptev's
+  // (ACS712 sensor(ACS712_05B, A0)); the constructor's first argument tells which one a sketch means
+  const ACS_M = { mA_DC: "float/0/1", mA_AC: "float/0/2", mA_AC_sampling: "float/0/2", mA_peak2peak: "float/0/2", autoMidPoint: "int/0/2", autoMidPointDC: "int/0/1", setMidPoint: "int/1", getMidPoint: "int/0", incMidPoint: "int/0", decMidPoint: "int/0", resetMidPoint: "int/0",
+    setFormFactor: "void/0/1", getFormFactor: "float/0", setNoisemV: "void/0/1", getNoisemV: "int/0", mVNoiseLevel: "float/0/2", suppressNoise: "void/1", setmVperAmp: "void/1", getmVperAmp: "float/0", getmAPerStep: "float/0", getAmperePerStep: "float/0",
+    detectFrequency: "float/0/1", setMicrosAdjust: "void/0/1", getMicrosAdjust: "float/0", getMinimum: "int/0/1", getMaximum: "int/0/1",
+    calibrate: "int/0", setZeroPoint: "void/1", setSensitivity: "void/1", getCurrentDC: "float/0", getCurrentAC: "float/0/1" };
+  const ACS_LIB = { lib: "ACS712", classes: { ACS712: ACS_M }, consts: { ACS712_05B: 0x7105, ACS712_20A: 0x7120, ACS712_30A: 0x7130, ACS712_FF_SINUS: Math.SQRT1_2, ACS712_FF_SQUARE: 1, ACS712_FF_TRIANGLE: 1 / Math.sqrt(3), ACS712_FF_SAWTOOTH: 1 / Math.sqrt(3), ACS712_DEFAULT_FREQ: 50, ACS712_DEFAULT_NOISE: 21, ACS712_LIB_VERSION: "0.3.10" } };
   const HEADERS = {
-    "IRremote.h": IRREMOTE, "IRremote.hpp": IRREMOTE,
+    "IRremote.h": IRREMOTE, "IRremote.hpp": IRREMOTE, "ACS712.h": ACS_LIB,
     "SPI.h": { lib: "SPI", classes: { SPIClass: SPI_M, SPISettings: {} }, objects: { SPI: "SPIClass" }, consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3, SPI_CLOCK_DIV2: 2, SPI_CLOCK_DIV4: 4, SPI_CLOCK_DIV8: 8, SPI_CLOCK_DIV16: 16, SPI_CLOCK_DIV32: 32, SPI_CLOCK_DIV64: 64, SPI_CLOCK_DIV128: 128 } },
     "OneWire.h": { lib: "OneWire", classes: { OneWire: ONEWIRE }, consts: {} },
     "DallasTemperature.h": { lib: "DallasTemperature", classes: { DallasTemperature: DALLAS }, consts: { DEVICE_DISCONNECTED_C: -127, DEVICE_DISCONNECTED_F: -196.6, DEVICE_DISCONNECTED_RAW: -7040 }, uses: ["OneWire.h"], pre: "typedef uint8_t DeviceAddress[8];" },
@@ -1087,7 +1094,90 @@
     }
     const irReceiver = IRrecv([]);
 
-    const CTORS = { IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // ---- ACS712: Rob Tillaart's library (0.3) and rkoptev's, both plain analogRead() with arithmetic ----
+    // The loops are the libraries' own: they sample for a mains period by micros(), so how many samples a
+    // period holds follows the board's converter (about 170 on an UNO at 50 Hz)
+    function ACS712(a) {
+      const o = {}, us = () => $.t * 1e6, rd = function* () { return yield* $.analogRead(pin); }, f32 = Math.fround;
+      const old = a.length >= 1 && a[0] >= 0x7100 && a[0] <= 0x7130;
+      if (!a.length) throw ctx.err("ACS712 needs its pin: ACS712 ACS(A0, 5.0, 1023, 185); (or ACS712 sensor(ACS712_05B, A0); with the other library of this name)");
+      const pin = old ? a[1] : a[0];
+      if (old && a.length < 2) throw ctx.err("ACS712 sensor(ACS712_05B, A0): the pin is missing");
+      // rkoptev's
+      let zero = 512, sens = old ? (a[0] === 0x7120 ? 0.100 : a[0] === 0x7130 ? 0.066 : 0.185) : 0.185;
+      o.calibrate = function* () { let acc = 0; for (let i = 0; i < 10; i++) acc = (acc + (yield* rd())) & 0xffff; zero = Math.trunc(acc / 10); return zero; };
+      o.setZeroPoint = function* (z) { zero = z | 0; };
+      o.setSensitivity = function* (s) { sens = +s; };
+      o.getCurrentDC = function* () { let acc = 0; for (let i = 0; i < 10; i++) acc += (yield* rd()) - zero; acc = (acc << 16) >> 16; return f32(acc / 10.0 / 1023.0 * 5.0 / sens); };
+      o.getCurrentAC = function* (fr) { const period = Math.trunc(1e6 / (fr || 50)), t0 = us(); let sum = 0, n = 0; while (us() - t0 < period) { const i = (yield* rd()) - zero; sum += i * i; n++; } return f32(Math.sqrt(Math.trunc(sum / n)) / 1023.0 * 5.0 / sens); };
+      // Rob Tillaart's
+      const volts = a.length > 1 && !old ? +a[1] : 5.0, maxADC = a.length > 2 && !old ? a[2] | 0 : 1023;
+      let mVperA = a.length > 3 && !old ? +a[3] : 100, mVstep = 1000.0 * volts / maxADC, mAstep = 1000.0 * mVstep / mVperA, mid = maxADC >> 1, ff = Math.SQRT1_2, noise = 21, quiet = false, adj = 1.0;
+      const read = function* () { let v = yield* rd(); if (quiet) { v += yield* rd(); v += yield* rd(); v = Math.trunc((v + 1) / 3); } return v; };
+      const per = fr => Math.round(1e6 / (fr || 50)), cyc = c => (c === undefined || c < 1 ? 1 : c | 0);
+      o.mA_peak2peak = function* (fr, cycles) {
+        const period = per(fr), n = cyc(cycles); let sum = 0;
+        for (let i = 0; i < n; i++) { let mn = yield* rd(), mx = mn; const t0 = us(); while (us() - t0 < period) { const v = yield* read(); if (v < mn) mn = v; else if (v > mx) mx = v; } sum += mx - mn; }
+        return f32(sum * mAstep / n);
+      };
+      o.mA_AC = function* (fr, cycles) {
+        const period = per(fr), n = cyc(cycles), zl = Math.round(noise / mVstep); let sum = 0;
+        for (let i = 0; i < n; i++) {
+          let samples = 0, zeros = 0, mn = yield* rd(), mx = mn; const t0 = us();
+          while (us() - t0 < period) { samples++; const v = yield* read(); if (v < mn) mn = v; else if (v > mx) mx = v; if (Math.abs(v - mid) <= zl) zeros++; }
+          // the library's own form factor correction: the part of the period the current is not zero
+          sum += (mx - mn) * (zeros > samples * 0.025 ? Math.sqrt(1.0 - zeros / samples) * ff : ff);
+        }
+        return f32(0.5 * sum * mAstep / n);
+      };
+      o.mA_AC_sampling = function* (fr, cycles) {
+        const period = per(fr), n = cyc(cycles); let sum = 0;
+        for (let i = 0; i < n; i++) { let samples = 0, sq = 0; const t0 = us(); while (us() - t0 < period) { samples++; const c = (yield* read()) - mid; sq += c * c; } sum += Math.sqrt(sq / samples); }
+        return f32(sum * mAstep / n);
+      };
+      o.mA_DC = function* (samples) { const n = cyc(samples); let sum = 0; for (let i = 0; i < n; i++) sum += yield* read(); return f32((sum / n - mid) * mAstep); };
+      o.autoMidPoint = function* (fr, cycles) {
+        const two = Math.round(2e6 / (fr || 50)), n = cyc(cycles); let total = 0;
+        for (let i = 0; i < n; i++) { let sub = 0, samples = 0; const t0 = us(); while (us() - t0 < two) { sub += yield* rd(); samples++; } total += Math.trunc(sub / samples); }
+        mid = Math.trunc((total + (n >> 1)) / n); return mid;
+      };
+      o.autoMidPointDC = function* (cycles) { const n = cyc(cycles); let total = 0; for (let i = 0; i < n; i++) total += yield* rd(); mid = Math.trunc(total / n); return mid; };
+      o.setMidPoint = function* (m) { if (m <= maxADC) mid = m | 0; return mid; };
+      o.getMidPoint = function* () { return mid; };
+      o.incMidPoint = function* () { if (mid + 1 <= maxADC) mid++; return mid; };
+      o.decMidPoint = function* () { if (mid > 0) mid--; return mid; };
+      o.resetMidPoint = function* () { mid = maxADC >> 1; return mid; };
+      o.setFormFactor = function* (v) { ff = v === undefined ? Math.SQRT1_2 : +v; };
+      o.getFormFactor = function* () { return f32(ff); };
+      o.setNoisemV = function* (v) { noise = v === undefined ? 21 : v & 255; };
+      o.getNoisemV = function* () { return noise; };
+      o.mVNoiseLevel = function* (fr, cycles) { return f32(0.5 * (yield* o.mA_peak2peak(fr, cycles)) * mVperA * 0.001); };
+      o.suppressNoise = function* (f) { quiet = !!f; };
+      o.setmVperAmp = function* (v) { mVperA = +v; mAstep = 1000.0 * mVstep / mVperA; };
+      o.getmVperAmp = function* () { return f32(mVperA); };
+      o.getmAPerStep = function* () { return f32(mAstep); };
+      o.getAmperePerStep = function* () { return f32(mAstep * 0.001); };
+      o.getMinimum = function* (ms) { let mn = yield* rd(); const t0 = us(), d = (ms === undefined ? 20 : ms) * 1000; while (us() - t0 < d) { const v = yield* rd(); if (v < mn) mn = v; } return mn; };
+      o.getMaximum = function* (ms) { let mx = yield* rd(); const t0 = us(), d = (ms === undefined ? 20 : ms) * 1000; while (us() - t0 < d) { const v = yield* rd(); if (v > mx) mx = v; } return mx; };
+      // the library's way: the lowest and highest over one slow period, then ten rises through the upper quarter
+      o.detectFrequency = function* (minimal) {
+        let mn = yield* rd(), mx = mn; const span = Math.round(1e6 / (minimal || 40)), t0 = us();
+        while (us() - t0 < span) { const v = yield* rd(); if (v < mn) mn = v; if (v > mx) mx = v; }
+        if (mx - mn < 4) return 0;
+        const q1 = (3 * mn + mx) / 4, q3 = (mn + 3 * mx) / 4, limit = us() + 12 * span; let t1 = 0, n = -1;
+        while (n < 10 && us() < limit) {
+          while ((yield* rd()) > q1) if (us() > limit) return 0;
+          while ((yield* rd()) <= q3) if (us() > limit) return 0;
+          if (n < 0) t1 = us(); n++;
+        }
+        return n > 0 ? f32(adj * 1e6 * n / (us() - t1)) : 0;
+      };
+      o.setMicrosAdjust = function* (v) { adj = v === undefined ? 1.0 : +v; };
+      o.getMicrosAdjust = function* () { return f32(adj); };
+      return o;
+    }
+
+    const CTORS = { ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       make(name, args) {

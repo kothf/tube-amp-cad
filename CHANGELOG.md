@@ -6,6 +6,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.294.0] - 2026-12-02
+
+### Added
+- **ACS712 current sensor** (palette group Sensors & actuators; ±5 A, ±20 A and ±30 A): the blue Hall-effect module.
+  The current runs from IP+ to IP− through 1.2 mΩ, isolated from the rest; OUT is half the supply plus 185, 100 or
+  66 mV for each ampere, in both directions, for DC and AC. Middle and sensitivity follow the supply (ratiometric),
+  the output stops 0.3 V from the rails past the range, and the chip's 1.7 kΩ with the **Filter capacitor** sets the
+  bandwidth. **Zero error** shifts the middle as a real part's is off.
+  - The inspector shows the supply, the current and the output with its zero, and says when the supply is too low
+    for it or the current is over its range.
+  - Example sketch **ACS712: measure a current** in the Code window.
+  - The two libraries called `ACS712.h` are built in; the constructor tells which a sketch means. Rob Tillaart's:
+    `ACS712 ACS(A0, 5.0, 1023, 185)`, `autoMidPoint`, `autoMidPointDC`, `mA_DC`, `mA_AC`, `mA_AC_sampling`,
+    `mA_peak2peak`, `detectFrequency`, the midpoint, form factor and noise calls. rkoptev's:
+    `ACS712 sensor(ACS712_05B, A0)`, `calibrate`, `getCurrentDC`, `getCurrentAC`, `setZeroPoint`, `setSensitivity`.
+    Their sampling loops are the libraries' own.
+  - **Checks** name a sensor whose supply is outside 4.5 to 5.5 V and one whose current's peak is over its range.
+- Sketches: `__FILE__`, `__DATE__`, `__TIME__` and `__LINE__`, and the libraries' version texts
+  (`ACS712_LIB_VERSION`, `VERSION_IRREMOTE`); they join the texts beside them, so IRremote's and other examples'
+  banner lines (`F("START " __FILE__ " from " __DATE__)`) now compile.
+
+### Changed
+- `"text" + number` in a sketch is no longer refused: C++ compiles it (it moves along the text and does not join
+  the two), so it runs here as on a board, with a note that says what it does and to write `String("text") + number`.
+- A changeover switch flipped under **Run live** now changes over in the running circuit; before, the run stopped
+  as if the circuit had been redrawn.
+
+### Fixed
+- `round()` of anything but a constant stopped a sketch with "v_… is not defined" (since 3.275.0).
+  - On the board: the module's footprint (two screw terminals, a 3-pin header) or wired from the panel; a line in
+    the bill of materials; its output counts as a driven pin in the electrical rules check.
+
 ## [3.293.0] - 2026-12-02
 
 ### Added

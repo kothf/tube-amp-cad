@@ -717,3 +717,16 @@ test("the Servo library turns a servo: write(90) is a 1472 µs pulse every 20 ms
   const lowest = Math.min(...q.track.map(p => p[1])); near(lowest, a0, 0.1, "write(0) is a 544 µs pulse: 4.2° on this servo");
   const up = q.track.filter(p => p[0] > 0.3), took = up[up.length - 2][0] - up[0][0]; near(took, (a90 - a0) / 600, 0.002, "the way up at 600°/s");
 });
+
+test("round() of a variable, the compiler's own texts, and a text plus a number as C++ takes it", () => {
+  // round() of anything but a constant used to stop the sketch ("v_x is not defined")
+  let r = run(sketch("float a = analogRead(A0) * 0.01; int n = round(a / 0.76); Serial.println(n); Serial.println(round(-2.5)); const int K = round(3.6); Serial.println(K); Serial.println(lround(a));"), { volts: { A0: 1.5 } });
+  assert.deepEqual(r.errors, undefined); assert.deepEqual(lines(r).map(s => s.trim()), ["4", "-3", "4", "3"]);
+  // __FILE__, __DATE__ and __TIME__ are texts and join the texts beside them; __LINE__ is the line's number
+  r = run('void setup() { Serial.begin(9600);\nSerial.println(__FILE__);\nSerial.println(F("START " __FILE__ " from " __DATE__));\nSerial.println(__LINE__);\n}\nvoid loop() {}');
+  assert.deepEqual(lines(r).map(s => s.trim()), ["sketch.ino", "START sketch.ino from Jan  1 2026", "4"]);
+  // "text" + number compiles in C++ and moves along the text: it runs here the same way, with a note
+  r = run(sketch('int zero = 5; Serial.println("Zero point = " + zero); Serial.println("abc" + 100); Serial.println(String("Zero point = ") + zero);'));
+  assert.deepEqual(lines(r).map(s => s.trim()), ["point =", "", "Zero point = 5"]);
+  assert.ok(r.warnings.some(w => /does not join them in C\+\+/.test(w)), "the note says what C++ does with it");
+});

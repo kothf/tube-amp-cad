@@ -59,8 +59,14 @@ import { cad, check, ctx, open } from "./harness.mjs";
   await p.evaluate(() => { const S = TubeCAD.state; S.comps = S.comps.filter(c => c.type === "frame"); TubeCAD.commit(); });
   const b = await openIn(p, "#s=Ab3xK9_qZ0");
   check(b.same && b.board && !b.asked, "the short link (#s=<id>, where /s/<id> leads) opens the same circuit and board from the store");
-  await p.evaluate(() => { location.hash = "#s=NoSuchId00"; });
-  await p.waitForFunction(() => /no design is stored/.test(document.body.textContent), null, { timeout: 15000 });
+  // the message is caught as it is written: the simulation of the design just opened may finish a moment later
+  // and put its own line in the status bar over it
+  await p.evaluate(() => {
+    window.__noDesign = false;
+    new MutationObserver(() => { if (/no design is stored/.test(document.body.textContent)) window.__noDesign = true; }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    location.hash = "#s=NoSuchId00";
+  });
+  await p.waitForFunction(() => window.__noDesign || /no design is stored/.test(document.body.textContent), null, { timeout: 15000 });
   check(true, "a short link to an unknown id says so");
   await p.close();
   await ctx.unroute(/\/api\/share(\/[^/]+)?$/);
