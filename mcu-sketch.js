@@ -840,10 +840,13 @@
             return { c: `${a.c}.m_${n.name}`, t: f.type, lv: a.lv !== false };
           }
           if (a.t.k === "stub") return { c: "0", t: INT };
+          // a library object's own data (IrReceiver.decodedIRData): a struct its header declares
+          if (a.t.k === "lib") { const cls = stubNames.dlibs.get(a.t.name), st = cls && cls.fields && cls.fields[n.name]; if (st) return { c: `${a.c}.${n.name}`, t: structType(st, n.tok), lv: true }; }
           return fail(`a ${tname(a.t)} has no member "${n.name}" (a method needs its brackets)`, n.tok);
         }
         case "Call": return call(n);
-        case "Addr": { const q = n.a.kind === "Id" ? lookup(n.a.name) : null; if (q && q.type.k === "obj") return ex(n.a); const a = ex(n.a); if (a.t.k === "lib") return a; }
+        // (&results and &Serial handed to a library: the struct or the port itself)
+        case "Addr": { const q = n.a.kind === "Id" ? lookup(n.a.name) : null; if (q && q.type.k === "obj") return ex(n.a); const a = ex(n.a); if (a.t.k === "lib" || a.t.k === "struct" || a.t.k === "serial") return a; }
         // falls through
         case "AddrNo": fail("& (the address of a variable) is not supported in the simulation: pass the variable itself, or use a reference parameter", n.tok); break;
         case "Deref": fail("* (pointers) is not supported in the simulation: use an array or a reference parameter", n.tok); break;
@@ -1084,7 +1087,8 @@
     // a value handed to a library: a number, text, an array (a bitmap, a custom character) or a library object
     function libArg(e, tok) {
       if (e.t.k === "lib") return e.c;
-      if (e.t.k === "string" || e.t.k === "array") return e.c;
+      if (e.t.k === "string" || e.t.k === "array" || e.t.k === "struct") return e.c;
+      if (e.t.k === "serial") return "null";
       if (isText(e.t)) return `$.cs(${e.c})`;
       if (isNum(e.t)) return e.c;
       return fail(`a ${tname(e.t)} cannot be handed to a library`, tok);
@@ -1137,7 +1141,7 @@
         const cls = stubNames.dlibs.get(o.t.name), spec = cls && root.McuLibs.methodOf(cls, m), on = o.t.name;
         if (!spec) fail(`${on}.${m}() is not in the simulation`, n.tok);
         if (a.length < spec.lo || a.length > spec.hi) fail(`${on}.${m}() takes ${spec.lo === spec.hi ? spec.lo : `${spec.lo} to ${spec.hi}`} argument${spec.hi === 1 ? "" : "s"}, not ${a.length}`, n.tok);
-        const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : BT[spec.ret] || INT;
+        const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : spec.ret === "String" ? STR : BT[spec.ret] || INT;
         if (m === "print" || m === "println") {
           const s = a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""';
           return { c: `(yield* ${o.c}.${m}(${s}))`, t: rt };
@@ -1596,7 +1600,7 @@
       modes.set(k, MODE.OUTPUT); host.dac(k, Math.max(0, Math.min(255, v | 0)) / 255); $.act = true;
     };
     // the display libraries' objects (mcu-libs.js)
-    $.L = root.McuLibs ? root.McuLibs.runtime({ $, host, board, K, pin, warn, err }) : null;
+    $.L = root.McuLibs ? root.McuLibs.runtime({ $, host, board, K, pin, warn, err, listen: (k, fn) => { if (fn) taps.set(k, fn); else taps.delete(k); rewatch(); if (fn) watch.set(k, host.read(k)); } }) : null;
     $.dacDisable = function* (p) { const k = pin(p); if ($.t > $.simT) yield; host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); $.act = true; };
     // time
     $.delay = function* (ms) {
@@ -1624,8 +1628,10 @@
     const alarms = new Set();     // timer events: { t: next time, per: period (0: once), fn, hit(a) }
     const pend = [];              // routines waiting to run: { fn, t }
     let ien = true, inIsr = false, crit = 0, wait = null, isrEnd = 0, vect = {};
+    const taps = new Map();       // a library listening to a pin's edges (IRremote): key -> fn(level, t)
     function rewatch() {
       const keys = new Set(irq.keys());
+      taps.forEach((fn, k) => keys.add(k));
       pcint.forEach(g => { if (g) g.keys.forEach(k => keys.add(k)); });
       if (wait) keys.add(wait.k);
       [...watch.keys()].forEach(k => { if (!keys.has(k)) watch.delete(k); });
@@ -1989,6 +1995,7 @@
             const lv = host.read(k), q = irq.get(k);
             if (lv !== was) {
               watch.set(k, lv);
+              if (taps.has(k)) taps.get(k)(lv, t);
               if (q && (q.mode === 1 || (q.mode === 3 && lv) || (q.mode === 2 && !lv))) raise(q.fn, t);
               pcint.forEach(g => { if (g && g.keys.has(k)) raise(g.fn, t); });
               if (wait && wait.k === k && lv === wait.want && !wait.hit) { wait.hit = true; wake = true; }
@@ -2053,6 +2060,7 @@
         }
         const lib = P.STUB_HEADERS[h];
         if (lib) { const s = STUB_SETS[lib]; s.classes.forEach(c => stubNames.classes.add(c)); s.objects.forEach(o => stubNames.objects.add(o)); Object.assign(stubNames.consts, s.consts); warnings.push({ line, msg: `${lib} does nothing in the simulation: its calls answer 0 (the sketch still works on the real board)` }); return; }
+        if (h === "PinDefinitionsAndMore.h") throw new SketchError('#include "PinDefinitionsAndMore.h": that file comes with the IRremote examples and only names the pins. Leave the line out and write the pin yourself: #define IR_RECEIVE_PIN 2', line, 1);
         if (P.LATER_HEADERS[h]) throw new SketchError(`#include <${h}>: ${P.LATER_HEADERS[h]} is not in the simulation yet (it still works on the real board)`, line, 1);
         throw new SketchError(`#include <${h}>: this library is not in the simulation (it still works on the real board)`, line, 1);
       });

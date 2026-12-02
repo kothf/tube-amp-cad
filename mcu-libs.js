@@ -56,7 +56,15 @@
   const DALLAS = { begin: "void/0", getDeviceCount: "uint8_t/0", getDS18Count: "uint8_t/0", requestTemperatures: "void/0", requestTemperaturesByIndex: "bool/1", requestTemperaturesByAddress: "bool/1", getTempCByIndex: "float/1", getTempFByIndex: "float/1",
     getTempC: "float/1", getTempF: "float/1", getAddress: "bool/2", validAddress: "bool/1", isConnected: "bool/1", setResolution: "void/1/2", getResolution: "uint8_t/0/1", setWaitForConversion: "void/1", getWaitForConversion: "bool/0",
     isConversionComplete: "bool/0", toFahrenheit: "float/1", toCelsius: "float/1", isParasitePowerMode: "bool/0", millisToWaitForConversion: "int16_t/0/1" };
+  // IRremote (4.x; the 2.x names too): the receiver. Sending (IrSender) is not in the simulation
+  const IRRECV = { begin: "void/1/3", enableIRIn: "void/0", disableIRIn: "void/0", start: "void/0", stop: "void/0", end: "void/0", decode: "bool/0/1", resume: "void/0", isIdle: "bool/0", available: "bool/0", blink13: "void/1",
+    printIRResultShort: "void/1/2", printIRSendUsage: "void/1", printIRResultRawFormatted: "void/1/2", printIRResultMinimal: "void/1", getProtocolString: "String/0", setReceivePin: "void/1" };
+  const IR_PROTO = { UNKNOWN: 0, PULSE_WIDTH: 1, PULSE_DISTANCE: 2, APPLE: 3, DENON: 4, JVC: 5, LG: 6, LG2: 7, NEC: 8, NEC2: 9, ONKYO: 10, PANASONIC: 11, KASEIKYO: 12, RC5: 17, RC6: 18, SAMSUNG: 19, SAMSUNGLG: 20, SAMSUNG48: 21, SHARP: 22, SONY: 23 };
+  const IRREMOTE = { lib: "IRremote", classes: { IRrecv: IRRECV, IRsend: {} }, objects: { IrReceiver: "IRrecv", IrSender: "IRsend" }, fields: { IRrecv: { decodedIRData: "IRData" } },
+    consts: Object.assign({ IRDATA_FLAGS_EMPTY: 0, IRDATA_FLAGS_IS_REPEAT: 1, IRDATA_FLAGS_IS_AUTO_REPEAT: 2, IRDATA_FLAGS_PARITY_FAILED: 4, IRDATA_FLAGS_TOGGLE_BIT: 8, IRDATA_FLAGS_WAS_OVERFLOW: 0x40, IRDATA_FLAGS_IS_MSB_FIRST: 0x80, ENABLE_LED_FEEDBACK: 1, DISABLE_LED_FEEDBACK: 0, REPEAT: 0xFFFFFFFF, RAW_BUFFER_LENGTH: 200 }, IR_PROTO),
+    pre: "struct IRData { int protocol; uint16_t address; uint16_t command; uint16_t extra; uint32_t decodedRawData; uint16_t numberOfBits; uint8_t flags; }; struct decode_results { int decode_type; uint16_t address; uint32_t value; uint16_t bits; uint16_t command; bool isRepeat; uint16_t rawlen; bool overflow; };" };
   const HEADERS = {
+    "IRremote.h": IRREMOTE, "IRremote.hpp": IRREMOTE,
     "SPI.h": { lib: "SPI", classes: { SPIClass: SPI_M, SPISettings: {} }, objects: { SPI: "SPIClass" }, consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3, SPI_CLOCK_DIV2: 2, SPI_CLOCK_DIV4: 4, SPI_CLOCK_DIV8: 8, SPI_CLOCK_DIV16: 16, SPI_CLOCK_DIV32: 32, SPI_CLOCK_DIV64: 64, SPI_CLOCK_DIV128: 128 } },
     "OneWire.h": { lib: "OneWire", classes: { OneWire: ONEWIRE }, consts: {} },
     "DallasTemperature.h": { lib: "DallasTemperature", classes: { DallasTemperature: DALLAS }, consts: { DEVICE_DISCONNECTED_C: -127, DEVICE_DISCONNECTED_F: -196.6, DEVICE_DISCONNECTED_RAW: -7040 }, uses: ["OneWire.h"], pre: "typedef uint8_t DeviceAddress[8];" },
@@ -90,7 +98,7 @@
       const H = HEADERS[h]; if (!H || out.libs.includes(H.lib)) return;
       out.libs.push(H.lib);
       (H.uses || []).forEach(add);
-      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c] }));
+      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c], fields: (H.fields || {})[c] }));
       Object.entries(H.objects || {}).forEach(([o, c]) => out.objects.set(o, c));
       Object.assign(out.consts, H.consts);
       if (H.u8g2) out.u8g2 = true;
@@ -994,9 +1002,94 @@
       return o;
     }
 
-    const CTORS = { LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // ---- IRremote (4.4): the receiver, on a pin an infrared receiver's output is wired to ----
+    // The real library samples the pin every 50 µs from a timer and decodes when a gap of 8 ms ends a frame;
+    // here the pin's edges are timed as they come. A frame stays until resume(), as the real one's does
+    function IRrecv(a) {
+      const o = {}, GAP = 8e-3, D = o.decodedIRData = { m_protocol: 0, m_address: 0, m_command: 0, m_extra: 0, m_decodedRawData: 0, m_numberOfBits: 0, m_flags: 0 };
+      let k = null, on = false, buf = [], stopped = false, lastEdge = -1, prev = null, prevEnd = -1, done = false, legacy = a && a.length ? a[0] : null, said = false;
+      const NAMES = { 0: "UNKNOWN", 8: "NEC", 19: "Samsung", 23: "Sony" };
+      const tap = (lv, t) => {
+        if (!stopped) {
+          if (!buf.length) { if (!lv && (lastEdge < 0 || t - lastEdge >= GAP)) buf.push(t); }
+          else if (!lv && t - lastEdge >= GAP) stopped = true;   // the next frame came before this one was read
+          else if (buf.length < 200) buf.push(t);
+        }
+        lastEdge = t;
+      };
+      const listen = function* (p) {
+        if (p !== undefined && p !== null) { if (k) ctx.listen(k, null); k = ctx.pin(p); }
+        if (!k) throw ctx.err("IrReceiver.begin(pin) needs the pin the receiver's output is on");
+        yield* sync(); ctx.listen(k, tap); on = true; buf = []; stopped = false; done = false; lastEdge = -1; wait(K.call);
+      };
+      o.begin = function* (p) { yield* listen(p); };
+      o.setReceivePin = function* (p) { if (k && on) ctx.listen(k, null); k = ctx.pin(p); if (on) ctx.listen(k, tap); };
+      o.enableIRIn = o.start = function* () { yield* listen(legacy); };
+      o.disableIRIn = o.stop = o.end = function* () { if (k) ctx.listen(k, null); on = false; };
+      o.resume = function* () { buf = []; stopped = false; done = false; wait(K.call); };
+      o.blink13 = function* () {};
+      const near = (v, us) => v > us * 0.72e-6 && v < us * 1.28e-6;
+      const rev = (v, n) => { let r = 0; for (let i = 0; i < n; i++) if ((v >>> i) & 1) r |= 1 << (n - 1 - i); return r >>> 0; };
+      // the marks and the spaces between the edges (seconds), from the first mark
+      function parse() {
+        const d = []; for (let i = 0; i + 1 < buf.length; i++) d.push(buf[i + 1] - buf[i]);
+        const set = (proto, addr, cmd, raw, bits, flags) => {
+          const rep = !(flags & 1) && prev && prev.proto === proto && prev.addr === addr && prev.cmd === cmd && buf[0] - prevEnd < 0.1 ? 2 | 1 : 0;
+          Object.assign(D, { m_protocol: proto, m_address: addr, m_command: cmd, m_extra: 0, m_decodedRawData: raw >>> 0, m_numberOfBits: bits, m_flags: flags | (rep ? 1 : 0) });
+          if (proto) prev = { proto, addr, cmd };
+          prevEnd = buf[buf.length - 1];
+        };
+        // pulse distance bits (NEC, Samsung): 560 µs marks, the space says 0 or 1; low bit first
+        const dist = n => { if (d.length < 2 + 2 * n + 1) return null; let v = 0; for (let i = 0; i < n; i++) { const m = d[2 + 2 * i], s = d[3 + 2 * i]; if (!(m > 300e-6 && m < 900e-6)) return null; if (near(s, 1690)) v += 2 ** i; else if (!near(s, 560) && !(s > 300e-6 && s < 800e-6)) return null; } return v; };
+        if (d.length >= 3 && near(d[0], 9000) && near(d[1], 2250) && d.length === 3) { if (prev && prev.proto === 8) return set(8, prev.addr, prev.cmd, 0, 0, 1); return set(8, 0, 0, 0, 0, 1); }
+        if (d.length >= 67 && near(d[0], 9000) && near(d[1], 4500)) {
+          const v = dist(32);
+          if (v !== null) { const b = [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; return set(8, b[1] === (~b[0] & 255) ? b[0] : b[0] | (b[1] << 8), b[2], v, 32, b[3] === (~b[2] & 255) ? 0 : 4); }
+        }
+        if (d.length >= 67 && near(d[0], 4500) && near(d[1], 4500)) {
+          const v = dist(32);
+          if (v !== null) { const b2 = (v >>> 16) & 255, b3 = (v >>> 24) & 255; return set(19, v & 0xffff, b3 === (~b2 & 255) ? b2 : (v >>> 16) & 0xffff, v, 32, 0); }
+        }
+        if (d.length >= 25 && near(d[0], 2400) && near(d[1], 600)) {
+          const n = (d.length - 1) >> 1; let v = 0, ok = n === 12 || n === 15 || n === 20;
+          for (let i = 0; ok && i < n; i++) { const m = d[2 + 2 * i]; if (near(m, 1200)) v += 2 ** i; else if (!near(m, 600)) ok = false; }
+          if (ok) return set(23, Math.floor(v / 128), v & 127, v, n, 0);
+        }
+        // not a protocol the simulation decodes: a hash of the timings, as the real library gives
+        let h = 2166136261; for (let i = 2; i + 2 < d.length; i++) { const c = d[i] * 0.8 > d[i + 2] ? 0 : d[i] < d[i + 2] * 0.8 ? 2 : 1; h = (Math.imul(h, 16777619) ^ c) >>> 0; }
+        set(0, 0, 0, h, d.length + 2, 0);
+      }
+      o.decode = function* (res) {
+        yield* sync(); wait(K.call);
+        if (!on) { if (!said) { said = true; warn(legacy !== null ? "IRrecv.decode() before enableIRIn(): nothing is received" : "IrReceiver.decode() before IrReceiver.begin(pin): nothing is received"); } return 0; }
+        if (!stopped && buf.length > 1 && !(buf.length & 1) && $.t - buf[buf.length - 1] >= GAP) stopped = true;
+        if (!stopped) return 0;
+        if (!done) { parse(); done = true; }
+        if (res) {
+          const rep = D.m_protocol === 8 && !D.m_numberOfBits;
+          Object.assign(res, { m_decode_type: D.m_protocol, m_address: D.m_address, m_command: D.m_command, m_bits: D.m_numberOfBits, m_isRepeat: D.m_flags & 1 ? 1 : 0, m_rawlen: buf.length, m_overflow: 0,
+            m_value: rep ? 0xFFFFFFFF : D.m_protocol ? rev(D.m_decodedRawData, D.m_numberOfBits) : D.m_decodedRawData });
+        }
+        return 1;
+      };
+      o.isIdle = function* () { yield* sync(); return !buf.length || stopped ? 1 : 0; };
+      o.available = function* () { yield* sync(); return stopped || (buf.length > 1 && !(buf.length & 1) && $.t - buf[buf.length - 1] >= GAP) ? 1 : 0; };
+      o.getProtocolString = function* () { return NAMES[D.m_protocol] || "UNKNOWN"; };
+      const hex = v => "0x" + (v >>> 0).toString(16).toUpperCase();
+      const line = () => (!D.m_protocol ? `Protocol=UNKNOWN Hash=${hex(D.m_decodedRawData)} ${D.m_numberOfBits >> 1} bits (incl. gap and start) received`
+        : `Protocol=${NAMES[D.m_protocol]} Address=${hex(D.m_address)}, Command=${hex(D.m_command)}` + (D.m_flags & 1 ? ", Repeat" : "") + (D.m_flags & 4 ? ", Parity fail" : "") + (D.m_numberOfBits ? `, Raw-Data=${hex(D.m_decodedRawData)}, ${D.m_numberOfBits} bits, LSB first` : ""));
+      const say = s => { $.ser.p(s + "\r\n"); wait(s.length * 2e-6); };
+      o.printIRResultShort = function* () { say(line()); };
+      o.printIRResultMinimal = function* () { $.ser.p(`${{ 8: "N", 19: "S", 23: "Y" }[D.m_protocol] || "?"} A=${hex(D.m_address)} C=${hex(D.m_command)}${D.m_flags & 1 ? " R" : ""}`); };
+      o.printIRSendUsage = function* () { if (D.m_protocol && !(D.m_flags & 1)) say(`Send with: IrSender.send${NAMES[D.m_protocol]}(${hex(D.m_address)}, ${hex(D.m_command)}, <numberOfRepeats>);`); };
+      o.printIRResultRawFormatted = function* () { say(`rawData[${buf.length}]:`); const d = []; for (let i = 0; i + 1 < buf.length; i++) d.push((i & 1 ? " -" : " +") + Math.round((buf[i + 1] - buf[i]) * 1e6 / 50) * 50); for (let i = 0; i < d.length; i += 16) say(d.slice(i, i + 16).join(",")); };
+      return o;
+    }
+    const irReceiver = IRrecv([]);
+
+    const CTORS = { IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
-      Wire: wires.Wire, Wire1: wires.Wire1, SPI,
+      Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       make(name, args) {
         if (CTORS[name]) return CTORS[name](args);
         const u = u8Info(name);

@@ -3369,6 +3369,8 @@
         const nb2 = nextBreak(t);
         if (corner) { h = Math.min(hh, 0.02 * Math.min(t - prevBreak || Infinity, nb2 - t)); prevBreak = t; }
         else h = Math.min(hh, maxStep) / 10;   // a latch's flip: its output's edge in short steps
+        // a contact the logic opened or closed (an encoder's, an infrared receiver's output): its edge within a microsecond
+        if (kicked && dig.snap) h = Math.min(h, 1e-6);
         hist = [[t, x]]; nb = nb2;
       } else {
         hist.push([t, x, xd]); if (hist.length > 3) hist.shift();
@@ -3410,7 +3412,7 @@
         list.forEach(q => { circ.els.forEach(e => { if (e.id === q.id && e.kind === "R" && q.r > 0 && e.r !== q.r) { e.r = q.r; n++; } }); });
         if (n) { hist = [[t, x]]; h = Math.max(hMin, Math.min(h, maxStep) / 100); }
         // an encoder turned or pressed (sim-digital.js)
-        if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined) && dig.poke(q.id, q, t)) n++; });
+        if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined || q.ir !== undefined) && dig.poke(q.id, q, t)) n++; });
         return n;
       },
       // text typed into a board's serial monitor

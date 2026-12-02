@@ -1185,6 +1185,32 @@
       ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
       ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
     },
+    // an infrared receiver module: the case with its lens toward the light (filled while a burst is seen),
+    // the two arrows of the light coming in, the three leads
+    irrecv(ctx, c) {
+      [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 30, 54); ctx.strokeRect(-18, -27, 30, 54);
+      ctx.beginPath(); ctx.arc(12, 0, 9, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = c && c._lit ? COL.value : COL.fill; ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1; [-9, 3].forEach(y => { line(ctx, [36, y - 6, 26, y]); line(ctx, [26, y, 29.5, y - 0.2]); line(ctx, [26, y, 28, y - 3.2]); }); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
+      ctx.fillText("OUT", -16, -17.5); ctx.fillText("GND", -16, 2.5); ctx.fillText("VS", -16, 22.5);
+    },
+    // a remote control handset: its body, the infrared LED's window at the top, its keys (the one held is filled)
+    irremote(ctx, c) {
+      const g = irGeom(c), keys = irKeys(c), down = c && (c._key !== undefined ? c._key : c.params.down), plan = c && c.params.key;
+      ctx.fillStyle = COL.fill; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-22, g.top, 44, g.h, 5); else ctx.rect(-22, g.top, 44, g.h);
+      ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, g.top, 4, Math.PI, 0); ctx.stroke();
+      ctx.font = `${keys.length === 1 ? 7 : 5}px ui-monospace, monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      keys.forEach(k => {
+        const y = k.y;
+        ctx.fillStyle = k.name === down ? COL.value : COL.fill; ctx.fillRect(k.x, y, k.w, k.h);
+        ctx.lineWidth = k.name === plan ? 1.6 : 0.7; ctx.strokeRect(k.x, y, k.w, k.h);
+        ctx.fillStyle = k.name === down ? COL.fill : COL.value; ctx.fillText(k.name, k.x + k.w / 2, y + k.h / 2 + 0.5);
+      });
+      ctx.textBaseline = "alphabetic"; ctx.lineWidth = 2;
+    },
     // IEC 60617 S01015 buzzer: the dome on its flat base, its leads; sounding (c._lit): the waves over it
     buzzer(ctx, c) {
       line(ctx, [-20, 0, -11.5, 0]); line(ctx, [11.5, 0, 20, 0]);
@@ -1948,6 +1974,33 @@
     MG996R: { idle: 0.01, run: 0.5, stall: 2.5, speed: 353, vmin: 4.8, vmax: 7.2, usMin: 500, usMax: 2500, span: 180, use: "standard servo 55 g, 9.4 kg·cm, metal gears" },
     S3003: { idle: 0.008, run: 0.3, stall: 1.2, speed: 261, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "Futaba standard servo 37 g, 3.2 kg·cm" }
   };
+  // Infrared remote controls: the protocol, the address, and each key's command (rows as the handset has them;
+  // null: no key there). The cheap NEC handsets sold with Arduino kits, and two TV remotes
+  const IR_REMOTES = {
+    car: { name: "21-key Car MP3 (NEC)", proto: "nec", addr: 0x00, rows: [[["CH−", 0x45], ["CH", 0x46], ["CH+", 0x47]], [["|◀◀", 0x44], ["▶▶|", 0x40], ["▶||", 0x43]], [["−", 0x07], ["+", 0x15], ["EQ", 0x09]],
+      [["0", 0x16], ["100+", 0x19], ["200+", 0x0D]], [["1", 0x0C], ["2", 0x18], ["3", 0x5E]], [["4", 0x08], ["5", 0x1C], ["6", 0x5A]], [["7", 0x42], ["8", 0x52], ["9", 0x4A]]] },
+    k17: { name: "17-key with arrows (NEC)", proto: "nec", addr: 0x00, rows: [[["1", 0x45], ["2", 0x46], ["3", 0x47]], [["4", 0x44], ["5", 0x40], ["6", 0x43]], [["7", 0x07], ["8", 0x15], ["9", 0x09]],
+      [["*", 0x16], ["0", 0x19], ["#", 0x0D]], [null, ["▲", 0x18], null], [["◀", 0x08], ["OK", 0x1C], ["▶", 0x5A]], [null, ["▼", 0x52], null]] },
+    samsung: { name: "Samsung TV", proto: "samsung", addr: 0x07, rows: [[["Power", 0x02], ["Source", 0x01], ["Mute", 0x0F]], [["1", 0x04], ["2", 0x05], ["3", 0x06]], [["4", 0x08], ["5", 0x09], ["6", 0x0A]],
+      [["7", 0x0C], ["8", 0x0D], ["9", 0x0E]], [["Vol+", 0x07], ["0", 0x11], ["Ch+", 0x12]], [["Vol−", 0x0B], null, ["Ch−", 0x10]]] },
+    sony: { name: "Sony TV (SIRC, 12 bits)", proto: "sony", addr: 1, rows: [[["Power", 21], ["Input", 37], ["Mute", 20]], [["1", 0], ["2", 1], ["3", 2]], [["4", 3], ["5", 4], ["6", 5]],
+      [["7", 6], ["8", 7], ["9", 8]], [["Vol+", 18], ["0", 9], ["Ch+", 16]], [["Vol−", 19], null, ["Ch−", 17]]] },
+    custom: { name: "One key of your own (NEC)", proto: "nec", addr: 0, rows: [[["Send", 0]]] }
+  };
+  const irRemote = c => IR_REMOTES[c && c.params ? c.params.model : c] || IR_REMOTES.car;
+  const irHex = (v, n) => "0x" + (+v || 0).toString(16).toUpperCase().padStart(n || 2, "0");
+  // a handset's keys, each with its place on the drawing: { name, cmd, x, y, w, h } (the body from -22 to 22)
+  function irKeys(c) {
+    const m = irRemote(c), one = m.rows.length === 1, out = [];
+    m.rows.forEach((row, r) => row.forEach((k, q) => { if (k) out.push(one ? { name: k[0], cmd: +c.params.cmd || 0, x: -15, y: -6, w: 30, h: 14 } : { name: k[0], cmd: k[1], x: -19 + q * 13, y: -m.rows.length * 6 + 5 + r * 12, w: 12, h: 10 }); }));
+    return out;
+  }
+  const irGeom = c => { const n = irRemote(c).rows.length, h = Math.max(n * 12 + 22, 50); return { h, top: -h / 2 }; };
+  // what a key sends: { proto, addr, cmd, name }
+  function irCode(c, name) {
+    const m = irRemote(c), k = irKeys(c).find(q => q.name === name); if (!k) return null;
+    return { proto: m.proto, addr: c.params.model === "custom" ? Math.max(0, Math.min(65535, Math.round(+c.params.addr || 0))) : m.addr, cmd: k.cmd & 0xff, name: k.name };
+  }
   const servoModel = c => SERVOS[c && c.params ? c.params.model : c] || SERVOS.SG90;
   // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
   // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
@@ -5526,6 +5579,54 @@
         });
       }
     },
+    // an infrared receiver module (VS1838B, TSOP38238, the KY-022 board): its output stage pulls OUT low while
+    // it sees a burst of the 38 kHz carrier. What it sees comes from the remote controls on the sheet (irremote):
+    // the logic simulator plays the frames' edges; the carrier itself is not simulated
+    irrecv: {
+      name: "IR receiver", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 38, 30],
+      defaults: { model: "VS1838B" },
+      pins: () => [{ id: "OUT", x: -30, y: -20, name: "output, low while a burst is seen" }, { id: "GND", x: -30, y: 0, name: "ground" }, { id: "VS", x: -30, y: 20, name: "supply, 2.5 to 5.5 V" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Model", kind: "select", options: [["VS1838B", "VS1838B"], ["TSOP38238", "TSOP38238 (Vishay)"], ["KY-022", "KY-022 module"]] }],
+      info: () => "An infrared receiver for remote controls: lens, 38 kHz filter and demodulator in one case. OUT rests high through its own pull-up (about 33 kΩ to VS) and goes low for as long as a burst of the carrier lasts, so a sketch sees the remote's marks as lows. "
+        + "Wire VS to 5 V or 3.3 V, GND to ground and OUT to any pin: the IRremote library reads it (IrReceiver.begin(pin); then IrReceiver.decode() in loop()). All three models have the leads in this order seen from the lens: OUT, GND, VS. "
+        + "It receives what the remote controls on the sheet send (Sensors & actuators › Remote control): the key set in a remote's fields at its time in a Transient run, or the key you click in Analyze ▾ → Code → ▶ Run live. "
+        + "A real one wants 100 Ω in its supply lead and 4.7 µF across it when the supply is noisy, and loses range under sunlight or beside a switching lamp; those are not simulated.",
+      build: (c, net, alloc, out, ctx) => {
+        const key = c.id + "#o", mid = alloc(), rem = ((ctx && ctx.comps) || []).filter(k => k.type === "irremote");
+        const sends = rem.map(k => { const q = k.params.key ? irCode(k, k.params.key) : null; return q ? Object.assign(q, { at: Math.max(0, +k.params.at || 0), hold: Math.max(0, +k.params.hold || 0) }) : null; }).filter(Boolean);
+        out.push({ id: c.id, kind: "DIG", type: "irrecv", in: [], out: [key], p: { sends }, live: { ir: rem.map(k => (k.params.down ? irCode(k, k.params.down) : null)) } });
+        // the output transistor: a switch to ground the logic closes; the pull-up; what the module draws
+        out.push({ id: c.id + "#k", kind: "DAC", nodes: [mid, net("GND"), net("GND")], in: key, p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#r", kind: "R", nodes: [mid, net("OUT")], r: 30, internal: true },
+          { id: c.id + "#pu", kind: "R", nodes: [net("OUT"), net("VS")], r: 33e3, internal: true }, { id: c.id + "#q", kind: "R", nodes: [net("VS"), net("GND")], r: 12e3, internal: true });
+      }
+    },
+    // a remote control handset, pointed at every receiver on the sheet. No pins: it is not part of the circuit
+    // or of its board. One key can be set to be pressed in a run; in Run live its keys are clicked
+    irremote: {
+      name: "Remote control", prefix: "", group: "Sensors & actuators", noLabel: true, noRotate: true,
+      bbox: c => { const g = irGeom(c); return [-22, g.top - 4, 22, g.top + g.h]; },
+      defaults: { model: "car", key: "", at: 0.1, hold: 0, addr: 0, cmd: 0x45, down: "" },
+      pins: () => [],
+      value: c => { const q = c.params.key ? irCode(c, c.params.key) : null; return q ? `${q.name} at ${fmtEng(+c.params.at || 0, "s")}` : ""; },
+      fields: [
+        { key: "model", label: "Remote", kind: "select", wide: true, options: Object.entries(IR_REMOTES).map(([k, m]) => [k, m.name]) },
+        { key: "addr", label: "Address (0 to 65535)", kind: "number", min: 0, max: 65535, dflt: 0, when: c => c.params.model === "custom" },
+        { key: "cmd", label: "Command (0 to 255)", kind: "number", min: 0, max: 255, dflt: 69, when: c => c.params.model === "custom" },
+        { key: "key", label: "Key pressed in a run", kind: "select", wide: true, options: c => [["", "None (click the keys in Run live)"]].concat(irKeys(c).map(k => [k.name, `${k.name} · ${irRemote(c).proto === "sony" ? k.cmd : irHex(k.cmd)}`])) },
+        { key: "at", label: "Pressed at", unit: "s", kind: "eng", zero: true, when: c => !!c.params.key },
+        { key: "hold", label: "Held for (0: a short press)", unit: "s", kind: "eng", zero: true, when: c => !!c.params.key }],
+      info: c => {
+        const m = irRemote(c), a = c.params.model === "custom" ? Math.round(+c.params.addr || 0) : m.addr;
+        return "A remote control handset pointed at the IR receivers on the sheet: every receiver sees what it sends. It has no pins and is not part of the circuit, its board or its bill of materials. "
+          + (m.proto === "sony" ? `It speaks Sony SIRC with 12 bits: device ${a}, and each key's command (Power is 21). A key is sent three times, 45 ms apart, and goes on while it is held. `
+            : m.proto === "samsung" ? `It speaks the Samsung protocol: address ${irHex(a)}, and each key's command (Power is 0x02). A key held sends its frame again every 108 ms. `
+              : `It speaks NEC: address ${irHex(a, a > 255 ? 4 : 2)}, and each key's command${c.params.model === "custom" ? ` (${irHex(c.params.cmd)} here)` : ""}. A key held sends the short repeat code every 110 ms: IRremote marks it as a repeat. `)
+          + "Set a key and its time here and a Transient run or ▶ Run presses it by itself (its key is drawn with a heavy border). In Analyze ▾ → Code → ▶ Run live click a key: it is held for as long as the mouse button is. "
+          + "The key list shows each key's command, the number IrReceiver.decodedIRData.command gives a sketch.";
+      },
+      build: () => {}
+    },
     // a hobby servo: the signal pin's pulses read by the logic simulator, which turns the horn at the
     // servo's speed and switches its running current on while it turns
     servo: {
@@ -5810,6 +5911,8 @@
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
+      ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
+      ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
@@ -5947,6 +6050,18 @@
         else h += R.note("No pulse reached its signal pin in the run.", "warn");
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
         q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    irrecv: {
+      readout: (c, R) => {
+        const q = R.part && R.part(), v = R.vAcross("VS", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > 5.6 ? "bad" : v < 2.4 ? "warn" : "");
+        if (v !== null && v < 2.4) h += R.note("Under 2.5 V it does not work: wire VS to the board's 5 V or 3.3 V pin.", "warn");
+        if (!q) return h + R.note("What it received shows after a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        h += R.kv("Frames received", String(q.frames)) + R.kv("Output now", q.low ? "low (a burst)" : "high (idle)");
+        if (q.last) h += R.kv("Last frame", `${q.last.name ? q.last.name + " · " : ""}${{ nec: "NEC", samsung: "Samsung", sony: "Sony" }[q.last.proto]} ${q.last.proto === "sony" ? `device ${q.last.addr}, command ${q.last.cmd}` : `address ${irHex(q.last.addr, q.last.addr > 255 ? 4 : 2)}, command ${irHex(q.last.cmd)}`}${q.last.repeat ? " (repeat)" : ""}`);
+        else h += R.note("No remote control sent anything in the run: put a Remote control on the sheet and set its key, or click its keys in Run live.");
         return h;
       }
     },
@@ -6486,5 +6601,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

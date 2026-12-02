@@ -59,7 +59,7 @@
     dlatch: [["data", "enable", "set", "reset"], ["out", "Nout"]], srlatch: [["s", "r", "enable", "set", "reset"], ["out", "Nout"]],
     fdiv: [["freq_in"], ["freq_out"]],
     sr595: [["ds", "shcp", "stcp", "reset", "enable"], ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q7s"]],
-    encoder: [[], ["a", "b", "s"]], servo: [["sig"], ["move"]]
+    encoder: [[], ["a", "b", "s"]], servo: [["sig"], ["move"]], irrecv: [[], ["o"]]
   };
   const GATES = new Set(["and", "nand", "or", "nor", "xor", "xnor", "buffer", "inverter", "open_c", "open_e"]);
 
@@ -287,6 +287,18 @@
           d.wake = !dc && d.q.length ? d.q[0][0] : Infinity;
           return;
         }
+        case "irrecv": {
+          // an infrared receiver's output stage (1: pulled low, a burst of the carrier is seen): its plan holds
+          // the edges of the frames to come, [t, on, frame]; a live run adds to it (sim.poke). A key held goes
+          // on repeating until it is let go
+          if (dc || !d.q) { d.q = []; d.end = 0; d.n = 0; d.last = null; d.held = null; d.st = 0; (p.sends || []).forEach(s => irSend(d, s, s.at || 0, s.hold || 0)); d.q.sort((a, b) => a[0] - b[0]); post(d.outs[0], ZERO, STRONG, t); }
+          if (!dc) {
+            if (d.held && d.held.next <= t + 0.02) irNext(d);
+            while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); d.st = ev[1]; if (ev[2]) { d.n++; d.last = ev[2]; } post(d.outs[0], ev[1] ? ONE : ZERO, STRONG, t); }
+          }
+          d.wake = !dc && d.q.length ? d.q[0][0] : !dc && d.held ? d.held.next - 0.02 : Infinity;
+          return;
+        }
         case "servo": {
           // a hobby servo: the width of each pulse on its signal pin sets where the horn goes; it turns there
           // at its speed, drawing its running current on the way (the output "move"); with no pulse for
@@ -319,7 +331,7 @@
         case "dac": {
           const v = inp(d, 0) === null ? UNK : inp(d, 0);
           // a three-state output's bridge lets go while nothing drives its net
-          const z = p.sw ? v !== ONE : !!(p.tri && d.ins[0] && d.ins[0].net.s === HIZ); if (z !== !!d.z) { d.z = z; sim.kick = true; }
+          const z = p.sw ? v !== ONE : !!(p.tri && d.ins[0] && d.ins[0].net.s === HIZ); if (z !== !!d.z) { d.z = z; sim.kick = true; if (p.sw) sim.snap = true; }
           if (dc) { d.drive = v; d.t0 = 0; d.v0 = dacLevel(d, v); return; }
           if (v === d.drive) return;
           d.v0 = dacAt(d, t); d.t0 = t; d.drive = v; sim.kick = true;
@@ -347,6 +359,32 @@
       if (p.press > 0) { encPress(q, p.press, true, p.bounce); encPress(q, p.press + (p.hold || 0.1), false, p.bounce); }
       return q.sort((a, b) => a[0] - b[0]);
     }
+    // A remote control's frame as the receiver's output shows it: [t, on] edges from t0 (seconds), and when
+    // it ends. NEC: 9 ms + 4.5 ms, 32 bits of 560 µs marks (space 560 µs: 0, 1690 µs: 1), address, its inverse
+    // (or a 16-bit address), command, its inverse, each low bit first; held: 9 ms + 2.25 ms + 560 µs every
+    // 110 ms. Samsung: 4.5 ms + 4.5 ms, the address twice, the whole frame again every 108 ms. Sony SIRC:
+    // 2.4 ms, then 7 command and 5 address bits of 1.2 ms (1) or 600 µs (0) marks, 600 µs apart, every 45 ms
+    // and three times at least
+    const IR = { nec: { per: 0.110 }, samsung: { per: 0.108 }, sony: { per: 0.045, min: 3 } };
+    function irFrame(s, t0, rep) {
+      const ev = []; let t = t0;
+      const mark = us => { ev.push([t, 1]); t += us * 1e-6; ev.push([t, 0]); }, space = us => { t += us * 1e-6; };
+      const bits = (v, n) => { for (let k = 0; k < n; k++) { mark(560); space((v >> k) & 1 ? 1690 : 560); } };
+      if (s.proto === "sony") { mark(2400); space(600); const v = (s.cmd & 0x7f) | ((s.addr & 0x1f) << 7); for (let k = 0; k < 12; k++) { mark((v >> k) & 1 ? 1200 : 600); space(600); } }
+      else if (s.proto === "samsung") { mark(4500); space(4500); bits(s.addr & 0xff, 8); bits(s.addr & 0xff, 8); bits(s.cmd & 0xff, 8); bits(~s.cmd & 0xff, 8); mark(560); }
+      else if (rep) { mark(9000); space(2250); mark(560); }
+      else { mark(9000); space(4500); bits(s.addr & 0xff, 8); bits(s.addr > 0xff ? (s.addr >> 8) & 0xff : ~s.addr & 0xff, 8); bits(s.cmd & 0xff, 8); bits(~s.cmd & 0xff, 8); mark(560); }
+      ev[0].push({ proto: s.proto || "nec", addr: s.addr, cmd: s.cmd, name: s.name || "", repeat: !!rep });
+      return ev;
+    }
+    // a key pressed at t0 and held for so long (0: a short press); hold === true: until it is let go (a live run)
+    function irSend(d, s, t0, hold) {
+      const f = IR[s.proto] || IR.nec, t1 = Math.max(t0, d.end || 0), n = hold === true ? f.min || 1 : Math.max(f.min || 1, 1 + Math.floor((hold || 0) / f.per + 1e-9));
+      for (let k = 0; k < n; k++) irFrame(s, t1 + k * f.per, k > 0).forEach(e => d.q.push(e));
+      d.end = t1 + n * f.per;
+      d.held = hold === true ? { s, next: d.end } : null;
+    }
+    function irNext(d) { const h = d.held, f = IR[h.s.proto] || IR.nec; irFrame(h.s, h.next, true).forEach(e => d.q.push(e)); h.next += f.per; d.end = h.next; d.q.sort((a, b) => a[0] - b[0]); }
     const dacLevel = (d, v) => { const p = d.rail ? { lo: 0, hi: 1, undef: 0.5 } : d.p; return v === ONE ? p.hi : v === ZERO ? p.lo : p.undef; };
     // the value the DAC drives at t: from v0 at t0 toward its level at XSPICE's slopes
     function dacAt(d, t) {
@@ -840,7 +878,7 @@
     };
     sim.start = () => {
       devs.forEach(d => {
-        if (d.type === "clock" || d.type === "pattern" || d.type === "encoder" || d.type === "servo") evalDev(d, 0, false);
+        if (d.type === "clock" || d.type === "pattern" || d.type === "encoder" || d.type === "servo" || d.type === "irrecv") evalDev(d, 0, false);
         if (d.type === "dac") { d.t0 = 0; d.v0 = dacLevel(d, d.drive); }
       });
       settle(0, false);
@@ -911,7 +949,7 @@
     // an accepted time t with the analogue solution x: the ADCs read, the events due run;
     // true when a DAC started a new ramp (the analogue side takes it as a corner)
     sim.advance = (t, x) => {
-      sim.kick = false; sim.t = t; sim.x = x;
+      sim.kick = false; sim.snap = false; sim.t = t; sim.x = x;
       adcCheck(t, x, false);
       mcus.forEach(m => { m.t = t; });
       settle(t, false);
@@ -946,6 +984,13 @@
     sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
     // a live run's hand on a part: an encoder turned by n detents (turn) or its knob pressed or let go (press), from t on
     sim.poke = (id, q, t) => {
+      // a remote's key pressed (ir: what it sends) or let go (ir: null), seen by a receiver
+      if (q.ir !== undefined) {
+        const r = devs.find(k => k.id === id && k.type === "irrecv"); if (!r || !r.q) return false;
+        if (q.ir) { irSend(r, q.ir, t, true); r.q.sort((a, b) => a[0] - b[0]); } else r.held = null;
+        r.wake = r.q.length ? Math.min(r.q[0][0], r.held ? r.held.next - 0.02 : Infinity) : r.held ? r.held.next - 0.02 : Infinity;
+        return true;
+      }
       const d = devs.find(k => k.id === id && k.type === "encoder"); if (!d || !d.q) return false;
       const tau = 1 / (d.p.liveRate || 50);
       if (q.turn) { let t0 = Math.max(t, d.end || 0); for (let k = 0; k < Math.abs(q.turn); k++, t0 += tau) encDetent(d.q, t0, tau, q.turn > 0, d.p.bounce); d.end = t0; }
@@ -954,12 +999,13 @@
       return true;
     };
     // what the parts with a state of their own did: a servo's place and pulses, an encoder's count
-    sim.hasParts = devs.some(d => d.type === "servo" || d.type === "encoder");
+    sim.hasParts = devs.some(d => d.type === "servo" || d.type === "encoder" || d.type === "irrecv");
     sim.partReport = t => {
       const out = {};
       devs.forEach(d => {
         if (d.type === "servo" && d.track) { const a = servoAt(d, t); out[d.id] = { angle: a, to: d.to, us: d.us, period: d.per, on: !!d.on, pulses: d.n, moving: !!d.mv, track: d.track.concat([[t, a]]), notes: (d.notes || []).slice() }; }
         else if (d.type === "encoder" && d.st) out[d.id] = { pos: d.pos, a: d.st[0], b: d.st[1], s: d.st[2] };
+        else if (d.type === "irrecv" && d.q) out[d.id] = { frames: d.n, last: d.last, low: !!d.st, held: !!d.held };
       });
       return out;
     };

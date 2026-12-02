@@ -249,6 +249,41 @@ void loop() {
   }
 }
 ` },
+    { id: "irremote", name: "IR remote control: volume and mute", arch: "any", code: `// IR remote control: a VS1838B or TSOP38238 receiver, its OUT on pin 2, VS on 5 V
+// (on 3.3 V with a 3.3 V board), GND on ground. Put a Remote control on the sheet too (Sensors &
+// actuators): the key set in its fields is pressed in a run; in Run live click its keys.
+// Every key prints what it sent; on the 21-key handset + and − step a volume
+// (hold one and it goes on stepping) and EQ mutes.
+#include <IRremote.hpp>
+
+const int IR_PIN = 2;
+int volume = 10;
+bool muted = false;
+
+void setup() {
+  Serial.begin(115200);
+  IrReceiver.begin(IR_PIN);
+  Serial.println("Ready");
+}
+
+void loop() {
+  if (IrReceiver.decode()) {
+    IrReceiver.printIRResultShort(&Serial);
+    if (IrReceiver.decodedIRData.protocol == NEC) {
+      bool repeat = (IrReceiver.decodedIRData.flags & IRDATA_FLAGS_IS_REPEAT) != 0;
+      switch (IrReceiver.decodedIRData.command) {
+        case 0x15: if (volume < 30) volume++; break;     // +
+        case 0x07: if (volume > 0) volume--; break;      // −
+        case 0x09: if (!repeat) muted = !muted; break;   // EQ: once a press
+      }
+      Serial.print("Volume ");
+      Serial.print(volume);
+      Serial.println(muted ? " (muted)" : "");
+    }
+    IrReceiver.resume();   // ready for the next key
+  }
+}
+` },
     { id: "encoder", name: "Rotary encoder: count the detents", arch: "avr", code: `// Rotary encoder (EC11, KY-040): A on pin 2, B on pin 3, its common C to ground;
 // the knob's switch from pin 4 to ground. Each detent prints the new count.
 // Set how the encoder turns in its fields, or turn it by clicking it in Run live.
@@ -1343,7 +1378,9 @@ void loop() {
       els.forEach((e, k) => {
         if (e.kind === "R" && e.r !== old[k].r) list.push({ id: e.id, r: e.r });
         // an encoder turned by so many detents, its knob pressed or let go
-        if (e.live && old[k].live) { const q = { id: e.id }; if (e.live.pos !== old[k].live.pos) q.turn = e.live.pos - old[k].live.pos; if (e.live.down !== old[k].live.down) q.press = e.live.down ? 1 : 0; if (q.turn || q.press !== undefined) list.push(q); }
+        if (e.live && old[k].live) { const q = { id: e.id }; if (e.live.pos !== old[k].live.pos) q.turn = e.live.pos - old[k].live.pos; if (e.live.down !== old[k].live.down) q.press = e.live.down ? 1 : 0; if (q.turn || q.press !== undefined) list.push(q);
+          // a remote control's key pressed or let go: the receiver sees it
+          (e.live.ir || []).forEach((s, n) => { const o = (old[k].live.ir || [])[n]; if (JSON.stringify(s || null) !== JSON.stringify(o || null)) { if (o && s) list.push({ id: e.id, ir: null }); list.push({ id: e.id, ir: s || null }); } }); }
       });
       if (list.length) { L.netlist = nl; post({ op: "patch", list }); }
     }

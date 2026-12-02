@@ -380,7 +380,7 @@
       const net = pid => T.pinNet.get(c.id + ":" + pid);
       // power rails of one net are one supply: the first of them is its source
       if (c.type === "rail") { if (railNets.has(net("1"))) return; railNets.add(net("1")); }
-      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid) }); return; }
+      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid), comps: S.comps }); return; }
       // a unit of a package from the user's library: its model may need pins of the package's other units
       const sibs = packageUnits(c);
       LIB.part.build(c, pid => { const k = net(pid); if (k !== undefined) return k; for (const o of sibs) { const q = T.pinNet.get(o.id + ":" + pid); if (q !== undefined) return q; } return undefined; }, alloc, elements, { first: !sibs.some(o => +o.params.unit < +c.params.unit) });
@@ -1153,6 +1153,7 @@
     if (!d) return;
     if (d.kind === "push") { setSwitch(d.c, "off"); updateInspector(); return; }
     if (d.kind === "encpush") { encPush(d.c, false); return; }
+    if (d.kind === "irkey") { irPress(d.c, ""); return; }
     if (d.kind === "comps" && d.copied && d.comps0.every(o => { const c = S.comps.find(k => k.id === o.id); return c && c.x === o.x && c.y === o.y; }) && S.wires.every(w => !S.sel.wires.has(w.id) || d.wires0.some(o => o.id === w.id && o.x1 === w.x1 && o.y1 === w.y1))) {
       // a copy dropped back onto the originals is no copy: it goes away
       undoDrag(); setStatus("ok", "Copy dropped where it started: nothing copied"); render(); return;
@@ -1277,7 +1278,22 @@
     else { clearTimeout(knobTimer); knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60); }
     render(); updateInspector();
   }
+  // a remote control's key held while the mouse button is (Run live sends it to the receivers); "" lets go
+  const irSeen = new Map();   // receiver id -> { n: frames counted, t: when the count last grew } (its lens blinks)
+  function irPress(c, name) {
+    c.params.down = name;
+    const q = name && CadLib.irCode(c, name), live = mcu && S.live && S.live.on;
+    if (q) setStatus(live ? "ok" : "warn", live ? `Remote control: ${q.name} sent (${q.proto === "sony" ? `Sony, device ${q.addr}, command ${q.cmd}` : `${q.proto === "samsung" ? "Samsung" : "NEC"}, command 0x${q.cmd.toString(16).toUpperCase().padStart(2, "0")}`})${S.comps.some(k => k.type === "irrecv") ? "" : ". No IR receiver on the sheet sees it"}` : "A remote control's keys send in Run live (Analyze ▾ → Code → ▶ Run live). For a Transient run set its key in its fields");
+    if (live) mcu.changed();
+    render();
+  }
   function playPress(c, m) {
+    if (c.type === "irremote") {
+      const k = CadLib.irKeys(c).find(q => m.wx - c.x >= q.x && m.wx - c.x <= q.x + q.w && m.wy - c.y >= q.y && m.wy - c.y <= q.y + q.h);
+      if (!k) return false;
+      irPress(c, k.name); S.drag = { kind: "irkey", c };
+      return true;
+    }
     if (c.type === "encoder") {
       const r = (c.rot & 3) * Math.PI / 2, dx = m.wx - c.x, dy = m.wy - c.y, lx = (dx * Math.cos(r) + dy * Math.sin(r)) * flipX(c), ly = -dx * Math.sin(r) + dy * Math.cos(r);
       if (Math.hypot(lx - 2, ly) <= 4.5) { encPush(c, true); S.drag = { kind: "encpush", c }; } else encTurn(c, lx > 2 ? 1 : -1);
@@ -1442,7 +1458,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "irremote" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1802,6 +1818,7 @@
     // a lit mains switch's neon: glowing while switched on in a simulated circuit
     if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     if (c.type === "servo" && live) c._ang = servoLevel(c);
+    if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
     DRAW[c.type](ctx, c);
     delete c._sel; delete c._ang; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
@@ -2750,7 +2767,7 @@
   // the circuit as cad-erc.js checks it: every part with the net of each wired pin
   function erc() {
     if (!window.CadErc || !hasCircuit()) return [];
-    const T = topo(), skip = new Set(["frame", "note", "scope"]);
+    const T = topo(), skip = new Set(["frame", "note", "scope", "irremote"]);
     return CadErc.check({ parts: S.comps.filter(c => !skip.has(c.type)).map(c => ({ label: c.label || LIB[c.type].name, type: c.type, params: c.params,
       pins: compPins(c).map(p => { const k = c.id + ":" + p.id; return { id: p.id, net: T.pinConnected.get(k) ? T.pinNet.get(k) : undefined }; }) })) });
   }
@@ -2764,6 +2781,7 @@
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
     S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
     // net labels: two names on one net, and a label named like a connector or rail it does not reach (a label stays on its sheet)
@@ -3987,6 +4005,7 @@
         case "DIG": {
           const xc = S.comps.find(c => c.id === e.id);
           if (xc && xc.type === "encoder") { lines.push(`* ${id}: a rotary encoder. It turns in Tube Amp CAD's own simulator only: here its contacts are left open`); break; }
+          if (xc && xc.type === "irrecv") { lines.push(`* ${id}: an infrared receiver (${xc.params.model}). It receives in Tube Amp CAD's own simulator only: here its output rests high through its pull-up`); break; }
           if (xc && xc.type === "servo") { lines.push(`* ${id}: a servo (${xc.params.model}). It moves in Tube Amp CAD's own simulator only: here its rest current stays, its motor is left out`); break; }
           if (!xc || xc.type !== "logic") { lines.push(`* ${id}: logic not exported`); break; }
           const pm = xc.params.model, name = `LOGIC_${pm}`.replace(/[^A-Za-z0-9_]/g, "_"), m = CadLib.LOGIC_ICS[pm] || {}, { ins, outs } = CadLib.logicPinIds(m), at = k => nl.elements.find(o => o.id === e.id + k);

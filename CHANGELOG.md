@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.293.0] - 2026-12-02
+
+### Added
+- **IR remote control** (palette group Sensors & actuators):
+  - **IR receiver** (VS1838B, TSOP38238, the KY-022 module): OUT, GND, VS. Its output rests high through its own
+    pull-up and goes low for each burst of a remote's frame, edge by edge, to the microsecond.
+  - **Remote control** handsets, with no pins and not part of the circuit, the board or the bill: the 21-key Car MP3
+    and the 17-key remotes of the Arduino kits (NEC), a Samsung TV and a Sony TV remote, or one key with an address and
+    a command of your own. A key is pressed at a set time and held for a set time in a Transient run or ▶ Run; in
+    Run live a click on a key holds it for as long as the mouse button is, and the receiver's lens lights.
+  - NEC with its repeat code every 110 ms, Samsung, and Sony SIRC (12 bits, three frames) as the remotes send them.
+  - The **IRremote** library: the 4.x way (`IrReceiver.begin()`, `decode()`, `resume()`, `decodedIRData`,
+    `printIRResultShort(&Serial)`, the repeat flag) and the old one (`IRrecv`, `decode_results`, `results.value` with
+    the old codes, 0xFFFFFFFF for a repeat). A frame stays until `resume()`, and a key that comes while the sketch
+    is busy is lost, as on the real library. Sketches that time the frame themselves work too.
+  - The receiver's inspector shows the frames received and the last one decoded; Checks say when a remote has no
+    receiver to see it.
+  - Example sketch *IR remote control: volume and mute*; the receiver's 3-pin footprint; the receiver in the bill.
+- A library object's own data can be read in a sketch (`IrReceiver.decodedIRData.command`), and `&results` or
+  `&Serial` can be handed to a library.
+
+### Changed
+- A contact the logic opens or closes (an encoder's, the receiver's output) now shows its edge within a microsecond
+  of its time; before, it could come up to 2 % of the time to the next change late.
+
 ## [3.292.0] - 2026-12-02
 
 ### Added
