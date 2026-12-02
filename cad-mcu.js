@@ -360,6 +360,50 @@ void loop() {
   delay(500);
 }
 ` },
+    { id: "stepper", name: "Stepper motor 28BYJ-48: a turn there and back", arch: "avr", code: `// 28BYJ-48 stepper motor on its ULN2003 board: IN1, IN2, IN3, IN4 on pins 8, 9, 10, 11;
+// the board's + and - on 5 V and ground (better a supply of its own, grounds joined).
+// The library wants the pins in the order of the coils: IN1, IN3, IN2, IN4.
+#include <Stepper.h>
+
+const int STEPS = 2048;              // full steps for one turn of the shaft
+Stepper motor(STEPS, 8, 10, 9, 11);
+
+void setup() {
+  Serial.begin(9600);
+  motor.setSpeed(12);                // turns a minute: this motor manages about 15
+}
+
+void loop() {
+  motor.step(STEPS / 4);             // a quarter turn one way
+  Serial.println("there");
+  delay(300);
+  motor.step(-STEPS / 4);            // and back
+  Serial.println("back");
+  delay(300);
+}
+` },
+    { id: "a4988", name: "A4988 driver: a NEMA 17 with ramps (AccelStepper)", arch: "avr", code: `// A4988 (or DRV8825) stepper driver: STEP on pin 3, DIR on pin 2; VDD on 5 V, RST joined
+// to SLP, VMOT on 12 V with 100 uF across it, the motor's coils on 1A 1B and 2A 2B.
+// AccelStepper speeds the motor up and slows it down, so it loses no steps.
+#include <AccelStepper.h>
+
+AccelStepper motor(AccelStepper::DRIVER, 3, 2);   // STEP, DIR
+
+void setup() {
+  Serial.begin(9600);
+  motor.setMaxSpeed(1000);           // steps a second
+  motor.setAcceleration(2000);       // steps a second, each second
+  motor.moveTo(400);                 // two turns of a 200-step motor
+}
+
+void loop() {
+  if (motor.distanceToGo() == 0) {   // there: print the place, turn round
+    Serial.println(motor.currentPosition());
+    motor.moveTo(-motor.currentPosition());
+  }
+  motor.run();                       // call it as often as you can
+}
+` },
     { id: "melody", name: "Buzzer: a short tune with tone()", arch: "avr", code: `// A passive buzzer on pin 8 through 100 ohm plays a short tune.
 // (An active buzzer needs no tone(): digitalWrite(pin, HIGH) makes it sound.)
 const int BUZZER = 8;

@@ -6,6 +6,37 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.295.0] - 2026-12-02
+
+### Added
+- **Stepper motors** (palette group Sensors & actuators):
+  - **Stepper motor**: the 28BYJ-48 geared motor (5 V and 12 V, five wires, 2048 steps a turn) and NEMA 17 motors
+    (17HS4401 1.7 A, 17HS4023 0.7 A, 42BYGHW208 12 V). Its coils are resistors in the circuit; the rotor follows the
+    field their currents make within the motor's top speed and acceleration, so steps asked faster than it can
+    follow are **lost** and counted. The mark in the drawing turns with the rotor in Run live and stands where a
+    Transient run left it. The inspector shows its position in steps and degrees, whether it turns or holds, the
+    coils' current and the steps lost.
+  - **ULN2003 driver board**, the one sold with the 28BYJ-48: four switches to ground with their diodes.
+  - **Stepper driver** module, **A4988** or **DRV8825** (Pololu's 16 pins): STEP and DIR, step sizes to 1/16 or
+    1/32 by MS1–MS3 (M0–M2), a **Current limit** held in the coils whatever the motor supply, RST, SLP and EN as
+    the modules have them. The inspector shows the motor supply, the step size, the steps taken, the coils'
+    currents and why the outputs are off.
+  - The `Stepper` library (`setSpeed`, `step`, with the library's own pin order) and `AccelStepper` (a port of
+    1.64: `DRIVER`, `FULL2WIRE`, `FULL4WIRE`, `HALF4WIRE`; `moveTo`, `move`, `run`, `runSpeed`, `runToPosition`,
+    `runToNewPosition`, `stop`, `setMaxSpeed`, `setAcceleration`, `setSpeed`, `setEnablePin`, `setPinsInverted`,
+    `setMinPulseWidth` and the rest) are built in. Scoped names such as `AccelStepper::DRIVER` compile; an unknown
+    one is named with those the library has.
+  - Example sketches **Stepper motor 28BYJ-48: a turn there and back** and **A4988 driver: a NEMA 17 with ramps
+    (AccelStepper)** in the Code window.
+  - **Checks** name a motor that lost steps (with the speed it can follow), coils switched in the wrong order (the
+    28BYJ-48 written `Stepper(2048, 8, 9, 10, 11)` only buzzes: the cure is in the message), a coil over its rated
+    current, a motor that ran on past its place when stopped at once, a driver that is not powered, asleep, held
+    in reset or disabled, a coil missing between a pair of outputs, and STEP pulses too short to count.
+  - On the board: the driver module on two rows of eight pins or wired from the panel; the motor's lead and the
+    ULN2003 board's wires on a pin header. Bill of materials and SPICE export notes for all three.
+- Not simulated: the coils' inductance, the load's torque, resonance, the drivers' chopping and heat; the speeds
+  are those of a free shaft.
+
 ## [3.294.0] - 2026-12-02
 
 ### Added

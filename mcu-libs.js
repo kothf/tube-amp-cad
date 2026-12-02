@@ -70,7 +70,13 @@
     detectFrequency: "float/0/1", setMicrosAdjust: "void/0/1", getMicrosAdjust: "float/0", getMinimum: "int/0/1", getMaximum: "int/0/1",
     calibrate: "int/0", setZeroPoint: "void/1", setSensitivity: "void/1", getCurrentDC: "float/0", getCurrentAC: "float/0/1" };
   const ACS_LIB = { lib: "ACS712", classes: { ACS712: ACS_M }, consts: { ACS712_05B: 0x7105, ACS712_20A: 0x7120, ACS712_30A: 0x7130, ACS712_FF_SINUS: Math.SQRT1_2, ACS712_FF_SQUARE: 1, ACS712_FF_TRIANGLE: 1 / Math.sqrt(3), ACS712_FF_SAWTOOTH: 1 / Math.sqrt(3), ACS712_DEFAULT_FREQ: 50, ACS712_DEFAULT_NOISE: 21, ACS712_LIB_VERSION: "0.3.10" } };
+  // Stepper (Arduino's own) and AccelStepper; "AccelStepper::DRIVER" and its like are constants here
+  const ACCEL_M = { moveTo: "void/1", move: "void/1", run: "bool/0", runSpeed: "bool/0", setMaxSpeed: "void/1", maxSpeed: "float/0", setAcceleration: "void/1", acceleration: "float/0", setSpeed: "void/1", speed: "float/0",
+    distanceToGo: "long/0", targetPosition: "long/0", currentPosition: "long/0", setCurrentPosition: "void/1", runToPosition: "void/0", runSpeedToPosition: "bool/0", runToNewPosition: "void/1", stop: "void/0", isRunning: "bool/0",
+    disableOutputs: "void/0", enableOutputs: "void/0", setMinPulseWidth: "void/1", setEnablePin: "void/0/1", setPinsInverted: "void/0/5" };
   const HEADERS = {
+    "Stepper.h": { lib: "Stepper", classes: { Stepper: { setSpeed: "void/1", step: "void/1", version: "int/0" } }, consts: {} },
+    "AccelStepper.h": { lib: "AccelStepper", classes: { AccelStepper: ACCEL_M }, consts: { "AccelStepper::FUNCTION": 0, "AccelStepper::DRIVER": 1, "AccelStepper::FULL2WIRE": 2, "AccelStepper::FULL3WIRE": 3, "AccelStepper::FULL4WIRE": 4, "AccelStepper::HALF3WIRE": 6, "AccelStepper::HALF4WIRE": 8 } },
     "IRremote.h": IRREMOTE, "IRremote.hpp": IRREMOTE, "ACS712.h": ACS_LIB,
     "SPI.h": { lib: "SPI", classes: { SPIClass: SPI_M, SPISettings: {} }, objects: { SPI: "SPIClass" }, consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3, SPI_CLOCK_DIV2: 2, SPI_CLOCK_DIV4: 4, SPI_CLOCK_DIV8: 8, SPI_CLOCK_DIV16: 16, SPI_CLOCK_DIV32: 32, SPI_CLOCK_DIV64: 64, SPI_CLOCK_DIV128: 128 } },
     "OneWire.h": { lib: "OneWire", classes: { OneWire: ONEWIRE }, consts: {} },
@@ -1177,7 +1183,109 @@
       return o;
     }
 
-    const CTORS = { ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // ---- Stepper (Arduino's own) and AccelStepper (Mike McCauley's, 1.64): the libraries' own step
+    // tables and arithmetic, the pins written one by one as they do ----
+    function Stepper(a) {
+      const o = {}, n = a.length - 1;
+      if (n !== 2 && n !== 4 && n !== 5) throw ctx.err("Stepper needs the steps of one turn and its pins: Stepper motor(2048, 8, 10, 9, 11); (two pins, four or five)");
+      if (n === 5) throw ctx.err("Stepper with five pins (a five-phase motor) is not in the simulation: four pins drive a 28BYJ-48 or a two-coil motor");
+      const steps = a[0] | 0, pins = a.slice(1);
+      if (steps <= 0) throw ctx.err("Stepper: the steps of one turn must be more than 0 (2048 for a 28BYJ-48, 200 for most others)");
+      let delay = 0, num = 0, dir = 0, last = 0, ready = false;
+      const T4 = [[1, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 1], [1, 0, 0, 1]], T2 = [[0, 1], [1, 1], [1, 0], [0, 0]];
+      const init = function* () { if (ready) return; ready = true; for (const p of pins) yield* $.pinMode(p, 1); };
+      o.setSpeed = function* (rpm) {
+        yield* init();
+        if (!(rpm > 0)) throw ctx.err("Stepper.setSpeed(): the speed in turns a minute must be more than 0");
+        delay = Math.trunc(60e6 / steps / Math.trunc(rpm));
+        if (!isFinite(delay)) throw ctx.err("Stepper.setSpeed() takes whole turns a minute: setSpeed(0.5) is 0 on the real board, which divides by zero");
+      };
+      o.step = function* (count) {
+        yield* init();
+        let left = Math.abs(count | 0);
+        if (count > 0) dir = 1; if (count < 0) dir = 0;
+        while (left > 0) {
+          const wait = last + delay - $.t * 1e6;
+          if (wait > 0) yield* $.delayMicroseconds(wait);
+          last = $.t * 1e6;
+          if (dir) { num++; if (num === steps) num = 0; } else { if (num === 0) num = steps; num--; }
+          left--;
+          const row = (n === 4 ? T4 : T2)[num % 4];
+          for (let i = 0; i < n; i++) yield* $.digitalWrite(pins[i], row[i]);
+        }
+      };
+      o.version = function* () { return 5; };
+      return o;
+    }
+    function AccelStepper(a) {
+      const o = {}, itf = a.length ? a[0] | 0 : 4, dflt = [2, 3, 4, 5];
+      if (![1, 2, 3, 4, 6, 8].includes(itf)) throw ctx.err("AccelStepper: the first argument is the kind of driver: AccelStepper::DRIVER (1: STEP and DIR pins), AccelStepper::FULL4WIRE (4) or AccelStepper::HALF4WIRE (8)");
+      if (itf === 3 || itf === 6) throw ctx.err("AccelStepper with three wires (FULL3WIRE, HALF3WIRE: a disk-drive spindle motor) is not in the simulation");
+      const np = itf === 4 || itf === 8 ? 4 : 2, pin = [0, 1, 2, 3].map(i => (a[i + 1] !== undefined ? a[i + 1] : dflt[i])), inv = [0, 0, 0, 0], auto = a[5] === undefined ? true : !!a[5];
+      let cur = 0, target = 0, speed = 0, maxSpeed = 0, accel = 0, interval = 0, last = 0, minPulse = 1, enPin = 0xff, enInv = 0, nn = 0, c0 = 0, cn = 0, cmin = 1, dir = 0, ready = false;
+      // what the call costs the board: its float arithmetic (an AVR has no FPU: a step with a ramp takes about 150 µs)
+      const cost = (poll, step) => { $.t += avr ? (step ? 150e-6 : poll ? 12e-6 : 2e-6) : step ? 6e-6 : 1e-6; };
+      const setPins = function* (mask) { for (let i = 0; i < np; i++) yield* $.digitalWrite(pin[i], ((mask >> i) & 1) ^ inv[i]); };
+      const enable = function* () { for (let i = 0; i < np; i++) yield* $.pinMode(pin[i], 1); if (enPin !== 0xff) { yield* $.pinMode(enPin, 1); yield* $.digitalWrite(enPin, 1 ^ enInv); } };
+      const init = function* () { if (ready) return; ready = true; if (auto) yield* enable(); };
+      const S4 = [0b0101, 0b0110, 0b1010, 0b1001], S8 = [0b0001, 0b0101, 0b0100, 0b0110, 0b0010, 0b1010, 0b1000, 0b1001], S2 = [0b10, 0b11, 0b01, 0b00];
+      const step = function* (s) {
+        if (itf === 1) { yield* setPins(dir ? 0b10 : 0b00); yield* setPins(dir ? 0b11 : 0b01); yield* $.delayMicroseconds(minPulse); yield* setPins(dir ? 0b10 : 0b00); }
+        else if (itf === 4) yield* setPins(S4[s & 3]); else if (itf === 8) yield* setPins(S8[s & 7]); else yield* setPins(S2[s & 3]);
+      };
+      const toGo = () => target - cur;
+      const compute = () => {
+        const d = toGo(), stop = Math.trunc(speed * speed / (2 * accel));
+        if (d === 0 && stop <= 1) { interval = 0; speed = 0; nn = 0; return; }
+        if (d > 0) { if (nn > 0) { if (stop >= d || !dir) nn = -stop; } else if (nn < 0) { if (stop < d && dir) nn = -nn; } }
+        else if (d < 0) { if (nn > 0) { if (stop >= -d || dir) nn = -stop; } else if (nn < 0) { if (stop < -d && !dir) nn = -nn; } }
+        if (nn === 0) { cn = c0; dir = d > 0 ? 1 : 0; } else { cn = cn - 2 * cn / (4 * nn + 1); cn = Math.max(cn, cmin); }
+        nn++; interval = cn; speed = 1e6 / cn; if (!dir) speed = -speed;
+      };
+      const runSpeed = function* () {
+        yield* init(); cost(true);
+        if (!interval) return false;
+        const now = $.t * 1e6;
+        if (now - last < interval) return false;
+        cur += dir ? 1 : -1; yield* step(cur); last = now;
+        return true;
+      };
+      const moveTo = p => { p = Math.trunc(p); if (target !== p) { target = p; compute(); } };
+      const setAccel = v => { if (v === 0) return; if (v < 0) v = -v; if (accel !== v) { nn = nn * (accel / v); c0 = 0.676 * Math.sqrt(2 / v) * 1e6; accel = v; compute(); } };
+      const setMax = v => { if (v < 0) v = -v; if (maxSpeed !== v) { maxSpeed = v; cmin = 1e6 / v; if (nn > 0) { nn = Math.trunc(speed * speed / (2 * accel)); compute(); } } };
+      setAccel(1); setMax(1);
+      o.moveTo = function* (p) { cost(); moveTo(p); };
+      o.move = function* (r) { cost(); moveTo(cur + Math.trunc(r)); };
+      o.run = function* () { if (yield* runSpeed()) { cost(false, true); compute(); } return speed !== 0 || toGo() !== 0; };
+      o.runSpeed = function* () { return yield* runSpeed(); };
+      o.setMaxSpeed = function* (v) { cost(); setMax(+v); };
+      o.maxSpeed = function* () { return Math.fround(maxSpeed); };
+      o.setAcceleration = function* (v) { cost(); setAccel(+v); };
+      o.acceleration = function* () { return Math.fround(accel); };
+      o.setSpeed = function* (v) { cost(); v = +v; if (v === speed) return; v = Math.max(-maxSpeed, Math.min(maxSpeed, v)); if (v === 0) interval = 0; else { interval = Math.abs(1e6 / v); dir = v > 0 ? 1 : 0; } speed = v; };
+      o.speed = function* () { return Math.fround(speed); };
+      o.distanceToGo = function* () { return toGo(); };
+      o.targetPosition = function* () { return target; };
+      o.currentPosition = function* () { return cur; };
+      o.setCurrentPosition = function* (p) { target = cur = Math.trunc(p); nn = 0; interval = 0; speed = 0; };
+      o.runToPosition = function* () { while (yield* o.run()) { /* until it is there */ } };
+      o.runSpeedToPosition = function* () { if (target === cur) return false; dir = target > cur ? 1 : 0; return yield* runSpeed(); };
+      o.runToNewPosition = function* (p) { moveTo(p); yield* o.runToPosition(); };
+      o.stop = function* () { if (speed !== 0) { const s = Math.trunc(speed * speed / (2 * accel)) + 1; moveTo(cur + (speed > 0 ? s : -s)); } };
+      o.isRunning = function* () { return !(speed === 0 && target === cur); };
+      o.disableOutputs = function* () { ready = true; yield* setPins(0); if (enPin !== 0xff) { yield* $.pinMode(enPin, 1); yield* $.digitalWrite(enPin, 0 ^ enInv); } };
+      o.enableOutputs = function* () { ready = true; yield* enable(); };
+      o.setMinPulseWidth = function* (w) { minPulse = Math.max(0, w | 0); };
+      o.setEnablePin = function* (p) { yield* init(); enPin = p === undefined ? 0xff : p; if (enPin !== 0xff) { yield* $.pinMode(enPin, 1); yield* $.digitalWrite(enPin, 1 ^ enInv); } };
+      o.setPinsInverted = function* (p1, p2, p3, p4, en) {
+        // three arguments: direction, step, enable; five: the four pins, enable
+        if (p4 === undefined && en === undefined) { inv[0] = p2 ? 1 : 0; inv[1] = p1 ? 1 : 0; enInv = p3 ? 1 : 0; }
+        else { inv[0] = p1 ? 1 : 0; inv[1] = p2 ? 1 : 0; inv[2] = p3 ? 1 : 0; inv[3] = p4 ? 1 : 0; enInv = en ? 1 : 0; }
+      };
+      return o;
+    }
+
+    const CTORS = { Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       make(name, args) {

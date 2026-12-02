@@ -115,6 +115,9 @@
       case "thermistor": { const m = L.ntcSensor(p.model); return ["NTC thermistor", `${f(m.r25, "Ω")} B${m.b}`, "temperature sensor"]; }
       case "chip": { const m = L.busChip({ params: p }); return ["Integrated circuit", (p.model || "DS18B20") + (p.model === "MCP4131" ? "-" + (p.r || "103") : ""), `${m.name.replace(/^\S+ /, "")}, ${m.pkg}`]; }
       case "acs712": { const m = L.acsModel({ params: p }); return ["Current sensor module", `ACS712-${p.model || "05B"}`, `Hall effect, ±${m.range} A, ${m.sens * 1000} mV/A, 5 V`]; }
+      case "stepper": { const m = L.stepperModel({ params: p }); return ["Stepper motor", p.model || "28BYJ-48", m.use]; }
+      case "uln2003": return ["Stepper driver board", "ULN2003", "4 Darlington switches, 5–12 V, with the 28BYJ-48's socket"];
+      case "stepdrv": { const m = L.stepdrvModel({ params: p }); return ["Stepper driver module", m.name, `STEP/DIR, ${m.vm[0]}–${m.vm[1]} V, to 1/${m.micro} step, limit set to ${f(Math.max(0.02, +p.ilim || 1), "A")}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }
       case "buzzer": { const m = L.buzzerModel(p.kind); return [m.active ? "Buzzer, active" : m.c ? "Piezo element" : "Buzzer, passive (magnetic)", m.pn, m.active ? `${m.v} V, ${f(m.i, "A")}, ${f(m.f, "Hz")}` : m.c ? `${f(m.c, "F")}` : `${m.r} Ω, ${f(m.f0, "Hz")}`]; }

@@ -587,6 +587,11 @@
   const acsMod = () => fp("ACS712-MOD", "ACS712 current sensor module, 31 × 13 mm (screw terminal IP+ · IP−; header VCC · OUT · GND)",
     [pad(1, -11.5, -2.54, 2.6, 1.3, "rect", "IP+"), pad(2, -11.5, 2.54, 2.6, 1.3, "circle", "IP-"), pad(3, 13, -2.54, 1.7, 1.0, "circle", "VCC"), pad(4, 13, 0, 1.7, 1.0, "circle", "OUT"), pad(5, 13, 2.54, 1.7, 1.0, "circle", "GND")],
     [{ t: "rect", x: -15.5, y: -6.5, w: 31, h: 13 }]);
+  // a stepper driver module (Pololu's A4988 or DRV8825 carrier, 15.2 × 20.3 mm): two rows of eight pins 12.7 mm apart
+  const stepDrv = () => fp("STEPDRV-16", "Stepper driver module A4988 / DRV8825, 2 × 8 pins, rows 12.7 mm apart (EN … DIR; VMOT … GND)",
+    [...["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"].map((n, i) => pad(i + 1, -6.35, -8.89 + 2.54 * i, 1.7, 1.0, i ? "circle" : "rect", n)),
+      ...["VMOT", "GNDM", "2B", "2A", "1A", "1B", "VDD", "GND"].map((n, i) => pad(i + 9, 6.35, -8.89 + 2.54 * i, 1.7, 1.0, "circle", n))],
+    [{ t: "rect", x: -7.62, y: -10.16, w: 15.24, h: 20.32 }]);
   // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
   const buzzer12 = () => fp("BUZZER-12MM", "Buzzer 12 mm, leads 7.6 mm apart (square pad: plus)", [pad(1, -3.8, 0, 1.8, 0.9, "rect", "+"), pad(2, 3.8, 0, 1.8, 0.9, "circle", "-")], [{ t: "circle", x: 0, y: 0, r: 6 }]);
   // an NTC bead on its two leads, 2.54 mm
@@ -995,6 +1000,7 @@
     if (name === "SERVO-HDR") return servoHdr();
     if (name === "IR-RX") return irRx();
     if (name === "ACS712-MOD") return acsMod();
+    if (name === "STEPDRV-16") return stepDrv();
     if (name === "BUZZER-12MM") return buzzer12();
     if (name === "NTC-BEAD") return ntcBead();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
@@ -1358,6 +1364,9 @@
       case "servo": return ["SERVO-HDR", "WIRE-3"];
       case "irrecv": return ["IR-RX", "WIRE-3"];
       case "acs712": return ["ACS712-MOD", "WIRE-5"];
+      // a stepper motor's lead and the ULN2003 board's wires on a pin header (the 28BYJ-48's plug is 2.54 mm); a driver module in its two socket strips
+      case "stepper": case "uln2003": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
+      case "stepdrv": return ["STEPDRV-16", "WIRE-16"];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
@@ -1454,7 +1463,7 @@
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
     }
-    if (/^(WIRE|TERM)-/.test(f.name)) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
+    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && (g.type === "stepper" || g.type === "uln2003"))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
       // pin numbers from the part's pinout (a tube's, an op-amp's); the sections of a dual tube or
       // the amplifiers of a dual op-amp each bring their own

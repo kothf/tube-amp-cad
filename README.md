@@ -856,9 +856,17 @@ the circuit that was on the sheet.
     capacitor's bandwidth, a zero error to set; the two `ACS712.h`
     libraries (Rob Tillaart's and rkoptev's) are built in
     (`tests/acs712.test.mjs`, `tests/e2e/10j-acs712.mjs`);
+  - stepper motors (`sim-chips.js` "STEPPER", "A4988", "DRV8825"): the
+    28BYJ-48 with its ULN2003 board, NEMA 17 motors, and the A4988 and
+    DRV8825 STEP/DIR modules (translator, step sizes to 1/16 and 1/32,
+    current limit, RST/SLP/EN); the coils are resistors and the rotor
+    follows their field within its top speed and acceleration, so steps
+    asked too fast are lost and counted; the `Stepper` and `AccelStepper`
+    libraries are built in, the latter a port of 1.64 with its own ramps
+    (`tests/stepper.test.mjs`, `tests/e2e/10k-stepper.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
-    tick, servo sweep, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
+    tick, servo sweep, stepper motor, A4988 with AccelStepper, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
     UNO R4's DAC, the Pico's PWM, an ESP8266 button, LCD 16×2, I²C LCD B+
     meter, OLED level bar, ESP32 OLED with U8g2), offered for the boards
     they are written for,
