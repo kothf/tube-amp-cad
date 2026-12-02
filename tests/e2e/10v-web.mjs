@@ -107,6 +107,10 @@ const live = async on => { if ((await cad.evaluate(() => TubeCAD.mcu().live.on))
   await live(false);
   const st = await status();
   check(/while the circuit runs/.test(st) && /Run live/.test(st), `stopped, the status says the page's requests need the run (${st})`);
+  // the page's timer goes on asking after the stop: those requests stay unanswered, and nothing is thrown
+  const thrown = []; const onErr = e => thrown.push(e.message); cad.on("pageerror", onErr);
+  await cad.waitForTimeout(2500); cad.off("pageerror", onErr);
+  check(!thrown.length, `the page's script raises no error when it asks after the stop (${thrown.join("; ")})`);
 }
 
 // --- an ESP8266: a form sent by POST, the answer a redirect -----------------------------------------------------
