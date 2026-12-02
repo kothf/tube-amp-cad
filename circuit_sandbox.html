@@ -442,6 +442,22 @@
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* the monitor's notes never push the log out: they scroll within a third of the box */
     #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); }
+    /* the serial plotter (serial-plot.js): the legend's keys, the chart, the read-out under it */
+    #cd-plot { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; } #cd-plot[hidden], #cd-serial[hidden] { display: none; }
+    #cd-plot-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px 2px; flex: 0 0 auto; max-height: 52px; overflow: auto; } #cd-plot-legend[hidden] { display: none; }
+    /* a short drawer: the box scrolls sooner than the chart goes under the form; the form, of no use while nothing runs live, makes room */
+    #cd-ser-box.plotting { overflow-y: auto; } #cd-ser-box.plotting #cd-serial-note { flex-shrink: 0; max-height: 46px; } .cd-side-head .tol-sel { font-size: 12px; } #cd-ser-box.plotting .cd-send:has(#cd-send:disabled) { display: none; }
+    .sp-key { display: inline-flex; align-items: center; gap: 5px; font: 12px system-ui, sans-serif; padding: 1px 9px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
+    .sp-key i { width: 12px; height: 3px; border-radius: 2px; } .sp-key b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sp-key:hover { border-color: var(--accent); } .sp-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .sp-key[aria-pressed=false] { color: var(--muted); } .sp-key[aria-pressed=false] span { text-decoration: line-through; } .sp-key[aria-pressed=false] i { opacity: .3; } .sp-key[aria-pressed=false] b { display: none; }
+    #cd-plot-chart { flex: 1 0 96px; min-height: 96px; overflow: hidden; cursor: crosshair; touch-action: none; } #cd-plot-chart[hidden] { display: none; }
+    #cd-plot-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .sp-chart { display: block; }
+    .sp-grid { stroke: var(--line); stroke-width: 1; opacity: .55; } .sp-zero { opacity: 1; stroke: var(--muted); } .sp-ax { fill: var(--muted); font: 10px system-ui, sans-serif; }
+    .sp-line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; } .sp-frame { fill: none; stroke: var(--line); }
+    .sp-cursor { stroke: var(--text); stroke-width: 1; opacity: .55; stroke-dasharray: 3 3; } .sp-at { fill: var(--panel); stroke-width: 2; }
+    #cd-plot-read { padding: 3px 10px; font-size: 12px; min-height: 18px; flex: 0 0 auto; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #cd-plot-read[hidden] { display: none; }
+    #cd-plot-empty code { margin-right: 8px; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .cd-send { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px; border-top: 1px solid var(--line); font-size: 12px; }
     .cd-send input[type=text] { flex: 1; min-width: 80px; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 2px 6px; }
@@ -1618,6 +1634,7 @@
   <script src="cad-power.js?v=dev"></script>
   <script src="wave-math.js?v=dev"></script>
   <script src="logic-decode.js?v=dev"></script>
+  <script src="serial-plot.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>

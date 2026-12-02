@@ -1084,8 +1084,10 @@ void loop() {
     }
 
     // ---- the serial monitor ----
-    function showSerial() {
-      const pre = $("cd-serial"), note = $("cd-serial-note"), baud = $("cd-baud"); if (!pre) return;
+    function showSerial() { const has = showText(); showPlot(!!has); }
+    // the monitor's text and notes; true when a run's output is shown (the plotter can take its place)
+    function showText() {
+      const pre = $("cd-serial"), note = $("cd-serial-note"), baud = $("cd-baud"); if (!pre) return false;
       const c = current(), run = M.run, busy = !!(S.tran && S.tran.job);
       const say = (html, cls) => { note.innerHTML = html; note.className = "cd-note" + (cls ? " " + cls : ""); note.hidden = !html; };
       pre.setAttribute("aria-busy", String(busy));
@@ -1136,6 +1138,99 @@ void loop() {
       say(notes.join("<br>"), M.stale && !L.on ? "warn" : "");
       if (!L.on || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !L.scrolled) pre.scrollTop = pre.scrollHeight;
       L.scrolled = true;
+      return true;
+    }
+
+    // ---- the serial plotter: the numbers the sketch prints, as curves over the run's time (serial-plot.js) ----
+    // PL.hidden: the curves switched off in the legend; cursor: the time read out (pointer or arrow keys)
+    const PL = { data: null, geo: null, hidden: new Set(), cursor: null, keys: false, names: "" };
+    const PL_COLORS = ["#00e5ff", "#ffb300", "#c792ea", "#3fb950", "#ff6b81", "#82aaff", "#f78c6c", "#c3e88d"];
+    function showPlot(has) {
+      const btn = $("btn-cd-plot"), box = $("cd-plot"); if (!btn) return;
+      const on = !!opts.plot && has, run = M.run;
+      btn.setAttribute("aria-pressed", String(!!opts.plot)); btn.classList.toggle("active", !!opts.plot);
+      $("cd-serial").hidden = on; box.hidden = !on; $("cd-ser-box").classList.toggle("plotting", on); $("cd-plot-span").hidden = !on;
+      $("btn-cd-copy").textContent = on ? "Copy numbers" : "Copy output";
+      $("btn-cd-copy").title = on ? "Copy the plotted numbers as a table (CSV): a row a time, a column a curve" : "Copy everything the sketch printed";
+      if (!on) { PL.data = null; return; }
+      $("cd-times-wrap").hidden = true;
+      const data = PL.data = SerialPlot.parse(run.serial, { end: !L.on });
+      $("btn-cd-copy").hidden = !data.series.length;
+      const empty = $("cd-plot-empty"), chart = $("cd-plot-chart"), legend = $("cd-plot-legend"), none = !data.series.length;
+      empty.hidden = !none; chart.hidden = none; legend.hidden = none; $("cd-plot-span").hidden = none; $("cd-plot-read").hidden = none;
+      if (none) {
+        PL.names = ""; legend.innerHTML = "";
+        const left = data.skipped ? ` ${data.skipped.toLocaleString("en-US")} line${data.skipped === 1 ? "" : "s"} printed in this run ${data.skipped === 1 ? "has" : "have"} no numbers the plotter can read (the first: “${escH(data.sample)}”).` : "";
+        empty.innerHTML = `<span>No numbers to plot${run.serial.length ? "" : " yet"}.</span>${left ? ` <span>${left.trim()}</span>` : ""} <span>The plotter draws lines such as these, each printed with Serial.println():</span> <code>512</code> <code>512,300</code> <code>Temp:23.5,Hum:40</code> <a href="help.html#sim-mcu" target="_blank" rel="noopener">How it works</a>`;
+        return;
+      }
+      // the legend is brought up to date in place: a key replaced under the pointer would lose the click on it
+      const names = data.series.map(q => q.name).join("\n");
+      if (names !== PL.names) {
+        PL.names = names; [...PL.hidden].forEach(n => { if (!data.series.some(q => q.name === n)) PL.hidden.delete(n); });
+        legend.innerHTML = data.series.map((q, k) => `<button type="button" class="sp-key" data-k="${k}"><i style="background:${PL_COLORS[k % PL_COLORS.length]}" aria-hidden="true"></i><span></span> <b></b></button>`).join("");
+        data.series.forEach((q, k) => { legend.children[k].children[1].textContent = q.name; });
+      }
+      data.series.forEach((q, k) => {
+        const el = legend.children[k], off = PL.hidden.has(q.name), last = q.y[q.y.length - 1], txt = `${SerialPlot.fmt(last)}${q.unit && last !== null ? ` ${q.unit}` : ""}`;
+        if (el.children[2].textContent !== txt) el.children[2].textContent = txt;
+        el.setAttribute("aria-pressed", String(!off)); el.title = off ? `Show the curve ${q.name}` : `Hide the curve ${q.name}: the scale then fits the others`;
+      });
+      drawPlot();
+    }
+    function drawPlot() {
+      const chart = $("cd-plot-chart"), data = PL.data; if (!chart || !data || chart.hidden) return;
+      const colors = {}; data.series.forEach((q, k) => { colors[q.name] = PL_COLORS[k % PL_COLORS.length]; });
+      const span = +opts.plotSpan || 0, w = chart.clientWidth, h = chart.clientHeight; if (w < 40 || h < 40) return;
+      PL.geo = SerialPlot.svg(data, { w, h, colors, hidden: PL.hidden, span, end: L.on ? Math.max(L.t, data.last) : null, cursor: PL.cursor });
+      chart.innerHTML = PL.geo.svg;
+      const read = $("cd-plot-read"); let txt, more = "";
+      if (PL.cursor !== null && PL.cursor >= PL.geo.t0 && PL.cursor <= PL.geo.t1) {
+        const at = SerialPlot.near(data, PL.cursor).filter(p => !PL.hidden.has(p.name) && p.t !== null);
+        txt = `At ${PL.cursor.toFixed(3)} s: ` + at.map(p => { const q = data.series.find(k => k.name === p.name); return `${p.name} ${SerialPlot.fmt(p.y)}${q.unit && p.y !== null ? ` ${q.unit}` : ""}`; }).join(" · ");
+      } else {
+        txt = `${data.lines.toLocaleString("en-US")} line${data.lines === 1 ? "" : "s"} plotted, ${PL.geo.t0.toFixed(2)} to ${PL.geo.t1.toFixed(2)} s`
+          + (data.skipped ? `; ${data.skipped.toLocaleString("en-US")} without numbers left out` : "") + (PL.hidden.size ? `; ${PL.hidden.size} hidden` : "");
+        if (data.skipped) more = `The first line left out: “${data.sample}”`;
+      }
+      if (read.textContent !== txt) { read.textContent = txt; read.title = more || txt; }
+    }
+    // every time a shown curve has a point at, in order: what the arrow keys step through
+    function plotTimes() {
+      const g = PL.geo, set = new Set(); if (!PL.data || !g) return [];
+      PL.data.series.forEach(q => { if (!PL.hidden.has(q.name)) q.t.forEach(t => { if (t >= g.t0 && t <= g.t1) set.add(t); }); });
+      return [...set].sort((a, b) => a - b);
+    }
+    function plotWire() {
+      const chart = $("cd-plot-chart");
+      $("btn-cd-plot").addEventListener("click", () => { opts.plot = !opts.plot; save(); PL.cursor = null; syncTools(); showSerial(); });
+      $("cd-plot-span").value = String(+opts.plotSpan || 0);
+      $("cd-plot-span").addEventListener("change", e => { opts.plotSpan = +e.target.value; save(); PL.cursor = null; drawPlot(); });
+      $("cd-plot-legend").addEventListener("click", e => {
+        const b = e.target.closest(".sp-key"); if (!b || !PL.data) return;
+        const q = PL.data.series[+b.dataset.k]; if (!q) return;
+        if (PL.hidden.has(q.name)) PL.hidden.delete(q.name); else PL.hidden.add(q.name);
+        showSerial();
+      });
+      const snap = t => { const ts = plotTimes(); if (!ts.length) return null; let best = ts[0]; ts.forEach(x => { if (Math.abs(x - t) < Math.abs(best - t)) best = x; }); return best; };
+      chart.addEventListener("pointermove", e => {
+        const g = PL.geo; if (!g) return;
+        const x = e.clientX - chart.getBoundingClientRect().left, t = g.t0 + (x - g.L) / (g.w - g.L - g.R) * (g.t1 - g.t0);
+        const c = x < g.L - 4 || x > g.w - g.R + 4 ? null : snap(t);
+        if (c !== PL.cursor) { PL.cursor = c; PL.keys = false; drawPlot(); }
+      });
+      chart.addEventListener("pointerleave", () => { if (PL.cursor !== null && !PL.keys) { PL.cursor = null; drawPlot(); } });
+      chart.addEventListener("keydown", e => {
+        const ts = plotTimes(); if (!ts.length) return;
+        let i = PL.cursor === null ? -1 : ts.findIndex(t => t >= PL.cursor - 1e-12);
+        if (e.key === "ArrowRight") i = i < 0 ? ts.length - 1 : Math.min(ts.length - 1, i + (e.shiftKey ? 10 : 1));
+        else if (e.key === "ArrowLeft") i = i < 0 ? ts.length - 1 : Math.max(0, i - (e.shiftKey ? 10 : 1));
+        else if (e.key === "Home") i = 0; else if (e.key === "End") i = ts.length - 1;
+        else if (e.key === "Escape" && PL.cursor !== null) { e.preventDefault(); e.stopPropagation(); PL.cursor = null; PL.keys = false; drawPlot(); return; }
+        else return;
+        e.preventDefault(); PL.cursor = ts[i]; PL.keys = true; drawPlot();
+      });
+      if (window.ResizeObserver) new ResizeObserver(() => { if (!$("cd-plot").hidden) drawPlot(); }).observe(chart);
     }
 
     // ---- the tools and the whole tab ----
@@ -1156,7 +1251,7 @@ void loop() {
     function syncTools() {
       const ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
       showTabs();
-      const who = $("cd-who"); if (who) { who.hidden = list.length < 2; who.value = opts.who === "all" ? "all" : "one"; }
+      const who = $("cd-who"); if (who) { who.hidden = list.length < 2 || !!opts.plot; who.value = opts.who === "all" ? "all" : "one"; }
       if (ex && c) {
         const B = boardOf(c), others = list.filter(b => b !== c && String(b.params.code || "").trim());
         const html = `<option value="">Choose a sketch…</option>` + EXAMPLES.filter(x => exampleFits(x, B)).map(x => `<option value="${x.id}">${escH(x.name)}</option>`).join("")
@@ -1187,11 +1282,19 @@ void loop() {
           </div>
           <div class="cd-side">
            <div class="cd-box" id="cd-ser-box" role="region" aria-label="Serial monitor">
-            <div class="cd-side-head"><b>Serial monitor</b><select id="cd-who" class="tol-sel" title="Whose output is shown: the board in the editor, or every board's in the order it was printed" aria-label="Whose output" hidden><option value="one">This board</option><option value="all">All boards</option></select><span id="cd-baud" class="muted"></span><span class="cd-grow"></span>
+            <div class="cd-side-head"><b>Serial monitor</b><select id="cd-who" class="tol-sel" title="Whose output is shown: the board in the editor, or every board's in the order it was printed" aria-label="Whose output" hidden><option value="one">This board</option><option value="all">All boards</option></select><span id="cd-baud" class="muted"></span>
+              <button type="button" class="btn toggle" id="btn-cd-plot" aria-pressed="false" title="Serial plotter: the numbers the sketch prints, drawn as curves over the run's time. Press again for the text">Plotter</button><span class="cd-grow"></span>
+              <select id="cd-plot-span" class="tol-sel" title="How much of the run the plot shows" aria-label="Time shown" hidden><option value="0">Whole run</option><option value="10">Last 10 s</option><option value="2">Last 2 s</option></select>
               <label id="cd-times-wrap" title="The simulation's time in front of each line" hidden><input type="checkbox" id="cd-times"> Time of each line</label>
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
             <div id="cd-serial-note" class="cd-note" role="status" aria-live="polite"></div>
             <pre id="cd-serial" role="log" aria-label="What the sketch printed" tabindex="0"></pre>
+            <div id="cd-plot" hidden>
+              <div id="cd-plot-empty" class="cd-note" hidden></div>
+              <div id="cd-plot-legend" role="group" aria-label="Curves: press one to hide or show it"></div>
+              <div id="cd-plot-chart" tabindex="0" role="group" aria-label="Plot of the printed numbers. Left and right arrows step through the points, Esc lets go" aria-describedby="cd-plot-read"></div>
+              <div id="cd-plot-read" class="muted" role="status" aria-live="polite"></div>
+            </div>
             <form id="cd-send-form" class="cd-send" autocomplete="off">
               <label for="cd-send">To the sketch</label><input type="text" id="cd-send" aria-describedby="cd-send-hint" spellcheck="false" autocapitalize="off" disabled>
               <select id="cd-eol" class="tol-sel" title="What is sent after the text" aria-label="Line ending"><option value="nl">Newline</option><option value="">No line ending</option><option value="cr">Carriage return</option><option value="crnl">Both NL and CR</option></select>
@@ -1266,9 +1369,10 @@ void loop() {
       $("cd-who").addEventListener("change", e => { opts.who = e.target.value; save(); showSerial(); });
       $("cd-times").checked = opts.times;
       $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
+      plotWire();
       $("btn-cd-copy").addEventListener("click", () => {
-        const text = $("cd-serial").textContent;
-        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => setStatus("ok", "Serial output copied"), () => setStatus("warn", "The browser did not allow copying: select the text and press Ctrl+C"));
+        const plot = !$("cd-plot").hidden && PL.data, text = plot ? SerialPlot.csv(PL.data) : $("cd-serial").textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => setStatus("ok", plot ? "The plotted numbers are copied as a table (CSV)" : "Serial output copied"), () => setStatus("warn", "The browser did not allow copying: select the text and press Ctrl+C"));
       });
     }
     // the tab drawn again: after an edit elsewhere (undo, another file, the board deleted) the editor follows
@@ -1805,7 +1909,7 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;
