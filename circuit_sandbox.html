@@ -674,6 +674,23 @@
     #spimp-plot { width: 100%; border: 1px solid var(--line); border-radius: 6px; }
     .spimp-item { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin: 3px 0; }
     @media (max-width: 900px) { .spimp-grid { grid-template-columns: 1fr; } }
+    /* the Module… window (cad-modules.js): the list on the left, the picked module with its pins on the right */
+    .mod-box { width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; }
+    .mod-grid { display: grid; grid-template-columns: 220px 1fr; gap: 14px; min-height: 0; flex: 1; overflow: hidden; }
+    .mod-list { overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px; background: var(--bg); }
+    .mod-group { padding: 8px 8px 3px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .mod-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+    .mod-item:hover { background: var(--panel); } .mod-item[aria-selected="true"] { background: var(--accent); color: #fff; }
+    .mod-item:focus-visible, .mod-pin:focus-visible, #mod-sum:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .mod-detail { overflow-y: auto; min-width: 0; padding-right: 4px; }
+    .mod-name { margin: 0 0 4px; font-size: 15px; font-weight: 600; } .mod-about, .mod-use { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
+    .mod-preview { display: block; width: 100%; height: 230px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 6px; background: #0a0d14; }
+    .mod-pins { width: 100%; border-collapse: collapse; font-size: 12.5px; } .mod-pins th, .mod-pins td { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+    .mod-pins thead th { border-top: 0; color: var(--muted); font-weight: 500; } .mod-pins tbody th { font-weight: 600; white-space: nowrap; } .mod-pins select { max-width: 250px; }
+    .mod-fixed { font-weight: 600; } .mod-note { color: var(--muted); } .mod-err, .mod-warn { color: var(--bad); } .mod-warn { font-weight: 600; }
+    .mod-sum, .mod-block { margin: 8px 0 0; padding: 6px 9px; border: 1px solid var(--bad); border-radius: 6px; font-size: 12.5px; } .mod-block { border-color: var(--warn); } .mod-sum[hidden] { display: none; }
+    .mod-help { margin-right: auto; align-self: center; font-size: 12.5px; }
+    @media (max-width: 700px) { .mod-grid { grid-template-columns: 1fr; overflow-y: auto; } .mod-list { max-height: 150px; } .mod-detail { overflow: visible; } }
     .block-make { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 8px 0 12px; }
     .block-make span { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
     .block-lib-io { display: flex; gap: 6px; margin-top: 10px; }
@@ -1082,6 +1099,7 @@
             <button class="btn cd-need" id="btn-cd-skel" title="Write a sketch from the circuit: a constant and a pinMode for every wired pin, the libraries of the modules (servo, display, sensors, drivers), the outputs switched off, and a loop() that prints what the inputs read. Your sketch comes back with one press">From circuit</button>
             <button class="btn cd-need" id="btn-cd-consts" title="Write a constant for each named net on this board's pins into the sketch (a net RELAY on pin 7 gives const int RELAY = 7;). Typing a net's name in the editor offers the same">Pin names</button>
             <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
+            <button class="btn cd-need" id="btn-cd-module" title="Add a ready-made module to this board: a relay board, a MOSFET switch, a joystick, an encoder, an LCD keypad shield… drawn from real parts and wired to the pins you pick">Module…</button>
             <button class="btn cd-need" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
@@ -1391,6 +1409,21 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="module-modal" hidden>
+    <div class="modal-box mod-box" role="dialog" aria-modal="true" aria-labelledby="mod-title">
+      <div class="insp-title" id="mod-title">Add a module</div>
+      <p class="insp-help">A ready-made board as shops sell it, drawn from its real parts. It lands on the sheet as a block, wired to the pins of <b id="mod-board"></b> by named connectors.</p>
+      <div class="mod-grid">
+        <div class="mod-list" id="mod-list" role="listbox" aria-label="Modules"></div>
+        <div class="mod-detail" id="mod-detail"></div>
+      </div>
+      <div class="modal-actions">
+        <a class="mod-help" href="help.html#sim-mcu-modules" target="_blank" rel="noopener">How modules work</a>
+        <button class="btn" id="btn-mod-cancel">Cancel</button>
+        <button class="btn active" id="btn-mod-place">Place on the sheet</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="new-modal" hidden>
     <div class="modal-box" style="width: min(520px, 94vw)">
       <div class="insp-title">New circuit</div>
@@ -1650,6 +1683,7 @@
   <script src="logic-decode.js?v=dev"></script>
   <script src="serial-plot.js?v=dev"></script>
   <script src="mcu-test.js?v=dev"></script>
+  <script src="mcu-modules.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>
@@ -1682,6 +1716,7 @@
   <script src="cad-autosave.js?v=dev"></script>
   <script src="cad-palette.js?v=dev"></script>
   <script src="cad-blocks.js?v=dev"></script>
+  <script src="cad-modules.js?v=dev"></script>
   <script src="cad-hier.js?v=dev"></script>
   <script src="cad-vault.js?v=dev"></script>
   <script src="cad-vaults-ui.js?v=dev"></script>

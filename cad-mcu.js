@@ -1623,7 +1623,7 @@ void loop() {
       host.addEventListener("click", e => {
         const tab = e.target.closest(".cd-tab"); if (tab) { if (tab.dataset.id !== M.id) { pick(tab.dataset.id); sync(true); } return; }
         const p = e.target.closest(".cd-prob"); if (p) { const q = M.problems[+p.dataset.k]; if (q && q.line) gotoLine(q.line); return; }
-        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
+        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "consts") { $("cd-undo").innerHTML = ""; addConsts(); } else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
@@ -2186,7 +2186,9 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
+    // a line under the editor from elsewhere in the app (a module that was placed), with a way to its pin names
+    function note(text) { const u = $("cd-undo"); if (u) u.innerHTML = `${escH(text)} <button type="button" class="btn" data-act="consts" title="Write a constant for each named net on this board's pins into the sketch">Write the pin names</button>`; }
+    return { init, render: sync, open, editing, note, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;
