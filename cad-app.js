@@ -1853,7 +1853,7 @@
     }
 
     // pins
-    if (!ghost && !S.printing) {
+    if (!ghost && !S.printing && c.id !== "preview") {
       const T = topo();
       compPins(c).forEach(p => {
         const conn = T.pinConnected.get(c.id + ":" + p.id);
@@ -1918,7 +1918,7 @@
       const vy = d[1] > 0 ? ty + 8 : d[1] < 0 ? ty - 14 : ty + 4;
       ctx.fillText(c.params.name || "", tx, vy);
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = refs.length ? COL.value : "#ff7b72";
-      if (!refs.length || !isRail(c)) ctx.fillText(refs.length ? refText(refs) : "no partner", tx, vy + 12);
+      if ((!refs.length || !isRail(c)) && c.id !== "preview") ctx.fillText(refs.length ? refText(refs) : "no partner", tx, vy + 12);   // a module's preview is not on the sheet: no partners to name
       ctx.textAlign = "left";
       return;
     }

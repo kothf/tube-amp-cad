@@ -813,6 +813,14 @@ the circuit that was on the sheet.
     the last values that hides curves, a read-out under the pointer or the
     arrow keys, the last 10 s or 2 s, *Copy numbers* as CSV, and live curves
     under *Run live*;
+  - ready-made modules (*Module…*): a relay board with an optocoupler, a
+    MOSFET switch, a push button, a traffic light, a joystick, a rotary
+    encoder, a voltage sensor, a thermistor, an active buzzer and the LCD
+    keypad shield, each drawn from its real parts; the window offers free
+    board pins that fit each module pin (PWM, analogue, interrupt), and the
+    module lands on the sheet as a block already wired to them by named
+    connectors (`RELAY`, `JOY_X`), with *Write the pin names* for the
+    sketch's constants;
   - test scripts (*Test script*): what a hand does on the bench and what should
     follow, a step a line (`at 2 s: press SB1 for 0.2 s`,
     `by 5 s: expect K1 on`, `set RP1 to 80 %`, `turn SE1 2 right`,

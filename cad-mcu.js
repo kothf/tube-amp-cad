@@ -1933,11 +1933,20 @@ void loop() {
       el.value = ""; el.focus();
     }
     // Sketch from circuit: what is wired to the board's pins, written as a sketch to fill in (mcu-skeleton.js)
+    // The supply nets by name: every supply symbol's, and a sheet connector's when its name is a supply's (5V,
+    // 3V3, VCC, +12V). A connector called RELAY or SDA is a signal that goes on elsewhere on the sheets, so the
+    // parts on it are wired to the pin like any others (a module placed from Module… is joined this way)
+    const SUPPLY_NAME = /^[+\-\u2212]|^(B\+|HT|VIN|VBUS|VSYS|RAW|V(CC|DD|EE|SS|BAT))\b|^\d+V\d*$|\d\s*V$/i;
+    function supplyNets() {
+      const out = new Set();
+      S.comps.forEach(k => { if (k.type !== "rail" && k.type !== "offsheet") return; const n = String((k.params && k.params.name) || "").trim(); if (n && (k.type === "rail" || SUPPLY_NAME.test(n))) out.add(n); });
+      return out;
+    }
     function circuitOf(c) {
       const data = aiParts(), byId = new Map(S.comps.map(k => [k.id, k]));
       const info = k => (k.type === "resistor" ? { r: parseEng(k.params.r) } : k.type === "thermistor" ? (m => ({ r25: m.r25, b: m.b }))(CadLib.ntcSensor(k)) : k.type === "acs712" ? { sens: CadLib.acsModel(k).sens }
         : k.type === "stepper" ? { per: CadLib.stepperModel(k).per } : k.type === "buzzer" ? { active: !!CadLib.buzzerModel(k).active } : k.type === "lcd" ? (m => (m ? { kind: m.kind, ctl: m.ctl, cols: m.cols, rows: m.rows, w: m.w, h: m.h, title: m.title } : undefined))(CadLib.lcdModel(k)) : undefined);
-      return { own: c.id, ref: desig(c), rails: data.rails, named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
+      return { own: c.id, ref: desig(c), rails: supplyNets(), named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
     }
     const skeletonOf = c => McuSkeleton.make(boardOf(c), circuitOf(c));
     function writeSkeleton() {
@@ -1974,10 +1983,10 @@ void loop() {
     const PN = { open: false, job: "", all: !!opts.pinsAll, sig: "" };
     // what the circuit wires to each pin: Map(key → { net, parts }); a supply or ground net is told by its name alone
     function wiredOf(c) {
-      const B = boardOf(c), T = topo(), data = aiParts(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []), m = new Map();
+      const B = boardOf(c), T = topo(), data = aiParts(), rails = supplyNets(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []), m = new Map();
       B.pins.forEach(p => {
         if (p.n === undefined || !T.pinConnected.get(c.id + ":" + p.key)) return;
-        const net = nets.get(p.key) || "", supply = net === "GND" || data.rails.has(net);
+        const net = nets.get(p.key) || "", supply = net === "GND" || rails.has(net);
         m.set(p.key, { net: net || "a wire", parts: supply || !net ? [] : data.parts.filter(o => o.id !== c.id && o.pins.some(q => q.net === net)).map(o => o.ref) });
       });
       return m;

@@ -42,11 +42,11 @@
         const ms = M().MODULES.filter(x => x.group === g); if (!ms.length) return "";
         return `<div class="mod-group" role="presentation">${esc(tr(g))}</div>` + ms.map(x => `<button type="button" class="mod-item" role="option" data-id="${esc(x.id)}" aria-selected="${x.id === W.id}" tabindex="${x.id === W.id ? 0 : -1}">${esc(tr(x.name.replace(/\s*\(.*$/, "")))}</button>`).join("");
       }).join("");
-      const rows = fit.ok ? rowsOf(m, c) : [], bad = fit.ok ? M().problems(rows) : [], badAt = new Map(bad.map(b => [b.i, b.msg]));
+      const all = fit.ok ? rowsOf(m, c) : [], rows = all.filter((r, k) => r.kind !== "supply" || all.findIndex(q => q.kind === "supply" && q.pin === r.pin && q.port.name === r.port.name) === k), bad = fit.ok ? M().problems(rows) : [], badAt = new Map(bad.map(b => [b.i, b.msg]));
       const blocked = rows.some(r => r.kind === "fixed" && r.taken);
       const pinCell = r => {
         if (r.kind === "supply") return r.pin ? `<span class="mod-fixed">${esc(r.pin)}</span>${r.note ? ` <span class="muted">${esc(tr(r.note))}</span>` : ""}` : `<span class="mod-warn">${esc(tr("not wired"))}</span> <span class="muted">${esc(tr(r.note))}</span>`;
-        if (r.kind === "fixed") return `<span class="mod-fixed">${esc(B.pinName(r.pin))}</span> <span class="muted">${esc(tr("the shield's own place"))}</span>`;
+        if (r.kind === "fixed") return `<span class="mod-fixed">${esc(B.pinName(r.pin))}</span>`;
         const good = r.options.filter(o => o.ok), rest = r.options.filter(o => !o.ok), opt = o => `<option value="${esc(o.key)}"${o.key === r.pin ? " selected" : ""}>${esc(o.name)}${o.why ? " · " + esc(o.why) : ""}</option>`;
         const err = (W.tried || r.pin) && badAt.has(r.i);
         return `<select class="tol-sel mod-pin" data-i="${r.i}" id="mod-pin-${r.i}" aria-describedby="mod-note-${r.i}"${err ? ' aria-invalid="true"' : ""}>${good.map(opt).join("")}${rest.length ? `<optgroup label="${esc(tr("Free, but better left alone"))}">${rest.map(opt).join("")}</optgroup>` : ""}<option value=""${r.pin ? "" : " selected"}>${esc(tr("Leave it unwired"))}</option></select>`;
@@ -57,6 +57,7 @@
         <p class="mod-about">${esc(tr(m.about))}</p>
         <canvas id="mod-preview" class="mod-preview" role="img" aria-label="${esc(tr("The module as it is drawn on the sheet"))}"></canvas>
         <p class="mod-use"><span class="muted">${esc(tr("In the sketch"))}:</span> ${esc(tr(m.use))}</p>
+        ${fit.ok && m.shield ? `<p class="mod-about muted">${esc(tr("A shield sits on its own pins of the board: there is nothing to choose."))}</p>` : ""}
         ${fit.ok ? `<table class="mod-pins"><thead><tr><th scope="col">${esc(tr("Module pin"))}</th><th scope="col">${esc(tr("Board pin"))}</th><th scope="col">${esc(tr("What it is"))}</th></tr></thead><tbody>
           ${rows.map(r => `<tr><th scope="row"><label for="mod-pin-${r.i}">${esc(r.port.name)}</label></th><td>${pinCell(r)}</td><td class="mod-note">${noteCell(r)}</td></tr>`).join("")}
           <tr><th scope="row">GND</th><td><span class="mod-fixed">GND</span></td><td class="mod-note">${esc(tr("ground symbols: the board's GND gets one too"))}</td></tr>
@@ -154,11 +155,18 @@
         let run = [];
         const flush = () => {
           if (!run.length) return;
-          const n = run.length, mid = Math.round(run.reduce((s, j) => s + j.q.y, 0) / n / 10) * 10, far = 30 + 10 * Math.ceil(n / 2);
+          const n = run.length, px = run[0].q.x, mid = Math.round(run.reduce((s, j) => s + j.q.y, 0) / n / 10) * 10, far = 30 + 10 * Math.ceil(n / 2);
+          // the names already standing off this side of the board: the new ones keep 30 clear of them too
+          const taken = S.comps.filter(k => (k.type === "offsheet" || k.type === "netlabel") && !mineIds.has(k.id) && (k.x - px) * dx > 0 && Math.abs(k.x - px) <= 160).map(k => k.y);
+          const base = run.map((j, i) => (n === 1 ? j.q.y : mid + Math.round((i - (n - 1) / 2) * 30 / 10) * 10));
+          const clash = d => base.some(y => taken.some(t => Math.abs(t - (y + d)) < 30));
+          let shift = 0;
+          for (let d = 0; d <= 120; d += 10) { if (!clash(d)) { shift = d; break; } if (!clash(-d)) { shift = -d; break; } }
           const up = [], down = [];
-          run.forEach((j, i) => { j.ty = n === 1 ? j.q.y : mid + Math.round((i - (n - 1) / 2) * 30 / 10) * 10; if (j.ty < j.q.y) up.push(j); else if (j.ty > j.q.y) down.push(j); });
+          run.forEach((j, i) => { j.ty = base[i] + shift; if (j.ty < j.q.y) up.push(j); else if (j.ty > j.q.y) down.push(j); });
           up.forEach((j, i) => { j.col = i; }); down.reverse().forEach((j, i) => { j.col = i; });
-          run.forEach(j => { const x = j.q.x, y = j.q.y; if (n === 1 || j.ty === y) put(j, [[x, y], [x + dx * (n === 1 ? 20 : far), y]]); else put(j, [[x, y], [x + dx * (20 + 10 * j.col), y], [x + dx * (20 + 10 * j.col), j.ty], [x + dx * far, j.ty]]); });
+          const end = n === 1 && !shift ? 20 : n === 1 ? 30 : far;
+          run.forEach(j => { const x = j.q.x, y = j.q.y, cx = x + dx * (10 + 10 * j.col); if (j.ty === y) put(j, [[x, y], [x + dx * end, y]]); else put(j, [[x, y], [cx, y], [cx, j.ty], [x + dx * end, j.ty]]); });
           run = [];
         };
         side.forEach(j => { if (run.length && j.q.y - run[run.length - 1].q.y >= 30) flush(); run.push(j); });

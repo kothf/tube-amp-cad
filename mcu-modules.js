@@ -41,7 +41,7 @@
     },
     {
       id: "mosfet", name: "MOSFET switch module (IRF520 type, N-channel, low side)", group: "Switching",
-      about: "A power MOSFET that switches the load's ground: the load goes between V+ and V−, its supply to VIN and GND. An LED shows the signal. The board has no flyback diode: add one across a motor or a relay coil.",
+      about: "A power MOSFET that switches the load's ground: the load's supply goes to terminal XT1 (1 plus, 2 minus), the load to XT2 (1 minus, 2 plus). An LED shows the signal. The board has no flyback diode: add one across a motor or a relay coil.",
       use: "analogWrite(LOAD_PWM, 0…255) dims a lamp or sets a fan's speed. This MOSFET wants 10 V on its gate to open fully: from a 5 V pin it carries about an ampere, from 3.3 V almost nothing.",
       ports: [{ name: "SIG", net: "LOAD_PWM", role: "pwm", at: [40, 200, 2], note: "HIGH = on" }],
       parts: [
@@ -79,7 +79,7 @@
       use: "analogRead(JOY_X) is about half of full scale at rest. pinMode(JOY_SW, INPUT_PULLUP); pressed is LOW.",
       ports: [{ name: "VCC", role: "vcc", at: [40, 60, 2] }, { name: "VRX", net: "JOY_X", role: "analog", at: [40, 130, 2] }, { name: "VRY", net: "JOY_Y", role: "analog", at: [40, 260, 2] }, { name: "SW", net: "JOY_SW", role: "in", at: [40, 320, 2], note: "LOW = pressed, needs INPUT_PULLUP" }],
       parts: [
-        ["RP1", "pot", { r: 10000, pos: 0.94, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRX" }, 160, 130, 3], ["RP2", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRY" }, 300, 130, 3],
+        ["RP1", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRX" }, 160, 130, 3], ["RP2", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRY" }, 300, 130, 3],
         ["SB1", "spst", { kind: "no" }, { 1: "SW", 2: "GND" }, 160, 320, 0]
       ],
       gnd: [[160, 200], [300, 200], [230, 340]],
@@ -89,7 +89,7 @@
       id: "encoder", name: "Rotary encoder module (KY-040 type, 10 kΩ pull-ups)", group: "Controls",
       about: "A detented encoder with a push switch. CLK and DT have 10 kΩ pull-ups on the module; SW has none.",
       use: "Read ENC_DT at each falling edge of ENC_CLK: its level gives the direction. pinMode(ENC_SW, INPUT_PULLUP).",
-      ports: [{ name: "SW", net: "ENC_SW", role: "in", at: [40, 60, 2], note: "LOW = pressed, needs INPUT_PULLUP" }, { name: "CLK", net: "ENC_CLK", role: "irq", at: [40, 100, 2], note: "an interrupt pin is best" }, { name: "VCC", role: "vcc", at: [40, 180, 2] }, { name: "DT", net: "ENC_DT", role: "in", at: [40, 260, 2] }],
+      ports: [{ name: "SW", net: "ENC_SW", role: "in", at: [40, 60, 2], note: "LOW = pressed, needs INPUT_PULLUP" }, { name: "CLK", net: "ENC_CLK", role: "irq", at: [40, 100, 2] }, { name: "VCC", role: "vcc", at: [40, 180, 2] }, { name: "DT", net: "ENC_DT", role: "in", at: [40, 260, 2] }],
       parts: [
         ["S1", "encoder", {}, { A: "CLK", B: "DT", C: "GND", S1: "SW", S2: "GND" }, 260, 160, 0],
         R("R1", 10000, "CLK", "VCC", 120, 140, 1), R("R2", 10000, "VCC", "DT", 120, 220, 1)
@@ -118,12 +118,12 @@
     },
     {
       id: "buzzer", name: "Active buzzer module (PNP driver, active LOW)", group: "Indicators",
-      about: "A 5 V buzzer with its own oscillator, switched by a PNP transistor: I/O pulled LOW sounds it.",
+      about: "A buzzer with its own oscillator (it sounds from 2 to 5 V), switched by a PNP transistor: I/O pulled LOW sounds it. A 10 kΩ resistor keeps it silent while the pin is still an input.",
       use: "digitalWrite(BUZZER, LOW) sounds it, HIGH is silence. Write HIGH before pinMode(BUZZER, OUTPUT).",
       ports: [{ name: "VCC", role: "vcc", at: [40, 60, 2] }, { name: "IO", net: "BUZZER", role: "out", at: [40, 160, 2], note: "LOW = sound" }],
-      parts: [R("R1", 1000, "IO", "B", 110, 160), ["VT1", "pnp", { model: "2N3906", flip: "yes" }, { B: "B", E: "VCC", C: "BZ" }, 200, 160, 2], ["BZ1", "buzzer", { kind: "active5" }, { "+": "BZ", "-": "GND" }, 210, 230, 1]],
+      parts: [R("R1", 1000, "IO", "B", 110, 160), R("R2", 10000, "VCC", "IO", 70, 110, 1), ["VT1", "pnp", { model: "2N3906", flip: "yes" }, { B: "B", E: "VCC", C: "BZ" }, 200, 160, 2], ["BZ1", "buzzer", { kind: "active3" }, { "+": "BZ", "-": "GND" }, 210, 230, 1]],
       gnd: [[210, 250]],
-      wires: [[40, 60, 210, 60, 210, 130], [40, 160, 80, 160], [140, 160, 170, 160], [210, 190, 210, 210]]
+      wires: [[40, 60, 210, 60, 210, 130], [40, 160, 80, 160], [140, 160, 170, 160], [210, 190, 210, 210], [70, 80, 70, 60], [70, 140, 70, 160]]
     },
     {
       id: "lcdkeypad", name: "LCD keypad shield (16×2 display, five buttons on A0)", group: "Shields", shield: true,

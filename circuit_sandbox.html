@@ -680,15 +680,16 @@
     .mod-list { overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px; background: var(--bg); }
     .mod-group { padding: 8px 8px 3px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .mod-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
-    .mod-item:hover { background: var(--panel); } .mod-item[aria-selected="true"] { background: var(--accent); color: #fff; }
+    .mod-item:hover { background: var(--panel); } .mod-item[aria-selected="true"] { background: rgba(0, 200, 255, .16); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
     .mod-item:focus-visible, .mod-pin:focus-visible, #mod-sum:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .mod-detail { overflow-y: auto; min-width: 0; padding-right: 4px; }
     .mod-name { margin: 0 0 4px; font-size: 15px; font-weight: 600; } .mod-about, .mod-use { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
     .mod-preview { display: block; width: 100%; height: 230px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 6px; background: #0a0d14; }
     .mod-pins { width: 100%; border-collapse: collapse; font-size: 12.5px; } .mod-pins th, .mod-pins td { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: middle; }
-    .mod-pins thead th { border-top: 0; color: var(--muted); font-weight: 500; } .mod-pins tbody th { font-weight: 600; white-space: nowrap; } .mod-pins select { max-width: 250px; }
+    .mod-pins thead th { border-top: 0; color: var(--muted); font-weight: 500; } .mod-pins tbody th { font-weight: 600; white-space: nowrap; } .mod-pins select { width: 100%; max-width: 260px; }
     .mod-fixed { font-weight: 600; } .mod-note { color: var(--muted); } .mod-err, .mod-warn { color: var(--bad); } .mod-warn { font-weight: 600; }
     .mod-sum, .mod-block { margin: 8px 0 0; padding: 6px 9px; border: 1px solid var(--bad); border-radius: 6px; font-size: 12.5px; } .mod-block { border-color: var(--warn); } .mod-sum[hidden] { display: none; }
+    .mod-for { margin: 0 0 8px; font-size: 12.5px; } .mod-for span { color: var(--muted); }
     .mod-help { margin-right: auto; align-self: center; font-size: 12.5px; }
     @media (max-width: 700px) { .mod-grid { grid-template-columns: 1fr; overflow-y: auto; } .mod-list { max-height: 150px; } .mod-detail { overflow: visible; } }
     .block-make { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; margin: 8px 0 12px; }
@@ -1412,7 +1413,8 @@
   <div class="modal" id="module-modal" hidden>
     <div class="modal-box mod-box" role="dialog" aria-modal="true" aria-labelledby="mod-title">
       <div class="insp-title" id="mod-title">Add a module</div>
-      <p class="insp-help">A ready-made board as shops sell it, drawn from its real parts. It lands on the sheet as a block, wired to the pins of <b id="mod-board"></b> by named connectors.</p>
+      <p class="insp-help">A ready-made board as shops sell it, drawn from its real parts. It lands on the sheet as a block, wired to the board's pins by named connectors.</p>
+      <p class="mod-for"><span>Board:</span> <b id="mod-board"></b></p>
       <div class="mod-grid">
         <div class="mod-list" id="mod-list" role="listbox" aria-label="Modules"></div>
         <div class="mod-detail" id="mod-detail"></div>
