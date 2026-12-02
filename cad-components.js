@@ -2082,7 +2082,8 @@
     "N20-6V": { v: 6, r: 9, i0: 0.04, n: 30000, ratio: 100, tm: 0.03, use: "N20 micro gear motor 1:100, 6 V, 300 turns a minute" },
     "130-3V": { v: 3, r: 1.4, i0: 0.2, n: 12000, ratio: 1, tm: 0.03, use: "130-size toy motor, 1.5–3 V, 12 000 turns a minute" },
     "JGA25-12V": { v: 12, r: 5.5, i0: 0.1, n: 5964, ratio: 21.3, tm: 0.04, use: "JGA25-370 gear motor 1:21, 12 V, 280 turns a minute" },
-    "RS385-12V": { v: 12, r: 2.4, i0: 0.3, n: 12000, ratio: 1, tm: 0.04, use: "RS-385 motor, 12 V, 12 000 turns a minute, 5 A stalled" }
+    "RS385-12V": { v: 12, r: 2.4, i0: 0.3, n: 12000, ratio: 1, tm: 0.04, use: "RS-385 motor, 12 V, 12 000 turns a minute, 5 A stalled" },
+    "FAN-80-12V": { v: 12, r: 30, i0: 0.12, n: 2600, ratio: 1, tm: 0.4, use: "80 mm case fan, 12 V, 0.12 A, 2600 turns a minute (seen from its two wires)" }
   };
   const dcMotor = c => DCMOTORS[c && c.params ? c.params.model : c] || DCMOTORS["TT-6V"];
   // what a motor is in the circuit: k (V for each rad/s), the capacitor that stands for its inertia, and across

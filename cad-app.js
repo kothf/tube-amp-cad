@@ -1996,6 +1996,26 @@
       ctx.textAlign = "left";
       return;
     }
+    if (c.type === "relay" && (c.rot & 3) === 0) {
+      // beside the contacts: the coil's and the contacts' wires leave up and down, so text above
+      // the symbol would sit across them
+      ctx.textAlign = "left";
+      ctx.fillText(desig(c), b.x2 + 6, c.y - 2);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, b.x2 + 6, c.y + 11);
+      return;
+    }
+    if (c.type === "mcu" && (c.rot & 3) === 0) {
+      // over the board's top left corner, beside its supply pins: the rows of pins on both sides
+      // stay free for their wires and net labels
+      const ps = compPins(c), ty = Math.min(...ps.map(p => p.y)), tx = Math.min(...ps.filter(p => p.y === ty).map(p => p.x)) - 20;
+      ctx.textAlign = "right";
+      ctx.fillText(desig(c), tx, ty + 3);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, tx, ty + 16);
+      ctx.textAlign = "left";
+      return;
+    }
     // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
     const wiper = c.type === "pot" ? compPins(c).find(p => p.id === "W") : null;
     if (vertical && wiper && wiper.x < c.x - 5) {
@@ -2783,7 +2803,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3612,7 +3632,14 @@
     { file: "09-555-flashing-led.json", title: "NE555 flashing LED", tag: "555", about: "555-timer-circuits.com, flashing LED: 1K, 470K, 1 µF, red LED through 1K, 9 V; simulated 1.51 Hz, about 0.33 s on and off (formula 1.53 Hz); run the oscilloscope's power-on transient for 3 s" },
     { file: "10-555-metronome.json", title: "NE555 metronome", tag: "555", about: "555-timer-circuits.com, metronome: 1K, 250K speed pot (here 50k), 22 µF, an 8 Ω speaker through 22 µF; simulated 0.641 Hz (formula 0.648 Hz); power-on transient 5 s" },
     { file: "11-555-car-tachometer.json", title: "NE555 car tachometer", tag: "555", about: "555-timer-circuits.com, car tachometer: a one-shot of 47k and 100 nF from a 9 V zener supply; simulated 5.16 ms pulses (1.1 RC = 5.17 ms), the meter's current proportional to the spark rate" },
-    { file: "12-555-simplest-oscillator.json", title: "NE555 simplest oscillator", tag: "555", about: "555-timer-circuits.com, the simplest 555 oscillator: the output charges 100 nF through 10k; simulated 572 Hz at 60 % high, slower than the 721 Hz of an ideal output because pin 3 rises only to VCC − 1.4 V" }
+    { file: "12-555-simplest-oscillator.json", title: "NE555 simplest oscillator", tag: "555", about: "555-timer-circuits.com, the simplest 555 oscillator: the output charges 100 nF through 10k; simulated 572 Hz at 60 % high, slower than the 721 Hz of an ideal output because pin 3 rises only to VCC − 1.4 V" },
+    // amplifier-control projects on an Arduino Nano, each with its sketch (sketch: true: they run in Analyze ▾ → Code, and
+    // are left out where the examples are compared with SPICE programs, which cannot run a sketch)
+    { file: "21-soft-start-speaker-protection.json", title: "Soft start and speaker protection", tag: "Arduino", sketch: true, about: "Arduino Nano: a relay bridges the mains inrush limiter 2 s after switch-on, a second one connects the speaker 1.5 s later and opens it within 0.2 s when the output carries more than 2 V of DC; run the sketch for 7 s" },
+    { file: "22-bias-monitor-display.json", title: "Bias monitor with a display", tag: "Arduino", sketch: true, about: "Arduino Nano with an I²C LCD: the cathode currents of two output valves over 10 Ω resistors, 0.1 mA a step against the 1.1 V reference; a warning when one leaves 45 to 70 mA or the two differ by more than 10 %" },
+    { file: "23-fan-control-temperature.json", title: "Fan control by temperature", tag: "Arduino", sketch: true, about: "Arduino Nano: an NTC bead on the heatsink and a 12 V fan on a MOSFET; off below 35 °C, 30 % from 40 °C, full on at 65 °C, the board's LED from 80 °C; 2040 turns a minute at 55 °C" },
+    { file: "24-motorised-volume-remote.json", title: "Motorised volume pot with a remote", tag: "Arduino", sketch: true, about: "Arduino Nano, an IR receiver and an L298N: + and − on the handset turn a motorised stereo pot for as long as they are held, EQ mutes with a relay that also keeps the outputs shorted while the board starts" },
+    { file: "25-relay-input-selector.json", title: "Relay input selector with an encoder", tag: "Arduino", sketch: true, about: "Arduino Nano: a rotary encoder steps through three stereo inputs on signal relays, break before make; a press of the knob mutes, and the EEPROM keeps the input for the next start" }
   ];
   async function openExample(ex) {
     if ((S.wires.length || S.comps.some(c => c.type !== "frame")) && !confirm(`Open the example "${ex.title}"?\n\nIt replaces the circuit on the sheet. Ctrl+Z brings the circuit back; its board layout is kept only if you saved the circuit.`)) return;
@@ -3700,7 +3727,7 @@
   // (examples/thumbs, drawn by scripts/example-thumbs.mjs). It shows by itself when the CAD
   // opens on an empty sheet, unless its tick box was cleared.
   const START_KEY = "tubecad_start";
-  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"]];
+  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Amplifier control with Arduino", t => t === "Arduino"]];
   function buildGallery() {
     const host = document.getElementById("start-gallery"); if (!host || host.childElementCount) return;
     const grouped = EX_GROUPS.map(([name, is]) => [name, EXAMPLES.filter(ex => is(ex.tag))]);

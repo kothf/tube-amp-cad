@@ -6,6 +6,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.297.0] - 2026-12-02
+
+### Added
+- **Amplifier-control projects in the gallery** (File ▾ → Gallery…, group *Amplifier control with Arduino*): five
+  finished circuits on an Arduino Nano, the app's own designs, each with its sketch, notes on the sheet that say what
+  to watch, and a routed board. Open one, then *Analyze ▾ → Code* → *▶ Run sketch* or *▶ Run live*.
+  - **Soft start and speaker protection**: a relay bridges the mains inrush limiter 2 s after switch-on, a second one
+    connects the speaker 1.5 s later and opens it for good when the amplifier's output carries more than 2 V of DC
+    for 100 ms (0.15 s after 20 V of DC appears in the run).
+  - **Bias monitor with a display**: the cathode currents of two output valves over 10 Ω resistors, read against the
+    1.1 V reference (0.1 mA a step) and shown on an I²C LCD, with a warning when one leaves 45 to 70 mA or the two
+    differ by more than 10 %.
+  - **Fan control by temperature**: an NTC bead on the heatsink and a 12 V fan on a MOSFET: off below 35 °C, 30 %
+    from 40 °C with a starting kick, full on at 65 °C, the board's LED from 80 °C.
+  - **Motorised volume pot with a remote**: an IR receiver, an L298N and a motorised stereo pot: + and − on the
+    handset turn the knob for as long as they are held, EQ mutes with a relay that also keeps the outputs shorted
+    while the board starts.
+  - **Relay input selector with an encoder**: three stereo inputs on signal relays, break before make, a press of
+    the knob mutes, and the EEPROM keeps the input for the next start.
+- DC motor: an **80 mm 12 V case fan** in the motor list (0.12 A, 2600 turns a minute).
+
+### Changed
+- A **relay's** designator and value are drawn beside its contacts, and a **microcontroller board's** over its top
+  left corner: above a relay they sat across the coil's and the contacts' wires, and beside a board across the wires
+  and labels of its analogue pins.
+- Checks: a changeover contact's unused throw may stay open when its pole and its other throw are wired (a relay
+  used as a plain on/off contact is no longer named under *Unconnected pins*).
+
+### Fixed
+- Board: **Design from scratch** laid out nothing ("no layout fitted the board") on any board with a
+  microcontroller board or a display among its parts: the worker that lays out the boards did not know those parts.
+
 ## [3.296.0] - 2026-12-02
 
 ### Added
