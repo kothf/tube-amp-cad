@@ -74,21 +74,20 @@ test("a resistor lying on the board and one standing on it: the same heat, diffe
   assert.ok(lie.toBoard > 0.2 && stand.toBoard > 0.2 && lie.toAir > 0.2 && stand.toAir > 0.2, "both lose heat both ways");
 });
 
-test("a TO-220 over 2 W: on a heatsink by itself, hot in free air, the board's to cool when its tab lies on the copper", () => {
+test("a TO-220 with 5 W: no heatsink is ever assumed (Auto is free air), hot in free air, cool on the heatsink its Heat path sets, the board's to cool when its tab lies on the copper", () => {
   const q = () => part("q1", "nmos", "VT1", { model: "IRF540" }, { D: 1, G: 2, S: 0 });
-  const mk = heat => setup(80, 60, [q()], { VT1: { x: 40, y: 30 } }, { q1: 5 }, b => { const bp = Object.values(b.parts)[0]; assert.match(bp.fp, /^TO-220/); if (heat) bp.heat = heat; });
-  const auto = run(mk()), air = run(mk("air")), tab = run(mk("board")), sink = run(mk("heatsink")), a = of(auto, "VT1"), f = of(air, "VT1"), t = of(tab, "VT1");
-  assert.equal(a.mount, "heatsink"); assert.ok(a.assumed); assert.ok(a.toSink > 4.5, `to the heatsink ${a.toSink}`);
-  near(a.t, 40 + 5 * 2, 2, "case: ambient + 5 W × (1.5 + 0.5) °C/W");
-  near(a.tj, a.t + 5 * (150 - 25) / L.MOSFETS.IRF540.p, 0.5, "junction over the case by Rjc = (150 − 25)/Ptot");
-  assert.equal(a.limit, 150);
-  assert.ok(!f.assumed && f.t > 150 && f.tj > f.limit, `free air: ${f.t} °C`);
-  assert.equal(t.mount, "tab"); assert.ok(t.toBoard > 2 && t.toBoard > 10 * a.toBoard, `into the board ${t.toBoard}`);
-  assert.ok(tab.boardMax - 40 > 3 * (auto.boardMax - 40), `board ${tab.boardMax} with the tab on it, ${auto.boardMax} on the heatsink`);
-  assert.equal(of(sink, "VT1").assumed, false);
-  // the assumed heatsink is said: what it would reach in free air (as when its Heat path is air), and a note when that is over its limit
-  near(a.tjAir, f.tj, 0.5, "free-air junction beside the assumed heatsink"); assert.equal(of(air, "VT1").tjAir, undefined);
-  const notes = T.checks(auto); assert.ok(notes.some(n => /VT1.*no heatsink is set.*assumed 1\.5 °C\/W.*free air its junction would reach/.test(n.msg)), JSON.stringify(notes));
+  const mk = (heat, rth) => setup(80, 60, [q()], { VT1: { x: 40, y: 30 } }, { q1: 5 }, b => { const bp = Object.values(b.parts)[0]; assert.match(bp.fp, /^TO-220/); if (heat) bp.heat = heat; if (rth) bp.rth = rth; });
+  const auto = run(mk()), air = run(mk("air")), tab = run(mk("board")), sink = run(mk("heatsink", 1.5)), a = of(auto, "VT1"), f = of(air, "VT1"), t = of(tab, "VT1"), k = of(sink, "VT1");
+  assert.notEqual(a.mount, "heatsink"); assert.equal(a.toSink, 0); assert.equal(a.assumed, undefined);
+  near(a.t, f.t, 0.01, "Auto is free air"); assert.ok(f.t > 150 && f.tj > f.limit, `free air: ${f.t} °C`);
+  assert.equal(k.mount, "heatsink"); assert.ok(k.toSink > 4.5, `to the heatsink ${k.toSink}`);
+  near(k.t, 40 + 5 * 2, 2, "case: ambient + 5 W × (1.5 + 0.5) °C/W");
+  near(k.tj, k.t + 5 * (150 - 25) / L.MOSFETS.IRF540.p, 0.5, "junction over the case by Rjc = (150 − 25)/Ptot");
+  assert.equal(k.limit, 150);
+  assert.equal(t.mount, "tab"); assert.ok(t.toBoard > 2 && t.toBoard > 10 * k.toBoard, `into the board ${t.toBoard}`);
+  assert.ok(tab.boardMax - 40 > 3 * (sink.boardMax - 40), `board ${tab.boardMax} with the tab on it, ${sink.boardMax} on the heatsink`);
+  // free air over its limit: the check list says it needs a heatsink
+  assert.ok(T.checks(auto).some(n => /VT1.*junction.*over its 150 °C; it needs a heatsink or more copper/.test(n.msg)), JSON.stringify(T.checks(auto)));
   // the simulation's own heatsink temperature (the Cooling field) is kept
   const s = setup(80, 60, [q()], { VT1: { x: 40, y: 30 } }, { q1: { p: 5, tj: 96, ts: 70, sink: "hs1" } }), e = of(run(s), "VT1");
   assert.equal(e.tj, 96); near(e.t, 70 + 5 * 0.5, 1, "case: the heatsink's 70 °C through the insulator");

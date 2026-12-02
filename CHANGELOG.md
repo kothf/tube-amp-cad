@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.301.0] - 2026-12-02
+## [3.302.0] - 2026-12-02
 
 ### Added
 - **Logic analyser decode in the Transient tab.** *+ Decode…* reads lanes as a bus: I²C (start, address with
@@ -32,6 +32,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
   (it was sampled at the run's time points), and edges too close to tell apart as one full-height stroke.
 - The time axis of the Transient charts gets the decimals a deep zoom needs (50.02 ms, 50.04 ms… instead
   of 50 ms on every line).
+
+## [3.301.0] - 2026-12-02
+
+### Changed
+- **Thermal map: no heatsink is ever assumed.** A TO-220, TO-247 or similar case over 2 W with no Cooling or Heat
+  path set was put on a 1.5 °C/W heatsink; it is now in free air, as drawn, so a part that needs a heatsink shows
+  hot and the check list says it is over its limit (example 04's VT1: junction about 200 °C). *Auto* in the Heat path
+  now means the schematic's Cooling, else free air. The *On an assumed heatsink* line and the free-air card row are gone.
 
 ## [3.300.0] - 2026-12-02
 

@@ -1979,11 +1979,10 @@
   function thermalPanel() {
     const r = TH.res, st = BoardThermal.settings(S.board), lg = $("th-legend"), x = lg.getContext("2d");
     x.clearRect(0, 0, lg.width, lg.height); drawLegend(x, 2, 4, lg.height - 8, "#c9d1d9");
-    const hot = r.parts.filter(p => p.t !== null).sort((a, b) => b.t - a.t)[0], over = r.parts.filter(p => p.limit && (p.tj !== undefined ? p.tj : p.tCore !== undefined ? p.tCore : p.t) > p.limit), sunk = r.parts.filter(p => p.assumed);
+    const hot = r.parts.filter(p => p.t !== null).sort((a, b) => b.t - a.t)[0], over = r.parts.filter(p => p.limit && (p.tj !== undefined ? p.tj : p.tCore !== undefined ? p.tCore : p.t) > p.limit);
     $("th-sum").innerHTML = `<div>Heat on the board: <b>${thFmtW(r.total)}</b></div><div>Board, hottest: <b>${Math.round(r.boardMax)} °C</b></div>` +
       (hot ? `<div>Hottest part: <b>${esc(hot.ref)} ${Math.round(hot.t)} °C</b></div>` : "") +
-      (over.length ? `<div class="over" style="color:#ff7b72">Over their limit: <b>${over.map(p => esc(p.ref)).join(", ")}</b></div>` : "") +
-      (sunk.length ? `<div class="over" style="color:#e3b341" data-hint="No heatsink is set for these: the map takes each to be on a 1.5 °C/W heatsink, so they look cool. Point at one for what it would reach in free air; set its Heat path (or its Cooling field in the CAD) to see it as it really is">On an assumed heatsink: <b>${sunk.map(p => esc(p.ref)).join(", ")}</b></div>` : "");
+      (over.length ? `<div class="over" style="color:#ff7b72">Over their limit: <b>${over.map(p => esc(p.ref)).join(", ")}</b></div>` : "");
     $("th-amb").value = st.ambient; $("th-enc").value = st.enclosure; $("th-ori").value = st.orient; $("th-point").value = st.point; $("th-blend").value = TH.blend;
   }
   // a part's card under the pointer: its heat, where it goes, its temperature against its limit
@@ -2047,7 +2046,7 @@
     const rc = $("gl3d").getBoundingClientRect(), k = viewer.pick(e.clientX - rc.left, e.clientY - rc.top, TH.boxes.map(b => b.box)), p = k >= 0 ? TH.boxes[k].part : null;
     if (!p) { card.hidden = true; return; }
     const pw = p.p + p.heater, kind = { bulb: "Bulb", case: "Case", body: "Body" }[p.tKind] || "Body", row = (a, b, cls) => `<div${cls ? ` class="${cls}"` : ""}>${a}: <b>${b}</b></div>`;
-    const mount = { lying: "lying on the board", raised: "raised off the board", standing: "standing", smd: "surface mount", socket: "in its socket", heatsink: p.assumed ? "on a heatsink (assumed, 1.5 °C/W)" : "on a heatsink", upright: "upright", wired: "wired, off the board", tab: "bent over, its tab on the copper", chassis: "on the chassis" }[p.mount] || p.mount;
+    const mount = { lying: "lying on the board", raised: "raised off the board", standing: "standing", smd: "surface mount", socket: "in its socket", heatsink: "on a heatsink", upright: "upright", wired: "wired, off the board", tab: "bent over, its tab on the copper", chassis: "on the chassis" }[p.mount] || p.mount;
     let h = `<div><b>${esc(p.ref)}</b> ${esc(p.value || "")}</div>`;
     h += row("Heat", pw > 0.0005 ? thFmtW(pw) + (p.heater > 0 ? ` (heater ${thFmtW(p.heater)})` : "") : "none of its own");
     if (pw > 0.0005) h += row("Goes", [["board", p.toBoard], ["air", p.toAir + p.byRadiation], ["heatsink", p.toSink]].filter(([, w]) => w > 0.005).map(([n, w]) => `${n} ${thFmtW(w)}`).join(" · ") || "air");
@@ -2060,7 +2059,6 @@
     if (p.tCore !== undefined) h += row("Core", `${Math.round(p.tCore)} °C` + lim(p.tCore, p.limit), p.limit && p.tCore > p.limit ? "over" : "");
     if (p.life !== undefined) h += row("Life", `about ${BoardThermal.lifeText(p.life)} (${p.lifeRated} h at ${p.limit} °C)`, p.life < (S.board.rules.capLife > 0 ? S.board.rules.capLife : 10000) ? "over" : "");
     h += row("Mounted", mount);
-    if (p.assumed && (p.tjAir !== undefined || p.tAir !== undefined)) { const ta = p.tjAir !== undefined ? p.tjAir : p.tAir; h += row(p.tjAir !== undefined ? "Free air, junction" : "Free air, body", `${Math.round(ta)} °C` + lim(ta, p.limit), p.limit && ta > p.limit ? "over" : ""); }
     card.innerHTML = h; card.hidden = false;
     const vr = $("view3d").getBoundingClientRect(); card.style.left = Math.min(vr.width - 290, e.clientX - vr.left + 16) + "px"; card.style.top = Math.min(vr.height - 130, e.clientY - vr.top + 14) + "px";
   }

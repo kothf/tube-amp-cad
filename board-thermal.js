@@ -41,8 +41,7 @@
   const DEFAULTS = { ambient: 40, enclosure: "closed", orient: "up", point: "sim" };
   // semiconductors: the die sits on one lead (its frame); the others reach it by bond wires only
   const ONE_LEAD = new Set(["npn", "pnp", "nmos", "pmos", "njf", "pjf", "reg", "tl431", "chipamp", "opamp", "timer555", "logic"]);
-  const TAB_CASE = /^TO-(126|220|247|3P|264)/;   // cases made to be bolted to a heatsink
-  const SINK_WATTS = 2, SINK_RTH = 1.5;           // above this such a case is taken to be on a heatsink of 1.5 °C/W (the Cooling field's default)
+  const SINK_RTH = 1.5;           // a heatsink set by its Heat path with no °C/W of its own (the Cooling field's default)
   // an electrolytic with nothing said of it: a 105 °C part of 2000 h, the common general-purpose grade
   const CAP_TEMP = 105, CAP_LIFE = 2000, CAP_LIFE_MAX = 130000;
   // junction to case (°C/W) and the junction's limit, from the part's rated dissipation as the CAD's
@@ -394,8 +393,6 @@
       if (coreS) P.gCore = 4 * Math.PI * M.ecore.k * coreS.round.h * 1e-3;
       // an electrolytic: its rated temperature is its limit, its rated life halves with every 10 °C above it
       if (g.type === "electrolytic") { const q = (g.members[0] && g.members[0].params) || {}; P.cap = { tr: +q.temp > 0 ? +q.temp : CAP_TEMP, l0: +q.life > 0 ? +q.life : CAP_LIFE }; }
-      // a case made for a heatsink, dissipating more than it can in free air, with no cooling said: on a heatsink
-      if (how === "auto" && !opts.freeAir && s.ts === undefined && !smd && TAB_CASE.test(g.fp.name) && s.p >= SINK_WATTS) P.assumed = true;
       // a body lying on the board (within 1.5 mm): the air gap under it carries heat too
       // bent over with its tab on the copper (set by hand): the tab's 1.5 °C/W into the board where the body then lies
       if (!bulb && (gap <= 1.5 || how === "board")) {
@@ -489,7 +486,7 @@
         gA[i] = gc + hr * A * Math.max(0.3, 1 - fOut); tA[i] = Ta; p.gSink = 0; p.gConv = gc;
         // on a heatsink: the engine's heatsink temperature through the insulator (0.5 K/W); set by hand: its Rth to the air
         if (p.ts !== undefined && p.how === "auto") { p.gSink = 2; p.tSink = p.ts; }
-        else if (p.how === "heatsink" || p.assumed) { p.gSink = 1 / ((+p.rth > 0 ? +p.rth : SINK_RTH) + 0.5); p.tSink = Ta; }
+        else if (p.how === "heatsink") { p.gSink = 1 / ((+p.rth > 0 ? +p.rth : SINK_RTH) + 0.5); p.tSink = Ta; }
         else if (p.how === "chassis") { p.gSink = 1; p.tSink = Ta; }
         (p.extra || []).forEach(x => { const dx = T[x.node] - Ta; gA[x.node] = nat(x.film, dx) + x.emis * hRad(T[x.node], Ta) * x.area * 1e-6; tA[x.node] = Ta; });
       });
@@ -554,14 +551,9 @@
       if (t0 > tMax) tMax = t0; if (t0 < tMin) tMin = t0;
       if (p.tj !== undefined && p.tj > tMax) tMax = p.tj;
       if (tCore !== undefined && tCore > tMax) tMax = tCore;
-      return { key: p.key, ref: p.ref, value: p.value, type: p.type, p: p.p, heater: p.heater, toBoard: flow[i], toAir, toSink, byRadiation: rad[i], t: band ? band.hot : t0, tMean: band ? t0 : undefined, tRest: band ? band.rest : undefined, tKind, tj: p.tj, rjc, tCore, bodies: (p.extra || []).length ? (p.extra || []).map(x => ({ key: x.key, t: T[x.node] })) : undefined, ts: p.ts, limit: lim, life, lifeRated: p.cap ? p.cap.l0 : undefined, assumed: !!p.assumed, mount, path: pw > 0.01 ? sh[0][0] : "air", box: p.box, back: p.back,
+      return { key: p.key, ref: p.ref, value: p.value, type: p.type, p: p.p, heater: p.heater, toBoard: flow[i], toAir, toSink, byRadiation: rad[i], t: band ? band.hot : t0, tMean: band ? t0 : undefined, tRest: band ? band.rest : undefined, tKind, tj: p.tj, rjc, tCore, bodies: (p.extra || []).length ? (p.extra || []).map(x => ({ key: x.key, t: T[x.node] })) : undefined, ts: p.ts, limit: lim, life, lifeRated: p.cap ? p.cap.l0 : undefined, mount, path: pw > 0.01 ? sh[0][0] : "air", box: p.box, back: p.back,
         tPads: p.pads.length ? p.pads.reduce((a, q) => a + (q.side === 2 ? (T[q.cell] + T[q.cell + n1]) / 2 : T[q.cell + q.side * n1]), 0) / p.pads.length : t0, into: intoOf(p, t0) };
     });
-    // a part taken to be on a heatsink nobody set: what it would reach in free air, as it is drawn (the same board, solved again without the heatsink)
-    if (!opts.freeAir && res.some(p => p.assumed)) {
-      const alt = solve(board, model, netlist, Object.assign({}, opts, { freeAir: true })), by = new Map(alt.ok ? alt.parts.map(p => [p.key, p]) : []);
-      res.forEach(p => { const q = p.assumed && by.get(p.key); if (q) { p.tAir = q.t; p.tjAir = q.tj; } });
-    }
     return { ok: true, nx, ny, step, top, bottom, flux, copper: CU.map(Lr => ({ layer: Lr, cover: cover.get(Lr) })), thickness: t, emissivity: EPS, parts: res, ambient: Ta, tMin: Math.min(tMin, Ta), tMax, boardMax, hot, total, balance: total - out - res.filter(p => p.off).reduce((a, p) => a + p.p + p.heater, 0), iterations, settings: { ambient: Ta, enclosure: opts.enclosure, orient: opts.orient, point: opts.point } };
   }
 
@@ -626,9 +618,7 @@
       }
       if (!p.limit) return;
       const t = p.tj !== undefined ? p.tj : p.t;
-      const ta = p.tjAir !== undefined ? p.tjAir : p.tAir;
-      if (p.assumed && ta > p.limit && t <= p.limit) out.push({ kind: "thermal", x, y, msg: `${p.ref}${p.value ? " (" + p.value + ")" : ""}: no heatsink is set, so the map puts it on an assumed ${SINK_RTH} °C/W one; in free air its ${p.tjAir !== undefined ? "junction" : "body"} would reach ${deg(ta)} with ${fmtW(p.p + p.heater)} in it (${at0}), over its ${p.limit} °C. Fit a heatsink and set its Heat path (or its Cooling field in the CAD)` });
-      if (t > p.limit) out.push({ kind: "thermal", x, y, msg: `${p.ref}${p.value ? " (" + p.value + ")" : ""}: ${p.tj !== undefined ? "junction" : "body"} ${deg(t)} with ${fmtW(p.p + p.heater)} in it (${at0}), over its ${p.limit} °C${p.assumed ? " even on the assumed heatsink" : p.mount === "heatsink" || p.mount === "chassis" ? "" : p.tj !== undefined ? "; it needs a heatsink or more copper" : "; fit a larger part or share the heat between two"}` });
+      if (t > p.limit) out.push({ kind: "thermal", x, y, msg: `${p.ref}${p.value ? " (" + p.value + ")" : ""}: ${p.tj !== undefined ? "junction" : "body"} ${deg(t)} with ${fmtW(p.p + p.heater)} in it (${at0}), over its ${p.limit} °C${p.mount === "heatsink" || p.mount === "chassis" ? "" : p.tj !== undefined ? "; it needs a heatsink or more copper" : "; fit a larger part or share the heat between two"}` });
     });
     return out;
   }
