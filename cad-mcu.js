@@ -1233,6 +1233,269 @@ void loop() {
       if (window.ResizeObserver) new ResizeObserver(() => { if (!$("cd-plot").hidden) drawPlot(); }).observe(chart);
     }
 
+    // ---- test scripts (mcu-test.js): what a hand does on the bench and what should follow, run as one Transient ----
+    // The script is kept with the board (params.test). TS.rows: the last run's verdicts; stale: the sketch,
+    // the circuit or the script changed since.
+    const TS = { open: false, rows: null, errors: [], stale: false, pending: null, tRun: 0, error: "" };
+    const LIB = CadLib.LIB;
+    const partBy = name => { const n = String(name).toUpperCase(); return S.comps.find(k => (desig(k) || "").toUpperCase() === n) || null; };
+    const kindOf = c => (LIB[c.type] ? LIB[c.type].name : c.type).replace(/\s*\(.*$/, "").toLowerCase();
+    const listOf = (types, max) => { const l = S.comps.filter(k => types(k) && desig(k)).map(k => desig(k)); return l.length ? l.slice(0, max || 8).join(", ") + (l.length > (max || 8) ? "…" : "") : ""; };
+    const isSwitch = k => !!(LIB[k.type] && LIB[k.type].flip && k.params && k.params.pos !== undefined);
+    const gangOf = c => { const i = String(c.label || "").lastIndexOf("."); return i > 0 ? c.label.slice(0, i) : null; };
+    const setPos = (c, pos) => { const g = gangOf(c); S.comps.forEach(k => { if (k === c || (g && k.type === c.type && gangOf(k) === g)) k.params.pos = pos; }); };
+    // one step done to the parts' settings, as the sheet does it in Run live: an error in words, or null
+    function testAct(a, out) {
+      if (a.kind === "send") {
+        const b = a.board ? partBy(a.board) : current();
+        if (!b || b.type !== "mcu") return `No board ${a.board} on the sheet${boards().length ? ": the boards are " + boards().map(desig).join(", ") : ""}`;
+        out.serial.push({ id: b.id, text: a.text }); return null;
+      }
+      const c = partBy(a.part);
+      if (!c) { const can = listOf(k => k.type === "pot" || k.type === "encoder" || k.type === "irremote" || isSwitch(k)); return `No part ${a.part} on the sheet${can ? `. The ones a test can move: ${can}` : ""}`; }
+      const P = c.params, T = c.type;
+      if (a.kind === "press" || a.kind === "release") {
+        const down = a.kind === "press";
+        if (T === "irremote") {
+          if (!down) { P.down = ""; return null; }
+          const keys = CadLib.irKeys(c), q = a.key ? keys.find(k => k.name.toUpperCase() === a.key.toUpperCase()) : null;
+          if (!q) return `${a.key ? `${a.part} has no key ${a.key}` : `Say which key of ${a.part} to press`}: ${keys.slice(0, 12).map(k => k.name).join(", ")}${keys.length > 12 ? "…" : ""}`;
+          P.down = q.name; return null;
+        }
+        if (a.key) return `${a.part} is a ${kindOf(c)}: only a remote control has keys to name`;
+        if (T === "encoder") { P.down = down ? "yes" : "no"; return null; }
+        if (T === "spst") { setPos(c, down ? "on" : "off"); return null; }
+        return `${a.part} is a ${kindOf(c)}: ${a.kind} works on a push button or a switch (on–off), an encoder's knob and a remote control's key`;
+      }
+      // set / turn
+      if (T === "pot") { if (a.frac === undefined) return `${a.part} is a pot: set it to a place on its track, 0 to 100 %`; P.pos = Math.round(a.frac * 1e4) / 1e4; return null; }
+      if (T === "encoder") { if (!a.clicks) return `${a.part} is an encoder: turn it by detents (turn ${a.part} 2 right)`; P.pos = (+P.pos || 0) + a.clicks; return null; }
+      if (isSwitch(c)) {
+        const two = P.pos === "on" || P.pos === "off" ? ["off", "on"] : P.pos === "A" || P.pos === "B" ? ["A", "B"] : null;
+        if (a.on !== undefined) { if (!two) return `${a.part} has numbered ways: set it to one of them (set ${a.part} to 2)`; setPos(c, two[a.on ? 1 : 0]); return null; }
+        const w = String(a.word || "").toUpperCase();
+        if (two) { const hit = two.find(x => x.toUpperCase() === w); if (!hit) return `${a.part} is a ${kindOf(c)}: set it ${two[0] === "off" ? "on or off" : "to A or B (off is A, on is B)"}`; setPos(c, hit); return null; }
+        const ways = Math.min(Math.max(Math.round(+P.ways) || 4, 2), 12), n = parseInt(w, 10);
+        if (!(n >= 1 && n <= ways) || String(n) !== w) return `${a.part} has ways 1 to ${ways}`;
+        setPos(c, String(n)); return null;
+      }
+      return `${a.part} is a ${kindOf(c)}: a test can set a switch or a pot and turn an encoder`;
+    }
+    // what a live run takes on the way, from one netlist to the next: the list, or null when the circuit itself differs
+    function nlDiff(old, els) {
+      if (els.length !== old.length || els.some((e, k) => sigOf(e) !== sigOf(old[k]))) return null;
+      const list = [];
+      els.forEach((e, k) => {
+        if (e.kind === "R" && e.r !== old[k].r) list.push({ id: e.id, r: e.r });
+        if (e.live && old[k].live) { const q = { id: e.id }; if (e.live.pos !== old[k].live.pos) q.turn = e.live.pos - old[k].live.pos; if (e.live.down !== old[k].live.down) q.press = e.live.down ? 1 : 0; if (q.turn || q.press !== undefined) list.push(q);
+          (e.live.ir || []).forEach((s, n) => { const o = (old[k].live.ir || [])[n]; if (JSON.stringify(s || null) !== JSON.stringify(o || null)) { if (o && s) list.push({ id: e.id, ir: null }); list.push({ id: e.id, ir: s || null }); } }); }
+      });
+      return list;
+    }
+    // the script's steps as the run's events: { events, errors: [{ line, msg }] }. The parts' settings are
+    // moved step by step and put back: the sheet stays as it was.
+    function testEvents(steps) {
+      const acts = McuTest.actions(steps), events = [], errors = [];
+      const keep = S.comps.map(k => [k, Object.assign({}, k.params)]);
+      try {
+        let prev = buildNetlist().elements;
+        for (let i = 0; i < acts.length;) {
+          const t = acts[i].t, ev = { t, list: [], serial: [] };
+          for (; i < acts.length && acts[i].t === t; i++) { const msg = testAct(acts[i], ev); if (msg && !errors.some(e => e.line === acts[i].line)) errors.push({ line: acts[i].line, msg }); }
+          const els = buildNetlist().elements, list = nlDiff(prev, els);
+          if (list === null) { errors.push({ line: acts[i - 1].line, msg: "This step changes the circuit itself, not a control's place: a test can press, switch and turn what a hand can" }); break; }
+          ev.list = list; prev = els;
+          if (ev.list.length || ev.serial.length) events.push(ev);
+        }
+      } finally { keep.forEach(([k, p]) => { k.params = p; }); }
+      return { events, errors };
+    }
+    // a check's signal in the run: what McuTest.judge reads ({ t, y, step, unit, names }, { serial }, or { error })
+    function testProbe(s, r) {
+      const t = Array.from(r.t);
+      if (s.what === "serial") {
+        const b = s.board ? partBy(s.board) : current();
+        if (!b || b.type !== "mcu" || !r.mcu || !r.mcu[b.id]) return { error: `No board ${s.board || ""} in this run`.replace("  ", " ") };
+        return { serial: r.mcu[b.id].serial };
+      }
+      if (s.what === "value") {
+        const v = transient.evalTrace(s.expr);
+        if (!v || !v.y) return { error: `${s.expr} cannot be read: ${(v && v.error) || "no such trace"}. Use what the Transient tab plots: V(net), I(R1), V(A)-V(B)` };
+        return { t, y: Array.from(v.y), unit: v.unit || "" };
+      }
+      const q = testSubject(s);
+      if (q.error) return q;
+      const name = s.name, c = q.c;
+      if (q.kind === "relay") {
+        const key = r.latch && Object.keys(r.latch).find(k => k === c.id || k.startsWith(c.id + "#"));
+        if (!key) return { error: `${name}'s state is not in this run` };
+        return { t, y: Array.from(r.latch[key]), step: true, names: ["off", "on"] };
+      }
+      if (q.kind === "light") {
+        const e = TS.netlist && TS.netlist.elements.find(x => x.id === c.id + "#rs");
+        if (!e) return { error: `${name}'s current is not in this run` };
+        const va = e.nodes[0] ? r.nodes[e.nodes[0]] : null, vb = e.nodes[1] ? r.nodes[e.nodes[1]] : null, n = t.length, y = new Array(n);
+        const th = c.type === "neon" ? 2e-5 : c.type === "buzzer" ? (m => (m.active ? m.i / 3 : m.c ? 2e-5 : 2e-3))(CadLib.buzzerModel(c)) : 5e-4;
+        // lit: its current averaged over the 20 ms before (a PWM's brightness is its average)
+        const I = i => Math.abs(((va ? va[i] : 0) - (vb ? vb[i] : 0)) / e.r);
+        let a = 0, sum = 0;
+        for (let i = 0; i < n; i++) {
+          if (i > 0) sum += (I(i) + I(i - 1)) / 2 * (t[i] - t[i - 1]);
+          while (a < i && t[a + 1] <= t[i] - 0.02) { sum -= (I(a + 1) + I(a)) / 2 * (t[a + 1] - t[a]); a++; }
+          y[i] = (t[i] > t[a] ? sum / (t[i] - t[a]) : I(i)) > th ? 1 : 0;
+        }
+        return { t, y, step: true, names: c.type === "buzzer" ? ["silent", "sounding"] : ["dark", "lit"] };
+      }
+      if (q.kind === "pin") {
+        // the pin's voltage where it is wired (what a logic probe would show), else its own record
+        const b = q.b, B = boardOf(b), v = transient.evalTrace(`${desig(b)}.${q.pin.key}`), half = (B.elec.vcc || 5) / 2;
+        if (v && v.y) return { t, y: Array.from(v.y, x => (x > half ? 1 : 0)), names: ["low", "high"] };
+        const d = transient.evalTrace(`D(${desig(b)}:${q.pin.key})`);
+        if (d && d.sig) return { t: Array.from(d.sig.t), y: Array.from(d.sig.v, x => (x === 0 ? 0 : 1)), step: true, names: ["low", "high"] };
+        return { error: `Pin ${q.pin.key} of ${desig(b)} is neither wired nor driven in this run` };
+      }
+      // a named net: high or low against half the board's supply
+      const v = transient.evalTrace(`V(${name})`);
+      if (v && v.y) { const cb = current(), half = cb ? (boardOf(cb).elec.vcc || 5) / 2 : 2.5; return { t, y: Array.from(v.y, x => (x > half ? 1 : 0)), names: ["low", "high"] }; }
+      return { error: `${name} cannot be read in this run` };
+    }
+    // what an "expect NAME on/off/high/low/lit/dark" is about: { kind: relay | light | pin | net, c, b, pin } or { error }
+    function testSubject(s) {
+      const name = s.name, c = partBy(name);
+      if (c && (c.type === "relay" || c.type === "delayrelay")) return { kind: "relay", c };
+      if (c && (c.type === "led" || c.type === "vactrol" || c.type === "neon" || c.type === "buzzer")) return { kind: "light", c };
+      if (c && isSwitch(c)) return { error: `${name} is a ${kindOf(c)}: a test sets it; check what it switches (a pin, a relay, a voltage)` };
+      // a pin: D13, 13, A0, IO4, with its board in front when there are several (A2:D5)
+      const pm = /^(?:([^:.]+)[:.])?(\w+)$/.exec(name), b = pm && pm[1] ? partBy(pm[1]) : current();
+      if (pm && b && b.type === "mcu") {
+        const B = boardOf(b), w = pm[2].toUpperCase(), pin = B.pins.find(k => k.key.toUpperCase() === w) || B.pins.find(k => k.key.toUpperCase() === "D" + w || k.key.toUpperCase() === "IO" + w || k.key.toUpperCase() === "GP" + w) || B.pins.find(k => String(k.label || "").replace(/^~/, "").toUpperCase() === w);
+        if (pin) return { kind: "pin", b, pin };
+      }
+      if (c) return { error: `${name} is a ${kindOf(c)}: a test can check a relay (on, off), an LED or a buzzer (lit, dark), a board's pin (high, low), a voltage or a current, and the text on Serial` };
+      if ((transient.netNames() || []).some(n => String(n && n.name !== undefined ? n.name : n).toUpperCase() === name.toUpperCase())) return { kind: "net" };
+      const can = [listOf(k => k.type === "relay" || k.type === "delayrelay", 4), listOf(k => k.type === "led" || k.type === "buzzer", 4)].filter(Boolean).join(", ");
+      return { error: `Nothing called ${name} on the sheet${can ? `. Here a test can check ${can}, a board's pins and the named nets` : ""}` };
+    }
+    function runTest() {
+      const c = current(); if (!c) return;
+      if (S.tran && S.tran.job) { transient.stop(); return; }
+      if (L.on || L.starting) stopLive();
+      testFlush();
+      const P = McuTest.parse(c.params.test || "");
+      TS.errors = P.errors.slice(); TS.rows = null; TS.error = "";
+      if (!P.steps.length && !P.errors.length) { TS.error = "The script is empty: write a step a line, or press Write a starter"; showTest(); const ta = $("cd-test-text"); if (ta) ta.focus(); return; }
+      if (!TS.errors.length) {
+        const ev = testEvents(P.steps); TS.errors = ev.errors; TS.events = ev.events;
+        // what a check names must be on the sheet before the run is spent on it
+        P.steps.forEach(q => {
+          if (q.kind !== "expect") return; let msg = "";
+          if (q.what === "state") msg = testSubject(q).error || "";
+          else if (q.what === "serial" && q.board) { const b = partBy(q.board); if (!b || b.type !== "mcu") msg = `No board ${q.board} on the sheet: the boards are ${boards().map(desig).join(", ")}`; }
+          if (msg) TS.errors.push({ line: q.line, msg });
+        });
+        TS.errors.sort((a, b) => a.line - b.line);
+      }
+      if (TS.errors.length) { showTest(); testGoto(TS.errors[0].line); setStatus("error", `Test: line ${TS.errors[0].line} of the script cannot be run: ${TS.errors[0].msg}`); return; }
+      if (!ready(c)) return;
+      if (!P.steps.some(s => s.kind === "expect")) TS.note = "No check in this script: add an expect line to have the run judged"; else TS.note = "";
+      // as long as the script's last time (and a little, so that a check at the very end has its point); with no time in it, the time of Run for
+      const st = $("cd-stop"), free = parseEng(st ? st.value.trim() : transient.opts.stop), tStop = P.tEnd > 0 ? P.tEnd * (1 + 1e-6) : free > 0 ? free : 1;
+      TS.pending = { steps: P.steps, id: c.id, tStop }; TS.netlist = buildNetlist(); TS.stale = false;
+      M.fromHere = true; M.runError = null; L.why = "";
+      transient.runScript({ tStop, events: TS.events, tag: "test" });
+      showTest(); showSerial(); syncTools();
+    }
+    // the run a test started has ended: its verdicts
+    function testDone(result, error) {
+      const p = TS.pending; TS.pending = null; if (!p) return;
+      if (!result || !result.ok) { TS.error = `The run did not finish: ${error || "the transient failed"}`; TS.rows = null; showTest(); return; }
+      const tRun = result.t.length ? result.t[result.t.length - 1] : 0;
+      TS.rows = McuTest.judge(p.steps, s => testProbe(s, result), tRun * (1 + 1e-9)); TS.tRun = tRun;
+      const checks = TS.rows.filter(q => q.kind === "expect"), bad = TS.rows.filter(q => q.ok === false);
+      setStatus(bad.length ? "error" : "ok", !checks.length ? `Test: the steps ran for ${McuTest.fmtT(tRun)}; there is no check in the script` : bad.length ? `Test: ${bad.length} of ${checks.length} check${checks.length === 1 ? "" : "s"} failed` : `Test: ${checks.length === 1 ? "the check" : `all ${checks.length} checks`} passed`);
+      showTest();
+    }
+    let testTimer = null;
+    function testFlush() { clearTimeout(testTimer); testTimer = null; const c = current(), ta = $("cd-test-text"); if (c && ta && TS.dirty) { TS.dirty = false; if ((c.params.test || "") !== ta.value) { c.params.test = ta.value; commit(); } } }
+    function testGoto(line) {
+      const ta = $("cd-test-text"); if (!ta) return;
+      const ls = ta.value.split("\n"); let a = 0; for (let i = 0; i < line - 1 && i < ls.length; i++) a += ls[i].length + 1;
+      ta.focus(); ta.setSelectionRange(a, a + (ls[line - 1] || "").length);
+    }
+    // a first script for this circuit: its controls moved, the things a test can check named (as notes to switch on)
+    function testStarter(c) {
+      const d = k => desig(k), out = [`# What a hand does and what should follow, a step a line. Times count from the start.`];
+      const btn = S.comps.find(k => k.type === "spst" && (k.params.kind === "no" || k.params.kind === "nc") && d(k)), sw = S.comps.find(k => isSwitch(k) && k !== btn && d(k)), pot = S.comps.find(k => k.type === "pot" && d(k));
+      let t = 1;
+      if (btn) { out.push(`at ${t} s: press ${d(btn)} for 0.2 s`); t += 1; }
+      if (sw) { const two = sw.params.pos === "on" || sw.params.pos === "off"; out.push(`at ${t} s: set ${d(sw)} ${two ? (sw.params.pos === "on" ? "off" : "on") : sw.params.pos === "A" ? "B" : sw.params.pos === "B" ? "A" : "to 2"}`); t += 1; }
+      if (pot) { out.push(`at ${t} s: set ${d(pot)} to ${+pot.params.pos > 0.5 ? 20 : 80} %`); t += 1; }
+      if (/Serial\.(read|available|parse)/.test(String(c.params.code || ""))) { out.push(`at ${t} s: send "hello"`); t += 1; }
+      out.push("", "# Checks: take the # away from the ones you want, and set what you expect.");
+      S.comps.filter(k => (k.type === "relay" || k.type === "delayrelay") && d(k)).slice(0, 3).forEach(k => out.push(`# by ${t} s: expect ${d(k)} on`));
+      S.comps.filter(k => k.type === "led" && d(k)).slice(0, 3).forEach(k => out.push(`# by ${t} s: expect ${d(k)} lit`));
+      const used = (M.plan && M.plan.rows ? M.plan.rows.filter(q => q.used && q.wired) : []).slice(0, 2);
+      used.forEach(q => out.push(`# at ${t} s: expect ${q.key} high`));
+      const net = netsOf(c)[0]; if (net) out.push(`# at ${t} s: expect V(${net.net}) > 2.5 V`);
+      if (/Serial\.print/.test(String(c.params.code || ""))) out.push(`# by ${t} s: expect serial "text the sketch prints"`);
+      if (out.length === 3) out.push(`# at 1 s: expect D13 high`);
+      return out.join("\n") + "\n";
+    }
+    function showTest() {
+      const box = $("cd-test"), btn = $("btn-cd-test"), c = current(); if (!box) return;
+      if (btn) { btn.classList.toggle("active", TS.open); btn.setAttribute("aria-pressed", String(TS.open)); const bad = TS.rows && !TS.stale ? TS.rows.filter(q => q.ok === false).length : 0; btn.textContent = bad ? `Test · ${bad}` : "Test"; btn.classList.toggle("cd-pn-has", !!bad); }
+      const side = AIH.open ? "ai" : PN.open ? "pins" : TS.open ? "test" : "serial";
+      box.hidden = side !== "test"; $("cd-ser-box").hidden = side !== "serial";
+      if (box.hidden || !c) return;
+      const ta = $("cd-test-text"), busy = !!TS.pending && !!(S.tran && S.tran.job);
+      if (TS.shown !== c.id || (!TS.dirty && ta.value !== (c.params.test || ""))) { ta.value = c.params.test || ""; TS.shown = c.id; }
+      $("cd-test-board").textContent = `${desig(c)} · ${boardOf(c).name}`;
+      $("btn-cd-test-run").textContent = busy ? "■ Stop" : "▶ Run test";
+      $("btn-cd-test-start").hidden = !!ta.value.trim();
+      box.setAttribute("aria-busy", String(busy));
+      const st = $("cd-test-status"), out = $("cd-test-out"), errs = $("cd-test-errs");
+      errs.hidden = !TS.errors.length;
+      errs.innerHTML = TS.errors.map(e => `<li><button type="button" class="cd-prob err" data-tl="${e.line}"><span class="cd-line">Line ${e.line}</span> <span>${escH(e.msg)}</span></button></li>`).join("");
+      ta.setAttribute("aria-invalid", String(!!TS.errors.length));
+      let cls = "", msg = "";
+      if (busy) msg = `Running… ${Math.floor((S.tran.progress || 0) * 100)} %`;
+      else if (TS.errors.length) { cls = "bad"; msg = `${TS.errors.length} line${TS.errors.length === 1 ? "" : "s"} of the script cannot be run`; }
+      else if (TS.error) { cls = "bad"; msg = TS.error; }
+      else if (TS.rows) {
+        const checks = TS.rows.filter(q => q.kind === "expect"), bad = TS.rows.filter(q => q.ok === false).length;
+        cls = TS.stale ? "warn" : bad ? "bad" : checks.length ? "ok" : "warn";
+        msg = (!checks.length ? TS.note || "The steps ran; there is no check in the script" : bad ? `${bad} of ${checks.length} check${checks.length === 1 ? "" : "s"} failed` : checks.length === 1 ? "The check passed" : `All ${checks.length} checks passed`) + `, in a run of ${McuTest.fmtT(TS.tRun)}` + (TS.stale ? ". From the run before your last change" : "");
+      } else msg = ta.value.trim() ? "Not run yet" : "";
+      st.className = "cd-st cd-pn-st " + cls; st.textContent = msg; st.hidden = !msg;
+      const mark = q => (q.ok === null ? `<span class="cd-t-mark" aria-hidden="true">·</span>` : q.ok ? `<span class="cd-t-mark ok" aria-hidden="true">✓</span><span class="sr-only">Passed: </span>` : `<span class="cd-t-mark bad" aria-hidden="true">✗</span><span class="sr-only">Failed: </span>`);
+      out.hidden = !TS.rows || !!TS.errors.length || busy;
+      out.classList.toggle("stale", !!TS.stale);
+      out.innerHTML = (TS.rows || []).map(q => `<li class="${q.ok === null ? "act" : q.ok ? "ok" : "bad"}"><button type="button" class="cd-t-row" data-tl="${q.line}"${q.kind === "expect" ? ` data-t="${q.when !== undefined ? q.when : q.t}"` : ""} title="${q.kind === "expect" ? "Show this moment in the Transient tab" : "Go to this line of the script"}">${mark(q)}<span><span class="cd-t-text">${escH(q.text)}</span>${q.got ? ` <span class="cd-t-got">${escH(q.got)}${q.note && q.ok ? ` (${q.note})` : ""}</span>` : ""}</span></button></li>`).join("");
+      $("cd-test-help").hidden = !!(TS.rows && !TS.errors.length);
+    }
+    function toggleTest(on) {
+      build(); TS.open = on === undefined ? !TS.open : on;
+      if (TS.open) { AIH.open = false; PN.open = false; flush(); }
+      else testFlush();
+      showProblems(); aiShow(); showTest();
+      if (TS.open) $("cd-test-text").focus(); else { const b = $("btn-cd-test"); if (b) b.focus(); }
+    }
+    function testWire() {
+      const ta = $("cd-test-text");
+      ta.addEventListener("input", () => { TS.dirty = true; if (TS.errors.length) { TS.errors = []; } if (TS.rows && !TS.stale) TS.stale = true; TS.error = ""; clearTimeout(testTimer); testTimer = setTimeout(testFlush, 1200); showTest(); });
+      ta.addEventListener("blur", testFlush);
+      ta.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runTest(); } });
+      $("btn-cd-test-run").addEventListener("click", runTest);
+      $("btn-cd-test-close").addEventListener("click", () => toggleTest(false));
+      $("btn-cd-test-start").addEventListener("click", () => { const c = current(); if (!c) return; ta.value = testStarter(c); TS.dirty = true; testFlush(); showTest(); ta.focus(); setStatus("ok", "A starter script is written: change its times and take the # from the checks you want"); });
+      const click = e => {
+        const b = e.target.closest("[data-tl]"); if (!b) return;
+        if (b.dataset.t !== undefined && lastResult) { const t = +b.dataset.t, w = Math.max(lastResult.tStop / 20, 1e-3); showDock("tran"); transient.zoomTo(Math.max(0, t - w), Math.min(lastResult.tStop, t + w)); }
+        else testGoto(+b.dataset.tl);
+      };
+      $("cd-test-errs").addEventListener("click", click); $("cd-test-out").addEventListener("click", click);
+    }
+
     // ---- the tools and the whole tab ----
     // a tab per board: its designator and name, a dot when its sketch has errors
     const sketchOk = b => McuSketch.compile(String(b.params.code || ""), boardOf(b)).ok;
@@ -1250,7 +1513,7 @@ void loop() {
     }
     function syncTools() {
       const ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
-      showTabs();
+      showTabs(); showTest();
       const who = $("cd-who"); if (who) { who.hidden = list.length < 2 || !!opts.plot; who.value = opts.who === "all" ? "all" : "one"; }
       if (ex && c) {
         const B = boardOf(c), others = list.filter(b => b !== c && String(b.params.code || "").trim());
@@ -1300,6 +1563,17 @@ void loop() {
               <select id="cd-eol" class="tol-sel" title="What is sent after the text" aria-label="Line ending"><option value="nl">Newline</option><option value="">No line ending</option><option value="cr">Carriage return</option><option value="crnl">Both NL and CR</option></select>
               <button type="submit" class="btn" id="btn-cd-send" disabled>Send</button><span id="cd-send-hint" class="muted"></span>
             </form>
+           </div>
+           <div class="cd-box" id="cd-test" role="region" aria-label="Test" hidden>
+            <div class="cd-side-head"><b>Test</b><span id="cd-test-board" class="muted"></span><span class="cd-grow"></span>
+              <button type="button" class="btn primary" id="btn-cd-test-run" title="Run the circuit with the sketch for as long as the script's last time, doing its steps on the way, then judge its checks (Ctrl+Enter in the script)">▶ Run test</button>
+              <button type="button" class="btn" id="btn-cd-test-close" title="Close the test and show the serial monitor again">Serial monitor</button></div>
+            <div id="cd-test-status" class="cd-st" role="status" aria-live="polite" hidden></div>
+            <label for="cd-test-text" class="cd-t-label">Steps and checks, one a line</label>
+            <textarea id="cd-test-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="6" aria-describedby="cd-test-help cd-test-errs"></textarea>
+            <ul id="cd-test-errs" class="cd-problems" aria-label="Lines of the script that cannot be run" hidden></ul>
+            <ol id="cd-test-out" class="cd-t-out" aria-label="What each line did" hidden></ol>
+            <div id="cd-test-help" class="cd-note">A test does what a hand would on the bench and says what should follow: <code>at 2 s: press SB1 for 0.2 s</code> <code>by 5 s: expect K1 on</code> <code>at 5 s: expect V(OUT) &gt; 2.5 V</code> <code>by 6 s: expect serial "Done"</code> <button type="button" class="btn" id="btn-cd-test-start" title="Write a first script for this circuit: its button, switch and pot moved, and the things a test can check here as notes to switch on">Write a starter</button> <a href="help.html#sim-mcu-test" target="_blank" rel="noopener">Every step and check</a></div>
            </div>
            <div class="cd-box" id="cd-pins" role="region" aria-label="Pins" hidden>
             <div class="cd-side-head"><b>Pins</b><span id="cd-pn-board" class="muted"></span><span class="cd-grow"></span>
@@ -1369,7 +1643,8 @@ void loop() {
       $("cd-who").addEventListener("change", e => { opts.who = e.target.value; save(); showSerial(); });
       $("cd-times").checked = opts.times;
       $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
-      plotWire();
+      plotWire(); testWire();
+      const tb = $("btn-cd-test"); if (tb) tb.addEventListener("click", () => toggleTest());
       $("btn-cd-copy").addEventListener("click", () => {
         const plot = !$("cd-plot").hidden && PL.data, text = plot ? SerialPlot.csv(PL.data) : $("cd-serial").textContent;
         (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => setStatus("ok", plot ? "The plotted numbers are copied as a table (CSV)" : "Serial output copied"), () => setStatus("warn", "The browser did not allow copying: select the text and press Ctrl+C"));
@@ -1482,6 +1757,7 @@ void loop() {
         }
       }
       M.fromHere = false;
+      if (TS.pending) testDone(result, error); else if (TS.rows && !TS.stale) { TS.stale = true; showTest(); }
       check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
       render();
       aiAfterRun();
@@ -1499,6 +1775,7 @@ void loop() {
       if (M.built && !$("cd-pane").hidden) { sync(); clearTimeout(checkTimer); checkTimer = setTimeout(() => { check(); showProblems(); }, 300); }
       if (L.on) { liveChanged(); return; }
       if ((M.run || M.runError) && !M.stale) { M.stale = true; if (M.built) showSerial(); }
+      if (TS.rows && !TS.stale && !TS.pending) { TS.stale = true; if (M.built) showTest(); }
     }
 
     // ---- Run live: the transient going on in a worker of its own, close to real time, until it is stopped ----
@@ -1716,8 +1993,8 @@ void loop() {
         btn.classList.toggle("cd-pn-has", !!(P && P.bad));
       }
       if (!box) return;
-      const side = AIH.open ? "ai" : PN.open ? "pins" : "serial";
-      box.hidden = side !== "pins"; $("cd-ser-box").hidden = side !== "serial"; $("cd-ai").hidden = side !== "ai";
+      const side = AIH.open ? "ai" : PN.open ? "pins" : TS.open ? "test" : "serial";
+      box.hidden = side !== "pins"; $("cd-ser-box").hidden = side !== "serial"; $("cd-ai").hidden = side !== "ai"; $("cd-test").hidden = side !== "test";
       if (box.hidden || !P) return;
       PN.sig = pinSig(c);
       const B = P.board, n = (k, one, many) => `${k} ${k === 1 ? one : many}`, inUse = P.rows.filter(r => r.used || r.wired).length;
@@ -1748,8 +2025,8 @@ void loop() {
     }
     function togglePins(on) {
       build(); PN.open = on === undefined ? !PN.open : on;
-      if (PN.open) { AIH.open = false; flush(); check(); }
-      showProblems(); aiShow();
+      if (PN.open) { AIH.open = false; TS.open = false; flush(); check(); }
+      showProblems(); aiShow(); showTest();
       if (PN.open) $("cd-pn-job").focus(); else { const b = $("btn-cd-pins"); if (b) b.focus(); }
     }
     function pinsClick(e) {
@@ -1776,7 +2053,7 @@ void loop() {
     function aiShow() {
       const box = $("cd-ai"), ser = $("cd-ser-box"); if (!box) return;
       const pn = $("cd-pins");
-      box.hidden = !AIH.open; ser.hidden = AIH.open || PN.open; if (pn) pn.hidden = AIH.open || !PN.open;
+      box.hidden = !AIH.open; ser.hidden = AIH.open || PN.open || TS.open; if (pn) pn.hidden = AIH.open || !PN.open; $("cd-test").hidden = AIH.open || PN.open || !TS.open;
       if (!AIH.open) return;
       const c = current(), cfg = AiClient.load(), ready = AiClient.ready(cfg), A = AIH.action ? McuAi.ACTIONS[AIH.action] : null;
       $("cd-ai-who").textContent = ready ? AiClient.label(cfg) : "No API key";
@@ -1909,7 +2186,7 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL };
+    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

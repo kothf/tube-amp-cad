@@ -120,14 +120,17 @@
       if (job) { job.cancel(); job = null; }
       if (TR.job) { TR.job = null; TR.seq++; setStatus("idle", "Transient stopped"); render(); cmds.sync(); }
     }
+    let scripted = null;
     function run() {
       // Run live is on (cad-mcu.js): the button stops it
-      if (TR.result && TR.result.live && cad.stopLive) { cad.stopLive(); return; }
+      if (!scripted && TR.result && TR.result.live && cad.stopLive) { cad.stopLive(); return; }
       stop();
       if (opts.mode === "dc") return runDc();
       const T = topo();
       TR.error = !S.comps.length ? "Empty sheet" : !T.hasGround ? "Add a ground symbol to simulate" : null;
-      const tStop = parseEng(opts.stop), maxStep = opts.step ? parseEng(opts.step) : 0, tStart = opts.from ? parseEng(opts.from) : 0;
+      // a test script's run (cad-mcu.js): its own length and the steps done on the way; the tab's stop time stays
+      const script = scripted; scripted = null;
+      const tStop = script ? script.tStop : parseEng(opts.stop), maxStep = opts.step ? parseEng(opts.step) : 0, tStart = script ? 0 : opts.from ? parseEng(opts.from) : 0;
       if (!TR.error && !(tStop > 0)) TR.error = "Set the stop time (10m, 2.5, 500u…)";
       if (!TR.error && opts.step && !(maxStep > 0)) TR.error = "The maximum step is not a time: leave it empty for automatic";
       if (!TR.error && opts.from && !(tStart >= 0 && tStart < tStop)) TR.error = "Save from must be before the stop time";
@@ -143,11 +146,12 @@
       TR.job = { seq, t0: Date.now() }; TR.progress = 0; TR.stale = false;
       if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
       const options = { tStop, tStart, maxStep: maxStep || undefined, uic: opts.start === "zero", ic, currents: true, budgetMs: 300000 };
+      if (script) options.events = script.events;
       const done = result => {
         if (TR.seq !== seq) return;
         job = null; TR.job = null;
         if (result.ok) {
-          result.kind = "tran";
+          result.kind = "tran"; if (script) result.script = script.tag || true;
           TR.result = result; TR.nets = list; TR.T = T; TR.error = null;
           // the zoom and the cursors stay while they fit the new run
           if (TR.view && !(TR.view[0] >= result.t[0] && TR.view[1] <= result.tStop)) TR.view = null;
@@ -843,6 +847,8 @@
     }
     return {
       runFor: v => { opts.stop = String(v); save(); const el = document.getElementById("tr-stop"); if (el) el.value = opts.stop; run(); },
+      // a run with things done to the circuit on the way: { tStop, events: [{ t, list, serial }], tag }
+      runScript(q) { opts.mode = "tran"; const el = document.getElementById("tr-mode"); if (el) el.value = "tran"; scripted = q; run(); },
       // Run live (cad-mcu.js): the last seconds of a run that goes on, shown as a run
       live(result, list, T) {
         stop(); result.kind = "tran"; result.live = true;
