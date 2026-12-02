@@ -226,6 +226,97 @@ void loop() {
   }
 }
 ` },
+    { id: "shift595", name: "74HC595: eight LEDs from three pins", arch: "avr", code: `// 74HC595 shift register: DS on pin 11, SHCP (clock) on 12, STCP (latch) on 8;
+// MR to 5 V, OE to ground, an LED with 470 ohm on each of Q0-Q7. A light runs along them.
+const int DATA = 11, CLOCK = 12, LATCH = 8;
+
+void show(byte value) {
+  digitalWrite(LATCH, LOW);
+  shiftOut(DATA, CLOCK, MSBFIRST, value);   // the first bit sent ends on Q7
+  digitalWrite(LATCH, HIGH);                // the outputs change here
+}
+
+void setup() {
+  pinMode(DATA, OUTPUT);
+  pinMode(CLOCK, OUTPUT);
+  pinMode(LATCH, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 8; i++) {
+    show(1 << i);
+    delay(100);
+  }
+}
+` },
+    { id: "encoder", name: "Rotary encoder: count the detents", arch: "avr", code: `// Rotary encoder (EC11, KY-040): A on pin 2, B on pin 3, its common C to ground;
+// the knob's switch from pin 4 to ground. Each detent prints the new count.
+// Set how the encoder turns in its fields, or turn it by clicking it in Run live.
+const int PIN_A = 2, PIN_B = 3, PIN_SW = 4;
+volatile int count = 0;
+int shown = 0;
+
+void onTurn() {                 // A has just closed: B still open means clockwise
+  if (digitalRead(PIN_B) == HIGH) count++;
+  else count--;
+}
+
+void setup() {
+  pinMode(PIN_A, INPUT_PULLUP);
+  pinMode(PIN_B, INPUT_PULLUP);
+  pinMode(PIN_SW, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_A), onTurn, FALLING);
+  Serial.begin(9600);
+}
+
+void loop() {
+  noInterrupts();
+  int now = count;
+  interrupts();
+  if (now != shown) {
+    shown = now;
+    Serial.println(shown);
+  }
+  if (digitalRead(PIN_SW) == LOW) {
+    Serial.println("pressed");
+    while (digitalRead(PIN_SW) == LOW) delay(5);
+  }
+}
+` },
+    { id: "ntc", name: "NTC thermometer", arch: "avr", code: `// NTC thermometer: a 10 k B3950 sensor from A0 to ground, 10 k from A0 to the supply.
+// Change the sensor's temperature in its fields and run again.
+const float R_FIXED = 10000.0, R25 = 10000.0, BETA = 3950.0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int v = analogRead(A0);
+  float r = R_FIXED * v / (1023.0 - v);                            // the sensor's resistance
+  float t = 1.0 / (log(r / R25) / BETA + 1.0 / 298.15) - 273.15;   // the B equation
+  Serial.print(t, 1);
+  Serial.println(" C");
+  delay(500);
+}
+` },
+    { id: "melody", name: "Buzzer: a short tune with tone()", arch: "avr", code: `// A passive buzzer on pin 8 through 100 ohm plays a short tune.
+// (An active buzzer needs no tone(): digitalWrite(pin, HIGH) makes it sound.)
+const int BUZZER = 8;
+const int notes[] = { 262, 196, 196, 220, 196, 0, 247, 262 };   // C4 G3 G3 A3 G3 - B3 C4
+const int lengths[] = { 4, 8, 8, 4, 4, 4, 4, 4 };               // 4: a quarter note, 8: an eighth
+
+void setup() {
+  for (int i = 0; i < 8; i++) {
+    int ms = 1000 / lengths[i];
+    if (notes[i] > 0) tone(BUZZER, notes[i], ms);
+    delay(ms * 1.3);            // a short gap between the notes
+    noTone(BUZZER);
+  }
+}
+
+void loop() {}
+` },
     { id: "boots", name: "EEPROM: count the starts", arch: "avr", code: `// The EEPROM keeps its bytes without power: this counts how often
 // the board has started (in the simulation it lives through a reset)
 #include <EEPROM.h>
@@ -939,11 +1030,12 @@ void loop() {
     // the sheet changes its resistance in the running circuit. The Transient tab draws the last seconds.
     const LIVE_WIN = 5, LIVE_POINTS = 60000, LIVE_CHARS = 200000;
     const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
-    S.live = { on: false, leds: new Map(), relays: new Map() };
+    S.live = { on: false, leds: new Map(), relays: new Map(), parts: new Map() };
     root.McuState.shown = () => L.on || !!(S.anim && S.anim.on);
     const post = msg => new Promise(res => { const seq = ++L.seq; L.wait.set(seq, res); L.worker.postMessage(Object.assign({ kind: "live", seq }, msg)); });
     // an element as it is apart from a resistor's value: what must stay the same while the run goes on
-    const sigOf = e => JSON.stringify(e.kind === "R" ? Object.assign({}, e, { r: 0 }) : e);
+    // (a resistor's value and an encoder's place are what a live run takes on the way: not part of the circuit's identity)
+    const sigOf = e => JSON.stringify(e.kind === "R" ? Object.assign({}, e, { r: 0 }) : e.live ? Object.assign({}, e, { live: 0, p: Object.assign({}, e.p, { down: false }) }) : e);
     function startLive() {
       const c = current(); if (!c || L.on || L.starting) return;
       if (S.tran && S.tran.job) transient.stop();
@@ -958,7 +1050,7 @@ void loop() {
       Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
       // what lights by its current: each LED's (neon's) sense resistor
       L.glow = [];
-      S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" }); });
+      S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon" || k.type === "buzzer") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" || k.type === "buzzer" }); });
       M.run = null; M.runError = null; M.stale = false; L.why = "";
       setStatus("busy", "Run live: starting…"); showSerial(); syncTools();
       post({ op: "start", netlist, options: { tStop: 1, maxStep: step > 0 ? step : undefined, uic: transient.opts.start === "zero", currents: true, maxValues: 6e5 } }).then(r => {
@@ -1008,6 +1100,7 @@ void loop() {
           let sum = 0; for (let i = 1; i < t.length; i++) sum += (at(i) + at(i - 1)) / 2 * (t[i] - t[i - 1]);
           S.live.leds.set(g.id, span > 0 ? sum / span : at(t.length - 1));
         });
+        Object.keys(r.parts || {}).forEach(id => S.live.parts.set(id, r.parts[id]));
         Object.keys(r.latches || {}).forEach(id => { const h = id.indexOf("#"); S.live.relays.set(h < 0 ? id : id.slice(0, h), r.latches[id] > 0.5); });
       }
       if (r.mcu) Object.keys(r.mcu).forEach(id => {
@@ -1049,7 +1142,7 @@ void loop() {
     // why: said in the status line when the run stopped by itself; bad: it failed
     function stopLive(why, bad) {
       const was = L.on || L.starting;
-      L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear();
+      L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear(); S.live.parts.clear();
       if (L.worker) { L.worker.onmessage = L.worker.onerror = null; L.worker.terminate(); L.worker = null; }
       L.wait.clear();
       if (!was) return;
@@ -1067,7 +1160,11 @@ void loop() {
       const nl = buildNetlist(), els = nl.elements, old = L.netlist.elements;
       if (els.length !== old.length || els.some((e, k) => sigOf(e) !== L.sig[k])) { stopLive("the circuit or the sketch changed. Press ▶ Run live to run the new one"); M.stale = false; if (M.built) showSerial(); return; }
       const list = [];
-      els.forEach((e, k) => { if (e.kind === "R" && e.r !== old[k].r) list.push({ id: e.id, r: e.r }); });
+      els.forEach((e, k) => {
+        if (e.kind === "R" && e.r !== old[k].r) list.push({ id: e.id, r: e.r });
+        // an encoder turned by so many detents, its knob pressed or let go
+        if (e.live && old[k].live) { const q = { id: e.id }; if (e.live.pos !== old[k].live.pos) q.turn = e.live.pos - old[k].live.pos; if (e.live.down !== old[k].live.down) q.press = e.live.down ? 1 : 0; if (q.turn || q.press !== undefined) list.push(q); }
+      });
       if (list.length) { L.netlist = nl; post({ op: "patch", list }); }
     }
     function sendSerial() {

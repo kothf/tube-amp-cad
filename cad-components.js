@@ -1156,6 +1156,41 @@
       line(ctx, [-18, 10, -12, 10, 12, -10]);
       ctx.fillStyle = COL.value; ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("−t°", -6, 18);
     },
+    // a temperature sensor (NTC): the resistor with the bent line of a non-linear one, and its −t°
+    thermistor(ctx) { DRAW.ntc(ctx); },
+    // a rotary encoder with its push switch: the knob with its mark (turned as its detents count), the
+    // contacts A and B round the common C on the left, the switch's two pins on the right
+    encoder(ctx, c) {
+      const p = (c && c.params) || {}, n = +p.detents || 20, a = (+p.pos || 0) * 2 * Math.PI / n - Math.PI / 2, down = c && (c._down !== undefined ? c._down : p.down === "yes");
+      [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y])); [-20, 20].forEach(y => line(ctx, [18, y, 30, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 36, 54); ctx.strokeRect(-18, -27, 36, 54);
+      ctx.beginPath(); ctx.arc(2, 0, 11, 0, Math.PI * 2); ctx.stroke();
+      line(ctx, [2 + 5 * Math.cos(a), 5 * Math.sin(a), 2 + 11 * Math.cos(a), 11 * Math.sin(a)]);
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(2, 0, 3, 0, Math.PI * 2); if (down) { ctx.fillStyle = COL.value; ctx.fill(); } ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
+      ctx.fillText("A", -16, -17.5); ctx.fillText("C", -16, -3); ctx.fillText("B", -16, 22.5);
+      ctx.textAlign = "right"; ctx.fillText("S1", 16, -17.5); ctx.fillText("S2", 16, 22.5);
+    },
+    // a hobby servo: its case, the horn at its angle (0° left, 90° up, 180° right) over the half-circle
+    // of its travel, the three leads: signal, supply, ground
+    servo(ctx, c) {
+      const p = (c && c.params) || {}, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : isFinite(+p.angle) ? +p.angle : 90, th = Math.PI * (1 - ang / 180);
+      [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 36, 54); ctx.strokeRect(-18, -27, 36, 54);
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(4, 4, 13, Math.PI, 0); ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(4, 4, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [4 + 3 * Math.cos(th), 4 - 3 * Math.sin(th), 4 + 12 * Math.cos(th), 4 - 12 * Math.sin(th)]); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
+      ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
+      ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
+    },
+    // IEC 60617 S01015 buzzer: the dome on its flat base, its leads; sounding (c._lit): the waves over it
+    buzzer(ctx, c) {
+      line(ctx, [-20, 0, -11.5, 0]); line(ctx, [11.5, 0, 20, 0]);
+      ctx.beginPath(); ctx.arc(0, 6, 13, Math.PI, 0); ctx.closePath(); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("+", -16, -4);
+      if (c && c._lit) { ctx.lineWidth = 1.2; [17, 21].forEach(r => { ctx.beginPath(); ctx.arc(0, 6, r, Math.PI * 1.3, Math.PI * 1.7); ctx.stroke(); }); }
+    },
     mov(ctx) {
       DRAW.resistor(ctx, { params: {} });
       line(ctx, [-18, 10, -12, 10, 12, -10]);
@@ -1214,18 +1249,18 @@
         if (m.schmitt) { ctx.lineWidth = 1; line(ctx, [-6, 9, 2, 9, 2, 3, 6, 3]); line(ctx, [-2, 9, -2, 3, 6, 3]); }
       } else {
         ctx.font = "7px ui-monospace, monospace";
-        const lab = { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: "CT=0", CE: "EN", RST: "R", CO: "CO" };
+        const lab = { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: m.kind === "sr595" ? "R" : "CT=0", CE: "EN", RST: "R", CO: "CO", DS: "1D", SHCP: "C1/→", STCP: "C2", OE: "EN3", Q7S: "Q7S" };
         G.pins.forEach(p => {
           if (p.id === "VCC" || p.id === "GND") return;
           const t = lab[p.id] || p.id;
-          if (p.side === "l") { ctx.textAlign = "left"; ctx.fillText(t, x0 + 3 + (p.id === "CLK" || p.id === "CP" ? 6 : 0), p.y); }
+          if (p.side === "l") { ctx.textAlign = "left"; ctx.fillText(t, x0 + 3 + (p.id === "CLK" || p.id === "CP" || p.id === "SHCP" || p.id === "STCP" ? 6 : 0), p.y); }
           else if (p.side === "r") { ctx.textAlign = "right"; ctx.fillText(t, x1 - 3, p.y); }
           else { ctx.textAlign = "center"; ctx.fillText(t, p.x, p.side === "t" ? y0 + 6 : y1 - 6); }
           // a clock input: the dynamic-input triangle
-          if (p.id === "CLK" || p.id === "CP") { ctx.lineWidth = 1; line(ctx, [x0, p.y - 3, x0 + 5, p.y, x0, p.y + 3]); }
+          if (p.id === "CLK" || p.id === "CP" || p.id === "SHCP" || p.id === "STCP") { ctx.lineWidth = 1; line(ctx, [x0, p.y - 3, x0 + 5, p.y, x0, p.y + 3]); }
         });
         ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center";
-        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : `CTR${m.bits}`;
+        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : m.kind === "sr595" ? "SRG8" : `CTR${m.bits}`;
         if (head) ctx.fillText(head, 0, y0 + 7);
       }
       // the supplies' names left of their leads (the pin numbers go on the right)
@@ -1889,6 +1924,42 @@
     "GBU8K": { is: 6e-8, n: 1.8, rs: 0.012, tt: 4.3e-6, v: 800, i: 8, pkg: "GBU", order: ["+", "AC1", "AC2", "-"], use: "8 A, 800 V, flat inline (GBU), on a heatsink" },
     "KBU8K": { is: 1e-7, n: 1.8, rs: 0.008, tt: 4.3e-6, v: 800, i: 8, pkg: "KBU", order: ["+", "AC1", "AC2", "-"], use: "8 A, 800 V, inline (KBU), on a heatsink" }
   };
+  // Temperature sensors: NTC thermistors by their resistance at 25 °C and their B constant (25/50 °C or 25/85 °C,
+  // the makers' figures): R(T) = R25·exp(B·(1/T − 1/298.15 K)). delta: the dissipation constant in still
+  // air (mW/°C): the power that warms the bead by one degree
+  const NTC_SENSORS = {
+    "10k B3950": { r25: 10e3, b: 3950, delta: 2, use: "the usual epoxy bead (MF52-103, 3D printers, sensor kits)" },
+    "10k B3435": { r25: 10e3, b: 3435, delta: 2, use: "waterproof probes, Vishay NTCLE100E3103 is B3977: check yours" },
+    "10k B3380": { r25: 10e3, b: 3380, delta: 1, use: "Murata NCP18XH103 (SMD 0603)" },
+    "100k B3950": { r25: 100e3, b: 3950, delta: 2, use: "hot ends and heated beds, to 300 °C in glass" },
+    "47k B3950": { r25: 47e3, b: 3950, delta: 2, use: "MF52-473" },
+    "5k B3470": { r25: 5e3, b: 3470, delta: 2, use: "MF52-502, air conditioners" },
+    "2.2k B3500": { r25: 2.2e3, b: 3500, delta: 2, use: "heatsink sensors in amplifiers" }
+  };
+  const ntcSensor = c => NTC_SENSORS[c && c.params ? c.params.model : c] || NTC_SENSORS["10k B3950"];
+  const ntcSensorR = (m, tc) => m.r25 * Math.exp(m.b * (1 / (273.15 + (isFinite(+tc) ? +tc : 25)) - 1 / 298.15));
+  // Hobby servos: currents at 5 V (idle, turning without load, stalled) as commonly measured (the makers give only
+  // the MG996R's: 10 mA idle, 500–900 mA running, 2.5 A stalled at 6 V), speed in °/s at 4.8 V from the
+  // data sheets (0.1 s/60°: 600 °/s), the supply range, and the pulse widths of its two ends
+  const SERVOS = {
+    SG90: { idle: 0.006, run: 0.22, stall: 0.65, speed: 600, vmin: 3, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "micro servo 9 g, 1.8 kg·cm, plastic gears" },
+    MG90S: { idle: 0.006, run: 0.25, stall: 0.7, speed: 600, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "micro servo 13 g, 1.8 kg·cm, metal gears" },
+    MG996R: { idle: 0.01, run: 0.5, stall: 2.5, speed: 353, vmin: 4.8, vmax: 7.2, usMin: 500, usMax: 2500, span: 180, use: "standard servo 55 g, 9.4 kg·cm, metal gears" },
+    S3003: { idle: 0.008, run: 0.3, stall: 1.2, speed: 261, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "Futaba standard servo 37 g, 3.2 kg·cm" }
+  };
+  const servoModel = c => SERVOS[c && c.params ? c.params.model : c] || SERVOS.SG90;
+  // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
+  // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
+  // the frequency they are driven with, loudest near f0
+  const BUZZERS = {
+    active5: { name: "Active buzzer 5 V", pn: "TMB12A05", active: true, v: 5, i: 0.03, vmin: 3.5, vmax: 8, f: 2300, use: "sounds on DC: 30 mA, 2.3 kHz, 85 dB" },
+    active3: { name: "Active buzzer 3 V", pn: "TMB12A03", active: true, v: 3, i: 0.03, vmin: 2, vmax: 5, f: 2300, use: "sounds on DC: 30 mA, 2.3 kHz" },
+    active12: { name: "Active buzzer 12 V", pn: "TMB12A12", active: true, v: 12, i: 0.03, vmin: 8, vmax: 15, f: 2300, use: "sounds on DC: 30 mA, 2.3 kHz" },
+    passive16: { name: "Passive buzzer 16 Ω", pn: "magnetic, 12 mm", r: 16, l: 1.5e-3, f0: 2048, use: "the kits' one: needs tone(), and a transistor or 100 Ω in series" },
+    passive42: { name: "Passive buzzer 42 Ω", pn: "CEM-1203(42)", r: 42, l: 3e-3, f0: 2048, use: "3.5 V, 35 mA, needs tone()" },
+    piezo: { name: "Piezo disc 27 mm", pn: "piezo element", c: 20e-9, f0: 4600, use: "20 nF: needs tone(), takes almost no current" }
+  };
+  const buzzerModel = c => BUZZERS[c && c.params ? c.params.kind : c] || BUZZERS.active5;
   // Inrush current limiters (NTC thermistors, Ametherm SL series): the cold resistance r25 (Ω) and
   // the largest steady current imax (A); r100 and r50 the makers' resistance when self-heated at
   // 100 % and 50 % of imax, from which ntcLaw() gives R = k·I^−n; the disc's diameter d and
@@ -2737,6 +2808,8 @@
     "74HC74": { fam: "hc", kind: "dff", lowSR: true, units: [[2, 3, 4, 1, 5, 6], [12, 11, 10, 13, 9, 8]], pkg: 14, tpd: 14e-9, use: "dual D flip-flop, preset and clear" },
     "74HC393": { fam: "hc", kind: "counter", bits: 4, units: [[1, 2, 3, 4, 5, 6], [13, 12, 11, 10, 9, 8]], pkg: 14, tpd: 11e-9, stage: 6e-9, use: "dual 4-bit binary ripple counter" },
     "74HC4040": { fam: "hc", kind: "counter", bits: 12, units: LCTR12, pkg: 16, tpd: 14e-9, stage: 8e-9, use: "12-stage binary ripple counter" },
+    // tpd: SHCP to Q7S and STCP to Qn, 16 and 17 ns typical at 4.5 V (Nexperia 74HC595 data sheet, rev. 2021): 17 ns taken for both
+    "74HC595": { fam: "hc", kind: "sr595", units: [[14, 11, 12, 10, 13, 15, 1, 2, 3, 4, 5, 6, 7, 9]], pkg: 16, tpd: 17e-9, use: "8-bit shift register with output latches, 3-state" },
     "CD4001": { fam: "cd", kind: "nor", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NOR" },
     "CD4011": { fam: "cd", kind: "nand", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NAND" },
     "CD4013": { fam: "cd", kind: "dff", units: [[5, 3, 6, 4, 1, 2], [9, 11, 8, 10, 13, 12]], pkg: 14, tpd: 65e-9, use: "dual D flip-flop, set and reset" },
@@ -2757,11 +2830,13 @@
       case "dff": return { ins: ["D", "CLK", m.lowSR ? "PRE" : "S", m.lowSR ? "CLR" : "R"], outs: ["Q", "QN"] };
       case "counter": return { ins: ["CP", "MR"], outs: Array.from({ length: m.bits }, (_, i) => "Q" + i) };
       case "johnson": return { ins: ["CLK", "CE", "RST"], outs: Array.from({ length: 10 }, (_, i) => "Q" + i).concat("CO") };
+      case "sr595": return { ins: ["DS", "SHCP", "STCP", "MR", "OE"], outs: Array.from({ length: 8 }, (_, i) => "Q" + i).concat("Q7S") };
       default: return { ins: ["A", "B"], outs: ["Y"] };
     }
   }
   const LOGIC_PIN_NAMES = { A: "input A", B: "input B", Y: "output", D: "data", CLK: "clock", S: "set (high)", R: "reset (high)", PRE: "preset (low)", CLR: "clear (low)", Q: "output Q", QN: "output Q̄",
-    CP: "clock (counts on its falling edge)", MR: "master reset (high)", CE: "clock enable (low)", RST: "reset (high)", CO: "carry out (high for counts 0–4)" };
+    CP: "clock (counts on its falling edge)", MR: "master reset (high)", CE: "clock enable (low)", RST: "reset (high)", CO: "carry out (high for counts 0–4)",
+    DS: "serial data in", SHCP: "shift clock (shifts on its rising edge)", STCP: "storage clock, the latch (outputs change on its rising edge)", OE: "output enable (low: outputs on)", Q7S: "serial data out, to the next chip's DS" };
   // a unit's symbol: its box and its pins ({ id, x, y, name, side })
   function logicGeom(m) {
     const ids = logicPinIds(m), P = (id, x, y, side) => ({ id, x, y, side, name: LOGIC_PIN_NAMES[id] || (/^Q\d+$/.test(id) ? "output " + id : id) });
@@ -2770,10 +2845,10 @@
     switch (m.kind) {
       case "inverter": return { box: [-15, -20, 15, 20], bbox: [-30, -30, 30, 30], pins: [P("A", -30, 0, "l"), P("Y", 30, 0, "r"), ...sup(-30, 30)] };
       case "dff": return { box: [-25, -30, 25, 30], bbox: [-40, -40, 40, 40], pins: [P("D", -40, -20, "l"), P("CLK", -40, 0, "l"), P(ids.ins[2], -10, -40, "t"), P(ids.ins[3], -10, 40, "b"), P("Q", 40, -20, "r"), P("QN", 40, 20, "r"), ...sup(-40, 40, 10)] };
-      case "counter": case "johnson": {
+      case "counter": case "johnson": case "sr595": {
         // the outputs start a row down: the top row holds the CTR heading
         const n = ids.outs.length, top = -10 * Math.floor(n / 2) - 20, bot = top + 10 * (n + 2);
-        const ys = ids.ins.length === 2 ? [-10, 10] : [-10, 0, 10], left = ids.ins.map((id, k) => P(id, -40, ys[k], "l"));
+        const ys = ids.ins.length === 2 ? [-10, 10] : ids.ins.length === 5 ? [-40, -20, 0, 20, 40] : [-10, 0, 10], left = ids.ins.map((id, k) => P(id, -40, ys[k], "l"));
         return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left, ...ids.outs.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
       }
       default: return { box: [-15, -20, 15, 20], bbox: [-30, -30, 30, 30], pins: [P("A", -30, -10, "l"), P("B", -30, 10, "l"), P("Y", 30, 0, "r"), ...sup(-30, 30)] };
@@ -2818,6 +2893,13 @@
         [["~s0", "~s4"], ["s0", "~s1"], ["s1", "~s2"], ["s2", "~s3"], ["s3", "~s4"], ["s0", "s4"], ["~s0", "s1"], ["~s1", "s2"], ["~s2", "s3"], ["~s3", "s4"]].forEach((ab, i) => L.push(`Ag_q${i} [${ab.join(" ")}] ${q("Q" + i)} ${name}_and`));
         L.push(`Ag_co ~s4 ${q("CO")} ${name}_buf`, `.model ${name}_ff d_dff(clk_delay=${g(m.tpd - 2 * z)} reset_delay=${g(m.tpd - 2 * z)} ic=0 rise_delay=${z} fall_delay=${z})`,
           `.model ${name}_and d_and(rise_delay=${z} fall_delay=${z})`, `.model ${name}_buf d_buffer(rise_delay=${z} fall_delay=${z})`);
+        break;
+      case "sr595":
+        // sixteen flip-flops: the shift stages (cleared by MR low) and the output latches. OE is not in this
+        // model: ngspice's dac_bridge cannot let go of its node, so the outputs are always driven here
+        L.push(`* OE is not modelled in this export: the outputs are always driven`);
+        for (let i = 0; i < 8; i++) L.push(`Ag_s${i} ${i ? "s" + (i - 1) : dl("DS")} ${dl("SHCP")} NULL ~${dl("MR")} s${i} NULL ${name}_ff`, `Ag_t${i} s${i} ${dl("STCP")} NULL NULL ${q("Q" + i)} NULL ${name}_ff`);
+        L.push(`Ag_q7s s7 ${q("Q7S")} ${name}_buf`, `.model ${name}_ff d_dff(clk_delay=${d} reset_delay=${d} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_buf d_buffer(rise_delay=${z} fall_delay=${z})`);
         break;
       case "inverter": L.push(`Ag ${dl("A")} ${q("Y")} ${name}_g`, `.model ${name}_g d_inverter(rise_delay=${d} fall_delay=${d})`); break;
       default: L.push(`Ag [${dl("A")} ${dl("B")}] ${q("Y")} ${name}_g`, `.model ${name}_g d_${m.kind}(rise_delay=${d} fall_delay=${d})`);
@@ -4907,7 +4989,7 @@
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGIC_ICS).map(([k, m]) => [k, `${k} · ${m.use}`, LOGIC_FAMS[m.fam].name]) }],
       info: c => {
         const m = logicIc(c), F = LOGIC_FAMS[m.fam], u = logicUnit(c), n = m.units.length, nums = logicPinNumbers(m, u), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DD1";
-        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter" }[m.kind];
+        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register" }[m.kind];
         return `${c.params.model} (${m.use}), ${F.name}, DIP-${m.pkg}: supply ${F.vmin}–${F.vmax} V on pins ${nums.VCC} and ${nums.GND}. `
           + (n > 1 ? `This is ${what} ${u} of ${n}: name the others ${base}.1 … .${n} to put them in one package, and wire the supply on each. ` : "")
           + `Its logic runs in Analyze ▾ Transient (logic simulator, delays ${fmtEng(m.tpd, "s")}${m.stage ? `, ${fmtEng(m.stage, "s")} more per stage` : ""}); the other analyses hold the state it starts in. `
@@ -4915,6 +4997,8 @@
           + (m.kind === "dff" ? (m.lowSR ? "PRE and CLR are active low: tie them high when not used. " : "S and R are active high: tie them low when not used. ") : "")
           + (m.kind === "counter" ? "It counts on the clock's falling edge; MR high clears it. " : "")
           + (m.kind === "johnson" ? "It counts on the clock's rising edge while CE is low; RST high returns it to Q0. " : "")
+          + (m.kind === "sr595" ? "A sketch fills it with shiftOut(data, clock, MSBFIRST, value) between digitalWrite(latch, LOW) and digitalWrite(latch, HIGH): DS is the data pin, SHCP the clock, STCP the latch; the first bit sent ends on Q7. MR (low clears the shift stages) goes to the supply and OE (low: outputs on, high: they let go) to ground when not used; Q7S feeds the next chip's DS. Each output gives or takes up to 6 mA at 5 V within the logic levels, 35 mA at most, 70 mA for the chip. "
+            : "")
           + "Unused inputs must go to a rail: a CMOS input left open floats.";
       },
       build: (c, net, alloc, out) => {
@@ -4928,13 +5012,15 @@
         });
         outs.forEach(id => {
           const mid = alloc();
-          out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: key(id), p: { trise: F.tt, tfall: F.tt }, internal: true });
+          const tri = m.kind === "sr595" && id !== "Q7S";
+          out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: key(id), p: tri ? { trise: F.tt, tfall: F.tt, tri: true } : { trise: F.tt, tfall: F.tt }, internal: true });
           out.push({ id: c.id + "#ro" + id, kind: "R", nodes: [mid, net(id)], r: F.rout, internal: true });
         });
         const d = m.tpd;
         if (m.kind === "dff") out.push({ id: c.id, kind: "DIG", type: "dff", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, !!m.lowSR, !!m.lowSR], out: [false, false] }, p: { clk_delay: d, set_delay: d, reset_delay: d, rise_delay: 0, fall_delay: 0, ic: 0 } });
         else if (m.kind === "counter") out.push({ id: c.id, kind: "DIG", type: "counter", in: ins.map(key), out: outs.map(key), p: { delay: d, stage: m.stage, reset_delay: d, edge: "fall" } });
         else if (m.kind === "johnson") out.push({ id: c.id, kind: "DIG", type: "johnson", in: ins.map(key), out: outs.map(key), p: { delay: d } });
+        else if (m.kind === "sr595") out.push({ id: c.id, kind: "DIG", type: "sr595", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, false, true, true], out: outs.map(() => false) }, p: { delay: d } });
         else out.push({ id: c.id, kind: "DIG", type: m.kind, in: ins.map(key), out: outs.map(key), p: { rise_delay: d, fall_delay: d } });
         // a gigohm from each supply pin to ground: a unit left unwired does not float
         out.push({ id: c.id + "#lv", kind: "R", nodes: [v, 0], r: 1e9, internal: true }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9, internal: true });
@@ -5358,6 +5444,104 @@
       info: c => { const m = NTCS[c.params.model] || NTCS["SL22 10005"]; return `${c.params.model}: ${fmtEng(m.r25, "Ω")} cold, ${m.imax} A at most, ${m.r100} Ω hot at ${m.imax} A. Simulated at its self-heated resistance for the current through it (R = k·I^−n from the maker's figures), so the settled supply sees it hot; the power-on transient starts it cold.`; },
       build: (c, net, alloc, out) => { const m = NTCS[c.params.model] || NTCS["SL22 10005"]; out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: m.r25, ntc: ntcLaw(m) }); }
     },
+    // a temperature sensor: an NTC thermistor at the temperature set for it
+    thermistor: {
+      name: "Temperature sensor (NTC)", prefix: "RK", group: "Sensors & actuators", bbox: [-30, -12, 30, 20],
+      defaults: { model: "10k B3950", temp: 25 },
+      pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
+      value: c => `${fmtEng(ntcSensorR(ntcSensor(c), c.params.temp), "Ω", 3)} at ${+c.params.temp || 0} °C`,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(NTC_SENSORS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -55, max: 300, dflt: 25, signed: true, zero: true }],
+      info: c => {
+        const m = ntcSensor(c), t = isFinite(+c.params.temp) ? +c.params.temp : 25;
+        return `NTC thermistor ${fmtEng(m.r25, "Ω")} at 25 °C, B = ${m.b} K: ${fmtEng(ntcSensorR(m, t), "Ω", 3)} at ${t} °C (${fmtEng(ntcSensorR(m, 0), "Ω", 3)} at 0 °C, ${fmtEng(ntcSensorR(m, 100), "Ω", 3)} at 100 °C). `
+          + `Set the temperature here, or sweep it in Analyze ▾ → Parameter sweep. For a board: the sensor from the analogue pin to ground and ${fmtEng(m.r25, "Ω")} from the pin to the supply; then `
+          + `float r = ${m.r25.toExponential().replace("e+", "e")} * v / (1023.0 - v); float t = 1.0 / (log(r / ${m.r25.toExponential().replace("e+", "e")}) / ${m.b}.0 + 1.0 / 298.15) - 273.15; with v = analogRead(pin) gives °C (4095.0 on an ESP32). `
+          + `It warms itself by about a degree for each ${m.delta} mW in still air: keep its current low.`;
+      },
+      build: (c, net, alloc, out) => { out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: ntcSensorR(ntcSensor(c), c.params.temp) }); }
+    },
+    // a rotary encoder (EC11 and the KY-040 module's): two contacts in quadrature to a common, a detent per
+    // full cycle, and the knob's push switch. It turns by itself in a run as set here (the logic simulator
+    // plays its contacts), and by hand in Run live
+    encoder: {
+      name: "Rotary encoder", prefix: "SA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      defaults: { detents: 20, motion: "none", rate: 10, count: 5, start: 0.1, press: 0, bounce: 0, pos: 0, down: "no" },
+      pins: () => [{ id: "A", x: -30, y: -20, name: "contact A (CLK on a module)" }, { id: "C", x: -30, y: 0, name: "common (to ground)" }, { id: "B", x: -30, y: 20, name: "contact B (DT on a module)" },
+        { id: "S1", x: 30, y: -20, name: "push switch (SW on a module)" }, { id: "S2", x: 30, y: 20, name: "push switch (to ground)" }],
+      value: c => (c.params.motion === "none" ? `${c.params.detents} detents` : `${c.params.count} ${c.params.motion === "cw" ? "right" : c.params.motion === "ccw" ? "left" : "right, then left"}`),
+      fields: [
+        { key: "detents", label: "Detents a turn", kind: "select", options: [[20, "20 (EC11, KY-040)"], [24, "24 (EC12, PEC11)"], [30, "30 (EC11 30/15)"]] },
+        { key: "motion", label: "In a run it turns", kind: "select", wide: true, options: [["none", "Not at all (turn it by hand in Run live)"], ["cw", "Clockwise (to the right)"], ["ccw", "Anticlockwise (to the left)"], ["both", "Clockwise, then back"]] },
+        { key: "count", label: "Detents", kind: "number", min: 1, max: 1000, dflt: 5, when: c => c.params.motion !== "none" },
+        { key: "rate", label: "Speed (detents a second)", kind: "number", min: 0.1, max: 500, dflt: 10, when: c => c.params.motion !== "none" },
+        { key: "start", label: "Starts at", unit: "s", kind: "eng", zero: true, when: c => c.params.motion !== "none" },
+        { key: "press", label: "Knob pressed at (0: never)", unit: "s", kind: "eng", zero: true },
+        { key: "bounce", label: "Contact bounce", kind: "select", wide: true, options: [[0, "None (ideal contacts)"], [0.001, "1 ms (a new encoder)"], [0.005, "5 ms (a worn one)"]] },
+        { key: "down", label: "Knob now", kind: "select", options: [["no", "Released"], ["yes", "Pressed"]] }],
+      info: c => "An incremental encoder with a push switch (Alps EC11, the KY-040 module's): A and B close to the common C one after the other, a quarter of a detent apart, A first when turned clockwise; at rest in a detent both are open. "
+        + "Wire C to ground and A, B to two pins with INPUT_PULLUP (the KY-040 has its own 10 kΩ pull-ups), S1 to a pin and S2 to ground. A sketch counts on A's falling edge: B still high means clockwise. "
+        + (c.params.motion === "none" ? "In a Transient run it stands still unless you set how it turns here; " : `In a run it turns ${c.params.count} detents at ${c.params.rate} a second from ${fmtEng(+c.params.start || 0, "s")}; `)
+        + "in Analyze ▾ → Code → ▶ Run live a click on the right half of the knob turns it one detent clockwise, on the left half anticlockwise, the mouse wheel turns it too, and the middle presses the knob while the mouse button is held. "
+        + "With contact bounce each change chatters for a moment, as real contacts do: a sketch without debouncing then miscounts (10 nF from A and B to ground, or a few milliseconds of waiting, cure it). Contacts: 10 mA at 5 V at most.",
+      build: (c, net, alloc, out) => {
+        const p = c.params, key = k => c.id + "#" + k;
+        out.push({ id: c.id, kind: "DIG", type: "encoder", in: [], out: [key("a"), key("b"), key("s")], p: { motion: p.motion, rate: +p.rate || 10, count: +p.count || 0, start: +p.start || 0, press: +p.press || 0, hold: 0.1, bounce: +p.bounce || 0, down: p.down === "yes" }, live: { pos: +p.pos || 0, down: p.down === "yes" } });
+        // each contact: a switch the logic closes (0.1 Ω closed, open otherwise)
+        [["a", "A", "C"], ["b", "B", "C"], ["s", "S1", "S2"]].forEach(([k, x, y]) => {
+          const mid = alloc();
+          out.push({ id: c.id + "#k" + k, kind: "DAC", nodes: [mid, net(y), net(y)], in: key(k), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#r" + k, kind: "R", nodes: [mid, net(x)], r: 0.1, internal: true });
+        });
+      }
+    },
+    // a hobby servo: the signal pin's pulses read by the logic simulator, which turns the horn at the
+    // servo's speed and switches its running current on while it turns
+    servo: {
+      name: "Servo", prefix: "M", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      defaults: { model: "SG90", angle: 90 },
+      pins: () => [{ id: "SIG", x: -30, y: -20, name: "signal (orange or yellow wire)" }, { id: "V+", x: -30, y: 0, name: "supply (red wire)" }, { id: "GND", x: -30, y: 20, name: "ground (brown or black wire)" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(SERVOS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "angle", label: "Starts at", unit: "°", kind: "number", min: 0, max: 180, dflt: 90, zero: true }],
+      info: c => {
+        const m = servoModel(c);
+        return `${c.params.model} (${m.use}): ${m.vmin}–${m.vmax} V, a pulse of ${m.usMin} µs to ${m.usMax} µs every 20 ms turns it from 0° to ${m.span}° (1.5 ms: about the middle), at ${m.speed}°/s at 4.8 V without load. `
+          + `It takes about ${fmtEng(m.idle, "A")} at rest, ${fmtEng(m.run, "A")} while it turns and up to ${fmtEng(m.stall, "A")} stalled (typical figures). That is more than a board's 5 V pin or USB gives without sagging: a servo that resets the board wants its own supply (grounds joined) and a few hundred µF across it. `
+          + "In a sketch: #include <Servo.h>, Servo s; s.attach(9); s.write(90); (ESP32Servo.h on an ESP32). The horn in the drawing shows where it stands after a Transient run or in Run live, and the inspector its pulse; the supply's current rises while it turns. Without pulses it lets go and stays.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = servoModel(c), g = net("GND"), v = net("V+"), sg = net("SIG"), key = k => c.id + "#" + k, mid = alloc();
+        out.push({ id: c.id + "#in", kind: "ADC", nodes: [sg, g, v], out: key("sig"), p: { lo: 0.25, hi: 0.45, hyst: true, rise: 0, fall: 0 }, internal: true },
+          { id: c.id + "#rin", kind: "R", nodes: [sg, g], r: 100e3, internal: true }, { id: c.id + "#rs", kind: "R", nodes: [v, g], r: 5 / m.idle, internal: true },
+          { id: c.id, kind: "DIG", type: "servo", in: [key("sig")], out: [key("mv")], p: { speed: m.speed, usMin: m.usMin, usMax: m.usMax, span: m.span, rest: isFinite(+c.params.angle) ? +c.params.angle : 90 } },
+          { id: c.id + "#km", kind: "DAC", nodes: [mid, g, g], in: key("mv"), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#rm", kind: "R", nodes: [v, mid], r: 5 / (m.run - m.idle), internal: true });
+      }
+    },
+    // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
+    // one (a coil) or a piezo disc (a capacitor)
+    buzzer: {
+      name: "Buzzer", prefix: "HA", group: "Sensors & actuators", bbox: [-20, -16, 20, 10],
+      defaults: { kind: "active5" },
+      pins: () => [{ id: "+", x: -20, y: 0, name: "plus (the longer lead)" }, { id: "-", x: 20, y: 0, name: "minus" }],
+      value: c => buzzerModel(c).name,
+      fields: [{ key: "kind", label: "Type", kind: "select", wide: true, options: () => Object.entries(BUZZERS).map(([k, m]) => [k, `${m.name} · ${m.use}`]) }],
+      info: c => {
+        const m = buzzerModel(c);
+        if (m.active) return `${m.name} (${m.pn}): its own oscillator sounds at ${fmtEng(m.f, "Hz")} whenever it has ${m.vmin}–${m.vmax} V across it, plus to the + lead; it takes about ${fmtEng(m.i, "A")} at ${m.v} V. digitalWrite(pin, HIGH) is enough: tone() is not needed and only makes it rattle. `
+          + (m.v <= 5 ? "30 mA is over what a board's pin should give for long (20 mA on an UNO, 12 mA on an ESP32): switch it with a transistor." : "Switch it with a transistor.");
+        if (m.c) return `${m.name}: a piezo disc of about ${fmtEng(m.c, "F")}, loudest near ${fmtEng(m.f0, "Hz")}. It sounds at the frequency it is driven with: tone(pin, ${m.f0}); straight from a pin, no resistor needed (a few milliamperes on the edges). Driven with DC it only clicks.`;
+        return `${m.name} (${m.pn}): a coil of ${m.r} Ω and a diaphragm, loudest near ${fmtEng(m.f0, "Hz")}. It sounds at the frequency it is driven with: tone(pin, ${m.f0}); driven with DC it only clicks and wastes current. Straight on a 5 V pin it would draw ${fmtEng(5 / (m.r + 25), "A", 2)}, far over the pin's limit: put 100 Ω or more in series, or an NPN transistor with a diode across the buzzer.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = buzzerModel(c), a = net("+"), k = net("-"), mid = alloc();
+        // the sense resistor #rs carries the buzzer's current (Run live reads it: the buzzer sounds)
+        // an active one: nothing below the voltage it starts at (a diode law reaching 1 mA there), its rated current at its rated voltage
+        if (m.active) { const m2 = alloc(), n = m.vmin / (25 * 0.025852); out.push({ id: c.id, kind: "D", nodes: [a, m2], is: 1e-3 / Math.exp(25), n }, { id: c.id + "#rl", kind: "R", nodes: [m2, mid], r: Math.max(1, (m.v - m.vmin * (1 + Math.log(m.i / 1e-3) / 25)) / m.i - 1), internal: true }); }
+        else if (m.c) out.push({ id: c.id, kind: "C", nodes: [a, mid], c: m.c }, { id: c.id + "#rp", kind: "R", nodes: [a, mid], r: 10e6, internal: true });
+        else { const m2 = alloc(); out.push({ id: c.id, kind: "R", nodes: [a, m2], r: m.r - 1 }, { id: c.id + "#l", kind: "L", nodes: [m2, mid], l: m.l, internal: true }); }
+        out.push({ id: c.id + "#rs", kind: "R", nodes: [mid, k], r: 1, internal: true });
+      }
+    },
     mov: {
       name: "Varistor (MOV)", prefix: "RU", group: "Passive", bbox: [-30, -12, 30, 12],
       defaults: { model: "S10K275" },
@@ -5548,6 +5732,9 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
+    { group: "Sensors & actuators", items: [["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
+      ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
+      ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
       ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
       ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"]] },
@@ -5563,7 +5750,7 @@
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
-      ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"],
+      ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"],
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
@@ -5640,6 +5827,61 @@
         return R.kv("Voltage (DC)", fmtEng(v, "V", 2)) + R.kv("Current (DC)", fmtEng(v / c.params.r, "A", 2))
           + (w ? R.kv("Power (avg)", `${fmtEng(p, "W", 2)} · ${Math.round(p / w * 100)}% of ${w} W`, p > w ? "bad" : p > 0.6 * w ? "warn" : "")
                : R.kv("Power (avg)", fmtEng(p, "W", 2), p > 1 ? "warn" : ""));
+      }
+    },
+    thermistor: {
+      readout: (c, R) => {
+        const m = ntcSensor(c), r = ntcSensorR(m, c.params.temp), v = R.vAcross("1", "2");
+        if (v === null) return R.note("No data.");
+        const pw = v * v / r, rise = pw * 1000 / m.delta;
+        return R.kv("Resistance now", `${fmtEng(r, "Ω", 3)} at ${+c.params.temp || 0} °C`) + R.kv("Voltage across", fmtEng(Math.abs(v), "V", 3))
+          + R.kv("Self-heating", `${fmtEng(pw, "W", 2)} · about ${rise < 0.05 ? "0" : rise.toFixed(1)} °C`, rise > 1 ? "bad" : rise > 0.3 ? "warn" : "")
+          + (rise > 0.3 ? R.note(`It warms itself by ${rise.toFixed(1)} °C and reads that much too high: a larger resistor with it, or power the divider only while it is read.`, "warn") : "");
+      }
+    },
+    servo: {
+      readout: (c, R) => {
+        const m = servoModel(c), q = R.part && R.part(), v = R.vAcross("V+", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.05 ? "bad" : v < m.vmin - 0.05 ? "warn" : "");
+        if (v !== null && v > m.vmax + 0.05) h += R.note(`Over its ${m.vmax} V: the motor and the electronics overheat.`, "bad");
+        if (!q) return h + R.note("Its place and its pulses show after a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        h += R.kv("Horn", `${q.angle.toFixed(1)}°${q.moving ? ` · turning to ${q.to.toFixed(1)}°` : q.on ? "" : " · not held (no pulses)"}`);
+        if (q.pulses) h += R.kv("Last pulse", `${Math.round(q.us)} µs` + (q.period ? ` · every ${fmtEng(q.period, "s", 3)} (${fmtEng(1 / q.period, "Hz", 3)})` : ""), q.period && (q.period < 0.004 || q.period > 0.05) ? "warn" : "");
+        else h += R.note("No pulse reached its signal pin in the run.", "warn");
+        if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
+        q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    encoder: {
+      readout: (c, R) => { const q = R.part && R.part(); return q ? R.kv("Turned in the run", `${q.pos > 0 ? "+" : ""}${q.pos} detent${Math.abs(q.pos) === 1 ? "" : "s"}`) + R.kv("Contacts now", `A ${q.a ? "closed" : "open"} · B ${q.b ? "closed" : "open"} · knob ${q.s ? "pressed" : "released"}`) : ""; }
+    },
+    buzzer: {
+      readout: (c, R) => {
+        const m = buzzerModel(c), v = R.vAcross("+", "-");
+        if (v === null) return R.note("No data.");
+        const w = R.wave("+"), w2 = R.wave("-"), tr = R.r.tran;
+        let f = null, vpp = 0;
+        if (w && w2 && tr && w.length > 2) {
+          const d = Array.from(w, (x, i) => x - w2[i]), lo = Math.min(...d), hi = Math.max(...d), mid = (lo + hi) / 2, up = [];
+          vpp = hi - lo;
+          if (vpp > 0.5) for (let i = 0; i + 1 < d.length; i++) if (d[i] < mid && d[i + 1] >= mid) up.push(i + (mid - d[i]) / (d[i + 1] - d[i]));
+          if (up.length >= 2) f = 1 / ((up[up.length - 1] - up[0]) / (up.length - 1) * tr.dt);
+        }
+        const i = R.pinCurrent("+");
+        let h = R.kv("Voltage across", f ? `${fmtEng(vpp, "V", 2)} peak to peak` : fmtEng(v, "V", 3));
+        if (i !== null && i !== undefined) h += R.kv("Current", fmtEng(Math.abs(i), "A", 2));
+        if (m.active) {
+          const on = v >= m.vmin;
+          h += R.kv("Sound", on ? `sounds at ${fmtEng(m.f, "Hz")}` : "silent", v > m.vmax ? "bad" : "");
+          if (v < -0.5) h += R.note("It is connected backwards: plus goes to its + lead.", "warn");
+          else if (!on && v > 0.5) h += R.note(`${fmtEng(v, "V", 2)} is under the ${m.vmin} V it starts at.`, "warn");
+          if (v > m.vmax) h += R.note(`Over its ${m.vmax} V maximum.`, "bad");
+        } else {
+          h += R.kv("Sound", f ? `sounds at ${fmtEng(f, "Hz", 3)}` : "silent (no tone on it)");
+          if (!f && Math.abs(v) > 0.5 && !m.c) h += R.note(`DC through its coil: ${fmtEng(Math.abs(v) / m.r, "A", 2)} wasted and no sound. Drive it with tone().`, "warn");
+        }
+        return h;
       }
     },
     pot: { readout: (c, R) => R.kv("Wiper DC", fmtEng(R.netDC(R.pinNet("W")), "V", 2)) },
@@ -6147,5 +6389,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

@@ -111,6 +111,10 @@
       case "eye": { const m = L.EYES[p.model] || {}; return ["Tuning indicator tube (magic eye)", p.model, m.vt ? `target ${m.vt} V ${f(m.it, "A")}, ${m.base === "OCTAL" ? "octal" : m.base === "B9A" ? "noval" : "6-pin"} socket, 6.3 V ${m.ih || 0.3} A heater` : ""]; }
       case "hgrect": { const m = L.HGRECTS[p.model] || {}; return ["Mercury-vapour rectifier tube", p.model, m.vf ? `${m.full ? "full-wave" : "half-wave"}, ${f(m.idc, "A")}, ${m.piv} V PIV, UX4 socket${m.cap ? " + top cap" : ""}, ${m.vf} V ${m.ihf} A filament` : ""]; }
       // (a pilot lamp is ordered by its trade number, #47; a mains bulb by its wattage)
+      case "encoder": return ["Rotary encoder with push switch", "EC11", `${p.detents || 20} detents a turn, vertical`];
+      case "thermistor": { const m = L.ntcSensor(p.model); return ["NTC thermistor", `${f(m.r25, "Ω")} B${m.b}`, "temperature sensor"]; }
+      case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }
+      case "buzzer": { const m = L.buzzerModel(p.kind); return [m.active ? "Buzzer, active" : m.c ? "Piezo element" : "Buzzer, passive (magnetic)", m.pn, m.active ? `${m.v} V, ${f(m.i, "A")}, ${f(m.f, "Hz")}` : m.c ? `${f(m.c, "F")}` : `${m.r} Ω, ${f(m.f0, "Hz")}`]; }
       case "lamp": { const m = L.LAMPS[p.model] || {}; return ["Incandescent lamp", /^\d+$/.test(p.model) ? "#" + p.model : p.model, m.use ? `${m.v} V ${f(m.i, "A")}, ${m.base}` : ""]; }
       case "battery": { const m = L.BATTERIES[p.model] || {}; return ["Battery", p.model, m.use ? `${m.use}, ${m.mah} mAh` : ""]; }
       case "meter": { const m = L.meterModel(p); return [p.kind === "vu" ? "VU meter" : "Panel meter, moving coil", p.kind === "vu" ? `0 VU = ${p.ref === "0" ? "0" : "+4"} dBu` : f(m.fs, p.kind === "v" ? "V" : "A") + " FS", p.kind === "vu" ? "with 3.6 kΩ build-out" : `${f(m.r, "Ω")}`]; }

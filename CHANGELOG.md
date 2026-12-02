@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.291.0] - 2026-12-02
+
+### Added
+- **Sensors & actuators** (new palette group), the parts that sit round an Arduino or ESP32:
+  - **Rotary encoder** with push switch (EC11, the KY-040 module's): contacts A and B in quadrature to a common, a
+    detent per full cycle, the knob's switch. In a Transient run it turns as its fields say (direction, detents,
+    speed, start, a press of the knob); in ▶ Run live a click on the right or left half of its knob turns it a
+    detent, the mouse wheel turns it, the middle presses it. Optional contact bounce (1 ms, 5 ms) to try a
+    sketch's debouncing.
+  - **NTC temperature sensor**: seven types by R25 and B (10 kΩ B3950 the default) at the temperature set; the
+    divider and the code for °C in its info, self-heating in the inspector.
+  - **Servos** SG90, MG90S, MG996R, S3003: the pulse width on the signal pin sets the angle, the horn turns there
+    at the servo's speed and shows in the drawing (after a run, played back under ∿ Animate, moving in Run live);
+    rest current always, running current while it turns. Checks: the supply sagging while it turns, PWM from
+    analogWrite() instead of servo pulses, a pulse past the end stop.
+  - **Buzzers**: active 3, 5 and 12 V (sound on DC from their start voltage), passive 16 Ω and 42 Ω coils, a piezo
+    disc; the inspector says whether it sounds and at what frequency.
+- **74HC595** shift register in the logic ICs: shift and storage registers, MR, OE with three-state outputs, Q7S
+  to chain chips; `shiftOut()` from a sketch fills it. SPICE export as XSPICE flip-flops (OE not modelled there).
+- Four Code-window examples: *74HC595: eight LEDs from three pins*, *Rotary encoder: count the detents*,
+  *NTC thermometer*, *Buzzer: a short tune with tone()*.
+- Board: footprints for the encoder (Alps EC11E), the servo's 3-pin header, a 12 mm buzzer and an NTC bead; BOM rows.
+- Simulator: a logic part's output can let go of its node (three-state), and a contact the logic closes and opens
+  (the encoder's contacts, the servo's motor current).
+
 ## [3.290.0] - 2026-12-01
 
 ### Added

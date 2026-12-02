@@ -572,6 +572,18 @@
   // a 6 mm tactile push button (KiCad SW_PUSH_6mm): each side's two pads joined inside
   const push6 = () => fp("SW-PUSH-6MM", "Tactile push button 6 × 6 mm (KiCad SW_PUSH_6mm)", [pad(1, 0, 0, 2, 1.1, "rect", "1"), pad(2, 6.5, 0, 2, 1.1, "circle", "1"), pad(3, 0, 4.5, 2, 1.1, "circle", "2"), pad(4, 6.5, 4.5, 2, 1.1, "circle", "2")],
     [{ t: "rect", x: 0.25, y: -0.75, w: 6, h: 6 }, { t: "circle", x: 3.25, y: 2.25, r: 1.75 }]);
+  // a rotary encoder with push switch (Alps EC11E, vertical): A · C · B on 2.5 mm at one side, the switch's two
+  // pins 5 mm apart 14.5 mm across from them, the two mounting lugs between (their slots drilled round)
+  const ec11 = () => fp("ENC-EC11", "Rotary encoder with push switch, Alps EC11E vertical (A · C · B, switch opposite)",
+    [pad(1, -7.25, -2.5, 1.8, 1.0, "rect", "A"), pad(2, -7.25, 0, 1.8, 1.0, "circle", "C"), pad(3, -7.25, 2.5, 1.8, 1.0, "circle", "B"), pad(4, 7.25, -2.5, 1.8, 1.0, "circle", "S1"), pad(5, 7.25, 2.5, 1.8, 1.0, "circle", "S2")],
+    [{ t: "rect", x: -6, y: -6.25, w: 12, h: 12.5 }, { t: "circle", x: 0, y: 0, r: 3 }], [{ x: 0, y: -5.6, d: 2.2 }, { x: 0, y: 5.6, d: 2.2 }]);
+  // a servo's lead on a 3-pin header: ground (brown), supply (red), signal (orange), as its plug has them
+  const servoHdr = () => fp("SERVO-HDR", "Servo lead on a 3-pin header, 2.54 mm (GND · V+ · signal)", [pad(1, -2.54, 0, 1.7, 1.0, "rect", "GND"), pad(2, 0, 0, 1.7, 1.0, "circle", "V+"), pad(3, 2.54, 0, 1.7, 1.0, "circle", "SIG")],
+    [{ t: "rect", x: -3.81, y: -1.27, w: 7.62, h: 2.54 }]);
+  // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
+  const buzzer12 = () => fp("BUZZER-12MM", "Buzzer 12 mm, leads 7.6 mm apart (square pad: plus)", [pad(1, -3.8, 0, 1.8, 0.9, "rect", "+"), pad(2, 3.8, 0, 1.8, 0.9, "circle", "-")], [{ t: "circle", x: 0, y: 0, r: 6 }]);
+  // an NTC bead on its two leads, 2.54 mm
+  const ntcBead = () => fp("NTC-BEAD", "NTC thermistor bead, leads 2.54 mm apart", [pad(1, -1.27, 0, 1.6, 0.8, "circle", "1"), pad(2, 1.27, 0, 1.6, 0.8, "circle", "2")], [{ t: "rect", x: -2.6, y: -1.4, w: 5.2, h: 2.8 }]);
   // toggle switches, board mount: SPDT (A · C · B) or DPDT (two rows, one per section)
   function toggle(poles) {
     const pads = [];
@@ -972,6 +984,10 @@
     if (name === "NEON-T2") return neonFp();
     if ((m = /^TO-220-(5|11|15)S$/.exec(name))) return to220Stagger(+m[1]);
     if (name === "SW-PUSH-6MM") return push6();
+    if (name === "ENC-EC11") return ec11();
+    if (name === "SERVO-HDR") return servoHdr();
+    if (name === "BUZZER-12MM") return buzzer12();
+    if (name === "NTC-BEAD") return ntcBead();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?\.([A-Z0-9-]+)$/.exec(name))) return gcBoard(m[3]) && gcBoard(m[3]).base === m[1] ? gcSocket(m[3], !!m[2]) : null;
@@ -1328,6 +1344,11 @@
       case "siggen": return ["JACK-RCA", "JACK-6.35", "JACK-3.5", t2, "WIRE-2"];
       // a logic source stands for the board or microcontroller pin that drives it: two terminals
       case "logicsrc": return [t2, "WIRE-2"];
+      // an encoder on the board (or on the panel, wired); a servo's lead on its header; a buzzer; a sensor bead (or on its wires)
+      case "encoder": return ["ENC-EC11", "WIRE-5"];
+      case "servo": return ["SERVO-HDR", "WIRE-3"];
+      case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
+      case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
       // the ideal current source stands for a small current-source board: wired in by two terminals
       case "isrc": return [t2, "WIRE-2"];

@@ -665,3 +665,55 @@ test("bytes that arrive while a sketch sits in delay() do not cut the delay shor
   const w = E.transient(mk(wait), { tStop: 0.1 }); assert.ok(w.ok, w.error);
   near(+w.mcu.U2.serial[0].s, 20, 2, "readStringUntil() returns when the line comes, not at its time-out");
 });
+
+// ---- peripheral parts: the 74HC595, the rotary encoder, the servo ----
+test("shiftOut fills a 74HC595: each byte shows on Q0 to Q7 after the latch pin rises", () => {
+  const code = "void setup(){ pinMode(11, OUTPUT); pinMode(12, OUTPUT); pinMode(8, OUTPUT); }\nvoid loop(){ for (int n = 0; n < 256; n += 51) { digitalWrite(8, LOW); shiftOut(11, 12, MSBFIRST, n); digitalWrite(8, HIGH); delay(10); } }";
+  const adc = (k, n) => ({ id: "in" + k, kind: "ADC", nodes: [n, 0, 1], out: "u#" + k, p: { lo: 0.3, hi: 0.5, hyst: true, rise: 0, fall: 0 } });
+  const Q = Array.from({ length: 8 }, (_, i) => "u#Q" + i).concat("u#Q7S"), els = [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 },
+    { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2, 3, 4], keys: ["D11", "D12", "D8"], has: {} }, adc("DS", 2), adc("SH", 3), adc("ST", 4),
+    { id: "u", kind: "DIG", type: "sr595", in: ["u#DS", "u#SH", "u#ST", null, null], out: Q, p: { delay: 17e-9 } }];
+  for (let i = 0; i < 8; i++) els.push({ id: "o" + i, kind: "DAC", nodes: [5 + i, 0, 1], in: "u#Q" + i, p: { tri: true, trise: 6e-9, tfall: 6e-9 } }, { id: "rl" + i, kind: "R", nodes: [5 + i, 0], r: 10e3 });
+  const r = E.transient({ nodeCount: 13, elements: els }, { tStop: 0.055 });
+  assert.ok(r.ok, r.error);
+  const at = (n, x) => { let k = 0; while (k < r.t.length - 1 && r.t[k] < x) k++; return r.nodes[n][k]; };
+  // a byte takes about 0.2 ms to shift; each is held 10 ms
+  [0, 51, 102, 153, 204].forEach((v, j) => { const x = j * 0.0102 + 0.006, got = Array.from({ length: 8 }, (_, i) => (at(5 + i, x) > 2.5 ? 1 << i : 0)).reduce((a, b) => a + b, 0); assert.equal(got, v, `byte ${j}`); });
+});
+
+test("a rotary encoder into a sketch: an interrupt on A counts up clockwise and down the other way; a live run takes turns and a press", () => {
+  const code = "volatile int n = 0; int shown = 0;\nvoid turn(){ if (digitalRead(3)) n++; else n--; }\nvoid setup(){ pinMode(2, INPUT_PULLUP); pinMode(3, INPUT_PULLUP); pinMode(4, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(2), turn, FALLING); Serial.begin(9600); }\n"
+    + "void loop(){ noInterrupts(); int k = n; interrupts(); if (k != shown) { shown = k; Serial.println(k); } if (!digitalRead(4)) { Serial.println(\"down\"); while (!digitalRead(4)) delay(1); } }";
+  const sw = (k, n) => [{ id: "k" + k, kind: "DAC", nodes: [10 + n, 0, 0], in: "e#" + k, p: { sw: true, trise: 0, tfall: 0 } }, { id: "r" + k, kind: "R", nodes: [10 + n, n], r: 0.1 }];
+  const mk = p => ({ nodeCount: 15, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2, 3, 4], keys: ["D2", "D3", "D4"], has: {} },
+    { id: "e", kind: "DIG", type: "encoder", in: [], out: ["e#a", "e#b", "e#s"], p }, ...sw("a", 2), ...sw("b", 3), ...sw("s", 4)] });
+  const said = r => r.mcu.U1.serial.map(q => q.s.trim()).join(" ");
+  const r = E.transient(mk({ motion: "both", rate: 50, count: 4, start: 0.01, press: 0.25, hold: 0.02 }), { tStop: 0.3 });
+  assert.ok(r.ok, r.error); assert.equal(said(r), "1 2 3 4 3 2 1 0 down");
+  // live: nothing by itself; two detents right, one left, a press
+  const s = E.transientLive(mk({ motion: "none" }), { tStop: 1 }), out = [];
+  for (let k = 1; k <= 6; k++) {
+    if (k === 2) assert.equal(s.patch([{ id: "e", turn: 2 }]), 1);
+    if (k === 3) s.patch([{ id: "e", turn: -1 }]);
+    if (k === 4) s.patch([{ id: "e", press: 1 }]);
+    if (k === 5) s.patch([{ id: "e", press: 0 }]);
+    assert.equal(s.run(k * 0.1), null); const q = s.take(); out.push(q.mcu.U1.serial.map(x => x.s.trim()).join(" "));
+    if (k === 6) assert.deepEqual(q.parts.e, { pos: 1, a: 0, b: 0, s: 0 });
+  }
+  assert.deepEqual(out, ["", "1 2", "1", "down", "", ""]);
+});
+
+test("the Servo library turns a servo: write(90) is a 1472 µs pulse every 20 ms, the horn goes there at the servo's speed", () => {
+  const code = "#include <Servo.h>\nServo s;\nvoid setup(){ s.attach(9); s.write(0); delay(300); s.write(90); }\nvoid loop(){}";
+  const nl = { nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2], keys: ["D9"], has: {} },
+    { id: "in", kind: "ADC", nodes: [2, 0, 1], out: "m#sig", p: { lo: 0.25, hi: 0.45, hyst: true, rise: 0, fall: 0 } }, { id: "rin", kind: "R", nodes: [2, 0], r: 100e3 },
+    { id: "m", kind: "DIG", type: "servo", in: ["m#sig"], out: ["m#mv"], p: { speed: 600, usMin: 500, usMax: 2400, span: 180, rest: 90 } },
+    { id: "km", kind: "DAC", nodes: [3, 0, 0], in: "m#mv", p: { sw: true, trise: 0, tfall: 0 } }, { id: "rm", kind: "R", nodes: [1, 3], r: 25 }] };
+  const r = E.transient(nl, { tStop: 0.6 });
+  assert.ok(r.ok, r.error);
+  const q = r.parts.m, a0 = (544 - 500) / 1900 * 180, a90 = (1472 - 500) / 1900 * 180;
+  near(q.us, 1472, 1, "write(90): 544 + 90/180 of 1856 µs"); near(q.period, 0.02, 1e-4, "the frame"); near(q.angle, a90, 0.1, "the horn at the end"); assert.equal(q.moving, false);
+  // from its rest at 90° down to write(0)'s place, held, then up again: the track's corners
+  const lowest = Math.min(...q.track.map(p => p[1])); near(lowest, a0, 0.1, "write(0) is a 544 µs pulse: 4.2° on this servo");
+  const up = q.track.filter(p => p[0] > 0.3), took = up[up.length - 2][0] - up[0][0]; near(took, (a90 - a0) / 600, 0.002, "the way up at 600°/s");
+});
