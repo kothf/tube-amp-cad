@@ -1443,7 +1443,7 @@ void loop() {
     }
     function showTest() {
       const box = $("cd-test"), btn = $("btn-cd-test"), c = current(); if (!box) return;
-      if (btn) { btn.classList.toggle("active", TS.open); btn.setAttribute("aria-pressed", String(TS.open)); const bad = TS.rows && !TS.stale ? TS.rows.filter(q => q.ok === false).length : 0; btn.textContent = bad ? `Test · ${bad}` : "Test"; btn.classList.toggle("cd-pn-has", !!bad); }
+      if (btn) { btn.classList.toggle("active", TS.open); btn.setAttribute("aria-pressed", String(TS.open)); const bad = TS.rows && !TS.stale ? TS.rows.filter(q => q.ok === false).length : 0; btn.textContent = bad ? `Test script · ${bad}` : "Test script"; btn.classList.toggle("cd-pn-has", !!bad); }
       const side = AIH.open ? "ai" : PN.open ? "pins" : TS.open ? "test" : "serial";
       box.hidden = side !== "test"; $("cd-ser-box").hidden = side !== "serial";
       if (box.hidden || !c) return;
@@ -1490,7 +1490,7 @@ void loop() {
       $("btn-cd-test-start").addEventListener("click", () => { const c = current(); if (!c) return; ta.value = testStarter(c); TS.dirty = true; testFlush(); showTest(); ta.focus(); setStatus("ok", "A starter script is written: change its times and take the # from the checks you want"); });
       const click = e => {
         const b = e.target.closest("[data-tl]"); if (!b) return;
-        if (b.dataset.t !== undefined && lastResult) { const t = +b.dataset.t, w = Math.max(lastResult.tStop / 20, 1e-3); showDock("tran"); transient.zoomTo(Math.max(0, t - w), Math.min(lastResult.tStop, t + w)); }
+        if (b.dataset.t !== undefined && lastResult) { const t = +b.dataset.t, w = Math.max(lastResult.tStop / 20, 1e-3); showDock("transient"); transient.zoomTo(Math.max(0, t - w), Math.min(lastResult.tStop, t + w)); }
         else testGoto(+b.dataset.tl);
       };
       $("cd-test-errs").addEventListener("click", click); $("cd-test-out").addEventListener("click", click);
@@ -1564,10 +1564,10 @@ void loop() {
               <button type="submit" class="btn" id="btn-cd-send" disabled>Send</button><span id="cd-send-hint" class="muted"></span>
             </form>
            </div>
-           <div class="cd-box" id="cd-test" role="region" aria-label="Test" hidden>
-            <div class="cd-side-head"><b>Test</b><span id="cd-test-board" class="muted"></span><span class="cd-grow"></span>
+           <div class="cd-box" id="cd-test" role="region" aria-label="Test script" hidden>
+            <div class="cd-side-head"><b>Test script</b><span id="cd-test-board" class="muted"></span><span class="cd-grow"></span>
               <button type="button" class="btn primary" id="btn-cd-test-run" title="Run the circuit with the sketch for as long as the script's last time, doing its steps on the way, then judge its checks (Ctrl+Enter in the script)">▶ Run test</button>
-              <button type="button" class="btn" id="btn-cd-test-close" title="Close the test and show the serial monitor again">Serial monitor</button></div>
+              <button type="button" class="btn" id="btn-cd-test-close" title="Close the test script and show the serial monitor again">Serial monitor</button></div>
             <div id="cd-test-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <label for="cd-test-text" class="cd-t-label">Steps and checks, one a line</label>
             <textarea id="cd-test-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="6" aria-describedby="cd-test-help cd-test-errs"></textarea>

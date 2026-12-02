@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.304.0] - 2026-12-02
+
+### Added
+- **Test scripts for a board and its circuit.** *Test script* in the Code tab opens a script in place of the serial
+  monitor: what a hand would do on the bench and what should follow, a step a line. Times: `at 2 s:`,
+  `by 5 s:` (at some time up to then), `after 0.2 s:` and `within 0.1 s:` (from the step before). Steps:
+  `press SB1 for 0.2 s`, `release`, a remote control's key (`press A2 POWER`), `set SA1 on`, `set RP1 to 80 %`,
+  `turn SE1 2 right`, `send "start"`. Checks: a relay `on`/`off`, an LED or a buzzer `lit`/`dark` (its current
+  over 20 ms, so PWM counts), a pin or a net `high`/`low`, any expression the Transient tab plots against a
+  value (`expect V(OUT) > 2.5 V`, `= 3.3 V ± 0.1`), and text on Serial. *▶ Run test* runs one Transient as long
+  as the script's last time with the steps done on the way, then gives a verdict a line; a failed check says
+  what was there and from when it would have been right. A line that cannot be read or names a part that
+  is not on the sheet is listed before anything runs. The script is kept with the board in the file;
+  *Write a starter* writes a first one from the circuit. A click on a verdict shows that moment in the
+  Transient tab (`mcu-test.js`).
+- The engine's transient takes things done to the circuit on the way (`opts.events`: a resistor's new value,
+  an encoder's turn, a remote's key, text typed to a board), each a corner the run lands on, as Run live
+  does from the sheet; and its record has the state of each relay, 555 and glow lamp over the run (`latch`).
+
 ## [3.303.0] - 2026-12-02
 
 ### Added
