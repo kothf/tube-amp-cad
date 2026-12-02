@@ -32,6 +32,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The Arduino Nano takes 22 mA and the Pro Mini 5 V 16 mA at rest (they stood at the UNO's 45 mA). The Pro Mini's
   and the D1 mini's regulators take their own small currents (0.1 mA and 50 µA) instead of 5 mA, and so does the 3.3 V
   regulator of the UNO, Nano and their kin (0.1 mA instead of 6 mA).
+- A board's regulators have their output capacitor, so a Transient run that starts from zero brings the board's
+  supply up in time instead of asking the solver for a jump (two amplifier-control examples did not start from zero
+  once the boards' currents changed).
 - Code tab: when a sketch prints nothing, the Serial monitor's note takes the monitor's empty room, so a long note
   is not cut off.
 

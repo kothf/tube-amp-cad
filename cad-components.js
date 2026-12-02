@@ -5410,7 +5410,9 @@
         // a Schottky diode from the USB supply to the board's own (the Pico's VBUS to VSYS)
         if (P.link) out.push(Object.assign(in_(P.link.id), { kind: "D", nodes: [net(P.link.from), net(P.link.to)], is: 1e-6, n: 1.05 }));
         const reg = (id, i, o, r) => out.push(Object.assign(in_(id), { kind: "REG", nodes: [i, o, g], model: regModel({ adj: 0, pol: 1, vref: r.v, iq: r.iq ? r.iq / 2 : 5e-3, rdiv: r.iq ? r.v / (r.iq / 2) : 0, line: 3e-4, g: 100, ilim: r.max * 1.3, vdo: r.drop, vsat: 0.3 }) }));
-        P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) reg(r.id, net(r.in), net(r.out), r); });
+        // each regulator with the capacitor the board has at its output (1 µF taken): with it the output follows its
+        // input in time when the supply comes up from nothing, and the solver is not asked for a jump
+        P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) { reg(r.id, net(r.in), net(r.out), r); out.push(Object.assign(in_(r.id + "c"), { kind: "C", nodes: [net(r.out), g], c: 1e-6 })); } });
         // the chip's own current, the reset pull-up
         out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
         const rst = net(G.rst), aref = net("AREF");
