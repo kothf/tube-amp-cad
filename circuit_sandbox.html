@@ -306,6 +306,24 @@
     .tr-chart .tr-hatch { stroke: #ffffff55; stroke-width: 1.5; }
     .tr-chart .tr-x-run { stroke: none; }
     .tr-logic polyline { stroke-width: 1.6; }
+    .tr-chart .tr-lane { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+    .tr-dec { border-left: 2px solid var(--line); padding-left: 6px; margin-bottom: 8px; }
+    .tr-dec-name { font-size: 12px; }
+    .tr-dec-l { font-size: 12px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
+    .tr-dec-baud { width: 96px; }
+    .tr-dec-box rect { fill: #82aaff22; stroke: #82aaff; stroke-width: 1; }
+    .tr-dec-box.head rect { fill: #3fb95022; stroke: #3fb950; }
+    .tr-dec-box.bad rect { fill: #ff6b8122; stroke: var(--warn); stroke-dasharray: 3 2; }
+    .tr-dec-box text { fill: var(--text); font: 10px ui-monospace, Menlo, monospace; pointer-events: none; }
+    .tr-dec-busy { fill: #82aaff66; }
+    .tr-dec-mark line { stroke: #ffffff66; stroke-width: 1; stroke-dasharray: 2 2; }
+    .tr-dec-mark text { fill: var(--muted); font: 9px ui-monospace, Menlo, monospace; }
+    .tr-dec-t { margin: 4px 0; max-width: 100%; }
+    .tr-dec-t td { padding: 2px 6px; }
+    .tr-dec-t td:last-child { white-space: normal; word-break: break-word; text-align: left; }
+    .tr-dec-row { cursor: pointer; }
+    .tr-dec-row:hover td, .tr-dec-row:focus td { background: #ffffff10; }
+    .tr-dec-row.bad td:last-child { color: var(--warn); }
     .tr-chart .tr-mark { stroke: #ffffffcc; stroke-width: 1; }
     .tr-chart .tr-mark-l { fill: #fff; font: 10px ui-monospace, Menlo, monospace; }
     .tr-curline { font-size: 12px; margin: 0 0 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -1599,6 +1617,7 @@
   <script src="cad-tolerance.js?v=dev"></script>
   <script src="cad-power.js?v=dev"></script>
   <script src="wave-math.js?v=dev"></script>
+  <script src="logic-decode.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>

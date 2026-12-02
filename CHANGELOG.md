@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Logic analyser decode in the Transient tab.** *+ Decode…* reads lanes as a bus: I²C (start, address with
+  R or W, every byte, stop; an address nobody answers and a refused byte are marked), SPI (modes 0 to 3, a CS
+  line to frame the bytes, either bit order, so `shiftOut` too), serial text line by line (the baud rate
+  found from the shortest pulse when not given) and 1-Wire (reset and presence, the commands by name, a
+  DS18B20's temperature from its scratchpad). The buses a board's sketch uses in the run are offered ready
+  with their pins; any other lines (a pin, a logic net, a net by its voltage) can be picked by hand. Each
+  decoder draws its lines and what it read under the panes and lists the transfers; a click on a row zooms
+  to it, *CSV* saves the list (`logic-decode.js`).
+- A board's pins are recorded edge by edge inside a library's transfer (Wire, SPI, OneWire, a display's
+  update), at the bus's own speed and with the level the line really has while the board lets it go (a
+  chip's ACK, the data it returns, a 1-Wire presence pulse); a hardware Serial port's TX line carries the
+  bytes printed, at its baud rate. Before, a transfer was a single point on the pin's logic trace.
+
+### Fixed
+- A board listening to another board's Serial had a printed line the instant it was printed. It now gets
+  it when the line's last stop bit is through the wire (ten bits a character at the port's baud rate), so
+  an answer no longer starts before the question has arrived. Found by decoding both lines in the circuits test.
+
+### Changed
+- The logic pane draws a logic net or a board's pin from its own record, every edge at its exact time
+  (it was sampled at the run's time points), and edges too close to tell apart as one full-height stroke.
+- The time axis of the Transient charts gets the decimals a deep zoom needs (50.02 ms, 50.04 ms… instead
+  of 50 ms on every line).
+
 ## [3.300.0] - 2026-12-02
 
 ### Added
