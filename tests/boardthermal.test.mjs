@@ -86,6 +86,9 @@ test("a TO-220 over 2 W: on a heatsink by itself, hot in free air, the board's t
   assert.equal(t.mount, "tab"); assert.ok(t.toBoard > 2 && t.toBoard > 10 * a.toBoard, `into the board ${t.toBoard}`);
   assert.ok(tab.boardMax - 40 > 3 * (auto.boardMax - 40), `board ${tab.boardMax} with the tab on it, ${auto.boardMax} on the heatsink`);
   assert.equal(of(sink, "VT1").assumed, false);
+  // the assumed heatsink is said: what it would reach in free air (as when its Heat path is air), and a note when that is over its limit
+  near(a.tjAir, f.tj, 0.5, "free-air junction beside the assumed heatsink"); assert.equal(of(air, "VT1").tjAir, undefined);
+  const notes = T.checks(auto); assert.ok(notes.some(n => /VT1.*no heatsink is set.*assumed 1\.5 °C\/W.*free air its junction would reach/.test(n.msg)), JSON.stringify(notes));
   // the simulation's own heatsink temperature (the Cooling field) is kept
   const s = setup(80, 60, [q()], { VT1: { x: 40, y: 30 } }, { q1: { p: 5, tj: 96, ts: 70, sink: "hs1" } }), e = of(run(s), "VT1");
   assert.equal(e.tj, 96); near(e.t, 70 + 5 * 0.5, 1, "case: the heatsink's 70 °C through the insulator");
@@ -99,9 +102,21 @@ test("a valve: its heater counts once per envelope, the bulb is the hot part, th
   near(T.sources(s.model, s.netlist, "idle").get(s.model.parts.find(g => g.ref === "VL1").key).p, 1.5, 1e-9, "at idle");
   const r = run(s), v = of(r, "VL1"), n = of(r, "R1");
   assert.equal(v.mount, "socket"); assert.equal(v.tKind, "bulb"); assert.ok(v.t > 60 && v.t < 160, `bulb ${v.t}`);
+  // the glass beside the plate runs well above the glass's mean, the base and top below it
+  assert.ok(v.tMean !== undefined && v.t > v.tMean + 10 && v.tRest < v.tMean, `band ${v.t}, mean ${v.tMean}, rest ${v.tRest}`);
   assert.ok(v.byRadiation > 0.05, "it radiates onto the board and its neighbour");
   assert.ok(n.t > r.ambient + 1 && n.p === 0, `the resistor beside it is warmed: ${n.t}`);
   assert.ok(T.at(r, 40, 40, "top") > T.at(r, 98, 2, "top") + 2, "the board is warmest at the socket");
+});
+
+test("a valve's hottest glass, by hand: a 12AX7 at its 3.9 W ratings near its 95 °C bulb rating, an EL84 at 16.8 W under its 250 °C", () => {
+  const one = (name, pa) => { const s = setup(100, 80, [part("a", "tube", "VL1", { tube: name }, { A: 1, G: 2, K: 3 })], { VL1: { x: 50, y: 40 } }, { a: pa }); return of(run(s, { ambient: 25, enclosure: "open" }), "VL1"); };
+  const ax = one("12AX7", 2.0), el = one("EL84", 12);
+  assert.ok(ax.t > 75 && ax.t < 110, `12AX7 glass ${ax.t}`);
+  assert.ok(el.t > 170 && el.t < 250, `EL84 glass ${el.t}`);
+  // the band's sum: what leaves the glass is what went in (bulbBand keeps the heat)
+  const b = T.bulbBand({ plate: { z0: 20, z1: 45, r: 5 }, body: { z0: 8, z1: 55 }, w: 22, l: 22, area: 3800, gConv: 0.03 }, 60, 2, 25);
+  assert.ok(b.hot > 60 && b.rest < 60 && b.share > 0.6 && b.share < 1, JSON.stringify(b));
 });
 
 test("a shaped board: cells outside the outline and in its cut-outs carry no temperature", () => {

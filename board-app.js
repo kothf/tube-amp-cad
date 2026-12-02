@@ -1979,10 +1979,11 @@
   function thermalPanel() {
     const r = TH.res, st = BoardThermal.settings(S.board), lg = $("th-legend"), x = lg.getContext("2d");
     x.clearRect(0, 0, lg.width, lg.height); drawLegend(x, 2, 4, lg.height - 8, "#c9d1d9");
-    const hot = r.parts.filter(p => p.t !== null).sort((a, b) => b.t - a.t)[0], over = r.parts.filter(p => p.limit && (p.tj !== undefined ? p.tj : p.tCore !== undefined ? p.tCore : p.t) > p.limit);
+    const hot = r.parts.filter(p => p.t !== null).sort((a, b) => b.t - a.t)[0], over = r.parts.filter(p => p.limit && (p.tj !== undefined ? p.tj : p.tCore !== undefined ? p.tCore : p.t) > p.limit), sunk = r.parts.filter(p => p.assumed);
     $("th-sum").innerHTML = `<div>Heat on the board: <b>${thFmtW(r.total)}</b></div><div>Board, hottest: <b>${Math.round(r.boardMax)} °C</b></div>` +
       (hot ? `<div>Hottest part: <b>${esc(hot.ref)} ${Math.round(hot.t)} °C</b></div>` : "") +
-      (over.length ? `<div class="over" style="color:#ff7b72">Over their limit: <b>${over.map(p => esc(p.ref)).join(", ")}</b></div>` : "");
+      (over.length ? `<div class="over" style="color:#ff7b72">Over their limit: <b>${over.map(p => esc(p.ref)).join(", ")}</b></div>` : "") +
+      (sunk.length ? `<div class="over" style="color:#e3b341" data-hint="No heatsink is set for these: the map takes each to be on a 1.5 °C/W heatsink, so they look cool. Point at one for what it would reach in free air; set its Heat path (or its Cooling field in the CAD) to see it as it really is">On an assumed heatsink: <b>${sunk.map(p => esc(p.ref)).join(", ")}</b></div>` : "");
     $("th-amb").value = st.ambient; $("th-enc").value = st.enclosure; $("th-ori").value = st.orient; $("th-point").value = st.point; $("th-blend").value = TH.blend;
   }
   // a part's card under the pointer: its heat, where it goes, its temperature against its limit
@@ -2053,11 +2054,13 @@
     else if (p.toBoard < -0.005 || p.byRadiation < -0.005) h += row("Warmed by", [p.toBoard < -0.005 ? `the board ${thFmtW(-p.toBoard)}` : "", p.byRadiation < -0.005 ? `the valves ${thFmtW(-p.byRadiation)}` : ""].filter(Boolean).join(" · "));
     const lim = (t, l) => (l ? ` (limit ${l} °C${t > l ? ", over by " + Math.round(t - l) : ""})` : "");
     const own = p.tj === undefined && p.tCore === undefined;   // the limit is the junction's or the core's where it has one
-    h += row(kind, `${Math.round(p.t)} °C` + (own ? lim(p.t, p.limit) : ""), own && p.limit && p.t > p.limit ? "over" : "");
+    h += row(p.tMean !== undefined ? "Bulb, beside the plate" : kind, `${Math.round(p.t)} °C` + (own ? lim(p.t, p.limit) : ""), own && p.limit && p.t > p.limit ? "over" : "");
+    if (p.tMean !== undefined) h += row("Bulb, mean", `${Math.round(p.tMean)} °C`) + row("Bulb, base and top", `${Math.round(p.tRest)} °C`);
     if (p.tj !== undefined) h += row("Junction", `${Math.round(p.tj)} °C` + lim(p.tj, p.limit), p.limit && p.tj > p.limit ? "over" : "");
     if (p.tCore !== undefined) h += row("Core", `${Math.round(p.tCore)} °C` + lim(p.tCore, p.limit), p.limit && p.tCore > p.limit ? "over" : "");
     if (p.life !== undefined) h += row("Life", `about ${BoardThermal.lifeText(p.life)} (${p.lifeRated} h at ${p.limit} °C)`, p.life < (S.board.rules.capLife > 0 ? S.board.rules.capLife : 10000) ? "over" : "");
     h += row("Mounted", mount);
+    if (p.assumed && (p.tjAir !== undefined || p.tAir !== undefined)) { const ta = p.tjAir !== undefined ? p.tjAir : p.tAir; h += row(p.tjAir !== undefined ? "Free air, junction" : "Free air, body", `${Math.round(ta)} °C` + lim(ta, p.limit), p.limit && ta > p.limit ? "over" : ""); }
     card.innerHTML = h; card.hidden = false;
     const vr = $("view3d").getBoundingClientRect(); card.style.left = Math.min(vr.width - 290, e.clientX - vr.left + 16) + "px"; card.style.top = Math.min(vr.height - 130, e.clientY - vr.top + 14) + "px";
   }
