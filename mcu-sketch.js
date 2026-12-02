@@ -111,7 +111,7 @@
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences" };
-  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "OneWire.h": "OneWire", "DallasTemperature.h": "DallasTemperature", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "Stepper.h": "Stepper", "AccelStepper.h": "AccelStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "Stepper.h": "Stepper", "AccelStepper.h": "AccelStepper", "TimerOne.h": "TimerOne" };
 
   function preprocess(src, defines) {
     const text = stripComments(String(src || "").replace(/\r\n?/g, "\n"));
@@ -2038,6 +2038,8 @@
         D.classes.forEach((c, name) => stubNames.dlibs.set(name, c));
         D.objects.forEach((c, name) => stubNames.libObjects.set(name, c));
         Object.assign(stubNames.consts, D.consts); stubNames.u8g2 = D.u8g2;
+        // what a header declares in C itself (DallasTemperature's DeviceAddress), on its #include's line
+        pp.headers.forEach(({ h, line }) => { if (LH[h] && LH[h].pre) pp.toks.unshift(...P.lexLine(LH[h].pre, line)); });
       }
       pp.headers.forEach(({ h, line }) => {
         if (P.KNOWN_HEADERS.has(h) || LH[h]) return;

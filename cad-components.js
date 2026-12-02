@@ -1173,6 +1173,7 @@
     },
     // a hobby servo: its case, the horn at its angle (0° left, 90° up, 180° right) over the half-circle
     // of its travel, the three leads: signal, supply, ground
+    chip(ctx, c) { const g = busChipGeom(c), m = busChip(c); icBox(ctx, c, g.box, ""); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(m.bus, m.right.length ? 0 : 8, 0); },
     servo(ctx, c) {
       const p = (c && c.params) || {}, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : isFinite(+p.angle) ? +p.angle : 90, th = Math.PI * (1 - ang / 180);
       [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y]));
@@ -1960,6 +1961,37 @@
     piezo: { name: "Piezo disc 27 mm", pn: "piezo element", c: 20e-9, f0: 4600, use: "20 nF: needs tone(), takes almost no current" }
   };
   const buzzerModel = c => BUZZERS[c && c.params ? c.params.kind : c] || BUZZERS.active5;
+  // chips a sketch talks to over a bus (sim-chips.js runs them): the drawing's pins by side, the pins'
+  // numbers on the package (or on the breakout module's header), the footprint
+  // open: pins that may stay unwired (an unused input or channel, a module's address pin with its own resistor)
+  const BUS_CHIPS = {
+    DS18B20: { name: "DS18B20 thermometer (1-Wire)", gnd: "GND", vdd: "VDD", left: ["DQ"], right: [], top: ["VDD"], bottom: ["GND"], w: 30, num: { GND: 1, DQ: 2, VDD: 3 }, fp: "TO-92-GDV", pkg: "TO-92", bus: "1-Wire",
+      names: { DQ: "data (1-Wire), with 4.7 kΩ to the supply", VDD: "supply, 3.0–5.5 V", GND: "ground" } },
+    MCP4725: { name: "MCP4725 DAC module (I²C)", gnd: "GND", vdd: "VDD", left: ["SCL", "SDA", "A0"], right: ["OUT"], top: ["VDD"], bottom: ["GND"], w: 40, num: { VDD: 1, GND: 2, SCL: 3, SDA: 4, A0: 5, OUT: 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true, open: ["A0"],
+      names: { OUT: "output, 0 … VDD", A0: "address bit: high adds 1 (open: low)", VDD: "supply and reference, 2.7–5.5 V" } },
+    ADS1115: { name: "ADS1115 ADC module (I²C)", gnd: "GND", vdd: "VDD", left: ["A0", "A1", "A2", "A3"], right: ["SCL", "SDA", "ADDR", "ALRT"], top: ["VDD"], bottom: ["GND"], w: 40, num: { VDD: 1, GND: 2, SCL: 3, SDA: 4, ADDR: 5, ALRT: 6, A0: 7, A1: 8, A2: 9, A3: 10 }, fp: "SIP-10", pkg: "module, 10-pin header", bus: "I²C", module: true, open: ["A0", "A1", "A2", "A3", "ADDR", "ALRT"],
+      names: { ADDR: "address: to GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B", ALRT: "alert / ready (not simulated)", A0: "input 0", A1: "input 1", A2: "input 2", A3: "input 3", VDD: "supply, 2.0–5.5 V" } },
+    INA219: { name: "INA219 current monitor module (I²C)", gnd: "GND", vdd: "VCC", left: ["VIN+", "VIN-"], right: ["SCL", "SDA"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, "VIN-": 5, "VIN+": 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true,
+      names: { "VIN+": "from the supply (the shunt's high side)", "VIN-": "to the load; the bus voltage is read here", VCC: "supply, 3.0–5.5 V" } },
+    PT2258: { name: "PT2258 6-channel volume control (I²C)", gnd: "GND", vdd: "VCC", left: ["IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "SCL", "SDA"], right: ["OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6", "CODE1", "CODE2"], top: ["VCC", "REF"], bottom: ["GND", "DGND"], w: 40,
+      num: { IN1: 1, IN2: 2, IN3: 3, CODE2: 4, DGND: 5, SCL: 6, SDA: 7, IN4: 8, IN5: 9, IN6: 10, OUT6: 11, OUT5: 12, OUT4: 13, GND: 14, REF: 15, VCC: 16, CODE1: 17, OUT3: 18, OUT2: 19, OUT1: 20 }, fp: "DIP-20", pkg: "DIP-20", bus: "I²C", open: ["IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"],
+      names: { REF: "half the supply: 10 µF to ground", CODE1: "address bit (to VCC: 1)", CODE2: "address bit (to VCC: 1)", VCC: "supply, 5–10 V (9 V typical)", DGND: "digital ground" } },
+    PGA2311: { name: "PGA2311 stereo volume control (SPI)", gnd: "DGND", vdd: "VD+", left: ["VINL", "VINR", "CS", "SCLK", "SDI", "MUTE", "ZCEN"], right: ["VOUTL", "VOUTR", "SDO"], top: ["VA+", "VD+"], bottom: ["VA-", "AGNDL", "AGNDR", "DGND"], w: 40,
+      num: { ZCEN: 1, CS: 2, SDI: 3, "VD+": 4, DGND: 5, SCLK: 6, SDO: 7, MUTE: 8, VINR: 9, AGNDR: 10, VOUTR: 11, "VA+": 12, "VA-": 13, VOUTL: 14, AGNDL: 15, VINL: 16 }, fp: "DIP-16", pkg: "DIP-16", bus: "SPI", open: ["SDO"],
+      names: { ZCEN: "zero-crossing enable (high: changes wait for a zero crossing)", MUTE: "mute, active low (open: not muted)", SDO: "data out to the next chip (not simulated)", "VA+": "analogue supply, +5 V", "VA-": "analogue supply, −5 V", "VD+": "digital supply, +5 V", CS: "chip select, active low" } },
+    MCP4131: { name: "MCP4131 digital potentiometer (SPI)", gnd: "VSS", vdd: "VDD", left: ["CS", "SCK", "SDI"], right: ["P0A", "P0W", "P0B"], top: ["VDD"], bottom: ["VSS"], w: 40, num: { CS: 1, SCK: 2, SDI: 3, VSS: 4, P0A: 5, P0W: 6, P0B: 7, VDD: 8 }, fp: "DIP-8", pkg: "DIP-8", bus: "SPI", open: ["P0A", "P0W", "P0B"],
+      names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } }
+  };
+  const busChip = c => BUS_CHIPS[c && c.params ? c.params.model : c] || BUS_CHIPS.DS18B20;
+  // its pins on the drawing: left and right 20 apart, the supplies on top, the grounds below
+  function busChipGeom(c) {
+    const m = busChip(c), n = Math.max(m.left.length, m.right.length, 1), hh = n * 10 + 10, w = m.w, pins = [];
+    const col = (list, x) => list.forEach((id, i) => pins.push({ id, x, y: -(list.length - 1) * 10 + i * 20, t: id.replace("-", "−"), name: (m.names && m.names[id]) || id }));
+    col(m.left, -w - 10); col(m.right, w + 10);
+    const row = (list, y) => list.forEach((id, i) => pins.push({ id, x: -(list.length - 1) * 10 + i * 20, y, t: id.replace("-", "−"), name: (m.names && m.names[id]) || (id === m.gnd ? "ground" : id) }));
+    row(m.top, -hh - 10); row(m.bottom, hh + 10);
+    return { box: [-w, -hh, w, hh], bbox: [-w - 10, -hh - 10, w + 10, hh + 10], pins };
+  }
   // Inrush current limiters (NTC thermistors, Ametherm SL series): the cold resistance r25 (Ω) and
   // the largest steady current imax (A); r100 and r50 the makers' resistance when self-heated at
   // 100 % and 50 % of imax, from which ntcLaw() gives R = k·I^−n; the disc's diameter d and
@@ -5542,6 +5574,49 @@
         out.push({ id: c.id + "#rs", kind: "R", nodes: [mid, k], r: 1, internal: true });
       }
     },
+    // a chip a sketch talks to over I²C, SPI or 1-Wire (sim-chips.js): it reads its pins as the real one does
+    chip: {
+      name: "Bus chip", prefix: "DA", group: "Sensors & actuators",
+      defaults: { model: "DS18B20", temp: 25, addr: "", r: "103", shunt: 0.1 },
+      bbox: c => busChipGeom(c).bbox,
+      pins: c => busChipGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name, t: p.t })),
+      pinNumbers: c => Object.fromEntries(Object.entries(busChip(c).num).map(([k, v]) => [k, String(v)])),
+      value: c => (busChip(c) === BUS_CHIPS[c.params.model] ? c.params.model : "DS18B20") + (c.params.model === "MCP4131" ? "-" + (c.params.r || "103") : ""),
+      fields: [{ key: "model", label: "Chip", kind: "select", wide: true, options: () => Object.entries(BUS_CHIPS).map(([k, m]) => [k, m.name]) },
+        { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -55, max: 125, dflt: 25, zero: true, when: c => c.params.model === "DS18B20" },
+        { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => c.params.model === "MCP4725" || c.params.model === "INA219",
+          options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
+        { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
+        { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => c.params.model === "INA219" }],
+      info: c => {
+        const id = c.params.model, run = " What the sketch has set shows in the inspector after Simulate (the sketch run to its first wait in loop()) or a Transient run, and the Checks say what the chip noticed on its pins.";
+        switch (id) {
+          case "MCP4725": return "12-bit DAC on I²C, on its usual 6-pin module (with 10 kΩ pull-ups on SDA and SCL): the output is VDD × code / 4096, so the supply is its reference, behind about 1 Ω, settling in 6 µs. VDD 2.7–5.5 V, 0.2 mA. A0 high adds one to the address. In a sketch: #include <Adafruit_MCP4725.h>, dac.begin(0x60), dac.setVoltage(2048, false) for half the supply. The output is a real voltage in the circuit: load it, filter it, feed a bias from it." + run;
+          case "ADS1115": return "16-bit ADC on I²C, on its usual 10-pin module (with 10 kΩ pull-ups): four inputs read against ground or in pairs (0−1, 0−3, 1−3, 2−3), through a gain amplifier with ranges from ±6.144 V to ±0.256 V (setGain: GAIN_TWOTHIRDS … GAIN_SIXTEEN), 8 to 860 readings a second. One count is the range / 32768 (0.1875 mV at ±6.144 V). VDD 2.0–5.5 V, 0.15 mA; an input must stay between ground and VDD whatever the range. The address follows where ADDR is wired: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. In a sketch: #include <Adafruit_ADS1X15.h>, Adafruit_ADS1115 ads; ads.begin(); ads.readADC_SingleEnded(0); ads.computeVolts(counts). ALRT is not simulated." + run;
+          case "INA219": return `Current and power monitor on I²C, on its usual module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between VIN+ and VIN−: wire it into the positive lead (VIN+ from the supply, VIN− to the load, the grounds joined). It reads the shunt's drop in 10 µV steps up to ±320 mV (±3.2 A with 0.1 Ω) and the bus voltage at VIN− in 4 mV steps up to 26 V. VCC 3.0–5.5 V, 0.7 mA. In a sketch: #include <Adafruit_INA219.h>, Adafruit_INA219 ina; ina.begin(); ina.getBusVoltage_V(), ina.getCurrent_mA(), ina.getPower_mW(). The library's calibrations assume the 0.1 Ω shunt: with another one, scale the current yourself.` + run;
+          case "PT2258": return "Six-channel electronic volume control on I²C: each channel 0 to −79 dB in 1 dB steps (a master setting for all six plus one for each), and a mute of about 95 dB. Supply 5–10 V (9 V typical), 10 mA. The signals ride on REF, half the supply (10 µF from REF to ground): couple every input and output through a capacitor. Inputs are 33 kΩ, outputs 600 Ω, at most 2.5 V rms on 9 V. Address by CODE1 and CODE2 (to VCC: 1): 0x40 with both low, 0x44 with CODE1, 0x42 with CODE2, 0x46 with both (in Wire's 7-bit form; the datasheet's 0x80, 0x88, 0x84, 0x8C). Its bus pins read low under 2.4 V and high over 3.0 V. In a sketch, with Wire: wait 200 ms after power-up, send 0xC0 to clear it, then a volume as two bytes in one transmission: 0xD0 + tens and 0xE0 + units of the attenuation for all channels (0x80/0x90 channel 1, 0x40/0x50 channel 2, 0x00/0x10 channel 3, 0x20/0x30 channel 4, 0x60/0x70 channel 5, 0xA0/0xB0 channel 6); 0xF9 mutes, 0xF8 unmutes. The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike." + run;
+          case "PGA2311": return "Stereo audio volume control on SPI: gain from +31.5 dB down to −95.5 dB in 0.5 dB steps, and mute. Each write is 16 bits while CS is low, the right channel's byte first, then the left's: N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, so 192 is 0 dB. Analogue supplies +5 V and −5 V (VA+, VA−), digital +5 V (VD+); inputs 10 kΩ, outputs swing to within 1.25 V of the analogue supplies (about 2.6 V rms). MUTE low mutes (the outputs then 10 kΩ to ground); it comes up muted until written. In a sketch: SPI.begin(); digitalWrite(CS, LOW); SPI.transfer(right); SPI.transfer(left); digitalWrite(CS, HIGH). The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) is not simulated." + run;
+          case "MCP4131": return `Digital potentiometer on SPI: ${fmtEng({ 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[c.params.r || "103"] || 10e3, "Ω")} between P0A and P0B in 128 steps (129 wiper positions, 0 at B, 128 at A), the wiper's own resistance about 75 Ω; it starts at mid-scale (64). VDD 1.8–5.5 V. The resistor's pins must stay between VSS and VDD, so audio through it needs a bias of half the supply, and 2.5 mA is its limit. A write is 16 bits with CS low: 0x00, then the step (SPI.transfer(0); SPI.transfer(64)); 0x04 alone steps up, 0x08 down. It is a real resistor in the circuit: a divider, a gain setting, a bias trim. Reading back over SDO is not simulated.` + run;
+          default: return `DS18B20 thermometer on the 1-Wire bus: −55 to +125 °C, ±0.5 °C from −10 to +85 °C, 9 to 12 bits (0.0625 °C at 12 bits, a conversion then takes 750 ms). VDD 3.0–5.5 V; the data line needs 4.7 kΩ to the supply, and several sensors share one pin (each has its own 64-bit code). It reads the temperature set here (${isFinite(+c.params.temp) ? +c.params.temp : 25} °C). In a sketch: #include <OneWire.h> and <DallasTemperature.h>, OneWire bus(2); DallasTemperature sensors(&bus); sensors.begin(); sensors.requestTemperatures(); sensors.getTempCByIndex(0). A reading of −127 means no sensor answered; 85 means it was read before a conversion finished. Parasite power (VDD to ground) is not simulated.` + run;
+        }
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = busChip(c), id = BUS_CHIPS[c.params.model] ? c.params.model : "DS18B20", p = c.params, g = net(m.gnd), v = net(m.vdd);
+        if (g === undefined || v === undefined) return;
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("lg", g, 0, 1e9); R("lv", v, g, 10e6);
+        const ids = busChipGeom(c).pins.map(q => q.id).filter(k => k !== m.gnd && k !== m.vdd && net(k) !== undefined);
+        ids.forEach(k => R("lk" + k, net(k), g, k === "SDA" || k === "SCL" || k === "DQ" ? 100e6 : 1e9));
+        // a breakout module's own pull-ups
+        if (m.module) { if (wired("SDA")) R("pus", net("SDA"), v, 10e3); if (wired("SCL")) R("puc", net("SCL"), v, 10e3); }
+        const keys = ids.slice(), nodes = ids.map(k => net(k)), wd = ids.map(k => wired(k));
+        if (id === "MCP4131") { keys.push("_tap"); nodes.push(alloc()); wd.push(true); }
+        // the ADS1115's address follows where ADDR is wired
+        const same = (a, b) => wired(a) && net(a) === net(b);
+        const addr = id === "ADS1115" ? (same("ADDR", "VDD") ? "vdd" : same("ADDR", "SDA") ? "sda" : same("ADDR", "SCL") ? "scl" : "gnd") : p.addr || "";
+        out.push({ id: c.id, kind: "DISP", chip: id, model: id, opt: { temp: +p.temp, addr: addr || (id === "MCP4725" ? "60" : "40"), r: p.r || "103", shunt: +p.shunt, serial: c.label || c.id }, nodes: [g, v, ...nodes], keys, wired: wd });
+      }
+    },
     mov: {
       name: "Varistor (MOV)", prefix: "RU", group: "Passive", bbox: [-30, -12, 30, 12],
       defaults: { model: "S10K275" },
@@ -5732,7 +5807,9 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
-    { group: "Sensors & actuators", items: [["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
+    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
+      ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
+      ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
@@ -5837,6 +5914,26 @@
         return R.kv("Resistance now", `${fmtEng(r, "Ω", 3)} at ${+c.params.temp || 0} °C`) + R.kv("Voltage across", fmtEng(Math.abs(v), "V", 3))
           + R.kv("Self-heating", `${fmtEng(pw, "W", 2)} · about ${rise < 0.05 ? "0" : rise.toFixed(1)} °C`, rise > 1 ? "bad" : rise > 0.3 ? "warn" : "")
           + (rise > 0.3 ? R.note(`It warms itself by ${rise.toFixed(1)} °C and reads that much too high: a larger resistor with it, or power the divider only while it is read.`, "warn") : "");
+      }
+    },
+    chip: {
+      readout: (c, R) => {
+        const d = R.chip && R.chip(), v = R.vAcross(busChip(c).vdd, busChip(c).gnd);
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3));
+        if (!d) return h + R.note("What the sketch sets in it shows after Simulate or a Transient run.");
+        const f = d.final || {}, db = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(Number.isInteger(x) ? 0 : 1)} dB`;
+        if (!d.power) return h + R.note("Not powered in the run.", "warn");
+        switch (d.chip) {
+          case "DS18B20": h += R.kv("Temperature set", `${f.set} °C`) + R.kv("Last conversion", f.converted ? `${f.temp.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} °C at ${f.bits} bits` : "none yet (it reads 85 °C until the first one)", f.converted ? "" : "warn") + R.kv("Bus resets seen", String(f.resets)); break;
+          case "MCP4725": h += R.kv("Code", `${f.code} of 4095`) + R.kv("Output", f.pd ? "powered down" : fmtEng(f.out, "V", 4)); break;
+          case "ADS1115": h += R.kv("Range", `±${f.range} V`) + R.kv("Last reading", f.reads ? `${f.counts} counts · ${fmtEng(f.volts, "V", 5)} (${["A0−A1", "A0−A3", "A1−A3", "A2−A3", "A0", "A1", "A2", "A3"][f.mux]})` : "none yet") + R.kv("Readings", String(f.reads)); break;
+          case "INA219": h += R.kv("Bus voltage", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
+          case "PT2258": h += R.kv("All channels", f.mute ? "muted" : db(-f.master)) + R.kv("Each channel", f.att.map(a => db(-a)).join(" · ")) + (f.cleared ? "" : R.note("Not cleared yet (0xC0): it has no settings of its own after power-up.", "warn")); break;
+          case "PGA2311": h += R.kv("Left", f.mute ? "muted (MUTE low)" : f.dB[1] === null ? "muted (0)" : `${db(f.dB[1])} (N = ${f.n[1]})`) + R.kv("Right", f.mute ? "muted (MUTE low)" : f.dB[0] === null ? "muted (0)" : `${db(f.dB[0])} (N = ${f.n[0]})`) + R.kv("Writes", String(f.frames)); break;
+          case "MCP4131": h += R.kv("Wiper", `step ${f.n} of 128`) + R.kv("W to B", fmtEng(f.rwb, "Ω", 3)) + R.kv("A to W", fmtEng(f.raw, "Ω", 3)) + R.kv("Writes", String(f.frames)); break;
+        }
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
       }
     },
     servo: {
@@ -6389,5 +6486,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

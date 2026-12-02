@@ -1,0 +1,477 @@
+/* Tube Amp CAD: the chips a sketch talks to over a bus (sim-digital.js runs them beside the display
+   modules of sim-lcd.js, as "DISP" elements with e.chip set).
+
+   Each reads its pins' levels as the real chip does: I²C bit by bit (with the bytes it sends back),
+   SPI frames between the falls and rises of chip select, the 1-Wire bus by the length of each low
+   pulse. What the chip then does to the circuit is a list of linear stamps the engine takes at every
+   step (sim-engine.js "DISP"): a conductance between two pins, or a current into a pin in proportion
+   to a voltage elsewhere (a gain). So a volume control passes the signal in the transient and in the
+   AC analysis alike, with the gain the sketch has set.
+
+     DS18B20   1-Wire thermometer            MCP4725   12-bit DAC, I²C
+     ADS1115   16-bit ADC, 4 inputs, I²C     PT2258    6-channel volume control, I²C
+     PGA2311   stereo volume control, SPI    MCP4131   digital potentiometer (129 steps), SPI
+     INA219    current and power monitor, I²C
+
+   Exposes TubeChips = { MODELS, make, crc8 }. */
+(function (root) {
+  "use strict";
+
+  // vil, vih: shares of the supply, or volts when vabsLogic is set
+  const MODELS = {
+    DS18B20: { title: "DS18B20", use: "1-Wire thermometer, −55…+125 °C, ±0.5 °C", pins: ["GND", "DQ", "VDD"], gnd: "GND", vdd: "VDD", digital: ["DQ"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 1e-6, vil: 0.8, vih: 2.2, volts: true },
+    MCP4725: { title: "MCP4725", use: "12-bit DAC with I²C, output 0…VDD", pins: ["VDD", "GND", "SCL", "SDA", "A0", "OUT"], gnd: "GND", vdd: "VDD", digital: ["SCL", "SDA", "A0"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 210e-6, vil: 0.3, vih: 0.7 },
+    ADS1115: { title: "ADS1115", use: "16-bit ADC with I²C, 4 inputs, gain amplifier", pins: ["VDD", "GND", "SCL", "SDA", "ADDR", "ALRT", "A0", "A1", "A2", "A3"], gnd: "GND", vdd: "VDD", digital: ["SCL", "SDA"], vmin: 2.0, vmax: 5.5, vabs: 7, idd: 150e-6, vil: 0.3, vih: 0.7 },
+    INA219: { title: "INA219", use: "current, voltage and power monitor with I²C, 0…26 V bus", pins: ["VCC", "GND", "SCL", "SDA", "VIN+", "VIN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.7e-3, vil: 0.3, vih: 0.7 },
+    PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
+    PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
+    MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 }
+  };
+
+  // Dallas/Maxim CRC-8 (x⁸ + x⁵ + x⁴ + 1), as the 1-Wire ROM and scratchpad carry it
+  function crc8(bytes) {
+    let c = 0;
+    for (const b0 of bytes) { let b = b0; for (let i = 0; i < 8; i++) { const mix = (c ^ b) & 1; c >>= 1; if (mix) c ^= 0x8c; b >>= 1; } }
+    return c;
+  }
+  // a 1-Wire ROM code from the part's name: family, six bytes of serial number, the CRC
+  function romOf(id, family) {
+    let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const r = [family];
+    for (let i = 0; i < 4; i++) r.push((h >>> (8 * i)) & 255);
+    r.push(0, 0); r.push(crc8(r));
+    return r;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The buses: pin levels in, bytes in and out
+  // ---------------------------------------------------------------------------
+  // I²C slave with read-back. h: { addr(): 7-bit address, write(byte, index, t), read(index, t): byte, start(read, t), stop(t) }
+  // pull(on): SDA held low or let go
+  function i2c(h, pull) {
+    const q = { h, scl: 1, sda: 1, on: false, n: 0, sh: 0, first: true, sel: false, rd: false, phase: "", idx: 0, out: 0, nacks: 0, seen: new Set(), acked: 0 };
+    q.reset = () => { q.on = false; q.sel = false; q.rd = false; q.phase = ""; q.n = 0; pull(false); };
+    q.sample = (scl, sda, t) => {
+      if (scl === undefined || sda === undefined) { if (scl !== undefined) q.scl = scl; if (sda !== undefined) q.sda = sda; return; }
+      if (scl && q.scl && sda !== q.sda && q.phase !== "send") {
+        if (!sda) { q.on = true; q.n = 0; q.sh = 0; q.first = true; q.sel = false; q.rd = false; q.phase = "recv"; pull(false); }
+        else { if (q.sel && h.stop) h.stop(t); q.on = false; q.sel = false; q.rd = false; q.phase = ""; pull(false); }
+      } else if (q.on && scl && !q.scl) {
+        if (q.phase === "recv" && q.n < 8) { q.sh = (q.sh << 1) | (sda ? 1 : 0); q.n++; }
+        else if (q.phase === "mack") { q.mack = !sda; }
+      } else if (q.on && !scl && q.scl) {
+        if (q.phase === "recv" && q.n === 8) {
+          const b = q.sh & 255; let ack = false;
+          if (q.first) {
+            q.first = false; const a = b >> 1; q.seen.add(a);
+            if (a === h.addr()) { q.sel = true; q.rd = !!(b & 1); q.idx = 0; ack = true; q.acked++; if (h.start) h.start(q.rd, t); } else q.nacks++;
+          } else if (q.sel && !q.rd) { ack = h.write(b, q.idx++, t) !== false; }
+          pull(ack); q.phase = ack ? "ack" : "idle";
+        } else if (q.phase === "ack") {
+          // the ninth fall: the ACK ends; a read sends its first bit
+          if (q.rd) { q.out = h.read(q.idx++, t) & 255; q.n = 0; q.phase = "send"; pull(!((q.out >> 7) & 1)); }
+          else { pull(false); q.n = 0; q.sh = 0; q.phase = "recv"; }
+        } else if (q.phase === "send") {
+          q.n++;
+          if (q.n < 8) pull(!((q.out >> (7 - q.n)) & 1)); else { pull(false); q.phase = "mack"; q.mack = false; }
+        } else if (q.phase === "mack") {
+          if (q.mack) { q.out = h.read(q.idx++, t) & 255; q.n = 0; q.phase = "send"; pull(!((q.out >> 7) & 1)); } else q.phase = "idle";
+        }
+      }
+      q.scl = scl; q.sda = sda;
+    };
+    return q;
+  }
+  // SPI slave, mode 0 (and 3): bits read as the clock rises while CS is low, the frame given at CS's rise
+  function spi(onFrame) {
+    const q = { cs: 1, clk: 0, n: 0, v: 0 };
+    q.reset = () => { q.n = 0; q.v = 0; };
+    q.sample = (cs, clk, di, t) => {
+      if (cs === undefined) cs = q.cs; if (clk === undefined) clk = q.clk;
+      // (CS may fall in the same look as the first clock edge: both count)
+      if (q.cs && !cs) { q.n = 0; q.v = 0; }
+      if (!cs && clk && !q.clk) { q.v = q.v * 2 + (di ? 1 : 0); q.n++; }
+      else if (!q.cs && cs) { if (q.n) onFrame(q.n, q.v, t); q.n = 0; }
+      q.cs = cs; q.clk = clk;
+    };
+    return q;
+  }
+  // 1-Wire slave: a low of 480 µs is a reset (answered by a presence pulse), a short low a 1 and a long low a 0
+  // from the master; in a read slot the slave holds the line low for 30 µs to send a 0.
+  // h: { rom: [8 bytes], command(byte, t): what follows, done() }; a command answers { out: bits[] or fn(t) → bit, in: n bytes, then(bytes, t) }
+  function oneWire(h, pull) {
+    const q = { lvl: 1, tFall: 0, pullEnd: -1, presAt: -1, presEnd: -1, state: "idle", n: 0, sh: 0, out: null, oi: 0, k: 0, slotOut: false, resets: 0 };
+    q.reset = () => { q.state = "idle"; q.pullEnd = q.presAt = q.presEnd = -1; q.out = null; pull(false); q.lvl = 1; };
+    const outBit = t => { if (!q.out) return 1; if (typeof q.out === "function") return q.out(t) ? 1 : 0; const b = q.oi < q.out.length ? q.out[q.oi] : 1; return b; };
+    const bytesBits = bytes => { const o = []; bytes.forEach(b => { for (let i = 0; i < 8; i++) o.push((b >> i) & 1); }); return o; };
+    const after = (r, t) => {
+      // what a command asked for: bits to send, bytes to take, or nothing more
+      q.out = null; q.oi = 0; q.n = 0; q.sh = 0; q.inBytes = []; q.want = 0; q.then = null;
+      if (!r) { q.state = "idle"; return; }
+      if (r.out) { q.out = typeof r.out === "function" ? r.out : bytesBits(r.out); q.state = "out"; }
+      else if (r.in) { q.want = r.in; q.then = r.then; q.state = "data"; }
+      else q.state = r.state || "idle";
+      void t;
+    };
+    // the pulls that depend on time alone: called before the line is read
+    q.tick = t => {
+      if (q.pullEnd >= 0 && t >= q.pullEnd) { q.pullEnd = -1; pull(false); }
+      if (q.presAt >= 0) { if (t >= q.presEnd) { q.presAt = -1; q.presOn = false; pull(false); } else if (t >= q.presAt) { q.presOn = true; pull(true); } }
+    };
+    // when its own pull next changes by time alone
+    q.nextEvent = () => { let m = Infinity; if (q.pullEnd >= 0) m = q.pullEnd; if (q.presAt >= 0) m = Math.min(m, q.presOn ? q.presEnd : q.presAt); return m; };
+    q.busy = () => q.pullEnd >= 0 || (q.presAt >= 0);
+    function bitIn(b, t) {
+      if (q.state === "rom" || q.state === "fn") {
+        q.sh |= b << q.n; q.n++;
+        if (q.n < 8) return;
+        const c = q.sh; q.n = 0; q.sh = 0;
+        if (q.state === "rom") {
+          if (c === 0xcc) q.state = "fn";
+          else if (c === 0x33) { q.out = bytesBits(h.rom); q.oi = 0; q.state = "out"; q.next = "fn"; }
+          else if (c === 0x55) { q.state = "match"; q.k = 0; }
+          else if (c === 0xf0) { q.state = "search"; q.k = 0; q.sub = 0; }
+          else q.state = "idle";
+        } else after(h.command(c, t), t);
+      } else if (q.state === "match") {
+        const want = (h.rom[q.k >> 3] >> (q.k & 7)) & 1;
+        if (b !== want) { q.state = "idle"; return; }
+        if (++q.k === 64) { q.state = "fn"; q.n = 0; q.sh = 0; }
+      } else if (q.state === "search") {
+        // (the two bits sent before this one are read slots: see slot())
+        const want = (h.rom[q.k >> 3] >> (q.k & 7)) & 1;
+        if (b !== want) { q.state = "idle"; return; }
+        q.sub = 0; if (++q.k === 64) q.state = "idle";
+      } else if (q.state === "data") {
+        q.sh |= b << q.n; q.n++;
+        if (q.n === 8) { q.inBytes.push(q.sh); q.n = 0; q.sh = 0; if (q.inBytes.length === q.want) { const th = q.then, by = q.inBytes; q.state = "idle"; if (th) th(by, t); } }
+      }
+    }
+    // the bit this slot sends, or null when the slot is the master's to write
+    function slot(t) {
+      if (q.state === "out") { const b = outBit(t); if (typeof q.out !== "function") { q.oi++; if (q.oi >= q.out.length) { q.state = q.next || "idle"; q.next = null; q.n = 0; q.sh = 0; if (q.state === "idle") q.outDone = true; } } return b; }
+      if (q.state === "search" && q.sub < 2) { const bit = (h.rom[q.k >> 3] >> (q.k & 7)) & 1; return q.sub++ === 0 ? bit : 1 - bit; }
+      return null;
+    }
+    // own: the level read includes our own low (a transient's analogue sample), so the master's edges under it are not seen
+    // while it holds the line itself (its presence pulse, a 0 it sends) it does not follow the edges
+    q.sample = (dq, t) => {
+      if (q.busy()) { q.hid = true; return; }
+      if (dq === undefined) return;
+      if (q.hid) { q.hid = false; if (dq) q.lvl = 1; }
+      if (q.lvl && !dq) {
+        q.tFall = t; q.slotOut = false;
+        const b = slot(t);
+        if (b !== null) { q.slotOut = true; if (!b) { q.pullEnd = t + 30e-6; pull(true); } }
+      } else if (!q.lvl && dq) {
+        const dur = t - q.tFall;
+        if (dur >= 400e-6) { q.resets++; q.presAt = t + 20e-6; q.presEnd = t + 140e-6; q.presOn = false; q.state = "rom"; q.n = 0; q.sh = 0; q.out = null; q.next = null; if (h.reset) h.reset(t); }
+        else if (!q.slotOut) bitIn(dur < 30e-6 ? 1 : 0, t);
+      }
+      q.lvl = dq ? 1 : 0;
+    };
+    return q;
+  }
+
+  // ---------------------------------------------------------------------------
+  // A chip
+  // ---------------------------------------------------------------------------
+  const dB = x => Math.pow(10, x / 20);
+  function make(e) {
+    const m = MODELS[e.chip] || MODELS.DS18B20, opt = e.opt || {}, keys = e.keys || [];
+    const d = { id: e.id, e, m, opt, keys, chip: m.title, digital: m.digital, pulls: new Set(), lastPulls: "", warnings: [], frames: [], power: false, gSupply: 0, rev: 0, writes: 0, prev: {} };
+    const warn = w => { if (!d.warnings.includes(w)) d.warnings.push(w); };
+    const has = k => keys.includes(k);
+    const pullOf = k => on => { if (on) d.pulls.add(k); else d.pulls.delete(k); };
+    const changed = () => { d.rev++; };
+    let bus = null, st = {}, ow = null, sp = null;
+    let V = () => undefined;   // the voltage on a pin against the chip's ground, as the circuit has it now
+
+    // ---- DS18B20 ----
+    function ds18b20() {
+      const rom = romOf(opt.serial || e.id, 0x28);
+      const raw = () => { const T = Math.max(-55, Math.min(125, +opt.temp === +opt.temp ? +opt.temp : 25)); const bits = 9 + ((st.cfg >> 5) & 3); const q = 1 << (12 - bits); return Math.round(T * 16 / q) * q; };
+      const pad = () => { const p = [st.t & 255, (st.t >> 8) & 255, st.th, st.tl, st.cfg, 0xff, 0x0c, 0x10]; p.push(crc8(p)); return p; };
+      const settle = t => { if (st.convEnd !== undefined && t >= st.convEnd) { st.t = st.convT; st.convEnd = undefined; } };
+      st = { t: 0x0550, th: 75, tl: 70, cfg: 0x7f, convEnd: undefined, convs: 0 };
+      d.rom = rom;
+      ow = oneWire({
+        rom,
+        command(c, t) {
+          settle(t); d.writes++;
+          if (c === 0x44) { const bits = 9 + ((st.cfg >> 5) & 3); st.convT = raw() & 0xffff; st.convEnd = t + 0.75 / (1 << (12 - bits)); st.convs++; return { out: tt => tt >= st.convEnd }; }
+          if (c === 0xbe) return { out: pad() };
+          if (c === 0x4e) return { in: 3, then: by => { st.th = by[0]; st.tl = by[1]; st.cfg = (by[2] & 0x60) | 0x1f; } };
+          if (c === 0xb4) return { out: () => 1 };
+          if (c === 0x48 || c === 0xb8) return null;
+          warn(`it got the command 0x${c.toString(16).toUpperCase()}, which a DS18B20 does not know`);
+          return null;
+        }
+      }, pullOf("DQ"));
+      d.tick = t => ow.tick(t); d.nextEvent = () => ow.nextEvent();
+      d.state = t => { settle(t === undefined ? Infinity : t); return { temp: (st.t << 16 >> 16) / 16, bits: 9 + ((st.cfg >> 5) & 3), set: +opt.temp === +opt.temp ? +opt.temp : 25, converted: st.convs, resets: ow.resets }; };
+      d.busyNow = t => st.convEnd !== undefined && t < st.convEnd;
+    }
+
+    // ---- MCP4725 ----
+    function mcp4725() {
+      st = { code: 0, pd: 0 };
+      const base = opt.addr === "62" ? 0x62 : 0x60;
+      let buf = [];
+      bus = i2c({
+        addr: () => base | (d.prev.A0 ? 1 : 0),
+        start() { buf = []; },
+        write(b) {
+          buf.push(b);
+          if ((buf[0] & 0xc0) === 0) { if (buf.length === 2) { st.pd = (buf[0] >> 4) & 3; st.code = ((buf[0] & 15) << 8) | buf[1]; buf = []; d.writes++; changed(); } }
+          else if (buf.length === 3) { st.pd = (buf[0] >> 1) & 3; st.code = (buf[1] << 4) | (buf[2] >> 4); if ((buf[0] & 0xe0) === 0x60) st.eeprom = st.code; buf = []; d.writes++; changed(); }
+        },
+        read(i) { const r = [0xc0 | (st.pd << 1), st.code >> 4, (st.code & 15) << 4, 0, 0]; return r[i % 5]; }
+      }, pullOf("SDA"));
+      // the output: a share of VDD behind 1 Ω (powered down: 1 kΩ, 100 kΩ or 500 kΩ to ground)
+      d.stamps = () => {
+        if (!d.power || !has("OUT")) return [];
+        if (st.pd) return [["g", "OUT", "_gnd", 1 / [1, 1e3, 100e3, 500e3][st.pd]]];
+        return [["g", "OUT", "_gnd", 1], ["gm", "OUT", "_gnd", "_vdd", "_gnd", st.code / 4096]];
+      };
+      d.state = () => ({ code: st.code, out: st.pd ? 0 : (d.vddNow || 0) * st.code / 4096, pd: st.pd });
+    }
+
+    // ---- ADS1115 ----
+    function ads1115() {
+      const FS = [6.144, 4.096, 2.048, 1.024, 0.512, 0.256, 0.256, 0.256], SPS = [8, 16, 32, 64, 128, 250, 475, 860];
+      st = { cfg: 0x8583, conv: 0, ptr: 0, lo: 0x8000, hi: 0x7fff, doneAt: 0, reads: 0 };
+      let buf = [];
+      const addr = () => 0x48 | ({ gnd: 0, vdd: 1, sda: 2, scl: 3 }[opt.addr || "gnd"] || 0);
+      const inV = k => { const v = V(k); return v === undefined ? 0 : v; };
+      const convert = t => {
+        const mux = (st.cfg >> 12) & 7, fs = FS[(st.cfg >> 9) & 7];
+        const pairs = [["A0", "A1"], ["A0", "A3"], ["A1", "A3"], ["A2", "A3"], ["A0"], ["A1"], ["A2"], ["A3"]][mux];
+        const v = inV(pairs[0]) - (pairs[1] ? inV(pairs[1]) : 0), vdd = d.vddNow || 0;
+        pairs.forEach(k => { const u = inV(k); if (u > vdd + 0.3 || u < -0.3) warn(`${k} is at ${u.toFixed(2)} V, outside its supply (0 … ${vdd.toFixed(1)} V): the inputs have clamp diodes and no divider`); });
+        st.conv = Math.max(-32768, Math.min(32767, Math.round(v / fs * 32768)));
+        st.last = { v, fs, mux, t }; st.reads++;
+        if (Math.abs(v) > fs) warn(`an input of ${v.toFixed(2)} V is over the ±${fs} V range set: the reading stops at full scale (setGain)`);
+        st.doneAt = t + 1 / SPS[(st.cfg >> 5) & 7] + 25e-6;
+      };
+      bus = i2c({
+        addr,
+        start() { buf = []; },
+        write(b, i, t) {
+          if (i === 0) { st.ptr = b & 3; return; }
+          buf.push(b);
+          if (buf.length === 2) {
+            const v = (buf[0] << 8) | buf[1]; d.writes++;
+            if (st.ptr === 1) { st.cfg = v & 0x7fff; if ((v & 0x8000) && (v & 0x100)) convert(t); else if (!(v & 0x100)) convert(t); }
+            else if (st.ptr === 2) st.lo = v; else if (st.ptr === 3) st.hi = v;
+          }
+        },
+        read(i, t) {
+          // continuous mode: a fresh conversion at each read
+          if (i === 0 && st.ptr === 0 && !(st.cfg & 0x100)) convert(t);
+          const busy = (st.cfg & 0x100) && t < st.doneAt;
+          const v = st.ptr === 0 ? st.conv & 0xffff : st.ptr === 1 ? (st.cfg & 0x7fff) | (busy ? 0 : 0x8000) : st.ptr === 2 ? st.lo : st.hi;
+          return i % 2 ? v & 255 : (v >> 8) & 255;
+        }
+      }, pullOf("SDA"));
+      d.stamps = () => (d.power ? ["A0", "A1", "A2", "A3"].filter(has).map(k => ["g", k, "_gnd", 1 / 10e6]) : []);
+      d.state = () => ({ counts: st.conv, volts: st.last ? st.last.v : 0, range: FS[(st.cfg >> 9) & 7], mux: (st.cfg >> 12) & 7, reads: st.reads });
+    }
+
+    // ---- INA219 ----
+    function ina219() {
+      st = { cfg: 0x399f, cal: 0, ptr: 0, reads: 0 };
+      let buf = [];
+      const base = { 40: 0x40, 41: 0x41, 44: 0x44, 45: 0x45 }[opt.addr || "40"] || 0x40;
+      const rsh = +opt.shunt > 0 ? +opt.shunt : 0.1;
+      const meas = () => {
+        const vp = V("VIN+") || 0, vn = V("VIN-") || 0, vs = vp - vn;
+        const pg = (st.cfg >> 11) & 3, fs = 0.04 * (1 << pg);
+        if (Math.abs(vs) > fs + 1e-4) warn(`the shunt drops ${(vs * 1000).toFixed(0)} mV, over the ±${Math.round(fs * 1000)} mV range set: the reading stops there (a smaller shunt, or a wider range)`);
+        if (vn > ((st.cfg >> 13) & 1 ? 32 : 16) + 0.01) warn(`the bus is at ${vn.toFixed(1)} V, over the ${(st.cfg >> 13) & 1 ? 32 : 16} V range set`);
+        if (vn > 26.05 || vp > 26.05) warn(`its inputs are at ${Math.max(vn, vp).toFixed(1)} V: the INA219 measures up to 26 V`);
+        const sh = Math.max(-fs, Math.min(fs, vs));
+        const shunt = Math.round(sh / 10e-6), busv = Math.max(0, Math.min(8000, Math.round(Math.max(0, vn) / 4e-3)));
+        const cur = st.cal ? Math.trunc(shunt * st.cal / 4096) : 0, pw = st.cal ? Math.trunc(cur * busv / 5000) : 0;
+        st.last = { vs, vbus: vn, i: vs / rsh }; st.reads++;
+        return [st.cfg, shunt & 0xffff, (busv << 3) | 2, pw & 0xffff, cur & 0xffff, st.cal];
+      };
+      let regs = null;
+      bus = i2c({
+        addr: () => base,
+        start(rd) { buf = []; if (rd) regs = meas(); },
+        write(b, i) {
+          if (i === 0) { st.ptr = b & 7; return; }
+          buf.push(b);
+          if (buf.length === 2) { const v = (buf[0] << 8) | buf[1]; d.writes++; if (st.ptr === 0) { st.cfg = v & 0x8000 ? 0x399f : v & 0x3fff; if (v & 0x8000) st.cal = 0; } else if (st.ptr === 5) st.cal = v & 0xfffe; }
+        },
+        read(i) { const v = (regs || meas())[Math.min(st.ptr, 5)] || 0; return i % 2 ? v & 255 : (v >> 8) & 255; }
+      }, pullOf("SDA"));
+      // the module's shunt between VIN+ and VIN−; each input takes about 20 µA
+      d.stamps = () => { const o = []; if (has("VIN+") && has("VIN-")) o.push(["g", "VIN+", "VIN-", 1 / rsh]); if (d.power) ["VIN+", "VIN-"].filter(has).forEach(k => o.push(["g", k, "_gnd", 1 / 320e3])); return o; };
+      d.state = () => { const vp = V("VIN+") || 0, vn = V("VIN-") || 0; return { vbus: vn, vshunt: vp - vn, amps: (vp - vn) / rsh, shunt: rsh, cal: st.cal, reads: st.reads }; };
+    }
+
+    // ---- PT2258 ----
+    function pt2258() {
+      const fresh = () => ({ master: [0, 0], ch: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], mute: false, cleared: false });
+      st = fresh();
+      // the command's top nibble: which register (channel index, tens or units)
+      const MAP = { 0x8: [0, 0], 0x9: [0, 1], 0x4: [1, 0], 0x5: [1, 1], 0x0: [2, 0], 0x1: [2, 1], 0x2: [3, 0], 0x3: [3, 1], 0x6: [4, 0], 0x7: [4, 1], 0xa: [5, 0], 0xb: [5, 1] };
+      let sent = null;
+      bus = i2c({
+        addr: () => 0x40 | (d.prev.CODE2 ? 2 : 0) | (d.prev.CODE1 ? 4 : 0),
+        start() { sent = {}; },
+        // a volume wants its tens and its units in the same transmission
+        stop() { if (sent && Object.values(sent).some(v => v !== 3)) warn("a volume was sent as its 10 dB code or its 1 dB code alone: the PT2258 wants both in one transmission (tens and units, in either order)"); sent = null; },
+        write(b, i, t) {
+          d.writes++;
+          if (st.bootAt !== undefined && t - st.bootAt < 0.2) warn("it was written to less than 200 ms after its supply came up: the PT2258 is not ready before that (delay(200) before the first Wire call)");
+          const hi = b >> 4, lo = b & 15;
+          if (b === 0xc0) { st.cleared = true; }
+          else if (hi === 0xf) { if ((b & 0xfe) === 0xf8) st.mute = !!(b & 1); }
+          else if (hi === 0xd) { st.master[0] = lo & 7; if (sent) sent.m = (sent.m || 0) | 1; } else if (hi === 0xe) { st.master[1] = Math.min(9, lo); if (sent) sent.m = (sent.m || 0) | 2; }
+          else if (MAP[hi]) { const [c, u] = MAP[hi]; st.ch[c][u] = u ? Math.min(9, lo) : lo & 7; if (sent) sent[c] = (sent[c] || 0) | (u ? 2 : 1); }
+          else return;
+          if (b !== 0xc0 && !st.cleared) warn("the sketch sets a volume before it has sent the clear command 0xC0: the PT2258 asks for it first after power-up");
+          changed();
+        }
+      }, pullOf("SDA"));
+      const att = c => Math.min(79, st.master[0] * 10 + st.master[1] + st.ch[c][0] * 10 + st.ch[c][1]);
+      const gain = c => (st.mute ? dB(-95) : dB(-att(c)));
+      // each input 33 kΩ to the reference (half the supply behind 25 kΩ, on REF and its capacitor), each output
+      // (600 Ω) that reference plus the gain times the input's swing about it
+      d.stamps = () => {
+        if (!d.power) return [];
+        const o = [], GO = 1 / 600, ref = has("REF") ? "REF" : "_vdd", rk = has("REF") ? 1 : 0.5;
+        if (has("DGND")) o.push(["g", "DGND", "_gnd", 100]);
+        if (has("REF")) o.push(["g", "REF", "_gnd", 1 / 25e3], ["gm", "REF", "_gnd", "_vdd", "_gnd", 0.5 / 25e3]);
+        for (let c = 0; c < 6; c++) {
+          const i = "IN" + (c + 1), u = "OUT" + (c + 1), g = gain(c);
+          if (has(i)) o.push(["g", i, "_gnd", 1 / 33e3], ["gm", i, "_gnd", ref, "_gnd", rk / 33e3]);
+          if (has(u)) { o.push(["g", u, "_gnd", GO], ["gm", u, "_gnd", ref, "_gnd", GO * rk * (has(i) ? 1 - g : 1)]); if (has(i)) o.push(["gm", u, "_gnd", i, "_gnd", GO * g]); }
+        }
+        return o;
+      };
+      d.onPower = t => { st.bootAt = t; };
+      d.state = () => ({ master: st.master[0] * 10 + st.master[1], att: [0, 1, 2, 3, 4, 5].map(att), mute: st.mute, cleared: st.cleared });
+      d.check = () => {
+        const vdd = d.vddNow || 0;
+        if (d.tNow === undefined || d.tNow < d.onAt + 0.5) return;   // the reference is still coming up
+        for (let c = 0; c < 6; c++) { const v = V("OUT" + (c + 1)); if (v !== undefined && has("OUT" + (c + 1)) && has("IN" + (c + 1)) && (v > vdd - 0.4 || v < 0.4)) warn(`OUT${c + 1} reaches ${v.toFixed(1)} V: the real chip clips near its supply and ground (2.5 V rms at most on 9 V)`); }
+      };
+    }
+
+    // ---- PGA2311 ----
+    function pga2311() {
+      st = { n: [0, 0], frames: 0 };   // right, left
+      sp = spi((n, v, t) => {
+        void t;
+        if (n !== 16) { warn(`CS rose after ${n} bits: the PGA2311 takes 16 (the right channel's byte, then the left's) and ignores a frame of another length`); return; }
+        st.n = [(v >> 8) & 255, v & 255]; st.frames++; d.writes++; changed();
+      });
+      const gain = k => (st.n[k] === 0 || d.prev.MUTE === 0 ? 0 : dB(31.5 - 0.5 * (255 - st.n[k])));
+      d.stamps = () => {
+        const o = [];
+        [["VINR", "VOUTR", "AGNDR", 0], ["VINL", "VOUTL", "AGNDL", 1]].forEach(([i, u, a, k]) => {
+          const ag = has(a) ? a : "_gnd";
+          if (has(i)) o.push(["g", i, ag, 1 / 10e3]);
+          if (!has(u)) return;
+          const on = d.power && d.analogOk !== false, g = on ? gain(k) : 0;
+          // muted by the pin or unpowered: the output is 10 kΩ to ground; else a buffer of about 1 Ω
+          if (!on || d.prev.MUTE === 0) { o.push(["g", u, ag, 1 / 10e3]); return; }
+          o.push(["g", u, ag, 1]); if (has(i) && g) o.push(["gm", u, ag, i, ag, g]);
+        });
+        if (d.power && has("VA+") && has("VA-")) o.push(["g", "VA+", "VA-", 8e-3 / 10]);
+        return o;
+      };
+      d.state = () => ({ n: st.n.slice(), dB: st.n.map(n => (n ? 31.5 - 0.5 * (255 - n) : null)), mute: d.prev.MUTE === 0, frames: st.frames });
+      d.check = () => {
+        const vp = V("VA+"), vn = V("VA-");
+        const ok = vp !== undefined && vn !== undefined && vp >= 3.2 && vn <= -3.2;
+        if (d.power && (vp === undefined || vn === undefined)) warn("VA+ and VA− are not both wired: the analogue side needs +5 V and −5 V");
+        else if (d.power && !ok) warn(`its analogue supplies are ${vp.toFixed(1)} V and ${vn.toFixed(1)} V: below ±3.2 V the PGA2311 mutes itself (it wants +5 V and −5 V)`);
+        if (ok !== d.analogOk) { d.analogOk = ok; changed(); }
+        if (!ok) return;
+        ["VOUTL", "VOUTR", "VINL", "VINR"].forEach(k => { const v = V(k); if (v !== undefined && has(k) && (v > vp - 1.25 + 0.05 || v < vn + 1.25 - 0.05)) warn(`${k} reaches ${v.toFixed(2)} V: the PGA2311 swings to within 1.25 V of its analogue supplies (±${(Math.min(vp, -vn) - 1.25).toFixed(2)} V here) and clips beyond`); });
+      };
+    }
+
+    // ---- MCP4131 ----
+    function mcp4131() {
+      const rab = { 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[opt.r || "103"] || 10e3, RW = 75;
+      st = { n: 64, frames: 0 };
+      const set = n => { n = Math.max(0, Math.min(128, n)); if (n !== st.n) { st.n = n; changed(); } };
+      sp = spi((n, v) => {
+        d.writes++; st.frames++;
+        if (n === 16) {
+          const ad = (v >> 12) & 15, cmd = (v >> 10) & 3, data = v & 0x1ff;
+          if (ad === 0 && cmd === 0) set(data > 128 ? 128 : data);
+          else if (ad === 0 && cmd === 3) { /* a read: the answer on SDO is not simulated */ }
+          else if (ad === 4 && cmd === 0) st.tcon = data;
+          else if (cmd !== 3) warn(`a write to address ${ad}: the MCP4131 has its wiper at 0 and the terminal control at 4`);
+        } else if (n === 8) {
+          const ad = (v >> 4) & 15, cmd = (v >> 2) & 3;
+          if (ad === 0 && cmd === 1) set(st.n + 1); else if (ad === 0 && cmd === 2) set(st.n - 1);
+          else warn(`an 8-bit command 0x${v.toString(16).toUpperCase()}: only increment (0x04) and decrement (0x08) are that short; a write is 16 bits (0x00, then the step)`);
+        } else warn(`CS rose after ${n} bits: the MCP4131 takes 16 bits (a write) or 8 (one step up or down)`);
+      });
+      // A to an inner tap to B, the wiper's 75 Ω from the tap to W (step 0: the wiper at B)
+      d.stamps = () => {
+        const a = has("P0A"), w = has("P0W"), b = has("P0B"), tap = has("_tap") ? "_tap" : null, o = [];
+        if (!tap) return o;
+        const ra = Math.max(1, rab * (128 - st.n) / 128), rb = Math.max(1, rab * st.n / 128);
+        if (a) o.push(["g", "P0A", tap, 1 / ra]); if (b) o.push(["g", tap, "P0B", 1 / rb]); if (w) o.push(["g", tap, "P0W", 1 / RW]);
+        return o;
+      };
+      d.state = () => ({ n: st.n, rab, rwb: rab * st.n / 128 + RW, raw: rab * (128 - st.n) / 128 + RW, frames: st.frames });
+      d.check = () => {
+        const vdd = d.vddNow || 0;
+        ["P0A", "P0W", "P0B"].forEach(k => { const v = V(k); if (v !== undefined && has(k) && (v > vdd + 0.3 || v < -0.3)) warn(`${k} is at ${v.toFixed(2)} V: the resistor's pins must stay between VSS and VDD (0 … ${vdd.toFixed(1)} V), so a signal needs a bias of half the supply`); });
+      };
+    }
+
+    // (called again at each power-up: the chip starts from its power-on state)
+    const init = { DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131 }[m.title];
+    init();
+
+    d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
+    d.thresholds = vdd => (m.volts ? [m.vil, m.vih] : [m.vil * vdd, m.vih * vdd]);
+    d.sample = (lv, t, vdd, volts) => {
+      if (volts) V = volts;
+      const on = vdd >= m.vmin * 0.8;
+      d.vddNow = vdd;
+      if (on !== d.power) { d.power = on; d.onAt = t; if (on) { d.pulls.clear(); init(); } d.reset(); if (on && d.onPower) d.onPower(t); changed(); if (!on) return; }
+      if (!on) return;
+      if (vdd > m.vabs) warn(`its supply is ${vdd.toFixed(1)} V, over the ${m.vabs} V absolute maximum`);
+      else if (vdd > m.vmax + 0.1) warn(`its supply is ${vdd.toFixed(1)} V, above its ${m.vmin}–${m.vmax} V rating`);
+      const P = d.prev, g = k => (lv[k] !== undefined ? lv[k] : P[k] !== undefined ? P[k] : k === "MUTE" || k === "CS" ? 1 : 0);
+      const now = {}; m.digital.forEach(k => { now[k] = g(k); });
+      if (bus) bus.sample(now.SCL, now.SDA, t);
+      if (sp) sp.sample(now.CS, now.SCLK !== undefined ? now.SCLK : now.SCK, now.SDI, t);
+      if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t);
+      if (now.MUTE !== P.MUTE && m.title === "PGA2311") changed();
+      d.prev = now;
+      // (not in the first millisecond after power-up: the circuit has not yet been solved with the chip on)
+      if (d.check && !d.virtual && t > d.onAt + 1e-3) d.check();
+    };
+    // the supply current: a DS18B20 takes 1 mA while it converts
+    d.current = () => (!d.power ? 0 : m.title === "DS18B20" && d.busyNow && d.tNow !== undefined && d.busyNow(d.tNow) ? 1e-3 : m.idd);
+    d.note = t => { d.tNow = t; };
+    d.extras = () => ({});
+    d.stamps = d.stamps || (() => []);
+    d.report = (extra, answered) => {
+      void extra;
+      const w = d.warnings.slice();
+      if (bus && bus.nacks && !bus.acked) {
+        const seen = [...bus.seen].filter(a => !(answered && answered.has(a))).map(a => "0x" + a.toString(16).toUpperCase());
+        if (seen.length) w.push(`the sketch talks to ${seen.join(", ")}, but this chip answers at 0x${d.i2cAddr().toString(16).toUpperCase()}`);
+      }
+      return { chip: m.title, final: d.state(d.tNow), frames: [], warnings: w, writes: d.writes, power: d.power };
+    };
+    d.i2cAddr = () => (bus ? bus.h.addr() : null);
+    return d;
+  }
+
+  root.TubeChips = { MODELS, make, crc8, romOf };
+})(typeof window !== "undefined" ? window : globalThis);

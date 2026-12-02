@@ -119,7 +119,7 @@ test("mistakes are reported with their line, in plain words", () => {
   assert.match(run("void setup() { pinMode(34, OUTPUT); } void loop() {}", { board: "esp32" }).error.msg, /input-only/);
   assert.match(run("void setup() { digitalWrite(6, 1); } void loop() {}", { board: "esp32" }).error.msg, /flash memory/);
   // a library that only talks to the outside: it does nothing, with a note
-  const w = run("#include <SPI.h>\nvoid setup() { SPI.begin(); SPI.transfer(0x3C); Serial.begin(9600); Serial.println(F(\"ok\")); }\nvoid loop() {}");
+  const w = run("#include <BluetoothSerial.h>\nBluetoothSerial bt;\nvoid setup() { bt.begin(\"amp\"); Serial.begin(9600); Serial.println(F(\"ok\")); }\nvoid loop() {}", { board: "esp32" });
   assert.equal(w.out, "ok\n"); assert.equal(w.warnings.length, 1); assert.match(w.warnings[0], /does nothing in the simulation/);
 });
 

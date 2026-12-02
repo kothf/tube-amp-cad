@@ -469,12 +469,15 @@
         else if (m.burst && m.run) { sim.steadyT = m.off + m.run.$.t; sim.dispPoke(true); }
       };
       const pwmOff = p => { if (p.pwm) { p.pwm = null; mcuEdges(m, m.t); } };
+      // before a pin changes inside a transfer: the chips' timed events up to now, with the pin as it was
+      const before = () => { if (!sim.chipTicks) return; if (sim.steady) sim.chipFlush(m.steadyRun ? m.steadyRun.$.t : 0); else if (m.burst && m.run) sim.chipFlush(m.off + m.run.$.t); };
       return {
-        mode(key, mode) { const p = m.pins.get(key); p.touched = true; pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t); poke(); },
-        write(key, v) { const p = m.pins.get(key); p.touched = true; p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t); poke(); },
+        mode(key, mode) { before(); const p = m.pins.get(key); p.touched = true; pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t); poke(); },
+        write(key, v) { before(); const p = m.pins.get(key); p.touched = true; p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t); poke(); },
         // a library's transfer (mcu-libs.js): the displays read its every edge straight from the pins'
         // drive, at the sketch's own time, with no analogue step between (the bus lines show its end)
-        burst(on) { m.burst = !!on; },
+        // (at its end the chips' pulls that ran out inside it are let go: a 1-Wire slave's last 0 must not stay in the circuit's next step)
+        burst(on) { if (!on && m.burst) before(); m.burst = !!on; },
         latch(key, v) { m.pins.get(key).lvl = v; },
         pwm(key, f, duty, until) {
           const p = m.pins.get(key);
@@ -486,8 +489,13 @@
           if (!sim.steady) mcuEdges(m, m.t); else pinSet(m, p, OUT, duty, m.t);
         },
         dac(key, share) { const p = m.pins.get(key); pwmOff(p); pinSet(m, p, DACM, share, m.t); p.used = true; },
-        read(key) {
+        // quiet: a pin a library reads as a matter of course (SPI's MISO with a chip that only listens) is not called floating
+        read(key, quiet) {
+          // inside a library's transfer the chips answer by time (a 1-Wire slot): let them look first
+          if (sim.chipTicks) poke();
+          const had = m.floats.has(key);
           const p = m.pins.get(key), vcc = mcuVcc(m), u = vcc > 0.5 ? mcuVolts(m, key) / vcc : 0;
+          if (quiet && !had) m.floats.delete(key);
           p.rd = u >= el.vih ? 1 : u <= el.vil ? 0 : p.rd;
           return p.rd;
         },
@@ -706,19 +714,24 @@
     els.forEach(e => {
       if (e.kind !== "DISP") return;
       if (!root.TubeLcd) throw new Error("the display modules (sim-lcd.js) are not loaded");
-      const d = root.TubeLcd.make(e);
-      d.nodeOf = new Map(); (e.keys || []).forEach((k, j) => { if (!e.wired || e.wired[j]) d.nodeOf.set(k, e.nodes[2 + j]); });
+      if (e.chip && !root.TubeChips) throw new Error("the bus chips (sim-chips.js) are not loaded");
+      const d = e.chip ? root.TubeChips.make(e) : root.TubeLcd.make(e);
+      // nodeOf: the pins read as levels; allOf: every pin (a chip's analogue ones too)
+      d.nodeOf = new Map(); d.allOf = new Map();
+      (e.keys || []).forEach((k, j) => { d.allOf.set(k, e.nodes[2 + j]); if ((!e.wired || e.wired[j]) && (!d.digital || d.digital.includes(k))) d.nodeOf.set(k, e.nodes[2 + j]); });
       disps.set(e.id, d);
     });
     sim.disps = disps;
+    sim.chipTicks = [...disps.values()].some(d => d.tick);
     const G_PULL = 1 / 60;   // an I²C slave's SDA pulled low for its ACK (about 60 ohm)
     // is a node pulled low by a display's ACK
-    const pulledLow = node => { for (const d of disps.values()) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; return false; };
+    const pulledLow = (node, but) => { for (const d of disps.values()) if (d !== but) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; return false; };
     sim.pulledLow = pulledLow;
     // a node's level as the sketch's pins drive it (the operating point's run): an output its level,
     // an ACK low, a pull-up high, otherwise the analogue solution read against the thresholds
-    function virtualLevel(node, gnd, th) {
-      if (pulledLow(node)) return 0;
+    // (but: the chip that asks does not count its own pull, so it still sees the master under it)
+    function virtualLevel(node, gnd, th, but) {
+      if (pulledLow(node, but)) return 0;
       let pu = false;
       for (const m of mcus.values()) for (const p of m.pins.values()) if (p.node === node) { if (p.mode === OUT || p.mode === DACM) return p.target >= 0.5 ? 1 : 0; if (p.mode === PU) pu = true; }
       if (pu) return 1;
@@ -726,29 +739,49 @@
       return v >= th[1] ? 1 : v <= th[0] ? 0 : undefined;
     }
     const dispVdd = d => xv(d.e.nodes[1]) - xv(d.e.nodes[0]);
-    const dispV = d => k => { if (k === "_vdd") return dispVdd(d); const n = d.nodeOf.get(k); return n === undefined ? undefined : xv(n) - xv(d.e.nodes[0]); };
+    const dispV = d => k => { if (k === "_vdd") return dispVdd(d); const n = (d.allOf || d.nodeOf).get(k); return n === undefined ? undefined : xv(n) - xv(d.e.nodes[0]); };
     function dispSample(d, t, virtual) {
       // a library's transfer runs ahead of the circuit (sim.dispPoke): the circuit's own samples after it are no earlier
       if (d.tMax !== undefined && t < d.tMax) t = d.tMax;
       d.tMax = t;
-      const vdd = dispVdd(d), th = d.thresholds(vdd), lv = {}, gnd = d.e.nodes[0];
+      // a chip's pulls that end by time alone (a 1-Wire slot, a presence pulse)
+      if (d.tick) d.tick(t);
+      const vdd = dispVdd(d), th = d.thresholds(vdd), lv = {}, gnd = d.e.nodes[0], rev = d.rev;
       d.nodeOf.forEach((node, k) => {
-        if (virtual) { lv[k] = virtualLevel(node, gnd, th); return; }
+        if (virtual) { lv[k] = virtualLevel(node, gnd, th, d.chip ? d : undefined); return; }
         const v = xv(node) - xv(gnd);
         lv[k] = v >= th[1] ? 1 : v <= th[0] ? 0 : undefined;
         // a pin driven past the module's supply
         if (vdd > 1 && v > vdd + 0.6 && !d.overWarned) { d.overWarned = true; d.warnings.push(`${k} sees ${v.toFixed(1)} V, over its ${vdd.toFixed(1)} V supply: drive it from the module's own voltage (a level shifter, or a divider)`); }
       });
       const pulls = d.lastPulls;
-      d.sample(lv, t, vdd);
-      if (d.lastPulls !== pulls) sim.kick = true;
+      d.virtual = !!virtual;
+      d.sample(lv, t, vdd, d.chip ? dispV(d) : undefined);
+      if (d.chip) d.lastPulls = [...d.pulls].join();
+      if (d.lastPulls !== pulls || d.rev !== rev) sim.kick = true;
       const g = d.current() / Math.max(vdd, d.m.vmin * 0.8);
       if (Math.abs(g - d.gSupply) > 0.02 * d.gSupply + 1e-9) { d.gSupply = g; sim.kick = true; }
       d.note(t, () => d.extras(dispV(d)));
     }
-    sim.dispPoke = force => { if ((sim.steady || force) && disps.size) disps.forEach(d => dispSample(d, sim.steadyT || 0, true)); };
+    // the chips' own timed events (a 1-Wire presence pulse ending) before T, each seen by all of them, pins as they are
+    sim.chipFlush = T => {
+      if (!sim.chipTicks) return;
+      for (let n = 0; n < 16; n++) {
+        let te = Infinity; disps.forEach(d => { if (d.nextEvent) te = Math.min(te, d.nextEvent()); });
+        if (!(te < T)) break;
+        disps.forEach(d => { if (d.tick) d.tick(te); }); disps.forEach(d => { if (d.tick) dispSample(d, te, true); });
+      }
+      disps.forEach(d => { if (d.tick) d.tick(T); });
+    };
+    sim.dispPoke = force => { if ((sim.steady || force) && disps.size) { sim.chipFlush(sim.steadyT || 0); disps.forEach(d => dispSample(d, sim.steadyT || 0, true)); } };
     // the module's stamp: the ACKs pulling pins low, the supply current as a conductance
     sim.dispStamp = id => { const d = disps.get(id), keys = d.e.keys || [], g = new Float64Array(keys.length + 1); keys.forEach((k, j) => { if (d.pulls.has(k)) g[j] = G_PULL; }); g[keys.length] = d.gSupply; return g; };
+    // a chip's own stamps (sim-chips.js): [kind, positions in the element's nodes…, value]
+    sim.chipStamp = id => {
+      const d = disps.get(id); if (!d || !d.stamps) return null;
+      const keys = d.e.keys || [], at = k => (k === "_gnd" ? 0 : k === "_vdd" ? 1 : 2 + keys.indexOf(k));
+      return d.stamps().map(s => (s[0] === "g" ? ["g", at(s[1]), at(s[2]), s[3]] : ["gm", at(s[1]), at(s[2]), at(s[3]), at(s[4]), s[5]]));
+    };
     sim.dispReport = () => { const out = {}, answered = new Set([...disps.values()].map(d => d.i2cAddr()).filter(a => a !== null)); disps.forEach((d, id) => { out[id] = d.report(() => d.extras(dispV(d)), answered); }); return out; };
 
     // --- running ---------------------------------------------------------------------
@@ -791,6 +824,9 @@
     // after an analogue solution at DC: true when a DAC now drives another level
     sim.dcUpdate = x => {
       const before = [...dacs.values()].map(d => d.drive);
+      // (a bus chip's part in the circuit, as the sketch leaves it: when it changes, the point is solved again)
+      const chipSig = () => { let q = ""; disps.forEach(d => { if (d.stamps) q += JSON.stringify(d.stamps()) + "|"; }); return q; };
+      const chips0 = chipSig();
       sim.x = x;
       adcCheck(0, x, true);
       settle(0, true);
@@ -800,7 +836,7 @@
       mcus.forEach(m => { if (mcuDc(m)) moved = true; });
       disps.forEach(d => { d.frames = []; });
       // the parts with a time of their own (clock, pattern) start from their state at 0
-      return moved || [...dacs.values()].some((d, k) => d.drive !== before[k]);
+      return moved || chipSig() !== chips0 || [...dacs.values()].some((d, k) => d.drive !== before[k]);
     };
     sim.start = () => {
       devs.forEach(d => {

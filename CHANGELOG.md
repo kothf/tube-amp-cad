@@ -6,6 +6,37 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.292.0] - 2026-12-02
+
+### Added
+- **Chips a sketch talks to** (palette group Sensors & actuators, part *Bus chip*), each reading its pins bit by bit
+  as the real chip does, and what the sketch sets acting in the circuit in DC, Transient and AC:
+  - **DS18B20** 1-Wire thermometer: reset and presence, ROM search (several sensors on one pin, each with its own
+    code), scratchpad with CRC, 9 to 12 bits with their conversion times, 85 °C before the first conversion.
+  - **INA219** current monitor (the shunt is a real resistor between VIN+ and VIN−), **ADS1115** 16-bit ADC
+    (single-ended and differential, six gains, address by where ADDR is wired) and **MCP4725** 12-bit DAC on I²C.
+  - **PGA2311** stereo volume control on SPI (+31.5 to −95.5 dB, MUTE, ZCEN, ±5 V analogue supplies),
+    **PT2258** six-channel volume control on I²C (0 to −79 dB, the datasheet's clear command and start-up wait)
+    and the **MCP4131** digital potentiometer (5 to 100 kΩ, 129 steps, 75 Ω wiper).
+- Libraries: `SPI` now clocks real bits on the board's pins (`transfer`, `transfer16`, `beginTransaction` with
+  `SPISettings`); `OneWire`, `DallasTemperature`, `Adafruit_MCP4725`, `Adafruit_ADS1X15`, `Adafruit_INA219`.
+- Checks: a chip not powered or outside its supply range, a 1-Wire bus with no pull-up, an ADC reading at the end
+  of its range, a frame of the wrong length, a command the chip does not know, a PT2258 written too soon.
+- Six Code-window examples: *DS18B20: temperature on one wire*, *PGA2311: volume from a rotary encoder*,
+  *PT2258: six-channel volume over I2C*, *MCP4131: a pot the sketch turns*, *INA219: voltage, current and power*,
+  *MCP4725 and ADS1115: a voltage out and read back*.
+- Board: TO-92 for the DS18B20, pin headers for the INA219, MCP4725 and ADS1115 modules, DIP-16, DIP-20 and DIP-8
+  for the PGA2311, PT2258 and MCP4131; BOM rows.
+
+### Changed
+- Under ▶ Run live the inspector of a bus chip and the screen of a display follow the run (they showed the state
+  after `setup()` until the run was stopped).
+- Checks no longer call these unconnected: a rotary encoder's switch pins when the switch is not used, a chip's
+  unused inputs and channels, a module's address pin that has its own resistor.
+- `SPI.transfer()` with nothing on MISO (a chip that only listens) no longer warns of a floating input.
+- An SPI sketch on the Arduino Leonardo is told that its SPI pins are on the ICSP header only (the Micro has them);
+  the two SPI examples are not offered for the Leonardo.
+
 ## [3.291.0] - 2026-12-02
 
 ### Added

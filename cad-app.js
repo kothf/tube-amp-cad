@@ -535,6 +535,12 @@
     return S.partsTran && S.partsTran.topo === topo() ? S.partsTran.parts[c.id] || null : null;
   }
   // each servo's supply over a Transient run: its lowest and its highest voltage (the supply sags while it turns)
+  // a bus chip's report (sim-chips.js): in Run live now, else from the last Transient run, or from the operating point
+  function chipState(c) {
+    if (S.live && S.live.on && S.live.disp && S.live.disp.has(c.id)) return S.live.disp.get(c.id);
+    const tr = S.lcdTran && S.lcdTran.topo === topo() ? S.lcdTran.disp : null, r = S.sim.result;
+    return (tr && tr[c.id]) || (r && r.disp && r.disp[c.id]) || null;
+  }
   function servoSupply(r) {
     const out = {}, els = buildNetlist().elements;
     S.comps.forEach(c => {
@@ -575,6 +581,7 @@
   }
   function lcdLevel(c, live) {
     const now = performance.now() / 1000, tr = S.lcdTran && S.lcdTran.topo === topo() ? S.lcdTran.disp[c.id] : null;
+    if (S.live && S.live.on && S.live.disp && S.live.disp.has(c.id)) return { snap: S.live.disp.get(c.id).final, time: now };
     if (tr) {
       if (live && S.anim.on && S.anim.since && tr.frames && tr.frames.length > 1) {
         const span = tr.frames[tr.frames.length - 1].t + 1.5, t = ((performance.now() - S.anim.since) / 1000) % span;
@@ -2671,7 +2678,7 @@
       railDevice: () => { const n = netOf("1"), k = S.comps.find(q => q.type === "rail" && pinNetOf(q, "1") === n && S.sim.result.dc.devices[q.id]); return k ? S.sim.result.dc.devices[k.id] : null; },
       tubeData: () => tubeData(c), tubeLimits: () => tubeLimits(c), limitRows: () => limitRows(c),
       seriesPart: () => seriesPart(c), resistorPower: () => resistorPower(c), speakerPower: () => speakerPower(c), otDcCurrent: () => otDcCurrent(c),
-      scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats, part: () => partState(c),
+      scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats, part: () => partState(c), chip: () => chipState(c),
       // with the signal on (cad-results.js): averages over the cycle, or the DC values without a signal
       sig: {
         on: !!(S.sim.result && S.sim.result.sig),
@@ -2756,7 +2763,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
     // net labels: two names on one net, and a label named like a connector or rail it does not reach (a label stays on its sheet)
@@ -2988,6 +2995,14 @@
       else if (v && (v.lo < m.vmin - 0.02 || v.hi - v.lo > 0.5) && v.hi > 1) issues.push(`${name}: its supply falls from ${fmtEng(v.hi, "V", 3)} to ${fmtEng(v.lo, "V", 3)} while it turns (it takes ${fmtEng(m.run, "A")}, ${fmtEng(m.stall, "A")} stalled)${v.lo < m.vmin - 0.02 ? `, under its ${m.vmin} V` : ""}: give it its own supply with the grounds joined, or 470 µF or more across it.`);
       if (q) q.notes.forEach(n => issues.push(`${name}: ${n}.`));
       if (q && q.period && q.period < 0.004) issues.push(`${name}: pulses every ${fmtEng(q.period, "s", 3)} are not a servo signal (it wants one every 20 ms): use the Servo library, not analogWrite().`);
+    });
+    // bus chips (sim-chips.js): what they noticed on their pins in the last run
+    S.comps.forEach(c => {
+      if (c.type !== "chip") return;
+      const d = chipState(c); if (!d) return;
+      const name = `${c.label} (${d.chip})`, m = window.TubeChips && window.TubeChips.MODELS[d.chip];
+      if (!d.power && m) issues.push(`${name} is not powered: its supply is under ${m.vmin} V.`);
+      d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
     // displays (sim-lcd.js): what they noticed on their pins in the last run (Transient, or the operating point)
     S.comps.forEach(c => {
@@ -4012,6 +4027,7 @@
           break;
         }
         case "DISP":
+          if (e.chip) { lines.push(`* ${id}: ${e.chip}. It runs in Tube Amp CAD's own simulator only (its bus, and what it then does to the circuit): here its pins keep only their leakage`); break; }
           lines.push(`* ${id}: a display module (${e.model}). Its controller runs in Tube Amp CAD's own simulator only: here its pull-ups, backlight and supply stay, its logic is left out`);
           break;
         case "MCU":
