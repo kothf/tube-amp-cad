@@ -536,7 +536,7 @@
       };
       o.begin = function* (vcs, ad, reset, periph) {
         vcc = vcs === undefined ? 2 : vcs; addr = ad ? ad & 127 : h === 32 ? 0x3c : 0x3d;
-        if (periph !== false && periph !== 0) yield* W.begin();
+        if (periph !== false && periph !== 0 && !W.began) yield* W.begin();   // a bus already begun keeps its pins (Wire.begin(SDA, SCL) on an ESP32)
         if (reset !== false && reset !== 0 && rst >= 0) { const k = ctx.pin(rst); wait(K.pinMode); yield* out(k, 1); wait(1e-3); yield* out(k, 0); wait(10e-3); yield* out(k, 1); }
         cv.clear();
         const hz = W.hz; yield* W.setClock(clkDuring);
@@ -576,7 +576,7 @@
       const cmds = function* (list) { yield* W.beginTransmission(addr); yield* W.write(0x00); for (const c of list) yield* W.write(c); return yield* W.endTransmission(); };
       o.begin = function* (ad, reset) {
         addr = ad === undefined ? 0x3c : ad & 127;
-        yield* W.begin();
+        if (!W.began) yield* W.begin();
         if (reset !== false && reset !== 0 && rst >= 0) { const k = ctx.pin(rst); yield* out(k, 1); wait(1e-3); yield* out(k, 0); wait(10e-3); yield* out(k, 1); }
         cv.clear();
         const r = yield* cmds([0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0xad, 0x8b, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xff, 0xd9, 0x1f, 0xdb, 0x40, 0x33, 0xa6, 0xa4]);
