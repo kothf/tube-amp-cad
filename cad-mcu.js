@@ -1600,7 +1600,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         const f = $("cd-web-view"), d = e.data;
         if (!f || e.source !== f.contentWindow || !d || d.tubecadWeb !== WB.token) return;
         if (d.kind === "nav") { WB.hops = 0; webAsk("nav", String(d.method || "GET").toUpperCase(), String(d.url || "/").slice(0, 2000), String(d.body || "").slice(0, 20000), 0, String(d.type || "")); }
-        else if (d.kind === "xhr") { if (!webAsk("xhr", String(d.method || "GET").toUpperCase(), String(d.url || "/").slice(0, 2000), String(d.body || "").slice(0, 20000), d.rid | 0, String(d.type || ""))) f.contentWindow.postMessage({ tubecadWeb: WB.token, rid: d.rid | 0, status: 0, type: "", body: "" }, "*"); }
+        else if (d.kind === "xhr") { if (!webAsk("xhr", String(d.method || "GET").toUpperCase(), String(d.url || "/").slice(0, 2000), String(d.body || "").slice(0, 20000), d.rid | 0, String(d.type || ""))) { /* nothing runs: the request stays without an answer, as with a board switched off */ } }
         else if (d.kind === "ext") { WB.note = `That link leaves the board (${escH(String(d.url).slice(0, 120))}): the simulated network has no Internet behind it.`; WB.noteCls = "warn"; showWeb(); }
       });
     }
