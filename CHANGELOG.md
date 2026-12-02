@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.305.0] - 2026-12-02
+
+### Changed
+- **Run live keeps closer to the clock.** A live run takes each edge of a board's pin (5 to 20 ns) in one step, starts
+  the step after it as after any other corner and lets it grow fourfold where the error allows, accepts a first solver
+  pass that is already within the tolerance, and records the plain parts' currents with less work. Of 146 saved
+  Arduino and ESP32 circuits, 23 ran below 0.9 of real time and 11 do now; PWM circuits gain most (an ESP32's LEDC
+  fade 0.10 → 0.86 of real time, a Pico's fade 0.03 → 0.25, two pins at 20 kHz 0.04 → 0.22, a stepper driver
+  0.25 → 0.89). What the circuit does between the edges is unchanged: over ten circuits a net's mean voltage differs
+  from the measured run's by 2.2 mV at most. *▶ Run sketch*, test scripts and all other analyses work every edge
+  out as before; their results are bit for bit the same.
+
 ## [3.304.0] - 2026-12-02
 
 ### Added

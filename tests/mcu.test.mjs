@@ -543,6 +543,25 @@ test("a live run goes on piece by piece: a switch thrown and a line typed on the
   assert.ok(pts > 800 && s.patch([{ id: "V1", r: 5 }]) === 0, "only resistors are patched");
 });
 
+test("a live run takes a PWM edge in one step: far fewer steps than the measured run, the same filtered voltage and ripple", () => {
+  // Timer 1 at 20 kHz, a quarter duty on D9, into 1 kΩ and 100 nF (0.1 ms: the ripple shows)
+  const code = "void setup(){ pinMode(9, OUTPUT); TCCR1A = _BV(COM1A1) | _BV(WGM11); TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10); ICR1 = 799; OCR1A = 199; }\nvoid loop(){}";
+  const nl = { nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 1, 0, 2], keys: ["D9"], has: {} },
+    { id: "R1", kind: "R", nodes: [2, 3], r: 1e3 }, { id: "C1", kind: "C", nodes: [3, 0], c: 1e-7 }] };
+  // the mean and the swing of the capacitor's voltage over the last millisecond (20 periods), by the trapezoid rule
+  const stat = (t, v, t0) => { let s = 0, lo = Infinity, hi = -Infinity, w = 0; for (let i = 1; i < t.length; i++) if (t[i - 1] >= t0) { s += (v[i] + v[i - 1]) / 2 * (t[i] - t[i - 1]); w += t[i] - t[i - 1]; lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); } return { mean: s / w, pp: hi - lo }; };
+  const b = E.transient(nl, { tStop: 0.005 }); assert.ok(b.ok, b.error);
+  const s = E.transientLive(nl, { tStop: 1 }); assert.equal(s.ok, true);
+  assert.equal(s.run(0.005), null); const l = s.take();
+  const B = stat(b.t, b.nodes[3], 0.004), L = stat(l.t, l.nodes[3], 0.004);
+  near(B.mean, 1.25, 0.02, "a quarter of 5 V, less the pin's drop"); near(L.mean, B.mean, 0.003, `the same mean (${L.mean.toFixed(4)} V live, ${B.mean.toFixed(4)} V measured)`);
+  near(L.pp, B.pp, 0.02 * B.pp, `the same ripple (${L.pp.toFixed(4)} V live, ${B.pp.toFixed(4)} V measured)`);
+  assert.ok(l.points < b.points / 2.5 && l.points >= 200 * 3, `the live run takes ${l.points} steps for 200 edges, the measured run ${b.points}`);
+  // the edge itself is one step: the pin goes from rail to rail between two points 20 ns apart
+  let k = -1; for (let i = 1; i < l.t.length && k < 0; i++) if (l.t[i] > 0.004 && l.nodes[2][i - 1] < 0.5 && l.nodes[2][i] > 4.5) k = i;
+  assert.ok(k > 0, "a rising edge of the pin is there"); near(l.t[k] - l.t[k - 1], 20e-9, 1e-12, "and it is one step of the board's edge time");
+});
+
 test("a strapping pin held the wrong way at reset keeps the board from starting; the chip's own resistor holds an open one", () => {
   const code = "void setup(){ Serial.begin(115200); Serial.println(\"up\"); }\nvoid loop(){ delay(10); }";
   const mk = (board, key, r, to) => ({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 3.3 }, { id: "U1", kind: "MCU", board, code, nodes: [0, 1, 1, 0, 2], keys: [key], has: {} }, { id: "R1", kind: "R", nodes: [2, to], r }] });

@@ -800,7 +800,9 @@ the circuit that was on the sheet.
     hold a push button on the sheet, click a switch, turn a pot, type a line
     to the sketch in the serial monitor; LEDs glow by their current, relays
     move, each pin shows its state as a dot (a bar for PWM), and the
-    Transient tab draws the last seconds as they come;
+    Transient tab draws the last seconds as they come; a pin's edge is one
+    step there, so PWM circuits keep closer to the clock (*▶ Run sketch*
+    works every edge out in full);
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
   - a serial plotter in its place at a press of *Plotter*: the numbers the
