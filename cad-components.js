@@ -2340,7 +2340,7 @@
     "7915": { adj: 0, pol: -1, vref: 15, iq: 3e-3, line: 3e-4, g: 100, ilim: 2.1, vdo: 1.1, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed −15 V, 1.5 A" }
   };
   // the engine's model of a regulator; a fixed one's internal divider draws about 1 mA
-  const regModel = m => ({ adj: m.adj, pol: m.pol, vref: m.vref, line: m.line, iadj: m.iadj || 0, iq: m.iq, g: m.g, ilim: m.ilim, vdo: m.vdo, vsat: m.vsat, rdiv: m.vref / 1e-3 });
+  const regModel = m => ({ adj: m.adj, pol: m.pol, vref: m.vref, line: m.line, iadj: m.iadj || 0, iq: m.iq, g: m.g, ilim: m.ilim, vdo: m.vdo, vsat: m.vsat, rdiv: m.rdiv || m.vref / 1e-3 });
   // Shunt references (Semi.shunt): vref (REF − A in regulation), gm (A/V, 1/gm the datasheet's
   // dynamic impedance |zKA|), imax: the cathode's current limit, rref: REF's bias (Iref at vref),
   // roff: K–A leakage off, v: the cathode's maximum, p: Ptot.
@@ -2839,15 +2839,22 @@
   const CELL_OCV = {
     alk: [[0, 1.0], [0.05, 1.1], [0.2, 1.2], [0.5, 1.3], [0.9, 1.45], [1, 1.58]],
     li: [[0, 3.0], [0.05, 3.4], [0.2, 3.6], [0.5, 3.7], [0.9, 4.05], [1, 4.2]],
-    pb: [[0, 1.93], [0.5, 2.03], [1, 2.13]]
+    pb: [[0, 1.93], [0.5, 2.03], [1, 2.13]],
+    // a lithium coin cell (Li-MnO2): flat near 3 V, then a quick fall
+    coin: [[0, 2.0], [0.05, 2.5], [0.2, 2.8], [0.5, 2.9], [0.9, 3.0], [1, 3.2]]
   };
   const BATTERIES = {
     "PP3": { cells: 6, chem: "alk", ri: 1.7, mah: 550, use: "9 V PP3 alkaline" },
     "AA": { cells: 1, chem: "alk", ri: 0.15, mah: 2500, use: "1.5 V AA alkaline cell" },
     "2xAA": { cells: 2, chem: "alk", ri: 0.3, mah: 2500, use: "3 V, 2 × AA" },
+    "3xAA": { cells: 3, chem: "alk", ri: 0.45, mah: 2500, use: "4.5 V, 3 × AA" },
     "4xAA": { cells: 4, chem: "alk", ri: 0.6, mah: 2500, use: "6 V, 4 × AA" },
     "6xAA": { cells: 6, chem: "alk", ri: 0.9, mah: 2500, use: "9 V, 6 × AA" },
     "8xAA": { cells: 8, chem: "alk", ri: 1.2, mah: 2500, use: "12 V, 8 × AA" },
+    "2xAAA": { cells: 2, chem: "alk", ri: 0.5, mah: 1100, use: "3 V, 2 × AAA" },
+    "3xAAA": { cells: 3, chem: "alk", ri: 0.75, mah: 1100, use: "4.5 V, 3 × AAA" },
+    "CR2032": { cells: 1, chem: "coin", ri: 15, mah: 220, use: "3 V CR2032 lithium coin cell" },
+    "LiPo1000": { cells: 1, chem: "li", ri: 0.12, mah: 1000, use: "3.7 V LiPo, 1000 mAh" },
     "18650": { cells: 1, chem: "li", ri: 0.05, mah: 3000, use: "3.7 V Li-ion 18650" },
     "2S18650": { cells: 2, chem: "li", ri: 0.1, mah: 3000, use: "7.4 V, 2 × 18650" },
     "3S18650": { cells: 3, chem: "li", ri: 0.15, mah: 3000, use: "11.1 V, 3 × 18650" },
@@ -5389,7 +5396,7 @@
           + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
           + `${adc}, ${pwm}. ${feed}${more}`
           + (E.vcc < 4 ? `A pin stands ${(E.vcc + E.vmax).toFixed(1)} V at most: 5 V on a pin damages the chip. ` : "")
-          + "Display libraries run as the real ones do (Wire, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, U8g2), driving the display parts pin by pin. Not modelled: interrupts, timers set by hand, servos (they come in a later version). Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold" + (A === "esp32" ? ", the timers" : B.ports ? ", the timers and port registers" : "") + ", Servo and EEPROM. Not modelled: the libraries for displays and sensors (they come in a later version)"
+          + "Display libraries run as the real ones do (Wire, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, U8g2), driving the display parts pin by pin. Not modelled: interrupts, timers set by hand, servos (they come in a later version). Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold" + (A === "esp32" ? ", the timers" : B.ports ? ", the timers and port registers" : "") + ", Servo and EEPROM" + (B.low ? ", sleep (the current asleep, the watchdog, waking)" : "") + ". Not modelled: the libraries for displays and sensors (they come in a later version)"
           + (A === "avr" && !B.ports ? `, the ${B.chip}'s registers (those of the ATmega328P and the ATtiny85 are)` : "") + (W.link ? "; the buck-boost converter is taken as a low-drop regulator, so below 3.4 V on VSYS the simulation gives less than the real board" : "") + ".";
       },
       build: (c, net, alloc, out, ctx) => {
@@ -5402,8 +5409,10 @@
         if (P.usb && c.params.power !== "ext") { const u = alloc(); out.push(Object.assign(in_("usb"), { kind: "V", nodes: [u, g], v: P.usb }), Object.assign(in_("usbr"), { kind: "R", nodes: [u, net(P.usbTo)], r: P.usbR })); }
         // a Schottky diode from the USB supply to the board's own (the Pico's VBUS to VSYS)
         if (P.link) out.push(Object.assign(in_(P.link.id), { kind: "D", nodes: [net(P.link.from), net(P.link.to)], is: 1e-6, n: 1.05 }));
-        const reg = (id, i, o, r) => out.push(Object.assign(in_(id), { kind: "REG", nodes: [i, o, g], model: regModel({ adj: 0, pol: 1, vref: r.v, iq: 5e-3, line: 3e-4, g: 100, ilim: r.max * 1.3, vdo: r.drop, vsat: 0.3 }) }));
-        P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) reg(r.id, net(r.in), net(r.out), r); });
+        const reg = (id, i, o, r) => out.push(Object.assign(in_(id), { kind: "REG", nodes: [i, o, g], model: regModel({ adj: 0, pol: 1, vref: r.v, iq: r.iq ? r.iq / 2 : 5e-3, rdiv: r.iq ? r.v / (r.iq / 2) : 0, line: 3e-4, g: 100, ilim: r.max * 1.3, vdo: r.drop, vsat: 0.3 }) }));
+        // each regulator with the capacitor the board has at its output (1 µF taken): with it the output follows its
+        // input in time when the supply comes up from nothing, and the solver is not asked for a jump
+        P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) { reg(r.id, net(r.in), net(r.out), r); out.push(Object.assign(in_(r.id + "c"), { kind: "C", nodes: [net(r.out), g], c: 1e-6 })); } });
         // the chip's own current, the reset pull-up
         out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
         const rst = net(G.rst), aref = net("AREF");

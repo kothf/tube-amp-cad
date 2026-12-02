@@ -6,6 +6,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.308.0] - 2026-12-02
+
+### Added
+- **Sleep modes.** A sketch can put its chip to sleep. AVR boards and bare chips: `<avr/sleep.h>` (`set_sleep_mode()`,
+  `sleep_enable()`, `sleep_cpu()`, `sleep_mode()`, `sleep_bod_disable()`), the watchdog of `<avr/wdt.h>` as a reset or
+  as an alarm clock (`WDTCSR`/`WDTCR` with `WDIE`, `ISR(WDT_vect)`), the registers `SMCR`, `MCUSR`, `ADCSRA`, `PRR`,
+  and the LowPower library. Interrupts, pin changes and the watchdog wake the chip; `millis()` and the timers stand
+  still in every sleep but idle, as on the real chip. ESP32: timer, ext0 and ext1 wake-up sources, light sleep, and
+  deep sleep that starts the sketch again with its `RTC_DATA_ATTR` variables kept and the wake-up cause readable.
+  ESP8266: `ESP.deepSleep()`, which wakes only with D0 joined to RST. A watchdog reset restarts the sketch and sets
+  `WDRF` in `MCUSR`.
+- **The chip's current asleep.** In the Transient run the board's supply current follows the sketch: the datasheet's
+  typical figure for the sleep mode, plus the watchdog, the brown-out detector and the converter when they are left
+  on, plus what the board's regulator, USB chip and lamp take whatever the chip does.
+- **Battery life.** After a run of a sketch that sleeps, the Serial monitor gives the share of the time asleep, the
+  board's current asleep, awake and on average, and for each battery of the circuit its average current over whole
+  sleep-and-wake cycles and how long its charge lasts. A note says so when the converter was left on in sleep, when
+  nothing is set to wake the chip, and when an ESP8266's D0 is not joined to RST.
+- **Batteries:** a CR2032 coin cell, 2 and 3 AAA, 3 AA, a 1000 mAh LiPo.
+- **Examples:** *Sleep: wake by the watchdog, battery life*, *ATtiny85: blink from a coin cell, asleep between*,
+  *ESP32: deep sleep, wake by its timer*, *ESP8266: deep sleep (D0 joined to RST)*.
+
+### Changed
+- The Arduino Nano takes 22 mA and the Pro Mini 5 V 16 mA at rest (they stood at the UNO's 45 mA). The Pro Mini's
+  and the D1 mini's regulators take their own small currents (0.1 mA and 50 µA) instead of 5 mA, and so does the 3.3 V
+  regulator of the UNO, Nano and their kin (0.1 mA instead of 6 mA).
+- A board's regulators have their output capacitor, so a Transient run that starts from zero brings the board's
+  supply up in time instead of asking the solver for a jump (two amplifier-control examples did not start from zero
+  once the boards' currents changed).
+- Code tab: when a sketch prints nothing, the Serial monitor's note takes the monitor's empty room, so a long note
+  is not cut off.
+
 ## [3.307.0] - 2026-12-02
 
 ### Added

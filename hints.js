@@ -355,7 +355,7 @@
     "eye.model": "The tube: 6E5 and 6Е5С (sharp cutoff, the shadow shut at −8 V), 6U5 (remote cutoff, shut at −22 V: a wider range of signal), EM84 / 6Е3П (two bars meeting at −22 V), 6Е1П (noval fan, the shadow widening as the grid goes negative).",
     "hgrect.model": "83: full-wave, 225 mA, 1400 V peak inverse, 5 V 3 A filament. 866A: half-wave, anode on the top cap, 250 mA, 5000 V, 2.5 V 5 A filament.",
     "lamp.model": "The lamp: #47 and #44 pilot lamps (6.3 V), #1869 (10 V 14 mA), #327 (28 V 40 mA), a 60 W 230 V bulb for a dim-bulb tester.",
-    "battery.model": "The battery: a 9 V PP3, AA cells and packs, Li-ion 18650 cells and packs, a 12 V lead-acid.",
+    "battery.model": "The battery: a 9 V PP3, AA and AAA cells and packs, a CR2032 coin cell, a LiPo, Li-ion 18650 cells and packs, a 12 V lead-acid. With a sketch that sleeps, the Code tab gives how long it lasts.",
     "battery.charge": "How much charge is left: the open-circuit voltage follows the chemistry's discharge curve and the internal resistance grows near empty.",
     "meter.kind": "Ammeter: the movement in series with what it measures. Voltmeter: the movement and its multiplier across it (1 kΩ/V). VU meter: across a line, 7.5 kΩ.",
     "meter.fs": "The current or voltage that sends the needle to the end of its scale.",
