@@ -802,6 +802,15 @@ the circuit that was on the sheet.
     line of help, your own functions and variables; *Pin names* writes the
     `const int … = …;` lines for every wired pin, and a constant that no
     longer matches the wiring gets a warning (*Pin names* puts it right);
+  - a pin planner (*Pins*): every pin of the board with what it can do, what
+    the circuit wires to it and what the sketch uses it for (found by a dry
+    run of the sketch, so pins worked out in the code count too); conflicts
+    are listed and noted under the editor: `analogWrite()` on a pin whose
+    timer Servo, `tone()` or IRremote takes, `analogRead()` on the ESP32's
+    ADC2 in a sketch with Wi-Fi, an output or pull-up on an input-only pin,
+    a second job on an I²C, SPI or serial pin, a wired strapping pin, a pin
+    used but not wired; *Find a free pin for* a job offers the free pins,
+    the plain ones first, and writes the chosen one at the caret;
   - several boards on one sheet: a tab per board with a dot on the one whose
     sketch has an error, a *Name* for each board (drawn over it), the edited
     board framed on the sheet, double-click on a board opens its sketch, the

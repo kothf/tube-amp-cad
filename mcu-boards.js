@@ -402,6 +402,17 @@
     Object.keys(UARTS[b.id] || {}).forEach(n => { u[n] = UARTS[b.id][n].map(k => (k && b.pin(k) ? k : null)); });
     b.uarts = u; b.usbSerial = USB_SERIAL.has(b.id); b.remapUart = b.arch === "esp32";
   });
+  // What shares what, for the pin planner (mcu-pins.js). timers: which hardware timer makes analogWrite()'s PWM on
+  // each pin, and which one the Servo library, tone() and IRremote's receiver take for themselves (the cores' and
+  // the libraries' own choices); a pin's PWM stops while its timer is taken. adc2: the analogue inputs of the
+  // second converter, which the radio uses while Wi-Fi runs.
+  const T328 = { pins: { D5: 0, D6: 0, D9: 1, D10: 1, D3: 2, D11: 2 }, servo: 1, tone: 2, ir: 2, clock: 0 };
+  const TIMERS = { uno: T328, nano: T328, promini5: T328, promini3: T328,
+    mega: { pins: { D4: 0, D13: 0, D11: 1, D12: 1, D9: 2, D10: 2, D2: 3, D3: 3, D5: 3, D6: 4, D7: 4, D8: 4, D44: 5, D45: 5, D46: 5 }, servo: 5, tone: 2, ir: 2, clock: 0 },
+    leonardo: { pins: { D3: 0, D11: 0, D9: 1, D10: 1, D5: 3, D6: 4, D13: 4 }, servo: 1, tone: 3, clock: 0 } };
+  TIMERS.micro = TIMERS.leonardo;
+  const ADC2 = { esp32: p => p.adc >= 10, wroom32e: p => p.adc >= 10, esp32s3: p => p.adc >= 10, esp32c3: p => p.adc === 5 };
+  LIST.forEach(b => { b.timers = TIMERS[b.id] || null; b.adc2 = ADC2[b.id] ? b.pins.filter(p => p.adc !== undefined && ADC2[b.id](p)).map(p => p.key) : []; });
   const MAP = new Map(LIST.map(b => [b.id, b]));
   root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO };
 })(typeof window !== "undefined" ? window : globalThis);

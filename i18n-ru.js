@@ -1527,6 +1527,31 @@
     "Top": "Сверху",
     "Drawing": "Рисунок",
     "Pin names": "Имена выводов",
+    "The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job": "Планировщик выводов: каждый вывод платы, что он умеет, что к нему подключено и как его использует скетч; конфликты (занятый вывод начальной загрузки, таймер, нужный двоим, ADC2 у ESP32 при работе Wi-Fi) и свободный вывод под задачу",
+    "Close the pin planner and show the serial monitor again": "Закрыть планировщик выводов и снова показать монитор порта",
+    "Find a free pin for": "Найти свободный вывод:",
+    "Choose a job…": "Выберите задачу…",
+    "A digital output": "цифровой выход",
+    "A digital input": "цифровой вход",
+    "A PWM output": "выход ШИМ",
+    "An analogue input": "аналоговый вход",
+    "An interrupt input": "вход прерывания",
+    "A DAC output": "выход ЦАП",
+    "I²C (SDA and SCL)": "I²C (SDA и SCL)",
+    "Show every pin": "Показать все выводы",
+    "Also the pins that are neither wired nor used by the sketch, with what each can do": "Также выводы, которые не подключены и не используются скетчем, и что каждый умеет",
+    "Board pin": "Вывод платы",
+    "Can do": "Умеет",
+    "Wired to": "Подключено",
+    "Used by the sketch as": "В скетче",
+    "Conflict": "Конфликт",
+    "Check": "Проверить",
+    "No pin is wired or used by the sketch yet. Tick Show every pin to see what each one can do.": "Пока ни один вывод не подключён и не используется скетчем. Отметьте «Показать все выводы», чтобы увидеть, что умеет каждый.",
+    "With a catch:": "С оговоркой:",
+    "No plain free pin is left.": "Свободных выводов без оговорок не осталось.",
+    "Show this pin in the table": "Показать этот вывод в таблице",
+    "Pin conflicts": "Конфликты выводов",
+    "Conflicts and the board's pins": "Конфликты и выводы платы",
     "Pin numbers": "Номера выводов",
     "Pins sit on the sheet's grid (10), the drawing on half of it. The cross marks the part's centre: it turns and is placed about it.": "Выводы стоят на сетке листа (10), рисунок на половине шага. Крест отмечает центр детали: вокруг него она поворачивается и ставится.",
     "Number": "Номер",
@@ -3329,6 +3354,15 @@
     .replace(/ \(with a (\d+) mm shield\)/, " (с экраном $1 мм)").replace(/ \(with a (\d+) mm valve clamp\)/, " (с прижимом лампы $1 мм)").replace(/ \(screws (\d+) mm apart across the diagonal\)/, " (винты через $1 мм по диагонали)");
   // an outline in words (board-outline.js describe): "round Ø60 mm", "custom shape 120 × 90 mm, 2 cut-outs", "100 × 60 mm, corners R5"
   const ruOutline = d => d.replace(/^round Ø([\d.]+) mm/, "круглая Ø$1 мм").replace(/^custom shape ([\d.]+ × [\d.]+) mm/, "своя форма $1 мм").replace(/^([\d.]+ × [\d.]+) mm/, "$1 мм").replace(/, corners R([\d.]+)/, ", углы R$1").replace(/, (\d+) cut-outs?/, ", вырезов: $1");
+  // the pin planner's words (mcu-pins.js): what a pin can do, what a sketch uses it for
+  const PIN_CAN = { "interrupt": "прерывание", "input only": "только вход", "analogue input only": "только аналоговый вход", "strapping": "начальная загрузка", "PWM": "ШИМ", "DAC": "ЦАП", "LED": "светодиод" };
+  const ruPinCan = s => s.split(", ").map(q => PIN_CAN[q] || q.replace(/^timer (\d)$/, "таймер $1").replace(/^ADC/, "АЦП")).join(", ");
+  const PIN_ROLE = { "output": "выход", "input": "вход", "input with pull-up": "вход с подтяжкой к питанию", "input with pull-down": "вход с подтяжкой к земле", "read": "чтение", "written, but never made an OUTPUT": "запись без режима OUTPUT", "analogue input": "аналоговый вход", "PWM": "ШИМ", "DAC": "ЦАП", "servo": "сервопривод", "interrupt": "прерывание",
+    "I²C data (SDA)": "данные I²C (SDA)", "I²C clock (SCL)": "такт I²C (SCL)", "SPI clock": "такт SPI", "Serial receive": "приём Serial", "Serial transmit": "передача Serial", "a library's pin": "вывод библиотеки" };
+  const ruPinRoles = s => s.split(", ").map(q => PIN_ROLE[q] || q).join(", ");
+  const ruNetWord = s => s.replace(/^net /, "цепь ").replace(/^a wire$/, "провод");
+  const ruBootFail = s => s.replace("the chip waits in its bootloader for an upload", "микросхема ждёт загрузки в загрузчике").replace("the chip sets its flash supply to 1.8 V and cannot read its program", "микросхема ставит питание флеш-памяти 1,8 В и не может прочитать программу")
+    .replace("the chip does not start its program", "микросхема не запускает программу").replace("the chip tries to start from an SD card", "микросхема пытается запуститься с SD-карты");
   const patterns = [
     [/^(\d+) stages? learned from your circuits\.$/, "Каскадов, выученных из ваших схем: $1."],
     [/^Ready to run · (\d+) notes?$/, "Готов к запуску · замечаний: $1"],
@@ -3350,6 +3384,47 @@
     [/^(\d+) pin constants? written, (\d+) pin constants? set to the wiring\.$/, "Записано констант выводов: $1, исправлено по схеме: $2."],
     [/^(\d+) pin constants? set to the wiring\.$/, "Исправлено констант выводов по схеме: $1."],
     [/^(\d+) pin constants? written\.$/, "Записано констант выводов: $1."],
+    // the pin planner (mcu-pins.js): its status, the lists of what a pin can do and is used for, the conflicts
+    [/^Pins · (\d+)$/, "Выводы · $1"],
+    [/^Go to line (\d+)$/, "Перейти к строке $1"],
+    [/^Write (\S+) at the caret in the sketch$/, "Вписать $1 в скетч на месте курсора"],
+    [/^(\S+) written at the caret in the sketch \((.+)\)$/, "$1 вписано в скетч на месте курсора ($2)"],
+    [/^No free pin of the (.+) can do this: every one that could is wired or used by the sketch\.$/, "На плате $1 нет свободного вывода для этого: все подходящие подключены или заняты скетчем."],
+    [/^(No conflicts found|[\d a-z,]+?) · (\d+) pins? in use of (\d+)(?: · (.+))?$/, (m, a, n, all, tail) => {
+      const head = a === "No conflicts found" ? "Конфликтов не найдено" : a.replace(/(\d+) conflicts?/, "конфликтов: $1").replace(/(\d+) things? to check/, "проверить: $1").replace(/(\d+) notes?/, "замечаний: $1");
+      const t = !tail ? "" : " · " + tail.replace(/^the sketch has an error(?: in line (\d+))?, so only the wiring is shown$/, (q, l) => `в скетче ошибка${l ? ` в строке ${l}` : ""}, поэтому показаны только подключения`).replace(/^no sketch yet, so only the wiring is shown$/, "скетча пока нет, поэтому показаны только подключения");
+      return `${head[0].toUpperCase()}${head.slice(1)} · занято выводов: ${n} из ${all}${t}`;
+    }],
+    [/^(?:(?:PWM|ADC[12]?|DAC|interrupt|input only|analogue input only|strapping|LED|RX|TX|SDA|SCL|MOSI|MISO|SCK|SS|timer \d)(?:, (?=.)|$))+$/, m => ruPinCan(m)],
+    [/^(?:(?:output|input with pull-up|input with pull-down|input|read|written, but never made an OUTPUT|analogue input|PWM|DAC|tone\(\)|servo|interrupt|I²C data \(SDA\)|I²C clock \(SCL\)|SPI clock|SPI MISO|SPI MOSI|Serial receive|Serial transmit|a library's pin)(?:, (?=.)|$))+$/, m => ruPinRoles(m)],
+    [/^\(((?:(?:read at reset|strapping pin|the serial line|the USB line|ADC2: not while Wi-Fi runs|the board's LED is on it|also [A-Z]+|an analogue input|a PWM pin|an interrupt pin|no pull-up inside|timer \d is taken|the board's I²C pins, free|taken: .+ (?:is|are) already in use)(?:; |(?=\)$)))+)\)$/, (m, a) => "(" + a.split("; ").map(q => q.replace("read at reset", "читается при сбросе").replace("strapping pin", "вывод начальной загрузки").replace("the serial line", "линия последовательного порта").replace("the USB line", "линия USB")
+      .replace("ADC2: not while Wi-Fi runs", "ADC2: не при работе Wi-Fi").replace("the board's LED is on it", "на нём светодиод платы").replace(/^also /, "также ").replace("an analogue input", "аналоговый вход").replace("a PWM pin", "вывод ШИМ").replace("an interrupt pin", "вывод прерывания")
+      .replace("no pull-up inside", "нет внутренней подтяжки").replace(/timer (\d) is taken/, "таймер $1 занят").replace("the board's I²C pins, free", "выводы I²C платы, свободны").replace(/^taken: (.+) (?:is|are) already in use$/, "заняты: $1")).join("; ") + ")"],
+    [/^(\S+) is read as the chip leaves reset and has to be (high|low) then, or (.+)\. What is wired here \((.+)\) must not hold it (?:high|low) at switch-on; a run checks it$/, (m, p, lv, fail, what) => `${p} читается, когда микросхема выходит из сброса, и должен быть в этот момент в ${lv === "high" ? "высоком" : "низком"} уровне, иначе ${ruBootFail(fail)}. То, что подключено (${ruNetWord(what)}), не должно при включении держать его в ${lv === "high" ? "низком" : "высоком"} уровне; запуск это проверяет`],
+    [/^(\S+) is a strapping pin: the chip reads it as it leaves reset\. Keep loads that pull it one way off it, or take another pin$/, "$1 — вывод начальной загрузки: микросхема читает его при выходе из сброса. Не вешайте на него нагрузку, которая тянет его в одну сторону, или возьмите другой вывод"],
+    [/^(\S+) is an input only: it cannot drive anything, and the sketch uses it as (.+)$/, (m, p, r) => `${p} — только вход: управлять он ничем не может, а скетч использует его как ${ruPinRoles(r)}`],
+    [/^(\S+) is an analogue input only: analogRead\(\) works on it, the digital functions do not \(the sketch uses it as (.+)\)$/, (m, p, r) => `${p} — только аналоговый вход: analogRead() на нём работает, цифровые функции нет (скетч использует его как ${ruPinRoles(r)})`],
+    [/^(\S+) has no (pull-up|pull-down) inside: the sketch asks for one, so the pin floats\. Add a resistor in the circuit \(10 k\), or take another pin$/, (m, p, w) => `У ${p} нет внутренней подтяжки ${w === "pull-up" ? "к питанию" : "к земле"}: скетч её включает, поэтому вывод висит в воздухе. Добавьте резистор в схему (10 к) или возьмите другой вывод`],
+    [/^(\S+) is written with digitalWrite\(\) but never made an OUTPUT with pinMode\(\)$/, "В $1 пишут через digitalWrite(), но вывод не сделан выходом через pinMode()"],
+    [/^the sketch uses (\S+) \((.+)\), but nothing is wired to it$/, (m, p, r) => `скетч использует ${p} (${ruPinRoles(r)}), но к нему ничего не подключено`],
+    [/^(\S+) is wired \((.+)\), but the sketch never touches it$/, (m, p, w) => `${p} подключён (${ruNetWord(w)}), но скетч его не трогает`],
+    [/^(\S+) is (.+), and the sketch also uses it as (.+): one of the two has to move$/, (m, p, a, b) => `${p} — это ${ruPinRoles(a.replace(/ and /g, ", "))}, а скетч использует его ещё и как ${ruPinRoles(b)}: одно из двух нужно перенести`],
+    [/^(\S+) drives a servo and is also (written with analogWrite\(\)|used by tone\(\)): the two fight over the pin$/, (m, p, w) => `${p} управляет сервоприводом и к тому же ${/analogWrite/.test(w) ? "получает analogWrite()" : "используется в tone()"}: они мешают друг другу`],
+    [/^(\S+) is read with analogRead\(\) and also driven as (.+)$/, (m, p, r) => `${p} читается через analogRead() и к тому же работает как ${ruPinRoles(r)}`],
+    [/^(\S+) carries Serial \(and the upload over USB\): what is wired here \((.+)\) shares the line with the USB chip and can garble both$/, (m, p, w) => `${p} — линия Serial (и загрузки по USB): то, что подключено (${ruNetWord(w)}), делит линию с микросхемой USB и может испортить и то, и другое`],
+    [/^(\S+) is also the serial line of the USB upload: what is wired here \((.+)\) may have to come off while a sketch is uploaded$/, (m, p, w) => `${p} — ещё и линия загрузки по USB: то, что подключено (${ruNetWord(w)}), возможно, придётся отключать на время загрузки скетча`],
+    [/^analogWrite\(\) on (.+) does not work while a servo is attached: the Servo library takes timer (\d), which makes the PWM of (.+)\. Free PWM pins on other timers: (.+)$/, (m, a, n, b, f) => `analogWrite() на ${a} не работает, пока подключён сервопривод: библиотека Servo занимает таймер ${n}, который делает ШИМ на ${b}. Свободные выводы ШИМ на других таймерах: ${f === "none" ? "нет" : f}`],
+    [/^analogWrite\(\) on (.+) stops while tone\(\) plays: tone\(\) takes timer (\d), which makes the PWM of (.+)\. Free PWM pins on other timers: (.+)$/, (m, a, n, b, f) => `analogWrite() на ${a} останавливается, пока звучит tone(): tone() занимает таймер ${n}, который делает ШИМ на ${b}. Свободные выводы ШИМ на других таймерах: ${f === "none" ? "нет" : f}`],
+    [/^analogWrite\(\) on (.+) does not work with IRremote: its receiver takes timer (\d)\. Free PWM pins on other timers: (.+)$/, (m, a, n, f) => `analogWrite() на ${a} не работает вместе с IRremote: её приёмник занимает таймер ${n}. Свободные выводы ШИМ на других таймерах: ${f === "none" ? "нет" : f}`],
+    [/^tone\(\) and IRremote both need timer (\d): the remote stops being heard while a tone plays \(and the tone is off pitch\)$/, "tone() и IRremote нужен один и тот же таймер $1: пока звучит тон, пульт не слышен (а тон звучит не на своей частоте)"],
+    [/^the Servo library and IRremote both need timer (\d)$/, "Библиотеке Servo и IRremote нужен один и тот же таймер $1"],
+    [/^tone\(\) and the Servo library both need timer (\d)$/, "tone() и библиотеке Servo нужен один и тот же таймер $1"],
+    [/^the sketch sets timer (\d)'s registers: millis\(\), micros\(\) and delay\(\) run on this timer and change their speed with it$/, "скетч меняет регистры таймера $1: на этом таймере работают millis(), micros() и delay(), их скорость изменится вместе с ним"],
+    [/^the sketch sets timer (\d)'s registers: analogWrite\(\) on (.+) changes its frequency with them \(timer \d makes the PWM of (.+)\)$/, "скетч меняет регистры таймера $1: частота analogWrite() на $2 изменится вместе с ними (таймер $1 делает ШИМ на $3)"],
+    [/^the sketch sets timer (\d)'s registers, and the Servo library runs on that timer$/, "скетч меняет регистры таймера $1, а на этом таймере работает библиотека Servo"],
+    [/^analogRead\(\) on (.+) fails while Wi-Fi runs: (?:this pin is|these pins are) on the second converter \(ADC2\), which the radio uses\. Free pins on ADC1: (.+)$/, (m, a, f) => `analogRead() на ${a} не работает, пока включён Wi-Fi: это второй преобразователь (ADC2), его занимает радио. Свободные выводы ADC1: ${f === "none" ? "нет" : f}`],
+    [/^(\S+) is the chip's own SPI select: as an input that goes low it switches SPI out of master mode\. Make it an OUTPUT, or use it as the chip select$/, "$1 — собственный вывод выбора SPI микросхемы: как вход, ушедший в низкий уровень, он выводит SPI из режима ведущего. Сделайте его выходом или используйте как выбор микросхемы"],
+    [/^run without the circuit, the sketch stops in line (\d+) \((.+)\): what it uses after that is not shown$/, "при запуске без схемы скетч останавливается в строке $1 ($2): что он использует дальше, не показано"],
     [/^Enter sends to (\S+)$/, "Enter отправляет плате $1"],
     [/^(Serial\d) sends on (\S+) to (.+)\.$/, "$1 передаёт по выводу $2 на $3."],
     [/^(Serial\d) hears (.+) on (\S+)\.$/, "$1 слышит $2 по выводу $3."],

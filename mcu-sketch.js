@@ -611,7 +611,10 @@
   };
 
   let lastNames = null;
-  function generate(ast, board, stubNames) {
+  // dry: for the pin planner's dry run every if and switch goes through $.br / $.sw, which can send the run down
+  // a side it never took (makeRun)
+  function generate(ast, board, stubNames, dry) {
+    let brN = 0;
     const W = { int: board.int, dbl: board.dbl }, BT = P.baseTypes(W);
     const INT = BT.int, LONG = BT.long, ULONG = BT["unsigned long"], DBL = BT.double, FLT = BT.float, CHAR = BT.char, BOOL = T.bool, VOID = T.void, STR = T.string, CSTR = T.cstr;
     const C = +(board.cost.stmt).toPrecision(4);
@@ -1274,7 +1277,7 @@
         case "Vars": L.push(`$.l=${n.tok.line};`); n.decls.forEach(v => declVar(v, false, L)); return;
         case "Expr": L.push(`${tick(n)}${ex(n.e).c};`); return;
         case "If": {
-          L.push(`${tick(n)}if(${cond(ex(n.c), n.tok)}){`); scopes.push(new Map()); st(n.a, L); scopes.pop(); L.push("}");
+          L.push(dry ? `${tick(n)}if($.br(${brN++},${cond(ex(n.c), n.tok)})){` : `${tick(n)}if(${cond(ex(n.c), n.tok)}){`); scopes.push(new Map()); st(n.a, L); scopes.pop(); L.push("}");
           if (n.b) { L.push("else{"); scopes.push(new Map()); st(n.b, L); scopes.pop(); L.push("}"); }
           return;
         }
@@ -1289,6 +1292,7 @@
         }
         case "Switch": {
           const d = ex(n.d); if (!isInt(d.t)) fail("switch needs an integer", n.tok);
+          const at = L.length, id = brN++;
           L.push(`${tick(n)}switch(${d.c}){`);
           const seen = new Set();
           n.cases.forEach(cs => {
@@ -1296,6 +1300,7 @@
             else L.push("default:");
             if (cs.body.length) { scopes.push(new Map()); L.push("{"); cs.body.forEach(q => st(q, L)); L.push("}"); scopes.pop(); }
           });
+          if (dry) L[at] = `${tick(n)}switch($.sw(${id},${d.c},[${[...seen].join(",")}])){`;
           L.push("}"); return;
         }
         case "Break": L.push("break;"); return;
@@ -1392,8 +1397,25 @@
 
   function makeRun(factory, board, host, opts) {
     opts = opts || {};
+    // the pin planner's dry run goes on past a pin that cannot do what is asked of it: the planner says so itself
+    if (opts.dry) { const real = board; board = Object.assign(Object.create(real), { canOutput: () => true, canPull: () => true, pinOf: n => real.pinOf(n) || (real.pins.find(q => q.n === n) || { key: null }).key }); }
     const K = board.cost, avr = board.arch === "avr", esp = board.arch === "esp32", regs = !!board.ports;
     const $ = { t: 0, simT: 0, lim: 0, l: 0, act: false, loops: 0, host };
+    // a dry run's branches: once $.force is set, an if that went the same way three times and never the other is sent
+    // the other way (twice at most), and a switch is sent to each case it never reached, so the pins used only after
+    // an event the dry run cannot make (a remote's key, a byte received) are found too
+    const brs = new Map();
+    $.br = (i, c) => {
+      c = !!c; let b = brs.get(i); if (!b) brs.set(i, b = [0, 0, 0]);
+      if ($.force && b[c ? 1 : 0] >= 3 && b[c ? 0 : 1] === 0 && b[2] < 2) { b[2]++; return !c; }
+      b[c ? 1 : 0]++; return c;
+    };
+    $.sw = (i, v, cases) => {
+      let b = brs.get(i); if (!b) brs.set(i, b = { seen: new Set(), n: 0 });
+      b.n++;
+      if ($.force && b.n > 3) { const to = cases.find(q => !b.seen.has(q)); if (to !== undefined) { b.seen.add(to); return to; } }
+      b.seen.add(v); return v;
+    };
     const err = msg => new SketchError(msg, $.l);
     $.err = err;
     $.idiv = (a, b) => { if (b === 0) throw err("division by zero"); return Math.trunc(a / b); };
@@ -1428,7 +1450,10 @@
     const ports = [];
     const makeSer = port => {
       const ser = { port, name: "Serial" + (port || ""), baud: 0, out: [], size: 0, inbuf: "", timeout: 1 };
-      ser.begin = (baud, rx, tx) => { ser.baud = baud; if (rx !== undefined && rx >= 0) ser.rxPin = rx; if (tx !== undefined && tx >= 0) ser.txPin = tx; $.t += K.call; };
+      ser.begin = (baud, rx, tx) => {
+        ser.baud = baud; if (rx !== undefined && rx >= 0) ser.rxPin = rx; if (tx !== undefined && tx >= 0) ser.txPin = tx; $.t += K.call;
+        if (host.use) { const u = (board.uarts || {})[port] || [], key = (n, d) => (n !== undefined ? board.pinOf(n) : d); [key(ser.rxPin, u[0]), key(ser.txPin, u[1])].forEach((k, i) => { if (k) host.use(k, i ? "tx" : "rx", $.l); }); }
+      };
       ser.setTimeout = ms => { ser.timeout = ms / 1000; };
       ser.p = s => {
         if (!ser.baud) { warn(`${ser.name}.print before ${ser.name}.begin(): nothing is sent`); return 0; }
@@ -1455,6 +1480,8 @@
     $.port = n => ports[n] || (ports[n] = makeSer(n));
 
     // pins
+    // what a pin is used for, told to a host that asks (the pin planner's dry run, mcu-pins.js)
+    const use = (k, what) => { if (host.use) host.use(k, what, $.l); };
     const pin = p => { const k = board.pinOf(p); if (k === null) throw err((board.why && board.why(p)) || `pin ${p} does not exist on the ${board.name}`); return k; };
     const lastRead = new Map();
     const seen = (k, v) => { if (lastRead.get(k) !== v) { lastRead.set(k, v); $.act = true; } };
@@ -1466,6 +1493,7 @@
     const readPin = k => (modes.get(k) === MODE.OUTPUT && drove.get(k) === $.simT ? lvl.get(k) : host.read(k));
     $.pinMode = function* (p, m) {
       const k = pin(p); $.t += K.pinMode; if ($.t > $.simT) yield;
+      use(k, m === MODE.OUTPUT ? "out" : m === MODE.INPUT_PULLUP ? "pullup" : m === MODE.INPUT ? "in" : "pulldown");
       if (board.arch === "esp8266" && m >= 3) { if (m === 3) throw err("OUTPUT_OPEN_DRAIN is not in the simulation: use OUTPUT, or INPUT to let the pin go"); m = MODE.INPUT_PULLDOWN; }
       if (!board.canOutput(k) && m === MODE.OUTPUT) throw err(`${board.pinName(k)} is an input-only pin: it cannot be an OUTPUT`);
       if (!board.canPull(k, m)) warn(`${board.pinName(k)} has no internal ${m === MODE.INPUT_PULLDOWN ? "pull-down" : "pull-up"}: the pin floats unless the circuit pulls it`);
@@ -1480,6 +1508,7 @@
     $.digitalWrite = function* (p, v) {
       const k = pin(p); $.t += K.digitalWrite; if ($.t > $.simT) yield;
       const m = modes.get(k);
+      use(k, m === MODE.OUTPUT ? "out" : "dw");
       lvl.set(k, v ? 1 : 0);
       if (avr && ocOf.has(k)) ocDrop(k);    // digitalWrite takes the pin back from its timer
       // on an AVR, writing an input pin switches its pull-up; elsewhere it is remembered for when the pin becomes an output
@@ -1487,7 +1516,7 @@
       else host.write(k, v ? 1 : 0);
       $.act = true;
     };
-    $.digitalRead = p => { const k = pin(p); $.t += K.digitalRead; const v = readPin(k); seen(k, v); return v; };
+    $.digitalRead = p => { const k = pin(p); use(k, "din"); $.t += K.digitalRead; const v = readPin(k); seen(k, v); return v; };
     // the analogue inputs
     const ADC = board.adc || {}, ATT = ADC.att || null;   // ESP32: zero and full scale by attenuation (0, 2.5, 6, 11 dB), typical
     let aref = ADC.ref || 0, adcBits = board.adcBits, atten = 3;
@@ -1500,7 +1529,7 @@
     };
     $.analogSetAttenuation = a => { notEsp("analogSetAttenuation"); atten = Math.max(0, Math.min(3, a | 0)); };
     $.analogSetPinAttenuation = (p, a) => { notEsp("analogSetPinAttenuation"); pinAtten.set(pin(p), Math.max(0, Math.min(3, a | 0))); };
-    const adcPin = p => { const k = board.adcPin(p); if (k === null) throw err(`pin ${p} is not an analogue input on the ${board.name}`); return k; };
+    const adcPin = p => { const k = board.adcPin(p); if (k === null) throw err(`pin ${p} is not an analogue input on the ${board.name}`); use(k, "ain"); return k; };
     const scaleAdc = (raw, native) => (adcBits >= native ? raw * Math.pow(2, adcBits - native) : raw >> (native - adcBits));
     $.analogRead = function* (p) {
       const k = adcPin(p); if ($.t > $.simT) yield;
@@ -1543,6 +1572,7 @@
     };
     $.analogWrite = function* (p, v) {
       const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
+      use(k, board.dacBy === "analogWrite" && board.dac.includes(k) ? "dac" : "pwm");
       if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it has no PWM`);
       modes.set(k, MODE.OUTPUT); $.act = true;
       if (avr) {
@@ -1566,7 +1596,7 @@
     };
     $.tone = function* (p, f, dur) {
       const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
-      modes.set(k, MODE.OUTPUT); $.act = true;
+      modes.set(k, MODE.OUTPUT); $.act = true; use(k, "tone");
       if (!(f > 0)) { host.mode(k, MODE.OUTPUT); host.write(k, 0); return; }
       host.pwm(k, f, 0.5, dur > 0 ? $.simT + dur / 1000 : undefined);
     };
@@ -1579,7 +1609,7 @@
       notEsp("ledcAttach", noLedc); const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
       if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it has no PWM`);
       if (!(f > 0) || !(res >= 1 && res <= 20)) throw err(`ledcAttach(${p}, ${f}, ${res}): the frequency or the resolution is out of range`);
-      void ch; const c = { f, res: res | 0, duty: 0 }; ledPin.set(k, c); modes.set(k, MODE.OUTPUT); ledSet(k, c); $.act = true; return 1;
+      void ch; const c = { f, res: res | 0, duty: 0 }; use(k, "pwm"); ledPin.set(k, c); modes.set(k, MODE.OUTPUT); ledSet(k, c); $.act = true; return 1;
     };
     $.ledcSetup = (ch, f, res) => { notEsp("ledcSetup", noLedc); ledCh.set(ch, { f, res: res | 0, duty: 0, pins: [] }); return f; };
     $.ledcAttachPin = function* (p, ch) {
@@ -1604,11 +1634,12 @@
     $.dacWrite = function* (p, v) {
       notEsp("dacWrite", board.dacBy === "analogWrite" ? "on this board analogWrite(DAC, value)" : "this board has no DAC");
       const k = pin(p); $.t += K.analogWrite; if ($.t > $.simT) yield;
+      use(k, "dac");
       if (!board.dac || !board.dac.includes(k)) throw err(`${board.pinName(k)} has no DAC${board.dac && board.dac.length ? ` (the DAC pins are ${board.dac.map(q => board.pinName(q)).join(" and ")})` : " (this board has none)"}`);
       modes.set(k, MODE.OUTPUT); host.dac(k, Math.max(0, Math.min(255, v | 0)) / 255); $.act = true;
     };
     // the display libraries' objects (mcu-libs.js)
-    $.L = root.McuLibs ? root.McuLibs.runtime({ $, host, board, K, pin, warn, err, listen: (k, fn) => { if (fn) taps.set(k, fn); else taps.delete(k); rewatch(); if (fn) watch.set(k, host.read(k)); } }) : null;
+    $.L = root.McuLibs ? root.McuLibs.runtime({ $, host, board, K, pin: p => { const k = pin(p); use(k, "lib"); return k; }, warn, err, listen: (k, fn) => { if (fn) taps.set(k, fn); else taps.delete(k); rewatch(); if (fn) watch.set(k, host.read(k)); } }) : null;
     $.dacDisable = function* (p) { const k = pin(p); if ($.t > $.simT) yield; host.mode(k, MODE.INPUT); modes.set(k, MODE.INPUT); $.act = true; };
     // time
     $.delay = function* (ms) {
@@ -1687,7 +1718,7 @@
       $.t += K.call;
       const k = irqKey(n), md = (board.irqModes || [])[mode];
       if (md === undefined || md === null) throw err(`attachInterrupt(): the mode is ${board.irqNames || "RISING, FALLING or CHANGE"}`);
-      irq.set(k, { fn, mode: md }); rewatch(); watch.set(k, host.read(k));
+      use(k, "irq"); irq.set(k, { fn, mode: md }); rewatch(); watch.set(k, host.read(k));
       if (regs) { reg.EIMSK |= 1 << n; reg.EICRA = (reg.EICRA & ~(3 << (2 * n))) | (md << (2 * n)); }
     };
     $.detachInterrupt = n => { $.t += K.call; irq.delete(irqKey(n)); rewatch(); if (regs) reg.EIMSK &= ~(1 << n); };
@@ -1701,7 +1732,7 @@
     }
     $.pulseIn = function* (p, state, timeout) {
       if (inIsr) throw err("pulseIn() waits: it does not work inside an interrupt routine");
-      const k = pin(p), st = state ? 1 : 0; $.t += K.call; if ($.t > $.simT) yield;
+      const k = pin(p), st = state ? 1 : 0; use(k, "din"); $.t += K.call; if ($.t > $.simT) yield;
       const end = $.t + (timeout === undefined ? 1 : Math.max(0, timeout) * 1e-6);
       if (!(yield* until(k, 1 - st, end)) || !(yield* until(k, st, end))) return 0;
       const t0 = $.t;
@@ -1860,13 +1891,13 @@
           if (m[1] === "DDR") {
             if (b === (out ? 1 : 0) || (!b && !modes.has(k))) return;
             const md = b ? MODE.OUTPUT : lvl.get(k) ? MODE.INPUT_PULLUP : MODE.INPUT;
-            modes.set(k, md); host.latch(k, lvl.get(k) || 0); host.mode(k, md);
+            modes.set(k, md); use(k, b ? "out" : md === MODE.INPUT_PULLUP ? "pullup" : "in"); host.latch(k, lvl.get(k) || 0); host.mode(k, md);
             if (b && ocOf.has(k)) tmApply(ocOf.get(k).n);
           } else {
             if (b === (lvl.get(k) || 0)) return;
             lvl.set(k, b);
             if (out) { if (!ocOn.has(k)) host.write(k, b); else host.latch(k, b); }
-            else { modes.set(k, b ? MODE.INPUT_PULLUP : MODE.INPUT); host.latch(k, b); host.mode(k, b ? MODE.INPUT_PULLUP : MODE.INPUT); }
+            else { modes.set(k, b ? MODE.INPUT_PULLUP : MODE.INPUT); if (b) use(k, "pullup"); host.latch(k, b); host.mode(k, b ? MODE.INPUT_PULLUP : MODE.INPUT); }
           }
           $.act = true;
         });
@@ -1950,6 +1981,7 @@
       out() { host.pwm(this.k, this.hz, this.us * 1e-6 * this.hz); $.act = true; },
       attach: function* (p, mn, mx) {
         const k = pin(p); $.t += K.pinMode; if ($.t > $.simT) yield;
+        use(k, "servo");
         if (!board.canOutput(k)) throw err(`${board.pinName(k)} is an input-only pin: it cannot drive a servo`);
         if (mn !== undefined) { this.min = mn; if (mx !== undefined) this.max = mx; if (!(this.max > this.min && this.min > 0)) throw err(`Servo.attach(${p}, ${mn}, ${mx}): the pulse limits are in microseconds, the least first (544 and 2400 by default)`); }
         this.k = k; this.us = Math.max(this.min, Math.min(this.max, this.us)); servos.add(this); modes.set(k, MODE.OUTPUT); if (avr && ocOf.has(k)) ocDrop(k); this.out();
@@ -2036,8 +2068,8 @@
 
   // compile(code, board): board from mcu-boards.js (its widths, constants, costs and pins)
   const cache = new Map();
-  function compile(code, board) {
-    const key = board.id + "\n" + code, hit = cache.get(key);
+  function compile(code, board, opts) {
+    const dry = !!(opts && opts.dry), key = (dry ? "dry " : "") + board.id + "\n" + code, hit = cache.get(key);
     if (hit) return hit;
     const warnings = [];
     let res;
@@ -2084,7 +2116,7 @@
       }
       const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
-      const js = generate(ast, board, stubNames);
+      const js = generate(ast, board, stubNames, dry);
       const factory = new Function("$", js);
       res = { ok: true, errors: [], warnings, js, names: lastNames, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };
     } catch (e) {

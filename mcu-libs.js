@@ -294,6 +294,7 @@
         const scl = a !== undefined && b !== undefined && !avr ? b : which ? board.consts.SCL1 : board.consts.SCL;
         if (sda === undefined || scl === undefined) throw ctx.err("this board has no second I²C bus in the simulation");
         W.sda = ctx.pin(sda); W.scl = ctx.pin(scl); W.began = true;
+        if (host.use) { host.use(W.sda, "sda", $.l); host.use(W.scl, "scl", $.l); }
         wait(K.call);
         yield* od(W.sda, false); yield* od(W.scl, false);
       };
@@ -818,7 +819,7 @@
     const SPI = (() => {
       const o = { hz: 4e6, lsb: false, began: false };
       const P = () => ({ sck: ctx.pin(o.pins ? o.pins[0] : board.consts.SCK), miso: ctx.pin(o.pins ? o.pins[1] : board.consts.MISO), mosi: ctx.pin(o.pins ? o.pins[2] : board.consts.MOSI) });
-      o.begin = function* (sck, miso, mosi) { if (sck !== undefined && mosi !== undefined && !avr) o.pins = [sck, miso, mosi]; const p = P(); o.began = true; wait(K.pinMode * 3); yield* out(p.sck, 0); yield* out(p.mosi, 0); host.mode(p.miso, 0); };
+      o.begin = function* (sck, miso, mosi) { if (sck !== undefined && mosi !== undefined && !avr) o.pins = [sck, miso, mosi]; const p = P(); o.began = true; if (host.use) ["sck", "miso", "mosi"].forEach(q => host.use(p[q], q, $.l)); wait(K.pinMode * 3); yield* out(p.sck, 0); yield* out(p.mosi, 0); host.mode(p.miso, 0); };
       o.end = function* () { o.began = false; };
       o.beginTransaction = function* (st) { if (st && st.hz) { o.hz = st.hz; o.lsb = !!st.lsb; if (st.mode === 1 || st.mode === 2) warn(`SPI mode ${st.mode}: the chips here read the data as the clock rises (mode 0 or 3)`); } };
       o.endTransaction = function* () {};

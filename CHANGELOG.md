@@ -6,6 +6,29 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.298.0] - 2026-12-02
+
+### Added
+
+- **Pin planner** in the Code tab (*Pins*): every pin of the board with what it
+  can do (PWM and its timer, analogue input, interrupt, I²C, SPI, serial,
+  strapping), what the circuit wires to it and what the sketch uses it for. The
+  uses come from a dry run of the sketch with made-up inputs, so a pin number
+  worked out in the code is found too; the dry run also takes each `if` the way
+  it never went, so code that waits for a remote's key or a byte on Serial
+  counts as well.
+- Conflicts the planner reports, also as notes under the editor and as a count
+  on the button: `analogWrite()` on a pin whose timer the Servo library,
+  `tone()` or IRremote takes (UNO, Nano, Pro Mini, Mega, Leonardo, Micro), a
+  timer's registers set by hand, `analogRead()` on the ESP32's ADC2 in a sketch
+  with Wi-Fi, an output or a pull-up asked of an input-only pin, a second job on
+  an I²C, SPI or serial pin, a wired strapping pin, a pin the sketch uses with
+  nothing wired to it, a wired pin the sketch never touches.
+- *Find a free pin for* a digital output or input, PWM, an analogue input, an
+  interrupt, a DAC or I²C: the pins that are neither wired nor used, the plain
+  ones first and those with a catch after them; a click writes the pin at the
+  caret in the sketch.
+
 ## [3.297.0] - 2026-12-02
 
 ### Added
