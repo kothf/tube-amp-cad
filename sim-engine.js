@@ -1448,7 +1448,9 @@
     ws.busy = true;
     try { return newtonRun(circ, x0, mode, opts, ws); } finally { ws.busy = false; }
   }
+  let newtonSeq = 0;
   function newtonRun(circ, x0, mode, opts, ws) {
+    const seq = ++newtonSeq;
     circ._stuck = null;
     BT.t = mode.dc ? 0 : mode.t || 0;
     const n = circ.nUnk;
@@ -1657,7 +1659,8 @@
         case "MCU": {
           // a microcontroller board's wired pins (sim-digital.js): each a conductance to the chip's supply
           // and one to its ground, as the sketch drives it at this time
-          const g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw, mode.dc ? 0 : mode.h);
+          // (the pins change between solves, never within one: worked out at a solve's first iteration)
+          const g = e._gSeq === seq ? e._g : (e._gSeq = seq, e._g = circ.dig.mcuStamp(e.id, mode.t, mode.dc || !circ.tw, mode.dc ? 0 : mode.h));
           e._g = g;
           for (let k = 4; k < nd.length; k++) { const gh = g[2 * (k - 4)], gl = g[2 * (k - 4) + 1]; if (gh > 0) stampG(nd[k], nd[1], gh); if (gl > 0) stampG(nd[k], nd[0], gl); }
           break;
@@ -1926,7 +1929,9 @@
       if (!isFinite(maxDv)) return { ok: false, x, error: "numerical overflow" };
       let vmax = 0; for (let i = 0; i < circ.nNodes - 1; i++) vmax = Math.max(vmax, Math.abs(x[i]));
       const floor = 1e-4 + 5e-6 * Math.min(vmax, 1e3);   // (a behavioural node at a megavolt must not loosen it for all)
-      if (conv && iter > 0 && !limited) return { ok: true, x, iter };
+      // (a live run's step, mode.quick: a first update already within the tolerance is the answer; a measured
+      // run asks for a second iteration to confirm it)
+      if (conv && (iter > 0 || mode.quick) && !limited) return { ok: true, x, iter };
       // Round-off floor: with hundreds of volts on some nodes the solution can
       // settle into a microvolt-level wobble that never meets the 1 µV test
       // (whether it does depends on node order). An update below 100 µV (and
@@ -2284,6 +2289,18 @@
     };
     circ.els.forEach(e => {
       if (!e.id) return;
+      // (the plain parts straight into the record, the same numbers as terminalCurrents gives: a live run
+      // writes these at every step)
+      const kd = e.kind;
+      if (kd === "R") { const nd = e.nodes, i = (vn(x, nd[0]) - vn(x, nd[1])) / Math.max(e.r, 1e-6); vals[k++] = i; vals[k++] = -i; return; }
+      if (kd === "L" || kd === "V" || kd === "VSRC" || kd === "E") { const i = x[e.branch]; vals[k++] = i; vals[k++] = -i; return; }
+      if (kd === "MCU") {
+        const nd = e.nodes, g = e._g || [], v0 = vn(x, nd[0]), v1 = vn(x, nd[1]);
+        let ig = 0, iv = 0;
+        for (let j = 4; j < nd.length; j++) { const vj = vn(x, nd[j]), ih = (g[2 * (j - 4)] || 0) * (vj - v1), il = (g[2 * (j - 4) + 1] || 0) * (vj - v0); vals[k++] = ih + il; iv -= ih; ig -= il; }
+        vals[k++] = ig; vals[k++] = iv;
+        return;
+      }
       const tc = e.kind === "C" ? (() => { const nd = e.nodes, i = capI(e); return [[nd[0], i], [nd[1], -i]]; })() : terminalCurrents(e, x, dc);
       const q = charged(e);
       // (these elements list their terminals in their nodes' order)
@@ -3294,7 +3311,7 @@
       const last = hist[hist.length - 1], before = hist.length > 1 ? hist[hist.length - 2] : null;
       const cont = xp === last[1] && Math.abs(tN - hs - last[0]) <= 1e-9 * hs, gear = cont && before;
       trapUsed = !!(cont && last[2]);
-      const md = { h: hs, t: tN, prev: xp, prev2: gear ? before[1] : null, w: gear ? hs / (last[0] - before[0]) : 1, xdot: trapUsed ? last[2] : null };
+      const md = { h: hs, t: tN, prev: xp, prev2: gear ? before[1] : null, w: gear ? hs / (last[0] - before[0]) : 1, xdot: trapUsed ? last[2] : null, quick: live };
       const r = newtonSolve(circ, xp, md, { gmin: 1e-12 });
       lastSolve = r.ok ? { xp, tN, xn: r.x, rule: md.xdot || md.prev2 ? { xd0: md.xdot, p2: md.prev2, w: md.w } : null } : null;
       return r.ok ? r.x : null;
@@ -3318,6 +3335,9 @@
       return e;
     };
     let fails = 0, lastErr = 0, lastErr2 = 0, landTries = 0, stepped = false;
+    // a live run keeps close to the clock: a board's output edge is one step (the run loop, whole), and the step
+    // after a corner may grow fourfold where the error allows it (twofold in a run that is measured)
+    const growMax = live ? 4 : 2;
     // run to tEnd (a live run: or until wallMs of the clock have gone): null, or the failure
     const run = (tEnd, wallMs) => {
     if (live) t0w = Date.now();
@@ -3332,7 +3352,13 @@
       let hh = Math.min(h, maxStep), corner = false;
       if (t + hh >= target - 1e-9 * hh) { hh = target - t; corner = target === nb; }
       else if (t + 1.5 * hh > target) hh = (target - t) / 2;
-      const tNext = corner || target - t === hh ? target : t + hh;
+      // a live run takes a board's output edge (some nanoseconds) in one step, backward Euler, its error not asked
+      // for: the pin's own RC is far shorter than the edge, and what follows the edge is what shows. The step
+      // after it starts at a fiftieth of the way to the next corner, as after any corner, the edge itself not
+      // counted as a piece (and at no more than fifty edges)
+      let whole = false;
+      if (live && dig && hist.length === 1) { const e = dig.edgeEnd(t); if (e > t && e <= target * (1 + 1e-12)) { hh = e - t; corner = e >= nb * (1 - 1e-12); target = Math.min(target, e); whole = true; } }
+      const tNext = corner || whole || target - t === hh ? target : t + hh;
       hh = tNext - t;
       const xp = hist[hist.length - 1][1], lat0 = circ.timers.length ? latchesOf(xp) : null;
       let xn = timerStep(circ, solve, xp, tNext, hh);
@@ -3343,7 +3369,7 @@
         if (!xn) return { ok: false, error: `Transient did not converge at t = ${fmtTime(tNext)}`, at: tNext, stuck: stuckOf(circ) };
       }
       const flipped = lat0 && latchesOf(xn).some((v, k) => v !== lat0[k]);
-      const err = flipped ? 0 : lte(tNext, xn);
+      const err = flipped || whole ? 0 : lte(tNext, xn);
       if (err > 1 && hh > hMin * 4) { rejected++; h = hh * Math.max(0.1, 0.9 * Math.pow(err, -1 / 3)); continue; }
       // a logic input that crossed a threshold within the step: the step is cut just past the crossing
       if (dig && landTries < 4) {
@@ -3370,13 +3396,13 @@
       // (an error that dips where the third derivative crosses zero does not lengthen the step: the
       // larger of the last two steps' errors is the floor; a rising error is taken to go on rising)
       const ahead = lastErr > 0 && err > lastErr ? err * Math.min(4, err / lastErr) : err;
-      const grow = hist.length < 2 ? 2 : Math.min(2, Math.max(0.5, 0.9 * Math.pow(Math.max(ahead, lastErr, lastErr2, 1e-6), -1 / 3)));
+      const grow = hist.length < 2 ? 2 : Math.min(growMax, Math.max(0.5, 0.9 * Math.pow(Math.max(ahead, lastErr, lastErr2, 1e-6), -1 / 3)));
       lastErr2 = lastErr; lastErr = err;
       if (jump0) { jump0 = false; corner = true; }
       if (corner || flipped || kicked) {
         // a fresh start past a corner (or a flip): a tenth of the shorter piece either side
         const nb2 = nextBreak(t);
-        if (corner) { h = Math.min(hh, 0.02 * Math.min(t - prevBreak || Infinity, nb2 - t)); prevBreak = t; }
+        if (corner) { h = whole ? Math.min(50 * hh, 0.02 * (nb2 - t)) : Math.min(hh, 0.02 * Math.min(t - prevBreak || Infinity, nb2 - t)); prevBreak = t; }
         else h = Math.min(hh, maxStep) / 10;   // a latch's flip: its output's edge in short steps
         // a contact the logic opened or closed (an encoder's, an infrared receiver's output): its edge within a microsecond
         if (kicked && dig.snap) h = Math.min(h, 1e-6);

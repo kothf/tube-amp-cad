@@ -792,16 +792,18 @@
     const pwmHigh = (w, t) => { const u = t * w.f, k = Math.floor(u + 1e-12); return k * w.duty + Math.min(Math.max(u - k, 0), w.duty); };
     const pwmShare = (w, a, b) => Math.min(1, Math.max(0, (pwmHigh(w, b) - pwmHigh(w, a)) / ((b - a) * w.f)));
     sim.mcuStamp = (id, t, steady, h) => {
-      const m = mcus.get(id), keys = m.e.keys || [], el = m.board.elec, g = new Float64Array(keys.length * 2);
-      keys.forEach((key, k) => {
-        const p = m.pins.get(key); if (!p) return;
+      const m = mcus.get(id), keys = m.e.keys || [], el = m.board.elec;
+      if (!m.kp) m.kp = keys.map(key => m.pins.get(key) || null);
+      const g = new Float64Array(keys.length * 2), kp = m.kp;
+      for (let k = 0; k < kp.length; k++) {
+        const p = kp[k]; if (!p) continue; const key = keys[k];
         let gh = 0, gl = 1 / el.leak;
         if (p.mode === OUT || p.mode === DACM) { const s = steady ? (p.play && h > 0 ? pwmShare(p.spwm, t - h, t) : p.target) : pinS(m, p, t), r = p.mode === DACM ? el.dacR || 1000 : el.rout; gh = s / r; gl += (1 - s) / r; }
         else if (p.mode === PU) gh = 1 / el.rpu;
         else if (!p.touched && m.bootPull.has(key)) { if (m.bootPull.get(key) === "up") gh = 1 / el.rpu; else gl += 1 / (el.rpd || el.rpu); }
         else if (p.mode === PD && (el.rpd > 0 || el.rpd1 > 0)) gl += 1 / (el.rpd || el.rpd1);
         g[2 * k] = gh; g[2 * k + 1] = gl;
-      });
+      }
       return g;
     };
     // the time the engine should step to next for a sketch (its wake): no corner, only a landing
@@ -998,6 +1000,12 @@
       for (const d of dacs.values()) { const e = dacEnd(d); if (e > t + eps(t) && e < m) m = e; }
       // a board's output still on its edge: the edge's end
       mcus.forEach(u => u.pins.forEach(p => { if (p.node >= 0 && p.s0 !== p.target) { const e = p.t0 + u.board.elec.edge; if (e > t + eps(t) && e < m) m = e; } }));
+      return m;
+    };
+    // a board's output on its edge at t: the time the edge ends (0: none is). A live run takes the edge in one step
+    sim.edgeEnd = t => {
+      let m = 0;
+      mcus.forEach(u => u.pins.forEach(p => { if (p.node >= 0 && p.s0 !== p.target) { const e = p.t0 + u.board.elec.edge; if (p.t0 <= t + eps(t) && e > t + eps(t) && (m === 0 || e < m)) m = e; } }));
       return m;
     };
     // the share of a step from xp to xn at which an ADC's input first crosses a threshold that
