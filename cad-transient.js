@@ -64,7 +64,7 @@
     // in time, or their spectrum); active: the pane new traces go to; view: the time span shown
     // [t0, t1] (null: all); hover: the pointer's time (or frequency in a spectrum); cur: cursors A and
     // B (times); ref: a run kept to compare against ({ t, data: { expr: y }, label })
-    const TR = S.tran = { seq: 0, job: null, result: null, nets: null, T: null, stale: false, error: null, traces: null, panes: [{ fft: false }], active: 0, view: null, hover: null, hoverPane: 0, cur: { a: null, b: null }, ref: null, meas: [], progress: 0 };
+    const TR = S.tran = { seq: 0, job: null, result: null, nets: null, T: null, stale: false, error: null, traces: null, panes: [{ fft: false }], active: 0, view: null, hover: null, hoverPane: 0, cur: { a: null, b: null }, ref: null, meas: [], decs: [], progress: 0 };
     let job = null, cache = new Map(), cacheOf = null;
 
     // every net with a name: { net, name, key, kind: "conn" | "scope" | "pin" }. A net is named by
@@ -298,6 +298,8 @@
       for (let i = 0; i < r.t.length; i++) { while (j < d.t.length && d.t[j] <= r.t[i]) v = lv(d.v[j++]); y[i] = v; }
       return y;
     }
+    // a logic net's own record, every change at its exact time: { t, v }
+    function digitalSig(r, name) { const hit = digitalNames(r).find(x => x.name.toUpperCase() === name.trim().toUpperCase()); return hit ? r.digital[hit.k] : null; }
     // a trace's values in the run: { y, unit } or { error }
     function evalTrace(expr) {
       const r = TR.result; if (!r) return { error: "no run" };
@@ -306,7 +308,7 @@
       let out;
       const net = findNet(TR.nets || [], expr), dm = /^\s*D\((.+)\)\s*$/i.exec(expr);
       if (net !== undefined) out = { y: r.nodes[net], unit: "V", net: true };
-      else if (dm) { const y = digitalTrace(r, dm[1]); out = y ? { y, unit: "", dig: true } : { error: `no logic net ${dm[1]}` }; }
+      else if (dm) { const y = digitalTrace(r, dm[1]); out = y ? { y, unit: "", dig: true, sig: digitalSig(r, dm[1]) } : { error: `no logic net ${dm[1]}` }; }
       else {
         try {
           const tree = WM.parse(expr);
@@ -321,7 +323,7 @@
       if (!TR.traces) return [];
       return TR.traces.map((tr, k) => {
         const v = TR.result ? evalTrace(tr.expr) : { error: "no run" };
-        return { name: tr.expr, expr: tr.expr, pane: tr.pane, color: COLORS[k % COLORS.length], y: v.y || null, unit: v.unit || "", dig: !!v.dig, missing: !v.y, error: v.error || null, k };
+        return { name: tr.expr, expr: tr.expr, pane: tr.pane, color: COLORS[k % COLORS.length], y: v.y || null, unit: v.unit || "", dig: !!v.dig, sig: v.sig || null, missing: !v.y, error: v.error || null, k };
       });
     }
     const span = () => { const t = TR.result.t; return TR.view || [t[0], t[t.length - 1]]; };
@@ -333,6 +335,21 @@
     const W = 900, L = 58, R = 12, Tp = 10, B = 28;
     const paneH = () => (TR.panes.length > 1 ? 190 : 280);
     const nice = (a, b, k) => { const raw = (b - a) / k, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, out = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v); return out; };
+    // the time axis: its lines and their labels, with the decimals the step between them needs
+    // (50.02 ms, 50.04 ms… when zoomed far into a long run)
+    function ticks(v0, v1) {
+      const xs = nice(v0, v1, 8), st = xs.length > 1 ? xs[1] - xs[0] : 0;
+      return xs.map(x => {
+        const a = Math.abs(x); if (isDc() || !a || !st) return [x, fmtX(x)];
+        const f = Math.pow(1000, Math.floor(Math.log10(a * 1.0005) / 3));
+        return [x, fmtEng(x, "s", Math.max(0, Math.min(9, Math.ceil(-Math.log10(st / f) - 1e-9))))];
+      });
+    }
+    // the span shown, in words, with the decimals that tell its ends apart (1.8513 s to 1.8518 s)
+    function shownSpan(v0, v1) {
+      const a = Math.max(Math.abs(v0), Math.abs(v1)), f = a ? Math.pow(1000, Math.floor(Math.log10(a * 1.0005) / 3)) : 1, d = Math.max(0, Math.min(9, Math.ceil(-Math.log10(((v1 - v0) || f) / f) + 1 - 1e-9)));
+      return `${fmtEng(v0, "s", d)} to ${fmtEng(v1, "s", d)}`;
+    }
     // per pixel column its first, lowest, highest and last point (fast edges stay sharp)
     function polyline(t, y, i0, i1, X, Y, v0, sp, cls, color) {
       const pts = [], cols = W - L - R;
@@ -361,7 +378,7 @@
       const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
       const X = x => L + (x - v0) / sp * (W - L - R), Y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B), unit = unitOfPane(tr);
       let s = `<svg class="pw-chart tr-chart" ${p === 0 ? 'id="tr-chart" ' : ""}data-pane="${p}" data-kind="time" viewBox="0 0 ${W} ${H}" role="img" aria-label="Waveforms, pane ${p + 1}">`;
-      nice(v0, v1, 8).forEach(x => { s += `<line class="g1" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${X(x).toFixed(1)}" y="${H - B + 14}" text-anchor="middle">${esc(fmtX(x))}</text>`; });
+      ticks(v0, v1).forEach(([x, label]) => { s += `<line class="g1" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${X(x).toFixed(1)}" y="${H - B + 14}" text-anchor="middle">${esc(label)}</text>`; });
       nice(lo, hi, 5).forEach(v => { s += `<line class="g1" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="ax" x="${L - 5}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${esc(fmtEng(v, unit))}</text>`; });
       refs.forEach(x => { s += polyline(ref.t, x.y, ri0, ri1, X, Y, v0, sp, "tr-ref", x.q.color); });
       tr.forEach(q => { if (q.y) s += polyline(t, q.y, i0, i1, X, Y, v0, sp, "", q.color); });
@@ -385,23 +402,152 @@
       const i0 = Math.max(0, indexAt(t, v0) - 1), i1 = Math.min(n - 1, indexAt(t, v1)), X = x => L + (Math.max(v0, Math.min(v1, x)) - v0) / sp * (W - L - R);
       let s = `<svg class="pw-chart tr-chart tr-logic" ${p === 0 ? 'id="tr-chart" ' : ""}data-pane="${p}" data-kind="time" viewBox="0 0 ${W} ${H}" role="img" aria-label="Logic, pane ${p + 1}">`
         + `<defs><pattern id="tr-hatch-${p}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="tr-hatch"/></pattern></defs>`;
-      nice(v0, v1, 8).forEach(x => { s += `<line class="g1" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${X(x).toFixed(1)}" y="${H - B + 14}" text-anchor="middle">${esc(fmtX(x))}</text>`; });
+      ticks(v0, v1).forEach(([x, label]) => { s += `<line class="g1" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${X(x).toFixed(1)}" y="${H - B + 14}" text-anchor="middle">${esc(label)}</text>`; });
       if (!qs.length) s += `<text class="ax" x="${W / 2}" y="${Tp + LANE / 2}" text-anchor="middle">Nothing to show</text>`;
       qs.forEach((q, k) => {
         const lv = logicLevels(q), yHi = Tp + k * LANE + 6, yLo = Tp + (k + 1) * LANE - 6, yOf = st => (st === 1 ? yHi : st === 0 ? yLo : (yHi + yLo) / 2);
+        s += `<line class="g2" x1="${L}" x2="${W - R}" y1="${Tp + (k + 1) * LANE}" y2="${Tp + (k + 1) * LANE}"/><text class="ax" x="${L - 5}" y="${((yHi + yLo) / 2 + 3).toFixed(1)}" text-anchor="end">${esc((nm => (nm.length > 8 ? nm.slice(0, 7) + "…" : nm))(q.name.replace(/^D\((.*)\)$/i, "$1")))}</text>`;
+        // a logic net or a board's pin: its own record, every edge where it is
+        if (q.sig) { s += lane(q.sig, v0, v1, yHi, yLo, q.color, `tr-hatch-${p}`); return; }
         // the runs of one state over the time shown
         const runs = []; let st = logicState(q.y[i0], lv), a = Math.max(v0, t[i0]);
         for (let i = i0 + 1; i <= i1; i++) { const x = logicState(q.y[i], lv); if (x !== st) { runs.push([a, t[i], st]); st = x; a = t[i]; } }
         runs.push([a, Math.min(v1, t[i1]), st]);
         const pts = [];
         runs.forEach(([a0, a1, x]) => { pts.push(`${X(a0).toFixed(1)},${yOf(x).toFixed(1)}`, `${X(a1).toFixed(1)},${yOf(x).toFixed(1)}`); if (x === 0.5) s += `<rect x="${X(a0).toFixed(1)}" y="${yHi}" width="${Math.max(0.5, X(a1) - X(a0)).toFixed(1)}" height="${yLo - yHi}" fill="url(#tr-hatch-${p})" class="tr-x-run"/>`; });
-        s += `<line class="g2" x1="${L}" x2="${W - R}" y1="${Tp + (k + 1) * LANE}" y2="${Tp + (k + 1) * LANE}"/><text class="ax" x="${L - 5}" y="${((yHi + yLo) / 2 + 3).toFixed(1)}" text-anchor="end">${esc((nm => (nm.length > 8 ? nm.slice(0, 7) + "…" : nm))(q.name.replace(/^D\((.*)\)$/i, "$1")))}</text>`;
         s += `<polyline style="stroke:${q.color}" points="${pts.join(" ")}"/>`;
       });
       ["a", "b"].forEach(k => { const c = TR.cur[k]; if (c !== null && c >= v0 && c <= v1) s += `<line class="tr-mark" x1="${X(c).toFixed(1)}" x2="${X(c).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="tr-mark-l" x="${(X(c) + 3).toFixed(1)}" y="${Tp + 11}">${k.toUpperCase()}</text>`; });
       if (TR.hover !== null && TR.hoverPane >= 0 && !TR.panes[TR.hoverPane].fft && TR.hover >= v0 && TR.hover <= v1) s += `<line class="tr-cursor" x1="${X(TR.hover).toFixed(1)}" x2="${X(TR.hover).toFixed(1)}" y1="${Tp}" y2="${H - B}"/>`;
       s += `<rect class="tr-zoom" x="0" y="${Tp}" width="0" height="${H - Tp - B}" visibility="hidden"/>`;
       return s + "</svg>";
+    }
+    // a record { t, v } as a lane from v0 to v1: high, low, or X (hatched); edges closer than half a
+    // pixel become one full-height stroke, so a transfer far zoomed out reads as a block
+    function lane(sig, v0, v1, yHi, yLo, color, hatch) {
+      const t = sig.t, v = sig.v, n = t.length, sp = (v1 - v0) || 1, X = x => L + (x - v0) / sp * (W - L - R);
+      const yOf = st => (st === 1 ? yHi : st === 0 ? yLo : (yHi + yLo) / 2), f = x => +x.toFixed(1);
+      let i = indexAt(t, v0); if (i >= n || t[i] > v0) i--;
+      let cur = i >= 0 ? v[i] : 2, x = L, busy = false, d = `M${L},${yOf(cur)}`, xs = "";
+      const hat = (a, b) => { if (cur !== 0 && cur !== 1 && b - a > 0.3) xs += `<rect x="${f(a)}" y="${yHi}" width="${f(b - a)}" height="${yLo - yHi}" fill="url(#${hatch})" class="tr-x-run"/>`; };
+      for (let k = i + 1; k < n && t[k] <= v1; k++) {
+        const nx = X(t[k]);
+        if (nx - x >= 0.5) { if (busy) { d += `V${yOf(cur)}`; busy = false; } hat(x, nx); d += `H${f(nx)}V${yOf(v[k])}`; x = nx; }
+        else if (!busy && v[k] !== cur) { d += `V${yHi}V${yLo}`; busy = true; }
+        cur = v[k];
+      }
+      if (busy) d += `V${yOf(cur)}`;
+      hat(x, W - R);
+      return xs + `<path class="tr-lane" style="stroke:${color}" d="${d}H${W - R}"/>`;
+    }
+    // ---- Decode: the lanes read as a bus (logic-decode.js) ----
+    // a decoder: { kind, lines: { scl: "D(A1:A5)" or a net's name… }, o: { baud, mode, lsb } }
+    const LD = root.LogicDecode;
+    let decCache = new Map(), decOf = null;
+    // a line by its name: a logic net or a board's pin (its own record), or a net (its voltage against 30 and 70 % of its swing)
+    function lineSig(name) {
+      const r = TR.result; if (!r || !name) return null;
+      const dm = /^\s*D\((.+)\)\s*$/i.exec(name);
+      if (dm) return digitalSig(r, dm[1]);
+      const v = evalTrace(name);
+      return v.y ? LD.fromAnalog(r.t, v.y) : null;
+    }
+    function decoded(dc) {
+      const r = TR.result;
+      if (decOf !== r) { decCache = new Map(); decOf = r; }
+      const key = JSON.stringify(dc);
+      if (!decCache.has(key)) {
+        const def = LD.KINDS[dc.kind], sigs = {};
+        def.lines.forEach(([k]) => { sigs[k] = lineSig(dc.lines[k]); });
+        const miss = def.lines.filter(([k, , need]) => need && !sigs[k]).map(([, label]) => label);
+        decCache.set(key, miss.length ? { items: [], frames: [], notes: [], sigs, miss } : Object.assign(LD.decode(dc.kind, k => sigs[k], dc.o || {}), { sigs }));
+      }
+      return decCache.get(key);
+    }
+    // the buses the boards' sketches use in this run, ready to decode: [{ label, dec }]
+    function busOffers() {
+      const r = TR.result, out = [];
+      if (!r || !r.mcu) return out;
+      const have = new Set(digitalNames(r).map(x => x.name));
+      Object.keys(r.mcu).forEach(id => {
+        const b = r.mcu[id].buses; if (!b) return;
+        const c = S.comps.find(x => x.id === id), who = c ? desig(c) || id : id, mb = c && root.McuBoards ? root.McuBoards.get(c.params.board) : null;
+        const D = k => (k && have.has(`${who}:${k}`) ? `D(${who}:${k})` : ""), pn = k => (mb ? mb.pinName(k) : k);
+        b.i2c.forEach(q => { if (D(q.sda) && D(q.scl)) out.push({ label: `I²C of ${who} (${pn(q.sda)}, ${pn(q.scl)})`, dec: { kind: "i2c", lines: { scl: D(q.scl), sda: D(q.sda) }, o: {} } }); });
+        b.spi.forEach(q => { if (D(q.sck)) out.push({ label: `SPI of ${who} (${[q.sck, q.mosi, q.miso].filter(D).map(pn).join(", ")})`, dec: { kind: "spi", lines: { sck: D(q.sck), mosi: D(q.mosi), miso: D(q.miso), cs: "" }, o: {} } }); });
+        b.onewire.forEach(k => { if (D(k)) out.push({ label: `1-Wire of ${who} (${pn(k)})`, dec: { kind: "onewire", lines: { dq: D(k) }, o: {} } }); });
+        b.serial.forEach(q => { if (D(q.tx)) out.push({ label: `${q.name} of ${who} (${pn(q.tx)}, ${q.baud} baud)`, dec: { kind: "uart", lines: { rx: D(q.tx) }, o: { baud: q.baud } } }); });
+      });
+      return out;
+    }
+    const lineOptions = sel => {
+      const dig = digitalNames(TR.result).map(x => `D(${x.name})`), nets = (TR.nets || []).map(x => x.name), opt = v => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(v.replace(/^D\((.*)\)$/, "$1"))}</option>`;
+      return `<option value="">—</option>` + (sel && !dig.includes(sel) && !nets.includes(sel) ? opt(sel) : "") + (dig.length ? `<optgroup label="Pins and logic nets">${dig.map(opt).join("")}</optgroup>` : "") + `<optgroup label="Nets (by their voltage)">${nets.map(opt).join("")}</optgroup>`;
+    };
+    const DEC_ROWS = 12, DLANE = 22;
+    const fmtT = x => fmtEng(x, "s", Math.abs(x) >= 0.9995 ? 4 : Math.abs(x) >= 1e-3 ? 3 : 1);
+    function decodeBlock(dc, k) {
+      const def = LD.KINDS[dc.kind], res = decoded(dc), [v0, v1] = span(), sp = (v1 - v0) || 1, X = x => L + (Math.max(v0, Math.min(v1, x)) - v0) / sp * (W - L - R);
+      const lines = def.lines.filter(([key]) => res.sigs[key]), H = Tp + lines.length * DLANE + 26 + B, yD = Tp + lines.length * DLANE + 4;
+      const o = dc.o || {};
+      let tools = def.lines.map(([key, label, need]) => `<label class="tr-dec-l">${esc(label)} <select class="tol-sel tr-dec-line" data-k="${k}" data-line="${key}" title="${need ? "The line to read" : "Leave empty when this line is not wired"}">${lineOptions(dc.lines[key] || "")}</select></label>`).join("");
+      if (dc.kind === "uart") tools += `<label class="tr-dec-l">Baud <input type="text" class="tol-num tr-dec-baud" data-k="${k}" value="${o.baud ? esc(String(o.baud)) : ""}" placeholder="auto${res.baud && !o.baud ? " · " + res.baud : ""}" title="The baud rate. Empty: taken from the shortest pulse on the line${res.baud ? ` (${res.baud} here)` : ""}"></label>`;
+      if (dc.kind === "spi") tools += `<label class="tr-dec-l">Mode <select class="tol-sel tr-dec-mode" data-k="${k}" title="When a bit is read. Modes 0 and 3: as the clock rises (the usual one, and shiftOut). Modes 1 and 2: as it falls">${[0, 1, 2, 3].map(m => `<option value="${m}"${(o.mode | 0) === m ? " selected" : ""}>${m}</option>`).join("")}</select></label><label class="tr-dec-l"><input type="checkbox" class="tr-dec-lsb" data-k="${k}"${o.lsb ? " checked" : ""}> Low bit first</label>`;
+      let s = `<svg class="pw-chart tr-chart tr-logic tr-dec-chart" data-pane="-1" data-kind="time" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(def.label)} decoded">`
+        + `<defs><pattern id="tr-hatch-d${k}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="tr-hatch"/></pattern></defs>`;
+      ticks(v0, v1).forEach(([x, label]) => { s += `<line class="g1" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${X(x).toFixed(1)}" y="${H - B + 14}" text-anchor="middle">${esc(label)}</text>`; });
+      lines.forEach(([key, label], j) => {
+        const yHi = Tp + j * DLANE + 4, yLo = Tp + (j + 1) * DLANE - 4;
+        s += `<text class="ax" x="${L - 5}" y="${((yHi + yLo) / 2 + 3).toFixed(1)}" text-anchor="end">${esc(label)}</text>` + lane(res.sigs[key], v0, v1, yHi, yLo, COLORS[j % COLORS.length], `tr-hatch-d${k}`);
+      });
+      // the decoded pieces: each a box with its text where it fits; pieces too narrow to tell apart
+      // join into one plain block. The single bytes when they are wide enough, else the transfers
+      const inView = list => { const a = [], lo = (() => { let x = 0, y = list.length; while (x < y) { const m = (x + y) >> 1; if (list[m].t1 < v0) x = m + 1; else y = m; } return x; })(); for (let i = lo; i < list.length && list[i].t0 <= v1; i++) a.push(list[i]); return a; };
+      const its = inView(res.items.filter(q => q.t1 > q.t0)), wide = its.length && its.length <= 400 && its.reduce((a, q) => a + (X(q.t1) - X(q.t0)), 0) / its.length >= 14;
+      const marks = wide ? inView(res.items.filter(q => q.t1 === q.t0)) : [], boxes = wide ? its : inView(res.frames);
+      s += `<text class="ax" x="${L - 5}" y="${yD + 13}" text-anchor="end">${esc(def.label)}</text>`;
+      let blockA = null, blockB = 0;
+      const flush = () => { if (blockA !== null) s += `<rect class="tr-dec-busy" x="${blockA.toFixed(1)}" y="${yD + 3}" width="${Math.max(1, blockB - blockA).toFixed(1)}" height="12"/>`; blockA = null; };
+      boxes.forEach(q => {
+        const a = X(q.t0), b = X(q.t1), w = b - a;
+        if (w < 5) { if (blockA === null || a - blockB > 1.5) { flush(); blockA = a; } blockB = Math.max(b, a + 1); return; }
+        flush();
+        const room = Math.floor((w - 4) / 5.6), txt = q.text.length <= room ? q.text : room >= 3 ? q.text.slice(0, room - 1) + "…" : "";
+        s += `<g class="tr-dec-box${q.bad ? " bad" : ""}${q.kind === "addr" || q.kind === "cmd" || q.kind === "reset" ? " head" : ""}"><rect x="${a.toFixed(1)}" y="${yD}" width="${w.toFixed(1)}" height="18" rx="3"/>${txt ? `<text x="${((a + b) / 2).toFixed(1)}" y="${yD + 13}" text-anchor="middle">${esc(txt)}</text>` : ""}<title>${esc(fmtT(q.t0))}: ${esc(q.text)}</title></g>`;
+      });
+      flush();
+      marks.forEach(q => { const x = X(q.t0); s += `<g class="tr-dec-mark"><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tp}" y2="${yD + 18}"/><text x="${(x + 2).toFixed(1)}" y="${Tp + 8}">${esc(q.text)}</text></g>`; });
+      ["a", "b"].forEach(c => { const x = TR.cur[c]; if (x !== null && x >= v0 && x <= v1) s += `<line class="tr-mark" x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${Tp}" y2="${H - B}"/>`; });
+      if (TR.hover !== null && TR.hoverPane >= 0 && !TR.panes[TR.hoverPane].fft && TR.hover >= v0 && TR.hover <= v1) s += `<line class="tr-cursor" x1="${X(TR.hover).toFixed(1)}" x2="${X(TR.hover).toFixed(1)}" y1="${Tp}" y2="${H - B}"/>`;
+      s += `<rect class="tr-zoom" x="0" y="${Tp}" width="0" height="${H - Tp - B}" visibility="hidden"/></svg>`;
+      // what was read, a row per transfer (the ones in the time shown)
+      const fr = inView(res.frames), bad = res.frames.filter(q => q.bad).length, what = dc.kind === "uart" ? "line" : dc.kind === "onewire" ? "exchange" : "transfer";
+      const head = res.miss ? `<span class="tr-err">Pick ${esc(res.miss.join(" and "))}: a pin of the board, a logic net, or a net by its voltage</span>`
+        : `<span class="muted tr-info">${res.frames.length} ${what}${res.frames.length === 1 ? "" : "s"}${bad ? `, ${bad} with an error` : ""}${fr.length !== res.frames.length ? ` · ${fr.length} in the time shown` : ""}${res.baud && !o.baud ? ` · ${res.baud} baud` : ""}</span>`;
+      const notes = res.notes.map(x => `<div class="tr-err">${esc(x)}</div>`).join("");
+      const rows = fr.slice(0, dc.all ? 2000 : DEC_ROWS).map(q => `<tr class="tr-dec-row${q.bad ? " bad" : ""}" data-k="${k}" data-t0="${q.t0}" data-t1="${q.t1}" tabindex="0" title="Click to zoom to it"><td class="n mono">${esc(fmtT(q.t0))}</td><td class="mono">${q.bad ? "⚠ " : ""}${esc(q.text.length > 160 ? q.text.slice(0, 159) + "…" : q.text)}</td></tr>`).join("");
+      const more = fr.length > DEC_ROWS && !dc.all ? `<button class="btn tr-dec-all" data-k="${k}" title="List all ${fr.length} (up to 2000), or drag across the chart to zoom in">Show all ${fr.length}</button>` : "";
+      const empty = !res.miss && !res.frames.length ? `<div class="muted tr-info">Nothing was read on ${lines.length > 1 ? "these lines" : "this line"} in this run${dc.kind === "i2c" ? ": no start condition (SDA falling while SCL is high)" : dc.kind === "onewire" ? ": no reset pulse" : ""}.</div>` : !res.miss && !fr.length ? `<div class="muted tr-info">Nothing in the time shown: press Show all at the top (or double-click the chart) for the whole run.</div>` : "";
+      return `<div class="tr-dec" data-k="${k}"><div class="tr-chips"><b class="tr-dec-name">${esc(def.label)}</b>${tools}${head}<span class="tr-pane-tools">${res.frames.length ? `<button class="btn tr-dec-csv" data-k="${k}" title="Save what was read as a CSV file (time and text)">CSV</button>` : ""}<button class="btn tr-dec-x" data-k="${k}" title="Remove this decoder" aria-label="Remove the ${esc(def.label)} decoder">×</button></span></div>${notes}${res.miss ? "" : s}${empty}${rows ? `<table class="nz-table tr-table tr-dec-t"><thead><tr><th>Time</th><th style="text-align:left">Read</th></tr></thead><tbody>${rows}</tbody></table>` : ""}${more}</div>`;
+    }
+    function decodeAdd() {
+      const offers = busOffers(), by = Object.keys(LD.KINDS).map(kd => `<option value="${kd}">${esc(LD.KINDS[kd].label)}…</option>`).join("");
+      return `<select id="tr-dec-add" class="tol-sel" title="Read lanes as a bus, as a logic analyser's decoder does: I²C (addresses, bytes, who answered), SPI, serial text, 1-Wire. The buses the board's sketch uses are offered ready; any other lines can be picked by hand"><option value="">+ Decode…</option>${offers.length ? `<optgroup label="In this run">${offers.map((q, i) => `<option value="o${i}">${esc(q.label)}</option>`).join("")}</optgroup>` : ""}<optgroup label="Pick the lines">${by}</optgroup></select>`;
+    }
+    function addDecode(v) {
+      let dc = null;
+      if (/^o\d+$/.test(v)) { const q = busOffers()[+v.slice(1)]; dc = q && JSON.parse(JSON.stringify(q.dec)); }
+      else if (LD.KINDS[v]) dc = { kind: v, lines: {}, o: {} };
+      if (!dc) return null;
+      TR.decs.push(dc); render();
+      return dc;
+    }
+    function decodeCsv(k) {
+      const dc = TR.decs[k]; if (!dc) return "";
+      const res = decoded(dc), data = "time,read\n" + res.frames.map(q => `${+q.t0.toPrecision(9)},"${q.text.replace(/"/g, "'")}"`).join("\n") + "\n";
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" })); a.download = `decode-${dc.kind}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setStatus("ok", `Saved decode-${dc.kind}.csv (${res.frames.length} rows)`);
+      return data;
     }
     // the spectra of a pane's traces over the time shown (A to B when both cursors are set)
     const fftSpan = () => { const [v0, v1] = span(), a = TR.cur.a, b = TR.cur.b; return a !== null && b !== null && Math.abs(b - a) > 0 ? [Math.min(a, b), Math.max(a, b)] : [v0, v1]; };
@@ -496,13 +642,16 @@
         return `<tr><td><i class="tr-sw" style="background:${q.color}"></i>${esc(q.name)}</td>${["min", "max", "pp", "avg", "rms", "end"].map(k => `<td class="n mono">${esc(fmtEng(st[k], q.unit, 4))}</td>`).join("")}${at("a")}${at("b")}${both ? `<td class="n mono">${esc(fmtEng(valueAt(t, q.y, cb) - valueAt(t, q.y, ca), q.unit, 4))}</td>` : ""}</tr>`;
       }).join("");
       const over = both ? "from A to B" : "over the time shown";
+      // a pin's record that filled up: its lanes and what is decoded from them end there
+      const fullAt = r.mcu ? Object.values(r.mcu).reduce((a, q) => (q.buses && q.buses.full !== null && q.buses.full !== undefined ? Math.min(a, q.buses.full) : a), Infinity) : Infinity;
+      const full = fullAt < Infinity ? `<div class="bom-empty tol-note" role="status">A board's pin changed more often than a run keeps (400 000 edges): its lane and what is decoded from it stop at ${esc(fmtEng(fullAt, "s", 3))}. Run a shorter time to see the rest.</div>` : "";
       const note = (r.live ? `<div class="bom-empty tol-note" role="status">Run live: the last ${esc(fmtEng(t[t.length - 1] - t[0], "s", 2))} of the run, drawn as it goes. Press ■ Stop live to zoom and measure.</div>` : TR.stale ? `<div class="bom-empty tol-note">The circuit changed since this run: press ▶ Run again.</div>` : "")
         + (TR.job ? `<div class="bom-empty tol-note">Running again…</div>` : "");
-      host.innerHTML = note + `<div class="tr-wrap"><div class="tr-chips">${isDc() ? `<span class="muted tr-info" title="The swept value and how many points were solved">DC sweep of ${esc(r.sweepName)} · ${r.points} points${r.failed.length ? ` · ${r.failed.length} without an operating point` : ""}${TR.view ? ` · showing ${esc(fmtX(v0))} to ${esc(fmtX(v1))}` : ""}</span>` : `<span class="muted tr-info" title="Steps the run took, and how many were taken again shorter because the waveform turned faster than the step">${esc(fmtEng(r.tStop, "s"))} · ${r.steps} steps · ${r.points} points${TR.view ? ` · showing ${esc(fmtX(v0))} to ${esc(fmtX(v1))}` : ""}</span>`}`
+      host.innerHTML = note + `<div class="tr-wrap"><div class="tr-chips">${isDc() ? `<span class="muted tr-info" title="The swept value and how many points were solved">DC sweep of ${esc(r.sweepName)} · ${r.points} points${r.failed.length ? ` · ${r.failed.length} without an operating point` : ""}${TR.view ? ` · showing ${esc(fmtX(v0))} to ${esc(fmtX(v1))}` : ""}</span>` : `<span class="muted tr-info" title="Steps the run took, and how many were taken again shorter because the waveform turned faster than the step">${esc(fmtEng(r.tStop, "s"))} · ${r.steps} steps · ${r.points} points${TR.view ? ` · showing ${esc(shownSpan(v0, v1))}` : ""}</span>`}`
         + `<button class="btn" id="btn-tr-pane" title="Add a pane under the others: traces added next go there (each pane has its own scale)">+ Pane</button>`
         + `<button class="btn" id="btn-tr-keep" title="Keep this run's traces to compare: they are drawn dashed under the next runs">${TR.ref ? "Keep this run instead" : "Keep as reference"}</button>${TR.ref ? `<button class="btn" id="btn-tr-unref" title="Stop drawing the kept run (${esc(TR.ref.label)})">Clear reference</button>` : ""}`
-        + `<button class="btn tr-csv" id="btn-tr-csv" title="Save the traces in time as a CSV file (time and one column per trace)">CSV</button>${TR.view ? `<button class="btn" id="btn-tr-all" title="Show the whole run (or double-click the chart)">Show all</button>` : ""}</div>`
-        + panes + `<div class="tr-read" id="tr-read">${readout(tr)}</div>` + cursorLine()
+        + `<button class="btn tr-csv" id="btn-tr-csv" title="Save the traces in time as a CSV file (time and one column per trace)">CSV</button>${TR.view ? `<button class="btn" id="btn-tr-all" title="Show the whole run (or double-click the chart)">Show all</button>` : ""}${isDc() ? "" : decodeAdd()}</div>`
+        + full + panes + (isDc() ? "" : TR.decs.map(decodeBlock).join("")) + `<div class="tr-read" id="tr-read">${readout(tr)}</div>` + cursorLine()
         + `<table class="nz-table tr-table"><thead><tr><th style="text-align:left" title="Figures ${over}">Trace</th><th>Min</th><th>Max</th><th title="Peak to peak">p-p</th><th title="Average ${over}">Average</th><th title="RMS ${over} (with the DC)">RMS</th><th title="At the end of the time shown">End</th>${ca !== null ? `<th title="At cursor A">At A</th>` : ""}${cb !== null ? `<th title="At cursor B">At B</th>` : ""}${both ? `<th title="The value at B less the value at A">B − A</th>` : ""}</tr></thead><tbody>${rows}</tbody></table>${measures(tr, s0, s1)}</div>`;
     }
     // the measurements (SPICE's .meas): each a kind, a trace and its parameter, worked out over the
@@ -565,6 +714,12 @@
       TR.ref = { t: r.t, data, label: `run at ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
       render();
     }
+    // a decoded transfer's row: the chart zooms to it, with a little before and after
+    function zoomTo(t0, t1) {
+      const r = TR.result; if (!r) return;
+      const pad = Math.max((t1 - t0) * 0.15, 1e-9), a = Math.max(r.t[0], t0 - pad), b = Math.min(r.t[r.t.length - 1], t1 + pad);
+      if (b > a) { TR.view = [a, b]; render(); }
+    }
     // the chart's pointer: the cursor, a drag across it zooms to that span, a click sets cursor A (Shift: B)
     let drag = null;
     const W2 = W - L - R;
@@ -614,6 +769,16 @@
       host.addEventListener("change", e => {
         const k = e.target.dataset && +e.target.dataset.k, m = TR.meas[k];
         if (e.target.id === "tr-meas-add") { addMeasure(e.target.value); return; }
+        if (e.target.id === "tr-dec-add") { addDecode(e.target.value); return; }
+        const dc = e.target.closest(".tr-dec") && TR.decs[k];
+        if (dc) {
+          dc.o = dc.o || {};
+          if (e.target.classList.contains("tr-dec-line")) dc.lines[e.target.dataset.line] = e.target.value;
+          else if (e.target.classList.contains("tr-dec-mode")) dc.o.mode = +e.target.value;
+          else if (e.target.classList.contains("tr-dec-lsb")) dc.o.lsb = e.target.checked;
+          else if (e.target.classList.contains("tr-dec-baud")) { const v = e.target.value.trim(), b = v ? parseEng(v) : 0; if (v && !(b >= 50 && b <= 4e6)) { e.target.classList.add("bad"); e.target.title = "A baud rate from 50 to 4 000 000, or empty for automatic"; return; } dc.o.baud = b || 0; }
+          render(); return;
+        }
         if (!m) return;
         if (e.target.classList.contains("tr-meas-k")) { m.kind = e.target.value; defaultsOf(m); render(); }
         else if (e.target.classList.contains("tr-meas-tr")) { m.expr = e.target.value; render(); }
@@ -621,6 +786,10 @@
       });
       host.addEventListener("click", e => {
         const mx = e.target.closest(".tr-meas-x"); if (mx) { TR.meas.splice(+mx.dataset.k, 1); render(); return; }
+        const dx = e.target.closest(".tr-dec-x"); if (dx) { TR.decs.splice(+dx.dataset.k, 1); render(); return; }
+        const dcsv = e.target.closest(".tr-dec-csv"); if (dcsv) { decodeCsv(+dcsv.dataset.k); return; }
+        const dall = e.target.closest(".tr-dec-all"); if (dall) { TR.decs[+dall.dataset.k].all = true; render(); return; }
+        const drow = e.target.closest(".tr-dec-row"); if (drow) { zoomTo(+drow.dataset.t0, +drow.dataset.t1); return; }
         const mv = e.target.closest(".tr-mv"); if (mv) { const q = TR.traces[+mv.dataset.k]; q.pane = (q.pane + 1) % TR.panes.length; render(); return; }
         const x = e.target.closest(".tr-x"); if (x) { TR.traces.splice(+x.dataset.k, 1); render(); return; }
         const pn = e.target.closest(".tr-pn"); if (pn) { TR.active = +pn.dataset.p; render(); return; }
@@ -634,10 +803,11 @@
         if (e.target.closest("#btn-tr-csv")) exportCsv();
         if (e.target.closest("#btn-tr-all")) { TR.view = null; render(); }
       });
+      host.addEventListener("keydown", e => { const row = e.target.closest && e.target.closest(".tr-dec-row"); if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoomTo(+row.dataset.t0, +row.dataset.t1); } });
       host.addEventListener("mousedown", e => {
         const svg = e.target.closest(".tr-chart"); if (!svg || !TR.result || e.button !== 0) return;
         e.preventDefault();
-        const p = +svg.dataset.pane; if (TR.active !== p) { TR.active = p; host.querySelectorAll(".tr-panebox").forEach(b => b.classList.toggle("on", +b.dataset.pane === p)); }
+        const p = +svg.dataset.pane; if (p >= 0 && TR.active !== p) { TR.active = p; host.querySelectorAll(".tr-panebox").forEach(b => b.classList.toggle("on", +b.dataset.pane === p)); }
         if (svg.dataset.kind === "fft") return;
         drag = Object.assign(posAt(svg, e.clientX), { svg, shift: e.shiftKey });
       });
@@ -681,7 +851,7 @@
         render();
       },
       liveEnd() { if (TR.result && TR.result.live) { TR.result.live = false; render(); } },
-      changed, init, render, run, stop, exportCsv, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
+      changed, init, render, run, stop, exportCsv, addDecode, decoded, busOffers, decodeCsv, zoomTo, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
       setMode: m => { opts.mode = m === "dc" ? "dc" : "tran"; TR.meas = []; const el = document.getElementById("tr-mode"); if (el) el.value = opts.mode; TR.result = null; TR.view = null; TR.cur = { a: null, b: null }; render(); },
       setDc: o => { Object.assign(opts, o); ["dcFrom", "dcTo", "dcSteps"].forEach(k => { const el = document.getElementById("tr-dc-" + k.slice(2).toLowerCase()); if (el) el.value = opts[k]; }); render(); },
       setTraces: list => { TR.traces = list.map(x => asTrace(x)); TR.traces.forEach(q => { while (q.pane >= TR.panes.length) TR.panes.push({ fft: false }); }); render(); },

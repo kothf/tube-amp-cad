@@ -854,6 +854,7 @@
     function OneWire(a) {
       if (a.length !== 1) throw ctx.err("OneWire(pin) takes the pin of the bus");
       const k = ctx.pin(a[0]), o = { k };
+      if (host.role) host.role(k, "onewire");
       let last = 0, lastDev = false; const rom = new Uint8Array(8);
       const rst = function* () {
         yield* owFree(k); wait(5e-6);

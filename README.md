@@ -750,7 +750,12 @@ the circuit that was on the sheet.
     with units that follow the arithmetic, `wave-math.js`); several panes,
     each with its own scale, in time, as a spectrum (*FFT*, Hann window,
     the strongest line named) or as *Logic* lanes (high, low, X hatched, as a
-    logic analyser); the logic simulator's nets as `D(DD1.1:Y)`; cursors A and B (click, Shift+click) with Δt,
+    logic analyser); the logic simulator's nets as `D(DD1.1:Y)`; *+ Decode…*
+    reads lanes as a bus (`logic-decode.js`): I²C (start, address, bytes,
+    who answered), SPI (modes 0 to 3, a CS line, either bit order), serial
+    text (the baud rate found when not given) and 1-Wire (reset, presence,
+    commands by name, a DS18B20's temperature), offered ready for the buses
+    a board's sketch uses, each transfer a row that zooms to it; cursors A and B (click, Shift+click) with Δt,
     1/Δt and each trace's values, the figures taken between them; *Keep as
     reference* draws a run dashed under the next ones;
   - **DC sweep** (the tab's first list; SPICE's `.dc`): the operating point at
@@ -788,7 +793,9 @@ the circuit that was on the sheet.
     set, as a Transient analysis: `delay()`, `millis()`, `digitalWrite()`,
     `digitalRead()`, `analogRead()` of the circuit's voltages, `analogWrite()`
     PWM as real edges (490 / 980 Hz), the ESP32's `ledcWrite()` and
-    `dacWrite()`; the pins the sketch drives appear as logic traces;
+    `dacWrite()`; the pins the sketch drives appear as logic traces, edge by
+    edge inside a library's transfer (Wire, SPI, OneWire) and with the
+    bytes printed on the Serial line, so the Transient tab can decode them;
   - *▶ Run live* runs it on and on, close to real time, until you stop it:
     hold a push button on the sheet, click a switch, turn a pot, type a line
     to the sketch in the serial monitor; LEDs glow by their current, relays

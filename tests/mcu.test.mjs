@@ -596,7 +596,8 @@ test("Serial between two boards: what one prints, the board with its RX on that 
   const got = r.mcu.U2.serial.map(q => q.s).join("");
   assert.match(got, /^1:T=42\n2:T=42\n3:T=42\n(4:T=42\n)?$/, "a line every 0.1 s, each read whole");
   // the very first line goes out while the other board is still in its setup(): lost, as on the bench
-  near(r.mcu.U2.serial[0].t, r.mcu.U1.serial[1].t, 0.005, "read as it is sent");
+  // read when it is through the wire: six characters ("T=42", CR, LF) of ten bits at 9600 baud after the print
+  near(r.mcu.U2.serial[0].t - r.mcu.U1.serial[1].t, 60 / 9600, 0.0015, "read once the line has been sent");
   assert.ok(r.nodes[3][r.nodes[3].length - 1] > 4, "and acted on: pin 13 went high");
   // the receiver at 115200: rubbish, and a note
   const bad = E.transient(mk(115200), { tStop: 0.25 });
