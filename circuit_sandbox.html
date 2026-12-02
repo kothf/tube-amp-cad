@@ -448,6 +448,13 @@
     #cd-test-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; } #cd-test-text[aria-invalid="true"] { border-color: var(--bad); }
     #cd-test .cd-st { padding: 5px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-test .cd-st[hidden] { display: none; }
     #cd-test .cd-st.ok { color: var(--ok); } #cd-test .cd-st.bad { color: var(--bad); } #cd-test .cd-st.warn { color: var(--warn); }
+    /* the Build pane: sizes as two meters, the compiler's lines, the upload */
+    #cd-build { overflow-y: auto; } #cd-build .cd-st { padding: 5px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-build .cd-st[hidden] { display: none; }
+    #cd-build .cd-st.ok { color: var(--ok); } #cd-build .cd-st.bad { color: var(--bad); } #cd-build .cd-st.warn { color: var(--warn); }
+    #cd-bd-bar { display: block; width: calc(100% - 20px); margin: 6px 10px; height: 8px; } #cd-bd-bar[hidden] { display: none; }
+    #cd-bd-sizes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; padding: 8px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-bd-sizes[hidden] { display: none; }
+    #cd-bd-sizes dt { color: var(--muted); } #cd-bd-sizes dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; } #cd-bd-sizes meter { width: 120px; height: 10px; }
+    .cd-bd-opt { display: flex; gap: 6px; align-items: center; padding: 5px 10px; font-size: 12px; } .cd-bd-opt[hidden] { display: none; }
     #cd-test-help code { margin-right: 8px; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
     .cd-t-out { list-style: none; margin: 0; padding: 0 0 4px; flex: 0 0 auto; border-top: 1px solid var(--line); } .cd-t-out[hidden] { display: none; } .cd-t-out.stale { opacity: .6; }
     .cd-t-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 6px; width: 100%; text-align: left; padding: 3px 10px; background: none; border: 0; border-left: 3px solid transparent; color: var(--text); font: 12px/17px system-ui, sans-serif; cursor: pointer; }
@@ -1109,6 +1116,7 @@
             <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
             <button class="btn cd-need" id="btn-cd-module" title="Add a ready-made module to this board: a relay board, a MOSFET switch, a joystick, an encoder, an LCD keypad shield… drawn from real parts and wired to the pins you pick">Module…</button>
             <button class="btn cd-need" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>
+            <button class="btn cd-need" id="btn-cd-build" aria-pressed="false" title="Build the sketch for the real board with the Arduino IDE's compiler, here in the browser: its size, the compiler's errors, a .hex file, and the upload to the board over USB">Build</button>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
               <span class="menu-list" role="menu" hidden>
@@ -1692,6 +1700,8 @@
   <script src="logic-decode.js?v=dev"></script>
   <script src="serial-plot.js?v=dev"></script>
   <script src="mcu-test.js?v=dev"></script>
+  <script src="mcu-build.js?v=dev"></script>
+  <script src="mcu-flash.js?v=dev"></script>
   <script src="mcu-modules.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>

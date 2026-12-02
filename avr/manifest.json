@@ -1,0 +1,398 @@
+{
+ "gcc": "7.3.0",
+ "libc": "2.0.0",
+ "core": "1.8.7",
+ "tools": {
+  "from": "@horang-corp/avr-gcc-wasm@0.2.0",
+  "files": {
+   "cc1plus.js": {
+    "sha256": "b33f286338e5774ed705f321d05556a533bf8b43dd8f832144905b2bce08e2d7",
+    "bytes": 183199
+   },
+   "cc1plus.wasm": {
+    "sha256": "c987b310a29dc685b9ba8bf7710d346cb890d735bf2d5db03d44fe864dc17584",
+    "bytes": 13844490
+   },
+   "avr-as.js": {
+    "sha256": "f87023c95bb4fb900a8787eadf8058b657fbc8117aa212e1faf629e20ed5a38b",
+    "bytes": 134895
+   },
+   "avr-as.wasm": {
+    "sha256": "cf228116046caa8865bcd49dc8f2cafe1fbf61dabc3920d51ca27cf020d0f34b",
+    "bytes": 761856
+   },
+   "avr-ld.js": {
+    "sha256": "f7e7434ee053a8b86349e20b828cbc96e5b7dde7596ea992d775b70881dc1229",
+    "bytes": 142386
+   },
+   "avr-ld.wasm": {
+    "sha256": "8b884781cd1bde8007bc4f878e82335c502f9bed57f62b182d72ec6372371675",
+    "bytes": 1078207
+   },
+   "avr-objcopy.js": {
+    "sha256": "6bda2f075bcbab021b5506175631008ef1f0db4ac8ff9ff78c2b6f7d89fb9416",
+    "bytes": 135032
+   },
+   "avr-objcopy.wasm": {
+    "sha256": "9de9e2fcc18f0ce549234340222ab4b301123f1465d670a407ed065d5f02edd4",
+    "bytes": 725405
+   }
+  }
+ },
+ "packs": {
+  "headers": {
+   "file": "headers.pack",
+   "bytes": 1063847,
+   "files": 124,
+   "sha256": "063158f5d0c3dce3236b94ca834db29a77db2c27ac67881fef0bf4618a3ce0a2"
+  },
+  "avr5": {
+   "file": "avr5.pack",
+   "bytes": 1422680,
+   "files": 8,
+   "sha256": "3323967cecee4d29650bdf9e2bbf4d5ffb98e711ac4973d7a834f0dbb2037617"
+  },
+  "avr6": {
+   "file": "avr6.pack",
+   "bytes": 1427742,
+   "files": 6,
+   "sha256": "08d04dcbd915dfd4e0f2040d957bd8fc73f2a850d4e03d9bccde39eb45917aae"
+  },
+  "uno": {
+   "file": "uno.pack",
+   "bytes": 150396,
+   "files": 7,
+   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+  },
+  "nano": {
+   "file": "nano.pack",
+   "bytes": 150396,
+   "files": 7,
+   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+  },
+  "pro16": {
+   "file": "pro16.pack",
+   "bytes": 150396,
+   "files": 7,
+   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+  },
+  "pro8": {
+   "file": "pro8.pack",
+   "bytes": 150452,
+   "files": 7,
+   "sha256": "79db06c92b052322866331d775c6fba3429f2acc0f63f243d32b639777b2ef03"
+  },
+  "mega": {
+   "file": "mega.pack",
+   "bytes": 165836,
+   "files": 7,
+   "sha256": "ba3d4055bfdb089cb0e59cf979d1e72e63c745ef8cc6fcd8459b84a698c3fa28"
+  },
+  "leonardo": {
+   "file": "leonardo.pack",
+   "bytes": 176544,
+   "files": 7,
+   "sha256": "fa701dc2b0d077bfc54f67e6e487c758d5a8720d1d7027bc1c84ea7d41043607"
+  },
+  "micro": {
+   "file": "micro.pack",
+   "bytes": 176548,
+   "files": 7,
+   "sha256": "956fe2f24e756b2a13c815eef9c2767a2cd4c303e107de7cfe42a67855aa0bc9"
+  }
+ },
+ "libraries": {
+  "Wire": {
+   "version": "1.8.7",
+   "headers": [
+    "Wire.h"
+   ],
+   "include": [
+    "/lib/Wire",
+    "/lib/Wire/utility"
+   ],
+   "code": true
+  },
+  "SPI": {
+   "version": "1.8.7",
+   "headers": [
+    "SPI.h"
+   ],
+   "include": [
+    "/lib/SPI"
+   ],
+   "code": true
+  },
+  "EEPROM": {
+   "version": "1.8.7",
+   "headers": [
+    "EEPROM.h"
+   ],
+   "include": [
+    "/lib/EEPROM"
+   ],
+   "code": false
+  },
+  "SoftwareSerial": {
+   "version": "1.8.7",
+   "headers": [
+    "SoftwareSerial.h"
+   ],
+   "include": [
+    "/lib/SoftwareSerial"
+   ],
+   "code": true
+  },
+  "Servo": {
+   "version": "1.3.0",
+   "headers": [
+    "Servo.h"
+   ],
+   "include": [
+    "/lib/Servo"
+   ],
+   "code": true
+  },
+  "LiquidCrystal": {
+   "version": "1.0.7",
+   "headers": [
+    "LiquidCrystal.h"
+   ],
+   "include": [
+    "/lib/LiquidCrystal"
+   ],
+   "code": true
+  },
+  "Stepper": {
+   "version": "1.1.3",
+   "headers": [
+    "Stepper.h"
+   ],
+   "include": [
+    "/lib/Stepper"
+   ],
+   "code": true
+  }
+ },
+ "targets": {
+  "uno": {
+   "mcu": "atmega328p",
+   "family": "avr5",
+   "fcpu": 16000000,
+   "variant": "standard",
+   "flash": 32256,
+   "ram": 2048,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "stk500v1",
+    "speed": 115200
+   },
+   "defines": [
+    "-D__AVR_ATmega328P__",
+    "-D__AVR_DEVICE_NAME__=atmega328p",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_UNO",
+    "-DARDUINO_ARCH_AVR"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "nano": {
+   "mcu": "atmega328p",
+   "family": "avr5",
+   "fcpu": 16000000,
+   "variant": "eightanaloginputs",
+   "flash": 30720,
+   "ram": 2048,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "stk500v1",
+    "speed": 115200,
+    "old": 57600
+   },
+   "defines": [
+    "-D__AVR_ATmega328P__",
+    "-D__AVR_DEVICE_NAME__=atmega328p",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_NANO",
+    "-DARDUINO_ARCH_AVR"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "pro16": {
+   "mcu": "atmega328p",
+   "family": "avr5",
+   "fcpu": 16000000,
+   "variant": "eightanaloginputs",
+   "flash": 30720,
+   "ram": 2048,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "stk500v1",
+    "speed": 57600
+   },
+   "defines": [
+    "-D__AVR_ATmega328P__",
+    "-D__AVR_DEVICE_NAME__=atmega328p",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_PRO",
+    "-DARDUINO_ARCH_AVR"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "pro8": {
+   "mcu": "atmega328p",
+   "family": "avr5",
+   "fcpu": 8000000,
+   "variant": "eightanaloginputs",
+   "flash": 30720,
+   "ram": 2048,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "stk500v1",
+    "speed": 57600
+   },
+   "defines": [
+    "-D__AVR_ATmega328P__",
+    "-D__AVR_DEVICE_NAME__=atmega328p",
+    "-DF_CPU=8000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_PRO",
+    "-DARDUINO_ARCH_AVR"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "mega": {
+   "mcu": "atmega2560",
+   "family": "avr6",
+   "fcpu": 16000000,
+   "variant": "mega",
+   "flash": 253952,
+   "ram": 8192,
+   "tdata": "0x800200",
+   "nflash": 4,
+   "upload": {
+    "protocol": "stk500v2",
+    "speed": 115200
+   },
+   "defines": [
+    "-D__AVR_ATmega2560__",
+    "-D__AVR_DEVICE_NAME__=atmega2560",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_MEGA2560",
+    "-DARDUINO_ARCH_AVR"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "leonardo": {
+   "mcu": "atmega32u4",
+   "family": "avr5",
+   "fcpu": 16000000,
+   "variant": "leonardo",
+   "flash": 28672,
+   "ram": 2560,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "avr109",
+    "speed": 57600
+   },
+   "defines": [
+    "-D__AVR_ATmega32U4__",
+    "-D__AVR_DEVICE_NAME__=atmega32u4",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_LEONARDO",
+    "-DARDUINO_ARCH_AVR",
+    "-DUSB_VID=0x2341",
+    "-DUSB_PID=0x8036",
+    "-DUSB_MANUFACTURER=\"Unknown\"",
+    "-DUSB_PRODUCT=\"Arduino Leonardo\""
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "micro": {
+   "mcu": "atmega32u4",
+   "family": "avr5",
+   "fcpu": 16000000,
+   "variant": "micro",
+   "flash": 28672,
+   "ram": 2560,
+   "tdata": "0x800100",
+   "nflash": 1,
+   "upload": {
+    "protocol": "avr109",
+    "speed": 57600
+   },
+   "defines": [
+    "-D__AVR_ATmega32U4__",
+    "-D__AVR_DEVICE_NAME__=atmega32u4",
+    "-DF_CPU=16000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_MICRO",
+    "-DARDUINO_ARCH_AVR",
+    "-DUSB_VID=0x2341",
+    "-DUSB_PID=0x8037",
+    "-DUSB_MANUFACTURER=\"Unknown\"",
+    "-DUSB_PRODUCT=\"Arduino Micro\""
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  }
+ }
+}
