@@ -456,18 +456,31 @@
   // Microcontroller boards (mcu-boards.js): the drawing's box and pins of a board. The analogue and
   // control pins on the left, the digital ones on the right, the supplies on top, ground below
   const MCU_BLINK = "// Blink: the on-board LED, a second on, a second off\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(1000);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(1000);\n}\n";
+  // quartz crystals: the frequency, the case, the capacitance between the leads and the load capacitors to use
+  const CRYSTALS = {
+    "32k768": { name: "32.768 kHz", f: 32768, pkg: "watch crystal, 3 × 8 mm cylinder", c0: 1.5e-12, cl: "12 pF", fp: "XTAL-3X8" },
+    "4M": { name: "4 MHz", f: 4e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }, "8M": { name: "8 MHz", f: 8e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" },
+    "12M": { name: "12 MHz", f: 12e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }, "16M": { name: "16 MHz", f: 16e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" },
+    "20M": { name: "20 MHz", f: 20e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }
+  };
   const mcuBoard = c => root.McuBoards.get(c && c.params ? c.params.board : c);
   const mcuGeomCache = new Map();
   function mcuGeom(B) {
     if (mcuGeomCache.has(B.id)) return mcuGeomCache.get(B.id);
     const S = B.sym, rst = S.rst, W = B.power, E = B.elec, pwm = k => B.pwm[k] || (B.aw && B.aw.pins && B.aw.pins.includes(k));
-    const by = k => B.pin(k), P = (id, x, y, side, label, name) => ({ id, x, y, side, label, name });
+    // a bare chip: each pin's number on its case, said with the pin and drawn at it
+    const no = id => (B.pinNo && B.pinNo[id] !== undefined ? B.pinNo[id] : null), nos = (id, t) => (no(id) === null ? t : `${t} (${B.portOf && B.portOf[id] ? B.portOf[id] + ", " : ""}pin${/,/.test(no(id)) ? "s" : ""} ${String(no(id)).replace(", ", " and ")} of the case)`);
+    const by = k => B.pin(k), P = (id, x, y, side, label, name) => ({ id, x, y, side, label, name: nos(id, name), no: no(id) });
     const io = k => { const q = by(k); return [k, q.label, q.note ? `${q.label.replace(/^~/, "")}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}` : q.label.replace(/^~/, "") + (pwm(k) ? " (PWM)" : q.adc !== undefined ? " (analogue input)" : "")]; };
-    const left = [[rst, rst, rst === "RESET" ? "RESET: low restarts the sketch (pulled up on the board)" : `${rst}: low holds the chip in reset (pulled up on the board)`]];
+    const left = [[rst, rst, B.bare ? `RESET: low restarts the sketch (the chip pulls it up with about ${Math.round(B.bare.rst / 1000)} kΩ; 10 kΩ to VCC keeps noise off it)` : rst === "RESET" ? "RESET: low restarts the sketch (pulled up on the board)" : `${rst}: low holds the chip in reset (pulled up on the board)`]];
     if (S.aref) left.push(["AREF", "AREF", B.arch === "avr" ? "AREF: the analogue reference, for analogReference(EXTERNAL)" : "AREF: the analogue reference, for analogReference(AR_EXTERNAL)"]);
     if (S.rst === "RESET" || S.gap) left.push(null);
     S.left.forEach(k => left.push(k ? io(k) : null));
+    // the crystal's two pins
+    if (S.more) { left.push(null); S.more.forEach(k => left.push([k, k, `${k}: the ${B.bare.xtal / 1e6} MHz crystal goes between XTAL1 and XTAL2, with 22 pF from each to ground`])); }
     const right = S.right.map(k => (k ? io(k) : null));
+    // a bare chip keeps the first row free for its clock, written under its name
+    if (B.bare) { left.unshift(null); right.unshift(null); }
     const n = Math.max(left.length, right.length), y0 = -10 * Math.floor(n / 2), top = y0 - 20, bot = y0 + 10 * n;
     const pins = [];
     left.forEach((q, k) => { if (q) pins.push(P(q[0], -60, y0 + 10 * k, "l", q[1], q[2])); });
@@ -476,13 +489,14 @@
     const regOf = id => W.regs.find(r => r.out === id), fedBy = id => W.regs.find(r => r.in === id);
     const sup = id => {
       const r = regOf(id), f = fedBy(id);
+      if (B.bare) return id === W.vcc ? `${id}: the chip's supply, ${B.bare.vmin} to ${B.bare.vmax} V fed in here, with 100 nF to ground close to the pin` : `${id}: the supply of the analogue inputs: join it to VCC`;
       if (W.vin && W.vin.pin === id && f && f.ext) return `${id}: the board's supply input, ${W.vin.min} to ${W.vin.max} V, through its ${f.v} V regulator`;
       if (W.link && W.link.to === id) return `${id}: the board's supply, from USB through a diode, or ${W.vin.min} to ${W.vin.max} V fed in here; the input of the ${f.v} V regulator`;
       if (id === W.vcc) return W.usbTo === id ? `${id}: the chip's supply, from USB or the regulator (or ${E.vcc} V fed in here)` : r ? `${id}: the chip's supply, from the board's regulator${r.ext ? ` (or ${E.vcc} V fed in here)` : ""}` : `${id}: the module's supply, ${E.vcc} V fed in here (it takes up to 0.5 A in bursts)`;
       if (W.usbTo === id) return `${id}: the USB supply${W.link ? "" : ` (or 5 V fed in here)`}${f ? `, the input of the ${f.v} V regulator` : ""}`;
       return `${id}: ${r.v} V out, ${r.small ? "a few tens of mA" : `${Math.round(r.max * 1000)} mA`} at most`;
     };
-    const xs = W.rails.length === 1 ? [0] : W.rails.length === 2 ? [-10, 10] : [-20, 0, 20];
+    const xs = W.rails.length === 1 ? [0] : W.rails.length === 2 ? (B.bare ? [-20, 20] : [-10, 10]) : [-20, 0, 20];
     W.rails.forEach((id, k) => pins.push(P(id, xs[k], top - 10, "t", id, sup(id))));
     pins.push(P("GND", 0, bot + 10, "b", "GND", "GND: ground"));
     const g = { box: [-40, top, 40, bot], bbox: [-60, top - 10, 60, bot + 10], pins, rst };
@@ -1266,6 +1280,11 @@
       ctx.textBaseline = "alphabetic"; ctx.lineWidth = 2;
     },
     // IEC 60617 S01015 buzzer: the dome on its flat base, its leads; sounding (c._lit): the waves over it
+    crystal(ctx) {
+      // IEC 60617 piezoelectric crystal: a plate between two electrodes
+      line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]); line(ctx, [-7, -8, -7, 8]); line(ctx, [7, -8, 7, 8]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-3.5, -10, 7, 20); ctx.strokeRect(-3.5, -10, 7, 20);
+    },
     buzzer(ctx, c) {
       line(ctx, [-20, 0, -11.5, 0]); line(ctx, [11.5, 0, 20, 0]);
       ctx.beginPath(); ctx.arc(0, 6, 13, Math.PI, 0); ctx.closePath(); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
@@ -1378,8 +1397,20 @@
       });
       ctx.fillStyle = COL.text; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "right";
       G.pins.forEach(p => { if (p.side === "t") ctx.fillText(p.label, p.x - 2, y0 - 5); else if (p.side === "b") ctx.fillText(p.label, p.x - 2, y1 + 5); });
+      // a bare chip: the pins' numbers on the case, over each pin's line
+      if (B.pinNo) {
+        ctx.font = "5px ui-monospace, monospace";
+        G.pins.forEach(p => {
+          if (p.no === null) return;
+          if (p.side === "l") { ctx.textAlign = "right"; ctx.fillText(p.no, x0 - 2, p.y - 4); }
+          else if (p.side === "r") { ctx.textAlign = "left"; ctx.fillText(p.no, x1 + 2, p.y - 4); }
+          else { ctx.textAlign = "left"; ctx.fillText(p.no, p.x + 2, p.side === "t" ? y0 - 5 : y1 + 5); }
+        });
+      }
       ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillStyle = COL.value;
       ctx.fillText(B.short, 0, y0 + 8);
+      // a bare chip: its clock under the name
+      if (B.bare) { ctx.font = "5.5px ui-monospace, monospace"; ctx.fillStyle = COL.text; ctx.fillText(`${B.fcpu / 1e6} MHz ${B.bare.xtal ? "crystal" : "internal"}`, 0, y0 + 16); }
       // Run live and Animate: a dot on each pin the sketch uses (driven high red, low blue, an input grey,
       // ringed when its pull resistor is on), a PWM pin a bar filled to its duty
       const dots = root.McuState ? root.McuState.pins(c.id) : null;
@@ -5320,9 +5351,9 @@
       partNo: c => mcuBoard(c).mpn,
       fields: [
         { key: "name", label: "Name", kind: "text", wide: true, placeholder: "what this board does (Protection, Display…)" },
-        { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, `${b.name} · ${b.chip}, ${b.elec.vcc} V`, b.group]) },
+        { key: "board", label: "Board", kind: "select", wide: true, options: () => root.McuBoards.list.map(b => [b.id, b.bare ? b.name : `${b.name} · ${b.chip}, ${b.elec.vcc} V`, b.group]) },
         { key: "power", label: "Powered from", kind: "select", wide: true, get: c => (mcuBoard(c).power.usb ? c.params.power : "ext"),
-          options: c => { const W = mcuBoard(c).power, own = `The circuit (${W.rails.filter(r => r !== "VBUS" && (r === W.vcc || !W.regs.some(q => q.out === r))).join(" or ")} pin)`; return W.usb ? [["usb", "USB (5 V from the computer)"], ["ext", own]] : [["ext", own]]; } },
+          options: c => { const W = mcuBoard(c).power, own = `The circuit (${W.rails.filter(r => r !== "VBUS" && !(W.aux || []).includes(r) && (r === W.vcc || !W.regs.some(q => q.out === r))).join(" or ")} pin)`; return W.usb ? [["usb", "USB (5 V from the computer)"], ["ext", own]] : [["ext", own]]; } },
         { key: "code", label: "Sketch", kind: "code", wide: true }],
       info: c => {
         const B = mcuBoard(c), E = B.elec, W = B.power, A = B.arch, mA = v => Math.round(v * 1000);
@@ -5332,7 +5363,9 @@
         if (A === "avr") {
           const slow = Object.keys(B.pwm).filter(k => !B.pwm[k].fast), fast = Object.keys(B.pwm).filter(k => B.pwm[k].fast);
           adc = `analogRead() gives 0 to 1023 over 0 to ${E.vcc} V (or AREF)`;
-          pwm = `analogWrite() is ${Math.round(B.pwm[slow[0]].f)} Hz PWM on pins ${list(names(slow))} and ${Math.round(B.pwm[fast[0]].f)} Hz on ${list(names(fast))}`;
+          pwm = !slow.length ? `analogWrite() is ${Math.round(B.pwm[fast[0]].f)} Hz PWM on ${list(names(fast))}` : `analogWrite() is ${Math.round(B.pwm[slow[0]].f)} Hz PWM on pins ${list(names(slow))} and ${Math.round(B.pwm[fast[0]].f)} Hz on ${list(names(fast))}`;
+          if (B.tiny) { adc = `analogRead() gives 0 to 1023 over 0 to the supply on PB2 (A1), PB4 (A2) and PB3 (A3)`; more = "In the sketch pin n is PBn (ATTinyCore's numbers). Serial is the core's software port, TX on PB0 and RX on PB1; Wire takes PB0 (SDA) and PB2 (SCL); attachInterrupt(0, …) is PB2. 512 bytes of EEPROM. "; }
+          if (B.bare) more += `A bare chip: no regulator, no USB and no LED. It wants 100 nF from VCC to ground at its pins${B.tiny ? "" : ", AVCC joined to VCC"}, and 10 kΩ from RESET to VCC is usual. ${B.bare.xtal ? `Its clock is a ${B.bare.xtal / 1e6} MHz crystal between XTAL1 and XTAL2 with 22 pF from each to ground (Passive › Crystal): without it the sketch does not start. ` : `Its clock is the chip's own ${B.fcpu / 1e6} MHz oscillator, a few percent off: fine for delay(), loose for long times and fast serial. `}The sketch goes in through a programmer (USBasp, or an Arduino as ISP) on RESET, ${B.tiny ? "PB0, PB1 and PB2" : "D11, D12 and D13"}, with ${B.bare.core} in the Arduino IDE. `;
         } else if (A === "esp32") {
           adc = `analogRead() gives 0 to 4095 over about ${B.adc.att[3][0] || 0} to ${B.adc.att[3][1]} V (11 dB attenuation)`;
           pwm = "PWM is ledcAttach() and ledcWrite()" + (B.dac.length ? `, GPIO ${list(names(B.dac))} have a DAC (dacWrite)` : "");
@@ -5351,13 +5384,13 @@
         }
         const vin = W.vin ? W.rails.filter(r => r === W.vin.pin).map(r => `Feed ${r} with ${W.vin.min} to ${W.vin.max} V`)[0] : null;
         const er = W.regs.find(r => r.ext);
-        const feed = !W.usb && !W.regs.length ? `Feed its ${W.vcc} pin with ${E.vcc} V. ` : vin ? `${vin}${er ? `, or the ${er.out} pin with ${er.v} V` : ""}. ` : `Without USB, feed its ${W.usbTo} pin with 5 V. `;
+        const feed = B.bare ? `Feed its VCC pin with ${B.bare.vmin} to ${B.bare.vmax} V (this entry takes ${E.vcc} V). ` : !W.usb && !W.regs.length ? `Feed its ${W.vcc} pin with ${E.vcc} V. ` : vin ? `${vin}${er ? `, or the ${er.out} pin with ${er.v} V` : ""}. ` : `Without USB, feed its ${W.usbTo} pin with 5 V. `;
         return `${B.name} (${B.chip}): ${E.vcc} V pins, ${mA(E.pinRated)} mA a pin${E.pinMax > E.pinRated ? ` (${mA(E.pinMax)} mA is its limit)` : ""}${E.total ? `, ${mA(E.total)} mA for all pins together` : ""}. `
           + "Its sketch runs in Analyze ▾ Transient, on the simulation's own clock: delay(), millis(), the pins, analogRead() of the circuit's voltages, PWM and Serial. The other analyses hold the pins as the sketch has them when it first waits in loop(), a PWM pin at its average. "
           + `${adc}, ${pwm}. ${feed}${more}`
           + (E.vcc < 4 ? `A pin stands ${(E.vcc + E.vmax).toFixed(1)} V at most: 5 V on a pin damages the chip. ` : "")
           + "Display libraries run as the real ones do (Wire, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, U8g2), driving the display parts pin by pin. Not modelled: interrupts, timers set by hand, servos (they come in a later version). Modelled: each pin's output resistance, pull-up, thresholds and protection diodes, the regulators, the chip's own current, interrupts at the pin's threshold" + (A === "esp32" ? ", the timers" : B.ports ? ", the timers and port registers" : "") + ", Servo and EEPROM. Not modelled: the libraries for displays and sensors (they come in a later version)"
-          + (A === "avr" && !B.ports ? `, the ${B.chip}'s registers (those of the ATmega328P boards are)` : "") + (W.link ? "; the buck-boost converter is taken as a low-drop regulator, so below 3.4 V on VSYS the simulation gives less than the real board" : "") + ".";
+          + (A === "avr" && !B.ports ? `, the ${B.chip}'s registers (those of the ATmega328P and the ATtiny85 are)` : "") + (W.link ? "; the buck-boost converter is taken as a low-drop regulator, so below 3.4 V on VSYS the simulation gives less than the real board" : "") + ".";
       },
       build: (c, net, alloc, out, ctx) => {
         const B = mcuBoard(c), G = mcuGeom(B), P = B.power, E = B.elec, wired = id => !ctx || !ctx.wired || ctx.wired(id), in_ = id => ({ id: c.id + "#" + id, internal: true });
@@ -5374,7 +5407,11 @@
         // the chip's own current, the reset pull-up
         out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
         const rst = net(G.rst), aref = net("AREF");
-        out.push(Object.assign(in_("rst"), { kind: "R", nodes: [vcc, rst], r: 10e3 }));
+        out.push(Object.assign(in_("rst"), { kind: "R", nodes: [vcc, rst], r: B.bare ? B.bare.rst : 10e3 }));
+        // a bare chip: AVCC and VCC meet inside through a few ohms; the crystal's pins have only their own picofarads
+        (P.aux || []).forEach(id => out.push(Object.assign(in_("a" + id), { kind: "R", nodes: [vcc, net(id)], r: 10 })));
+        const xt = B.sym.more ? B.sym.more.map(id => net(id)) : null;
+        if (xt) xt.forEach((n, k) => out.push(Object.assign(in_("x" + k), { kind: "R", nodes: [n, g], r: 1e9 }), Object.assign(in_("xc" + k), { kind: "C", nodes: [n, g], c: 8e-12 })));
         // the board's own resistors on its pins (start-up levels, an input divider)
         (B.ext || []).forEach(x => { if (net(x.a) !== undefined && wired(x.a)) out.push(Object.assign(in_(x.id), { kind: "R", nodes: [net(x.a), x.b === "VCC" ? vcc : g], r: x.r })); });
         // the pins' protection diodes, to the supply and to ground through a few ohms each way
@@ -5382,7 +5419,7 @@
         out.push(Object.assign(in_("ch"), { kind: "R", nodes: [ch, vcc], r: 5 }), Object.assign(in_("cl"), { kind: "R", nodes: [cl, g], r: 5 }));
         const keys = B.pins.map(q => q.key).filter(k => net(k) !== undefined);
         keys.forEach(k => { if (wired(k)) out.push(Object.assign(in_("dh" + k), { kind: "D", nodes: [net(k), ch], is: 1e-14, n: 1 }), Object.assign(in_("dl" + k), { kind: "D", nodes: [cl, net(k)], is: 1e-14, n: 1 })); });
-        out.push({ id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF") } });
+        out.push({ id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF"), aux: (P.aux || []).filter(id => !wired(id)) }, xtal: xt });
       }
     },
     note: {
@@ -5962,6 +5999,24 @@
           { id: c.id + "#km", kind: "DAC", nodes: [mid, g, g], in: key("mv"), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#rm", kind: "R", nodes: [v, mid], r: 5 / (m.run - m.idle), internal: true });
       }
     },
+    // a quartz crystal: the clock of a bare microcontroller, between its XTAL1 and XTAL2 pins. The simulation
+    // does not run the oscillation: the chip takes the crystal's frequency (sim-digital.js); to the circuit the
+    // crystal is the few picofarads between its leads
+    crystal: {
+      name: "Crystal", prefix: "BQ", group: "Passive", bbox: [-20, -12, 20, 12],
+      defaults: { f: "16M" },
+      pins: () => [{ id: "1", x: -20, y: 0, name: "lead 1" }, { id: "2", x: 20, y: 0, name: "lead 2" }],
+      value: c => (CRYSTALS[c.params.f] || CRYSTALS["16M"]).name,
+      fields: [{ key: "f", label: "Frequency", kind: "select", wide: true, options: () => Object.entries(CRYSTALS).map(([k, m]) => [k, `${m.name} · ${m.pkg}`]) }],
+      info: c => {
+        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"];
+        return `Quartz crystal, ${m.name} (${m.pkg}): the clock of a bare microcontroller. Put it between the chip's XTAL1 and XTAL2 pins, close to them, with a capacitor of ${m.cl} from each pin to ground. The simulation does not run the oscillation itself: the chip takes this frequency as its clock, and the sketch's times follow it.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"];
+        out.push({ id: c.id, kind: "C", nodes: [net("1"), net("2")], c: m.c0, xtal: m.f }, { id: c.id + "#rp", kind: "R", nodes: [net("1"), net("2")], r: 1e9, internal: true });
+      }
+    },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
@@ -6179,7 +6234,7 @@
       ...["c12n-8", "p12n-8", "g12m-8"].map(id => { const q = SPEAKER_PRESETS.find(p => p.id === id); return ["speaker", { model: "ts", r: q.r, re: q.re, le: q.le, fs: q.fs, qms: q.qms, qes: q.qes }, q.name.replace(/ \(.*/, "")]; }),
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
       { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["mov"], ["cmchoke"],
-      ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"]] },
+      ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"], ["relay", { model: "G6K-2", v: "5" }, "Relay G6K-2 (DPDT, small signal)"], ["relay", { model: "TQ2", v: "5" }, "Relay TQ2 (DPDT, small signal)"],
@@ -7003,5 +7058,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

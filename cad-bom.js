@@ -109,8 +109,10 @@
         if (worst && worst.i > E.pinMax) notes.push(`${worst.k} carries ${fmtEng(worst.i, "A")}, over the ${E.pinMax * 1000} mA a pin stands: add a series resistor or a transistor`);
         else if (worst && worst.i > E.pinRated) notes.push(`${worst.k} carries ${fmtEng(worst.i, "A")}, over the ${E.pinRated * 1000} mA a pin is rated for`);
         if (E.total && total > E.total) notes.push(`all pins together carry ${fmtEng(total, "A")}, over the chip's ${E.total * 1000} mA`);
-        if (vcc > 1 && (vcc > E.vcc * 1.1 || vcc < E.vcc * 0.9)) notes.push(`its supply is ${fmtEng(vcc, "V", 3)}, not ${E.vcc} V`);
-        const feeds = P.rails.filter(r => r !== "VBUS" && (r === P.vcc || !P.regs.some(q => q.out === r)));
+        // a bare chip takes any supply in its range; outside it, or far from the supply this entry is for, a note
+        if (B.bare && vcc > 1 && (vcc > B.bare.vmax || vcc < B.bare.vmin)) notes.push(vcc > B.bare.vmax ? `its supply is ${fmtEng(vcc, "V", 3)}, over the ${B.bare.vmax} V the chip stands` : `its supply is ${fmtEng(vcc, "V", 3)}, under the ${B.bare.vmin} V the chip needs at ${B.fcpu / 1e6} MHz`);
+        else if (vcc > 1 && (vcc > E.vcc * 1.1 || vcc < E.vcc * 0.9)) notes.push(B.bare ? `its supply is ${fmtEng(vcc, "V", 3)}; this entry of the chip is for ${E.vcc} V (the pins' strength and the code's voltages are taken at ${E.vcc} V)` : `its supply is ${fmtEng(vcc, "V", 3)}, not ${E.vcc} V`);
+        const feeds = P.rails.filter(r => r !== "VBUS" && !(P.aux || []).includes(r) && (r === P.vcc || !P.regs.some(q => q.out === r)));
         const boot = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).boot;
         if (boot) notes.push(`the sketch does not start: ${boot}`);
         const doubt = S.sim.result && S.sim.result.mcu && (S.sim.result.mcu[c.id] || {}).doubt;

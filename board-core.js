@@ -593,6 +593,10 @@
       ...["VMOT", "GNDM", "2B", "2A", "1A", "1B", "VDD", "GND"].map((n, i) => pad(i + 9, 6.35, -8.89 + 2.54 * i, 1.7, 1.0, "circle", n))],
     [{ t: "rect", x: -7.62, y: -10.16, w: 15.24, h: 20.32 }]);
   // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
+  // quartz crystals: the low HC-49S can (leads 4.88 mm apart, 11 × 4.7 mm) and the watch crystal's 3 × 8 mm cylinder laid on the board
+  const xtalFp = name => (name === "XTAL-3X8"
+    ? fp(name, "Watch crystal, 3 × 8 mm cylinder laid flat (leads 2.54 mm apart)", [pad(1, -1.27, 0, 1.3, 0.6, "circle"), pad(2, 1.27, 0, 1.3, 0.6, "circle")], [{ t: "rect", x: -1.6, y: -10.2, w: 3.2, h: 8.2 }])
+    : fp(name, "Crystal HC-49S (leads 4.88 mm apart, 11 × 4.7 mm can)", [pad(1, -2.44, 0, 1.6, 0.8, "circle"), pad(2, 2.44, 0, 1.6, 0.8, "circle")], [{ t: "rect", x: -5.55, y: -2.35, w: 11.1, h: 4.7 }]));
   const buzzer12 = () => fp("BUZZER-12MM", "Buzzer 12 mm, leads 7.6 mm apart (square pad: plus)", [pad(1, -3.8, 0, 1.8, 0.9, "rect", "+"), pad(2, 3.8, 0, 1.8, 0.9, "circle", "-")], [{ t: "circle", x: 0, y: 0, r: 6 }]);
   // an NTC bead on its two leads, 2.54 mm
   const ntcBead = () => fp("NTC-BEAD", "NTC thermistor bead, leads 2.54 mm apart", [pad(1, -1.27, 0, 1.6, 0.8, "circle", "1"), pad(2, 1.27, 0, 1.6, 0.8, "circle", "2")], [{ t: "rect", x: -2.6, y: -1.4, w: 5.2, h: 2.8 }]);
@@ -732,7 +736,13 @@
   // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
   // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
   const MCU_FP = { uno: "ARDUINO-UNO", nano: "ARDUINO-NANO", mega: "ARDUINO-MEGA", leonardo: "ARDUINO-LEONARDO", micro: "ARDUINO-MICRO", promini5: "ARDUINO-PRO-MINI", promini3: "ARDUINO-PRO-MINI", unor4: "ARDUINO-UNO-R4",
-    esp32: "ESP32-DEVKITC", esp32s3: "ESP32-S3-DEVKITC", esp32c3: "ESP32-C3-DEVKITM", wroom32e: "ESP32-WROOM-32E", nodemcu: "NODEMCU-ESP8266", d1mini: "WEMOS-D1-MINI", pico: "RPI-PICO" };
+    esp32: "ESP32-DEVKITC", esp32s3: "ESP32-S3-DEVKITC", esp32c3: "ESP32-C3-DEVKITM", wroom32e: "ESP32-WROOM-32E", nodemcu: "NODEMCU-ESP8266", d1mini: "WEMOS-D1-MINI", pico: "RPI-PICO",
+    atmega328p: "ATMEGA328P-DIP28", atmega328p8: "ATMEGA328P-DIP28", attiny85: "ATTINY85-DIP8", attiny85_1: "ATTINY85-DIP8" };
+  // the bare chips in their DIP cases: each pad named by the chip's pin, counted as a DIP's (the crystal's pads stay free with the internal clock)
+  const MCU_DIP = {
+    "ATMEGA328P-DIP28": ["RESET", "D0", "D1", "D2", "D3", "D4", "VCC", "GND", "XTAL1", "XTAL2", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "AVCC", "AREF", "GND", "A0", "A1", "A2", "A3", "A4", "A5"],
+    "ATTINY85-DIP8": ["RESET", "D3", "D4", "GND", "D0", "D1", "D2", "VCC"]
+  };
   const mcuList = (pre, a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => pre + (a + (b >= a ? i : -i)));
   function mcuBoardFp(kind) {
     const hp = (n, x, y, name, first) => pad(n, +x.toFixed(3), +y.toFixed(3), 1.7, 1.0, first ? "rect" : "circle", name);
@@ -1002,6 +1012,12 @@
     if (name === "ACS712-MOD") return acsMod();
     if (name === "STEPDRV-16") return stepDrv();
     if (name === "BUZZER-12MM") return buzzer12();
+    if (name === "XTAL-HC49S" || name === "XTAL-3X8") return xtalFp(name);
+    if (MCU_DIP[name]) {
+      const f = dip(MCU_DIP[name].length), chip = name.split("-")[0].replace("ATMEGA", "ATmega").replace("ATTINY", "ATtiny");
+      f.pads.forEach((q, k) => { q.name = MCU_DIP[name][k]; });
+      return Object.assign(f, { name, title: `${chip} in its DIP-${f.pads.length} case (pin 1 square, the notch at the top)` });
+    }
     if (name === "NTC-BEAD") return ntcBead();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
@@ -1011,7 +1027,7 @@
     if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
     if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
-    if (Object.values(MCU_FP).includes(name)) return mcuBoardFp(name);
+    if (Object.values(MCU_FP).includes(name) && !MCU_DIP[name]) return mcuBoardFp(name);
     if ((m = /^(CHIP|LED)-(\d{4})$/.exec(name)) && CHIPS[m[2]] && (m[1] === "CHIP" || ["0805", "1206"].includes(m[2]))) return chip(m[2], m[1] === "LED");
     if (SMD_DIODES[name]) return smdDiode(name);
     if ((m = /^CP-SMD-D([\d.]+)$/.exec(name)) && SMD_ECAP[m[1]]) return smdEcap(+m[1]);
@@ -1372,6 +1388,7 @@
       case "l298n": case "motorpot": return [`WIRE-${wires}`];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
+      case "crystal": return [(L.CRYSTALS[p.f] || L.CRYSTALS["16M"]).fp, "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
       // the ideal current source stands for a small current-source board: wired in by two terminals

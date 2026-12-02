@@ -64,7 +64,7 @@
   // ---- parts reference, from the part library and the hints ----------------
   try {
     const L = window.CadLib, H = window.Hints, host = $("parts-ref");
-    const order = [["Passive", ["resistor", "pot", "capacitor", "electrolytic", "inductor", "speaker", "fuse", "ntc", "mov"]],
+    const order = [["Passive", ["resistor", "pot", "capacitor", "electrolytic", "inductor", "speaker", "fuse", "ntc", "mov", "crystal"]],
       ["Switches & relays", ["switch", "spst", "rotary", "relay", "vactrol"]],
       ["Transformers", ["opt_se", "opt_cat", "opt_pp", "ptx", "ptx_cat", "itx", "htx"]],
       ["Sources", ["vdc", "rail", "isrc", "siggen", "logicsrc", "mains", "pickup", "phono", "vcvs", "vccs"]], ["Ground & connectors", ["ground", "netlabel", "bus", "offsheet", "jack", "iec", "terminal", "header", "faston", "xt"]],

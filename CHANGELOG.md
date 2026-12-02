@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.307.0] - 2026-12-02
+
+### Added
+- **Bare chips: ATmega328P and ATtiny85.** The *Microcontroller boards* group has the two chips in their DIP
+  cases, with nothing around them: no regulator, no USB, no LED. Each has two entries by clock and supply
+  (ATmega328P: 16 MHz crystal at 5 V, 8 MHz internal at 3.3 V; ATtiny85: 8 MHz internal at 5 V, 1 MHz internal
+  at 3 V). The drawing shows every pin with its number on the case; VCC is fed by the circuit, and the Checks
+  say when the supply is outside what the chip stands at its clock (16 MHz wants 3.8 V).
+- **Crystal** in the *Passive* group (4 to 20 MHz in HC-49S, a 32.768 kHz watch crystal), with footprints and 3D
+  bodies. The ATmega328P's 16 MHz entry has XTAL1 and XTAL2: without a crystal between them the sketch does not
+  start and the serial monitor says why; a crystal of another frequency runs with a warning about the times.
+- **The ATtiny85 in sketches**, with ATTinyCore's numbers (pin n is PBn): PWM near 490 Hz on PB0, PB1 and PB4,
+  analogRead on A1 to A3, INT0 on PB2, Serial as the core's software port (TX on PB0), Wire on PB0 and PB2,
+  512 bytes of EEPROM. Its registers run: PORTB, DDRB, PINB, timer 0, its own timer 1 (TCCR1, GTCCR, OCR1A to
+  OCR1C), TIMSK, GIMSK, PCMSK, MCUCR, with ISR(PCINT0_vect), ISR(INT0_vect) and the timer vectors (TIM1_… or
+  TIMER1_…). What the chip lacks (pin 13, port D, timer 2) is refused with the reason.
+- The chips on the board: DIP-28 and DIP-8 footprints with every pad named by its pin, in the parts list as
+  ATMEGA328P-PU and ATTINY85-20PU. AVCC left open gets a warning.
+
+### Fixed
+- What a sketch printed before a reset stayed out of the serial monitor after the run; the monitor now keeps it.
+
 ## [3.306.0] - 2026-12-02
 
 ### Added

@@ -99,7 +99,7 @@
       case "nmos": case "pmos": { const m = L.MOSFETS[p.model], dep = m && (c.type === "nmos" ? m.vto < 0 : m.vto > 0); return ["MOSFET, " + (c.type === "nmos" ? "N" : "P") + "-channel" + (dep ? ", depletion" : ""), p.model, m ? L.semiRating(m) : ""]; }
       case "njf": case "pjf": { const m = L.JFETS[p.model]; return ["JFET, " + (c.type === "njf" ? "N" : "P") + "-channel", p.model, m ? `${m.v} V, ${m.p} W, ${m.pkg}` : ""]; }
       case "reg": { const m = L.REGS[p.model]; return ["Voltage regulator" + (m ? (m.adj ? ", adjustable" : ", fixed") + (m.pol < 0 ? ", negative" : "") : ""), p.model, m ? `${m.use}, ${m.pkg}` : ""]; }
-      case "mcu": { const b = root.McuBoards ? root.McuBoards.get(p.board) : null; return ["Microcontroller board", b ? b.name : p.board, b ? `${b.chip}, ${b.elec.vcc} V pins; on header sockets, 2.54 mm` : ""]; }
+      case "mcu": { const b = root.McuBoards ? root.McuBoards.get(p.board) : null; if (b && b.bare) return ["Microcontroller", b.mpn, `${b.chip}, DIP-${b.tiny ? 8 : 28}, ${b.bare.xtal ? `${b.bare.xtal / 1e6} MHz crystal` : `${b.fcpu / 1e6} MHz internal clock`}; a socket is usual`]; return ["Microcontroller board", b ? b.name : p.board, b ? `${b.chip}, ${b.elec.vcc} V pins; on header sockets, 2.54 mm` : ""]; }
       case "lcd": { const T = root.TubeLcd, m = T && T.MODELS[p.model || "1602"]; if (!m) return ["Display module", p.model, ""]; const i2c = m.kind === "char" && p.iface === "i2c";
         return [m.kind === "char" ? `Character LCD module, HD44780${i2c ? ", on a PCF8574 I²C backpack" : ""}` : m.oled ? "OLED display module" : "Graphic LCD module", m.title, `${m.kind === "char" ? (T.BACKLIGHTS[p.backlight || "blue"] || {}).name + " backlight, " : ""}${m.pcb[0]} × ${m.pcb[1]} mm, ${m.vmin}–${m.vmax} V${i2c ? `, address 0x${T.I2C_ADDR(p.addr).toString(16).toUpperCase()}` : ""}`]; }
       case "tl431": { const m = L.SHUNTS[p.model]; return ["Shunt voltage reference", p.model, m ? `${m.vref} V ref., ${m.v} V, ${m.pkg}` : ""]; }
@@ -123,6 +123,7 @@
       case "stepdrv": { const m = L.stepdrvModel({ params: p }); return ["Stepper driver module", m.name, `STEP/DIR, ${m.vm[0]}–${m.vm[1]} V, to 1/${m.micro} step, limit set to ${f(Math.max(0.02, +p.ilim || 1), "A")}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }
+      case "crystal": { const m = L.CRYSTALS[p.f] || L.CRYSTALS["16M"]; return ["Quartz crystal", m.name, `${m.pkg}, load capacitors ${m.cl}`]; }
       case "buzzer": { const m = L.buzzerModel(p.kind); return [m.active ? "Buzzer, active" : m.c ? "Piezo element" : "Buzzer, passive (magnetic)", m.pn, m.active ? `${m.v} V, ${f(m.i, "A")}, ${f(m.f, "Hz")}` : m.c ? `${f(m.c, "F")}` : `${m.r} Ω, ${f(m.f0, "Hz")}`]; }
       case "lamp": { const m = L.LAMPS[p.model] || {}; return ["Incandescent lamp", /^\d+$/.test(p.model) ? "#" + p.model : p.model, m.use ? `${m.v} V ${f(m.i, "A")}, ${m.base}` : ""]; }
       case "battery": { const m = L.BATTERIES[p.model] || {}; return ["Battery", p.model, m.use ? `${m.use}, ${m.mah} mAh` : ""]; }

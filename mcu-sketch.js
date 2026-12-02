@@ -636,12 +636,14 @@
     };
     // the ATmega328P's registers the simulation runs: the ports, the three timers, the pin interrupts
     const REGS = {};
-    if (avr && board.ports) {
+    // (the ATtiny85: port B, timer 0 as the ATmega's, its own timer 1, and the interrupt registers under its names)
+    if (avr && board.tiny) ["PORTB", "DDRB", "PINB", "TCCR0A", "TCCR0B", "TCNT0", "OCR0A", "OCR0B", "TCCR1", "TCNT1", "OCR1A", "OCR1B", "OCR1C", "GTCCR", "TIMSK", "TIFR", "GIMSK", "GIFR", "MCUCR", "PCMSK", "SREG"].forEach(r => { REGS[r] = 8; });
+    else if (avr && board.ports) {
       ["B", "C", "D"].forEach(q => { REGS[`PORT${q}`] = 8; REGS[`DDR${q}`] = 8; REGS[`PIN${q}`] = 8; });
       [0, 1, 2].forEach(q => ["TCCR_A", "TCCR_B", "TCNT_", "OCR_A", "OCR_B", "TIMSK_", "TIFR_", "PCMSK_"].forEach(r => { REGS[r.replace("_", q)] = q === 1 && /^(TCNT|OCR)/.test(r) ? 16 : 8; }));
       Object.assign(REGS, { ICR1: 16, TCCR1C: 8, GTCCR: 8, EICRA: 8, EIMSK: 8, EIFR: 8, PCICR: 8, PCIFR: 8, SREG: 8 });
     }
-    const VECTS = /^(TIMER[012]_(COMPA|COMPB|OVF)|INT[01]|PCINT[012])_vect$/;
+    const VECTS = board.tiny ? /^(TIMER[01]_(COMPA|COMPB|OVF)|INT0|PCINT0)_vect$/ : /^(TIMER[012]_(COMPA|COMPB|OVF)|INT[01]|PCINT[012])_vect$/;
     const store = (l, v) => (l.reg ? `(yield* $.regW("${l.reg}",${v}))` : `(${l.c}=${v})`);
     // a type as the EEPROM lays it out (get, put)
     const layout = (t, tok) => (t.k === "int" ? `{k:"i",b:${t.bits},s:${t.sgn ? 1 : 0}}` : t.k === "bool" ? '{k:"i",b:8,s:0}' : t.k === "float" ? `{k:"f",b:${t.bits}}` : t.k === "array" && t.n !== undefined ? `{k:"a",n:${t.n},of:${layout(t.of, tok)}}`
@@ -880,7 +882,7 @@
       if (REGS[n.name]) return { c: `$.regR("${n.name}")`, t: T.int(REGS[n.name], false), lv: true, reg: n.name };
       if (stubNames.objects.has(n.name)) return { c: "0", t: { k: "stub", name: n.name } };
       if (funcs.has(n.name) || BUILTIN[n.name] || SPECIAL[n.name]) fail(`${n.name} is a function: it needs its brackets ()`, n.tok);
-      if (/^(PORT|DDR|PIN)[A-L]$|^(TCCR|OCR|TCNT|TIMSK|TIFR|ICR)\d|^(ADMUX|ADCSR|ADC[HL]?$|UCSR|UBRR|UDR|SPCR|SPSR|SPDR|TW[BCSD]R|EICR|EIMSK|PCICR|PCMSK|WDTCSR|MCUSR|SMCR|ACSR|EE[CD]R|EEAR)/.test(n.name)) fail(board.ports ? `${n.name}: this register is not in the simulation (the ports B, C and D, the three timers and the pin interrupts are); the Arduino functions do the same work` : avr ? `${n.name}: the ${board.chip}'s registers are not in the simulation (those of the ATmega328P boards are); the Arduino functions do the same work` : `${n.name} is a register of the AVR boards: the ${board.name} has none by that name`, n.tok);
+      if (/^(PORT|DDR|PIN)[A-L]$|^(TCCR|OCR|TCNT|TIMSK|TIFR|ICR)\d|^(ADMUX|ADCSR|ADC[HL]?$|UCSR|UBRR|UDR|SPCR|SPSR|SPDR|TW[BCSD]R|EICR|EIMSK|PCICR|PCMSK|WDTCR|WDTCSR|MCUSR|MCUCR|SMCR|ACSR|EE[CD]R|EEAR|GIMSK|GIFR|GTCCR|PLLCSR|USI[CSDB]R|DIDR|PRR$|OSCCAL|CLKPR)/.test(n.name)) fail(board.tiny ? `${n.name}: this register is not in the simulation (the ATtiny85's port B, its timers 0 and 1 and its pin interrupts are); the Arduino functions do the same work` : board.ports ? `${n.name}: this register is not in the simulation (the ports B, C and D, the three timers and the pin interrupts are); the Arduino functions do the same work` : avr ? `${n.name}: the ${board.chip}'s registers are not in the simulation (those of the ATmega328P and the ATtiny85 are); the Arduino functions do the same work` : `${n.name} is a register of the AVR boards: the ${board.name} has none by that name`, n.tok);
       if (Object.prototype.hasOwnProperty.call(LIBC, n.name) || ["Servo", "Preferences"].includes(n.name)) fail(`${n.name} is a type: declare a variable of it (${n.name} name;)`, n.tok);
       return fail(`"${n.name}" is not declared`, n.tok);
     }
@@ -1320,10 +1322,11 @@
       const name = d.decl.name, list = funcs.get(name) || [];
       if (BUILTIN[name] || SPECIAL[name] || board.consts[name] !== undefined || REGS[name]) fail(`${name} is one of Arduino's own names`, d.tok);
       if (d.vect) {
+        if (board.tiny) d.vect = d.vect.replace(/^TIM([01])_/, "TIMER$1_");    // the ATtiny's headers have both spellings
         if (!avr) fail(`ISR() belongs to the AVR boards: on the ${board.name} use attachInterrupt()${esp ? " or a timer (timerBegin, timerAttachInterrupt)" : ""}`, d.tok);
-        if (!board.ports) fail(`ISR(): the simulation runs the interrupt vectors of the ATmega328P boards only; on the ${board.name} use attachInterrupt()`, d.tok);
-        if (d.vect === "TIMER0_OVF_vect") fail("TIMER0_OVF_vect belongs to Arduino's own millis(): the real sketch would not build (use TIMER0_COMPA_vect, or timer 1 or 2)", d.tok);
-        if (!VECTS.test(d.vect)) fail(`ISR(${d.vect}): the simulation runs the timer vectors (TIMER1_COMPA_vect, TIMER2_OVF_vect, …), INT0_vect, INT1_vect and PCINT0_vect to PCINT2_vect`, d.tok);
+        if (!board.ports) fail(`ISR(): the simulation runs the interrupt vectors of the ATmega328P and the ATtiny85 only; on the ${board.name} use attachInterrupt()`, d.tok);
+        if (d.vect === "TIMER0_OVF_vect") fail(board.tiny ? "TIMER0_OVF_vect belongs to Arduino's own millis(): the real sketch would not build (use TIMER0_COMPA_vect, or timer 1)" : "TIMER0_OVF_vect belongs to Arduino's own millis(): the real sketch would not build (use TIMER0_COMPA_vect, or timer 1 or 2)", d.tok);
+        if (!VECTS.test(d.vect)) fail(board.tiny ? `ISR(${d.vect}): the simulation runs the ATtiny85's timer vectors (TIMER0_COMPA_vect, TIMER1_COMPA_vect, TIMER1_OVF_vect, …), INT0_vect and PCINT0_vect` : `ISR(${d.vect}): the simulation runs the timer vectors (TIMER1_COMPA_vect, TIMER2_OVF_vect, …), INT0_vect, INT1_vect and PCINT0_vect to PCINT2_vect`, d.tok);
         if (list.length) fail(`ISR(${d.vect}) is defined twice`, d.tok);
       }
       let fd = list.find(q => q.params.length === d.params.length);
@@ -1578,10 +1581,10 @@
       if (avr) {
         const w = board.pwm[k], oc = ocOf.get(k);
         if (!w) { host.mode(k, MODE.OUTPUT); host.write(k, v >= 128 ? 1 : 0); lvl.set(k, v >= 128 ? 1 : 0); warn(`${board.pinName(k)} has no PWM: analogWrite() switches it fully on (128 and up) or off`); return; }
-        if (oc && oc.n === 1 && servos.size) warn("the Servo library takes timer 1: analogWrite() on pins 9 and 10 does not work on the real board while a servo is attached");
+        if (oc && oc.n === 1 && servos.size) warn(tiny ? "the Servo library takes timer 1: analogWrite() on PB4 does not work on the real chip while a servo is attached" : "the Servo library takes timer 1: analogWrite() on pins 9 and 10 does not work on the real board while a servo is attached");
         if (v <= 0 || v >= 255) { if (oc) ocDrop(k); lvl.set(k, v > 0 ? 1 : 0); host.mode(k, MODE.OUTPUT); host.write(k, v > 0 ? 1 : 0); return; }
         // as the Arduino core does it: the timer's output is connected (COM bits) and its compare register takes the value
-        if (oc) { reg[`OCR${oc.n}${oc.ch}`] = v; reg[`TCCR${oc.n}A`] |= oc.ch === "A" ? 0x80 : 0x20; reg[`TCCR${oc.n}A`] &= oc.ch === "A" ? ~0x40 : ~0x10; tmApply(oc.n); }
+        if (oc) { reg[`OCR${oc.n}${oc.ch}`] = v; comSet(oc.n, oc.ch, true); tmApply(oc.n); }
         else host.pwm(k, w.f, w.fast ? (v + 1) / 256 : v / 255);
         return;
       }
@@ -1710,7 +1713,7 @@
         return k;
       }
       const k = (board.irq || [])[n];
-      if (!k) { const pins = (board.irq || []).map(q => board.pinName(q).replace(/^D/, "")); throw err(`interrupt ${n} does not exist: the ${board.name} has interrupts on pins ${pins.join(" and ")} only, written attachInterrupt(digitalPinToInterrupt(${pins[0]}), …)`); }
+      if (!k) { const pins = (board.irq || []).map(q => board.pinName(q).replace(/^D/, "")); throw err(`interrupt ${n} does not exist: the ${board.name} has ${pins.length === 1 ? `one interrupt, on ${/^\d/.test(pins[0]) ? "pin " : ""}${pins[0]}` : `interrupts on pins ${pins.join(" and ")} only`}, written attachInterrupt(digitalPinToInterrupt(${pins[0]}), …)`); }
       return k;
     };
     $.pinToIrq = p => (board.irq === "any" ? (board.irqPins && !board.irqPins.includes(board.pinOf(p)) ? -1 : p) : (board.irq || []).indexOf(board.pinOf(p)));
@@ -1792,8 +1795,12 @@
     // The timers are kept as their registers, with the Arduino core's settings at reset (timer 0 fast PWM,
     // timers 1 and 2 phase correct, all at 16 MHz/64): analogWrite() sets the same bits the core sets, so a
     // sketch that then changes a prescaler or a top value gets the frequency the chip would give.
+    const tiny = !!board.tiny;
     const reg = { TCCR0A: 3, TCCR0B: 3, TCCR1A: 1, TCCR1B: 3, TCCR1C: 0, TCCR2A: 1, TCCR2B: 4, TIMSK0: 1, TIMSK1: 0, TIMSK2: 0, OCR0A: 0, OCR0B: 0, OCR1A: 0, OCR1B: 0, OCR2A: 0, OCR2B: 0, ICR1: 0,
       EICRA: 0, EIMSK: 0, PCICR: 0, PCMSK0: 0, PCMSK1: 0, PCMSK2: 0, GTCCR: 0 };
+    // the ATtiny85 as ATTinyCore sets it: both timers near 490 Hz (a prescaler of 8 at 4 MHz and below); its timer 1
+    // is an 8-bit one with its own registers (TCCR1, GTCCR, OCR1C the top)
+    if (tiny) Object.assign(reg, { TCCR0B: board.fcpu > 4e6 ? 3 : 2, TCCR1: board.fcpu > 4e6 ? 7 : 4, OCR1C: 255, MCUCR: 0 });
     const ocOf = new Map(), ocOn = new Map();   // a timer output's pin -> { n, ch }; the pins a timer drives now
     if (avr && board.oc) Object.keys(board.oc).forEach(q => ocOf.set(board.oc[q], { n: +q[0], ch: q[1] }));
     const servos = new Set();
@@ -1801,6 +1808,11 @@
     const tm = [0, 1, 2].map(() => ({ t0: 0, sig: "", alarms: [] }));
     // a timer's shape from its registers: counting kind (n: to its end, ctc, fast, pc: up and down), top, tick, period
     function tmShape(n) {
+      if (tiny && n === 1) {
+        const c = reg.TCCR1, cs = c & 15, ps = cs ? 1 << (cs - 1) : 0, pwm = (c & 0x40) || (reg.GTCCR & 0x40), ctc = c & 0x80;
+        const top = pwm || ctc ? reg.OCR1C : 255, tick = ps / (board.fcpu || 8e6);
+        return { ps, kind: pwm ? "fast" : ctc ? "ctc" : "n", top, tick, max: 255, topA: false, per: !ps ? 0 : (top + 1) * tick };
+      }
       const a = reg[`TCCR${n}A`], b = reg[`TCCR${n}B`], ps = PRESC[n][b & 7], ocr = reg[`OCR${n}A`], icr = reg.ICR1, max = n === 1 ? 65535 : 255;
       const wgm = n === 1 ? (a & 3) | ((b >> 1) & 12) : (a & 3) | ((b >> 1) & 4);
       const [kind, top] = n === 1
@@ -1809,9 +1821,22 @@
       const tick = ps / (board.fcpu || 16e6), topA = n === 1 ? [4, 9, 11, 15].includes(wgm) : [2, 5, 7].includes(wgm);
       return { ps, kind, top, tick, max, topA, per: !ps ? 0 : kind === "pc" ? 2 * Math.max(1, top) * tick : (top + 1) * tick };
     }
+    // a timer output's connection to its pin (the COM bits): 0 none, 1 toggling, 2 PWM, 3 PWM inverted
+    function comOf(n, ch) {
+      if (tiny && n === 1) {
+        const r = ch === "A" ? reg.TCCR1 : reg.GTCCR, c = (r >> 4) & 3;
+        return r & 0x40 ? (c === 3 ? 3 : c ? 2 : 0) : c === 1 ? 1 : 0;
+      }
+      return (reg[`TCCR${n}A`] >> (ch === "A" ? 6 : 4)) & 3;
+    }
+    function comSet(n, ch, on) {
+      if (tiny && n === 1) { const r = ch === "A" ? "TCCR1" : "GTCCR"; reg[r] = on ? (reg[r] & ~0x30) | 0x60 : reg[r] & ~0x30; return; }
+      reg[`TCCR${n}A`] &= ch === "A" ? ~0xC0 : ~0x30;
+      if (on) reg[`TCCR${n}A`] |= ch === "A" ? 0x80 : 0x20;
+    }
     function ocDrop(k) {
       const oc = ocOf.get(k);
-      reg[`TCCR${oc.n}A`] &= oc.ch === "A" ? ~0xC0 : ~0x30; ocOn.delete(k);
+      comSet(oc.n, oc.ch, false); ocOn.delete(k);
     }
     function tmApply(n, tcnt) {
       const T = tm[n], sh = tmShape(n), now = $.t, sig = `${sh.kind}:${sh.top}:${sh.ps}`;
@@ -1822,7 +1847,7 @@
       T.alarms.forEach(a => alarms.delete(a)); T.alarms = [];
       const add = (name, offs) => {
         const fn = vect[`TIMER${n}_${name}_vect`];
-        if (!fn) { if (!(n === 0 && name === "OVF")) warn(`TIMSK${n} lets the timer ${n} ${name} interrupt through, but the sketch has no ISR(TIMER${n}_${name}_vect): the real board would restart`); return; }
+        if (!fn) { if (!(n === 0 && name === "OVF")) warn(`TIMSK${tiny ? "" : n} lets the timer ${n} ${name} interrupt through, but the sketch has no ISR(TIMER${n}_${name}_vect): the real board would restart`); return; }
         offs.forEach(o => { const a = { t: 0, per: sh.per, fn }; alarmAt(a, T.t0 + o, now); alarms.add(a); T.alarms.push(a); });
       };
       const msk = reg[`TIMSK${n}`];
@@ -1836,7 +1861,8 @@
       }
       // the timer's two outputs on their pins (the pin has to be an output)
       ["A", "B"].forEach(ch => {
-        const k = board.oc[n + ch], com = (reg[`TCCR${n}A`] >> (ch === "A" ? 6 : 4)) & 3, o = reg[`OCR${n}${ch}`];
+        const k = board.oc[n + ch], com = comOf(n, ch), o = reg[`OCR${n}${ch}`];
+        if (!k) return;
         let f = 0, duty = 0;
         if (com && sh.per > 0 && modes.get(k) === MODE.OUTPUT) {
           if (com === 1) { if (sh.kind === "n" || sh.kind === "ctc" || (ch === "A" && sh.topA)) { f = 1 / (2 * sh.per); duty = 0.5; } }
@@ -1858,15 +1884,15 @@
       (board.irq || []).forEach((k, i) => {
         const on = (reg.EIMSK >> i) & 1, cur = irq.get(k), fn = vect[`INT${i}_vect`];
         if (on && cur && !cur.reg) return;   // attachInterrupt() holds it
-        if (on && !fn) warn(`EIMSK lets INT${i} through, but the sketch has no ISR(INT${i}_vect): the real board would restart`);
+        if (on && !fn) warn(`${tiny ? "GIMSK" : "EIMSK"} lets INT${i} through, but the sketch has no ISR(INT${i}_vect): the real board would restart`);
         if (on && fn) irq.set(k, { fn, mode: (reg.EICRA >> (2 * i)) & 3, reg: true }); else if (cur && cur.reg) irq.delete(k);
       });
       rewatch();
     }
     function pcApply() {
-      ["B", "C", "D"].forEach((q, g) => {
+      Object.keys(board.ports).forEach((q, g) => {
         const keys = new Set(board.ports[q].filter((k, i) => k && (reg[`PCMSK${g}`] >> i) & 1)), on = (reg.PCICR >> g) & 1, fn = vect[`PCINT${g}_vect`];
-        if (on && keys.size && !fn) warn(`PCICR lets the pin-change group ${g} through, but the sketch has no ISR(PCINT${g}_vect): the real board would restart`);
+        if (on && keys.size && !fn) warn(tiny ? "GIMSK lets the pin-change interrupt through, but the sketch has no ISR(PCINT0_vect): the real chip would restart" : `PCICR lets the pin-change group ${g} through, but the sketch has no ISR(PCINT${g}_vect): the real board would restart`);
         pcint[g] = on && fn && keys.size ? { fn, keys } : null;
       });
       rewatch();
@@ -1877,6 +1903,14 @@
       if (m) return portBits(m[2], m[1] === "PORT" ? k => lvl.get(k) : m[1] === "DDR" ? k => modes.get(k) === MODE.OUTPUT : k => { const v = readPin(k); seen(k, v); return v; });
       if (/^TCNT/.test(name)) return tcnt(+name[4]);
       if (name === "SREG") return ien ? 0x80 : 0;
+      if (tiny) {
+        // the ATtiny85's own names over the same bits
+        if (name === "TIMSK") { const a = reg.TIMSK0, b = reg.TIMSK1; return ((a & 1) << 1) | ((a & 2) << 3) | ((a & 4) << 1) | ((b & 1) << 2) | ((b & 2) << 5) | ((b & 4) << 3); }
+        if (name === "GIMSK") return ((reg.EIMSK & 1) << 6) | ((reg.PCICR & 1) << 5);
+        if (name === "MCUCR") return (reg.MCUCR & ~3) | (reg.EICRA & 3);
+        if (name === "PCMSK") return reg.PCMSK0;
+        if (name === "TIFR" || name === "GIFR") return 0;
+      }
       return reg[name] || 0;
     };
     $.regW = function* (name, v) {
@@ -1903,12 +1937,23 @@
         });
         return v;
       }
+      if (tiny) {
+        if (name === "TIMSK") {
+          if ($.t > $.simT) yield;
+          reg.TIMSK0 = ((v >> 1) & 1) | ((v >> 3) & 2) | ((v >> 1) & 4); reg.TIMSK1 = ((v >> 2) & 1) | ((v >> 5) & 2) | ((v >> 3) & 4);
+          tmApply(0); tmApply(1); return v;
+        }
+        if (name === "GIMSK") { reg.EIMSK = (v >> 6) & 1; reg.PCICR = (v >> 5) & 1; extApply(); pcApply(); return v; }
+        if (name === "MCUCR") { reg.MCUCR = v; reg.EICRA = v & 3; extApply(); return v; }
+        if (name === "PCMSK") { reg.PCMSK0 = v; pcApply(); return v; }
+        if (name === "GTCCR") { if ($.t > $.simT) yield; reg.GTCCR = v; tmApply(1); return v; }
+      }
       const tmr = /^(TCCR|OCR|TIMSK|TCNT)([012])/.exec(name);
       if (tmr || name === "ICR1") {
         const n = tmr ? +tmr[2] : 1;
         if ($.t > $.simT) yield;
         if (n === 0 && tmr && tmr[1] === "TCCR" && v !== reg[name]) warn("timer 0 also runs millis(), micros() and delay(): on the real board they change with it (here they keep their time)");
-        if (n === 1 && servos.size) warn("the Servo library runs on timer 1: changing its registers stops the servos on the real board");
+        if (n === 1 && servos.size) warn(`the Servo library runs on timer 1: changing its registers stops the servos on the real ${tiny ? "chip" : "board"}`);
         if (tmr && tmr[1] === "TCNT") tmApply(n, v); else { reg[name] = v; tmApply(n); }
         return v;
       }
