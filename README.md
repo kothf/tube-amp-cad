@@ -1510,10 +1510,14 @@ the circuit file, so one file holds both.
   how the board lies and idle or signal heat are set beside the view and
   saved with the board. How a part sits decides its heat path: lying or
   standing resistors by their real leads, SMD parts by their pads, valves by
-  their bulb's radiation onto the board and the parts next to it; a TO-220
+  their bulb's radiation onto the board and the parts next to it (the bulb
+  is coloured by its hottest glass, the band facing the plate; the card
+  also gives the glass's mean and its base and top); a TO-220
   over 2 W is taken to be on a heatsink unless its **Heat path** says
   otherwise (its own °C/W, its tab bent over onto the board's copper, free
-  air, the chassis). The board is solved as a plate in two copper sheets with
+  air, the chassis); such parts are listed under *On an assumed heatsink*,
+  with what they would reach in free air on the card and a check note when
+  that is over their limit. The board is solved as a plate in two copper sheets with
   the real copper coverage, natural convection and radiation worked out face
   by face as in MöbiusCAD (board faces and edges, every face of the parts'
   3D bodies and leads), each 3D body with its material (conductivity,
