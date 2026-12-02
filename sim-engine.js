@@ -3207,7 +3207,7 @@
   // returns the record; transientLive() (Run live) keeps it, runs it piece by piece for as long as it is
   // wanted, hands out each piece's record, and lets a resistor's value change on the way (a switch, a pot).
   // opts.events: what is done to the circuit on the way, as a hand would in a live run (a test script's steps):
-  // [{ t, list: [a resistor's new value, an encoder's turn…] (patch), serial: [{ id, text }] }]. Each is a
+  // [{ t, list: [a resistor's new value, an encoder's turn…] (patch), serial: [{ id, text }], http: [{ id, q }] }]. Each is a
   // corner the run lands on; one at or after tStop is left out.
   function transient(netlist, opts) {
     const s = transientSession(netlist, opts || {});
@@ -3217,6 +3217,7 @@
       const bad = s.run(e.t); if (bad) return bad;
       if (e.list && e.list.length) s.patch(e.list);
       (e.serial || []).forEach(q => s.serial(q.id, q.text));
+      (e.http || []).forEach(q => s.http(q.id, q.q));
     }
     return s.run(s.tStop) || s.result();
   }
@@ -3458,13 +3459,17 @@
     };
     // text typed into a board's serial monitor
     const serial = (id, text) => !!(dig && dig.mcuInput && dig.mcuInput(id, text));
-    if (!live) return { tStop, run, result, patch, serial };
+    // a browser's request to a board's web server
+    const http = (id, q) => !!(dig && dig.mcuHttp && dig.mcuHttp(id, q));
+    // (a live run, or one whose test script opens pages, asks for them itself: sim-digital.js)
+    if (dig) dig.steered = !!live || (opts.events || []).some(e => e && e.http && e.http.length);
+    if (!live) return { tStop, run, result, patch, serial, http };
     return {
       ok: true, tStop, run,
       time: () => t,
       // the record since the last take, and a new one started (the logic's changes likewise)
       take() { const r = result(); m = 0; stride = 1; skip = 0; if (dig) dig.forget(); r.latches = {}; circ.timers.forEach(e => { if (e.id) r.latches[e.id] = x[e.latch]; }); return r; },
-      patch, serial
+      patch, serial, http
     };
   }
   // ---------------------------------------------------------------------------

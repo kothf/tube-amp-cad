@@ -107,14 +107,43 @@
     }
     return out;
   }
-  const KNOWN_HEADERS = new Set(["Arduino.h", "math.h", "stdint.h", "stdlib.h", "string.h", "stdio.h", "stdbool.h", "avr/pgmspace.h", "pgmspace.h", "avr/io.h", "avr/interrupt.h", "util/delay.h", "limits.h", "ctype.h", "float.h", "inttypes.h", "HardwareSerial.h", "WString.h", "avr/sleep.h", "avr/wdt.h", "avr/power.h", "esp_sleep.h", "driver/rtc_io.h", "esp_system.h"]);
-  const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
+  const KNOWN_HEADERS = new Set(["StreamString.h", "uri/UriBraces.h", "uri/UriGlob.h", "uri/UriRegex.h", "Arduino.h", "math.h", "stdint.h", "stdlib.h", "string.h", "stdio.h", "stdbool.h", "avr/pgmspace.h", "pgmspace.h", "avr/io.h", "avr/interrupt.h", "util/delay.h", "limits.h", "ctype.h", "float.h", "inttypes.h", "HardwareSerial.h", "WString.h", "avr/sleep.h", "avr/wdt.h", "avr/power.h", "esp_sleep.h", "driver/rtc_io.h", "esp_system.h"]);
+  const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "HTTPClient", "WiFiClientSecure.h": "HTTPClient", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFiUDP", "WiFiUDP.h": "WiFiUDP", "ESP8266HTTPClient.h": "HTTPClient" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences", "LowPower.h": "LowPower" };
   const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
+  // raw strings R"tag( … )tag" (a web page kept in the sketch) become ordinary one-line strings; the
+  // lines they covered follow as empty ones, so the line numbers after them stay right
+  function plainStrings(src) {
+    if (src.indexOf('R"') < 0) return src;
+    let out = "", i = 0;
+    const n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === "/" && src[i + 1] === "/") { const e = src.indexOf("\n", i), end = e < 0 ? n : e; out += src.slice(i, end); i = end; continue; }
+      if (c === "/" && src[i + 1] === "*") { const e = src.indexOf("*/", i + 2), end = e < 0 ? n : e + 2; out += src.slice(i, end); i = end; continue; }
+      if (c === "R" && src[i + 1] === '"' && !/\w/.test(src[i - 1] || "")) {
+        const m = /^R"([^()\\\s"]{0,16})\(/.exec(src.slice(i, i + 20));
+        if (m) {
+          const from = i + m[0].length, close = ")" + m[1] + '"', e = src.indexOf(close, from);
+          if (e < 0) { const line = src.slice(0, i).split("\n").length; fail(`this raw string is not closed: ${close} is missing`, { line, col: 1 }); }
+          const body = src.slice(from, e);
+          out += '"' + body.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\t/g, "\\t") + '"' + body.replace(/[^\n]/g, "");
+          i = e + close.length; continue;
+        }
+      }
+      if (c === '"' || c === "'") {
+        let j = i + 1; while (j < n && src[j] !== c && src[j] !== "\n") { if (src[j] === "\\") j++; j++; }
+        out += src.slice(i, j + 1); i = j + 1; continue;
+      }
+      out += c; i++;
+    }
+    return out;
+  }
+
   function preprocess(src, defines) {
-    const text = stripComments(String(src || "").replace(/\r\n?/g, "\n"));
+    const text = stripComments(plainStrings(String(src || "").replace(/\r\n?/g, "\n")));
     // backslash line joins (the joined lines' numbers kept: the tokens carry the first line's)
     const raw = text.split("\n"), lines = [];
     for (let i = 0; i < raw.length; i++) {
@@ -262,7 +291,7 @@
       "long": T.int(L, true), "unsigned long": T.int(L, false), "long long": T.int(64, true), "unsigned long long": T.int(64, false),
       "float": T.float(32), "double": T.float(w.dbl), "long double": T.float(w.dbl),
       "int8_t": T.int(8, true), "uint8_t": T.int(8, false), "int16_t": T.int(16, true), "uint16_t": T.int(16, false), "int32_t": T.int(32, true), "uint32_t": T.int(32, false),
-      "int64_t": T.int(64, true), "uint64_t": T.int(64, false), "size_t": T.int(I === 16 ? 16 : 32, false), "String": T.string,
+      "int64_t": T.int(64, true), "uint64_t": T.int(64, false), "size_t": T.int(I === 16 ? 16 : 32, false), "String": T.string, "StreamString": T.string,
       "int_fast8_t": T.int(8, true), "uint_fast8_t": T.int(8, false), "int_least8_t": T.int(8, true), "uint_least8_t": T.int(8, false)
     };
   }
@@ -271,7 +300,7 @@
   // ---------------------------------------------------------------------------
   // Parser: the tokens into a syntax tree
   // ---------------------------------------------------------------------------
-  const TYPE_WORDS = new Set(["void", "bool", "boolean", "char", "byte", "short", "int", "long", "float", "double", "unsigned", "signed", "word", "String",
+  const TYPE_WORDS = new Set(["void", "bool", "boolean", "char", "byte", "short", "int", "long", "float", "double", "unsigned", "signed", "word", "String", "StreamString",
     "int8_t", "uint8_t", "int16_t", "uint16_t", "int32_t", "uint32_t", "int64_t", "uint64_t", "size_t", "int_fast8_t", "uint_fast8_t", "int_least8_t", "uint_least8_t"]);
   const QUALS = new Set(["__rtc_data", "const", "volatile", "static", "extern", "inline", "register", "constexpr", "PROGMEM", "unsigned", "signed", "struct", "enum", "auto"]);
 
@@ -358,10 +387,12 @@
       if (!abstract || (peek() && peek().t === "id")) nameTok = ident("a name");
       const dims = [];
       while (eat("[")) { dims.push(at("]") ? null : expr()); expect("]"); }
+      while (eat("PROGMEM"));
       return { spec, ptr, ref, name: nameTok ? nameTok.v : null, tok: nameTok || spec.tok, dims };
     }
 
     const out = [];   // the top level's declarations, in order
+    let lambdas = 0;
     function topLevel() {
       while (k < toks.length) {
         if (eat(";")) continue;
@@ -569,6 +600,18 @@
       }
       if (t.v === "(") { const e = expr(); expect(")", "closing the bracket"); return e; }
       if (t.v === "{") { k--; return initList(); }
+      // a lambda without arguments, []() { … }: a function of the sketch under a name of its own. It sees the
+      // globals, as most do (server.on("/", []() { server.send(…); })); a captured local is not carried over
+      if (t.v === "[") {
+        while (!at("]")) { const c = next(); if (!c) fail("a lambda's [ has no ]", t); }
+        k++;
+        if (eat("(")) { if (!eat(")")) { if (at("void") && at(")", 1)) k += 2; else fail("a lambda with arguments is not supported in the simulation: write a function of the sketch and give its name", peek()); } }
+        if (eat("->")) typeSpec();
+        if (!at("{")) fail("expected the lambda's { body }", peek() || t);
+        const name = `__lambda${++lambdas}`, body = block();
+        out.push({ kind: "Func", decl: { spec: { base: { name: "void" }, isConst: false, isStatic: false, isRtc: false, tok: t }, ptr: 0, ref: false, name, tok: t, dims: [] }, params: [], body, tok: t, lambda: true });
+        return { kind: "Id", name, tok: t, lambda: true };
+      }
       return fail(`"${t.v}" cannot start an expression`, t);
     }
 
@@ -608,7 +651,10 @@
     "Bluetooth": { objects: [], classes: ["BluetoothSerial", "BLEServer", "BLEService", "BLECharacteristic", "BLEAdvertising"], consts: {} },
     "I²C (Wire)": { objects: ["Wire", "Wire1"], classes: ["TwoWire"], consts: {} },
     "SPI": { objects: ["SPI"], classes: ["SPISettings", "SPIClass"], consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3 } },
-    "MQTT": { objects: [], classes: ["PubSubClient"], consts: {} }
+    "MQTT": { objects: [], classes: ["PubSubClient"], consts: {} },
+    // (the made-up network has no Internet behind it: what reaches out answers 0)
+    "HTTPClient": { objects: [], classes: ["HTTPClient", "WiFiClientSecure"], consts: { HTTP_CODE_OK: 200 } },
+    "WiFiUDP": { objects: [], classes: ["WiFiUDP"], consts: {} }
   };
 
   let lastNames = null;
@@ -673,7 +719,7 @@
       if (typedefs.has(n)) return declType(typedefs.get(n));
       if (structs.has(n)) return structType(n, spec.tok);
       if (enums.has(n)) return INT;
-      if (stubNames.dlibs.has(n)) { const L = stubNames.dlibs.get(n); if (L.why) fail(L.why, spec.tok); return { k: "lib", name: n }; }
+      if (stubNames.dlibs.has(n)) { const L = stubNames.dlibs.get(n); if (L.why) fail(L.why, spec.tok); return { k: "lib", name: L.as || n }; }
       if (stubNames.classes.has(n)) return { k: "stub", name: n };
       if (LIBC[n] && stubNames.libs.has(n)) return OBJ(n);
       return fail(`"${n}" is not a type the simulation knows`, spec.tok);
@@ -726,6 +772,7 @@
       if (t.k === "bool") return fmt ? `$.S.radix(${e.c},${fmt},8)` : `String(${e.c})`;
       if (t.k === "int") return fmt ? `$.S.radix(${e.c},${fmt},${t.bits})` : t.bits === 8 && t.sgn ? `String.fromCharCode(${e.c}&255)` : `String(${e.c})`;
       if (t.k === "stub") return `String(${e.c})`;
+      if (t.k === "lib" && t.name === "IPAddress") return `${e.c}.text()`;
       return fail(`a ${tname(t)} cannot be printed or joined to a String`, tok);
     }
     function conv(e, to, tok) {
@@ -792,7 +839,7 @@
         case "Id": return ident(n);
         case "Un": {
           const a = ex(n.a);
-          if (n.op === "!") { if (a.t.k === "serial") return { c: "0", t: BOOL, cv: 0 }; if (a.t.k === "obj") return { c: `(${a.c}?0:1)`, t: BOOL }; if (!isNum(a.t) && a.t.k !== "stub") fail(`"!" does not work on a ${tname(a.t)}`, n.tok); return fold({ c: `(${a.c}?0:1)`, t: BOOL }, [a], n.tok); }
+          if (n.op === "!") { if (a.t.k === "serial") return { c: "0", t: BOOL, cv: 0 }; if (a.t.k === "obj") return { c: `(${a.c}?0:1)`, t: BOOL }; if (a.t.k === "lib") return { c: `($.ok(${a.c})?0:1)`, t: BOOL }; if (!isNum(a.t) && a.t.k !== "stub") fail(`"!" does not work on a ${tname(a.t)}`, n.tok); return fold({ c: `(${a.c}?0:1)`, t: BOOL }, [a], n.tok); }
           if (!isNum(a.t)) fail(`"${n.op}" does not work on a ${tname(a.t)}`, n.tok);
           const t = promote(a.t), ca = conv(a, t, n.tok);
           if (n.op === "+") return fold({ c: ca, t }, [a], n.tok);
@@ -868,7 +915,7 @@
       if (ops.every(o => o.cv !== undefined) && isNum(r.t)) { const v = wrapNum(constOf(r.c, tok), r.t); r.cv = v; r.c = num(v); }
       return r;
     }
-    const cond = (e, tok) => { if (e.t.k === "serial") return "1"; if (e.t.k === "obj") return `(${e.c}?1:0)`; if (!isNum(e.t) && e.t.k !== "stub") fail(`a condition must be a number or a comparison, not a ${tname(e.t)}`, tok); return e.c; };
+    const cond = (e, tok) => { if (e.t.k === "serial") return "1"; if (e.t.k === "obj") return `(${e.c}?1:0)`; if (e.t.k === "lib") return `$.ok(${e.c})`; if (!isNum(e.t) && e.t.k !== "stub") fail(`a condition must be a number or a comparison, not a ${tname(e.t)}`, tok); return e.c; };
     function ident(n) {
       const s = lookup(n.name);
       if (s) return { c: s.ref ? `${s.js}.v` : s.js, t: s.type, lv: !s.isConst, cv: s.cval, sym: s };
@@ -1065,6 +1112,9 @@
       portENTER_CRITICAL: critical(1), portEXIT_CRITICAL: critical(-1), portENTER_CRITICAL_ISR: critical(0), portEXIT_CRITICAL_ISR: critical(0),
       random: (n, a) => G("random", n, a, [LONG, opt(LONG)], LONG), randomSeed: (n, a) => G("randomSeed", n, a, [ULONG], VOID),
       esp_random: (n, a) => G("espRandom", n, a, [], ULONG),
+      rand: (n, a) => G("rand", n, a, [], LONG), srand: (n, a) => G("randomSeed", n, a, [ULONG], VOID),
+      // (the ESP32's log lines go to a port nobody reads here)
+      ...Object.fromEntries(["log_e", "log_w", "log_i", "log_d", "log_v", "log_n"].map(f => [f, () => ({ c: "0", t: VOID })])),
       map: (n, a) => G("map", n, a, [LONG, LONG, LONG, LONG, LONG], LONG),
       constrain: (n, a) => { argc(n, 3); const t = sameNum(n, a), c = a.map((e, i) => conv(e, t, n.args[i].tok)); return fold({ c: `Math.min(Math.max(${c[0]},${c[1]}),${c[2]})`, t }, a, n.tok); },
       min: (n, a) => { argc(n, 2); const t = sameNum(n, a); return fold({ c: `Math.min(${conv(a[0], t, n.tok)},${conv(a[1], t, n.tok)})`, t }, a, n.tok); },
@@ -1112,7 +1162,7 @@
 
     // a value handed to a library: a number, text, an array (a bitmap, a custom character) or a library object
     function libArg(e, tok) {
-      if (e.t.k === "lib") return e.c;
+      if (e.t.k === "lib" || e.t.k === "fn") return e.c;
       if (e.t.k === "string" || e.t.k === "array" || e.t.k === "struct") return e.c;
       if (e.t.k === "serial") return "null";
       if (isText(e.t)) return `$.cs(${e.c})`;
@@ -1121,7 +1171,10 @@
     }
     // methods: Serial's, a String's, the stand-in libraries'
     function method(n) {
-      const o = ex(n.f.a), m = n.f.name, a = n.args.map(ex), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
+      const o = ex(n.f.a), m = n.f.name;
+      // a library's method takes a function of the sketch by its name (server.on("/", handleRoot)) or as a lambda
+      const fnArg = q => { const id = q.kind === "Addr" ? q.a : q; if (o.t.k !== "lib" || id.kind !== "Id" || lookup(id.name) || !funcs.has(id.name)) return null; const fd = funcs.get(id.name).find(f => f.params.length === 0); if (!fd) fail(`${id.name}() takes arguments: a function handed to ${tname(o.t)}.${m}() takes none`, q.tok); return { c: fd.js, t: { k: "fn" } }; };
+      const a = n.args.map(q => fnArg(q) || ex(q)), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
       const need = (lo, hi) => { if (a.length < lo || a.length > (hi === undefined ? lo : hi)) fail(`${nm}() takes ${lo === (hi === undefined ? lo : hi) ? lo : `${lo} to ${hi}`} argument${lo === 1 && (hi === undefined || hi === 1) ? "" : "s"}, not ${a.length}`, n.tok); };
       if (o.t.k === "serial") {
         const SP = o.t.port ? `$.port(${o.t.port})` : "$.ser";
@@ -1167,7 +1220,7 @@
         const cls = stubNames.dlibs.get(o.t.name), spec = cls && root.McuLibs.methodOf(cls, m), on = o.t.name;
         if (!spec) fail(`${on}.${m}() is not in the simulation`, n.tok);
         if (a.length < spec.lo || a.length > spec.hi) fail(`${on}.${m}() takes ${spec.lo === spec.hi ? spec.lo : `${spec.lo} to ${spec.hi}`} argument${spec.hi === 1 ? "" : "s"}, not ${a.length}`, n.tok);
-        const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : spec.ret === "String" ? STR : BT[spec.ret] || INT;
+        const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : spec.ret === "String" ? STR : stubNames.dlibs.has(spec.ret) ? { k: "lib", name: spec.ret } : BT[spec.ret] || INT;
         if (m === "print" || m === "println") {
           const s = a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""';
           return { c: `(yield* ${o.c}.${m}(${s}))`, t: rt };
@@ -1208,6 +1261,9 @@
           case "concat": need(1); return { c: `(${s}=${s}+${tx(0)},1)`, t: BOOL };
           case "setCharAt": need(2); return mut(`${s}.slice(0,${iv(0)})+String.fromCharCode(${iv(1)}&255)+${s}.slice(${iv(0)}+1)`);
           case "reserve": return { c: "1", t: BOOL };
+          // (a StreamString: text that is printed into)
+          case "printf": if (!a.length) need(1); return { c: `(${s}=${s}+$.fmt(${text({ f: { name: "String.printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)}),1)`, t: INT };
+          case "print": case "println": need(m === "print" ? 1 : 0, 2); return { c: `(${s}=${s}+${a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""'}${m === "println" ? '+"\\r\\n"' : ""},1)`, t: INT };
           case "toCharArray": need(2); if (!isCharArr(a[0].t)) fail("toCharArray() needs a char array", n.tok); return { c: `$.strcpy(${a[0].c},${s}.slice(0,Math.max(0,${iv(1)}-1)))`, t: VOID };
         }
         return fail(`String.${m}() is not in the simulation`, n.tok);
@@ -1675,6 +1731,7 @@
     const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % 2147483648; };
     $.random = (a, b) => { $.t += K.call * 4; if (b === undefined) { b = a; a = 0; } return b <= a ? a : a + rnd() % (b - a); };
     $.randomSeed = s => { seed = (s >>> 0) || 1; };
+    $.rand = () => { $.t += K.call * 4; return rnd(); };
     $.espRandom = () => (rnd() * 2 + (rnd() & 1)) >>> 0;
     $.map = (x, a, b, c, d) => { if (b === a) throw err("map(): the input range is zero wide (division by zero)"); return (Math.trunc(Math.imul(x - a, d - c) / (b - a)) + c) | 0; };
 
@@ -2231,6 +2288,7 @@
       attached() { return this.k === null ? 0 : 1; },
       detach: function* () { if (this.k === null) return; if ($.t > $.simT) yield; host.mode(this.k, MODE.OUTPUT); host.write(this.k, 0); lvl.set(this.k, 0); servos.delete(this); this.k = null; $.act = true; }
     };
+    $.ok = o => (o && o.ok ? (o.ok() ? 1 : 0) : o ? 1 : 0);
     $.mk = name => (name === "Servo" ? new Servo() : new Prefs());
 
     const P = factory($);
@@ -2288,6 +2346,8 @@
       // the next time a timer calls its routine; the pins watched for edges; anything of the kind going on
       get alarm() { let m = Infinity; alarms.forEach(a => { if (slp && slp.frozen && !a.wd && !a.wk) return; if (a.t < m) m = a.t; }); return m; },
       // asleep: { mode, wdt, bod, adc } for the supply current; null awake
+      // the WiFi is on (mcu-libs.js net)
+      get radio() { return !!($.L && $.L.net && $.L.net.radio); },
       get power() { return slp ? { mode: slp.mode, wdt: !!wd.alarm, bod: slp.bod !== false, adc: !!slp.adc, timed: this.alarm < Infinity } : null; },
       get watch() { return watch; },
       get fast() { return irq.size > 0 || alarms.size > 0 || pcint.some(Boolean); },
@@ -2299,6 +2359,16 @@
       get line() { return $.l; }, get loops() { return $.loops; }, get active() { return $.act; },
       // bytes for a port; true when the sketch was waiting in a read of that port (readStringUntil, parseInt): it
       // goes on at t. A sketch in a delay() is left to finish it, as on the real board
+      // a browser's request to the sketch's web server at the sketch's time t (mcu-libs.js net): false when it
+      // cannot be asked (its reason is in web.log)
+      http(q, t) {
+        const N = $.L && $.L.net; if (!N) return false;
+        if (slp && slp.mode === "deep") { N.state(t).log.push({ id: q.id, t, tr: t, method: String(q.method || "GET").toUpperCase(), url: q.url || "/", status: 0, error: "the chip is in deep sleep, its radio off: nothing answers until it wakes" }); return false; }
+        return N.request(q, t);
+      },
+      // the network side for the Code tab at the sketch's time t: null when the sketch has none
+      web(t) { const N = $.L && $.L.net; if (!N) return null; N.tick(t); const w = N.state(t); return w.wifi || w.server ? w : null; },
+      webForget() { if ($.L && $.L.net) $.L.net.forget(); },
       input(text, port, t) { const sp = port ? $.port(port) : ser; sp.inbuf += text; if ($.rxWait === sp && t !== undefined && t < $.t) { $.t = t; return true; } return false; },
       port: n => ports[n] || null
     };
@@ -2317,7 +2387,10 @@
       const esp = board.arch === "esp32";
       const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []), dlibs: new Map(), libObjects: new Map(), u8g2: false, warnings };
       // the display libraries this simulation runs (mcu-libs.js)
-      const LH = root.McuLibs ? root.McuLibs.HEADERS : {}, libHeaders = pp.headers.filter(({ h }) => LH[h]).map(({ h }) => h);
+      const LH0 = root.McuLibs ? root.McuLibs.HEADERS : {}, LH = {};
+      // (a library of some boards only, WiFi on the ESP ones: elsewhere its header is the stand-in it was)
+      Object.keys(LH0).forEach(h => { if (!LH0[h].arch || LH0[h].arch.includes(board.arch)) LH[h] = LH0[h]; });
+      const libHeaders = pp.headers.filter(({ h }) => LH[h]).map(({ h }) => h);
       if (libHeaders.length) {
         const ids = []; pp.toks.forEach(t => { if (t.t === "id" && /^U8G2_/.test(t.v)) ids.push(t.v); });
         const D = root.McuLibs.declare(libHeaders, ids);
@@ -2326,6 +2399,11 @@
         Object.assign(stubNames.consts, D.consts); stubNames.u8g2 = D.u8g2;
         // what a header declares in C itself (DallasTemperature's DeviceAddress), on its #include's line
         pp.headers.forEach(({ h, line }) => { if (LH[h] && LH[h].pre) pp.toks.unshift(...P.lexLine(LH[h].pre, line)); });
+        // a path with places in it, server.on(UriBraces("/users/{}"), …): the text, marked with its kind
+        for (let i = pp.toks.length - 4; i >= 0; i--) {
+          const t = pp.toks[i], m = t.t === "id" ? /^Uri(Braces|Glob|Regex)$/.exec(t.v) : null;
+          if (m && pp.toks[i + 1].v === "(" && pp.toks[i + 2].t === "str" && pp.toks[i + 3].v === ")") { pp.toks.splice(i, 4, Object.assign({}, pp.toks[i + 2], { v: `\u0001${m[1]}:${pp.toks[i + 2].v}` })); }
+        }
       }
       pp.headers.forEach(({ h, line }) => {
         if (P.KNOWN_HEADERS.has(h) || LH[h]) return;
@@ -2351,7 +2429,7 @@
       for (let i = pp.toks.length - 3; i >= 0; i--) {
         const t = pp.toks[i], name = t.t === "id" && pp.toks[i + 1].v === "::" && pp.toks[i + 2].t === "id" ? `${t.v}::${pp.toks[i + 2].v}` : "";
         if (name && stubNames.consts[name] !== undefined) { t.v = name; pp.toks.splice(i + 1, 2); }
-        else if (name && stubNames.dlibs.has(t.v)) throw new SketchError(`${name}: ${t.v} has no such name (it has ${Object.keys(stubNames.consts).filter(k => k.startsWith(t.v + "::")).map(k => k.split("::")[1]).join(", ")})`, t.line, t.col || 1);
+        else if (name && stubNames.dlibs.has(t.v)) { const has = Object.keys(stubNames.consts).filter(k => k.startsWith(t.v + "::")).map(k => k.split("::")[1]); throw new SketchError(has.length ? `${name}: ${t.v} has no such name (it has ${has.join(", ")})` : `${name}: this part of ${t.v} is not in the simulation (it still works on the real board)`, t.line, t.col || 1); }
       }
       const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });

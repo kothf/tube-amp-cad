@@ -74,7 +74,23 @@
   const ACCEL_M = { moveTo: "void/1", move: "void/1", run: "bool/0", runSpeed: "bool/0", setMaxSpeed: "void/1", maxSpeed: "float/0", setAcceleration: "void/1", acceleration: "float/0", setSpeed: "void/1", speed: "float/0",
     distanceToGo: "long/0", targetPosition: "long/0", currentPosition: "long/0", setCurrentPosition: "void/1", runToPosition: "void/0", runSpeedToPosition: "bool/0", runToNewPosition: "void/1", stop: "void/0", isRunning: "bool/0",
     disableOutputs: "void/0", enableOutputs: "void/0", setMinPulseWidth: "void/1", setEnablePin: "void/0/1", setPinsInverted: "void/0/5" };
+  // WiFi and the web server of the ESP boards (the ESP32 core's WiFi.h and WebServer.h, the ESP8266's ESP8266WiFi.h and
+  // ESP8266WebServer.h): the board joins a made-up network, and what a browser would ask comes from the Code tab
+  const WIFI_M = { begin: "int/0/5", status: "int/0", localIP: "IPAddress/0", softAP: "bool/1/5", softAPIP: "IPAddress/0", softAPConfig: "bool/3", config: "bool/1/5", mode: "bool/1", getMode: "int/0", disconnect: "bool/0/2", reconnect: "bool/0",
+    isConnected: "bool/0", SSID: "String/0/1", RSSI: "int/0/1", macAddress: "String/0", softAPmacAddress: "String/0", BSSIDstr: "String/0/1", gatewayIP: "IPAddress/0", subnetMask: "IPAddress/0", dnsIP: "IPAddress/0/1", setHostname: "bool/1", hostname: "bool/1", getHostname: "String/0",
+    setSleep: "bool/1", setAutoReconnect: "bool/1", setAutoConnect: "bool/1", persistent: "void/1", softAPgetStationNum: "int/0", softAPdisconnect: "bool/0/1", waitForConnectResult: "int/0/1", scanNetworks: "int/0/4", scanComplete: "int/0", scanDelete: "void/0", channel: "int/0/1", setTxPower: "bool/1", psk: "String/0", encryptionType: "int/1" };
+  const WEB_M = { pathArg: "String/1", chunkedResponseModeStart: "void/1/2", chunkedResponseFinalize: "void/0", on: "void/2/4", onNotFound: "void/1", begin: "void/0/1", handleClient: "void/0", send: "void/1/3", send_P: "void/3/4", sendHeader: "void/2/3", sendContent: "void/1/2", sendContent_P: "void/1/2", setContentLength: "void/1", arg: "String/1", args: "int/0", argName: "String/1", hasArg: "bool/1",
+    uri: "String/0", method: "int/0", header: "String/1", hasHeader: "bool/1", headers: "int/0", hostHeader: "String/0", enableCORS: "void/0/1", collectHeaders: "void/0/2", close: "void/0", stop: "void/0", authenticate: "bool/2", requestAuthentication: "void/0/4", client: "WiFiClient/0" };
+  const TCP_M = { begin: "void/0/1", available: "WiFiClient/0", accept: "WiFiClient/0", hasClient: "bool/0", setNoDelay: "void/1", close: "void/0", stop: "void/0", end: "void/0" };
+  const CLIENT_M = Object.assign({}, PRINT, { connected: "bool/0", available: "int/0", read: "int/0", peek: "int/0", readStringUntil: "String/1", readString: "String/0", flush: "void/0", clear: "void/0", stop: "void/0", connect: "int/2/3", remoteIP: "IPAddress/0", setTimeout: "void/1", setNoDelay: "void/1" });
+  const NET_CONSTS = { WL_NO_SHIELD: 255, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6, WIFI_OFF: 0, WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_MODE_NULL: 0, WIFI_MODE_STA: 1, WIFI_MODE_AP: 2, WIFI_MODE_APSTA: 3,
+    HTTP_ANY: 0, HTTP_GET: 1, HTTP_HEAD: 2, HTTP_POST: 3, HTTP_PUT: 4, HTTP_PATCH: 5, HTTP_DELETE: 6, HTTP_OPTIONS: 7, CONTENT_LENGTH_UNKNOWN: -1, CONTENT_LENGTH_NOT_SET: -2, WIFI_PS_NONE: 0, WIFI_AUTH_OPEN: 0, WIFI_POWER_19_5dBm: 78 };
+  const NET_ARCH = ["esp32", "esp8266"];
+  const WIFI_H = { lib: "WiFi", arch: NET_ARCH, classes: { WiFiClass: WIFI_M, WiFiServer: TCP_M, WiFiClient: CLIENT_M, NetworkServer: TCP_M, NetworkClient: CLIENT_M, IPAddress: { toString: "String/0" } }, alias: { NetworkServer: "WiFiServer", NetworkClient: "WiFiClient" }, objects: { WiFi: "WiFiClass" }, consts: NET_CONSTS };
+  const WEB_H = { lib: "WebServer", arch: NET_ARCH, classes: { WebServer: WEB_M, ESP8266WebServer: WEB_M }, consts: {}, uses: ["WiFi.h"] };
+  const MDNS_H = { lib: "mDNS", arch: NET_ARCH, classes: { MDNSResponder: { begin: "bool/1/2", addService: "void/3", update: "void/0", end: "void/0" } }, objects: { MDNS: "MDNSResponder" }, consts: {}, uses: ["WiFi.h"] };
   const HEADERS = {
+    "WiFi.h": WIFI_H, "ESP8266WiFi.h": WIFI_H, "WiFiClient.h": WIFI_H, "WiFiServer.h": WIFI_H, "NetworkClient.h": WIFI_H, "NetworkServer.h": WIFI_H, "WiFiAP.h": WIFI_H, "NetworkAP.h": WIFI_H, "WiFiSTA.h": WIFI_H, "WebServer.h": WEB_H, "ESP8266WebServer.h": WEB_H, "ESPmDNS.h": MDNS_H, "ESP8266mDNS.h": MDNS_H,
     "Stepper.h": { lib: "Stepper", classes: { Stepper: { setSpeed: "void/1", step: "void/1", version: "int/0" } }, consts: {} },
     // Andrea Lombardo's L298N: one bridge of the module, an enable pin (PWM) and two direction pins
     "L298N.h": { lib: "L298N", classes: { L298N: { setSpeed: "void/1", getSpeed: "int/0", forward: "void/0", backward: "void/0", run: "void/1", stop: "void/0", reset: "void/0", forwardFor: "void/1", backwardFor: "void/1", runFor: "void/2", isMoving: "bool/0", getDirection: "int/0" } },
@@ -114,7 +130,7 @@
       const H = HEADERS[h]; if (!H || out.libs.includes(H.lib)) return;
       out.libs.push(H.lib);
       (H.uses || []).forEach(add);
-      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c], fields: (H.fields || {})[c] }));
+      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c], fields: (H.fields || {})[c], as: (H.alias || {})[c] }));
       Object.entries(H.objects || {}).forEach(([o, c]) => out.objects.set(o, c));
       Object.assign(out.consts, H.consts);
       if (H.u8g2) out.u8g2 = true;
@@ -1317,11 +1333,206 @@
       o.getDirection = function* () { return dir; };
       return o;
     }
+    // ---- WiFi and the web server ----
+    // The network is made up: any name and password join it, the board gets 192.168.1.50 (its own access point
+    // 192.168.4.1), and there is no Internet behind it. What a browser asks comes through net.request(); the
+    // answers are kept in net.log for the Code tab's Web page.
+    const net = (() => {
+      const e82 = board.arch === "esp8266";
+      const W = { mode: 0, begun: false, tUp: Infinity, ssid: "", ap: null, ip: [192, 168, 1, 50], gw: [192, 168, 1, 1], mask: [255, 255, 255, 0], apIp: [192, 168, 4, 1], host: e82 ? "ESP-AB12CD" : "esp32-AB12CD", mdns: "", used: false };
+      const servers = [], log = [];
+      let noNet = false;
+      const S = v => {
+        if (v === null || v === undefined) return "";
+        if (Array.isArray(v) || ArrayBuffer.isView(v)) {   // a char array holding the text (const char PAGE[] PROGMEM = …)
+          let t = ""; for (let i = 0; i < v.length && v[i]; i++) t += String.fromCharCode(v[i] & 255);
+          try { return decodeURIComponent(escape(t)); } catch (e) { return t; }
+        }
+        return String(v);
+      };
+      const IP = a => ({ a: a.slice(), ok: () => a.some(Boolean), toString: function* () { return a.join("."); }, text: () => a.join(".") });
+      const ipOf = v => (v && v.a ? v.a.slice() : null);
+      const staUp = t => W.begun && t >= W.tUp, up = t => staUp(t) || !!W.ap;
+      const radio = () => { W.used = true; if (host.power) host.power(); };
+      const wifi = {
+        begin: function* (ssid, pass) {
+          radio(); $.t += 2e-3;
+          if (ssid !== undefined) W.ssid = S(ssid);
+          if (!W.ssid) { warn("WiFi.begin() without a network's name: the board has none saved, so it does not connect"); return 6; }
+          if (pass !== undefined && S(pass).length > 0 && S(pass).length < 8) warn(`WiFi.begin(): the password "${S(pass)}" is shorter than 8 characters: a WPA2 network does not take it (the simulated one does)`);
+          W.begun = true; W.mode |= 1; W.tUp = $.t + 0.35; yield* sync(); return 6;
+        },
+        status: function* () { $.t += 4e-6; yield* sync(); return staUp($.t) ? 3 : W.begun ? 6 : e82 ? 7 : 0; },
+        isConnected: function* () { return staUp($.t) ? 1 : 0; },
+        waitForConnectResult: function* () { if (!W.begun) return 6; if ($.t < W.tUp) { $.t = W.tUp + 1e-3; $.slept = true; yield; } return 3; },
+        localIP: function* () { return IP(staUp($.t) ? W.ip : [0, 0, 0, 0]); },
+        gatewayIP: function* () { return IP(staUp($.t) ? W.gw : [0, 0, 0, 0]); },
+        subnetMask: function* () { return IP(staUp($.t) ? W.mask : [0, 0, 0, 0]); },
+        dnsIP: function* () { return IP(staUp($.t) ? W.gw : [0, 0, 0, 0]); },
+        config: function* (ip, gw, mask) { if (ipOf(ip)) W.ip = ipOf(ip); if (ipOf(gw)) W.gw = ipOf(gw); if (ipOf(mask)) W.mask = ipOf(mask); return 1; },
+        softAP: function* (ssid, pass) {
+          radio(); $.t += 0.1; $.slept = true;
+          if (pass !== undefined && S(pass).length > 0 && S(pass).length < 8) { warn(`WiFi.softAP(): the password "${S(pass)}" is shorter than 8 characters, so the access point does not start (give 8 or more, or none for an open one)`); yield; return 0; }
+          W.ap = { ssid: S(ssid) || "ESP" }; W.mode |= 2; yield; return 1;
+        },
+        softAPConfig: function* (ip) { if (ipOf(ip)) W.apIp = ipOf(ip); return 1; },
+        softAPIP: function* () { return IP(W.ap ? W.apIp : [0, 0, 0, 0]); },
+        softAPgetStationNum: function* () { return W.ap ? 1 : 0; },
+        softAPdisconnect: function* () { W.ap = null; W.mode &= ~2; return 1; },
+        mode: function* (m) { W.mode = m | 0; if (!(W.mode & 1)) { W.begun = false; W.tUp = Infinity; } if (!(W.mode & 2)) W.ap = null; if (W.mode) radio(); else { W.used = false; if (host.power) host.power(); } return 1; },
+        getMode: function* () { return W.mode; },
+        disconnect: function* (off) { W.begun = false; W.tUp = Infinity; if (off) { W.mode &= ~1; if (!W.mode) { W.used = false; if (host.power) host.power(); } } return 1; },
+        reconnect: function* () { if (W.ssid) { W.begun = true; W.tUp = $.t + 0.35; } return W.ssid ? 1 : 0; },
+        SSID: function* (i) { return i === undefined ? (staUp($.t) ? W.ssid : "") : (["Workshop", "Neighbours"][i | 0] || ""); },
+        RSSI: function* (i) { return i === undefined ? (staUp($.t) ? -52 : 0) : [-52, -81][i | 0] || 0; },
+        BSSIDstr: function* () { return "5C:A6:E6:10:20:30"; }, psk: function* () { return ""; }, encryptionType: function* () { return 3; },
+        macAddress: function* () { return "24:6F:28:AB:12:CD"; }, softAPmacAddress: function* () { return "24:6F:28:AB:12:CE"; },
+        setHostname: function* (n) { W.host = S(n); return 1; }, hostname: function* (n) { W.host = S(n); return 1; }, getHostname: function* () { return W.host; },
+        setSleep: function* () { return 1; }, setAutoReconnect: function* () { return 1; }, setAutoConnect: function* () { return 1; }, persistent: function* () {}, setTxPower: function* () { return 1; },
+        scanNetworks: function* () { radio(); $.t += 2; $.slept = true; yield; return 2; }, scanComplete: function* () { return 2; }, scanDelete: function* () {}, channel: function* () { return 6; }
+      };
+      const mdns = { begin: function* (n) { W.mdns = S(n); return up($.t) ? 1 : 0; }, addService: function* () {}, update: function* () {}, end: function* () { W.mdns = ""; } };
+      const METHODS = { GET: 1, HEAD: 2, POST: 3, PUT: 4, PATCH: 5, DELETE: 6, OPTIONS: 7 };
+      const dec = v => { try { return decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { return v; } };
+      const pairs = q => (q ? q.split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return i < 0 ? [dec(kv), ""] : [dec(kv.slice(0, i)), dec(kv.slice(i + 1))]; }) : []);
+      // a request as the server's handlers see it
+      const parse = q => {
+        const i = q.url.indexOf("?"), path = i < 0 ? q.url : q.url.slice(0, i), form = /x-www-form-urlencoded/i.test(q.type || "application/x-www-form-urlencoded");
+        const args = pairs(i < 0 ? "" : q.url.slice(i + 1)).concat(q.body && form ? pairs(q.body) : []);
+        if (q.body && !form) args.push(["plain", q.body]);
+        return { q, path: path || "/", code: METHODS[q.method] || 1, args };
+      };
+      const done = (q, r) => { log.push(Object.assign({ id: q.id, t: q.t, tr: $.t === Infinity ? q.t : $.t, method: q.method, url: q.url }, r)); };
+      const MAXB = 400000;
+      const cut = b => (b.length > MAXB ? b.slice(0, MAXB) : b);
+      const expire = t => servers.forEach(s => { while (s.queue.length && t - s.queue[0].t > 5) { const q = s.queue.shift(); log.push({ id: q.id, t: q.t, tr: q.t + 5, method: q.method, url: q.url, status: 0, error: s.kind === "web" ? "no answer in 5 s: the sketch has to call server.handleClient() in loop(), and a long delay() there holds it up" : "no answer in 5 s: the sketch has to take the client in loop() (server.available()), and a long delay() there holds it up" }); } });
+      function WebServer(args) {
+        const s = { kind: "web", port: args.length ? args[0] | 0 : 80, listening: false, queue: [] }, routes = [];
+        let nf = null, cur = null, res = null, hdr = [];
+        servers.push(s);
+        const o = { ok: () => true };
+        const fnOf = (f, what) => { if (typeof f !== "function") throw ctx.err(`${what} needs a function of the sketch to call: server.on("/", handleRoot);`); return f; };
+        o.on = function* (path, a, b) { const fn = fnOf(b === undefined ? a : b, "server.on()"); let p = S(path), re = null; const u = p.charCodeAt(0) === 1 ? /^.(Braces|Glob|Regex):([\s\S]*)$/.exec(p) : null;
+          if (u) {   // UriBraces("/users/{}"), UriGlob("/files/*"), UriRegex("^\\/n\\/([0-9]+)$")
+            p = u[2]; const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            try { re = u[1] === "Regex" ? new RegExp(p) : new RegExp("^" + p.split(u[1] === "Braces" ? "{}" : "*").map(esc).join(u[1] === "Braces" ? "([^/]+)" : "(.*)") + "$"); } catch (e) { throw ctx.err(`UriRegex("${p}") is not a pattern that can be read`); }
+          }
+          if (p[0] !== "/" && !(u && u[1] === "Regex")) { warn(`server.on("${p}", …): a path starts with "/", so this one is never asked for`); } routes.push({ path: p, re, method: b === undefined ? 0 : a | 0, fn }); };
+        o.pathArg = function* (i) { return cur && cur.pathArgs && cur.pathArgs[i | 0] !== undefined ? cur.pathArgs[i | 0] : ""; };
+        o.onNotFound = function* (f) { nf = fnOf(f, "server.onNotFound()"); };
+        o.begin = function* (port) { if (port !== undefined) s.port = port | 0; s.listening = true; $.t += 1e-3; };
+        o.close = function* () { s.listening = false; }; o.stop = o.close;
+        o.handleClient = function* () {
+          $.t += 15e-6;
+          if (!s.listening || !s.queue.length || s.queue[0].t > $.t || !up($.t)) { yield* sync(); return; }
+          const q = s.queue.shift();
+          cur = parse(q); res = null; hdr = []; $.t += 1.5e-3;
+          const r = routes.find(x => { if (x.method && x.method !== cur.code) return false; if (!x.re) return x.path === cur.path; const m = x.re.exec(cur.path); if (m) cur.pathArgs = m.slice(1).map(v => { try { return decodeURIComponent(v || ""); } catch (e) { return v || ""; } }); return !!m; });
+          if (r) yield* r.fn(); else if (nf) yield* nf(); else res = { status: 404, type: "text/plain", body: `Not found: ${cur.path}` };
+          if (res) { const loc = hdr.find(h => /^location$/i.test(h[0])); done(q, { status: res.status, type: res.type, body: cut(res.body), location: loc ? loc[1] : "", headers: hdr.slice() }); }
+          else done(q, { status: 0, error: `the sketch's function for ${cur.path} sent no reply: it has to call server.send(200, "text/html", page)` });
+          cur = null; yield* sync();
+        };
+        const need = what => { if (!cur) throw ctx.err(`server.${what}() outside a request: it belongs in a function that server.on() names`); };
+        o.send = function* (code, type, body) { need("send"); res = { status: code | 0, type: type === undefined ? "text/html" : S(type), body: S(body) }; $.t += 1e-3 + res.body.length * 2e-7; };
+        o.send_P = o.send;
+        o.sendContent = function* (b) { need("sendContent"); if (!res) res = { status: 200, type: "text/html", body: "" }; res.body += S(b); $.t += 5e-4 + S(b).length * 2e-7; };
+        o.sendContent_P = o.sendContent;
+        o.chunkedResponseModeStart = function* (code, type) { need("chunkedResponseModeStart"); res = { status: code | 0, type: type === undefined ? "text/html" : S(type), body: "" }; $.t += 1e-3; };
+        o.chunkedResponseFinalize = function* () { need("chunkedResponseFinalize"); $.t += 5e-4; };
+        o.sendHeader = function* (n, v) { need("sendHeader"); hdr.push([S(n), S(v)]); };
+        o.setContentLength = function* () {}; o.enableCORS = function* () {}; o.collectHeaders = function* () {}; o.requestAuthentication = function* () {};
+        o.authenticate = function* () { return 1; };
+        o.arg = function* (k) { if (!cur) return ""; if (typeof k === "number") return (cur.args[k | 0] || ["", ""])[1]; const a = cur.args.find(x => x[0] === S(k)); return a ? a[1] : ""; };
+        o.argName = function* (i) { return cur ? (cur.args[i | 0] || [""])[0] : ""; };
+        o.args = function* () { return cur ? cur.args.length : 0; };
+        o.hasArg = function* (k) { return cur && cur.args.some(x => x[0] === S(k)) ? 1 : 0; };
+        o.uri = function* () { return cur ? cur.path : ""; };
+        o.method = function* () { return cur ? cur.code : 0; };
+        o.hostHeader = function* () { return address($.t); };
+        o.header = function* (n) { return cur && /^host$/i.test(S(n)) ? address($.t) : ""; };
+        o.hasHeader = function* (n) { return cur && /^host$/i.test(S(n)) ? 1 : 0; }; o.headers = function* () { return cur ? 1 : 0; };
+        o.client = function* () { return Client(null); };
+        return o;
+      }
+      const raw = q => `${q.method} ${q.url} HTTP/1.1\r\nHost: ${address($.t)}\r\nUser-Agent: Mozilla/5.0\r\nAccept: text/html,*/*\r\nConnection: close\r\n${q.body ? `Content-Type: ${q.type || "application/x-www-form-urlencoded"}\r\nContent-Length: ${q.body.length}\r\n` : ""}\r\n${q.body || ""}`;
+      // a browser's connection as a WiFiServer hands it out: the request's text to read, the reply's to print
+      function Client(q) {
+        let inb = q ? raw(q) : "", out = "", open = !!q, last = $.t;
+        const o = { ok: () => open };
+        const close = () => {
+          if (!open) return; open = false;
+          const m = /^HTTP\/1\.[01] (\d{3})[^\r\n]*\r?\n/.exec(out);
+          if (!m) { done(q, out ? { status: 0, body: cut(out), error: 'the reply does not start with a status line, so a browser shows nothing: print "HTTP/1.1 200 OK", the headers and an empty line first' } : { status: 0, error: "the sketch closed the connection without a reply" }); return; }
+          const e = /\r?\n\r?\n/.exec(out), head = e ? out.slice(m[0].length, e.index) : out.slice(m[0].length), body = e ? out.slice(e.index + e[0].length) : "";
+          const hs = head.split(/\r?\n/).map(l => { const i = l.indexOf(":"); return i < 0 ? null : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }).filter(Boolean);
+          const h = n => { const x = hs.find(y => y[0].toLowerCase() === n); return x ? x[1] : ""; };
+          done(q, { status: +m[1], type: h("content-type") || "text/html", body: cut(body), location: h("location"), headers: hs });
+        };
+        o.close = close;
+        const idle = () => { if (open && $.t - last > 2) close(); };
+        o.connected = function* () { $.t += 3e-6; idle(); yield* sync(); return open ? 1 : 0; };
+        o.available = function* () { $.t += 3e-6; idle(); yield* sync(); return open ? inb.length : 0; };
+        o.read = function* () { if (!inb.length) return -1; const c = inb.charCodeAt(0) & 255; inb = inb.slice(1); last = $.t; $.t += 2e-6; return c; };
+        o.peek = function* () { return inb.length ? inb.charCodeAt(0) & 255 : -1; };
+        o.readStringUntil = function* (c) { const ch = typeof c === "number" ? String.fromCharCode(c & 255) : S(c), i = inb.indexOf(ch); const r = i < 0 ? inb : inb.slice(0, i); inb = i < 0 ? "" : inb.slice(i + 1); last = $.t; $.t += 20e-6; return r; };
+        o.readString = function* () { const r = inb; inb = ""; last = $.t; return r; };
+        o.print = function* (t) { if (open) { out += S(t); last = $.t; $.t += 20e-6 + S(t).length * 2e-7; } return S(t).length; };
+        o.println = function* (t) { return yield* o.print(S(t) + "\r\n"); };
+        o.write = function* (v) { return yield* o.print(typeof v === "number" ? String.fromCharCode(v & 255) : S(v)); };
+        o.flush = function* () {}; o.clear = function* () { inb = ""; }; o.setTimeout = function* () {}; o.setNoDelay = function* () {};
+        o.stop = function* () { close(); $.t += 1e-3; yield* sync(); };
+        o.connect = function* () { if (!noNet) { noNet = true; warn("client.connect(): the simulated network has no Internet behind it, so the connection fails (it works on the real board)"); } $.t += 0.05; $.slept = true; yield; return 0; };
+        o.remoteIP = function* () { return IP(q ? [192, 168, 1, 20] : [0, 0, 0, 0]); };
+        return o;
+      }
+      function WiFiServer(args) {
+        const s = { kind: "tcp", port: args.length ? args[0] | 0 : 80, listening: false, queue: [] };
+        let last = null;
+        servers.push(s);
+        const o = { ok: () => s.listening };
+        o.begin = function* (port) { if (port !== undefined) s.port = port | 0; s.listening = true; $.t += 1e-3; };
+        o.close = function* () { s.listening = false; }; o.stop = o.close; o.end = o.close; o.setNoDelay = function* () {};
+        o.hasClient = function* () { return s.listening && s.queue.length && s.queue[0].t <= $.t && up($.t) ? 1 : 0; };
+        o.available = function* () {
+          $.t += 15e-6;
+          // the client of the pass before went out of scope: its connection closes, as its destructor does
+          if (last && last.ok()) last.close();
+          if (!s.listening || !s.queue.length || s.queue[0].t > $.t || !up($.t)) { yield* sync(); return Client(null); }
+          last = Client(s.queue.shift()); $.t += 1e-3; yield* sync(); return last;
+        };
+        o.accept = o.available;
+        return o;
+      }
+      const address = t => (staUp(t) ? W.ip : W.ap ? W.apIp : W.ip).join(".");
+      return {
+        wifi, mdns, WebServer, WiFiServer, Client, IP,
+        // what a browser asks at the sketch's time t: { id, method, url, body, type, port }; false when it cannot be asked
+        request(q, t) {
+          q = Object.assign({ method: "GET", url: "/", body: "", type: "", port: 0 }, q); q.t = t; q.method = String(q.method).toUpperCase();
+          if (q.url[0] !== "/") q.url = "/" + q.url;
+          expire(t);
+          const no = error => { log.push({ id: q.id, t, tr: t, method: q.method, url: q.url, status: 0, error }); return false; };
+          if (!up(t)) return no(W.begun ? "the board is still joining the network: ask again in a moment" : "the board is on no network: the sketch has to call WiFi.begin(name, password), or WiFi.softAP(name) for its own");
+          const l = servers.filter(s => s.listening), s = l.find(x => !q.port || x.port === q.port);
+          if (!s) return no(l.length ? `nothing listens on port ${q.port}: the sketch's server is on port ${l[0].port}` : servers.length ? "the server has not begun: call server.begin() in setup()" : "the sketch has no server: WebServer server(80); and server.begin();");
+          s.queue.push(q); return true;
+        },
+        tick: t => expire(t),
+        // for the Code tab: is there a network side at all, where the board is, what was asked and answered
+        state: t => ({ wifi: W.begun || !!W.ap || W.used, up: up(t), sta: staUp(t), ssid: W.ssid, ap: W.ap ? W.ap.ssid : "", ip: address(t), mdns: W.mdns, server: servers.length > 0, listening: servers.some(s => s.listening), port: (servers.find(s => s.listening) || servers[0] || { port: 80 }).port, waiting: servers.reduce((n, s) => n + s.queue.length, 0), log }),
+        forget: () => { log.length = 0; },
+        get radio() { return W.used; }
+      };
+    })();
+    const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
     const CTORS = { L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
+      WiFi: net.wifi, MDNS: net.mdns, net,
       make(name, args) {
         if (CTORS[name]) return CTORS[name](args);
+        if (NETC[name]) return NETC[name](args);
         const u = u8Info(name);
         if (u && !u.why) return U8g2(u, args);
         throw ctx.err(u && u.why ? u.why : `${name} is not in the simulation`);

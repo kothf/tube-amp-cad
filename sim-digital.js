@@ -439,7 +439,7 @@
       m.comp = root.McuSketch.compile(String(e.code || ""), board);
       // the chip's own resistors on its strapping pins are on from reset until the sketch sets the pin
       m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined;
-      m.bus = []; m.roles = new Map(); m.rxq = [];
+      m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = [];
       m.bootPull = new Map(board.pins.filter(p => p.boot && p.boot.pull).map(p => [p.key, p.boot.pull]));
       // the hardware serial ports and their pins (mcu-boards.js, uarts); so: how much of the port's output has gone out
       // a bare chip set for a crystal: the crystal between its two clock pins (cad-components.js, crystal), or none
@@ -609,8 +609,9 @@
     function mcuReset(m, t) {
       // what the sketch printed before this reset stays in the run's serial output
       if (m.run && m.run.serial.length) m.past = (m.past || []).concat(m.run.serial.map(q => ({ t: q.t + m.off, s: q.s })));
+      if (m.run) { const w = m.run.web(m.t - m.off); if (w && w.log.length) m.webPast = (m.webPast || []).concat(webLog(m, w)); }
       m.boot = undefined;
-      m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = [];
+      m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = []; m.webq = [];
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.touched = false; pinSet(m, p, Z, 0, t); });
     }
     // is the chip running: its supply above the brown-out level, its reset pin (when wired) high
@@ -742,7 +743,7 @@
       m.t = t;
       mcuAdvance1(m, t);
       const p = m.run && m.run.power;
-      pwNote(m, t, !m.powered ? "off" : p ? p.mode : "run", !m.powered ? 0 : p && m.board.low ? sleepAmps(m, p) : m.board.elec.idle);
+      pwNote(m, t, !m.powered ? "off" : p ? p.mode : "run", !m.powered ? 0 : p && m.board.low ? sleepAmps(m, p) : m.board.elec.idle + radioAmps(m));
       if (p && p.timed && m.powered) m.pw.timed = true;
     }
     function mcuAdvance1(m, t) {
@@ -765,6 +766,10 @@
       const run = m.run, after = w => (w === Infinity ? Infinity : Math.max(w + m.off, t * (1 + 1e-12) + 1e-12));
       // the bytes another board sent that are through the wire by now
       while (m.rxq.length && m.rxq[0].due <= t + eps(t)) { const q = m.rxq.shift(); if (run.input(q.text, q.port, t - m.off)) m.soft = t; }
+      // a run that nobody steers (not a live one, no test script): once the sketch's server listens, a browser
+      // asks for its first page, so that the Code tab has it to show
+      if (!sim.steered && !m.asked && run.web) { const w = run.web(t - m.off); if (w && w.listening && w.up) { m.asked = true; m.webq.push({ due: t + 0.2, q: { id: "auto", method: "GET", url: "/" } }); } }
+      while (m.webq.length && m.webq[0].due <= t + eps(t)) run.http(m.webq.shift().q, t - m.off);
       // interrupts first: the edges of the watched pins, the timers due; an edge a pulseIn() waited for wakes the sketch
       if (run.poll(t - m.off)) m.soft = t;
       if (t >= m.soft - eps(t)) {
@@ -781,9 +786,18 @@
       }
       m.alarm = after(run.alarm);
       if (m.rxq.length && m.rxq[0].due < m.soft) m.soft = Math.max(m.rxq[0].due, t * (1 + 1e-12) + 1e-12);
+      if (m.webq.length && m.webq[0].due < m.soft) m.soft = Math.max(m.webq[0].due, t * (1 + 1e-12) + 1e-12);
       if (m.bus.length && !m.burst) busNote(m, t, false);
       uartIdle(m, t);
       if (!sim.steady) uartSend(m, t);
+    }
+    // a web server's answers with the run's times as the circuit's
+    const webLog = (m, w) => w.log.map(q => Object.assign({}, q, { t: q.t + m.off, tr: q.tr + m.off }));
+    // the network side of a board for the report: where it is, what a browser asked and got
+    function webReport(m) {
+      const run = m.run, w = run ? run.web(m.t - m.off) : null, past = m.webPast || [];
+      if (!w) return past.length ? { wifi: true, up: false, sta: false, ssid: "", ap: "", ip: "", mdns: "", server: true, listening: false, port: 80, waiting: 0, log: past.slice() } : null;
+      return Object.assign({}, w, { log: past.concat(webLog(m, w)) });
     }
     // DC and the steady analyses: the sketch from reset, on the solution x, until it first waits in loop()
     // (or has gone through loop() once): its pins as they are then, a PWM pin as its average
@@ -840,12 +854,14 @@
       return L.rest + (L[p.mode] || 0) + (deep && p.wdt ? L.wdt : 0) + (deep && p.bod ? L.bod : 0) + (deep && p.adc && p.mode !== "adc" ? L.adcOn : 0);
     }
     sim.sleepAmps = sleepAmps;
+    // what the board takes more with its WiFi on (awake)
+    const radioAmps = m => (m.run && m.board.low && m.board.low.radio && m.run.radio ? m.board.low.radio : 0);
     sim.mcuStamp = (id, t, steady, h) => {
       const m = mcus.get(id), keys = m.e.keys || [], el = m.board.elec;
       if (!m.kp) m.kp = keys.map(key => m.pins.get(key) || null);
       const g = new Float64Array(keys.length * 2 + 1), kp = m.kp;
       // asleep: the chip's current less its awake one (a negative conductance beside the board's own resistor)
-      if (!steady && m.run && m.board.low) { const i = sleepAmps(m, m.run.power); if (i !== null) g[keys.length * 2] = (i - el.idle) / el.vcc; }
+      if (!steady && m.run && m.board.low) { const i = sleepAmps(m, m.run.power); g[keys.length * 2] = ((i !== null ? i : el.idle + radioAmps(m)) - el.idle) / el.vcc; }
       for (let k = 0; k < kp.length; k++) {
         const p = kp[k]; if (!p) continue; const key = keys[k];
         let gh = 0, gl = 1 / el.leak;
@@ -873,7 +889,7 @@
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
           line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
-          buses: busReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
+          buses: busReport(m), web: webReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
           pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
         };
       });
@@ -993,7 +1009,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
+      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.asked = false; m.webPast = []; m.webq = []; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
@@ -1132,8 +1148,10 @@
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
       devs.forEach(d => { if (d.type === "servo" && d.track && d.track.length > 1) d.track = [d.track[d.track.length - 1]]; });
-      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; if (m.run) { uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
+      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; m.webPast = []; if (m.run) { m.run.webForget(); uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
     };
+    // a browser's request to a board's web server, now: { id, method, url, body, type }
+    sim.mcuHttp = (id, q) => { const m = mcus.get(id); if (!m || !m.run || !m.run.http) return false; return !!m.run.http(q, m.t - m.off); };
     sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
     // a live run's hand on a part: an encoder turned by n detents (turn) or its knob pressed or let go (press), from t on
     sim.poke = (id, q, t) => {

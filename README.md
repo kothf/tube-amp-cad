@@ -788,7 +788,10 @@ the circuit that was on the sheet.
   the pins numbered as on their DIP cases, a crystal part for the clock and
   the ATtiny85's own timers and registers) carries its own sketch. A sketch
   that sleeps (power-down with the watchdog, LowPower, ESP deep sleep) draws its
-  sleep current, and the Serial monitor says how long each battery lasts. *Analyze ▾ → Code*
+  sleep current, and the Serial monitor says how long each battery lasts. On an
+  ESP32 or ESP8266 a web-server sketch (WebServer, WiFiServer) joins a made-up
+  network and its page shows beside the sketch (*Web page*): with *Run live* the
+  page's links, forms and scripts ask the sketch. *Analyze ▾ → Code*
   (or *Edit code* in the board's inspector) opens the *Code* tab under the
   schematic:
   - an editor with line numbers and colours; the sketch is checked when the
@@ -829,7 +832,8 @@ the circuit that was on the sheet.
     follow, a step a line (`at 2 s: press SB1 for 0.2 s`,
     `by 5 s: expect K1 on`, `set RP1 to 80 %`, `turn SE1 2 right`,
     `send "start"`, `expect HL1 lit`, `expect D13 high`,
-    `expect V(OUT) > 2.5 V`, `expect serial "Done"`), run as one Transient
+    `expect V(OUT) > 2.5 V`, `expect serial "Done"`, `open /led/on`,
+    `expect page "LED is ON"`), run as one Transient
     and judged a line, with what was there when a check fails and when it
     would have been right; kept with the board, *Write a starter* for a
     first script from the circuit;
