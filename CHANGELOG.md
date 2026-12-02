@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.303.0] - 2026-12-02
+
+### Added
+- **Serial plotter in the Code tab.** *Plotter* in the serial monitor's head draws the numbers a sketch prints
+  as curves over the run's time, in place of the text. Lines are read the way the Arduino IDE's plotter reads
+  them (`512`, `512,300` with commas, tabs, semicolons or spaces, `Temp:23.5,Hum:40`) and the way sketches
+  print without a plotter in mind (`T=23.5 H=40`, `Temperature: 23.50 *C` with its unit, a first line of names
+  in front of plain columns). Sentences and hex addresses are left out and counted;
+  `nan` and `inf` break the curve. The legend shows each curve's last value and hides a curve at a click (the
+  scale then fits the others); the pointer, or the arrow keys on the focused chart, read out every curve at
+  a point; the view can be the whole run or its last 10 s or 2 s; *Copy numbers* copies the table as CSV.
+  Under *Run live* the curves grow as the board runs. A sketch that prints no numbers gets a note saying so,
+  with the formats that plot (`serial-plot.js`).
+
 ## [3.302.0] - 2026-12-02
 
 ### Added

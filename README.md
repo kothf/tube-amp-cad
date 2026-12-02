@@ -803,6 +803,14 @@ the circuit that was on the sheet.
     Transient tab draws the last seconds as they come;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
+  - a serial plotter in its place at a press of *Plotter*: the numbers the
+    sketch prints as curves over the run's time, read the way the Arduino
+    IDE's plotter reads them (`512`, `512,300`, `Temp:23.5,Hum:40`) and the
+    way people print them anyway (`T=23.5 H=40`, `Temperature: 23.50 *C`, a
+    first line of names), lines of words left out and counted; a legend with
+    the last values that hides curves, a read-out under the pointer or the
+    arrow keys, the last 10 s or 2 s, *Copy numbers* as CSV, and live curves
+    under *Run live*;
   - the editor completes as you type (Ctrl+Space for the whole list): the
     board's pins, the nets its pins are wired to (`LED_PIN`, `RELAY_PIN`
     from your net labels), the Arduino functions with their arguments and a
