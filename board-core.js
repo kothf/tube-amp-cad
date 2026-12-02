@@ -583,6 +583,10 @@
   // an infrared receiver (VS1838B, TSOP382xx): three leads 2.54 mm apart, seen from the lens OUT · GND · VS
   const irRx = () => fp("IR-RX", "Infrared receiver, 3 leads 2.54 mm apart (OUT · GND · VS, lens to the front)", [pad(1, -2.54, 0, 1.6, 0.8, "rect", "OUT"), pad(2, 0, 0, 1.6, 0.8, "circle", "GND"), pad(3, 2.54, 0, 1.6, 0.8, "circle", "VS")],
     [{ t: "rect", x: -3.8, y: -2.6, w: 7.6, h: 4.2 }]);
+  // the ACS712 module (31 × 13 mm): a 2-way screw terminal for the current at one end, a 3-pin header at the other
+  const acsMod = () => fp("ACS712-MOD", "ACS712 current sensor module, 31 × 13 mm (screw terminal IP+ · IP−; header VCC · OUT · GND)",
+    [pad(1, -11.5, -2.54, 2.6, 1.3, "rect", "IP+"), pad(2, -11.5, 2.54, 2.6, 1.3, "circle", "IP-"), pad(3, 13, -2.54, 1.7, 1.0, "circle", "VCC"), pad(4, 13, 0, 1.7, 1.0, "circle", "OUT"), pad(5, 13, 2.54, 1.7, 1.0, "circle", "GND")],
+    [{ t: "rect", x: -15.5, y: -6.5, w: 31, h: 13 }]);
   // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
   const buzzer12 = () => fp("BUZZER-12MM", "Buzzer 12 mm, leads 7.6 mm apart (square pad: plus)", [pad(1, -3.8, 0, 1.8, 0.9, "rect", "+"), pad(2, 3.8, 0, 1.8, 0.9, "circle", "-")], [{ t: "circle", x: 0, y: 0, r: 6 }]);
   // an NTC bead on its two leads, 2.54 mm
@@ -990,6 +994,7 @@
     if (name === "ENC-EC11") return ec11();
     if (name === "SERVO-HDR") return servoHdr();
     if (name === "IR-RX") return irRx();
+    if (name === "ACS712-MOD") return acsMod();
     if (name === "BUZZER-12MM") return buzzer12();
     if (name === "NTC-BEAD") return ntcBead();
     if ((m = /^XFMR-EI(\d+)-(SE|PP|PTP|PT|IS)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], m[2]);
@@ -1352,6 +1357,7 @@
       case "encoder": return ["ENC-EC11", "WIRE-5"];
       case "servo": return ["SERVO-HDR", "WIRE-3"];
       case "irrecv": return ["IR-RX", "WIRE-3"];
+      case "acs712": return ["ACS712-MOD", "WIRE-5"];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];

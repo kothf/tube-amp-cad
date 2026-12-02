@@ -3064,6 +3064,15 @@
         else if (m && v !== null && v > 0.1 * m.vh && v < 0.75 * m.vh) issues.push(`${c.label} (${c.params.model}) has only ${fmtEng(v, "V", 3)} on its ${m.vh} V heater: its delay is much longer, or it never closes.`);
       }
     });
+    // ACS712 current sensors: the supply they want, and the current's peak against their range
+    S.comps.forEach(c => {
+      if (c.type !== "acs712" || !S.sim.result) return;
+      const m = CadLib.acsModel(c), va = netDC(pinNetOf(c, "VCC")), vg = netDC(pinNetOf(c, "GND")), wa = waveOf(c, "IP+"), wb = waveOf(c, "IP-"), name = `${c.label} (ACS712-${c.params.model})`;
+      let pk = null;
+      if (wa && wb) { pk = 0; for (let i = 0; i < wa.length; i++) pk = Math.max(pk, Math.abs(wa[i] - wb[i])); } else { const a = netDC(pinNetOf(c, "IP+")), b = netDC(pinNetOf(c, "IP-")); if (a !== null && b !== null) pk = Math.abs(a - b); }
+      if (va !== null && vg !== null && va - vg > 0.5 && (va - vg < 4.4 || va - vg > 5.6)) issues.push(`${name}: ${fmtEng(va - vg, "V", 3)} on its supply; it wants 4.5 to 5.5 V${va - vg < 4.4 ? " (on a 3.3 V board feed it from the 5 V pin and divide its output down)" : ""}.`);
+      if (pk !== null && pk / 1.2e-3 > m.range * 1.02) issues.push(`${name} carries ${fmtEng(pk / 1.2e-3, "A", 3)}${wa && wb ? " at its peak" : ""}, over its ±${m.range} A range: its output stops at its limit and the reading is too low.`);
+    });
     // fuses at 75 % of their rating or less (the makers' derating), inrush limiters within their current
     S.comps.forEach(c => {
       if ((c.type !== "fuse" && c.type !== "ntc") || !S.sim.result) return;

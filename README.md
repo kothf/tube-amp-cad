@@ -850,9 +850,15 @@ the circuit that was on the sheet.
     run or clicked in Run live; the `IRremote` library (4.x `IrReceiver` and
     the old `IRrecv` / `decode_results`) decodes NEC, Samsung and Sony
     (`tests/ir.test.mjs`, `tests/e2e/10i-ir.mjs`);
+  - the ACS712 Hall current sensor (±5, ±20, ±30 A): an isolated 1.2 mΩ
+    path, a ratiometric output of half the supply plus 185, 100 or 66 mV
+    per ampere limited 0.3 V inside the rails, the 1.7 kΩ and filter
+    capacitor's bandwidth, a zero error to set; the two `ACS712.h`
+    libraries (Rob Tillaart's and rkoptev's) are built in
+    (`tests/acs712.test.mjs`, `tests/e2e/10j-acs712.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
-    tick, servo sweep, 74HC595, rotary encoder, IR remote control, NTC thermometer, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
+    tick, servo sweep, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
     UNO R4's DAC, the Pico's PWM, an ESP8266 button, LCD 16×2, I²C LCD B+
     meter, OLED level bar, ESP32 OLED with U8g2), offered for the boards
     they are written for,

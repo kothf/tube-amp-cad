@@ -1185,6 +1185,17 @@
       ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
       ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
     },
+    // a Hall current sensor: the current's path through it on the left (a thick line with its arrow), the
+    // supply, the output and ground on the right
+    acs712(ctx, c) {
+      [-20, 20].forEach(y => line(ctx, [-30, y, -18, y])); [-20, 0, 20].forEach(y => line(ctx, [18, y, 30, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 36, 54); ctx.strokeRect(-18, -27, 36, 54);
+      ctx.lineWidth = 3; line(ctx, [-18, -20, -9, -20, -9, 20, -18, 20]); ctx.lineWidth = 2;
+      arrowHead(ctx, -9, 6, 0, 1, 6, 3);
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "right";
+      ctx.fillText("VCC", 16, -17.5); ctx.fillText("OUT", 16, 2.5); ctx.fillText("GND", 16, 22.5);
+      ctx.textAlign = "left"; ctx.fillText("+", -6, -17.5); ctx.fillText("−", -6, 22.5);
+    },
     // an infrared receiver module: the case with its lens toward the light (filled while a burst is seen),
     // the two arrows of the light coming in, the three leads
     irrecv(ctx, c) {
@@ -2001,6 +2012,9 @@
     const m = irRemote(c), k = irKeys(c).find(q => q.name === name); if (!k) return null;
     return { proto: m.proto, addr: c.params.model === "custom" ? Math.max(0, Math.min(65535, Math.round(+c.params.addr || 0))) : m.addr, cmd: k.cmd & 0xff, name: k.name };
   }
+  // Allegro ACS712 Hall current sensors: the range (A), the sensitivity at 5 V (V/A)
+  const ACS712 = { "05B": { range: 5, sens: 0.185 }, "20A": { range: 20, sens: 0.100 }, "30A": { range: 30, sens: 0.066 } };
+  const acsModel = c => ACS712[c && c.params ? c.params.model : c] || ACS712["05B"];
   const servoModel = c => SERVOS[c && c.params ? c.params.model : c] || SERVOS.SG90;
   // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
   // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
@@ -3535,9 +3549,10 @@
       fields: [{ key: "pos", label: "Position", kind: "select", options: [["A", "A (upper throw)"], ["B", "B (lower throw)"]] }],
       // the closed contact is 10 mΩ; the open one 10 GΩ, so a node left on it never floats
       build: (c, net, alloc, out) => {
-        const on = c.params.pos === "B" ? "B" : "A", off = on === "A" ? "B" : "A";
-        out.push({ id: c.id + "#on", kind: "R", nodes: [net("C"), net(on)], r: 0.01 });
-        out.push({ id: c.id + "#off", kind: "R", nodes: [net("C"), net(off)], r: 1e10 });
+        // each throw keeps its element whichever is closed, so a flip is two new values (Run live takes those in)
+        const on = c.params.pos === "B" ? "B" : "A";
+        out.push({ id: c.id + "#on", kind: "R", nodes: [net("C"), net("A")], r: on === "A" ? 0.01 : 1e10 });
+        out.push({ id: c.id + "#off", kind: "R", nodes: [net("C"), net("B")], r: on === "B" ? 0.01 : 1e10 });
       }
     },
     // an on–off switch: a toggle, or a push button that makes (NO) or breaks (NC) while pressed.
@@ -5579,6 +5594,38 @@
         });
       }
     },
+    // Allegro ACS712 (the blue module with a screw terminal): the current runs from IP+ to IP− through 1.2 mΩ,
+    // isolated from the rest; OUT is half the supply plus the sensitivity times the current (ratiometric: both
+    // follow the supply), limited a little inside the rails, behind the chip's 1.7 kΩ and the filter capacitor
+    acs712: {
+      name: "Current sensor (ACS712)", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      defaults: { model: "05B", cf: 1e-9, zero: 0 },
+      pins: () => [{ id: "IP+", x: -30, y: -20, name: "current in (from the supply)" }, { id: "IP-", x: -30, y: 20, name: "current out (to the load)" },
+        { id: "VCC", x: 30, y: -20, name: "supply, 5 V" }, { id: "OUT", x: 30, y: 0, name: "output: half the supply at no current" }, { id: "GND", x: 30, y: 20, name: "ground" }],
+      value: c => `ACS712-${c.params.model} ±${acsModel(c).range} A`,
+      fields: [{ key: "model", label: "Range", kind: "select", wide: true, options: Object.entries(ACS712).map(([k, m]) => [k, `ACS712-${k} · ±${m.range} A · ${m.sens * 1000} mV/A`]) },
+        { key: "cf", label: "Filter capacitor", unit: "F", kind: "eng" },
+        { key: "zero", label: "Zero error", unit: "mV", kind: "number", min: -40, max: 40, dflt: 0, signed: true, zero: true }],
+      info: c => {
+        const m = acsModel(c), cf = +c.params.cf > 0 ? +c.params.cf : 1e-9;
+        return `Hall-effect current sensor ACS712-${c.params.model}, on its usual module: the current to measure runs from IP+ to IP− through 1.2 mΩ of copper, isolated from the sketch's side (2.1 kV). `
+          + `OUT sits at half the supply with no current and moves ${m.sens * 1000} mV for each ampere at 5 V, up for a current from IP+ to IP−, down for the other way; it works to ±${m.range} A and for AC as well as DC. `
+          + `Both the middle and the sensitivity follow the supply, so a sketch that reads OUT against the same 5 V needs no reference: amps = (analogRead(pin) − 512) × 5.0 / 1024 / ${m.sens} on a 5 V board. One step of a 10-bit converter is then ${(5 / 1024 / m.sens * 1000).toFixed(0)} mA: average many readings, and read the zero once at start with no current. `
+          + `The filter capacitor (${fmtEng(cf, "F")} on the module) with the chip's 1.7 kΩ sets the bandwidth, ${fmtEng(1 / (2 * Math.PI * 1700 * cf), "Hz", 2)}: a larger one quiets the reading. It needs 5 V (4.5 to 5.5 V) and draws 10 mA; for a 3.3 V board divide OUT down (10 kΩ and 20 kΩ). `
+          + "Zero error shifts the output's middle, as a real one's can be off by up to 40 mV: a sketch that takes its zero at start takes it out. Not simulated: its noise (about 20 mV peak to peak at 1 nF), stray magnetic fields and drift with temperature.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = acsModel(c), g = net("GND"), v = net("VCC"), a = alloc(), raw = alloc(), f = alloc(), buf = alloc(), cf = +c.params.cf > 0 ? +c.params.cf : 1e-9, z = (+c.params.zero || 0) * 1e-3;
+        out.push({ id: c.id + "#is", kind: "V", nodes: [net("IP+"), a], v: 0 }, { id: c.id + "#rp", kind: "R", nodes: [a, net("IP-")], r: 1.2e-3 }, { id: c.id + "#iso", kind: "R", nodes: [net("IP-"), g], r: 1e9, internal: true });
+        // x = sensitivity × current × supply / 5, kept within 0.3 V of each rail
+        const x = BX.mul(BX.i(0), BX.n(m.sens / 5), BX.v(2, 3)), top = BX.sub(BX.mul(BX.n(0.5), BX.v(2, 3)), BX.n(0.3));
+        const lim = BX.q(BX.gt(x, top), top, BX.q(BX.gt(BX.mul(BX.n(-1), top), x), BX.mul(BX.n(-1), top), x));
+        out.push({ id: c.id + "#b", kind: "B", nodes: [raw, g, v, g], out: "v", ast: BX.add(BX.add(BX.mul(BX.n(0.5), BX.v(2, 3)), BX.n(z)), lim), ctl: [c.id + "#is"], internal: true });
+        out.push({ id: c.id + "#rf", kind: "R", nodes: [raw, f], r: 1700, internal: true }, { id: c.id + "#cf", kind: "C", nodes: [f, g], c: cf, internal: true });
+        out.push({ id: c.id + "#o", kind: "B", nodes: [buf, g, f, g], out: "v", ast: BX.v(2, 3), internal: true }, { id: c.id + "#ro", kind: "R", nodes: [buf, net("OUT")], r: 1, internal: true });
+        out.push({ id: c.id + "#q", kind: "R", nodes: [v, g], r: 500, internal: true });
+      }
+    },
     // an infrared receiver module (VS1838B, TSOP38238, the KY-022 board): its output stage pulls OUT low while
     // it sees a burst of the 38 kHz carrier. What it sees comes from the remote controls on the sheet (irremote):
     // the logic simulator plays the frames' edges; the carrier itself is not simulated
@@ -5911,6 +5958,7 @@
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
+      ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
@@ -6050,6 +6098,17 @@
         else h += R.note("No pulse reached its signal pin in the run.", "warn");
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
         q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    acs712: {
+      readout: (c, R) => {
+        const m = acsModel(c), vcc = R.vAcross("VCC", "GND"), vo = R.vAcross("OUT", "GND"), vs = R.vAcross("IP+", "IP-");
+        if (vcc === null || vo === null || vs === null) return R.note("No data.");
+        const i = vs / 1.2e-3;
+        let h = R.kv("Supply", fmtEng(vcc, "V", 3), vcc > 5.6 ? "bad" : vcc < 4.4 ? "warn" : "") + R.kv("Current (IP+ to IP−)", fmtEng(i, "A", 3), Math.abs(i) > m.range ? "bad" : "") + R.kv("Output", `${fmtEng(vo, "V", 4)} · zero at ${fmtEng(vcc / 2 + (+c.params.zero || 0) * 1e-3, "V", 4)}`);
+        if (vcc < 4.4) h += R.note("It needs 4.5 to 5.5 V: on a 3.3 V board feed it from the 5 V (VIN, VBUS) pin and divide its output down.", "warn");
+        if (Math.abs(i) > m.range) h += R.note(`Over its ±${m.range} A range: the output has stopped at its limit and the reading is too low. Above ${m.range * 2} A for long the part overheats.`, "bad");
         return h;
       }
     },
@@ -6601,5 +6660,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

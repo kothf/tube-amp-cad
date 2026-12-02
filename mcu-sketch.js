@@ -865,7 +865,8 @@
       if (s) return { c: s.ref ? `${s.js}.v` : s.js, t: s.type, lv: !s.isConst, cv: s.cval, sym: s };
       const K = board.consts;
       if (Object.prototype.hasOwnProperty.call(K, n.name)) { const v = K[n.name], t = Number.isInteger(v) ? (Math.abs(v) < 32768 ? INT : LONG) : DBL; return { c: num(v), t, cv: v }; }
-      if (stubNames.consts[n.name] !== undefined) return { c: num(stubNames.consts[n.name]), t: INT, cv: stubNames.consts[n.name] };
+      if (stubNames.consts[n.name] !== undefined) return { c: num(stubNames.consts[n.name]), t: Number.isInteger(stubNames.consts[n.name]) ? INT : FLT, cv: stubNames.consts[n.name] };
+      if (n.name === "__LINE__") { const v = (n.tok && n.tok.line) || 0; return { c: num(v), t: INT, cv: v }; }
       if (/^B[01]{1,8}$/.test(n.name)) { const v = parseInt(n.name.slice(1), 2); return { c: num(v), t: INT, cv: v }; }
       if (n.name === "Serial") return { c: "1", t: { k: "serial" } };
       if (/^Serial[1-3]$/.test(n.name) && board.uarts && board.uarts[n.name.slice(6)]) return { c: "1", t: { k: "serial", port: +n.name.slice(6) } };
@@ -895,6 +896,13 @@
         return { c: `+(${conv(a, o, tok)}${op === "==" ? "===" : "!=="}${conv(b, o, tok)})`, t: BOOL };
       }
       if (a.t.k === "stub" || b.t.k === "stub") return { c: "0", t: INT };
+      // "text" + number: C++ moves along the text (pointer arithmetic), it does not join the two. It compiles,
+      // so it runs here too, as on the board, with a note
+      if (op === "+" && ((a.t.k === "cstr" && a.sv !== undefined && isNum(b.t)) || (b.t.k === "cstr" && b.sv !== undefined && isNum(a.t)))) {
+        const s = a.t.k === "cstr" ? a : b, k = s === a ? b : a;
+        if (stubNames.warnings) stubNames.warnings.push({ line: tok && tok.line, msg: '"text" + number does not join them in C++: it gives the text from that many characters on (past its end: rubbish on a board, nothing here). Write String("text") + number' });
+        return { c: `${s.c}.slice(Math.max(0,${conv(k, INT, tok)}))`, t: CSTR };
+      }
       if (!isNum(a.t) || !isNum(b.t)) fail(`"${op}" does not work between a ${tname(a.t)} and a ${tname(b.t)}${isText(a.t) && op === "+" ? " (make one of them a String: String(\"text\") + value)" : ""}`, tok);
       if (cmp) { const t = common(a.t, b.t); return fold({ c: `+(${conv(a, t, tok)}${op === "==" ? "===" : op === "!=" ? "!==" : op}${conv(b, t, tok)})`, t: BOOL }, [a, b], tok); }
       if (op === "<<" || op === ">>") {
@@ -1045,7 +1053,7 @@
       max: (n, a) => { argc(n, 2); const t = sameNum(n, a); return fold({ c: `Math.max(${conv(a[0], t, n.tok)},${conv(a[1], t, n.tok)})`, t }, a, n.tok); },
       abs: (n, a) => { argc(n, 1); const t = promote(sameNum(n, a)); return fold({ c: wrap(`Math.abs(${conv(a[0], t, n.tok)})`, t), t }, a, n.tok); },
       sq: (n, a) => { argc(n, 1); const t = promote(sameNum(n, a)); return bin("*", { c: conv(a[0], t, n.tok), t, cv: a[0].cv }, { c: conv(a[0], t, n.tok), t, cv: a[0].cv }, n.tok); },
-      round: (n, a) => { argc(n, 1); return fold({ c: `$.round(${conv(a[0], T.float(64), n.tok)})`, t: LONG }, [], n.tok); },
+      round: (n, a) => { argc(n, 1); return fold({ c: `$.round(${conv(a[0], T.float(64), n.tok)})`, t: LONG }, a, n.tok); },
       lround: (n, a) => { argc(n, 1); return { c: `$.round(${conv(a[0], T.float(64), n.tok)})`, t: LONG }; },
       sin: mathFn("Math.sin", 1), cos: mathFn("Math.cos", 1), tan: mathFn("Math.tan", 1), asin: mathFn("Math.asin", 1), acos: mathFn("Math.acos", 1), atan: mathFn("Math.atan", 1), atan2: mathFn("Math.atan2", 2),
       sqrt: mathFn("Math.sqrt", 1), pow: mathFn("Math.pow", 2), exp: mathFn("Math.exp", 1), log: mathFn("Math.log", 1), log10: mathFn("Math.log10", 1), log2: mathFn("Math.log2", 1),
@@ -2036,7 +2044,7 @@
     try {
       const pp = P.preprocess(code, board.defines);
       const esp = board.arch === "esp32";
-      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []), dlibs: new Map(), libObjects: new Map(), u8g2: false };
+      const stubNames = { classes: new Set(), objects: new Set(), consts: {}, used: new Set(), libs: new Set(esp ? ["hw_timer_t", "portMUX_TYPE"] : []), dlibs: new Map(), libObjects: new Map(), u8g2: false, warnings };
       // the display libraries this simulation runs (mcu-libs.js)
       const LH = root.McuLibs ? root.McuLibs.HEADERS : {}, libHeaders = pp.headers.filter(({ h }) => LH[h]).map(({ h }) => h);
       if (libHeaders.length) {
@@ -2064,6 +2072,10 @@
         if (P.LATER_HEADERS[h]) throw new SketchError(`#include <${h}>: ${P.LATER_HEADERS[h]} is not in the simulation yet (it still works on the real board)`, line, 1);
         throw new SketchError(`#include <${h}>: this library is not in the simulation (it still works on the real board)`, line, 1);
       });
+      // the compiler's own texts (the sketch's file, the day it was built) and a library's (its version): text
+      // tokens, so they join the texts written beside them, as "START " __FILE__ does
+      const TXT = { __FILE__: "sketch.ino", __DATE__: "Jan  1 2026", __TIME__: "12:00:00" };
+      pp.toks.forEach(t => { if (t.t !== "id") return; const v = Object.prototype.hasOwnProperty.call(TXT, t.v) ? TXT[t.v] : typeof stubNames.consts[t.v] === "string" ? stubNames.consts[t.v] : null; if (v !== null) { t.t = "str"; t.v = v; } });
       const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel", "Stepper"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames);
