@@ -3185,9 +3185,18 @@
   // A transient is a session: set up once, then run to a time. transient() runs it to its stop time and
   // returns the record; transientLive() (Run live) keeps it, runs it piece by piece for as long as it is
   // wanted, hands out each piece's record, and lets a resistor's value change on the way (a switch, a pot).
+  // opts.events: what is done to the circuit on the way, as a hand would in a live run (a test script's steps):
+  // [{ t, list: [a resistor's new value, an encoder's turn…] (patch), serial: [{ id, text }] }]. Each is a
+  // corner the run lands on; one at or after tStop is left out.
   function transient(netlist, opts) {
     const s = transientSession(netlist, opts || {});
     if (s.ok === false) return s;
+    const evs = ((opts && opts.events) || []).filter(e => e && e.t >= 0 && e.t < s.tStop).slice().sort((a, b) => a.t - b.t);
+    for (const e of evs) {
+      const bad = s.run(e.t); if (bad) return bad;
+      if (e.list && e.list.length) s.patch(e.list);
+      (e.serial || []).forEach(q => s.serial(q.id, q.text));
+    }
     return s.run(s.tStop) || s.result();
   }
   function transientLive(netlist, opts) { return transientSession(netlist, Object.assign({}, opts, { live: true })); }
@@ -3404,25 +3413,28 @@
     if (dig && dig.mcus.size) res.mcu = dig.mcuReport();
     if (dig && dig.disps.size) res.disp = dig.dispReport();
     if (dig && dig.hasParts) res.parts = dig.partReport(m ? T[m - 1] : 0);
+    // the latched parts (a relay pulled in, a 555's flip-flop, a lamp lit) over the run: 1 or 0 at each kept step
+    if (!live && circ.timers.length) { res.latch = {}; circ.timers.forEach(e => { if (e.id && e.latch < n) res.latch[e.id] = X[e.latch].slice(0, m); }); }
     return res;
     };
-    if (!live) return { tStop, run, result };
+    // a resistor's new value (a switch thrown, a pot turned), from now on: a corner
+    const patch = list => {
+      let k = 0;
+      list.forEach(q => { circ.els.forEach(e => { if (e.id === q.id && e.kind === "R" && q.r > 0 && e.r !== q.r) { e.r = q.r; k++; } }); });
+      if (k) { hist = [[t, x]]; h = Math.max(hMin, Math.min(h, maxStep) / 100); }
+      // an encoder turned or pressed (sim-digital.js)
+      if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined || q.ir !== undefined) && dig.poke(q.id, q, t)) k++; });
+      return k;
+    };
+    // text typed into a board's serial monitor
+    const serial = (id, text) => !!(dig && dig.mcuInput && dig.mcuInput(id, text));
+    if (!live) return { tStop, run, result, patch, serial };
     return {
       ok: true, tStop, run,
       time: () => t,
       // the record since the last take, and a new one started (the logic's changes likewise)
       take() { const r = result(); m = 0; stride = 1; skip = 0; if (dig) dig.forget(); r.latches = {}; circ.timers.forEach(e => { if (e.id) r.latches[e.id] = x[e.latch]; }); return r; },
-      // a resistor's new value (a switch thrown, a pot turned), from now on: a corner
-      patch(list) {
-        let n = 0;
-        list.forEach(q => { circ.els.forEach(e => { if (e.id === q.id && e.kind === "R" && q.r > 0 && e.r !== q.r) { e.r = q.r; n++; } }); });
-        if (n) { hist = [[t, x]]; h = Math.max(hMin, Math.min(h, maxStep) / 100); }
-        // an encoder turned or pressed (sim-digital.js)
-        if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined || q.ir !== undefined) && dig.poke(q.id, q, t)) n++; });
-        return n;
-      },
-      // text typed into a board's serial monitor
-      serial(id, text) { return !!(dig && dig.mcuInput && dig.mcuInput(id, text)); }
+      patch, serial
     };
   }
   // ---------------------------------------------------------------------------
