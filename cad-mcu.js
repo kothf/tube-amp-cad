@@ -894,8 +894,27 @@ void loop() {
   // an example is offered for the boards it is written for and builds on: the UNO's sketches also on the UNO R4
   // (only: the boards a sketch's own numbers hold for; v5: it reckons with a 5 V supply; spi: it needs the SPI pins,
   // which the Leonardo has on its ICSP header only)
+  // an eight-leg chip has few pins: an example is offered for it only when a short dry run meets no pin it lacks
+  const TINY_RUNS = new Map();
+  function tinyRuns(x, B) {
+    const key = x.id + "|" + B.id;
+    if (TINY_RUNS.has(key)) return TINY_RUNS.get(key);
+    let ok = false;
+    try {
+      const c = root.McuSketch.compile(x.code, B);
+      if (c.ok) {
+        let t = 0, soft = 0;
+        const host = { mode() {}, write() {}, latch() {}, pwm() {}, dac() {}, read: () => (Math.floor(t * 200) % 2), volts: () => B.elec.vcc * 0.3, vcc: () => B.elec.vcc, aref: () => B.elec.vcc };
+        const r = c.start(host);
+        for (let k = 0; k < 2e4 && t < 0.5 && !r.error; k++) { if (r.poll(t)) soft = t; if (t >= soft) { const w = r.step(t, 1e-4); if (w === Infinity) break; soft = Math.max(w, t); } t = Math.max(t, Math.min(soft, r.alarm, t + 1e-3)); }
+        ok = !r.error;
+      }
+    } catch (e) { ok = false; }
+    TINY_RUNS.set(key, ok);
+    return ok;
+  }
   const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.v5 || B.elec.vcc > 4) && (!x.spi || B.pinOf(B.consts.SCK) !== null)
-    && (x.code === null || root.McuSketch.compile(x.code, B).ok);
+    && (x.code === null || root.McuSketch.compile(x.code, B).ok) && (!B.tiny || x.code === null || tinyRuns(x, B));
 
   // ---- colours: one pass over the text, a span per token ----
   const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t Servo Preferences hw_timer_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN RISING FALLING CHANGE".split(" "));
