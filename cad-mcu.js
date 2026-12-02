@@ -1384,8 +1384,9 @@ void loop() {
       const P = McuTest.parse(c.params.test || "");
       TS.errors = P.errors.slice(); TS.rows = null; TS.error = "";
       if (!P.steps.length && !P.errors.length) { TS.error = "The script is empty: write a step a line, or press Write a starter"; showTest(); const ta = $("cd-test-text"); if (ta) ta.focus(); return; }
-      if (!TS.errors.length) {
-        const ev = testEvents(P.steps); TS.errors = ev.errors; TS.events = ev.events;
+      {
+        // every line that cannot be run is said at once: the ones that do not read, and the ones that name what is not there
+        const ev = testEvents(P.steps); TS.errors = TS.errors.concat(ev.errors); TS.events = ev.events;
         // what a check names must be on the sheet before the run is spent on it
         P.steps.forEach(q => {
           if (q.kind !== "expect") return; let msg = "";
@@ -1397,7 +1398,6 @@ void loop() {
       }
       if (TS.errors.length) { showTest(); testGoto(TS.errors[0].line); setStatus("error", `Test: line ${TS.errors[0].line} of the script cannot be run: ${TS.errors[0].msg}`); return; }
       if (!ready(c)) return;
-      if (!P.steps.some(s => s.kind === "expect")) TS.note = "No check in this script: add an expect line to have the run judged"; else TS.note = "";
       // as long as the script's last time (and a little, so that a check at the very end has its point); with no time in it, the time of Run for
       const st = $("cd-stop"), free = parseEng(st ? st.value.trim() : transient.opts.stop), tStop = P.tEnd > 0 ? P.tEnd * (1 + 1e-6) : free > 0 ? free : 1;
       TS.pending = { steps: P.steps, id: c.id, tStop }; TS.netlist = buildNetlist(); TS.stale = false;
@@ -1455,7 +1455,7 @@ void loop() {
       box.setAttribute("aria-busy", String(busy));
       const st = $("cd-test-status"), out = $("cd-test-out"), errs = $("cd-test-errs");
       errs.hidden = !TS.errors.length;
-      errs.innerHTML = TS.errors.map(e => `<li><button type="button" class="cd-prob err" data-tl="${e.line}"><span class="cd-line">Line ${e.line}</span> <span>${escH(e.msg)}</span></button></li>`).join("");
+      errs.innerHTML = TS.errors.map(e => `<li class="bad"><button type="button" class="cd-t-row" data-tl="${e.line}" title="Go to this line of the script"><span class="cd-t-mark bad" aria-hidden="true">✗</span><span><b>Line ${e.line}</b> <span class="cd-t-got">${escH(e.msg)}</span></span></button></li>`).join("");
       ta.setAttribute("aria-invalid", String(!!TS.errors.length));
       let cls = "", msg = "";
       if (busy) msg = `Running… ${Math.floor((S.tran.progress || 0) * 100)} %`;
@@ -1464,7 +1464,7 @@ void loop() {
       else if (TS.rows) {
         const checks = TS.rows.filter(q => q.kind === "expect"), bad = TS.rows.filter(q => q.ok === false).length;
         cls = TS.stale ? "warn" : bad ? "bad" : checks.length ? "ok" : "warn";
-        msg = (!checks.length ? TS.note || "The steps ran; there is no check in the script" : bad ? `${bad} of ${checks.length} check${checks.length === 1 ? "" : "s"} failed` : checks.length === 1 ? "The check passed" : `All ${checks.length} checks passed`) + `, in a run of ${McuTest.fmtT(TS.tRun)}` + (TS.stale ? ". From the run before your last change" : "");
+        msg = (!checks.length ? `The steps ran for ${McuTest.fmtT(TS.tRun)}. There is no check in the script: add an expect line to have the run judged` : (bad ? `${bad} of ${checks.length} check${checks.length === 1 ? "" : "s"} failed` : checks.length === 1 ? "The check passed" : `All ${checks.length} checks passed`) + `, in a run of ${McuTest.fmtT(TS.tRun)}`) + (TS.stale ? ". From the run before your last change" : "");
       } else msg = ta.value.trim() ? "Not run yet" : "";
       st.className = "cd-st cd-pn-st " + cls; st.textContent = msg; st.hidden = !msg;
       const mark = q => (q.ok === null ? `<span class="cd-t-mark" aria-hidden="true">·</span>` : q.ok ? `<span class="cd-t-mark ok" aria-hidden="true">✓</span><span class="sr-only">Passed: </span>` : `<span class="cd-t-mark bad" aria-hidden="true">✗</span><span class="sr-only">Failed: </span>`);
@@ -1482,7 +1482,7 @@ void loop() {
     }
     function testWire() {
       const ta = $("cd-test-text");
-      ta.addEventListener("input", () => { TS.dirty = true; if (TS.errors.length) { TS.errors = []; } if (TS.rows && !TS.stale) TS.stale = true; TS.error = ""; clearTimeout(testTimer); testTimer = setTimeout(testFlush, 1200); showTest(); });
+      ta.addEventListener("input", () => { TS.dirty = true; if (TS.errors.length) { TS.errors = []; } if (TS.rows && !TS.stale) TS.stale = true; if (!ta.value.trim()) TS.rows = null; TS.error = ""; clearTimeout(testTimer); testTimer = setTimeout(testFlush, 1200); showTest(); });
       ta.addEventListener("blur", testFlush);
       ta.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runTest(); } });
       $("btn-cd-test-run").addEventListener("click", runTest);
@@ -1571,7 +1571,7 @@ void loop() {
             <div id="cd-test-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <label for="cd-test-text" class="cd-t-label">Steps and checks, one a line</label>
             <textarea id="cd-test-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="6" aria-describedby="cd-test-help cd-test-errs"></textarea>
-            <ul id="cd-test-errs" class="cd-problems" aria-label="Lines of the script that cannot be run" hidden></ul>
+            <ul id="cd-test-errs" class="cd-t-out" aria-label="Lines of the script that cannot be run" hidden></ul>
             <ol id="cd-test-out" class="cd-t-out" aria-label="What each line did" hidden></ol>
             <div id="cd-test-help" class="cd-note">A test does what a hand would on the bench and says what should follow: <code>at 2 s: press SB1 for 0.2 s</code> <code>by 5 s: expect K1 on</code> <code>at 5 s: expect V(OUT) &gt; 2.5 V</code> <code>by 6 s: expect serial "Done"</code> <button type="button" class="btn" id="btn-cd-test-start" title="Write a first script for this circuit: its button, switch and pot moved, and the things a test can check here as notes to switch on">Write a starter</button> <a href="help.html#sim-mcu-test" target="_blank" rel="noopener">Every step and check</a></div>
            </div>
