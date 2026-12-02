@@ -54,6 +54,84 @@ test("a 4017 decade counter walks its ten outputs and carry, and reset clears it
   assert.deepEqual(active(14.8e-6), ["q1"], "counting again after reset");
 });
 
+test("a 74HC595 shifts on the shift clock, shows the byte on the storage clock, lets go with OE off, and hands Q7S on", () => {
+  // eight bits 1011 0010 (first bit ends on Q7), a latch pulse, then eight more clocks with reset held, OE off at the end
+  const Q = Array.from({ length: 8 }, (_, k) => "q" + k).concat("q7s");
+  const els = [
+    { id: "D", kind: "DIG", type: "pattern", in: [], out: ["ds"], p: { bits: "10110010" + "0".repeat(20), tbit: 1e-6 } },
+    { id: "CK", kind: "DIG", type: "pattern", in: [], out: ["sh"], p: { bits: "01".repeat(8) + "000000" + "01".repeat(3), tbit: 0.5e-6, delay: 0 } },
+    { id: "LT", kind: "DIG", type: "pattern", in: [], out: ["st"], p: { bits: "0".repeat(17) + "10" + "0".repeat(20), tbit: 0.5e-6 } },
+    { id: "MR", kind: "DIG", type: "pattern", in: [], out: ["mr"], p: { bits: "0".repeat(20) + "1" + "0".repeat(10), tbit: 0.5e-6 } },
+    { id: "OE", kind: "DIG", type: "pattern", in: [], out: ["oe"], p: { bits: "1".repeat(28) + "0000", tbit: 0.5e-6 } },
+    { id: "U", kind: "DIG", type: "sr595", in: ["ds", "sh", "st", "mr", "oe"], out: Q, p: { delay: 17e-9 } },
+    { id: "VCC", kind: "V", nodes: [1, 0], v: 5 },
+    // Q1 and Q0 on three-state bridges: Q1 (high) with a pull-down, Q0 (low) with a pull-up
+    { id: "DA1", kind: "DAC", nodes: [2, 0, 1], in: "q1", p: { tri: true, trise: 6e-9, tfall: 6e-9 } }, { id: "R1", kind: "R", nodes: [2, 0], r: 10e3 },
+    { id: "DA0", kind: "DAC", nodes: [3, 0, 1], in: "q0", p: { tri: true, trise: 6e-9, tfall: 6e-9 } }, { id: "R0", kind: "R", nodes: [3, 1], r: 10e3 }];
+  const r = E.transient({ nodeCount: 4, elements: els }, { tStop: 16e-6 });
+  assert.ok(r.ok, r.error);
+  const byte = x => Q.slice(0, 8).reduce((s, k, i) => s + stateAt(net(r, k), x) * (1 << i), 0);
+  const v = (node, x) => { let k = 1; while (k < r.t.length - 1 && r.t[k] < x) k++; return r.nodes[node][k]; };
+  assert.equal(byte(8.2e-6), 0, "nothing on the outputs before the storage clock");
+  assert.equal(stateAt(net(r, "q7s"), 8.2e-6), 1, "Q7S has the first bit after eight clocks");
+  assert.equal(byte(9e-6), 0b10110010, "the byte after the storage clock's rising edge (8.5 µs)");
+  const up = net(r, "q1").t.find(t => t > 8.4e-6); near(up - 8.5e-6, 17e-9, 1e-15, "the output a delay after the edge");
+  near(v(2, 9.5e-6), 5, 1e-3, "Q1 high drives its pull-down"); near(v(3, 9.5e-6), 0, 1e-3, "Q0 low drives its pull-up");
+  // reset (10 to 10.5 µs) clears the shift stages, not the outputs
+  assert.equal(stateAt(net(r, "q7s"), 10.3e-6), 0, "reset clears the shift stages"); assert.equal(byte(10.3e-6), 0b10110010, "and leaves the outputs");
+  // OE off from 14 µs: the outputs let go, the resistors take the pins
+  near(v(2, 15.5e-6), 0, 1e-3, "Q1 let go: the pull-down holds it"); near(v(3, 15.5e-6), 5, 1e-3, "Q0 let go: the pull-up holds it");
+});
+
+test("a rotary encoder: A leads B clockwise, B leads A the other way, a detent is one full cycle, its contacts are switches, bounce toggles", () => {
+  const mk = p => [
+    { id: "ENC", kind: "DIG", type: "encoder", in: [], out: ["a", "b", "s"], p },
+    { id: "VCC", kind: "V", nodes: [1, 0], v: 5 },
+    // contact A between node 2 and ground, a 10 k pull-up: closed reads 0 V
+    { id: "SA", kind: "DAC", nodes: [2, 0, 0], in: "a", p: { sw: true, trise: 0, tfall: 0 } }, { id: "RA", kind: "R", nodes: [2, 1], r: 10e3 },
+    { id: "SB", kind: "DAC", nodes: [3, 0, 0], in: "b", p: { sw: true, trise: 0, tfall: 0 } }, { id: "RB", kind: "R", nodes: [3, 1], r: 10e3 },
+    { id: "SS", kind: "DAC", nodes: [4, 0, 0], in: "s", p: { sw: true, trise: 0, tfall: 0 } }, { id: "RS", kind: "R", nodes: [4, 1], r: 10e3 }];
+  const r = E.transient({ nodeCount: 5, elements: mk({ motion: "both", rate: 100, count: 3, start: 1e-3, press: 0.07, hold: 0.01 }) }, { tStop: 0.1 });
+  assert.ok(r.ok, r.error);
+  const a = net(r, "a"), b = net(r, "b");
+  // clockwise (1 … 31 ms): A closes at 1, 11, 21 ms, B a quarter later; then the other way round
+  near(a.t[1], 1e-3, 1e-12, "A closes first"); near(b.t[1], 3.5e-3, 1e-12, "B a quarter of a detent later");
+  assert.equal(a.t.length - 1, 12, "A changes twice a detent, six detents"); assert.equal(b.t.length - 1, 12);
+  near(b.t[7], 31e-3, 1e-12, "B closes first on the way back"); near(a.t[7], 33.5e-3, 1e-12, "A a quarter later");
+  // a quadrature decoder (A's rising edge: B open means clockwise here) counts +3 then −3
+  let n = 0; const seq = [];
+  for (let i = 1; i < a.t.length; i++) if (a.v[i] === 1) { n += stateAt(b, a.t[i]) === 0 ? 1 : -1; seq.push(n); }
+  assert.deepEqual(seq, [1, 2, 3, 2, 1, 0]);
+  assert.deepEqual(r.parts.ENC, { pos: 0, a: 0, b: 0, s: 0 });
+  const v = (node, x) => { let k = 1; while (k < r.t.length - 1 && r.t[k] < x) k++; return r.nodes[node][k]; };
+  near(v(2, 0.5e-3), 5, 1e-3, "open: the pull-up's level"); near(v(2, 2e-3), 0, 1e-3, "closed: the common's");
+  near(v(4, 0.065), 5, 1e-3, "the knob not pressed"); near(v(4, 0.075), 0, 1e-3, "pressed from 70 to 80 ms"); near(v(4, 0.085), 5, 1e-3, "let go");
+  // bounce: each change of a contact is five (there, back, there, back, there)
+  const rb = E.transient({ nodeCount: 5, elements: mk({ motion: "cw", rate: 100, count: 1, start: 1e-3, bounce: 1e-3 }) }, { tStop: 0.02 });
+  assert.ok(rb.ok, rb.error); assert.equal(net(rb, "a").t.length - 1, 10, "A's two changes bounce"); assert.equal(rb.parts.ENC.pos, 1);
+});
+
+test("a servo follows its pulses: 1.5 ms is the middle, it turns at its speed and draws its running current on the way, lets go without pulses", () => {
+  // 20 ms frames: 1.5 ms pulses for 0.2 s, then 2.4 ms (to 180°) for 0.5 s, then nothing
+  const bits = ("1".repeat(15) + "0".repeat(185)).repeat(10) + ("1".repeat(24) + "0".repeat(176)).repeat(25) + "0".repeat(400);
+  const els = [
+    { id: "P", kind: "DIG", type: "pattern", in: [], out: ["sig"], p: { bits, tbit: 1e-4 } },
+    { id: "SV", kind: "DIG", type: "servo", in: ["sig"], out: ["mv"], p: { speed: 600, usMin: 500, usMax: 2400, span: 180, rest: 90 } },
+    { id: "VCC", kind: "V", nodes: [1, 0], v: 5 }, { id: "RI", kind: "R", nodes: [1, 0], r: 500 },
+    // the running current: 20 ohm across the supply while it turns
+    { id: "SM", kind: "DAC", nodes: [2, 0, 0], in: "mv", p: { sw: true, trise: 0, tfall: 0 } }, { id: "RM", kind: "R", nodes: [1, 2], r: 20 }];
+  const r = E.transient({ nodeCount: 3, elements: els }, { tStop: 0.9 });
+  assert.ok(r.ok, r.error);
+  const sv = r.parts.SV, at = x => { const tr = sv.track; let k = 0; while (k < tr.length - 2 && tr[k + 1][0] <= x) k++; const [t0, a0] = tr[k], [t1, a1] = tr[k + 1]; return t1 > t0 ? a0 + (a1 - a0) * Math.min(1, Math.max(0, (x - t0) / (t1 - t0))) : a1; };
+  near(sv.us, 2400, 1e-6, "the last pulse's width"); near(sv.period, 0.02, 1e-9, "the frame");
+  near(at(0.1), 180 * 1000 / 1900, 0.01, "1.5 ms: 94.7° with 500 to 2400 µs for 180°");
+  // the 2.4 ms pulse ends at 0.2024 s: from 94.7° to 180° at 600°/s takes 0.142 s
+  near(at(0.2024 + 0.071), (94.737 + 180) / 2, 0.2, "half way there"); near(at(0.5), 180, 1e-9, "arrived"); near(sv.angle, 180, 1e-9);
+  assert.equal(sv.on, false, "no pulses at the end: it lets go");
+  const i = (x) => { let k = 1; while (k < r.t.length - 1 && r.t[k] < x) k++; return -r.currents.VCC[k]; };
+  near(i(0.15), 0.01, 1e-4, "idle"); near(i(0.25), 0.01 + 0.25, 1e-3, "turning: 5 V over 20 ohm more"); near(i(0.45), 0.01, 1e-4, "idle again");
+});
+
 test("a pattern source plays its bits through a DAC; a DAC follows its rails", () => {
   const els = [
     { id: "P", kind: "DIG", type: "pattern", in: [], out: ["d"], p: { bits: "1011", tbit: 1e-6, delay: 1e-6, repeat: true } },

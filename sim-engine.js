@@ -1643,9 +1643,11 @@
         case "DAC": {
           // a logic level as a voltage (sim-digital.js): v(out) − (1 − s)·v(lo) − s·v(hi) = c, its
           // current a branch, returned through lo and hi in those shares
-          const br = e.branch, { s: sh, c } = circ.dig.dacStamp(e.id, mode.t, mode.dc || !circ.tw);
+          const br = e.branch, { s: sh, c, z } = circ.dig.dacStamp(e.id, mode.t, mode.dc || !circ.tw);
           const lo = nd[1], hi = nd.length > 2 ? nd[2] : nd[1];
           e._s = sh;
+          // a three-state output (p.tri): its level behind a gigohm while it has let go, a nano-ohm while it drives
+          if (e.p && (e.p.tri || e.p.sw)) addAu(br, br, z ? -1e9 : -1e-9);
           if (nd[0] > 0) { addAu(nd[0] - 1, br, 1); addAu(br, nd[0] - 1, 1); }
           if (lo > 0) { addAu(lo - 1, br, -(1 - sh)); addAu(br, lo - 1, -(1 - sh)); }
           if (hi > 0) { addAu(hi - 1, br, -sh); addAu(br, hi - 1, -sh); }
@@ -3379,6 +3381,7 @@
     if (dig) res.digital = dig.record();
     if (dig && dig.mcus.size) res.mcu = dig.mcuReport();
     if (dig && dig.disps.size) res.disp = dig.dispReport();
+    if (dig && dig.hasParts) res.parts = dig.partReport(m ? T[m - 1] : 0);
     return res;
     };
     if (!live) return { tStop, run, result };
@@ -3392,6 +3395,8 @@
         let n = 0;
         list.forEach(q => { circ.els.forEach(e => { if (e.id === q.id && e.kind === "R" && q.r > 0 && e.r !== q.r) { e.r = q.r; n++; } }); });
         if (n) { hist = [[t, x]]; h = Math.max(hMin, Math.min(h, maxStep) / 100); }
+        // an encoder turned or pressed (sim-digital.js)
+        if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined) && dig.poke(q.id, q, t)) n++; });
         return n;
       },
       // text typed into a board's serial monitor
@@ -3605,7 +3610,8 @@
         }
         case "DAC": {
           // the logic level held: the output follows its rails in their shares
-          const { s: sh } = circ.dig.dacStamp(e.id, 0, true), br = e.branch, hi = nd.length > 2 ? nd[2] : nd[1];
+          const { s: sh, z } = circ.dig.dacStamp(e.id, 0, true), br = e.branch, hi = nd.length > 2 ? nd[2] : nd[1];
+          if (e.p && (e.p.tri || e.p.sw)) Gm[at(br, br)] -= z ? 1e9 : 1e-9;
           if (nd[0] > 0) { Gm[at(nd[0] - 1, br)] += 1; Gm[at(br, nd[0] - 1)] += 1; }
           if (nd[1] > 0) { Gm[at(nd[1] - 1, br)] -= 1 - sh; Gm[at(br, nd[1] - 1)] -= 1 - sh; }
           if (hi > 0) { Gm[at(hi - 1, br)] -= sh; Gm[at(br, hi - 1)] -= sh; }

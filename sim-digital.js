@@ -57,7 +57,9 @@
     dff: [["data", "clk", "set", "reset"], ["out", "Nout"]], jkff: [["j", "k", "clk", "set", "reset"], ["out", "Nout"]],
     tff: [["t", "clk", "set", "reset"], ["out", "Nout"]], srff: [["s", "r", "clk", "set", "reset"], ["out", "Nout"]],
     dlatch: [["data", "enable", "set", "reset"], ["out", "Nout"]], srlatch: [["s", "r", "enable", "set", "reset"], ["out", "Nout"]],
-    fdiv: [["freq_in"], ["freq_out"]]
+    fdiv: [["freq_in"], ["freq_out"]],
+    sr595: [["ds", "shcp", "stcp", "reset", "enable"], ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q7s"]],
+    encoder: [[], ["a", "b", "s"]], servo: [["sig"], ["move"]]
   };
   const GATES = new Set(["and", "nand", "or", "nor", "xor", "xnor", "buffer", "inverter", "open_c", "open_e"]);
 
@@ -231,6 +233,23 @@
           else if (rst === ZERO && clk !== d.oclk && (p.edge === "rise" ? clk === ONE && d.oclk === ZERO : clk === ZERO && d.oclk === ONE)) emit((d.c + 1) % mask, p.delay !== undefined ? p.delay : D, p.stage || 0);
           d.oclk = clk; d.orst = rst; return;
         }
+        case "sr595": {
+          // a 74HC595: eight bits shifted in on the shift clock's rising edge (the newest in Q0's stage), copied
+          // to the outputs' register on the storage clock's rising edge; reset clears the shift stages only;
+          // the outputs let go (high impedance) while not enabled; Q7S is the last stage, for the next chip
+          const ds = inp(d, 0), sh = inp(d, 1), stc = inp(d, 2), rst = d.ins[3] ? inp(d, 3) : ZERO, en = d.ins[4] ? inp(d, 4) : ONE, dl = dc ? 0 : p.delay !== undefined ? p.delay : D;
+          const sg = en === ONE ? STRONG : en === ZERO ? HIZ : UNDET;
+          const outQ = force => { for (let i = 0; i < 8; i++) { const b = (d.st >> i) & 1; if (force || b !== ((d.sto >> i) & 1) || sg !== d.sg) post(d.outs[i], b, sg, t + dl); } d.sto = d.st; d.sg = sg; };
+          if (dc) { d.c = 0; d.st = 0; d.sto = 0; d.sg = sg; outQ(true); post(d.outs[8], ZERO, STRONG, t); d.osh = sh; d.ostc = stc; return; }
+          const was7 = (d.c >> 7) & 1, stRise = stc === ONE && d.ostc === ZERO, before = d.c;
+          if (rst === ONE) d.c = 0;
+          else if (rst === ZERO && sh === ONE && d.osh === ZERO) d.c = ((d.c << 1) | (ds === ONE ? 1 : 0)) & 255;
+          if (((d.c >> 7) & 1) !== was7) post(d.outs[8], (d.c >> 7) & 1, STRONG, t + dl);
+          // both clocks tied together: the outputs take what the shift stages held before this edge
+          if (stRise) d.st = before;
+          if (stRise || sg !== d.sg) outQ(false);
+          d.osh = sh; d.ostc = stc; return;
+        }
         case "johnson": {
           // a CD4017: counts on the clock's rising edge with clock-enable low (or enable falling
           // with the clock high); one of ten outputs high, carry high for counts 0 to 4
@@ -260,15 +279,73 @@
           else { const kk = Math.floor((t - t0) / tb + 1e-9) + 1; d.wake = p.repeat || kk < n ? t0 + kk * tb : Infinity; }
           return;
         }
+        case "encoder": {
+          // a rotary encoder's contacts (1: closed): A and B to the common, and the push switch. Its plan
+          // (encPlan) holds the changes to come, in time order; a live run adds to it (sim.poke)
+          if (dc || !d.q) { d.q = encPlan(p); d.st = [0, 0, p.down ? 1 : 0]; d.pos = 0; d.end = d.q.length ? d.q[d.q.length - 1][0] : 0; for (let k = 0; k < 3; k++) post(d.outs[k], d.st[k] ? ONE : ZERO, STRONG, t); }
+          if (!dc) while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); d.st[ev[1]] = ev[2]; if (ev[3]) d.pos += ev[3]; post(d.outs[ev[1]], ev[2] ? ONE : ZERO, STRONG, t); }
+          d.wake = !dc && d.q.length ? d.q[0][0] : Infinity;
+          return;
+        }
+        case "servo": {
+          // a hobby servo: the width of each pulse on its signal pin sets where the horn goes; it turns there
+          // at its speed, drawing its running current on the way (the output "move"); with no pulse for
+          // 60 ms it lets go and stays where it is
+          const sig = inp(d, 0);
+          if (dc || d.ang === undefined) { d.ang = p.rest !== undefined ? p.rest : 90; d.t0 = t; d.to = d.ang; d.us = 0; d.per = 0; d.up = null; d.last = -Infinity; d.osig = sig; d.track = [[t, d.ang]]; d.n = 0; d.said = new Set(); d.on = false; d.mv = false; d.notes = []; post(d.outs[0], ZERO, STRONG, t); if (dc) return; }
+          const now = servoAt(d, t);
+          if (sig !== d.osig) {
+            if (sig === ONE) { if (d.up !== null) d.per = t - d.up; d.up = t; }
+            else if (sig === ZERO && d.osig === ONE && d.up !== null) {
+              const us = (t - d.up) * 1e6;
+              d.us = us; d.last = t; d.n++;
+              if (us >= (p.usMin || 500) - 250 && us <= (p.usMax || 2400) + 250) {
+                const span = p.span || 180, want = (us - (p.usMin || 500)) / ((p.usMax || 2400) - (p.usMin || 500)) * span, to = Math.max(0, Math.min(span, want));
+                if (Math.abs(want - to) > 2 && !d.said.has("end")) { d.said.add("end"); (d.notes = d.notes || []).push(`a pulse of ${Math.round(us)} µs asks for a place past its end stop: a real one pushes against the stop there, hot and at its stall current`); }
+                if (Math.abs(to - d.to) > 0.05 || !d.on) { d.ang = now; d.t0 = t; d.to = to; d.track.push([t, now]); }
+                d.on = true;
+              } else if (!d.said.has("width")) { d.said.add("width"); (d.notes = d.notes || []).push(`a pulse of ${us < 10 ? us.toFixed(1) : Math.round(us)} µs is not a servo pulse (about ${p.usMin || 500} to ${p.usMax || 2400} µs every 20 ms): it does not follow it`); }
+            }
+            d.osig = sig;
+          }
+          if (d.on && t - d.last > 0.06) { d.on = false; d.ang = now; d.t0 = t; d.to = now; d.track.push([t, now]); }
+          const arrive = d.on && d.to !== d.ang ? d.t0 + Math.abs(d.to - d.ang) / (p.speed || 600) : -Infinity, moving = d.on && t < arrive - eps(t);
+          if (d.on && !moving && d.to !== d.ang && (d.track[d.track.length - 1][1] !== d.to)) d.track.push([arrive, d.to]);
+          if (moving !== !!d.mv) { d.mv = moving; post(d.outs[0], moving ? ONE : ZERO, STRONG, t); }
+          d.wake = moving ? arrive : d.on ? d.last + 0.06 + 1e-9 : Infinity;
+          return;
+        }
         case "mcu": if (!dc) mcuEdges(d, t); return;
         case "dac": {
           const v = inp(d, 0) === null ? UNK : inp(d, 0);
+          // a three-state output's bridge lets go while nothing drives its net
+          const z = p.sw ? v !== ONE : !!(p.tri && d.ins[0] && d.ins[0].net.s === HIZ); if (z !== !!d.z) { d.z = z; sim.kick = true; }
           if (dc) { d.drive = v; d.t0 = 0; d.v0 = dacLevel(d, v); return; }
           if (v === d.drive) return;
           d.v0 = dacAt(d, t); d.t0 = t; d.drive = v; sim.kick = true;
           return;
         }
       }
+    }
+    // where a servo's horn is at t (degrees): from ang at t0 toward its place at its speed
+    const servoAt = (d, t) => { if (!d.on || d.to === d.ang) return d.on ? d.to : d.ang; const g = (t - d.t0) * (d.p.speed || 600); return g >= Math.abs(d.to - d.ang) ? d.to : d.ang + Math.sign(d.to - d.ang) * g; };
+    // An encoder's changes, [t, contact (0 A, 1 B, 2 push), closed, detent step]: a detent is one full cycle of
+    // both contacts (as an EC11's), A first when turned clockwise; each change bounces if p.bounce is set
+    function encDetent(q, t0, tau, cw, bounce) {
+      const first = cw ? 0 : 1, b = Math.min(bounce || 0, tau / 5);
+      [[0, first, 1], [0.25, 1 - first, 1], [0.5, first, 0], [0.75, 1 - first, 0]].forEach(([f, k, on], i) => {
+        const t = t0 + f * tau;
+        q.push([t, k, on, i === 3 ? (cw ? 1 : -1) : 0]);
+        if (b > 0) q.push([t + 0.25 * b, k, 1 - on, 0], [t + 0.5 * b, k, on, 0], [t + 0.7 * b, k, 1 - on, 0], [t + b, k, on, 0]);
+      });
+    }
+    function encPress(q, t, down, bounce) { q.push([t, 2, down ? 1 : 0, 0]); if (bounce > 0) q.push([t + 0.25 * bounce, 2, down ? 0 : 1, 0], [t + 0.5 * bounce, 2, down ? 1 : 0, 0]); }
+    function encPlan(p) {
+      const q = [], tau = 1 / Math.max(p.rate || 10, 0.01), n = Math.max(0, Math.round(p.count || 0)), t0 = p.start || 0;
+      if (p.motion === "cw" || p.motion === "ccw") for (let k = 0; k < n; k++) encDetent(q, t0 + k * tau, tau, p.motion === "cw", p.bounce);
+      else if (p.motion === "both") for (let k = 0; k < 2 * n; k++) encDetent(q, t0 + k * tau, tau, k < n, p.bounce);
+      if (p.press > 0) { encPress(q, p.press, true, p.bounce); encPress(q, p.press + (p.hold || 0.1), false, p.bounce); }
+      return q.sort((a, b) => a[0] - b[0]);
     }
     const dacLevel = (d, v) => { const p = d.rail ? { lo: 0, hi: 1, undef: 0.5 } : d.p; return v === ONE ? p.hi : v === ZERO ? p.lo : p.undef; };
     // the value the DAC drives at t: from v0 at t0 toward its level at XSPICE's slopes
@@ -727,7 +804,7 @@
     };
     sim.start = () => {
       devs.forEach(d => {
-        if (d.type === "clock" || d.type === "pattern") evalDev(d, 0, false);
+        if (d.type === "clock" || d.type === "pattern" || d.type === "encoder" || d.type === "servo") evalDev(d, 0, false);
         if (d.type === "dac") { d.t0 = 0; d.v0 = dacLevel(d, d.drive); }
       });
       settle(0, false);
@@ -810,8 +887,10 @@
     // the DAC's stamp at time t (dc: its level): { s, c } in v(out) − (1 − s)·v(lo) − s·v(hi) = c
     sim.dacStamp = (id, t, steady) => {
       const d = dacs.get(id); if (!d) return { s: 0, c: 0 };
+      // a contact (p.sw): no level of its own, only closed or open between its two nodes
+      if (d.p.sw) return { s: 0, c: 0, z: !!d.z };
       const v = steady ? dacLevel(d, d.drive) : dacAt(d, t);
-      return d.rail ? { s: v, c: 0 } : { s: 0, c: v };
+      return d.rail ? { s: v, c: 0, z: !!d.z } : { s: 0, c: v, z: !!d.z };
     };
     // the record of every net: its changes [t…], [state…] (0, 1, 2 = X)
     sim.record = () => {
@@ -825,9 +904,29 @@
     sim.forget = () => {
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
+      devs.forEach(d => { if (d.type === "servo" && d.track && d.track.length > 1) d.track = [d.track[d.track.length - 1]]; });
       mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; if (m.run) { uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
     };
     sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
+    // a live run's hand on a part: an encoder turned by n detents (turn) or its knob pressed or let go (press), from t on
+    sim.poke = (id, q, t) => {
+      const d = devs.find(k => k.id === id && k.type === "encoder"); if (!d || !d.q) return false;
+      const tau = 1 / (d.p.liveRate || 50);
+      if (q.turn) { let t0 = Math.max(t, d.end || 0); for (let k = 0; k < Math.abs(q.turn); k++, t0 += tau) encDetent(d.q, t0, tau, q.turn > 0, d.p.bounce); d.end = t0; }
+      if (q.press !== undefined) encPress(d.q, t, !!q.press, d.p.bounce);
+      d.q.sort((a, b) => a[0] - b[0]); d.wake = d.q[0][0];
+      return true;
+    };
+    // what the parts with a state of their own did: a servo's place and pulses, an encoder's count
+    sim.hasParts = devs.some(d => d.type === "servo" || d.type === "encoder");
+    sim.partReport = t => {
+      const out = {};
+      devs.forEach(d => {
+        if (d.type === "servo" && d.track) { const a = servoAt(d, t); out[d.id] = { angle: a, to: d.to, us: d.us, period: d.per, on: !!d.on, pulses: d.n, moving: !!d.mv, track: d.track.concat([[t, a]]), notes: (d.notes || []).slice() }; }
+        else if (d.type === "encoder" && d.st) out[d.id] = { pos: d.pos, a: d.st[0], b: d.st[1], s: d.st[2] };
+      });
+      return out;
+    };
     sim.state = key => { const n = nets.get(key); return n ? n.v : null; };
     return sim;
   }

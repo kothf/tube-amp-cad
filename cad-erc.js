@@ -30,7 +30,7 @@
     opamp: id => (id === "+" || id === "-" ? "in" : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
     chipamp: id => (id === "+" || id === "-" ? "in" : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
     logic: id => (id === "VCC" || id === "GND" ? "pwr" : /^(Y|Q\d*|QN|CO)$/.test(id) ? "out" : "in"), logicsrc: id => (id === "+" ? "src" : "-"),
-    mcu: () => "-", lcd: () => "-",
+    mcu: () => "-", lcd: () => "-", encoder: () => "-", thermistor: () => "-", buzzer: () => "-", servo: id => (id === "SIG" ? "in" : "pwr"),
     timer555: id => ({ 1: "pwr", 8: "pwr", 3: "out", 2: "in", 6: "in", 4: "in" }[id] || "def"),
     reg: id => (id === "O" ? "out" : id === "I" ? "pwr" : "in"), tl431: id => (id === "R" ? "in" : "def"),
     vcvs: id => (/^C/.test(id) ? "in" : "src"), vccs: id => (/^C/.test(id) ? "in" : "def"),

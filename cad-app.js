@@ -528,6 +528,51 @@
   // what a display (part lcd) shows: the last Transient's screen, played back in real time under
   // Animate (the run, then 1.5 s of its last screen, in a loop); else the screen after setup() from
   // the operating point. time drives the cursor blink.
+  // What a servo, an encoder or another part with a state of its own did (sim-digital.js partReport): in Run
+  // live now, otherwise in the last Transient run of this circuit
+  function partState(c) {
+    if (S.live && S.live.on && S.live.parts && S.live.parts.has(c.id)) return S.live.parts.get(c.id);
+    return S.partsTran && S.partsTran.topo === topo() ? S.partsTran.parts[c.id] || null : null;
+  }
+  // each servo's supply over a Transient run: its lowest and its highest voltage (the supply sags while it turns)
+  function servoSupply(r) {
+    const out = {}, els = buildNetlist().elements;
+    S.comps.forEach(c => {
+      if (c.type !== "servo") return;
+      const e = els.find(x => x.id === c.id + "#rs"), a = e && r.nodes[e.nodes[0]], b = e && r.nodes[e.nodes[1]];
+      if (!e || (!a && !b)) return;
+      // only while its horn moves: a run from zero starts with every node at 0 V, and that is no sag
+      const tr = (r.parts && r.parts[c.id] && r.parts[c.id].track) || [];
+      let lo = Infinity, hi = -Infinity, k = 0;
+      for (let i = 0; i < r.t.length; i++) {
+        while (k < tr.length - 2 && tr[k + 1][0] <= r.t[i]) k++;
+        if (tr.length < 2 || r.t[i] < tr[k][0] || r.t[i] > tr[k + 1][0] || tr[k + 1][1] === tr[k][1]) continue;
+        const v = (a ? a[i] : 0) - (b ? b[i] : 0); if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      if (hi >= lo) out[c.id] = { lo, hi };
+    });
+    return out;
+  }
+  // a servo's horn (degrees): where Run live has it now; under Animate the last Transient run played back in
+  // real time (then 1.5 s at its end, in a loop); otherwise where that run left it
+  function servoLevel(c) {
+    const q = partState(c); if (!q) return null;
+    if (!(S.live && S.live.on) && S.anim.on && S.anim.since && q.track && q.track.length > 1) {
+      const tr = q.track, span = tr[tr.length - 1][0] + 1.5, t = ((performance.now() - S.anim.since) / 1000) % span;
+      let k = 0; while (k < tr.length - 2 && tr[k + 1][0] <= t) k++;
+      const [t0, a0] = tr[k], [t1, a1] = tr[k + 1];
+      return t1 > t0 ? a0 + (a1 - a0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : a1;
+    }
+    return q.angle;
+  }
+  // a buzzer sounds: an active one with its voltage across it, a passive one with a tone on it (Run live: its current)
+  function buzzerOn(c) {
+    const m = CadLib.buzzerModel(c);
+    if (S.live && S.live.on && S.live.leds.has(c.id)) return Math.abs(S.live.leds.get(c.id)) > (m.active ? m.i / 3 : m.c ? 2e-5 : 2e-3);
+    if (!S.sim.result) return false;
+    const a = netDC(pinNetOf(c, "+")), b = netDC(pinNetOf(c, "-"));
+    return m.active && a !== null && b !== null && a - b >= m.vmin;
+  }
   function lcdLevel(c, live) {
     const now = performance.now() / 1000, tr = S.lcdTran && S.lcdTran.topo === topo() ? S.lcdTran.disp[c.id] : null;
     if (tr) {
@@ -1100,6 +1145,7 @@
     S.drag = null;
     if (!d) return;
     if (d.kind === "push") { setSwitch(d.c, "off"); updateInspector(); return; }
+    if (d.kind === "encpush") { encPush(d.c, false); return; }
     if (d.kind === "comps" && d.copied && d.comps0.every(o => { const c = S.comps.find(k => k.id === o.id); return c && c.x === o.x && c.y === o.y; }) && S.wires.every(w => !S.sel.wires.has(w.id) || d.wires0.some(o => o.id === w.id && o.x1 === w.x1 && o.y1 === w.y1))) {
       // a copy dropped back onto the originals is no copy: it goes away
       undoDrag(); setStatus("ok", "Copy dropped where it started: nothing copied"); render(); return;
@@ -1210,7 +1256,26 @@
   }
   // the front panel is played under Animate and in Run live (cad-mcu.js), where the circuit goes on running
   const playing = () => S.anim.on || !!(S.live && S.live.on);
+  // a rotary encoder played: a detent to the right or the left (its knob's mark follows; Run live plays the
+  // contacts), its knob pressed while the mouse button is held
+  function encTurn(c, n) {
+    c.params.pos = (+c.params.pos || 0) + n;
+    setStatus("ok", `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
+    if (mcu && S.live && S.live.on) mcu.changed();
+    render();
+  }
+  function encPush(c, down) {
+    c.params.down = down ? "yes" : "no";
+    if (mcu && S.live && S.live.on) mcu.changed();
+    else { clearTimeout(knobTimer); knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60); }
+    render(); updateInspector();
+  }
   function playPress(c, m) {
+    if (c.type === "encoder") {
+      const r = (c.rot & 3) * Math.PI / 2, dx = m.wx - c.x, dy = m.wy - c.y, lx = (dx * Math.cos(r) + dy * Math.sin(r)) * flipX(c), ly = -dx * Math.sin(r) + dy * Math.cos(r);
+      if (Math.hypot(lx - 2, ly) <= 4.5) { encPush(c, true); S.drag = { kind: "encpush", c }; } else encTurn(c, lx > 2 ? 1 : -1);
+      return true;
+    }
     // Run live: a push button is held while the mouse button is (it lets go on mouse-up)
     if (S.live && S.live.on && c.type === "spst" && (c.params.kind === "no" || c.params.kind === "nc") && c.params.pos !== "on") { setSwitch(c, "on"); S.drag = { kind: "push", c }; updateInspector(); return true; }
     if (playKnob(c)) { S.drag = { kind: "knob", c, pos0: c.params.pos, moved: false }; setKnob(c, knobAt(c, m)); return true; }
@@ -1223,6 +1288,7 @@
     const m = evPos(e);
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
     const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
+    if (k && k.type === "encoder") { encTurn(k, e.deltaY < 0 ? 1 : -1); return; }
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
       setKnob(k, Math.round(Math.min(1, Math.max(0, p0 + (e.deltaY < 0 ? 0.02 : -0.02))) * 100) / 100);
@@ -1369,7 +1435,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1728,8 +1794,10 @@
     if ((c.type === "relay" || c.type === "delayrelay") && live) c._on = !!relayOn(c);
     // a lit mains switch's neon: glowing while switched on in a simulated circuit
     if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
+    if (c.type === "servo" && live) c._ang = servoLevel(c);
+    if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
     DRAW[c.type](ctx, c);
-    delete c._sel; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
+    delete c._sel; delete c._ang; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
     ctx.restore();
   }
@@ -2603,7 +2671,7 @@
       railDevice: () => { const n = netOf("1"), k = S.comps.find(q => q.type === "rail" && pinNetOf(q, "1") === n && S.sim.result.dc.devices[q.id]); return k ? S.sim.result.dc.devices[k.id] : null; },
       tubeData: () => tubeData(c), tubeLimits: () => tubeLimits(c), limitRows: () => limitRows(c),
       seriesPart: () => seriesPart(c), resistorPower: () => resistorPower(c), speakerPower: () => speakerPower(c), otDcCurrent: () => otDcCurrent(c),
-      scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats,
+      scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats, part: () => partState(c),
       // with the signal on (cad-results.js): averages over the cycle, or the DC values without a signal
       sig: {
         on: !!(S.sim.result && S.sim.result.sig),
@@ -2911,6 +2979,15 @@
       if (st && st.warn && st.note) st.note.split("; ").forEach(n => issues.push(`${c.label} (${B.name}): ${n}.`));
       const r = McuSketch.compile(String(c.params.code || ""), B);
       if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
+    });
+    // servos: the supply in the last Transient run (it sags while the motor turns), and what the servo noticed on its signal
+    S.comps.forEach(c => {
+      if (c.type !== "servo" || !S.partsTran || S.partsTran.topo !== topo()) return;
+      const m = CadLib.servoModel(c), q = S.partsTran.parts[c.id], v = S.partsTran.supply[c.id], name = `${c.label} (${c.params.model})`;
+      if (v && v.hi > m.vmax + 0.05) issues.push(`${name}: ${fmtEng(v.hi, "V", 3)} on its supply, over its ${m.vmax} V.`);
+      else if (v && (v.lo < m.vmin - 0.02 || v.hi - v.lo > 0.5) && v.hi > 1) issues.push(`${name}: its supply falls from ${fmtEng(v.hi, "V", 3)} to ${fmtEng(v.lo, "V", 3)} while it turns (it takes ${fmtEng(m.run, "A")}, ${fmtEng(m.stall, "A")} stalled)${v.lo < m.vmin - 0.02 ? `, under its ${m.vmin} V` : ""}: give it its own supply with the grounds joined, or 470 µF or more across it.`);
+      if (q) q.notes.forEach(n => issues.push(`${name}: ${n}.`));
+      if (q && q.period && q.period < 0.004) issues.push(`${name}: pulses every ${fmtEng(q.period, "s", 3)} are not a servo signal (it wants one every 20 ms): use the Servo library, not analogWrite().`);
     });
     // displays (sim-lcd.js): what they noticed on their pins in the last run (Transient, or the operating point)
     S.comps.forEach(c => {
@@ -3355,7 +3432,7 @@
   // Free transient: the Transient tab (cad-transient.js)
   // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
   let mcu = null;
-  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
+  const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; S.partsTran = r && r.ok && r.parts ? { parts: r.parts, topo: topo(), supply: servoSupply(r) } : null; if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
@@ -3894,6 +3971,8 @@
         // its pins found from the pin elements the part was built of
         case "DIG": {
           const xc = S.comps.find(c => c.id === e.id);
+          if (xc && xc.type === "encoder") { lines.push(`* ${id}: a rotary encoder. It turns in Tube Amp CAD's own simulator only: here its contacts are left open`); break; }
+          if (xc && xc.type === "servo") { lines.push(`* ${id}: a servo (${xc.params.model}). It moves in Tube Amp CAD's own simulator only: here its rest current stays, its motor is left out`); break; }
           if (!xc || xc.type !== "logic") { lines.push(`* ${id}: logic not exported`); break; }
           const pm = xc.params.model, name = `LOGIC_${pm}`.replace(/[^A-Za-z0-9_]/g, "_"), m = CadLib.LOGIC_ICS[pm] || {}, { ins, outs } = CadLib.logicPinIds(m), at = k => nl.elements.find(o => o.id === e.id + k);
           if (!models.has(name)) { models.add(name); lines.push(...CadLib.logicSpice(pm, name)); }
@@ -3904,6 +3983,7 @@
         // a logic source: its clock as a PULSE, its bits as a PWL, at the levels
         case "DAC": {
           const gen = nl.elements.find(o => o.kind === "DIG" && o.out && o.out[0] === e.in), p = e.p, g = v => +(+v).toPrecision(7), tr = p.trise || 1e-12;
+          if (p.sw) break;   // a contact the logic moves (an encoder's, a servo's motor): said with its part
           if (!gen || (gen.type !== "clock" && gen.type !== "pattern")) { lines.push(`* ${id}: logic output not exported`); break; }
           if (gen.type === "clock") {
             const gp = gen.p;
