@@ -1668,6 +1668,14 @@
           e._g = g;
           for (let k = 0; k < nk; k++) if (g[k] > 0) stampG(nd[2 + k], nd[0], g[k]);
           if (g[nk] > 0) stampG(nd[1], nd[0], g[nk]);
+          // a bus chip's own part in the circuit (sim-chips.js): conductances, and currents into a
+          // pin in proportion to a voltage elsewhere (gm · (v(c+) − v(c−)) into out, out of ref)
+          const ex = e.chip ? circ.dig.chipStamp(e.id) : null;
+          e._x = ex;
+          if (ex) for (const s of ex) {
+            if (s[0] === "g") stampG(nd[s[1]], nd[s[2]], s[3]);
+            else { const o = nd[s[1]], r = nd[s[2]], cp = nd[s[3]], cn = nd[s[4]], gm = s[5]; addA(o, cp, -gm); addA(o, cn, gm); addA(r, cp, gm); addA(r, cn, -gm); }
+          }
           break;
         }
         case "I": {
@@ -2185,9 +2193,15 @@
       case "DISP": {
         const g = e._g || [], out = [], nk = nd.length - 2;
         let ig = 0;
-        for (let k = 0; k < nk; k++) { const i = (g[k] || 0) * (v[2 + k] - v[0]); out.push([nd[2 + k], i]); ig -= i; }
+        // a bus chip's own stamps, pin by pin (the list keeps one entry a pin, whatever the chip does)
+        const xi = e._x ? new Float64Array(nd.length) : null;
+        if (xi) for (const s of e._x) {
+          if (s[0] === "g") { const i = s[3] * (v[s[1]] - v[s[2]]); xi[s[1]] += i; xi[s[2]] -= i; }
+          else { const i = s[5] * (v[s[3]] - v[s[4]]); xi[s[1]] -= i; xi[s[2]] += i; }
+        }
+        for (let k = 0; k < nk; k++) { const i = (g[k] || 0) * (v[2 + k] - v[0]); out.push([nd[2 + k], i + (xi ? xi[2 + k] : 0)]); ig -= i; }
         const is = (g[nk] || 0) * (v[1] - v[0]);
-        out.push([nd[1], is], [nd[0], ig - is]);
+        out.push([nd[1], is + (xi ? xi[1] : 0)], [nd[0], ig - is + (xi ? xi[0] : 0)]);
         return out;
       }
       case "G": return two(e.gm * (v[2] - v[3]));
@@ -3601,6 +3615,11 @@
           const g = circ.dig.dispStamp(e.id), nk = nd.length - 2;
           for (let k = 0; k < nk; k++) if (g[k] > 0) stamp2(addG, nd[2 + k], nd[0], g[k]);
           if (g[nk] > 0) stamp2(addG, nd[1], nd[0], g[nk]);
+          const ex = e.chip ? circ.dig.chipStamp(e.id) : null;
+          if (ex) for (const s of ex) {
+            if (s[0] === "g") stamp2(addG, nd[s[1]], nd[s[2]], s[3]);
+            else { const o = nd[s[1]], r = nd[s[2]], cp = nd[s[3]], cn = nd[s[4]], gm = s[5]; addG(o, cp, -gm); addG(o, cn, gm); addG(r, cp, gm); addG(r, cn, -gm); }
+          }
           break;
         }
         case "MCU": {

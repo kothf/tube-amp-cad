@@ -262,6 +262,8 @@
         if (def.flash && def.flash.includes(n)) return `GPIO ${n} is wired to the module's flash memory: it cannot be used`;
         const p = byN.get(n);
         if (p && p.analogOnly) return `${p.key} is an analogue input only: analogRead() works, the digital functions do not`;
+        // the Leonardo's SPI pins are on its 6-pin ICSP header only
+        if (def.id === "leonardo" && n >= 14 && n <= 17) return `pin ${n} (${["MISO", "SCK", "MOSI", "SS"][n - 14]}) is only on the Leonardo's ICSP header, which the board here does not have: for SPI take a Micro (the same chip, with these pins), an UNO or a Nano`;
         return null;
       },
       pinName: key => (byKey.get(key) || { label: key }).label.replace(/^~/, ""),

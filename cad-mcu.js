@@ -317,6 +317,183 @@ void setup() {
 
 void loop() {}
 ` },
+    { id: "ds18b20", name: "DS18B20: temperature on one wire", arch: "avr", code: `// DS18B20 thermometer: its data pin on pin 2 with 4.7 k to 5 V, VDD to 5 V, GND to ground.
+// Several sensors can share the pin. Change the sensor's temperature in its fields and run again.
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+OneWire bus(2);
+DallasTemperature sensors(&bus);
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+  Serial.print(sensors.getDeviceCount());
+  Serial.println(" sensor(s)");
+}
+
+void loop() {
+  sensors.requestTemperatures();            // 750 ms at 12 bits
+  float t = sensors.getTempCByIndex(0);
+  if (t == DEVICE_DISCONNECTED_C) Serial.println("no sensor");
+  else { Serial.print(t, 2); Serial.println(" C"); }
+  delay(250);
+}
+` },
+    { id: "pga2311", name: "PGA2311: volume from a rotary encoder", arch: "avr", spi: true, code: `// Volume control: a PGA2311 on SPI (CS on 10; SCLK and SDI on the board's SCK and MOSI, 13 and 11 on an UNO), a rotary encoder
+// on 2 (A) and 3 (B), its common to ground. Each detent is 1 dB; it starts at -20 dB.
+#include <SPI.h>
+
+const int CS = 10, ENC_A = 2, ENC_B = 3;
+volatile int turned = 0;
+float volume = -20.0;                        // dB, +31.5 down to -95.5
+
+void onTurn() { if (digitalRead(ENC_B) == HIGH) turned++; else turned--; }
+
+void setVolume(float dB) {
+  int n = 255 - (int)((31.5 - dB) * 2 + 0.5);          // N = 255 is +31.5 dB, each step 0.5 dB
+  if (n < 1) n = 0;                                    // 0 mutes
+  digitalWrite(CS, LOW);
+  SPI.transfer(n);                                     // right channel
+  SPI.transfer(n);                                     // left channel
+  digitalWrite(CS, HIGH);
+  Serial.print(dB, 1);
+  Serial.println(" dB");
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CS, OUTPUT); digitalWrite(CS, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), onTurn, FALLING);
+  SPI.begin();
+  setVolume(volume);
+}
+
+void loop() {
+  noInterrupts(); int n = turned; turned = 0; interrupts();
+  if (n != 0) {
+    volume = constrain(volume + n, -95.5, 31.5);
+    setVolume(volume);
+  }
+}
+` },
+    { id: "pt2258", name: "PT2258: six-channel volume over I2C", arch: "avr", code: `// PT2258 volume control on I2C (SDA and SCL: A4 and A5 on an UNO; 4.7 k pull-ups to 5 V), CODE1 and CODE2 to
+// ground: address 0x40 (the datasheet's 0x80). Its supply is 9 V; couple the audio through capacitors.
+#include <Wire.h>
+
+const byte PT2258 = 0x40;
+
+// attenuation of all six channels, 0 to 79 dB: the tens and the units in one transmission
+void setVolume(int dB) {
+  dB = constrain(dB, 0, 79);
+  Wire.beginTransmission(PT2258);
+  Wire.write(0xD0 | (dB / 10));
+  Wire.write(0xE0 | (dB % 10));
+  Wire.endTransmission();
+}
+
+void setMute(bool on) {
+  Wire.beginTransmission(PT2258);
+  Wire.write(on ? 0xF9 : 0xF8);
+  Wire.endTransmission();
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  delay(300);                                // the chip needs 200 ms after power-up
+  Wire.beginTransmission(PT2258);
+  Wire.write(0xC0);                          // clear its registers first
+  Serial.println(Wire.endTransmission() == 0 ? "PT2258 found" : "no answer");
+  setVolume(20);
+  setMute(false);
+  Serial.println("-20 dB");
+}
+
+void loop() {}
+` },
+    { id: "mcp4131", name: "MCP4131: a pot the sketch turns", arch: "avr", spi: true, code: `// MCP4131 digital potentiometer on SPI (CS on 10; SCK and SDI on the board's SCK and MOSI, 13 and 11 on an UNO):
+// 129 steps from B (0) to A (128).
+// With A to 5 V and B to ground the wiper is a voltage the sketch sets; here it steps up a quarter at a time.
+#include <SPI.h>
+
+const int CS = 10;
+
+void setWiper(int n) {
+  digitalWrite(CS, LOW);
+  SPI.transfer(0x00);                        // write to the wiper
+  SPI.transfer(n);                           // 0 ... 128
+  digitalWrite(CS, HIGH);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CS, OUTPUT); digitalWrite(CS, HIGH);
+  SPI.begin();
+}
+
+void loop() {
+  for (int n = 0; n <= 128; n += 32) {
+    setWiper(n);
+    delay(50);
+    Serial.print(n);
+    Serial.print(" -> ");
+    Serial.println(analogRead(A0) * 5.0 / 1023.0, 2);   // the wiper, wired to A0
+    delay(150);
+  }
+}
+` },
+    { id: "ina219", name: "INA219: voltage, current and power", arch: "avr", code: `// INA219 current monitor on I2C (SDA and SCL: A4 and A5 on an UNO): its VIN+ from the supply, VIN- to the load.
+#include <Wire.h>
+#include <Adafruit_INA219.h>
+
+Adafruit_INA219 ina;
+
+void setup() {
+  Serial.begin(9600);
+  if (!ina.begin()) Serial.println("no INA219");
+}
+
+void loop() {
+  Serial.print(ina.getBusVoltage_V(), 2);
+  Serial.print(" V  ");
+  Serial.print(ina.getCurrent_mA(), 0);
+  Serial.print(" mA  ");
+  Serial.print(ina.getPower_mW(), 0);
+  Serial.println(" mW");
+  delay(500);
+}
+` },
+    { id: "adcdac", name: "MCP4725 and ADS1115: a voltage out and read back", arch: "avr", code: `// MCP4725 DAC (0x60) and ADS1115 ADC (0x48) on I2C (SDA and SCL: A4 and A5 on an UNO): the DAC's output wired to
+// the ADC's A0. The DAC steps through quarters of the supply; the ADC reads each back in 16 bits.
+#include <Wire.h>
+#include <Adafruit_MCP4725.h>
+#include <Adafruit_ADS1X15.h>
+
+Adafruit_MCP4725 dac;
+Adafruit_ADS1115 ads;
+
+void setup() {
+  Serial.begin(9600);
+  if (!dac.begin(0x60)) Serial.println("no MCP4725");
+  if (!ads.begin()) Serial.println("no ADS1115");
+  ads.setGain(GAIN_TWOTHIRDS);               // +/-6.144 V: 0.1875 mV a count
+}
+
+void loop() {
+  for (int code = 0; code <= 4095; code += 1023) {
+    dac.setVoltage(code, false);
+    delay(10);
+    int16_t counts = ads.readADC_SingleEnded(0);
+    Serial.print(code);
+    Serial.print(" -> ");
+    Serial.print(ads.computeVolts(counts), 3);
+    Serial.println(" V");
+    delay(100);
+  }
+}
+` },
     { id: "boots", name: "EEPROM: count the starts", arch: "avr", code: `// The EEPROM keeps its bytes without power: this counts how often
 // the board has started (in the simulation it lives through a reset)
 #include <EEPROM.h>
@@ -544,8 +721,9 @@ void loop() {
 ` }
   ];
   // an example is offered for the boards it is written for and builds on: the UNO's sketches also on the UNO R4
-  // (only: the boards a sketch's own numbers hold for; v5: it reckons with a 5 V supply)
-  const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.v5 || B.elec.vcc > 4)
+  // (only: the boards a sketch's own numbers hold for; v5: it reckons with a 5 V supply; spi: it needs the SPI pins,
+  // which the Leonardo has on its ICSP header only)
+  const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.v5 || B.elec.vcc > 4) && (!x.spi || B.pinOf(B.consts.SCK) !== null)
     && (x.code === null || root.McuSketch.compile(x.code, B).ok);
 
   // ---- colours: one pass over the text, a span per token ----
@@ -1030,7 +1208,7 @@ void loop() {
     // the sheet changes its resistance in the running circuit. The Transient tab draws the last seconds.
     const LIVE_WIN = 5, LIVE_POINTS = 60000, LIVE_CHARS = 200000;
     const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
-    S.live = { on: false, leds: new Map(), relays: new Map(), parts: new Map() };
+    S.live = { on: false, leds: new Map(), relays: new Map(), parts: new Map(), disp: new Map() };
     root.McuState.shown = () => L.on || !!(S.anim && S.anim.on);
     const post = msg => new Promise(res => { const seq = ++L.seq; L.wait.set(seq, res); L.worker.postMessage(Object.assign({ kind: "live", seq }, msg)); });
     // an element as it is apart from a resistor's value: what must stay the same while the run goes on
@@ -1101,6 +1279,8 @@ void loop() {
           S.live.leds.set(g.id, span > 0 ? sum / span : at(t.length - 1));
         });
         Object.keys(r.parts || {}).forEach(id => S.live.parts.set(id, r.parts[id]));
+        // the displays and bus chips as they are now (the inspector and the screen follow the run)
+        Object.keys(r.disp || {}).forEach(id => S.live.disp.set(id, r.disp[id]));
         Object.keys(r.latches || {}).forEach(id => { const h = id.indexOf("#"); S.live.relays.set(h < 0 ? id : id.slice(0, h), r.latches[id] > 0.5); });
       }
       if (r.mcu) Object.keys(r.mcu).forEach(id => {
@@ -1142,7 +1322,7 @@ void loop() {
     // why: said in the status line when the run stopped by itself; bad: it failed
     function stopLive(why, bad) {
       const was = L.on || L.starting;
-      L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear(); S.live.parts.clear();
+      L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear(); S.live.parts.clear(); S.live.disp.clear();
       if (L.worker) { L.worker.onmessage = L.worker.onerror = null; L.worker.terminate(); L.worker = null; }
       L.wait.clear();
       if (!was) return;

@@ -51,7 +51,20 @@
   });
   const WIRE = { begin: "void/0/3", end: "void/0", setClock: "void/1", beginTransmission: "void/1", write: "size_t/1/2", endTransmission: "uint8_t/0/1", requestFrom: "uint8_t/2/3", available: "int/0", read: "int/0", peek: "int/0", setTimeOut: "void/1", setWireTimeout: "void/0/2" };
   const COLORS_OLED = { SSD1306_WHITE: 1, SSD1306_BLACK: 0, SSD1306_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2, SSD1306_SWITCHCAPVCC: 2, SSD1306_EXTERNALVCC: 1 };
+  const SPI_M = { begin: "void/0/4", end: "void/0", beginTransaction: "void/1", endTransaction: "void/0", transfer: "uint8_t/1/2", transfer16: "uint16_t/1", setBitOrder: "void/1", setDataMode: "void/1", setClockDivider: "void/1", setFrequency: "void/1" };
+  const ONEWIRE = { reset: "uint8_t/0", write: "void/1/2", read: "uint8_t/0", write_bit: "void/1", read_bit: "uint8_t/0", select: "void/1", skip: "void/0", search: "bool/1/2", reset_search: "void/0", depower: "void/0", write_bytes: "void/2/3", read_bytes: "void/2" };
+  const DALLAS = { begin: "void/0", getDeviceCount: "uint8_t/0", getDS18Count: "uint8_t/0", requestTemperatures: "void/0", requestTemperaturesByIndex: "bool/1", requestTemperaturesByAddress: "bool/1", getTempCByIndex: "float/1", getTempFByIndex: "float/1",
+    getTempC: "float/1", getTempF: "float/1", getAddress: "bool/2", validAddress: "bool/1", isConnected: "bool/1", setResolution: "void/1/2", getResolution: "uint8_t/0/1", setWaitForConversion: "void/1", getWaitForConversion: "bool/0",
+    isConversionComplete: "bool/0", toFahrenheit: "float/1", toCelsius: "float/1", isParasitePowerMode: "bool/0", millisToWaitForConversion: "int16_t/0/1" };
   const HEADERS = {
+    "SPI.h": { lib: "SPI", classes: { SPIClass: SPI_M, SPISettings: {} }, objects: { SPI: "SPIClass" }, consts: { SPI_MODE0: 0, SPI_MODE1: 1, SPI_MODE2: 2, SPI_MODE3: 3, SPI_CLOCK_DIV2: 2, SPI_CLOCK_DIV4: 4, SPI_CLOCK_DIV8: 8, SPI_CLOCK_DIV16: 16, SPI_CLOCK_DIV32: 32, SPI_CLOCK_DIV64: 64, SPI_CLOCK_DIV128: 128 } },
+    "OneWire.h": { lib: "OneWire", classes: { OneWire: ONEWIRE }, consts: {} },
+    "DallasTemperature.h": { lib: "DallasTemperature", classes: { DallasTemperature: DALLAS }, consts: { DEVICE_DISCONNECTED_C: -127, DEVICE_DISCONNECTED_F: -196.6, DEVICE_DISCONNECTED_RAW: -7040 }, uses: ["OneWire.h"], pre: "typedef uint8_t DeviceAddress[8];" },
+    "Adafruit_MCP4725.h": { lib: "Adafruit MCP4725", classes: { Adafruit_MCP4725: { begin: "bool/0/2", setVoltage: "bool/2/3" } }, consts: { MCP4725_I2CADDR_DEFAULT: 0x62 }, uses: ["Wire.h"] },
+    "Adafruit_ADS1X15.h": { lib: "Adafruit ADS1X15", classes: { Adafruit_ADS1115: { begin: "bool/0/2", setGain: "void/1", getGain: "int/0", setDataRate: "void/1", getDataRate: "int/0", readADC_SingleEnded: "int16_t/1", readADC_Differential_0_1: "int16_t/0", readADC_Differential_0_3: "int16_t/0",
+      readADC_Differential_1_3: "int16_t/0", readADC_Differential_2_3: "int16_t/0", computeVolts: "float/1", getLastConversionResults: "int16_t/0", conversionComplete: "bool/0" } },
+      consts: { GAIN_TWOTHIRDS: 0x0000, GAIN_ONE: 0x0200, GAIN_TWO: 0x0400, GAIN_FOUR: 0x0600, GAIN_EIGHT: 0x0800, GAIN_SIXTEEN: 0x0a00, RATE_ADS1115_8SPS: 0x00, RATE_ADS1115_16SPS: 0x20, RATE_ADS1115_32SPS: 0x40, RATE_ADS1115_64SPS: 0x60, RATE_ADS1115_128SPS: 0x80, RATE_ADS1115_250SPS: 0xa0, RATE_ADS1115_475SPS: 0xc0, RATE_ADS1115_860SPS: 0xe0, ADS1X15_ADDRESS: 0x48 }, uses: ["Wire.h"] },
+    "Adafruit_INA219.h": { lib: "Adafruit INA219", classes: { Adafruit_INA219: { begin: "bool/0/1", setCalibration_32V_2A: "void/0", setCalibration_32V_1A: "void/0", setCalibration_16V_400mA: "void/0", getBusVoltage_V: "float/0", getShuntVoltage_mV: "float/0", getCurrent_mA: "float/0", getPower_mW: "float/0", powerSave: "void/1", success: "bool/0" } }, consts: { INA219_ADDRESS: 0x40 }, uses: ["Wire.h"] },
     "Wire.h": { lib: "Wire", classes: { TwoWire: WIRE }, objects: { Wire: "TwoWire", Wire1: "TwoWire" }, consts: {} },
     "LiquidCrystal.h": { lib: "LiquidCrystal", classes: { LiquidCrystal: LCD }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4 } },
     "LiquidCrystal_I2C.h": { lib: "LiquidCrystal_I2C", classes: { LiquidCrystal_I2C: LCD_I2C }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4, POSITIVE: 1, NEGATIVE: 0 }, uses: ["Wire.h"] },
@@ -777,9 +790,213 @@
       return o;
     }
 
-    const CTORS = { LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544 };
+    // ---- SPI: the board's own, mode 0 at the speed asked for (4 MHz unless set) ----
+    const SPI = (() => {
+      const o = { hz: 4e6, lsb: false, began: false };
+      const P = () => ({ sck: ctx.pin(o.pins ? o.pins[0] : board.consts.SCK), miso: ctx.pin(o.pins ? o.pins[1] : board.consts.MISO), mosi: ctx.pin(o.pins ? o.pins[2] : board.consts.MOSI) });
+      o.begin = function* (sck, miso, mosi) { if (sck !== undefined && mosi !== undefined && !avr) o.pins = [sck, miso, mosi]; const p = P(); o.began = true; wait(K.pinMode * 3); yield* out(p.sck, 0); yield* out(p.mosi, 0); host.mode(p.miso, 0); };
+      o.end = function* () { o.began = false; };
+      o.beginTransaction = function* (st) { if (st && st.hz) { o.hz = st.hz; o.lsb = !!st.lsb; if (st.mode === 1 || st.mode === 2) warn(`SPI mode ${st.mode}: the chips here read the data as the clock rises (mode 0 or 3)`); } };
+      o.endTransaction = function* () {};
+      o.setBitOrder = function* (b) { o.lsb = b === 0; };
+      o.setDataMode = function* (md) { if (md === 1 || md === 2) warn(`SPI mode ${md}: the chips here read the data as the clock rises (mode 0 or 3)`); };
+      o.setClockDivider = function* (dv) { if (dv > 0) o.hz = (board.consts.F_CPU || 16e6) / dv; };
+      o.setFrequency = function* (hz) { if (hz > 0) o.hz = hz; };
+      function* bits(v, n) {
+        const p = P(), half = 0.5 / Math.min(o.hz, avr ? 8e6 : 40e6); let r = 0;
+        for (let i = 0; i < n; i++) {
+          const k = o.lsb ? i : n - 1 - i;
+          yield* out(p.mosi, (v >> k) & 1); wait(half); yield* out(p.sck, 1);
+          if (host.read(p.miso, true)) r |= 1 << k;
+          wait(half); yield* out(p.sck, 0);
+        }
+        return r >>> 0;
+      }
+      const need = () => { if (!o.began) { warn("SPI.transfer() before SPI.begin(): the clock and data pins are not outputs yet, nothing is sent"); return false; } return true; };
+      o.transfer = function* (x, n) {
+        if (!need()) return 0;
+        if (x && typeof x === "object" && x.length !== undefined) { yield* X((function* () { for (let i = 0; i < Math.min(x.length, n === undefined ? x.length : n); i++) x[i] = yield* bits(x[i] & 255, 8); })()); return 0; }
+        const r = yield* X(bits((+x || 0) & 255, 8)); wait(K.call); return r;
+      };
+      o.transfer16 = function* (x) { if (!need()) return 0; const r = yield* X(bits((+x || 0) & 65535, 16)); wait(K.call); return r; };
+      return o;
+    })();
+    const SPISettings = a => ({ hz: a[0] > 0 ? a[0] : 4e6, lsb: a[1] === 0, mode: a[2] | 0 });
+
+    // ---- OneWire (2.3): the bus bit by bit, at the library's own slot times ----
+    function* owLow(k) { yield* sync(); lv.set(k, 0); host.write(k, 0); $.act = true; }
+    function* owFree(k) { yield* sync(); lv.set(k, 3); host.mode(k, 0); $.act = true; }
+    function OneWire(a) {
+      if (a.length !== 1) throw ctx.err("OneWire(pin) takes the pin of the bus");
+      const k = ctx.pin(a[0]), o = { k };
+      let last = 0, lastDev = false; const rom = new Uint8Array(8);
+      const rst = function* () {
+        yield* owFree(k); wait(5e-6);
+        // the line has to be high first: a bus with no pull-up never is
+        if (!(yield* inp(k))) { wait(250e-6); if (!(yield* inp(k))) { o.stuck = true; return 0; } }
+        o.stuck = false;
+        yield* owLow(k); wait(480e-6); yield* owFree(k); wait(70e-6);
+        const r = (yield* inp(k)) ? 0 : 1; wait(410e-6); return r;
+      };
+      const wbit = function* (b) { yield* owLow(k); wait(b ? 10e-6 : 65e-6); yield* owFree(k); wait(b ? 55e-6 : 5e-6); };
+      const rbit = function* () { yield* owLow(k); wait(3e-6); yield* owFree(k); wait(10e-6); const r = yield* inp(k); wait(53e-6); return r ? 1 : 0; };
+      const wbyte = function* (b) { for (let i = 0; i < 8; i++) yield* wbit((b >> i) & 1); };
+      const rbyte = function* () { let b = 0; for (let i = 0; i < 8; i++) b |= (yield* rbit()) << i; return b; };
+      o.reset = function* () { return yield* X(rst()); };
+      o.write_bit = function* (b) { yield* X(wbit(b & 1)); };
+      o.read_bit = function* () { return yield* X(rbit()); };
+      o.write = function* (b) { yield* X(wbyte(b & 255)); };
+      o.read = function* () { return yield* X(rbyte()); };
+      o.write_bytes = function* (buf, n) { yield* X((function* () { for (let i = 0; i < n; i++) yield* wbyte(buf[i] & 255); })()); };
+      o.read_bytes = function* (buf, n) { yield* X((function* () { for (let i = 0; i < n; i++) buf[i] = yield* rbyte(); })()); };
+      o.skip = function* () { yield* X(wbyte(0xcc)); };
+      o.select = function* (ad) { yield* X((function* () { yield* wbyte(0x55); for (let i = 0; i < 8; i++) yield* wbyte(ad[i] & 255); })()); };
+      o.depower = function* () {};
+      o.reset_search = function* () { last = 0; lastDev = false; rom.fill(0); };
+      // the search of the 1-Wire application note: one more ROM code each call, false when there are no more
+      o.search = function* (ad) {
+        return yield* X((function* () {
+          if (lastDev || !(yield* rst())) { last = 0; lastDev = false; return 0; }
+          yield* wbyte(0xf0);
+          let zero = 0;
+          for (let n = 1; n <= 64; n++) {
+            const a1 = yield* rbit(), a2 = yield* rbit(), by = (n - 1) >> 3, mask = 1 << ((n - 1) & 7);
+            if (a1 && a2) { last = 0; lastDev = false; return 0; }
+            let dir;
+            if (a1 !== a2) dir = a1;
+            else { dir = n < last ? (rom[by] & mask ? 1 : 0) : n === last ? 1 : 0; if (!dir) zero = n; }
+            if (dir) rom[by] |= mask; else rom[by] &= ~mask;
+            yield* wbit(dir);
+          }
+          last = zero; if (!last) lastDev = true;
+          for (let i = 0; i < 8; i++) ad[i] = rom[i];
+          return 1;
+        })());
+      };
+      // (for the libraries above it)
+      o._ = { rst, wbyte, rbyte, rbit };
+      return o;
+    }
+    // ---- DallasTemperature (3.9): DS18B20s on a OneWire bus ----
+    function DallasTemperature(a) {
+      const ow = a[0];
+      if (!ow || !ow._) throw ctx.err("DallasTemperature(&oneWire) takes the OneWire bus it is on");
+      const o = {}, crc = root.TubeChips ? root.TubeChips.crc8 : () => 0;
+      let devs = null, wait4 = true, bits = 12, warned = false;
+      const scan = function* () {
+        devs = []; yield* ow.reset_search();
+        const ad = new Uint8Array(8);
+        for (let n = 0; n < 16 && (yield* ow.search(ad)); n++) if (crc(ad.subarray(0, 7)) === ad[7]) devs.push(Uint8Array.from(ad));
+        if (!devs.length && !warned) { warned = true; warn(ow.stuck ? "the 1-Wire bus stays low: it needs a pull-up of 4.7 kΩ from the data line to the supply" : "no DS18B20 answers on the 1-Wire bus: check the data pin, the 4.7 kΩ pull-up and the sensor's supply"); }
+      };
+      const pad = function* (ad) {
+        return yield* X((function* () {
+          if (!(yield* ow._.rst())) return null;
+          yield* ow._.wbyte(0x55); for (let i = 0; i < 8; i++) yield* ow._.wbyte(ad[i] & 255);
+          yield* ow._.wbyte(0xbe);
+          const p = []; for (let i = 0; i < 9; i++) p.push(yield* ow._.rbyte());
+          return crc(p.slice(0, 8)) === p[8] && p.some(b => b !== 0) ? p : null;
+        })());
+      };
+      const tC = function* (ad) { const p = yield* pad(ad); if (!p) return -127; return Math.fround((((p[1] << 8) | p[0]) << 16 >> 16) / 16); };
+      const F = c => Math.fround(c * 1.8 + 32);
+      const tconv = () => 0.75 / (1 << (12 - bits));
+      o.begin = function* () { yield* scan(); wait(K.call); };
+      o.getDeviceCount = o.getDS18Count = function* () { if (!devs) yield* scan(); return devs.length; };
+      o.requestTemperatures = function* () {
+        yield* X((function* () { if (!(yield* ow._.rst())) return; yield* ow._.wbyte(0xcc); yield* ow._.wbyte(0x44); })());
+        if (wait4) { wait(tconv()); yield* sync(); }
+      };
+      o.requestTemperaturesByIndex = function* () { yield* o.requestTemperatures(); return 1; };
+      o.requestTemperaturesByAddress = function* () { yield* o.requestTemperatures(); return 1; };
+      const byIndex = function* (i) { if (!devs || !devs.length) yield* scan(); return devs[i] || null; };
+      o.getTempCByIndex = function* (i) { const ad = yield* byIndex(i); return ad ? yield* tC(ad) : -127; };
+      o.getTempFByIndex = function* (i) { const ad = yield* byIndex(i); return ad ? F(yield* tC(ad)) : Math.fround(-196.6); };
+      o.getTempC = function* (ad) { return yield* tC(ad); };
+      o.getTempF = function* (ad) { const c = yield* tC(ad); return c === -127 ? Math.fround(-196.6) : F(c); };
+      o.getAddress = function* (ad, i) { const d = yield* byIndex(i); if (!d) return 0; for (let k = 0; k < 8; k++) ad[k] = d[k]; return 1; };
+      o.validAddress = function* (ad) { return crc(Array.from(ad).slice(0, 7)) === ad[7] ? 1 : 0; };
+      o.isConnected = function* (ad) { return (yield* pad(ad)) ? 1 : 0; };
+      o.setResolution = function* (x, y) {
+        const n = Math.max(9, Math.min(12, y === undefined ? x : y)), only = y === undefined ? null : x;
+        if (!devs) yield* scan();
+        bits = n;
+        for (const ad of only ? [only] : devs) {
+          const p = yield* pad(ad); if (!p) continue;
+          yield* X((function* () { if (!(yield* ow._.rst())) return; yield* ow._.wbyte(0x55); for (let i = 0; i < 8; i++) yield* ow._.wbyte(ad[i] & 255); yield* ow._.wbyte(0x4e); yield* ow._.wbyte(p[2]); yield* ow._.wbyte(p[3]); yield* ow._.wbyte(((n - 9) << 5) | 0x1f); })());
+        }
+      };
+      o.getResolution = function* () { return bits; };
+      o.setWaitForConversion = function* (b) { wait4 = !!b; };
+      o.getWaitForConversion = function* () { return wait4 ? 1 : 0; };
+      o.isConversionComplete = function* () { return yield* ow.read_bit(); };
+      o.millisToWaitForConversion = function* (n) { return Math.round(750 / (1 << (12 - (n === undefined ? bits : n)))); };
+      o.toFahrenheit = function* (c) { return F(c); };
+      o.toCelsius = function* (f) { return Math.fround((f - 32) / 1.8); };
+      o.isParasitePowerMode = function* () { return 0; };
+      return o;
+    }
+    // registers over Wire, for the chips' libraries
+    const wireOf = w => (w && w.beginTransmission ? w : wire0);
+    function* i2cWrite(W, addr, bytes) { if (!W.began) yield* W.begin(); yield* W.beginTransmission(addr); for (const b of bytes) yield* W.write(b & 255); return yield* W.endTransmission(); }
+    function* i2cRead(W, addr, n) { yield* W.requestFrom(addr, n); const o = []; for (let i = 0; i < n; i++) { const b = yield* W.read(); o.push(b < 0 ? 0xff : b); } return o; }
+    // ---- Adafruit_MCP4725 (2.0) ----
+    function Adafruit_MCP4725() {
+      const o = {}; let ad = 0x62, W = wire0;
+      o.begin = function* (a, w) { ad = a === undefined ? 0x62 : a & 127; W = wireOf(w); const ok = (yield* i2cWrite(W, ad, [])) === 0; if (!ok) warn(`no MCP4725 answers at 0x${ad.toString(16).toUpperCase()} (Adafruit's board is 0x62, most others 0x60; A0 high adds one)`); return ok ? 1 : 0; };
+      o.setVoltage = function* (v, ee) { return (yield* i2cWrite(W, ad, [ee ? 0x60 : 0x40, (v >> 4) & 255, (v & 15) << 4])) === 0 ? 1 : 0; };
+      return o;
+    }
+    // ---- Adafruit_ADS1115 (Adafruit ADS1X15 2.4) ----
+    function Adafruit_ADS1115() {
+      const o = {}; let ad = 0x48, W = wire0, gain = 0, rate = 0x80;
+      const FS = { 0x0000: 6.144, 0x0200: 4.096, 0x0400: 2.048, 0x0600: 1.024, 0x0800: 0.512, 0x0a00: 0.256 };
+      const SPS = { 0x00: 8, 0x20: 16, 0x40: 32, 0x60: 64, 0x80: 128, 0xa0: 250, 0xc0: 475, 0xe0: 860 };
+      const reg = function* (r) { yield* i2cWrite(W, ad, [r]); const b = yield* i2cRead(W, ad, 2); return (b[0] << 8) | b[1]; };
+      o.begin = function* (a, w) { ad = a === undefined ? 0x48 : a & 127; W = wireOf(w); const ok = (yield* i2cWrite(W, ad, [])) === 0; if (!ok) warn(`no ADS1115 answers at 0x${ad.toString(16).toUpperCase()} (ADDR to ground 0x48, to VDD 0x49, to SDA 0x4A, to SCL 0x4B)`); return ok ? 1 : 0; };
+      o.setGain = function* (g) { gain = g & 0x0e00; };
+      o.getGain = function* () { return gain; };
+      o.setDataRate = function* (r) { rate = r & 0xe0; };
+      o.getDataRate = function* () { return rate; };
+      o.conversionComplete = function* () { return ((yield* reg(1)) & 0x8000) ? 1 : 0; };
+      o.getLastConversionResults = function* () { return ((yield* reg(0)) << 16) >> 16; };
+      const convert = function* (mux) {
+        const cfg = 0x8000 | mux | gain | 0x0100 | rate | 0x0003;
+        yield* i2cWrite(W, ad, [1, cfg >> 8, cfg & 255]);
+        wait(1 / (SPS[rate] || 128)); yield* sync();
+        for (let n = 0; n < 50 && !(yield* o.conversionComplete()); n++) { wait(1e-3); yield* sync(); }
+        return yield* o.getLastConversionResults();
+      };
+      o.readADC_SingleEnded = function* (ch) { if (ch < 0 || ch > 3) return 0; return yield* convert(0x4000 | (ch << 12)); };
+      o.readADC_Differential_0_1 = function* () { return yield* convert(0x0000); };
+      o.readADC_Differential_0_3 = function* () { return yield* convert(0x1000); };
+      o.readADC_Differential_1_3 = function* () { return yield* convert(0x2000); };
+      o.readADC_Differential_2_3 = function* () { return yield* convert(0x3000); };
+      o.computeVolts = function* (n) { return Math.fround(n * (FS[gain] || 6.144) / 32768); };
+      return o;
+    }
+    // ---- Adafruit_INA219 (1.2) ----
+    function Adafruit_INA219(a) {
+      const o = {}, ad = a.length ? a[0] & 127 : 0x40; let W = wire0, cal = 4096, div = 10, mul = 2, ok = false;
+      const reg = function* (r) { yield* i2cWrite(W, ad, [r]); const b = yield* i2cRead(W, ad, 2); return (b[0] << 8) | b[1]; };
+      const s16 = v => (v << 16) >> 16;
+      const setCal = function* (c, dv, ml, cfg) { cal = c; div = dv; mul = ml; ok = (yield* i2cWrite(W, ad, [5, c >> 8, c & 255])) === 0; yield* i2cWrite(W, ad, [0, cfg >> 8, cfg & 255]); };
+      o.begin = function* (w) { W = wireOf(w); yield* setCal(4096, 10, 2, 0x399f); if (!ok) warn(`no INA219 answers at 0x${ad.toString(16).toUpperCase()} (A0 and A1 open: 0x40)`); return ok ? 1 : 0; };
+      o.setCalibration_32V_2A = function* () { yield* setCal(4096, 10, 2, 0x399f); };
+      o.setCalibration_32V_1A = function* () { yield* setCal(10240, 25, 0.8, 0x399f); };
+      o.setCalibration_16V_400mA = function* () { yield* setCal(8192, 20, 1, 0x019f); };
+      o.getBusVoltage_V = function* () { return Math.fround(((yield* reg(2)) >> 3) * 4 * 0.001); };
+      o.getShuntVoltage_mV = function* () { return Math.fround(s16(yield* reg(1)) * 0.01); };
+      o.getCurrent_mA = function* () { yield* i2cWrite(W, ad, [5, cal >> 8, cal & 255]); return Math.fround(s16(yield* reg(4)) / div); };
+      o.getPower_mW = function* () { yield* i2cWrite(W, ad, [5, cal >> 8, cal & 255]); return Math.fround(s16(yield* reg(3)) * mul); };
+      o.powerSave = function* () {};
+      o.success = function* () { return ok ? 1 : 0; };
+      return o;
+    }
+
+    const CTORS = { LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
-      Wire: wires.Wire, Wire1: wires.Wire1,
+      Wire: wires.Wire, Wire1: wires.Wire1, SPI,
       make(name, args) {
         if (CTORS[name]) return CTORS[name](args);
         const u = u8Info(name);
