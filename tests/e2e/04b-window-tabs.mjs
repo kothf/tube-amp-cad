@@ -65,6 +65,9 @@ import { U, browser, check, errors } from "./harness.mjs";
   const [bw] = await Promise.all([tc.waitForEvent("page"), p.click('#win-tabs .wt-tab[data-file="bode.html"] .wt-pop')]);
   bw.on("pageerror", e => errors.push(`tabs bode window: ${e.message}`));
   await bw.waitForLoadState();
+  // the tab's own frame goes and the Schematic comes up a moment after the window opens: wait for that, not for a fixed time
+  await p.waitForFunction(() => !document.getElementById("tab-bode") && !!document.querySelector('#win-tabs .wt-tab[data-file="bode.html"]'), null, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(100);
   const t3 = await tabs();
   check(/bode\.html/.test(bw.url()) && t3.includes("bode.html~") && await p.evaluate(() => !document.getElementById("tab-bode")) && await shown() === "schematic",
     `⧉ opens the Bode plotter in a window of its own and leaves its tab dimmed (${t3.join()})`);
