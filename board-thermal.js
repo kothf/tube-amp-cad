@@ -356,6 +356,9 @@
         const m = surf(own.main); if (m.f.area > 0) { P.film = m.f; P.area = m.f.area; P.emis = m.emis; }
         P.extra = own.extra.map(x => { const e = surf(x.solids); return { key: x.key, film: e.f, area: e.f.area, emis: e.emis, G: x.G }; }).filter(x => x.area > 0);
       }
+      // a valve: its plate inside the bulb (the electrodes' heat reaches the glass by radiation, mostly the band facing the plate)
+      const pl = bulb && sol.find(x => x.mat === "plate");
+      if (pl) { const q = bodyOf([pl]).all; P.plate = { z0: q.z0, z1: q.z1, r: Math.sqrt(Math.max(0.5, q.x1 - q.x0) * Math.max(0.5, q.y1 - q.y0) / Math.PI) }; }
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
       pads.forEach(p => {
         const cell = cellNear(p.x, p.y); let G, lw;
@@ -392,7 +395,7 @@
       // an electrolytic: its rated temperature is its limit, its rated life halves with every 10 °C above it
       if (g.type === "electrolytic") { const q = (g.members[0] && g.members[0].params) || {}; P.cap = { tr: +q.temp > 0 ? +q.temp : CAP_TEMP, l0: +q.life > 0 ? +q.life : CAP_LIFE }; }
       // a case made for a heatsink, dissipating more than it can in free air, with no cooling said: on a heatsink
-      if (how === "auto" && s.ts === undefined && !smd && TAB_CASE.test(g.fp.name) && s.p >= SINK_WATTS) P.assumed = true;
+      if (how === "auto" && !opts.freeAir && s.ts === undefined && !smd && TAB_CASE.test(g.fp.name) && s.p >= SINK_WATTS) P.assumed = true;
       // a body lying on the board (within 1.5 mm): the air gap under it carries heat too
       // bent over with its tab on the copper (set by hand): the tab's 1.5 °C/W into the board where the body then lies
       if (!bulb && (gap <= 1.5 || how === "board")) {
@@ -483,7 +486,7 @@
         const gc = p.film ? nat(p.film, dT) : enc * filmTerm(1, p.hgt, Math.min(p.w, p.l)) * p.area * Math.pow(Math.max(Math.abs(dT), 0.05), 0.25);
         p.hr = hr * A;
         const fOut = fOutOf[kp];
-        gA[i] = gc + hr * A * Math.max(0.3, 1 - fOut); tA[i] = Ta; p.gSink = 0;
+        gA[i] = gc + hr * A * Math.max(0.3, 1 - fOut); tA[i] = Ta; p.gSink = 0; p.gConv = gc;
         // on a heatsink: the engine's heatsink temperature through the insulator (0.5 K/W); set by hand: its Rth to the air
         if (p.ts !== undefined && p.how === "auto") { p.gSink = 2; p.tSink = p.ts; }
         else if (p.how === "heatsink" || p.assumed) { p.gSink = 1 / ((+p.rth > 0 ? +p.rth : SINK_RTH) + 0.5); p.tSink = Ta; }
@@ -543,15 +546,54 @@
       if (rjc !== undefined && tj === undefined && (p.jn || p.p > 0.01)) tj = t0 + p.p * rjc;
       if (p.jn) lim = p.jn.tjmax;
       const tCore = p.gCore ? t0 + p.p / p.gCore : undefined;
+      // a bulb: the node is the glass's mean; its hottest band (beside the plate) is what it is read by
+      const band = p.bulb ? bulbBand(p, t0, toAir + rad[i], Ta) : null;
+      if (band && band.hot > tMax) tMax = band.hot;
       const life = p.cap ? capLife(p.cap.l0, p.cap.tr, tCore !== undefined ? tCore : t0) : undefined; if (p.cap) lim = p.cap.tr;
       p.tj = tj;
       if (t0 > tMax) tMax = t0; if (t0 < tMin) tMin = t0;
       if (p.tj !== undefined && p.tj > tMax) tMax = p.tj;
       if (tCore !== undefined && tCore > tMax) tMax = tCore;
-      return { key: p.key, ref: p.ref, value: p.value, type: p.type, p: p.p, heater: p.heater, toBoard: flow[i], toAir, toSink, byRadiation: rad[i], t: t0, tKind, tj: p.tj, rjc, tCore, bodies: (p.extra || []).length ? (p.extra || []).map(x => ({ key: x.key, t: T[x.node] })) : undefined, ts: p.ts, limit: lim, life, lifeRated: p.cap ? p.cap.l0 : undefined, assumed: !!p.assumed, mount, path: pw > 0.01 ? sh[0][0] : "air", box: p.box, back: p.back,
+      return { key: p.key, ref: p.ref, value: p.value, type: p.type, p: p.p, heater: p.heater, toBoard: flow[i], toAir, toSink, byRadiation: rad[i], t: band ? band.hot : t0, tMean: band ? t0 : undefined, tRest: band ? band.rest : undefined, tKind, tj: p.tj, rjc, tCore, bodies: (p.extra || []).length ? (p.extra || []).map(x => ({ key: x.key, t: T[x.node] })) : undefined, ts: p.ts, limit: lim, life, lifeRated: p.cap ? p.cap.l0 : undefined, assumed: !!p.assumed, mount, path: pw > 0.01 ? sh[0][0] : "air", box: p.box, back: p.back,
         tPads: p.pads.length ? p.pads.reduce((a, q) => a + (q.side === 2 ? (T[q.cell] + T[q.cell + n1]) / 2 : T[q.cell + q.side * n1]), 0) / p.pads.length : t0, into: intoOf(p, t0) };
     });
+    // a part taken to be on a heatsink nobody set: what it would reach in free air, as it is drawn (the same board, solved again without the heatsink)
+    if (!opts.freeAir && res.some(p => p.assumed)) {
+      const alt = solve(board, model, netlist, Object.assign({}, opts, { freeAir: true })), by = new Map(alt.ok ? alt.parts.map(p => [p.key, p]) : []);
+      res.forEach(p => { const q = p.assumed && by.get(p.key); if (q) { p.tAir = q.t; p.tjAir = q.tj; } });
+    }
     return { ok: true, nx, ny, step, top, bottom, flux, copper: CU.map(Lr => ({ layer: Lr, cover: cover.get(Lr) })), thickness: t, emissivity: EPS, parts: res, ambient: Ta, tMin: Math.min(tMin, Ta), tMax, boardMax, hot, total, balance: total - out - res.filter(p => p.off).reduce((a, p) => a + p.p + p.heater, 0), iterations, settings: { ambient: Ta, enclosure: opts.enclosure, orient: opts.orient, point: opts.point } };
+  }
+
+  /** A valve's glass is not one temperature: the electrodes (the plate round the cathode and its heater)
+      radiate across the vacuum, mostly onto the band of glass facing the plate, and glass conducts poorly
+      (1 W/m·K, 0.8 mm thick), so that band runs well above the rest. The solve keeps the bulb one node (its
+      mean, which sets what it gives the board and the air); here the glass is two: the band (the plate's
+      height, widened by half the gap either way) taking the share of the radiation a 2-D view across the gap
+      gives it, and the rest, joined through the glass wall; each loses heat as the whole bulb did per mm² at
+      its own temperature (convection by ΔT^¼, radiation by T³). Returns { hot, rest } °C, or null. */
+  const K_GLASS = 1.0, T_GLASS = 0.8;
+  function bulbBand(p, tm, Qg, Ta) {
+    const pl = p.plate, b = p.body, dm = tm - Ta; if (!pl || !(Qg > 0) || dm < 0.5 || !(p.area > 0)) return null;
+    const R = Math.min(p.w, p.l) / 2, d = Math.max(1, R - pl.r);
+    const zb0 = Math.max(b.z0, pl.z0 - d / 2), zb1 = Math.min(b.z1, pl.z1 + d / 2), hb = zb1 - zb0; if (hb <= 1) return null;
+    // the share of the plate's radiation landing on the band: from each height of the plate, the angle the band spans across the gap
+    let q = 0; const n = 24;
+    for (let k = 0; k < n; k++) { const z = pl.z0 + (k + 0.5) / n * (pl.z1 - pl.z0); q += (Math.sin(Math.atan((zb1 - z) / d)) + Math.sin(Math.atan((z - zb0) / d))) / 2; }
+    q /= n;
+    const a = Math.min(0.95, 2 * Math.PI * R * hb / p.area);
+    // the glass wall from the band's middle into the glass below and above it
+    let Gc = 0; [zb0 - b.z0, b.z1 - zb1].forEach(Ls => { if (Ls > 0.5) Gc += K_GLASS * 2 * Math.PI * R * T_GLASS * 1e-3 / (hb / 2 + Ls / 2); });
+    const gConv = Math.min(p.gConv || 0, Qg / dm), gRad = Qg / dm - gConv;
+    const hR = (x, y) => { const u = x + 273.15, v = y + 273.15; return (u * u + v * v) * (u + v); }, h0 = hR(tm, Ta);
+    const G = (share, th) => share * (gConv * Math.pow(Math.max(th, 0.05) / dm, 0.25) + gRad * hR(Ta + th, Ta) / h0);
+    let tb = dm, tr = dm;
+    for (let it = 0; it < 30; it++) {
+      const Gb = G(a, tb), Gr = G(1 - a, tr), D = (Gb + Gc) * (Gr + Gc) - Gc * Gc;
+      const nb = (q * Qg * (Gr + Gc) + (1 - q) * Qg * Gc) / D, nr = ((1 - q) * Qg * (Gb + Gc) + q * Qg * Gc) / D;
+      const done = Math.abs(nb - tb) < 0.01 && Math.abs(nr - tr) < 0.01; tb = nb; tr = nr; if (done) break;
+    }
+    return { hot: Ta + tb, rest: Ta + tr, share: q, area: a };
   }
 
   // the temperature of the board at a point (bilinear between cell centres; null off the board)
@@ -584,6 +626,8 @@
       }
       if (!p.limit) return;
       const t = p.tj !== undefined ? p.tj : p.t;
+      const ta = p.tjAir !== undefined ? p.tjAir : p.tAir;
+      if (p.assumed && ta > p.limit && t <= p.limit) out.push({ kind: "thermal", x, y, msg: `${p.ref}${p.value ? " (" + p.value + ")" : ""}: no heatsink is set, so the map puts it on an assumed ${SINK_RTH} °C/W one; in free air its ${p.tjAir !== undefined ? "junction" : "body"} would reach ${deg(ta)} with ${fmtW(p.p + p.heater)} in it (${at0}), over its ${p.limit} °C. Fit a heatsink and set its Heat path (or its Cooling field in the CAD)` });
       if (t > p.limit) out.push({ kind: "thermal", x, y, msg: `${p.ref}${p.value ? " (" + p.value + ")" : ""}: ${p.tj !== undefined ? "junction" : "body"} ${deg(t)} with ${fmtW(p.p + p.heater)} in it (${at0}), over its ${p.limit} °C${p.assumed ? " even on the assumed heatsink" : p.mount === "heatsink" || p.mount === "chassis" ? "" : p.tj !== undefined ? "; it needs a heatsink or more copper" : "; fit a larger part or share the heat between two"}` });
     });
     return out;
@@ -599,5 +643,5 @@
     return w > 1e-6 ? s / w : null;
   }
 
-  root.BoardThermal = { settings, down, films, faceContact, junction, sources, solve, at, checks, capLife, lifeText, CAP_TEMP, CAP_LIFE, color, DEFAULTS, ENCLOSURE, LIMITS };
+  root.BoardThermal = { settings, down, films, faceContact, junction, sources, solve, bulbBand, at, checks, capLife, lifeText, CAP_TEMP, CAP_LIFE, color, DEFAULTS, ENCLOSURE, LIMITS };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.298.0] - 2026-12-02
+
+### Changed
+- **Thermal map: a valve's glass by its hottest band.** The bulb was one node, so the map showed the glass's
+  mean (a 12AX7 at 2 W read 53 °C). The electrodes radiate mostly onto the band of glass facing the plate and
+  glass conducts poorly, so that band runs well above the mean: the map now colours the bulb by it, and the card
+  gives the band, the mean and the base and top (12AX7 at 2 W about 70 °C at the plate, EL84 at 17 W about
+  215 °C against its 250 °C datasheet limit). Heat to the board and the air is unchanged.
+- **Thermal map: an assumed heatsink is said.** A TO-220 or similar over 2 W with no heatsink set is still put
+  on a 1.5 °C/W heatsink, but the summary now lists such parts in amber (*On an assumed heatsink*), the card
+  gives what the part would reach in free air, and the check list gets a note when that is over its limit.
+
 ## [3.297.0] - 2026-12-02
 
 ### Added
