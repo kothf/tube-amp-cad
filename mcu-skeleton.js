@@ -231,8 +231,8 @@
     const first = write(null), G = write(first.wants);
     // ---- the text ----
     const L = [], useSerial = serialOk && (G.prints.length || G.serial);
-    // comment text broken into lines of 84 characters at most; the lines after the first indented by lead
-    const wrap = (text, lead) => { const out = []; let line = "//"; text.split(" ").forEach(w => { if (line.length + 1 + w.length > 84 && line.trim() !== "//") { out.push(line); line = "//" + (lead || ""); } line += " " + w; }); out.push(line); return out; };
+    // comment text broken into lines of 78 characters at most; the lines after the first indented by lead
+    const wrap = (text, lead) => { const out = []; let line = "//"; text.split(" ").forEach(w => { if (line.length + 1 + w.length > 78 && line.trim() !== "//") { out.push(line); line = "//" + (lead || ""); } line += " " + w; }); out.push(line); return out; };
     wrap(`${circ.ref ? circ.ref + ", " : ""}${board.name}: written from the circuit. Every wired pin has its constant and is set up, the outputs start switched off${G.prints.length && useSerial ? ", and loop() prints what the inputs read" : ""}. The logic is yours to fill in.`).forEach(x => L.push(x));
     if (!serialOk && G.prints.length) { const w = uart0.filter(k => pinAt.has(k)); G.notes.push(`${list(w.map(k => board.pinName(k)))} ${w.length > 1 ? "are" : "is"} wired, and Serial needs ${w.length > 1 ? "them" : "it"}: nothing is printed.`); }
     G.notes.forEach(n => wrap(`NOTE: ${n}`, "  ").forEach(x => L.push(x)));
