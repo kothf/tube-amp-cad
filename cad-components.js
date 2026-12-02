@@ -5376,11 +5376,11 @@
         } else if (A === "esp32") {
           adc = `analogRead() gives 0 to 4095 over about ${B.adc.att[3][0] || 0} to ${B.adc.att[3][1]} V (11 dB attenuation)`;
           pwm = "PWM is ledcAttach() and ledcWrite()" + (B.dac.length ? `, GPIO ${list(names(B.dac))} have a DAC (dacWrite)` : "");
-          more = (inOnly.length ? `GPIO ${list(names(inOnly))} are inputs only; ` : "") + `GPIO ${list(names(strap))} set the chip's start-up mode, so keep loads off them at reset. Wi-Fi and Bluetooth calls answer but send nothing. `;
+          more = (inOnly.length ? `GPIO ${list(names(inOnly))} are inputs only; ` : "") + `GPIO ${list(names(strap))} set the chip's start-up mode, so keep loads off them at reset. Wi-Fi joins a made-up network: the page of a web-server sketch shows in the Code tab (Web page). Bluetooth calls answer but send nothing. `;
         } else if (A === "esp8266") {
           adc = "analogRead(A0) gives 0 to 1023 over 0 to 3.2 V, the board's only analogue input";
           pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";
-          more = "D3, D4 and D8 set the chip's start-up mode (the board holds them with its own resistors): keep loads off them at reset. Wi-Fi calls answer but send nothing. ";
+          more = "D3, D4 and D8 set the chip's start-up mode (the board holds them with its own resistors): keep loads off them at reset. Wi-Fi joins a made-up network: the page of a web-server sketch shows in the Code tab (Web page). ";
         } else if (A === "rp2040") {
           adc = "analogRead() gives 0 to 1023 over 0 to 3.3 V on GP26 to GP28 (analogReadResolution(12) for 0 to 4095)";
           pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";

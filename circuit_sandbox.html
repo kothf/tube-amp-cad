@@ -457,6 +457,13 @@
     .cd-t-got { color: var(--muted); overflow-wrap: anywhere; margin-left: 6px; } .cd-t-out li.bad .cd-t-got { color: var(--bad); }
     /* the serial plotter (serial-plot.js): the legend's keys, the chart, the read-out under it */
     #cd-plot { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; } #cd-plot[hidden], #cd-serial[hidden] { display: none; }
+    #cd-web { flex: 1; min-height: 0; display: flex; flex-direction: column; } #cd-web[hidden] { display: none; }
+    #cd-ser-box.webbing > :not(.cd-side-head):not(#cd-web) { display: none !important; }
+    .cd-web-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px 2px; flex: 0 0 auto; } .cd-web-bar label { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); white-space: nowrap; }
+    #cd-web-url { flex: 1; min-width: 60px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+    #cd-web-url:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+    #cd-web-status { flex: 0 0 auto; max-height: 34%; overflow: auto; } #cd-web-status code { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+    #cd-web-view { flex: 1; min-height: 80px; width: 100%; border: 0; border-top: 1px solid var(--line); background: #fff; }
     #cd-plot-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px 2px; flex: 0 0 auto; max-height: 52px; overflow: auto; } #cd-plot-legend[hidden] { display: none; }
     /* a short drawer: the box scrolls sooner than the chart goes under the form; the form, of no use while nothing runs live, makes room */
     #cd-ser-box.plotting { overflow-y: auto; } #cd-ser-box.plotting #cd-serial-note { flex-shrink: 0; max-height: 46px; } .cd-side-head .tol-sel { font-size: 12px; } #cd-ser-box.plotting .cd-send:has(#cd-send:disabled) { display: none; }

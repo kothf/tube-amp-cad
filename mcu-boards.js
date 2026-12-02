@@ -491,8 +491,10 @@
   const M32U4 = { run: 0.027, idle: 0.006, adc: 0.002, standby: 0.001, save: 5e-6, down: 5e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.31e-3 };
   const LOW = { uno: [M328_5, 0.034], nano: [M328_5, 0.006], promini5: [M328_5, 0.0032], promini3: [M328_3, 0.0009], atmega328p: [M328_5, 0], atmega328p8: [M328_3, 0], attiny85: [T85_5, 0], attiny85_1: [T85_3, 0],
     mega: [M2560, 0.026], leonardo: [M32U4, 0.012], micro: [M32U4, 0.012],
-    esp32: [{ light: 0.8e-3, deep: 10e-6 }, 0.005], wroom32e: [{ light: 0.8e-3, deep: 10e-6 }, 0], esp32s3: [{ light: 0.24e-3, deep: 8e-6 }, 0.005], esp32c3: [{ light: 0.13e-3, deep: 5e-6 }, 0.003],
+    esp32: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0.005], wroom32e: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0], esp32s3: [{ light: 0.24e-3, deep: 8e-6, radio: 0.045 }, 0.005], esp32c3: [{ light: 0.13e-3, deep: 5e-6, radio: 0.055 }, 0.003],
     nodemcu: [{ deep: 20e-6 }, 0.004], d1mini: [{ deep: 20e-6 }, 0.0002] };
+  // radio: what the chip takes more with its WiFi on and listening (the ESP32's about 100 mA in all; the ESP8266's
+  // figure has its radio in it, which is on from the start there). The bursts of sending (to 240 mA) are not drawn
   // run: the chip awake is the board's current less the rest
   // the names the sleep headers bring (avr/sleep.h, avr/wdt.h, LowPower.h, esp_sleep.h); a board's own names stay
   const AVR_SLEEP = { SLEEP_MODE_IDLE: 0, SLEEP_MODE_ADC: 2, SLEEP_MODE_PWR_DOWN: 4, SLEEP_MODE_PWR_SAVE: 6, SLEEP_MODE_STANDBY: 12, SLEEP_MODE_EXT_STANDBY: 14,

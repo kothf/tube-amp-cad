@@ -815,6 +815,131 @@ void setup() {
 void loop() {
 }
 ` },
+    { id: "webled", name: "ESP32: a web page that switches the lamp", arch: "esp32", code: `// ESP32 web server: a page with two links that switch the board's lamp.
+// The simulation has a network of its own: any name and password join it, and the
+// page shows beside the sketch (Web page). With Run live its links work.
+#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "MyNetwork";
+const char* password = "MyPassword";
+WebServer server(80);
+bool lampOn = false;
+
+void showPage() {
+  String page = "<!DOCTYPE html><html><head><title>Lamp</title></head><body>";
+  page += "<h1>The lamp is ";
+  page += lampOn ? "ON" : "OFF";
+  page += "</h1><p><a href=\\"/on\\">Switch on</a> | <a href=\\"/off\\">Switch off</a></p>";
+  page += "</body></html>";
+  server.send(200, "text/html", page);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_BUILTIN, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+    Serial.print(".");
+  }
+  Serial.println();
+  Serial.print("Open http://");
+  Serial.println(WiFi.localIP());
+  server.on("/", showPage);
+  server.on("/on", []() { lampOn = true; digitalWrite(LED_BUILTIN, HIGH); showPage(); });
+  server.on("/off", []() { lampOn = false; digitalWrite(LED_BUILTIN, LOW); showPage(); });
+  server.onNotFound([]() { server.send(404, "text/plain", "No such page"); });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+` },
+    { id: "webap", name: "ESP32: its own network, a page that reads a pin", arch: "esp32", code: `// ESP32 as an access point: the board makes its own network (no router), and its
+// page asks for the reading again every second by a script. The page's text is kept
+// whole in a raw string. With Run live the number follows the pin.
+#include <WiFi.h>
+#include <WebServer.h>
+
+WebServer server(80);
+const int SENSOR = 34;                 // an input-only pin with the converter
+
+const char PAGE[] PROGMEM = R"rawliteral(
+<!DOCTYPE html><html><head><title>Reading</title>
+<style>body { font-family: sans-serif; } #v { font-size: 3em; }</style></head>
+<body><h1>Pin 34</h1><p><span id="v">?</span> V</p>
+<script>
+function ask() {
+  fetch('/volts').then(r => r.text()).then(t => { document.getElementById('v').textContent = t; });
+}
+ask(); setInterval(ask, 1000);
+</script></body></html>
+)rawliteral";
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.softAP("Reading", "12345678");
+  Serial.print("Join Reading and open http://");
+  Serial.println(WiFi.softAPIP());
+  server.on("/", []() { server.send_P(200, "text/html", PAGE); });
+  server.on("/volts", []() { server.send(200, "text/plain", String(analogRead(SENSOR) * 3.3 / 4095, 2)); });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+` },
+    { id: "e82web", name: "ESP8266: a web page that switches the lamp", arch: "esp8266", code: `// ESP8266 web server: a page with a button (a form) that switches the board's
+// lamp. The lamp on these boards lights when its pin is LOW. The simulation has a
+// network of its own, and the page shows beside the sketch (Web page).
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+ESP8266WebServer server(80);
+bool lampOn = false;
+
+void showPage() {
+  String page = "<!DOCTYPE html><html><body><h1>The lamp is ";
+  page += lampOn ? "ON" : "OFF";
+  page += "</h1><form action=\\"/set\\" method=\\"POST\\">";
+  page += "<input type=\\"hidden\\" name=\\"lamp\\" value=\\"";
+  page += lampOn ? "0" : "1";
+  page += "\\"><input type=\\"submit\\" value=\\"";
+  page += lampOn ? "Switch off" : "Switch on";
+  page += "\\"></form></body></html>";
+  server.send(200, "text/html", page);
+}
+
+void setLamp() {
+  lampOn = server.arg("lamp") == "1";
+  digitalWrite(LED_BUILTIN, lampOn ? LOW : HIGH);
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, HIGH);
+  WiFi.begin("MyNetwork", "MyPassword");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  Serial.println();
+  Serial.print("Open http://");
+  Serial.println(WiFi.localIP());
+  server.on("/", showPage);
+  server.on("/set", HTTP_POST, setLamp);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+` },
     { id: "r4dac", name: "UNO R4: a sine wave from the DAC", arch: "renesas", code: `// UNO R4: pin A0 is a true analogue output. A 50 Hz sine wave, 0.5 to 4.5 V,
 // from 12-bit steps; A1 reads it back with the 14-bit converter
 void setup() {
@@ -1021,14 +1146,14 @@ void loop() {
   // ---- colours: one pass over the text, a span per token ----
   const KW = new Set("void int long short char float double bool boolean byte word unsigned signed const static volatile struct enum typedef if else for while do switch case default break continue return true false sizeof String uint8_t int8_t uint16_t int16_t uint32_t int32_t uint64_t int64_t size_t Servo Preferences hw_timer_t HIGH LOW INPUT OUTPUT INPUT_PULLUP INPUT_PULLDOWN LED_BUILTIN RISING FALLING CHANGE".split(" "));
   const FN = /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|analogWriteFreq|analogWriteRange|analogWriteResolution|analogReadResolution|analogReference|delay|delayMicroseconds|millis|micros|map|constrain|min|max|abs|random|randomSeed|tone|noTone|ledcAttach|ledcWrite|ledcSetup|ledcAttachPin|dacWrite|analogReadMilliVolts|Serial|attachInterrupt|detachInterrupt|digitalPinToInterrupt|interrupts|noInterrupts|pulseIn|shiftOut|shiftIn|ISR|EEPROM|timerBegin|timerAttachInterrupt|timerAlarm|bitRead|bitSet|bitClear|bitWrite)$/;
-  const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(^[ \t]*#[^\n]*)|(\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+\.?\d*(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
+  const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(\bR"([^()\\\s"]{0,16})\([\s\S]*?(?:\)\3"|(?![\s\S]))|"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(^[ \t]*#[^\n]*)|(\b(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+\.?\d*(?:[eE][-+]?\d+)?)[uUlLfF]*\b)|([A-Za-z_]\w*)/gm;
   const escH = s => s.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
   function highlight(src) {
     let out = "", last = 0, m;
     TOK.lastIndex = 0;
     while ((m = TOK.exec(src))) {
       out += escH(src.slice(last, m.index)); last = m.index + m[0].length;
-      const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "p" : m[4] ? "n" : KW.has(m[5]) ? "k" : FN.test(m[5]) ? "f" : "";
+      const cls = m[1] ? "c" : m[2] ? "s" : m[4] ? "p" : m[5] ? "n" : KW.has(m[6]) ? "k" : FN.test(m[6]) ? "f" : "";
       out += cls ? `<span class="cd-${cls}">${escH(m[0])}</span>` : escH(m[0]);
       if (!m[0].length) TOK.lastIndex++;
     }
@@ -1205,7 +1330,7 @@ void loop() {
     }
 
     // ---- the serial monitor ----
-    function showSerial() { const has = showText(); showPlot(!!has); }
+    function showSerial() { const has = showText(); showPlot(!!has); showWeb(); }
     // the monitor's text and notes; true when a run's output is shown (the plotter can take its place)
     function showText() {
       const pre = $("cd-serial"), note = $("cd-serial-note"), baud = $("cd-baud"); if (!pre) return false;
@@ -1257,6 +1382,7 @@ void loop() {
       if (run.doubt && !run.boot) notes.push(`The real board may not start: ${escH(run.doubt)}.`);
       if (run.ok && run.powered && !run.error && !run.boot) notes.push(`${run.loops ? `loop() ran ${run.loops.toLocaleString("en-US")} time${run.loops === 1 ? "" : "s"}` : run.setup ? "loop() was still in its first pass when the run ended" : "setup() was still running when the run ended"}${restarts(run)}. <button type="button" class="btn" data-act="plot">Show the waveforms</button>`);
       if (run.ok && run.powered && !run.boot) sleepNotes(run, L.on ? null : lastResult).forEach(q => notes.push(q));
+      if (run.web && run.web.up && !run.boot) { const w = run.web; notes.push(`WiFi: ${w.sta ? `joined "${escH(w.ssid)}"` : `its own network "${escH(w.ap)}"`}, the board is at ${escH(w.ip)}${w.server ? (w.listening ? `. <button type="button" class="btn" data-act="web">Show its web page</button>` : ". Its server has not begun yet.") : ""}`); }
       say(notes.join("<br>"), M.stale && !L.on ? "warn" : "");
       if (!L.on || pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40 || !L.scrolled) pre.scrollTop = pre.scrollHeight;
       L.scrolled = true;
@@ -1325,7 +1451,8 @@ void loop() {
     }
     function plotWire() {
       const chart = $("cd-plot-chart");
-      $("btn-cd-plot").addEventListener("click", () => { opts.plot = !opts.plot; save(); PL.cursor = null; syncTools(); showSerial(); });
+      $("btn-cd-plot").addEventListener("click", () => { opts.plot = !opts.plot; if (opts.plot) opts.web = false; save(); PL.cursor = null; syncTools(); showSerial(); });
+      initWeb();
       $("cd-plot-span").value = String(+opts.plotSpan || 0);
       $("cd-plot-span").addEventListener("change", e => { opts.plotSpan = +e.target.value; save(); PL.cursor = null; drawPlot(); });
       $("cd-plot-legend").addEventListener("click", e => {
@@ -1355,6 +1482,129 @@ void loop() {
       if (window.ResizeObserver) new ResizeObserver(() => { if (!$("cd-plot").hidden) drawPlot(); }).observe(chart);
     }
 
+    // ---- the web page: what the sketch's web server (mcu-libs.js net) gives a browser ----
+    // The sketch's answers come with the run's report (run.web.log). The page is shown in a sandboxed frame with no
+    // origin of its own: its scripts run, but reach neither this app nor its storage. A small script put in front
+    // of the page hands its links, forms, fetch() and XMLHttpRequest to this window, which asks the sketch while
+    // Run live is on. Addresses outside the board lead nowhere (the made-up network has no Internet).
+    const WB = { seq: 0, shown: null, token: "", told: new Set(), timer: 0, hops: 0, asked: "", note: "", noteCls: "" };
+    const WEB_BASE = "http://board.invalid";
+    const hasServer = c => !!c && /\b(WebServer|ESP8266WebServer|WiFiServer|NetworkServer)\b/.test(String(c.params.code || ""));
+    const webOf = () => (M.run && M.run.web) || null;
+    // the names the board answers to: a link written with one of them stays on the board
+    const webHosts = () => { const w = webOf(), l = ["192.168.1.50", "192.168.4.1"]; if (w && w.ip) l.push(w.ip); if (w && w.mdns) l.push(String(w.mdns).toLowerCase() + ".local"); return [...new Set(l)]; };
+    const bridge = (token, path, hosts) => `<base href="${WEB_BASE}/"><script>(function(){var T=${JSON.stringify(token)},B=${JSON.stringify(WEB_BASE)},P=${JSON.stringify(path)},O=B,H=${JSON.stringify(hosts || [])};
+function abs(u){try{var a=new URL(u,B+P);if(a.origin!==O&&/^https?:$/.test(a.protocol)&&H.indexOf(a.hostname.toLowerCase())>=0)a=new URL(a.pathname+a.search+a.hash,B);return a}catch(e){return null}}
+function send(m){m.tubecadWeb=T;parent.postMessage(m,"*")}
+function go(method,u,body,type){var a=abs(u);if(!a)return;if(a.origin!==O){send({kind:"ext",url:a.href});return}send({kind:"nav",method:method,url:a.pathname+a.search,body:body||"",type:type||""})}
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a||e.defaultPrevented)return;var h=a.getAttribute("href");if(!h||h.charAt(0)==="#"||/^javascript:/i.test(h))return;e.preventDefault();go("GET",h)},false);
+document.addEventListener("submit",function(e){if(e.defaultPrevented)return;var f=e.target;e.preventDefault();var F=new FormData(f,e.submitter||undefined),d=new URLSearchParams(F).toString(),m=(f.getAttribute("method")||"GET").toUpperCase(),u=f.getAttribute("action")||P,pl=/text\\/plain/i.test(f.getAttribute("enctype")||"");if(m==="GET"){var a=abs(u);if(a){a.search=d;go("GET",a.href)}}else if(pl){var t="";F.forEach(function(v,k){t+=k+"="+v+"\\r\\n"});go("POST",u,t,"text/plain")}else go("POST",u,d)},false);
+var wait={},n=0;
+addEventListener("message",function(e){var d=e.data;if(!d||d.tubecadWeb!==T||!wait[d.rid])return;var w=wait[d.rid];delete wait[d.rid];w(d)});
+function ask(method,u,body,cb,type){var a=abs(u);if(!a||a.origin!==O){setTimeout(function(){cb({status:0,body:"",type:""})},0);return}var rid=++n;wait[rid]=cb;send({kind:"xhr",rid:rid,method:method,url:a.pathname+a.search,body:body==null?"":String(body),type:type||""})}
+window.fetch=function(u,o){o=o||{};if(u&&u.url)u=u.url;return new Promise(function(res,rej){var ct="";try{ct=new Headers(o.headers||{}).get("content-type")||""}catch(e){}if(!ct&&o.body&&typeof o.body==="string"&&!/^[^=&\\s]+=/.test(o.body))ct="text/plain";ask(String(o.method||"GET").toUpperCase(),String(u),o.body,function(d){if(!d.status){rej(new TypeError("Failed to fetch"));return}res(new Response(d.status===204||d.status===304?null:d.body,{status:d.status,headers:{"Content-Type":d.type||"text/plain"}}))},ct)})};
+function X(){this.readyState=0;this.status=0;this.statusText="";this.responseText="";this.response="";this.responseType="";this.timeout=0;this.onreadystatechange=null;this.onload=null;this.onerror=null;this.onloadend=null;this._h={}}
+X.prototype.open=function(m,u){this._m=String(m).toUpperCase();this._u=u;this.readyState=1};
+X.prototype.setRequestHeader=function(k,v){if(/^content-type$/i.test(k))this._ct=String(v)};X.prototype.overrideMimeType=function(){};X.prototype.abort=function(){};
+X.prototype.getResponseHeader=function(k){return /^content-type$/i.test(k)?this._t||null:null};X.prototype.getAllResponseHeaders=function(){return this._t?"content-type: "+this._t+"\\r\\n":""};
+X.prototype.addEventListener=function(k,f){(this._h[k]=this._h[k]||[]).push(f)};X.prototype.removeEventListener=function(k,f){this._h[k]=(this._h[k]||[]).filter(function(g){return g!==f})};
+X.prototype.send=function(b){var x=this;ask(x._m,x._u,b,function(d){x.status=d.status;x.statusText=d.status===200?"OK":"";x._t=d.type;x.responseText=d.body||"";x.response=x.responseType==="json"?(function(){try{return JSON.parse(d.body)}catch(e){return null}})():x.responseText;x.readyState=4;var ok=!!d.status,ev={target:x,currentTarget:x,type:ok?"load":"error"};
+[["onreadystatechange","readystatechange"],[ok?"onload":"onerror",ok?"load":"error"],["onloadend","loadend"]].forEach(function(q){try{if(x[q[0]])x[q[0]](ev);(x._h[q[1]]||[]).forEach(function(f){f.call(x,ev)})}catch(err){setTimeout(function(){throw err},0)}})},x._ct||"")};
+X.UNSENT=0;X.OPENED=1;X.HEADERS_RECEIVED=2;X.LOADING=3;X.DONE=4;X.prototype.UNSENT=0;X.prototype.OPENED=1;X.prototype.DONE=4;
+window.XMLHttpRequest=X;
+function pics(){[].forEach.call(document.querySelectorAll("img[src]"),function(i){var h=i.getAttribute("src");if(!h||/^data:/i.test(h)||i._asked)return;var a=abs(h);if(!a||a.origin!==O)return;i._asked=1;ask("GET",h,"",function(d){if(d.status===200)i.src="data:"+((d.type||"image/svg+xml").split(";")[0])+";charset=utf-8,"+encodeURIComponent(d.body)})})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",pics);else pics();
+})();</scr` + `ipt>`;
+    const webSay = (html, cls) => { const el = $("cd-web-status"); if (el.innerHTML !== html) el.innerHTML = html; el.className = "cd-note" + (cls ? " " + cls : ""); };
+    const HTTP_WORDS = { 200: "OK", 201: "Created", 204: "No Content", 301: "Moved Permanently", 302: "Found", 303: "See Other", 304: "Not Modified", 307: "Temporary Redirect", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed", 500: "Internal Server Error", 503: "Service Unavailable" };
+    const bytesText = n => (n < 1000 ? `${n} byte${n === 1 ? "" : "s"}` : `${(n / 1000).toFixed(n < 10000 ? 1 : 0)} kB`);
+    // a request to the sketch from the page or its address bar; kind "nav" (a page to show) or "xhr" (the page's script asks)
+    function webAsk(kind, method, url, body, rid, type) {
+      const c = current(); if (!c) return false;
+      if (!L.on) {
+        if (kind === "xhr") return false;
+        WB.note = `<span>The page answers while the circuit runs: start it and open ${escH(url)} again.</span> <button type="button" class="btn" data-act="live">▶ Run live</button>`; WB.noteCls = "warn"; showWeb(); return false;
+      }
+      const id = (kind === "xhr" ? "x" : "n") + (++WB.seq) + (kind === "xhr" ? ":" + rid : "");
+      if (kind === "nav") { WB.asked = id; WB.note = `Asking for ${escH(url)}…`; WB.noteCls = ""; clearTimeout(WB.timer); $("cd-web-url").value = url; showWeb(); }
+      post({ op: "http", id: c.id, q: { id, method, url, body: body || "", type: body ? (type && /^[\w.+/-]+(;[^\n]{0,40})?$/.test(type) ? type : "application/x-www-form-urlencoded") : "" } });
+      return true;
+    }
+    // the page of one answer into the frame
+    function webRender(e) {
+      const f = $("cd-web-view"), type = String(e.type || "").toLowerCase();
+      WB.token = Math.random().toString(36).slice(2) + Date.now().toString(36); WB.from = WB.seq;   // answers to the page before stay away from this one
+      clearTimeout(WB.timer);
+      const path = e.url.split("?")[0];
+      let body = e.body || "", doc;
+      if (e.error && !body) doc = "";
+      else if (/html/.test(type) || (!type && /<\s*(html|body|h1|p|a|div)\b/i.test(body))) {
+        // a page that asks to be loaded again (meta refresh): done here, in the run's time
+        const m = /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*>/i.exec(body);
+        if (m) {
+          const c = /content\s*=\s*["']?\s*(\d+(?:\.\d+)?)\s*(?:[;,]\s*url\s*=\s*['"]?([^"'>\s]+))?/i.exec(m[0]);
+          body = body.replace(m[0], "");
+          if (c && L.on) { const tok = WB.token, to = c[2] ? (() => { try { const u = new URL(c[2], WEB_BASE + path); return u.origin === WEB_BASE ? u.pathname + u.search : null; } catch (x) { return null; } })() : e.url; if (to) WB.timer = setTimeout(() => { if (WB.token === tok && L.on && opts.web && !$("cd-pane").hidden) webAsk("nav", "GET", to); }, Math.max(0.5, +c[1]) * 1000); }
+        }
+        const br = bridge(WB.token, path, webHosts()), h = /<head[^>]*>/i.exec(body);
+        doc = h ? body.slice(0, h.index + h[0].length) + br + body.slice(h.index + h[0].length) : br + body;
+      } else doc = `<pre style="font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:8px">${escH(body)}</pre>`;
+      f.srcdoc = `<!doctype html>${doc}`;
+    }
+    function showWeb() {
+      const btn = $("btn-cd-web"), box = $("cd-web"); if (!btn) return;
+      const c = current(), w = webOf(), can = !!w || hasServer(c);
+      btn.hidden = !can;
+      const on = !!opts.web && can;
+      btn.setAttribute("aria-pressed", String(on)); btn.classList.toggle("active", on);
+      $("cd-ser-box").classList.toggle("webbing", on); box.hidden = !on;
+      const head = document.querySelector("#cd-ser-box .cd-side-head b"); if (head) head.textContent = on ? "Web page" : "Serial monitor";
+      $("cd-ser-box").setAttribute("aria-label", on ? "Web page" : "Serial monitor");
+      if (!on) { clearTimeout(WB.timer); return; }
+      // the monitor's own controls make way
+      ["cd-baud", "cd-times-wrap", "btn-cd-copy", "cd-who", "cd-plot-span"].forEach(id => { const el = $(id); if (el) { if (id === "cd-baud") el.textContent = ""; else el.hidden = true; } });
+      $("cd-web-host").textContent = `http://${w && w.ip ? w.ip : "192.168.1.50"}${w && w.port && w.port !== 80 ? ":" + w.port : ""}`;
+      const log = w ? w.log : [];
+      // the page's own requests: each answer back to its script, once
+      log.forEach(e => { const m = /^x(\d+):(\d+)$/.exec(String(e.id)); if (!m || WB.told.has(e.id)) return; if (+m[1] <= (WB.from || 0)) return; WB.told.add(e.id); const f = $("cd-web-view"); if (f.contentWindow) f.contentWindow.postMessage({ tubecadWeb: WB.token, rid: +m[2], status: e.status, type: e.type || "", body: e.body || "" }, "*"); });
+      const pages = log.filter(e => !/^x\d+:/.test(String(e.id))), e = pages[pages.length - 1] || null;
+      // a live run: the first page is asked for as soon as the server listens
+      if (L.on && w && w.up && w.listening && !pages.length && WB.auto !== L.gen) { WB.auto = L.gen; WB.hops = 0; webAsk("nav", "GET", "/"); return; }
+      const key = e ? `${e.id}@${e.t}` : null;
+      if (key !== WB.shown) {
+        WB.shown = key;
+        if (e) {
+          // a redirect is followed, as a browser does (while the run goes on)
+          const redirect = e.status >= 301 && e.status <= 308 && e.status !== 304 && e.location;
+          if (redirect && L.on && WB.hops < 5) { WB.hops++; let to = null; try { const u = new URL(e.location, WEB_BASE + e.url.split("?")[0]); to = u.origin === WEB_BASE ? u.pathname + u.search : null; } catch (x) { to = null; } if (to) { webAsk("nav", "GET", to); return; } }
+          WB.hops = 0; WB.note = ""; $("cd-web-url").value = e.url;
+          webRender(e);
+        } else $("cd-web-view").srcdoc = "";
+      }
+      const scr = e && /<script\b/i.test(e.body || "");
+      if (WB.note) webSay(WB.note, WB.noteCls);
+      else if (e && e.error) webSay(`No page for ${escH(e.url)}: ${escH(e.error)}.`, "bad");
+      else if (e) webSay(`<span>${escH(e.method)} ${escH(e.url)} at ${fmtT(e.t)}: ${e.status} ${HTTP_WORDS[e.status] || ""} · ${escH((e.type || "no type").split(";")[0])} · ${bytesText((e.body || "").length)} · answered in ${fmtT(Math.max(0, e.tr - e.t))}${e.status >= 301 && e.status <= 308 && e.location ? ` · it sends the browser on to ${escH(e.location)}` : ""}${L.on ? "" : "."}</span>${L.on ? "" : ` <span>Its links and forms ask the sketch while the circuit runs:</span> <button type="button" class="btn" data-act="live">▶ Run live</button>`}${scr && !L.on ? " <span>The page's script asks the sketch then, too.</span>" : ""}`, e.status >= 400 ? "warn" : "");
+      else if (!M.run) webSay(`Nothing yet. ▶ Run sketch shows the first page the sketch's server gives; with ▶ Run live the page's links, buttons and forms work. <a href="help.html#sim-mcu-web" target="_blank" rel="noopener">How it works</a>`);
+      else if (!w) webSay(M.run.error ? "The sketch stopped before its server answered." : "The sketch has not started its WiFi in this run.", "warn");
+      else if (!w.up) webSay(w.wifi ? "The board has not joined the network yet." : "The sketch has not called WiFi.begin(name, password) or WiFi.softAP(name), so the board is on no network.", "warn");
+      else if (!w.listening) webSay("The board is on the network, but its server has not begun: call server.begin() in setup().", "warn");
+      else webSay(L.on ? `The server listens at ${escH(w.ip)}${w.mdns ? ` (${escH(w.mdns)}.local)` : ""}. Press Open to ask for the page.` : "The server listens, but no page was asked for in this run.");
+    }
+    const fmtT = t => (t < 1e-3 ? `${Math.round(t * 1e6)} µs` : t < 1 ? `${+(t * 1e3).toPrecision(3)} ms` : `${+t.toFixed(2)} s`);
+    function initWeb() {
+      $("btn-cd-web").addEventListener("click", () => { opts.web = !opts.web; if (opts.web) opts.plot = false; save(); syncTools(); showSerial(); });
+      $("cd-web-form").addEventListener("submit", e => { e.preventDefault(); let u = $("cd-web-url").value.trim() || "/"; u = u.replace(/^https?:\/\/[^/]*/i, ""); if (u[0] !== "/") u = "/" + u; WB.hops = 0; webAsk("nav", "GET", u); });
+      $("cd-web-status").addEventListener("click", e => { const a = e.target.closest("[data-act=live]"); if (a && !L.on && !L.starting) { WB.note = ""; toggleLive(); } });
+      window.addEventListener("message", e => {
+        const f = $("cd-web-view"), d = e.data;
+        if (!f || e.source !== f.contentWindow || !d || d.tubecadWeb !== WB.token) return;
+        if (d.kind === "nav") { WB.hops = 0; webAsk("nav", String(d.method || "GET").toUpperCase(), String(d.url || "/").slice(0, 2000), String(d.body || "").slice(0, 20000), 0, String(d.type || "")); }
+        else if (d.kind === "xhr") { if (!webAsk("xhr", String(d.method || "GET").toUpperCase(), String(d.url || "/").slice(0, 2000), String(d.body || "").slice(0, 20000), d.rid | 0, String(d.type || ""))) f.contentWindow.postMessage({ tubecadWeb: WB.token, rid: d.rid | 0, status: 0, type: "", body: "" }, "*"); }
+        else if (d.kind === "ext") { WB.note = `That link leaves the board (${escH(String(d.url).slice(0, 120))}): the simulated network has no Internet behind it.`; WB.noteCls = "warn"; showWeb(); }
+      });
+    }
+
     // ---- test scripts (mcu-test.js): what a hand does on the bench and what should follow, run as one Transient ----
     // The script is kept with the board (params.test). TS.rows: the last run's verdicts; stale: the sketch,
     // the circuit or the script changed since.
@@ -1372,6 +1622,12 @@ void loop() {
         const b = a.board ? partBy(a.board) : current();
         if (!b || b.type !== "mcu") return `No board ${a.board} on the sheet${boards().length ? ": the boards are " + boards().map(desig).join(", ") : ""}`;
         out.serial.push({ id: b.id, text: a.text }); return null;
+      }
+      if (a.kind === "http") {
+        const b = a.board ? partBy(a.board) : current();
+        if (!b || b.type !== "mcu") return `No board ${a.board} on the sheet${boards().length ? ": the boards are " + boards().map(desig).join(", ") : ""}`;
+        if (!hasServer(b)) return `${desig(b)}'s sketch starts no web server: a page comes from WebServer or WiFiServer on an ESP32 or ESP8266 board`;
+        out.http.push({ id: b.id, q: { id: "t" + a.line, method: a.method, url: a.url, body: a.body || "" } }); return null;
       }
       const c = partBy(a.part);
       if (!c) { const can = listOf(k => k.type === "pot" || k.type === "encoder" || k.type === "irremote" || isSwitch(k)); return `No part ${a.part} on the sheet${can ? `. The ones a test can move: ${can}` : ""}`; }
@@ -1422,12 +1678,12 @@ void loop() {
       try {
         let prev = buildNetlist().elements;
         for (let i = 0; i < acts.length;) {
-          const t = acts[i].t, ev = { t, list: [], serial: [] };
+          const t = acts[i].t, ev = { t, list: [], serial: [], http: [] };
           for (; i < acts.length && acts[i].t === t; i++) { const msg = testAct(acts[i], ev); if (msg && !errors.some(e => e.line === acts[i].line)) errors.push({ line: acts[i].line, msg }); }
           const els = buildNetlist().elements, list = nlDiff(prev, els);
           if (list === null) { errors.push({ line: acts[i - 1].line, msg: "This step changes the circuit itself, not a control's place: a test can press, switch and turn what a hand can" }); break; }
           ev.list = list; prev = els;
-          if (ev.list.length || ev.serial.length) events.push(ev);
+          if (ev.list.length || ev.serial.length || ev.http.length) events.push(ev);
         }
       } finally { keep.forEach(([k, p]) => { k.params = p; }); }
       return { events, errors };
@@ -1478,6 +1734,13 @@ void loop() {
         const b = s.board ? partBy(s.board) : current();
         if (!b || b.type !== "mcu" || !r.mcu || !r.mcu[b.id]) return { error: `No board ${s.board || ""} in this run`.replace("  ", " ") };
         return { serial: r.mcu[b.id].serial };
+      }
+      if (s.what === "page") {
+        const b = s.board ? partBy(s.board) : current();
+        if (!b || b.type !== "mcu" || !r.mcu || !r.mcu[b.id]) return { error: `No board ${s.board || ""} in this run`.replace("  ", " ") };
+        const w = r.mcu[b.id].web;
+        if (!w) return { error: `${desig(b)}'s sketch has no web server to ask` };
+        return { web: w.log.filter(e => !/^x\d+:/.test(String(e.id))).slice().sort((x, y) => x.tr - y.tr), listening: w.listening };
       }
       if (s.what === "value") {
         const v = transient.evalTrace(s.expr);
@@ -1552,7 +1815,7 @@ void loop() {
         P.steps.forEach(q => {
           if (q.kind !== "expect") return; let msg = "";
           if (q.what === "state") msg = testSubject(q).error || "";
-          else if (q.what === "serial" && q.board) { const b = partBy(q.board); if (!b || b.type !== "mcu") msg = `No board ${q.board} on the sheet: the boards are ${boards().map(desig).join(", ")}`; }
+          else if ((q.what === "serial" || q.what === "page") && q.board) { const b = partBy(q.board); if (!b || b.type !== "mcu") msg = `No board ${q.board} on the sheet: the boards are ${boards().map(desig).join(", ")}`; }
           if (msg) TS.errors.push({ line: q.line, msg });
         });
         TS.errors.sort((a, b) => a.line - b.line);
@@ -1599,6 +1862,7 @@ void loop() {
       used.forEach(q => out.push(`# at ${t} s: expect ${q.key} high`));
       const net = netsOf(c)[0]; if (net) out.push(`# at ${t} s: expect V(${net.net}) > 2.5 V`);
       if (/Serial\.print/.test(String(c.params.code || ""))) out.push(`# by ${t} s: expect serial "text the sketch prints"`);
+      if (hasServer(c)) out.push(`# at 2 s: open /`, `# by 3 s: expect page "text of the page"`);
       if (out.length === 3) out.push(`# at 1 s: expect D13 high`);
       return out.join("\n") + "\n";
     }
@@ -1707,7 +1971,8 @@ void loop() {
           <div class="cd-side">
            <div class="cd-box" id="cd-ser-box" role="region" aria-label="Serial monitor">
             <div class="cd-side-head"><b>Serial monitor</b><select id="cd-who" class="tol-sel" title="Whose output is shown: the board in the editor, or every board's in the order it was printed" aria-label="Whose output" hidden><option value="one">This board</option><option value="all">All boards</option></select><span id="cd-baud" class="muted"></span>
-              <button type="button" class="btn toggle" id="btn-cd-plot" aria-pressed="false" title="Serial plotter: the numbers the sketch prints, drawn as curves over the run's time. Press again for the text">Plotter</button><span class="cd-grow"></span>
+              <button type="button" class="btn toggle" id="btn-cd-plot" aria-pressed="false" title="Serial plotter: the numbers the sketch prints, drawn as curves over the run's time. Press again for the text">Plotter</button>
+              <button type="button" class="btn toggle" id="btn-cd-web" aria-pressed="false" title="The page the sketch's web server gives a browser. With Run live on, its links, buttons and forms ask the sketch. Press again for the text" hidden>Web page</button><span class="cd-grow"></span>
               <select id="cd-plot-span" class="tol-sel" title="How much of the run the plot shows" aria-label="Time shown" hidden><option value="0">Whole run</option><option value="10">Last 10 s</option><option value="2">Last 2 s</option></select>
               <label id="cd-times-wrap" title="The simulation's time in front of each line" hidden><input type="checkbox" id="cd-times"> Time of each line</label>
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
@@ -1718,6 +1983,14 @@ void loop() {
               <div id="cd-plot-legend" role="group" aria-label="Curves: press one to hide or show it"></div>
               <div id="cd-plot-chart" tabindex="0" role="group" aria-label="Plot of the printed numbers. Left and right arrows step through the points, Esc lets go" aria-describedby="cd-plot-read"></div>
               <div id="cd-plot-read" class="muted" role="status" aria-live="polite"></div>
+            </div>
+            <div id="cd-web" hidden>
+              <form id="cd-web-form" class="cd-web-bar" autocomplete="off">
+                <label for="cd-web-url" id="cd-web-host">http://192.168.1.50</label><input type="text" id="cd-web-url" value="/" spellcheck="false" autocapitalize="off" aria-describedby="cd-web-status">
+                <button type="submit" class="btn" id="btn-cd-web-go" title="Ask the sketch's web server for this address (Run live has to be on)">Open</button>
+              </form>
+              <div id="cd-web-status" class="cd-note" role="status" aria-live="polite"></div>
+              <iframe id="cd-web-view" title="The page the sketch serves" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
             </div>
             <form id="cd-send-form" class="cd-send" autocomplete="off">
               <label for="cd-send">To the sketch</label><input type="text" id="cd-send" aria-describedby="cd-send-hint" spellcheck="false" autocapitalize="off" disabled>
@@ -1784,7 +2057,7 @@ void loop() {
       host.addEventListener("click", e => {
         const tab = e.target.closest(".cd-tab"); if (tab) { if (tab.dataset.id !== M.id) { pick(tab.dataset.id); sync(true); } return; }
         const p = e.target.closest(".cd-prob"); if (p) { const q = M.problems[+p.dataset.k]; if (q && q.line) gotoLine(q.line); return; }
-        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "consts") { $("cd-undo").innerHTML = ""; addConsts(); } else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
+        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "web") { const b = $("btn-cd-web"); if (b && !b.hidden && !opts.web) b.click(); } else if (a.dataset.act === "consts") { $("cd-undo").innerHTML = ""; addConsts(); } else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
@@ -1944,7 +2217,7 @@ void loop() {
     // lamps (McuState), the LEDs and relays (S.live, read by cad-anim.js), and a switch, button or pot moved on
     // the sheet changes its resistance in the running circuit. The Transient tab draws the last seconds.
     const LIVE_WIN = 5, LIVE_POINTS = 60000, LIVE_CHARS = 200000;
-    const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
+    const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), web: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
     S.live = { on: false, leds: new Map(), relays: new Map(), parts: new Map(), disp: new Map() };
     root.McuState.shown = () => L.on || !!(S.anim && S.anim.on);
     const post = msg => new Promise(res => { const seq = ++L.seq; L.wait.set(seq, res); L.worker.postMessage(Object.assign({ kind: "live", seq }, msg)); });
@@ -1962,7 +2235,7 @@ void loop() {
       try { L.worker = new Worker(workerUrl); } catch (e) { setStatus("error", "Run live could not start its worker"); return; }
       L.worker.onmessage = e => { const res = L.wait.get(e.data.seq); if (res) { L.wait.delete(e.data.seq); res(e.data.result); } };
       L.worker.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stopLive("the engine stopped" + (e && e.message ? ": " + e.message : ""), true); };
-      Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
+      Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), web: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
       // what lights by its current: each LED's (neon's) sense resistor
       L.glow = [];
       S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon" || k.type === "buzzer") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" || k.type === "buzzer" }); });
@@ -2026,6 +2299,8 @@ void loop() {
         while (acc.size > LIVE_CHARS && acc.list.length > 1) acc.size -= acc.list.shift().s.length;
         root.McuState.set(id, rep.pins);
         rep.serial = acc.list;
+        // what the web server answered so far (the run hands out each answer once)
+        if (rep.web) { let wl = L.web.get(id); if (!wl) L.web.set(id, wl = []); rep.web.log.forEach(q => wl.push(q)); if (wl.length > 80) wl.splice(0, wl.length - 80); rep.web.log = wl; }
       });
       const c = current();
       if (c && r.mcu && r.mcu[c.id]) M.run = r.mcu[c.id];

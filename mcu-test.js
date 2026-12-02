@@ -10,6 +10,8 @@
      at 5 s: expect V(OUT) > 2.5 V        any expression the Transient tab plots, compared with a value
      at 5 s: expect V(OUT) = 3.3 V ± 0.1
      by 6 s: expect serial "Done"         by: at some time up to then (at: at that very time)
+     at 2 s: open /led/on                 a page asked of the board's web server (post /name "n=amp": a form sent)
+     by 3 s: expect page "LED is ON"      text in the server's answer (at: in the last answer by then)
      after 0.5 s: release SB1             after: counted from the step before
      # a note
 
@@ -59,9 +61,18 @@
     }
     if ((m = /^send\s+(raw\s+)?"((?:[^"\\]|\\.)*)"(?:\s+to\s+(\S+))?$/i.exec(s))) { const o = { kind: "send", text: unq(m[2]) + (m[1] ? "" : "\n") }; if (m[3]) o.board = m[3]; return o; }
     if (/^send\b/i.test(s)) return { error: 'Put the text in quotes: send "start"' };
+    // a web page asked of the board's server: open /led/on, post /name "n=amp" (on A1: of that board)
+    if ((m = /^(open|get|post)\s+(?:https?:\/\/[^/\s]+)?(\/\S*)(?:\s+"((?:[^"\\]|\\.)*)")?(?:\s+on\s+(\S+))?$/i.exec(s))) {
+      const post = m[1].toLowerCase() === "post";
+      if (m[3] !== undefined && !post) return { error: 'The text in quotes is a form\'s fields and goes with post: post /name "n=amp"; with open, put them in the address: open /set?n=amp' };
+      const o = { kind: "http", method: post ? "POST" : "GET", url: m[2], body: post && m[3] !== undefined ? unq(m[3]) : "" }; if (m[4]) o.board = m[4]; return o;
+    }
+    if (/^(open|get|post)\b/i.test(s)) return { error: 'Give the page\'s address, from the slash on: open /led/on, or post /name "n=amp"' };
     if ((m = /^expect\s+(.+)$/i.exec(s))) {
       const e = m[1].trim(); let q;
       if ((q = /^serial(?:\s+of\s+(\S+))?\s+"((?:[^"\\]|\\.)*)"$/i.exec(e))) { const o = { kind: "expect", what: "serial", text: unq(q[2]) }; if (!o.text) return { error: "Say what text to look for between the quotes" }; if (q[1]) o.board = q[1]; return o; }
+      if ((q = /^page(?:\s+of\s+(\S+))?\s+"((?:[^"\\]|\\.)*)"$/i.exec(e))) { const o = { kind: "expect", what: "page", text: unq(q[2]) }; if (!o.text) return { error: "Say what text to look for between the quotes" }; if (q[1]) o.board = q[1]; return o; }
+      if (/^page\b/i.test(e)) return { error: 'Put the text to look for in quotes: expect page "LED is ON"' };
       if (/^serial\b/i.test(e)) return { error: 'Put the text to look for in quotes: expect serial "Ready"' };
       if ((q = /^(\S+)\s+(?:is\s+)?(on|off|high|low|lit|dark|closed|open|pressed|released)$/i.exec(e))) return { kind: "expect", what: "state", name: q[1], state: q[2].toLowerCase(), want: STATES[q[2].toLowerCase()] };
       if ((q = /^(.+?)\s*(>=|<=|==|=|>|<|≥|≤)\s*(.+?)(?:\s*(?:±|\+-|\+\/-)\s*(.+))?$/.exec(e))) {
@@ -70,7 +81,7 @@
         if (q[4]) { const tol = /%\s*$/.test(q[4]) ? { v: Math.abs(v.v) * parseFloat(q[4]) / 100 } : quantity(q[4]); if (!tol || !(tol.v >= 0)) return { error: `"${q[4]}" is not a tolerance (± 0.1, ± 50 mV, ± 5 %)` }; if (op !== "=") return { error: "A tolerance (±) goes with =" }; o.tol = tol.v; }
         return o;
       }
-      return { error: "Say what to expect: K1 on, D13 high, HL1 lit, V(OUT) > 2.5 V, or serial \"text\"" };
+      return { error: "Say what to expect: K1 on, D13 high, HL1 lit, V(OUT) > 2.5 V, serial \"text\", or page \"text\"" };
     }
     return { error: `"${s.split(/\s+/)[0]}" is not a step: use press, release, set, turn, send or expect` };
   }
@@ -98,7 +109,7 @@
         const w = m[1].toLowerCase(); timed = true;
         if (w === "after") t = prev + v; else if (w === "within") { t = prev + v; how = "by"; } else { t = v; how = w; }
         rest = m[3];
-        if (!rest) { errors.push({ line, msg: "Say what happens then: press, release, set, turn, send or expect" }); return; }
+        if (!rest) { errors.push({ line, msg: "Say what happens then: press, release, set, turn, send, open or expect" }); return; }
       } else if (/^(at|by|after|within)\b/i.test(s)) { errors.push({ line, msg: "A time goes after it: at 2 s: press SB1" }); return; }
       const a = action(rest);
       if (a.error) { errors.push({ line, msg: a.error }); return; }
@@ -156,6 +167,8 @@
     return unit ? s + unit : s.replace(/ $/, "").replace(/ (µ|m|k|M)$/, (x, p) => `e${{ "µ": -6, m: -3, k: 3, M: 6 }[p]}`);
   };
 
+  // a page's text as it reads: no tags, title, scripts or styles, spaces run together
+  const plain = b => b.replace(/<(script|style|title)\b[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   // probe(step) gives a check its signal: { t, y, step?, unit?, names?: [word for 0, word for 1] }, for serial
   // { serial: [{ t, s }] }, or { error }. tRun: how far the run went. Returns a row a step:
   // { line, kind, ok (true, false, or null for an action), t, text, got, when? }
@@ -179,6 +192,18 @@
         if (row.ok) { row.when = when; row.got = `printed at ${fmtT(when)}`; }
         else if (when !== null) { row.when = when; row.got = `not yet: it was printed at ${fmtT(when)}`; }
         else { const upto = all.slice(0, marks.length ? all.length : 0).trim().split(/\r?\n/).filter(Boolean); row.got = upto.length ? `never printed in this run; the last line was "${upto[upto.length - 1].slice(0, 60)}"` : "never printed: the sketch printed nothing in this run"; }
+        return row;
+      }
+      if (s.what === "page") {
+        // the answers the board's server gave up to then: "at" reads the last one, "by" any of them
+        const got = (p.web || []).filter(e => e.tr <= T * (1 + 1e-9)), has = e => { const b = String(e.body || ""); return b.includes(s.text) || plain(b).includes(s.text); };
+        const last = got[got.length - 1], hit = s.how === "by" ? got.find(has) : last && has(last) ? last : null;
+        row.ok = !!hit;
+        if (hit) { row.when = hit.tr; row.got = `in the answer to ${hit.method} ${hit.url} at ${fmtT(hit.tr)}`; }
+        else if (!(p.web || []).length) row.got = p.listening === false ? "no page: the sketch's server was not listening" : "no page was asked for: put an open step before it (at 2 s: open /)";
+        else if (!last) row.got = `no answer yet: the first one came at ${fmtT(p.web[0].tr)}`;
+        else if (last.error) row.got = `${last.method} ${last.url} got no page: ${last.error}`;
+        else { const later = (p.web || []).find(e => e.tr > T && has(e)); row.got = `${last.method} ${last.url} answered ${last.status}: "${plain(String(last.body || "")).slice(0, 60)}"` + (later ? `; it is there only from ${fmtT(later.tr)}` : ""); if (later) row.when = later.tr; }
         return row;
       }
       const sig = p, names = p.names || ["off", "on"];
@@ -205,5 +230,5 @@
     });
   }
 
-  root.McuTest = { parse, action, actions, judge, at, firstTrue, quantity, time, fmtT, num, STATES };
+  root.McuTest = { parse, action, actions, judge, plain, at, firstTrue, quantity, time, fmtT, num, STATES };
 })(typeof window !== "undefined" ? window : globalThis);

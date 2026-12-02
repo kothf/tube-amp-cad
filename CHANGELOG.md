@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.309.0] - 2026-12-02
+
+### Added
+- **WiFi on a made-up network.** On the ESP32 and ESP8266 boards `WiFi.begin()` joins a simulated network with any
+  name and password (the board is at 192.168.1.50), and `WiFi.softAP()` makes the board its own access point at
+  192.168.4.1. `WebServer` / `ESP8266WebServer` (`on()`, `onNotFound()`, `handleClient()`, `send()`, `send_P()`,
+  `sendContent()`, `sendHeader()`, `arg()`, `hasArg()`, `pathArg()` with `UriBraces`, `UriGlob`, `UriRegex`) and the
+  bare `WiFiServer` with its `WiFiClient` run as written, `MDNS` takes its name. There is no Internet behind the
+  network. With WiFi on the board takes its radio's current too.
+- **Web page** in the Code tab, beside Plotter: the page the sketch's server gives, shown as a browser would. After
+  *Run sketch* it is the first page (the run asks for `/` itself); with *Run live* the page's links, buttons and
+  forms ask the sketch, redirects and pages that reload themselves are followed, and the page's own scripts reach
+  the sketch with `fetch()` and `XMLHttpRequest`. An address field opens any other page; each answer shows its
+  time, status, type and size. A request the sketch never takes up fails after 5 s with the reason.
+- **Pages in test scripts:** `at 2 s: open /led/on`, `post /name "n=amp"`, and `expect page "LED is ON"`.
+- **In sketches:** raw strings (`R"rawliteral( … )rawliteral"`), lambdas without arguments (`[]() { … }`) and
+  function names as arguments of a library's methods, `PROGMEM` after an array's name, `StreamString`, `rand()`,
+  `String.printf()`, and the ESP32's `log_e()` family.
+- **Examples:** *ESP32: a web page that switches the lamp*, *ESP32: its own network, a page that reads a pin*,
+  *ESP8266: a web page that switches the lamp*.
+
+### Changed
+- `#include <WiFi.h>` on an ESP board no longer brings the note that WiFi does nothing; `HTTPClient` and `WiFiUDP`
+  still answer 0 and say so.
+
 ## [3.308.0] - 2026-12-02
 
 ### Added
