@@ -802,6 +802,12 @@ the circuit that was on the sheet.
     line of help, your own functions and variables; *Pin names* writes the
     `const int … = …;` lines for every wired pin, and a constant that no
     longer matches the wiring gets a warning (*Pin names* puts it right);
+  - a sketch from the circuit (*From circuit*): a constant and the right
+    `pinMode` for every wired pin, the libraries and objects of the modules
+    and bus chips, the outputs switched off, and a `loop()` that prints what
+    the inputs read; an LED's or a transistor stage's active level, a
+    button's pull-up or pull-down and an NTC divider's values are taken from
+    the wiring, and what does not fit is said in `// NOTE:` lines;
   - a pin planner (*Pins*): every pin of the board with what it can do, what
     the circuit wires to it and what the sketch uses it for (found by a dry
     run of the sketch, so pins worked out in the code count too); conflicts

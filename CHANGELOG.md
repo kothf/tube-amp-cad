@@ -6,6 +6,32 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Sketch from the circuit** in the Code tab (*From circuit*): a sketch
+  written for what is wired to the board. Every wired pin gets a constant
+  (named after its net, else after the part: `LED`, `BUTTON`, `RELAY`) and
+  the right `pinMode`; modules get their libraries and objects (Servo,
+  IRremote, LiquidCrystal and LiquidCrystal_I2C, the Adafruit OLED and Nokia
+  displays, L298N, Stepper, AccelStepper, OneWire with DallasTemperature,
+  INA219, ADS1115, MCP4725, and helpers for the PT2258, PGA2311, MCP4131
+  and 74HC595); the outputs start switched off and `loop()` prints what the
+  inputs read, so a first run shows that the wiring works. The active level
+  of an LED or of a transistor stage (NPN, PNP, MOSFET, two stages, a
+  follower), a button's pull-up or pull-down, an NTC divider's values and
+  the bus chips' addresses are taken from the wiring. What does not fit is
+  said in `// NOTE:` lines at the top (a button that needs a pull-down, an
+  output on an input-only pin, I²C on the wrong pins, no 4.7 kΩ on a 1-Wire
+  line). The sketch that was there comes back with one press. Fixed rules,
+  no AI: the same circuit always gives the same sketch.
+
+### Fixed
+
+- A sketch that calls `Wire.begin(SDA, SCL)` on an ESP32 and then starts an
+  SSD1306 or SH1106 display kept the display on the default I²C pins in the
+  simulation: the display's `begin()` started the bus again. It now leaves a
+  bus that is already running on its pins, as the real library does.
+
 ## [3.299.0] - 2026-12-02
 
 ### Added

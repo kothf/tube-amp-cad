@@ -1551,6 +1551,28 @@ void loop() {
       post({ op: "serial", id: c.id, text }).then(r => { if (r && r.ok === false) setStatus("warn", `${desig(c)}: the sketch is not running, so the text was not taken`); });
       el.value = ""; el.focus();
     }
+    // Sketch from circuit: what is wired to the board's pins, written as a sketch to fill in (mcu-skeleton.js)
+    function circuitOf(c) {
+      const data = aiParts(), byId = new Map(S.comps.map(k => [k.id, k]));
+      const info = k => (k.type === "resistor" ? { r: parseEng(k.params.r) } : k.type === "thermistor" ? (m => ({ r25: m.r25, b: m.b }))(CadLib.ntcSensor(k)) : k.type === "acs712" ? { sens: CadLib.acsModel(k).sens }
+        : k.type === "stepper" ? { per: CadLib.stepperModel(k).per } : k.type === "buzzer" ? { active: !!CadLib.buzzerModel(k).active } : k.type === "lcd" ? (m => (m ? { kind: m.kind, ctl: m.ctl, cols: m.cols, rows: m.rows, w: m.w, h: m.h, title: m.title } : undefined))(CadLib.lcdModel(k)) : undefined);
+      return { own: c.id, ref: desig(c), rails: data.rails, named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
+    }
+    const skeletonOf = c => McuSkeleton.make(boardOf(c), circuitOf(c));
+    function writeSkeleton() {
+      const c = current(); if (!c) return;
+      flush();
+      const out = skeletonOf(c), was = String(c.params.code || "");
+      if (!out.pins) { setStatus("warn", `${desig(c)}: nothing is wired to its pins yet. Wire the parts to the board first, and the sketch is written from that`); return; }
+      if (was === out.code) { setStatus("ok", `${desig(c)}: the sketch is already the one written from the circuit`); return; }
+      c.params.code = out.code; M.stale = !!M.run; commit(); sync(true);
+      M.undo = { id: c.id, code: was };
+      const n = out.found.length, left = out.unknown.length, notes = out.notes.length;
+      const said = `Sketch written from the circuit: ${out.pins} wired pin${out.pins === 1 ? "" : "s"}${left ? `, ${left} not recognised` : ""}${notes ? `, ${notes} note${notes === 1 ? "" : "s"} at its top` : ""}`;
+      $("cd-undo").innerHTML = `${escH(said)}. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
+      setStatus(notes || left ? "warn" : "ok", `${desig(c)}: ${said.replace(/^S/, "s")} (Ctrl+Z brings the old one back)`);
+      void n; gotoLine(1);
+    }
     // Pin names: a constant for each named net on the board's pins, written under the sketch's header
     function addConsts() {
       const c = current(); if (!c) return;
@@ -1770,6 +1792,7 @@ void loop() {
       const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file"), pc = $("btn-cd-consts");
       if (pc) pc.addEventListener("click", addConsts);
       const pp = $("btn-cd-pins"); if (pp) pp.addEventListener("click", () => togglePins());
+      const sk = $("btn-cd-skel"); if (sk) sk.addEventListener("click", writeSkeleton);
       const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
       if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
@@ -1782,7 +1805,7 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
+    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;
