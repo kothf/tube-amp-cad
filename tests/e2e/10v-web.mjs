@@ -47,6 +47,9 @@ const live = async on => { if ((await cad.evaluate(() => TubeCAD.mcu().live.on))
   const a = await ui(), serial = await cad.evaluate(() => TubeCAD.mcu().state.run.serial.map(q => q.s).join(""));
   check(/Open http:\/\/192\.168\.1\.50/.test(serial), `the sketch joins the network and prints its address (${serial.trim().split("\n").pop()})`);
   check(/WiFi: joined "MyNetwork", the board is at 192\.168\.1\.50/.test(a.note.replace(/<[^>]+>/g, "")) && /data-act="web"/.test(a.note), "the Serial monitor's note says where the board is and offers its page");
+  // (an earlier part may have left the Test script pane or the plotter open: the note shows with the monitor's text)
+  if (await cad.evaluate(() => !document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-test-close"); await cad.waitForTimeout(200); }
+  if (await cad.evaluate(() => document.getElementById("btn-cd-plot").getAttribute("aria-pressed") === "true")) { await cad.click("#btn-cd-plot"); await cad.waitForTimeout(200); }
   await cad.click("#cd-serial-note [data-act=web]"); await cad.waitForTimeout(500);
   const b = await ui(), st = await status(), tx = await page();
   check(b.on && b.box && b.head === "Web page" && b.host === "http://192.168.1.50" && !b.serial, `Web page takes the monitor's place (${b.head}, ${b.host})`);
