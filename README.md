@@ -811,6 +811,14 @@ the circuit that was on the sheet.
     the last values that hides curves, a read-out under the pointer or the
     arrow keys, the last 10 s or 2 s, *Copy numbers* as CSV, and live curves
     under *Run live*;
+  - test scripts (*Test script*): what a hand does on the bench and what should
+    follow, a step a line (`at 2 s: press SB1 for 0.2 s`,
+    `by 5 s: expect K1 on`, `set RP1 to 80 %`, `turn SE1 2 right`,
+    `send "start"`, `expect HL1 lit`, `expect D13 high`,
+    `expect V(OUT) > 2.5 V`, `expect serial "Done"`), run as one Transient
+    and judged a line, with what was there when a check fails and when it
+    would have been right; kept with the board, *Write a starter* for a
+    first script from the circuit;
   - the editor completes as you type (Ctrl+Space for the whole list): the
     board's pins, the nets its pins are wired to (`LED_PIN`, `RELAY_PIN`
     from your net labels), the Arduino functions with their arguments and a

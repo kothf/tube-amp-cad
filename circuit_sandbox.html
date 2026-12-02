@@ -442,6 +442,19 @@
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* the monitor's notes never push the log out: they scroll within a third of the box */
     #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); }
+    /* the test script (mcu-test.js): the script, its lines that cannot be run, the verdicts */
+    #cd-test { overflow-y: auto; } .cd-t-label { padding: 5px 10px 2px; font-size: 12px; color: var(--muted); }
+    #cd-test-text { flex: 1 0 96px; min-height: 96px; margin: 0 10px 6px; padding: 5px 7px; resize: vertical; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; white-space: pre; overflow: auto; tab-size: 2; }
+    #cd-test-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; } #cd-test-text[aria-invalid="true"] { border-color: var(--bad); }
+    #cd-test .cd-st { padding: 5px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-test .cd-st[hidden] { display: none; }
+    #cd-test .cd-st.ok { color: var(--ok); } #cd-test .cd-st.bad { color: var(--bad); } #cd-test .cd-st.warn { color: var(--warn); }
+    #cd-test-help code { margin-right: 8px; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+    .cd-t-out { list-style: none; margin: 0; padding: 0 0 4px; flex: 0 0 auto; border-top: 1px solid var(--line); } .cd-t-out[hidden] { display: none; } .cd-t-out.stale { opacity: .6; }
+    .cd-t-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 6px; width: 100%; text-align: left; padding: 3px 10px; background: none; border: 0; border-left: 3px solid transparent; color: var(--text); font: 12px/17px system-ui, sans-serif; cursor: pointer; }
+    .cd-t-row:hover { background: var(--panel2); } .cd-t-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .cd-t-out li.bad .cd-t-row { border-left-color: var(--bad); } .cd-t-mark { font-weight: 700; text-align: center; color: var(--muted); } .cd-t-mark.ok { color: var(--ok); } .cd-t-mark.bad { color: var(--bad); }
+    .cd-t-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; } .cd-t-out li.act .cd-t-text { color: var(--muted); }
+    .cd-t-got { color: var(--muted); overflow-wrap: anywhere; margin-left: 6px; } .cd-t-out li.bad .cd-t-got { color: var(--bad); }
     /* the serial plotter (serial-plot.js): the legend's keys, the chart, the read-out under it */
     #cd-plot { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; } #cd-plot[hidden], #cd-serial[hidden] { display: none; }
     #cd-plot-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px 2px; flex: 0 0 auto; max-height: 52px; overflow: auto; } #cd-plot-legend[hidden] { display: none; }
@@ -1069,6 +1082,7 @@
             <button class="btn cd-need" id="btn-cd-skel" title="Write a sketch from the circuit: a constant and a pinMode for every wired pin, the libraries of the modules (servo, display, sensors, drivers), the outputs switched off, and a loop() that prints what the inputs read. Your sketch comes back with one press">From circuit</button>
             <button class="btn cd-need" id="btn-cd-consts" title="Write a constant for each named net on this board's pins into the sketch (a net RELAY on pin 7 gives const int RELAY = 7;). Typing a net's name in the editor offers the same">Pin names</button>
             <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
+            <button class="btn cd-need" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
               <span class="menu-list" role="menu" hidden>
@@ -1635,6 +1649,7 @@
   <script src="wave-math.js?v=dev"></script>
   <script src="logic-decode.js?v=dev"></script>
   <script src="serial-plot.js?v=dev"></script>
+  <script src="mcu-test.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>
