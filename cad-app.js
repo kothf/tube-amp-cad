@@ -541,9 +541,15 @@
       if (c.type !== "servo") return;
       const e = els.find(x => x.id === c.id + "#rs"), a = e && r.nodes[e.nodes[0]], b = e && r.nodes[e.nodes[1]];
       if (!e || (!a && !b)) return;
-      let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < r.t.length; i++) { const v = (a ? a[i] : 0) - (b ? b[i] : 0); if (v < lo) lo = v; if (v > hi) hi = v; }
-      out[c.id] = { lo, hi };
+      // only while its horn moves: a run from zero starts with every node at 0 V, and that is no sag
+      const tr = (r.parts && r.parts[c.id] && r.parts[c.id].track) || [];
+      let lo = Infinity, hi = -Infinity, k = 0;
+      for (let i = 0; i < r.t.length; i++) {
+        while (k < tr.length - 2 && tr[k + 1][0] <= r.t[i]) k++;
+        if (tr.length < 2 || r.t[i] < tr[k][0] || r.t[i] > tr[k + 1][0] || tr[k + 1][1] === tr[k][1]) continue;
+        const v = (a ? a[i] : 0) - (b ? b[i] : 0); if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      if (hi >= lo) out[c.id] = { lo, hi };
     });
     return out;
   }

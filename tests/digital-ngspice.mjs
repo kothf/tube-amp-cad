@@ -214,8 +214,9 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
   const nIn = k => 2 + k, nOut = k => 2 + ins.length + k, net = [`* ${model}`, ...L.logicSpice(model, "LG"), `V1 1 0 ${vcc}`], els = [{ id: "V1", kind: "V", nodes: [1, 0], v: vcc }];
   ins.forEach((id, k) => {
     const per = [1, 2.7, 3.9][Math.min(k, 2)] * T;
-    const w = /^(PRE|CLR)$/.test(id) || id === "CE" ? null : /^(S|R|MR|RST)$/.test(id) ? [0, vcc, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3] : [0, vcc, 0.3 * T + k * 0.17 * T, F.tt, F.tt, per / 2 - F.tt, per];
-    const dc = id === "CE" ? 0 : vcc;
+    const held = m.kind === "sr595" && (id === "MR" || id === "OE");   // the 74HC595's reset is active low, its outputs on with OE low
+    const w = /^(PRE|CLR)$/.test(id) || id === "CE" || held ? null : /^(S|R|MR|RST)$/.test(id) ? [0, vcc, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3] : [0, vcc, 0.3 * T + k * 0.17 * T, F.tt, F.tt, per / 2 - F.tt, per];
+    const dc = id === "CE" || id === "OE" ? 0 : vcc;
     if (!w) { net.push(`VI${k} ${nIn(k)} 0 ${dc}`); els.push({ id: "VI" + k, kind: "V", nodes: [nIn(k), 0], v: dc }); return; }
     net.push(`VI${k} ${nIn(k)} 0 PULSE(${w.join(" ")})`);
     els.push({ id: "VI" + k, kind: "V", nodes: [nIn(k), 0], v: 0, tw: { type: "pulse", v1: w[0], v2: w[1], td: w[2], tr: w[3], tf: w[4], pw: w[5], per: w[6] } });
