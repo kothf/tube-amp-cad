@@ -111,7 +111,7 @@
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "WiFi", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFi" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences" };
-  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "Stepper.h": "Stepper", "AccelStepper.h": "AccelStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
   function preprocess(src, defines) {
     const text = stripComments(String(src || "").replace(/\r\n?/g, "\n"));
@@ -2076,7 +2076,13 @@
       // tokens, so they join the texts written beside them, as "START " __FILE__ does
       const TXT = { __FILE__: "sketch.ino", __DATE__: "Jan  1 2026", __TIME__: "12:00:00" };
       pp.toks.forEach(t => { if (t.t !== "id") return; const v = Object.prototype.hasOwnProperty.call(TXT, t.v) ? TXT[t.v] : typeof stubNames.consts[t.v] === "string" ? stubNames.consts[t.v] : null; if (v !== null) { t.t = "str"; t.v = v; } });
-      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel", "Stepper"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
+      // a library's scoped constants (AccelStepper::DRIVER): one name each, a constant like the others
+      for (let i = pp.toks.length - 3; i >= 0; i--) {
+        const t = pp.toks[i], name = t.t === "id" && pp.toks[i + 1].v === "::" && pp.toks[i + 2].t === "id" ? `${t.v}::${pp.toks[i + 2].v}` : "";
+        if (name && stubNames.consts[name] !== undefined) { t.v = name; pp.toks.splice(i + 1, 2); }
+        else if (name && stubNames.dlibs.has(t.v)) throw new SketchError(`${name}: ${t.v} has no such name (it has ${Object.keys(stubNames.consts).filter(k => k.startsWith(t.v + "::")).map(k => k.split("::")[1]).join(", ")})`, t.line, t.col || 1);
+      }
+      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames);
       const factory = new Function("$", js);

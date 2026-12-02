@@ -1185,6 +1185,21 @@
       ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
       ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
     },
+    // a stepper motor: its case seen from the shaft, the rotor's mark at its angle (the simulation's, c._ang
+    // in degrees), its leads with their names
+    stepper(ctx, c) {
+      const ids = stepperPins(c), n = ids.length, hh = n * 10 + 4, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -hh, 62, 2 * hh); ctx.strokeRect(-18, -hh, 62, 2 * hh);
+      ids.forEach((id, i) => line(ctx, [-30, -(n - 1) * 10 + i * 20, -18, -(n - 1) * 10 + i * 20]));
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(18, 0, 19, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; line(ctx, [18 + 17 * Math.cos(a), 17 * Math.sin(a), 18 + 19 * Math.cos(a), 19 * Math.sin(a)]); }
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(18, 0, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [18 + 4 * Math.cos(th), 4 * Math.sin(th), 18 + 15 * Math.cos(th), 15 * Math.sin(th)]); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ids.forEach((id, i) => ctx.fillText(id.replace("-", "−"), -16, -(n - 1) * 10 + i * 20));
+    },
+    uln2003(ctx, c) { icBox(ctx, c, [-28, -60, 28, 60], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ULN2003", 0, 0); ctx.restore(); },
+    stepdrv(ctx, c) { icBox(ctx, c, [-30, -80, 30, 80], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(stepdrvModel(c).name, 0, 0); ctx.restore(); },
     // a Hall current sensor: the current's path through it on the left (a thick line with its arrow), the
     // supply, the output and ground on the right
     acs712(ctx, c) {
@@ -2012,6 +2027,26 @@
     const m = irRemote(c), k = irKeys(c).find(q => q.name === name); if (!k) return null;
     return { proto: m.proto, addr: c.params.model === "custom" ? Math.max(0, Math.min(65535, Math.round(+c.params.addr || 0))) : m.addr, cmd: k.cmd & 0xff, name: k.name };
   }
+  // Stepper motors: uni (five wires: two centre-tapped windings, A and C on one, B and D on the other, the
+  // taps joined at COM), r (Ω a coil, for a unipolar one each half), i0 (rated A a coil), v (rated V, where the
+  // motor is driven by its voltage), per (full steps a turn at the shaft), top (full steps a second at most,
+  // without load), acc (full steps/s² without load: from rest it follows about √(2·acc) steps a second, and turns round at once from √(acc/2))
+  const STEPPERS = {
+    "28BYJ-48": { uni: true, r: 50, i0: 0.1, v: 5, per: 2048, top: 550, acc: 700000, use: "5 V geared motor, five wires, 2048 steps a turn", wires: "blue, pink, yellow, orange; red the coils' middle" },
+    "28BYJ-48-12V": { uni: true, r: 200, i0: 0.06, v: 12, per: 2048, top: 550, acc: 700000, use: "12 V geared motor, five wires, 2048 steps a turn", wires: "blue, pink, yellow, orange; red the coils' middle" },
+    "17HS4401": { r: 1.5, i0: 1.7, per: 200, top: 3000, acc: 1200000, use: "NEMA 17, 1.7 A, 1.5 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" },
+    "17HS4023": { r: 4, i0: 0.7, per: 200, top: 2500, acc: 1300000, use: "NEMA 17 slim, 0.7 A, 4 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" },
+    "42BYGHW208": { r: 30, i0: 0.4, v: 12, per: 200, top: 1000, acc: 900000, use: "NEMA 17, 12 V, 0.4 A, 30 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" }
+  };
+  const stepperModel = c => STEPPERS[c && c.params ? c.params.model : c] || STEPPERS["28BYJ-48"];
+  const stepperPins = c => (stepperModel(c).uni ? ["A", "B", "C", "D", "COM"] : ["A+", "A-", "B+", "B-"]);
+  // STEP/DIR driver modules (Pololu's layout, 16 pins): the names on the board by pin id; vref: volts on the
+  // trimmer for each ampere of the limit
+  const STEPDRVS = {
+    A4988: { name: "A4988", vm: [8, 35], imax: 2, cool: 1, micro: 16, vref: 0.544, t: { MS1: "MS1", MS2: "MS2", MS3: "MS3", "1A": "1A", "1B": "1B", "2A": "2A", "2B": "2B", VDD: "VDD" } },
+    DRV8825: { name: "DRV8825", vm: [8.2, 45], imax: 2.5, cool: 1.5, micro: 32, vref: 0.5, t: { MS1: "M0", MS2: "M1", MS3: "M2", "1A": "A1", "1B": "A2", "2A": "B1", "2B": "B2", VDD: "FLT" } }
+  };
+  const stepdrvModel = c => STEPDRVS[c && c.params ? c.params.model : c] || STEPDRVS.A4988;
   // Allegro ACS712 Hall current sensors: the range (A), the sensitivity at 5 V (V/A)
   const ACS712 = { "05B": { range: 5, sens: 0.185 }, "20A": { range: 20, sens: 0.100 }, "30A": { range: 30, sens: 0.066 } };
   const acsModel = c => ACS712[c && c.params ? c.params.model : c] || ACS712["05B"];
@@ -5626,6 +5661,103 @@
         out.push({ id: c.id + "#q", kind: "R", nodes: [v, g], r: 500, internal: true });
       }
     },
+    // a stepper motor: each coil a resistor in the circuit (no inductance: its current follows its voltage at
+    // once), and a model that reads the coils' currents and turns the rotor after their field (sim-chips.js)
+    stepper: {
+      name: "Stepper motor", prefix: "M", group: "Sensors & actuators",
+      bbox: c => { const n = stepperPins(c).length; return [-30, -(n * 10 + 4), 44, n * 10 + 4]; },
+      defaults: { model: "28BYJ-48" },
+      pins: c => { const m = stepperModel(c), ids = stepperPins(c), n = ids.length, col = { A: "blue", B: "pink", C: "yellow", D: "orange", COM: "red", "A+": "black", "A-": "green", "B+": "red", "B-": "blue" };
+        return ids.map((id, i) => ({ id, x: -30, y: -(n - 1) * 10 + i * 20, name: id === "COM" ? "the coils' middle (red wire): to the motor supply's plus" : `coil ${m.uni ? id : id[0]} (${col[id]} wire)` })); },
+      value: c => (STEPPERS[c.params.model] ? c.params.model : "28BYJ-48"),
+      fields: [{ key: "model", label: "Motor", kind: "select", wide: true, options: () => Object.entries(STEPPERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = stepperModel(c), id = STEPPERS[c.params.model] ? c.params.model : "28BYJ-48";
+        const speed = `Without load it turns at up to about ${m.top} full steps a second (${Math.round(m.top * 60 / m.per * 10) / 10} turns a minute) and follows about ${Math.round(Math.min(m.top, 0.97 * Math.sqrt(2 * m.acc)) / 10) * 10} from rest; stepped faster it loses steps, and the inspector and the Checks say so. `;
+        const sim = "The mark in the drawing turns with the rotor in Run live and stands where a Transient run left it; the inspector counts its steps from where it was first energised. Its coils are plain resistors here: their inductance, the load's torque and resonance are not simulated, so the speeds are those of a free shaft.";
+        if (m.uni) return `${id} (${m.use}): two centre-tapped windings, each half ${m.r} Ω, for ${m.v} V (${fmtEng(m.v / m.r, "A", 2)} a coil). Wires: ${m.wires}. The red wire goes to the motor supply's plus, and a driver pulls the four others to ground in turn: a ULN2003 board does it from four pins (Sensors & actuators › ULN2003 driver board). `
+          + "Inside is a 32-step motor behind a gearbox of about 64:1: 2048 full steps (4096 half steps) for a turn of the shaft. In a sketch: #include <Stepper.h>, Stepper motor(2048, 8, 10, 9, 11); with IN1–IN4 on pins 8–11 (the middle two swapped: the library's order is coil A, C, B, D), motor.setSpeed(10); motor.step(2048); or AccelStepper motor(AccelStepper::HALF4WIRE, 8, 10, 9, 11); for half steps and ramps. "
+          + speed + `It takes its current from the motor supply all the time it is energised, about ${fmtEng(2 * (m.v - 0.9) / m.r, "A", 2)} with two coils on: more than a board's 5 V pin should feed for long, so give it its own supply with the grounds joined. ` + sim;
+        return `${id} (${m.use}): two coils of ${m.r} Ω, rated ${m.i0} A each. Wires: ${m.wires} (A+ A− and B+ B− here). `
+          + (m.v ? `Its coils take their rated current at ${m.v} V, so an H-bridge (L298N) on a ${m.v} V supply drives it directly; a STEP/DIR driver works too. ` : `Its coils take their rated current at only ${fmtEng(m.i0 * m.r, "V", 2)}: it needs a driver that limits the current (A4988, DRV8825 on 12 V or 24 V, set to ${m.i0} A or less). Straight on 12 V a coil would carry ${fmtEng(12 / m.r, "A", 2)}. `)
+          + "200 full steps for a turn (1.8° each); a driver's microsteps divide each further. In a sketch: AccelStepper motor(AccelStepper::DRIVER, stepPin, dirPin); motor.setMaxSpeed(1000); motor.setAcceleration(500); motor.moveTo(200); and motor.run() in loop(). "
+          + speed + sim;
+      },
+      build: (c, net, alloc, out) => {
+        const m = stepperModel(c), ids = stepperPins(c), R = (k, a, b, r, int) => out.push(Object.assign({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r }, int ? { internal: true } : {}));
+        if (m.uni) ["A", "B", "C", "D"].forEach(k => R("r" + k, net("COM"), net(k), m.r));
+        else { R("rA", net("A+"), net("A-"), m.r); R("rB", net("B+"), net("B-"), m.r); }
+        ids.forEach(k => R("lk" + k, net(k), 0, 1e9, true));
+        out.push({ id: c.id, kind: "DISP", chip: "STEPPER", model: "STEPPER", opt: { uni: !!m.uni, r: m.r, i0: m.i0, per: m.per, top: m.top, acc: m.acc }, nodes: [0, 0, ...ids.map(k => net(k))], keys: ids.slice(), wired: ids.map(() => true) });
+      }
+    },
+    // the ULN2003 board sold with the 28BYJ-48: four of the chip's Darlington switches, each pulling its output
+    // to ground while its input is high (about 0.9 V left across it), a diode from each output to the supply
+    uln2003: {
+      name: "ULN2003 driver board", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -60, 40, 60],
+      defaults: {},
+      pins: () => [...["IN1", "IN2", "IN3", "IN4"].map((id, i) => ({ id, x: -40, y: -50 + i * 20, t: id, name: `input ${i + 1}: high switches output ${"ABCD"[i]} to ground` })),
+        { id: "+", x: -40, y: 30, t: "+", name: "motor supply plus, 5 to 12 V" }, { id: "-", x: -40, y: 50, t: "−", name: "ground (joined to the sketch board's ground)" },
+        ...["A", "B", "C", "D"].map((id, i) => ({ id, x: 40, y: -40 + i * 20, t: id, name: `output ${id}: to the motor's ${["blue", "pink", "yellow", "orange"][i]} wire` })),
+        { id: "COM", x: 40, y: 40, t: "COM", name: "the motor's red wire: the supply's plus" }],
+      value: () => "ULN2003",
+      fields: [],
+      info: () => "The small driver board sold with the 28BYJ-48 motor: four Darlington switches of a ULN2003A. An input (IN1–IN4) taken high by a board's pin switches its output (A–D) to ground, with about 0.9 V left across the switch; each output has a diode to the supply that takes the coil's kick. "
+        + "Wire + and − to the motor's supply (5 V for the 5 V motor, up to 12 V; the − also to the sketch board's ground), IN1–IN4 to four pins, and the motor's five wires to A, B, C, D and COM (its red wire; COM is the supply's plus). A 3.3 V board drives the inputs as well: they switch at about 1.5 V and take about 1 mA. "
+        + "Each switch carries up to 500 mA. The board's four red lamps (one for each output) are not drawn. It suits any small load switched to ground: relays, lamps, a unipolar stepper.",
+      build: (c, net, alloc, out, ctx) => {
+        const g = net("-"), vp = net("+"), wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k));
+        out.push({ id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9, internal: true }, { id: c.id + "#rc", kind: "R", nodes: [vp, net("COM")], r: 1e-3, internal: true }, { id: c.id + "#q", kind: "R", nodes: [vp, g], r: 1e6, internal: true });
+        ["A", "B", "C", "D"].forEach((o, i) => {
+          const inn = net("IN" + (i + 1)), on = net(o), key = c.id + "#k" + o, mid = alloc(), m2 = alloc();
+          out.push({ id: c.id + "#ri" + o, kind: "R", nodes: [inn, g], r: 3900, internal: true });
+          if (wired("IN" + (i + 1))) out.push({ id: c.id + "#in" + o, kind: "ADC", nodes: [inn, g], out: key, p: { lo: 1.0, hi: 1.7, hyst: true, rise: 0, fall: 0 }, internal: true },
+            { id: c.id + "#sw" + o, kind: "DAC", nodes: [mid, g, g], in: key, p: { sw: true, trise: 0, tfall: 0 }, internal: true },
+            { id: c.id + "#d" + o, kind: "D", nodes: [on, m2], is: 1e-14, n: 1, internal: true }, { id: c.id + "#rs" + o, kind: "R", nodes: [m2, mid], r: 1.5, internal: true });
+          out.push({ id: c.id + "#f" + o, kind: "D", nodes: [on, net("COM")], is: 1e-12, n: 1.5, internal: true }, { id: c.id + "#lo" + o, kind: "R", nodes: [on, g], r: 10e6, internal: true });
+        });
+      }
+    },
+    // a STEP/DIR stepper driver module (Pololu's A4988 or DRV8825 carrier): its translator and its two bridges
+    // are a model in sim-chips.js; here its pins' pull resistors as the module has them
+    stepdrv: {
+      name: "Stepper driver (A4988, DRV8825)", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -80, 40, 80],
+      defaults: { model: "A4988", ilim: 1 },
+      pins: c => {
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, t = id => m.t[id] || id;
+        const L = [["EN", "enable: low (or open) switches the outputs on"], ["MS1", "step size, bit 1"], ["MS2", "step size, bit 2"], ["MS3", "step size, bit 3"], ["RST", drv ? "reset: high to run (wire it to the logic supply)" : "reset: high to run (join it to SLP)"], ["SLP", drv ? "sleep: high to run (wire it to the logic supply)" : "sleep: high to run (pulled up on the module)"], ["STEP", "each rising edge is one step"], ["DIR", "direction"]];
+        const R = [["VMOT", `motor supply, ${m.vm[0]} to ${m.vm[1]} V (100 µF across it)`], ["GNDM", "motor supply ground"], ["2B", "coil 2"], ["2A", "coil 2"], ["1A", "coil 1"], ["1B", "coil 1"], ["VDD", drv ? "fault output (not simulated): leave it open" : "logic supply, 3 to 5.5 V"], ["GND", "logic ground"]];
+        return [...L.map(([id, name], i) => ({ id, x: -40, y: -70 + i * 20, t: t(id), name })), ...R.map(([id, name], i) => ({ id, x: 40, y: -70 + i * 20, t: id === "GNDM" ? "GND" : t(id), name }))];
+      },
+      value: c => `${stepdrvModel(c).name} ${fmtEng(Math.max(0.02, +c.params.ilim || 1), "A", 2)}`,
+      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: [["A4988", "A4988 · 8–35 V, 1 A (2 A cooled), to 1/16 step"], ["DRV8825", "DRV8825 · 8.2–45 V, 1.5 A (2.2 A cooled), to 1/32 step"]] },
+        { key: "ilim", label: "Current limit", unit: "A", kind: "number", min: 0.05, max: 2.5, dflt: 1 }],
+      info: c => {
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, i = Math.max(0.02, +c.params.ilim || 1);
+        return `${m.name} stepper driver module: each rising edge on STEP moves the motor one step in the direction DIR gives, so a sketch needs two pins. It holds the coils' current at the limit set here by chopping the motor supply (${m.vm[0]} to ${m.vm[1]} V on VMOT, with 100 µF across it), which lets a low-resistance motor run from 12 V or 24 V. `
+          + `Current limit: the module's trimmer; ${fmtEng(i, "A", 2)} here is ${fmtEng(i * m.vref, "V", 3)} on it (${drv ? "the limit is twice the trimmer's voltage" : "limit = trimmer's voltage ÷ 0.544 with the usual 68 mΩ sense resistors"}). Set it to the motor's rated current or less; above ${m.cool} A the chip wants a heatsink and moving air. In full steps both coils carry 71 % of it. `
+          + (drv ? "Step size by M0, M1, M2 (open: low): none high is full steps, M0 half, M1 quarter, M0 and M1 eighth, M2 sixteenth, and M2 with another 1/32. RST and SLP must both be high: wire them to the board's 3.3 V or 5 V pin. It has no logic supply pin: its logic runs from VMOT, and the pin in that place is FAULT. "
+            : "Step size by MS1, MS2, MS3 (open: low): none high is full steps, MS1 half, MS2 quarter, MS1 and MS2 eighth, all three sixteenth. RST floats: join it to SLP beside it, which the module pulls high. VDD is the logic supply, 3 to 5.5 V: the sketch board's own. ")
+          + "EN low (or open) switches the outputs on; high lets the motor go. The coils go to 1A, 1B and 2A, 2B: never unplug a motor while the driver is powered. In a sketch: AccelStepper motor(AccelStepper::DRIVER, stepPin, dirPin); or STEP pulses of your own (a few microseconds wide). "
+          + "Here the outputs are a steady voltage that puts the wanted current through the coil found between them: the chopping itself, the decay modes and the heat are not simulated.";
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, id = drv ? "DRV8825" : "A4988";
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        const g = wired("GND") || !wired("GNDM") ? net("GND") : net("GNDM"), vm = net("VMOT"), v = drv ? vm : net("VDD");
+        if (g === undefined || v === undefined) return;
+        if (net("GND") !== undefined && net("GNDM") !== undefined && net("GND") !== net("GNDM")) R("gg", net("GND"), net("GNDM"), 1e-3);
+        R("lg", g, 0, 1e9); R("lv", v, g, 10e6); if (!drv) R("lm", vm, g, 10e6); else R("lf", net("VDD"), g, 1e9);
+        const dig = ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], outs = ["1A", "1B", "2A", "2B"];
+        // the module's own pull resistors
+        dig.forEach(k => {
+          if (!drv && k === "SLP") R("pu" + k, net(k), v, 100e3);
+          else R("pd" + k, net(k), g, drv ? (k === "RST" || k === "SLP" ? 1e6 : 100e3) : k === "MS2" ? 50e3 : k === "RST" || k === "STEP" || k === "DIR" ? 1e9 : 100e3);
+        });
+        const ids = [...dig, ...outs, ...(drv ? [] : ["VMOT"])], keys = ids.slice(), nodes = ids.map(k => net(k)), wd = ids.map(k => wired(k));
+        out.push({ id: c.id, kind: "DISP", chip: id, model: id, opt: { ilim: Math.max(0.02, +c.params.ilim || 1), open: dig.filter(k => !wired(k)), serial: c.label || c.id }, nodes: [g, v, ...nodes], keys, wired: wd });
+      }
+    },
     // an infrared receiver module (VS1838B, TSOP38238, the KY-022 board): its output stage pulls OUT low while
     // it sees a burst of the 38 kHz carrier. What it sees comes from the remote controls on the sheet (irremote):
     // the logic simulator plays the frames' edges; the carrier itself is not simulated
@@ -5959,6 +6091,8 @@
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
+      ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
+      ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
@@ -6099,6 +6233,44 @@
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
         q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
         return h;
+      }
+    },
+    stepper: {
+      readout: (c, R) => {
+        const m = stepperModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its place shows after Simulate, a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        if (!f.driven) return R.note("No current has run in its coils: it has not moved.", "warn");
+        const st = Math.round(f.steps * 100) / 100, turn = f.steps / f.per;
+        let h = R.kv("Position", `${st > 0 ? "+" : ""}${st} steps · ${(turn * 360).toFixed(1)}°${Math.abs(turn) >= 1 ? ` (${turn.toFixed(2)} turns)` : ""}`)
+          + R.kv("Rotor", f.moving ? `turning at ${Math.round(Math.abs(f.speed))} steps/s (${(Math.abs(f.speed) * 60 / f.per).toFixed(1)} turns a minute)` : f.holding ? "held by its coils" : "free (no current)")
+          + R.kv("Coil current", `${fmtEng(f.cur, "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most · rated ${fmtEng(m.i0, "A", 2)}`, f.peak > 1.3 * m.i0 ? "bad" : "");
+        if (f.lost) h += R.kv("Steps lost", String(f.lost), "bad");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    stepdrv: {
+      readout: (c, R) => {
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, d = R.chip && R.chip(), f = d && d.final, vm = R.vAcross("VMOT", "GND");
+        let h = vm === null ? "" : R.kv("Motor supply", fmtEng(vm, "V", 3), vm > m.vm[1] ? "bad" : vm < m.vm[0] * 0.9 ? "warn" : "");
+        if (!d) return h + R.note("What it does shows after Simulate, a Transient run or in Run live.");
+        if (!d.power || !f) return h + R.note(drv ? `Not powered: its logic runs from VMOT and wants ${m.vm[0]} V or more.` : "Not powered: wire VDD to the sketch board's 5 V or 3.3 V pin.", "warn");
+        const fs = Math.round(f.steps * 1000) / 1000;
+        h += R.kv("Step size", f.mode === 1 ? "full step" : `1/${f.mode} step`) + R.kv("Steps taken", `${f.pulses} pulses · ${fs > 0 ? "+" : ""}${fs} full steps`)
+          + R.kv("Outputs", f.active ? `on · ${fmtEng(f.ia, "A", 2)} and ${fmtEng(f.ib, "A", 2)} (limit ${fmtEng(f.ilim, "A", 2)})` : "off", f.active ? "" : "warn");
+        if (f.why) h += R.note(`${f.why}.`, "warn");
+        if (f.active && (f.open[0] || f.open[1])) h += R.note(`No coil between ${f.open[0] ? `${m.t["1A"]} and ${m.t["1B"]}` : `${m.t["2A"]} and ${m.t["2B"]}`}: each of the motor's coils goes to one pair of outputs.`, "warn");
+        else if (f.active && f.sat) h += R.note(`The motor supply cannot push ${fmtEng(f.ilim, "A", 2)} through coils of ${fmtEng(Math.max(f.r[0], f.r[1]), "Ω", 2)}: the current stays under the limit. That is fine for a motor made for this voltage.`);
+        d.warnings.forEach(w => { if (w !== f.why) h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    uln2003: {
+      readout: (c, R) => {
+        const v = R.vAcross("+", "-"); if (v === null) return R.note("No data.");
+        const on = ["A", "B", "C", "D"].filter((o, i) => { const vi = R.vAcross("IN" + (i + 1), "-"); return vi !== null && vi > 1.7; });
+        return R.kv("Supply", fmtEng(v, "V", 3), v > 12.5 ? "warn" : "") + R.kv("Outputs switched to ground", on.length ? on.join(", ") : "none")
+          + (v < 1 ? R.note("No supply on + and −: the motor's red wire gets its plus from here.", "warn") : "");
       }
     },
     acs712: {
@@ -6660,5 +6832,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

@@ -25,7 +25,11 @@
     INA219: { title: "INA219", use: "current, voltage and power monitor with I²C, 0…26 V bus", pins: ["VCC", "GND", "SCL", "SDA", "VIN+", "VIN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.7e-3, vil: 0.3, vih: 0.7 },
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
-    MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 }
+    MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
+    // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
+    STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
+    DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 }
   };
 
   // Dallas/Maxim CRC-8 (x⁸ + x⁵ + x⁴ + 1), as the 1-Wire ROM and scratchpad carry it
@@ -431,18 +435,209 @@
       };
     }
 
+    // ---- a stepper motor ----
+    // No bus: it reads its coils' currents (the coils themselves are resistors in the circuit) and its
+    // rotor follows the field they make, as fast as its inertia and its top speed let it. Angles here are
+    // electrical: a full step is a quarter turn of the field. opt: uni (five wires, A and C on one winding,
+    // B and D on the other, COM their middle), r (ohms a coil), i0 (rated amperes), per (full steps a turn),
+    // top (full steps a second at most), acc (full steps a second, each second)
+    function stepper() {
+      const uni = !!opt.uni, R = +opt.r || 50, I0 = +opt.i0 || 0.1, per = +opt.per || 2048, Q = Math.PI / 2;
+      const wmax = (+opt.top || 550) * Q, a0 = (+opt.acc || 80000) * Q, h = 0.02 / wmax;
+      // (its torque, and with it its acceleration, goes with the coils' current up to the rated one)
+      let amax = a0;
+      const pull = () => Math.min(+opt.top || 550, 0.97 * Math.sqrt(2 * amax / Q));
+      st = { cmd: 0, phi: 0, w: 0, on: false, zeroed: false, zero: 0, tLast: null, lost: 0, peak: 0, cur: 0, rate: 0, tCh: 0, cRef: 0, zeroT: 0, flips: 0, fdir: 1 };
+      const slip = () => {
+        // more than two full steps behind: the rotor falls back to the next place the field holds it
+        while (Math.abs(st.cmd - st.phi) > Math.PI) {
+          { const sg = Math.sign(st.cmd - st.phi); st.cmd -= sg * 2 * Math.PI; st.lost += 4 * sg; }
+          // out of step it stalls: it must find the field again from rest
+          const rest = Math.abs(st.w) < 0.6 * wmax; st.w = 0; st.stall = true;
+          if (st.cancel) continue;   // (coils switched in the wrong order: said already)
+          if (!st.lostAt) st.lostAt = { rest, pull: Math.round(pull() / 10) * 10 };
+          warn(st.lostAt.rest ? `it lost steps: from rest it follows about ${st.lostAt.pull} full steps a second at most${amax < 0.9 * a0 ? " with this current in its coils" : ""}. Step slower, or speed up gradually (AccelStepper's setAcceleration)`
+            : `it lost steps: it turns at about ${+opt.top || 550} full steps a second at most (${Math.round((+opt.top || 550) * 60 / per * 10) / 10} turns a minute). Step slower`);
+        }
+      };
+      const firstStep = () => { const dv = st.cmd - st.first.from; if (Math.abs(dv) <= Q + 0.01) st.zero -= dv; st.first = null; };
+      // the field's own speed now (electrical rad/s, signed): its last full step's rate while steps keep coming
+      const fieldSpeed = t => (!st.stall && st.rate > 0 && t - st.tCh < 1.5 / st.rate ? st.rate * Q * st.fdir : 0);
+      // the rotor from t0 for dt: it runs with the field and makes up what it is behind, within its top speed
+      // and its acceleration (the law that brings it to rest on its place: v² = 2·a·distance)
+      const advance = (dt, t0) => {
+        if (!(dt > 0)) return;
+        if (!st.on) { st.w = 0; return; }
+        let left = dt, n = 0, t = t0;
+        while (left > 0) {
+          const e = st.cmd - st.phi, ff = fieldSpeed(t);
+          if (e === 0) {
+            st.stall = false;
+            if (ff === 0 && st.w !== 0) {
+              // the field stopped at once under a running rotor: it runs on, and past half a turn of the field it stays there
+              const over = st.w * st.w / (2 * amax), k = over > Math.PI ? Math.ceil((over - Math.PI) / (2 * Math.PI)) : 0, sg = Math.sign(st.w);
+              if (k) { st.phi += sg * k * 2 * Math.PI; st.cmd = st.phi; st.lost -= 4 * k * sg; warn(`it ran on past its place: stopped at once from about ${Math.round(Math.abs(st.w) / Q / 10) * 10} full steps a second. Slow down gradually (AccelStepper's setAcceleration)`); }
+              st.w = 0;
+            } else st.w = ff;
+            // (nothing moves until the field does: the next look is at its next step, or when it has stopped)
+            if (ff === 0) return;
+            const wait = Math.max(h, st.tCh + 1.5 / st.rate - t); left -= wait; t += wait; continue;
+          }
+          const k = Math.min(h, left); left -= k; t += k;
+          const want = Math.max(-wmax, Math.min(wmax, ff + Math.sign(e) * Math.sqrt(2 * amax * Math.abs(e))));
+          const dw = want - st.w, lim = amax * k;
+          st.w += Math.abs(dw) > lim ? Math.sign(dw) * lim : dw;
+          const step = st.w * k;
+          if (Math.abs(e) <= Math.abs(step) + 1e-9 && Math.sign(step) === Math.sign(e) && Math.abs(st.w - ff) <= 4 * lim + 1e-6 * wmax) { st.phi = st.cmd; st.w = ff; }
+          else st.phi += step;
+          if (++n > 4e6) break;
+        }
+      };
+      d.onSample = t => {
+        const v = k => { const u = V ? V(k) : undefined; return u === undefined ? 0 : u; }, pair = (a, b) => (has(a) && has(b) ? (v(a) - v(b)) / R : 0);
+        let x, y, pk;
+        if (uni) {
+          const a = pair("COM", "A"), b = pair("COM", "B"), c = pair("COM", "C"), e = pair("COM", "D");
+          x = a - c; y = b - e; pk = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(e));
+          st.opp = (Math.min(a, c) > 0.05 * I0 || Math.min(b, e) > 0.05 * I0);
+          if (Math.min(a, b, c, e) < -0.3 * I0) warn("current runs backwards through a coil: the red wire (the coils' middle) goes to the motor supply's plus, the four others to the driver's outputs");
+        } else { x = pair("A+", "A-"); y = pair("B+", "B-"); pk = Math.max(Math.abs(x), Math.abs(y)); }
+        st.cur = pk; if (pk > st.peak) st.peak = pk;
+        if (pk > 1.3 * I0) warn(`a coil carries ${pk.toFixed(2)} A, over the ${I0} A it is rated for: it overheats.${uni ? " Its coils want 5 V" : " Set the driver's current limit to the motor's rating, or use a driver that limits the current"}`);
+        const dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        if (st.first && st.first !== true && t - st.first.t > 2e-4) firstStep();
+        advance(dt, t - dt);
+        const mag = Math.hypot(x, y), on = mag > 0.05 * I0;
+        if (on) amax = a0 * Math.min(1, mag / I0);
+        if (!on) {
+          if (st.on) { st.on = false; st.cmd = st.phi; st.w = 0; }
+          if (st.opp) st.cancel = true;
+          if (st.opp) warn("two opposite coils are on together and cancel: the coils are switched in the wrong order. With the Stepper library and a ULN2003 board write Stepper(steps, IN1, IN3, IN2, IN4)");
+          return;
+        }
+        // (pins are written one after another: for 0.2 ms after the coils come on, the field is compared with
+        // where the rotor stood, not with a state that lasted a few microseconds on the way)
+        const fresh = st.on && st.onT !== undefined && t - st.onT < 2e-4;
+        const th = Math.atan2(y, x), ref = st.on && !fresh ? st.cmd : st.phi;
+        // where it is first energised is its zero (the pins of a first step are written one after another:
+        // the place the field has come to 0.2 ms later counts)
+        if (!st.zeroed || (st.zeroT > 0 && t - st.zeroT < 2e-4)) { if (!st.zeroed) st.zeroT = t; st.zeroed = true; st.zero = th; st.cmd = st.phi = th; st.on = true; st.tCh = t; st.cRef = th; st.first = true; return; }
+        const next = th + 2 * Math.PI * Math.round((ref - th) / (2 * Math.PI));
+        if (Math.abs(next - ref) > Math.PI - 0.2) {
+          // the field turned over at once: the rotor cannot tell which way to go
+          st.flips++; st.cancel = true; if (!st.on || fresh) { st.cmd = st.phi; st.w = 0; st.on = true; }
+          warn(uni ? "its field jumps half a turn at once, so it only buzzes: the coils are switched in the wrong order. With the Stepper library and a ULN2003 board write Stepper(steps, IN1, IN3, IN2, IN4)"
+            : "its field jumps half a turn at once, so it only buzzes: the coils are switched in the wrong order (a coil's two wires belong to one pair of outputs)");
+          return;
+        }
+        // its first step counts as a step when that step is what energised it: the zero is where it would
+        // have stood before (a step's pins are written one after another: where the field is 0.2 ms on counts)
+        if (st.first === true && st.on && st.zeroT > 0 && Math.abs(next - ref) > 0.1) st.first = { from: ref, t };
+        else if (st.first === true && st.on && Math.abs(next - ref) > 0.1) st.first = null;
+        // the field's rate, over a full step or more
+        if (!st.on) { st.cRef = next; st.tCh = t; st.onT = t; }
+        else if (Math.abs(next - st.cRef) >= Q - 1e-6) { if (t > st.tCh + 1e-6) { st.rate = Math.abs(next - st.cRef) / Q / (t - st.tCh); st.fdir = Math.sign(next - st.cRef); } st.cRef = next; st.tCh = t; }
+        st.cmd = next; st.on = true;
+        slip();
+      };
+      d.state = () => {
+        if (st.first && st.first !== true) firstStep();
+        const steps = (st.phi - st.zero) / Q, target = (st.cmd - st.zero) / Q;
+        // (its speed: the field's while it follows it, as the rotor's own swings a little about that between steps)
+        const ff = st.on && st.tLast !== null ? fieldSpeed(st.tLast) : 0;
+        return { steps, target, per, angle: steps / per * 360, holding: st.on, moving: Math.abs(st.w) > 1e-9 || Math.abs(st.cmd - st.phi) > 1e-9, lost: Math.abs(st.lost), cur: st.cur, peak: st.peak, i0: I0, uni, flips: st.flips, driven: st.zeroed, speed: (ff !== 0 ? ff : st.w) / Q, rate: st.rate };
+      };
+    }
+
+    // ---- a STEP/DIR stepper driver module (A4988, DRV8825) ----
+    // The translator counts STEP's rising edges into a place in the electrical turn (32nds of a full step,
+    // home at 45°); the two bridges push the place's sine and cosine of the current limit through the
+    // coils. A real one chops the supply to hold that current: here each output pair is a source of the
+    // voltage the current needs across the coil it finds (measured at each look), up to the motor supply.
+    function stepdrv() {
+      const drv = m.title === "DRV8825", open = new Set(opt.open || []), K = d.keep || (d.keep = { r: [0, 0], e: [0, 0], m: [false, false] });
+      const ilim = Math.min(m.imax, Math.max(0.02, +opt.ilim || 1)), rs = m.rs, vmK = m.vdd === "VMOT" ? "_vdd" : "VMOT";
+      const DEF = { EN: 0, MS1: 0, MS2: 0, MS3: 0, STEP: 0, DIR: 0, SLP: drv ? 0 : 1, RST: 0 };
+      const COILS = [["1A", "1B"], ["2A", "2B"]];
+      st = { idx: 16, pos: 0, pulses: 0, asleep: 0, mode: 1, active: false, why: "", tRise: null, want: [0, 0], sat: false, vm: 0 };
+      const drive = () => {
+        // what each pair of outputs is asked for, and the voltage that takes
+        const th = st.idx * Math.PI / 64, want = st.active ? [ilim * Math.cos(th), ilim * Math.sin(th)] : [0, 0];
+        let ch = false, sat = false;
+        want.forEach((i, j) => {
+          // (a coil not yet measured: a twentieth of the supply shows its resistance at the next look)
+          const full = K.m[j] ? i * (K.r[j] + rs) : Math.sign(i) * Math.min(0.05 * st.vm, Math.abs(i) * 50), e = st.active ? Math.max(-st.vm, Math.min(st.vm, full)) : 0;
+          if (K.m[j] && Math.abs(full) > st.vm + 1e-9 && K.r[j] < 1e8) sat = true;
+          if (Math.abs(e - K.e[j]) > 1e-4 * Math.max(1, st.vm) || (e === 0) !== (K.e[j] === 0)) { K.e[j] = e; ch = true; }
+        });
+        if (st.active !== K.on) { K.on = st.active; ch = true; }
+        st.want = want; st.sat = sat;
+        if (ch) changed();
+      };
+      d.onSample = (t, now) => {
+        const L = k => (open.has(k) ? DEF[k] : now[k]) ? 1 : 0;
+        const vm = (V && V(vmK)) || 0; st.vm = Math.max(0, vm);
+        // the coils as the last solution has them (not inside a library's transfer: no solution since)
+        if (!d.virtual && K.on) COILS.forEach(([p, q], j) => {
+          const e = K.e[j]; if (Math.abs(e) < 2e-3 * Math.max(1, st.vm) || !has(p) || !has(q)) return;
+          const vp = V(p), vq = V(q), hi = e > 0 ? vp : vq, i = (Math.abs(e) - hi) * 2 / rs, vc = Math.abs(vp - vq);
+          const r = i > 1e-7 ? Math.min(1e9, Math.max(0, vc / i)) : 1e9;
+          if (Math.abs(r - K.r[j]) > 0.01 * K.r[j] + 1e-3 || !K.m[j]) K.r[j] = r;
+          K.m[j] = true;
+        });
+        const code = L("MS1") | (L("MS2") << 1) | (L("MS3") << 2);
+        const mode = drv ? [1, 2, 4, 8, 16, 32, 32, 32][code] : { 0: 1, 1: 2, 2: 4, 3: 8, 7: 16 }[code];
+        if (!mode) warn("MS1, MS2 and MS3 are set to a combination the A4988 does not list: full step is MS1–MS3 low, sixteenth step all three high");
+        st.mode = mode || 1;
+        const rst = L("RST"), slp = L("SLP"), awake = rst && slp;
+        if (!rst) st.idx = 16;
+        const P = d.prev;
+        if (P.STEP !== undefined && now.STEP && !P.STEP && !open.has("STEP")) {
+          st.tRise = t;
+          if (!awake) st.asleep++;
+          else {
+            const s = 32 / st.mode, dir = L("DIR") ? 1 : -1, was = st.idx;
+            // full step: the places 45° off the coils' axes; else the multiples of the step
+            let n = s === 32 ? (dir > 0 ? Math.floor((was - 16) / 32 + 1 + 1e-9) : Math.ceil((was - 16) / 32 - 1 - 1e-9)) * 32 + 16 : (dir > 0 ? Math.floor(was / s + 1 + 1e-9) : Math.ceil(was / s - 1 - 1e-9)) * s;
+            st.pos += n - was; st.idx = ((n % 128) + 128) % 128; st.pulses++;
+          }
+        } else if (P.STEP && !now.STEP && st.tRise !== null && t - st.tRise < m.tStep * 0.99) warn(`a STEP pulse of ${((t - st.tRise) * 1e6).toFixed(1)} µs: it wants ${m.tStep * 1e6} µs or more, and a real one may miss such a step. Hold STEP high longer (AccelStepper: setMinPulseWidth(3))`);
+        const uv = st.vm < m.vm[0] * 0.9;
+        st.why = !rst && !slp ? (drv ? "RST and SLP are low: it sleeps. Wire both to the logic supply (3.3 V or 5 V)" : "RST and SLP are low: it sleeps")
+          : !rst ? (open.has("RST") && !drv ? "RST is left open: join it to SLP beside it (SLP has a pull-up on the module)" : "RST is low: it is held in reset")
+            : !slp ? "SLP is low: it sleeps" : L("EN") ? "EN is high: the outputs are off (low enables them)" : uv ? `VMOT is ${st.vm.toFixed(1)} V: under ${m.vm[0]} V its outputs stay off` : "";
+        st.active = !st.why;
+        if (st.asleep) warn(`${st.why || "it was asleep or in reset"}: STEP pulses came that it did not count`);
+        if (st.vm > m.vm[1] + 0.05) warn(`VMOT is ${st.vm.toFixed(1)} V, over its ${m.vm[1]} V`);
+        drive();
+      };
+      d.stamps = () => {
+        const o = [];
+        COILS.forEach(([p, q], j) => {
+          const e = K.e[j], g = K.on ? 2 / rs : 1e-6;
+          if (has(p)) o.push(["g", p, "_gnd", g]); if (has(q)) o.push(["g", q, "_gnd", g]);
+          if (K.on && e && st.vm > 0.1 && has(e > 0 ? p : q)) o.push(["gm", e > 0 ? p : q, "_gnd", vmK, "_gnd", Math.abs(e) / st.vm * g]);
+        });
+        // what the bridges take from the motor supply: the coils' power (a chopper passes it on, less its loss)
+        if (K.on && st.vm > 0.1) { let p = 0; COILS.forEach((c, j) => { if (K.r[j] < 1e8) p += K.e[j] * K.e[j] / (K.r[j] + rs); }); if (p > 0) o.push(["g", vmK, "_gnd", p / (st.vm * st.vm)]); }
+        return o;
+      };
+      d.state = () => ({ mode: st.mode, idx: st.idx, steps: st.pos / 32, pulses: st.pulses, ignored: st.asleep, active: st.active, why: st.why, ilim, ia: K.on && K.r[0] < 1e8 ? K.e[0] / (K.r[0] + rs) : 0, ib: K.on && K.r[1] < 1e8 ? K.e[1] / (K.r[1] + rs) : 0, vm: st.vm, sat: st.sat, open: [K.r[0] >= 1e8, K.r[1] >= 1e8], r: K.r.slice() });
+    }
+
     // (called again at each power-up: the chip starts from its power-on state)
-    const init = { DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131 }[m.title];
+    const init = { DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
     d.thresholds = vdd => (m.volts ? [m.vil, m.vih] : [m.vil * vdd, m.vih * vdd]);
     d.sample = (lv, t, vdd, volts) => {
       if (volts) V = volts;
-      const on = vdd >= m.vmin * 0.8;
+      const on = !!m.passive || vdd >= m.vmin * 0.8;
       d.vddNow = vdd;
       if (on !== d.power) { d.power = on; d.onAt = t; if (on) { d.pulls.clear(); init(); } d.reset(); if (on && d.onPower) d.onPower(t); changed(); if (!on) return; }
       if (!on) return;
+      if (m.passive) { d.onSample(t); return; }
       if (vdd > m.vabs) warn(`its supply is ${vdd.toFixed(1)} V, over the ${m.vabs} V absolute maximum`);
       else if (vdd > m.vmax + 0.1) warn(`its supply is ${vdd.toFixed(1)} V, above its ${m.vmin}–${m.vmax} V rating`);
       const P = d.prev, g = k => (lv[k] !== undefined ? lv[k] : P[k] !== undefined ? P[k] : k === "MUTE" || k === "CS" ? 1 : 0);
@@ -451,6 +646,7 @@
       if (sp) sp.sample(now.CS, now.SCLK !== undefined ? now.SCLK : now.SCK, now.SDI, t);
       if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t);
       if (now.MUTE !== P.MUTE && m.title === "PGA2311") changed();
+      if (d.onSample) d.onSample(t, now);
       d.prev = now;
       // (not in the first millisecond after power-up: the circuit has not yet been solved with the chip on)
       if (d.check && !d.virtual && t > d.onAt + 1e-3) d.check();

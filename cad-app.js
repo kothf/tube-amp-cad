@@ -1818,6 +1818,7 @@
     // a lit mains switch's neon: glowing while switched on in a simulated circuit
     if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     if (c.type === "servo" && live) c._ang = servoLevel(c);
+    if (c.type === "stepper" && live) { const d = chipState(c); c._ang = d && d.final && d.final.driven ? d.final.angle : null; }
     if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
     DRAW[c.type](ctx, c);
@@ -2780,7 +2781,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3013,6 +3014,16 @@
       else if (v && (v.lo < m.vmin - 0.02 || v.hi - v.lo > 0.5) && v.hi > 1) issues.push(`${name}: its supply falls from ${fmtEng(v.hi, "V", 3)} to ${fmtEng(v.lo, "V", 3)} while it turns (it takes ${fmtEng(m.run, "A")}, ${fmtEng(m.stall, "A")} stalled)${v.lo < m.vmin - 0.02 ? `, under its ${m.vmin} V` : ""}: give it its own supply with the grounds joined, or 470 µF or more across it.`);
       if (q) q.notes.forEach(n => issues.push(`${name}: ${n}.`));
       if (q && q.period && q.period < 0.004) issues.push(`${name}: pulses every ${fmtEng(q.period, "s", 3)} are not a servo signal (it wants one every 20 ms): use the Servo library, not analogWrite().`);
+    });
+    // stepper motors and their driver modules (sim-chips.js): lost steps, wrong coil order, a driver asleep
+    S.comps.forEach(c => {
+      if (c.type !== "stepper" && c.type !== "stepdrv") return;
+      const d = chipState(c); if (!d) return;
+      const name = `${c.label} (${c.type === "stepper" ? c.params.model : CadLib.stepdrvModel(c).name})`, f = d.final;
+      if (c.type === "stepdrv" && !d.power) { issues.push(`${name} is not powered: ${CadLib.stepdrvModel(c).name === "DRV8825" ? "its logic runs from VMOT and wants 8.2 V or more" : "wire VDD to the board's 5 V or 3.3 V pin"}.`); return; }
+      if (c.type === "stepdrv" && f && f.why && !d.warnings.some(w => w.startsWith(f.why))) issues.push(`${name}: ${f.why}.`);
+      if (c.type === "stepdrv" && f && f.active && (f.open[0] || f.open[1])) issues.push(`${name}: no coil between its ${f.open[0] ? "first" : "second"} pair of outputs: each of the motor's coils goes to one pair.`);
+      d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
     // bus chips (sim-chips.js): what they noticed on their pins in the last run
     S.comps.forEach(c => {
@@ -4055,6 +4066,8 @@
           break;
         }
         case "DISP":
+          if (e.chip === "STEPPER") { lines.push(`* ${id}: a stepper motor. Its coils stay as resistors; its rotor turns in Tube Amp CAD's own simulator only`); break; }
+          if (e.chip === "A4988" || e.chip === "DRV8825") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }
           if (e.chip) { lines.push(`* ${id}: ${e.chip}. It runs in Tube Amp CAD's own simulator only (its bus, and what it then does to the circuit): here its pins keep only their leakage`); break; }
           lines.push(`* ${id}: a display module (${e.model}). Its controller runs in Tube Amp CAD's own simulator only: here its pull-ups, backlight and supply stay, its logic is left out`);
           break;
