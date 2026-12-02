@@ -81,13 +81,15 @@
       const include = h => { if (!G.inc.includes(h)) G.inc.push(h); };
       const id = base => { let s = base, k = 2; while (G.ids.has(s) || board.consts[s] !== undefined) s = base + k++; G.ids.add(s); return s; };
       // the constant of a board pin: the net's name where it has one, else what is wired there (with the part's designator when two share the word)
-      const C = (key, base, ref, note) => {
+      // how analogRead() names a pin: on an AVR a bare number means the channel (analogRead(4) is A4), so a digital pin that is also an analogue input needs its A name (pin 4 of a Leonardo is A6)
+      const aExpr = key => { const bp = board.pin(key); if (bp.n === undefined || board.adcPin(bp.n) === key) return null; const name = Object.keys(board.consts).find(k => /^A\d+$/.test(k) && board.adcPin(board.consts[k]) === key); return name || null; };
+      const C = (key, base, ref, note, expr) => {
         if (G.key2name.has(key)) return G.key2name.get(key);
         let name = consts.get(key);
         if (!name) { const w = `${base}`; G.wants.set(w, (G.wants.get(w) || 0) + 1); name = names && names.get(w) > 1 ? `${base}_${P.ident(ref)}` : base; }
         name = id(name); G.key2name.set(key, name);
         const p = pinAt.get(key); if (p) p.done = true;
-        G.consts.push({ key, line: pad(`const int ${name} = ${p ? p.expr : P.pinExpr(board, key)};`, note) });
+        G.consts.push({ key, line: pad(`const int ${name} = ${expr || (p ? p.expr : P.pinExpr(board, key))};`, note) });
         return name;
       };
       const found = (key, what) => G.found.push({ pin: key ? board.pinName(key) : "", what });
@@ -119,7 +121,7 @@
       // -- the modules: a part with pins of its own meaning, written once for all its pins --
       const modules = [], seenPart = new Set();
       pins.forEach(p => p.hits.forEach(h => { if (!seenPart.has(h.p.id) && MODULE[h.p.type]) { seenPart.add(h.p.id); modules.push(h.p); } }));
-      const ctx = { G, C, found, include, id, v, keyOf, needWire, needSpi, high, netOf, isGnd, isSup, side, board, canPwm, canIrq, adcTop, pinAt, others, serialOk, P };
+      const ctx = { G, C, aExpr, found, include, id, v, keyOf, needWire, needSpi, high, netOf, isGnd, isSup, side, board, canPwm, canIrq, adcTop, pinAt, others, serialOk, P };
       modules.forEach(m => MODULE[m.type](m, ctx));
 
       // -- every other pin: the one thing that is wired to it --
@@ -219,7 +221,7 @@
       }
       function analog(p, base, part, what, quiet) {
         if (p.bp.adc === undefined) { G.notes.push(`${what[0].toUpperCase() + what.slice(1)} is on ${p.label}, which has no analogue input: move it to one of ${board.pins.filter(q => q.adc !== undefined).slice(0, 3).map(q => board.pinName(q.key)).join(", ")}…`); C(p.key, base, part.ref, `${what}: move it to an analogue input`); found(p.key, `${what} (needs an analogue input)`); return null; }
-        const name = C(p.key, base, part.ref, what); found(p.key, `${what}: analogRead()`);
+        const name = C(p.key, base, part.ref, what, aExpr(p.key)); found(p.key, `${what}: analogRead()`);
         if (!quiet) { const x = v(name); G.reads.push(pad(`int ${x} = analogRead(${name});`, `0 to ${adcTop}`, 44)); G.prints.push([x, x]); }
         return name;
       }
@@ -306,7 +308,7 @@
       const k = X.keyOf(m, "OUT"); if (!k) return;
       const p = X.pinAt.get(k);
       if (p.bp.adc === undefined) { X.G.notes.push(`${m.ref}'s OUT is on ${p.label}, which has no analogue input: move it.`); X.C(k, "CURRENT", m.ref, `current sensor ${m.ref}: move it to an analogue input`); return; }
-      const name = X.C(k, "CURRENT", m.ref, `current sensor ${m.ref}'s OUT`), sens = (m.info && m.info.sens) || 0.185, vcc = X.board.elec.vcc, x = X.v("amps");
+      const name = X.C(k, "CURRENT", m.ref, `current sensor ${m.ref}'s OUT`, X.aExpr(k)), sens = (m.info && m.info.sens) || 0.185, vcc = X.board.elec.vcc, x = X.v("amps");
       if (X.board.arch === "avr") X.G.reads.push(pad(`float ${x} = (analogRead(${name}) - ${Math.round((X.adcTop + 1) / 2)}) * ${vcc.toFixed(1)} / ${X.adcTop + 1}.0 / ${sens};`, `${m.ref}: ${Math.round(sens * 1000)} mV for each ampere, half the supply at zero`, 44));
       else X.G.reads.push(pad(`int ${x} = analogRead(${name});`, `${m.ref}: ${Math.round(sens * 1000)} mV for each ampere around half its supply; 0 to ${X.adcTop} here`, 44));
       X.G.prints.push([x, x, X.board.arch === "avr" ? 2 : undefined]); X.found(k, `current sensor ${m.ref}: analogRead()`);

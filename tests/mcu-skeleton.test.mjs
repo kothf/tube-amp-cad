@@ -126,6 +126,8 @@ test("what it cannot tell, pins that do not fit, and Serial's own pins", () => {
   assert.ok(r.notes.some(n => /SB1 is on A6, an analogue input only/.test(n))); assert.ok(r.notes.some(n => /The wiper of RP1 is on D4, which has no analogue input: move it to one of A0, A1, A2/.test(n)));
   assert.ok(r.has(/const int VOLTAGE = A2; +\/\/ the divider R1 and R2/) && r.has(/int voltage = analogRead\(VOLTAGE\);/));
   assert.ok(r.notes.some(n => /D0\/RX is wired, and Serial needs it: nothing is printed/.test(n)) && !r.has(/Serial\./));
+  const leo = go("leonardo", { D4: "w" }, [["RP1", "pot", { W: "w", 1: "5V", 2: "GND" }]]);
+  assert.ok(leo.has(/const int POT = A6;/), "pin 4 of a Leonardo is read as A6: analogRead(4) would be A4");
   const none = S.make(B.get("uno"), circ({ "5V": "VCC", GND: "GND" }, [R("R1", "VCC", "GND")]));
   assert.equal(none.pins, 0, "only the supply pins wired: nothing to write");
   const named = go("uno", { D5: "a", D6: "b" }, [["HL1", "led", { A: "a", K: "GND" }], ["HL2", "led", { A: "b", K: "GND" }]], [{ key: "D5", net: "LED" }, { key: "D6", net: "A0" }]);

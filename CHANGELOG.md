@@ -23,7 +23,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   said in `// NOTE:` lines at the top (a button that needs a pull-down, an
   output on an input-only pin, I²C on the wrong pins, no 4.7 kΩ on a 1-Wire
   line). The sketch that was there comes back with one press. Fixed rules,
-  no AI: the same circuit always gives the same sketch.
+  no AI: the same circuit always gives the same sketch. On an AVR board an
+  analogue input on a digital pin is written by its A name (pin 4 of a
+  Leonardo is `A6`), since `analogRead(4)` would read A4.
 
 ### Fixed
 
