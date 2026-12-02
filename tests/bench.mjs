@@ -49,7 +49,8 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 page.on("dialog", d => d.accept());
 await page.goto(`http://localhost:${server.address().port}/circuit_sandbox.html`);
 await page.waitForFunction(() => window.TubeCAD);
-const list = await page.evaluate(() => TubeCAD.EXAMPLES.map(e => ({ file: e.file, title: e.title })));
+// (the Arduino projects are left out: their work is in the sketch, which these runs do not time)
+const list = await page.evaluate(() => TubeCAD.EXAMPLES.filter(e => !e.sketch).map(e => ({ file: e.file, title: e.title })));
 const examples = [];
 for (const ex of list.filter(e => !process.env.ONLY || e.file.includes(process.env.ONLY))) {
   const got = await page.evaluate(async file => {

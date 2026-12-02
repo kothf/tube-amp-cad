@@ -4,7 +4,7 @@
                 (one message, so model.pads and conn.items keep sharing their pads)
    Message out: { seq, result } or { seq, error }; the grid router also sends { seq, progress } after each pass */
 const V = self.location.search;   // same ?v= as the page, so caches never mix versions
-importScripts("tube-db.js" + V, "spice-model.js" + V, "spice-net.js" + V, "sim-engine.js" + V, "cad-components.js" + V, "mpn.js" + V, "board-outline.js" + V, "board-core.js" + V, "board-hs.js" + V, "board-sat.js" + V, "board-place.js" + V, "board-pathfinder.js" + V);
+importScripts("tube-db.js" + V, "spice-model.js" + V, "spice-net.js" + V, "mcu-boards.js" + V, "sim-lcd.js" + V, "sim-engine.js" + V, "cad-components.js" + V, "mpn.js" + V, "board-outline.js" + V, "board-core.js" + V, "board-hs.js" + V, "board-sat.js" + V, "board-place.js" + V, "board-pathfinder.js" + V);
 
 // the grid router's search as WebAssembly (board-router.wasm); without it the JavaScript does the same work
 const routerReady = fetch("board-router.wasm" + V).then(r => (r.ok ? r.arrayBuffer() : null))

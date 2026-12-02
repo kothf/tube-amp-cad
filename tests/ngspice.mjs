@@ -140,7 +140,8 @@ const slots = Math.max(1, Math.min(LT ? 4 : 8, cpus().length)), pending = [];
 let running = 0; const queue = [];
 const slot = () => (running < slots ? (running++, Promise.resolve()) : new Promise(r => queue.push(r)));
 const free = () => { const next = queue.shift(); if (next) next(); else running--; };
-const examples = await page.evaluate(() => TubeCAD.EXAMPLES.map(e => ({ file: e.file, title: e.title })));
+// (the Arduino projects are left out: ngspice cannot run a sketch)
+const examples = await page.evaluate(() => TubeCAD.EXAMPLES.filter(e => !e.sketch).map(e => ({ file: e.file, title: e.title })));
 for (const ex of examples.filter(e => !process.env.ONLY || e.file.includes(process.env.ONLY))) {
   const app = await page.evaluate(async file => {
     const C = TubeCAD, S = C.state;
