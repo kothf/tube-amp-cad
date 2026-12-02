@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.310.0] - 2026-12-03
+
+### Added
+- **Build for the real board.** *Build* in the Code tab compiles the sketch with `avr-gcc` 7.3.0, the compiler the
+  Arduino IDE uses, and links it with the Arduino AVR core 1.8.7, here in the browser (WebAssembly, in a worker). The
+  pane shows the program's size against the board's flash and the variables against the chip's memory, or the
+  compiler's errors with their lines (a click goes to the line). For the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo,
+  Micro and the bare ATmega328P. Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal and Stepper are built in.
+  The compiler (about 21 MB) is fetched on the first build and kept by the browser.
+- **Save .hex**: the built program as an Intel HEX file.
+- **Upload…** writes the program to a UNO R3, Nano or Pro Mini on a USB port (Web Serial, Chrome and Edge): reset,
+  the chip's signature checked against the sheet's board, pages written and read back; the Nano's old bootloader
+  (57600 baud) is a tick box.
+- `scripts/avr-toolchain.mjs` makes the `avr/` folder (the compiler, the C library, the cores and libraries per
+  board); `avr/README.md` lists what it holds and the licences.
+
 ## [3.309.0] - 2026-12-02
 
 ### Added
