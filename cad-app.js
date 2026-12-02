@@ -1017,10 +1017,10 @@
     if (e.button === 1 || (e.button === 0 && S.spaceDown)) { if (S.spaceDown) S.spacePanned = true; S.drag = { kind: "pan", sx: m.sx, sy: m.sy, ox: S.view.ox, oy: S.view.oy }; e.preventDefault(); return; }
     // the AI is drawing on the sheet: the view pans and zooms, nothing else
     if (S.design && S.design.live) { if (e.button === 0) S.drag = { kind: "pan", sx: m.sx, sy: m.sy, ox: S.view.ox, oy: S.view.oy }; e.preventDefault(); return; }
-    if (e.button === 2) { if (S.busing) finishBus(); else if (S.unfold) { S.unfold = null; render(); } else if (S.wiring) finishWiring(); else if (S.placing) { S.placing = null; setTool("select"); } else if (!blocks.cancelPlace()) openSheetMenu(e, m); return; }
+    if (e.button === 2) { if (S.busing) finishBus(); else if (S.unfold) { S.unfold = null; render(); } else if (S.wiring) finishWiring(); else if (S.placing) { S.placing = null; setTool("select"); } else if (blocks.cancelPlace()) { if (modules) modules.cancelled(); } else openSheetMenu(e, m); return; }
     if (e.button !== 0) return;
     const gx = snap(m.wx), gy = snap(m.wy);
-    if (S.placingBlock) { blocks.drop(m.wx, m.wy); return; }
+    if (S.placingBlock) { blocks.drop(m.wx, m.wy); if (modules) modules.dropped(); return; }
 
     if (S.placing) {
       const c = makeComp(S.placing.type, S.placing.params, gx, gy, S.placing.rot);
@@ -1348,7 +1348,7 @@
     else if (S.unfold) { S.unfold = null; render(); }
     else if (S.wiring) finishWiring();
     else if (S.placing) { S.placing = null; setTool("select"); }
-    else if (blocks.cancelPlace()) { /* the copy being placed is dropped */ }
+    else if (blocks.cancelPlace()) { if (modules) modules.cancelled(); }
     else if (S.probe.pin) { S.probe.pin = null; render(); }
     else if (S.tool === "probe") setTool("select");
     else { S.sel.comps.clear(); S.sel.wires.clear(); updateInspector(); render(); }
@@ -1853,7 +1853,7 @@
     }
 
     // pins
-    if (!ghost && !S.printing) {
+    if (!ghost && !S.printing && c.id !== "preview") {
       const T = topo();
       compPins(c).forEach(p => {
         const conn = T.pinConnected.get(c.id + ":" + p.id);
@@ -1918,7 +1918,7 @@
       const vy = d[1] > 0 ? ty + 8 : d[1] < 0 ? ty - 14 : ty + 4;
       ctx.fillText(c.params.name || "", tx, vy);
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = refs.length ? COL.value : "#ff7b72";
-      if (!refs.length || !isRail(c)) ctx.fillText(refs.length ? refText(refs) : "no partner", tx, vy + 12);
+      if ((!refs.length || !isRail(c)) && c.id !== "preview") ctx.fillText(refs.length ? refText(refs) : "no partner", tx, vy + 12);   // a module's preview is not on the sheet: no partners to name
       ctx.textAlign = "left";
       return;
     }
@@ -3505,6 +3505,17 @@
       S.comps.forEach(c => { if (c.type !== "frame" && onComp(c)) drawComp(c, false, false); });
     } finally { ctx = keep; S.printing = false; }
   }
+  // parts and wires that are not on the sheet (a module's preview), drawn as the sheet draws them
+  function drawParts(target, comps, wires, dots) {
+    const keep = ctx; ctx = target;
+    try {
+      ctx.lineCap = "round"; ctx.strokeStyle = "#3fb950"; ctx.lineWidth = 2;
+      wires.forEach(w => { ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke(); });
+      ctx.fillStyle = "#3fb950";
+      (dots || []).forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); });
+      comps.forEach(dm => { if (LIB[dm.type]) drawComp({ id: "preview", type: dm.type, x: dm.x, y: dm.y, rot: dm.rot || 0, params: Object.assign({}, LIB[dm.type].defaults, dm.params), label: dm.label || "" }, false, false); });
+    } finally { ctx = keep; }
+  }
   // ---------------------------------------------------------------------------
   // Bill of materials: a panel under the schematic (B), exported as TXT, CSV, XLSX or PDF (cad-bom.js)
   // ---------------------------------------------------------------------------
@@ -3514,7 +3525,7 @@
   const power = CadPower({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Free transient: the Transient tab (cad-transient.js)
   // the Code tab (cad-mcu.js): the sketch of a microcontroller board, its problems and its serial monitor
-  let mcu = null;
+  let mcu = null, modules = null;
   const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; S.partsTran = r && r.ok && r.parts ? { parts: r.parts, topo: topo(), supply: servoSupply(r) } : null; if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
@@ -4282,6 +4293,8 @@
     transient.init();
     mcu = CadMcu({ S, aiParts, aiSettings: () => ai.openSettings(), buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
     mcu.init();
+    // the Code tab's Module… window (cad-modules.js): ready-made modules placed wired to the board's pins
+    if (window.CadModules && window.McuModules) { modules = CadModules({ S, LIB, addSegment, blocks, commit, compBBox, compPins, desig, drawParts, esc: escH, makeComp, mcu: () => mcu, normalizeWires, render, setStatus, topo }); modules.init(); }
     listen.init();
     noise.init();
     sweep.init();
@@ -4347,6 +4360,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { mcu: () => mcu, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
+  window.TubeCAD = { mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

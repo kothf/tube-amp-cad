@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.306.0] - 2026-12-02
+
+### Added
+- **Ready-made modules for a board.** *Module…* in the Code tab adds one of the little boards the shops sell, drawn
+  from its real parts: a relay board with an optocoupler (active LOW), a MOSFET switch, a push button with its
+  pull-up, a traffic light, a joystick, a rotary encoder, a 0 to 25 V voltage sensor, a thermistor, an active buzzer
+  behind a PNP transistor, and the LCD keypad shield. The window shows the module's drawing, how a sketch uses it and
+  a table of its pins with the board pin each would take: free pins that fit (PWM for a gate, analogue inputs for a
+  joystick, an interrupt pin for an encoder's clock), best first, yours to change. *Place on the sheet* puts it down
+  as a block that is already wired: its connectors and short connectors on the board's pins carry the same names
+  (`RELAY`, `JOY_X`, `LCD_RS`). *Write the pin names* then writes the constants into the sketch. A shield takes its
+  own pins and says which one is in the way.
+
+### Fixed
+- *From circuit* and the pin planner took every sheet connector's name for a supply, so parts wired to a pin through
+  a connector were not seen. Only names that are supplies (5V, 3V3, VCC, +12V) count as one now.
+
 ## [3.305.0] - 2026-12-02
 
 ### Changed

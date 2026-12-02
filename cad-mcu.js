@@ -1623,7 +1623,7 @@ void loop() {
       host.addEventListener("click", e => {
         const tab = e.target.closest(".cd-tab"); if (tab) { if (tab.dataset.id !== M.id) { pick(tab.dataset.id); sync(true); } return; }
         const p = e.target.closest(".cd-prob"); if (p) { const q = M.problems[+p.dataset.k]; if (q && q.line) gotoLine(q.line); return; }
-        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
+        const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "run") runSketch(); else if (a.dataset.act === "plot") showDock("transient"); else if (a.dataset.act === "consts") { $("cd-undo").innerHTML = ""; addConsts(); } else if (a.dataset.act === "undo" && M.undo) undoExample(); return; }
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
@@ -1933,11 +1933,20 @@ void loop() {
       el.value = ""; el.focus();
     }
     // Sketch from circuit: what is wired to the board's pins, written as a sketch to fill in (mcu-skeleton.js)
+    // The supply nets by name: every supply symbol's, and a sheet connector's when its name is a supply's (5V,
+    // 3V3, VCC, +12V). A connector called RELAY or SDA is a signal that goes on elsewhere on the sheets, so the
+    // parts on it are wired to the pin like any others (a module placed from Module… is joined this way)
+    const SUPPLY_NAME = /^[+\-\u2212]|^(B\+|HT|VIN|VBUS|VSYS|RAW|V(CC|DD|EE|SS|BAT))\b|^\d+V\d*$|\d\s*V$/i;
+    function supplyNets() {
+      const out = new Set();
+      S.comps.forEach(k => { if (k.type !== "rail" && k.type !== "offsheet") return; const n = String((k.params && k.params.name) || "").trim(); if (n && (k.type === "rail" || SUPPLY_NAME.test(n))) out.add(n); });
+      return out;
+    }
     function circuitOf(c) {
       const data = aiParts(), byId = new Map(S.comps.map(k => [k.id, k]));
       const info = k => (k.type === "resistor" ? { r: parseEng(k.params.r) } : k.type === "thermistor" ? (m => ({ r25: m.r25, b: m.b }))(CadLib.ntcSensor(k)) : k.type === "acs712" ? { sens: CadLib.acsModel(k).sens }
         : k.type === "stepper" ? { per: CadLib.stepperModel(k).per } : k.type === "buzzer" ? { active: !!CadLib.buzzerModel(k).active } : k.type === "lcd" ? (m => (m ? { kind: m.kind, ctl: m.ctl, cols: m.cols, rows: m.rows, w: m.w, h: m.h, title: m.title } : undefined))(CadLib.lcdModel(k)) : undefined);
-      return { own: c.id, ref: desig(c), rails: data.rails, named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
+      return { own: c.id, ref: desig(c), rails: supplyNets(), named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
     }
     const skeletonOf = c => McuSkeleton.make(boardOf(c), circuitOf(c));
     function writeSkeleton() {
@@ -1974,10 +1983,10 @@ void loop() {
     const PN = { open: false, job: "", all: !!opts.pinsAll, sig: "" };
     // what the circuit wires to each pin: Map(key → { net, parts }); a supply or ground net is told by its name alone
     function wiredOf(c) {
-      const B = boardOf(c), T = topo(), data = aiParts(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []), m = new Map();
+      const B = boardOf(c), T = topo(), data = aiParts(), rails = supplyNets(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []), m = new Map();
       B.pins.forEach(p => {
         if (p.n === undefined || !T.pinConnected.get(c.id + ":" + p.key)) return;
-        const net = nets.get(p.key) || "", supply = net === "GND" || data.rails.has(net);
+        const net = nets.get(p.key) || "", supply = net === "GND" || rails.has(net);
         m.set(p.key, { net: net || "a wire", parts: supply || !net ? [] : data.parts.filter(o => o.id !== c.id && o.pins.some(q => q.net === net)).map(o => o.ref) });
       });
       return m;
@@ -2186,7 +2195,9 @@ void loop() {
     }
     // the inspector's Edit code button: the tab, on this board
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
-    return { init, render: sync, open, editing, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
+    // a line under the editor from elsewhere in the app (a module that was placed), with a way to its pin names
+    function note(text) { const u = $("cd-undo"); if (u) u.innerHTML = `${escH(text)} <button type="button" class="btn" data-act="consts" title="Write a constant for each named net on this board's pins into the sketch">Write the pin names</button>`; }
+    return { init, render: sync, open, editing, note, netsOf, addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;
