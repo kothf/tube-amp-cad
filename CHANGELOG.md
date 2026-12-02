@@ -20,6 +20,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   forms ask the sketch, redirects and pages that reload themselves are followed, and the page's own scripts reach
   the sketch with `fetch()` and `XMLHttpRequest`. An address field opens any other page; each answer shows its
   time, status, type and size. A request the sketch never takes up fails after 5 s with the reason.
+  A page's script that asks while the circuit is not running gets no answer (and no error), as with a board that
+  is switched off.
 - **Pages in test scripts:** `at 2 s: open /led/on`, `post /name "n=amp"`, and `expect page "LED is ON"`.
 - **In sketches:** raw strings (`R"rawliteral( … )rawliteral"`), lambdas without arguments (`[]() { … }`) and
   function names as arguments of a library's methods, `PROGMEM` after an array's name, `StreamString`, `rand()`,
