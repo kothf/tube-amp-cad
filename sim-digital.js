@@ -442,6 +442,13 @@
       m.bus = []; m.roles = new Map(); m.rxq = [];
       m.bootPull = new Map(board.pins.filter(p => p.boot && p.boot.pull).map(p => [p.key, p.boot.pull]));
       // the hardware serial ports and their pins (mcu-boards.js, uarts); so: how much of the port's output has gone out
+      // a bare chip set for a crystal: the crystal between its two clock pins (cad-components.js, crystal), or none
+      if (board.bare && board.bare.xtal && e.xtal) {
+        const q = els.find(x => x.xtal && x.nodes && ((x.nodes[0] === e.xtal[0] && x.nodes[1] === e.xtal[1]) || (x.nodes[0] === e.xtal[1] && x.nodes[1] === e.xtal[0])));
+        const mhz = f => (f >= 1e6 ? `${f / 1e6} MHz` : `${f / 1000} kHz`);
+        m.noClock = q ? "" : `the chip has no clock: it is set for a ${mhz(board.bare.xtal)} crystal, and there is none between XTAL1 and XTAL2. Put a ${mhz(board.bare.xtal)} crystal between them with 22 pF from each to ground, or take the chip's entry with the internal clock`;
+        m.offClock = q && Math.abs(q.xtal - board.bare.xtal) > 1 ? `the crystal is ${mhz(q.xtal)}, the chip's sketch is built for ${mhz(board.bare.xtal)}: on the real chip delay(), millis() and Serial run ${q.xtal > board.bare.xtal ? "faster" : "slower"} by ${+(Math.max(q.xtal, board.bare.xtal) / Math.min(q.xtal, board.bare.xtal)).toFixed(2)} times (here they keep the ${mhz(board.bare.xtal)} times)` : "";
+      }
       m.uarts = Object.keys(board.uarts || {}).map(n => ({ port: +n, name: "Serial" + (+n || ""), rx: board.uarts[n][0], tx: board.uarts[n][1], so: { k: 0, n: 0 }, heard: new Set(), idle: false }));
       return m;
     }
@@ -579,6 +586,7 @@
     // starting (mcu-boards.js, boot). "" when the board starts, else what is wrong
     function bootCheck(m) {
       const vcc = mcuVcc(m), el = m.board.elec;
+      if (m.noClock) return m.noClock;
       for (const q of m.board.pins) {
         const p = q.boot && m.pins.get(q.key); if (!p || p.node < 0 || !(vcc > 0.5)) continue;
         const v = xv(p.node) - xv(m.e.nodes[0]), u = v / vcc;
@@ -597,13 +605,15 @@
       return "";
     }
     function mcuReset(m, t) {
+      // what the sketch printed before this reset stays in the run's serial output
+      if (m.run && m.run.serial.length) m.past = (m.past || []).concat(m.run.serial.map(q => ({ t: q.t + m.off, s: q.s })));
       m.boot = undefined;
       m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = [];
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.touched = false; pinSet(m, p, Z, 0, t); });
     }
     // is the chip running: its supply above the brown-out level, its reset pin (when wired) high
     function mcuPower(m) {
-      const vcc = mcuVcc(m), el = m.board.elec, on = el.vcc * 0.54;   // 2.7 V on a 5 V AVR, 1.8 V on an ESP32's 3.3 V
+      const vcc = mcuVcc(m), el = m.board.elec, on = el.brown || el.vcc * 0.54;   // 2.7 V on a 5 V AVR, 1.8 V on an ESP32's 3.3 V
       let ok = m.powered ? vcc > on - 0.2 : vcc >= on;
       if (ok && m.e.has && m.e.has.reset && xv(m.e.nodes[2]) - xv(m.e.nodes[0]) < 0.3 * vcc) ok = false;
       return ok;
@@ -815,10 +825,12 @@
         const run = m.run || m.dcRun, c = m.comp;
         const warnings = c.warnings.map(w => (w.line ? `line ${w.line}: ` : "") + w.msg).concat(run ? run.warnings : [], run ? run.notes : []);
         if (m.floats.size) warnings.push(`${[...m.floats].map(k => m.board.pinName(k)).join(", ")} ${m.floats.size > 1 ? "are" : "is"} read but not wired: an open input floats on the real board (here it reads 0)`);
+        if (m.offClock) warnings.push(m.offClock);
+        ((m.e.has && m.e.has.aux) || []).forEach(id => warnings.push(`${id} is not wired: join it to VCC on the real chip, it feeds the analogue inputs and their pins`));
         out[m.id] = {
           board: m.board.id, ok: c.ok, errors: c.errors, warnings,
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
-          serial: run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : [], baud: run ? run.$.ser.baud : 0,
+          serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
           line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
           buses: busReport(m),
           pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
@@ -940,7 +952,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.log = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
+      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
@@ -1079,7 +1091,7 @@
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
       devs.forEach(d => { if (d.type === "servo" && d.track && d.track.length > 1) d.track = [d.track[d.track.length - 1]]; });
-      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; if (m.run) { uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
+      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; if (m.run) { uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
     };
     sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
     // a live run's hand on a part: an encoder turned by n detents (turn) or its knob pressed or let go (press), from t on

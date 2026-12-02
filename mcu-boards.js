@@ -299,6 +299,61 @@
     power: { usb: null, vcc: "VCC", rails: ["RAW", "VCC"], leak: [], vin: { pin: "RAW", min: v33 ? 3.5 : 5.5, max: 12, abs: 16 }, regs: [{ id: "reg5", in: "RAW", out: "VCC", v: v33 ? 3.3 : 5, drop: 0.35, max: 0.15, ext: true }] },
     mpn: v33 ? "DEV-11114" : "DEV-11113", maker: "SparkFun", desc: `Arduino Pro Mini board (ATmega328P, ${v33 ? "3.3 V, 8 MHz" : "5 V, 16 MHz"})`
   });
+  // ---- The bare chips: an ATmega328P or an ATtiny85 in its DIP case, with nothing around it ----
+  // No regulator, no USB, no LED: the circuit feeds VCC. The pins keep the numbers of the usual cores (MiniCore
+  // and the UNO's for the ATmega328P, ATTinyCore for the ATtiny85). pinNo: each pin's number on the DIP case.
+  // bare.vmin: the least supply the chip is rated for at this clock; elec.brown: where it stops (no brown-out
+  // detector set). bare.xtal: the crystal's frequency, where the clock is a crystal on XTAL1 and XTAL2.
+  const bareElec = (base, more) => Object.assign({}, base, more);
+  const BARE_POWER = avcc => ({ usb: null, vcc: "VCC", rails: avcc ? ["VCC", "AVCC"] : ["VCC"], aux: avcc ? ["AVCC"] : [], leak: [], regs: [] });
+  const M328_NO = { RESET: 1, D0: 2, D1: 3, D2: 4, D3: 5, D4: 6, VCC: 7, GND: "8, 22", XTAL1: 9, XTAL2: 10, D5: 11, D6: 12, D7: 13, D8: 14, D9: 15, D10: 16, D11: 17, D12: 18, D13: 19, AVCC: 20, AREF: 21, A0: 23, A1: 24, A2: 25, A3: 26, A4: 27, A5: 28 };
+  const M328_PORT = (() => { const o = {}; Object.keys(AVR_PORTS).forEach(q => AVR_PORTS[q].forEach((k, i) => { if (k) o[k] = `P${q}${i}`; })); return o; })();
+  // the pins of the bare ATmega328P: the UNO's numbers, no LED on 13, each with its port name
+  function m328Pins() {
+    return avrPins(6).map(p => Object.assign({}, p, { note: p.key === "D13" ? "" : p.note.replace(" (USB)", "") }));
+  }
+  const atmega = (id, f, v, xtal) => make({
+    id, name: `ATmega328P (${f / 1e6} MHz ${xtal ? "crystal" : "internal"}, ${v} V)`, short: "ATmega328P", ...A328, group: "Bare chips", bare: { vmin: f > 8e6 ? 3.8 : f > 4e6 ? 2.4 : 1.8, vmax: 5.5, xtal: xtal ? f : 0, rst: 45e3, core: "MiniCore" }, pinNo: M328_NO, portOf: M328_PORT,
+    defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega328P__: 1, ARDUINO_ARCH_AVR: 1, F_CPU: f },
+    consts: Object.assign(avrConsts(6), { F_CPU: f }), pins: m328Pins(), led: null, lamp: null,
+    // the chip alone: about 9 mA at 16 MHz and 5 V, 3.5 mA at 8 MHz and 3.3 V
+    ...(f === 16e6 ? { elec: bareElec(AVR_ELEC, { idle: 0.0093, brown: 2.7 }) } : { cost: AVR_COST8, pwm: AVR_PWM8, pwmFreq: 245, elec: bareElec(AVR_ELEC33, { vcc: v, idle: 0.0035, brown: 1.8 }), usTick: 8e-6, fcpu: 8e6 }),
+    power: BARE_POWER(true),
+    mpn: "ATMEGA328P-PU", maker: "Microchip", desc: `ATmega328P microcontroller, DIP-28 (${f / 1e6} MHz ${xtal ? "crystal" : "internal clock"})`
+  });
+  // ATtiny85 (ATTinyCore's numbers: pin n is PBn). Timer 0 counts the time and makes the PWM of PB0 and PB1,
+  // timer 1 the PWM of PB4; both near 490 Hz at 8 MHz and at 1 MHz (the core takes a smaller prescaler there).
+  // Serial is the core's software port: TX on PB0, RX on PB1.
+  const T85_NO = { RESET: 1, D3: 2, D4: 3, GND: 4, D0: 5, D1: 6, D2: 7, VCC: 8 };
+  const T85_BITS = (() => {
+    const b = { NOT_AN_INTERRUPT: -1, INT0: 6, PCIE: 5, INTF0: 6, PCIF: 5, ISC01: 1, ISC00: 0, SE: 5, SM1: 4, SM0: 3,
+      COM0A1: 7, COM0A0: 6, COM0B1: 5, COM0B0: 4, WGM01: 1, WGM00: 0, WGM02: 3, CS02: 2, CS01: 1, CS00: 0, FOC0A: 7, FOC0B: 6,
+      OCIE1A: 6, OCIE1B: 5, OCIE0A: 4, OCIE0B: 3, TOIE1: 2, TOIE0: 1, OCF1A: 6, OCF1B: 5, OCF0A: 4, OCF0B: 3, TOV1: 2, TOV0: 1,
+      CTC1: 7, PWM1A: 6, COM1A1: 5, COM1A0: 4, CS13: 3, CS12: 2, CS11: 1, CS10: 0, TSM: 7, PWM1B: 6, COM1B1: 5, COM1B0: 4, FOC1B: 3, FOC1A: 2, PSR1: 1, PSR0: 0 };
+    for (let i = 0; i < 6; i++) { b[`PB${i}`] = i; b[`PORTB${i}`] = i; b[`DDB${i}`] = i; b[`PINB${i}`] = i; b[`PCINT${i}`] = i; }
+    return b;
+  })();
+  const T85_PINS = [
+    { key: "D0", n: 0, label: "~PB0", out: true, pull: true, note: "Pin 0: PWM, MOSI of the programmer, SDA (I2C), Serial TX" },
+    { key: "D1", n: 1, label: "~PB1", out: true, pull: true, note: "Pin 1: PWM, MISO of the programmer, Serial RX" },
+    { key: "D2", n: 2, adc: 1, label: "PB2", out: true, pull: true, note: "Pin 2: analogue input A1, the interrupt pin INT0, SCK, SCL (I2C)" },
+    { key: "D3", n: 3, adc: 3, label: "PB3", out: true, pull: true, note: "Pin 3: analogue input A3" },
+    { key: "D4", n: 4, adc: 2, label: "~PB4", out: true, pull: true, note: "Pin 4: PWM, analogue input A2" }];
+  const attiny = (id, f, v) => make({
+    id, name: `ATtiny85 (${f / 1e6} MHz internal, ${v} V)`, short: "ATtiny85", chip: "ATtiny85", arch: "avr", int: 16, dbl: 32, group: "Bare chips", tiny: true, pinNo: T85_NO,
+    bare: { vmin: 2.7, vmax: 5.5, xtal: 0, rst: 45e3, core: "ATTinyCore" },
+    defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATtiny85__: 1, ARDUINO_ARCH_AVR: 1, F_CPU: f },
+    consts: Object.assign({}, COMMON, T85_BITS, { LED_BUILTIN: 1, DEFAULT: 0, EXTERNAL: 1, INTERNAL: 2, INTERNAL1V1: 2, INTERNAL2V56: 6, SS: 3, MOSI: 1, MISO: 0, SCK: 2, SDA: 0, SCL: 2, A1: 0x81, A2: 0x82, A3: 0x83, F_CPU: f }),
+    alias: { 0x81: "D2", 0x82: "D4", 0x83: "D3" }, adcLow: 4, adc: { native: 10, refs: { 0: "vcc", 2: 1.1, 6: 2.56 }, ref: 0 },
+    pins: T85_PINS, irq: ["D2"], irqModes: AVR_CHIP.irqModes, irqNames: A328.irqNames, ports: { B: ["D0", "D1", "D2", "D3", "D4", null, null, null] }, oc: { "0A": "D0", "0B": "D1", "1B": "D4" },
+    eeprom: 512, fcpu: f, usTick: (f > 4e6 ? 64 : 8) / f,
+    cost: f === 8e6 ? AVR_COST8 : Object.assign(scale(AVR_COST, 16), { analogRead: 208e-6 }),
+    adcBits: 10, pwm: { D0: { f: f / (f > 4e6 ? 64 : 8) / 256, fast: true }, D1: { f: f / (f > 4e6 ? 64 : 8) / 256, fast: true }, D4: { f: f / (f > 4e6 ? 64 : 8) / 256, fast: true } }, pwmFreq: 490, dac: [],
+    // the chip alone: about 5 mA at 8 MHz and 5 V, 0.45 mA at 1 MHz and 3 V
+    elec: bareElec(v > 4 ? AVR_ELEC : AVR_ELEC33, { vcc: v, idle: f === 8e6 ? 0.005 : 0.00045, total: 0.2, brown: 1.8 }), led: null, lamp: null, uart0: ["D1", "D0"], softSerial: true,
+    power: BARE_POWER(false),
+    mpn: "ATTINY85-20PU", maker: "Microchip", desc: `ATtiny85 microcontroller, DIP-8 (${f / 1e6} MHz internal clock)`
+  });
   const MEGA = make({
     id: "mega", name: "Arduino Mega 2560", short: "Mega 2560", chip: "ATmega2560", arch: "avr", int: 16, dbl: 32, group: "Arduino",
     defines: { ARDUINO: 10819, __AVR__: 1, __AVR_ATmega2560__: 1, ARDUINO_AVR_MEGA2560: 1, ARDUINO_ARCH_AVR: 1 },
@@ -385,10 +440,13 @@
     esp32s3: { rst: "RST", left: io("IO", [4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14]), right: io("IO", [43, 44, 1, 2, 42, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19]) },
     esp32c3: { rst: "RST", left: io("IO", [2, 3, 0, 1, 10]), right: io("IO", [21, 20, 9, 8, 7, 6, 5, 4, 18, 19]) },
     pico: { rst: "RUN", left: io("GP", [26, 27, 28, null, 16, 17, 18, 19, 20, 21, 22]), right: io("GP", seq(0, 15)) },
-    nodemcu: E82_SYM, d1mini: E82_SYM
+    nodemcu: E82_SYM, d1mini: E82_SYM,
+    atmega328p: Object.assign(unoSym(6), { more: ["XTAL1", "XTAL2"] }), atmega328p8: unoSym(6),
+    attiny85: { rst: "RESET", gap: true, left: [], right: io("D", seq(0, 4)) }, attiny85_1: { rst: "RESET", gap: true, left: [], right: io("D", seq(0, 4)) }
   };
   const LIST = [UNO, NANO, MEGA, u4("leonardo", "Arduino Leonardo", "Leonardo", "A000057", false), u4("micro", "Arduino Micro", "Micro", "A000053", true), proMini(false), proMini(true), R4,
-    ESP32, S3, C3, WROOM, NODEMCU, D1MINI, PICO];
+    ESP32, S3, C3, WROOM, NODEMCU, D1MINI, PICO,
+    atmega("atmega328p", 16e6, 5, true), atmega("atmega328p8", 8e6, 3.3, false), attiny("attiny85", 8e6, 5), attiny("attiny85_1", 1e6, 3)];
   LIST.forEach(b => { b.sym = SYM[b.id]; });
   // The hardware serial ports: [RX pin, TX pin] of Serial (0, absent where Serial is the USB port itself), Serial1…
   // null: the port is there but has no pin until begin(baud, config, rx, tx) names one (the ESP32 family)
@@ -398,7 +456,8 @@
     nodemcu: { 1: [null, "D4"] }, d1mini: { 1: [null, "D4"] } };
   LIST.forEach(b => {
     const u = {}, lab = k => b.pins.find(p => new RegExp(`(^|/)${k}$`).test(p.label));
-    if (!USB_SERIAL.has(b.id) && lab("TX")) u[0] = [lab("RX") ? lab("RX").key : null, lab("TX").key];
+    if (b.uart0) u[0] = b.uart0;
+    else if (!USB_SERIAL.has(b.id) && lab("TX")) u[0] = [lab("RX") ? lab("RX").key : null, lab("TX").key];
     Object.keys(UARTS[b.id] || {}).forEach(n => { u[n] = UARTS[b.id][n].map(k => (k && b.pin(k) ? k : null)); });
     b.uarts = u; b.usbSerial = USB_SERIAL.has(b.id); b.remapUart = b.arch === "esp32";
   });
@@ -407,7 +466,8 @@
   // the libraries' own choices); a pin's PWM stops while its timer is taken. adc2: the analogue inputs of the
   // second converter, which the radio uses while Wi-Fi runs.
   const T328 = { pins: { D5: 0, D6: 0, D9: 1, D10: 1, D3: 2, D11: 2 }, servo: 1, tone: 2, ir: 2, clock: 0 };
-  const TIMERS = { uno: T328, nano: T328, promini5: T328, promini3: T328,
+  const T85 = { pins: { D0: 0, D1: 0, D4: 1 }, servo: 1, tone: 1, clock: 0 };
+  const TIMERS = { uno: T328, nano: T328, promini5: T328, promini3: T328, atmega328p: T328, atmega328p8: T328, attiny85: T85, attiny85_1: T85,
     mega: { pins: { D4: 0, D13: 0, D11: 1, D12: 1, D9: 2, D10: 2, D2: 3, D3: 3, D5: 3, D6: 4, D7: 4, D8: 4, D44: 5, D45: 5, D46: 5 }, servo: 5, tone: 2, ir: 2, clock: 0 },
     leonardo: { pins: { D3: 0, D11: 0, D9: 1, D10: 1, D5: 3, D6: 4, D13: 4 }, servo: 1, tone: 3, clock: 0 } };
   TIMERS.micro = TIMERS.leonardo;

@@ -39,7 +39,7 @@ const lines = r => r.out.trim().split("\n");
 const sketch = body => `void setup() { Serial.begin(9600);\n${body}\n}\nvoid loop() {}`;
 
 test("the boards: widths, pins and constants", () => {
-  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "mega", "leonardo", "micro", "promini5", "promini3", "unor4", "esp32", "esp32s3", "esp32c3", "wroom32e", "nodemcu", "d1mini", "pico"]);
+  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "mega", "leonardo", "micro", "promini5", "promini3", "unor4", "esp32", "esp32s3", "esp32c3", "wroom32e", "nodemcu", "d1mini", "pico", "atmega328p", "atmega328p8", "attiny85", "attiny85_1"]);
   const uno = B.get("uno"), nano = B.get("nano"), esp = B.get("esp32");
   assert.equal(uno.chip, "ATmega328P"); assert.equal(uno.int, 16); assert.equal(esp.int, 32);
   assert.equal(uno.pinOf(13), "D13"); assert.equal(uno.pinOf(14), "A0"); assert.equal(uno.adcPin(0), "A0"); assert.equal(uno.adcPin(15), "A1");
@@ -313,7 +313,7 @@ test("the AVR boards beyond the UNO: Mega, Leonardo, Micro and the 8 MHz Pro Min
   assert.deepEqual(lines(r), ["512"]);
   // their registers and vectors are not simulated: said so
   assert.match(run(sketch("DDRB |= 1;"), { board: "mega" }).errors[0].msg, /ATmega2560's registers are not in the simulation/);
-  assert.match(run("ISR(TIMER1_COMPA_vect) {} void setup() {} void loop() {}", { board: "micro" }).errors[0].msg, /ATmega328P boards only/);
+  assert.match(run("ISR(TIMER1_COMPA_vect) {} void setup() {} void loop() {}", { board: "micro" }).errors[0].msg, /ATmega328P and the ATtiny85 only/);
   // the 8 MHz Pro Mini: half the PWM frequency, micros() in steps of 8, readings against 3.3 V; the registers work
   r = run(sketch("analogWrite(9, 128); analogWrite(5, 128); delay(1); Serial.println(micros() % 8); Serial.println(analogRead(A0)); Serial.println(F_CPU); DDRB |= _BV(5); PORTB |= _BV(5);"), { board: "promini3", volts: { A0: 1.65 } });
   near(pwms(r, "D9")[0][3], 245.1, 0.01, "Pro Mini 3.3 V pin 9"); near(pwms(r, "D5")[0][3], 488.28, 0.01, "Pro Mini 3.3 V pin 5");
@@ -502,7 +502,7 @@ test("the EEPROM lives through a reset: a start counter reads 2 after RESET was 
   const nl = { nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [2, 0], v: 5, tw: { type: "pulse", v1: 5, v2: 0, td: 0.02, tr: 1e-5, tf: 1e-5, pw: 0.01, per: 1 } },
     { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 2, 0, 3], keys: ["D13"], has: { reset: true } }, { id: "R1", kind: "R", nodes: [3, 0], r: 1e3 }] };
   const r = E.transient(nl, { tStop: 0.06 });
-  assert.ok(r.ok, r.error); assert.equal(r.mcu.U1.resets, 2); assert.deepEqual(said(r), ["2"]);
+  assert.ok(r.ok, r.error); assert.equal(r.mcu.U1.resets, 2); assert.deepEqual(said(r), ["1", "2"]);   // the first start's line stays in the output
   // a new run starts from an erased memory
   assert.deepEqual(said(E.transient(nl, { tStop: 0.01 })), ["1"]);
 });

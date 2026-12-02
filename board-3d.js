@@ -855,7 +855,15 @@
           else out.push(box(x1, y1, x2, y2, zt, zt + q.h, q.k === "chip" ? C.black : C.metal, to));
         });
       }
-    } else if (/^DIP-\d+$/.test(name)) {
+    } else if (name === "XTAL-HC49S") {
+      // the low can: a metal box with round ends, 3.5 mm tall, on its two leads
+      out.push(box(-3.2, -2.3, 3.2, 2.3, 0.3, 3.8, C.metal, to), cylZ(-3.2, 0, 2.3, 0.3, 3.8, C.metal, to), cylZ(3.2, 0, 2.3, 0.3, 3.8, C.metal, to));
+      pads.forEach(p => lead(p.x, p.y, 0.3));
+    } else if (name === "XTAL-3X8") {
+      // the cylinder laid flat beyond its leads
+      out.push(cylY(0, 1.6, 1.5, -10, -2, C.metal, to));
+      pads.forEach(p => { lead(p.x, p.y, 1.6); out.push(box(p.x - 0.15, -2, p.x + 0.15, p.y, 1.45, 1.75, C.lead, to)); });
+    } else if (/^DIP-\d+$|-DIP\d+$/.test(name)) {
       // the moulded body (7.62 mm row pitch: 6.35 mm wide, 3.3 mm thick) standing on its leads
       const r = fp.silk.find(q => q.t === "rect");
       // each lead up beside the body and in at the paddle's height; the frame's own lead (the one nearest the middle) joined to the paddle by its finger
