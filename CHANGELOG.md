@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.306.0] - 2026-12-02
+
 ### Added
 - **Ready-made modules for a board.** *Module…* in the Code tab adds one of the little boards the shops sell, drawn
   from its real parts: a relay board with an optocoupler (active LOW), a MOSFET switch, a push button with its

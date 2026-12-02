@@ -94,7 +94,7 @@ const start = board => cad.evaluate(async board => {
   await cad.click("#btn-cd-module"); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("lcdkeypad")); await cad.waitForTimeout(200);
   const b = await win();
-  check(b.canPlace && b.rows.join() === "5V=5V,5V=5V,A0=A0 the shield's own place,D7=D7 the shield's own place,D6=~D6 the shield's own place,D5=~D5 the shield's own place,D4=D4 the shield's own place,D9=~D9 the shield's own place,D8=D8 the shield's own place,GND=GND" || (b.canPlace && b.rows.length === 10), "on a bare UNO the shield's fixed pins are listed and it can be placed");
+  check(b.canPlace && b.rows.length === 9 && b.rows[0] === "5V=5V" && b.rows[1] === "A0=A0" && b.rows[7] === "D8=D8" && !b.sum, "on a bare UNO the shield's fixed pins are listed, its 5V once, and it can be placed: " + b.rows.join());
   await cad.click("#btn-mod-place"); await cad.waitForTimeout(200); await clickAt(900, 400);
   const s = await sheet();
   check(s.on.A0 === "KEYS" && s.on.D8 === "LCD_RS" && s.on.D9 === "LCD_E" && s.on.D4 === "LCD_D4" && s.on.D7 === "LCD_D7" && s.on["5V"] === "5V", "placed: KEYS on A0, LCD_RS on D8, LCD_E on D9, LCD_D4…D7 on D4…D7");
