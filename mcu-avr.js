@@ -93,10 +93,12 @@
       if (!image.size) fail("the built program is empty: build the sketch again in the Code tab");
     }
     const sym = e.sym || {};
-    return { ok: !errors.length, errors, warnings: [], debug: false, exact: true, start: host => start(A, chipOf(kind, A, board), board, image, sym, host) };
+    // (debug: the program came with the debugger's map of it, mcu-build.js debugInfo: breakpoints, steps, variables)
+    const dbg = e.dbg && e.dbg.lines && e.dbg.lines.length ? e.dbg : null;
+    return { ok: !errors.length, errors, warnings: [], debug: !!dbg, exact: true, start: host => start(A, chipOf(kind, A, board), board, image, sym, host, dbg) };
   }
 
-  function start(A, chip, board, image, sym, host) {
+  function start(A, chip, board, image, sym, host, dbg) {
     const F = board.fcpu || 16e6, steady = !!host.steady;
     const prog = new Uint16Array(chip.flash / 2); new Uint8Array(prog.buffer).set(image.bytes);
     const words = (image.size + 1) >> 1;
@@ -318,12 +320,95 @@
       });
     }
 
+    // ---- the debugger ----
+    // The compiler's map of the program (dbg) says at which instruction each line of the sketch starts. With the
+    // debugger on, the program stops before such an instruction: at a breakpoint's line, or where a step ends.
+    // How deep a call is, is read from the stack pointer (a called function's is lower).
+    const D = dbg ? { on: false, bps: new Set(), mode: "run", line: 0, fn: null, sp: 0, entry: false, skip: -1, pl: 0, ppc: -1 } : null;
+    const mark = D ? new Uint16Array(prog.length) : null;
+    if (D) for (let k = 0; k + 1 < dbg.lines.length; k += 2) if (dbg.lines[k + 1] > 0 && (dbg.lines[k] >> 1) < mark.length) mark[dbg.lines[k] >> 1] = Math.min(65535, dbg.lines[k + 1]);
+    const fnAt = at => { const f = dbg.funcs; let lo = 0, hi = f.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (at < f[m].a) hi = m - 1; else if (at >= f[m].e) lo = m + 1; else return f[m]; } return null; };
+    // the sketch's line the instruction at a flash address belongs to (0: not the sketch's code)
+    const lineAt = at => { const f = fnAt(at); if (!f) return 0; const L = dbg.lines; let lo = 0, hi = L.length / 2 - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (L[m * 2] <= at) { k = m; lo = m + 1; } else hi = m - 1; } return k >= 0 && L[k * 2] >= f.a ? L[k * 2 + 1] : 0; };
+    const spNow = () => data[93] | (data[94] << 8);
+    function dbgHit(pc) {
+      const d = D, line = mark[pc], f = fnAt(pc * 2), sp = spNow(), m = d.mode;
+      // a breakpoint stops where its line is come to, not at the line's later instructions
+      // (pl, ppc: the line begun last, and where)
+      let stop = d.bps.has(line) && !(line === d.pl && f === fnAt(d.ppc * 2));
+      if (m === "pause") stop = true;
+      else if (m === "into") stop = stop || line !== d.line || f !== d.fn;
+      else if (m === "over") stop = stop || sp > d.sp || (f === d.fn && line !== d.line && (d.entry || sp >= d.sp));
+      else if (m === "out") stop = stop || sp > d.sp || (f === d.fn && f && pc * 2 === f.a && sp >= d.sp);
+      d.pl = line; d.ppc = pc;
+      if (!stop) return false;
+      d.line = line; d.fn = f; d.sp = sp; d.entry = !!f && pc * 2 === f.a; d.mode = "run";
+      run.halted = { line };
+      return true;
+    }
+    // a variable's bytes read as its type says (mcu-build.js debugInfo, t): plain data for the Code tab
+    const rd = (at, n) => { let x = 0; for (let k = n - 1; k >= 0; k--) x = x * 256 + (data[at + k] || 0); return x; };
+    const f32 = new DataView(new ArrayBuffer(4));
+    const textAt = (at, most) => { let o = ""; for (let k = 0; k < most && at + k < data.length; k++) { const ch = data[at + k]; if (!ch) break; o += String.fromCharCode(ch); } return o; };
+    function valueOf(t, at, deep) {
+      if (at < 0 || at >= data.length) return null;
+      const k = t[0];
+      if (k === "i") { const n = t[2]; if (n > 6) { let x = 0n; for (let j = n - 1; j >= 0; j--) x = x * 256n + BigInt(data[at + j] || 0); return String(t[3] ? x : BigInt.asIntN(n * 8, x)); } const x = rd(at, n); return t[3] ? x : x >= 2 ** (n * 8 - 1) ? x - 2 ** (n * 8) : x; }
+      if (k === "c") { const x = data[at]; return x > 127 ? x - 256 : x; }
+      if (k === "b") return data[at] !== 0;
+      if (k === "f") { for (let j = 0; j < 4; j++) f32.setUint8(j, data[at + j] || 0); return f32.getFloat32(0, true); }
+      if (k === "e") { const x = rd(at, t[2]), nm = t[3] && t[3][x]; return nm ? { x: `${nm} = ${x}` } : x; }
+      if (k === "p") { const x = rd(at, 2); return t[2] && x >= 0x100 && x < data.length ? { s: textAt(x, 80) } : x; }
+      if (k === "S") { const b = rd(at, 2), n = rd(at + 4, 2); return b >= 0x100 && b < data.length ? { s: textAt(b, Math.min(n, 80)) } : { s: "" }; }
+      if (k === "a") {
+        if (t[2][0] === "c") return { s: textAt(at, Math.min(t[1], 80)) };
+        const size = sizeOf(t[2]), max = deep > 1 ? 8 : 64, a = []; if (!size) return { x: "array" };
+        for (let j = 0; j < t[1] && j < max; j++) a.push(valueOf(t[2], at + j * size, deep + 1));
+        return { a, n: t[1] };
+      }
+      if (k === "o") { const o = {}; t[3].forEach(([name, off, ft]) => { o[name] = deep > 3 ? null : valueOf(ft, at + off, deep + 1); }); return { o }; }
+      return { x: t[1] };
+    }
+    const sizeOf = t => (t[0] === "i" || t[0] === "f" || t[0] === "e" ? t[2] : t[0] === "c" || t[0] === "b" ? 1 : t[0] === "p" ? 2 : t[0] === "S" ? 6 : t[0] === "a" ? t[1] * sizeOf(t[2]) : t[0] === "o" || t[0] === "x" ? t[2] : 0);
+    const KIND_OF = { i: "i", c: "i", f: "f", b: "b", e: "i", p: "i", S: "s", a: "a", o: "o", x: "x" };
+    const nameOf = t => (t[0] === "a" ? `${nameOf(t[2])}[${t[1]}]` : t[1]);
+    const rowOf = (name, t, at) => { let v; try { v = valueOf(t, at, 0); } catch (e) { v = null; } const k = t[0] === "a" && t[2][0] === "c" ? "s" : t[0] === "p" && t[2] ? "s" : KIND_OF[t[0]]; return { name, type: nameOf(t), kind: k, of: t[0] === "a" ? KIND_OF[t[2][0]] + (sizeOf(t[2]) * 8 || "") : undefined, bits: sizeOf(t) * 8 || undefined, v }; };
+    // the calls that led here, read from the stack: each return address that lies in a function of the sketch, right
+    // after a call instruction (innermost first: { f, line of the call })
+    const PCW = chip.flash > 0x20000 ? 3 : 2;
+    function callers() {
+      const out = [];
+      for (let i = spNow() + 1; i + PCW <= data.length; i++) {
+        let r = 0; for (let j = 0; j < PCW; j++) r = r * 256 + data[i + j];
+        if (r < 2 || r >= words) continue;
+        const g = fnAt(r * 2); if (!g) continue;
+        const p1 = prog[r - 1], p2 = prog[r - 2];
+        if (!((p1 & 0xf000) === 0xd000 || p1 === 0x9509 || p1 === 0x9519 || (p2 & 0xfe0e) === 0x940e)) continue;
+        out.push({ f: g, line: lineAt(r * 2 - 2) }); i += PCW - 1;
+      }
+      return out;
+    }
+    function dbgState() {
+      const at = cpu.pc * 2, cur = fnAt(at), h = run.halted, up = callers().reverse();
+      let locals = null; const globals = dbg.globals.map(g => rowOf(g.n, g.t, g.at));
+      // the variables of the function the program stands in, where the compiler keeps each one at this instruction:
+      // a register, the function's frame on the stack (from Y), or a fixed place in memory
+      if (cur) { const y = data[28] | (data[29] << 8); locals = cur.vars.filter(x => at >= x.lo && at < x.hi).map(x => rowOf(x.n, x.t, x.k === "y" ? y + x.at : x.at)); }
+      const stack = up.map((u, k) => ({ fn: u.f.n, from: k ? up[k - 1].line : 0 }));
+      if (cur) stack.push({ fn: cur.n, from: up.length ? up[up.length - 1].line : 0 });
+      // (in a library's code, a delay(): the line of the sketch that called it)
+      // (… or, when that was a jump and left no trace on the stack, the line begun last)
+      const inner = up[up.length - 1], last = D.ppc >= 0 ? fnAt(D.ppc * 2) : null, fn = cur ? cur.n : inner ? inner.f.n : last ? last.n : entries > 0 ? "loop" : "setup";
+      if (!cur && !inner && last) stack.push({ fn: last.n, from: 0 });
+      return { line: h ? h.line : cur ? lineAt(at) || D.pl : inner ? inner.line : D.pl, at: !!h, stack, fn, locals, globals, t: now() };
+    }
+
     const aLoop = sym.loop >= 0 ? sym.loop >> 1 : -1, aDelay = sym.delay >= 0 ? sym.delay >> 1 : -1;
     let entries = 0, slice = 0;
     const STEADY_MOST = 0.25;      // the most chip time a run for the operating point takes
     const run = {
       $: { get t() { return inBurst ? bt : cpu.cycles / F; }, slept: false, ser: { get baud() { return ports[0] ? ports[0].baud : 0; } } },
-      exact: true, serial: ports[0] ? ports[0].out : [], warnings: [], error: null, line: 0, reset: "", alarm: Infinity, radio: false, halted: null, canDebug: false, watch: new Map(),
+      exact: true, serial: ports[0] ? ports[0].out : [], warnings: [], error: null, line: 0, reset: "", alarm: Infinity, radio: false, halted: null, canDebug: !!D, watch: new Map(),
       get notes() { return []; },
       get loops() { return Math.max(0, entries - 1); },
       get setupDone() { return entries > 0; },
@@ -331,7 +416,16 @@
       get fast() { return (data[EIMSK] | data[PCICR]) !== 0; },
       get power() { return asleep < 0 ? null : { mode: SLEEP[asleep] || "idle", wdt: wdt.enabled, bod: true, adc: (data[ADCSRA] & 0x80) !== 0, timed: wdt.enabled || asleep === 0 }; },
       port: n => ports[n] || null,
-      web: () => null, http() {}, webForget() {}, breakpoints: () => false, go: () => false, debugState: () => null,
+      web: () => null, http() {}, webForget() {},
+      // the debugger: the lines to stop at (switches it on); go on, to the next breakpoint or by a step; where the
+      // program is and what its variables hold
+      breakpoints(lines) { if (!D) return false; D.on = true; D.bps = new Set((lines || []).map(Number)); return true; },
+      go(mode) {
+        if (!D) return false; D.on = true;
+        if (!run.halted) { const at = cpu.pc * 2; D.fn = fnAt(at); D.line = lineAt(at); D.sp = spNow(); D.entry = false; }
+        D.mode = mode || "run"; D.skip = run.halted ? cpu.pc : -1; D.jump = true; run.halted = null; return true;
+      },
+      debugState: () => (D ? dbgState() : null),
       input(text, n) {
         const po = ports[n || 0]; if (!po) return false;
         const bytes = enc ? enc.encode(String(text)) : Array.from(String(text), ch => ch.charCodeAt(0) & 255);
@@ -341,13 +435,15 @@
       },
       // the chip asleep: a pin's edge may wake it
       poll(t) {
-        if (asleep < 0 || run.error || run.reset) return false;
+        if (asleep < 0 || run.error || run.reset || run.halted) return false;
         const c = Math.floor(t * F); if (cpu.cycles < c) cpu.cycles = c;
         inputs();
         return cpu.interruptsEnabled && cpu.nextInterrupt >= 0;
       },
       step(t, q) {
-        if (run.error || run.reset) return Infinity;
+        if (run.error || run.reset || run.halted) return Infinity;
+        // (after a stop the circuit's time has gone on a little while it settled: the chip's clock joins it)
+        if (D && D.jump) { D.jump = false; const c = Math.floor(t * F); if (cpu.cycles < c) cpu.cycles = c; }
         act = false;
         if (adcWait) { const i = adcWait; adcWait = null; convert(i); }
         halt = false;
@@ -372,6 +468,7 @@
           } else {
             const pc = cpu.pc;
             if (hasSleep && prog[pc] === 0x9588 && (data[SMCR] & 1)) { step1(cpu); sleepIn((data[SMCR] >> 1) & 7); continue; }
+            if (D && mark[pc]) { if (!D.on) { D.pl = mark[pc]; D.ppc = pc; } else { if (pc !== D.skip && dbgHit(pc)) break; D.skip = -1; } }
             c0 = cpu.cycles; pc0 = pc;
             step1(cpu);
             if (pc === aLoop) entries++;

@@ -1,7 +1,7 @@
 // The built program is what an Arduino board runs when nothing is chosen (mcu-avr.js wants/hold, cad-mcu.js,
 // cad-settings.js), in a context with the app's own settings: the Code tab shows it, a run from another
 // instrument before the first build is the interpreter's and says so, Run sketch builds and runs the program,
-// a breakpoint hands the board to the interpreter and back, Settings turn the default off, a board's own choice.
+// Settings turn the default off, a board's own choice.
 import { browser, U, check as verdict } from "./harness.mjs";
 
 const check = (what, ok, got) => verdict(ok, ok || got === undefined ? what : `${what}: got ${typeof got === "string" ? got : JSON.stringify(got)}`);
@@ -48,19 +48,6 @@ s = await st();
 const gaps = (s.edges || []).slice(1).map((t, i) => +(t - s.edges[i]).toFixed(5)).filter(g => g > 0);
 check("Run sketch builds the program and the emulator runs it: the edges are the chip's own", s.run && s.run.exact === true && !s.run.error && s.hex > 2000 && s.param === "none" && gaps.length >= 3 && gaps.every(g => g > 0.1 && g < 0.1003), { run: s.run, hex: s.hex, gaps });
 check("the tab's status says what runs", /^Runs the built program \(exact AVR\)/.test(s.status), s.status);
-
-// a breakpoint hands the board to the interpreter, where the debugger is; without it the program runs again
-await cad.waitForTimeout(1200);   // (the Live run that follows the new program has had its say in the status bar)
-await cad.locator("#cd-gutter > span:nth-child(6)").dispatchEvent("mousedown");
-s = await st();
-check("a breakpoint: the interpreter runs the sketch, and the choice stays", s.bp === 1 && s.value === "1" && /with a breakpoint the interpreter runs the sketch, not the built program$/.test(s.main) && /^Ready to run/.test(s.status), { bp: s.bp, value: s.value, main: s.main, status: s.status });
-await cad.click("#btn-cd-run"); await ran();
-s = await st();
-check("the run with a breakpoint is the interpreter's (Run sketch does not stop at breakpoints)", s.run && s.run.exact === false && !s.run.error, s.run);
-await cad.locator("#cd-gutter > span.bp").dispatchEvent("mousedown");
-await cad.click("#btn-cd-run"); await ran();
-s = await st();
-check("the breakpoint off: the built program runs again, without a new build", s.bp === 0 && s.run && s.run.exact === true && !s.run.error, { bp: s.bp, run: s.run, main: s.main });
 
 // Settings turn the default off, and on again
 await cad.evaluate(() => CadSettings.openDialog());

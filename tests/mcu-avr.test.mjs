@@ -258,3 +258,79 @@ test("the interpreter stands in for a program that is not built yet, or is older
   r = tran(n, 0.01);
   assert.ok(r.mcu.U1.exact && !r.mcu.U1.stale && !r.mcu.U1.warnings.some(w => /interpreter/.test(w)));
 });
+
+// ---- the debugger on the built program ----
+const DBG_CODE = `struct P { int x; float y; };
+int count = 0; char name[8] = "abc"; P pt = {1, 2.5}; String msg = "hi"; unsigned long big = 70000; const int LED = 13; byte tab[3] = {7, 8, 9}; bool on = true; enum Mode { OFF, ON, AUTO }; Mode mode = AUTO;
+__attribute__((noinline)) int add(int a, int b) {
+  int s = a + b;
+  Serial.println(s);
+  return s;
+}
+void setup() { pinMode(LED, OUTPUT); Serial.begin(9600); Serial.println(name); Serial.println(msg); }
+void loop() {
+  count = add(count, 2);
+  for (int i = 0; i < 2; i++) { pt.x += i; tab[i]++; }
+  pt.y *= 2; big += count; on = !on; mode = OFF;
+  delay(100);
+}`;
+// the built program on a bare host, driven as the simulation drives it; adv() runs on until a stop or for `span` seconds
+async function bench(code, board = "uno") {
+  const r = await build(code, McuBuild.targetOf(board)); assert.ok(r.ok, JSON.stringify(r.errors));
+  const c = A.compile({ hex: r.hex, sym: r.sym, dbg: r.dbg }, globalThis.McuBoards.get(board)); assert.ok(c.ok, JSON.stringify(c.errors));
+  const host = { mode() {}, write() {}, latch() {}, pwm() {}, dac() {}, read: () => 0, volts: () => 0, vcc: () => 5, aref: () => 5, store: (n, mk) => (host.s[n] || (host.s[n] = mk())), s: {}, power() {}, level: () => 0, burst() {}, stop() {}, uart() {} };
+  const run = c.start(host); let t = 0, soft = 0;
+  const adv = (span = 1) => { const end = t + span; while (t < end && !run.halted && !run.error) { run.poll(t); if (t >= soft) { const w = run.step(t, 1e-4); if (run.halted) break; soft = w === Infinity ? Infinity : Math.max(w, t); } t += 1e-4; } return run.debugState(); };
+  const go = (mode, span) => { run.go(mode); soft = t; return adv(span); };
+  return { r, c, run, adv, go };
+}
+const vals = list => Object.fromEntries((list || []).map(q => [q.name, q.v]));
+
+test("the build keeps the compiler's map of the program: the lines, the functions, the globals and their types", async () => {
+  const r = await build(DBG_CODE, "uno"); assert.ok(r.ok);
+  const d = r.dbg, lines = new Set(d.lines.filter((x, k) => k % 2 && x > 0));
+  assert.deepEqual([...lines].sort((a, b) => a - b), [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14]);
+  for (let k = 2; k < d.lines.length; k += 2) assert.ok(d.lines[k] > d.lines[k - 2], "by address");
+  assert.deepEqual(d.funcs.map(f => [f.n, f.l]), [["add", 3], ["setup", 8], ["loop", 9]]);
+  assert.deepEqual(d.funcs[0].vars.map(v => [v.n, v.k, v.t[1]]), [["a", "r", "int"], ["b", "r", "int"], ["s", "r", "int"]]);
+  const g = Object.fromEntries(d.globals.map(x => [x.n, x.t]));
+  assert.deepEqual(g.count, ["i", "int", 2, 0]); assert.deepEqual(g.big, ["i", "long unsigned int", 4, 1]); assert.deepEqual(g.on, ["b", "bool"]);
+  assert.deepEqual(g.name, ["a", 8, ["c", "char"]]); assert.deepEqual(g.tab, ["a", 3, ["i", "byte", 1, 1]]); assert.deepEqual(g.msg, ["S", "String"]);
+  assert.deepEqual(g.pt, ["o", "P", 6, [["x", 0, ["i", "int", 2, 0]], ["y", 2, ["f", "float", 4]]]]); assert.deepEqual(g.mode, ["e", "Mode", 2, { 0: "OFF", 1: "ON", 2: "AUTO" }]);
+  assert.ok(!("LED" in g), "a constant has no place in memory");
+  assert.ok(JSON.stringify(d).length < 4000, "small enough to keep in the circuit's file");
+});
+
+test("a program without the map has no debugger; with it, a breakpoint stops the program and the variables read", async () => {
+  const b = await bench(DBG_CODE);
+  const plain = A.compile({ hex: b.r.hex, sym: b.r.sym }, globalThis.McuBoards.get("uno"));
+  assert.equal(plain.debug, false); assert.equal(b.c.debug, true); assert.equal(b.run.canDebug, true);
+  b.run.breakpoints([10]);
+  let d = b.adv();
+  assert.ok(d.at && d.line === 10 && d.fn === "loop", JSON.stringify([d.line, d.fn]));
+  assert.deepEqual(vals(d.globals), { mode: { x: "AUTO = 2" }, on: true, tab: { a: [7, 8, 9], n: 3 }, big: 70000, msg: { s: "hi" }, pt: { o: { x: 1, y: 2.5 } }, name: { s: "abc" }, count: 0 });
+  assert.deepEqual(d.globals.find(q => q.name === "name"), { name: "name", type: "char[8]", kind: "s", of: "i8", bits: 64, v: { s: "abc" } });
+  assert.equal(b.run.step(1, 1e-4), Infinity, "a stopped program does not run");
+});
+
+test("steps into, over and out of a function; the locals where the compiler keeps them; the calls from the stack", async () => {
+  const b = await bench(DBG_CODE);
+  b.run.breakpoints([10]); b.adv();
+  let d = b.go("into"); assert.deepEqual([d.line, d.fn], [3, "add"]);
+  assert.deepEqual(d.stack, [{ fn: "loop", from: 0 }, { fn: "add", from: 10 }]);
+  assert.deepEqual([vals(d.locals).a, vals(d.locals).b], [0, 2]);
+  d = b.go("into"); assert.equal(d.line, 4);
+  d = b.go("over"); assert.equal(d.line, 5); assert.equal(vals(d.locals).s, 2, "s after its line");
+  d = b.go("out"); assert.deepEqual([d.line, d.fn], [11, "loop"]); assert.equal(vals(d.globals).count, 2);
+  d = b.go("over"); assert.equal(d.line, 12); assert.deepEqual(vals(d.globals).tab, { a: [8, 9, 9], n: 3 });
+  d = b.go("over"); assert.equal(d.line, 13);
+  const g = vals(d.globals); assert.deepEqual([g.pt, g.big, g.on, g.mode], [{ o: { x: 2, y: 5 } }, 70002, false, { x: "OFF = 0" }]);
+  // over a delay(): the circuit's 100 ms pass, and the breakpoint of the next round holds
+  const t0 = d.t; d = b.go("run"); assert.equal(d.line, 10); assert.ok(d.t - t0 > 0.099 && d.t - t0 < 0.102, String(d.t - t0));
+  // a breakpoint inside the function, then out
+  b.run.breakpoints([4]); d = b.go("run"); assert.deepEqual([d.line, d.fn, vals(d.locals).a], [4, "add", 2]);
+  d = b.go("out"); assert.equal(d.line, 11);
+  // no breakpoints: it runs; in the delay() the state names the line that called it
+  b.run.breakpoints([]); b.run.go("run"); d = b.adv(0.05);
+  assert.ok(!d.at && !b.run.halted && d.line === 13 && d.fn === "loop", JSON.stringify([d.at, d.line, d.fn]));
+});

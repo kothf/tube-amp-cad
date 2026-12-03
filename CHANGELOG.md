@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.317.0] - 2026-12-03
+
+### Added
+- **The debugger works on the built program (exact AVR mode).** Breakpoints, Pause, Step over, Step into, Step out,
+  Variables and the watch list under *Run live* now work on a board that runs its built program. The build keeps
+  the compiler's map of the program with it (where each line of the sketch starts, where each variable is kept;
+  the program's bytes are the same with or without it): globals of every type (numbers, `float`, `bool`, `char`
+  arrays, arrays, structs, enums, `String`), the parameters and locals the compiler keeps where the program
+  stands, and the chain of calls read from the chip's stack.
+
+### Changed
+- A board with breakpoints no longer goes to the interpreter: it stops in its built program. A program built
+  before this version is built once more at the next run from the Code tab, to get its map.
+
 ## [3.316.0] - 2026-12-03
 
 ### Changed
