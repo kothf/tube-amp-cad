@@ -27,8 +27,10 @@
       const names = new Map([[0, "GND"]]);
       // connectors and rails name their net first, then net labels
       [["offsheet", "rail"], ["netlabel"]].forEach(types => S.comps.forEach(c => { if (types.includes(c.type) && c.params.name) { const n = T.pinNet.get(c.id + ":1"); if (n !== undefined && !names.has(n)) names.set(n, String(c.params.name)); } }));
-      let k = 1;
-      S.comps.forEach(c => compPins(c).forEach(p => { const n = T.pinNet.get(c.id + ":" + p.id); if (n !== undefined && !names.has(n)) names.set(n, "N" + k++); }));
+      // (a net with no name gets N1, N2 …, never one a label on the sheet already has)
+      const taken = new Set(names.values()); let k = 1;
+      const free = () => { let n; do n = "N" + k++; while (taken.has(n)); return n; };
+      S.comps.forEach(c => compPins(c).forEach(p => { const n = T.pinNet.get(c.id + ":" + p.id); if (n !== undefined && !names.has(n)) names.set(n, free()); }));
       return names;
     }
     // detail: the editable values listed with their keys (for answers that change them)

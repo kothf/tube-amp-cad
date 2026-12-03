@@ -3070,12 +3070,15 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // ---- the AI code helper: writes, explains, fixes and changes the sketch, knowing what is on each pin ----
     const AIH = { open: false, action: null, busy: null, ans: null, err: "", last: null, round: 0, wait: false, auto: opts.aiAuto !== false };
     const uiLang = () => (document.documentElement.lang === "ru" ? "ru" : "en");
-    function aiContext(c) {
+    function aiContext(c, action) {
+      let sk = null; try { sk = skeletonOf(c); } catch (e) { sk = null; }
       const B = boardOf(c), data = aiParts(), own = data.parts.find(p => p.id === c.id), nets = new Map(own ? own.pins.map(q => [q.id, q.net]) : []);
       const pins = B.pins.filter(p => p.n !== undefined && nets.get(p.key) && nets.get(p.key) !== "GND" && data.parts.some(o => o.id !== c.id && o.pins.some(q => q.net === nets.get(p.key)))).map(p => ({ key: p.key, name: B.pinName(p.key), net: nets.get(p.key) }));
       const run = M.run && !M.stale ? M.run : null, st = S.sim.stress && S.sim.stress.get(c.id);
       const ran = !run ? "" : !run.powered ? "the board had no supply, so the sketch did not start" : run.boot ? `the board did not start: ${run.boot}` : run.error ? `the sketch stopped at line ${run.error.line}: ${run.error.msg}` : `it ran; loop() ran ${run.loops} time${run.loops === 1 ? "" : "s"}`;
       return McuAi.context({ ref: desig(c), board: B, power: B.power.usb && c.params.power !== "ext" ? "powered from USB" : "powered from the circuit", wiring: McuAi.wiring(own ? own.ref : desig(c), pins, data.parts, data.rails), rails: data.volts,
+        exact: canExact(c) && !!exactOf(c), found: sk ? [...new Set(sk.found.map(f => `${f.pin ? f.pin + ": " : ""}${f.what}`))] : [], unknown: sk ? sk.unknown : [],
+        skeleton: action === "circuit" && sk && sk.pins ? sk.code : "",
         consts: constsOf(c), code: String(c.params.code || ""), problems: M.problems, run: ran, serial: run ? run.serial.map(q => q.s).join("") : "",
         checks: [st && st.note ? `${desig(c)}: ${st.note}` : ""].concat(circuitIssues().map(String)).filter(Boolean).slice(0, 12),
         others: boards().filter(b => b !== c).map(b => `${desig(b)} ${boardOf(b).name}${ownName(b) ? ` (${ownName(b)})` : ""}`) });
@@ -3123,6 +3126,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const A = McuAi.ACTIONS[action];
       aiShow();
       if (!AiClient.ready(AiClient.load())) { $("cd-ai-status").querySelector("button").focus(); return; }
+      if (action === "circuit") { let sk = null; try { sk = skeletonOf(c); } catch (e) { sk = null; } if (!sk || !sk.pins) { AIH.action = null; AIH.note = `Nothing is wired to ${desig(c)}'s pins yet. Wire the parts to the board first: the sketch is written from that.`; aiShow(); return; } }
       if (A.needs) { const t = $("cd-ai-text"); t.value = ""; $("cd-ai-need").hidden = true; t.removeAttribute("aria-invalid"); t.focus(); return; }
       const ta = $("cd-text"), sel = action === "explain" && ta.selectionEnd > ta.selectionStart ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : "";
       if (action === "fix" && !M.problems.length && !(M.run && !M.stale && (M.run.error || M.run.boot)) && !(S.sim.stress && S.sim.stress.get(c.id) && S.sim.stress.get(c.id).note)) { AIH.note = "Nothing to fix: the check finds no problem in the sketch, and the last run raised none. Run the sketch first if it has not run since your last change."; aiShow(); return; }
@@ -3131,7 +3135,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     async function aiSend(action, extra) {
       const c = current(); if (!c || AIH.busy) return;
       const cfg = AiClient.load(); if (!AiClient.ready(cfg)) { aiShow(); return; }
-      const ctx = aiContext(c), req = McuAi.request(action, ctx, Object.assign({ lang: uiLang() }, extra)), ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const isExact = canExact(c) && !!exactOf(c), ctx = aiContext(c, action), req = McuAi.request(action, ctx, Object.assign({ lang: uiLang(), exact: isExact }, extra)), ctl = typeof AbortController === "function" ? new AbortController() : null;
       AIH.seen = ctx; AIH.last = { action, extra, id: c.id }; AIH.err = ""; AIH.note = ""; AIH.ans = null;
       AIH.busy = { what: McuAi.ACTIONS[action].busy, ctl, t0: Date.now(), partial: "" };
       const tick = setInterval(() => { const el = $("cd-ai-t"); if (el && AIH.busy) el.textContent = Math.round((Date.now() - AIH.busy.t0) / 1000) + " s"; }, 1000);
@@ -3141,7 +3145,17 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const was = String(c.params.code || ""); let again = null;
       try {
         const text = await AiClient.chat(cfg, req, null, ctl && ctl.signal), a = McuAi.parse(text);
-        if (a.code) { a.rows = McuAi.diff(was, a.code); a.same = a.code.trim() === was.trim(); const r = McuSketch.compile(a.code, boardOf(c)); a.problems = r.errors; }
+        if (a.code) {
+          a.rows = McuAi.diff(was, a.code); a.same = a.code.trim() === was.trim();
+          // the compiler that will run it judges it: the real one for a board that runs its built program
+          if (isExact) {
+            AIH.busy.what = "Building the answer to check it"; AIH.busy.partial = ""; aiShow();
+            const res = await draftBuild(c, a.code);
+            a.problems = res && !res.ok ? res.errors.filter(q => q.kind === "error").map(q => ({ line: q.line || 0, msg: q.text })) : [];
+            if (res && !res.ok && !a.problems.length) a.problems = [{ line: 0, msg: "the build failed" }];
+            a.built = !!res;
+          } else a.problems = McuSketch.compile(a.code, boardOf(c)).errors;
+        }
         a.from = was; a.id = c.id; AIH.ans = a;
         // a sketch the app's compiler refuses goes back once, before it is shown
         if (a.code && a.problems.length && !(extra && extra.draft)) again = { draft: a.code, failed: a.problems.slice(0, 6).map(q => `- line ${q.line}: ${q.msg}`).join("\n"), first: a.problems[0] };
@@ -3152,6 +3166,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         else { AIH.err = e.message || "the request failed"; setStatus("error", `AI helper: ${AIH.err}`); }
       } finally { clearInterval(tick); clearTimeout(paint); AIH.busy = null; aiShow(); const f = $("cd-ai-out").querySelector("[data-ai=accept]") || $("cd-ai-status").querySelector("button"); if (f && AIH.open && !again) f.focus(); }
       if (again) { AIH.ans = null; aiSend("fix", again); }
+    }
+    // an answer's sketch built without touching the board's own program: the compiler's verdict (null: no build could run)
+    async function draftBuild(c, code) {
+      const target = McuBuild.targetOf(c.params.board); if (!target || BD.busy) return null;
+      BD.busy = true;
+      try {
+        const w = buildWorker(), seq = ++BD.seq;
+        const m = await new Promise(res => { BD.wait.set(seq, res); w.postMessage({ seq, code: String(code), target, base: new URL(".", location.href).href, v: w.v, libs: libsOf(c), auto: opts.autoLib !== false }); });
+        return m.error ? null : m.result;
+      } catch (e) { return null; } finally { BD.busy = false; }
     }
     function aiAccept() {
       const a = AIH.ans, c = a && S.comps.find(k => k.id === a.id); if (!a || !a.code || !c) return;
@@ -3192,6 +3216,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function aiSubmit(e) {
       e.preventDefault();
       const t = $("cd-ai-text"), need = $("cd-ai-need"), v = t.value.trim();
+      if (!v && McuAi.ACTIONS[AIH.action].optional) { need.hidden = true; t.removeAttribute("aria-invalid"); aiSend(AIH.action, {}); return; }
       if (!v) { need.textContent = AIH.action === "write" ? "Say what the board should do, for example: close the relay on pin 7 thirty seconds after power-up." : "Say what to change, for example: debounce the button."; need.hidden = false; t.setAttribute("aria-invalid", "true"); t.focus(); return; }
       need.hidden = true; t.removeAttribute("aria-invalid");
       aiSend(AIH.action, { text: v });
