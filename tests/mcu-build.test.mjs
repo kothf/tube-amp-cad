@@ -74,7 +74,7 @@ test("a library's code is linked only when the sketch names its header", async (
 
 test("what is missing or too large is said in plain words", async () => {
   const lib = await build("#include <FastLED.h>\nvoid setup() {}\nvoid loop() {}\n", "uno");
-  assert.match(lib.errors[0].text, /^FastLED\.h: no such file\. The built-in libraries are Wire, SPI/); assert.equal(lib.errors[0].line, 1);
+  assert.match(lib.errors[0].text, /^FastLED\.h: no library of this sketch has this file$/); assert.equal(lib.errors[0].line, 1); assert.equal(lib.errors[0].missing, "FastLED.h");
   const und = await build("int level(int);\nvoid setup() {}\nvoid loop() { level(2); }\n", "uno");
   assert.match(und.errors[0].text, /^level\(int\) is used in loop\(\) but defined nowhere/);
   const ram = await build("int big[1500];\nvoid setup() { big[3] = 1; }\nvoid loop() { big[4] += big[3]; }\n", "uno");

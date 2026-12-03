@@ -80,7 +80,8 @@ const LIBS = [
   { name: "Wire", version: CORE.version, dir: join(C, "libraries/Wire"), src: ["src", "src/utility"], inc: ["src", "src/utility"] },
   { name: "SPI", version: CORE.version, dir: join(C, "libraries/SPI"), src: ["src"], inc: ["src"] },
   { name: "EEPROM", version: CORE.version, dir: join(C, "libraries/EEPROM"), src: [], inc: ["src"] },
-  { name: "SoftwareSerial", version: CORE.version, dir: join(C, "libraries/SoftwareSerial"), src: ["src"], inc: ["src"] }
+  { name: "SoftwareSerial", version: CORE.version, dir: join(C, "libraries/SoftwareSerial"), src: ["src"], inc: ["src"] },
+  { name: "HID", version: CORE.version, dir: join(C, "libraries/HID"), src: ["src"], inc: ["src"] }       // for the Keyboard and Mouse libraries on a Leonardo or Micro; empty on a board without USB
 ];
 for (const x of EXTRA) {
   const zip = join(TMP, x.name + ".zip"), dir = join(TMP, "lib-" + x.name); fetchTo(x.url, zip, x.sha); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir);

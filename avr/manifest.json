@@ -42,9 +42,9 @@
  "packs": {
   "headers": {
    "file": "headers.pack",
-   "bytes": 1063847,
-   "files": 124,
-   "sha256": "063158f5d0c3dce3236b94ca834db29a77db2c27ac67881fef0bf4618a3ce0a2"
+   "bytes": 1067282,
+   "files": 125,
+   "sha256": "da377ee43a3af10068296b1c00654bd99ed30bd3a9c8487a3e800723dc5528a4"
   },
   "avr5": {
    "file": "avr5.pack",
@@ -60,45 +60,45 @@
   },
   "uno": {
    "file": "uno.pack",
-   "bytes": 150396,
-   "files": 7,
-   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+   "bytes": 151330,
+   "files": 8,
+   "sha256": "dc91ab27dad04dafa38f3f6d27723dfc1154e5ea95daa60f65c67b74339242cd"
   },
   "nano": {
    "file": "nano.pack",
-   "bytes": 150396,
-   "files": 7,
-   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+   "bytes": 151330,
+   "files": 8,
+   "sha256": "dc91ab27dad04dafa38f3f6d27723dfc1154e5ea95daa60f65c67b74339242cd"
   },
   "pro16": {
    "file": "pro16.pack",
-   "bytes": 150396,
-   "files": 7,
-   "sha256": "3a282268664dbb5546a88de0a0dadf87511756497803c02ee0c676a7f011e353"
+   "bytes": 151330,
+   "files": 8,
+   "sha256": "dc91ab27dad04dafa38f3f6d27723dfc1154e5ea95daa60f65c67b74339242cd"
   },
   "pro8": {
    "file": "pro8.pack",
-   "bytes": 150452,
-   "files": 7,
-   "sha256": "79db06c92b052322866331d775c6fba3429f2acc0f63f243d32b639777b2ef03"
+   "bytes": 151386,
+   "files": 8,
+   "sha256": "1c649182921335a158cd9548e45641890cc8310b4a73c202d789a26d28e54233"
   },
   "mega": {
    "file": "mega.pack",
-   "bytes": 165836,
-   "files": 7,
-   "sha256": "ba3d4055bfdb089cb0e59cf979d1e72e63c745ef8cc6fcd8459b84a698c3fa28"
+   "bytes": 166794,
+   "files": 8,
+   "sha256": "7d6979882d3e65e6960b7927de2f6be0e7c3260e1224ba018e0d8370f9ffa24a"
   },
   "leonardo": {
    "file": "leonardo.pack",
-   "bytes": 176544,
-   "files": 7,
-   "sha256": "fa701dc2b0d077bfc54f67e6e487c758d5a8720d1d7027bc1c84ea7d41043607"
+   "bytes": 181115,
+   "files": 8,
+   "sha256": "5cd531841c3e6fd875669ade94c115f360637550b7bfb12f34ee9ffcb2d0a042"
   },
   "micro": {
    "file": "micro.pack",
-   "bytes": 176548,
-   "files": 7,
-   "sha256": "956fe2f24e756b2a13c815eef9c2767a2cd4c303e107de7cfe42a67855aa0bc9"
+   "bytes": 181119,
+   "files": 8,
+   "sha256": "5f7e5c996c2a554faafd792ac93cf0d4ccf4370c6459c276df781af680d4b333"
   }
  },
  "libraries": {
@@ -140,6 +140,16 @@
    ],
    "include": [
     "/lib/SoftwareSerial"
+   ],
+   "code": true
+  },
+  "HID": {
+   "version": "1.8.7",
+   "headers": [
+    "HID.h"
+   ],
+   "include": [
+    "/lib/HID"
    ],
    "code": true
   },
@@ -200,6 +210,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -231,6 +242,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -261,6 +273,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -291,6 +304,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -321,6 +335,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -355,6 +370,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"
@@ -389,6 +405,7 @@
     "Wire",
     "SPI",
     "SoftwareSerial",
+    "HID",
     "Servo",
     "LiquidCrystal",
     "Stepper"

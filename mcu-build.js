@@ -108,7 +108,7 @@
 
   // the compiler's and the linker's lines → what the Code tab shows
   function diagnostics(log, fns) {
-    const out = []; let where = "";
+    const out = []; let where = "", pending = "";
     for (const raw of log) {
       const l = String(raw).replace(/^\[[\w-]+\]\s*/, "");
       let m = /^(?:\/build\/)?sketch\.(?:ino|cpp):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.*)$/.exec(l);
@@ -116,7 +116,7 @@
         if (m[3] === "note") { if (out.length) out[out.length - 1].note = (out[out.length - 1].note ? out[out.length - 1].note + "; " : "") + m[4]; continue; }
         const e = { line: +m[1], col: m[2] ? +m[2] : 0, kind: m[3] === "warning" ? "warning" : "error", text: m[4] };
         const inc = /^(\S+): No such file or directory/.exec(m[4]);
-        if (inc) e.text = `${inc[1]}: no such file. The built-in libraries are ${(fns.libs || []).join(", ")}; others cannot be added yet`;
+        if (inc) { e.missing = inc[1]; e.text = `${inc[1]}: no library of this sketch has this file`; }
         out.push(e); continue;
       }
       m = /In function [`'](.+?)':?$/.exec(l); if (m) { where = m[1]; continue; }
@@ -131,7 +131,18 @@
       }
       m = /section [`']\.\w+' will not fit in region [`'](\w+)'|region [`'](\w+)' overflowed by \d+ bytes/.exec(l);
       if (m) { const t = fns.target, data = (m[1] || m[2]) === "data"; if (!out.some(e => e.fit)) out.push({ line: 0, col: 0, kind: "error", fit: true, text: data ? `The sketch's variables take more than the chip's ${t.ram} bytes of memory` : `The program is larger than the ${t.flash} bytes the board holds: it does not fit` }); continue; }
-      m = /^(?:\/[\w./-]+|[\w.-]+\.(?:h|cpp|c)):(\d+):(?:\d+:)?\s*(fatal error|error):\s*(.*)$/.exec(l); if (m) out.push({ line: 0, col: 0, kind: "error", text: `${l.replace(/^\/(?:lib|core|sysroot\/\w+\/include)\//, "")}` });
+      // a C file that meets a C++ header: the error is at the word's stand-in, the place in the note after it
+      m = /^<command-line>:\d+:\d+:\s*error:\s*(.*)$/.exec(l); if (m) { pending = m[1]; continue; }
+      m = pending && /^(\/[\w./-]+):(\d+):(?:\d+:)?\s*note: in expansion of macro '(\w+)'/.exec(l);
+      if (m) { const x = (fns.extra || []).find(q => m[1].startsWith(q.dir + "/")); out.push({ line: 0, col: 0, kind: "error", lib: x ? x.name : undefined, text: `${x ? `${x.name}: ${m[1].slice(x.dir.length + 1)}` : m[1]} line ${m[2]}: "${m[3]}" is C++, and this file is read from a C file` }); pending = ""; continue; }
+      m = /^(\/[\w./-]+|[\w.-]+\.(?:h|hpp|cpp|c)):(\d+):(?:\d+:)?\s*(fatal error|error|sorry, unimplemented):\s*(.*)$/.exec(l);
+      if (m) {
+        const x = (fns.extra || []).find(q => m[1].startsWith(q.dir + "/")), inc = /^(\S+): No such file or directory/.exec(m[4]);
+        const where = x ? `${x.name}: ${m[1].slice(x.dir.length + 1)} line ${m[2]}` : `${m[1].replace(/^\/(?:lib|core|sysroot\/\w+\/include)\//, "")} line ${m[2]}`;
+        const e = { line: 0, col: 0, kind: "error", text: inc ? `${where}: ${inc[1]}: no library of this sketch has this file` : `${where}: ${m[4]}` };
+        if (x) e.lib = x.name; if (inc) e.missing = inc[1];
+        out.push(e);
+      }
     }
     return out;
   }
@@ -139,48 +150,101 @@
   const enc = s => new TextEncoder().encode(s);
   const packs = {};      // unpacked once per name
 
+  /* The compiler was built with a small stack, and a large header (a display library's thousands of classes) runs
+     it over into its own heap. Before it starts, its stack is moved to a block of 32 MB taken from that heap. */
+  function roomy(tool, exports) {
+    if (tool !== "cc1plus" || !exports || !exports.emscripten_builtin_memalign || !exports._emscripten_stack_restore) return;
+    const n = 32 << 20, p = exports.emscripten_builtin_memalign(16, n); if (p) exports._emscripten_stack_restore(p + n);
+  }
+  const folder = name => String(name).replace(/[^\w.-]+/g, "_");
+  /* A C file through the C++ compiler (the toolchain in the browser has no C compiler): the file is read as C
+     (its headers see no __cplusplus, so they declare what they declare to C), its functions keep C names, and the
+     words only C++ keeps for itself (new, class, this…) are plain names again. */
+  const CWORDS = ["new", "delete", "class", "this", "template", "namespace", "private", "public", "protected", "virtual", "try", "catch", "throw", "operator", "typename", "friend", "explicit", "mutable", "using", "typeid", "export"].map(w => `-D${w}=${w}_`);
+  const asC = path => `extern "C" {\n#include "${path}"\n}\n`;
+
   async function build(o) {
     const { manifest, env } = o, t = manifest.targets[o.target], say = o.onStep || (() => {}), log = [];
     if (!t) throw new Error(`no build for "${o.target}"`);
     const get = async name => packs[name] || (packs[name] = unpack(await env.pack(manifest.packs[name].file, manifest.packs[name].bytes)));
     say({ step: "fetch" });
     const [H, F, B] = await Promise.all([get("headers"), get(t.family), get(o.target)]);
-    const libNames = Object.keys(manifest.libraries), fail = errors => ({ ok: false, errors, log, flashMax: t.flash, ramMax: t.ram });
-    // the libraries the sketch names, and those they name in turn (LiquidCrystal → none, a display library → Wire)
-    const used = []; const want = inc => { for (const n of libNames) if (manifest.libraries[n].headers.includes(inc) && !used.includes(n)) used.push(n); };
-    includes(o.code).forEach(want);
+    const extra = (o.libs || []).map(l => Object.assign({ dir: "/xlib/" + folder(l.name) }, l));
+    const libNames = Object.keys(manifest.libraries), known = libNames.concat(extra.map(l => l.name)), fail = errors => ({ ok: false, errors, log, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)) });
+    // the libraries the sketch names, and those they name in turn (a display library → Wire). One the user added
+    // comes before a built-in one with the same header.
+    const used = [], usedX = [];
+    const want = (inc, from) => {
+      if (from && from.headers.some(h => h === inc || h.endsWith("/" + inc))) return;      // a file of its own
+      const x = extra.find(l => l.headers.includes(inc));
+      if (x) { if (!usedX.includes(x)) { usedX.push(x); for (const p of Object.keys(x.files)) if (x.files[p].length < 1048576) includes(new TextDecoder().decode(x.files[p])).forEach(i => want(i, x)); } return; }
+      for (const n of libNames) if (manifest.libraries[n].headers.includes(inc) && !used.includes(n)) used.push(n);
+    };
+    includes(o.code).forEach(i => want(i));
     const pre = prepare(o.code);
+    // every compile sees the libraries' headers; a source file is added for its own compile only (a display library's fonts are 30 MB)
+    const mount = {}; for (const l of usedX) for (const p of Object.keys(l.files)) if (!l.sources.includes(p) || l.files[p].length < 262144) mount[`${l.dir}/${p}`] = l.files[p];
+    const incl = usedX.flatMap(l => l.include.flatMap(d => ["-I", l.dir + (d ? "/" + d : "")])).concat(used.flatMap(n => manifest.libraries[n].include.flatMap(d => ["-I", d])));
+    const diag = { libs: libNames, known, target: t, extra: usedX };
+    // four of avr-gcc's built-in functions stop this build of the compiler; they are one instruction each, and given as that
+    const BUILTIN = ["sei", "cli", "wdr", "sleep"].map(n => `-D__builtin_avr_${n}()=__asm__ __volatile__ ("${n}")`);
+    const cc1 = (src, base, more, files) => env.run("cc1plus", ["-quiet", "-imultilib", t.family, ...t.defines, ...BUILTIN, "-isystem", "/sysroot/gcc/include", "-isystem", "/sysroot/gcc/include-fixed", "-isystem", "/sysroot/avr/include",
+      "-I", "/core", "-I", `/variants/${t.variant}`, ...more, ...incl, src, `-mn-flash=${t.nflash}`, "-mno-skip-bug", "-dumpbase", base, `-mmcu=${t.family}`, "-auxbase-strip", "/build/out.s",
+      "-Os", "-w", "-std=gnu++11", "-fpermissive", "-fno-exceptions", "-fno-threadsafe-statics", "-fno-rtti", "-fno-enforce-eh-specs", "-ffunction-sections", "-fdata-sections", "-o", "/build/out.s"],
+    Object.assign({ "/build/.keep": new Uint8Array(0) }, H, mount, files || {}), "/build/out.s");
+    const as1 = s => env.run("avr-as", [`-mmcu=${t.mcu}`, "-o", "/build/out.o", "/build/out.s"], { "/build/out.s": s }, "/build/out.o");
+
     say({ step: "compile" });
-    const incl = used.flatMap(n => manifest.libraries[n].include.flatMap(d => ["-I", d]));
-    const cc = await env.run("cc1plus", ["-quiet", "-imultilib", t.family, ...t.defines, "-isystem", "/sysroot/gcc/include", "-isystem", "/sysroot/gcc/include-fixed", "-isystem", "/sysroot/avr/include",
-      "-I", "/core", "-I", `/variants/${t.variant}`, ...incl, "/build/sketch.cpp", `-mn-flash=${t.nflash}`, "-mno-skip-bug", "-dumpbase", "sketch.cpp", `-mmcu=${t.family}`, "-auxbase-strip", "/build/sketch.s",
-      "-Os", "-w", "-std=gnu++11", "-fpermissive", "-fno-exceptions", "-fno-threadsafe-statics", "-fno-rtti", "-fno-enforce-eh-specs", "-ffunction-sections", "-fdata-sections", "-o", "/build/sketch.s"],
-    Object.assign({ "/build/sketch.cpp": enc(pre.cpp) }, H), "/build/sketch.s");
+    const cc = await cc1("/build/sketch.cpp", "sketch.cpp", [], { "/build/sketch.cpp": enc(pre.cpp) });
     log.push(...cc.log);
-    const first = diagnostics(cc.log, { libs: libNames });
+    const first = diagnostics(cc.log, diag);
     if (cc.code || !cc.out || first.some(e => e.kind === "error")) return fail(first.length ? first : [{ line: 0, col: 0, kind: "error", text: cc.log.slice(-3).join(" ") || "the compiler stopped without a word" }]);
     say({ step: "assemble" });
-    const as = await env.run("avr-as", [`-mmcu=${t.mcu}`, "-o", "/build/sketch.o", "/build/sketch.s"], { "/build/sketch.s": cc.out }, "/build/sketch.o");
+    const as = await as1(cc.out);
     log.push(...as.log);
     if (as.code || !as.out) return fail([{ line: 0, col: 0, kind: "error", text: "the assembler refused the compiler's output: " + as.log.slice(-2).join(" ") }]);
+
+    // the added libraries' own sources: each built once and kept (by library, version, board and the set of libraries)
+    const objs = {}, jobs = usedX.flatMap(l => l.sources.map(p => ({ l, p }))), set = usedX.map(l => l.name + "@" + l.version).sort().join(",") + "|" + used.join(",");
+    for (let i = 0; i < jobs.length; i++) {
+      const { l, p } = jobs[i], path = `${l.dir}/${p}`, key = `${manifest.version || 1}|${o.target}|${l.name}@${l.version}|${p}|${set}`, name = `/build/x${i}.o`;
+      say({ step: "library", name: l.name, done: i, total: jobs.length });
+      let obj = env.cache ? await env.cache.get(key) : null;
+      if (!obj) {
+        const own = (l.own || []).flatMap(d => ["-I", `${l.dir}/${d}`]), isC = /\.c$/.test(p);
+        // assembly with #if and #include in it: the compiler only reads it through (its preprocessor), the assembler builds it.
+        // The chip's headers are given as plain folders: as system headers, every name of theirs would start a new line
+        const r = /\.S$/.test(p) ? await env.run("cc1plus", ["-E", "-quiet", "-D__ASSEMBLER__", "-imultilib", t.family, ...t.defines, "-I", "/sysroot/gcc/include", "-I", "/sysroot/gcc/include-fixed", "-I", "/sysroot/avr/include",
+          "-I", "/core", "-I", `/variants/${t.variant}`, "-I", path.replace(/\/[^/]*$/, ""), ...own, ...incl, path, `-mmcu=${t.family}`, "-o", "/build/out.s"], Object.assign({ "/build/.keep": new Uint8Array(0), [path]: l.files[p] }, H, mount), "/build/out.s") : isC ? await cc1("/build/c.cpp", p.replace(/^.*\//, ""), ["-U__cplusplus", "-D_Bool=bool", ...CWORDS, "-I", path.replace(/\/[^/]*$/, ""), ...own], { "/build/c.cpp": enc(asC(path)), [path]: l.files[p] }) : await cc1(path, p.replace(/^.*\//, ""), own, { [path]: l.files[p] });
+        log.push(...r.log);
+        const d = diagnostics(r.log, diag);
+        if (isC) d.forEach(e => { if (e.kind === "error" && !e.missing) e.text += " (a C file: the compiler in the browser reads C as C++, and this is C that C++ does not take)"; });
+        if (r.code || !r.out || d.some(e => e.kind === "error")) return fail(d.some(e => e.kind === "error") ? d.filter(e => e.kind === "error") : [{ line: 0, col: 0, kind: "error", lib: l.name, text: `${l.name}: ${p} did not compile: ` + (r.log.slice(-2).join(" ") || "the compiler stopped without a word") }]);
+        const a = await as1(r.out); log.push(...a.log);
+        if (a.code || !a.out) return fail([{ line: 0, col: 0, kind: "error", lib: l.name, text: `${l.name}: ${p}: the assembler refused the compiler's output: ` + a.log.slice(-2).join(" ") }]);
+        obj = a.out; if (env.cache) await env.cache.put(key, obj);
+      }
+      objs[name] = obj;
+    }
+
     say({ step: "link" });
-    const libs = used.filter(n => manifest.libraries[n].code && B[`/lib/${n}.a`]), files = Object.assign({ "/build/sketch.o": as.out, "/core.a": B["/core.a"] }, F);
+    const libs = used.filter(n => manifest.libraries[n].code && B[`/lib/${n}.a`]), files = Object.assign({ "/build/sketch.o": as.out, "/core.a": B["/core.a"] }, F, objs);
     libs.forEach(n => { files[`/lib/${n}.a`] = B[`/lib/${n}.a`]; });
-    const ld = await env.run("avr-ld", ["-m", t.family, `-Tdata=${t.tdata}`, "--gc-sections", "-o", "/build/sketch.elf", `/libs/crt${t.mcu}.o`, "/build/sketch.o", "--start-group", ...libs.map(n => `/lib/${n}.a`), "/core.a", "--end-group",
+    const ld = await env.run("avr-ld", ["-m", t.family, `-Tdata=${t.tdata}`, "--gc-sections", "-o", "/build/sketch.elf", `/libs/crt${t.mcu}.o`, "/build/sketch.o", ...Object.keys(objs), "--start-group", ...libs.map(n => `/lib/${n}.a`), "/core.a", "--end-group",
       "-L/libs", "-lgcc", "-lm", "--start-group", "-lgcc", "-lm", "-lc", `-l${t.mcu}`, "--end-group"], files, "/build/sketch.elf");
     log.push(...ld.log);
-    const second = diagnostics(ld.log, { libs: libNames, target: t });
+    const second = diagnostics(ld.log, diag);
     if (ld.code || !ld.out || second.some(e => e.kind === "error")) return fail(second.length ? second : [{ line: 0, col: 0, kind: "error", text: "the linker stopped: " + ld.log.slice(-2).join(" ") }]);
     const sz = sizes(ld.out);
     say({ step: "hex" });
     const oc = await env.run("avr-objcopy", ["-O", "ihex", "-R", ".eeprom", "/build/sketch.elf", "/build/sketch.hex"], { "/build/sketch.elf": ld.out }, "/build/sketch.hex");
     log.push(...oc.log);
     if (oc.code || !oc.out) return fail([{ line: 0, col: 0, kind: "error", text: "the program could not be written as a .hex file: " + oc.log.slice(-2).join(" ") }]);
-    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used, errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu };
+    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu };
     if (sz.flash > t.flash) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The program is ${sz.flash} bytes and the board holds ${t.flash}: it does not fit` }]; }
     else if (sz.ram > t.ram) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The sketch's variables take ${sz.ram} bytes and the chip has ${t.ram} bytes of memory` }]; }
     return res;
   }
 
-  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, diagnostics, build };
+  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, diagnostics, build, roomy };
 })(typeof window !== "undefined" ? window : globalThis);

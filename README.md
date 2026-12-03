@@ -795,7 +795,11 @@ the circuit that was on the sheet.
   for a real AVR board (UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro,
   ATmega328P) with avr-gcc in the browser, shows the program's size or the
   compiler's errors, saves the .hex and uploads it to a UNO, Nano or Pro Mini
-  over USB (Web Serial). *Analyze ▾ → Code*
+  over USB (Web Serial). A library the sketch includes and the app has not
+  built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
+  the Arduino library list, checked, compiled in the browser and kept with the
+  board; *Libraries* in the Build pane searches that list, adds, removes and
+  updates. *Analyze ▾ → Code*
   (or *Edit code* in the board's inspector) opens the *Code* tab under the
   schematic:
   - an editor with line numbers and colours; the sketch is checked when the
