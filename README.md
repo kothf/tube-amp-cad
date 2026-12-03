@@ -879,6 +879,12 @@ the circuit that was on the sheet.
     the inputs read; an LED's or a transistor stage's active level, a
     button's pull-up or pull-down and an NTC divider's values are taken from
     the wiring, and what does not fit is said in `// NOTE:` lines;
+  - the whole sketch from the circuit by the AI helper (*AI ▾ → Write from
+    the circuit…*, your own AI key): the model is given what *From circuit*
+    found on the pins and its starting sketch, and writes the logic for what
+    you describe, or, with nothing said, for what the parts suggest; on a
+    board that runs its built program the answer is built by the real
+    compiler before it is shown, and one that fails goes back once;
   - a pin planner (*Pins*): every pin of the board with what it can do, what
     the circuit wires to it and what the sketch uses it for (found by a dry
     run of the sketch, so pins worked out in the code count too; on a board

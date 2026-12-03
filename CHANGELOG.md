@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.323.0] - 2026-12-03
+
+### Added
+- **AI helper: Write from the circuit….** *AI ▾ → Write from the circuit…* in the Code tab reads the circuit on the
+  board's pins and writes the whole sketch for it, with your own AI key. The model gets what *From circuit* finds
+  by its fixed rules (what each part is and how it is switched, the modules with their libraries, addresses and
+  sizes) and the starting sketch with a constant for every pin, keeps those, and writes the logic. Say what the
+  circuit should do, or leave the box empty: then it works out from the parts what the circuit is for, or writes a
+  sketch that tries every part in turn. With nothing wired it says so and asks nothing.
+
+### Changed
+- **The AI helper knows how the board runs.** For a board that runs its built program (the default for the AVR
+  boards) the model is told that the real compiler builds the sketch and that libraries from the Arduino list
+  work, and every answer with code (Write code, Change, Fix errors too) is built by that compiler before it is
+  shown; one that does not build goes back once with the compiler's errors. Before, such answers were judged by
+  the interpreter's check, which refused library code. Every request now also carries what the app recognised on
+  the pins.
+
+### Fixed
+- **A net label called N1, N2 … was mixed up with an unnamed net** in what the AI helper, *From circuit* and
+  *Pin names* are told: unnamed nets took those names too. They now take the next name that no label has.
+
 ## [3.322.0] - 2026-12-03
 
 ### Added

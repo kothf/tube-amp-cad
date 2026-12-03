@@ -60,8 +60,12 @@
     if (adc.length) out.push(`analogRead on: ${adc.join(", ")}; ${B.adcBits} bits over 0 to about ${top} V.`);
     if (o.consts && o.consts.length) out.push(`\nPin constants from the net names (use exactly these names for the pins):\n${o.consts.map(c => c.line).join("\n")}`);
     out.push(`\nWhat is wired to the board's pins:\n${o.wiring.length ? o.wiring.map(l => "- " + l).join("\n") : "- nothing yet: no pin is wired"}`);
+    if (o.found && o.found.length) out.push(`\nWhat the app recognised on the pins (its own fixed rules; trust this for what a part is and how it is switched):\n${o.found.map(l => "- " + l).join("\n")}`);
+    if (o.unknown && o.unknown.length) out.push(`\nWired pins the app could not name a use for: ${o.unknown.join(", ")}.`);
     if (o.rails && o.rails.length) out.push(`\nSupplies: ${o.rails.join("; ")}.`);
     if (o.others && o.others.length) out.push(`\nOther boards on the sheet: ${o.others.join("; ")}.`);
+    if (o.exact !== undefined) out.push(`\nHow the sketch runs here: ${o.exact ? "it is built with the Arduino IDE's compiler (avr-gcc, the board's real core) and the program runs in an emulator of the chip. Libraries from the Arduino library list are fetched by their #include." : "the app's own interpreter reads it (no compiler, no libraries beyond the built-in ones)."}`);
+    if (o.skeleton) out.push(`\nA starting sketch the app wrote from this wiring (pin constants, the modules' libraries and objects with the addresses and sizes set on the sheet, every pin set up with the outputs off; its loop() only reads and prints):\n\`\`\`cpp\n${String(o.skeleton).replace(/\s+$/, "")}\n\`\`\``);
     out.push(`\nThe sketch now:\n\`\`\`cpp\n${String(o.code || "").replace(/\s+$/, "")}\n\`\`\``);
     out.push(`\nThe app's check of the sketch: ${o.problems && o.problems.length ? "\n" + o.problems.map(p => `- ${p.kind === "err" ? "error" : "note"}${p.line ? ` line ${p.line}` : ""}: ${p.msg}`).join("\n") : "no problems found."}`);
     if (o.run) out.push(`\nThe last run: ${o.run}`);
@@ -73,7 +77,7 @@
   const SYSTEM = `You help with Arduino and ESP32 sketches inside Tube Amp CAD, a circuit simulator that runs the sketch together with the circuit it is wired to. You are given the board, exactly what is wired to each of its pins, the sketch, and what the app's checker and the last simulated run said.
 
 Rules for any sketch you write:
-- Plain Arduino C++ with setup() and loop(). The simulator runs the Arduino core functions, Serial, Servo, EEPROM, Preferences, interrupts, tone, pulseIn, shiftOut, and on the ESP32 the LEDC and hardware timer functions. Classes of your own, templates, pointers to functions other than interrupt handlers, dynamic memory and other libraries do not run here: do not use them.
+%LIBS%
 - Use the pin constants given from the net names, with exactly those names; declare them at the top if the sketch does not have them yet. Never invent a pin: use only pins that are wired, and say so when the task needs a pin that is not.
 - Respect the wiring: a relay coil or a motor is driven through its transistor, never straight from a pin; a button to ground needs INPUT_PULLUP unless a pull-up resistor is drawn; analogWrite only on a PWM pin; a voltage on an analog pin must stay within the converter's range.
 - Prefer millis() timing to long delay() calls when the sketch also has to watch inputs.
@@ -83,9 +87,15 @@ Answer format:
 - When you write or change code: first two to five short lines on what the sketch does or what you changed, then the COMPLETE new sketch in one \`\`\`cpp block. Never a fragment, never "rest unchanged".
 - When you only explain or review: plain prose, short, no code block unless a fix is needed; if you propose a fix, give the complete sketch in one \`\`\`cpp block after the findings.
 - No Markdown headings or tables.`;
+  const LIBS = {
+    interp: "- Plain Arduino C++ with setup() and loop(). The simulator runs the Arduino core functions, Serial, Servo, EEPROM, Preferences, interrupts, tone, pulseIn, shiftOut, and on the ESP32 the LEDC and hardware timer functions. Classes of your own, templates, pointers to functions other than interrupt handlers, dynamic memory and other libraries do not run here: do not use them.",
+    exact: "- Arduino C++ with setup() and loop(), built by the real compiler for this chip: the whole language and the board's core work. Libraries from the Arduino library list are fetched by their #include; for a module use the library, the object, the address and the size the starting sketch or the recognised parts name, and no other library where one of those does the job. Mind the chip's memory: keep buffers small and put fixed text in F()."
+  };
+  const system = exact => SYSTEM.replace("%LIBS%", exact ? LIBS.exact : LIBS.interp);
 
   const ACTIONS = {
     write: { label: "Write code…", needs: "text", ask: "What should the board do?", go: "Write code", busy: "Writing the sketch" },
+    circuit: { label: "Write from the circuit…", needs: "text", optional: true, ask: "What should the circuit do? Leave this empty for a sketch that tries every part in turn.", go: "Write from the circuit", busy: "Writing the sketch from the circuit" },
     explain: { label: "Explain", busy: "Explaining the sketch" },
     fix: { label: "Fix errors", busy: "Fixing the sketch" },
     check: { label: "Check against the circuit", busy: "Checking the sketch against the circuit" },
@@ -96,13 +106,14 @@ Answer format:
     const x = extra || {}, lang = x.lang === "ru" ? "Answer in Russian (code and its comments stay as they are in the sketch; new comments in Russian)." : "Answer in English.";
     let task;
     if (action === "write") task = `Write the sketch for this board and wiring. What it should do: ${x.text}`;
+    else if (action === "circuit") task = `Write the complete, working sketch for this circuit, from its wiring: every wired part gets used, each on the pins it is really wired to and switched the way the wiring needs (through its transistor, with its pull-up, on its bus address). Start from the starting sketch the app wrote: keep its pin constants, libraries, objects and set-up lines, and replace its reading-and-printing loop() with the real logic. ${x.text ? `What the circuit should do: ${x.text}` : "The user gave no description: work out from the parts what this circuit is most likely for and write that; where it is open, write a short demonstration that tries every part in turn (outputs switched one after another, inputs read and shown on the display or on Serial)."} In your lines before the code, say per part what the sketch does with it, and name anything on the sheet that the sketch cannot use and why.`;
     else if (action === "change") task = `Change the sketch as asked, and nothing else: ${x.text}`;
     else if (action === "explain") task = x.selection ? `Explain these lines of the sketch, and what they do to the circuit:\n\`\`\`cpp\n${x.selection}\n\`\`\`` : "Explain what this sketch does, step by step, and what each pin does to the circuit it is wired to. Do not rewrite it.";
     else if (action === "fix" && x.draft) task = `You answered with the sketch below, and the app's compiler refuses it:\n${x.failed}\n\`\`\`cpp\n${x.draft}\`\`\`\nGive the whole sketch again with this put right, and say in one line what was wrong.`;
     else if (action === "fix") task = x.failed ? `The sketch was run in the simulation after your change and this came back:\n${x.failed}\nFix the sketch so that this no longer happens.` : "Fix what the app's check and the last run report in this sketch. If nothing is reported, say so in one line and give no code.";
     else if (action === "check") task = "Check the sketch against the wiring and list every mismatch: a pin used as PWM that has no PWM, a button with no pull-up anywhere, a load driven straight from a pin, analogRead of a voltage outside the converter's range, a pin constant that does not match its net, a pin the sketch uses that is not wired, a wired pin the sketch never uses, a strapping pin misused. One line per finding, the worst first; \"No mismatches found.\" if there are none. Give a corrected sketch only if a finding needs one.";
     else throw new Error("unknown action " + action);
-    return { system: SYSTEM, messages: [{ role: "user", text: `${ctx}\n\n${task}\n\n${lang}` }], maxTokens: 8000 };
+    return { system: system(x.exact), messages: [{ role: "user", text: `${ctx}\n\n${task}\n\n${lang}` }], maxTokens: 8000 };
   }
 
   // ---- the answer: its words and, when it has one, its sketch ----
@@ -146,5 +157,5 @@ Answer format:
   }
   const stats = rows => ({ added: rows.filter(r => r.t === "+").length, removed: rows.filter(r => r.t === "-").length });
 
-  root.McuAi = { wiring, context, request, parse, diff, hunks, stats, ACTIONS, SYSTEM };
+  root.McuAi = { wiring, context, request, parse, diff, hunks, stats, ACTIONS, SYSTEM: system(false), system };
 })(typeof window !== "undefined" ? window : globalThis);
