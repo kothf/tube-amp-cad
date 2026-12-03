@@ -153,10 +153,12 @@ bool rst() { low(); delayMicroseconds(480); rel(); delayMicroseconds(70); bool p
 void wb(bool b) { noInterrupts(); low(); delayMicroseconds(b ? 6 : 60); rel(); interrupts(); delayMicroseconds(b ? 64 : 10); }
 bool rb() { noInterrupts(); low(); delayMicroseconds(3); rel(); delayMicroseconds(9); bool b = digitalRead(P); interrupts(); delayMicroseconds(55); return b; }
 void w8(byte v) { for (byte i = 0; i < 8; i++) wb(v & (1 << i)); } byte r8() { byte v = 0; for (byte i = 0; i < 8; i++) if (rb()) v |= 1 << i; return v; }
-void setup() { Serial.begin(9600); digitalWrite(P, LOW); Serial.println(rst()); w8(0xCC); w8(0x44); delay(800); rst(); w8(0xCC); w8(0xBE); int lo = r8(), hi = r8(); Serial.println(((hi << 8) | lo) / 16.0); }
+void setup() { Serial.begin(9600); digitalWrite(P, LOW); Serial.println(rst()); w8(0xCC); w8(0x44); delay(800); rst(); w8(0xCC); w8(0xBE); int lo = r8(), hi = r8(); Serial.println(((hi << 8) | lo) / 16.0);
+  // a reset while it still converts: it answers the reset's falling edge as a read slot (a 0), and must still see the reset
+  rst(); w8(0xCC); w8(0x44); delay(100); Serial.println(rst()); }
 void loop() {}`;
-  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: ow }], T: ["chip", { model: "DS18B20", temp: 23.5 }], RP: ["resistor", { r: 4700 }] }, { "0": ["U.GND", "T.GND"], V5: ["U.5V", "T.VDD", "RP.1"], DQ: ["U.D2", "T.DQ", "RP.2"] })), 0.9);
-  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1", "23.50"]);
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: ow }], T: ["chip", { model: "DS18B20", temp: 23.5 }], RP: ["resistor", { r: 4700 }] }, { "0": ["U.GND", "T.GND"], V5: ["U.5V", "T.VDD", "RP.1"], DQ: ["U.D2", "T.DQ", "RP.2"] })), 1.05);
+  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1", "23.50", "1"]);
 });
 
 test("an interrupt on a pin, power-down sleep woken by the watchdog, and a watchdog reset that keeps the EEPROM", async () => {

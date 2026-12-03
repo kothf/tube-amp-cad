@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.323.1] - 2026-12-03
+
+### Fixed
+- **DS18B20 under a built program: a reset while it converts.** A sketch that starts a conversion and comes back for
+  the result later without waiting on the line (`sensors.setWaitForConversion(false)`, the usual `millis()` way) got
+  "sensor not found" (−127 °C). The sensor answers the first falling edge after a conversion command as a read slot
+  (a 0 while it converts) and then missed that this edge was the start of the master's reset pulse. It now sees the
+  reset and answers with its presence pulse, as the real part does. Found by a live run of *Write from the circuit…*
+  with a real model (field test 36).
+
 ## [3.323.0] - 2026-12-03
 
 ### Added
