@@ -73,8 +73,12 @@
           const b = q.sh & 255; let ack = false;
           if (q.first) {
             q.first = false; const a = b >> 1; q.seen.add(a);
-            if (a === h.addr()) { q.sel = true; q.rd = !!(b & 1); q.idx = 0; ack = true; q.acked++; if (h.start) h.start(q.rd, t); } else q.nacks++;
-          } else if (q.sel && !q.rd) { ack = h.write(b, q.idx++, t) !== false; }
+            q.gc = false;
+            if (a === h.addr()) { q.sel = true; q.rd = !!(b & 1); q.idx = 0; ack = true; q.acked++; if (h.start) h.start(q.rd, t); }
+            // the general call (address 0, a write): a chip that knows it takes the bytes
+            else if (a === 0 && !(b & 1) && h.general) { q.seen.delete(0); q.sel = true; q.gc = true; q.rd = false; q.idx = 0; ack = true; }
+            else q.nacks++;
+          } else if (q.sel && !q.rd) { ack = (q.gc ? h.general(b, q.idx++, t) : h.write(b, q.idx++, t)) !== false; }
           pull(ack); q.phase = ack ? "ack" : "idle";
         } else if (q.phase === "ack") {
           // the ninth fall: the ACK ends; a read sends its first bit
@@ -140,6 +144,8 @@
           else if (c === 0x33) { q.out = bytesBits(h.rom); q.oi = 0; q.state = "out"; q.next = "fn"; }
           else if (c === 0x55) { q.state = "match"; q.k = 0; }
           else if (c === 0xf0) { q.state = "search"; q.k = 0; q.sub = 0; }
+          // the alarm search: only a device whose alarm flag is set takes part
+          else if (c === 0xec) { if (h.alarm && h.alarm(t)) { q.state = "search"; q.k = 0; q.sub = 0; } else q.state = "idle"; }
           else q.state = "idle";
         } else after(h.command(c, t), t);
       } else if (q.state === "match") {
@@ -204,11 +210,14 @@
       const rom = romOf(opt.serial || e.id, 0x28);
       const raw = () => { const T = Math.max(-55, Math.min(125, +opt.temp === +opt.temp ? +opt.temp : 25)); const bits = 9 + ((st.cfg >> 5) & 3); const q = 1 << (12 - bits); return Math.round(T * 16 / q) * q; };
       const pad = () => { const p = [st.t & 255, (st.t >> 8) & 255, st.th, st.tl, st.cfg, 0xff, 0x0c, 0x10]; p.push(crc8(p)); return p; };
-      const settle = t => { if (st.convEnd !== undefined && t >= st.convEnd) { st.t = st.convT; st.convEnd = undefined; } };
-      st = { t: 0x0550, th: 75, tl: 70, cfg: 0x7f, convEnd: undefined, convs: 0 };
+      // (the alarm flag: set by a conversion whose whole degrees are at or over TH, or at or under TL)
+      const s8 = v => (v << 24) >> 24;
+      const settle = t => { if (st.convEnd !== undefined && t >= st.convEnd) { st.t = st.convT; st.convEnd = undefined; const deg = (st.t << 16 >> 16) >> 4; st.alarm = deg >= s8(st.th) || deg <= s8(st.tl); } };
+      st = { t: 0x0550, th: 75, tl: 70, cfg: 0x7f, convEnd: undefined, convs: 0, alarm: false };
       d.rom = rom;
       ow = oneWire({
         rom,
+        alarm(t) { settle(t); return st.alarm; },
         command(c, t) {
           settle(t); d.writes++;
           if (c === 0x44) { const bits = 9 + ((st.cfg >> 5) & 3); st.convT = raw() & 0xffff; st.convEnd = t + 0.75 / (1 << (12 - bits)); st.convs++; return { out: tt => tt >= st.convEnd }; }
@@ -221,7 +230,7 @@
         }
       }, pullOf("DQ"));
       d.tick = t => ow.tick(t); d.nextEvent = () => ow.nextEvent();
-      d.state = t => { settle(t === undefined ? Infinity : t); return { temp: (st.t << 16 >> 16) / 16, bits: 9 + ((st.cfg >> 5) & 3), set: +opt.temp === +opt.temp ? +opt.temp : 25, converted: st.convs, resets: ow.resets }; };
+      d.state = t => { settle(t === undefined ? Infinity : t); return { alarm: st.alarm, temp: (st.t << 16 >> 16) / 16, bits: 9 + ((st.cfg >> 5) & 3), set: +opt.temp === +opt.temp ? +opt.temp : 25, converted: st.convs, resets: ow.resets }; };
       d.busyNow = t => st.convEnd !== undefined && t < st.convEnd;
     }
 
@@ -236,7 +245,13 @@
         write(b) {
           buf.push(b);
           if ((buf[0] & 0xc0) === 0) { if (buf.length === 2) { st.pd = (buf[0] >> 4) & 3; st.code = ((buf[0] & 15) << 8) | buf[1]; buf = []; d.writes++; changed(); } }
-          else if (buf.length === 3) { st.pd = (buf[0] >> 1) & 3; st.code = (buf[1] << 4) | (buf[2] >> 4); if ((buf[0] & 0xe0) === 0x60) st.eeprom = st.code; buf = []; d.writes++; changed(); }
+          else if (buf.length === 3) { st.pd = (buf[0] >> 1) & 3; st.code = (buf[1] << 4) | (buf[2] >> 4); if ((buf[0] & 0xe0) === 0x60) { st.eeprom = st.code; st.eepd = st.pd; } buf = []; d.writes++; changed(); }
+        },
+        // the general call: 0x06 resets the chip (the DAC register takes the EEPROM's value again), 0x09 wakes it up
+        general(b) {
+          if (b === 0x06) { st.code = st.eeprom || 0; st.pd = st.eepd || 0; d.writes++; changed(); return true; }
+          if (b === 0x09) { st.pd = 0; d.writes++; changed(); return true; }
+          return false;
         },
         read(i) { const r = [0xc0 | (st.pd << 1), st.code >> 4, (st.code & 15) << 4, 0, 0]; return r[i % 5]; }
       }, pullOf("SDA"));
@@ -256,16 +271,50 @@
       let buf = [];
       const addr = () => 0x48 | ({ gnd: 0, vdd: 1, sda: 2, scl: 3 }[opt.addr || "gnd"] || 0);
       const inV = k => { const v = V(k); return v === undefined ? 0 : v; };
-      const convert = t => {
+      const convert = (t, own) => {
         const mux = (st.cfg >> 12) & 7, fs = FS[(st.cfg >> 9) & 7];
         const pairs = [["A0", "A1"], ["A0", "A3"], ["A1", "A3"], ["A2", "A3"], ["A0"], ["A1"], ["A2"], ["A3"]][mux];
         const v = inV(pairs[0]) - (pairs[1] ? inV(pairs[1]) : 0), vdd = d.vddNow || 0;
         pairs.forEach(k => { const u = inV(k); if (u > vdd + 0.3 || u < -0.3) warn(`${k} is at ${u.toFixed(2)} V, outside its supply (0 … ${vdd.toFixed(1)} V): the inputs have clamp diodes and no divider`); });
         st.conv = Math.max(-32768, Math.min(32767, Math.round(v / fs * 32768)));
-        st.last = { v, fs, mux, t }; st.reads++;
+        st.last = { v, fs, mux, t }; if (!own) st.reads++;
         if (Math.abs(v) > fs) warn(`an input of ${v.toFixed(2)} V is over the ±${fs} V range set: the reading stops at full scale (setGain)`);
         st.doneAt = t + 1 / SPS[(st.cfg >> 5) & 7] + 25e-6;
       };
+      // ---- ALERT/RDY (open drain): conversion ready (Hi_thresh's top bit set, Lo_thresh's clear), or the comparator
+      const period = () => 1 / SPS[(st.cfg >> 5) & 7], que = () => st.cfg & 3, s16 = v => (v << 16) >> 16;
+      const rdyMode = () => (st.hi & 0x8000) && !(st.lo & 0x8000);
+      const alrtPull = pullOf("ALRT");
+      // asserted: low, or high when the polarity bit is set (then low is its idle level). Off (queue bits 11): let go
+      const alrt = on => { st.alrt = on; alrtPull(que() !== 3 && (on ? !(st.cfg & 8) : !!(st.cfg & 8))); };
+      const converted = tc => {
+        if (que() === 3) return;
+        if (rdyMode()) { alrt(true); if (!(st.cfg & 0x100)) st.pulseEnd = tc + 8e-6; return; }
+        const c = s16(st.conv), hi = s16(st.hi), lo = s16(st.lo);
+        const out = st.cfg & 0x10 ? c > hi || c < lo : c > hi ? true : c < lo ? false : st.over;
+        st.over = out; st.run = out ? (st.run || 0) + 1 : 0;
+        if (st.run >= [1, 2, 4][que()]) alrt(true); else if (!out && !(st.cfg & 4)) alrt(false);
+      };
+      const armed = () => has("ALRT") && que() !== 3;
+      // (the 8 µs ready pulse of the continuous mode is held until the circuit has been solved with it: one that
+      // falls inside the board's own I²C transfer, which runs ahead of the circuit, is seen when the transfer is over,
+      // as the board's interrupt flag would have kept it)
+      const pulse = t => {
+        if (st.pulseEnd === undefined || d.virtual) return;
+        if (st.shown && t >= st.pulseEnd) { st.pulseEnd = undefined; alrt(false); }
+        else if (!st.shown) { st.shown = true; if (t + 8e-6 > st.pulseEnd) st.pulseEnd = t + 8e-6; }
+      };
+      d.tick = t => {
+        pulse(t);
+        for (let n = 0; n < 4 && st.next !== undefined && t >= st.next; n++) {
+          const tc = st.next;
+          if (st.cfg & 0x100) st.next = undefined;
+          else { convert(tc, true); st.next = tc + period(); if (st.next <= t) st.next = t + period(); }
+          if (st.pulseEnd === undefined) { converted(tc); if (st.pulseEnd !== undefined) { st.shown = !d.virtual; if (st.shown && t + 8e-6 > st.pulseEnd) st.pulseEnd = t + 8e-6; } }
+        }
+      };
+      d.wake = () => Math.min(st.pulseEnd === undefined ? Infinity : st.pulseEnd, st.next === undefined ? Infinity : st.next);
+      const started = t => { st.pulseEnd = undefined; st.run = 0; st.over = false; if (rdyMode() || que() === 3) alrt(false); st.next = armed() ? (st.cfg & 0x100 ? st.doneAt : t + period()) : undefined; };
       bus = i2c({
         addr,
         start() { buf = []; },
@@ -274,20 +323,22 @@
           buf.push(b);
           if (buf.length === 2) {
             const v = (buf[0] << 8) | buf[1]; d.writes++;
-            if (st.ptr === 1) { st.cfg = v & 0x7fff; if ((v & 0x8000) && (v & 0x100)) convert(t); else if (!(v & 0x100)) convert(t); }
+            if (st.ptr === 1) { st.cfg = v & 0x7fff; if ((v & 0x8000) && (v & 0x100)) { convert(t); started(t); } else if (!(v & 0x100)) { convert(t); started(t); } else if (que() === 3) alrt(false); }
             else if (st.ptr === 2) st.lo = v; else if (st.ptr === 3) st.hi = v;
           }
         },
         read(i, t) {
           // continuous mode: a fresh conversion at each read
           if (i === 0 && st.ptr === 0 && !(st.cfg & 0x100)) convert(t);
+          // (a latched comparator alert is cleared by reading the conversion)
+          if (i === 0 && st.ptr === 0 && (st.cfg & 4) && !rdyMode() && st.alrt) { st.run = 0; alrt(false); }
           const busy = (st.cfg & 0x100) && t < st.doneAt;
           const v = st.ptr === 0 ? st.conv & 0xffff : st.ptr === 1 ? (st.cfg & 0x7fff) | (busy ? 0 : 0x8000) : st.ptr === 2 ? st.lo : st.hi;
           return i % 2 ? v & 255 : (v >> 8) & 255;
         }
       }, pullOf("SDA"));
       d.stamps = () => (d.power ? ["A0", "A1", "A2", "A3"].filter(has).map(k => ["g", k, "_gnd", 1 / 10e6]) : []);
-      d.state = () => ({ counts: st.conv, volts: st.last ? st.last.v : 0, range: FS[(st.cfg >> 9) & 7], mux: (st.cfg >> 12) & 7, reads: st.reads });
+      d.state = () => ({ counts: st.conv, volts: st.last ? st.last.v : 0, range: FS[(st.cfg >> 9) & 7], mux: (st.cfg >> 12) & 7, reads: st.reads, alert: !!st.alrt });
     }
 
     // ---- INA219 ----

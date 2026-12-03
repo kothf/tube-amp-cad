@@ -1673,6 +1673,7 @@
           e._g = g;
           for (let k = 0; k < nk; k++) if (g[k] > 0) stampG(nd[2 + k], nd[0], g[k]);
           if (g[nk] > 0) stampG(nd[1], nd[0], g[nk]);
+          { const hi = circ.dig.dispHigh(e.id); e._h = hi; if (hi) for (let k = 0; k < nk; k++) if (hi[k] > 0) stampG(nd[2 + k], nd[1], hi[k]); }
           // a bus chip's own part in the circuit (sim-chips.js): conductances, and currents into a
           // pin in proportion to a voltage elsewhere (gm · (v(c+) − v(c−)) into out, out of ref)
           const ex = e.chip ? circ.dig.chipStamp(e.id) : null;
@@ -3685,6 +3686,7 @@
           const g = circ.dig.dispStamp(e.id), nk = nd.length - 2;
           for (let k = 0; k < nk; k++) if (g[k] > 0) stamp2(addG, nd[2 + k], nd[0], g[k]);
           if (g[nk] > 0) stamp2(addG, nd[1], nd[0], g[nk]);
+          { const hi = circ.dig.dispHigh(e.id); if (hi) for (let k = 0; k < nk; k++) if (hi[k] > 0) stamp2(addG, nd[2 + k], nd[1], hi[k]); }
           const ex = e.chip ? circ.dig.chipStamp(e.id) : null;
           if (ex) for (const s of ex) {
             if (s[0] === "g") stamp2(addG, nd[s[1]], nd[s[2]], s[3]);

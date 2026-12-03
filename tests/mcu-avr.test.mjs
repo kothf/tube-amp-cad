@@ -155,10 +155,121 @@ bool rb() { noInterrupts(); low(); delayMicroseconds(3); rel(); delayMicrosecond
 void w8(byte v) { for (byte i = 0; i < 8; i++) wb(v & (1 << i)); } byte r8() { byte v = 0; for (byte i = 0; i < 8; i++) if (rb()) v |= 1 << i; return v; }
 void setup() { Serial.begin(9600); digitalWrite(P, LOW); Serial.println(rst()); w8(0xCC); w8(0x44); delay(800); rst(); w8(0xCC); w8(0xBE); int lo = r8(), hi = r8(); Serial.println(((hi << 8) | lo) / 16.0);
   // a reset while it still converts: it answers the reset's falling edge as a read slot (a 0), and must still see the reset
-  rst(); w8(0xCC); w8(0x44); delay(100); Serial.println(rst()); }
+  rst(); w8(0xCC); w8(0x44); delay(100); Serial.println(rst());
+  // the alarm search (0xEC): a sensor at or over TH takes part (its first code bit and that bit's complement differ),
+  // one inside its limits stays silent (both read 1)
+  for (byte th = 20; th <= 30; th += 10) { rst(); w8(0xCC); w8(0x4E); w8(th); w8(10); w8(0x7F); rst(); w8(0xCC); w8(0x44); delay(800); rst(); w8(0xEC); bool a = rb(), b = rb(); Serial.println(a != b); } }
 void loop() {}`;
-  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: ow }], T: ["chip", { model: "DS18B20", temp: 23.5 }], RP: ["resistor", { r: 4700 }] }, { "0": ["U.GND", "T.GND"], V5: ["U.5V", "T.VDD", "RP.1"], DQ: ["U.D2", "T.DQ", "RP.2"] })), 1.05);
-  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1", "23.50", "1"]);
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: ow }], T: ["chip", { model: "DS18B20", temp: 23.5 }], RP: ["resistor", { r: 4700 }] }, { "0": ["U.GND", "T.GND"], V5: ["U.5V", "T.VDD", "RP.1"], DQ: ["U.D2", "T.DQ", "RP.2"] })), 2.8);
+  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1", "23.50", "1", "1", "0"]);
+});
+
+test("a character LCD read back: the busy flag, the address counter and a character; an ST7920 takes a serial stream at 1 MHz", async () => {
+  const code = `const byte RS = 12, RW = 10, EN = 11; unsigned polls = 0;
+void dir(byte m) { for (byte i = 0; i < 8; i++) pinMode(2 + i, m); }
+void put(byte v) { dir(OUTPUT); for (byte i = 0; i < 8; i++) digitalWrite(2 + i, (v >> i) & 1); digitalWrite(EN, HIGH); delayMicroseconds(1); digitalWrite(EN, LOW); }
+byte get(byte rs) { dir(INPUT); digitalWrite(RS, rs); digitalWrite(RW, HIGH); digitalWrite(EN, HIGH); delayMicroseconds(1); byte v = 0; for (byte i = 0; i < 8; i++) if (digitalRead(2 + i)) v |= 1 << i; digitalWrite(EN, LOW); digitalWrite(RW, LOW); return v; }
+void wait() { while (get(0) & 0x80) polls++; }
+void wr(byte rs, byte v) { wait(); digitalWrite(RS, rs); put(v); }
+void setup() { Serial.begin(9600); pinMode(RS, OUTPUT); pinMode(RW, OUTPUT); pinMode(EN, OUTPUT); delay(50);
+  for (byte i = 0; i < 3; i++) { digitalWrite(RS, LOW); put(0x38); delay(5); }
+  wr(0, 0x0C); wr(0, 0x01); wr(0, 0x06); wr(1, 'O'); wr(1, 'K');
+  wait(); Serial.println(get(0) & 0x7F); Serial.println(polls > 0);
+  wr(0, 0x80); wait(); Serial.println((char)get(1)); wait(); Serial.println(get(0) & 0x7F); }
+void loop() {}`;
+  let nets = { "0": ["U.GND", "L.VSS", "L.V0", "L.K"], V5: ["U.5V", "L.VDD", "L.A"], RS: ["U.D12", "L.RS"], RW: ["U.D10", "L.RW"], EN: ["U.D11", "L.E"] };
+  for (let i = 0; i < 8; i++) nets["DB" + i] = ["U.D" + (i + 2), "L.D" + i];
+  let r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], L: ["lcd", { model: "1602" }] }, nets)), 0.2);
+  assert.equal(lcdText(r.disp.L.final)[0], "OK");
+  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["2", "1", "O", "1"], "address 2 after two characters; the clear was waited for; the character read back; the read moved the address on");
+  assert.deepEqual(r.disp.L.warnings.filter(w => /lost/.test(w)), []);
+
+  // ST7920, serial (PSB low): the sync byte and the two halves of each byte, one after the other at 1 MHz as U8g2 sends them
+  const st = `#include <SPI.h>
+void tx(byte sync, byte c) { SPI.transfer(sync); SPI.transfer(c & 0xF0); SPI.transfer(c << 4); }
+void setup() { pinMode(10, OUTPUT); SPI.begin(); SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE3)); delay(50); digitalWrite(10, HIGH);
+  tx(0xF8, 0x30); tx(0xF8, 0x0C); tx(0xF8, 0x01); delay(2); tx(0xF8, 0x80); for (byte i = 0; i < 16; i++) tx(0xFA, 'A' + i); digitalWrite(10, LOW); }
+void loop() {}`;
+  nets = { "0": ["U.GND", "L.VSS", "L.PSB", "L.BLK"], V5: ["U.5V", "L.VDD", "L.BLA"], CS: ["U.D10", "L.RS"], SID: ["U.D11", "L.RW"], CLK: ["U.D13", "L.E"] };
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: st }], L: ["lcd", { model: "ST7920" }] }, nets)), 0.1);
+  assert.deepEqual(r.disp.L.warnings.filter(w => /lost/.test(w)), []);
+  let n = 0; r.disp.L.final.px.forEach(b => { for (let k = 0; k < 8; k++) n += (b >> k) & 1; });
+  assert.ok(n > 200, `sixteen characters drawn: ${n} dots`);
+});
+
+test("timer 1 against the circuit: input capture, the counter clocked from its pin, the analogue comparator", async () => {
+  const gen = o => ["siggen", Object.assign({ wave: "pulse", vlo: 0, vhi: 5, td: 0, tr: 1e-6, tf: 1e-6, rs: 50 }, o)];
+  const lines = r => serial(r, "U").trim().split(/\r?\n/);
+  // a 2 kHz pulse train on ICP1 (D8), the timer at 2 MHz: 1000 counts between rising edges, 300 from a rise to the fall
+  let code = `volatile unsigned a, b, n; volatile byte k;
+ISR(TIMER1_CAPT_vect) { unsigned c = ICR1; if (k == 0) a = c; if (k == 1) b = c; if (k == 2) { n = c; TCCR1B &= ~_BV(ICES1); } if (k == 3) n = c - n; if (k < 4) k++; }
+void setup() { Serial.begin(9600); TCCR1A = 0; TCCR1B = _BV(ICES1) | _BV(CS11); TIMSK1 = _BV(ICIE1); delay(20); Serial.println(b - a); Serial.println(n); }
+void loop() {}`;
+  let r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], G: gen({ per: 0.0005, pw: 0.00015 }) }, { "0": ["U.GND", "G.-"], SIG: ["U.D8", "G.+"] })), 0.05);
+  let s = lines(r);
+  assert.ok(Math.abs(+s[0] - 1000) <= 2, `a period of 1000 counts: ${s[0]}`);
+  assert.ok(Math.abs(+s[1] - 300) <= 3, `high for 300 counts: ${s[1]}`);
+  // 5 kHz on T1 (D5), the timer clocked from the pin: 500 counts in 100 ms
+  code = `void setup() { Serial.begin(9600); TCCR1A = 0; TCCR1B = _BV(CS12) | _BV(CS11) | _BV(CS10); TCNT1 = 0; delay(100); Serial.println(TCNT1); }\nvoid loop() {}`;
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], G: gen({ per: 0.0002, pw: 0.0001 }) }, { "0": ["U.GND", "G.-"], SIG: ["U.D5", "G.+"] })), 0.15);
+  assert.ok(Math.abs(+lines(r)[0] - 500) <= 3, `500 pulses counted: ${lines(r)[0]}`);
+  // the comparator: a 100 Hz sine around 2.5 V on AIN0 (D6) against 2.5 V on AIN1 (D7): ten rises in 100 ms; its output read
+  code = `volatile unsigned n; ISR(ANALOG_COMP_vect) { n++; }
+void setup() { Serial.begin(9600); ACSR = _BV(ACIE) | _BV(ACIS1) | _BV(ACIS0); delay(102); Serial.println(n); ACSR = 0; delay(1); byte hi = 0; for (byte i = 0; i < 40; i++) { if (ACSR & _BV(ACO)) hi++; delay(1); } Serial.println(hi > 10 && hi < 30); }
+void loop() {}`;
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], G: ["siggen", { wave: "sine", freq: 100, amp: 1, offset: 2.5, rs: 50 }], R1: ["resistor", { r: 10000 }], R2: ["resistor", { r: 10000 }], V: ["vdc", { v: 5 }] },
+    { "0": ["U.GND", "G.-", "R2.2", "V.-"], VR: ["V.+", "R1.1"], SIG: ["U.D6", "G.+"], REF: ["U.D7", "R1.2", "R2.1"] })), 0.2);
+  s = lines(r);
+  assert.ok(Math.abs(+s[0] - 10) <= 1, `ten rising crossings in 100 ms: ${s[0]}`);
+  assert.equal(s[1], "1", "ACO is high for about half of the time");
+});
+
+test("an MCP4725 takes the general call: reset reloads its EEPROM value, wake-up ends power-down", async () => {
+  const code = `#include <Wire.h>
+void w(byte a, byte b, byte c) { Wire.beginTransmission(0x60); Wire.write(a); Wire.write(b); Wire.write(c); Wire.endTransmission(); }
+void gc(byte b) { Wire.beginTransmission(0); Wire.write(b); Serial.println(Wire.endTransmission()); }
+void setup() { Serial.begin(9600); Wire.begin(); w(0x60, 0x80, 0x00); delay(20); w(0x44, 0x00, 0x00); delay(20); Serial.println(analogRead(A0)); gc(0x06); delay(5); Serial.println(analogRead(A0));
+  w(0x42, 0x40, 0x00); delay(5); Serial.println(analogRead(A0)); gc(0x09); delay(5); Serial.println(analogRead(A0)); }
+void loop() {}`;
+  const r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], A: ["chip", { model: "MCP4725" }], RL: ["resistor", { r: 100000 }], RA: ["resistor", { r: 4700 }], RB: ["resistor", { r: 4700 }] },
+    { "0": ["U.GND", "A.GND", "A.A0", "RL.2"], V5: ["U.5V", "A.VDD", "RA.1", "RB.1"], OUT: ["A.OUT", "RL.1", "U.A0"], SDA: ["U.A4", "A.SDA", "RA.2"], SCL: ["U.A5", "A.SCL", "RB.2"] })), 0.2);
+  const s = serial(r, "U").trim().split(/\r?\n/).map(Number);
+  assert.ok(s[0] < 4, `powered down with 0 in the register: ${s[0]}`);
+  assert.equal(s[1], 0, "the general call is acknowledged");
+  assert.ok(Math.abs(s[2] - 512) < 4, `after the reset, the EEPROM's half scale: ${s[2]}`);
+  assert.ok(s[3] < 8, `quarter scale written, but powered down: ${s[3]}`);
+  assert.ok(Math.abs(s[5] - 256) < 4, `woken up: a quarter of the supply: ${s[5]}`);
+});
+
+test("power-down sleep woken by a button's low level: once for each press, not again when the interrupt is attached anew", async () => {
+  const code = `#include <avr/sleep.h>
+volatile byte w; void wake() { sleep_disable(); detachInterrupt(0); w++; }
+void setup() { Serial.begin(9600); pinMode(2, INPUT_PULLUP); delay(20); }
+void loop() { set_sleep_mode(SLEEP_MODE_PWR_DOWN); noInterrupts(); sleep_enable(); attachInterrupt(0, wake, LOW); interrupts(); sleep_cpu(); sleep_disable(); Serial.println(w); while (!digitalRead(2)) ; delay(20); }`;
+  const r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], E: ["encoder", { motion: "none", press: 0.2 }] }, { "0": ["U.GND", "E.S2"], BTN: ["U.D2", "E.S1"] })), 0.6);
+  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1"]);
+});
+
+test("an ADS1115's ready pin: a pulse at each conversion in the continuous mode, low until the next start in single shots", async () => {
+  const head = `#include <Wire.h>
+volatile unsigned int n = 0; void rdy() { n++; }
+void w(byte r, unsigned v) { Wire.beginTransmission(0x48); Wire.write(r); Wire.write(v >> 8); Wire.write(v & 255); Wire.endTransmission(); }
+int rd() { Wire.beginTransmission(0x48); Wire.write(0); Wire.endTransmission(); Wire.requestFrom(0x48, 2); int h = Wire.read(); return (h << 8) | Wire.read(); }
+`;
+  const parts = { U: ["mcu", { board: "uno" }], A: ["chip", { model: "ADS1115" }], R1: ["resistor", { r: 10000 }], R2: ["resistor", { r: 10000 }], RP: ["resistor", { r: 10000 }], RA: ["resistor", { r: 4700 }], RB: ["resistor", { r: 4700 }] };
+  const nets = { "0": ["U.GND", "A.GND", "A.ADDR", "R2.2"], V5: ["U.5V", "A.VDD", "R1.1", "RP.1", "RA.1", "RB.1"], IN: ["A.A0", "R1.2", "R2.1"], RDY: ["A.ALRT", "RP.2", "U.D2"], SDA: ["U.A4", "A.SDA", "RA.2"], SCL: ["U.A5", "A.SCL", "RB.2"] };
+  const run = async (code, t) => { const P = JSON.parse(JSON.stringify(parts)); P.U[1].code = head + code; return serial(tran(await exact(netlist(P, nets)), t), "U").trim().split(/\r?\n/); };
+  // continuous, 250 a second, A0 against ground at ±4.096 V: a pulse every 4 ms, whether the sketch reads meanwhile or not
+  let s = await run(`void setup() { Serial.begin(9600); Wire.begin(); attachInterrupt(0, rdy, FALLING); w(2, 0); w(3, 0x8000); w(1, 0x42A0); unsigned long t0 = millis(); while (millis() - t0 < 100) ; Serial.println(n); n = 0; t0 = millis(); long sum = 0; while (millis() - t0 < 100) sum += rd(); Serial.println(n); Serial.println(rd()); }\nvoid loop() {}`, 0.3);
+  assert.ok(Math.abs(+s[0] - 25) <= 1, `25 conversions in 100 ms: ${s[0]}`);
+  assert.ok(Math.abs(+s[1] - 25) <= 1, `25 in 100 ms while the sketch reads all the time: ${s[1]}`);
+  assert.ok(Math.abs(+s[2] - 20000) < 200, `2.5 V of 4.096 V: ${s[2]}`);
+  // single shot at 860 a second: the pin falls when the conversion is done and stays low until the next is started
+  s = await run(`void setup() { Serial.begin(9600); Wire.begin(); pinMode(2, INPUT); w(2, 0); w(3, 0x8000); w(1, 0xC3E0); Serial.println(digitalRead(2)); delay(3); Serial.println(digitalRead(2)); w(1, 0xC3E0); Serial.println(digitalRead(2)); delay(3); Serial.println(digitalRead(2)); w(1, 0x43E3); Serial.println(digitalRead(2)); }\nvoid loop() {}`, 0.1);
+  assert.deepEqual(s, ["1", "0", "1", "0", "1"]);
+  // the comparator: over Hi_thresh the pin is asserted (low)
+  s = await run(`void setup() { Serial.begin(9600); Wire.begin(); pinMode(2, INPUT); w(2, 8000); w(3, 16000); w(1, 0x42A0); delay(20); Serial.println(digitalRead(2)); w(3, 24000); w(2, 22000); delay(20); Serial.println(digitalRead(2)); }\nvoid loop() {}`, 0.1);
+  assert.deepEqual(s, ["0", "1"]);
 });
 
 test("an interrupt on a pin, power-down sleep woken by the watchdog, and a watchdog reset that keeps the EEPROM", async () => {
