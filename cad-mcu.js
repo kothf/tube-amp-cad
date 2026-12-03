@@ -1977,7 +1977,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         sz.innerHTML = row("Program", res.flash, res.flashMax, "") + row("Variables", res.ram, res.ramMax, res.ram <= res.ramMax ? `, ${fmtN(res.ramMax - res.ram)} left for the stack` : "");
       }
       const nano = c.params.board === "nano"; $("cd-bd-old-wrap").hidden = !nano; if (nano) $("cd-bd-old").checked = !!opts.oldBoot;
-      ups.hidden = !up; if (up) { ups.className = "cd-st cd-pn-st " + (up.err ? "bad" : up.ok ? "ok" : up.note ? "warn" : ""); ups.textContent = up.err || up.ok || up.note || up.text || ""; }
+      const ub = $("btn-cd-bd-up"), pick = !!(up && up.pick);
+      if (ub.dataset.pick !== String(pick)) { ub.dataset.pick = String(pick); ub.textContent = pick ? "Choose bootloader port…" : "Upload…"; ub.classList.toggle("primary", pick); }
+      ups.hidden = !up; if (up) { ups.className = "cd-st cd-pn-st " + (up.err ? "bad" : up.ok ? "ok" : up.note || up.pick ? "warn" : ""); ups.textContent = up.err || up.ok || up.note || up.text || ""; }
       help.hidden = !target || !!res || BD.busy;
       if (!help.hidden) help.textContent = "Build compiles the sketch with avr-gcc, the compiler the Arduino IDE uses, and links it with the Arduino core: the program that comes out is the one a real board runs. Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal and Stepper are built in; any other library of the Arduino list is fetched when the sketch includes it, or from Libraries below. The run on the sheet does not need a build.";
     }
@@ -2061,31 +2063,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       BD.up = { ok: `Saved ${name}` }; showBuild();
     }
     async function upload() {
-      const c = current(); if (!c || (BD.up && BD.up.busy)) return;
-      const B = boardOf(c), say = up => { BD.up = up; showBuild(); };
+      const c = current(); if (!c || (BD.up && BD.up.busy && !BD.pick)) return;
+      // what Upload says sits right under its button, and both are brought into view: the question for a port needs the two
+      const B = boardOf(c), say = up => { BD.up = up; showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
       if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
       if (!navigator.serial) { say({ err: "This browser cannot reach a USB serial port. Chrome and Edge on a computer can. Or: Save .hex, and upload it with avrdude" }); return; }
       const res = await builtFor(c); if (!res || !res.ok) return;
-      if (res.upload.protocol !== "stk500v1") { say({ note: `Upload speaks the bootloader of the UNO, the Nano and the Pro Mini so far. For the ${B.short || B.name}: Save .hex, and upload it with avrdude or the Arduino IDE` }); return; }
+      const proto = res.upload.protocol, cat = proto === "avr109", nm = B.short || B.name;
+      // a click while the Leonardo waits in its bootloader: the browser's port list, for the bootloader's port
+      if (BD.pick) { const give = BD.pick; navigator.serial.requestPort().then(p => give(p), () => {}); return; }
       let port;
       try { port = await navigator.serial.requestPort(); }
       catch (e) { say({ note: e && e.name === "SecurityError" ? "The program is built. Press Upload again to choose the board's port" : "No port was chosen: nothing was written" }); return; }
       const chip = Object.assign({}, McuFlash.CHIPS[res.mcu], { flash: res.flashMax, name: B.chip || res.mcu }), baud = c.params.board === "nano" && opts.oldBoot ? res.upload.old : res.upload.speed;
-      let p = null;
+      const step = q => {
+        if (q.step === "reset" || q.step === "sync") say({ busy: true, text: cat ? "Asking the board's bootloader…" : "Resetting the board and asking its bootloader…" });
+        else if (q.step === "write") say({ busy: true, text: `Writing: page ${q.done} of ${q.total}`, done: q.done, total: q.total * 2 });
+        else if (q.step === "verify") say({ busy: true, text: `Reading back: page ${q.done} of ${q.total}`, done: q.total + q.done, total: q.total * 2 });
+      };
+      let p = null, moved = false;
       try {
+        if (cat) {
+          // the Leonardo and the Micro: restart into the bootloader, which comes up as another USB port
+          say({ busy: true, text: `Restarting the ${nm} into its bootloader…` });
+          const boot = await McuFlash.bootPort(navigator.serial, port, {
+            pick: () => new Promise(give => { BD.pick = give; say({ busy: true, pick: true, text: `The ${nm} is in its bootloader for 8 seconds, on another port than its sketch has. Press “Choose bootloader port” and pick the new port in the list. The browser remembers it for the next uploads` }); })
+          });
+          BD.pick = null; moved = boot !== port; port = boot;
+        }
         say({ busy: true, text: "Opening the port…" });
         p = await McuFlash.open(port, baud);
-        const done = await McuFlash.stk500(p, McuFlash.parseHex(res.hex), chip, q => {
-          if (q.step === "reset" || q.step === "sync") say({ busy: true, text: "Resetting the board and asking its bootloader…" });
-          else if (q.step === "write") say({ busy: true, text: `Writing: page ${q.done} of ${q.total}`, done: q.done, total: q.total * 2 });
-          else if (q.step === "verify") say({ busy: true, text: `Reading back: page ${q.done} of ${q.total}`, done: q.total + q.done, total: q.total * 2 });
-        });
+        if (cat) await new Promise(r => setTimeout(r, 300));       // the new USB port needs a moment
+        const done = await (proto === "stk500v2" ? McuFlash.stk500v2 : cat ? McuFlash.avr109 : McuFlash.stk500)(p, McuFlash.parseHex(res.hex), chip, step);
         say({ ok: `Uploaded and read back: ${fmtN(done.bytes)} bytes. The board runs the sketch now` });
       } catch (e) {
+        BD.pick = null;
         const why = e && e.why, m = String(e && e.message || e);
-        say({ err: why === "nosync" ? `The board does not answer at ${fmtN(baud)} baud. Is it the right port${c.params.board === "nano" ? "? An older Nano or a clone: tick the old bootloader below and upload again" : ", and the right board on the sheet?"}`
-          : e && e.name === "InvalidStateError" || /open/i.test(m) && !why ? "The port could not be opened: another program holds it (the Arduino IDE's serial monitor?). Close that and upload again"
-            : why ? m : `The upload stopped: ${m}. Check the cable and upload again` });
+        say({ err: why === "noboot" ? `${m}. Press Upload again: at “Choose bootloader port” pick the port that has just appeared`
+          : why === "nosync" && cat ? (moved ? `The ${nm}'s bootloader went back to the sketch before the upload began (it waits 8 seconds). Press Upload again: the browser knows its port now`
+            : `The ${nm} did not go to its bootloader. Press its reset button twice quickly, then Upload within 8 seconds and choose the port that appears`)
+            : why === "nosync" ? `The board does not answer at ${fmtN(baud)} baud. Is it the right port${c.params.board === "nano" ? "? An older Nano or a clone: tick the old bootloader below and upload again" : ", and the right board on the sheet?"}`
+              : e && e.name === "InvalidStateError" || /open/i.test(m) && !why ? "The port could not be opened: another program holds it (the Arduino IDE's serial monitor?). Close that and upload again"
+                : why ? m : `The upload stopped: ${m}. Check the cable and upload again` });
       } finally { if (p) await p.close(); }
     }
     function buildWire() {
@@ -2183,13 +2202,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
               <button type="button" class="btn" id="btn-cd-bd-up" title="Write the built program to the board on a USB port, as the Arduino IDE's Upload does (Chrome or Edge)">Upload…</button>
               <button type="button" class="btn" id="btn-cd-bd-libs" aria-expanded="false" aria-controls="cd-bd-libs" title="The Arduino libraries of this sketch: find one in the Arduino IDE's list, add it, take it out">Libraries</button>
               <button type="button" class="btn" id="btn-cd-bd-close" title="Close Build and show the serial monitor again">Serial monitor</button></div>
+            <div id="cd-bd-up-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <div id="cd-bd-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <div id="cd-bd-added" class="cd-st cd-pn-st ok" role="status" aria-live="polite" hidden></div>
             <progress id="cd-bd-bar" max="1" value="0" aria-label="Progress" hidden></progress>
             <dl id="cd-bd-sizes" hidden></dl>
             <ul id="cd-bd-errs" class="cd-t-out" aria-label="What the compiler found" hidden></ul>
             <label id="cd-bd-old-wrap" class="cd-bd-opt" hidden><input type="checkbox" id="cd-bd-old"> <span>This Nano has the old bootloader (57600 baud)</span></label>
-            <div id="cd-bd-up-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <div id="cd-bd-help" class="cd-note"></div>
             <details id="cd-bd-libs" class="cd-bd-libs">
               <summary><b>Libraries</b> <span id="cd-bd-lib-n" class="muted"></span></summary>

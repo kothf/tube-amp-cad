@@ -6,7 +6,15 @@
                                         the bootloader of the UNO and the Nano (optiboot and the old ATmegaBOOT):
                                         reset by DTR, sync, check the chip's signature, write page by page, read
                                         back and compare, leave
-     McuFlash.open(serialPort, baud)    a Web Serial port wrapped into what stk500 talks to
+     McuFlash.stk500v2(port, image, chip, onStep)
+                                        the bootloader of the Mega 2560 (stk500boot): framed messages with a
+                                        sequence number and a checksum
+     McuFlash.avr109(port, image, chip, onStep)
+                                        the bootloader of the Leonardo and the Micro (Caterina), on its own USB port
+     McuFlash.touch(serialPort)         the Leonardo's way into its bootloader: the port opened at 1200 baud and closed
+     McuFlash.bootPort(serial, serialPort, opts)
+                                        touch, then the port the bootloader comes up on (another USB device)
+     McuFlash.open(serialPort, baud)    a Web Serial port wrapped into what these talk to
 
    The port stk500 needs: write(bytes), read(n, ms) → Uint8Array of exactly n bytes or a rejection by time,
    signals({ dtr, rts }), flush(). No DOM in here; the tests give it a bootloader written in JavaScript. */
@@ -18,7 +26,9 @@
   const CHIPS = {
     atmega328p: { name: "ATmega328P", sig: [0x1e, 0x95, 0x0f], page: 128, flash: 32256, baud: 115200 },
     atmega328pOld: { name: "ATmega328P (old bootloader)", sig: [0x1e, 0x95, 0x0f], page: 128, flash: 30720, baud: 57600 },
-    atmega168: { name: "ATmega168", sig: [0x1e, 0x94, 0x06], page: 128, flash: 14336, baud: 19200 }
+    atmega168: { name: "ATmega168", sig: [0x1e, 0x94, 0x06], page: 128, flash: 14336, baud: 19200 },
+    atmega2560: { name: "ATmega2560", sig: [0x1e, 0x98, 0x01], page: 256, flash: 253952, baud: 115200 },
+    atmega32u4: { name: "ATmega32U4", sig: [0x1e, 0x95, 0x87], page: 128, flash: 28672, baud: 57600 }
   };
 
   class FlashError extends Error { constructor(message, why) { super(message); this.name = "FlashError"; this.why = why || ""; } }
@@ -85,7 +95,7 @@
     }
     if (!synced) throw new FlashError("The board does not answer: no bootloader at this speed on this port", "nosync");
     const sig = await cmd(port, [STK.READ_SIGN], 3, o.wait);
-    if (sig.some((x, i) => x !== chip.sig[i])) throw new FlashError(`The chip on the port says ${hex2(sig)}; a ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature");
+    if (sig.some((x, i) => x !== chip.sig[i])) throw new FlashError(`The chip on the port says ${hex2(sig)}; ${/^[AEIOU]/.test(chip.name) ? "an" : "a"} ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature");
     await cmd(port, [STK.ENTER], 0, o.wait);
     const load = a => cmd(port, [STK.LOAD_ADDR, (a >> 1) & 255, (a >> 9) & 255], 0, o.wait);   // the address counts words
     for (let i = 0; i < pg.length; i++) {
@@ -103,6 +113,155 @@
     await cmd(port, [STK.LEAVE], 0, o.wait);
     say({ step: "done", bytes: image.size, pages: pg.length });
     return { bytes: image.size, pages: pg.length };
+  }
+
+  const isTimeout = e => e instanceof FlashError || (e && e.name === "TimeoutError");
+  const verifyErr = (addr, got, want) => new FlashError(`The board read back another byte at 0x${addr.toString(16)} than was written (0x${got.toString(16)} for 0x${want.toString(16)})`, "verify");
+  const fits = (image, chip) => { const top = image.start + image.size; if (top > chip.flash) throw new FlashError(`The program is ${top} bytes and the ${chip.name} holds ${chip.flash}: it does not fit`, "size"); };
+  const sameChip = (sig, chip) => { if (sig.some((x, i) => x !== chip.sig[i])) throw new FlashError(`The chip on the port says ${hex2(sig)}; ${/^[AEIOU]/.test(chip.name) ? "an" : "a"} ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature"); };
+
+  /* ---- STK500v2, as the Mega 2560's bootloader (stk500boot.c) speaks it ----
+     A message: 1B, sequence number, length (2 bytes, high first), 0E, the body, the XOR of all before. The answer
+     comes in the same frame with the same number; its body starts with the command and a status (0 = done).
+     The bootloader erases one page per write command, counting from page 0 whatever the address says, so the
+     pages go to it in order from 0 without one left out. */
+  const V2 = { START: 0x1b, TOKEN: 0x0e, SIGN_ON: 0x01, LOAD_ADDR: 0x06, ENTER: 0x10, LEAVE: 0x11, PROG_FLASH: 0x13, READ_FLASH: 0x14, READ_SIGN: 0x1b, SPI_MULTI: 0x1d };
+  function v2frame(seq, body) {
+    const m = new Uint8Array(body.length + 6); m[0] = V2.START; m[1] = seq; m[2] = body.length >> 8; m[3] = body.length & 255; m[4] = V2.TOKEN; m.set(body, 5);
+    let x = 0; for (let i = 0; i < m.length - 1; i++) x ^= m[i]; m[m.length - 1] = x; return m;
+  }
+  async function v2recv(port, seq, ms) {
+    const until = Date.now() + ms, left = () => Math.max(1, until - Date.now());
+    for (;;) {
+      const b = await port.read(1, left()); if (b[0] !== V2.START) continue;      // anything before a frame's start is skipped
+      const h = await port.read(4, left()); if (h[3] !== V2.TOKEN) continue;
+      const n = (h[1] << 8) | h[2], rest = await port.read(n + 1, left());
+      let x = V2.START; for (const y of h) x ^= y; for (let i = 0; i < n; i++) x ^= rest[i];
+      if (x !== rest[n]) throw new FlashError("An answer of the bootloader came damaged (its checksum is wrong)", "sync");
+      if (h[0] !== seq) continue;                                                // an answer to an earlier try
+      return rest.subarray(0, n);
+    }
+  }
+  async function stk500v2(port, image, chip, onStep, opts) {
+    const o = opts || {}, say = onStep || (() => {}), wait = o.wait || 1000;
+    fits(image, chip);
+    // every page from 0 to the program's end, the empty ones too (see above)
+    const pg = [], top = image.start + image.size;
+    for (let a = 0; a < top; a += chip.page) { const p = new Uint8Array(chip.page).fill(0xff); for (let i = 0; i < chip.page; i++) { const k = a + i - image.start; if (k >= 0 && k < image.size) p[i] = image.data[k]; } pg.push({ addr: a, bytes: p }); }
+    let seq = 0;
+    const cmd = async (body, ms) => {
+      seq = (seq + 1) & 255; await port.write(v2frame(seq, body));
+      const a = await v2recv(port, seq, ms || wait);
+      if (a[0] !== body[0] || a[1] !== 0) throw new FlashError(`The bootloader refused command 0x${body[0].toString(16)} (it answered ${hex2(a.subarray(0, 2))})`, "sync");
+      return a;
+    };
+    say({ step: "reset" });
+    await port.signals({ dtr: false, rts: false }); await sleep(o.resetMs ?? 250);
+    await port.signals({ dtr: true, rts: true }); await sleep(o.bootMs ?? 60);
+    say({ step: "sync" });
+    let synced = false;
+    for (let i = 0; i < (o.tries ?? 8) && !synced; i++) {
+      await port.flush(); seq = 0;                                               // the bootloader always takes number 1
+      try { await cmd([V2.SIGN_ON], o.syncMs ?? 300); synced = true; } catch (e) { if (!isTimeout(e)) throw e; }
+    }
+    if (!synced) throw new FlashError("The board does not answer: no bootloader at this speed on this port", "nosync");
+    const sig = [];
+    // the signature: the bootloader's own command for it, as today's avrdude asks; the older way if it is refused
+    for (let i = 0; i < 3; i++) {
+      let a; try { a = (await cmd([V2.READ_SIGN, 4, 0x30, 0, i, 0]))[2]; } catch (e) { if (!(e instanceof FlashError)) throw e; a = (await cmd([V2.SPI_MULTI, 4, 4, 0, 0x30, 0, i, 0]))[5]; }
+      sig.push(a);
+    }
+    sameChip(sig, chip);
+    await cmd([V2.ENTER, 200, 100, 25, 32, 0, 0x53, 3, 0xac, 0x53, 0, 0]);
+    // the address counts words; the top bit says "beyond 64 k words", which chips of the Mega's size need
+    const load = a => { const w = a >> 1; return cmd([V2.LOAD_ADDR, 0x80 | ((w >>> 24) & 0x7f), (w >> 16) & 255, (w >> 8) & 255, w & 255]); };
+    for (let i = 0; i < pg.length; i++) {
+      await load(pg[i].addr);
+      await cmd([V2.PROG_FLASH, chip.page >> 8, chip.page & 255, 0xc1, 10, 0x40, 0x4c, 0x20, 0, 0, ...pg[i].bytes]);
+      say({ step: "write", done: i + 1, total: pg.length });
+    }
+    if (o.verify !== false) for (let i = 0; i < pg.length; i++) {
+      await load(pg[i].addr);
+      const back = await cmd([V2.READ_FLASH, chip.page >> 8, chip.page & 255, 0x20]);
+      for (let k = 0; k < chip.page; k++) if (back[2 + k] !== pg[i].bytes[k]) throw verifyErr(pg[i].addr + k, back[2 + k], pg[i].bytes[k]);
+      say({ step: "verify", done: i + 1, total: pg.length });
+    }
+    await cmd([V2.LEAVE, 1, 1]);
+    say({ step: "done", bytes: image.size, pages: pg.length });
+    return { bytes: image.size, pages: pg.length };
+  }
+
+  /* ---- AVR109, as the Leonardo's and the Micro's bootloader (Caterina) speaks it ----
+     One letter a command, the answer a carriage return or the bytes asked for. The port is the bootloader's own
+     USB port: no reset from here (see bootPort). A page write erases its page first. */
+  async function avr109(port, image, chip, onStep, opts) {
+    const o = opts || {}, say = onStep || (() => {}), wait = o.wait || 1000, pg = pages(image, chip.page);
+    fits(image, chip);
+    const ask = async (bytes, n, ms) => { await port.write(Uint8Array.from(bytes)); return port.read(n, ms || wait); };
+    const done = async (bytes, what) => { const a = await ask(bytes, 1); if (a[0] !== 13) throw new FlashError(`The bootloader refused ${what} (it answered ${hex2(a)})`, "sync"); };
+    const ch = c => c.charCodeAt(0);
+    say({ step: "sync" });
+    let id = null;
+    for (let i = 0; i < (o.tries ?? 5) && !id; i++) {
+      await port.flush();
+      try { id = await ask([ch("S")], 7, o.syncMs ?? 400); } catch (e) { if (!isTimeout(e)) throw e; }
+    }
+    if (!id) throw new FlashError("The board's bootloader does not answer on this port", "nosync");
+    const block = await ask([ch("b")], 3);
+    if (block[0] !== ch("Y") || ((block[1] << 8) | block[2]) < chip.page) throw new FlashError(`The bootloader "${String.fromCharCode(...id)}" does not take whole pages: it is not the Leonardo's`, "sync");
+    const sig = Array.from(await ask([ch("s")], 3)).reverse();                    // it sends the last byte first
+    sameChip(sig, chip);
+    await done([ch("P")], "to start");
+    const load = a => done([ch("A"), (a >> 9) & 255, (a >> 1) & 255], "an address");   // in words, high byte first
+    for (let i = 0; i < pg.length; i++) {
+      await load(pg[i].addr);
+      await done([ch("B"), chip.page >> 8, chip.page & 255, ch("F"), ...pg[i].bytes], "a page");
+      say({ step: "write", done: i + 1, total: pg.length });
+    }
+    if (o.verify !== false) for (let i = 0; i < pg.length; i++) {
+      await load(pg[i].addr);
+      const back = await ask([ch("g"), chip.page >> 8, chip.page & 255, ch("F")], chip.page);
+      for (let k = 0; k < chip.page; k++) if (back[k] !== pg[i].bytes[k]) throw verifyErr(pg[i].addr + k, back[k], pg[i].bytes[k]);
+      say({ step: "verify", done: i + 1, total: pg.length });
+    }
+    await done([ch("L")], "to finish");
+    await done([ch("E")], "to start the sketch");
+    say({ step: "done", bytes: image.size, pages: pg.length });
+    return { bytes: image.size, pages: pg.length };
+  }
+
+  // The Leonardo's sketch watches its USB port: opened at 1200 baud and closed, the board restarts into its bootloader
+  async function touch(serialPort) {
+    await serialPort.open({ baudRate: 1200 });
+    try { await serialPort.setSignals({ dataTerminalReady: false }); } catch (e) { /* some drivers have no such line */ }
+    await serialPort.close();
+  }
+
+  /* From the port of the running sketch to the port of the bootloader. The bootloader is another USB device, so
+     the browser shows it as another port, and one the page may not have been let to yet:
+       - the port the page already knows that appears after the touch is taken as it comes;
+       - else opts.pick() is called once the sketch's port is gone: the page shows its button, and the promise
+         it returns gives the port the user chose (the browser asks for a click before its port list);
+       - a port that stays where it was (a board already in its bootloader after two presses of reset, or a
+         sketch that does not listen) is returned itself.
+     The bootloader waits 8 seconds; opts.waitMs is how long this looks. serial = navigator.serial. */
+  async function bootPort(serial, serialPort, opts) {
+    const o = opts || {}, before = await serial.getPorts(), until = Date.now() + (o.waitMs ?? 9000), stayMs = o.stayMs ?? 2000, t0 = Date.now();
+    await touch(serialPort);
+    let picked = null, asked = false, open = false, goneAt = 0;
+    for (;;) {
+      const now = await serial.getPorts(), fresh = now.find(p => !before.includes(p));
+      if (fresh) return fresh;
+      if (picked) return picked;
+      const here = now.includes(serialPort);
+      if (here && Date.now() - t0 > stayMs) return serialPort;
+      if (!here && !goneAt) goneAt = Date.now();
+      // a port the browser knows comes back within a second or so: the user is asked only after that
+      if (!here && !asked && o.pick && Date.now() - goneAt >= (o.askMs ?? 1500)) { asked = true; open = true; Promise.resolve(o.pick()).then(p => { picked = p; open = false; }, () => { open = false; }); }
+      // while the user is at the browser's port list the time is theirs (a port chosen late is known the next time)
+      if (Date.now() > until + (open ? o.pickMs ?? 60000 : 0)) throw new FlashError("The board went to its bootloader, and no port was chosen for it in time", "noboot");
+      await sleep(o.pollMs ?? 150);
+    }
   }
 
   /* A Web Serial port (navigator.serial.requestPort()) as the port above. One reader runs for the port's life
@@ -133,5 +292,5 @@
     };
   }
 
-  root.McuFlash = { CHIPS, FlashError, parseHex, pages, stk500, open, STK };
+  root.McuFlash = { CHIPS, FlashError, parseHex, pages, stk500, stk500v2, avr109, touch, bootPort, open, STK, V2 };
 })(typeof window !== "undefined" ? window : globalThis);

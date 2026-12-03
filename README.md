@@ -794,8 +794,9 @@ the circuit that was on the sheet.
   page's links, forms and scripts ask the sketch. *Build* compiles the sketch
   for a real AVR board (UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro,
   ATmega328P) with avr-gcc in the browser, shows the program's size or the
-  compiler's errors, saves the .hex and uploads it to a UNO, Nano or Pro Mini
-  over USB (Web Serial). A library the sketch includes and the app has not
+  compiler's errors, saves the .hex and uploads it to a UNO, Nano, Pro Mini, Mega 2560, Leonardo
+  or Micro over USB (Web Serial; the Leonardo and the Micro are restarted into
+  their bootloader, whose port is asked for once). A library the sketch includes and the app has not
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and
