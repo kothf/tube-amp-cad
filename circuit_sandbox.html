@@ -363,6 +363,25 @@
     .cd-gutter-box { flex: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--panel); }
     #cd-gutter { margin: 0; padding: 6px 6px 6px 8px; min-width: 30px; text-align: right; color: var(--muted); font: inherit; user-select: none; }
     #cd-gutter span.err { color: var(--bad); font-weight: 700; } #cd-gutter span.warn { color: var(--warn); font-weight: 700; }
+    #cd-gutter span { cursor: pointer; position: relative; display: inline-block; min-width: 100%; }
+    #cd-gutter span.bp { color: #fff; background: #c62828; border-radius: 8px 3px 3px 8px; font-weight: 700; }
+    #cd-gutter span.stop { box-shadow: inset 0 -2px 0 #ffd54f, inset 0 2px 0 #ffd54f; } #cd-gutter span.stop::before { content: "▶"; position: absolute; left: -7px; color: #ffd54f; font-size: 9px; }
+    .cd-line.stop { background: rgba(255, 213, 79, 0.26); box-shadow: inset 3px 0 0 #ffd54f; } .cd-line.now { background: rgba(121, 192, 255, 0.1); }
+    .cd-dbg-bar { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 3px 8px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; flex: none; }
+    .cd-dbg-bar[hidden], .cd-dbg[hidden] { display: none; }
+    .cd-dbg-bar .cd-st { margin-left: 6px; } .cd-dbg-bar .cd-st.warn { color: #ffd54f; font-weight: 600; }
+    .cd-dbg { border-top: 1px solid var(--line); font-size: 12px; }
+    /* the variables under the serial monitor (or the pane open in its place); a column too short for both shows the variables alone */
+    .cd-side { container: cdside / size; }
+    .cd-side:has(> #cd-dbg:not([hidden])) > .cd-box { flex: 1 1 0; } .cd-dbg .cd-dbg-body { min-height: 40px; }
+    @container cdside (max-height: 380px) { .cd-side:has(> #cd-dbg:not([hidden])) > .cd-box:not(#cd-dbg) { display: none; } }
+    .cd-dbg-add input { flex: 1 1 90px; min-width: 90px; max-width: 180px; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .cd-dbg-add input[aria-invalid="true"] { border-color: var(--bad); }
+    .cd-dbg-add .cd-note { flex-basis: 100%; padding: 0; } .cd-dbg-table .btn.link { padding: 0 6px; border: 0; background: none; min-height: 0; line-height: 17px; font-size: 12px; }
+    .cd-dbg-body { overflow: auto; min-height: 0; flex: 1; } .cd-dbg-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .cd-dbg-table { border-collapse: collapse; width: 100%; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cd-dbg-table th, .cd-dbg-table td { text-align: left; padding: 0 8px; vertical-align: top; font-weight: 400; white-space: nowrap; } .cd-dbg-table td.cd-dbg-v { white-space: pre-wrap; word-break: break-word; width: 60%; }
+    .cd-dbg-table tr.cd-dbg-h th { font: 600 11px/18px system-ui, sans-serif; color: var(--muted); text-transform: none; padding-top: 3px; border-top: 1px solid var(--line); }
+    .cd-dbg-table td.chg { color: #ffd54f; font-weight: 700; }
     .cd-area { position: relative; flex: 1; min-width: 0; overflow: hidden; }
     #cd-hl, #cd-text { margin: 0; padding: 6px 8px; font: inherit; tab-size: 2; white-space: pre; letter-spacing: 0; }
     #cd-hl { position: absolute; left: 0; top: 0; min-width: 100%; pointer-events: none; color: var(--text); }
@@ -1134,7 +1153,7 @@
             <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
             <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
             <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
-            <button class="btn cd-need" id="btn-cd-live" aria-pressed="false" title="Run the sketch with the circuit on and on, close to real time, until you stop it: click switches and buttons on the sheet, turn pots, type to the sketch in the serial monitor">▶ Run live</button>
+            <button class="btn cd-need" id="btn-cd-live" aria-pressed="false" title="Run the sketch with the circuit on and on, close to real time, until you stop it: click switches and buttons on the sheet, turn pots, type to the sketch in the serial monitor. A click on a line's number in the editor sets a breakpoint, and the bar under the editor pauses and steps the sketch">▶ Run live</button>
           </span>
           <span class="bom-tools" data-for="transient">
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>

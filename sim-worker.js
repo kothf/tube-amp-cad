@@ -15,7 +15,8 @@
                                                                  op "start" (netlist, options), "run" (until, wallMs: runs on and
                                                                  answers with the piece's record and time), "patch" (list:
                                                                  resistors' new values), "serial" (id, text), "http" (id, q:
-                                                                 a browser's request to a board's web server), "stop"
+                                                                 a browser's request to a board's web server), "debug" (id, cmd:
+                                                                 a sketch's breakpoints, pause, go on, step), "stop"
    Message out: { seq, result }, and { seq, progress } (0…1) along the way; a startup run with
    options.partial also sends { seq, partial } (the engine's onPartial snapshots). */
 importScripts("spice-model.js" + self.location.search, "bsim3.js" + self.location.search, "bsim4.js" + self.location.search, "mcu-boards.js" + self.location.search, "mcu-sketch.js" + self.location.search, "sim-lcd.js" + self.location.search, "sim-chips.js" + self.location.search, "mcu-libs.js" + self.location.search, "sim-digital.js" + self.location.search, "sim-engine.js" + self.location.search);   // same ?v= as the page, so caches never mix versions
@@ -37,9 +38,10 @@ function liveMessage(d) {
     if (!liveRun) return self.postMessage({ seq, result: { ok: false, error: "No live run" } });
     if (op === "patch") return self.postMessage({ seq, result: { ok: true, n: liveRun.patch(d.list) } });
     if (op === "serial") return self.postMessage({ seq, result: { ok: liveRun.serial(d.id, d.text) } });
+    if (op === "debug") return self.postMessage({ seq, result: { ok: liveRun.debug(d.id, d.cmd), halted: liveRun.halted() } });
     if (op === "http") return self.postMessage({ seq, result: { ok: liveRun.http(d.id, d.q) } });
     const bad = liveRun.run(d.until, d.wallMs), r = liveRun.take();
-    r.time = liveRun.time();
+    r.time = liveRun.time(); r.halted = liveRun.halted();
     if (bad) { r.ok = false; r.error = bad.error; r.stuck = bad.stuck; liveRun = null; }
     const transfer = [r.t.buffer];
     r.nodes.forEach(a => { if (a) transfer.push(a.buffer); }); Object.values(r.currents).forEach(a => transfer.push(a.buffer)); if (r.pinI) r.pinI.vals.forEach(a => transfer.push(a.buffer));

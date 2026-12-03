@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.313.0] - 2026-12-03
+
+### Added
+- **A debugger for sketches under Run live.** Click a line's number beside the editor (or press F9) for a
+  breakpoint: the sketch stops before that line, the line is marked, and the circuit's time stands with it. The bar
+  under the editor has Pause / Continue (F8), Step over (F10), Step into (F11) and Step out (Shift+F11); Pause stops
+  in the middle of a `delay()` too. Variables opens the list in the serial monitor's column: the names in reach where
+  the sketch stands, the globals, the chain of calls, and a watch list of your own (`count`, `buf[2]`, `pt.x`,
+  `readings[i]`) whose values also follow the sketch while it runs. A value a step changed is marked. The circuit is
+  worked out a millisecond past each stop, so an LED the last line lit shows on the sheet. Breakpoints stay with
+  their lines while the sketch is edited; each board has its own, and a board that stops comes to the front.
+  The debugger stops at lines of the sketch, not inside libraries or interrupt routines. Field test 26.
+
+### Fixed
+- `Wire.write("text")` stopped a run with an engine error (the Wire library's master_writer example): the text's
+  bytes are sent now.
+
 ## [3.312.0] - 2026-12-03
 
 ### Added

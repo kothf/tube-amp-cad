@@ -819,6 +819,12 @@ the circuit that was on the sheet.
     Transient tab draws the last seconds as they come; a pin's edge is one
     step there, so PWM circuits keep closer to the clock (*▶ Run sketch*
     works every edge out in full);
+  - a debugger under *Run live*: breakpoints by a click on a line's number
+    (F9), *Pause* / *Continue* (F8), *Step over* (F10), *Step into* (F11)
+    and *Step out* (Shift+F11), the line the sketch stands at marked in the
+    editor, and *Variables* with the names in reach, the globals, the chain
+    of calls and a watch list of your own (`count`, `buf[2]`, `pt.x`); the
+    circuit's time stands while the sketch does;
   - a serial monitor with what `Serial.print()` wrote, the count of `loop()`
     passes, and restarts after a supply drop;
   - a serial plotter in its place at a press of *Plotter*: the numbers the
