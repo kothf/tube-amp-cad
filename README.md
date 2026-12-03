@@ -801,7 +801,8 @@ the circuit that was on the sheet.
   or Micro over USB (Web Serial; the Leonardo and the Micro are restarted into
   their bootloader, whose port is asked for once). The board on the port is detected: by the port's USB ids
   (genuine boards) and by the chip's signature from the bootloader (clones behind a CH340 or CP210x); another board
-  than the sheet's is named and nothing is written. A library the sketch includes and the app has not
+  than the sheet's is named and nothing is written. The board on a port the browser knows is named beside
+  *Upload…* before any press, and the upload goes there without the port list. A library the sketch includes and the app has not
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and
