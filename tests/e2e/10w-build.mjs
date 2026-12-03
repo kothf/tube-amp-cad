@@ -108,7 +108,7 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
   await cad.click("#btn-cd-bd-up");
   await cad.waitForFunction(() => !document.getElementById("cd-bd-up-status").hidden, null, { timeout: 120000 });
   const u = await pane();
-  check("Upload builds first; with the port dialog closed nothing is written, and it says so", /Built for the UNO R3/.test(u.status) && /No port was chosen: nothing was written/.test(u.up), `${u.status} | ${u.up}`);
+  check("Upload asks for the port first; with the port dialog closed nothing is written, and it says so", /No port was chosen: nothing was written/.test(u.up), `${u.status} | ${u.up}`);
 
   // a board on the port: the upload talks to a bootloader written here (as in tests/mcu-flash.test.mjs), page by page
   const flashed = await cad.evaluate(async () => {

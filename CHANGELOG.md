@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.327.0] - 2026-12-03
+
+### Added
+- **Example: Blink on an Arduino UNO.** The simplest sketch in the gallery (Arduino group, first): a UNO alone on
+  USB, its own LED on pin 13 blinks once a second. For a first *Run* and a first *Upload…* to a real board.
+
+### Changed
+- **Upload… beside Build in the Code tab.** The upload to a real board was only inside the Build panel, where it
+  was hard to find. The button above the editor builds the sketch and uploads it in one press: the port is asked
+  for first (a long build used to outlast the browser's patience for the click, and Upload had to be pressed
+  again), then the sketch is built and written. A sketch that does not build writes nothing and says so.
+- **One Write code… in AI ▾.** *Write code…* and *Write from the circuit…* are one item now: *Write code…* always
+  reads what is wired to the board's pins and starts from the sketch the app writes from that. With parts on the
+  pins the description may be left empty (the model works out what the circuit is for); with nothing wired it is
+  asked for.
+
+### Fixed
+- **Upload from the panel's own window.** With the panel in a window of its own the port was asked for by the
+  CAD's window, which the browser refuses (the click was in the other window). The window with the button asks now.
+
 ## [3.326.0] - 2026-12-03
 
 ### Added

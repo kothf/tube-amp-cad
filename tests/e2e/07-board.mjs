@@ -1054,7 +1054,7 @@ const NOTES = ["unplaced", "check", "class", "silk", "dangling", "stopper", "cou
   const bw = await open("board-examples", "board.html");
   await bw.waitForFunction(() => window.BoardApp);
   const res = [];
-  for (const f of await cad.evaluate(() => TubeCAD.EXAMPLES.map(x => x.file))) {
+  for (const f of await cad.evaluate(() => TubeCAD.EXAMPLES.filter(x => !x.noBoard).map(x => x.file))) {
     cad.once("dialog", d => d.accept().catch(() => {}));
     await cad.evaluate(f => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => x.file === f)), f);
     const want = await cad.evaluate(() => TubeCAD.state.board && JSON.stringify(Object.keys(TubeCAD.state.board.parts).sort()) + TubeCAD.state.board.tracks.length);

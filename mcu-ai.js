@@ -94,8 +94,8 @@ Answer format:
   const system = exact => SYSTEM.replace("%LIBS%", exact ? LIBS.exact : LIBS.interp);
 
   const ACTIONS = {
-    write: { label: "Write code…", needs: "text", ask: "What should the board do?", go: "Write code", busy: "Writing the sketch" },
-    circuit: { label: "Write from the circuit…", needs: "text", optional: true, ask: "What should the circuit do? Leave this empty for a sketch that tries every part in turn.", go: "Write from the circuit", busy: "Writing the sketch from the circuit" },
+    // one way to have a sketch written: the wiring is always read. With parts on the pins (wired) the description may be left out
+    write: { label: "Write code…", needs: "text", ask: "What should the board do?", askWired: "What should the board do? Leave this empty for a sketch that tries every part in turn.", go: "Write code", busy: "Writing the sketch" },
     explain: { label: "Explain", busy: "Explaining the sketch" },
     fix: { label: "Fix errors", busy: "Fixing the sketch" },
     check: { label: "Check against the circuit", busy: "Checking the sketch against the circuit" },
@@ -105,8 +105,8 @@ Answer format:
   function request(action, ctx, extra) {
     const x = extra || {}, lang = x.lang === "ru" ? "Answer in Russian (code and its comments stay as they are in the sketch; new comments in Russian)." : "Answer in English.";
     let task;
-    if (action === "write") task = `Write the sketch for this board and wiring. What it should do: ${x.text}`;
-    else if (action === "circuit") task = `Write the complete, working sketch for this circuit, from its wiring: every wired part gets used, each on the pins it is really wired to and switched the way the wiring needs (through its transistor, with its pull-up, on its bus address). Start from the starting sketch the app wrote: keep its pin constants, libraries, objects and set-up lines, and replace its reading-and-printing loop() with the real logic. ${x.text ? `What the circuit should do: ${x.text}` : "The user gave no description: work out from the parts what this circuit is most likely for and write that; where it is open, write a short demonstration that tries every part in turn (outputs switched one after another, inputs read and shown on the display or on Serial)."} In your lines before the code, say per part what the sketch does with it, and name anything on the sheet that the sketch cannot use and why.`;
+    if (action === "write" && !x.wired) task = `Write the sketch for this board and wiring. What it should do: ${x.text}`;
+    else if (action === "write") task = `Write the complete, working sketch for this circuit, from its wiring: every wired part gets used, each on the pins it is really wired to and switched the way the wiring needs (through its transistor, with its pull-up, on its bus address). Start from the starting sketch the app wrote: keep its pin constants, libraries, objects and set-up lines, and replace its reading-and-printing loop() with the real logic. ${x.text ? `What the circuit should do: ${x.text}` : "The user gave no description: work out from the parts what this circuit is most likely for and write that; where it is open, write a short demonstration that tries every part in turn (outputs switched one after another, inputs read and shown on the display or on Serial)."} In your lines before the code, say per part what the sketch does with it, and name anything on the sheet that the sketch cannot use and why.`;
     else if (action === "change") task = `Change the sketch as asked, and nothing else: ${x.text}`;
     else if (action === "explain") task = x.selection ? `Explain these lines of the sketch, and what they do to the circuit:\n\`\`\`cpp\n${x.selection}\n\`\`\`` : "Explain what this sketch does, step by step, and what each pin does to the circuit it is wired to. Do not rewrite it.";
     else if (action === "fix" && x.draft) task = `You answered with the sketch below, and the app's compiler refuses it:\n${x.failed}\n\`\`\`cpp\n${x.draft}\`\`\`\nGive the whole sketch again with this put right, and say in one line what was wrong.`;

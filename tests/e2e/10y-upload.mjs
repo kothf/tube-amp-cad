@@ -118,5 +118,29 @@ await cad.evaluate(() => {
   check("a Leonardo that does not go to its bootloader: the two presses of reset are named", /did not go to its bootloader\. Press its reset button twice quickly, then Upload within 8 seconds/.test(u3.up) && /bad/.test(u3.cls) && u3.busy === "false", u3.up);
 }
 
+// --- Upload… above the editor: opens Build and starts the upload; the panel's own window asks for the port --------
+{
+  await board("mega", SKETCH);
+  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
+  if ((await pane()).open) await cad.click("#btn-cd-build");
+  const shut = !(await pane()).open;
+  await cad.evaluate(() => { document.getElementById("cd-bd-up-status").textContent = ""; });
+  await cad.click("#btn-cd-upload");
+  const u = await settled();
+  check("Upload… beside Build opens the Build panel and writes the board", shut && u.open && /Uploaded and read back: [\d,]+ bytes/.test(u.up), `${shut} ${u.open} ${u.up}`);
+
+  const [pop] = await Promise.all([cad.context().waitForEvent("page"), cad.click("#btn-dock-pop")]);
+  await pop.waitForSelector("#btn-cd-upload");
+  await pop.evaluate(() => { window.__asks = 0; const p = window.opener.__mega = window.opener.__mk.mega(); Object.defineProperty(navigator, "serial", { configurable: true, value: { requestPort: async () => { window.__asks++; return p; } } }); });
+  await cad.evaluate(() => window.__use({ requestPort: async () => { window.__wrong = true; throw new DOMException("no gesture here", "SecurityError"); } }));
+  await pop.evaluate(() => { document.getElementById("cd-bd-up-status").textContent = ""; });
+  await pop.click("#btn-cd-upload");
+  await pop.waitForFunction(() => { const s = document.getElementById("cd-bd-up-status"); return !s.hidden && /Uploaded|No port|Press Upload again|could not|did not/.test(s.textContent); }, null, { timeout: 180000 });
+  const r = await pop.evaluate(() => ({ asks: window.__asks, wrong: !!window.opener.__wrong, up: document.getElementById("cd-bd-up-status").innerText, shown: !!document.getElementById("btn-cd-upload").offsetWidth }));
+  check("in the panel's own window Upload… shows and that window asks for the port", r.shown && r.asks === 1 && !r.wrong && /Uploaded and read back/.test(r.up), JSON.stringify(r));
+  await cad.evaluate(() => TubeCAD.dock && TubeCAD.dock.dockBack ? TubeCAD.dock.dockBack(true) : document.getElementById("btn-dock-back").click());
+  await cad.waitForTimeout(300);
+}
+
 await cad.evaluate(() => window.__use(window.__real));
 check("nothing in the page threw", !pageErrors.length, pageErrors.join(" | "));
