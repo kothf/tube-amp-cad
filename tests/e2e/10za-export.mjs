@@ -29,6 +29,7 @@ check("with KiCad's footprint field for it kept as the project's own (KiCad draw
 check("the sketch is in the project, in a folder of the board's name", kic.names.includes("sketches/A1/A1.ino") && kic.ino === CODE, kic.names);
 
 // ---- SPICE ----
+// (a part before this one may have left the Transient tab starting from zero: the .tran line then ends in uic)
 const spice = async () => { await cad.evaluate(() => document.getElementById("btn-spice").click()); await cad.waitForTimeout(150);
   const r = await cad.evaluate(() => { const n = document.getElementById("spice-note"); return { shown: !n.hidden && n.getClientRects().length > 0, note: n.textContent, role: n.getAttribute("role"), text: document.getElementById("spice-text").value }; });
   await cad.click("#btn-spice-close"); return r; };
@@ -48,7 +49,7 @@ check("after a transient run the dialog says the pins come from it, with its len
 const pwl = /^V(\S+)_D13_s \S+ 0 PWL\(([^)]*)\)/m.exec(s.text), pts = pwl ? pwl[2].replace(/\n\+/g, " ").trim().split(/\s+/).map(Number) : [];
 check("D13 is a PWL source of its level: six edges in 6 ms, 0 to 1", pts.length >= 24 && pts.filter((_, k) => k % 2).every(v => v === 0 || v === 1) && Math.abs(pts[pts.length - 2] - 0.006) < 1e-3, pts.slice(0, 12));
 check("behind its output resistance, fed from the board's supply and returned to its ground", pwl && new RegExp(`^B${pwl[1]}_D13_h \\S+ \\S+ I=V\\(${pwl[1]}_D13_s\\)\\*V\\(${pwl[1]}_D13_g\\)\\*V\\(`, "m").test(s.text) && new RegExp(`^B${pwl[1]}_D13_l \\S+ 0 I=\\(1-V\\(`, "m").test(s.text));
-check("the netlist runs over the same time, in steps short enough to keep the edges", /^\.tran \S+ 0\.006 0 (\S+)$/m.test(s.text) && +/^\.tran \S+ 0\.006 0 (\S+)$/m.exec(s.text)[1] <= 2e-4 && /in the last transient run \(0\.006 s\)/.test(s.text), (s.text.match(/^\.tran.*$/m) || [])[0]);
+check("the netlist runs over the same time, in steps short enough to keep the edges", /^\.tran \S+ 0\.006 0 (\S+)( uic)?$/m.test(s.text) && +/^\.tran \S+ 0\.006 0 (\S+)( uic)?$/m.exec(s.text)[1] <= 2e-4 && /in the last transient run \(0\.006 s\)/.test(s.text), (s.text.match(/^\.tran.*$/m) || [])[0]);
 
 await cad.evaluate(() => { window.I18n.set("ru"); });
 await cad.waitForTimeout(300);
