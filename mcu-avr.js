@@ -2,6 +2,8 @@
    (avr8js.js, MIT), instruction by instruction at the chip's own clock, in place of the sketch interpreter.
 
      McuAvr.can(boardId)          has this board an exact mode (ATmega328P boards and chips, Mega 2560)
+     McuAvr.wants(params)         does a part with these params ask for it (its own choice, else the app's setting)
+     McuAvr.hold                  Set of part ids that run interpreted for now (breakpoints, no compiler)
      McuAvr.compile(e, board)     → what McuSketch.compile gives the simulation: { ok, errors, warnings, exact: true,
                                     start(host) → run }. e: the MCU element with e.hex (Intel hex) and e.sym
                                     ({ loop, setup, delay }: the program's addresses of those functions)
@@ -416,5 +418,11 @@
     return run;
   }
 
-  root.McuAvr = { can, key, compile, parseHex, KIND };
+  // what a board runs when nothing was chosen for it: the built program, unless Settings say the sketch
+  // (params.exact: true or false is the choice made for this board in the Code tab)
+  const wants = p => (p && typeof p.exact === "boolean" ? p.exact : !(root.CadSettings && root.CadSettings.get("mcuExact") === false));
+  // boards (part ids) that run their sketch in the interpreter for now, whatever is chosen: the Code tab puts a
+  // board here while it has breakpoints, or when the compiler could not be reached
+  const hold = new Set();
+  root.McuAvr = { can, key, compile, parseHex, KIND, wants, hold };
 })(typeof window !== "undefined" ? window : globalThis);

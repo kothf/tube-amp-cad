@@ -220,12 +220,41 @@ test("a Mega 2560: two serial ports, an upper ADC channel, PWM of timers 0 and 5
   assert.ok(r.mcu.U1.uart.ports.filter(p => p.begun).length >= 2, "both ports are open");
 });
 
-test("the part passes the built program to the simulation only when it is set to, and marks a stale one", () => {
+test("the part passes the built program to the simulation unless it is set to the sketch, and marks a stale one", () => {
   const def = L.LIB.mcu, code = "void setup() {}\nvoid loop() {}\n";
   const el = params => { const c = { id: "U", type: "mcu", params: Object.assign({}, def.defaults, params), x: 0, y: 0, rot: 0 }, els = []; let n = 1; def.build(c, () => n++, () => n++, els, { wired: () => true }); return els.find(e => e.kind === "MCU"); };
-  assert.ok(!el({ board: "uno", code, hex: ":00000001FF" }).exact);
+  assert.ok(el({ board: "uno", code, hex: ":00000001FF" }).exact, "the built program is the default");
+  assert.ok(el({ board: "uno", code }).auto, "and the interpreter may stand in for it");
+  assert.ok(!el({ board: "uno", code, exact: false, hex: ":00000001FF" }).exact, "the sketch, chosen for this board");
+  A.hold.add("U"); assert.ok(!el({ board: "uno", code, hex: ":00000001FF" }).exact, "a board held for the debugger runs its sketch"); A.hold.clear();
+  globalThis.CadSettings = { get: k => (k === "mcuExact" ? false : undefined) };
+  try { assert.ok(!el({ board: "uno", code }).exact, "Settings turn the default off"); assert.ok(el({ board: "uno", code, exact: true }).exact, "and a board's own choice stands"); } finally { delete globalThis.CadSettings; }
   const fresh = el({ board: "uno", code, exact: true, hex: ":00000001FF", hexFor: A.key("uno", code, undefined) });
   assert.ok(fresh.exact && fresh.hex && !fresh.stale);
   assert.ok(el({ board: "uno", code: code + " ", exact: true, hex: ":00000001FF", hexFor: A.key("uno", code, undefined) }).stale);
   assert.ok(!el({ board: "esp32", code, exact: true, hex: ":00000001FF" }).exact, "a board with no emulator runs the sketch");
+});
+
+test("the interpreter stands in for a program that is not built yet, or is older than the sketch, and says so", async () => {
+  const code = "void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); delay(1); digitalWrite(13, LOW); delay(1); }";
+  const nl = () => uno(code, ["D13"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e4 }], 3);
+  // no program yet
+  let n = nl(); Object.assign(n.elements[1], { exact: true, auto: true, hex: "" });
+  let r = tran(n, 0.01);
+  assert.ok(r.mcu.U1.ok && !r.mcu.U1.exact && !r.mcu.U1.error, JSON.stringify(r.mcu.U1.errors));
+  assert.ok(r.mcu.U1.warnings.some(w => /the interpreter runs the sketch: its program is not built yet/.test(w)), JSON.stringify(r.mcu.U1.warnings));
+  assert.ok(dig(r, "U1#D13").t.length > 6, "the sketch ran");
+  // a program older than the sketch: the interpreter runs the sketch as it is now
+  n = await exact(nl()); Object.assign(n.elements[1], { auto: true, stale: true });
+  r = tran(n, 0.01);
+  assert.ok(r.mcu.U1.ok && !r.mcu.U1.exact, "interpreted");
+  assert.ok(r.mcu.U1.warnings.some(w => /the built program is older than the sketch/.test(w)), JSON.stringify(r.mcu.U1.warnings));
+  // … unless it cannot: then the old program runs, with its own note
+  n.elements[1].code = "#include <NoSuchLibraryOfMine.h>\nNoSuch x;\nvoid setup() { x.begin(); }\nvoid loop() {}";
+  r = tran(n, 0.01);
+  assert.ok(r.mcu.U1.exact && r.mcu.U1.stale, JSON.stringify(r.mcu.U1.errors));
+  // a fresh program runs itself
+  n = await exact(nl()); n.elements[1].auto = true;
+  r = tran(n, 0.01);
+  assert.ok(r.mcu.U1.exact && !r.mcu.U1.stale && !r.mcu.U1.warnings.some(w => /interpreter/.test(w)));
 });
