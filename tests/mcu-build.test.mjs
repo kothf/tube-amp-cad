@@ -53,7 +53,7 @@ test("a UNO sketch builds into a program that starts with the reset vector and f
   const steps = [], r = await build("void setup() { pinMode(13, OUTPUT); Serial.begin(9600); }\nvoid loop() { digitalWrite(13, !digitalRead(13)); delay(500); tick(); }\nvoid tick() { Serial.println(millis()); }\n", "uno", s => steps.push(s.step));
   assert.ok(r.ok, JSON.stringify(r.errors)); assert.deepEqual(steps, ["fetch", "compile", "assemble", "link", "hex"]);
   const img = globalThis.McuFlash.parseHex(r.hex);
-  assert.equal(img.start, 0); assert.equal(img.size, r.flash); assert.deepEqual([...img.data.subarray(0, 2)], [0x0c, 0x94]);   // jmp __ctors_end
+  assert.equal(img.start, 0); assert.equal(img.size, r.flash); assert.equal(img.data[1] & 0xf0, 0xc0);   // rjmp __ctors_end (the linker shortens the jumps that reach)
   assert.ok(r.flash > 1500 && r.flash < 4000, String(r.flash)); assert.ok(r.ram > 100 && r.ram < 400, String(r.ram));
   assert.equal(r.flashMax, 32256); assert.equal(r.ramMax, 2048); assert.equal(r.upload.protocol, "stk500v1");
 });
@@ -103,4 +103,16 @@ test("the ATtiny85 builds with ATTinyCore and its own libraries; one that needs 
   assert.equal(slow.ok, false); assert.match(slow.errors[0].text, /^tinyNeoPixel is not built for this chip at 1 MHz/);
   const big = await build("#include <avr/pgmspace.h>\nconst byte one[9000] PROGMEM = { 1 };\nvoid setup() { for (unsigned i = 0; i < 9000; i++) PORTB = pgm_read_byte(one + i); }\nvoid loop() {}\n", "tiny8");
   assert.equal(big.ok, false); assert.ok(big.errors[0].fit);
+});
+
+test("the linker shortens the calls that reach (--relax), and the debugger's lines move with the code", async () => {
+  // SPI.begin() is one call: its line is two bytes long when the call is the short one
+  const r = await build("#include <Wire.h>\n#include <SPI.h>\nvoid setup() {\n  Serial.begin(9600);\n  Wire.begin();\n  SPI.begin();\n  tone(8, 440);\n}\nvoid loop() {\n}\n", "uno");
+  assert.ok(r.ok, JSON.stringify(r.errors));
+  const at = l => { const k = r.dbg.lines.findIndex((x, i) => i % 2 && x === l); return k < 0 ? -1 : r.dbg.lines[k - 1]; };
+  const setup = r.dbg.funcs.find(f => f.n === "setup");
+  assert.equal(setup.a, r.sym.setup); assert.equal(at(3), setup.a, "setup's first line is where setup starts");
+  assert.equal(at(7) - at(6), 2, "the line with one call is one short call long");
+  assert.ok(at(5) > at(3) && at(6) > at(5) && at(7) < setup.e && setup.e <= r.sym.loop, JSON.stringify(r.dbg.lines));
+  assert.ok(r.flash < 5150, `with long calls this sketch is past 5150 bytes: ${r.flash}`);
 });

@@ -184,6 +184,7 @@
     const C = board.consts, sda = role(C.SDA, "sda"), scl = role(C.SCL, "scl"), sck = role(C.SCK, "sck"), mosi = role(C.MOSI, "mosi"), miso = byKey.get(keyOf(C.MISO)) || null;
     const twiOn = () => !!chip.twi && (data[chip.twi.TWCR] & 4) !== 0, spiOn = () => !!chip.spi && (data[chip.spi.SPCR] & 0x50) === 0x50;
     let usiState = null;      // the ATtiny's USI: what it makes of its pins (below)
+    let i2cSlave = null;      // the chip as another board's I2C device (the TWI port, or the USI)
     let t1Held = null;        // the pins its timer 1 has given to the circuit as a fast PWM (below)
     // the ports' pins to the circuit. The I2C lines belong to the bus while it is on; the SPI clock stands at its
     // idle level, the data line where the last byte left it
@@ -307,6 +308,38 @@
         e.fifo = po.rx.splice(0, size(e)); e.rd = 0; e.intx |= RXOUTI | RWAL | FIFOCON; irq();
       }
       po.pump = feed;
+      // a report of the Keyboard and Mouse libraries (HID.cpp: the report's number, then its bytes), as the computer
+      // takes it: the keys newly held down as what they type on a US keyboard, the mouse's steps, buttons and wheel
+      //   po.hid: [{ t, k: "key", s } | { t, k: "move", x, y } | { t, k: "wheel", n } | { t, k: "btn", s, on } | { t, k: "raw", s }]
+      po.hid = [];
+      let held = [], btns = 0;
+      const KEYS = "abcdefghijklmnopqrstuvwxyz1234567890", KEYS2 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()", PUNCT = "-=[]\\ ;'`,./", PUNCT2 = "_+{}| :\"~<>?";
+      const NAMED = { 40: "Enter", 41: "Esc", 42: "Backspace", 43: "Tab", 57: "Caps Lock", 70: "Print Screen", 71: "Scroll Lock", 72: "Pause", 73: "Insert", 74: "Home", 75: "Page Up", 76: "Delete", 77: "End", 78: "Page Down", 79: "Right", 80: "Left", 81: "Down", 82: "Up", 83: "Num Lock" };
+      function keyName(u, shift) {
+        if (u >= 4 && u <= 39) return (shift ? KEYS2 : KEYS)[u - 4];
+        if (u === 44) return " ";
+        if (u >= 45 && u <= 56 && u !== 50) return (shift ? PUNCT2 : PUNCT)[u - 45];
+        if (u >= 58 && u <= 69) return "F" + (u - 57);
+        return NAMED[u] || "key " + u;
+      }
+      function report(f) {
+        const t = now(), id = f[0], sb = b => (b << 24) >> 24, note = q => { q.t = t; if (po.hid.length < 20000) po.hid.push(q); };
+        if (id === 2 && f.length >= 9) {
+          const mods = f[1], keys = f.slice(3, 9).filter(Boolean), shift = (mods & 0x22) !== 0, more = [mods & 0x11 ? "Ctrl" : "", mods & 0x44 ? "Alt" : "", mods & 0x88 ? "Win" : ""].filter(Boolean);
+          for (const u of keys) {
+            if (held.includes(u)) continue;
+            const n = keyName(u, shift && !more.length), plain = n.length === 1 && !more.length;
+            note({ k: "key", s: plain ? n : u === 40 && !more.length ? "[Enter]\n" : `[${more.concat(shift && (more.length || n.length > 1) ? ["Shift"] : [], [n.length === 1 ? n.toUpperCase() : n]).join("+")}]` });
+          }
+          held = keys;
+        } else if (id === 1 && f.length >= 5) {
+          const b = f[1] & 7, x = sb(f[2]), y = sb(f[3]), w = sb(f[4]);
+          for (let i = 0; i < 3; i++) if ((b ^ btns) & (1 << i)) note({ k: "btn", s: ["left", "right", "middle"][i], on: (b >> i) & 1 });
+          btns = b;
+          if (x || y) note({ k: "move", x, y });
+          if (w) note({ k: "wheel", n: w });
+        } else note({ k: "raw", s: `report ${id}: ${f.slice(1).map(x => (x < 16 ? "0" : "") + x.toString(16)).join(" ")}` });
+      }
       // the computer's side: a request to the control endpoint (8 bytes); the next one when this one was taken
       function setup() {
         if (!todo.length) return;
@@ -366,7 +399,7 @@
           if (down & (RXSTPI | TXINI)) { e.fifo = []; e.rd = 0; e.intx |= TXINI; }
         } else if (isIn(e)) {
           // the bank is sent: the computer has it, the bank is free again
-          if (down & FIFOCON) { if (e === txEp() && po.open) for (const b of e.fifo) sent(po, dec, b, 2e-3); e.fifo = []; e.intx |= TXINI | RWAL | FIFOCON; }
+          if (down & FIFOCON) { if (e === txEp() && po.open) for (const b of e.fifo) sent(po, dec, b, 2e-3); else if (type(e) === 3 && e.fifo.length) report(e.fifo); e.fifo = []; e.intx |= TXINI | RWAL | FIFOCON; }
           else if (down & TXINI) e.intx |= TXINI;
         } else if (down & FIFOCON) { e.fifo = []; e.rd = 0; e.intx &= ~(RXOUTI | RWAL); feed(); }
         irq();
@@ -489,7 +522,8 @@
         const USICR = 0x2d, USISR = 0x2e, USIDR = 0x2f, USIBR = 0x30;
         const START = { address: 13, flagRegister: USISR, flagMask: 0x80, enableRegister: USICR, enableMask: 0x80 }, OVF = { address: 14, flagRegister: USISR, flagMask: 0x40, enableRegister: USICR, enableMask: 0x40 };
         const p0 = pb(0), p1 = pb(1), p2 = pb(2);
-        let latch = 1, was = { sda: 1, scl: 1 }, used = 0;
+        let ownClock = -Infinity;      // when the program last toggled the clock itself (it is the master then)
+        let latch = 1, was = { sda: 1, scl: 1 }, used = 0, ws = { scl: 1, sda: 1 };      // ws: the lines as another board's transfer has them
         const wm = () => (data[USICR] >> 4) & 3, bitOf = (r, n) => (data[r] >> n) & 1;
         // two wires: a line is pulled low by its port bit (and SDA by the register's top bit); else it is let go
         const sdaLow = () => bitOf(DDR, 0) && (!bitOf(PORT, 0) || !latch), sclLow = () => bitOf(DDR, 2) && !bitOf(PORT, 2);
@@ -501,7 +535,7 @@
         // the start and stop conditions of two-wire mode, from the lines as this chip drives them
         function lines() {
           if (wm() < 2) return;
-          const sda = sdaLow() ? 0 : 1, scl = sclLow() ? 0 : 1;
+          const sda = sdaLow() ? 0 : 1, scl = sclLow() || !ws.scl ? 0 : 1;      // (the clock another board holds low is low)
           if (scl && was.scl && sda !== was.sda) { if (sda) data[USISR] |= 0x20; else cpu.setInterruptFlag(START); }
           was = { sda, scl };
         }
@@ -523,6 +557,7 @@
           }
           if (cs < 2) { if (strobe && cs === 0) { shift(); count(); } }
           if (tc) {
+            ownClock = cpu.cycles;
             const up = !bitOf(PORT, 2);
             if (cs >= 2 && up === (cs === 2)) shift();
             if (cs >= 2) count();      // (the counter takes the strobe, or both edges of the clock: one step for each toggle either way)
@@ -530,6 +565,43 @@
           }
           dirty = true; lines(); show();
           return true;
+        };
+        // -- two wires with the clock from outside (Wire.begin(address), TinyWireS): another board's transfer on the
+        //    lines, edge by edge. The start is handed to the program when the clock has fallen (its interrupt waits
+        //    for that), each ninth clock when the counter runs over; the program runs until it has dealt with it,
+        //    (until its interrupt routine has returned), as the chip holds the clock low that long.
+        //    → does this chip hold SDA low
+        let startPend = false;
+        // (as a device in two-wire mode, a line this chip lets go reads as the wire, whatever its direction bit says)
+        const PIN = 0x36, pinRead = cpu.readHooks[PIN];
+        const spin = { n: 0 }; let owes = false, used2 = false, first = false;      // owes: an interrupt routine of the program waits for the wire
+        cpu.readHooks[USISR] = () => { spin.n++; return data[USISR]; };
+        cpu.readHooks[PIN] = a => { spin.n++; let v = pinRead ? pinRead(a) : data[PIN]; if (used2 && wm() >= 2) for (const [p, m] of [[p0, 1], [p2, 4]]) if (p && p.st >= 2) v = (v & ~m) | (p.in ? m : 0); return v; };
+        const give = (p, lv) => { if (p && p.st >= 2 && lv !== p.in) { p.in = lv; p.port.setPin(p.bit, !!lv); } };
+        i2cSlave = {
+          usi: true, answered: new Set(), now: 0,
+          sample(scl, sda) {
+            if (wm() < 2 || !(data[USICR] & 8) || run.error || run.reset || run.halted || steady || cpu.cycles - ownClock < 0.002 * F) { ws = { scl, sda }; startPend = false; return false; }
+            give(p0, sda); give(p2, scl);
+            const old = ws; ws = { scl, sda };
+            if (scl && old.scl && sda !== old.sda) { if (sda) { data[USISR] |= 0x20; owes = !pump(() => cpu.interruptsEnabled, 0.02, spin); } else { catchUp(i2cSlave.now); startPend = true; } }
+            else if (scl !== old.scl) {
+              if (!!scl === !(data[USICR] & 4)) shift();
+              count();
+              if (scl && owes) owes = !pump(() => cpu.interruptsEnabled, 0.02, spin);
+              if (!scl) {
+                const startNow = startPend;
+                if (startPend) { startPend = false; if (!used2) { used2 = true; if (host.use) { if (p0) host.use(p0.key, "sda"); if (p2) host.use(p2.key, "scl"); } } cpu.setInterruptFlag(START); first = true; }
+                const over = (data[USISR] & 0x40) !== 0 && !startNow, byte = data[USIBR];
+                owes = !pump(() => !(data[USISR] & 0xc0 & data[USICR]) && cpu.interruptsEnabled, 0.02, spin);
+                // (the first byte after a start that this chip acknowledges is its address)
+                if (over && first) { first = false; if (sdaLow()) i2cSlave.answered.add(byte >> 1); }
+                const b = data[USIDR] >> 7; if (b !== latch) { latch = b; dirty = true; }
+                if (dirty) sync();
+              }
+            }
+            return !!sdaLow();
+          }
         };
       }
       // -- the comparator, and the core's Serial on it (TinySoftwareSerial): TX on PB0 by timed loops, RX on PB1,
@@ -659,6 +731,39 @@
 
     // ---- the hardware I2C and SPI ports: their bytes on the pins, as a transfer ----
     let bt = 0, inBurst = false;
+    // the program run on from outside its own turn, until something it owes another board is done (an I2C slave's
+    // answer): its pins go out as it writes them, it reads them as they were, no breakpoint stops it
+    //   spin: { n } counted up by the reads of what only the wire can change; a short loop of such reads waits for the
+    //   wire, and the run is left there (the next edge goes on with it)
+    function pump(done, seconds, spin) {
+      if (run.error || run.reset || run.halted || steady || inBurst) return false;
+      const end = cpu.cycles + Math.round(seconds * F), g0 = guard; guard = false;
+      let lo = cpu.pc, hi = lo, k = 0, n0 = spin ? spin.n : 0;
+      try {
+        while (cpu.cycles < end && !done()) {
+          if (spin) {
+            const pc = cpu.pc; if (pc < lo) lo = pc; else if (pc > hi) hi = pc;
+            if (++k === 96) { if (hi - lo <= 16 && spin.n - n0 >= 8) break; k = 0; lo = hi = pc; n0 = spin.n; }
+          }
+          if (asleep >= 0) {
+            const ev = cpu.nextClockEvent, due = cpu.interruptsEnabled && cpu.nextInterrupt >= 0;
+            if (!due) { if (!ev || ev.cycles > end) break; if (ev.cycles > cpu.cycles) cpu.cycles = ev.cycles; }
+            cpu.tick(); if (cpu.pc !== sleepPc) sleepOut();
+          } else {
+            const pc = cpu.pc;
+            if (hasSleep && prog[pc] === 0x9588 && sleeps()) { step1(cpu); sleepIn(sleepMode()); continue; }
+            step1(cpu); if (pc === aLoop) entries++; cpu.tick();
+          }
+          if (dirty) sync();
+          if (run.reset || run.error) break;
+        }
+      } finally { guard = g0; }
+      act = true;
+      return done();
+    }
+    // another board's transfer finds this one where its own clock has it: the program is run up to that board's
+    // moment first (t in this board's seconds), a few milliseconds at most
+    function catchUp(t) { const d = t - cpu.cycles / F; if (d > 0 && d < 1) pump(() => false, Math.min(d, 0.005)); }
     function burst(fn) {
       bt = now(); inBurst = true; host.burst(true);
       try { return fn(); } finally { host.burst(false); inBurst = false; act = true; }
@@ -680,6 +785,28 @@
         connectToSlave(addr, write) { const ack = burst(() => byte((addr << 1) | (write ? 0 : 1))); later(() => twi.completeConnect(ack), 36 * q()); },
         writeByte(val) { const ack = burst(() => byte(val)); later(() => twi.completeWrite(ack), 36 * q()); },
         readByte(ack) { const val = burst(() => { let b = 0; for (let i = 0; i < 8; i++) b = (b << 1) | rbit(); bit(ack ? 0 : 1); return b; }); later(() => twi.completeRead(val), 36 * q()); }
+      };
+      // -- the port as a slave (Wire.begin(address)): another board's transfer is on the lines, bit by bit; the bytes
+      //    reach this chip's port as its states (the address taken, a byte in, a byte asked for, the stop), and after
+      //    each the program runs until its interrupt has dealt with it: the real chip holds the clock low that long
+      const TC = chip.twi, sl = { wait: false, ack: false, mode: "" }, crHook = cpu.writeHooks[TC.TWCR];
+      cpu.writeHooks[TC.TWCR] = (v, o, a, m) => { if (sl.wait && (v & 0x80)) { sl.wait = false; sl.ack = (v & 0x40) !== 0; } return crHook(v, o, a, m); };
+      const status = st => { data[TC.TWSR] = (data[TC.TWSR] & 7) | st; }, raise = st => { status(st); sl.wait = true; cpu.setInterruptFlag(twi.TWI); const ok = pump(() => !sl.wait, 0.02); if (!ok) { sl.wait = false; sl.ack = false; cpu.clearInterrupt(twi.TWI); } return ok; };
+      const idle = () => { sl.mode = ""; status(0xf8); };
+      i2cSlave = {
+        now: 0,
+        // the address it answers to, or -1: the port on, its acknowledge on, the program running
+        addr() { if (!sl.mode) catchUp(i2cSlave.now); return (data[TC.TWCR] & 0x44) === 0x44 && !run.error && !run.reset && !run.halted && !steady ? data[TC.TWAR] >> 1 : -1; },
+        start(rd) { if (sl.mode) this.stop(); claim(); sl.mode = rd ? "tx" : "rx"; sl.last = false; if (!raise(rd ? 0xa8 : 0x60)) idle(); },
+        // a byte from the master: acknowledged as the program said after the one before
+        write(b) { if (sl.mode !== "rx") return false; const ack = sl.ack; data[TC.TWDR] = b; if (!raise(ack ? 0x80 : 0x88) || !ack) { idle(); return false; } return true; },
+        // the byte the master reads (again: it acknowledged the one before)
+        read(again) {
+          if (sl.mode !== "tx" || sl.last) return 0xff;
+          if (again) { if (!sl.ack) { sl.last = true; raise(0xc8); return 0xff; } if (!raise(0xb8)) { idle(); return 0xff; } }
+          return data[TC.TWDR];
+        },
+        stop() { if (sl.mode === "rx") raise(0xa0); else if (sl.mode === "tx" && !sl.last) raise(0xc0); idle(); }
       };
     }
     if (sck && mosi && chip.spi) {
@@ -877,6 +1004,10 @@
       get fast() { return IRQ.some(q => (data[q[0]] & q[1]) !== 0) || (!!tinySerial && tinySerial.listens()); },
       get power() { return asleep < 0 ? null : { mode: SLEEP[asleep] || "idle", wdt: wdt.enabled, bod: true, adc: (data[ADCSRA] & 0x80) !== 0, timed: wdt.enabled || asleep === 0 }; },
       port: n => ports[n] || null,
+      // the chip as another board's I2C device (null: its port cannot be one)
+      get i2c() { return i2cSlave; },
+      // what a board with its own USB did as a keyboard and a mouse (usbPort's hid)
+      get hid() { const po = ports.find(q => q && q.usb); return po ? po.hid : []; },
       web: () => null, http() {}, webForget() {},
       // the debugger: the lines to stop at (switches it on); go on, to the next breakpoint or by a step; where the
       // program is and what its variables hold
@@ -1105,5 +1236,24 @@
   // boards (part ids) that run their sketch in the interpreter for now, whatever is chosen: the Code tab puts a
   // board here while it has breakpoints, or when the compiler could not be reached
   const hold = new Set();
-  root.McuAvr = { can, key, compile, parseHex, KIND, wants, hold, uses };
+  // what a board did as a USB keyboard and mouse (a run's hid), as lines to read: what was typed, line by line, the
+  // mouse's steps in a row added up, a button pressed and let go at once as a click
+  function hidText(list, times) {
+    const rows = [];   // { t, k, s | x, y | n }
+    for (const q of list || []) {
+      const last = rows[rows.length - 1];
+      if (q.k === "key") { if (last && last.k === "key" && !last.s.endsWith("\n")) last.s += q.s; else rows.push({ t: q.t, k: "key", s: q.s }); }
+      else if (q.k === "move") { if (last && last.k === "move") { last.x += q.x; last.y += q.y; } else rows.push({ t: q.t, k: "move", x: q.x, y: q.y }); }
+      else if (q.k === "wheel") { if (last && last.k === "wheel") last.n += q.n; else rows.push({ t: q.t, k: "wheel", n: q.n }); }
+      else if (q.k === "btn") { if (!q.on && last && last.k === "btn" && last.on === 1 && last.s === q.s) last.on = 2; else rows.push({ t: q.t, k: "btn", s: q.s, on: q.on ? 1 : 0 }); }
+      else rows.push({ t: q.t, k: "raw", s: q.s });
+    }
+    const way = (n, pos, neg) => (n ? `${Math.abs(n)} ${n > 0 ? pos : neg}` : "");
+    return rows.map(r => (times ? `[${r.t.toFixed(3)} s] ` : "") + (r.k === "key" ? "Keyboard: " + r.s.replace(/\n$/, "")
+      : r.k === "move" ? "Mouse: moved " + ([way(r.x, "right", "left"), way(r.y, "down", "up")].filter(Boolean).join(", ") || "there and back")
+        : r.k === "wheel" ? "Mouse: wheel " + (way(r.n, "up", "down") || "there and back")
+          : r.k === "btn" ? `Mouse: ${r.s} ${r.on === 2 ? "click" : r.on ? "button pressed" : "button released"}` : "USB: " + r.s)).join("\n");
+  }
+
+  root.McuAvr = { can, key, compile, parseHex, KIND, wants, hold, uses, hidText };
 })(typeof window !== "undefined" ? window : globalThis);

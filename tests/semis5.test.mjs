@@ -147,6 +147,21 @@ test("PC817: IC = CTR·IF until it saturates; a 1 kHz square wave comes through 
   near(at(a90, 120e-6, true) - at(a10, 120e-6, true), 3e-6, 0.2, "PC817 fall time");
 });
 
+test("PC817 driven into saturation stays on for tens of microseconds after its LED goes dark (the storage time)", () => {
+  // a serial line's usual circuit: the LED from a 5 V pulse through 470 Ω (8 mA), the collector on 4.7 kΩ to 5 V (1 mA)
+  const off = rl => {
+    const ckt = circuit([{ type: "siggen", params: { wave: "pulse", vlo: 0, vhi: 5, td: 50e-6, tr: 1e-8, tf: 1e-8, pw: 1500e-6, per: 0, rs: 0.01 }, pins: { "+": 1, "-": 0 } }, R(470, 1, 2),
+      { type: "optocoupler", params: { model: "PC817B" }, pins: { A: 2, K: 0, C: 3, E: 0 } }, V(5, 4), R(rl, 4, 3)]);
+    const r = E.transient(ckt, { tStop: 2500e-6, maxStep: 5e-7 }); assert.ok(r.ok, r.error);
+    const v = r.nodes[3], t = r.t, lo = Math.min(...v); assert.ok(lo < 0.2, `saturated: ${lo} V`);
+    for (let i = 1; i < t.length; i++) if (t[i] > 1550e-6 && v[i] >= 2.5) return t[i] - 1550e-6;
+    return Infinity;
+  };
+  const t47 = off(4700), t1k = off(1000);
+  assert.ok(t47 > 35e-6 && t47 < 70e-6, `4.7 kΩ: the collector is back at half the supply after ${t47 * 1e6} µs`);
+  assert.ok(t1k > 12e-6 && t1k < 35e-6 && t1k < t47, `1 kΩ (less deep in saturation): ${t1k * 1e6} µs`);
+});
+
 test("H11F1 photo-FET: ≤ 200 Ω at 16 mA, dark above 100 MΩ", () => {
   const at = i => { const r = run([V(0.1, 1), R(100, 1, 2), { type: "vactrol", params: { model: "H11F1" }, pins: { A: 3, K: 0, 1: 2, 2: 0 } }, { type: "isrc", params: { i }, pins: { "+": 3, "-": 0 } }], "H11F1"); return r.dc.nodes[2] / ((r.dc.nodes[1] - r.dc.nodes[2]) / 100); };
   assert.ok(at(16e-3) <= 200, `H11F1 ${at(16e-3)} Ω at 16 mA`);

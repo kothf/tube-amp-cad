@@ -313,6 +313,8 @@
     "Add an ESP32-DevKitC": "Добавить ESP32-DevKitC",
     "Problems in the sketch": "Проблемы в скетче",
     "Serial monitor": "Монитор порта",
+    "As a USB keyboard and mouse": "Как клавиатура и мышь USB", "what the computer on the board's USB cable got": "что получил компьютер на кабеле USB платы",
+    "What the board typed and did with the mouse on the computer": "Что плата напечатала и сделала мышью на компьютере",
     "All boards": "Все платы", "Copy from another board": "Скопировать с другой платы", "Whose output": "Чей вывод", "AI helper": "ИИ-помощник", "What the AI sees": "Что видит ИИ", "Accept changes": "Принять изменения", "Discard": "Отклонить",
     "Run it and send back what fails": "Запустить и вернуть ИИ то, что не работает", "Changes to the sketch": "Изменения в скетче", "Ctrl+Enter sends": "Ctrl+Enter отправляет", "What should the board do?": "Что должна делать плата?", "What should change?": "Что изменить?",
     "Write code": "Написать код", "Write code…": "Написать код…", "Explain": "Объяснить", "Fix errors": "Исправить ошибки", "Check against the circuit": "Сверить со схемой", "Change…": "Изменить…", "Change": "Изменить", ", has errors": ", есть ошибки", "Stopped.": "Остановлено.",

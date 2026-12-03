@@ -54,7 +54,8 @@
   // ---------------------------------------------------------------------------
   // The buses: pin levels in, bytes in and out
   // ---------------------------------------------------------------------------
-  // I²C slave with read-back. h: { addr(): 7-bit address, write(byte, index, t), read(index, t): byte, start(read, t), stop(t) }
+  // I²C slave with read-back. h: { addr(): 7-bit address, write(byte, index, t), read(index, t): byte, start(read, t), stop(t),
+  // restart(t): a new start while it was spoken to (only who asks for it is told) }
   // pull(on): SDA held low or let go
   function i2c(h, pull) {
     const q = { h, scl: 1, sda: 1, on: false, n: 0, sh: 0, first: true, sel: false, rd: false, phase: "", idx: 0, out: 0, nacks: 0, seen: new Set(), acked: 0 };
@@ -62,7 +63,7 @@
     q.sample = (scl, sda, t) => {
       if (scl === undefined || sda === undefined) { if (scl !== undefined) q.scl = scl; if (sda !== undefined) q.sda = sda; return; }
       if (scl && q.scl && sda !== q.sda && q.phase !== "send") {
-        if (!sda) { q.on = true; q.n = 0; q.sh = 0; q.first = true; q.sel = false; q.rd = false; q.phase = "recv"; pull(false); }
+        if (!sda) { if (q.sel && h.restart) h.restart(t); q.on = true; q.n = 0; q.sh = 0; q.first = true; q.sel = false; q.rd = false; q.phase = "recv"; pull(false); }
         else { if (q.sel && h.stop) h.stop(t); q.on = false; q.sel = false; q.rd = false; q.phase = ""; pull(false); }
       } else if (q.on && scl && !q.scl) {
         if (q.phase === "recv" && q.n < 8) { q.sh = (q.sh << 1) | (sda ? 1 : 0); q.n++; }
@@ -820,5 +821,5 @@
     return d;
   }
 
-  root.TubeChips = { MODELS, make, crc8, romOf };
+  root.TubeChips = { MODELS, make, crc8, romOf, i2c };
 })(typeof window !== "undefined" ? window : globalThis);

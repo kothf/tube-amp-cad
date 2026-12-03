@@ -137,13 +137,22 @@
     const v = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), shoff = v.getUint32(32, true), shentsize = v.getUint16(46, true), shnum = v.getUint16(48, true), strndx = v.getUint16(50, true);
     const sec = i => { const o = shoff + i * shentsize; return { name: v.getUint32(o, true), type: v.getUint32(o + 4, true), off: v.getUint32(o + 16, true), size: v.getUint32(o + 20, true), link: v.getUint32(o + 24, true) }; };
     const cstr = at => { let e = at; while (elf[e]) e++; return new TextDecoder().decode(elf.subarray(at, e)); };
-    const shstr = sec(strndx); let stab = null, stabstr = null; const objs = new Map();
+    const shstr = sec(strndx); let stab = null, stabstr = null; const objs = new Map(), marks = new Map();
     for (let i = 0; i < shnum; i++) {
       const x = sec(i), n = cstr(shstr.off + x.name);
       if (n === ".stab") stab = x; else if (n === ".stabstr") stabstr = x;
-      else if (x.type === 2) { const str = sec(x.link).off; for (let k = x.off; k + 16 <= x.off + x.size; k += 16) if ((elf[k + 12] & 15) === 1) objs.set(cstr(str + v.getUint32(k, true)), v.getUint32(k + 4, true)); }
+      else if (x.type === 2) {
+        const str = sec(x.link).off;
+        for (let k = x.off; k + 16 <= x.off + x.size; k += 16) {
+          if ((elf[k + 12] & 15) === 1) objs.set(cstr(str + v.getUint32(k, true)), v.getUint32(k + 4, true));
+          // the compiler's own labels at each line's start and each function's end: the linker moves them with the code
+          // it shortens (--relax), which it does not always do for the distances the stabs give
+          else if ((elf[k + 12] & 15) === 0 && elf[str + v.getUint32(k, true)] === 46) { const n = cstr(str + v.getUint32(k, true)); if (/^\.(LM|Lscope)\d+$/.test(n) && !marks.has(n)) marks.set(n, v.getUint32(k + 4, true)); }
+        }
+      }
     }
     if (!stab || !stabstr) return null;
+    const lms = [...marks].filter(x => x[0][2] === "M").map(x => [+x[0].slice(3), x[1]]).sort((p, q) => p[0] - q[0]), ends = [...marks].filter(x => x[0][2] === "s").map(x => x[1]).sort((p, q) => p - q);
     // -- the types: "(file,number)" names one, "=" defines it where it first appears
     const defs = new Map(), names = new Map(), OPAQUE = {};
     function parser(s, i0) {
@@ -223,9 +232,19 @@
       if (type === 0x44) { if (fn) { const l = inSketch && !fn.init ? desc : 0; raw.push([fn.a + value, l]); if (l && !fn.l) fn.l = l; } continue; }
       const c = str.indexOf(":"), name = c < 0 ? "" : str.slice(0, c), kind = c < 0 ? "" : str[c + 1];
       if (type === 0x24) {
-        if (!str) { if (fn) { fn.e = fn.a + value; fn = null; } continue; }
+        if (!str) {
+          if (fn) {
+            // the function's end and its lines' starts by the labels, when they are all there: the first end label past
+            // its start, and the line labels between the two, in the compiler's order as the line notes are
+            const e = ends.find(x => x > fn.a), own = e === undefined ? [] : lms.filter(x => x[1] >= fn.a && x[1] < e), mine = raw.length - fn.r0;
+            fn.e = e !== undefined && own.length === mine ? e : fn.a + value;
+            if (mine && own.length === mine) own.forEach((x, j) => { raw[fn.r0 + j][0] = x[1]; });
+            fn = null;
+          }
+          continue;
+        }
         // (init: the start-up code the compiler makes for the globals; no line of the sketch is stopped at in it)
-        fn = { n: plain(name), a: value, e: value, l: 0, vars: [], init: /^_GLOBAL__/.test(name) }; out.funcs.push(fn); pending = []; blocks = []; continue;
+        fn = { n: plain(name), a: value, e: value, l: 0, vars: [], init: /^_GLOBAL__/.test(name), r0: raw.length }; out.funcs.push(fn); pending = []; blocks = []; continue;
       }
       if (type === 0xc0) { blocks.push({ vars: pending, lo: value }); pending = []; continue; }
       if (type === 0xe0) { const b = blocks.pop(); if (b && fn) b.vars.forEach(x => { x.lo = fn.a + b.lo; x.hi = fn.a + value; }); continue; }
@@ -254,7 +273,7 @@
       }
     }
     out.funcs.forEach(f => f.vars.forEach(x => { if (!x.hi) x.hi = f.e; x.t = shape(x.t, 0); }));
-    out.funcs = out.funcs.filter(f => f.e > f.a && !f.init).sort((a, b) => a.a - b.a); out.funcs.forEach(f => { delete f.init; });
+    out.funcs = out.funcs.filter(f => f.e > f.a && !f.init).sort((a, b) => a.a - b.a); out.funcs.forEach(f => { delete f.init; delete f.r0; });
     out.globals.forEach(g => { g.t = shape(g.t, 0); });
     out.globals = out.globals.filter(g => g.at >= 0 && g.t[0] !== "x" || (g.t[0] === "x" && g.t[2] > 0));
     raw.sort((a, b) => a[0] - b[0]);
@@ -391,7 +410,7 @@
     say({ step: "link" });
     const libs = used.filter(n => LIB[n].code && B[`/lib/${n}.a`]), files = Object.assign({ "/build/sketch.o": as.out, "/core.a": B["/core.a"] }, F, objs);
     libs.forEach(n => { files[`/lib/${n}.a`] = B[`/lib/${n}.a`]; });
-    const ld = await env.run("avr-ld", ["-m", t.family, `-Tdata=${t.tdata}`, "--gc-sections", "-o", "/build/sketch.elf", `/libs/crt${t.mcu}.o`, "/build/sketch.o", ...Object.keys(objs), "--start-group", ...libs.map(n => `/lib/${n}.a`), "/core.a", "--end-group",
+    const ld = await env.run("avr-ld", ["-m", t.family, `-Tdata=${t.tdata}`, "--gc-sections", "--relax", "-o", "/build/sketch.elf", `/libs/crt${t.mcu}.o`, "/build/sketch.o", ...Object.keys(objs), "--start-group", ...libs.map(n => `/lib/${n}.a`), "/core.a", "--end-group",
       "-L/libs", "-lgcc", "-lm", "--start-group", "-lgcc", "-lm", "-lc", `-l${t.mcu}`, "--end-group"], files, "/build/sketch.elf");
     log.push(...ld.log);
     const second = diagnostics(ld.log, diag);

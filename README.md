@@ -793,7 +793,7 @@ the circuit that was on the sheet.
   network and its page shows beside the sketch (*Web page*): with *Run live* the
   page's links, forms and scripts ask the sketch. *Build* compiles the sketch
   for a real AVR board (UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro,
-  ATmega328P, and the ATtiny85 with ATTinyCore) with avr-gcc in the browser, shows the program's size or the
+  ATmega328P, and the ATtiny85 with ATTinyCore) with avr-gcc in the browser (the linker shortens the calls that reach, as `-mrelax`), shows the program's size or the
   compiler's errors, saves the .hex and uploads it to a UNO, Nano, Pro Mini, Mega 2560, Leonardo
   or Micro over USB (Web Serial; the Leonardo and the Micro are restarted into
   their bootloader, whose port is asked for once). A library the sketch includes and the app has not
@@ -806,8 +806,10 @@ the circuit that was on the sheet.
   in while a board has no program yet; the debugger works with both): the
   board's ATmega328P, ATmega2560, ATmega32U4 or ATtiny85 (UNO R3, Nano, Pro Mini, Mega
   2560, Leonardo, Micro, the bare chips; the 32U4 with its USB serial port and
-  its timer 4; the ATtiny85 with its timer 1, its USI behind Wire and SPI, and
-  the core's software serial port) is emulated instruction by instruction with
+  its timer 4, and what it sends as a USB keyboard and mouse listed under the
+  serial monitor; the ATtiny85 with its timer 1, its USI behind Wire and SPI, and
+  the core's software serial port; any of them as another board's I²C device
+  with `Wire.begin(address)`) is emulated instruction by instruction with
   [avr8js](https://github.com/wokwi/avr8js) (MIT), with its timers, interrupts,
   ADC, serial ports, I²C, SPI, EEPROM, watchdog and sleep modes, so any library
   that builds also runs, with the real chip's timing. *Analyze ▾ → Code*

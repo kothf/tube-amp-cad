@@ -6,6 +6,31 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.322.0] - 2026-12-03
+
+### Added
+- **A board as another board's I²C device.** A board that runs its built program and calls `Wire.begin(8)` now
+  answers at that address on its SDA and SCL pins: another board's `Wire.write()` reaches its `onReceive()`,
+  `Wire.requestFrom()` gets what its `onRequest()` writes, and an address nobody has is not acknowledged. The
+  ATmega boards do it with their I²C port, the ATtiny85 with its USI (ATTinyCore's Wire as a slave). The
+  device's program runs on at once until it has answered each byte, as the real chip holds the clock low for that
+  long. The master may be an ATmega board's I²C port or an ATtiny85's USI, which moves the lines edge by edge; the
+  device's acknowledge pulls the wire low in the circuit. A device that is still starting up when the master
+  first speaks does not answer, as on the bench (a Leonardo's USB start-up, an ATtiny85 at 1 MHz).
+- **A Leonardo or a Micro as a USB keyboard and mouse.** What the Keyboard and Mouse libraries send is listed under
+  the serial monitor, *As a USB keyboard and mouse*: the keys as a US keyboard types them, key combinations in
+  brackets (`[Ctrl+C]`, `[F5]`), the mouse's steps added up, its clicks and its wheel.
+
+### Changed
+- **Built programs are 2 to 3 % smaller.** The linker now shortens the calls and jumps that reach their target (as
+  `avr-gcc -mrelax`). The Adafruit SSD1306 example, 18 bytes too large for a Leonardo before, fits. The
+  debugger's map of the lines is taken from the labels the linker moves with the code.
+- **The PC817 optocoupler stays on after its LED goes dark when it was driven into saturation**, as the part does:
+  about 45 µs with 8 mA in the LED and a 4.7 kΩ load, on top of its edges. Its edges at a small load still match
+  the datasheet (4 µs and 3 µs into 100 Ω, about 30 µs and 20 µs into 10 kΩ), and the delay before the edge is
+  now the datasheet's few microseconds. A serial line through it works up to about 9600 baud and no longer at
+  115200.
+
 ## [3.321.0] - 2026-12-03
 
 ### Added
