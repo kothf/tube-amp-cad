@@ -88,10 +88,6 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
   await cad.click("#btn-cd-bd-run");
   const m = await built();
   check("a Mega 2560 sketch with Serial1 builds against the Mega's flash and memory", /Built for the Mega 2560/.test(m.status) && /of 253,952 bytes/.test(m.sizes) && /of 8,192 bytes/.test(m.sizes) && !m.old, `${m.status} | ${m.sizes}`);
-  await cad.click("#btn-cd-bd-up");
-  await cad.waitForTimeout(300);
-  const u = await pane();
-  check("Upload for a Mega says what it speaks so far and the way out", /bootloader of the UNO, the Nano and the Pro Mini so far.*Save \.hex/.test(u.up), u.up);
 
   await board("leonardo", "#include <LiquidCrystal.h>\nLiquidCrystal lcd(12, 11, 5, 4, 3, 2);\nvoid setup() { lcd.begin(16, 2); lcd.print(\"hello\"); }\nvoid loop() { lcd.setCursor(0, 1); lcd.print(millis() / 1000); }\n");
   await cad.click("#btn-cd-bd-run");

@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.312.0] - 2026-12-03
+
+### Added
+- **Upload for the Mega 2560, the Leonardo and the Micro.** The Build pane's Upload now speaks the Mega's own
+  bootloader (STK500v2: framed messages, addresses past 64 k, every page written in order and read back) and the
+  bootloader of the Leonardo and the Micro (AVR109). A Leonardo or a Micro is restarted into its bootloader by
+  opening its port at 1200 baud, as the Arduino IDE does; the bootloader is another USB port, so the first time
+  the Upload button turns into **Choose bootloader port…** and the browser asks once more. It remembers the port:
+  later uploads go through without the second question. A board that does not go to its bootloader is told the
+  way out (two quick presses of reset).
+
+### Changed
+- The line "Upload speaks the bootloader of the UNO, the Nano and the Pro Mini so far" is gone: every board Build
+  compiles for can be uploaded to.
+
 ## [3.311.0] - 2026-12-03
 
 ### Added
