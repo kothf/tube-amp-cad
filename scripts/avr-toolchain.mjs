@@ -138,7 +138,8 @@ for (const fam of new Set(Object.values(TARGETS).map(t => t.lib))) {
 }
 
 // 5. the core and the libraries of each board. No link-time optimisation as the IDE has it (the linker in the
-//    browser has no plug-in): sections are dropped one function at a time instead, a sketch comes out a little larger
+//    browser has no plug-in): sections are dropped one function at a time instead and the linker shortens the
+//    calls that reach (mcu-build.js, --relax); a large sketch still comes out a little larger
 const targets = {};
 for (const [id, t] of Object.entries(TARGETS)) {
   const B = join(TMP, "build-" + id); rmSync(B, { recursive: true, force: true }); mkdirSync(B, { recursive: true });

@@ -4808,7 +4808,7 @@
       pinNumbers: () => ({ A: "1", K: "2", E: "3", C: "4" }),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(OPTOS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
-      info: c => { const m = OPTOS[c.params.model] || OPTOS.PC817B; return `${c.params.model} (Sharp), DIP-4: an infrared LED (${m.vf} V at 20 mA, 50 mA max) and a phototransistor, ${m.viso} V rms between them. The collector current is the LED current times the CTR, ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} % (the model takes ${Math.round(optoCtr(m) * 100)} %), until the transistor saturates (about 0.1 V). VCEO ${m.vceo} V, ${fmtEng(m.ic, "A")}, ${m.p} W. Slow: about ${fmtEng(m.tr, "s")} rise, ${fmtEng(m.tf, "s")} fall into 100 Ω, slower with a larger load resistor.`; },
+      info: c => { const m = OPTOS[c.params.model] || OPTOS.PC817B; return `${c.params.model} (Sharp), DIP-4: an infrared LED (${m.vf} V at 20 mA, 50 mA max) and a phototransistor, ${m.viso} V rms between them. The collector current is the LED current times the CTR, ${Math.round(m.ctr[0] * 100)}–${Math.round(m.ctr[1] * 100)} % (the model takes ${Math.round(optoCtr(m) * 100)} %), until the transistor saturates (about 0.1 V). VCEO ${m.vceo} V, ${fmtEng(m.ic, "A")}, ${m.p} W. Slow: about ${fmtEng(m.tr, "s")} rise, ${fmtEng(m.tf, "s")} fall into 100 Ω, slower with a larger load resistor; driven into saturation it stays on for tens of microseconds after the LED goes dark (a serial line through it works up to about 9600 baud).`; },
       build: (c, net, alloc, out) => {
         const m = OPTOS[c.params.model] || OPTOS.PC817B, a = alloc(), b = alloc(), bf = 300, q = bjtAt({ pol: 1, is: 1e-14, bf, br: 1, vaf: 100, ikf: 0.5 }, 25);
         out.push({ id: c.id + "#led", kind: "D", nodes: [net("A"), a], is: 0.02 / Math.exp(m.vf / (2 * 0.025852)), n: 2 });
@@ -4817,10 +4817,12 @@
         // makes the CTR fall at small LED currents, as the datasheet's curve does) takes its share at IF 5 mA
         const ctr = optoCtr(m), rbe = 3e5, ib5 = ctr * 5e-3 / bf;
         out.push({ id: c.id + "#ph", kind: "G", nodes: [net("C"), b, a, net("K")], gm: (ib5 + 0.71 / rbe) / 5e-3 });
-        out.push({ id: c.id, kind: "BJT", nodes: [net("C"), b, net("E")], model: { pol: 1, is: q.is, bf: q.bf, br: q.br, vaf: q.vaf, ikf: q.ikf, nf: 1, vt: q.vt, rb: 0, re: 0 } });
-        // the base's charge and the photodiode's junction: what makes it slow (fitted to the datasheet's
-        // 4 µs rise and 3 µs fall at VCE 2 V, IC 2 mA, RL 100 Ω)
-        out.push({ id: c.id + "#cbe", kind: "C", nodes: [b, net("E")], c: 200e-12 }, { id: c.id + "#cbc", kind: "C", nodes: [b, net("C")], c: 5e-12 }, { id: c.id + "#rbe", kind: "R", nodes: [b, net("E")], r: rbe });
+        // the base's transit time (what makes the edges slow) and, saturated, the charge that keeps the transistor
+        // on after the light is gone (tr: the storage time, tens of microseconds when it is driven hard)
+        out.push({ id: c.id, kind: "BJT", nodes: [net("C"), b, net("E")], tf: 4.5e-9, tr: 20e-6, model: { pol: 1, is: q.is, bf: q.bf, br: q.br, vaf: q.vaf, ikf: q.ikf, nf: 1, vt: q.vt, rb: 0, re: 0 } });
+        // the junctions' capacitances; with the transit time fitted to the datasheet's 4 µs rise and 3 µs fall
+        // at VCE 2 V, IC 2 mA, RL 100 Ω, and to its curve against the load (about 30 and 20 µs at 10 kΩ)
+        out.push({ id: c.id + "#cbe", kind: "C", nodes: [b, net("E")], c: 60e-12 }, { id: c.id + "#cbc", kind: "C", nodes: [b, net("C")], c: 5e-12 }, { id: c.id + "#rbe", kind: "R", nodes: [b, net("E")], r: rbe });
       }
     },
     led: {

@@ -1376,6 +1376,7 @@ void loop() {
     // the monitor's text and notes; true when a run's output is shown (the plotter can take its place)
     function showText() {
       const pre = $("cd-serial"), note = $("cd-serial-note"), baud = $("cd-baud"); if (!pre) return false;
+      const hid = $("cd-hid"); if (hid) hid.hidden = true;
       const c = current(), run = M.run, busy = !!(S.tran && S.tran.job);
       const say = (html, cls) => { note.innerHTML = html; note.className = "cd-note" + (cls ? " " + cls : ""); note.hidden = !html; };
       pre.setAttribute("aria-busy", String(busy));
@@ -1397,6 +1398,9 @@ void loop() {
       } else if (opts.times) { let open = false; run.serial.forEach(q => q.s.split(/(?<=\n)/).forEach((ln, i) => { text += (open && i === 0 ? "" : `[${q.t.toFixed(3)} s] `) + ln; open = !ln.endsWith("\n"); })); }
       else text = run.serial.map(q => q.s).join("");
       pre.textContent = text;
+      // a Leonardo or a Micro as a keyboard and a mouse: what the computer got, under what was printed
+      const keys = run.hid && run.hid.length && root.McuAvr ? root.McuAvr.hidText(run.hid, opts.times) : "";
+      if (hid) { hid.hidden = !keys; $("cd-hid-log").textContent = keys; }
       const notes = [];
       if (L.on) notes.push(`Live: ${L.t.toFixed(1)} s${L.speed < 0.9 ? `, at ${L.speed < 0.095 ? L.speed.toFixed(2) : L.speed.toFixed(1)} of real time (the circuit takes longer to work out than it runs)` : ""}. Click a switch or a button on the sheet, turn a pot, type to the sketch below.`);
       else if (L.why) notes.push(`Run live stopped at ${L.t.toFixed(1)} s: ${escH(L.why)}.`);
@@ -1405,7 +1409,7 @@ void loop() {
       else if (run.boot) notes.push(`The board did not start its sketch: ${escH(run.boot)}.`);
       else if (!run.ok) notes.push("The sketch has errors, so it did not run.");
       else if (run.error) notes.push(`The sketch stopped at line ${run.error.line}: ${escH(run.error.msg)}.`);
-      else if (!run.serial.length) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
+      else if (!run.serial.length && !keys) notes.push(run.baud ? "The sketch printed nothing in this run." : "The sketch has no Serial.begin(), so it prints nothing.");
       const ids = l => l.map(id => { const b = S.comps.find(k => k.id === id); return b ? desig(b) : id; }).join(", ");
       const B0 = boardOf(c);
       ((run.uart && run.uart.ports) || []).forEach(q => {
@@ -2273,6 +2277,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
             <div id="cd-serial-note" class="cd-note" role="status" aria-live="polite"></div>
             <pre id="cd-serial" role="log" aria-label="What the sketch printed" tabindex="0"></pre>
+            <div id="cd-hid" hidden><div class="cd-hid-head"><b>As a USB keyboard and mouse</b> <span class="muted">what the computer on the board's USB cable got</span></div><pre id="cd-hid-log" role="log" aria-label="What the board typed and did with the mouse on the computer" tabindex="0"></pre></div>
             <div id="cd-plot" hidden>
               <div id="cd-plot-empty" class="cd-note" hidden></div>
               <div id="cd-plot-legend" role="group" aria-label="Curves: press one to hide or show it"></div>
@@ -2548,7 +2553,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // lamps (McuState), the LEDs and relays (S.live, read by cad-anim.js), and a switch, button or pot moved on
     // the sheet changes its resistance in the running circuit. The Transient tab draws the last seconds.
     const LIVE_WIN = 5, LIVE_POINTS = 60000, LIVE_CHARS = 200000;
-    const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), web: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
+    const L = { on: false, starting: false, worker: null, seq: 0, wait: new Map(), t: 0, speed: 1, wall0: 0, chunks: [], dig: new Map(), ser: new Map(), hid: new Map(), web: new Map(), last: null, netlist: null, sig: null, list: null, T: null, glow: [], plotAt: 0, serAt: 0, scrolled: false, gen: 0 };
     S.live = { on: false, leds: new Map(), relays: new Map(), parts: new Map(), disp: new Map() };
     root.McuState.shown = () => L.on || !!(S.anim && S.anim.on);
     const post = msg => new Promise(res => { const seq = ++L.seq; L.wait.set(seq, res); L.worker.postMessage(Object.assign({ kind: "live", seq }, msg)); });
@@ -2567,7 +2572,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       try { L.worker = new Worker(workerUrl); } catch (e) { setStatus("error", "Run live could not start its worker"); return; }
       L.worker.onmessage = e => { const res = L.wait.get(e.data.seq); if (res) { L.wait.delete(e.data.seq); res(e.data.result); } };
       L.worker.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stopLive("the engine stopped" + (e && e.message ? ": " + e.message : ""), true); };
-      Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), web: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
+      Object.assign(L, { starting: true, t: 0, speed: 1, points: 0, traced: false, chunks: [], dig: new Map(), ser: new Map(), hid: new Map(), web: new Map(), last: null, netlist, sig: netlist.elements.map(sigOf), list: transient.netNames(), T, plotAt: 0, serAt: 0, scrolled: false });
       // what lights by its current: each LED's (neon's) sense resistor
       L.glow = [];
       S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon" || k.type === "buzzer") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" || k.type === "buzzer" }); });
@@ -2633,6 +2638,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         while (acc.size > LIVE_CHARS && acc.list.length > 1) acc.size -= acc.list.shift().s.length;
         root.McuState.set(id, rep.pins);
         rep.serial = acc.list;
+        if (rep.hid) { let hl = L.hid.get(id); if (!hl) L.hid.set(id, hl = []); rep.hid.forEach(q => hl.push(q)); if (hl.length > 4000) hl.splice(0, hl.length - 4000); rep.hid = hl; }
         // what the web server answered so far (the run hands out each answer once)
         if (rep.web) { let wl = L.web.get(id); if (!wl) L.web.set(id, wl = []); rep.web.log.forEach(q => wl.push(q)); if (wl.length > 80) wl.splice(0, wl.length - 80); rep.web.log = wl; }
       });

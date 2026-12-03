@@ -572,7 +572,7 @@
       const el = m.board.elec;
       const poke = () => {
         if (sim.steady) { sim.steadyT = m.steadyRun ? m.steadyRun.$.t : 0; sim.dispPoke(); }
-        else if (m.burst && m.run) { sim.steadyT = m.off + m.run.$.t; sim.dispPoke(true); }
+        else if (m.burst && m.run) { sim.steadyT = m.off + m.run.$.t; sim.dispPoke(true, m); }
       };
       const pwmOff = p => { if (p.pwm) { p.pwm = null; mcuEdges(m, m.t); } };
       // before a pin changes inside a transfer: the chips' timed events up to now, with the pin as it was
@@ -652,6 +652,7 @@
     function mcuReset(m, t) {
       // what the sketch printed before this reset stays in the run's serial output
       if (m.run && m.run.serial.length) m.past = (m.past || []).concat(m.run.serial.map(q => ({ t: q.t + m.off, s: q.s })));
+      if (m.run && m.run.hid && m.run.hid.length) m.hidPast = (m.hidPast || []).concat(m.run.hid.map(q => Object.assign({}, q, { t: q.t + m.off })));
       if (m.run) { const w = m.run.web(m.t - m.off); if (w && w.log.length) m.webPast = (m.webPast || []).concat(webLog(m, w)); }
       m.boot = undefined; m.frozen = false;
       m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = []; m.webq = [];
@@ -988,6 +989,7 @@
         const p = kp[k]; if (!p) continue;
         const q = pinG(m, p, p.mode === OUT || p.mode === DACM ? (steady ? (p.play && h > 0 ? pwmShare(p.spwm, t - h, t) : p.target) : pinS(m, p, t)) : 0);
         g[2 * k] = q[0]; g[2 * k + 1] = q[1] + 1 / el.leak;
+        if (m.i2cReal && m.i2cPull === p.node && p.node > 0) g[2 * k + 1] += G_PULL;      // (its acknowledge as another board's I2C device)
       }
       return g;
     };
@@ -1036,6 +1038,8 @@
           board: m.board.id, ok: c.ok, errors: c.errors, warnings, exact: !!c.exact, stale: !!(c.exact && m.e.stale),
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
+          // what the board did as a USB keyboard and mouse (a Leonardo or a Micro, its built program)
+          hid: (m.hidPast || []).concat(run && run.hid ? run.hid.map(q => Object.assign({}, q, { t: q.t + m.off })) : []),
           debug: mcuDebugState(m), line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
           buses: busReport(m), web: webReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
           // what each wired pin drove over the run (driveNote), for the SPICE export; not kept in a live run
@@ -1068,7 +1072,7 @@
     sim.chipTicks = [...disps.values()].some(d => d.tick);
     const G_PULL = 1 / 60;   // an I²C slave's SDA pulled low for its ACK (about 60 ohm)
     // is a node pulled low by a display's ACK
-    const pulledLow = (node, but) => { for (const d of disps.values()) if (d !== but) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; return false; };
+    const pulledLow = (node, but) => { for (const d of disps.values()) if (d !== but) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; for (const m of mcus.values()) if (m.i2cPull === node && m !== but) return true; return false; };
     sim.pulledLow = pulledLow;
     // a node's level as the sketch's pins drive it (the operating point's run): an output its level,
     // an ACK low, a pull-up high, otherwise the analogue solution read against the thresholds
@@ -1118,7 +1122,47 @@
       }
       disps.forEach(d => { if (d.tick) d.tick(T); });
     };
-    sim.dispPoke = force => { if ((sim.steady || force) && disps.size) { sim.chipFlush(sim.steadyT || 0); disps.forEach(d => dispSample(d, sim.steadyT || 0, true)); } };
+    // a board as another board's I2C device (its built program, Wire.begin(address)): it follows the transfer on its
+    // SDA and SCL pins edge by edge, as a bus chip does, and its program answers (mcu-avr.js i2c)
+    // (real: the lines as the circuit has them at an accepted step, for a master that moves them edge by edge,
+    //  an ATtiny's USI or a sketch's own loops; then the device's acknowledge is in the board's stamp)
+    function boardListens(master, real) {
+      for (const m of mcus.values()) {
+        const sl = m !== master && m.run && m.run.i2c; if (!sl || !root.TubeChips) continue;
+        m.i2cReal = !!real;
+        // (real: the wire's own voltage, which is at this moment; the pins' states may be a slice ahead)
+        const lev = (node, gnd, th) => { if (!real) return virtualLevel(node, gnd, th, m); const v = xv(node) - xv(gnd); return v >= th[1] ? 1 : v <= th[0] ? 0 : undefined; };
+        sl.now = (real ? sim.t : master.off + master.run.$.t) - m.off;      // (that moment on this board's clock)
+        if (m.i2cPins === undefined) {
+          const C = m.board.consts || {}, pin = n => (n === undefined ? null : m.pins.get(m.board.pinOf(n)) || null), a = pin(C.SDA), c = pin(C.SCL);
+          m.i2cPins = a && c && a.node > 0 && c.node > 0 ? [a, c] : null;
+        }
+        if (!m.i2cPins) continue;
+        if (sl.usi) {
+          // an ATtiny's USI takes the edges itself
+          const vcc = mcuVcc(m), el = m.board.elec, th = [el.vil * vcc, el.vih * vcc], gnd = m.e.nodes[0], was = m.i2cWas || (m.i2cWas = [1, 1]);
+          if (!(vcc > 0.5) || !m.powered) { m.i2cPull = -1; continue; }
+          m.i2cPull = -1;
+          const c = lev(m.i2cPins[1].node, gnd, th), a = lev(m.i2cPins[0].node, gnd, th);
+          if (c !== undefined) was[1] = c; if (a !== undefined) was[0] = a;
+          m.i2cPull = sl.sample(was[1], was[0]) ? m.i2cPins[0].node : -1;
+          continue;
+        }
+        if (m.i2cFor !== m.run) {
+          m.i2cFor = m.run; m.i2cPull = -1;
+          const node = m.i2cPins[0].node, run = m.run;
+          m.i2cBus = root.TubeChips.i2c({ addr: () => run.i2c.addr(), start: rd => run.i2c.start(rd), write: b => run.i2c.write(b), read: i => run.i2c.read(i > 0), stop: () => run.i2c.stop(), restart: () => run.i2c.stop() },
+            on => { m.i2cPull = on ? node : -1; });
+        }
+        const vcc = mcuVcc(m), el = m.board.elec, th = [el.vil * vcc, el.vih * vcc], gnd = m.e.nodes[0];
+        if (!(vcc > 0.5) || !m.powered) { if (m.i2cPull >= 0) m.i2cBus.reset(); continue; }
+        m.i2cBus.sample(lev(m.i2cPins[1].node, gnd, th), lev(m.i2cPins[0].node, gnd, th), real ? sim.t : sim.steadyT || 0);
+      }
+    }
+    sim.dispPoke = (force, master) => {
+      if ((sim.steady || force) && disps.size) { sim.chipFlush(sim.steadyT || 0); disps.forEach(d => dispSample(d, sim.steadyT || 0, true)); }
+      if (force && !sim.steady && master) { sim.busBurst = true; if (mcus.size > 1) boardListens(master); }
+    };
     // the module's stamp: the ACKs pulling pins low, the supply current as a conductance
     sim.dispStamp = id => { const d = disps.get(id), keys = d.e.keys || [], g = new Float64Array(keys.length + 1); keys.forEach((k, j) => { if (d.pulls.has(k)) g[j] = G_PULL; }); g[keys.length] = d.gSupply; return g; };
     // a chip's own stamps (sim-chips.js): [kind, positions in the element's nodes…, value]
@@ -1127,7 +1171,7 @@
       const keys = d.e.keys || [], at = k => (k === "_gnd" ? 0 : k === "_vdd" ? 1 : 2 + keys.indexOf(k));
       return d.stamps().map(s => (s[0] === "g" ? ["g", at(s[1]), at(s[2]), s[3]] : ["gm", at(s[1]), at(s[2]), at(s[3]), at(s[4]), s[5]]));
     };
-    sim.dispReport = () => { const out = {}, answered = new Set([...disps.values()].map(d => d.i2cAddr()).filter(a => a !== null)); disps.forEach((d, id) => { out[id] = d.report(() => d.extras(dispV(d)), answered); }); return out; };
+    sim.dispReport = () => { const out = {}, answered = new Set([...disps.values()].map(d => d.i2cAddr()).filter(a => a !== null)); mcus.forEach(m => { const sl = m.run && m.run.i2c; if (sl && sl.usi) sl.answered.forEach(a => answered.add(a)); else if (sl && sl.addr() >= 0) answered.add(sl.addr()); }); disps.forEach((d, id) => { out[id] = d.report(() => d.extras(dispV(d)), answered); }); return out; };
 
     // --- running ---------------------------------------------------------------------
     // apply every event due by t, evaluate the parts they reach, until nothing more is due
@@ -1268,6 +1312,7 @@
       mcus.forEach(m => { m.t = t; });
       settle(t, false);
       disps.forEach(d => dispSample(d, t, false));
+      if (mcus.size > 1 && !sim.busBurst) boardListens(null, true);
       mcus.forEach(m => mcuAdvance(m, t));
       // (a sketch that started PWM set its board's wake: no settle needed, the wake is a time of its own)
       return sim.kick;
@@ -1300,7 +1345,7 @@
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
       devs.forEach(d => { if (d.type === "servo" && d.track && d.track.length > 1) d.track = [d.track[d.track.length - 1]]; });
-      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; m.webPast = []; if (m.run) { m.run.webForget(); uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; if (sp.raw) { sp.raw.length = 0; u.rk = 0; } } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
+      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; m.hidPast = []; m.webPast = []; if (m.run) { m.run.webForget(); uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; if (sp.raw) { sp.raw.length = 0; u.rk = 0; } } }); m.run.serial.length = 0; if (m.run.hid) m.run.hid.length = 0; m.run.$.ser.size = 0; } });
     };
     // a browser's request to a board's web server, now: { id, method, url, body, type }
     sim.mcuHttp = (id, q) => { const m = mcus.get(id); if (!m || !m.run || !m.run.http) return false; return !!m.run.http(q, m.t - m.off); };

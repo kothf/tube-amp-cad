@@ -85,8 +85,8 @@ await cad.evaluate(() => {
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
   await press();
   const u = await settled(), sz = await size();
-  const f = await cad.evaluate(() => ({ used: window.__used(window.__mega.flash), baud: window.__mega.baud, first: window.__mega.flash[0] }));
-  check("a Mega 2560 on the port is written through its own bootloader at 115200 baud and read back", /Built for the Mega 2560/.test(u.status) && /Uploaded and read back: [\d,]+ bytes/.test(u.up) && f.baud === 115200 && Math.abs(f.used - sz) <= 4 && f.first === 0x0c, `${u.up} | ${JSON.stringify(f)} size ${sz}`);
+  const f = await cad.evaluate(() => ({ used: window.__used(window.__mega.flash), baud: window.__mega.baud, first: [window.__mega.flash[0], window.__mega.flash[1]] }));
+  check("a Mega 2560 on the port is written through its own bootloader at 115200 baud and read back", /Built for the Mega 2560/.test(u.status) && /Uploaded and read back: [\d,]+ bytes/.test(u.up) && f.baud === 115200 && Math.abs(f.used - sz) <= 4 && ((f.first[1] & 0xf0) === 0xc0 || (f.first[0] === 0x0c && f.first[1] === 0x94)), `${u.up} | ${JSON.stringify(f)} size ${sz}`);
 }
 
 // --- the Leonardo: the first upload asks for the bootloader's port, the next ones know it ----------------------

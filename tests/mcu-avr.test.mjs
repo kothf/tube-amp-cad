@@ -598,3 +598,115 @@ test("the debugger's map keeps the sketch's lines when its first function is inl
   assert.ok(r.ok); assert.deepEqual(r.dbg.funcs.map(f => [f.n, f.l]), [["setup", 6], ["loop", 7]]);
   const lines = new Set(r.dbg.lines.filter((x, k) => k % 2)); [6, 8, 9, 10].forEach(l => assert.ok(lines.has(l), "line " + l));
 });
+
+test("a Leonardo as a USB keyboard and mouse: the reports the computer takes, as keys typed and the mouse's steps", async () => {
+  // (the Keyboard and Mouse libraries' own reports, sent through the core's HID: number 2 the keys, number 1 the mouse)
+  const code = `#include <HID.h>
+static void keys(byte mods, byte k) { byte r[8] = { mods, 0, k, 0, 0, 0, 0, 0 }; HID().SendReport(2, r, 8); byte z[8] = { 0 }; HID().SendReport(2, z, 8); }
+static void mouse(byte b, int8_t x, int8_t y, int8_t w) { byte r[4] = { b, (byte)x, (byte)y, (byte)w }; HID().SendReport(1, r, 4); }
+void setup() {
+  HID();
+  delay(100);
+  keys(2, 0x0b); keys(0, 0x0c); keys(2, 0x1e); keys(0, 0x28);      // H i ! Enter
+  keys(1, 0x06); keys(0, 0x3e);                                    // Ctrl+C, F5
+  mouse(0, 40, -10, 0); mouse(0, 5, 0, 0); mouse(1, 0, 0, 0); mouse(0, 0, 0, 0); mouse(2, 0, 0, 0); mouse(2, 0, 0, -2); mouse(0, 0, 0, 0);
+  Serial.println("done");
+}
+void loop() {}`;
+  const r = tran(await exact(uno(code, ["D13"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e4 }], 3, "leonardo")), 0.3);
+  assert.equal(serial(r), "done\r\n");
+  assert.equal(A.hidText(r.mcu.U1.hid), "Keyboard: Hi![Enter]\nKeyboard: [Ctrl+C][F5]\nMouse: moved 45 right, 10 up\nMouse: left click\nMouse: right button pressed\nMouse: wheel 2 down\nMouse: right button released");
+  assert.ok(r.mcu.U1.hid[0].t > 0.1 && r.mcu.U1.hid[0].t < 0.2);
+});
+
+test("a board as another board's I2C device: bytes written to it and read from it through Wire, the wrong address not answered", async () => {
+  // nodes: 1 the 5 V supply, 2 SDA and 3 SCL with 4.7 kΩ to 5 V
+  const master = `#include <Wire.h>
+void setup() {
+  Wire.begin(); Serial.begin(9600);
+  delay(20);
+  Wire.beginTransmission(8); Wire.write("x is "); Wire.write(42);
+  Serial.println(Wire.endTransmission());
+  Wire.beginTransmission(9); Wire.write(1);
+  Serial.println(Wire.endTransmission());
+  delay(5);
+  byte n = Wire.requestFrom(8, 6);
+  Serial.print(n); Serial.print(':');
+  while (Wire.available()) Serial.print((char)Wire.read());
+  Serial.println();
+  Wire.beginTransmission(8); Wire.write(7); Wire.endTransmission(false);
+  Wire.requestFrom(8, 1);
+  Serial.println(Wire.read());
+}
+void loop() {}`;
+  const slave = `#include <Wire.h>
+volatile byte last = 0;
+void got(int n) { while (Wire.available() > 1) Serial.print((char)Wire.read()); last = Wire.read(); Serial.println(last); }
+void asked() { if (last == 7) Wire.write(last * 3); else Wire.write("hello "); }
+void setup() { Wire.begin(8); Wire.onReceive(got); Wire.onRequest(asked); Serial.begin(9600); }
+void loop() { delay(100); }`;
+  const nl = await exact({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "R1", kind: "R", nodes: [1, 2], r: 4700 }, { id: "R2", kind: "R", nodes: [1, 3], r: 4700 },
+    { id: "U1", kind: "MCU", board: "uno", code: master, nodes: [0, 1, 0, 0, 2, 3], keys: ["A4", "A5"], has: {} },
+    { id: "U2", kind: "MCU", board: "uno", code: slave, nodes: [0, 1, 0, 0, 2, 3], keys: ["A4", "A5"], has: {} }] });
+  const r = tran(nl, 0.12);
+  assert.equal(serial(r, "U2"), "x is 42\r\n7\r\n");
+  assert.equal(serial(r, "U1"), "0\r\n2\r\n6:hello \r\n21\r\n");
+});
+
+test("an ATtiny85 as an I2C device (its USI, Wire.begin(address)): a UNO writes to it and reads from it", async () => {
+  // nodes: 1 the 5 V supply, 2 SDA and 3 SCL with 4.7 kΩ to 5 V, 4 the tiny's pin 1 (lit when bytes came)
+  const master = `#include <Wire.h>
+void setup() {
+  Wire.begin(); Serial.begin(9600);
+  delay(30);
+  Wire.beginTransmission(8); Wire.write(5); Wire.write(42);
+  Serial.println(Wire.endTransmission());
+  Wire.beginTransmission(9); Wire.write(1);
+  Serial.println(Wire.endTransmission());
+  delay(5);
+  byte n = Wire.requestFrom(8, 3);
+  Serial.print(n); Serial.print(':');
+  while (Wire.available()) { Serial.print(Wire.read()); Serial.print(' '); }
+  Serial.println();
+}
+void loop() {}`;
+  const slave = `#include <Wire.h>
+volatile byte last = 0, sum = 0;
+void got(int n) { while (Wire.available()) { last = Wire.read(); sum += last; } digitalWrite(1, HIGH); }
+void asked() { Wire.write(last); Wire.write(sum); Wire.write(99); }
+void setup() { pinMode(1, OUTPUT); Wire.begin(8); Wire.onReceive(got); Wire.onRequest(asked); }
+void loop() {}`;
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nl = await exact({ nodeCount: 5, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "R1", kind: "R", nodes: [1, 2], r: 4700 }, { id: "R2", kind: "R", nodes: [1, 3], r: 4700 }, { id: "R3", kind: "R", nodes: [4, 0], r: 1e4 },
+      { id: "U1", kind: "MCU", board: "uno", code: master, nodes: [0, 1, 0, 0, 2, 3], keys: ["A4", "A5"], has: {} },
+      { id: "U2", kind: "MCU", board, code: slave, nodes: [0, 1, 0, 0, 2, 3, 4], keys: ["D0", "D2", "D1"], has: {} }] });
+    const r = tran(nl, 0.12), d = dig(r, "U2#D1");
+    assert.equal(serial(r, "U1"), "0\r\n2\r\n3:42 47 99 \r\n", board);
+    const up = d.t[Array.from(d.v).indexOf(1)]; assert.ok(up > 0.028 && up < 0.034, `${board}: the bytes were handed to the sketch at the stop (${up})`);
+  }
+});
+
+test("an ATtiny85 as the master of a UNO (the tiny's USI moves the lines edge by edge; the UNO is the device)", async () => {
+  // nodes: 1 the 5 V supply, 2 SDA and 3 SCL with 4.7 kΩ to 5 V
+  const master = `#include <Wire.h>
+void setup() { Wire.begin(); }
+byte x = 0;
+void loop() {
+  Wire.beginTransmission(8); Wire.write("x is "); Wire.write(x); Wire.endTransmission();
+  Wire.requestFrom(8, 2);
+  if (Wire.read() == 'o' && Wire.read() == 'k') x++;
+  delay(20);
+}`;
+  const slave = `#include <Wire.h>
+void got(int n) { while (Wire.available() > 1) Serial.print((char)Wire.read()); Serial.println(Wire.read()); }
+void asked() { Wire.write("ok"); }
+void setup() { Wire.begin(8); Wire.onReceive(got); Wire.onRequest(asked); Serial.begin(9600); }
+void loop() { delay(100); }`;
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nl = await exact({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "R1", kind: "R", nodes: [1, 2], r: 4700 }, { id: "R2", kind: "R", nodes: [1, 3], r: 4700 },
+      { id: "U1", kind: "MCU", board, code: master, nodes: [0, 1, 0, 0, 2, 3], keys: ["D0", "D2"], has: {} },
+      { id: "U2", kind: "MCU", board: "uno", code: slave, nodes: [0, 1, 0, 0, 2, 3], keys: ["A4", "A5"], has: {} }] });
+    const r = tran(nl, 0.1);
+    assert.ok(serial(r, "U2").startsWith("x is 0\r\nx is 1\r\nx is 2\r\n"), `${board}: ${JSON.stringify(serial(r, "U2"))}`);
+  }
+});

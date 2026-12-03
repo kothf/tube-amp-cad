@@ -459,6 +459,9 @@
     .cd-note.warn { color: var(--warn); } .cd-note.bad { color: var(--bad); } .cd-note .btn { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
     #cd-serial { flex: 1; min-height: 0; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; color: var(--text); }
     #cd-serial:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    #cd-hid { flex: 0 1 auto; max-height: 40%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); } #cd-hid[hidden] { display: none; }
+    .cd-hid-head { padding: 4px 10px 0; font-size: 12px; } #cd-hid-log { margin: 0; padding: 4px 10px 6px; overflow: auto; min-height: 0; font: 12px/17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #cd-hid-log:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* the monitor's notes never push the log out: they scroll within a third of the box */
     #cd-serial { min-height: 54px; } #cd-serial-note { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow: auto; border-bottom: 1px solid var(--line); } #cd-ser-box:not(.plotting):has(#cd-serial:empty) #cd-serial-note { max-height: 75%; }
     /* the test script (mcu-test.js): the script, its lines that cannot be run, the verdicts */
