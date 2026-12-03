@@ -3260,6 +3260,12 @@
     }
     // logic: from its state at DC (with uic, settled on the starting voltages), its sources started
     const dig = circ.dig;
+    // a live run's sketches are debug builds: they can be paused, stepped and stopped at a line
+    const dbg = !!(live && dig && dig.mcus.size && dig.debugBuild && opts.debug !== false);
+    if (dbg) dig.debugBuild();
+    // (what the debugger asks of a board from the start: opts.debug = { id: { bps, go } }, so a breakpoint in setup() holds)
+    if (dbg && opts.debug && typeof opts.debug === "object") Object.keys(opts.debug).forEach(id => dig.mcuDebug(id, opts.debug[id]));
+    const HALT_SETTLE = 1e-3; let haltT = -1;
     if (dig) { if (opts.uic) { dig.dcInit(); dig.dcUpdate(x); } dig.start(); }
     let digFresh = !!(dig && opts.uic);
     circ.els.forEach(e => { delete e._vlast; });
@@ -3347,6 +3353,9 @@
     const run = (tEnd, wallMs) => {
     if (live) t0w = Date.now();
     while (t < tEnd * (1 - 1e-12)) {
+      // a sketch at a breakpoint or paused (a live run's debugger): the circuit goes on for a millisecond, so that
+      // what the last statement did to a pin shows, and then the time stands until the sketch is let go
+      if (dbg) { if (!dig.isHalted()) haltT = -1; else { if (haltT < 0) haltT = t + HALT_SETTLE; if (t >= haltT * (1 - 1e-12)) return null; } }
       if (live) hMin = Math.max(1e-18, tStop * 1e-13, t * 1e-12);
       // land on the next corner (or tStart, or tStop): a step that would end just short of it is
       // stretched to it, one that would leave a sliver is halved
@@ -3354,6 +3363,7 @@
       if (tEnd < target) target = tEnd;   // (a live run's piece ends between corners: a landing, no corner)
       // a sketch's wake (sim-digital.js softTime): a time to land on, not a corner
       if (dig && dig.mcus.size) { const s = dig.softTime(t); if (s < target) target = s; }
+      if (haltT >= 0 && haltT < target) target = haltT;
       let hh = Math.min(h, maxStep), corner = false;
       if (t + hh >= target - 1e-9 * hh) { hh = target - t; corner = target === nb; }
       else if (t + 1.5 * hh > target) hh = (target - t) / 2;
@@ -3457,6 +3467,10 @@
       if (dig) list.forEach(q => { if ((q.turn || q.press !== undefined || q.ir !== undefined) && dig.poke(q.id, q, t)) k++; });
       return k;
     };
+    // the debugger's hand on a board's sketch (sim-digital.js mcuDebug)
+    const debug = (id, cmd) => !!(dbg && dig.mcuDebug(id, cmd));
+    // (true once the circuit has settled after the stop: nothing moves until the sketch is let go)
+    const halted = () => !!(dbg && dig.isHalted() && haltT >= 0 && t >= haltT * (1 - 1e-12));
     // text typed into a board's serial monitor
     const serial = (id, text) => !!(dig && dig.mcuInput && dig.mcuInput(id, text));
     // a browser's request to a board's web server
@@ -3469,7 +3483,7 @@
       time: () => t,
       // the record since the last take, and a new one started (the logic's changes likewise)
       take() { const r = result(); m = 0; stride = 1; skip = 0; if (dig) dig.forget(); r.latches = {}; circ.timers.forEach(e => { if (e.id) r.latches[e.id] = x[e.latch]; }); return r; },
-      patch, serial, http
+      patch, serial, http, debug, halted
     };
   }
   // ---------------------------------------------------------------------------

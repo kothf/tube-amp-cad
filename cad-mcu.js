@@ -1168,6 +1168,8 @@ void loop() {
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* no storage */ } };
     // M.id: the board shown; problems: the check's; run: what the last Transient made of this board; stale: the
     // sketch (or the circuit) changed since; fromHere: that run was started here (its pins go to the plot)
+    // the debugger's state: each board's breakpoints (lines) and watch list; the shown board's place in its sketch (st)
+    const DB = { bps: new Map(), watch: new Map(), all: new Map(), open: false, shut: false, st: null, any: false, settled: false, wait: false, asked: "", prev: new Map(), vals: null, seen: "", at: 0, armed: false };
     const M = { id: null, problems: [], run: null, runError: null, stale: false, fromHere: false, built: false, undo: null };
     let checkTimer = null, commitTimer = null, typed = false;
     const $ = id => document.getElementById(id);
@@ -1220,7 +1222,9 @@ void loop() {
       M.problems.forEach(p => { if (p.line > 0 && (p.kind === "err" || !bad.has(p.line))) bad.set(p.line, p.kind); });
       const html = highlight(src).split("\n");
       $("cd-hl").innerHTML = html.map((h, i) => `<span class="cd-line${bad.has(i + 1) ? " " + bad.get(i + 1) : ""}">${h || " "}</span>`).join("\n") + "\n";
-      $("cd-gutter").innerHTML = lines.map((_, i) => `<span class="${bad.has(i + 1) ? bad.get(i + 1) : ""}">${i + 1}</span>`).join("\n");
+      const bp = new Set(bpsOf(M.id));
+      $("cd-gutter").innerHTML = lines.map((_, i) => `<span class="${bad.has(i + 1) ? bad.get(i + 1) : ""}${bp.has(i + 1) ? " bp" : ""}">${i + 1}</span>`).join("\n");
+      markLine();
       scroll();
     }
     function scroll() {
@@ -1239,6 +1243,7 @@ void loop() {
     function onInput(quiet) {
       const c = current(), ta = $("cd-text"); if (!c) return;
       if (quiet === true) closeComp(); else if (opts.complete !== false) showComp(false); else closeComp();
+      bpShift(c.id, String(c.params.code || ""), ta.value);
       c.params.code = ta.value; typed = true; M.undo = null;
       if (M.run || M.runError) M.stale = true;
       paint();
@@ -2140,6 +2145,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const send = $("cd-send"), sb = $("btn-cd-send"), hint = $("cd-send-hint");
       if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? (list.length > 1 && c ? `Enter sends to ${desig(c)}` : "Enter sends") : "Works while Run live is on"; }
       document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
+      showDebug();
     }
     function build() {
       const host = $("cd-pane"); if (!host || M.built) return;
@@ -2149,8 +2155,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         <div class="cd-main" id="cd-main">
           <div class="cd-edit">
             <div id="cd-tabs" class="cd-tabs" role="tablist" aria-label="Boards on this sheet"></div>
-            <div class="cd-code"><div class="cd-gutter-box" aria-hidden="true"><pre id="cd-gutter"></pre></div>
+            <div class="cd-code"><div class="cd-gutter-box" aria-hidden="true" title="Click a line's number to set a breakpoint there: under Run live the sketch stops before that line (F9 in the editor)"><pre id="cd-gutter"></pre></div>
               <div class="cd-area"><pre id="cd-hl" aria-hidden="true"></pre><textarea id="cd-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Sketch" aria-describedby="cd-status cd-keys" role="combobox" aria-multiline="true" aria-haspopup="listbox" aria-expanded="false" aria-controls="cd-comp-list" aria-autocomplete="list"></textarea><div id="cd-comp" class="cd-comp" hidden></div></div></div>
+            <div id="cd-dbg-bar" class="cd-dbg-bar" role="toolbar" aria-label="Debugger" hidden>
+              <button type="button" class="btn" id="btn-cd-dbg-go" data-mode="pause">‖ Pause</button>
+              <button type="button" class="btn" data-step="over" id="btn-cd-dbg-over" title="Run the line the sketch stands at and stop at the next one; a function it calls runs whole (F10). While the sketch runs: stop at its next line">Step over</button>
+              <button type="button" class="btn" data-step="into" id="btn-cd-dbg-into" title="Run one line and stop at the next, going into a function of the sketch it calls (F11)">Step into</button>
+              <button type="button" class="btn" data-step="out" id="btn-cd-dbg-out" title="Run to the end of this function and stop where it was called (Shift+F11)">Step out</button>
+              <button type="button" class="btn toggle" id="btn-cd-dbg-vars" aria-expanded="false" aria-controls="cd-dbg" title="The sketch's variables: a watch list of your own, the ones in reach where the sketch stands, the globals and the calls">Variables</button>
+              <span id="cd-dbg-status" class="cd-st" role="status" aria-live="polite"></span>
+            </div>
             <div class="cd-foot"><span id="cd-status" class="cd-st" role="status" aria-live="polite"></span><span id="cd-saved" class="muted" role="status" aria-live="polite"></span><span id="cd-undo"></span><span id="cd-keys" class="muted">Tab indents · Ctrl+Space completes · Esc, then Tab leaves the editor · Ctrl+Enter runs</span></div>
             <ul id="cd-problems" class="cd-problems" aria-label="Problems in the sketch" hidden></ul>
           </div>
@@ -2253,6 +2267,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
               <details id="cd-ai-seen"><summary>What the AI sees</summary><pre id="cd-ai-ctx" tabindex="0"></pre></details>
             </div>
            </div>
+           <div class="cd-box cd-dbg" id="cd-dbg" role="region" aria-label="Variables" hidden>
+            <form id="cd-dbg-form" class="cd-side-head cd-dbg-add" autocomplete="off"><b>Variables</b><label for="cd-dbg-expr">Watch</label><input type="text" id="cd-dbg-expr" spellcheck="false" autocapitalize="off" placeholder="count, buf[2], pt.x" aria-describedby="cd-dbg-err">
+              <button type="submit" class="btn" id="btn-cd-dbg-add" title="Keep this variable on the list: its value shows while the sketch runs and at every stop">Add to the list</button><span class="cd-grow"></span><button type="button" class="btn" id="btn-cd-dbg-close" title="Hide the variables (the Variables button under the editor shows them again)">Hide variables</button><span id="cd-dbg-err" class="cd-note bad" role="alert" hidden></span></form>
+            <div class="cd-dbg-body" tabindex="0" role="group" aria-label="The sketch's variables and their values"><table class="cd-dbg-table"><tbody id="cd-dbg-rows"></tbody></table></div>
+           </div>
           </div>
         </div>`;
       const ta = $("cd-text");
@@ -2292,7 +2311,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       $("cd-who").addEventListener("change", e => { opts.who = e.target.value; save(); showSerial(); });
       $("cd-times").checked = opts.times;
       $("cd-times").addEventListener("change", e => { opts.times = e.target.checked; save(); showSerial(); });
-      plotWire(); testWire(); buildWire();
+      plotWire(); testWire(); buildWire(); dbgWire();
       const tb = $("btn-cd-test"); if (tb) tb.addEventListener("click", () => toggleTest());
       $("btn-cd-copy").addEventListener("click", () => {
         const plot = !$("cd-plot").hidden && PL.data, text = plot ? SerialPlot.csv(PL.data) : $("cd-serial").textContent;
@@ -2306,7 +2325,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (host.hidden) return;
       build();
       const sel = S.sel && S.sel.comps && S.sel.comps.size === 1 ? S.comps.find(k => S.sel.comps.has(k.id)) : null;
-      if (sel && sel.type === "mcu" && sel.id !== M.id && document.activeElement !== $("cd-text")) pick(sel.id);
+      if (M.keep && (M.keep.id !== M.id || M.keep.sel !== (sel ? sel.id : null))) M.keep = null;
+      if (sel && sel.type === "mcu" && sel.id !== M.id && document.activeElement !== $("cd-text") && !M.keep) pick(sel.id);
       const c = current();
       $("cd-empty").hidden = !!c; $("cd-main").hidden = !c;
       if (!c) { M.id = null; return; }
@@ -2456,7 +2476,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       S.comps.forEach(k => { const e = (k.type === "led" || k.type === "vactrol" || k.type === "neon" || k.type === "buzzer") && netlist.elements.find(x => x.id === k.id + "#rs"); if (e) L.glow.push({ id: k.id, a: e.nodes[0], b: e.nodes[1], r: e.r, abs: k.type === "neon" || k.type === "buzzer" }); });
       M.run = null; M.runError = null; M.stale = false; L.why = "";
       setStatus("busy", "Run live: starting…"); showSerial(); syncTools();
-      post({ op: "start", netlist, options: { tStop: 1, maxStep: step > 0 ? step : undefined, uic: transient.opts.start === "zero", currents: true, maxValues: 6e5 } }).then(r => {
+      post({ op: "start", netlist, options: { tStop: 1, maxStep: step > 0 ? step : undefined, uic: transient.opts.start === "zero", currents: true, maxValues: 6e5, debug: dbgArm() } }).then(r => {
         if (gen !== L.gen) return;
         L.starting = false;
         if (!r.ok) { stopLive(r.error || "the circuit could not start", true); return; }
@@ -2467,8 +2487,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     function liveLoop(gen) {
       if (gen !== L.gen || !L.on) return;
-      const now = performance.now(), want = (now - L.wall0) / 1000;
-      if (want <= L.t + 2e-3) { setTimeout(() => liveLoop(gen), 12); return; }
+      // a sketch stands at a stop and the circuit has settled: the loop waits for the debugger (dbgGo)
+      if (DB.settled) { DB.wait = true; return; }
+      const now = performance.now(), want = DB.any ? L.t + 2e-3 : (now - L.wall0) / 1000;
+      if (want <= L.t + 2e-3 && !DB.any) { setTimeout(() => liveLoop(gen), 12); return; }
       const t0 = L.t;
       post({ op: "run", until: want, wallMs: 40 }).then(r => {
         if (gen !== L.gen) return;
@@ -2519,6 +2541,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       });
       const c = current();
       if (c && r.mcu && r.mcu[c.id]) M.run = r.mcu[c.id];
+      if (r.time !== undefined && r.time > L.t) L.t = r.time;
+      dbgTake(r);
       // the pins the sketch drives go to the plot, as logic traces (once they are known)
       if (c && M.run && !L.traced && M.run.setup && L.t > 0.05) {
         L.traced = true;
@@ -2551,7 +2575,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const was = L.on || L.starting;
       L.gen++; L.on = false; L.starting = false; S.live.on = false; S.live.leds.clear(); S.live.relays.clear(); S.live.parts.clear(); S.live.disp.clear();
       if (L.worker) { L.worker.onmessage = L.worker.onerror = null; L.worker.terminate(); L.worker = null; }
-      L.wait.clear();
+      L.wait.clear(); dbgOff();
       if (!was) return;
       if (L.chunks.length) { const res = liveResult(); lastResult = res; transient.live(res, L.list, L.T); transient.liveEnd(); }
       L.chunks = [];
@@ -2559,6 +2583,236 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       setStatus(bad ? "error" : "ok", `Run live stopped at ${L.t.toFixed(1)} s${why ? ": " + why : ""}`);
       check(); if (M.built) { showProblems(); showSerial(); syncTools(); }
       render();
+    }
+    // ---- the debugger (Run live): breakpoints, pause, steps, the variables ----
+    // A live run's sketches are debug builds (mcu-sketch.js): a board's sketch stops at a line, goes on a step at a
+    // time, and says what its variables hold. The circuit's time stands while a sketch does.
+    function dbgStops(c) { try { const r = McuSketch.compile(String(c.params.code || ""), boardOf(c), { debug: true }); return r.ok ? r.stops : null; } catch (e) { return null; } }
+    const bpsOf = id => DB.bps.get(id) || [];
+    // a breakpoint goes to the first line at or after the asked one where a statement starts (null: there is none)
+    const bpSnap = (stops, line) => { if (!stops) return line; const s = stops.find(l => l >= line); return s === undefined ? null : s; };
+    function dbgSend(id, cmd) { return L.on || L.starting ? post({ op: "debug", id, cmd }) : Promise.resolve(null); }
+    function toggleBp(line) {
+      const c = current(); if (!c || !(line > 0)) return;
+      const have = bpsOf(c.id);
+      let to = line, said;
+      if (have.includes(line)) { DB.bps.set(c.id, have.filter(l => l !== line)); said = `Breakpoint taken off line ${line}`; }
+      else {
+        to = bpSnap(dbgStops(c), line);
+        if (to === null) { setStatus("warn", `No statement of the sketch starts at line ${line} or after it: a breakpoint needs one`); return; }
+        if (have.includes(to)) { setStatus("ok", `Line ${to} already has a breakpoint (the next statement after line ${line} starts there)`); return; }
+        DB.bps.set(c.id, have.concat(to).sort((a, b) => a - b));
+        said = to === line ? `Breakpoint on line ${to}: under Run live the sketch stops before it runs this line` : `Breakpoint on line ${to}, where the next statement starts`;
+      }
+      setStatus("ok", said);
+      if (L.on) dbgSend(c.id, { bps: bpsOf(c.id) });
+      paint();
+    }
+    // the sketch was edited: the breakpoints stay with their lines (the lines below the change move with it)
+    function bpShift(id, was, now) {
+      const have = bpsOf(id); if (!have.length || was === now) return;
+      const a = was.split("\n"), b = now.split("\n"), d = b.length - a.length; if (!d) return;
+      let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+      const out = new Set();
+      have.forEach(l => { const k = l - 1; if (k < i) out.add(l); else if (k >= a.length - j) out.add(l + d); else if (k < b.length - j) out.add(l); });
+      DB.bps.set(id, [...out].sort((x, y) => x - y));
+    }
+    // a run starts: each board's breakpoints, on lines where its sketch can stop; they go with the run's start, so that
+    // one in setup() holds ({ id: { bps } } for the boards whose debugger is in use)
+    function dbgArm() {
+      const out = {};
+      boards().forEach(b => {
+        const stops = dbgStops(b), have = bpsOf(b.id);
+        if (stops && have.length) DB.bps.set(b.id, [...new Set(have.map(l => bpSnap(stops, l)).filter(l => l !== null))].sort((x, y) => x - y));
+        if (bpsOf(b.id).length || DB.open || (DB.watch.get(b.id) || []).length) out[b.id] = { bps: bpsOf(b.id) };
+      });
+      Object.assign(DB, { st: null, any: false, settled: false, wait: false, asked: "", prev: new Map(), vals: null, seen: "", armed: false, all: new Map() });
+      if (M.built) { paint(); showDebug(); }
+      return out;
+    }
+    function dbgOff() { Object.assign(DB, { st: null, any: false, settled: false, wait: false, asked: "", armed: false, all: new Map() }); if (M.built) { markLine(); showDebug(); } }
+    // Pause, Continue, a step: mode "pause" | "run" | "over" | "into" | "out"
+    function dbgGo(mode) {
+      const c = current(); if (!c || !L.on) return;
+      const gen = L.gen, st = DB.st, stopped = !!(st && st.halted);
+      if (mode === "pause") { if (stopped) return; DB.asked = "pause"; dbgSend(c.id, { go: "pause" }); showDebug(); return; }
+      if (mode === "run" && !stopped && !DB.any) return;
+      // (another board that stood at a stop goes on with this one: the time is the circuit's, one for all)
+      DB.all.forEach((d, id) => { if (id !== c.id && d && d.halted) { d.halted = false; dbgSend(id, { go: "run" }); } });
+      DB.asked = mode; dbgSend(c.id, { go: mode });
+      DB.seen = "";
+      if (stopped) { st.halted = false; st.at = false; }
+      DB.any = false; DB.settled = false; L.wall0 = performance.now() - L.t * 1000;
+      showDebug(); markLine();
+      if (DB.wait) { DB.wait = false; liveLoop(gen); }
+    }
+    // a piece of the run came: where each sketch stands
+    function dbgTake(r) {
+      if (!r.mcu) return;
+      const ids = Object.keys(r.mcu), halted = ids.filter(id => r.mcu[id].debug && r.mcu[id].debug.halted);
+      let c = current();
+      // a board that stopped while another's sketch is shown comes forward
+      if (halted.length && c && !halted.includes(c.id) && !DB.any && M.built && !$("cd-pane").hidden) {
+        // (it stays in front though another board is the one selected on the sheet, until the selection changes)
+        const sel = S.sel && S.sel.comps && S.sel.comps.size === 1 ? [...S.sel.comps][0] : null;
+        pick(halted[0]); M.keep = { id: halted[0], sel }; sync(true); c = current();
+      }
+      ids.forEach(id => DB.all.set(id, r.mcu[id].debug || null));
+      const was = DB.st, st = c && r.mcu[c.id] ? r.mcu[c.id].debug : null;
+      DB.any = halted.length > 0; DB.settled = !!r.halted; DB.st = st;
+      if (!M.built) return;
+      const stopNow = !!(st && st.halted) && !(was && was.halted && was.line === st.line && was.t === st.t);
+      if (stopNow) {
+        DB.asked = "";
+        if (!DB.open && !DB.shut) { DB.open = true; }
+        setStatus("ok", `${desig(c)}: the sketch ${st.paused ? "is paused" : "stopped"} at line ${st.line}. The circuit's time stands until you continue or step`);
+      }
+      const now = performance.now();
+      if (stopNow || !!(st && st.halted) !== !!(was && was.halted) || now - DB.at > 200) { DB.at = now; showDebug(); markLine(stopNow); }
+    }
+    // the line the sketch stands at, in the editor and its gutter (reveal: scrolled into view)
+    function markLine(reveal) {
+      const hl = $("cd-hl"), g = $("cd-gutter"); if (!hl || !g) return;
+      const st = L.on ? DB.st : null, line = st && st.on && st.line > 0 ? st.line : 0, cls = line ? (st.halted ? "stop" : "now") : "";
+      [hl, g].forEach(box => {
+        const old = box.querySelector(".stop, .now"); if (old) old.classList.remove("stop", "now");
+        const el = line ? box.children[line - 1] : null; if (el) el.classList.add(cls);
+      });
+      if (reveal && line) {
+        const ta = $("cd-text"), lh = parseFloat(getComputedStyle(ta).lineHeight) || 17, y = (line - 1) * lh;
+        if (y < ta.scrollTop + lh || y > ta.scrollTop + ta.clientHeight - 3 * lh) { ta.scrollTop = Math.max(0, y - ta.clientHeight / 3); scroll(); }
+      }
+    }
+    // a value as the debugger says it (mcu-sketch.js debugState) in the sketch's own writing
+    function dbgText(v, row, deep) {
+      if (v === null || v === undefined) return "?";
+      if (typeof v === "boolean") return String(v);
+      if (typeof v === "number") {
+        if (row && row.kind === "f") return Number.isInteger(v) ? v.toFixed(1) : String(+v.toPrecision(7));
+        if (row && row.kind === "i" && row.bits === 8 && /char/.test(row.type || "") && v >= 32 && v < 127) return `${v} '${String.fromCharCode(v)}'`;
+        return String(v);
+      }
+      if (typeof v === "string") return JSON.stringify(v);
+      if (v.s !== undefined) return JSON.stringify(v.s);
+      if (v.a) {
+        if (row && row.of === "i8" && /char/.test(row.type || "")) { const z = v.a.indexOf(0), s = String.fromCharCode(...v.a.slice(0, z < 0 ? v.a.length : z).map(x => x & 255)); return JSON.stringify(s); }
+        const max = deep ? 4 : 16, list = v.a.slice(0, max).map(x => dbgText(x, null, 1)).join(", ");
+        return `{${list}${v.n > Math.min(max, v.a.length) ? ", …" : ""}}${v.n > max ? ` (${v.n})` : ""}`;
+      }
+      if (v.o) return `{${Object.keys(v.o).map(k => `${k}: ${dbgText(v.o[k], null, 1)}`).join(", ")}}`;
+      return v.x ? `(${v.x})` : "?";
+    }
+    const WATCH_RE = /^([A-Za-z_]\w*)((?:\s*\[\s*(?:\d+|[A-Za-z_]\w*)\s*\]|\s*\.\s*[A-Za-z_]\w*)*)$/;
+    // a watched name, a[i] or s.field in the state st: { text } or { miss: why }
+    function dbgWatch(expr, st) {
+      const m = WATCH_RE.exec(expr.trim()); if (!m) return { miss: "only a name, a[i] and s.field can be watched" };
+      if (!st || !st.on) return { miss: "the sketch is not running" };
+      const find = name => (st.locals || []).find(q => q.name === name) || st.globals.find(q => q.name === name);
+      const row = find(m[1]); if (!row) return { miss: st.locals ? "not in reach at this line" : "not a global (a local shows when the sketch stands in its function)" };
+      let v = row.v, top = true; const steps = m[2].match(/\[\s*\w+\s*\]|\.\s*\w+/g) || [];
+      for (const s of steps) {
+        top = false;
+        if (v === null || v === undefined) return { miss: "no value" };
+        if (s[0] === ".") { const f = s.slice(1).trim(); if (!v.o || !(f in v.o)) return { miss: `no field ${f} here` }; v = v.o[f]; continue; }
+        let k = s.slice(1, -1).trim();
+        if (!/^\d+$/.test(k)) { const q = find(k); if (!q || typeof q.v !== "number") return { miss: `${k} is not a number in reach` }; k = q.v; }
+        k = +k;
+        const text = typeof v === "string" ? v : v.s !== undefined ? v.s : null;
+        if (text !== null) { if (k < 0 || k > text.length) return { miss: `the text has ${text.length} characters` }; const ch = k < text.length ? text.charCodeAt(k) : 0; v = ch; if (ch >= 32 && ch < 127) return steps.indexOf(s) === steps.length - 1 ? { text: `${ch} '${String.fromCharCode(ch)}'` } : { miss: "a character has no parts" }; continue; }
+        if (!v.a) return { miss: "not an array" };
+        if (k < 0 || k >= v.n) return { miss: `the array has ${v.n} items (0 to ${v.n - 1})` };
+        if (k >= v.a.length) return { miss: `only the first ${v.a.length} items are read` };
+        v = v.a[k];
+        if (steps.length === 1 && row.of === "i8" && /char/.test(row.type || "")) return { text: dbgText(v, { kind: "i", bits: 8, type: "char" }) };
+      }
+      return { text: dbgText(v, top ? row : null) };
+    }
+    function showDebug() {
+      const bar = $("cd-dbg-bar"), box = $("cd-dbg"); if (!bar) return;
+      const c = current(), live = L.on || L.starting;
+      if (live && c && DB.all.has(c.id)) DB.st = DB.all.get(c.id);
+      const st = live ? DB.st : null, stopped = !!(st && st.halted);
+      // (a new stop is the first one drawn after a go: a stop is reported twice, before and after the circuit settles)
+      if (stopped && !DB.seen) { DB.seen = "1"; DB.prev = DB.vals || new Map(); }
+      bar.hidden = !live || !c;
+      const go = $("btn-cd-dbg-go");
+      go.textContent = stopped ? "▶ Continue" : "‖ Pause"; go.dataset.mode = stopped ? "run" : "pause";
+      go.title = stopped ? "Let the sketch run on, to the next breakpoint (F8)" : "Stop the sketch where it is, with the circuit's time (F8)";
+      const s = $("cd-dbg-status"), run = M.run;
+      const text = !live ? "" : L.starting ? "Starting…" : run && run.error ? `The sketch stopped with an error at line ${run.error.line}`
+        : stopped ? `${st.paused ? "Paused" : "Stopped"} at line ${st.line} in ${st.fn}() · ${st.t.toFixed(3)} s`
+          : DB.asked === "pause" ? "Pausing…" : st && !st.on ? "The sketch is not running: its board has no supply" : DB.asked && DB.asked !== "run" ? "Running to the step's end…" : "Running";
+      if (s.textContent !== text) s.textContent = text;
+      s.className = "cd-st" + (stopped ? " warn" : "");
+      const vb = $("btn-cd-dbg-vars"); vb.setAttribute("aria-expanded", String(DB.open)); vb.classList.toggle("active", DB.open);
+      box.hidden = !DB.open || !live || !c;
+      if (box.hidden) return;
+      // the rows: the watch list, the names in reach where the sketch stands, the globals, the calls
+      const watch = DB.watch.get(c.id) || [], rows = [], key = [];
+      const chg = (name, text) => { const p = DB.prev.get(name); return stopped && p !== undefined && p !== text ? " chg" : ""; };
+      const head = (t, note) => rows.push(`<tr class="cd-dbg-h"><th scope="colgroup" colspan="3">${escH(t)}${note ? ` <span class="muted">${escH(note)}</span>` : ""}</th></tr>`);
+      if (watch.length) {
+        head("Watch");
+        watch.forEach((x, k) => { const w = dbgWatch(x, st), t = w.text !== undefined ? w.text : ""; key.push(["w:" + x, t]);
+          rows.push(`<tr><th scope="row">${escH(x)}</th><td class="${w.miss ? "muted" : "cd-dbg-v" + chg("w:" + x, t)}">${escH(w.miss ? w.miss : t)}</td><td><button type="button" class="btn link" data-unwatch="${k}" title="Take ${escH(x)} off the watch list" aria-label="Take ${escH(x)} off the watch list">✕</button></td></tr>`); });
+      }
+      const list = (vars, pre) => vars.forEach(q => { const t = dbgText(q.v, q); key.push([pre + q.name, t]);
+        rows.push(`<tr><th scope="row">${escH(q.name)}</th><td class="cd-dbg-v${chg(pre + q.name, t)}">${escH(t)}</td><td class="muted">${escH(q.type || "")}</td></tr>`); });
+      if (st && st.on) {
+        if (st.locals && st.locals.length) { head(`In ${st.fn}()`); list(st.locals, "l:"); }
+        else if (!st.locals && stopped) head(`In ${st.fn}()`, "its variables show after a step");
+        if (st.globals.length) { head("Global"); list(st.globals, "g:"); }
+        if (st.stack.length > 1) {
+          head("Calls");
+          st.stack.slice().reverse().forEach((f, k, all) => { const from = k < all.length - 1 ? f.from : 0;
+            rows.push(`<tr><th scope="row">${escH(f.fn)}()</th><td colspan="2">${from ? `<button type="button" class="btn link" data-line="${from}" title="Go to line ${from}">called at line ${from}</button>` : ""}</td></tr>`); });
+        }
+      } else if (!watch.length || !st) rows.push(`<tr><td colspan="3" class="muted">${L.starting ? "Starting…" : st ? "The sketch is not running: its board has no supply" : "The values show from the sketch's next line on"}</td></tr>`);
+      const html = rows.join("");
+      const tb = $("cd-dbg-rows"); if (tb.dataset.html !== html) { tb.dataset.html = html; tb.innerHTML = html; }
+      // what a value was at the last stop: the ones a step changed are marked
+      if (stopped) DB.vals = new Map(key);
+      // a watch list or the panel asked for while the debugger was off: it is switched on for this board
+      if (L.on && !st && !DB.armed) { DB.armed = true; dbgSend(c.id, { bps: bpsOf(c.id) }); }
+    }
+    function dbgAddWatch(text) {
+      const c = current(), err = $("cd-dbg-err"), inp = $("cd-dbg-expr"); if (!c) return;
+      const x = text.trim().replace(/\s+/g, "");
+      const bad = !x ? "Type a variable's name first: count, buf[2] or pt.x" : !WATCH_RE.test(x) ? "Only a name, a[i] and s.field can be watched: count, buf[2], pt.x" : (DB.watch.get(c.id) || []).includes(x) ? `${x} is already on the list` : "";
+      err.hidden = !bad; err.textContent = bad; if (bad) { inp.setAttribute("aria-invalid", "true"); inp.focus(); return; }
+      inp.removeAttribute("aria-invalid"); inp.value = "";
+      DB.watch.set(c.id, (DB.watch.get(c.id) || []).concat(x)); DB.armed = false; showDebug();
+    }
+    function dbgWire() {
+      $("cd-dbg-bar").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.id === "btn-cd-dbg-go") dbgGo(b.dataset.mode);
+        else if (b.dataset.step) dbgGo(b.dataset.step);
+        else if (b.id === "btn-cd-dbg-vars") { DB.open = !DB.open; DB.shut = !DB.open; DB.armed = false; showDebug(); }
+      });
+      $("cd-dbg-form").addEventListener("submit", e => { e.preventDefault(); dbgAddWatch($("cd-dbg-expr").value); });
+      $("cd-dbg-expr").addEventListener("input", e => { if (e.target.hasAttribute("aria-invalid")) { e.target.removeAttribute("aria-invalid"); $("cd-dbg-err").hidden = true; } });
+      $("cd-dbg").addEventListener("click", e => {
+        if (e.target.closest("#btn-cd-dbg-close")) { DB.open = false; DB.shut = true; showDebug(); $("btn-cd-dbg-vars").focus(); return; }
+        const u = e.target.closest("[data-unwatch]"), c = current();
+        const ln = e.target.closest("[data-line]"); if (ln) { gotoLine(+ln.dataset.line); return; }
+        if (u && c) { const w = (DB.watch.get(c.id) || []).slice(); w.splice(+u.dataset.unwatch, 1); DB.watch.set(c.id, w); showDebug(); $("cd-dbg-expr").focus(); }
+      });
+      // a line's number in the gutter: its breakpoint on and off
+      $("cd-gutter").parentNode.addEventListener("mousedown", e => {
+        const sp = e.target.closest("#cd-gutter > span"); if (!sp) return;
+        e.preventDefault(); toggleBp([...sp.parentNode.children].indexOf(sp) + 1);
+      });
+      // (the debugger's keys work wherever the focus is while the Code tab shows a live run: the Run live button
+      // that started it is outside the pane)
+      document.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey || $("cd-pane").hidden || !$("cd-pane").getClientRects().length) return;
+        if (e.key === "F9" && e.target.id === "cd-text") { e.preventDefault(); const ta = e.target; toggleBp(ta.value.slice(0, ta.selectionStart).split("\n").length); return; }
+        if (!L.on || document.querySelector("dialog[open], .modal:not([hidden])")) return;
+        const mode = e.key === "F8" ? ($("btn-cd-dbg-go").dataset.mode || "pause") : e.key === "F10" ? "over" : e.key === "F11" ? (e.shiftKey ? "out" : "into") : "";
+        if (mode) { e.preventDefault(); dbgGo(mode); }
+      });
     }
     // the circuit changed while it runs: a resistor's new value goes into the run (a switch, a button, a pot);
     // anything else is another circuit, and the run stops

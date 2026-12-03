@@ -657,10 +657,10 @@
     "WiFiUDP": { objects: [], classes: ["WiFiUDP"], consts: {} }
   };
 
-  let lastNames = null;
+  let lastNames = null, lastStops = null;
   // dry: for the pin planner's dry run every if and switch goes through $.br / $.sw, which can send the run down
   // a side it never took (makeRun)
-  function generate(ast, board, stubNames, dry) {
+  function generate(ast, board, stubNames, dry, debug) {
     let brN = 0;
     const W = { int: board.int, dbl: board.dbl }, BT = P.baseTypes(W);
     const INT = BT.int, LONG = BT.long, ULONG = BT["unsigned long"], DBL = BT.double, FLT = BT.float, CHAR = BT.char, BOOL = T.bool, VOID = T.void, STR = T.string, CSTR = T.cstr;
@@ -1226,7 +1226,8 @@
           return { c: `(yield* ${o.c}.${m}(${s}))`, t: rt };
         }
         if (m === "printf") return { c: `(yield* ${o.c}.print($.fmt(${text({ f: { name: on + ".printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)})))`, t: rt };
-        if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* ${o.c}.print($.cs(${a[0].c})))`, t: rt };
+        // (a text written: a display prints it; Wire sends its bytes with its own write())
+        if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* (${o.c}.print?${o.c}.print($.cs(${a[0].c})):${o.c}.write($.cs(${a[0].c}))))`, t: rt };
         return { c: `(yield* ${o.c}.${m}(${a.map((e, i) => libArg(e, n.args[i].tok)).join(",")}))`, t: rt };
       }
       if (o.t.k === "stub" && o.t.name === "ESP" && (m === "deepSleep" || m === "restart" || m === "reset")) {
@@ -1342,28 +1343,54 @@
       else lines.push(`let ${js}=${code};`);
     }
 
+    // ---- the debugger's stops (a debug build only): before a statement, a test that costs one look-up while nothing
+    // is asked, and where the run halts, the names in reach with their values (read only then) ----
+    const dbgTypes = [], dbgTypeIx = new Map();
+    // a type as a sketch writes it (the board's own int: 16 bits on an AVR, 32 on an ESP)
+    const cname = t => (t.k === "int" ? (t.bits === 8 ? (t.sgn ? "char" : "byte") : (t.sgn ? "" : "unsigned ") + (t.bits === INT.bits ? "int" : t.bits === 16 ? "short" : t.bits === 32 ? "long" : "long long")) : t.k === "array" ? `${cname(t.of)}[${t.n === undefined ? "" : t.n}]` : tname(t));
+    const dbgType = t => {
+      const d = t.k === "int" ? { k: "i", n: cname(t), b: t.bits } : t.k === "float" ? { k: "f", n: cname(t) } : t.k === "bool" ? { k: "b", n: "bool" } : t.k === "string" ? { k: "s", n: "String" } : t.k === "cstr" ? { k: "s", n: "char*" }
+        : t.k === "array" ? { k: "a", n: cname(t), of: dbgType(t.of) } : t.k === "struct" ? { k: "o", n: t.name, f: t.fields.map(f => [f.name, dbgType(f.type)]) } : { k: "x", n: cname(t) };
+      const key = JSON.stringify(d); let ix = dbgTypeIx.get(key); if (ix === undefined) { ix = dbgTypes.length; dbgTypes.push(d); dbgTypeIx.set(key, ix); }
+      return ix;
+    };
+    const dbgVars = from => {
+      const seen = new Set(), out = [];
+      for (let i = scopes.length - 1; i >= from; i--) scopes[i].forEach((sym, name) => {
+        if (seen.has(name) || !sym.type || !sym.js || sym.type.k === "void" || (i === 0 && sym.cval !== undefined)) return;
+        seen.add(name); out.push(`[${JSON.stringify(name)},${dbgType(sym.type)},${sym.ref ? `${sym.js}.v` : sym.js}]`);
+      });
+      return out.join(",");
+    };
+    const stopLines = new Set();
+    let stopN = 0;
+    const stop = n => (debug && fn ? (stopLines.add(n.tok.line), `if($.dbg){$.v=()=>[${dbgVars(1)}];if($.chk(${n.tok.line},${stopN}))yield*$.halt(${n.tok.line},$.v,${stopN++});}`) : "");
+    // the end of a loop's pass, on the loop's own line: a step from the body's last line goes there, as the loop's
+    // condition is next (a breakpoint on the loop's line does not hold here: it holds where the loop starts)
+    const stopPass = n => (debug && fn ? `if($.dbg){$.v=()=>[${dbgVars(1)}];if($.chk(${n.tok.line},-1))yield*$.halt(${n.tok.line},$.v,-1);}` : "");
     // ---- statements ----
-    const tick = n => `$.l=${n.tok.line};$.t+=${C};`;
+    const tick = n => `${stop(n)}$.l=${n.tok.line};$.t+=${C};`;
     const CHECK = "if($.t>$.lim)yield;";
     function st(n, L) {
       switch (n.kind) {
         case "Empty": return;
         case "Block": scopes.push(new Map()); L.push("{"); n.body.forEach(q => st(q, L)); L.push("}"); scopes.pop(); return;
-        case "Vars": L.push(`$.l=${n.tok.line};`); n.decls.forEach(v => declVar(v, false, L)); return;
+        case "Vars": L.push(`${stop(n)}$.l=${n.tok.line};`); n.decls.forEach(v => declVar(v, false, L)); return;
         case "Expr": L.push(`${tick(n)}${ex(n.e).c};`); return;
         case "If": {
           L.push(dry ? `${tick(n)}if($.br(${brN++},${cond(ex(n.c), n.tok)})){` : `${tick(n)}if(${cond(ex(n.c), n.tok)}){`); scopes.push(new Map()); st(n.a, L); scopes.pop(); L.push("}");
           if (n.b) { L.push("else{"); scopes.push(new Map()); st(n.b, L); scopes.pop(); L.push("}"); }
           return;
         }
-        case "While": L.push(`$.l=${n.tok.line};while(${cond(ex(n.c), n.tok)}){${CHECK}$.t+=${C};`); scopes.push(new Map()); st(n.body, L); scopes.pop(); L.push("}"); return;
-        case "Do": { L.push(`do{${CHECK}$.t+=${C};`); scopes.push(new Map()); st(n.body, L); scopes.pop(); L.push(`}while(${cond(ex(n.c), n.tok)});`); return; }
+        case "While": L.push(`${stop(n)}$.l=${n.tok.line};while(${cond(ex(n.c), n.tok)}){${CHECK}$.t+=${C};`); scopes.push(new Map()); st(n.body, L); scopes.pop(); L.push(`${stopPass(n)}}`); return;
+        case "Do": { L.push(`${stop(n)}do{${CHECK}$.t+=${C};`); scopes.push(new Map()); st(n.body, L); scopes.pop(); L.push(`${stopPass(n)}}while(${cond(ex(n.c), n.tok)});`); return; }
         case "For": {
           scopes.push(new Map()); L.push("{");
           if (n.init) st(n.init, L);
+          if (!n.init) L.push(stop(n));
           L.push(`for(;${n.c ? cond(ex(n.c), n.tok) : "1"};${n.step ? ex(n.step).c : ""}){${CHECK}$.t+=${C};`);
           scopes.push(new Map()); st(n.body, L); scopes.pop();
-          L.push("}}"); scopes.pop(); return;
+          L.push(`${stopPass(n)}}}`); scopes.pop(); return;
         }
         case "Switch": {
           const d = ex(n.d); if (!isInt(d.t)) fail("switch needs an integer", n.tok);
@@ -1382,7 +1409,7 @@
         case "Continue": L.push("continue;"); return;
         case "Return": {
           if (n.e) { if (fn.ret.k === "void") fail(`${fn.name}() is void: it cannot return a value`, n.tok); L.push(`${tick(n)}return ${conv(ex(n.e), fn.ret, n.tok)};`); }
-          else L.push("return;");
+          else L.push(`${stop(n)}return;`);
           return;
         }
       }
@@ -1429,17 +1456,22 @@
         const L = [];
         d.body.body.forEach(q => st(q, L));
         scopes.pop();
-        fnSrc.push(`function* ${fd.js}(${fd.params.map(p => `v_${p.name}`).join(",")}){${fn.temps.length ? `let ${fn.temps.join(",")};` : ""}\n${L.join("\n")}\n${fd.ret.k === "void" ? "" : "return 0;"}}`);
+        const body = `${fn.temps.length ? `let ${fn.temps.join(",")};` : ""}\n${L.join("\n")}\n${fd.ret.k === "void" ? "" : "return 0;"}`;
+        // (a debug build keeps the calls' chain: the function's name and the line it was called from)
+        fnSrc.push(`function* ${fd.js}(${fd.params.map(p => `v_${p.name}`).join(",")}){${debug ? `$.fr.push([${JSON.stringify(fd.name)},$.l,++$.fc]);try{${body}}finally{$.fr.pop();$.v=null;}` : body}}`);
         fn = null;
       }
     });
     funcs.forEach((list, name) => list.forEach(fd => { if (!fd.defined) fd.undefinedProto = name; }));
     const need = name => { const l = funcs.get(name), fd = l && l.find(q => q.defined && q.params.length === 0); if (!fd) fail(`the sketch needs a ${name}() function: void ${name}() { … }`, { line: 1, col: 1 }); return fd.js; };
     const setup = need("setup"), loop = need("loop");
+    const dbgVars0 = () => { const out = []; scopes[0].forEach((sym, name) => { if (sym.type && sym.js && sym.type.k !== "void" && sym.cval === undefined && !sym.isConst) out.push(`[${JSON.stringify(name)},${dbgType(sym.type)},${sym.js}]`); }); return out.join(","); };
     // a prototype without a body, called: found when run; say so now
     funcs.forEach((list, name) => list.forEach(fd => { if (!fd.defined) fnSrc.push(`function* ${fd.js}(){throw $.err(${JSON.stringify(`${name}() is declared but has no body`)});}`); }));
     lastNames = { fns: Object.keys(BUILTIN).concat(Object.keys(SPECIAL)), later: Object.keys(LATER_FN), regs: Object.keys(REGS), classes: Object.fromEntries(Object.entries(LIBC).map(([k, v]) => [k, Object.keys(v.m).filter(m => !v.m[m].esp || esp || board.arch === "esp8266")])) };
-    return `"use strict";\n${globals.length ? `let ${globals.join(",")};\n` : ""}function* __init(){\n${initBody.join("\n")}\n}\n${fnSrc.join("\n")}\nreturn{init:__init,setup:${setup},loop:${loop},rtc:()=>({${rtcVars.map(v => `${v}:${v}`).join(",")}}),vect:{${vects.map(v => `${v[0]}:${v[1]}`).join(",")}}};`;
+    lastStops = [...stopLines].sort((x, y) => x - y);
+    const dbgG = debug ? dbgVars0() : "", dbgSrc = debug ? `dbg:{types:${JSON.stringify(dbgTypes)},globals:()=>[${dbgG}]},` : "";
+    return `"use strict";\n${globals.length ? `let ${globals.join(",")};\n` : ""}function* __init(){\n${initBody.join("\n")}\n}\n${fnSrc.join("\n")}\nreturn{init:__init,setup:${setup},loop:${loop},${dbgSrc}rtc:()=>({${rtcVars.map(v => `${v}:${v}`).join(",")}}),vect:{${vects.map(v => `${v[0]}:${v[1]}`).join(",")}}};`;
   }
 
   // ---------------------------------------------------------------------------
@@ -2293,6 +2325,40 @@
 
     const P = factory($);
     vect = P.vect || {};
+    /* ---- the debugger (a debug build: compile(code, board, { debug: true })) ----
+       $.dbg is null until the debugger is switched on; then every statement asks $.chk(line) whether to stop there:
+       at a breakpoint, or where a step ends. A stop is a yield like a wait, with run.halted set: the circuit's time
+       stands until go(). Interrupt routines run whole (they are not stopped in). */
+    $.dbg = null; $.fr = []; $.fc = 0; $.v = null;
+    // id: the statement's number in the sketch (-1: the end of a loop's pass, where only a step holds)
+    $.chk = (line, id) => {
+      const d = $.dbg; if (inIsr || run.halted) return false;
+      // here: the line the last stop (or the step's start) was at, in the same call of its function
+      const depth = $.fr.length, here = line === d.line && depth === d.depth && (depth ? $.fr[depth - 1][2] : 0) === d.call;
+      if (!here) d.fresh = false;
+      if (d.mode === "into" ? !here : d.mode === "over" ? depth < d.depth || (depth === d.depth && !here) : d.mode === "out" ? depth < d.depth : d.mode === "pause") return true;
+      if (id < 0 || !d.bps.has(line)) return false;
+      // (the statements after the stop's own on a breakpoint's line do not stop again; the same one in the next pass does)
+      if (here && d.fresh && id > d.sid) { d.sid = id; return false; }
+      return true;
+    };
+    $.halt = function* (line, vars, id) {
+      const d = $.dbg; d.line = line; d.depth = $.fr.length; d.call = d.depth ? $.fr[d.depth - 1][2] : 0; d.mode = "run"; d.sid = id < 0 ? Infinity : id;
+      $.l = line; run.halted = { line, vars }; yield;
+      d.fresh = true;
+    };
+    // a value as plain data for the Code tab: a number, a text, { a: [...], n } for an array, { o: { field: … } } for a struct
+    const dbgVal = (v, t, deep) => {
+      const T = P.dbg.types[t];
+      if (v === undefined || v === null) return null;
+      if (T.k === "i" || T.k === "f") return typeof v === "bigint" ? String(v) : +v;
+      if (T.k === "b") return !!v;
+      if (T.k === "s") return typeof v === "string" ? v : v && v.length !== undefined ? { s: Array.from(v.subarray ? v.subarray(0, 80) : v.slice(0, 80), c => (c ? String.fromCharCode(c & 255) : "\0")).join("").split("\0")[0] } : String(v);
+      if (T.k === "a") { const n = v.length || 0, max = deep > 1 ? 8 : 64, a = []; for (let i = 0; i < n && i < max; i++) a.push(dbgVal(v[i], T.of, deep + 1)); return { a, n }; }
+      if (T.k === "o") { const o = {}; T.f.forEach(([name, ft]) => { o[name] = deep > 3 ? null : dbgVal(v["m_" + name], ft, deep + 1); }); return { o }; }
+      return { x: T.n };
+    };
+    const dbgList = rows => rows.map(([name, t, v]) => { let val; try { val = dbgVal(v, t, 0); } catch (e) { val = null; } return { name, type: P.dbg.types[t].n, kind: P.dbg.types[t].k, of: P.dbg.types[t].of !== undefined ? P.dbg.types[P.dbg.types[t].of].k + (P.dbg.types[P.dbg.types[t].of].b || "") : undefined, bits: P.dbg.types[t].b, v: val }; });
     const fault = e => {
       if (!(e instanceof SketchError) && !(e instanceof RangeError)) throw e;
       run.error = { line: e.line || $.l, msg: e instanceof RangeError ? "the sketch calls itself without end (too deep a recursion)" : e.message };
@@ -2307,7 +2373,7 @@
       $, warnings: [], error: null, setupDone: false, serial: ser.out,
       // run from the circuit's time simT until the sketch has to wait: returns the time it waits for
       step(simT, quantum) {
-        if (run.error || run.reset) return Infinity;
+        if (run.error || run.reset || run.halted) return Infinity;
         $.simT = simT; if ($.t < simT) $.t = simT;
         $.lim = simT + quantum; $.act = false;
         try { main.next(); } catch (e) { fault(e); return Infinity; }
@@ -2316,7 +2382,7 @@
       // an accepted time t of the circuit: the watched pins' edges, the timers due, then the routines they call.
       // True when the main sketch has to go on now (the edge its pulseIn() waited for).
       poll(t) {
-        if (run.error || run.reset) return false;
+        if (run.error || run.reset || run.halted) return false;
         let wake = false;
         try {
           watch.forEach((was, k) => {
@@ -2357,6 +2423,28 @@
         return out;
       },
       get line() { return $.l; }, get loops() { return $.loops; }, get active() { return $.act; },
+      // the debugger. halted: { line } while the sketch stands at a statement.
+      halted: null,
+      get canDebug() { return !!P.dbg; },
+      // breakpoints: the lines to stop at (switches the debugger on)
+      breakpoints(lines) { if (!P.dbg) return false; if (!$.dbg) $.dbg = { bps: new Set(), mode: "run", line: 0, depth: 0, call: 0, fresh: false, sid: Infinity }; $.dbg.bps = new Set(lines || []); return true; },
+      // go on from a stop (or set how the run stops next): "run" to the next breakpoint, "into" / "over" / "out" a step
+      // from where the sketch is, "pause" at the next statement
+      go(mode) {
+        if (!P.dbg) return false; if (!$.dbg) run.breakpoints([]);
+        const d = $.dbg; if (!run.halted) { d.line = $.l; d.depth = $.fr.length; d.call = d.depth ? $.fr[d.depth - 1][2] : 0; d.fresh = false; d.sid = Infinity; }
+        d.mode = mode || "run"; run.halted = null; return true;
+      },
+      // where the sketch is and what its variables hold: the calls' chain (innermost last), the names in reach of the
+      // statement it stands at (only at a stop), the globals
+      debugState() {
+        if (!P.dbg) return null;
+        const h = run.halted, fr = $.fr.map(f => ({ fn: f[0], from: f[1] }));
+        let locals = null, globals = [];
+        try { if (h) locals = dbgList(h.vars()); else if ($.v) locals = dbgList($.v()); } catch (e) { locals = null; }
+        try { globals = dbgList(P.dbg.globals()); } catch (e) { /* a global read before its line of the start-up ran */ }
+        return { line: h ? h.line : $.l, at: !!h, stack: fr, fn: fr.length ? fr[fr.length - 1].fn : run.setupDone ? "loop" : "setup", locals, globals, t: $.t };
+      },
       // bytes for a port; true when the sketch was waiting in a read of that port (readStringUntil, parseInt): it
       // goes on at t. A sketch in a delay() is left to finish it, as on the real board
       // a browser's request to the sketch's web server at the sketch's time t (mcu-libs.js net): false when it
@@ -2378,7 +2466,7 @@
   // compile(code, board): board from mcu-boards.js (its widths, constants, costs and pins)
   const cache = new Map();
   function compile(code, board, opts) {
-    const dry = !!(opts && opts.dry), key = (dry ? "dry " : "") + board.id + "\n" + code, hit = cache.get(key);
+    const dry = !!(opts && opts.dry), debug = !!(opts && opts.debug), key = (dry ? "dry " : debug ? "dbg " : "") + board.id + "\n" + code, hit = cache.get(key);
     if (hit) return hit;
     const warnings = [];
     let res;
@@ -2433,9 +2521,9 @@
       }
       const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
-      const js = generate(ast, board, stubNames, dry);
+      const js = generate(ast, board, stubNames, dry, debug);
       const factory = new Function("$", js);
-      res = { ok: true, errors: [], warnings, js, names: lastNames, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };
+      res = { ok: true, errors: [], warnings, js, debug, stops: debug ? lastStops : null, names: lastNames, start: (host, opts) => makeRun(factory, board, host, Object.assign({ quiet: new Set([...stubNames.objects, ...stubNames.classes]) }, opts)) };
     } catch (e) {
       if (!(e instanceof SketchError)) throw e;
       res = { ok: false, errors: [{ line: e.line, col: e.col, msg: e.message }], warnings };

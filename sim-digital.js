@@ -610,7 +610,7 @@
       // what the sketch printed before this reset stays in the run's serial output
       if (m.run && m.run.serial.length) m.past = (m.past || []).concat(m.run.serial.map(q => ({ t: q.t + m.off, s: q.s })));
       if (m.run) { const w = m.run.web(m.t - m.off); if (w && w.log.length) m.webPast = (m.webPast || []).concat(webLog(m, w)); }
-      m.boot = undefined;
+      m.boot = undefined; m.frozen = false;
       m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = []; m.webq = [];
       m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.touched = false; pinSet(m, p, Z, 0, t); });
     }
@@ -762,6 +762,8 @@
         if (m.boot === undefined) { m.boot = bootCheck(m); if (m.doubt === undefined) m.doubt = m.boot ? "" : bootDoubt(m); }
         if (m.boot) return;
         m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.busy = 0; u.sent = 0; u.next = null; u.wire = 0; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
+        if (m.bps && m.run.canDebug) { m.run.breakpoints(m.bps); if (m.dbgGo) m.run.go(m.dbgGo); }
+        m.dbgGo = "";
       }
       const run = m.run, after = w => (w === Infinity ? Infinity : Math.max(w + m.off, t * (1 + 1e-12) + 1e-12));
       // the bytes another board sent that are through the wire by now
@@ -771,8 +773,9 @@
       if (!sim.steered && !m.asked && run.web) { const w = run.web(t - m.off); if (w && w.listening && w.up) { m.asked = true; m.webq.push({ due: t + 0.2, q: { id: "auto", method: "GET", url: "/" } }); } }
       while (m.webq.length && m.webq[0].due <= t + eps(t)) run.http(m.webq.shift().q, t - m.off);
       // interrupts first: the edges of the watched pins, the timers due; an edge a pulseIn() waited for wakes the sketch
-      if (run.poll(t - m.off)) m.soft = t;
-      if (t >= m.soft - eps(t)) {
+      // (a board the debugger paused: its sketch and its interrupts stand, the pins hold)
+      if (!m.frozen && run.poll(t - m.off)) m.soft = t;
+      if (!m.frozen && t >= m.soft - eps(t)) {
         const w = run.step(t - m.off, m.q);
         m.q = run.active ? Q_MIN : Math.min(run.fast ? Q_IRQ : Q_MAX, m.q * 2);
         m.soft = after(w);
@@ -875,6 +878,34 @@
     };
     // the time the engine should step to next for a sketch (its wake): no corner, only a landing
     sim.softTime = t => { let s = Infinity; mcus.forEach(m => { if (m.soft > t && m.soft < s) s = m.soft; if (m.alarm > t && m.alarm < s) s = m.alarm; }); return s; };
+    // ---- the debugger (a live run) ----
+    // The boards' sketches as debug builds (mcu-sketch.js: a stop before every statement); asked before the run starts.
+    sim.debugBuild = () => mcus.forEach(m => {
+      if (m.run || !m.comp.ok || m.comp.debug) return;
+      const c = root.McuSketch.compile(String(m.e.code || ""), m.board, { debug: true });
+      if (c.ok) m.comp = c;
+    });
+    // a sketch stands at a stop (a breakpoint, a step's end) or its board is paused: the circuit's time stands with it
+    sim.isHalted = () => { let h = false; mcus.forEach(m => { if (m.frozen || (m.run && m.run.halted)) h = true; }); return h; };
+    // the debugger's hand on a board: { bps: [line…] } its breakpoints (kept over a reset); { go: "pause" } stands
+    // where it is (in a delay too); { go: "run" | "into" | "over" | "out" } goes on, to the next breakpoint or by a step
+    sim.mcuDebug = (id, cmd) => {
+      const m = mcus.get(id); if (!m || !m.comp.debug) return false;
+      if (cmd.bps) { m.bps = cmd.bps.map(Number).filter(l => l > 0); if (m.run) m.run.breakpoints(m.bps); }
+      // (asked of a sketch that has not started yet, a pause or a step holds at its first statement)
+      if (cmd.go && !m.run) { if (!m.bps) m.bps = []; m.dbgGo = cmd.go === "run" ? "" : cmd.go; }
+      else if (cmd.go === "pause") { if (!m.bps) m.bps = []; if (!m.run.halted) { m.run.breakpoints(m.bps); m.frozen = true; } }
+      else if (cmd.go) { if (!m.bps) m.bps = []; m.frozen = false; if (m.run) { m.run.go(cmd.go); if (m.soft === Infinity || m.soft <= m.t) m.soft = m.t * (1 + 1e-12) + 1e-9; } }
+      return true;
+    };
+    // where a board's sketch is and what its variables hold, once its debugger was used (times as the circuit's)
+    function mcuDebugState(m) {
+      const run = m.run;
+      if (!m.comp.debug || !m.bps) return null;
+      if (!run) return { on: false, halted: false, line: 0, at: false, stack: [], fn: "", locals: null, globals: [], bps: m.bps.slice() };
+      const d = run.debugState();
+      return Object.assign(d, { on: true, halted: !!(run.halted || m.frozen), paused: !!m.frozen && !run.halted, t: m.t, bps: m.bps.slice() });
+    }
     // what each board did: its serial output, an error with its line, warnings, the pins it drove
     sim.mcuReport = () => {
       const out = {};
@@ -888,7 +919,7 @@
           board: m.board.id, ok: c.ok, errors: c.errors, warnings,
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
-          line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
+          debug: mcuDebugState(m), line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
           buses: busReport(m), web: webReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
           pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
         };
