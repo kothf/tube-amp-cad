@@ -179,6 +179,19 @@
       if (a || b) return { type: "tube", params, pinOf: a || b, extra: [], sec: twin ? (a ? ".1" : ".2") : "" };
       return null;
     }
+    // a board or a controller chip of KiCad's own libraries that the app has (McuBoards.KICAD): the board itself, each
+    // of KiCad's pins on the board's pin of that pad (labels: joined by net labels, the two symbols' pins lie apart)
+    const KB = (root.McuBoards || {}).KICAD, BCm = root.BoardCore;
+    if (KB && BCm && single) {
+      const full = s.libId.toUpperCase(), alias = { "ESP32-WROOM-32": "wroom32e", "ESP32-WROOM-32D": "wroom32e", "ESP32-WROOM-32U": "wroom32e", "ESP32-WROOM-32UE": "wroom32e", "ATMEGA328P-PU": "atmega328p", "ATMEGA328-P": "atmega328p", "ATMEGA328-PU": "atmega328p", "ATTINY85-20PU": "attiny85", "ATTINY85V-10PU": "attiny85", "ATTINY85V-10P": "attiny85" };
+      const id = (Object.entries(KB).find(([, k]) => k.sym.toUpperCase() === full) || [])[0] || ((lib === "RF_MODULE" || /^MCU_MICROCHIP_AT/.test(lib)) && alias[name]) || "";
+      if (id) {
+        const k = KB[id], own = BCm.footprint(k.own), c = { params: Object.assign({}, L.LIB.mcu.defaults, { board: id }), label: "X" }, want = new Set(L.LIB.mcu.pins(c).map(p => p.id)), pinOf = {};
+        own.pads.forEach(pd => { const num = String(k.pad ? k.pad(+pd.num) : pd.num); if (want.has(pd.name) && pins.some(q => q.num === num)) pinOf[num] = pd.name; });
+        const m = out("mcu", { board: id }, pinOf, { labels: true, extraOk: true });
+        if (m && m.extra.length <= 2) return m;      // (a pin KiCad's symbol leaves out stays free)
+      }
+    }
     // a library of the project's own may call anything R or D: there the value has to read as one
     const std = lib === "DEVICE" || lib === "DIODE" || lib === "LED" || /^TRANSISTOR/.test(lib), num = engValue(value);
     if (two && !/NETWORK|PACK|ARRAY|POT|VAR|TRIM|THERM|PHOTO|FUSE|SHUNT/.test(name) && ((std || num) && /^R(_|$)|^RESISTOR/.test(name) || (prefix === "R" && num))) {
@@ -437,6 +450,7 @@
         };
         const dropped = [];        // pins of a unit the app has no part for here: what hangs on them alone goes too
         const pinPts = [];         // where KiCad's pins are, for the wires that only pass them
+        const boards = [], labelPts = [];      // boards of KiCad's library: their net labels wait for the wires
         S.symbols.forEach(sym => {
           const lib = S.libs.get(sym.libName || sym.libId);
           if (!lib) { note(`Symbol ${sym.props.Reference || sym.libId} has no drawing in the file (${sym.libId}): left out.`); return; }
@@ -480,6 +494,30 @@
           const heater = !!(m && m.drop);
           if (heater) note("A valve's heater unit is kept as KiCad draws it (VL1.H): the board wires these heaters as the sheet has them, not from its own heater supply.");
           if (m && m.connect) { pins.forEach(p => { const [x, y] = at(p.x, p.y); conn(`${ref}/${m.connect[p.num]}`, x, y, 0); }); return; }
+          if (m && m.labels) {
+            // a board: the app's own symbol in the middle of KiCad's, and a net label of one name (A1.D13) on each pin
+            // of KiCad's that something is joined to and on the board's pin it stands for
+            const def = L.LIB[m.type], [x0, y0] = at(0, 0), c = addComp(m.type, x0, y0, 0, Object.assign({}, m.params), ref);
+            const mine = new Map(def.pins({ params: Object.assign({}, def.defaults, c.params), label: ref }).map(q => [q.id, q]));
+            const kp = pins.filter(q => m.pinOf[q.num]).map(q => ({ pid: m.pinOf[q.num], at: at(q.x, q.y) }));
+            boards.push(nameAt => {
+              const k2 = (x, y) => x + "," + y, count = new Map(); pinPts.forEach(q => count.set(k2(q[0], q[1]), (count.get(k2(q[0], q[1])) || 0) + 1));
+              const joined = ([x, y]) => count.get(k2(x, y)) > 1 || W.some(w => (w[0] === x && w[1] === y) || (w[2] === x && w[3] === y) || (w[1] === w[3] && w[1] === y && x > Math.min(w[0], w[2]) && x < Math.max(w[0], w[2])) || (w[0] === w[2] && w[0] === x && y > Math.min(w[1], w[3]) && y < Math.max(w[1], w[3])))
+                || labelPts.some(l => l[0] === x && l[1] === y);
+              // the board's pin takes the name the KiCad wire has already (its own net label); else a name of its own on both
+              const names = new Map();
+              kp.forEach(q => {
+                if (!joined(q.at)) return;
+                const has = nameAt(q.at[0], q.at[1]);
+                if (!names.has(q.pid)) names.set(q.pid, has || `${ref}.${q.pid}`);
+                if (has !== names.get(q.pid)) { addComp("netlabel", q.at[0], q.at[1], q.at[0] < x0 ? 2 : 0, { name: names.get(q.pid) }); report.labels++; }
+              });
+              names.forEach((nm, pid) => { const q = mine.get(pid); addComp("netlabel", x0 + q.x, y0 + q.y, q.x < 0 ? 2 : 0, { name: nm }); });
+            });
+            note("A board from KiCad's own library (an Arduino, an ESP32 module, a controller chip) is the app's board here, ready for a sketch: each of its pins is joined to KiCad's wire by a net label of the wire's name (or of a name of its own, A1.D13).");
+            refPart(ref, { comp: c, pinOf: m.pinOf, kept: false }); report.own++; report.pinMaps.push([ref, c.id, m.pinOf]);
+            return;
+          }
           if (m && !heater) {
             const def = L.LIB[m.type], params = Object.assign({}, m.params), unknown = params._unknown; delete params._unknown;
             const full = Object.assign({}, def.defaults, params), targets = {};
@@ -551,6 +589,7 @@
           labels.forEach(l => { if (pinsAt.has(k2(l.X, l.Y))) l.gone = true; });
           for (let i = W.length - 1; i >= 0; i--) if (gone.has(i)) W.splice(i, 1);
         }
+        labels.forEach(l => labelPts.push([l.X, l.Y]));
         W.forEach(w => wire(w[0], w[1], w[2], w[3]));
         report.wires += W.length;
         labels.forEach(l => {
@@ -571,6 +610,17 @@
           const ci = I.childOf.get(sh.uuid);
           if (ci !== undefined) sh.pins.forEach(p => { if (vector(p.name)) return; const [x, y] = to(p.x, p.y), rot = Math.abs(p.x - sh.x) < 0.01 ? 0 : Math.abs(p.x - sh.x - sh.w) < 0.01 ? 2 : Math.abs(p.y - sh.y) < 0.01 ? 1 : 3; conn(nameOf(LK(ci, p.name)), x, y, rot); });
         });
+        // boards of KiCad's own library: their pins' labels, now that the sheet's wires and labels are in
+        if (boards.length) {
+          const par = new Map(), k2 = (x, y) => x + "," + y, find = k => { if (!par.has(k)) par.set(k, k); let r = k; while (par.get(r) !== r) r = par.get(r); par.set(k, r); return r; };
+          W.forEach(w => par.set(find(k2(w[0], w[1])), find(k2(w[2], w[3]))));
+          const inside = (w, x, y) => (w[1] === w[3] ? y === w[1] && x > Math.min(w[0], w[2]) && x < Math.max(w[0], w[2]) : x === w[0] && y > Math.min(w[1], w[3]) && y < Math.max(w[1], w[3]));
+          W.forEach(w => W.forEach(v => { [[w[0], w[1]], [w[2], w[3]]].forEach(([x, y]) => { if (inside(v, x, y)) par.set(find(k2(x, y)), find(k2(v[0], v[1]))); }); }));
+          // the name of a net label of the sheet's own on the wires that reach a point, if there is one
+          const named = new Map(); comps.forEach(c => { if (c.type === "netlabel" && c.params.name) { let k = k2(c.x, c.y); const on = W.find(w => inside(w, c.x, c.y)); if (on) k = k2(on[0], on[1]); if (!named.has(find(k))) named.set(find(k), c.params.name); } });
+          const nameAt = (x, y) => { let k = k2(x, y); const on = W.find(w => inside(w, x, y)); if (on) k = k2(on[0], on[1]); return named.get(find(k)) || ""; };
+          boards.forEach(f => f(nameAt));
+        }
         S.texts.forEach(t => { const [x, y] = to(t.x, t.y), h = own ? String(Math.round(t.size / (0.254 * 0.72))) : t.size * U >= 17 ? "20" : t.size * U >= 13 ? "14" : "12"; String(t.text).split(/\r?\n/).forEach((ln, k) => { if (ln.trim()) addComp("note", x, y + k * (+h + 4), 0, { text: ln, size: h }); }); });
         // the buses as the app's own (drawn, joining nothing: their signals are joined by name, as
         // the labels on their wires say), one per group of touching segments, named by its bus label
@@ -842,7 +892,21 @@
       const bp = { ref: f.ref, x: X(f.x), y: Y(f.y), rot: (((B ? -k : k) % 4) + 4) % 4, side: B ? "B" : "F" };
       // this app's own footprint by its name, else the footprint as the board file has it
       const lib = f.lib.split(":").pop(), mine = /^TubeAmpCAD:/.test(f.lib) && [lib, lib.replace(/_[a-z]+[\d.]+(_[a-z]+[\d.]+)*$/, "")].find(nm => BC.footprint(nm));
+      // a board KiCad's own libraries have (this app's export names its footprint so, and a KiCad project may use it):
+      // the app's own footprint, turned and put so that every pad lies on the file's pad of KiCad's number for it
+      const kb = members.length === 1 && members[0].type === "mcu" && ((root.McuBoards || {}).KICAD || {})[(members[0].params || {}).board], ownFit = kb && !mine ? (() => {
+        const own = BC.footprint(kb.own), ka = f.a * Math.PI / 180, abs = new Map();
+        copper.forEach(p => { if (!abs.has(p.num)) abs.set(p.num, []); abs.get(p.num).push([X(f.x + p.x * Math.cos(ka) + p.y * Math.sin(ka)), Y(f.y - p.x * Math.sin(ka) + p.y * Math.cos(ka))]); });
+        const num = q => String(kb.pad ? kb.pad(+q.num) : q.num), p1 = own.pads[0], a1 = (abs.get(num(p1)) || [])[0];
+        if (!a1 || own.pads.some(q => !abs.has(num(q)))) return null;
+        for (let rot = 0; rot < 4; rot++) {
+          const o1 = BC.place([p1.x, p1.y], { x: 0, y: 0, rot, side: bp.side }), at = { x: r4(a1[0] - o1[0]), y: r4(a1[1] - o1[1]), rot, side: bp.side };
+          if (own.pads.every(q => { const [x, y] = BC.place([q.x, q.y], at); return abs.get(num(q)).some(a => Math.hypot(a[0] - x, a[1] - y) < 0.06); })) return at;
+        }
+        return null;
+      })() : null;
       if (mine && list.every(e => e.own)) bp.fp = mine;
+      else if (ownFit) Object.assign(bp, ownFit, { fp: kb.own });
       else {
         let nm = "KICAD:" + lib; const d = fpData(f, nm);
         for (let i = 2; board.footprints[nm] && !sameFp(board.footprints[nm], d); i++) nm = `KICAD:${lib}#${i}`;

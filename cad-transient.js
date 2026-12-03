@@ -147,6 +147,8 @@
       if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
       const options = { tStop, tStart, maxStep: maxStep || undefined, uic: opts.start === "zero", ic, currents: true, budgetMs: 300000 };
       if (script) options.events = script.events;
+      // (how this run was started, for the SPICE export of what a board's pins did in it)
+      TR.ran = { uic: !!options.uic, ic, script: !!script };
       const done = result => {
         if (TR.seq !== seq) return;
         job = null; TR.job = null;

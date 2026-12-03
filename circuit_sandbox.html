@@ -940,7 +940,7 @@
         <button class="menu-item" data-ico="new" role="menuitem" id="btn-new">New…<kbd>with frame</kbd></button>
         <button class="menu-item" data-ico="sheet" role="menuitem" id="btn-add-sheet">Add sheet…<kbd>next sheet</kbd></button>
         <button class="menu-item" data-ico="open" role="menuitem" id="btn-open">Open…<kbd>Ctrl+O</kbd></button>
-        <button class="menu-item" data-ico="chip" role="menuitem" id="btn-kicad-open" title="Open a KiCad schematic and board as a circuit: select the project's .kicad_sch files and its .kicad_pcb together (Ctrl+click), or a ZIP of the project's folder. Symbols the app has parts for become those parts and simulate; the others are kept as KiCad draws them">Open KiCad project…<kbd>.kicad_sch / _pcb</kbd></button>
+        <button class="menu-item" data-ico="chip" role="menuitem" id="btn-kicad-open" title="Open a KiCad schematic and board as a circuit: select the project's .kicad_sch files and its .kicad_pcb together (Ctrl+click), or a ZIP of the project's folder. Symbols the app has parts for become those parts and simulate (an Arduino or an ESP32 module of KiCad's library becomes the app's board, ready for a sketch); the others are kept as KiCad draws them">Open KiCad project…<kbd>.kicad_sch / _pcb</kbd></button>
         <button class="menu-item" data-ico="chip" role="menuitem" id="btn-ltspice-open" title="Open an LTspice schematic (.asc) as a circuit; select its own .asy symbols and model files with it (Ctrl+click), if it has any. Resistors, capacitors, inductors, diodes, transistors and sources become the app's parts and simulate; a model written in the schematic is used as written; LTspice's own ICs are kept as boxes with their pins">Open LTspice schematic…<kbd>.asc</kbd></button>
         <button class="menu-item" data-ico="save" role="menuitem" id="btn-save">Save<kbd>Ctrl+S</kbd></button>
         <button class="menu-item" data-ico="save-as" role="menuitem" id="btn-save-as">Save as…<kbd>Ctrl+Shift+S</kbd></button>
@@ -957,8 +957,8 @@
         <button class="menu-item" data-ico="pdf" role="menuitem" id="btn-pdf">Save as PDF<kbd>all sheets</kbd></button>
         <button class="menu-item" data-ico="export" role="menuitem" id="btn-export">Export sheet…<kbd>PDF / PNG</kbd></button>
         <button class="menu-item" data-ico="image" role="menuitem" id="btn-png">Export PNG…<kbd>image</kbd></button>
-        <button class="menu-item" data-ico="chip" role="menuitem" id="btn-kicad" title="The schematic, the board (when its parts are placed) and a project file with the net classes, as a ZIP for KiCad 7 or later">Export KiCad project<kbd>.kicad_sch / _pcb</kbd></button>
-        <button class="menu-item" data-ico="netlist" role="menuitem" id="btn-spice">Export SPICE netlist…<kbd>LTspice</kbd></button>
+        <button class="menu-item" data-ico="chip" role="menuitem" id="btn-kicad" title="The schematic, the board (when its parts are placed) and a project file with the net classes, as a ZIP for KiCad 7 or later. A microcontroller board goes out under KiCad's own symbol and footprint names where KiCad has it, with its sketch in the ZIP">Export KiCad project<kbd>.kicad_sch / _pcb</kbd></button>
+        <button class="menu-item" data-ico="netlist" role="menuitem" id="btn-spice" title="The circuit as a netlist for LTspice or ngspice. A microcontroller board's pins are written as they were in the last Analyze ▾ Transient run (SPICE cannot run a sketch): run it first">Export SPICE netlist…<kbd>LTspice</kbd></button>
       </div>
     </div>
     <div class="menu" id="view-menu">
@@ -1670,6 +1670,7 @@
   <div class="modal" id="spice-modal" hidden>
     <div class="modal-box">
       <div class="insp-title">SPICE netlist (LTspice)</div>
+      <div class="bom-empty tol-note" id="spice-note" role="status" hidden></div>
       <textarea id="spice-text" spellcheck="false" readonly></textarea>
       <div class="modal-actions">
         <button class="btn" id="btn-spice-copy">Copy</button>

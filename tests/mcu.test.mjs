@@ -750,3 +750,78 @@ test("round() of a variable, the compiler's own texts, and a text plus a number 
   assert.deepEqual(lines(r).map(s => s.trim()), ["point =", "", "Zero point = 5"]);
   assert.ok(r.warnings.some(w => /does not join them in C\+\+/.test(w)), "the note says what C++ does with it");
 });
+
+// ---- the SPICE export of a board (mcu-boards.js spice): the pins as what they did in a transient ----
+// a PWL source's value at t, from the netlist's text
+function pwlAt(lines, name, t) {
+  const text = lines.join("\n"), m = new RegExp(`^V${name} \\S+ 0 (?:DC (\\S+)|PWL\\(([^)]*)\\))`, "m").exec(text);
+  assert.ok(m, `no source ${name} in\n${text}`);
+  if (m[1] !== undefined) return +m[1];
+  const q = m[2].replace(/\n\+/g, " ").trim().split(/\s+/).map(Number); let v = q[1];
+  for (let k = 0; k + 3 < q.length; k += 2) { if (t >= q[k + 2]) { v = q[k + 3]; continue; } if (t > q[k]) v = q[k + 1] + (q[k + 3] - q[k + 1]) * (t - q[k]) / (q[k + 2] - q[k]); break; }
+  return v;
+}
+test("a transient keeps what each wired pin drove, and the SPICE export writes it as PWL sources", () => {
+  // D13 blinks, D4 is an open-drain line (an output pulling low, then let go), D2 has its pull-up, A0 is only read
+  const code = "void setup() { pinMode(13, OUTPUT); pinMode(2, INPUT_PULLUP); digitalWrite(4, LOW); } void loop() { digitalWrite(13, HIGH); pinMode(4, OUTPUT); delay(1); digitalWrite(13, LOW); pinMode(4, INPUT); analogRead(A0); delay(1); }";
+  const nl = uno(code, ["D13", "D4", "D2", "A0"], [2, 3, 4, 5], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e3 }, { id: "R2", kind: "R", nodes: [1, 3], r: 4700 }, { id: "R3", kind: "R", nodes: [4, 0], r: 1e5 }, { id: "R4", kind: "R", nodes: [5, 0], r: 1e4 }], 6);
+  const r = E.transient(nl, { tStop: 0.0061 });
+  assert.ok(r.ok, r.error);
+  const dr = r.mcu.U1.drive, el = B.get("uno").elec;
+  assert.deepEqual(Object.keys(dr).sort(), ["A0", "D13", "D2", "D4"], "one record per wired pin");
+  assert.deepEqual(dr.D13[0], [0, 0, 0, 0, 0], "an input while the board starts");
+  assert.ok(dr.D13.length >= 7 && dr.D13.every((q, k) => !k || q[0] > dr.D13[k - 1][0]), "its changes in time's order");
+  const last = dr.D13[dr.D13.length - 1];
+  near(last[3] + last[4], 1 / el.rout, 1e-12, "an output: its two conductances add up to its output resistance");
+  assert.ok(dr.D4.some(q => q[4] > 0) && dr.D4.some((q, k) => k && q[3] === 0 && q[4] === 0), "D4 pulls low and lets go");
+  assert.deepEqual(dr.D2[dr.D2.length - 1].slice(3), [1 / el.rpu, 0], "D2 ends as its pull-up");
+  assert.deepEqual(dr.A0, [[0, 0, 0, 0, 0]], "an input never drives");
+  assert.deepEqual(r.mcu.U1.driveFull, {});
+  // a live run keeps no record
+  const live = E.transientLive(nl, { tStop: 1 }); live.run(0.002);
+  assert.equal(live.take().mcu.U1.drive, null);
+
+  const e = nl.elements.find(x => x.kind === "MCU"), nn = n => (n ? "N" + n : "0");
+  const sp = B.spice(e, { id: "U1", nn, drive: dr, full: r.mcu.U1.driveFull, tStop: r.tStop }), text = sp.lines.join("\n");
+  assert.equal(sp.how, "tran");
+  assert.match(sp.lines[0], /^\* U1: a microcontroller board \(Arduino UNO R3\)\. SPICE cannot run its sketch.*in the last transient run \(0\.0061 s\)/);
+  assert.match(text, /D13 output from \S+ s \(an input before\), \d+ changes; D4 input and output in turn, \d+ changes; D2 input, its pull resistor on from \S+ s; A0 input/);
+  // every wired pin has its leakage; the output's current comes out of the supply (N1) and goes to ground
+  ["D13", "D4", "D2", "A0"].forEach((k, i) => assert.match(text, new RegExp(`^RU1_${k}_lk N${2 + i} 0 100000000$`, "m")));
+  assert.match(text, /^BU1_D13_h N1 N2 I=V\(U1_D13_s\)\*V\(U1_D13_g\)\*V\(N1,N2\)$/m);
+  assert.match(text, /^BU1_D13_l N2 0 I=\(1-V\(U1_D13_s\)\)\*V\(U1_D13_g\)\*V\(N2,0\)$/m);
+  assert.ok(!/U1_A0_s/.test(text), "an input is its leakage alone");
+  // the sources say what the simulator's own stamp was: gh = s·g, gl = (1 − s)·g, at times away from the edges
+  for (const t of [0.0005, 0.0015, 0.0025, 0.0045, 0.006]) {
+    for (const k of ["D13", "D4", "D2"]) {
+      let q = dr[k][0]; dr[k].forEach(x => { if (x[0] <= t) q = x; });
+      const s = pwlAt(sp.lines, `U1_${k}_s`, t), g = pwlAt(sp.lines, `U1_${k}_g`, t);
+      near(s * g, q[3], 1e-9, `${k} to the supply at ${t}`); near((1 - s) * g, q[4], 1e-9, `${k} to ground at ${t}`);
+    }
+  }
+  // ngspice drops a PWL corner closer to the last than 5e-5 of its largest step: the corners are an edge time apart or more
+  const times = /^VU1_D13_s \S+ 0 PWL\(([^)]*)\)/m.exec(text)[1].replace(/\n\+/g, " ").trim().split(/\s+/).filter((_, k) => k % 2 === 0).map(Number);
+  assert.ok(times.every((t, k) => !k || t - times[k - 1] >= el.edge * 0.999), "no two corners closer than the edge time");
+  assert.ok(sp.maxStep * 5e-5 < el.edge, "and the largest step keeps ngspice's corners apart");
+});
+
+test("with no transient the SPICE export has the pins as after setup(): levels, pull-ups, PWM as a square wave", () => {
+  const code = "void setup() { pinMode(13, OUTPUT); digitalWrite(13, HIGH); pinMode(2, INPUT_PULLUP); analogWrite(9, 64); pinMode(7, OUTPUT); } void loop() { }";
+  const nl = uno(code, ["D13", "D2", "D9", "D7", "A0"], [2, 3, 4, 5, 6], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e3 }, { id: "R2", kind: "R", nodes: [3, 0], r: 1e5 }, { id: "R3", kind: "R", nodes: [4, 0], r: 1e4 }, { id: "R4", kind: "R", nodes: [5, 0], r: 1e4 }, { id: "R5", kind: "R", nodes: [6, 0], r: 1e4 }], 7);
+  const r = E.simulate(nl, { freq: 1000 });
+  assert.ok(r.ok !== false && r.mcu && r.mcu.U1, "the operating point reports the board");
+  const e = nl.elements.find(x => x.kind === "MCU"), nn = n => (n ? "N" + n : "0");
+  const sp = B.spice(e, { id: "U1", nn, pins: r.mcu.U1.pins }), text = sp.lines.join("\n");
+  assert.equal(sp.how, "op");
+  assert.match(sp.lines[0], /after setup\(\) \(no transient run to take it from\).*run Analyze > Transient first and export again/);
+  assert.match(text, /D13 output high; D2 input with its pull-up; D9 PWM 490\.196 Hz at 25\.098 %; D7 output low; A0 input/);
+  assert.match(text, /^VU1_D13_s U1_D13_s 0 DC 1\nBU1_D13_h N1 N2 I=V\(U1_D13_s\)\*0\.04\*V\(N1,N2\)\nBU1_D13_l N2 0 I=\(1-V\(U1_D13_s\)\)\*0\.04\*V\(N2,0\)$/m);
+  assert.match(text, /^RU1_D2_pu N1 N3 35000$/m);
+  assert.match(text, /^VU1_D9_s U1_D9_s 0 PULSE\(0 1 0 2e-8 2e-8 0\.00051198 0\.00204\)$/m);
+  // nothing simulated: the pins are inputs, as in reset
+  const none = B.spice(e, { id: "U1", nn });
+  assert.equal(none.how, "none");
+  assert.match(none.lines[0], /nothing yet \(no simulation to take it from\)/);
+  assert.equal(none.lines.filter(l => /^[VB]/.test(l)).length, 0);
+  assert.equal(none.lines.filter(l => /_lk /.test(l)).length, 5);
+});

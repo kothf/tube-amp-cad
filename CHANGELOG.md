@@ -6,6 +6,33 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.314.0] - 2026-12-03
+
+### Added
+- **Boards in the KiCad export.** A microcontroller board goes out under KiCad's own symbol and footprint names
+  where KiCad's libraries have it: the Nano as `MCU_Module:Arduino_Nano_v3.x` on `Module:Arduino_Nano`, the D1 mini
+  as `WeMos_D1_mini`, the ESP32-WROOM-32E as `RF_Module:ESP32-WROOM-32E`, the bare ATmega328P and ATtiny85 on
+  `Package_DIP`'s DIP-28 and DIP-8, with KiCad's pad numbers and the footprint's origin at pad 1, so KiCad's own
+  symbol, footprint and 3D model take their place with Update from Library. The UNO and the Leonardo take KiCad's
+  symbol names and keep the app's footprint (KiCad's is drawn for a board mounted face down). Each board's sketch is
+  in the ZIP as `sketches/A1/A1.ino`. KiCad 7.0.11 opens all of it: its netlist joins the pads the board joins.
+- **KiCad's boards open as boards.** A KiCad project with an Arduino UNO, Leonardo, Nano, a Wemos D1 mini, an
+  ESP32-WROOM-32 module, an ATmega328P or an ATtiny85 from KiCad's own libraries opens with the app's board in the
+  symbol's place, each wired pin joined to KiCad's wire by a net label, and the app's own footprint on the board:
+  paste a sketch and it runs.
+- **Boards in the SPICE export.** SPICE cannot run a sketch, so each wired pin is written as what it did in the last
+  Analyze ▾ Transient run: an output as a PWL source of its level behind its output resistance, fed from the
+  board's supply; an input as its load; a pin that is each in turn (an open-drain line) with its conductance as a
+  PWL source too. The board's USB supply, regulators, reset pull-up and protection diodes are in the netlist, and
+  the `.tran` line runs over the same time in steps short enough for ngspice to keep every edge. With no transient
+  run, or after a change to the circuit, the pins are as after `setup()` (a PWM pin as its square wave). A comment
+  at the board and a line above the netlist say which. Before, a board's pins were left open. Field test 27:
+  twelve circuits run in ngspice and follow the app's transient within 25 mV on every net.
+
+### Fixed
+- A board's footprint exported to KiCad had a trailing underscore in its name (`ARDUINO-UNO_`) and came back from
+  KiCad as a foreign footprint; a board's pins in the exported symbol were named by whole sentences of advice.
+
 ## [3.313.0] - 2026-12-03
 
 ### Added

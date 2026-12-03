@@ -971,7 +971,12 @@ the circuit that was on the sheet.
   the symbol and footprint libraries. Pins carry their pads' numbers, so
   *Update PCB from Schematic* pairs the two. Checked with KiCad 7.0.11: on
   every example KiCad's netlist of the schematic joins exactly the pads the
-  board joins, and its DRC agrees with the Board window's.
+  board joins, and its DRC agrees with the Board window's. A microcontroller
+  board goes out under KiCad's own names where KiCad has it
+  (`MCU_Module:Arduino_UNO_R3`, `Arduino_Nano_v3.x` on `Module:Arduino_Nano`,
+  `RF_Module:ESP32-WROOM-32E`, the bare ATmega328P and ATtiny85 on
+  `Package_DIP`), with KiCad's pad numbers, and its sketch is in the ZIP
+  (`sketches/A1/A1.ino`).
 - **Open KiCad project.** *File ▾ → Open KiCad project…* opens a KiCad
   schematic and its board as a circuit here: select the project's
   `.kicad_sch` sheets, its `.kicad_pcb` and `.kicad_pro` together, or a ZIP
@@ -981,6 +986,11 @@ the circuit that was on the sheet.
     connectors, and valves under any of their names (ECC83 = 12AX7 = 6Н2П).
     Everything else is kept as KiCad draws it, an *Imported part*: wired on
     the sheet and the board, in the BOM, left out of the simulation.
+  - A board of KiCad's own library (`MCU_Module:Arduino_UNO_R3`,
+    `Arduino_Leonardo`, `Arduino_Nano_v3.x`, `WeMos_D1_mini`,
+    `RF_Module:ESP32-WROOM-32E`, `ATmega328P-P`, `ATtiny85-20P`) becomes the
+    app's board, ready for a sketch, each wired pin joined to KiCad's wire by
+    a net label; on the board its footprint is the app's own again.
   - Nets are KiCad's: junctions, local, global and hierarchical labels,
     power symbols, hierarchical sheets (a sheet each), buses by name. On 13
     of KiCad's 14 demo projects the nets equal KiCad's own netlist pin for
@@ -1018,7 +1028,15 @@ the circuit that was on the sheet.
   - the signal-to-noise ratio in dB(A), noise and hum together, re 1 W.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
-  as Q and M elements with their `.model` lines.
+  as Q and M elements with their `.model` lines. A microcontroller board:
+  SPICE cannot run a sketch, so each wired pin is written as what it did in
+  the last *Analyze ▾ Transient* run, an output as a PWL source of its level
+  behind its output resistance (fed from the board's supply), an input as its
+  load, with the board's USB supply, regulators and protection diodes beside
+  them; with no transient run the pins are as after `setup()`. A comment at
+  the board and a line above the netlist say which. Twelve circuits run in
+  ngspice like this and follow the app's transient within 25 mV on every net
+  (field test 27).
 
 ## Instruments
 

@@ -144,3 +144,26 @@ test("a schematic alone, and a board alone", () => {
   assert.ok(b.report.notes.some(t => /without a schematic/.test(t)));
   assert.throws(() => K.importProject({ "amp.kicad_pro": FILES["amp.kicad_pro"] }), /no KiCad schematic/);
 });
+
+test("a board of KiCad's own library (MCU_Module:Arduino_Nano_v3.x) opens as the app's board, on KiCad's nets", () => {
+  // tests/fixtures/kicad/nano.*: made with KiCad 7.0.11 from its own symbol and footprint libraries
+  // (a Nano, D13 through R1 to the LED D1, the LED to GND)
+  const { design, report } = K.importProject({ "nano.kicad_sch": fx("nano.kicad_sch"), "nano.kicad_pcb": fx("nano.kicad_pcb") });
+  const u = design.comps.find(c => c.type === "mcu");
+  assert.ok(u, "the symbol became a board");
+  assert.equal(u.params.board, "nano");
+  assert.equal(design.comps.filter(c => c.type === "kpart").length, 0, "nothing is left as an imported part");
+  // the board's D13 is on the resistor's net, its GND on the LED's cathode: joined by net labels of one name
+  const N = nets(design), net = (c, pin) => N.get(c.id + ":" + pin);
+  const r = design.comps.find(c => c.type === "resistor"), d = design.comps.find(c => c.type === "led");
+  assert.ok(r && d);
+  const rn = compPins(r).map(p => net(r, p.id)), dn = compPins(d).map(p => net(d, p.id));
+  assert.ok(rn.includes(net(u, "D13")), "D13 meets R1");
+  assert.ok(dn.includes(net(u, "GND")), "GND meets the LED");
+  assert.ok(rn.some(n => dn.includes(n)), "R1 meets the LED");
+  assert.notEqual(net(u, "D13"), net(u, "GND"));
+  assert.match(design.comps.filter(c => c.type === "note").map(c => c.params.text).join("\n") + JSON.stringify(report), /KiCad's own library/);
+  // its footprint is the app's own again, each pad where KiCad's file has it
+  const board = B.normaliseBoard(design.board), bp = Object.values(board.parts).find(p => p.fp === "ARDUINO-NANO" || (p.fp && /NANO/i.test(String(p.fp))));
+  assert.ok(bp, "the footprint is the app's own: " + JSON.stringify(Object.values(board.parts).map(p => p.fp)));
+});

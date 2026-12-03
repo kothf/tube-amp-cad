@@ -2154,11 +2154,11 @@
   // finished there (the CAD's File ▾ → Export KiCad project adds the schematic)
   function exportKicad() {
     if (!S.model) { msg("Open the Circuit CAD first: the board needs its parts"); return null; }
-    const K = KicadExport, name = baseName(), files = {};
-    files[name + ".kicad_pcb"] = K.pcb(S.board, S.model, S.conn, { title: fabMeta().title, version: appVersion() });
-    files[name + ".kicad_pro"] = K.project(name, S.board, S.model, S.hv);
-    files[name + ".kicad_dru"] = K.rules(S.board, S.model, S.hv, S.netlist);
-    Object.assign(files, K.footprintLib(S.model, S.board));
+    const K = KicadExport, name = baseName(), files = {}, M = K.mapBoards(S.model);
+    files[name + ".kicad_pcb"] = K.pcb(S.board, M, S.conn, { title: fabMeta().title, version: appVersion() });
+    files[name + ".kicad_pro"] = K.project(name, S.board, M, S.hv);
+    files[name + ".kicad_dru"] = K.rules(S.board, M, S.hv, S.netlist);
+    Object.assign(files, K.footprintLib(M, S.board));
     files["fp-lib-table"] = K.FP_TABLE;
     const zipped = {};
     Object.entries(files).forEach(([p, t]) => { zipped[name + "/" + p] = t; });

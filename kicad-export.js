@@ -79,44 +79,78 @@
 
   // our footprint coordinates -> KiCad's: a bottom-side part keeps its pads mirrored left to right
   // in the file and turns the other way (ours: rotate, then mirror; KiCad: the mirrored footprint, rotated)
-  function fpFrame(bp) {
-    const B = bp.side === "B", rot = (bp.rot || 0) & 3;
-    return { B, a: ang(B ? -rot * 90 : rot * 90), X: x => (B ? -x : x), F: B ? "B" : "F",
+  // (native: a footprint of KiCad's own library on the bottom, kept as KiCad itself flips one, top over bottom: its
+  // pads mirrored up and down and the angle half a turn on, so that Update Footprint from Library leaves it where it is)
+  function fpFrame(bp, native) {
+    const B = bp.side === "B", rot = (bp.rot || 0) & 3, N = B && !!native;
+    return { B, a: ang((B ? -rot * 90 : rot * 90) + (N ? 180 : 0)), X: x => (B && !N ? -x : x), Y: y => (N ? -y : y), F: B ? "B" : "F",
       // a board point in the part's own coordinates (KiCad's, mirrored on the bottom)
-      local(x, y) { let dx = x - bp.x, dy = y - bp.y; if (B) dx = -dx; for (let r = 0; r < rot; r++) [dx, dy] = [-dy, dx]; return [B ? -dx : dx, dy]; } };
+      local(x, y) { let dx = x - bp.x, dy = y - bp.y; if (B) dx = -dx; for (let r = 0; r < rot; r++) [dx, dy] = [-dy, dx]; return [this.X(dx), this.Y(dy)]; } };
   }
   const stroke = w => `(stroke (width ${n(w)}) (type solid))`;
   const fpFont = (h, mirror) => `(effects (font (size ${n(h)} ${n(h)}) (thickness ${n(Math.max(0.1, h * 0.15))}))${mirror ? " (justify mirror)" : ""})`;
   function padShape(p) { return p.shape === "rect" ? "rect" : Math.abs(p.w - p.h) < 1e-6 ? "circle" : "oval"; }
 
   // a footprint drawn to a part's own size (its part number) is a footprint of its own in the library
-  const fpName = f => libName(f.name + (f.body ? "_" + Object.keys(f.body).sort().map(k => k + n(f.body[k])).join("_") : ""));
+  // (a board's own bodies, a list, are no size: its name stays as it is)
+  const fpName = f => libName(f.name + (f.body && !Array.isArray(f.body) && Object.keys(f.body).length ? "_" + Object.keys(f.body).sort().map(k => k + n(f.body[k])).join("_") : ""));
   // what a footprint holds (description, attributes, texts, silkscreen, courtyard, pads), in the
   // frame T (fpFrame: side and rotation on the board; TOP for the library); t: { ref, refAt, value, valAt, net(i) }
   function fpItems(f, T, sd, t) {
-    const L = l => T.F + "." + l, X = T.X, a = T.a, it = [];
+    const L = l => T.F + "." + l, X = T.X, Y = T.Y || (v => v), a = T.a, it = [];
     if (f.title) it.push(`  (descr ${q(f.title)})`);
     it.push(`  (attr ${f.smd ? "smd" : "through_hole"})`);
     it.push(`  (fp_text reference ${q(t.ref)} (at ${n(t.refAt[0])} ${n(t.refAt[1])}) (layer ${q(L("SilkS"))}) ${fpFont(1.27, T.B)} (tstamp ${uuid(sd + ":ref")}))`);
     it.push(`  (fp_text value ${q(t.value)} (at ${n(t.valAt[0])} ${n(t.valAt[1])}) (layer ${q(L("Fab"))}) ${fpFont(1, T.B)} (tstamp ${uuid(sd + ":val")}))`);
     (f.silk || []).forEach((s, i) => {
       const ts = `(layer ${q(L("SilkS"))}) (tstamp ${uuid(sd + ":s" + i)})`;
-      if (s.t === "line") it.push(`  (fp_line (start ${n(X(s.x1))} ${n(s.y1)}) (end ${n(X(s.x2))} ${n(s.y2)}) ${stroke(0.15)} ${ts})`);
-      else if (s.t === "rect") it.push(`  (fp_rect (start ${n(X(s.x))} ${n(s.y)}) (end ${n(X(s.x + s.w))} ${n(s.y + s.h)}) ${stroke(0.15)} (fill none) ${ts})`);
+      if (s.t === "line") it.push(`  (fp_line (start ${n(X(s.x1))} ${n(Y(s.y1))}) (end ${n(X(s.x2))} ${n(Y(s.y2))}) ${stroke(0.15)} ${ts})`);
+      else if (s.t === "rect") it.push(`  (fp_rect (start ${n(X(s.x))} ${n(Y(s.y))}) (end ${n(X(s.x + s.w))} ${n(Y(s.y + s.h))}) ${stroke(0.15)} (fill none) ${ts})`);
       else if (s.t === "circle") {
-        const a0 = s.from || 0, a1 = s.to === undefined ? 360 : s.to, P = d => [X(s.x + s.r * Math.cos(d * Math.PI / 180)), s.y + s.r * Math.sin(d * Math.PI / 180)];
-        if (Math.abs(a1 - a0) >= 360 - 1e-6) it.push(`  (fp_circle (center ${n(X(s.x))} ${n(s.y)}) (end ${n(X(s.x + s.r))} ${n(s.y)}) ${stroke(0.15)} (fill none) ${ts})`);
+        const a0 = s.from || 0, a1 = s.to === undefined ? 360 : s.to, P = d => [X(s.x + s.r * Math.cos(d * Math.PI / 180)), Y(s.y + s.r * Math.sin(d * Math.PI / 180))];
+        if (Math.abs(a1 - a0) >= 360 - 1e-6) it.push(`  (fp_circle (center ${n(X(s.x))} ${n(Y(s.y))}) (end ${n(X(s.x + s.r))} ${n(Y(s.y))}) ${stroke(0.15)} (fill none) ${ts})`);
         else { const [p0, pm, p1] = [P(a0), P((a0 + a1) / 2), P(a1)]; it.push(`  (fp_arc (start ${n(p0[0])} ${n(p0[1])}) (mid ${n(pm[0])} ${n(pm[1])}) (end ${n(p1[0])} ${n(p1[1])}) ${stroke(0.15)} ${ts})`); }
       }
     });
     const bx = f.box;
-    it.push(`  (fp_rect (start ${n(X(bx[0]))} ${n(bx[1])}) (end ${n(X(bx[2]))} ${n(bx[3])}) ${stroke(0.05)} (fill none) (layer ${q(L("CrtYd"))}) (tstamp ${uuid(sd + ":crt")}))`);
+    it.push(`  (fp_rect (start ${n(X(bx[0]))} ${n(Y(bx[1]))}) (end ${n(X(bx[2]))} ${n(Y(bx[3]))}) ${stroke(0.05)} (fill none) (layer ${q(L("CrtYd"))}) (tstamp ${uuid(sd + ":crt")}))`);
     f.pads.forEach((p, i) => {
       const smd = !!p.smd || !(p.drill > 0), layers = smd ? `${q(L("Cu"))} ${q(L("Paste"))} ${q(L("Mask"))}` : `"*.Cu" "*.Mask"`;
-      it.push(`  (pad ${q(p.num)} ${smd ? "smd" : "thru_hole"} ${padShape(p)} (at ${n(X(p.x))} ${n(p.y)}${a ? " " + a : ""}) (size ${n(p.w)} ${n(p.h)})${smd ? "" : ` (drill ${n(p.drill)})`} (layers ${layers})${t.net ? t.net(i) : ""}${p.name && p.name !== p.num ? ` (pinfunction ${q(p.name)})` : ""} (pintype "passive") (tstamp ${uuid(sd + ":p" + i)}))`);
+      it.push(`  (pad ${q(p.num)} ${smd ? "smd" : "thru_hole"} ${padShape(p)} (at ${n(X(p.x))} ${n(Y(p.y))}${a ? " " + a : ""}) (size ${n(p.w)} ${n(p.h)})${smd ? "" : ` (drill ${n(p.drill)})`} (layers ${layers})${t.net ? t.net(i) : ""}${p.name && p.name !== p.num ? ` (pinfunction ${q(p.name)})` : ""} (pintype "passive") (tstamp ${uuid(sd + ":p" + i)}))`);
     });
-    (f.holes || []).forEach((h, i) => it.push(`  (pad "" np_thru_hole circle (at ${n(X(h.x))} ${n(h.y)}) (size ${n(h.d)} ${n(h.d)}) (drill ${n(h.d)}) (layers "*.Cu" "*.Mask") (tstamp ${uuid(sd + ":h" + i)}))`));
+    (f.holes || []).forEach((h, i) => it.push(`  (pad "" np_thru_hole circle (at ${n(X(h.x))} ${n(Y(h.y))}) (size ${n(h.d)} ${n(h.d)}) (drill ${n(h.d)}) (layers "*.Cu" "*.Mask") (tstamp ${uuid(sd + ":h" + i)}))`));
     return it;
+  }
+  // a footprint's name in the board file: KiCad's own library's for a board it has (mapBoards), else this project's
+  const fpId = f => f.kicad || LIBNAME + ":" + fpName(f);
+  /** The model with the boards KiCad's own libraries have (McuBoards.KICAD) as KiCad has them: its pad numbers, and
+      where its footprint is the same as the app's, that footprint's name and origin (the part stays where it is on
+      the board). The model given is left as it is. */
+  function mapBoards(model) {
+    const T = (root.McuBoards || {}).KICAD || {}, ren = new Map();
+    const parts = model.parts.map(g => {
+      const mb = g.members && g.members[0], k = mb && mb.type === "mcu" && T[(mb.params || {}).board], f = g.fp;
+      if (!k || !f || f.name !== k.own || f.kicadSym) return g;
+      const num = v => String(k.pad ? k.pad(+v) : v), nf = Object.assign({}, f, { kicadSym: k.sym, pads: f.pads.map(p => Object.assign({}, p, { num: num(p.num) })) });
+      let place = g.place;
+      ren.set(g.key, num);
+      if (k.fp) {
+        const p1 = f.pads.find(p => String(p.num) === "1"), at = k.pad1 || [0, 0], dx = at[0] - p1.x, dy = at[1] - p1.y, r4 = v => Math.round(v * 1e4) / 1e4;
+        nf.kicad = k.fp;
+        nf.pads = nf.pads.map(p => Object.assign({}, p, { x: r4(p.x + dx), y: r4(p.y + dy) }));
+        nf.silk = (f.silk || []).map(s => (s.t === "line" ? Object.assign({}, s, { x1: r4(s.x1 + dx), y1: r4(s.y1 + dy), x2: r4(s.x2 + dx), y2: r4(s.y2 + dy) }) : Object.assign({}, s, { x: r4(s.x + dx), y: r4(s.y + dy) })));
+        nf.holes = (f.holes || []).map(h => Object.assign({}, h, { x: r4(h.x + dx), y: r4(h.y + dy) }));
+        nf.box = [r4(f.box[0] + dx), r4(f.box[1] + dy), r4(f.box[2] + dx), r4(f.box[3] + dy)];
+        if (place) {
+          // the new origin on the board: the old footprint's point (-dx, -dy), turned and mirrored as the part is
+          const [x, y] = root.BoardCore.place([-dx, -dy], place);
+          place = Object.assign({}, place, { x: r4(x), y: r4(y) });
+        }
+      }
+      return Object.assign({}, g, { fp: nf, place });
+    });
+    if (!ren.size) return model;
+    return Object.assign({}, model, { parts, pads: model.pads.map(p => (ren.has(p.part) ? Object.assign({}, p, { num: ren.get(p.part)(p.num) }) : p)) });
   }
   const holeName = h => `MountingHole_${n(h.d)}mm${h.plated ? "_Pad" : ""}`;
   function holeItems(h, sd, ref, net) {
@@ -134,7 +168,7 @@
     const out = {};
     ((board && board.holes) || []).forEach(h => { const nm = holeName(h); out[LIBNAME + ".pretty/" + nm + ".kicad_mod"] = [`(footprint ${q(nm)} (version ${PCB_VERSION}) (generator pcbnew)`, `  (layer "F.Cu")`, ...holeItems(h, "lib:" + nm, "REF**"), ")", ""].join("\n"); });
     model.parts.forEach(g => {
-      const f = g.fp; if (!f || !g.place) return;
+      const f = g.fp; if (!f || !g.place || f.kicad) return;      // (a footprint of KiCad's own library is not written into the project's)
       const nm = fpName(f), file = LIBNAME + ".pretty/" + nm + ".kicad_mod"; if (out[file]) return;
       out[file] = [`(footprint ${q(nm)} (version ${PCB_VERSION}) (generator pcbnew)`, `  (layer "F.Cu")`,
         ...fpItems(f, TOP, "lib:" + nm, { ref: "REF**", refAt: [0, f.box[1] - 1.035], value: nm, valAt: [0, f.box[3] + 1.035] }), ")", ""].join("\n");
@@ -175,14 +209,14 @@
     const placedPads = model.pads.filter(p => { const g = model.parts.find(q => q.key === p.part); return g && g.place; });
     model.parts.forEach(g => {
       const bp = g.place, f = g.fp; if (!bp || !f) return;
-      const T = fpFrame(bp), mp = padsOf.get(g.key) || [], sd = "fp:" + g.key;
+      const T = fpFrame(bp, !!f.kicad), mp = padsOf.get(g.key) || [], sd = "fp:" + g.key;
       // the reference above the part as the board shows it (upright: a footprint text's angle is the
       // board's, not the footprint's); the value on the fab layer
       const b = C.partBox(g), ry = b.y1 - 0.4 - 0.635 < 0.5 && b.y2 + 1.1 <= o.h - 0.5 ? b.y2 + 1.035 : b.y1 - 1.035;
       // where the board put it (clear of other pads), else above
       const rs = C.partSilk(g, false, o, placedPads).filter(op => op.ref).flatMap(op => op.pts), rx = rs.length ? (Math.min(...rs.map(p => p[0])) + Math.max(...rs.map(p => p[0]))) / 2 : (b.x1 + b.x2) / 2;
       const ry2 = rs.length ? (Math.min(...rs.map(p => p[1])) + Math.max(...rs.map(p => p[1]))) / 2 : ry;
-      const it = [`(footprint ${q(LIBNAME + ":" + fpName(f))} (layer ${q(T.F + ".Cu")})`, `  (tstamp ${uuid(sd)})`, `  (at ${n(bp.x)} ${n(bp.y)}${T.a ? " " + T.a : ""})`];
+      const it = [`(footprint ${q(fpId(f))} (layer ${q(T.F + ".Cu")})`, `  (tstamp ${uuid(sd)})`, `  (at ${n(bp.x)} ${n(bp.y)}${T.a ? " " + T.a : ""})`];
       if (g.members && g.members.length) it.push(`  (path ${q("/" + (m.sheetOf ? m.sheetOf(g.members[0].id) : "") + symbolUuid(g.members[0].id))})`);
       body.push(it.concat(fpItems(f, T, sd, { ref: g.ref, refAt: T.local(rx, ry2), value: g.value || f.name, valAt: T.local((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2), net: i => netRef((mp[i] || {}).netName) }), ")").join("\n"));
     });
@@ -447,7 +481,8 @@
   const F127 = "(effects (font (size 1.27 1.27)))";
   const justify = (h, v, hide) => { const j = [h && h !== "center" ? h : "", v && v !== "center" ? v : ""].filter(Boolean); return `(effects (font (size 1.27 1.27))${j.length ? ` (justify ${j.join(" ")})` : ""}${hide ? " hide" : ""})`; };
   function libSymbol(s, bare) {
-    const nm = libName(s.name), out = [`(symbol ${q(bare ? nm : LIBNAME + ":" + nm)}${s.power ? " (power)" : ""} (pin_numbers hide) (pin_names (offset 0) hide) (in_bom ${s.inBom ? "yes" : "no"}) (on_board ${s.onBoard ? "yes" : "no"})`];
+    // (a board KiCad's own library has goes by its name there: s.libId, "MCU_Module:Arduino_UNO_R3")
+    const nm = s.libId ? s.libId.split(":").pop() : libName(s.name), out = [`(symbol ${q(bare ? nm : s.libId || LIBNAME + ":" + nm)}${s.power ? " (power)" : ""} (pin_numbers hide) (pin_names (offset 0) hide) (in_bom ${s.inBom ? "yes" : "no"}) (on_board ${s.onBoard ? "yes" : "no"})`];
     const prop = (k, v, i, hide) => `  (property ${q(k)} ${q(v)} (at 0 0 0) ${justify("", "", hide)})`;
     out.push(prop("Reference", s.ref || "U", 0), prop("Value", s.value || nm, 1, true), prop("Footprint", s.footprint || "", 2, true), prop("Datasheet", "", 3, true));
     if (s.description) out.push(prop("ki_description", s.description, 4, true));
@@ -471,7 +506,7 @@
   }
   function placedSymbol(s, sheetPath, project) {
     const prop = (k, v, p, i) => `  (property ${q(k)} ${q(v)} (at ${n(p ? p.x : s.x)} ${n(p ? p.y : s.y)} ${n(p && p.angle ? p.angle : 0)}) ${justify(p && p.h, p && p.v, !p || p.hide)})`;
-    const out = [`(symbol (lib_id ${q(LIBNAME + ":" + libName(s.lib))}) (at ${n(s.x)} ${n(s.y)} 0) (unit ${s.unit || 1})`, `  (in_bom ${s.inBom ? "yes" : "no"}) (on_board ${s.onBoard ? "yes" : "no"}) (dnp no)`, `  (uuid ${s.uuid})`,
+    const out = [`(symbol (lib_id ${q(s.libId || LIBNAME + ":" + libName(s.lib))}) (at ${n(s.x)} ${n(s.y)} 0) (unit ${s.unit || 1})`, `  (in_bom ${s.inBom ? "yes" : "no"}) (on_board ${s.onBoard ? "yes" : "no"}) (dnp no)`, `  (uuid ${s.uuid})`,
       prop("Reference", s.ref, s.props && s.props.ref, 0), prop("Value", s.value, s.props && s.props.value, 1), prop("Footprint", s.footprint || "", null, 2), prop("Datasheet", "", null, 3)];
     // what the part is here, so that this app's KiCad import (kicad-import.js) gets its own part back
     if (s.mark) out.push(prop("TubeAmpCAD", JSON.stringify(s.mark), null, 4));
@@ -524,5 +559,5 @@
     return [`(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)`, ...symbols.map(s => "  " + libSymbol(s, true).replace(/\n/g, "\n  ")), ")", ""].join("\n");
   }
 
-  root.KicadExport = { LIBNAME, UNIT, uuid, symbolUuid, libName, fpName, paperFor, pcb, footprintLib, FP_TABLE, SYM_TABLE, project, rules, schematic, symbolLib, ShapeCanvas };
+  root.KicadExport = { LIBNAME, UNIT, uuid, symbolUuid, libName, fpName, fpId, mapBoards, paperFor, pcb, footprintLib, FP_TABLE, SYM_TABLE, project, rules, schematic, symbolLib, ShapeCanvas };
 })(typeof window !== "undefined" ? window : globalThis);
