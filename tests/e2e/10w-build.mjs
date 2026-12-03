@@ -41,7 +41,7 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
   const [dl] = await Promise.all([cad.waitForEvent("download"), cad.click("#btn-cd-bd-hex")]);
   const path = await dl.path(), { readFileSync } = await import("node:fs"), hex = readFileSync(path, "utf8");
   const img = await cad.evaluate(h => { const i = McuFlash.parseHex(h); return { start: i.start, size: i.size, first: [...i.data.slice(0, 2)] }; }, hex);
-  check("Save .hex gives an Intel HEX file of that program, starting with the jump to the start-up code", /\.hex$/.test(dl.suggestedFilename()) && img.start === 0 && img.size === flash && img.first[0] === 0x0c && img.first[1] === 0x94 && /Saved .*\.hex/.test((await pane()).up), `${dl.suggestedFilename()} ${JSON.stringify(img)}`);
+  check("Save .hex gives an Intel HEX file of that program, starting with the jump to the start-up code (a short one, as the linker shortens it)", /\.hex$/.test(dl.suggestedFilename()) && img.start === 0 && img.size === flash && (img.first[1] & 0xf0) === 0xc0 && /Saved .*\.hex/.test((await pane()).up), `${dl.suggestedFilename()} ${JSON.stringify(img)}`);
 
   await cad.fill("#cd-text", BLINK + "// more\n"); await cad.waitForTimeout(900);
   const st = await pane();
@@ -127,7 +127,7 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
     return { text: document.getElementById("cd-bd-up-status").textContent, used, baud: port.baud, first: [flash[0], flash[1]] };
   });
   const sz = +(/Program ([\d,]+) of/.exec((await pane()).sizes) || [0, "0"])[1].replace(/,/g, "");
-  check("with a UNO on the port the program is written page by page at 115200 baud and read back", /Uploaded and read back: [\d,]+ bytes/.test(flashed.text) && flashed.baud === 115200 && Math.abs(flashed.used - sz) <= 1 && flashed.first[0] === 0x0c, JSON.stringify(flashed) + " size " + sz);
+  check("with a UNO on the port the program is written page by page at 115200 baud and read back", /Uploaded and read back: [\d,]+ bytes/.test(flashed.text) && flashed.baud === 115200 && Math.abs(flashed.used - sz) <= 1 && (flashed.first[1] & 0xf0) === 0xc0, JSON.stringify(flashed) + " size " + sz);
   await cad.evaluate(() => { Object.defineProperty(navigator, "serial", { configurable: true, value: window.__serial }); });
 }
 
