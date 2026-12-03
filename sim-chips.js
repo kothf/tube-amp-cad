@@ -169,14 +169,15 @@
     q.sample = (dq, t, analogue) => {
       if (q.busy()) { q.hid = true; return; }
       if (dq === undefined) return;
-      if (q.hid) { if (analogue && !dq) return; q.hid = false; if (dq) q.lvl = 1; }
+      // (the master may have held the line low right through our 0, for a reset: then the rise is that reset's end)
+      if (q.hid) { if (analogue && !dq) return; q.hid = false; if (dq && !(t - q.tFall >= 400e-6)) q.lvl = 1; }
       if (q.lvl && !dq) {
         q.tFall = t; q.slotOut = false;
         const b = slot(t);
         if (b !== null) { q.slotOut = true; if (!b) { q.pullEnd = t + 30e-6; pull(true); } }
       } else if (!q.lvl && dq) {
         const dur = t - q.tFall;
-        if (dur >= 400e-6) { q.resets++; q.presAt = t + 20e-6; q.presEnd = t + 140e-6; q.presOn = false; q.state = "rom"; q.n = 0; q.sh = 0; q.out = null; q.next = null; if (h.reset) h.reset(t); }
+        if (dur >= 400e-6) { q.resets++; q.tFall = Infinity; q.presAt = t + 20e-6; q.presEnd = t + 140e-6; q.presOn = false; q.state = "rom"; q.n = 0; q.sh = 0; q.out = null; q.next = null; if (h.reset) h.reset(t); }
         else if (!q.slotOut) bitIn(dur < 30e-6 ? 1 : 0, t);
       }
       q.lvl = dq ? 1 : 0;
