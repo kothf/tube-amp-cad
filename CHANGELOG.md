@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.318.0] - 2026-12-03
+
+### Added
+- **A serial port's bytes are on the wire.** A hardware serial port (Serial, Serial1 …) of a board now plays every
+  byte on its TX pin as a real frame at the port's baud rate: start bit, data bits, stop bit, and with the built
+  program also the parity bit and the second stop bit the sketch asked for. An oscilloscope trace, the SPICE
+  export's pin drive, an LED, a transistor, a gate or a transceiver on the line see them; the logic lane and the
+  Serial decoder show the same edges. A TX pin with no wire costs no simulation time.
+- **The RX pin reads its wire** where no other board's serial port drives it: a software serial port's pin, a level
+  shifter, an optocoupler, an inverter pair. The receiver takes the start bit's fall and samples each bit in its
+  middle at its own rate and frame; a byte without a stop bit or with a wrong parity bit is dropped, and the
+  board's problems list says so once.
+
+### Changed
+- Between two boards wired TX to RX the line is no longer just high: it carries the frames (the bytes still
+  arrive whole at the time the last stop bit ends).
+
 ## [3.317.0] - 2026-12-03
 
 ### Added

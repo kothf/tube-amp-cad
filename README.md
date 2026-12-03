@@ -818,8 +818,11 @@ the circuit that was on the sheet.
     `digitalRead()`, `analogRead()` of the circuit's voltages, `analogWrite()`
     PWM as real edges (490 / 980 Hz), the ESP32's `ledcWrite()` and
     `dacWrite()`; the pins the sketch drives appear as logic traces, edge by
-    edge inside a library's transfer (Wire, SPI, OneWire) and with the
-    bytes printed on the Serial line, so the Transient tab can decode them;
+    edge inside a library's transfer (Wire, SPI, OneWire); a serial port's
+    bytes go out on its TX wire as real frames (start, data, parity, stop
+    bits at the baud rate), and its RX pin reads the wire bit by bit when
+    something other than a board's port drives it (a software serial port,
+    a level shifter, an optocoupler), so the Transient tab can decode them;
   - *▶ Run live* runs it on and on, close to real time, until you stop it:
     hold a push button on the sheet, click a switch, turn a pot, type a line
     to the sketch in the serial monitor; LEDs glow by their current, relays

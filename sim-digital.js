@@ -542,6 +542,15 @@
         if (lv !== p.target || p.mode !== OUT) { p.pwm = null; pinSet(m, p, OUT, lv, t); p.pwm = w; }
         const n = pwmNext(w, t); if (n < wake) wake = n;
       });
+      // a serial port's bytes on its TX wire: the edges due by now, then the next one
+      if (m.uarts) for (const u of m.uarts) {
+        if (u.h && u.h.next > t + eps(t) && u.h.next < wake) wake = u.h.next;   // the receiver's next look at its line (one due now is taken in uartHear)
+        const q = u.q; if (!q || u.qi >= q.length) continue;
+        const p = m.pins.get(u.qk);
+        if (!p || p.touched || p.mode !== OUT) { u.q = null; continue; }   // the sketch took the pin for itself
+        while (u.qi < q.length && q[u.qi] <= t + eps(t)) { pinSet(m, p, OUT, q[u.qi + 1], t, q[u.qi]); u.qi += 2; }
+        if (u.qi < q.length) { if (q[u.qi] < wake) wake = q[u.qi]; } else u.q = null;
+      }
       m.wake = wake;
     }
     const xv = k => (k > 0 && sim.x ? sim.x[k - 1] : 0);
@@ -654,7 +663,7 @@
     }
     // an accepted time t: start, reset or wake the sketch
     // Serial between boards: what one board prints goes to every board whose RX pin is wired to its TX pin, byte by
-    // byte as it is printed (the line's waveform itself is not played). A board listening at another baud rate gets
+    // byte as it is printed (the line carries the frames too, uartPlay; the bytes themselves are handed over). A board listening at another baud rate gets
     // rubbish, as on the bench, and its report says so.
     // a port's pin now: the board's own, or the one begin(baud, config, rx, tx) named on a chip that can move them
     function uartKey(m, u, k) {
@@ -693,31 +702,104 @@
         const from = Math.max(u.wire || 0, so.n === 0 ? Math.min(t, out[so.k].t + m.off) : t);
         let text = "";
         for (; so.k < out.length; so.k++, so.n = 0) { text += out[so.k].s.slice(so.n); so.n = out[so.k].s.length; if (so.k === out.length - 1) break; }
-        const baud = sp.baud, due = from + text.length * 10 / baud;
+        const baud = sp.baud, fr = sp.frame || FRAME_8N1, len = 1 + fr.bits + (fr.par ? 1 : 0) + fr.stop, due = from + text.length * len / baud;
         u.wire = due;
+        const quiet = !(u.q && u.qi < u.q.length);   // nothing on the wire yet: its level is the idle one
+        uartPlay(m, u, sp, text, from, t, fr, len);
         uartLinks(m, u).forEach(({ m: o, u: v }) => {
           const rp = o.run && o.run.port(v.port);
           if (!rp || !rp.baud) return;   // not started, or not listening: the bytes are lost
-          const same = Math.abs(rp.baud - baud) <= 0.03 * baud, key = m.id + ":" + u.port;
+          const rf = rp.frame || FRAME_8N1, frOk = rf.bits === fr.bits && rf.par === fr.par, same = Math.abs(rp.baud - baud) <= 0.03 * baud && frOk, key = m.id + ":" + u.port;
           // the line's high level as this board's RX pin sees it (the TX pin idles high): too low to be read as high, nothing arrives
-          const rk = uartKey(o, v, "rx"), hi = rk && u.drove && t > u.idleT + 1e-5 ? mcuVolts(o, rk) : Infinity, need = o.board.elec.vih * mcuVcc(o);
+          const rk = uartKey(o, v, "rx"), hi = rk && u.drove && quiet && t > u.idleT + 1e-5 ? mcuVolts(o, rk) : Infinity, need = o.board.elec.vih * mcuVcc(o);
           if (hi < need) { if (!v.heard.has(key + "v")) { v.heard.add(key + "v"); o.run.warnings.push(`${u.name} from ${m.e.name || m.id} idles at ${hi.toFixed(2)} V on ${o.board.pinName(rk)}, below the ${need.toFixed(2)} V this board reads as high: nothing is received`); } return; }
-          if (!same && !v.heard.has(key)) { v.heard.add(key); o.run.warnings.push(`${u.name} from ${m.e.name || m.id} comes at ${baud} baud, but ${v.name} here listens at ${rp.baud}: it reads rubbish`); }
+          if (!same && !v.heard.has(key)) { v.heard.add(key); o.run.warnings.push(frOk ? `${u.name} from ${m.e.name || m.id} comes at ${baud} baud, but ${v.name} here listens at ${rp.baud}: it reads rubbish` : `${u.name} from ${m.e.name || m.id} comes as ${frName(fr)}, but ${v.name} here is set to ${frName(rf)}: it reads rubbish`); }
           o.rxq.push({ due, port: v.port, text: same ? text : text.replace(/[^]/g, "\uFFFD") });
           if (o.rxq.length > 1) o.rxq.sort((a, b) => a.due - b.due);
           o.soft = Math.min(o.soft, Math.max(due, t));
         });
       });
     }
+    // The bytes on the TX wire itself, where the pin is wired and the port drives it: a start bit, the data bits (the
+    // low one first), a parity bit if the port has one, the stop bits, at the port's baud rate. The pin moves as any
+    // output does (mcuEdges), so a scope, a level shifter, a transceiver or an LED on the wire see the frames.
+    const FRAME_8N1 = { bits: 8, par: 0, stop: 1 };
+    const frName = f => `${f.bits}${"NEO"[f.par]}${f.stop}`;
+    function uartPlay(m, u, sp, text, from, t, fr, len) {
+      const key = uartKey(m, u, "tx"), p = key && m.pins.get(key);
+      // the port's own bytes where it keeps them (a byte that is no text stays what it was)
+      let bytes = null;
+      if (sp.raw) { bytes = sp.raw.slice(u.rk || 0); u.rk = sp.raw.length; }
+      if (!p || p.node < 0 || !u.drove || p.touched || p.mode !== OUT) return;
+      if (!bytes) { bytes = []; for (let i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i) & 255); }
+      if (!bytes.length) return;
+      const bit = 1 / sp.baud, mask = (1 << fr.bits) - 1;
+      let q = u.q && u.qi < u.q.length ? u.q : null, lv = 1;
+      if (!q) { q = u.q = []; u.qi = 0; }
+      u.qk = key;
+      let at = Math.max(from, t, q.length ? u.qEnd || 0 : 0);
+      const put = (when, x) => { if (x !== lv) { q.push(when, x); lv = x; } };
+      for (const c0 of bytes) {
+        const c = c0 & mask; let ones = 0;
+        put(at, 0);
+        for (let b = 0; b < fr.bits; b++) { const x = (c >> b) & 1; ones += x; put(at + (b + 1) * bit, x); }
+        if (fr.par) put(at + (fr.bits + 1) * bit, (ones & 1) ^ (fr.par === 2 ? 1 : 0));   // 1: even, 2: odd
+        put(at + (len - fr.stop) * bit, 1);
+        at += len * bit;
+      }
+      u.qEnd = at; u.real = true;
+      // an edge due now moves the pin now; the rest wake the board at their times
+      while (u.qi < q.length && q[u.qi] <= t + eps(t)) { pinSet(m, p, OUT, q[u.qi + 1], t, q[u.qi]); u.qi += 2; }
+      if (u.qi < q.length && q[u.qi] < m.wake) m.wake = q[u.qi];
+    }
+    // A port's RX pin reads the wire where no board's port is wired to it (those hand their bytes over, uartSend):
+    // whatever drives the line (a software serial port, a level shifter, an optocoupler, a transceiver, a gate) is
+    // read as the chip's receiver does, from the start bit's fall, each bit in its middle, at this port's own rate
+    // and frame. A stop bit that is low is a framing error: the byte is dropped and the report says so once.
+    function uartHear(m, t) {
+      for (const u of m.uarts) {
+        const sp = m.run.port(u.port); if (!sp || !sp.baud) { u.h = null; u.hl = undefined; continue; }
+        const key = uartKey(m, u, "rx"), p = key && m.pins.get(key); if (!p || p.node < 0 || p.mode === OUT) continue;
+        const vcc = mcuVcc(m), s = vcc > 0.5 ? (xv(p.node) - xv(m.e.nodes[0])) / vcc : 1, el = m.board.elec;
+        const lv = s >= el.vih ? 1 : s <= el.vil ? 0 : u.hl === undefined ? 1 : u.hl, was = u.hl, ws = u.hs, wt = u.ht;
+        u.hl = lv; u.hs = s; u.ht = t;
+        const bit = 1 / sp.baud, fr = sp.frame || FRAME_8N1;
+        if (!u.h) {
+          if (was !== 1 || lv !== 0) continue;
+          // fed by a board's port: its bytes come by themselves
+          if ([...mcus.values()].some(o => o !== m && o.run && o.uarts.some(v => { const q = o.run.port(v.port); return q && q.baud && uartLinks(o, v).some(l => l.m === m && l.u === u); }))) continue;
+          // the fall's time: where the line crossed the middle between the last step and this one
+          const mid = (el.vih + el.vil) / 2, t0 = ws > s && ws > mid && s < mid ? wt + (t - wt) * (ws - mid) / (ws - s) : t;
+          u.h = { next: t0 + 1.5 * bit, k: 0, c: 0, ones: 0 };
+          if (u.h.next < m.wake) m.wake = u.h.next;
+          continue;
+        }
+        const h = u.h;
+        while (h && t >= h.next - eps(t)) {
+          if (h.k < fr.bits) { if (lv) { h.c |= 1 << h.k; h.ones++; } }
+          else if (fr.par && h.k === fr.bits) { if (((h.ones + lv) & 1) !== (fr.par === 2 ? 1 : 0)) h.bad = "parity"; }
+          else {
+            // the stop bit (the first of them)
+            u.h = null;
+            if (!lv) h.bad = "frame";
+            if (h.bad) { if (!u.heard.has("w" + h.bad)) { u.heard.add("w" + h.bad); m.run.warnings.push(h.bad === "frame" ? `${u.name}: a byte on ${m.board.pinName(key)} has no stop bit (the line is low where it should be high): another baud rate or frame, or the line does not idle high. Such bytes are dropped` : `${u.name}: a byte on ${m.board.pinName(key)} fails the parity check and is dropped`); } }
+            else { u.hn = (u.hn || 0) + 1; if (m.run.input(m.run.exact ? [h.c] : String.fromCharCode(h.c), u.port, t - m.off)) m.soft = t; }
+            break;
+          }
+          h.k++; h.next += bit;
+        }
+        if (u.h && u.h.next < m.wake) m.wake = u.h.next;
+      }
+    }
     // A hardware port's TX line as a logic analyser sees it: the bytes printed, each a start bit, eight data
     // bits (the low one first) and a stop bit at the port's baud rate, one after the other from the time
-    // of the print (the analogue line itself only idles high). Map: pin key -> { t, v }, after the pin's record
+    // of the print (for a TX pin with no wire: a wired one plays its frames itself, uartPlay). Map: pin key -> { t, v }, after the pin's record
     function uartFrames(m) {
       const out = new Map();
       if (!m.run) return out;
       m.uarts.forEach(u => {
         const sp = m.run.port(u.port), key = uartKey(m, u, "tx"), p = key && m.pins.get(key);
-        if (!sp || !sp.baud || !p || !u.drove || p.mode !== OUT) return;
+        if (!sp || !sp.baud || !p || !u.drove || p.mode !== OUT || u.real) return;   // (a wired pin plays its frames itself)
         const bit = 1 / sp.baud, t = [], v = [], lastT = p.rt[p.rt.length - 1];
         let end = Math.max(u.busy || 0, lastT + bit), n = 0, lv = ONE;
         const put = (at, x) => { if (x !== lv) { t.push(at); v.push(x); lv = x; } };
@@ -756,7 +838,9 @@
       const ports = m.uarts.map(u => {
         const sp = m.run && m.run.port(u.port), from = [];
         mcus.forEach(o => { if (o !== m) o.uarts.forEach(v => { if (uartLinks(o, v).some(q => q.m === m && q.u === u)) from.push(o.id); }); });
-        return { port: u.port, name: u.name, tx: uartKey(m, u, "tx") || null, rx: uartKey(m, u, "rx") || null, begun: !!(sp && sp.baud), baud: sp ? sp.baud : 0, to: [...new Set(uartLinks(m, u).map(q => q.m.id))], from: [...new Set(from)] };
+        const r = { port: u.port, name: u.name, tx: uartKey(m, u, "tx") || null, rx: uartKey(m, u, "rx") || null, begun: !!(sp && sp.baud), baud: sp ? sp.baud : 0, to: [...new Set(uartLinks(m, u).map(q => q.m.id))], from: [...new Set(from)] };
+        if (u.hn) r.wire = u.hn;   // bytes its RX pin read from the wire itself
+        return r;
       });
       const p0 = ports.find(q => q.port === 0);
       return { to: p0 ? p0.to : [], from: p0 ? p0.from : [], ports };
@@ -792,7 +876,7 @@
       if (!m.run) {
         if (m.boot === undefined) { m.boot = bootCheck(m); if (m.doubt === undefined) m.doubt = m.boot ? "" : bootDoubt(m); }
         if (m.boot) return;
-        m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.busy = 0; u.sent = 0; u.next = null; u.wire = 0; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
+        m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.busy = 0; u.sent = 0; u.next = null; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; u.h = null; u.hl = undefined; u.hn = 0; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
         if (m.bps && m.run.canDebug) { m.run.breakpoints(m.bps); if (m.dbgGo) m.run.go(m.dbgGo); }
         m.dbgGo = "";
       }
@@ -823,7 +907,7 @@
       if (m.webq.length && m.webq[0].due < m.soft) m.soft = Math.max(m.webq[0].due, t * (1 + 1e-12) + 1e-12);
       if (m.bus.length && !m.burst) busNote(m, t, false);
       uartIdle(m, t);
-      if (!sim.steady) uartSend(m, t);
+      if (!sim.steady) { uartSend(m, t); uartHear(m, t); }
     }
     // a web server's answers with the run's times as the circuit's
     const webLog = (m, w) => w.log.map(q => Object.assign({}, q, { t: q.t + m.off, tr: q.tr + m.off }));
@@ -1072,7 +1156,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.asked = false; m.webPast = []; m.webq = []; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; }); });
+      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.asked = false; m.webPast = []; m.webq = []; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
@@ -1212,7 +1296,7 @@
       const last = q => { const k = q.rt.length - 1; if (k > 0) { q.rt = [q.rt[k]]; q.rv = [q.rv[k]]; } };
       nets.forEach(last);
       devs.forEach(d => { if (d.type === "servo" && d.track && d.track.length > 1) d.track = [d.track[d.track.length - 1]]; });
-      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; m.webPast = []; if (m.run) { m.run.webForget(); uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
+      mcus.forEach(m => { m.pins.forEach(last); m.log.length = 0; m.past = []; m.webPast = []; if (m.run) { m.run.webForget(); uartSend(m, m.t); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; if (u.next) u.busy = u.next.busy; u.next = null; u.sent = 0; const sp = m.run.port(u.port); if (sp) { sp.out.length = 0; sp.size = 0; if (sp.raw) { sp.raw.length = 0; u.rk = 0; } } }); m.run.serial.length = 0; m.run.$.ser.size = 0; } });
     };
     // a browser's request to a board's web server, now: { id, method, url, body, type }
     sim.mcuHttp = (id, q) => { const m = mcus.get(id); if (!m || !m.run || !m.run.http) return false; return !!m.run.http(q, m.t - m.off); };

@@ -611,7 +611,16 @@ test("Serial between two boards: what one prints, the board with its RX on that 
   const r = E.transient(mk(9600), { tStop: 0.35 }); assert.ok(r.ok, r.error);
   assert.deepEqual([r.mcu.U1.uart.to, r.mcu.U1.uart.from], [["U2"], []]); assert.deepEqual([r.mcu.U2.uart.to, r.mcu.U2.uart.from], [[], ["U1"]]);
   assert.deepEqual(r.mcu.U1.uart.ports, [{ port: 0, name: "Serial", tx: "D1", rx: "D0", begun: true, baud: 9600, to: ["U2"], from: [] }]);
-  assert.ok(Math.min(...r.nodes[2].slice(5)) > 4.5, "a port that has begun holds its TX line high");
+  // the wire itself: high while the port is idle, and the bytes as frames (start bit, eight bits low one first, stop bit)
+  const vAt = t => { let i = 0; while (i < r.t.length - 1 && r.t[i + 1] <= t) i++; return r.nodes[2][i]; };
+  assert.ok(vAt(0.05) > 4.5 && vAt(0.09) > 4.5, "a port that has begun holds its TX line high between the bytes");
+  const i0 = r.nodes[2].findIndex((v, i) => i > 5 && v < 2.5), t0 = r.t[i0], bit = 1 / 9600;
+  const byteAt = k => { let c = 0; for (let b = 0; b < 8; b++) if (vAt(t0 + (k * 10 + b + 1.5) * bit) > 2.5) c |= 1 << b; return [vAt(t0 + (k * 10 + 0.5) * bit) < 0.5, String.fromCharCode(c), vAt(t0 + (k * 10 + 9.5) * bit) > 4.5]; };
+  assert.deepEqual([0, 1, 2, 3, 4].map(byteAt), [..."T=42\n"].map(ch => [true, ch, true]), "the first line on the wire, bit by bit");
+  assert.ok(t0 < 0.002, `the first byte starts when it is printed (${t0})`);
+  // the logic analyser's record of the pin is the wire's
+  const rec = r.digital.find(d => d.name === "U1#D1"), e0 = Array.from(rec.t).findIndex((t, i) => rec.v[i] === 0);
+  assert.ok(Math.abs(rec.t[e0] - t0) < 2e-5 && Math.abs(rec.t[e0 + 1] - rec.t[e0] - 3 * bit) < 1e-9, "the pin's record has the same edges: T is 0x54, low for the start bit and two more");
   const got = r.mcu.U2.serial.map(q => q.s).join("");
   assert.match(got, /^1:T=42\n2:T=42\n3:T=42\n(4:T=42\n)?$/, "a line every 0.1 s, each read whole");
   // the very first line goes out while the other board is still in its setup(): lost, as on the bench
