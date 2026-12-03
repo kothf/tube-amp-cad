@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [3.324.0] - 2026-12-03
 
-Found by field test 37: a live model wrote 56 sketches for the chips, displays and sensors, each in a style a real
+Found by field test 37: a live model wrote 59 sketches for the chips, displays and sensors, each in a style a real
 sketch may use, and every one was run in the circuit and checked against what the real part does.
 
 ### Added
