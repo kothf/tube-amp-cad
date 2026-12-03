@@ -6,6 +6,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.315.0] - 2026-12-03
+
+### Added
+- **Exact AVR mode: the simulation runs the built program.** *Simulation runs* in the Code tab chooses, per board,
+  between *The sketch (interpreter)* and *The built program (exact AVR)*. In exact mode the program the build made,
+  the bytes a real board gets, runs in an emulator of the chip (avr8js 0.21.1, MIT licence) inside the circuit's
+  simulation: every instruction with its real cycle count, and the chip's own timers, interrupts, ADC, serial ports,
+  I2C and SPI hardware, EEPROM, watchdog and sleep modes. So every library that builds also runs, and code that
+  writes registers, `ISR()` routines and assembler work as on the board. For the UNO R3, Nano, Pro Mini (5 V and
+  3.3 V), the bare ATmega328P and the Mega 2560.
+- The circuit sees the emulated chip as it sees an interpreted sketch: pins through their output resistance,
+  pull-ups and thresholds, `analogRead()` of the voltage at the conversion, PWM edges from the timers, the Serial
+  monitor, logic traces, the bus decoder, the displays and chips on I2C, SPI and 1-Wire, supply and sleep current.
+  The DC operating point runs the program to the first `delay()` of `loop()`.
+- ▶ Run sketch and ▶ Run live build the program first when the sketch or its libraries changed; a failed build
+  opens the Build pane with the errors. The program is kept with the board in the circuit's file (a share link
+  leaves it out). Other analyses say so when the board ran a program from before the sketch's last change.
+
+### Fixed
+- A DS18B20 read by a sketch's own 1-Wire code (no library) returned all ones in a circuit: the chip's model took
+  the end of its own answer for the start of the next slot.
+- The PCF8574 of an LCD's I2C backpack can be read back, as the real chip can: a 0 written reads 0, a pin let go
+  reads high but for P3, which the backlight transistor holds low. The hd44780 library finds the backpack's address
+  and wiring by such reads (`hd44780_I2Cexp lcd;` with nothing set).
+
+### Notes
+- Exact mode has no debugger (pause, steps, breakpoints and variables work with the interpreted sketch), and a run
+  takes about as long as the time it covers. A pin written reaches the circuit at its exact time; a pin read is the
+  circuit within 2 µs while the program watches pins and within 20 µs while it polls; a pin's interrupt comes
+  within 10 µs of its edge. The Leonardo, Micro, ATtiny85, ESP32, ESP8266, Pico and UNO R4 always
+  run the interpreted sketch.
+
 ## [3.314.0] - 2026-12-03
 
 ### Added

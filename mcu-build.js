@@ -106,6 +106,22 @@
     return { flash: text + data, ram: data + bss };
   }
 
+  // where the linked program has its functions: { name: address in the flash } for the names asked (-1: not there)
+  function symbols(elf, names) {
+    const v = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), shoff = v.getUint32(32, true), shentsize = v.getUint16(46, true), shnum = v.getUint16(48, true), out = {};
+    names.forEach(n => { out[n] = -1; });
+    for (let i = 0; i < shnum; i++) {
+      const o = shoff + i * shentsize; if (v.getUint32(o + 4, true) !== 2) continue;                  // the symbol table
+      const off = v.getUint32(o + 16, true), size = v.getUint32(o + 20, true), str = v.getUint32(shoff + v.getUint32(o + 24, true) * shentsize + 16, true);
+      for (let k = off; k + 16 <= off + size; k += 16) {
+        if ((elf[k + 12] & 15) !== 2) continue;                                                       // functions only
+        let s = ""; for (let c = str + v.getUint32(k, true); elf[c]; c++) s += String.fromCharCode(elf[c]);
+        if (out[s] === -1) out[s] = v.getUint32(k + 4, true);
+      }
+    }
+    return out;
+  }
+
   // the compiler's and the linker's lines → what the Code tab shows
   function diagnostics(log, fns) {
     const out = []; let where = "", pending = "";
@@ -240,11 +256,11 @@
     const oc = await env.run("avr-objcopy", ["-O", "ihex", "-R", ".eeprom", "/build/sketch.elf", "/build/sketch.hex"], { "/build/sketch.elf": ld.out }, "/build/sketch.hex");
     log.push(...oc.log);
     if (oc.code || !oc.out) return fail([{ line: 0, col: 0, kind: "error", text: "the program could not be written as a .hex file: " + oc.log.slice(-2).join(" ") }]);
-    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu };
+    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu, sym: symbols(ld.out, ["loop", "setup", "delay"]) };
     if (sz.flash > t.flash) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The program is ${sz.flash} bytes and the board holds ${t.flash}: it does not fit` }]; }
     else if (sz.ram > t.ram) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The sketch's variables take ${sz.ram} bytes and the chip has ${t.ram} bytes of memory` }]; }
     return res;
   }
 
-  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, diagnostics, build, roomy };
+  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, symbols, diagnostics, build, roomy };
 })(typeof window !== "undefined" ? window : globalThis);

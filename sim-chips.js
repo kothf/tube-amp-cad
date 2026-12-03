@@ -163,10 +163,12 @@
     }
     // own: the level read includes our own low (a transient's analogue sample), so the master's edges under it are not seen
     // while it holds the line itself (its presence pulse, a 0 it sends) it does not follow the edges
-    q.sample = (dq, t) => {
+    // (analogue: the first levels after its own pull ends still show that pull, the circuit not yet solved without it:
+    // it waits for the line to rise. A program that makes the slots itself, pin by pin, is read this way.)
+    q.sample = (dq, t, analogue) => {
       if (q.busy()) { q.hid = true; return; }
       if (dq === undefined) return;
-      if (q.hid) { q.hid = false; if (dq) q.lvl = 1; }
+      if (q.hid) { if (analogue && !dq) return; q.hid = false; if (dq) q.lvl = 1; }
       if (q.lvl && !dq) {
         q.tFall = t; q.slotOut = false;
         const b = slot(t);
@@ -793,7 +795,7 @@
       const now = {}; m.digital.forEach(k => { now[k] = g(k); });
       if (bus) bus.sample(now.SCL, now.SDA, t);
       if (sp) sp.sample(now.CS, now.SCLK !== undefined ? now.SCLK : now.SCK, now.SDI, t);
-      if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t);
+      if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t, !d.virtual);
       if (now.MUTE !== P.MUTE && m.title === "PGA2311") changed();
       if (d.onSample) d.onSample(t, now);
       d.prev = now;

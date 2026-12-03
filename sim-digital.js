@@ -424,6 +424,7 @@
 
     // --- microcontroller boards ---------------------------------------------------------
     // Element: { kind: "MCU", id, board, code, nodes: [gnd, vcc, reset, aref, pin…], keys: [pin key…], has: { reset, aref } }
+    // (exact: true with hex, sym: the board runs its built program, mcu-avr.js)
     // Each wired pin is two conductances, to the chip's supply (gh) and to its ground (gl): an output drives
     // through its resistance, a pull-up is its resistor, an input is open. The sketch runs between the
     // analogue steps: it reads the last accepted solution and sleeps until its wake time, which the engine
@@ -436,7 +437,8 @@
       const m = { id: e.id, type: "mcu", e, board, ins: [], outs: [], wake: Infinity, soft: Infinity, alarm: Infinity, kept: {}, pins: new Map(), run: null, off: 0, q: Q_MIN, powered: false, comp: null, log: [], floats: new Set(), resets: 0, t: 0 };
       board.pins.forEach(p => m.pins.set(p.key, mcuPin(p.key, -1)));
       (e.keys || []).forEach((key, k) => { const p = m.pins.get(key); if (p && (!e.wired || e.wired[k])) p.node = e.nodes[4 + k]; });
-      m.comp = root.McuSketch.compile(String(e.code || ""), board);
+      // exact AVR mode (mcu-avr.js): the board runs its built program in an emulator, not the sketch's interpreter
+      m.comp = e.exact ? (root.McuAvr ? root.McuAvr.compile(e, board) : { ok: false, errors: [{ line: 0, col: 0, msg: "the AVR emulator (mcu-avr.js) is not loaded" }], warnings: [], exact: true }) : root.McuSketch.compile(String(e.code || ""), board);
       // the chip's own resistors on its strapping pins are on from reset until the sketch sets the pin
       m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined;
       m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = [];
@@ -899,7 +901,7 @@
     // ---- the debugger (a live run) ----
     // The boards' sketches as debug builds (mcu-sketch.js: a stop before every statement); asked before the run starts.
     sim.debugBuild = () => mcus.forEach(m => {
-      if (m.run || !m.comp.ok || m.comp.debug) return;
+      if (m.run || !m.comp.ok || m.comp.debug || m.comp.exact) return;
       const c = root.McuSketch.compile(String(m.e.code || ""), m.board, { debug: true });
       if (c.ok) m.comp = c;
     });
@@ -931,10 +933,11 @@
         const run = m.run || m.dcRun, c = m.comp;
         const warnings = c.warnings.map(w => (w.line ? `line ${w.line}: ` : "") + w.msg).concat(run ? run.warnings : [], run ? run.notes : []);
         if (m.floats.size) warnings.push(`${[...m.floats].map(k => m.board.pinName(k)).join(", ")} ${m.floats.size > 1 ? "are" : "is"} read but not wired: an open input floats on the real board (here it reads 0)`);
+        if (c.exact && m.e.stale) warnings.push("the board runs the program built before the sketch's last change: Run sketch in the Code tab builds it again");
         if (m.offClock) warnings.push(m.offClock);
         ((m.e.has && m.e.has.aux) || []).forEach(id => warnings.push(`${id} is not wired: join it to VCC on the real chip, it feeds the analogue inputs and their pins`));
         out[m.id] = {
-          board: m.board.id, ok: c.ok, errors: c.errors, warnings,
+          board: m.board.id, ok: c.ok, errors: c.errors, warnings, exact: !!c.exact, stale: !!(c.exact && m.e.stale),
           error: run && run.error ? run.error : null, boot: m.boot || null, doubt: m.doubt || null, uart: uartReport(m),
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
           debug: mcuDebugState(m), line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,

@@ -1,0 +1,231 @@
+// Exact AVR mode (mcu-avr.js): the program the build made runs in the avr8js emulator inside the simulation
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInThisContext } from "node:vm";
+import { McuBuild, build } from "./mcu-build-env.mjs";
+
+const ROOT = new URL("../", import.meta.url);
+for (const f of ["spice-model.js", "mcu-boards.js", "mcu-sketch.js", "sim-lcd.js", "sim-chips.js", "mcu-libs.js", "avr8js.js", "mcu-avr.js", "sim-digital.js", "sim-engine.js", "tube-db.js", "spice-net.js", "cad-components.js"])
+  runInThisContext(readFileSync(new URL(f, ROOT), "utf8"), { filename: f });
+const E = globalThis.TubeSimEngine, A = globalThis.McuAvr, L = globalThis.CadLib, T = globalThis.TubeLcd;
+E.loadWasm(readFileSync(new URL("sim-solver.wasm", ROOT)));
+
+// every MCU of the netlist gets the program built from its sketch
+async function exact(nl) {
+  for (const e of nl.elements) if (e.kind === "MCU") {
+    const r = await build(e.code, McuBuild.targetOf(e.board));
+    assert.ok(r.ok, JSON.stringify(r.errors));
+    e.hex = r.hex; e.sym = r.sym; e.exact = true;
+  }
+  return nl;
+}
+const tran = (nl, tStop) => { const r = E.transient(nl, { tStop }); assert.ok(r.ok, r.error); return r; };
+const dig = (r, name) => r.digital.find(d => d.name === name);
+const at = (r, node, t) => { let i = 0; while (i < r.t.length - 1 && r.t[i + 1] <= t) i++; return r.nodes[node][i]; };
+const uno = (code, keys, nodes, more, extra, board = "uno") => ({ nodeCount: extra, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board, code, nodes: [0, 1, 0, 0, ...nodes], keys, has: {} }, ...more] });
+const serial = (r, id = "U1") => r.mcu[id].serial.map(s => s.s).join("");
+function wave(d) {
+  const n = d.t.length, per = (d.t[n - 1] - d.t[n - 21]) / 10; let hi = 0;
+  for (let i = n - 21; i < n - 1; i++) if (d.v[i] === 1) hi += d.t[i + 1] - d.t[i];
+  return { f: 1 / per, duty: hi / (per * 10) };
+}
+// a circuit of the app's parts, by pin names
+function netlist(parts, nets) {
+  const map = new Map(); let n = 1;
+  Object.entries(nets).forEach(([name, pins]) => { const id = name === "0" ? 0 : n++; pins.forEach(r => map.set(r, id)); });
+  const els = [], alloc = () => n++;
+  Object.entries(parts).forEach(([key, [type, params]]) => {
+    const def = L.LIB[type], c = { id: key, type, params: Object.assign({}, def.defaults, params), x: 0, y: 0, rot: 0 }, own = new Map();
+    def.pins(c).forEach(p => { if (!map.has(key + "." + p.id)) own.set(p.id, alloc()); });
+    def.build(c, pid => (map.has(key + "." + pid) ? map.get(key + "." + pid) : own.get(pid)), alloc, els, { wired: pid => map.has(key + "." + pid) });
+  });
+  return { nodeCount: n, elements: els };
+}
+function lcdText(s) {
+  const lines = [];
+  for (let r = 0; r < s.rows; r++) {
+    let line = "";
+    for (let c = 0; c < s.cols; c++) {
+      const k = r * s.cols + c, on = (x, y) => { const b = k * 40 + y * 5 + x; return (s.px[b >> 3] >> (b & 7)) & 1; };
+      let ch = "?";
+      for (let code = 32; code < 128 && ch === "?"; code++) {
+        let same = true;
+        for (let y = 0; y < 7 && same; y++) for (let x = 0; x < 5 && same; x++) same = on(x, y) === ((T.FONT_A00[code * 8 + y] >> x) & 1);
+        if (same) ch = String.fromCharCode(code);
+      }
+      line += ch;
+    }
+    lines.push(line.replace(/ +$/, ""));
+  }
+  return lines;
+}
+
+test("which boards have the mode, and the key of a built program", () => {
+  for (const b of ["uno", "nano", "promini5", "promini3", "atmega328p", "atmega328p8", "mega"]) assert.ok(A.can(b), b);
+  for (const b of ["leonardo", "micro", "esp32", "esp8266", "pico", "attiny85"]) assert.ok(!A.can(b), b);
+  const k = A.key("uno", "void setup() {}\nvoid loop() {}\n", []);
+  assert.equal(k, A.key("uno", "void setup() {}\nvoid loop() {}\n", []));
+  assert.notEqual(k, A.key("uno", "void setup() {}\nvoid loop() { }\n", []));
+  assert.notEqual(k, A.key("nano", "void setup() {}\nvoid loop() {}\n", []));
+  assert.notEqual(k, A.key("uno", "void setup() {}\nvoid loop() {}\n", [{ n: "Servo", v: "1.2.2" }]));
+});
+
+test("an Intel HEX file is read into the flash, with its address records", () => {
+  const f = A.parseHex(":020000020000FC\n:040000000C943400F8\n:02000004000100F9\n:0200000012345B\n:00000001FF\n".replace(":0200000012345B", ":020000001234B8"), 0x20000).bytes;
+  assert.deepEqual([...f.slice(0, 4)], [0x0c, 0x94, 0x34, 0x00]);
+  assert.deepEqual([...f.slice(0x10000, 0x10002)], [0x12, 0x34]);
+});
+
+test("a board set to exact mode with no built program says so, and does not run the sketch", () => {
+  const nl = uno("void setup() { pinMode(13, OUTPUT); digitalWrite(13, HIGH); } void loop() {}", ["D13"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1000 }], 3);
+  nl.elements[1].exact = true;
+  const r = E.transient(nl, { tStop: 0.01 }), m = r.mcu && r.mcu.U1;
+  assert.ok(m && m.errors && m.errors.length, "an error is reported");
+  assert.match(m.errors[0].msg, /buil/i);
+  assert.ok(at(r, 2, 0.009) < 0.1);
+});
+
+test("Blink: the built program's edges fall where the real board's do, and the LED takes its current", async () => {
+  const nl = await exact(uno("void setup() { pinMode(13, OUTPUT); } void loop() { digitalWrite(13, HIGH); delay(100); digitalWrite(13, LOW); delay(100); }", ["D13"], [2],
+    [{ id: "R1", kind: "R", nodes: [2, 3], r: 220 }, { id: "D1", kind: "D", nodes: [3, 0], is: 1e-18, n: 2 }], 4));
+  const r = tran(nl, 0.45), d = dig(r, "U1#D13"), m = r.mcu.U1;
+  assert.ok(m.exact, "the report says the built program ran");
+  const edges = [...d.t].filter((t, i) => t > 0.001 && d.v[i] !== d.v[i - 1]);
+  assert.ok(edges.length >= 4);
+  // delay(100) on a real UNO is 100 ms and a few microseconds of calls
+  for (let i = 1; i < edges.length; i++) assert.ok(Math.abs(edges[i] - edges[i - 1] - 0.1) < 2e-4, `edge ${i}: ${edges[i] - edges[i - 1]}`);
+  const i = (at(r, 2, 0.05) - at(r, 3, 0.05)) / 220;
+  assert.ok(i > 0.008 && i < 0.02, `LED current ${i}`);
+  assert.ok(at(r, 2, 0.15) < 0.1);
+});
+
+test("ADC, both PWM timers, pull-ups and Serial, and the operating point", async () => {
+  const code = "void setup() { Serial.begin(9600); pinMode(2, INPUT_PULLUP); pinMode(4, INPUT_PULLUP); analogWrite(9, 128); analogWrite(5, 128); } void loop() { Serial.print(analogRead(A0)); Serial.print(' '); Serial.print(digitalRead(2)); Serial.println(digitalRead(4)); delay(20); }";
+  const nl = await exact(uno(code, ["A0", "D9", "D5", "D2", "D4"], [2, 3, 4, 5, 7], [{ id: "R1", kind: "R", nodes: [1, 2], r: 10e3 }, { id: "R2", kind: "R", nodes: [2, 0], r: 10e3 },
+    { id: "R3", kind: "R", nodes: [3, 6], r: 10e3 }, { id: "C1", kind: "C", nodes: [6, 0], c: 1e-6 }, { id: "R4", kind: "R", nodes: [4, 0], r: 10e3 }, { id: "R5", kind: "R", nodes: [7, 0], r: 100 }], 8));
+  const r = tran(nl, 0.1), lines = serial(r).trim().split(/\r?\n/);
+  assert.ok(lines.length >= 4);
+  for (const l of lines) assert.match(l, /^51[12] 10$/);
+  assert.equal(r.mcu.U1.baud, 9600);
+  const p9 = wave(dig(r, "U1#D9")), p5 = wave(dig(r, "U1#D5"));
+  assert.ok(Math.abs(p9.f - 490.2) < 0.5 && Math.abs(p9.duty - 128 / 255) < 0.002, JSON.stringify(p9));
+  // fast PWM is high for OCR + 1 counts of 256
+  assert.ok(Math.abs(p5.f - 976.56) < 1 && Math.abs(p5.duty - 129 / 256) < 0.002, JSON.stringify(p5));
+  assert.ok(at(r, 5, 0.05) > 4.5, "pin 2 is pulled up");
+  // with no run, a PWM pin stands as its average
+  const dc = E.dcOperatingPoint(E.buildCircuit(nl));
+  const v = n => dc.x[n - 1];
+  assert.ok(Math.abs(v(2) - 2.5) < 0.01);
+  assert.ok(Math.abs(v(6) - 5 * 128 / 255) < 0.02, `PWM average ${v(6)}`);
+  assert.ok(Math.abs(v(4) - 5 * 129 / 256) < 0.05, `fast PWM average ${v(4)}`);
+  assert.ok(v(5) > 4.5);
+});
+
+test("I2C by the chip's own TWI: a PCF8574 backpack LCD shows the text", async () => {
+  const code = `#include <Wire.h>
+void wr(byte v) { Wire.beginTransmission(0x27); Wire.write(v | 8); Wire.endTransmission(); }
+void nib(byte n, byte rs) { byte v = (n << 4) | rs; wr(v); wr(v | 4); delayMicroseconds(1); wr(v); delayMicroseconds(50); }
+void send(byte b, byte rs) { nib(b >> 4, rs); nib(b & 15, rs); }
+void setup() { Wire.begin(); Serial.begin(115200); for (byte a = 0x20; a < 0x40; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) { Serial.print("found 0x"); Serial.println(a, HEX); } }
+  delay(50); nib(3, 0); delay(5); nib(3, 0); delay(5); nib(3, 0); delay(1); nib(2, 0); send(0x28, 0); send(0x0c, 0); send(0x01, 0); delay(2); send(0x06, 0);
+  const char *s = "I2C exact"; while (*s) send(*s++, 1); }
+void loop() {}`;
+  const nl = await exact(netlist({ U: ["mcu", { board: "uno", code }], L: ["lcd", { iface: "i2c" }] }, { "0": ["U.GND", "L.GND"], V5: ["U.5V", "L.VCC"], SDA: ["U.A4", "L.SDA"], SCL: ["U.A5", "L.SCL"] }));
+  const r = tran(nl, 0.35);
+  assert.equal(serial(r, "U").trim(), "found 0x27");
+  assert.equal(lcdText(r.disp.L.final)[0], "I2C exact");
+});
+
+test("SPI by the chip's own port sets an MCP4131, and 1-Wire by hand reads a DS18B20", async () => {
+  const spi = "#include <SPI.h>\nvoid w(byte a, byte b) { digitalWrite(10, LOW); SPI.transfer(a); SPI.transfer(b); digitalWrite(10, HIGH); }\nvoid setup() { pinMode(10, OUTPUT); digitalWrite(10, HIGH); SPI.begin(); delay(10); w(0, 32); delay(10); w(0, 64); }\nvoid loop() {}";
+  const nets = { "0": ["U.GND", "D.VSS", "D.P0B"], V5: ["U.5V", "D.VDD", "D.P0A"], CS: ["U.D10", "D.CS"], CK: ["U.D13", "D.SCK"], DI: ["U.D11", "D.SDI"], W: ["D.P0W"] };
+  let r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: spi }], D: ["chip", { model: "MCP4131", r: "103" }] }, nets)), 0.03);
+  const w = Object.keys(nets).indexOf("W");
+  assert.ok(Math.abs(at(r, w, 0.015) - 5 * 32 / 128) < 0.1, `wiper at 32: ${at(r, w, 0.015)}`);
+  assert.ok(Math.abs(at(r, w, 0.029) - 2.5) < 0.1, `wiper at 64: ${at(r, w, 0.029)}`);
+  assert.ok(r.mcu.U.buses.spi, "the SPI bus is reported");
+
+  const ow = `const byte P = 2;
+void low() { pinMode(P, OUTPUT); digitalWrite(P, LOW); } void rel() { pinMode(P, INPUT); }
+bool rst() { low(); delayMicroseconds(480); rel(); delayMicroseconds(70); bool p = !digitalRead(P); delayMicroseconds(410); return p; }
+void wb(bool b) { noInterrupts(); low(); delayMicroseconds(b ? 6 : 60); rel(); interrupts(); delayMicroseconds(b ? 64 : 10); }
+bool rb() { noInterrupts(); low(); delayMicroseconds(3); rel(); delayMicroseconds(9); bool b = digitalRead(P); interrupts(); delayMicroseconds(55); return b; }
+void w8(byte v) { for (byte i = 0; i < 8; i++) wb(v & (1 << i)); } byte r8() { byte v = 0; for (byte i = 0; i < 8; i++) if (rb()) v |= 1 << i; return v; }
+void setup() { Serial.begin(9600); digitalWrite(P, LOW); Serial.println(rst()); w8(0xCC); w8(0x44); delay(800); rst(); w8(0xCC); w8(0xBE); int lo = r8(), hi = r8(); Serial.println(((hi << 8) | lo) / 16.0); }
+void loop() {}`;
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code: ow }], T: ["chip", { model: "DS18B20", temp: 23.5 }], RP: ["resistor", { r: 4700 }] }, { "0": ["U.GND", "T.GND"], V5: ["U.5V", "T.VDD", "RP.1"], DQ: ["U.D2", "T.DQ", "RP.2"] })), 0.9);
+  assert.deepEqual(serial(r, "U").trim().split(/\r?\n/), ["1", "23.50"]);
+});
+
+test("an interrupt on a pin, power-down sleep woken by the watchdog, and a watchdog reset that keeps the EEPROM", async () => {
+  let code = "volatile int n = 0; void hit() { n++; } void setup() { Serial.begin(9600); attachInterrupt(digitalPinToInterrupt(2), hit, RISING); } void loop() { delay(100); Serial.println(n); }";
+  let nl = await exact({ nodeCount: 3, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [2, 0], v: 0, tw: { type: "pulse", v1: 0, v2: 5, td: 0.001, tr: 1e-6, tf: 1e-6, pw: 0.01, per: 0.02 } }, { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 0, 0, 2], keys: ["D2"], has: {} }] });
+  let r = tran(nl, 0.25);
+  assert.deepEqual(serial(r).trim().split(/\r?\n/), ["5", "10"]);
+
+  code = `#include <avr/sleep.h>\n#include <avr/wdt.h>\nISR(WDT_vect) { }
+void setup() { pinMode(13, OUTPUT); MCUSR = 0; WDTCSR = (1 << WDCE) | (1 << WDE); WDTCSR = (1 << WDIE) | (1 << WDP2); }
+void loop() { digitalWrite(13, !digitalRead(13)); set_sleep_mode(SLEEP_MODE_PWR_DOWN); sleep_enable(); sleep_cpu(); sleep_disable(); }`;
+  nl = await exact(uno(code, ["D13"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1000 }], 3));
+  r = tran(nl, 0.9);
+  const d = dig(r, "U1#D13"), edges = [...d.t].filter((t, i) => t > 0.001 && d.v[i] !== d.v[i - 1]);
+  assert.ok(edges.length >= 3, `edges ${edges}`);
+  // the watchdog's 250 ms setting is 32768 cycles of its 128 kHz clock
+  for (let i = 1; i < edges.length; i++) assert.ok(Math.abs(edges[i] - edges[i - 1] - 0.256) < 0.002, `woke after ${edges[i] - edges[i - 1]}`);
+
+  code = `#include <EEPROM.h>\n#include <avr/wdt.h>\nvoid setup() { Serial.begin(9600); byte n = EEPROM.read(0); if (n == 255) n = 0; Serial.print("boot "); Serial.print(n); Serial.print(" cause "); Serial.println(MCUSR); MCUSR = 0; EEPROM.write(0, n + 1); wdt_enable(WDTO_120MS); }\nvoid loop() { }`;
+  nl = await exact(uno(code, [], [], [], 2));
+  r = tran(nl, 0.4);
+  const lines = serial(r).trim().split(/\r?\n/);
+  assert.equal(lines[0], "boot 0 cause 1");
+  assert.equal(lines[1], "boot 1 cause 8");
+  assert.ok(lines.length >= 3);
+});
+
+test("a read of a pin sees the circuit at that moment; the ADC runs free; a PCF8574 backpack is read back", async () => {
+  // pulseIn() of a 300 µs pulse that comes at 1 ms: the loop that waits for it polls the pin (seen within 20 µs),
+  // and once the pin has changed the program watches it (within 2 µs)
+  let code = "void setup() { Serial.begin(115200); pinMode(13, OUTPUT); unsigned long w = pulseIn(2, HIGH, 20000UL); Serial.println(w); while (!(PIND & 4)) { } PORTB |= 0x20; }\nvoid loop() { }";
+  let nl = await exact({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "V2", kind: "V", nodes: [2, 0], v: 0, tw: { type: "pulse", v1: 0, v2: 5, td: 0.001, tr: 1e-7, tf: 1e-7, pw: 0.0003, per: 0.004 } },
+    { id: "U1", kind: "MCU", board: "uno", code, nodes: [0, 1, 0, 0, 2, 3], keys: ["D2", "D13"], has: {} }, { id: "R1", kind: "R", nodes: [3, 0], r: 1000 }] });
+  let r = tran(nl, 0.0062);
+  const w = +serial(r).trim();
+  assert.ok(Math.abs(w - 300) <= 24, `pulseIn gave ${w}`);
+  const d = dig(r, "U1#D13"), up = [...d.t].find((t, i) => i > 0 && d.v[i] === 1 && d.v[i - 1] === 0);
+  assert.ok(up > 0.005 && up - 0.005 < 22e-6, `pin 13 followed the second pulse after ${(up - 0.005) * 1e6} µs`);
+
+  code = "volatile unsigned long count = 0; volatile unsigned int last = 0; ISR(ADC_vect) { last = ADC; count++; }\nvoid setup() { Serial.begin(115200); ADMUX = _BV(REFS0); ADCSRB = 0; ADCSRA = _BV(ADEN) | _BV(ADSC) | _BV(ADATE) | _BV(ADIE) | 7; }\nvoid loop() { delay(50); noInterrupts(); unsigned long c = count; unsigned int v = last; interrupts(); Serial.print(c); Serial.print(' '); Serial.println(v); }";
+  r = tran(await exact(uno(code, ["A0"], [2], [{ id: "R1", kind: "R", nodes: [1, 2], r: 10e3 }, { id: "R2", kind: "R", nodes: [2, 0], r: 10e3 }], 3)), 0.06);
+  const m = /^(\d+) (\d+)/.exec(serial(r)) || [];
+  // a conversion every 13 cycles of the 125 kHz ADC clock
+  assert.ok(Math.abs(+m[1] - 481) <= 3 && Math.abs(+m[2] - 511.5) <= 1, serial(r));
+
+  code = "#include <Wire.h>\nbyte rd() { Wire.requestFrom(0x27, 1); return Wire.read(); }\nvoid wr(byte v) { Wire.beginTransmission(0x27); Wire.write(v); Wire.endTransmission(); }\nvoid setup() { Wire.begin(); Serial.begin(115200); wr(0); Serial.print(rd(), HEX); Serial.print(' '); wr(0xff); Serial.print(rd(), HEX); Serial.print(' '); wr(0xfb); Serial.println(rd(), HEX); }\nvoid loop() {}";
+  r = tran(await exact(netlist({ U: ["mcu", { board: "uno", code }], L: ["lcd", { iface: "i2c" }] }, { "0": ["U.GND", "L.GND"], V5: ["U.5V", "L.VCC"], SDA: ["U.A4", "L.SDA"], SCL: ["U.A5", "L.SCL"] })), 0.02);
+  // all low; all let go: P3 held low by the backlight transistor, the LCD (R/W and E high, RS high) drives a space; E low: the data pins float high
+  assert.equal(serial(r, "U").trim(), "0 27 F3");
+});
+
+test("a Mega 2560: two serial ports, an upper ADC channel, PWM of timers 0 and 5", async () => {
+  const code = `void setup() { Serial.begin(9600); Serial1.begin(9600); analogWrite(4, 128); analogWrite(44, 64); pinMode(53, OUTPUT); digitalWrite(53, HIGH); }\nvoid loop() { delay(50); Serial.println(analogRead(A8)); Serial1.print("x"); }`;
+  const nl = await exact({ nodeCount: 7, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 }, { id: "U1", kind: "MCU", board: "mega", code, nodes: [0, 1, 0, 0, 2, 3, 4, 5, 6], keys: ["D13", "D4", "D44", "A8", "D53"], has: {} },
+    { id: "R1", kind: "R", nodes: [1, 5], r: 3e4 }, { id: "R2", kind: "R", nodes: [5, 0], r: 1e4 }, { id: "R3", kind: "R", nodes: [6, 0], r: 1e4 }] });
+  const r = tran(nl, 0.17);
+  assert.match(serial(r).trim().split(/\r?\n/)[0], /^25[56]$/);
+  const p4 = wave(dig(r, "U1#D4")), p44 = wave(dig(r, "U1#D44"));
+  assert.ok(Math.abs(p4.f - 976.56) < 1 && Math.abs(p4.duty - 129 / 256) < 0.002, JSON.stringify(p4));
+  assert.ok(Math.abs(p44.f - 490.2) < 0.5 && Math.abs(p44.duty - 64 / 255) < 0.002, JSON.stringify(p44));
+  assert.ok(at(r, 6, 0.1) > 4.5);
+  assert.ok(r.mcu.U1.uart.ports.filter(p => p.begun).length >= 2, "both ports are open");
+});
+
+test("the part passes the built program to the simulation only when it is set to, and marks a stale one", () => {
+  const def = L.LIB.mcu, code = "void setup() {}\nvoid loop() {}\n";
+  const el = params => { const c = { id: "U", type: "mcu", params: Object.assign({}, def.defaults, params), x: 0, y: 0, rot: 0 }, els = []; let n = 1; def.build(c, () => n++, () => n++, els, { wired: () => true }); return els.find(e => e.kind === "MCU"); };
+  assert.ok(!el({ board: "uno", code, hex: ":00000001FF" }).exact);
+  const fresh = el({ board: "uno", code, exact: true, hex: ":00000001FF", hexFor: A.key("uno", code, undefined) });
+  assert.ok(fresh.exact && fresh.hex && !fresh.stale);
+  assert.ok(el({ board: "uno", code: code + " ", exact: true, hex: ":00000001FF", hexFor: A.key("uno", code, undefined) }).stale);
+  assert.ok(!el({ board: "esp32", code, exact: true, hex: ":00000001FF" }).exact, "a board with no emulator runs the sketch");
+});

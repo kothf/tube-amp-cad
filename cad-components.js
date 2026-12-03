@@ -5428,7 +5428,10 @@
         out.push(Object.assign(in_("ch"), { kind: "R", nodes: [ch, vcc], r: 5 }), Object.assign(in_("cl"), { kind: "R", nodes: [cl, g], r: 5 }));
         const keys = B.pins.map(q => q.key).filter(k => net(k) !== undefined);
         keys.forEach(k => { if (wired(k)) out.push(Object.assign(in_("dh" + k), { kind: "D", nodes: [net(k), ch], is: 1e-14, n: 1 }), Object.assign(in_("dl" + k), { kind: "D", nodes: [cl, net(k)], is: 1e-14, n: 1 })); });
-        out.push({ id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF"), aux: (P.aux || []).filter(id => !wired(id)) }, xtal: xt });
+        // exact AVR mode (mcu-avr.js): the board runs its built program; stale: the sketch has changed since it was built
+        const avr = typeof McuAvr !== "undefined" && c.params.exact && McuAvr.can(B.id) ? McuAvr : null;
+        const exact = avr ? { exact: true, hex: c.params.hex || "", sym: c.params.sym || {}, stale: !!c.params.hex && c.params.hexFor !== avr.key(B.id, String(c.params.code || ""), c.params.libs) } : null;
+        out.push({ ...exact, id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF"), aux: (P.aux || []).filter(id => !wired(id)) }, xtal: xt });
       }
     },
     note: {
