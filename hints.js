@@ -776,28 +776,30 @@
     return h + (list ? "</ul>" : "");
   }
   function show(el) {
-    if (!tip) { tip = document.createElement("div"); tip.id = "hint-tip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip); }
+    // one tip per page: the CAD's panel may be in a window of its own (cad-dock.js)
+    const doc = el.ownerDocument || document, view = doc.defaultView || root;
+    if (!tip || tip.ownerDocument !== doc) { tip = doc.getElementById("hint-tip"); if (!tip) { tip = doc.createElement("div"); tip.id = "hint-tip"; tip.setAttribute("role", "tooltip"); doc.body.appendChild(tip); } }
     let title = el.dataset.hintTitle || (el.classList.contains("has-hint") ? el.textContent.trim() : "");
     if (el.dataset.hintTitle && root.I18n && root.I18n.lang === "ru") title = root.I18n.ru(title) || title;
     tip.innerHTML = render(title.length > 60 ? "" : title, inLang(el.dataset.hint));
     tip.style.left = "0px"; tip.style.top = "0px"; tip.classList.add("on");
-    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), W = view.innerWidth, H = view.innerHeight;
     let x = Math.min(Math.max(8, r.left), W - t.width - 8), y = r.bottom + 6;
     if (y + t.height > H - 8) y = Math.max(8, r.top - t.height - 6);
     tip.style.left = x + "px"; tip.style.top = y + "px";
   }
   function hide() { clearTimeout(timer); cur = null; if (tip) tip.classList.remove("on"); }
-  function bindTip() {
-    document.addEventListener("mouseover", e => {
+  function bindTip(doc = document) {
+    doc.addEventListener("mouseover", e => {
       const el = e.target.closest && e.target.closest("[data-hint]");
       if (el === cur) return;
       hide(); if (!el || !el.dataset.hint) return;
       cur = el; timer = setTimeout(() => { if (cur === el && el.isConnected) show(el); }, 250);
     });
-    document.addEventListener("mousedown", hide, true);
-    document.addEventListener("wheel", hide, { passive: true, capture: true });
-    document.addEventListener("keydown", hide, true);
-    window.addEventListener("blur", hide);
+    doc.addEventListener("mousedown", hide, true);
+    doc.addEventListener("wheel", hide, { passive: true, capture: true });
+    doc.addEventListener("keydown", hide, true);
+    (doc.defaultView || window).addEventListener("blur", hide);
   }
 
   // ---------------------------------------------------------------------------
@@ -812,15 +814,17 @@
       if (h) el.classList.add("has-hint");
     });
   }
-  let pending = false;
-  function watch() {
-    if (document.body.dataset.hintScan === "off") return;   // the manual: its tables are the hints already
-    scan();
+  function watch(doc = document) {
+    if (doc.body.dataset.hintScan === "off") return;   // the manual: its tables are the hints already
+    scan(doc);
+    let waiting = false;
     new MutationObserver(() => {
-      if (pending) return; pending = true;
-      requestAnimationFrame(() => { pending = false; scan(); });
-    }).observe(document.body, { childList: true, subtree: true });
+      if (waiting) return; waiting = true;
+      requestAnimationFrame(() => { waiting = false; scan(doc); });
+    }).observe(doc.body, { childList: true, subtree: true });
   }
+  // another page of the same app: the CAD's panel moved into a window of its own (cad-dock.js)
+  function bindDoc(doc) { if (!doc || doc.__hintsBound) return; doc.__hintsBound = true; bindTip(doc); watch(doc); }
   function init() { css(); bindTip(); watch(); }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
@@ -833,5 +837,5 @@
     el.classList.add("has-hint"); return el;
   }
 
-  root.Hints = { parts, fields, labels, label, field, attach, scan, inLang };
+  root.Hints = { parts, fields, labels, label, field, attach, scan, inLang, bindDoc };
 })(typeof window !== "undefined" ? window : globalThis);
