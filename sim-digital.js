@@ -591,6 +591,8 @@
         // drive, at the sketch's own time, with no analogue step between (the bus lines show its end)
         // (at its end the chips' pulls that ran out inside it are let go: a 1-Wire slave's last 0 must not stay in the circuit's next step)
         burst(on) { if (!on && m.burst) { before(); seen(null); } m.burst = !!on; },
+        // is the pin wired to a logic chip's input? (such a chip sees a transfer only as real edges on the wire)
+        logic(key) { const p = m.pins.get(key); return !!p && p.node > 0 && adcs.some(q => q.nodes[0] === p.node); },
         latch(key, v) { m.pins.get(key).lvl = v; },
         // the chip went to sleep or woke: its supply current changes at once
         power() { sim.kick = true; },

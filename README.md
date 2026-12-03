@@ -804,8 +804,9 @@ the circuit that was on the sheet.
   sketch (*Simulation runs: The built program (exact AVR)* in the Code tab, the
   default; *The sketch (interpreter)* is the quicker, less exact way, and stands
   in while a board has no program yet; the debugger works with both): the
-  board's ATmega328P or ATmega2560 (UNO R3, Nano, Pro Mini, Mega 2560, the bare
-  chip) is emulated instruction by instruction with
+  board's ATmega328P, ATmega2560 or ATmega32U4 (UNO R3, Nano, Pro Mini, Mega
+  2560, Leonardo, Micro, the bare chip; the 32U4 with its USB serial port and
+  its timer 4) is emulated instruction by instruction with
   [avr8js](https://github.com/wokwi/avr8js) (MIT), with its timers, interrupts,
   ADC, serial ports, I²C, SPI, EEPROM, watchdog and sleep modes, so any library
   that builds also runs, with the real chip's timing. *Analyze ▾ → Code*
