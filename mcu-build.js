@@ -14,7 +14,7 @@
   "use strict";
 
   // boards of the sheet (mcu-boards.js ids) → targets of avr/manifest.json
-  const TARGET = { uno: "uno", nano: "nano", promini5: "pro16", promini3: "pro8", atmega328p: "uno", atmega328p8: "pro8", mega: "mega", leonardo: "leonardo", micro: "micro" };
+  const TARGET = { uno: "uno", nano: "nano", promini5: "pro16", promini3: "pro8", atmega328p: "uno", atmega328p8: "pro8", mega: "mega", leonardo: "leonardo", micro: "micro", attiny85: "tiny8", attiny85_1: "tiny1" };
   const targetOf = id => TARGET[id] || null;
 
   // the code with comments, strings and character constants blanked (same length, line breaks kept)
@@ -215,7 +215,9 @@
       if (type === 0) { base = next; next += value; continue; }                                    // a unit's header: its strings start here
       let str = strx ? cstr(stabstr.off + base + strx) : "";
       while (str.endsWith("\\") && k + 24 <= stab.off + stab.size) { k += 12; str = str.slice(0, -1) + cstr(stabstr.off + base + v.getUint32(k, true)); }   // a long one goes on in the next
-      if (type === 0x64 || type === 0x84) { inSketch = /(^|\/)sketch\.ino$/.test(str); continue; }
+      // (the unit itself, sketch.cpp, is the sketch too: when the linker drops the sketch's first function, inlined
+      //  everywhere, the note that names sketch.ino goes with it)
+      if (type === 0x64 || type === 0x84) { inSketch = /(^|\/)sketch\.(ino|cpp)$/.test(str); continue; }
       if (type === 0x44) { if (fn) { const l = inSketch && !fn.init ? desc : 0; raw.push([fn.a + value, l]); if (l && !fn.l) fn.l = l; } continue; }
       const c = str.indexOf(":"), name = c < 0 ? "" : str.slice(0, c), kind = c < 0 ? "" : str[c + 1];
       if (type === 0x24) {
@@ -290,7 +292,7 @@
       m = /^(\/[\w./-]+|[\w.-]+\.(?:h|hpp|cpp|c)):(\d+):(?:\d+:)?\s*(fatal error|error|sorry, unimplemented):\s*(.*)$/.exec(l);
       if (m) {
         const x = (fns.extra || []).find(q => m[1].startsWith(q.dir + "/")), inc = /^(\S+): No such file or directory/.exec(m[4]);
-        const where = x ? `${x.name}: ${m[1].slice(x.dir.length + 1)} line ${m[2]}` : `${m[1].replace(/^\/(?:lib|core|sysroot\/\w+\/include)\//, "")} line ${m[2]}`;
+        const where = x ? `${x.name}: ${m[1].slice(x.dir.length + 1)} line ${m[2]}` : `${m[1].replace(/^\/(?:t?lib|core(?:-tiny)?|sysroot\/\w+\/include)\//, "")} line ${m[2]}`;
         const e = { line: 0, col: 0, kind: "error", text: inc ? `${where}: ${inc[1]}: no library of this sketch has this file` : `${where}: ${m[4]}` };
         if (x) e.lib = x.name; if (inc) e.missing = inc[1];
         out.push(e);
@@ -322,7 +324,9 @@
     say({ step: "fetch" });
     const [H, F, B] = await Promise.all([get("headers"), get(t.family), get(o.target)]);
     const extra = (o.libs || []).map(l => Object.assign({ dir: "/xlib/" + folder(l.name) }, l));
-    const libNames = Object.keys(manifest.libraries), known = libNames.concat(extra.map(l => l.name)), fail = errors => ({ ok: false, errors, log, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)) });
+    // (the ATtiny85's core has its own set of libraries: its Wire and SPI go through the chip's USI)
+    const LIB = t.libset ? manifest.libsets[t.libset] : manifest.libraries, CORE = t.core || "/core";
+    const libNames = Object.keys(LIB), known = libNames.concat(extra.map(l => l.name)), fail = errors => ({ ok: false, errors, log, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)) });
     // the libraries the sketch names, and those they name in turn (a display library → Wire). One the user added
     // comes before a built-in one with the same header.
     const used = [], usedX = [];
@@ -330,18 +334,20 @@
       if (from && from.headers.some(h => h === inc || h.endsWith("/" + inc))) return;      // a file of its own
       const x = extra.find(l => l.headers.includes(inc));
       if (x) { if (!usedX.includes(x)) { usedX.push(x); for (const p of Object.keys(x.files)) if (x.files[p].length < 1048576) includes(new TextDecoder().decode(x.files[p])).forEach(i => want(i, x)); } return; }
-      for (const n of libNames) if (manifest.libraries[n].headers.includes(inc) && !used.includes(n)) used.push(n);
+      for (const n of libNames) if (LIB[n].headers.includes(inc) && !used.includes(n)) used.push(n);
     };
     includes(o.code).forEach(i => want(i));
+    const lacks = used.filter(n => LIB[n].code && !t.libs.includes(n));
+    if (lacks.length) return fail(lacks.map(n => ({ line: 0, col: 0, kind: "error", lib: n, text: `${n} is not built for this chip at ${t.fcpu / 1e6} MHz: its timing needs a faster clock` })));
     const pre = prepare(o.code);
     // every compile sees the libraries' headers; a source file is added for its own compile only (a display library's fonts are 30 MB)
     const mount = {}; for (const l of usedX) for (const p of Object.keys(l.files)) if (!l.sources.includes(p) || l.files[p].length < 262144) mount[`${l.dir}/${p}`] = l.files[p];
-    const incl = usedX.flatMap(l => l.include.flatMap(d => ["-I", l.dir + (d ? "/" + d : "")])).concat(used.flatMap(n => manifest.libraries[n].include.flatMap(d => ["-I", d])));
+    const incl = usedX.flatMap(l => l.include.flatMap(d => ["-I", l.dir + (d ? "/" + d : "")])).concat(used.flatMap(n => LIB[n].include.flatMap(d => ["-I", d])));
     const diag = { libs: libNames, known, target: t, extra: usedX };
     // four of avr-gcc's built-in functions stop this build of the compiler; they are one instruction each, and given as that
     const BUILTIN = ["sei", "cli", "wdr", "sleep"].map(n => `-D__builtin_avr_${n}()=__asm__ __volatile__ ("${n}")`);
     const cc1 = (src, base, more, files) => env.run("cc1plus", ["-quiet", "-imultilib", t.family, ...t.defines, ...BUILTIN, "-isystem", "/sysroot/gcc/include", "-isystem", "/sysroot/gcc/include-fixed", "-isystem", "/sysroot/avr/include",
-      "-I", "/core", "-I", `/variants/${t.variant}`, ...more, ...incl, src, `-mn-flash=${t.nflash}`, "-mno-skip-bug", "-dumpbase", base, `-mmcu=${t.family}`, "-auxbase-strip", "/build/out.s",
+      "-I", CORE, "-I", `/variants/${t.variant}`, ...more, ...incl, src, `-mn-flash=${t.nflash}`, "-mno-skip-bug", "-dumpbase", base, `-mmcu=${t.family}`, "-auxbase-strip", "/build/out.s",
       "-Os", "-w", "-std=gnu++11", "-fpermissive", "-fno-exceptions", "-fno-threadsafe-statics", "-fno-rtti", "-fno-enforce-eh-specs", "-ffunction-sections", "-fdata-sections", "-o", "/build/out.s"],
     Object.assign({ "/build/.keep": new Uint8Array(0) }, H, mount, files || {}), "/build/out.s");
     const as1 = s => env.run("avr-as", [`-mmcu=${t.mcu}`, "-o", "/build/out.o", "/build/out.s"], { "/build/out.s": s }, "/build/out.o");
@@ -368,7 +374,7 @@
         // assembly with #if and #include in it: the compiler only reads it through (its preprocessor), the assembler builds it.
         // The chip's headers are given as plain folders: as system headers, every name of theirs would start a new line
         const r = /\.S$/.test(p) ? await env.run("cc1plus", ["-E", "-quiet", "-D__ASSEMBLER__", "-imultilib", t.family, ...t.defines, "-I", "/sysroot/gcc/include", "-I", "/sysroot/gcc/include-fixed", "-I", "/sysroot/avr/include",
-          "-I", "/core", "-I", `/variants/${t.variant}`, "-I", path.replace(/\/[^/]*$/, ""), ...own, ...incl, path, `-mmcu=${t.family}`, "-o", "/build/out.s"], Object.assign({ "/build/.keep": new Uint8Array(0), [path]: l.files[p] }, H, mount), "/build/out.s") : isC ? await cc1("/build/c.cpp", p.replace(/^.*\//, ""), ["-U__cplusplus", "-D_Bool=bool", ...CWORDS, "-I", path.replace(/\/[^/]*$/, ""), ...own], { "/build/c.cpp": enc(asC(path)), [path]: l.files[p] }) : await cc1(path, p.replace(/^.*\//, ""), own, { [path]: l.files[p] });
+          "-I", CORE, "-I", `/variants/${t.variant}`, "-I", path.replace(/\/[^/]*$/, ""), ...own, ...incl, path, `-mmcu=${t.family}`, "-o", "/build/out.s"], Object.assign({ "/build/.keep": new Uint8Array(0), [path]: l.files[p] }, H, mount), "/build/out.s") : isC ? await cc1("/build/c.cpp", p.replace(/^.*\//, ""), ["-U__cplusplus", "-D_Bool=bool", ...CWORDS, "-I", path.replace(/\/[^/]*$/, ""), ...own], { "/build/c.cpp": enc(asC(path)), [path]: l.files[p] }) : await cc1(path, p.replace(/^.*\//, ""), own, { [path]: l.files[p] });
         log.push(...r.log);
         const d = diagnostics(r.log, diag);
         if (isC) d.forEach(e => { if (e.kind === "error" && !e.missing) e.text += " (a C file: the compiler in the browser reads C as C++, and this is C that C++ does not take)"; });
@@ -381,7 +387,7 @@
     }
 
     say({ step: "link" });
-    const libs = used.filter(n => manifest.libraries[n].code && B[`/lib/${n}.a`]), files = Object.assign({ "/build/sketch.o": as.out, "/core.a": B["/core.a"] }, F, objs);
+    const libs = used.filter(n => LIB[n].code && B[`/lib/${n}.a`]), files = Object.assign({ "/build/sketch.o": as.out, "/core.a": B["/core.a"] }, F, objs);
     libs.forEach(n => { files[`/lib/${n}.a`] = B[`/lib/${n}.a`]; });
     const ld = await env.run("avr-ld", ["-m", t.family, `-Tdata=${t.tdata}`, "--gc-sections", "-o", "/build/sketch.elf", `/libs/crt${t.mcu}.o`, "/build/sketch.o", ...Object.keys(objs), "--start-group", ...libs.map(n => `/lib/${n}.a`), "/core.a", "--end-group",
       "-L/libs", "-lgcc", "-lm", "--start-group", "-lgcc", "-lm", "-lc", `-l${t.mcu}`, "--end-group"], files, "/build/sketch.elf");

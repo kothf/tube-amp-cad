@@ -1995,7 +1995,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       $("btn-cd-bd-run").textContent = BD.busy ? "Building…" : "Build";
       const res = BD.res && BD.resFor === c.id ? BD.res : null, stale = !!res && BD.sig !== buildSig(c);
       let cls = "", msg = "";
-      if (!target) { cls = "warn"; msg = `Build works for the boards with an AVR chip: UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P. For the ${B.short || B.name}: Save sketch, and build it in the Arduino IDE`; }
+      if (!target) { cls = "warn"; msg = `Build works for the boards with an AVR chip: UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P and ATtiny85. For the ${B.short || B.name}: Save sketch, and build it in the Arduino IDE`; }
       else if (BD.busy) { const s = BD.step || { step: "fetch" }; msg = s.step === "fetch" && s.total ? `Fetching the compiler: ${(s.done / 1048576).toFixed(1)} of ${(s.total / 1048576).toFixed(1)} MB (once; the browser keeps it)` : stepText(s); }
       else if (BD.err) { cls = "bad"; msg = BD.err; }
       else if (res && !res.ok) { const n = res.errors.filter(e => e.kind === "error").length; cls = stale ? "warn" : "bad"; msg = (res.errors.some(e => e.fit) ? "The program does not fit the board" : `${n} error${n === 1 ? "" : "s"}: the sketch does not build`) + (stale ? ". From before your last change" : ""); }
@@ -2159,6 +2159,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
       if (!navigator.serial) { say({ err: "This browser cannot reach a USB serial port. Chrome and Edge on a computer can. Or: Save .hex, and upload it with avrdude" }); return; }
       const res = await builtFor(c); if (!res || !res.ok) return;
+      // a chip with no bootloader and no USB of its own
+      if (!res.upload) { say({ err: `The ${B.short || B.name} has no bootloader: it is written through its SPI pins by a programmer. Save .hex, and write it with avrdude and a USBasp or an Arduino as ISP (avrdude -c usbasp -p ${res.mcu} -U flash:w:sketch.hex)` }); return; }
       const proto = res.upload.protocol, cat = proto === "avr109", nm = B.short || B.name;
       // a click while the Leonardo waits in its bootloader: the browser's port list, for the bootloader's port
       if (BD.pick) { const give = BD.pick; navigator.serial.requestPort().then(p => give(p), () => {}); return; }

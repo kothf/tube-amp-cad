@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  const KIND = { uno: "m328", nano: "m328", promini5: "m328", promini3: "m328", atmega328p: "m328", atmega328p8: "m328", mega: "m2560", leonardo: "m32u4", micro: "m32u4" };
+  const KIND = { uno: "m328", nano: "m328", promini5: "m328", promini3: "m328", atmega328p: "m328", atmega328p8: "m328", mega: "m2560", leonardo: "m32u4", micro: "m32u4", attiny85: "t85", attiny85_1: "t85" };
   const can = id => !!KIND[id];
   const BAUDS = [300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 31250, 38400, 57600, 74880, 76800, 115200, 230400, 250000, 500000, 1000000, 2000000];
   const SLEEP = { 0: "idle", 1: "adc", 2: "down", 3: "save", 6: "standby", 7: "save" };
@@ -56,6 +56,24 @@
       return { flash: 0x8000, sram: 8192, map: board.ports, ports: { B: A.portBConfig, C: A.portCConfig, D: A.portDConfig },
         timers: [A.timer0Config, A.timer1Config, A.timer2Config], usarts: [A.usart0Config], adc: A.adcConfig, twi: A.twiConfig, spi: A.spiConfig,
         eeprom: A.eepromConfig, wdt: A.watchdogConfig };
+    }
+    if (kind === "t85") {
+      // ATtiny85: one port, its vectors one word each. Timer 0 is avr8js's, with the tiny's registers; timer 1, the
+      // USI, the comparator (the core's serial port listens through it) are set up in start()
+      const T = A.ADCMuxInputType, R = A.ADCReference, PB = { PIN: 0x36, DDR: 0x37, PORT: 0x38,
+        externalInterrupts: [null, null, { EICR: 0x55, EIMSK: 0x5b, EIFR: 0x5a, index: 6, iscOffset: 0, interrupt: 1 }],
+        pinChange: { PCIE: 5, PCICR: 0x5b, PCIFR: 0x5a, PCMSK: 0x35, pinChangeInterrupt: 2, mask: 0x3f, offset: 0 } };
+      const mux = { 0: { type: T.SingleEnded, channel: 0 }, 1: { type: T.SingleEnded, channel: 1 }, 2: { type: T.SingleEnded, channel: 2 }, 3: { type: T.SingleEnded, channel: 3 },
+        12: { type: T.Constant, voltage: 1.1 }, 13: { type: T.Constant, voltage: 0 }, 15: { type: T.Temperature } };
+      return { tiny: true, flash: 0x2000, sram: 0x160, map: { B: ["D0", "D1", "D2", "D3", "D4", null, null, null] }, ports: { B: PB }, clock: { CLKPR: 0x46 },
+        sleep: { at: 0x55, se: 0x20, sh: 3, mask: 3 }, irq: [[0x5b, 0x60]],
+        timers: [Object.assign({}, A.timer0Config, { compAInterrupt: 10, compBInterrupt: 11, ovfInterrupt: 5, TIFR: 0x58, TIMSK: 0x59, TCCRA: 0x4a, TCCRB: 0x53, TCCRC: 0, TCNT: 0x52, OCRA: 0x49, OCRB: 0x48,
+          TOV: 2, OCFA: 0x10, OCFB: 8, TOIE: 2, OCIEA: 0x10, OCIEB: 8, compPortA: 0x38, compPinA: 0, compPortB: 0x38, compPinB: 1, externalClockPort: 0x38, externalClockPin: 2 })],
+        usarts: [],
+        adc: Object.assign({}, A.adcConfig, { ADMUX: 0x27, ADCSRA: 0x26, ADCSRB: 0x23, ADCL: 0x24, ADCH: 0x25, DIDR0: 0x34, adcInterrupt: 8, numChannels: 4, muxInputMask: 0x0f, muxChannels: mux,
+          adcReferences: [R.AVCC, R.AREF, R.Internal1V1, R.Internal1V1, R.AVCC, R.AREF, R.Internal2V56, R.Internal2V56] }),
+        eeprom: Object.assign({}, A.eepromConfig, { eepromReadyInterrupt: 6, EECR: 0x3c, EEDR: 0x3d, EEARL: 0x3e, EEARH: 0x3f }),
+        wdt: Object.assign({}, A.watchdogConfig, { watchdogInterrupt: 12, MCUSR: 0x54, WDTCSR: 0x41 }) };
     }
     const v = n => n * 2, SE = A.ADCMuxInputType.SingleEnded, K = A.ADCMuxInputType.Constant, R = A.ADCReference;
     const ei = k => ({ EICR: k < 4 ? 0x69 : 0x6a, EIMSK: 0x3d, EIFR: 0x3c, index: k, iscOffset: (k & 3) * 2, interrupt: v(1 + k) });
@@ -105,22 +123,27 @@
     else if (!kind) fail(`the ${board.name} has no exact mode: it runs the sketch itself`);
     else if (!e.hex) fail("the board is set to run its built program, and there is none yet: build the sketch in the Code tab");
     else {
-      image = parseHex(e.hex, kind === "m2560" ? 0x40000 : 0x8000);
+      image = parseHex(e.hex, kind === "m2560" ? 0x40000 : kind === "t85" ? 0x2000 : 0x8000);
       if (!image.size) fail("the built program is empty: build the sketch again in the Code tab");
     }
     const sym = e.sym || {};
     // (debug: the program came with the debugger's map of it, mcu-build.js debugInfo: breakpoints, steps, variables)
     const dbg = e.dbg && e.dbg.lines && e.dbg.lines.length ? e.dbg : null;
-    return { ok: !errors.length, errors, warnings: [], debug: !!dbg, exact: true, start: host => start(A, chipOf(kind, A, board), board, image, sym, host, dbg) };
+    return { ok: !errors.length, errors, warnings: [], debug: !!dbg, exact: true, start: host => start(A, chipOf(kind, A, board), board, image, sym, host, dbg, e.code || "") };
   }
 
-  function start(A, chip, board, image, sym, host, dbg) {
+  function start(A, chip, board, image, sym, host, dbg, code) {
     const F = board.fcpu || 16e6, steady = !!host.steady;
     const prog = new Uint16Array(chip.flash / 2); new Uint8Array(prog.buffer).set(image.bytes);
     const words = (image.size + 1) >> 1;
-    const cpu = new A.CPU(prog, chip.sram), data = cpu.data, step1 = A.avrInstruction;
-    const clock = new A.AVRClock(cpu, F);
-    const SMCR = 0x53, MCUSR = 0x54, EIMSK = 0x3d, PCICR = 0x68, ADCSRA = chip.adc.ADCSRA;
+    // (an 8 K chip's relative jumps wrap around the end of its flash, and the linker uses that: a program past 4 K
+    //  jumps "back" from its start to its end)
+    const cpu = new A.CPU(prog, chip.sram), data = cpu.data, wrap = chip.flash === 0x2000 ? 0xfff : 0, step1 = wrap ? c => { A.avrInstruction(c); c.pc &= wrap; } : A.avrInstruction;
+    const clock = chip.clock ? new A.AVRClock(cpu, F, chip.clock) : new A.AVRClock(cpu, F);
+    const MCUSR = 0x54, ADCSRA = chip.adc.ADCSRA;
+    // where the chip keeps its sleep bits (enable, and the mode's number) and the enable bits of its pins' interrupts
+    const SL = chip.sleep || { at: 0x53, se: 1, sh: 1, mask: 7 }, IRQ = chip.irq || [[0x3d, 0xff], [0x68, 0xff]];
+    const sleeps = () => (data[SL.at] & SL.se) !== 0, sleepMode = () => (data[SL.at] >> SL.sh) & SL.mask;
     const now = () => cpu.cycles / F;
     const cyc = s => Math.max(1, Math.round(s * F));
 
@@ -153,12 +176,15 @@
     function put(p, s) {
       if (p.st === s) return;
       p.st = s; act = true;
+      if (p.sent) p.sent(s);
       if (s < 2) host.write(p.key, s); else host.mode(p.key, s === 3 ? 2 : 0);
     }
     const keyOf = n => (n === undefined ? null : board.pinOf(n));
     const role = (n, what) => { const p = byKey.get(keyOf(n)); if (p) p.bus = what; return p || null; };
     const C = board.consts, sda = role(C.SDA, "sda"), scl = role(C.SCL, "scl"), sck = role(C.SCK, "sck"), mosi = role(C.MOSI, "mosi"), miso = byKey.get(keyOf(C.MISO)) || null;
-    const twiOn = () => (data[chip.twi.TWCR] & 4) !== 0, spiOn = () => (data[chip.spi.SPCR] & 0x50) === 0x50;
+    const twiOn = () => !!chip.twi && (data[chip.twi.TWCR] & 4) !== 0, spiOn = () => !!chip.spi && (data[chip.spi.SPCR] & 0x50) === 0x50;
+    let usiState = null;      // the ATtiny's USI: what it makes of its pins (below)
+    let t1Held = null;        // the pins its timer 1 has given to the circuit as a fast PWM (below)
     // the ports' pins to the circuit. The I2C lines belong to the bus while it is on; the SPI clock stands at its
     // idle level, the data line where the last byte left it
     const wire = { sck: null, mosi: null }; let spiPend = null;   // a byte of the SPI port played edge by edge (see the port below)
@@ -167,6 +193,8 @@
       const tw = twiOn(), sp = spiOn();
       for (const p of pins) {
         let s = p.port.pinState(p.bit);
+        if (t1Held && t1Held.has(p)) continue;
+        if (usiState) { const o = usiState(p); if (o !== undefined) s = o; }
         if (p.bus) {
           if (tw && (p === sda || p === scl)) continue;
           if (sp && p === sck && s < 2) s = wire.sck !== null ? wire.sck : (data[chip.spi.SPCR] >> 3) & 1;
@@ -180,12 +208,12 @@
       for (const p of pins) {
         if (p.st < 2) continue;
         const lv = host.read(p.key, true);
-        if (lv !== p.in) { p.in = lv; p.port.setPin(p.bit, !!lv); }
+        if (lv !== p.in) { p.in = lv; p.port.setPin(p.bit, !!lv); if (p.seen) p.seen(lv); }
       }
     }
 
     // ---- timers, the watchdog, the EEPROM ----
-    chip.timers.forEach(c => {
+    const tms = chip.timers.map(c => {
       const tm = new A.AVRTimer(cpu, c), upd = tm.updateCompPin.bind(tm);
       // Fast PWM: the chip changes the pin one timer clock after the counter meets the compare value (so the pin is
       // high for OCR + 1 counts, analogWrite(128) on pins 5 and 6 gives 129/256); avr8js changes it at the meeting.
@@ -196,8 +224,11 @@
         cpu.addClockEvent(() => { if (tm.timerMode === 3) upd(comp, name, false); }, tm.divider);
         return undefined;
       };
+      return tm;
     });
     const wdt = new A.AVRWatchdog(cpu, chip.wdt, clock);
+    // (ATtiny85: only switching the watchdog off needs the timed sequence; its time-out is set by a plain write)
+    if (chip.tiny) { const W = chip.wdt.WDTCSR, h = cpu.writeHooks[W]; cpu.writeHooks[W] = (v, o, x, m) => { if ((v & 0x18) !== 0x18 && !((o & 8) && !(v & 8))) wdt.changeEnabledCycles = cpu.cycles + 4; return h(v, o, x, m); }; }
     new A.AVREEPROM(cpu, host.store("avrEeprom", () => new A.EEPROMMemoryBackend(board.eeprom || 1024)), chip.eeprom);
     const boot = host.store("avrBoot", () => ({ cause: 1 }));
     data[MCUSR] = boot.cause; boot.cause = 1;
@@ -209,8 +240,9 @@
     let adcWait = null;
     function sample(input) {
       const T = A.ADCMuxInputType, R = A.ADCReference, ch = k => (adcKey.has(k) ? host.volts(adcKey.get(k)) : 0);
-      const v = input.type === T.SingleEnded ? ch(input.channel) : input.type === T.Constant ? input.voltage : input.type === T.Differential ? input.gain * (ch(input.positiveChannel) - ch(input.negativeChannel)) : 0.314;
-      const rt = adc.referenceVoltageType, ref = rt === R.AVCC ? host.vcc() : rt === R.AREF ? host.aref() : rt === R.Internal2V56 ? 2.56 : 1.1;
+      const v = input.type === T.SingleEnded ? ch(input.channel) : input.type === T.Constant ? input.voltage : input.type === T.Differential ? input.gain * (ch(input.positiveChannel) - ch(input.negativeChannel)) : chip.tiny ? 0.3225 : 0.314;
+      // (the ATtiny85's third reference bit is bit 4 of ADMUX; avr8js looks for it in bit 3, which is a channel bit here)
+      const mx = data[chip.adc.ADMUX], rt = chip.tiny ? chip.adc.adcReferences[((mx >> 6) & 3) | (mx & 0x10 ? 4 : 0)] : adc.referenceVoltageType, ref = rt === R.AVCC ? host.vcc() : rt === R.AREF ? host.aref() : rt === R.Internal2V56 ? 2.56 : 1.1;
       return ref > 0 ? Math.min(1023, Math.max(0, Math.floor(v / ref * 1024))) : 1023;
     }
     // (free-running: with ADATE set and no other trigger source chosen, the end of a conversion starts the next)
@@ -229,7 +261,7 @@
       if (last && t - po.lastT < gap && last.s.length < 2048) last.s += s; else po.out.push({ t, s });
       po.lastT = t;
     };
-    const ports = chip.usarts.map(cfg => {
+    const ports = chip.tiny ? [] : chip.usarts.map(cfg => {
       if (!cfg) return usbPort();   // Serial on a chip with its own USB (ATmega32U4)
       const u = new A.AVRUSART(cpu, cfg, F), dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], raw: [], u, rx: [], lastT: -1 };
       Object.defineProperty(po, "frame", { get() { return { bits: u.bitsPerChar, par: u.parityEnabled ? (u.parityOdd ? 2 : 1) : 0, stop: u.stopBits }; } });
@@ -342,6 +374,234 @@
       return po;
     }
 
+    // ---- the ATtiny85's own parts: timer 1, the USI, the comparator with the core's serial port on it ----
+    let pwm1 = null, tinySerial = null;
+    if (chip.tiny) {
+      const PORT = 0x38, DDR = 0x37, port = cpu.gpioByPort[PORT], pb = n => byPort.get(PORT * 8 + n) || null;
+      const TIFR = 0x58, TIMSK = 0x59, GIFR = 0x5a, GIMSK = 0x5b;
+      // INT0 and the pin-change interrupt share their flag and enable registers
+      const pinIrqs = [port.externalInts[2], port.PCINT].filter(Boolean);
+      cpu.writeHooks[GIFR] = v => { pinIrqs.forEach(q => cpu.clearInterruptByFlag(q, v)); return true; };
+      cpu.writeHooks[GIMSK] = v => { data[GIMSK] = v; pinIrqs.forEach(q => cpu.updateInterruptEnable(q, v)); return true; };
+      // -- timer 1: 8 bits, a prescaler of 1 to 16384, the top in OCR1C, PWM on OC1A (PB1) and OC1B (PB4) with their
+      //    inverted twins on PB0 and PB3. The counter is not stepped: its next event (a compare value met, the top
+      //    passed) is reckoned from the registers and waited for.
+      {
+        const TCCR1 = 0x50, GTCCR = 0x4c, TCNT1 = 0x4f, OCR1A = 0x4e, OCR1B = 0x4b, OCR1C = 0x4d, PLLCSR = 0x47;
+        const OVF = { address: 4, flagRegister: TIFR, flagMask: 4, enableRegister: TIMSK, enableMask: 4 }, CA = { address: 3, flagRegister: TIFR, flagMask: 0x40, enableRegister: TIMSK, enableMask: 0x40 },
+          CB = { address: 9, flagRegister: TIFR, flagMask: 0x20, enableRegister: TIMSK, enableMask: 0x20 };
+        const chs = [{ n: "A", ocr: OCR1A, irq: CA, bit: 1, inv: 0, pwm: () => data[TCCR1] & 0x40, com: () => (data[TCCR1] >> 4) & 3 }, { n: "B", ocr: OCR1B, irq: CB, bit: 4, inv: 3, pwm: () => data[GTCCR] & 0x40, com: () => (data[GTCCR] >> 4) & 3 }];
+        chs.forEach(c => { c.lvl = 0; c.on = false; c.twin = false; });
+        let cnt = 0, t0 = 0, tick = 0, gen = 0;
+        const top = () => ((data[TCCR1] & 0xc0) || (data[GTCCR] & 0x40) ? data[OCR1C] : 255);
+        // a timer clock in CPU cycles: the system clock, or the PLL's 64 MHz (32 MHz in its low-speed mode), through the prescaler
+        const tickOf = () => { const cs = data[TCCR1] & 15; if (!cs) return 0; const pre = 1 << (cs - 1), pl = data[PLLCSR]; return pl & 4 ? pre * F / (pl & 0x80 ? 32e6 : 64e6) : pre; };
+        const catchUp = () => { if (!tick) return; const k = Math.floor((cpu.cycles - t0) / tick); if (k > 0) { const T = top(); cnt = cnt > T ? (cnt + k) & 255 : (cnt + k) % (T + 1); t0 += k * tick; } };
+        const out = (c, hi) => { c.lvl = hi ? 1 : 0; port.timerOverridePin(c.bit, hi ? 2 : 3); if (c.twin) port.timerOverridePin(c.inv, hi ? 3 : 2); };
+        // the pins the timer holds: a channel with its compare output on; in PWM with COM = 1 the inverted twin too
+        function hold() {
+          for (const c of chs) {
+            const com = c.com(), on = com !== 0, twin = on && !!c.pwm() && com === 1;
+            if (c.on && !on) port.timerOverridePin(c.bit, 0);
+            if (c.twin && !twin) port.timerOverridePin(c.inv, 0);
+            const fresh = on && (!c.on || twin !== c.twin);
+            c.on = on; c.twin = twin; if (fresh) out(c, c.lvl);
+          }
+        }
+        function met(c) {
+          cpu.setInterruptFlag(c.irq);
+          const com = c.com(); if (!com) return;
+          if (c.pwm()) { if (data[c.ocr] < top()) out(c, com === 3); }      // (a compare value at the top: the output stays as the bottom set it)
+          else out(c, com === 1 ? !c.lvl : com === 3);
+        }
+        function bottom() {
+          if ((data[TCCR1] & 0x40) || (data[GTCCR] & 0x40) || !(data[TCCR1] & 0x80)) cpu.setInterruptFlag(OVF);
+          for (const c of chs) { const com = c.com(); if (com && c.pwm()) out(c, com === 3 ? data[c.ocr] === 0 : data[c.ocr] > 0); }
+        }
+        // the next event from where the counter stands: [timer clocks to it, whether it is the wrap to 0]
+        const ahead = () => { const T = top(), wrap = cnt > T ? 256 - cnt : T + 1 - cnt; let dt = wrap; for (const c of chs) { const o = data[c.ocr]; if (o > cnt && o <= (cnt > T ? 255 : T) && o - cnt < dt) dt = o - cnt; } return dt === wrap ? -dt : dt; };
+        function arm() {
+          const g = ++gen; if (!tick) return;
+          const first = Math.abs(ahead());
+          cpu.addClockEvent(() => {
+            if (g !== gen) return;
+            // (a fast timer has several events inside one instruction of the program: all that are due are taken)
+            for (let n = 0; n < 512; n++) {
+              const a = ahead(), dt = Math.abs(a); if (n && t0 + dt * tick > cpu.cycles) break;
+              t0 += dt * tick; cnt = a < 0 ? 0 : cnt + dt;
+              if (cnt === 0) bottom();
+              for (const c of chs) if (data[c.ocr] === cnt) met(c);
+            }
+            arm();
+          }, Math.max(1, Math.round(t0 + first * tick - cpu.cycles)));
+        }
+        // A PWM whose period is a few instructions of the program long cannot be carried edge by edge (an edge is
+        // seen when an instruction ends, which is a good part of such a period): the circuit plays it by its
+        // frequency and duty instead. The pins it holds are kept out of sync().
+        const FAST = 64, held = new Map();
+        function drive() {
+          const T = top(), per = tick * (T + 1), quick = tick > 0 && per < FAST;
+          for (const c of chs) {
+            const com = c.com(), o = data[c.ocr], d = o >= T ? 1 : o / (T + 1), on = quick && com && c.pwm();
+            [[pb(c.bit), com === 3 ? 1 - d : d, on], [pb(c.inv), 1 - d, on && c.twin]].forEach(([p, duty, yes]) => {
+              if (!p) return;
+              if (yes && bitOf1(DDR, p.bit)) { const k = per + ":" + duty; if (held.get(p) !== k) { held.set(p, k); p.st = -1; host.pwm(p.key, F / per, duty); act = true; } }
+              else if (held.has(p)) { held.delete(p); p.st = -1; dirty = true; }
+            });
+          }
+        }
+        const bitOf1 = (r, n) => (data[r] >> n) & 1;
+        t1Held = held; port.addListener(drive);
+        const set = (a, fn) => { cpu.writeHooks[a] = v => { catchUp(); fn(v); arm(); drive(); return true; }; };
+        set(TCCR1, v => { data[TCCR1] = v; const k = tickOf(); if (k !== tick) { tick = k; t0 = cpu.cycles; } hold(); });
+        set(GTCCR, v => {
+          if (v & 2) t0 = cpu.cycles;
+          data[GTCCR] = v & 0x71;
+          // a forced compare: the output's action without the flag
+          chs.forEach((c, i) => { if ((v & (i ? 8 : 4)) && !c.pwm()) { const com = c.com(); if (com) out(c, com === 1 ? !c.lvl : com === 3); } });
+          hold();
+        });
+        set(TCNT1, v => { cnt = v; t0 = cpu.cycles; });
+        [OCR1A, OCR1B, OCR1C].forEach(a => set(a, v => { data[a] = v; }));
+        set(PLLCSR, v => { data[PLLCSR] = (v & 0x86) | (v & 2 ? 1 : 0); const k = tickOf(); if (k !== tick) { tick = k; t0 = cpu.cycles; } });     // (the PLL is locked as soon as it is switched on)
+        cpu.readHooks[TCNT1] = () => { catchUp(); return cnt; };
+        data[OCR1C] = 0xff;
+        // TIFR and TIMSK are shared by both timers: a flag is cleared by writing a one to it
+        const all = [tms[0].OVF, tms[0].OCFA, tms[0].OCFB, OVF, CA, CB];
+        cpu.writeHooks[TIFR] = v => { all.forEach(q => cpu.clearInterruptByFlag(q, v)); return true; };
+        cpu.writeHooks[TIMSK] = v => { data[TIMSK] = v; all.forEach(q => cpu.updateInterruptEnable(q, v)); return true; };
+        // the operating point: a PWM output as its average
+        pwm1 = () => {
+          if (!tick) return; const T = top();
+          for (const c of chs) {
+            const com = c.com(), p = pb(c.bit); if (!com || !c.pwm() || !p || p.port.pinState(p.bit) >= 2) continue;
+            const o = data[c.ocr], d = o >= T ? 1 : o / (T + 1), f = F / (tick * (T + 1));
+            host.pwm(p.key, f, com === 3 ? 1 - d : d);
+            const q = c.twin ? pb(c.inv) : null; if (q && q.port.pinState(q.bit) < 2) host.pwm(q.key, f, 1 - d);
+          }
+        };
+      }
+      // -- the USI: the shift register behind Wire (two wires: SDA on PB0, SCL on PB2, both open drain) and SPI
+      //    (three wires: DO on PB1, DI on PB0, the clock on PB2). The master clocks it itself, by strobes in USICR;
+      //    a clock from outside (a slave) is not followed.
+      {
+        const USICR = 0x2d, USISR = 0x2e, USIDR = 0x2f, USIBR = 0x30;
+        const START = { address: 13, flagRegister: USISR, flagMask: 0x80, enableRegister: USICR, enableMask: 0x80 }, OVF = { address: 14, flagRegister: USISR, flagMask: 0x40, enableRegister: USICR, enableMask: 0x40 };
+        const p0 = pb(0), p1 = pb(1), p2 = pb(2);
+        let latch = 1, was = { sda: 1, scl: 1 }, used = 0;
+        const wm = () => (data[USICR] >> 4) & 3, bitOf = (r, n) => (data[r] >> n) & 1;
+        // two wires: a line is pulled low by its port bit (and SDA by the register's top bit); else it is let go
+        const sdaLow = () => bitOf(DDR, 0) && (!bitOf(PORT, 0) || !latch), sclLow = () => bitOf(DDR, 2) && !bitOf(PORT, 2);
+        usiState = p => {
+          const m = wm(); if (!m) return undefined;
+          if (m === 1) return p === p1 && bitOf(DDR, 1) ? latch : undefined;
+          return p === p0 ? (sdaLow() ? 0 : 3) : p === p2 ? (sclLow() ? 0 : 3) : undefined;
+        };
+        // the start and stop conditions of two-wire mode, from the lines as this chip drives them
+        function lines() {
+          if (wm() < 2) return;
+          const sda = sdaLow() ? 0 : 1, scl = sclLow() ? 0 : 1;
+          if (scl && was.scl && sda !== was.sda) { if (sda) data[USISR] |= 0x20; else cpu.setInterruptFlag(START); }
+          was = { sda, scl };
+        }
+        const open = () => !(data[USICR] & 8) || !bitOf(PORT, 2);      // the output latch follows the register while the clock is low (always, with no outer clock)
+        const show = () => { if (open()) { const b = data[USIDR] >> 7; if (b !== latch) { latch = b; dirty = true; lines(); } } };
+        const count = () => { const c = (data[USISR] + 1) & 15; data[USISR] = (data[USISR] & 0xf0) | c; if (!c) { data[USIBR] = data[USIDR]; cpu.setInterruptFlag(OVF); } };
+        const shift = () => { const di = p0 ? (p0.st < 2 ? p0.st : p0.in) : 1; data[USIDR] = ((data[USIDR] << 1) | (di ? 1 : 0)) & 255; };
+        port.addListener(() => { lines(); show(); });
+        cpu.writeHooks[USIDR] = v => { data[USIDR] = v; show(); return true; };
+        cpu.writeHooks[USISR] = v => { data[USISR] = (data[USISR] & 0xe0 & ~v) | (data[USISR] & 0x10) | (v & 15); cpu.clearInterruptByFlag(START, v); cpu.clearInterruptByFlag(OVF, v); return true; };
+        cpu.writeHooks[USICR] = v => {
+          const cs = (v >> 2) & 3, strobe = v & 2, tc = v & 1, m = (v >> 4) & 3;
+          // the bit that comes in is the wire's: the circuit is brought to this moment first
+          if (m && guard && (tc || strobe) && cpu.cycles - freshAt > LIM_HOT) throw STALE;
+          data[USICR] = v & 0xfc; cpu.updateInterruptEnable(START, v); cpu.updateInterruptEnable(OVF, v);
+          if (m && m !== used) {
+            used = m;
+            if (host.use) { if (m === 1) { if (p2) host.use(p2.key, "sck"); if (p1) host.use(p1.key, "mosi"); if (p0) host.use(p0.key, "miso"); } else { if (p0) host.use(p0.key, "sda"); if (p2) host.use(p2.key, "scl"); } }
+          }
+          if (cs < 2) { if (strobe && cs === 0) { shift(); count(); } }
+          if (tc) {
+            const up = !bitOf(PORT, 2);
+            if (cs >= 2 && up === (cs === 2)) shift();
+            if (cs >= 2) count();      // (the counter takes the strobe, or both edges of the clock: one step for each toggle either way)
+            cpu.writeData(PORT, data[PORT] ^ 4);
+          }
+          dirty = true; lines(); show();
+          return true;
+        };
+      }
+      // -- the comparator, and the core's Serial on it (TinySoftwareSerial): TX on PB0 by timed loops, RX on PB1,
+      //    whose start bit is the comparator's interrupt (PB1 against the 1.1 V reference). What PB0 sends is read
+      //    back from its edges for the monitor; what is typed is played on PB1 as the bits of a frame.
+      {
+        const ACSR = 0x28, AC = { address: 7, flagRegister: ACSR, flagMask: 0x10, enableRegister: ACSR, enableMask: 8 };
+        const tx = pb(0), rx = pb(1), dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], raw: [], u: null, soft: true, rx: [], lastT: -1 };
+        const lit = /\bSerial\s*\.\s*begin\s*\(\s*(\d+)\s*\)/.exec(String(code).replace(/\/\/.*$/gm, ""));
+        let on = false, baud = lit ? +lit[1] : 0, edges = [], lvl = 1, busy = false, aco = 0;
+        Object.defineProperty(po, "baud", { get() { return on ? baud || 9600 : 0; } });
+        // a bit in clocks, as the computer on the other end counts it. The core's own bit is a timed loop, 12 clocks
+        // for each count of its one-byte delay and 46 more: at some rates that is far from the rate asked for
+        const bitC = () => F / baud;
+        let told = false;
+        const offRate = () => {
+          if (told || !lit) return; told = true;
+          const n = Math.trunc((F / baud - 39) / 12) & 255, real = 12 * (n || 256) + 46, off = real / (F / baud) - 1;
+          if (Math.abs(off) > 0.04) run.warnings.push(`Serial.begin(${baud}) on this chip at ${F / 1e6} MHz sends at ${Math.round(F / real)} baud (${off > 0 ? "slower" : "faster"} by ${Math.round(Math.abs(off) * 100)} %): the core's timing loop cannot make ${baud}. A computer listening at ${baud} reads rubbish; ${F / baud > 1500 ? "use a higher rate" : "use a lower rate"}`);
+        };
+        // the frames in the edges kept so far, up to the moment c (cycles): a start bit, eight bits read in their middles
+        function decode(c) {
+          for (;;) {
+            const k = edges.findIndex(e => !e[1]); if (k < 0) { edges.length = 0; return; }
+            if (!baud) {
+              // no rate named in the sketch: the shortest pulse of the first burst is a bit
+              if (c - edges[edges.length - 1][0] < 0.002 * F) return;
+              let least = Infinity; for (let i = k + 1; i < edges.length; i++) least = Math.min(least, edges[i][0] - edges[i - 1][0]);
+              if (!isFinite(least)) { edges.length = 0; return; }
+              const b = F / least; baud = BAUDS.reduce((a, x) => (Math.abs(x - b) < Math.abs(a - b) ? x : a), BAUDS[0]);
+            }
+            const T = bitC(), s = edges[k][0]; if (c < s + 9.5 * T) return;
+            const at = t => { let v = 0; for (let i = k; i < edges.length && edges[i][0] <= t; i++) v = edges[i][1]; return v; };
+            let b = 0; for (let i = 0; i < 8; i++) if (at(s + (1.5 + i) * T)) b |= 1 << i;
+            if (at(s + 9.5 * T)) sent(po, dec, b, 25 / baud);
+            const end = s + 9.5 * T; let j = k; while (j < edges.length && edges[j][0] <= end) j++;
+            const last = j > 0 ? edges[j - 1][1] : 1; edges = edges.slice(j); if (!last) edges.unshift([end, 0]);
+          }
+        }
+        if (tx) tx.sent = s => {
+          const v = s === 0 ? 0 : 1; if (!on || v === lvl) { lvl = v; return; }
+          lvl = v; edges.push([cpu.cycles, v]); decode(cpu.cycles);
+          if (!v) cpu.addClockEvent(() => decode(cpu.cycles), Math.ceil(baud ? 10 * bitC() : 0.0021 * F));
+          else if (!baud) cpu.addClockEvent(() => decode(cpu.cycles), Math.ceil(0.0021 * F));
+        };
+        // the comparator's output: its + input is the reference (ACBG), its − input PB1
+        const fall = () => { if (on) { aco = 0x20; cpu.setInterruptFlag(AC); } }, rise = () => { aco = 0; };
+        // (the core reads each bit a quarter of the way in: through the frame the pin is read as the wire is at that moment)
+        if (rx) rx.seen = lv => { if (!busy) { if (lv) rise(); else { fall(); if (on) hotTo = Math.max(hotTo, cpu.cycles + Math.round(11 * F / (baud || 9600))); } } };
+        cpu.readHooks[ACSR] = () => (data[ACSR] & 0xdf) | aco;
+        cpu.writeHooks[ACSR] = v => {
+          data[ACSR] = (v & 0xcf) | (data[ACSR] & 0x10); cpu.clearInterruptByFlag(AC, v); cpu.updateInterruptEnable(AC, v);
+          const now1 = (v & 0xc8) === 0x48; if (now1 && !on) { edges.length = 0; lvl = tx && tx.st === 0 ? 0 : 1; }
+          on = now1; if (on) { offRate(); pump(); }
+          return true;
+        };
+        // a typed byte: PB1 as the chip reads it goes through the frame's bits
+        function pump() {
+          if (busy || !on || !po.rx.length || !rx) { if (!on) po.rx.length = 0; return; }
+          busy = true;
+          if (!baud) baud = 9600;
+          const b = po.rx.shift(), T = bitC(), bits = [0]; for (let i = 0; i < 8; i++) bits.push((b >> i) & 1); bits.push(1);
+          bits.forEach((v, i) => cpu.addClockEvent(() => { rx.port.setPin(rx.bit, !!v); if (i === 0) fall(); else if (v) rise(); }, Math.max(1, Math.round(i * T)) + 1));
+          cpu.addClockEvent(() => { busy = false; rx.port.setPin(rx.bit, !!rx.in); pump(); }, Math.round(11 * T));
+        }
+        po.pump = pump; tinySerial = po;
+        // (a wired RX pin is watched closely while the port is on: its start bit is the comparator's interrupt)
+        po.listens = () => on && !!rx && !!host.wired && host.wired(rx.key);
+      }
+    }
+
+    if (tinySerial) ports.push(tinySerial);
+
     // ---- timer 4 of the ATmega32U4: its PWM outputs (pins 6 and 13 of a Leonardo, OC4B) and its overflow ----
     // The 10-bit counter is not stepped: each period is laid out when it starts (the compare values are taken
     // then, as the chip takes them at the bottom), and the pins change at their moments. Clocked from the system
@@ -405,7 +665,7 @@
     const wait = dt => { bt += dt; };
     const od = (p, low) => put(p, low ? 0 : 3);
     const later = (fn, s) => cpu.addClockEvent(fn, cyc(s));
-    if (sda && scl) {
+    if (sda && scl && chip.twi) {
       const twi = new A.AVRTWI(cpu, chip.twi, F);
       let used = false;
       const q = () => 0.25 / Math.max(1000, twi.sclFrequency);
@@ -421,7 +681,7 @@
         readByte(ack) { const val = burst(() => { let b = 0; for (let i = 0; i < 8; i++) b = (b << 1) | rbit(); bit(ack ? 0 : 1); return b; }); later(() => twi.completeRead(val), 36 * q()); }
       };
     }
-    if (sck && mosi) {
+    if (sck && mosi && chip.spi) {
       const spi = new A.AVRSPI(cpu, chip.spi, F), SPCR = chip.spi.SPCR, hook = cpu.writeHooks[SPCR];
       let used = false;
       // the port switched on or its clock's idle level changed: the clock pin goes there at once
@@ -613,7 +873,7 @@
       get loops() { return Math.max(0, entries - 1); },
       get setupDone() { return entries > 0; },
       get active() { return act; },
-      get fast() { return (data[EIMSK] | data[PCICR]) !== 0; },
+      get fast() { return IRQ.some(q => (data[q[0]] & q[1]) !== 0) || (!!tinySerial && tinySerial.listens()); },
       get power() { return asleep < 0 ? null : { mode: SLEEP[asleep] || "idle", wdt: wdt.enabled, bod: true, adc: (data[ADCSRA] & 0x80) !== 0, timed: wdt.enabled || asleep === 0 }; },
       port: n => ports[n] || null,
       web: () => null, http() {}, webForget() {},
@@ -668,7 +928,7 @@
             if (cpu.pc !== sleepPc) sleepOut();
           } else {
             const pc = cpu.pc;
-            if (hasSleep && prog[pc] === 0x9588 && (data[SMCR] & 1)) { step1(cpu); sleepIn((data[SMCR] >> 1) & 7); continue; }
+            if (hasSleep && prog[pc] === 0x9588 && sleeps()) { step1(cpu); sleepIn(sleepMode()); continue; }
             if (D && mark[pc]) { if (!D.on) { D.pl = mark[pc]; D.ppc = pc; } else { if (pc !== D.skip && dbgHit(pc)) break; D.skip = -1; } }
             c0 = cpu.cycles; pc0 = pc;
             step1(cpu);
@@ -704,13 +964,13 @@
           if (entries > 0) { run.$.slept = true; break; }
           data[22] = data[23] = data[24] = data[25] = 0;
         }
-        if (hasSleep && prog[pc] === 0x9588 && (data[SMCR] & 1)) { step1(cpu); sleepIn((data[SMCR] >> 1) & 7); continue; }
+        if (hasSleep && prog[pc] === 0x9588 && sleeps()) { step1(cpu); sleepIn(sleepMode()); continue; }
         step1(cpu); cpu.tick();
         if (dirty) { sync(); inputs(); }
         if (run.reset || cpu.pc >= words) break;
       }
       if (dirty) sync();
-      pwmSteady(); if (pwm4) pwm4();
+      pwmSteady(); if (pwm4) pwm4(); if (pwm1) pwm1();
       return Infinity;
     }
     return run;

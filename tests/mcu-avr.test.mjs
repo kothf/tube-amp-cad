@@ -63,7 +63,8 @@ function lcdText(s) {
 
 test("which boards have the mode, and the key of a built program", () => {
   for (const b of ["uno", "nano", "promini5", "promini3", "atmega328p", "atmega328p8", "mega"]) assert.ok(A.can(b), b);
-  for (const b of ["esp32", "esp8266", "pico", "attiny85"]) assert.ok(!A.can(b), b);
+  for (const b of ["leonardo", "micro", "attiny85", "attiny85_1"]) assert.ok(A.can(b), b);
+  for (const b of ["esp32", "esp8266", "pico", "unor4"]) assert.ok(!A.can(b), b);
   const k = A.key("uno", "void setup() {}\nvoid loop() {}\n", []);
   assert.equal(k, A.key("uno", "void setup() {}\nvoid loop() {}\n", []));
   assert.notEqual(k, A.key("uno", "void setup() {}\nvoid loop() { }\n", []));
@@ -446,4 +447,154 @@ test("the chip's SPI port into a logic chip: a 74HC595 on the port's pins gets t
     const k = Array.from(ck.v).indexOf(1), bit = ck.t[k + 2] - ck.t[k];
     assert.ok(Math.abs(bit - 250e-9) < 2e-9, `${board}: a bit takes ${bit}`);
   }
+});
+
+// ---- the ATtiny85: built with ATTinyCore, the chip with its timer 1, its USI and the core's serial port ----
+const tiny = (parts, nets) => netlist(Object.assign({ V: ["vdc", { v: 5 }] }, parts), Object.assign({}, nets, { "0": nets["0"].concat("V.-"), V5: nets.V5.concat("V.+") }));
+const node = (nets, name) => Object.keys(nets).filter(k => k !== "0").indexOf(name) + 1;
+test("an ATtiny85 runs its built program: Serial on PB0 read back from its bits, the converter, millis, at 8 MHz and at 1 MHz", async () => {
+  const code = "void setup() { Serial.begin(9600); Serial.println(\"hello tiny\"); }\nvoid loop() { Serial.println(analogRead(A1)); Serial.println(millis()); delay(50); }";
+  for (const board of ["attiny85", "attiny85_1"]) {
+    // A1 (PB2) at 3/4 of the supply
+    const nets = { "0": ["U.GND", "R2.2", "R3.2"], V5: ["U.VCC", "R1.1"], A: ["U.D2", "R1.2", "R2.1"], T: ["U.D0", "R3.1"] };
+    const r = tran(await exact(tiny({ U: ["mcu", { board, code }], R1: ["resistor", { r: 1e4 }], R2: ["resistor", { r: 3e4 }], R3: ["resistor", { r: 1e4 }] }, nets)), 0.3);
+    assert.equal(r.mcu.U.exact, true); assert.equal(r.mcu.U.error, null);
+    const s = serial(r, "U").split("\r\n");
+    assert.equal(s[0], "hello tiny", board);
+    assert.match(s[1], /^76[78]$/, board); assert.match(s[3], /^76[78]$/, board);
+    const d = +s[4] - +s[2]; assert.ok(d >= 55 && d <= 75, `${board}: a round of delay(50) and two lines at 9600 baud takes ${d} ms`);
+    // the line itself: 'h' begins with its start bit and three zeros, four bits of 104 µs at 9600 baud
+    const w = dig(r, "U#D0"), k = Array.from(w.v).findIndex((v, i) => i > 0 && !v && w.v[i - 1] === 1), low = w.t[k + 1] - w.t[k];
+    // (the core's loop: 12 clocks a count and 46 more, so 838 clocks of 8 MHz and 106 of 1 MHz)
+    assert.ok(Math.abs(low / 4 - (board === "attiny85" ? 838 / 8e6 : 106e-6)) < 1e-6, `${board}: a bit takes ${low / 4}`);
+    assert.deepEqual(r.mcu.U.warnings, []);
+    assert.deepEqual(r.mcu.U.uart.ports.map(p => [p.name, p.tx, p.rx, p.baud]), [["Serial", "D0", "D1", 9600]]);
+  }
+});
+
+test("an ATtiny85's Serial at a rate its timing loop cannot make says so, and the monitor reads what a computer would", async () => {
+  const nets = { "0": ["U.GND", "R.2"], V5: ["U.VCC"], T: ["U.D0", "R.1"] };
+  const r = tran(await exact(tiny({ U: ["mcu", { board: "attiny85_1", code: "void setup() { Serial.begin(19200); Serial.print(\"abc\"); }\nvoid loop() {}" }], R: ["resistor", { r: 1e4 }] }, nets)), 0.02);
+  assert.match(r.mcu.U.warnings.join(" | "), /Serial\.begin\(19200\) on this chip at 1 MHz sends at 17241 baud \(slower by 11 %\)/);
+  assert.notEqual(serial(r, "U"), "abc");
+});
+
+test("an ATtiny85's PWM: timer 0 on PB0, timer 1 on PB1 and PB4, and their averages in the operating point; tone() and Servo on timer 1", async () => {
+  const nets = { "0": ["U.GND", "R0.2", "R1.2", "R4.2"], V5: ["U.VCC"], P0: ["U.D0", "R0.1"], P1: ["U.D1", "R1.1"], P4: ["U.D4", "R4.1"] }, R = { R0: ["resistor", { r: 1e4 }], R1: ["resistor", { r: 1e4 }], R4: ["resistor", { r: 1e4 }] };
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nl = await exact(tiny(Object.assign({ U: ["mcu", { board, code: "void setup() { analogWrite(0, 64); analogWrite(1, 128); analogWrite(4, 191); }\nvoid loop() {}" }] }, R), nets));
+    const r = tran(nl, 0.05), got = k => duty(dig(r, "U#" + k));
+    // timer 0 is fast PWM (high for value + 1 of 256), timer 1 counts to OCR1C = 255 (high for value of 256)
+    for (const [k, want] of [["D0", 65 / 256], ["D1", 128 / 256], ["D4", 191 / 256]]) { const g = got(k); assert.ok(Math.abs(g.duty - want) < 0.002, `${board} ${k}: duty ${g.duty}`); assert.ok(Math.abs(g.f - 488.3) < 0.6, `${board} ${k}: ${g.f} Hz`); }
+    const dc = E.dcOperatingPoint(E.buildCircuit(nl));
+    for (const [n, want] of [["P0", 65 / 256], ["P1", 0.5], ["P4", 191 / 256]]) assert.ok(Math.abs(dc.x[node(nets, n) - 1] - 5 * want) < 0.04, `${board}: ${n} rests at ${dc.x[node(nets, n) - 1]} V`);
+  }
+  let r = tran(await exact(tiny(Object.assign({ U: ["mcu", { board: "attiny85", code: "void setup() { tone(1, 440); }\nvoid loop() {}" }] }, R), nets)), 0.05);
+  assert.ok(Math.abs(duty(dig(r, "U#D1"), 8).f - 440) < 1.5, `tone(1, 440) gives ${duty(dig(r, "U#D1"), 8).f} Hz`);
+  // (the core's Servo waits a second in attach(); 90° is a pulse of about 1.5 ms every 20 ms)
+  r = tran(await exact(tiny(Object.assign({ U: ["mcu", { board: "attiny85", code: "#include <Servo.h>\nServo s;\nvoid setup() { s.attach(1); s.write(90); }\nvoid loop() {}" }] }, R), nets)), 1.1);
+  const d = dig(r, "U#D1"), k = Array.from(d.v).lastIndexOf(1, d.v.length - 2), pulse = d.t[k + 1] - d.t[k], per = d.t[k] - d.t[k - 2];
+  assert.ok(pulse > 1.4e-3 && pulse < 1.6e-3, `the servo pulse is ${pulse}`); assert.ok(per > 0.019 && per < 0.022, `every ${per}`);
+});
+
+test("an ATtiny85's USI: Wire finds a PCF8574 backpack and writes its LCD; SPI fills a 74HC595 and sets an MCP4131", async () => {
+  const lcd = `#include <Wire.h>
+byte found = 0;
+void wr(byte v) { Wire.beginTransmission(0x27); Wire.write(v | 8); Wire.endTransmission(); }
+void nib(byte n, byte rs) { byte v = (n << 4) | rs; wr(v); wr(v | 4); delayMicroseconds(1); wr(v); delayMicroseconds(50); }
+void send(byte b, byte rs) { nib(b >> 4, rs); nib(b & 15, rs); }
+void setup() { Wire.begin(); pinMode(4, OUTPUT); for (byte a = 0x20; a < 0x40; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) found = a; }
+  if (found == 0x27) digitalWrite(4, HIGH);
+  delay(50); nib(3, 0); delay(5); nib(3, 0); delay(5); nib(3, 0); delay(1); nib(2, 0); send(0x28, 0); send(0x0c, 0); send(0x01, 0); delay(2); send(0x06, 0);
+  const char *s = "I2C tiny"; while (*s) send(*s++, 1); }
+void loop() {}`;
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nets = { "0": ["U.GND", "L.GND", "R.2"], V5: ["U.VCC", "L.VCC"], SDA: ["U.D0", "L.SDA"], SCL: ["U.D2", "L.SCL"], OK: ["U.D4", "R.1"] };
+    const r = tran(await exact(tiny({ U: ["mcu", { board, code: lcd }], L: ["lcd", { iface: "i2c" }], R: ["resistor", { r: 1e4 }] }, nets)), 0.5);
+    assert.equal(r.mcu.U.error, null);
+    assert.ok(at(r, node(nets, "OK"), 0.4) > 4, `${board}: the scan finds the backpack at 0x27`);
+    assert.equal(lcdText(r.disp.L.final)[0], "I2C tiny", board);
+  }
+  const code = "#include <SPI.h>\nvoid setup() {\n  pinMode(3, OUTPUT);\n  SPI.begin();\n  digitalWrite(3, LOW);\n  SPI.transfer(0xA5);\n  digitalWrite(3, HIGH);\n}\nvoid loop() {\n}\n";
+  const parts = { U: ["mcu", { board: "attiny85", code }], X: ["logic", { model: "74HC595" }] }, nets = { V5: ["U.VCC", "X.VCC", "X.MR"], "0": ["U.GND", "X.GND", "X.OE"], DS: ["U.D1", "X.DS"], CK: ["U.D2", "X.SHCP"], LT: ["U.D3", "X.STCP"] };
+  for (let i = 0; i < 8; i++) { parts["R" + i] = ["resistor", { r: 10000 }]; nets["Q" + i] = [`X.Q${i}`, `R${i}.1`]; nets["0"].push(`R${i}.2`); }
+  let r = tran(await exact(tiny(parts, nets)), 0.05);
+  assert.equal([7, 6, 5, 4, 3, 2, 1, 0].map(i => (at(r, node(nets, "Q" + i), 0.04) > 2.5 ? 1 : 0)).join(""), "10100101", "DO on PB1, the clock on PB2");
+  const spi = "#include <SPI.h>\nvoid w(byte a, byte b) { digitalWrite(3, LOW); SPI.transfer(a); SPI.transfer(b); digitalWrite(3, HIGH); }\nvoid setup() { pinMode(3, OUTPUT); digitalWrite(3, HIGH); SPI.begin(); delay(10); w(0, 32); delay(10); w(0, 64); }\nvoid loop() {}";
+  const n2 = { "0": ["U.GND", "D.VSS", "D.P0B"], V5: ["U.VCC", "D.VDD", "D.P0A"], CS: ["U.D3", "D.CS"], CK: ["U.D2", "D.SCK"], DI: ["U.D1", "D.SDI"], W: ["D.P0W"] };
+  r = tran(await exact(tiny({ U: ["mcu", { board: "attiny85_1", code: spi }], D: ["chip", { model: "MCP4131", r: "103" }] }, n2)), 0.04);
+  assert.ok(Math.abs(at(r, node(n2, "W"), 0.017) - 1.25) < 0.1 && Math.abs(at(r, node(n2, "W"), 0.035) - 2.5) < 0.1, `wiper at ${at(r, node(n2, "W"), 0.017)} then ${at(r, node(n2, "W"), 0.035)}`);
+});
+
+test("an ATtiny85's Serial hears: what is typed in the monitor, and a UNO's bytes on the wire to PB1", async () => {
+  const echo = "char buf[12]; byte n = 0;\nvoid setup() { Serial.begin(9600); Serial.println(\"ready\"); }\nvoid loop() { if (Serial.available()) { char c = Serial.read(); if (c == '\\n') { buf[n] = 0; Serial.print('<'); Serial.print(buf); Serial.print('>'); n = 0; } else if (n < 11) buf[n++] = c; } }";
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nl = await exact(tiny({ U: ["mcu", { board, code: echo }], R: ["resistor", { r: 1e4 }] }, { "0": ["U.GND", "R.2"], V5: ["U.VCC"], T: ["U.D0", "R.1"] }));
+    const s = E.transientLive(nl, { tStop: 1 }); assert.equal(s.ok, true);
+    assert.equal(s.run(0.05), null); s.take();
+    assert.equal(s.serial("U", "tiny85\n"), true);
+    assert.equal(s.run(0.15), null);
+    assert.equal(s.take().mcu.U.serial.map(q => q.s).join(""), "<tiny85>", board);
+  }
+  // a UNO's port sends frames on its TX wire; the ATtiny takes them bit by bit and answers on its PB0
+  const nets = { "0": ["U.GND", "W.GND", "R.2"], V5: ["U.VCC", "W.5V"], L: ["W.D1", "U.D1"], O: ["U.D0", "R.1"] };
+  const r = tran(await exact(tiny({ U: ["mcu", { board: "attiny85", code: echo }], W: ["mcu", { board: "uno", code: "void setup() { Serial.begin(9600); delay(30); Serial.print(\"from uno\\n\"); }\nvoid loop() {}" }], R: ["resistor", { r: 1e4 }] }, nets)), 0.12);
+  assert.equal(serial(r, "U"), "ready\r\n<from uno>");
+});
+
+test("an ATtiny85 asleep: power-down woken by the watchdog's interrupt (its time-out set by a plain write) and by INT0; the EEPROM", async () => {
+  const code = "#include <EEPROM.h>\n#include <avr/sleep.h>\nvolatile byte n = 0;\nISR(WDT_vect) { n++; }\nvoid flip() { digitalWrite(4, !digitalRead(4)); }\nvoid setup() { Serial.begin(9600); EEPROM.write(3, 77); Serial.println(EEPROM.read(3)); pinMode(4, OUTPUT); pinMode(2, INPUT_PULLUP); attachInterrupt(0, flip, FALLING);\n  WDTCR = _BV(WDIE) | _BV(WDP2); }\nvoid loop() { set_sleep_mode(SLEEP_MODE_PWR_DOWN); sleep_enable(); sleep_cpu(); sleep_disable(); Serial.println(n); }";
+  const nets = { "0": ["U.GND", "R.2", "P.-"], V5: ["U.VCC"], O: ["U.D4", "R.1"], I: ["U.D2", "P.+"] };
+  const r = tran(await exact(tiny({ U: ["mcu", { board: "attiny85", code }], R: ["resistor", { r: 1e4 }], P: ["siggen", { wave: "pulse", vlo: 5, vhi: 0, per: 0.2, pw: 0.05, td: 0.1 }] }, nets)), 1);
+  const s = serial(r, "U").trim().split("\r\n");
+  assert.equal(s[0], "77");
+  // the watchdog every 0.25 s (three in a second), the pin's falls at 0.1, 0.3, 0.5, 0.7 and 0.9 s
+  assert.equal(s[s.length - 1], "3", JSON.stringify(s)); assert.equal(s.length, 1 + 3 + 5);
+  const d = dig(r, "U#D4"); assert.equal(Array.from(d.v).filter((v, i) => i > 1 && v !== d.v[i - 1]).length, 5);
+  assert.ok(r.mcu.U.power.t.down > 0.9, `asleep for ${r.mcu.U.power.t.down} s of 1`);
+});
+
+test("an ATtiny85's relative jumps wrap around the end of its 8 K flash; its third reference bit and its temperature channel", async () => {
+  // word 0: rjmp to word 0xffd "backwards" (0 + 1 - 4 = -3); there: sbi DDRB,0; sbi PORTB,0; rjmp to itself
+  const rec = (addr, bytes) => { const b = [bytes.length, addr >> 8, addr & 255, 0, ...bytes], sum = (-b.reduce((a, x) => a + x, 0)) & 255; return ":" + b.concat(sum).map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase(); };
+  const hex = [rec(0, [0xfc, 0xcf]), rec(0x1ffa, [0xb8, 0x9a, 0xc0, 0x9a, 0xff, 0xcf]), ":00000001FF"].join("\n") + "\n";
+  const nets = { "0": ["U.GND", "R.2"], V5: ["U.VCC"], O: ["U.D0", "R.1"] };
+  const nl = tiny({ U: ["mcu", { board: "attiny85", code: "void setup() {}\nvoid loop() {}" }], R: ["resistor", { r: 1e4 }] }, nets);
+  nl.elements.forEach(e => { if (e.kind === "MCU") { e.hex = hex; e.exact = true; } });
+  let r = tran(nl, 0.001);
+  assert.equal(r.mcu.U.error, null); assert.ok(at(r, node(nets, "O"), 0.0009) > 4.5, "the pin is set by the code at the flash's end");
+  // ADMUX: REFS1 with channel 15 is the temperature sensor against 1.1 V (300 at 25 °C); bit 4 with REFS1 is 2.56 V
+  const code = "int rd(byte m) { ADMUX = m; delay(2); ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC)) ; ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC)) ; return ADC; }\nvoid setup() { Serial.begin(9600); analogRead(A3); Serial.println(rd(0x8f)); Serial.println(rd(0x0c)); Serial.println(rd(0x9c)); }\nvoid loop() {}";
+  r = tran(await exact(tiny({ U: ["mcu", { board: "attiny85", code }], R: ["resistor", { r: 1e4 }] }, nets)), 0.08);
+  assert.deepEqual(serial(r, "U").trim().split("\r\n"), ["300", "225", "440"]);   // 1.1 V of 5 V, 1.1 V of 2.56 V
+});
+
+test("an ATtiny85's timer 1 on the PLL: a PWM of a few clock cycles a period is played by the circuit, at its exact frequency and duty", async () => {
+  const code = "void setup() {\n  pinMode(1, OUTPUT);\n  PLLCSR = _BV(PLLE);\n  while (!(PLLCSR & _BV(PLOCK))) ;\n  PLLCSR |= _BV(PCKE);\n  OCR1C = 255;\n  OCR1A = 63;\n  TCCR1 = _BV(PWM1A) | _BV(COM1A1) | _BV(CS10);\n  delay(2);\n  OCR1A = 127;\n  delay(2);\n  TCCR1 = 0;\n  digitalWrite(1, HIGH);\n}\nvoid loop() {}";
+  for (const board of ["attiny85", "attiny85_1"]) {
+    const nets = { "0": ["U.GND", "R.2"], V5: ["U.VCC"], O: ["U.D1", "R.1"] };
+    const r = tran(await exact(tiny({ U: ["mcu", { board, code }], R: ["resistor", { r: 1e4 }] }, nets)), 0.006);
+    const d = dig(r, "U#D1"), ups = [], hi = []; for (let i = 1; i < d.t.length; i++) { if (d.v[i] === 1 && d.v[i - 1] === 0) ups.push(d.t[i]); if (d.v[i] === 0 && d.v[i - 1] === 1 && ups.length) hi.push([ups[ups.length - 1], d.t[i] - ups[ups.length - 1]]); }
+    const a = ups.filter(t => t > 0.0006 && t < 0.0016), per = (a[a.length - 1] - a[0]) / (a.length - 1);
+    assert.ok(Math.abs(per - 4e-6) < 1e-9, `${board}: 64 MHz / 256 = 250 kHz, measured ${1 / per}`);
+    const h1 = hi.find(q => q[0] > 0.001)[1], h2 = hi.find(q => q[0] > 0.003)[1];
+    assert.ok(Math.abs(h1 - 63 / 64e6) < 2e-8 && Math.abs(h2 - 127 / 64e6) < 2e-8, `${board}: high for ${h1} then ${h2}`);
+    assert.equal(d.v[d.v.length - 1], 1, "the timer lets the pin go: the port's level again");
+  }
+});
+
+test("the debugger on an ATtiny85: a breakpoint, a step into a function and out, the variables", async () => {
+  const b = await bench("int count = 0;\n__attribute__((noinline)) int add(int a, int b) {\n  int s = a + b;\n  return s;\n}\nvoid setup() { pinMode(1, OUTPUT); }\nvoid loop() {\n  count = add(count, 2);\n  digitalWrite(1, count & 2);\n  delay(10);\n}", "attiny85_1");
+  assert.equal(b.run.canDebug, true);
+  b.run.breakpoints([8]);
+  let d = b.adv(); assert.deepEqual([d.line, d.fn, vals(d.globals).count], [8, "loop", 0]);
+  d = b.go("into"); assert.deepEqual([d.line, d.fn], [5, "add"]); assert.deepEqual(d.stack, [{ fn: "loop", from: 0 }, { fn: "add", from: 8 }]);   // (the whole of add() is one instruction, which the compiler books on its closing line)
+  d = b.go("out"); assert.deepEqual([d.line, vals(d.globals).count], [9, 2]);
+  const t0 = d.t; d = b.go("run"); assert.equal(d.line, 8); assert.ok(d.t - t0 > 0.0099 && d.t - t0 < 0.0125, String(d.t - t0));
+});
+
+test("the debugger's map keeps the sketch's lines when its first function is inlined and dropped by the linker", async () => {
+  const r = await build("int count = 0;\nint add(int a, int b) {\n  int s = a + b;\n  return s;\n}\nvoid setup() { pinMode(1, OUTPUT); }\nvoid loop() {\n  count = add(count, 2);\n  digitalWrite(1, count & 2);\n  delay(10);\n}", "uno");
+  assert.ok(r.ok); assert.deepEqual(r.dbg.funcs.map(f => [f.n, f.l]), [["setup", 6], ["loop", 7]]);
+  const lines = new Set(r.dbg.lines.filter((x, k) => k % 2)); [6, 8, 9, 10].forEach(l => assert.ok(lines.has(l), "line " + l));
 });

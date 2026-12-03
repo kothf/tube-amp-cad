@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.320.0] - 2026-12-03
+
+### Added
+- **The ATtiny85 builds and runs its built program (exact AVR mode), by default like the other AVR chips.**
+  *Build* compiles a sketch for the bare ATtiny85 with ATTinyCore 1.5.2, the core most people install for it in
+  the Arduino IDE, for the 8 MHz or 1 MHz internal clock the part is set to, with the core's own Wire, SPI, Servo,
+  SoftwareSerial, EEPROM and tinyNeoPixel. The chip is emulated with timer 0, timer 1 (the PWM of pins 1 and 4,
+  `tone()`, Servo), the converter, EEPROM, watchdog, sleep, INT0 and the pin-change interrupt, and its USI: Wire
+  and SPI move the pins bit by bit, so an I²C display or a 74HC595 is driven by real edges. `Serial` is the core's
+  software port: what it sends on PB0 is read back from its bits for the monitor, what is typed is played on PB1,
+  and another board's bytes on the wire are heard. A baud rate the core's timing loop cannot make (19200 at 1 MHz)
+  comes out as on the chip, and the problems list says so. The debugger works as on the other boards.
+  Field test 33 (28 sketches at 8 MHz, 27 at 1 MHz, in the app) found and fixed: jumps that wrap around the end
+  of the 8 K flash (a program past 4 K did not start), the third reference bit of ADMUX and the temperature
+  channel, and a 250 kHz PWM from the PLL on a 1 MHz chip.
+- The chip has no bootloader: *Upload* says how to write the saved .hex with a programmer.
+
+### Fixed
+- The debugger had no lines to stop at when the sketch's first function was inlined everywhere it is called
+  (a short helper above `setup()`): the linker drops such a function, and the note that names the sketch's file
+  went with it.
+
 ## [3.319.0] - 2026-12-03
 
 ### Added
