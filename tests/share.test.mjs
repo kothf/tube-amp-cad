@@ -41,3 +41,11 @@ test("a damaged or cut-short link is an error, not a broken circuit", async () =
   await assert.rejects(Sh.unpack(packed.slice(0, packed.length >> 1)), /damaged|cut short|JSON/);
   await assert.rejects(Sh.unpack("!!!"), /damaged/);
 });
+
+test("a board's built program stays out of a link; the choice of exact AVR mode and the sketch travel", async () => {
+  const code = "void setup() {}\nvoid loop() {}\n";
+  const d = { app: "tube-amp-cad", version: 1, comps: [{ id: "U1", type: "mcu", x: 0, y: 0, rot: 0, params: { board: "uno", code, exact: true, hex: ":00000001FF\n".repeat(400), sym: { loop: 100 }, hexFor: "uno:30:abc" } }], wires: [] };
+  const back = await Sh.unpack(await Sh.pack(d));
+  assert.deepEqual(back.comps[0].params, { board: "uno", code, exact: true });
+  assert.ok(d.comps[0].params.hex, "the design itself keeps it");
+});

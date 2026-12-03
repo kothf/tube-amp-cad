@@ -368,18 +368,30 @@
   // The bus decoders: pin levels in, bytes out
   // ---------------------------------------------------------------------------
   // I²C slave: START, STOP, eight bits on SCL rising, the ACK pulled low from the 8th SCL fall to the 9th
-  function i2cSlave(addr, onByte) {
-    const q = { sda: 1, scl: 1, on: false, n: 0, sh: 0, first: true, sel: false, ack: false, ackBit: false, addr, nacks: 0, seen: new Set() };
-    q.reset = () => { q.on = false; q.ack = false; q.ackBit = false; q.n = 0; q.sel = false; };
+  // (onRead, when the device can be read: the byte it sends, bit by bit, while the master ACKs)
+  function i2cSlave(addr, onByte, onRead) {
+    const q = { sda: 1, scl: 1, on: false, n: 0, sh: 0, first: true, sel: false, ack: false, ackBit: false, addr, nacks: 0, seen: new Set(), tx: null, low: false };
+    q.reset = () => { q.on = false; q.ack = false; q.ackBit = false; q.n = 0; q.sel = false; q.tx = null; q.low = false; };
     q.sample = (scl, sda, t) => {
       if (scl === undefined || sda === undefined) { q.scl = scl; q.sda = sda; return; }
-      if (scl && q.scl && sda !== q.sda) {
+      if (scl && q.scl && sda !== q.sda && !q.low) {
         if (!sda) { q.on = true; q.n = 0; q.sh = 0; q.first = true; q.sel = false; q.ack = false; q.ackBit = false; }
         else { q.on = false; q.ack = false; q.ackBit = false; if (q.sel) onByte(null, t, "stop"); q.sel = false; }
+        q.tx = null;
+      } else if (q.on && q.tx) {
+        // sending: a bit on each fall of the clock, then the line let go for the master's ACK
+        const x = q.tx;
+        if (scl && !q.scl) { if (x.i < 0) x.more = !sda; }
+        else if (!scl && q.scl) {
+          if (x.i > 0) { x.i--; q.low = !((x.b >> x.i) & 1); }
+          else if (x.i === 0) { x.i = -1; q.low = false; }
+          else if (x.more) { x.b = onRead(t) & 255; x.i = 7; q.low = !(x.b & 128); }
+          else q.tx = null;
+        }
       } else if (q.on && scl && !q.scl) {
         if (q.n < 8) { q.sh = (q.sh << 1) | (sda ? 1 : 0); q.n++; }
       } else if (q.on && !scl && q.scl) {
-        if (q.ackBit) { q.ack = false; q.ackBit = false; q.n = 0; q.sh = 0; }
+        if (q.ackBit) { q.ack = false; q.ackBit = false; q.n = 0; q.sh = 0; if (q.rd && onRead) { q.rd = false; q.tx = { b: onRead(t) & 255, i: 7, more: false }; q.low = !(q.tx.b & 128); } }
         else if (q.n === 8) {
           const b = q.sh & 255;
           if (q.first) { q.first = false; const a = b >> 1; q.seen.add(a); q.sel = a === q.addr && !(b & 1); q.rd = !!(b & 1) && a === q.addr; if (q.sel || q.rd) q.ack = true; else q.nacks++; }
@@ -440,7 +452,10 @@
           if (ol.ctl === null || ol.ctl === undefined) { ol.ctl = b; ol.co = (b >> 7) & 1; return; }
           if ((ol.ctl >> 6) & 1) ol.dataByte(b); else ol.cmdByte(b);
           if (ol.co) ol.ctl = null;
-        });
+          // a read of the PCF8574 gives its pins: a 0 written drives low; a 1 lets the pin go, and it reads high but
+          // for P3, held low by the base of the backlight's transistor, and for the data pins while the LCD drives
+          // them (R/W and E high: the busy flag and address, or the character, taken here as 0 and a space)
+        }, hd ? () => { const lcd = (port & 6) === 6 ? ((port & 1) ? 0x20 : 0x00) : 0xf0; return port & (0x07 | lcd); } : null);
       }
     }
     build();
@@ -470,7 +485,7 @@
       const fall = k => P[k] === 1 && g(k) === 0, rise = k => P[k] === 0 && g(k) === 1;
       if (bus) {
         bus.sample(g("SCL"), g("SDA"), t);
-        const pull = bus.ack ? "SDA" : "";
+        const pull = bus.ack || bus.low ? "SDA" : "";
         if (pull !== d.lastPulls) { d.lastPulls = pull; d.pulls.clear(); if (pull) d.pulls.add(pull); d.kick = true; }
       } else if (hd) {
         if (fall("E")) hd.bus(g("RS") ? 1 : 0, g("RW") ? 1 : 0, byteOf(g), t);

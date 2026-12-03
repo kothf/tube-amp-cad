@@ -1186,10 +1186,31 @@ void loop() {
     }
     const constsOf = c => McuComplete.netConsts(boardOf(c), netsOf(c), String(c.params.code || ""));
 
+    // ---- exact AVR mode (mcu-avr.js): the board runs its built program in an emulator, not the interpreted sketch ----
+    // The program (a .hex) is kept in the part with what it was built from, so the circuit's file runs as it is.
+    const canExact = c => typeof McuAvr !== "undefined" && McuAvr.can(c.params.board);
+    const exactOf = c => !!c.params.exact && canExact(c);
+    const hexKey = c => McuAvr.key(c.params.board, String(c.params.code || ""), c.params.libs);
+    const hexFresh = c => !!c.params.hex && c.params.hexFor === hexKey(c);
+    const EX = { busy: false, failed: new Map() };      // failed: board id → the sketch (hexKey) whose build failed
+
     // ---- the check: the sketch compiled for its board (mcu-sketch.js), and what the last run said ----
     function check() {
       const c = current(); M.problems = [];
       if (!c) return;
+      if (exactOf(c)) {
+        // the real compiler judges the sketch: its errors from the last build, a note while the program is behind the sketch
+        const res = BD.res && BD.resFor === c.id && BD.sig === buildSig(c) ? BD.res : null;
+        if (res) res.errors.forEach(e => M.problems.push({ kind: e.kind === "error" ? "err" : "warn", line: e.line || 0, msg: e.text }));
+        if (!(res && !res.ok) && !hexFresh(c)) M.problems.push({ kind: "warn", line: 0, msg: c.params.hex ? "The sketch has changed since its program was built: a run from this tab builds it again first" : "The program is not built yet: a run from this tab builds it first" });
+        try { M.plan = pinPlan(c); } catch (e) { M.plan = { issues: [], rows: [] }; }
+        const run = M.run;
+        if (run && !M.stale) {
+          if (run.error) M.problems.push({ kind: "err", line: run.error.line || 0, msg: `the program stopped in the run: ${run.error.msg}` });
+          run.warnings.forEach(w => { if (!M.problems.some(q => w.endsWith(q.msg))) M.problems.push({ kind: "warn", line: 0, msg: w }); });
+        }
+        return;
+      }
       const r = McuSketch.compile(String(c.params.code || ""), boardOf(c));
       r.errors.forEach(e => M.problems.push({ kind: "err", line: e.line || 0, msg: e.msg }));
       r.warnings.forEach(w => M.problems.push({ kind: "warn", line: w.line || 0, msg: w.msg }));
@@ -1211,7 +1232,8 @@ void loop() {
       ul.hidden = !M.problems.length;
       const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
       st.className = errs ? "cd-st bad" : warns ? "cd-st warn" : "cd-st ok";
-      st.textContent = errs ? `${n(errs, "error")}${warns ? `, ${n(warns, "note")}` : ""}: the sketch cannot run yet` : warns ? `Ready to run · ${n(warns, "note")}` : "Ready to run · no problems found";
+      const cx = current(), exact = !!cx && exactOf(cx);
+      st.textContent = errs ? `${n(errs, "error")}${warns ? `, ${n(warns, "note")}` : ""}: the sketch ${exact ? "does not build" : "cannot run yet"}` : (exact ? "Runs the built program (exact AVR)" : "Ready to run") + (warns ? ` · ${n(warns, "note")}` : exact ? "" : " · no problems found");
       paint();
     }
 
@@ -1930,7 +1952,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
     // ---- the tools and the whole tab ----
     // a tab per board: its designator and name, a dot when its sketch has errors
-    const sketchOk = b => McuSketch.compile(String(b.params.code || ""), boardOf(b)).ok;
+    const sketchOk = b => (exactOf(b) ? EX.failed.get(b.id) !== hexKey(b) : McuSketch.compile(String(b.params.code || ""), boardOf(b)).ok);
     function showTabs() {
       const el = $("cd-tabs"), c = current(), list = boards(); if (!el) return;
       // each tab is brought up to date in place: a tab replaced under the pointer would lose the click on it
@@ -2044,8 +2066,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       return w;
     }
     // the sketch built for its board: the result, or null when it could not be tried
-    async function runBuild() {
-      const c = current(); if (!c || BD.busy) return null;
+    async function runBuild(of) {
+      const c = of || current(); if (!c || BD.busy) return null;
       const target = McuBuild.targetOf(c.params.board); if (!target) { showBuild(); return null; }
       flush();
       BD.busy = true; BD.step = { step: "fetch" }; BD.err = ""; BD.up = null; const sig = buildSig(c), id = c.id; showBuild();
@@ -2056,10 +2078,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // what the build fetched for a missing #include stays with the sketch (and in the circuit's file)
       if (m.result.added && m.result.added.length && current() === c) { c.params.libs = libsOf(c).concat(m.result.added.filter(a => !libsOf(c).some(l => l.n === a.name)).map(a => ({ n: a.entry.n, v: a.entry.v, u: a.entry.u, k: a.entry.k }))); commit(); }
       BD.res = m.result; BD.sig = current() === c ? buildSig(c) : sig; BD.resFor = id; BD.lib.said = ""; showBuild();
+      // exact AVR mode: the program goes into the part, and is what the simulation runs from now on
+      if (exactOf(c)) { if (m.result.ok) { keepHex(c, m.result); EX.failed.delete(c.id); } else EX.failed.set(c.id, hexKey(c)); if (current() === c) { check(); showProblems(); } showTabs(); }
       setStatus(m.result.ok ? "ok" : "warn", m.result.ok ? `Built: ${fmtN(m.result.flash)} bytes of program for the ${boardOf(c).short || boardOf(c).name}` : "The sketch does not build: see the Build pane");
       return m.result;
     }
     const builtFor = async c => (buildFresh(c) && BD.resFor === c.id ? BD.res : await runBuild());
+    function keepHex(c, res) {
+      const k = hexKey(c); if (c.params.hex === res.hex && c.params.hexFor === k) return;
+      c.params.hex = res.hex; c.params.sym = res.sym || {}; c.params.hexFor = k; commit();
+    }
+    // before a run from this tab: every board in exact mode has the program of its sketch as it is now (built here if not)
+    async function exactReady() {
+      const list = boards().filter(b => exactOf(b) && !hexFresh(b)); if (!list.length) return true;
+      if (EX.busy || BD.busy) return false;
+      EX.busy = true;
+      try {
+        for (const b of list) {
+          setStatus("busy", `${desig(b)}: building the sketch for the exact run…`);
+          const res = await runBuild(b);
+          if (!res || !res.ok) {
+            if (b !== current()) pick(b.id);
+            toggleBuild(true);
+            setStatus("error", res ? `${desig(b)}: the sketch does not build, so its board has no program to run: see the Build pane` : `${desig(b)}: the build could not run, so its board has no program to run: see the Build pane`);
+            return false;
+          }
+        }
+      } finally { EX.busy = false; }
+      return true;
+    }
+    // the choice of what the simulation runs on this board
+    async function setExact(on) {
+      const c = current(); if (!c || !canExact(c)) return;
+      flush();
+      if (on) c.params.exact = true; else { delete c.params.exact; delete c.params.hex; delete c.params.sym; delete c.params.hexFor; }
+      commit(); M.stale = !!M.run;
+      if (L.on || L.starting) stopLive();
+      sync(true);
+      if (!on) { setStatus("ok", `${desig(c)} runs its sketch in the interpreter again`); return; }
+      if (hexFresh(c)) { setStatus("ok", `${desig(c)} runs its built program (exact AVR)`); return; }
+      if (await exactReady()) setStatus("ok", `${desig(c)} runs its built program (exact AVR): ${fmtN(BD.res && BD.resFor === c.id ? BD.res.flash : 0)} bytes, built just now`);
+      sync(true);
+    }
     async function saveHex() {
       const c = current(); if (!c) return;
       const res = await builtFor(c); if (!res || !res.ok) return;
@@ -2115,7 +2175,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function buildWire() {
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
       $("btn-cd-bd-close").addEventListener("click", () => toggleBuild(false));
-      $("btn-cd-bd-run").addEventListener("click", runBuild);
+      $("btn-cd-bd-run").addEventListener("click", () => runBuild());
       $("btn-cd-bd-hex").addEventListener("click", saveHex);
       $("btn-cd-bd-up").addEventListener("click", upload);
       $("cd-bd-old").addEventListener("change", e => { opts.oldBoot = e.target.checked; save(); });
@@ -2145,6 +2205,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const send = $("cd-send"), sb = $("btn-cd-send"), hint = $("cd-send-hint");
       if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? (list.length > 1 && c ? `Enter sends to ${desig(c)}` : "Enter sends") : "Works while Run live is on"; }
       document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
+      const xw = $("cd-exact-wrap"), xs = $("cd-exact");
+      if (xw && c) { xw.hidden = !canExact(c); if (document.activeElement !== xs) xs.value = exactOf(c) ? "1" : ""; xs.disabled = EX.busy; }
       showDebug();
     }
     function build() {
@@ -2394,15 +2456,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // the sketch checked before a run: with an error nothing runs, the first one is shown (the button stays pressable, it says why)
     function ready(c) {
       flush(); check(); showProblems();
-      const bad = M.problems.find(p => p.kind === "err");
+      const bad = exactOf(c) ? null : M.problems.find(p => p.kind === "err");
       if (bad) { if (bad.line) gotoLine(bad.line); else { const b = document.querySelector(".cd-prob.err"); if (b) b.focus(); } setStatus("error", `${desig(c)}: the sketch has an error${bad.line ? ` on line ${bad.line}` : ""}: ${bad.msg}`); return false; }
       return true;
     }
-    function runSketch() {
+    async function runSketch() {
       const c = current(); if (!c) return;
       if (S.tran && S.tran.job) { transient.stop(); return; }
       if (L.on || L.starting) stopLive();
       if (!ready(c)) return;
+      if (!(await exactReady()) || current() !== c) return;
       const st = $("cd-stop"), v = st ? st.value.trim() : transient.opts.stop;
       if (!(parseEng(v) > 0)) { if (st) { st.setAttribute("aria-invalid", "true"); st.focus(); } setStatus("error", "Run for: type how long the sketch should run, in seconds (3, 500m, 0.2)"); return; }
       if (st) st.removeAttribute("aria-invalid");
@@ -2459,10 +2522,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // an element as it is apart from a resistor's value: what must stay the same while the run goes on
     // (a resistor's value and an encoder's place are what a live run takes on the way: not part of the circuit's identity)
     const sigOf = e => JSON.stringify(e.kind === "R" ? Object.assign({}, e, { r: 0 }) : e.live ? Object.assign({}, e, { live: 0, p: Object.assign({}, e.p, { down: false }) }) : e);
-    function startLive() {
+    async function startLive() {
       const c = current(); if (!c || L.on || L.starting) return;
       if (S.tran && S.tran.job) transient.stop();
       if (!ready(c)) return;
+      if (!(await exactReady()) || current() !== c || L.on || L.starting) return;
       if (typeof Worker === "undefined") { setStatus("error", "Run live needs a browser with web workers"); return; }
       const T = topo();
       if (!T.hasGround) { setStatus("error", "Run live: add a ground symbol to the circuit first"); return; }
@@ -2594,6 +2658,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function dbgSend(id, cmd) { return L.on || L.starting ? post({ op: "debug", id, cmd }) : Promise.resolve(null); }
     function toggleBp(line) {
       const c = current(); if (!c || !(line > 0)) return;
+      if (exactOf(c)) { setStatus("warn", `${desig(c)} runs its built program: breakpoints and steps work with the interpreted sketch (Simulation runs: The sketch)`); return; }
       const have = bpsOf(c.id);
       let to = line, said;
       if (have.includes(line)) { DB.bps.set(c.id, have.filter(l => l !== line)); said = `Breakpoint taken off line ${line}`; }
@@ -2740,7 +2805,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       go.textContent = stopped ? "▶ Continue" : "‖ Pause"; go.dataset.mode = stopped ? "run" : "pause";
       go.title = stopped ? "Let the sketch run on, to the next breakpoint (F8)" : "Stop the sketch where it is, with the circuit's time (F8)";
       const s = $("cd-dbg-status"), run = M.run;
-      const text = !live ? "" : L.starting ? "Starting…" : run && run.error ? `The sketch stopped with an error at line ${run.error.line}`
+      const exact = !!c && exactOf(c);
+      bar.querySelectorAll("button").forEach(b => { if (b.id !== "btn-cd-dbg-vars") b.disabled = exact; });
+      const text = !live ? "" : L.starting ? "Starting…" : exact ? (run && run.error ? `The program stopped: ${run.error.msg}` : "Running the built program (exact AVR). Pause, steps and breakpoints work with the interpreted sketch") : run && run.error ? `The sketch stopped with an error at line ${run.error.line}`
         : stopped ? `${st.paused ? "Paused" : "Stopped"} at line ${st.line} in ${st.fn}() · ${st.t.toFixed(3)} s`
           : DB.asked === "pause" ? "Pausing…" : st && !st.on ? "The sketch is not running: its board has no supply" : DB.asked && DB.asked !== "run" ? "Running to the step's end…" : "Running";
       if (s.textContent !== text) s.textContent = text;
@@ -3096,6 +3163,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (bs) bs.addEventListener("click", saveFile);
       if (br) br.addEventListener("click", runSketch);
       const bl = $("btn-cd-live"); if (bl) bl.addEventListener("click", toggleLive);
+      const xs = $("cd-exact"); if (xs) xs.addEventListener("change", () => setExact(xs.value === "1"));
       sync();
     }
     // the inspector's Edit code button: the tab, on this board

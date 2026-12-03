@@ -497,7 +497,7 @@
     #cd-web-view { flex: 1; min-height: 80px; width: 100%; border: 0; border-top: 1px solid var(--line); background: #fff; }
     #cd-plot-legend { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 5px 10px 2px; flex: 0 0 auto; max-height: 52px; overflow: auto; } #cd-plot-legend[hidden] { display: none; }
     /* a short drawer: the box scrolls sooner than the chart goes under the form; the form, of no use while nothing runs live, makes room */
-    #cd-ser-box.plotting { overflow-y: auto; } #cd-ser-box.plotting #cd-serial-note { flex-shrink: 0; max-height: 46px; } .cd-side-head .tol-sel { font-size: 12px; } #cd-ser-box.plotting .cd-send:has(#cd-send:disabled) { display: none; }
+    #cd-ser-box.plotting { overflow-y: auto; } #cd-ser-box.plotting #cd-serial-note { flex-shrink: 0; max-height: 46px; } .cd-side-head .tol-sel { font-size: 12px; } #cd-ser-box.plotting .cd-send:has(#cd-send:disabled) { display: none; } #cd-exact { max-width: 240px; }
     .sp-key { display: inline-flex; align-items: center; gap: 5px; font: 12px system-ui, sans-serif; padding: 1px 9px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
     .sp-key i { width: 12px; height: 3px; border-radius: 2px; } .sp-key b { font-weight: 600; font-variant-numeric: tabular-nums; }
     .sp-key:hover { border-color: var(--accent); } .sp-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1150,6 +1150,7 @@
                 <button class="menu-item" role="menuitem" data-ai-act="check" title="Mismatches between the sketch and the wiring: PWM on a pin without it, a button with no pull-up, a load straight on a pin, a voltage over the converter's range">Check against the circuit</button>
                 <button class="menu-item" role="menuitem" data-ai-act="change" title="Say what to change (debounce the button, add a 30 s delay); the change is shown line by line before it goes in">Change…</button>
               </span></span></span>
+            <label class="cd-need" id="cd-exact-wrap" title="What the simulation runs on this board. The sketch: the app reads the sketch itself, quickly, with breakpoints and steps. The built program: the sketch is built with the Arduino IDE's compiler and the chip's program runs instruction by instruction in an AVR emulator (avr8js), with every library and the chip's own timing; slower, about real time for one board. For UNO R3, Nano, Pro Mini, Mega 2560 and the bare ATmega328P">Simulation runs <select id="cd-exact" class="tol-sel"><option value="">The sketch (interpreter)</option><option value="1">The built program (exact AVR)</option></select></label>
             <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
             <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
             <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
@@ -1696,6 +1697,8 @@
   <script src="bsim4.js?v=dev"></script>
   <script src="mcu-boards.js?v=dev"></script>
   <script src="mcu-sketch.js?v=dev"></script>
+  <script src="avr8js.js?v=dev"></script>
+  <script src="mcu-avr.js?v=dev"></script>
   <script src="sim-lcd.js?v=dev"></script>
   <script src="sim-chips.js?v=dev"></script>
   <script src="mcu-libs.js?v=dev"></script>

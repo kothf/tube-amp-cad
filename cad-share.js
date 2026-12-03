@@ -42,8 +42,11 @@
       return Object.assign(o, r[keys.length] || {});
     });
   }
+  // (a board's built program, kept for exact AVR mode, stays out of a link: it is long, and is built again from
+  // the sketch at the first run from the Code tab)
+  const noHex = c => { if (!c || c.type !== "mcu" || !c.params || !c.params.hex) return c; const p = Object.assign({}, c.params); delete p.hex; delete p.sym; delete p.hexFor; return Object.assign({}, c, { params: p }); };
   function compact(d) {
-    const o = { s: 1, c: toRows(d.comps, C_KEYS), w: toRows(d.wires, W_KEYS) };
+    const o = { s: 1, c: toRows((d.comps || []).map(noHex), C_KEYS), w: toRows(d.wires, W_KEYS) };
     if (d.tubes && d.tubes.length) o.t = d.tubes;
     if (d.board) o.b = d.board;
     if (d.blocks && d.blocks.length) o.k = d.blocks;
