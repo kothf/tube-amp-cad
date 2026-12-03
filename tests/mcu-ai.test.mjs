@@ -59,10 +59,10 @@ test("the five requests say what is asked, in the interface's language", () => {
   assert.ok(A.request("fix", ctx, { failed: "A1: D7 carries 45 mA" }).messages[0].text.includes("after your change and this came back:\nA1: D7 carries 45 mA"));
   assert.ok(A.request("check", ctx, {}).messages[0].text.includes("No mismatches found."));
   assert.throws(() => A.request("dance", ctx, {}));
-  assert.deepEqual(Object.keys(A.ACTIONS), ["write", "circuit", "explain", "fix", "check", "change"]);
+  assert.deepEqual(Object.keys(A.ACTIONS), ["write", "explain", "fix", "check", "change"]);
 });
 
-test("Write from the circuit: the starting sketch and what the app recognised go to the model; the description may be left out", () => {
+test("Write code on a wired board: the starting sketch and what the app recognised go to the model; the description may be left out", () => {
   const uno = B.get("uno");
   const ctx = A.context({ ref: "A1", board: uno, power: "powered from USB", wiring: ["D13 (net LED): R1 330 Ω → D1 LED"], code: "", exact: true,
     found: ["D13: LED D1 through R1, lit by HIGH", "display LCD1 at 0x27: LiquidCrystal_I2C library"], unknown: ["D4 (net X): J1"], skeleton: "#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() {}\nvoid loop() {}\n" });
@@ -71,12 +71,12 @@ test("Write from the circuit: the starting sketch and what the app recognised go
   assert.ok(ctx.indexOf("A starting sketch") < ctx.indexOf("The sketch now:"));
   const plain = A.context({ ref: "A1", board: uno, power: "powered from USB", wiring: [], code: "", exact: false });
   assert.ok(plain.includes("the app's own interpreter reads it") && !plain.includes("A starting sketch") && !plain.includes("recognised on the pins"));
-  const r = A.request("circuit", ctx, { exact: true, lang: "en" }), t = r.messages[0].text;
+  const r = A.request("write", ctx, { exact: true, wired: true, lang: "en" }), t = r.messages[0].text;
   assert.ok(t.includes("Write the complete, working sketch for this circuit, from its wiring") && t.includes("The user gave no description") && t.includes("keep its pin constants, libraries, objects and set-up lines"));
   assert.ok(r.system.includes("built by the real compiler for this chip") && !r.system.includes("other libraries do not run here") && !r.system.includes("%LIBS%"));
-  const d = A.request("circuit", ctx, { text: "a doorbell", lang: "en" });
+  const d = A.request("write", ctx, { text: "a doorbell", wired: true, lang: "en" });
   assert.ok(d.messages[0].text.includes("What the circuit should do: a doorbell") && !d.messages[0].text.includes("gave no description"));
-  assert.ok(d.system.includes("other libraries do not run here") && A.ACTIONS.circuit.optional && !A.ACTIONS.write.optional);
+  assert.ok(d.system.includes("other libraries do not run here") && !A.ACTIONS.circuit && /Leave this empty/.test(A.ACTIONS.write.askWired) && !/Leave this empty/.test(A.ACTIONS.write.ask));
 });
 
 test("an answer is read into its words and its sketch; a fragment is not taken for a sketch", () => {

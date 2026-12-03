@@ -20,7 +20,7 @@ await cad.bringToFront();
     return out;
   });
   await cad.keyboard.press("Escape");
-  check(g.titles.length === 5 && g.drawn === 5 && /^Soft start/.test(g.titles[0]) && /^Relay input selector/.test(g.titles[4]),
+  check(g.titles.length === 6 && g.drawn === 6 && /^Blink/.test(g.titles[0]) && /^Soft start/.test(g.titles[1]) && /^Relay input selector/.test(g.titles[5]),
     `the gallery's group "${g.group}" has the five projects with their pictures: ${g.titles.join("; ")}`);
 }
 // one run of the example's sketch from the Code window: what was printed and when, and how the parts ended

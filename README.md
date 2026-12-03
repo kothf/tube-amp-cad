@@ -479,7 +479,8 @@ model. *Parts library…* in the panel opens it.
 **File ▾ → Gallery…** opens circuits drawn from published sources and compared
 with them (see [Accuracy](#accuracy)), and five transistor power amplifiers of
 the app's own (7 to 12 transistors each) on SMD boards, and five amplifier-control
-projects on an Arduino Nano, each with its sketch (run it in *Analyze ▾ → Code*). The **start screen** (shown when the CAD
+projects on an Arduino Nano, each with its sketch (run it in *Analyze ▾ → Code*). *Blink on an Arduino UNO* is the
+sketch to start with: a UNO alone, its own LED blinking, for a first *Run* and a first *Upload…* to a real board. The **start screen** (shown when the CAD
 opens on an empty sheet, and from *File ▾ → Gallery…*) has *New circuit*,
 *Open file* and every example as a picture of its first sheet, by kind; untick
 *Show this when the CAD opens* to start straight on the sheet. The pictures are
@@ -527,6 +528,7 @@ the rest; every board opens with 0 connections open and 0 rule messages:
 | NE555 metronome | 555 | 555-timer-circuits.com: 250K speed pot at 50k, 22 µF, speaker; 0.641 Hz (formula 0.648 Hz) |
 | NE555 car tachometer | 555 | 555-timer-circuits.com: one-shot 47k / 100 nF, 5.16 ms pulses (1.1 RC = 5.17 ms); meter current proportional to the spark rate |
 | NE555 simplest oscillator | 555 | 555-timer-circuits.com: output to capacitor through 10k, 100 nF: 572 Hz at 60 % (a full-swing output would give 721 Hz at 50 %) |
+| Blink on an Arduino UNO | Arduino | the simplest sketch: an Arduino UNO alone on USB, its own LED (pin 13) blinks once a second; for a first Run and a first Upload… to a real board (no PCB) |
 | Soft start and speaker protection | Arduino | this app's own design on an Arduino Nano: a relay bridges the mains inrush limiter after 2 s, a second one connects the speaker 1.5 s later and opens it 0.15 s after 20 V of DC appears at the output |
 | Bias monitor with a display | Arduino | this app's own design: two cathode currents over 10 Ω on an I²C LCD (0.1 mA a step), a warning outside 45 to 70 mA or more than 10 % apart |
 | Fan control by temperature | Arduino | this app's own design: NTC bead, 12 V fan on a BS170; off below 35 °C, 30 % at 40 °C, full on at 65 °C; 2040 turns a minute at 55 °C |
@@ -875,8 +877,8 @@ the circuit that was on the sheet.
     from your net labels), the Arduino functions with their arguments and a
     line of help, your own functions and variables; a constant that no longer
     matches the wiring gets a warning that names the right pin;
-  - the whole sketch from the circuit by the AI helper (*AI ▾ → Write from
-    the circuit…*, your own AI key): the model is given what the app
+  - the whole sketch from the circuit by the AI helper (*AI ▾ → Write code…*,
+    your own AI key): the model is given what the app
     finds on the pins by fixed rules (an LED's or a transistor stage's active
     level, a button's pull-up, the modules' libraries) and a starting sketch, and writes the logic for what
     you describe, or, with nothing said, for what the parts suggest; on a

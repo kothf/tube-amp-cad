@@ -2167,16 +2167,28 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // what Upload says sits right under its button, and both are brought into view: the question for a port needs the two
       const B = boardOf(c), say = up => { BD.up = up; showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
       if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
-      if (!navigator.serial) { say({ err: "This browser cannot reach a USB serial port. Chrome and Edge on a computer can. Or: Save .hex, and upload it with avrdude" }); return; }
-      const res = await builtFor(c); if (!res || !res.ok) return;
-      // a chip with no bootloader and no USB of its own
-      if (!res.upload) { say({ err: `The ${B.short || B.name} has no bootloader: it is written through its SPI pins by a programmer. Save .hex, and write it with avrdude and a USBasp or an Arduino as ISP (avrdude -c usbasp -p ${res.mcu} -U flash:w:sketch.hex)` }); return; }
-      const proto = res.upload.protocol, cat = proto === "avr109", nm = B.short || B.name;
+      // the panel may be in a window of its own: the port is asked for by the window the click was in
+      const serial = ((($("btn-cd-bd-up").ownerDocument || document).defaultView || window).navigator || navigator).serial || navigator.serial;
+      if (!serial) { say({ err: "This browser cannot reach a USB serial port. Chrome and Edge on a computer can. Or: Save .hex, and upload it with avrdude" }); return; }
+      // a chip with no bootloader and no USB of its own (the bare ATmega and ATtiny): built, then told how it is written
+      const noBoot = r => say({ err: `The ${B.short || B.name} has no bootloader: it is written through its SPI pins by a programmer. Save .hex, and write it with avrdude and a USBasp or an Arduino as ISP (avrdude -c usbasp -p ${r.mcu} -U flash:w:sketch.hex)` });
+      let res = null;
+      if (/^at(mega|tiny)/.test(c.params.board)) { res = await builtFor(c); if (!res || !res.ok) return; if (!res.upload) { noBoot(res); return; } }
       // a click while the Leonardo waits in its bootloader: the browser's port list, for the bootloader's port
-      if (BD.pick) { const give = BD.pick; navigator.serial.requestPort().then(p => give(p), () => {}); return; }
+      if (BD.pick) { const give = BD.pick; serial.requestPort().then(p => give(p), () => {}); return; }
+      // one press builds and uploads: the port is asked for first, while the browser still counts the click (a build can take longer than that)
       let port;
-      try { port = await navigator.serial.requestPort(); }
-      catch (e) { say({ note: e && e.name === "SecurityError" ? "The program is built. Press Upload again to choose the board's port" : "No port was chosen: nothing was written" }); return; }
+      try { port = await serial.requestPort(); }
+      catch (e) {
+        if (!(e && e.name === "SecurityError")) { say({ note: "No port was chosen: nothing was written" }); return; }
+        const r = await builtFor(c); if (r && r.ok) say({ note: "The program is built. Press Upload again to choose the board's port" }); return;
+      }
+      if (!res) {
+        say({ busy: true, text: "Building the sketch…" });
+        res = await builtFor(c); if (!res || !res.ok) { say({ note: "The sketch did not build, so nothing was written: its errors are above" }); return; }
+        if (!res.upload) { noBoot(res); return; }
+      }
+      const proto = res.upload.protocol, cat = proto === "avr109", nm = B.short || B.name;
       const chip = Object.assign({}, McuFlash.CHIPS[res.mcu], { flash: res.flashMax, name: B.chip || res.mcu }), baud = c.params.board === "nano" && opts.oldBoot ? res.upload.old : res.upload.speed;
       const step = q => {
         if (q.step === "reset" || q.step === "sync") say({ busy: true, text: cat ? "Asking the board's bootloader…" : "Resetting the board and asking its bootloader…" });
@@ -2188,7 +2200,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         if (cat) {
           // the Leonardo and the Micro: restart into the bootloader, which comes up as another USB port
           say({ busy: true, text: `Restarting the ${nm} into its bootloader…` });
-          const boot = await McuFlash.bootPort(navigator.serial, port, {
+          const boot = await McuFlash.bootPort(serial, port, {
             pick: () => new Promise(give => { BD.pick = give; say({ busy: true, pick: true, text: `The ${nm} is in its bootloader for 8 seconds, on another port than its sketch has. Press “Choose bootloader port” and pick the new port in the list. The browser remembers it for the next uploads` }); })
           });
           BD.pick = null; moved = boot !== port; port = boot;
@@ -2211,6 +2223,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     function buildWire() {
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
+      // Upload beside Build: the way to the real board is not hidden inside the Build panel
+      const tu = $("btn-cd-upload"); if (tu) tu.addEventListener("click", () => { if (!BD.open) toggleBuild(true); upload(); });
       $("btn-cd-bd-close").addEventListener("click", () => toggleBuild(false));
       $("btn-cd-bd-run").addEventListener("click", () => runBuild());
       $("btn-cd-bd-hex").addEventListener("click", saveHex);
@@ -3059,7 +3073,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const ran = !run ? "" : !run.powered ? "the board had no supply, so the sketch did not start" : run.boot ? `the board did not start: ${run.boot}` : run.error ? `the sketch stopped at line ${run.error.line}: ${run.error.msg}` : `it ran; loop() ran ${run.loops} time${run.loops === 1 ? "" : "s"}`;
       return McuAi.context({ ref: desig(c), board: B, power: B.power.usb && c.params.power !== "ext" ? "powered from USB" : "powered from the circuit", wiring: McuAi.wiring(own ? own.ref : desig(c), pins, data.parts, data.rails), rails: data.volts,
         exact: canExact(c) && !!exactOf(c), found: sk ? [...new Set(sk.found.map(f => `${f.pin ? f.pin + ": " : ""}${f.what}`))] : [], unknown: sk ? sk.unknown : [],
-        skeleton: action === "circuit" && sk && sk.pins ? sk.code : "",
+        skeleton: action === "write" && sk && sk.pins ? sk.code : "",
         consts: constsOf(c), code: String(c.params.code || ""), problems: M.problems, run: ran, serial: run ? run.serial.map(q => q.s).join("") : "",
         checks: [st && st.note ? `${desig(c)}: ${st.note}` : ""].concat(circuitIssues().map(String)).filter(Boolean).slice(0, 12),
         others: boards().filter(b => b !== c).map(b => `${desig(b)} ${boardOf(b).name}${ownName(b) ? ` (${ownName(b)})` : ""}`) });
@@ -3072,7 +3086,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const c = current(), cfg = AiClient.load(), ready = AiClient.ready(cfg), A = AIH.action ? McuAi.ACTIONS[AIH.action] : null;
       $("cd-ai-who").textContent = ready ? AiClient.label(cfg) : "No API key";
       const form = $("cd-ai-form"); form.hidden = !(A && A.needs) || !!AIH.busy;
-      if (A && A.needs) { $("cd-ai-ask").textContent = A.ask; $("btn-cd-ai-go").textContent = A.go; }
+      if (A && A.needs) { $("cd-ai-ask").textContent = AIH.action === "write" && AIH.wired ? A.askWired : A.ask; $("btn-cd-ai-go").textContent = A.go; }
       const st = $("cd-ai-status"), say = (html, cls) => { st.innerHTML = html; st.className = "cd-note" + (cls ? " " + cls : ""); st.hidden = !html; };
       if (!ready) say(`The AI helper uses your own AI key (Claude, ChatGPT, Gemini or another model). <button type="button" class="btn" data-ai="settings">AI settings…</button>`, "warn");
       else if (AIH.busy) say(`${escH(AIH.busy.what)} · asking ${escH(AiClient.label(cfg))}… <span id="cd-ai-t">${Math.round((Date.now() - AIH.busy.t0) / 1000)} s</span> <button type="button" class="btn" data-ai="stop">Stop</button>`);
@@ -3105,9 +3119,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       PN.open = false; BD.open = false; showPins();
       AIH.open = true; AIH.action = action; AIH.ans = null; AIH.err = ""; AIH.note = ""; AIH.round = 0; AIH.wait = false; AIH.seen = "";
       const A = McuAi.ACTIONS[action];
+      // Write code… reads the wiring: with parts on the board's pins the description may be left empty
+      AIH.wired = false; if (action === "write") { try { const sk = skeletonOf(c); AIH.wired = !!(sk && sk.pins); } catch (e) { AIH.wired = false; } }
       aiShow();
       if (!AiClient.ready(AiClient.load())) { $("cd-ai-status").querySelector("button").focus(); return; }
-      if (action === "circuit") { let sk = null; try { sk = skeletonOf(c); } catch (e) { sk = null; } if (!sk || !sk.pins) { AIH.action = null; AIH.note = `Nothing is wired to ${desig(c)}'s pins yet. Wire the parts to the board first: the sketch is written from that.`; aiShow(); return; } }
       if (A.needs) { const t = $("cd-ai-text"); t.value = ""; $("cd-ai-need").hidden = true; t.removeAttribute("aria-invalid"); t.focus(); return; }
       const ta = $("cd-text"), sel = action === "explain" && ta.selectionEnd > ta.selectionStart ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : "";
       if (action === "fix" && !M.problems.length && !(M.run && !M.stale && (M.run.error || M.run.boot)) && !(S.sim.stress && S.sim.stress.get(c.id) && S.sim.stress.get(c.id).note)) { AIH.note = "Nothing to fix: the check finds no problem in the sketch, and the last run raised none. Run the sketch first if it has not run since your last change."; aiShow(); return; }
@@ -3197,10 +3212,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function aiSubmit(e) {
       e.preventDefault();
       const t = $("cd-ai-text"), need = $("cd-ai-need"), v = t.value.trim();
-      if (!v && McuAi.ACTIONS[AIH.action].optional) { need.hidden = true; t.removeAttribute("aria-invalid"); aiSend(AIH.action, {}); return; }
-      if (!v) { need.textContent = AIH.action === "write" ? "Say what the board should do, for example: close the relay on pin 7 thirty seconds after power-up." : "Say what to change, for example: debounce the button."; need.hidden = false; t.setAttribute("aria-invalid", "true"); t.focus(); return; }
+      if (!v && AIH.action === "write" && AIH.wired) { need.hidden = true; t.removeAttribute("aria-invalid"); aiSend(AIH.action, { wired: true }); return; }
+      if (!v) { need.textContent = AIH.action === "write" ? "Say what the board should do, for example: close the relay on pin 7 thirty seconds after power-up. (Nothing is wired to the board's pins yet, so there is no circuit to write from.)" : "Say what to change, for example: debounce the button."; need.hidden = false; t.setAttribute("aria-invalid", "true"); t.focus(); return; }
       need.hidden = true; t.removeAttribute("aria-invalid");
-      aiSend(AIH.action, { text: v });
+      aiSend(AIH.action, AIH.action === "write" && AIH.wired ? { text: v, wired: true } : { text: v });
     }
     function aiClose() { AIH.open = false; aiShow(); const ta = $("cd-text"); if (ta) ta.focus(); }
     const toggleLive = () => { if (L.on || L.starting) stopLive(); else startLive(); };
