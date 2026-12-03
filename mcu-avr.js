@@ -204,13 +204,15 @@
     // ---- the serial ports ----
     const utf8 = typeof TextDecoder !== "undefined", enc = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
     const ports = chip.usarts.map(cfg => {
-      const u = new A.AVRUSART(cpu, cfg, F), dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], u, rx: [], lastT: -1 };
+      const u = new A.AVRUSART(cpu, cfg, F), dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], raw: [], u, rx: [], lastT: -1 };
+      Object.defineProperty(po, "frame", { get() { return { bits: u.bitsPerChar, par: u.parityEnabled ? (u.parityOdd ? 2 : 1) : 0, stop: u.stopBits }; } });
       Object.defineProperty(po, "baud", { get() {
         if (!u.txEnable && !u.rxEnable) return 0;
         const b = u.baudRate, near = BAUDS.reduce((a, x) => (Math.abs(x - b) < Math.abs(a - b) ? x : a), BAUDS[0]);
         return Math.abs(near - b) <= 0.025 * near ? near : Math.round(b);
       } });
       u.onByteTransmit = b => {
+        po.raw.push(b);
         const s = dec ? dec.decode(Uint8Array.of(b), { stream: true }) : String.fromCharCode(b);
         if (!s) return;
         const t = now(), last = po.out[po.out.length - 1], gap = 25 / (u.baudRate || 9600);
@@ -428,7 +430,7 @@
       debugState: () => (D ? dbgState() : null),
       input(text, n) {
         const po = ports[n || 0]; if (!po) return false;
-        const bytes = enc ? enc.encode(String(text)) : Array.from(String(text), ch => ch.charCodeAt(0) & 255);
+        const bytes = typeof text !== "string" ? text : enc ? enc.encode(String(text)) : Array.from(String(text), ch => ch.charCodeAt(0) & 255);
         for (const b of bytes) po.rx.push(b);
         po.pump();
         return asleep >= 0;

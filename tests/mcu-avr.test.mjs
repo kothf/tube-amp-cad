@@ -334,3 +334,55 @@ test("steps into, over and out of a function; the locals where the compiler keep
   b.run.breakpoints([]); b.run.go("run"); d = b.adv(0.05);
   assert.ok(!d.at && !b.run.halted && d.line === 13 && d.fn === "loop", JSON.stringify([d.at, d.line, d.fn]));
 });
+
+test("the built program's serial port on the wire: every byte a frame as the port is set (bits, parity, stop bits), on the pin and in its record", async () => {
+  // 19200 baud, 8 data bits, even parity, 2 stop bits; two bytes that are no text and a letter, 5 ms after the start
+  const code = "void setup() { Serial.begin(19200, SERIAL_8E2); delay(5); Serial.write(0x55); Serial.write(0xC3); Serial.print(\"A\"); } void loop() {}";
+  const nl = await exact(uno(code, ["D1"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 10000 }], 3));
+  const r = tran(nl, 0.009), bit = 1 / 19200, len = 12;
+  assert.ok(at(r, 2, 0.004) > 4.5, "the line idles high once the port has begun");
+  const i0 = r.nodes[2].findIndex((v, i) => r.t[i] > 0.004 && v < 2.5), t0 = r.t[i0];
+  assert.ok(t0 > 0.005 && t0 < 0.0054, `the first byte starts when it is written (${t0})`);
+  const lv = t => (at(r, 2, t) > 2.5 ? 1 : 0);
+  const frame = k => { const a = t0 + k * len * bit, bits = []; for (let b = 0; b < len; b++) bits.push(lv(a + (b + 0.5) * bit)); return bits.join(""); };
+  // start, the eight bits low one first, the parity bit (the ones made even), two stop bits
+  assert.deepEqual([0, 1, 2].map(frame), ["010101010011", "011000011011", "010000010011"], "0x55, 0xC3 and A, one after the other");
+  assert.ok(at(r, 2, t0 + 3 * len * bit + 4 * bit) > 4.5, "and the line is high again");
+  // the pin's record (the logic analyser, the UART decoder) has the wire's edges, each once
+  const rec = dig(r, "U1#D1"), falls = Array.from(rec.t).filter((t, i) => rec.v[i] === 0);
+  assert.equal(falls.length, 5 + 3 + 3, "the falls of the three frames");
+  assert.ok(Math.abs(falls[0] - t0) < 3e-5 && Math.abs(falls[1] - falls[0] - 2 * bit) < 1e-9, "a bit is 1/19200 s");
+  assert.equal(r.mcu.U1.serial.map(s => s.s).join("").slice(-1), "A", "the monitor has the text");
+  // a TX pin with no wire: nothing to drive, the record still shows the frames
+  const r2 = tran(await exact(uno(code, [], [], [], 2)), 0.009);
+  assert.ok(r2.ok && r2.t.length < r.t.length, "no steps are spent on a pin that is not wired");
+});
+
+test("a serial port's RX pin reads the wire: a software serial port's bits are received by a hardware port; another rate drops the bytes and says so", async () => {
+  const tx = "#include <SoftwareSerial.h>\nSoftwareSerial out(10, 11);\nvoid setup() { out.begin(9600); delay(10); }\nvoid loop() { out.println(\"fox 42\"); delay(40); }";
+  const rx = baud => `void setup() { Serial.begin(${baud}); pinMode(13, OUTPUT); }\nvoid loop() { if (Serial.available()) { String s = Serial.readStringUntil('\\n'); if (s.startsWith("fox 42")) digitalWrite(13, HIGH); Serial.print("["); Serial.print(s); Serial.println("]"); } }`;
+  // nodes: 1 the 5 V supply, 2 the wire from U1's pin 11 to U2's RX (pin 0), 3 U2's pin 13
+  const mk = async baud => exact({ nodeCount: 4, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 },
+    { id: "U1", kind: "MCU", board: "nano", code: tx, nodes: [0, 1, 0, 0, 2], keys: ["D11"], has: {} },
+    { id: "U2", kind: "MCU", board: "uno", code: rx(baud), nodes: [0, 1, 0, 0, 2, 3], keys: ["D0", "D13"], has: {} }, { id: "R1", kind: "R", nodes: [3, 0], r: 1e4 }] });
+  let r = tran(await mk(9600), 0.12);
+  assert.match(serial(r, "U2"), /^\[fox 42\r\]\r\n\[fox 42\r\]\r\n/, "every line is received whole");
+  assert.ok(at(r, 3, 0.11) > 4.5, "and the sketch acts on it");
+  assert.deepEqual(r.mcu.U2.warnings.filter(w => /stop bit|parity/.test(w)), []);
+  r = tran(await mk(4800), 0.12);
+  assert.ok(!/fox/.test(serial(r, "U2")), "at half the rate nothing readable arrives");
+  assert.equal(r.mcu.U2.warnings.filter(w => /has no stop bit/.test(w)).length, 1, "and the report says why, once: " + r.mcu.U2.warnings.join(" | "));
+});
+
+test("two boards wired TX to RX with different frames: the listener reads rubbish and says which frames", async () => {
+  const tx = "void setup() { Serial.begin(9600, SERIAL_8E1); delay(5); Serial.println(\"T=42\"); } void loop() {}";
+  const rx = cfg => `void setup() { Serial.begin(9600${cfg}); } void loop() { if (Serial.available()) { char c = Serial.read(); Serial.print(c == 'T' || c == '=' || c == '4' || c == '2' ? c : '?'); } }`;
+  const mk = cfg => exact({ nodeCount: 3, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 5 },
+    { id: "U1", name: "A1", kind: "MCU", board: "uno", code: tx, nodes: [0, 1, 0, 0, 2], keys: ["D1"], has: {} },
+    { id: "U2", name: "A2", kind: "MCU", board: "uno", code: rx(cfg), nodes: [0, 1, 0, 0, 2], keys: ["D0"], has: {} }] });
+  let r = tran(await mk(", SERIAL_8E1"), 0.03);
+  assert.match(serial(r, "U2"), /^T=42/); assert.deepEqual(r.mcu.U2.warnings, []);
+  r = tran(await mk(""), 0.03);
+  assert.ok(!/T=42/.test(serial(r, "U2")), serial(r, "U2"));
+  assert.deepEqual(r.mcu.U2.warnings, ["Serial from A1 comes as 8E1, but Serial here is set to 8N1: it reads rubbish"]);
+});

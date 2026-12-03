@@ -1407,7 +1407,10 @@ void loop() {
         if (q.port === 0) {
           if (q.to.length) notes.push(`Its TX pin is wired to the RX pin of ${ids(q.to)}: what this sketch prints, ${q.to.length > 1 ? "they read" : "that board reads"}.`);
           if (q.from.length) notes.push(`Its RX pin is wired to the TX pin of ${ids(q.from)}: Serial.read() takes what ${q.from.length > 1 ? "they print" : "that board prints"}.`);
-        } else if (q.begun) {
+        }
+        if (q.wire) notes.push(`${q.name} read ${q.wire} byte${q.wire > 1 ? "s" : ""} from the wire on ${pn(q.rx)}, bit by bit at ${q.baud} baud.`);
+        if (q.port === 0) return;
+        if (q.begun) {
           if (q.to.length) notes.push(`${q.name} sends on ${pn(q.tx)} to ${ids(q.to)}.`);
           if (q.from.length) notes.push(`${q.name} hears ${ids(q.from)} on ${pn(q.rx)}.`);
         } else if (q.to.length || q.from.length) {
