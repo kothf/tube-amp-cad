@@ -31,7 +31,7 @@ await cad.evaluate(() => {
   const wire = (eat, more) => {
     let out = [], wake = null; const put = (...b) => { out.push(...b); if (wake) wake(); };
     const port = Object.assign({ baud: 0, opens: [], async open(o) { port.baud = o.baudRate; port.opens.push(o.baudRate); }, async close() { if (port.closed) port.closed(); }, async setSignals(s) { if (port.signals) port.signals(s, () => { out = []; }); },
-      readable: { getReader: () => ({ async read() { while (!out.length) await new Promise(r => { wake = r; setTimeout(r, 20); }); return { value: Uint8Array.from(out.splice(0)), done: false }; }, async cancel() {}, releaseLock() {} }) },
+      readable: { getReader: () => { let off = false; return { async read() { while (!out.length && !off) await new Promise(r => { wake = r; setTimeout(r, 20); }); if (off) return { done: true }; return { value: Uint8Array.from(out.splice(0)), done: false }; }, async cancel() { off = true; }, releaseLock() {} }; } },
       writable: { getWriter: () => ({ async write(b) { eat(b, put); }, releaseLock() {} }) } }, more || {});
     return port;
   };
@@ -82,9 +82,10 @@ await cad.evaluate(() => {
 {
   await board("mega", SKETCH);
   if (!(await pane()).open) await cad.click("#btn-cd-build");
-  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
+  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x2341, usbProductId: 0x0042 }); window.__use({ requestPort: async () => p }); });
   await press();
   const u = await settled(), sz = await size();
+  check("the upload says which board was on the port: its USB name and its chip", /On the port: Arduino Mega 2560 R3 \(USB 2341:0042\), ATmega2560/.test(u.up), u.up);
   const f = await cad.evaluate(() => ({ used: window.__used(window.__mega.flash), baud: window.__mega.baud, first: [window.__mega.flash[0], window.__mega.flash[1]] }));
   check("a Mega 2560 on the port is written through its own bootloader at 115200 baud and read back", /Built for the Mega 2560/.test(u.status) && /Uploaded and read back: [\d,]+ bytes/.test(u.up) && f.baud === 115200 && Math.abs(f.used - sz) <= 4 && ((f.first[1] & 0xf0) === 0xc0 || (f.first[0] === 0x0c && f.first[1] === 0x94)), `${u.up} | ${JSON.stringify(f)} size ${sz}`);
 }
@@ -116,6 +117,25 @@ await cad.evaluate(() => {
   await press();
   const u3 = await settled();
   check("a Leonardo that does not go to its bootloader: the two presses of reset are named", /did not go to its bootloader\. Press its reset button twice quickly, then Upload within 8 seconds/.test(u3.up) && /bad/.test(u3.cls) && u3.busy === "false", u3.up);
+}
+
+// --- which board is on the port: another one than the sheet's is named before anything is written ---------------
+{
+  const said = async () => { await cad.waitForFunction(() => { const s = document.getElementById("cd-bd-up-status"); return !s.hidden && /Nothing was written|Uploaded|does not answer/.test(s.textContent); }, null, { timeout: 180000 }); return pane(); };
+  await board("uno", SKETCH);
+  if (!(await pane()).open) await cad.click("#btn-cd-build");
+  // a Mega with its own USB chip: the port's USB ids say so, and the bootloader is not even asked
+  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x2341, usbProductId: 0x0042 }); window.__use({ requestPort: async () => p }); });
+  await press();
+  let u = await said();
+  const opens1 = await cad.evaluate(() => window.__mega.opens.length);
+  check("a Mega 2560 on the port with a UNO on the sheet: named by its USB ids, nothing written, the port not opened", /On this port is the Arduino Mega 2560 R3 \(USB 2341:0042\), and the board on the sheet is the UNO R3\. Nothing was written\. Set the board on the sheet to the Mega 2560/.test(u.up) && /bad/.test(u.cls) && opens1 === 0, `${u.up} | opens ${opens1}`);
+  // a clone: the bridge says nothing of the board, so the bootloaders are asked
+  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x1a86, usbProductId: 0x7523 }); window.__use({ requestPort: async () => p }); });
+  await press();
+  u = await said();
+  const f = await cad.evaluate(() => window.__used(window.__mega.flash));
+  check("a Mega clone behind a CH340 with a UNO on the sheet: its bootloader is asked, the chip read, the board named", /The board on the port has an ATmega2560 \(1e 98 01\): the Mega 2560, and the board on the sheet is the UNO R3 \(ATmega328P\)\. Nothing was written/.test(u.up) && f === 0, `${u.up} | used ${f}`);
 }
 
 // --- Upload… above the editor: opens Build and starts the upload; the panel's own window asks for the port --------

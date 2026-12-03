@@ -799,7 +799,9 @@ the circuit that was on the sheet.
   ATmega328P, and the ATtiny85 with ATTinyCore) with avr-gcc in the browser (the linker shortens the calls that reach, as `-mrelax`), shows the program's size or the
   compiler's errors, saves the .hex and uploads it to a UNO, Nano, Pro Mini, Mega 2560, Leonardo
   or Micro over USB (Web Serial; the Leonardo and the Micro are restarted into
-  their bootloader, whose port is asked for once). A library the sketch includes and the app has not
+  their bootloader, whose port is asked for once). The board on the port is detected: by the port's USB ids
+  (genuine boards) and by the chip's signature from the bootloader (clones behind a CH340 or CP210x); another board
+  than the sheet's is named and nothing is written. A library the sketch includes and the app has not
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and

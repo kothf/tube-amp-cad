@@ -2165,6 +2165,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     async function upload() {
       const c = current(); if (!c || (BD.up && BD.up.busy && !BD.pick)) return;
       // what Upload says sits right under its button, and both are brought into view: the question for a port needs the two
+      const nmOf = b => b.short || b.name;
       const B = boardOf(c), say = up => { BD.up = up; showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
       if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
       // the panel may be in a window of its own: the port is asked for by the window the click was in
@@ -2183,6 +2184,18 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         if (!(e && e.name === "SecurityError")) { say({ note: "No port was chosen: nothing was written" }); return; }
         const r = await builtFor(c); if (r && r.ok) say({ note: "The program is built. Press Upload again to choose the board's port" }); return;
       }
+      // which board is on the port: a board with its own USB chip names itself; a clone's bridge names only the bridge
+      let usb = null; try { usb = McuFlash.usbBoard(port.getInfo ? port.getInfo() : null); } catch (e) { usb = null; }
+      const shortOf = id => { const b = McuBoards.get(id); return b ? b.short || b.name : id; }, onPort = usb && usb.name ? `${usb.name} (USB ${usb.id})` : "";
+      if (usb && usb.boards && !usb.boards.includes(c.params.board)) {
+        const key = `${usb.id}>${c.params.board}`;
+        if (BD.anyway !== key) {
+          BD.anyway = key;
+          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? `Set the board on the sheet to the ${shortOf(usb.boards[0])} (its Board field)` : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro"}, or choose another port. Press Upload… again to write to this port anyway` });
+          return;
+        }
+      }
+      BD.anyway = null;
       if (!res) {
         say({ busy: true, text: "Building the sketch…" });
         res = await builtFor(c); if (!res || !res.ok) { say({ note: "The sketch did not build, so nothing was written: its errors are above" }); return; }
@@ -2209,10 +2222,27 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         p = await McuFlash.open(port, baud);
         if (cat) await new Promise(r => setTimeout(r, 300));       // the new USB port needs a moment
         const done = await (proto === "stk500v2" ? McuFlash.stk500v2 : cat ? McuFlash.avr109 : McuFlash.stk500)(p, McuFlash.parseHex(res.hex), chip, step);
-        say({ ok: `Uploaded and read back: ${fmtN(done.bytes)} bytes. The board runs the sketch now` });
+        const chipName = done.sig ? McuFlash.chipOf(done.sig).name : "", found = [onPort, chipName].filter(Boolean).join(", ");
+        say({ ok: `Uploaded and read back: ${fmtN(done.bytes)} bytes. The board runs the sketch now${found ? `. On the port: ${found}` : ""}` });
       } catch (e) {
         BD.pick = null;
         const why = e && e.why, m = String(e && e.message || e);
+        const isA = (q, tail) => { const bs = q.boards.filter(id => id !== c.params.board); return `${q.name || "an unknown chip"} (${q.sig})${bs.length ? `: ${bs.length > 1 ? "one of " : "the "}${bs.map(shortOf).join(", ")}` : ""}${tail || ""}`; };
+        if (why === "signature" && e.sig) { say({ err: `The board on the port has an ${isA(McuFlash.chipOf(e.sig))}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` }); return; }
+        if (why === "nosync" && !cat) {
+          // nobody answered as the sheet's board would: is it another board?
+          if (p) { await p.close(); p = null; }
+          say({ busy: true, text: "No answer as the sheet's board: asking which board this is…" });
+          let got = null; try { got = await McuFlash.probe(port, { proto, baud }); } catch (e2) { got = null; }
+          if (got) {
+            const same = got.chip.boards.includes(c.params.board), spd = `${fmtN(got.baud)} baud`;
+            say({ err: same && c.params.board === "nano" && got.baud === 57600 ? `The board on the port is a Nano with the old bootloader (ATmega328P at ${spd}). Tick the old bootloader below and upload again. Nothing was written`
+              : same && got.baud === 115200 && c.params.board === "nano" ? `The board on the port is a Nano with the new bootloader (ATmega328P at ${spd}). Clear the old bootloader tick below and upload again. Nothing was written`
+              : same ? `The board on the port has the ${nm}'s chip (${got.chip.name}) but its bootloader answers at ${spd}, not at ${fmtN(baud)}: ${got.baud === 57600 ? "it is a Nano with the old bootloader or a Pro Mini" : "it is a UNO or a Nano with the new bootloader"}. Set that board on the sheet (its Board field) and upload again. Nothing was written`
+                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` });
+            return;
+          }
+        }
         say({ err: why === "noboot" ? `${m}. Press Upload again: at “Choose bootloader port” pick the port that has just appeared`
           : why === "nosync" && cat ? (moved ? `The ${nm}'s bootloader went back to the sketch before the upload began (it waits 8 seconds). Press Upload again: the browser knows its port now`
             : `The ${nm} did not go to its bootloader. Press its reset button twice quickly, then Upload within 8 seconds and choose the port that appears`)

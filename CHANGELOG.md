@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.328.0] - 2026-12-04
+
+### Added
+- **Upload detects which board is on the port.** A board with its own USB chip (genuine UNO, Mega 2560, Leonardo,
+  Micro) is named by the port's USB ids; when it is not the sheet's board this is said before the port is opened
+  (*Upload…* again writes anyway). Behind a clone's CH340, CP210x or FT232 bridge the chip's signature tells: when
+  the board does not answer as the sheet's board would, the other boards' bootloaders are asked (115,200 and
+  57,600 baud, the Mega's STK500v2) and the message names what is plugged in (a Mega 2560, a Nano with the old or
+  the new bootloader). Nothing is written in these cases. After an upload the status line says what was on the
+  port (*On the port: Arduino UNO R3 (USB 2341:0043), ATmega328P*).
+
 ## [3.327.0] - 2026-12-03
 
 ### Added
