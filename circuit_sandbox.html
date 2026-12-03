@@ -202,8 +202,9 @@
     #bom[hidden] { display: none; }
     .bom-grip { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; }
     /* where the panel sits (cad-dock.js): on the right, shrunk to its tabs, grown over the sheet, in a window of its own */
-    .dock-ctl { display: flex; gap: 2px; margin-left: auto; }
-    .dock-ctl .btn.icon { padding: 2px 5px; line-height: 0; }
+    .dock-ctl { display: flex; align-items: center; gap: 0; margin-left: auto; }
+    .dock-ctl .btn.icon { padding: 3px 4px; line-height: 0; border-color: transparent; background: none; color: var(--muted); }
+    .dock-ctl .btn.icon:hover { color: var(--text); border-color: var(--line); }
     .dock-ctl .btn.icon[hidden] { display: none; }
     .dock-ctl .btn .ico { width: 14px; height: 14px; margin: 0; }
     #stage { grid-row: 1; grid-column: 1; }
