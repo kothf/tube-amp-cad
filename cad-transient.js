@@ -249,7 +249,16 @@
       const t = tg.find(x => x.id === opts.dcPart), fh = t ? t.fields.map(f => `<option value="${esc(f.key)}">${esc(f.label)}${f.unit ? ` (${esc(f.unit)})` : ""}</option>`).join("") : "";
       if (fs && document.activeElement !== fs) { if (fs.innerHTML !== fh) fs.innerHTML = fh; fs.hidden = !t; if (t) fs.value = t.fields.some(f => f.key === opts.dcField) ? opts.dcField : t.fields[0].key; }
     }
-    function changed() { if (TR.result && !TR.stale) { TR.stale = true; render(); } }
+    // The stop time nobody has set: 10 ms suits an amplifier's step response, but a sketch has hardly begun by
+    // then (a display's library waits a second before it writes), so a sheet with a board starts at 2 s
+    function fitStop() {
+      if (opts.stopSet) return;
+      const want = S.comps.some(c => c.type === "mcu") ? "2" : "10m";
+      if (opts.stop === want || (opts.stop !== "2" && opts.stop !== "10m")) return;
+      opts.stop = want;
+      ["tr-stop", "cd-stop"].forEach(id => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = want; });
+    }
+    function changed() { fitStop(); if (TR.result && !TR.stale) { TR.stale = true; render(); } }
 
     // a part's current in the run, by I(R3) (into its first pin) or I(Q1.C) (into that pin)
     function partCurrent(name) {
@@ -716,7 +725,7 @@
     }
     // another circuit on the sheet (a file opened, a new sheet): nothing of the last one's run stays
     function reset() {
-      stop();
+      stop(); fitStop();
       Object.assign(TR, { result: null, nets: null, T: null, stale: false, error: null, traces: null, panes: [{ fft: false }], active: 0, view: null, hover: null, hoverPane: 0, cur: { a: null, b: null }, ref: null, meas: [], decs: [], progress: 0, autoPins: false, defaulted: false });
       cache = new Map(); cacheOf = null;
       try { render(); } catch (e) { /* before the tab is built */ }
@@ -771,8 +780,9 @@
       const bindIn = (id, key, check) => {
         const el = document.getElementById(id); if (!el) return;
         el.value = opts[key];
-        el.addEventListener("change", () => { const v = el.value.trim(); if (check && v && !check(v)) { el.classList.add("bad"); return; } el.classList.remove("bad"); opts[key] = v; save(); render(); });
+        el.addEventListener("change", () => { const v = el.value.trim(); if (check && v && !check(v)) { el.classList.add("bad"); return; } el.classList.remove("bad"); opts[key] = v; if (key === "stop") opts.stopSet = true; save(); render(); });
       };
+      fitStop();
       bindIn("tr-stop", "stop", v => parseEng(v) > 0);
       bindIn("tr-step", "step", v => parseEng(v) > 0);
       bindIn("tr-from", "from", v => parseEng(v) >= 0);

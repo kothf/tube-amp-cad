@@ -22,6 +22,7 @@ const tran = stop => cad.evaluate(async stop => {
 await open("22-");
 await cad.click("#btn-analyze"); await cad.click("#btn-transient"); await cad.waitForTimeout(400);
 check(/A board's sketch runs with the circuit/.test(await cad.innerText("#tr-pane")), "before a run the tab says that the board's sketch runs too");
+check((await cad.inputValue("#tr-stop")) === "2", `with a board on the sheet the stop time nobody set begins at 2 s (${await cad.inputValue("#tr-stop")})`);
 let r = await tran("2");
 check(!r.err && ["D(A1:D4)", "D(A1:A4)", "D(A1:A5)"].every(e => r.traces.includes(e)), `a run plots the pins the sketch used: ${r.traces.join(", ") || r.err}`);
 check(r.traces.every((e, k) => !/^D\(/.test(e) || r.panes[r.where[k]]) && r.lanes >= 1, `as logic lanes, in a logic pane (${r.panes.map(x => (x ? "logic" : "volts")).join(", ")})`);

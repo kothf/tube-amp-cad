@@ -19,6 +19,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   along the bottom of the volts, drawn only where the circuit's steps fell (a bus transfer looked like noise). They
   now come in a logic pane of their own with every edge, after a run from the Transient tab too, and a supply rail
   that was plotted only for want of anything else makes way for them. Taken off, they stay off.
+- **A run with a board starts at 2 s.** *Run for* in the Code tab and the Transient tab's Stop began at 10 ms, when
+  a sketch has hardly started (a display's library waits a second before it writes anything). On a sheet with a
+  board they now begin at 2 s, until you set a time yourself.
 - **Transient tab: another circuit starts clean.** A file opened after a run kept the last circuit's result, traces
   and decoders, with the board named by an internal id (*Serial of c3_3997*). Opening a file or a new sheet clears
   them.
