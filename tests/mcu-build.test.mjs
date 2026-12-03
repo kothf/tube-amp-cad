@@ -89,3 +89,18 @@ test("every board's target builds its own core: sizes and chips differ", async (
   assert.equal(got.uno.flash, got.nano.flash); assert.ok(got.mega.flash > got.uno.flash); assert.ok(got.leonardo.flash > got.uno.flash + 1500);   // the Leonardo's USB serial
   assert.equal(got.mega.mcu, "atmega2560"); assert.equal(got.mega.ramMax, 8192); assert.equal(got.pro8.upload.speed, 57600); assert.equal(got.nano.upload.old, 57600);
 });
+
+test("the ATtiny85 builds with ATTinyCore and its own libraries; one that needs a faster clock says so", async () => {
+  assert.equal(McuBuild.targetOf("attiny85"), "tiny8"); assert.equal(McuBuild.targetOf("attiny85_1"), "tiny1");
+  assert.equal(manifest.targets.tiny8.core, "/core-tiny"); assert.equal(manifest.targets.tiny8.flash, 8192); assert.equal(manifest.targets.tiny8.upload, null);
+  assert.ok(manifest.libsets.tiny.Wire.headers.includes("Wire.h") && manifest.libsets.tiny.tinyNeoPixel.headers.includes("tinyNeoPixel.h"));
+  const wire = await build("#include <Wire.h>\n#include <SPI.h>\n#include <EEPROM.h>\n#include <SoftwareSerial.h>\nSoftwareSerial s(3, 4);\nvoid setup() { Wire.begin(); SPI.begin(); s.begin(9600); Serial.begin(9600); EEPROM.write(0, 1); }\nvoid loop() {}\n", "tiny8");
+  assert.ok(wire.ok, JSON.stringify(wire.errors)); assert.deepEqual(wire.libs.sort(), ["EEPROM", "SPI", "SoftwareSerial", "Wire"]); assert.equal(wire.mcu, "attiny85"); assert.equal(wire.flashMax, 8192); assert.equal(wire.ramMax, 512);
+  assert.ok(wire.dbg && wire.dbg.funcs.some(f => f.n === "setup"), "the debugger's map");
+  const neo = "#include <tinyNeoPixel.h>\ntinyNeoPixel px(4, 0, NEO_GRB);\nvoid setup() { px.begin(); px.setPixelColor(0, 255, 0, 0); px.show(); }\nvoid loop() {}\n";
+  assert.ok((await build(neo, "tiny8")).ok);
+  const slow = await build(neo, "tiny1");
+  assert.equal(slow.ok, false); assert.match(slow.errors[0].text, /^tinyNeoPixel is not built for this chip at 1 MHz/);
+  const big = await build("#include <avr/pgmspace.h>\nconst byte one[9000] PROGMEM = { 1 };\nvoid setup() { for (unsigned i = 0; i < 9000; i++) PORTB = pgm_read_byte(one + i); }\nvoid loop() {}\n", "tiny8");
+  assert.equal(big.ok, false); assert.ok(big.errors[0].fit);
+});

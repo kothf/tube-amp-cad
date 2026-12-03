@@ -593,6 +593,7 @@
         burst(on) { if (!on && m.burst) { before(); seen(null); } m.burst = !!on; },
         // is the pin wired to a logic chip's input? (such a chip sees a transfer only as real edges on the wire)
         logic(key) { const p = m.pins.get(key); return !!p && p.node > 0 && adcs.some(q => q.nodes[0] === p.node); },
+        wired(key) { const p = m.pins.get(key); return !!p && p.node > 0; },
         latch(key, v) { m.pins.get(key).lvl = v; },
         // the chip went to sleep or woke: its supply current changes at once
         power() { sim.kick = true; },
@@ -711,6 +712,7 @@
         uartLinks(m, u).forEach(({ m: o, u: v }) => {
           const rp = o.run && o.run.port(v.port);
           if (!rp || !rp.baud) return;   // not started, or not listening: the bytes are lost
+          if (rp.soft) return;           // a port that reads its bits from the pin by itself (the ATtiny's): the wire carries them
           const rf = rp.frame || FRAME_8N1, frOk = rf.bits === fr.bits && rf.par === fr.par, same = Math.abs(rp.baud - baud) <= 0.03 * baud && frOk, key = m.id + ":" + u.port;
           // the line's high level as this board's RX pin sees it (the TX pin idles high): too low to be read as high, nothing arrives
           const rk = uartKey(o, v, "rx"), hi = rk && u.drove && quiet && t > u.idleT + 1e-5 ? mcuVolts(o, rk) : Infinity, need = o.board.elec.vih * mcuVcc(o);
@@ -760,7 +762,7 @@
     // and frame. A stop bit that is low is a framing error: the byte is dropped and the report says so once.
     function uartHear(m, t) {
       for (const u of m.uarts) {
-        const sp = m.run.port(u.port); if (!sp || !sp.baud) { u.h = null; u.hl = undefined; continue; }
+        const sp = m.run.port(u.port); if (!sp || !sp.baud || sp.soft) { u.h = null; u.hl = undefined; continue; }
         const key = uartKey(m, u, "rx"), p = key && m.pins.get(key); if (!p || p.node < 0 || p.mode === OUT) continue;
         const vcc = mcuVcc(m), s = vcc > 0.5 ? (xv(p.node) - xv(m.e.nodes[0])) / vcc : 1, el = m.board.elec;
         const lv = s >= el.vih ? 1 : s <= el.vil ? 0 : u.hl === undefined ? 1 : u.hl, was = u.hl, ws = u.hs, wt = u.ht;

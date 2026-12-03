@@ -39,12 +39,13 @@
    }
   }
  },
+ "tinycore": "1.5.2",
  "packs": {
   "headers": {
    "file": "headers.pack",
-   "bytes": 1067282,
-   "files": 125,
-   "sha256": "da377ee43a3af10068296b1c00654bd99ed30bd3a9c8487a3e800723dc5528a4"
+   "bytes": 1260296,
+   "files": 157,
+   "sha256": "889c219107097f60745fadc383c3d41145da27d557fc2f75167ccea927f6130f"
   },
   "avr5": {
    "file": "avr5.pack",
@@ -57,6 +58,12 @@
    "bytes": 1427742,
    "files": 6,
    "sha256": "08d04dcbd915dfd4e0f2040d957bd8fc73f2a850d4e03d9bccde39eb45917aae"
+  },
+  "avr25": {
+   "file": "avr25.pack",
+   "bytes": 1393768,
+   "files": 6,
+   "sha256": "a4801e126651e72e24802532d066d311f2aab129d296d4fa54dcd312853fe511"
   },
   "uno": {
    "file": "uno.pack",
@@ -99,6 +106,18 @@
    "bytes": 181119,
    "files": 8,
    "sha256": "5f7e5c996c2a554faafd792ac93cf0d4ccf4370c6459c276df781af680d4b333"
+  },
+  "tiny8": {
+   "file": "tiny8.pack",
+   "bytes": 166704,
+   "files": 10,
+   "sha256": "28093ee28ddada8da3f2703b5f5a321a58652a9f15a5fe9d7de208115bb742e1"
+  },
+  "tiny1": {
+   "file": "tiny1.pack",
+   "bytes": 151035,
+   "files": 8,
+   "sha256": "2c7c6cb0d2cf350cefef813f22371e967a1f36baa1fa9d4e80fc8f7283206f18"
   }
  },
  "libraries": {
@@ -182,6 +201,124 @@
     "/lib/Stepper"
    ],
    "code": true
+  }
+ },
+ "libsets": {
+  "tiny": {
+   "Wire": {
+    "version": "1.5.2",
+    "headers": [
+     "SoftI2CMaster.h",
+     "SoftWire.h",
+     "Wire.h",
+     "WireS.h",
+     "twi.h"
+    ],
+    "include": [
+     "/tlib/Wire"
+    ],
+    "code": true
+   },
+   "SPI": {
+    "version": "1.5.2",
+    "headers": [
+     "SPI.h"
+    ],
+    "include": [
+     "/tlib/SPI"
+    ],
+    "code": true
+   },
+   "EEPROM": {
+    "version": "1.5.2",
+    "headers": [
+     "EEPROM.h"
+    ],
+    "include": [
+     "/tlib/EEPROM"
+    ],
+    "code": false
+   },
+   "SoftwareSerial": {
+    "version": "1.5.2",
+    "headers": [
+     "SoftwareSerial.h"
+    ],
+    "include": [
+     "/tlib/SoftwareSerial"
+    ],
+    "code": true
+   },
+   "Servo": {
+    "version": "1.5.2",
+    "headers": [
+     "Servo.h"
+    ],
+    "include": [
+     "/tlib/Servo"
+    ],
+    "code": true
+   },
+   "Servo_ATTinyCore": {
+    "version": "1.5.2",
+    "headers": [
+     "Servo_ATTinyCore.h"
+    ],
+    "include": [
+     "/tlib/Servo_ATTinyCore"
+    ],
+    "code": true
+   },
+   "tinyNeoPixel": {
+    "version": "1.5.2",
+    "headers": [
+     "tinyNeoPixel.h"
+    ],
+    "include": [
+     "/tlib/tinyNeoPixel"
+    ],
+    "code": true
+   },
+   "tinyNeoPixel_Static": {
+    "version": "1.5.2",
+    "headers": [
+     "tinyNeoPixel_Static.h"
+    ],
+    "include": [
+     "/tlib/tinyNeoPixel_Static"
+    ],
+    "code": true
+   },
+   "ATTinyCore": {
+    "version": "1.5.2",
+    "headers": [
+     "ATTinyCore.h"
+    ],
+    "include": [
+     "/tlib/ATTinyCore"
+    ],
+    "code": false
+   },
+   "LiquidCrystal": {
+    "version": "1.0.7",
+    "headers": [
+     "LiquidCrystal.h"
+    ],
+    "include": [
+     "/tlib/LiquidCrystal"
+    ],
+    "code": true
+   },
+   "Stepper": {
+    "version": "1.1.3",
+    "headers": [
+     "Stepper.h"
+    ],
+    "include": [
+     "/tlib/Stepper"
+    ],
+    "code": true
+   }
   }
  },
  "targets": {
@@ -407,6 +544,72 @@
     "SoftwareSerial",
     "HID",
     "Servo",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "tiny8": {
+   "mcu": "attiny85",
+   "family": "avr25",
+   "fcpu": 8000000,
+   "variant": "tinyX5",
+   "core": "/core-tiny",
+   "libset": "tiny",
+   "flash": 8192,
+   "ram": 512,
+   "tdata": "0x800060",
+   "nflash": 1,
+   "upload": null,
+   "defines": [
+    "-D__AVR_ATtiny85__",
+    "-D__AVR_DEVICE_NAME__=attiny85",
+    "-DF_CPU=8000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_ATTINYX5",
+    "-DARDUINO_ARCH_AVR",
+    "-DCLOCK_SOURCE=0",
+    "-DNEOPIXELPORT=PORTB"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "Servo_ATTinyCore",
+    "tinyNeoPixel",
+    "tinyNeoPixel_Static",
+    "LiquidCrystal",
+    "Stepper"
+   ]
+  },
+  "tiny1": {
+   "mcu": "attiny85",
+   "family": "avr25",
+   "fcpu": 1000000,
+   "variant": "tinyX5",
+   "core": "/core-tiny",
+   "libset": "tiny",
+   "flash": 8192,
+   "ram": 512,
+   "tdata": "0x800060",
+   "nflash": 1,
+   "upload": null,
+   "defines": [
+    "-D__AVR_ATtiny85__",
+    "-D__AVR_DEVICE_NAME__=attiny85",
+    "-DF_CPU=1000000L",
+    "-DARDUINO=10819",
+    "-DARDUINO_AVR_ATTINYX5",
+    "-DARDUINO_ARCH_AVR",
+    "-DCLOCK_SOURCE=0",
+    "-DNEOPIXELPORT=PORTB"
+   ],
+   "libs": [
+    "Wire",
+    "SPI",
+    "SoftwareSerial",
+    "Servo",
+    "Servo_ATTinyCore",
     "LiquidCrystal",
     "Stepper"
    ]
