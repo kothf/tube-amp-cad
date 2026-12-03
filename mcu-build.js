@@ -107,6 +107,8 @@
   }
 
   // where the linked program has its functions: { name: address in the flash } for the names asked (-1: not there)
+  // loop, setup and delay for the run; the core's pin functions for the pin planner (mcu-avr.js uses())
+  const SYMS = ["loop", "setup", "delay", "pinMode", "digitalWrite", "digitalRead", "analogWrite", "_Z4tonehjm", "_ZN5Servo6attachEi", "_ZN5Servo6attachEiii"];
   function symbols(elf, names) {
     const v = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), shoff = v.getUint32(32, true), shentsize = v.getUint16(46, true), shnum = v.getUint16(48, true), out = {};
     names.forEach(n => { out[n] = -1; });
@@ -399,7 +401,9 @@
     const oc = await env.run("avr-objcopy", ["-O", "ihex", "-R", ".eeprom", "/build/sketch.elf", "/build/sketch.hex"], { "/build/sketch.elf": ld.out }, "/build/sketch.hex");
     log.push(...oc.log);
     if (oc.code || !oc.out) return fail([{ line: 0, col: 0, kind: "error", text: "the program could not be written as a .hex file: " + oc.log.slice(-2).join(" ") }]);
-    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu, sym: symbols(ld.out, ["loop", "setup", "delay"]) };
+    const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu, sym: symbols(ld.out, SYMS) };
+    // (where the sketch's variables end in the chip's memory: the stack comes down towards it)
+    res.sym.$ramTop = (parseInt(t.tdata || "0x800100", 16) & 0xffff) + sz.ram;
     try { res.dbg = debugInfo(ld.out); } catch (e) { res.dbg = null; }
     if (sz.flash > t.flash) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The program is ${sz.flash} bytes and the board holds ${t.flash}: it does not fit` }]; }
     else if (sz.ram > t.ram) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The sketch's variables take ${sz.ram} bytes and the chip has ${t.ram} bytes of memory` }]; }

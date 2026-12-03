@@ -879,7 +879,11 @@ the circuit that was on the sheet.
     the wiring, and what does not fit is said in `// NOTE:` lines;
   - a pin planner (*Pins*): every pin of the board with what it can do, what
     the circuit wires to it and what the sketch uses it for (found by a dry
-    run of the sketch, so pins worked out in the code count too); conflicts
+    run of the sketch, so pins worked out in the code count too; on a board
+    that runs its built program, by a dry run of that program, so a pin
+    driven through a register, a pin interrupt's mask and a library's own
+    pins are listed with their lines, and a stack that comes close to the
+    variables is a note); conflicts
     are listed and noted under the editor: `analogWrite()` on a pin whose
     timer Servo, `tone()` or IRremote takes, `analogRead()` on the ESP32's
     ADC2 in a sketch with Wi-Fi, an output or pull-up on an input-only pin,
