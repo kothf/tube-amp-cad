@@ -200,3 +200,32 @@ test("stable uuids and names KiCad accepts", () => {
   assert.deepEqual(K.paperFor(300, 150), { size: "A3", w: 420, h: 297 });
   assert.equal(K.paperFor(2000, 100).size, "User");
 });
+
+test("a microcontroller board goes out under KiCad's own symbol and footprint names", () => {
+  const mcu = board => { const params = Object.assign({}, L.LIB.mcu.defaults, { board }), pins = L.LIB.mcu.pins({ type: "mcu", params }); return { id: "a1", type: "mcu", label: "A1", params, pins: pins.map((p, k) => ({ id: p.id, net: p.id === "GND" ? 0 : k + 1 })) }; };
+  let brd = null;
+  const model = (board, place) => { const nl = { names: { 0: "GND" }, volts: {}, parts: [mcu(board)] }, b = B.newBoard(); B.sync(b, nl); Object.assign(b.parts.a1, place); brd = b; return B.model(b, nl); };
+  // a Nano: KiCad's Module:Arduino_Nano has its origin at pad 1 and counts the second row back (pad 16 is D13)
+  const m = model("nano", { x: 50, y: 40, rot: 1 }), M = K.mapBoards(m), g = M.parts[0];
+  assert.equal(K.fpId(g.fp), "Module:Arduino_Nano");
+  assert.equal(g.fp.kicadSym, "MCU_Module:Arduino_Nano_v3.x");
+  assert.equal(K.fpId(m.parts[0].fp), "TubeAmpCAD:ARDUINO-NANO", "the model itself is not touched");
+  const d13 = M.pads.find(p => p.name === "D13"), d13mine = m.pads.find(p => p.name === "D13"), p1 = M.pads.find(p => p.num === "1");
+  assert.equal(d13.num, "16");
+  assert.deepEqual([d13.x, d13.y], [d13mine.x, d13mine.y], "the pads stay where the board has them");
+  assert.ok(Math.hypot(g.place.x - p1.x, g.place.y - p1.y) < 1e-6, "the footprint's origin is its pad 1, as in KiCad's library");
+  const pcb = parse(K.pcb(brd, M, B.connectivity(brd, M.pads), { title: "t", version: "1" })), fp = kids(pcb, "footprint")[0];
+  assert.equal(val(fp[1]), "Module:Arduino_Nano");
+  const at = kid(fp, "at"), pad = kids(fp, "pad").find(p => val(p[1]) === "16"), [x, y] = kicadPlace(at, +kid(pad, "at")[1], +kid(pad, "at")[2]);
+  assert.ok(Math.hypot(x - d13.x, y - d13.y) < 0.01, `pad 16 lands on D13: ${x}, ${y}`);
+  assert.ok(!/ARDUINO-NANO/.test(Object.keys(K.footprintLib(M, brd)).join(" ")), "KiCad's own footprint is not written into the project's library");
+  // a UNO: KiCad's footprint is drawn the other way up, so the app's own stays, under KiCad's symbol
+  const U = K.mapBoards(model("uno", { x: 60, y: 50, rot: 0 })).parts[0];
+  assert.equal(K.fpId(U.fp), "TubeAmpCAD:ARDUINO-UNO");
+  assert.equal(U.fp.kicadSym, "MCU_Module:Arduino_UNO_R3");
+  // a board KiCad's library does not have keeps its drawn symbol and footprint
+  const P = K.mapBoards(model("pico", { x: 60, y: 50, rot: 0 })).parts[0];
+  assert.ok(!P.fp.kicadSym && /^TubeAmpCAD:/.test(K.fpId(P.fp)));
+  // a footprint's name has no trailing underscore from a body given as a list of shapes
+  assert.equal(K.fpName({ name: "ARDUINO-UNO", body: [{ k: "box" }] }), "ARDUINO-UNO");
+});

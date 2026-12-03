@@ -493,6 +493,28 @@
       } else if (was === mode) return;
       p.mode = mode; sim.kick = true;
       pinNote(p, tn === undefined ? t : tn, mode === OUT ? (level >= 0.5 ? ONE : ZERO) : UNK);
+      driveNote(m, p, t);
+    }
+    // A pin's part in the circuit: its conductance to the chip's supply and to its ground (less the leakage) when
+    // an output stands at the share s of the supply. The one place that says so, for the stamp and for the record.
+    function pinG(m, p, s) {
+      const el = m.board.elec;
+      if (p.mode === OUT || p.mode === DACM) { const r = p.mode === DACM ? el.dacR || 1000 : el.rout; return [s / r, (1 - s) / r]; }
+      if (p.mode === PU) return [1 / el.rpu, 0];
+      if (!p.touched && m.bootPull.has(p.key)) return m.bootPull.get(p.key) === "up" ? [1 / el.rpu, 0] : [0, 1 / (el.rpd || el.rpu)];
+      if (p.mode === PD && (el.rpd > 0 || el.rpd1 > 0)) return [0, 1 / (el.rpd || el.rpd1)];
+      return [0, 0];
+    }
+    // A run's record of what each wired pin drove, for the SPICE export (ngspice cannot run the sketch): one entry
+    // per change, [t, gh, gl at t, gh, gl after the edge time]; at most DRIVE_CAP of them (p.drFull: when it filled up)
+    const DRIVE_CAP = 20000;
+    function driveNote(m, p, t) {
+      if (sim.steady || !p.dr || p.node < 0) return;
+      const a = pinG(m, p, p.mode === OUT || p.mode === DACM ? pinS(m, p, t) : 0), b = pinG(m, p, p.target), d = p.dr, q = d.length ? d[d.length - 1] : null;
+      if (q && q[3] === b[0] && q[4] === b[1] && a[0] === b[0] && a[1] === b[1]) return;
+      if (q && q[0] >= t) { q[1] = a[0]; q[2] = a[1]; q[3] = b[0]; q[4] = b[1]; }
+      else if (d.length < DRIVE_CAP) d.push([t, a[0], a[1], b[0], b[1]]);
+      else if (p.drFull === undefined) p.drFull = t;
     }
     // PWM: the pin toggles by itself, from its start, high for duty of each period
     function pwmLevel(w, t) { let ph = (t - w.t0) * w.f; ph -= Math.floor(ph + 1e-9); return ph < w.duty - 1e-9 ? 1 : 0; }
@@ -541,8 +563,8 @@
       const live = () => m.burst && !sim.steady && !!m.run;
       const seen = p => { if (live()) { if (p) busPin(m, p); busNote(m, noteTime(m), true); } };
       return {
-        mode(key, mode) { before(); const p = m.pins.get(key); p.touched = true; pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t, noteTime(m)); poke(); seen(p); },
-        write(key, v) { before(); const p = m.pins.get(key); p.touched = true; p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t, noteTime(m)); poke(); seen(p); },
+        mode(key, mode) { before(); const p = m.pins.get(key); p.touched = true; pwmOff(p); pinSet(m, p, mode === 1 ? OUT : mode === 2 ? PU : mode === 3 ? PD : Z, mode === 1 ? p.lvl : 0, m.t, noteTime(m)); driveNote(m, p, m.t); poke(); seen(p); },
+        write(key, v) { before(); const p = m.pins.get(key); p.touched = true; p.lvl = v; pwmOff(p); pinSet(m, p, OUT, v, m.t, noteTime(m)); driveNote(m, p, m.t); poke(); seen(p); },
         // what the sketch's libraries use a pin for (the buses offered for decoding)
         // (a bus line is recorded from then on: its level between the transfers too)
         use(key, what) { if (!BUS_ROLES.has(what)) return; const q = m.roles.get(key); if (q) q.add(what); else m.roles.set(key, new Set([what])); if (what !== "tx" && what !== "rx" && !sim.steady) busPin(m, m.pins.get(key)); },
@@ -612,7 +634,7 @@
       if (m.run) { const w = m.run.web(m.t - m.off); if (w && w.log.length) m.webPast = (m.webPast || []).concat(webLog(m, w)); }
       m.boot = undefined; m.frozen = false;
       m.run = null; m.soft = Infinity; m.alarm = Infinity; m.wake = Infinity; m.burst = false; m.rxq = []; m.webq = [];
-      m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.touched = false; pinSet(m, p, Z, 0, t); });
+      m.pins.forEach(p => { p.pwm = null; p.lvl = 0; p.touched = false; pinSet(m, p, Z, 0, t); driveNote(m, p, t); });
     }
     // is the chip running: its supply above the brown-out level, its reset pin (when wired) high
     function mcuPower(m) {
@@ -866,13 +888,9 @@
       // asleep: the chip's current less its awake one (a negative conductance beside the board's own resistor)
       if (!steady && m.run && m.board.low) { const i = sleepAmps(m, m.run.power); g[keys.length * 2] = ((i !== null ? i : el.idle + radioAmps(m)) - el.idle) / el.vcc; }
       for (let k = 0; k < kp.length; k++) {
-        const p = kp[k]; if (!p) continue; const key = keys[k];
-        let gh = 0, gl = 1 / el.leak;
-        if (p.mode === OUT || p.mode === DACM) { const s = steady ? (p.play && h > 0 ? pwmShare(p.spwm, t - h, t) : p.target) : pinS(m, p, t), r = p.mode === DACM ? el.dacR || 1000 : el.rout; gh = s / r; gl += (1 - s) / r; }
-        else if (p.mode === PU) gh = 1 / el.rpu;
-        else if (!p.touched && m.bootPull.has(key)) { if (m.bootPull.get(key) === "up") gh = 1 / el.rpu; else gl += 1 / (el.rpd || el.rpu); }
-        else if (p.mode === PD && (el.rpd > 0 || el.rpd1 > 0)) gl += 1 / (el.rpd || el.rpd1);
-        g[2 * k] = gh; g[2 * k + 1] = gl;
+        const p = kp[k]; if (!p) continue;
+        const q = pinG(m, p, p.mode === OUT || p.mode === DACM ? (steady ? (p.play && h > 0 ? pwmShare(p.spwm, t - h, t) : p.target) : pinS(m, p, t)) : 0);
+        g[2 * k] = q[0]; g[2 * k + 1] = q[1] + 1 / el.leak;
       }
       return g;
     };
@@ -921,7 +939,10 @@
           serial: (m.past || []).concat(run ? run.serial.map(q => ({ t: q.t + m.off, s: q.s })) : []), baud: run ? run.$.ser.baud : 0,
           debug: mcuDebugState(m), line: run ? run.line : 0, loops: run ? run.loops : 0, setup: !!(run && run.setupDone), powered: m.powered, resets: m.resets, events: m.log,
           buses: busReport(m), web: webReport(m), power: m.pw && m.board.low ? { t: Object.assign({}, m.pw.t), amps: Object.assign({}, m.pw.amps), starts: m.pw.starts.slice(), rest: m.board.low.rest, timed: !!m.pw.timed } : null,
-          pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
+          // what each wired pin drove over the run (driveNote), for the SPICE export; not kept in a live run
+          drive: sim.noDrive ? null : Object.fromEntries([...m.pins.values()].filter(p => p.dr).map(p => [p.key, p.dr])),
+          driveFull: Object.fromEntries([...m.pins.values()].filter(p => p.dr && p.drFull !== undefined).map(p => [p.key, p.drFull])),
+          pins: [...m.pins.values()].filter(p => p.used || p.mode !== Z).map(p => ({ key: p.key, used: !!p.used, mode: p.mode, level: p.target, g: pinG(m, p, p.target), pwm: p.pwm ? { f: p.pwm.f, duty: p.pwm.duty } : p.spwm ? { f: p.spwm.f, duty: p.spwm.duty } : null }))
         };
       });
       return out;
@@ -1071,7 +1092,8 @@
       settle(0, false);
       // the displays start blank with the sketch that writes them (the operating point's picture was its setup's)
       if (sim.x) disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.tMax = undefined; dispSample(d, 0, false); });
-      // the sketches start with the run (their boards powered by the starting state)
+      // the sketches start with the run (their boards powered by the starting state); the pins' drive is recorded from here
+      mcus.forEach(m => m.pins.forEach(p => { p.dr = sim.noDrive || p.node < 0 ? null : []; p.drFull = undefined; driveNote(m, p, 0); }));
       if (sim.x) mcus.forEach(m => mcuAdvance(m, 0));
       sim.t = 0; sim.kick = false;
     };

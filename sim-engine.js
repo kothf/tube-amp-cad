@@ -3266,7 +3266,8 @@
     // (what the debugger asks of a board from the start: opts.debug = { id: { bps, go } }, so a breakpoint in setup() holds)
     if (dbg && opts.debug && typeof opts.debug === "object") Object.keys(opts.debug).forEach(id => dig.mcuDebug(id, opts.debug[id]));
     const HALT_SETTLE = 1e-3; let haltT = -1;
-    if (dig) { if (opts.uic) { dig.dcInit(); dig.dcUpdate(x); } dig.start(); }
+    // (a live run goes on without end: it keeps no record of the pins' drive for the SPICE export)
+    if (dig) { dig.noDrive = !!live; if (opts.uic) { dig.dcInit(); dig.dcUpdate(x); } dig.start(); }
     let digFresh = !!(dig && opts.uic);
     circ.els.forEach(e => { delete e._vlast; });
     // the sources' corners

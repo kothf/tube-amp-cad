@@ -20,8 +20,9 @@
       const BC = BoardCore, board = BC.normaliseBoard(S.board), netlist = BC.withHeaters(boardNetlist(), board.rules);
       const groups = BC.physicalParts(netlist), all = { ...board, parts: { ...board.parts } };
       groups.forEach(g => { if (!all.parts[g.key]) all.parts[g.key] = { ref: g.ref, fp: g.defaultFp, x: 0, y: 0, rot: 0 }; });
-      const full = BC.model(all, netlist);
-      const placed = S.board && Object.keys(board.parts).length ? BC.model(board, netlist) : null;
+      // (boards KiCad's own libraries have go by its pad numbers and footprints: KicadExport.mapBoards)
+      const full = KicadExport.mapBoards(BC.model(all, netlist));
+      const placed = S.board && Object.keys(board.parts).length ? KicadExport.mapBoards(BC.model(board, netlist)) : null;
       return { board, netlist, full, placed };
     }
 
@@ -106,7 +107,7 @@
         });
         return { u, x, y, ref: { x: x + W / 2, y: y - 3.81, h: "center", v: "bottom" } };
       }
-      const libOfGroup = new Map(), firstOf = new Map(), globalNames = new Set(), labelRename = {};
+      const libOfGroup = new Map(), firstOf = new Map(), globalNames = new Set(), labelRename = {}, kicadIds = new Map();
       let pwr = 0;
       S.comps.forEach(c => {
         const def = LIB[c.type]; if (!def || c.type === "frame") return;
@@ -156,21 +157,34 @@
         // the pins: the pads behind them (a pin on two pads is two pins on the same spot)
         pins.forEach(p => {
           const pads = padsOfPin.get(c.id + ":" + p.id) || [], [px, py] = at(p.x, p.y);
-          if (pads.length) pads.forEach(pd => u.pins.push({ x: px, y: py, num: pd.num, name: p.name || p.id }));
-          else u.pins.push({ x: px, y: py, num: members.length > 1 ? `${k + 1}.${p.id}` : p.id, name: p.name || p.id });
+          // (a board's pin carries a line of advice after its name: the name alone goes into the symbol)
+          const pname = c.type === "mcu" ? (nm => (nm.split("/").includes(p.id) || !nm ? nm || p.id : p.id + "/" + nm))(String(p.name || "").split(":")[0].trim().replace(/\s+/g, "_")) : p.name || p.id;
+          if (pads.length) pads.forEach(pd => u.pins.push({ x: px, y: py, num: pd.num, name: pname }));
+          else u.pins.push({ x: px, y: py, num: members.length > 1 ? `${k + 1}.${p.id}` : p.id, name: pname });
         });
         // one library symbol per part; the sections of a dual valve are its units
         let lib = g && libOfGroup.get(g.key);
         if (!lib) {
-          lib = { name: uniqueLib(ref), ref: ref.replace(/\d+$/, "") || ref, value: g ? g.value : def.value ? def.value(c) : "", footprint: g && g.fp ? K.LIBNAME + ":" + K.fpName(g.fp) : "",
+          // a board KiCad's own library has takes its name there (the first of a kind on the sheets: a library symbol is one drawing)
+          const want = (g && g.fp && g.fp.kicadSym) || "", kid = want && !kicadIds.has(want) ? want : "";
+          if (kid) kicadIds.set(kid, null);
+          lib = { name: uniqueLib(ref), libId: kid, wantId: want, ref: ref.replace(/\d+$/, "") || ref, value: g ? g.value : def.value ? def.value(c) : "", footprint: g && g.fp ? K.fpId(g.fp) : "",
             inBom: !!g, onBoard: !!g, units: members.map(() => ({ shapes: [], texts: [], pins: [] })), description: def.name };
           symbols.push(lib); if (g) { libOfGroup.set(g.key, lib); firstOf.set(g.key, si); }
         }
         lib.units[k] = u;
         const L = label(c, b), P = ([px, py, h]) => { const [X, Y] = mm(s, px, py); return { x: X, y: Y, h, v: "bottom" }; };
-        s.symbols.push({ lib: lib.name, unit: k + 1, x, y, uuid: K.symbolUuid(c.id), ref, value: lib.value || "~", footprint: lib.footprint, inBom: lib.inBom, onBoard: lib.onBoard,
+        s.symbols.push({ lib: lib.name, libId: lib.libId, unit: k + 1, x, y, uuid: K.symbolUuid(c.id), ref, value: lib.value || "~", footprint: lib.footprint, inBom: lib.inBom, onBoard: lib.onBoard,
           props: { ref: P(L.ref), value: P(L.value) }, pins: [...new Set(u.pins.map(p => p.num))], mark: { t: c.type, p: c.params, r: c.rot, l: c.label || "" } });
       });
+      // a second board of a kind with its pins on the same places shares the first one's KiCad symbol
+      symbols.forEach(l => { if (l.libId) kicadIds.set(l.libId, l); });
+      for (let i = symbols.length - 1; i >= 0; i--) {
+        const l = symbols[i], first = l.wantId && !l.libId && kicadIds.get(l.wantId);
+        if (!first || JSON.stringify(first.units.map(u => u.pins)) !== JSON.stringify(l.units.map(u => u.pins)) || first.footprint !== l.footprint) continue;
+        sheets.forEach(s => s.symbols.forEach(ps => { if (ps.lib === l.name) { ps.lib = first.name; ps.libId = first.libId; } }));
+        symbols.splice(i, 1);
+      }
       // pads the board wires that no symbol has a pin for (a valve's heater and internal shield):
       // one more unit of the part, as KiCad's own valve symbols keep the heater apart
       const pinIds = new Map(S.comps.map(c => [c.id, LIB[c.type] ? new Set(compPins(c).map(p => p.id)) : new Set()]));
@@ -187,7 +201,7 @@
       const ids = new Set(S.comps.map(c => c.id));
       M.parts.filter(g => !g.members.some(m => ids.has(m.id)) && g.fp).forEach(g => {
         const s = sheets[0], box = boxUnit(s, g.fp.pads.map(pd => ({ num: pd.num, name: pd.name, netName: (M.pads.find(q => q.part === g.key && q.num === pd.num) || {}).netName })), g.value || g.ref);
-        const lib = { name: uniqueLib(g.ref), ref: g.ref.replace(/\d+$/, ""), value: g.value, footprint: K.LIBNAME + ":" + K.fpName(g.fp), inBom: true, onBoard: true, units: [box.u], description: "On the board only (Board Design adds it)" };
+        const lib = { name: uniqueLib(g.ref), ref: g.ref.replace(/\d+$/, ""), value: g.value, footprint: K.fpId(g.fp), inBom: true, onBoard: true, units: [box.u], description: "On the board only (Board Design adds it)" };
         symbols.push(lib);
         s.symbols.push({ lib: lib.name, unit: 1, x: box.x, y: box.y, uuid: K.symbolUuid(g.members[0].id), ref: g.ref, value: g.value, footprint: lib.footprint, inBom: true, onBoard: true,
           props: { ref: box.ref, value: { x: box.x, y: box.y, hide: true } }, pins: g.fp.pads.map(pd => pd.num), mark: { skip: 1, k: g.key } });
@@ -219,6 +233,13 @@
       const files = {}, f0 = sheets[0].title;
       Object.assign(files, K.schematic({ name, title: { ...f0, title: multi ? String(f0.title).replace(/:\s*[^:]+$/, "") || name : f0.title }, symbols, sheets }));
       files[K.LIBNAME + ".kicad_sym"] = K.symbolLib(symbols);
+      // each board's sketch, in a folder of its own name as the Arduino IDE wants it
+      const inoNames = new Set();
+      S.comps.forEach(c => {
+        if (c.type !== "mcu" || !String(c.params.code || "").trim()) return;
+        let nm = (String(c.label || "").trim() || "sketch").replace(/[^\w-]+/g, "_"); for (let i = 2; inoNames.has(nm); i++) nm = nm.replace(/_\d+$/, "") + "_" + i;
+        inoNames.add(nm); files[`sketches/${nm}/${nm}.ino`] = String(c.params.code);
+      });
       files["sym-lib-table"] = K.SYM_TABLE;
       if (side.placed) {
         const BC = BoardCore, model = side.placed, c0 = BC.connectivity(side.board, model.pads);

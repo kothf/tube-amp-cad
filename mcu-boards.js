@@ -516,5 +516,118 @@
   });
   LIST.forEach(b => { const l = LOW[b.id]; b.low = l ? Object.assign({}, l[0], { rest: l[1], run: b.elec.idle - l[1] }) : null; });
   const MAP = new Map(LIST.map(b => [b.id, b]));
-  root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO };
+  // The boards and chips KiCad's own libraries have (KiCad 7): its symbol, its footprint, the app's footprint of the
+  // same part (board-core.js), and pad: KiCad's pad number for the app's where the two count differently (the Nano's
+  // and the D1 mini's right rows run upwards in KiCad; turning the number twice gives it back). The UNO and the
+  // Leonardo keep the app's footprint: KiCad's Module:Arduino_UNO_R3 is drawn for a board turned face down onto its
+  // carrier (the mirror image of a shield's, which is what the app draws), so only its pad numbers are the same.
+  // pad1: where KiCad's footprint has its pad 1 (its origin, when not given)
+  const KICAD = {
+    uno: { sym: "MCU_Module:Arduino_UNO_R3", own: "ARDUINO-UNO", mirrored: "Module:Arduino_UNO_R3" },
+    leonardo: { sym: "MCU_Module:Arduino_Leonardo", own: "ARDUINO-LEONARDO", mirrored: "Module:Arduino_UNO_R3" },
+    nano: { sym: "MCU_Module:Arduino_Nano_v3.x", fp: "Module:Arduino_Nano", own: "ARDUINO-NANO", pad: n => (n > 15 ? 46 - n : n) },
+    d1mini: { sym: "MCU_Module:WeMos_D1_mini", fp: "Module:WEMOS_D1_mini_light", own: "WEMOS-D1-MINI", pad: n => (n > 8 ? 25 - n : n) },
+    wroom32e: { sym: "RF_Module:ESP32-WROOM-32E", fp: "RF_Module:ESP32-WROOM-32D", own: "ESP32-WROOM-32E", pad1: [-8.75, -8.25] },
+    atmega328p: { sym: "MCU_Microchip_ATmega:ATmega328P-P", fp: "Package_DIP:DIP-28_W7.62mm", own: "ATMEGA328P-DIP28" },
+    atmega328p8: { sym: "MCU_Microchip_ATmega:ATmega328P-P", fp: "Package_DIP:DIP-28_W7.62mm", own: "ATMEGA328P-DIP28" },
+    attiny85: { sym: "MCU_Microchip_ATtiny:ATtiny85-20P", fp: "Package_DIP:DIP-8_W7.62mm", own: "ATTINY85-DIP8" },
+    attiny85_1: { sym: "MCU_Microchip_ATtiny:ATtiny85-20P", fp: "Package_DIP:DIP-8_W7.62mm", own: "ATTINY85-DIP8" }
+  };
+  // ---- SPICE export ----
+  // ngspice cannot run a sketch, so a board goes out as what its pins did: each wired pin as its two
+  // conductances over time, to the chip's supply and to its ground, the simulator's own stamp (sim-digital.js).
+  //   e: the board's MCU element; o: { id, nn(node) → its name, drive: { key: [[t, gh, gl, gh after the edge, gl]…] } from
+  //   the last transient (or none), pins: the operating point's [{ key, g: [gh, gl], pwm }] (or none), tStop }
+  // Each pin is a level behind a resistance: the level a PWL source (0 to 1), the resistance to the supply for that share
+  // and to ground for the rest, a number when it never changes, a PWL conductance when the pin changes its mode;
+  // a pull resistor alone is a resistor. Returns { lines, how, pins, maxStep }
+  function spice(e, o) {
+    const B = MAP.get(e.board) || UNO, el = B.elec, id = o.id, G = o.nn(e.nodes[0]), V = o.nn(e.nodes[1]), lines = [], told = [];
+    const num = v => String(+(+v).toPrecision(6)), tm = t => String(+(+t).toPrecision(12));
+    const from = o.drive ? "tran" : o.pins ? "op" : "none";
+    // a PWL source's text from [t, v] points, wrapped. The points are kept an edge time apart or more (a change of
+    // mode, at once in the simulator, takes an edge time here): ngspice drops a corner that comes sooner than
+    // 5e-5 of its largest step after another, and with it the corners that follow, so the run's largest step is
+    // held to maxStep below
+    const pwl = pts => {
+      const out = []; let last = -1;
+      pts.forEach(([t, v]) => { if (out.length && t < last + el.edge * (1 - 1e-6)) t = last + el.edge; if (out.length && out[out.length - 1][1] === v && out.length > 1 && out[out.length - 2][1] === v) out[out.length - 1][0] = t; else out.push([t, v]); last = t; });
+      if (out.length === 1) return "DC " + num(out[0][1]);
+      const rows = []; for (let k = 0; k < out.length; k += 8) rows.push(out.slice(k, k + 8).map(q => tm(q[0]) + " " + num(q[1])).join(" "));
+      return "PWL(" + rows.join("\n+ ") + ")";
+    };
+    // one number of the record over time: from each entry's value at its time to its value after the edge
+    const track = (d, a, b) => {
+      const te = el.edge, ts = te, pts = [];
+      const at = (q, t) => { const u = (t - q[0]) / te; return u >= 1 ? q[b] : u <= 0 ? q[a] : q[a] + (q[b] - q[a]) * u; };
+      d.forEach((q, k) => {
+        let t = q[0];
+        if (!k) pts.push([0, q[a]]);
+        else { const pv = at(d[k - 1], t); pts.push([t, pv]); if (pv !== q[a]) { t += ts; pts.push([t, q[a]]); } }
+        const end = t + te, nx = k + 1 < d.length ? d[k + 1][0] : Infinity;
+        if (q[b] !== q[a] && end <= nx) pts.push([end, q[b]]);
+      });
+      return pts;
+    };
+    // The output stage at the level V(nm_s), 0 to 1: its conductance g (a number, or a PWL source's voltage) to the
+    // supply for that share and to ground for the rest, so the pin's current comes out of the board's supply
+    // as it does on the board (the simulator's own stamp)
+    const drive = (nm, N, g) => [`B${nm}_h ${V} ${N} I=V(${nm}_s)*${g}*V(${V},${N})`, `B${nm}_l ${N} ${G} I=(1-V(${nm}_s))*${g}*V(${N},${G})`];
+    (e.keys || []).forEach((key, k) => {
+      if (e.wired && !e.wired[k]) return;
+      const N = o.nn(e.nodes[4 + k]), nm = `${id}_${String(key).replace(/[^A-Za-z0-9_]/g, "_")}`, name = B.pinName ? B.pinName(key) : key;
+      lines.push(`R${nm}_lk ${N} ${G} ${num(el.leak)}`);
+      let d = o.drive && o.drive[key];
+      if (!d && o.pins) {
+        // no transient: the pin as the sketch leaves it after setup(), a PWM pin as its square wave
+        const p = o.pins.find(q => q.key === key), q = B.pins.find(x => x.key === key), boot = q && q.boot && q.boot.pull;
+        const g = p && p.g ? p.g : boot === "up" ? [1 / el.rpu, 0] : boot ? [0, 1 / (el.rpd || el.rpu)] : [0, 0];
+        if (p && p.pwm && g[0] + g[1] > 0) {
+          const per = 1 / p.pwm.f, r = 1 / (g[0] + g[1]);
+          lines.push(`V${nm}_s ${nm}_s 0 PULSE(0 1 0 ${num(el.edge)} ${num(el.edge)} ${num(Math.max(p.pwm.duty * per - el.edge, el.edge))} ${num(per)})`, ...drive(nm, N, num(1 / r)));
+          told.push(`${name} PWM ${num(p.pwm.f)} Hz at ${num(p.pwm.duty * 100)} %`);
+          return;
+        }
+        d = [[0, g[0], g[1], g[0], g[1]]];
+      }
+      if (!d || !d.length) return;
+      // the two conductances as a source behind a resistance: the level a share of the supply (kept while the pin
+      // is an input), the conductance their sum; [t, share, conductance at t, share, conductance after the edge]
+      let sh = 0;
+      const th = d.map(q => { const a = q[1] + q[2], b = q[3] + q[4], sa = a > 0 ? q[1] / a : b > 0 ? q[3] / b : sh, sb = b > 0 ? q[3] / b : sa; sh = sb; return [q[0], sa, a, sb, b]; });
+      const g0 = th[0][2], s0 = th[0][1], flatG = th.every(q => Math.abs(q[2] - g0) <= g0 * 1e-9 && Math.abs(q[4] - g0) <= g0 * 1e-9), flatS = th.every(q => q[1] === s0 && q[3] === s0);
+      const n = th.length - 1, changes = k => `${k} change${k === 1 ? "" : "s"}`;
+      if (flatG && g0 === 0) { told.push(`${name} input`); return; }
+      if (flatG && flatS && (s0 === 1 || s0 === 0) && g0 < 1 / 2000) {
+        // a pull resistor, the whole time
+        lines.push(s0 ? `R${nm}_pu ${V} ${N} ${num(1 / g0)}` : `R${nm}_pd ${N} ${G} ${num(1 / g0)}`);
+        told.push(`${name} input with its pull-${s0 ? "up" : "down"}`);
+        return;
+      }
+      lines.push(`V${nm}_s ${nm}_s 0 ${pwl(track(th, 1, 3))}`);
+      if (flatG) {
+        // an output all the way: its level behind its output resistance
+        lines.push(...drive(nm, N, num(g0)));
+        told.push(`${name} output${flatS ? (s0 === 1 ? " high" : s0 === 0 ? " low" : ` at ${num(s0 * 100)} %`) : `, ${changes(n)}`}`);
+        return;
+      }
+      // a pin that is an input at times and an output at others: the resistance behind the level changes too
+      lines.push(`V${nm}_g ${nm}_g 0 ${pwl(track(th, 2, 4))}`, ...drive(nm, N, `V(${nm}_g)`));
+      // (the usual one: an input while the board starts, an output from the sketch's first pinMode on)
+      const k1 = th.findIndex(q => q[4] > 0), r1 = k1 > 0 ? th[k1][4] : 0;
+      const late = k1 > 0 && r1 > 1 / 2000 && th.every((q, k) => (k < k1 ? q[4] === 0 : Math.abs(q[4] - r1) < r1 * 1e-9));
+      const weak = th.every(q => q[2] < 1 / 2000 && q[4] < 1 / 2000);
+      if (weak) { told.push(`${name} input, its pull resistor ${n === 1 ? `on from ${tm(+th[1][0].toPrecision(4))} s` : `switched ${n} times`}`); return; }
+      told.push(late ? `${name} output from ${tm(+th[k1][0].toPrecision(4))} s (an input before), ${n > k1 ? changes(n - k1) : th[k1][3] === 1 ? "high" : th[k1][3] === 0 ? "low" : `at ${num(th[k1][3] * 100)} %`}` : `${name} input and output in turn, ${changes(n)}`);
+    });
+    const full = o.full ? Object.keys(o.full) : [];
+    const head = [`* ${id}: a microcontroller board (${B.name}). SPICE cannot run its sketch, so each pin is written as what it did`
+      + (from === "tran" ? ` in the last transient run (${tm(o.tStop)} s): an output as a PWL source (its level, 0 to 1) behind its output resistance, which goes to the supply at 1 and to ground at 0, so the load's current is drawn from the board's supply; an input as its load. Where a pin is each in turn (an input while the board starts, an open-drain line), its conductance is a PWL source too, in siemens. Run this netlist over the same time; after it the pins hold their last state`
+        : from === "op" ? " after setup() (no transient run to take it from): an output at its level behind its output resistance, a PWM pin as its square wave, an input as its load. For what loop() does, run Analyze > Transient first and export again"
+          : ": nothing yet (no simulation to take it from), so its pins are inputs, as in reset. Simulate, or run Analyze > Transient, and export again")];
+    for (let k = 0; k < told.length; k += 6) head.push(`*   ${told.slice(k, k + 6).join("; ")}`);
+    if (full.length) head.push(`*   the record of ${full.map(key => (B.pinName ? B.pinName(key) : key)).join(", ")} filled up at ${tm(Math.min(...full.map(key => o.full[key])))} s: from then on ${full.length > 1 ? "they stay" : "it stays"} as ${full.length > 1 ? "they were" : "it was"}`);
+    return { lines: head.concat(lines), how: from, pins: told.length, maxStep: 0.5 * el.edge / 5e-5 };
+  }
+  root.McuBoards = { IRQ, list: LIST, get: id => MAP.get(id) || UNO, KICAD, spice };
 })(typeof window !== "undefined" ? window : globalThis);

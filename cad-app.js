@@ -3915,6 +3915,15 @@
     }
     return "";
   }
+  // A circuit with microcontroller boards, exported to SPICE: where the pins' drive is taken from ("" with no board)
+  function spiceBoards() {
+    if (!S.comps.some(c => c.type === "mcu")) return "";
+    const T = S.tran, tr = T && T.result && T.result.ok && !T.result.live && T.result.mcu && Object.values(T.result.mcu).some(m => m.drive);
+    if (tr && !T.stale) return `SPICE cannot run a sketch: each board's pins are written as they were in the last transient run (${fmtEng(T.result.tStop, "s")}). Run the netlist over the same time.`;
+    if (tr) return "SPICE cannot run a sketch, and the circuit has changed since the last transient run: each board's pins are written as they are after setup(). For what loop() does, run Analyze ▾ Transient again, then export.";
+    if (S.sim.result && S.sim.result.mcu) return "SPICE cannot run a sketch: each board's pins are written as they are after setup(). For what loop() does, run Analyze ▾ Transient first, then export.";
+    return "SPICE cannot run a sketch, and nothing is simulated yet: each board's pins are written as inputs. Simulate, or run Analyze ▾ Transient, then export.";
+  }
   // the nets are N1, N2 …; a maker's model of that name (BSIM cards are often N1 and P1) would read as
   // the node in ngspice, so the nets then take the next prefix free of every model and subcircuit name
   function spiceNetlist(prefix) {
@@ -3922,6 +3931,10 @@
     const nn = n => (n === 0 ? "0" : P + n);
     const lines = ["* Tube Amp CAD export — " + new Date().toISOString().slice(0, 10), "* Koren tube models as behavioural sources (LTspice and ngspice syntax)"];
     const models = new Set(), spiceTexts = [];
+    let edgeStep = Infinity;   // the largest step a board's pin edges let ngspice take (McuBoards.spice)
+    // the boards: their pins as in the last transient run (unless the circuit changed since), else as after setup()
+    const boards = new Set(nl.elements.filter(e => e.kind === "MCU").map(e => e.id));
+    const TRN = S.tran && S.tran.result && S.tran.result.ok && !S.tran.stale && !S.tran.result.live && S.tran.result.mcu && boards.size ? S.tran : null;
     nl.elements.forEach(e => {
       if (e.xref) {
         // a SPICE part: one line, and its model as it came (once per model)
@@ -3938,7 +3951,9 @@
         }
         x.open.forEach((k, i) => lines.push(`R${xid}_open${i} ${nn(k)} 0 1e9`));
       }
-      if (e.internal) return;   // inside a part that goes out as a subcircuit (a 555's divider)
+      // inside a part that goes out as a subcircuit (a 555's divider); a board's own parts (its USB supply,
+      // regulators, pull-ups, protection diodes) go out as they are, beside its pins
+      if (e.internal && !boards.has(String(e.id).split("#")[0])) return;
       const id = (e.id || "X").replace(/[^A-Za-z0-9_]/g, "_");
       const nd = (e.nodes || []).map(nn);
       switch (e.kind) {
@@ -4122,8 +4137,12 @@
           lines.push(`* ${id}: a display module (${e.model}). Its controller runs in Tube Amp CAD's own simulator only: here its pull-ups, backlight and supply stay, its logic is left out`);
           break;
         case "MCU":
-          lines.push(`* ${id}: a microcontroller board (${McuBoards.get(e.board).name}). Its sketch runs in Tube Amp CAD's own simulator only: here its pins are left open`);
+        {
+          const tr = TRN && TRN.result.mcu[e.id], op = S.sim.result && S.sim.result.mcu && S.sim.result.mcu[e.id];
+          const sp = McuBoards.spice(e, { id, nn, drive: tr && tr.drive, full: tr && tr.driveFull, pins: op && op.pins, tStop: TRN ? TRN.result.tStop : 0 });
+          lines.push(...sp.lines); edgeStep = Math.min(edgeStep, sp.maxStep);
           break;
+        }
         case "TRIODE": case "PENTODE": {
           if (e.model.spice) {
             // an imported model goes out as it came in; its pins wired by their roles
@@ -4154,7 +4173,15 @@
     const f = signalFreq() || 1000;
     // the print step also as the time step: ngspice refuses a time step of 0 (LTspice takes it)
     const step = (1 / f / 200).toPrecision(3);
-    lines.push(`.tran ${step} ${(20 / f).toPrecision(3)} ${(10 / f).toPrecision(3)} ${step}${logic ? " uic" : ""}`, ".end");
+    if (TRN) {
+      // the boards' pins are written over the last transient run: the same span, started the same way
+      const r = TRN.result, ran = TRN.ran || {}, n = Math.max(r.points || 0, 1000), ic = Object.keys(ran.ic || {}).filter(k => +k > 0);
+      if (ran.script) lines.push("* the run was a test script: what it did to the circuit on the way (a button pressed, a knob turned) is not in this netlist");
+      if (ic.length) lines.push(".ic " + ic.map(k => `V(${nn(+k)})=${+ran.ic[k]}`).join(" "));
+      const hmax = Math.min(r.maxStep > 0 ? r.maxStep : r.tStop / n, edgeStep);
+      lines.push("* the largest step is short enough for ngspice to keep every edge of the pins (it drops a PWL corner closer to the last than 5e-5 of that step)");
+      lines.push(`.tran ${Math.min(r.tStop / n, hmax).toPrecision(3)} ${+r.tStop.toPrecision(9)} 0 ${hmax.toPrecision(3)}${logic || ran.uic ? " uic" : ""}`, ".end");
+    } else { const h = Math.min(+step, edgeStep).toPrecision(3); lines.push(`.tran ${h} ${(20 / f).toPrecision(3)} ${(10 / f).toPrecision(3)} ${h}${logic ? " uic" : ""}`, ".end"); }
     const text = lines.join("\n"), names = new Set([...text.matchAll(/^\s*\.(?:model|subckt)\s+(\S+)/gim)].map(m => m[1].toUpperCase()));
     const clash = [...names].some(k => k.startsWith(P) && /^\d+$/.test(k.slice(P.length)));
     if (clash && P.length < 6) return spiceNetlist({ N: "NET", NET: "NODE", NODE: "NN_" }[P] || P + "_");
@@ -4284,7 +4311,13 @@
     bind("btn-kicad", () => exportKicad());
     bind("btn-kicad-open", () => openKicadDialog());
     bind("btn-ltspice-open", () => openLtspiceDialog());
-    bind("btn-spice", () => { document.getElementById("spice-text").value = spiceNetlist(); document.getElementById("spice-modal").hidden = false; });
+    bind("btn-spice", () => {
+      document.getElementById("spice-text").value = spiceNetlist();
+      // a circuit with boards: where their pins come from, said above the netlist (SPICE cannot run a sketch)
+      const note = document.getElementById("spice-note"), how = spiceBoards();
+      if (note) { note.hidden = !how; note.textContent = how; }
+      document.getElementById("spice-modal").hidden = false;
+    });
     bind("btn-spice-close", () => { document.getElementById("spice-modal").hidden = true; });
     bind("btn-spice-copy", () => { const t = document.getElementById("spice-text"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand("copy"); } });
     bind("btn-spice-download", () => { const blob = new Blob([document.getElementById("spice-text").value], { type: "text/plain" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tube-circuit.cir"; a.click(); });
