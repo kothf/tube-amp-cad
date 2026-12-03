@@ -2175,7 +2175,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function buildWire() {
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
       $("btn-cd-bd-close").addEventListener("click", () => toggleBuild(false));
-      $("btn-cd-bd-run").addEventListener("click", runBuild);
+      $("btn-cd-bd-run").addEventListener("click", () => runBuild());
       $("btn-cd-bd-hex").addEventListener("click", saveHex);
       $("btn-cd-bd-up").addEventListener("click", upload);
       $("cd-bd-old").addEventListener("change", e => { opts.oldBoot = e.target.checked; save(); });
