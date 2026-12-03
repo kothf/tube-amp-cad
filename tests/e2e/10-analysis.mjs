@@ -224,6 +224,8 @@ import { cad, check, open } from "./harness.mjs";
   const csv = await cad.evaluate(() => TubeCAD.transient.exportCsv());
   check(/^time,"V\(/.test(csv) && csv.split("\n").length > 100, "CSV holds the time and a column per trace");
   // drag across the chart: zoom to that span; Show all goes back
+  // (the panel is 34 vh high: the chart may sit below its fold, as a user would scroll to it)
+  await cad.locator("#tr-chart").scrollIntoViewIfNeeded();
   const b = await cad.locator("#tr-chart").boundingBox();
   await cad.mouse.move(b.x + b.width * 0.3, b.y + b.height / 2); await cad.mouse.down(); await cad.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 4 }); await cad.mouse.up();
   const v = await cad.evaluate(() => TubeCAD.state.tran.view);
@@ -258,6 +260,7 @@ import { cad, check, open } from "./harness.mjs";
   check(Math.abs(pf / 678 - 1) < 0.05, `FFT shows the spectrum and its peak near the 555's 678 Hz (${pk})`);
   await cad.click('#tr-pane .tr-fft[data-p="0"]');
   // cursors A and B: Δt and the values at each
+  await cad.locator("#tr-chart").scrollIntoViewIfNeeded();
   const cb = await cad.locator("#tr-chart").boundingBox();
   await cad.mouse.click(cb.x + cb.width * 0.3, cb.y + cb.height / 2);
   await cad.keyboard.down("Shift"); await cad.mouse.click(cb.x + cb.width * 0.6, cb.y + cb.height / 2); await cad.keyboard.up("Shift");
