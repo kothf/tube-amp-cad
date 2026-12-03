@@ -455,6 +455,11 @@
     #cd-bd-sizes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; padding: 8px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-bd-sizes[hidden] { display: none; }
     #cd-bd-sizes dt { color: var(--muted); } #cd-bd-sizes dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; } #cd-bd-sizes meter { width: 120px; height: 10px; }
     .cd-bd-opt { display: flex; gap: 6px; align-items: center; padding: 5px 10px; font-size: 12px; } .cd-bd-opt[hidden] { display: none; }
+    .cd-bd-libs { border-top: 1px solid var(--line); font-size: 12px; } .cd-bd-libs[hidden] { display: none; } .cd-bd-libs > summary { padding: 6px 10px; cursor: pointer; }
+    .cd-lib-find { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px 6px; } .cd-lib-find label { flex-basis: 100%; color: var(--muted); } .cd-lib-find input { flex: 1; min-width: 120px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
+    .cd-lib-list { list-style: none; margin: 0; padding: 0 10px 4px; max-height: 260px; overflow-y: auto; } .cd-lib-list[hidden] { display: none; }
+    .cd-lib-list li { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); } .cd-lib-name { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cd-lib-what { display: block; color: var(--muted); }
+    .cd-lib-foot { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 4px 10px 8px; }
     #cd-test-help code { margin-right: 8px; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
     .cd-t-out { list-style: none; margin: 0; padding: 0 0 4px; flex: 0 0 auto; border-top: 1px solid var(--line); } .cd-t-out[hidden] { display: none; } .cd-t-out.stale { opacity: .6; }
     .cd-t-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 6px; width: 100%; text-align: left; padding: 3px 10px; background: none; border: 0; border-left: 3px solid transparent; color: var(--text); font: 12px/17px system-ui, sans-serif; cursor: pointer; }

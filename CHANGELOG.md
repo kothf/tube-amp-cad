@@ -6,6 +6,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.311.0] - 2026-12-03
+
+### Added
+- **Arduino libraries for Build.** A header the sketch includes and no library of it has (`#include <DHT.h>`) is looked
+  up in the Arduino library list (the Library Manager's), its library fetched from `downloads.arduino.cc`, checked
+  against the list's checksum, compiled in the browser and linked; a library it needs in turn comes the same way. The
+  pane says what was added and for which header. The libraries and their versions are kept with the board in the
+  circuit's file; their compiled files are kept by the browser.
+- **Libraries** in the Build pane: this sketch's libraries with *Remove* and *Update to …*, and a search of the Arduino
+  list (about 8,000 libraries for AVR boards) with *Add*. The fetching for a missing header can be switched off.
+- A library's C files and assembly files build too (the compiler in the browser is a C++ compiler: C is read as C++
+  with C's names kept; assembly goes through the preprocessor to the assembler). C that C++ refuses is an error that
+  says so.
+- HID from the Arduino core is built in, so the Keyboard and Mouse libraries build for a Leonardo or Micro.
+
+### Fixed
+- Build stopped ("memory access out of bounds") on a sketch with a very large header (U8g2): the compiler's stack is
+  32 MB now.
+- `__builtin_avr_sei()`, `_cli()`, `_wdr()` and `_sleep()` stopped the compiler in the browser; they are given as
+  their one instruction.
+
 ## [3.310.0] - 2026-12-03
 
 ### Added

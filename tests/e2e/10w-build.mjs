@@ -59,9 +59,12 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
   check("a click on an error selects its line in the sketch", sel.trim() === "blink(3);", sel);
 
   await cad.fill("#cd-text", "#include <Adafruit_NeoPixel.h>\nvoid setup() {}\nvoid loop() {}\n"); await cad.waitForTimeout(300);
+  // with the library look-up off (10x-libs has it on, against a library server of its own)
+  await cad.evaluate(() => { const b = document.getElementById("cd-bd-lib-auto"); if (b.checked) b.click(); });
   await cad.click("#btn-cd-bd-run");
   const q = await built();
-  check("a library that is not built in is named, with the ones that are", /Line 1 .*Adafruit_NeoPixel\.h: no such file\. The built-in libraries are Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal, Stepper/.test(q.errs[0] || ""), JSON.stringify(q.errs));
+  check("a header no library of the sketch has is named, at its line", /Line 1 .*Adafruit_NeoPixel\.h: no library of this sketch has this file$/.test(q.errs[0] || ""), JSON.stringify(q.errs));
+  await cad.evaluate(() => { const b = document.getElementById("cd-bd-lib-auto"); if (!b.checked) b.click(); });
 
   await cad.fill("#cd-text", "void later();\nvoid setup() { later(); }\nvoid loop() {}\n"); await cad.waitForTimeout(300);
   await cad.click("#btn-cd-bd-run");

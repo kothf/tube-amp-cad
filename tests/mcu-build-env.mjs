@@ -13,8 +13,9 @@ export const env = {
   pack: async file => new Uint8Array(readFileSync(new URL("avr/" + file, ROOT))),
   async run(tool, args, files, out) {
     const f = factories[tool] || (factories[tool] = (await import(new URL(`avr/tools/${tool}.js`, ROOT).href)).default);
-    const bin = wasm[tool] || (wasm[tool] = readFileSync(new URL(`avr/tools/${tool}.wasm`, ROOT))), log = [];
-    const mod = await f({ noInitialRun: true, wasmBinary: bin, print: s => log.push(s), printErr: s => log.push(s) });
+    const bin = await (wasm[tool] || (wasm[tool] = WebAssembly.compile(readFileSync(new URL(`avr/tools/${tool}.wasm`, ROOT))))), log = []; let X = null;
+    const mod = await f({ noInitialRun: true, print: s => log.push(s), printErr: s => log.push(s), instantiateWasm(imports, done) { WebAssembly.instantiate(bin, imports).then(inst => { X = inst.exports; done(inst, bin); }); return {}; } });
+    McuBuild.roomy(tool, X);
     const made = new Set();
     for (const p of Object.keys(files)) {
       const parts = p.split("/").filter(Boolean); let d = "";
@@ -25,6 +26,7 @@ export const env = {
     try { code = mod.callMain(args) || 0; } catch (e) { code = e && typeof e.status === "number" ? e.status : 1; if (code && !(e && typeof e.status === "number")) log.push(String(e && e.message || e)); }
     let o = null; try { o = mod.FS.readFile(out); } catch (e) { /* no output */ }
     return { out: o, log, code };
-  }
+  },
+  cache: { map: new Map(), async get(k) { return this.map.get(k) || null; }, async put(k, v) { this.map.set(k, v); } }
 };
-export const build = (code, target, onStep) => McuBuild.build({ code, target, manifest, env, onStep });
+export const build = (code, target, onStep, libs) => McuBuild.build({ code, target, manifest, env, onStep, libs });

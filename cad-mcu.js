@@ -1610,7 +1610,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // the circuit or the script changed since.
     const TS = { open: false, rows: null, errors: [], stale: false, pending: null, tRun: 0, error: "" };
     // the Build pane: the sketch compiled for the real board (mcu-build.js in a worker), its .hex, the upload
-    const BD = { open: false, busy: false, step: null, res: null, sig: "", err: "", up: null, worker: null, seq: 0, wait: new Map() };
+    const BD = { open: false, busy: false, step: null, res: null, sig: "", err: "", up: null, worker: null, seq: 0, wait: new Map(), lib: { q: "", items: null, busy: false, err: "", count: 0, date: 0, latest: {}, said: "" } };
     const LIB = CadLib.LIB;
     const partBy = name => { const n = String(name).toUpperCase(); return S.comps.find(k => (desig(k) || "").toUpperCase() === n) || null; };
     const kindOf = c => (LIB[c.type] ? LIB[c.type].name : c.type).replace(/\s*\(.*$/, "").toLowerCase();
@@ -1940,9 +1940,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     // ---- Build: the real compiler, the .hex file, the upload over USB ----
     const fmtN = n => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
-    const buildSig = c => `${c.params.board}\n${c.params.code || ""}`;
+    const libsOf = c => Array.isArray(c.params.libs) ? c.params.libs : [];
+    const buildSig = c => `${c.params.board}\n${libsOf(c).map(l => l.n + "@" + l.v).join(",")}\n${c.params.code || ""}`;
     const buildFresh = c => !!(BD.res && BD.sig === buildSig(c));
     const BD_STEP = { fetch: "Fetching the compiler", compile: "Compiling", assemble: "Assembling", link: "Linking with the Arduino core", hex: "Writing the program" };
+    const stepText = s => s.step === "library" ? `Compiling ${s.name}: file ${s.done + 1} of ${s.total} (once; the browser keeps it)` : s.step === "add" ? `Fetching ${s.name}` + (s.header ? `, which brings ${s.header}` : "") + "…" : s.step === "find" ? `Looking for the library that brings ${s.header}…` : s.step === "index" ? "Fetching the list of Arduino libraries (5.6 MB, once a week)…" : (BD_STEP[s.step] || "Building") + "…";
     function showBuild() {
       const box = $("cd-build"), btn = $("btn-cd-build"), c = current(); if (!box) return;
       if (btn) { btn.classList.toggle("active", BD.open); btn.setAttribute("aria-pressed", String(BD.open)); }
@@ -1955,10 +1957,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const res = BD.res && BD.resFor === c.id ? BD.res : null, stale = !!res && BD.sig !== buildSig(c);
       let cls = "", msg = "";
       if (!target) { cls = "warn"; msg = `Build works for the boards with an AVR chip: UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P. For the ${B.short || B.name}: Save sketch, and build it in the Arduino IDE`; }
-      else if (BD.busy) { const s = BD.step || { step: "fetch" }; msg = s.step === "fetch" && s.total ? `Fetching the compiler: ${(s.done / 1048576).toFixed(1)} of ${(s.total / 1048576).toFixed(1)} MB (once; the browser keeps it)` : (BD_STEP[s.step] || "Building") + "…"; }
+      else if (BD.busy) { const s = BD.step || { step: "fetch" }; msg = s.step === "fetch" && s.total ? `Fetching the compiler: ${(s.done / 1048576).toFixed(1)} of ${(s.total / 1048576).toFixed(1)} MB (once; the browser keeps it)` : stepText(s); }
       else if (BD.err) { cls = "bad"; msg = BD.err; }
       else if (res && !res.ok) { const n = res.errors.filter(e => e.kind === "error").length; cls = stale ? "warn" : "bad"; msg = (res.errors.some(e => e.fit) ? "The program does not fit the board" : `${n} error${n === 1 ? "" : "s"}: the sketch does not build`) + (stale ? ". From before your last change" : ""); }
       else if (res) { cls = stale ? "warn" : "ok"; msg = stale ? "Built before your last change: build again" : `Built for the ${B.short || B.name}${res.libs.length ? ` with ${res.libs.join(", ")}` : ""}`; }
+      const add = $("cd-bd-added"), got = res && !BD.busy && res.added && res.added.length ? res.added : null;
+      add.hidden = !got; if (got) add.textContent = `Added to this sketch: ${got.map(a => `${a.name} ${a.version} (for ${a.header})`).join(", ")}`;
+      showLibs(c, target);
       st.className = "cd-st cd-pn-st " + cls; st.textContent = msg; st.hidden = !msg;
       const s = BD.step, up = BD.up;
       bar.hidden = !(BD.busy && s && s.step === "fetch" && s.total) && !(up && up.busy && up.total);
@@ -1974,7 +1979,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const nano = c.params.board === "nano"; $("cd-bd-old-wrap").hidden = !nano; if (nano) $("cd-bd-old").checked = !!opts.oldBoot;
       ups.hidden = !up; if (up) { ups.className = "cd-st cd-pn-st " + (up.err ? "bad" : up.ok ? "ok" : up.note ? "warn" : ""); ups.textContent = up.err || up.ok || up.note || up.text || ""; }
       help.hidden = !target || !!res || BD.busy;
-      if (!help.hidden) help.textContent = "Build compiles the sketch with avr-gcc, the compiler the Arduino IDE uses, and links it with the Arduino core: the program that comes out is the one a real board runs. Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal and Stepper are built in. The run on the sheet does not need a build.";
+      if (!help.hidden) help.textContent = "Build compiles the sketch with avr-gcc, the compiler the Arduino IDE uses, and links it with the Arduino core: the program that comes out is the one a real board runs. Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal and Stepper are built in; any other library of the Arduino list is fetched when the sketch includes it, or from Libraries below. The run on the sheet does not need a build.";
+    }
+    // ---- Libraries: the Arduino IDE's list, searched and added to this board's sketch ----
+    function showLibs(c, target) {
+      const box = $("cd-bd-libs"), L = BD.lib; box.hidden = !target; $("btn-cd-bd-libs").hidden = !target; if (!target) return;
+      const own = libsOf(c), ul = $("cd-bd-lib-own"), res = $("cd-bd-lib-res"), st = $("cd-bd-lib-st");
+      $("cd-bd-lib-n").textContent = own.length ? `${own.length} added` : "none added";
+      ul.hidden = !own.length;
+      ul.innerHTML = own.map((l, i) => { const nw = L.latest[l.n]; return `<li><span class="cd-lib-name"><b>${escH(l.n)}</b> ${escH(l.v)}</span>${nw && nw.v !== l.v ? `<button type="button" class="btn" data-lib-up="${i}" title="Take version ${escH(nw.v)} from the Arduino list">Update to ${escH(nw.v)}</button>` : ""}<button type="button" class="btn" data-lib-rm="${i}" aria-label="Remove ${escH(l.n)} from this sketch" title="Take this library out of the sketch's build">Remove</button></li>`; }).join("");
+      $("cd-bd-lib-auto").checked = opts.autoLib !== false;
+      $("btn-cd-bd-lib-find").textContent = L.busy ? "Finding…" : "Find";
+      let cls = "", msg = "";
+      if (L.err) { cls = "bad"; msg = L.err; }
+      else if (L.busy) msg = L.count ? "" : "Fetching the list of Arduino libraries (5.6 MB, once a week)…";
+      else if (L.said) { cls = "ok"; msg = L.said; }
+      else if (L.items && !L.items.length) { cls = "warn"; msg = `No library of the Arduino list for AVR boards matches "${L.q}". Try one word of its name, or the name of the chip or the sensor`; }
+      st.className = "cd-st cd-pn-st " + cls; st.textContent = msg; st.hidden = !msg;
+      const items = L.items || []; res.hidden = !items.length;
+      res.innerHTML = items.map((l, i) => { const has = own.find(o => o.n === l.n); return `<li><span class="cd-lib-name"><b>${escH(l.n)}</b> ${escH(l.v)}${l.a ? ` <span class="muted">${escH(l.a)}</span>` : ""}<span class="cd-lib-what">${escH(l.s)}</span></span>${has ? `<span class="muted">${has.v === l.v ? "Added" : "Added, " + escH(has.v)}</span>` : `<button type="button" class="btn" data-lib-add="${i}" aria-label="Add ${escH(l.n)} to this sketch">Add</button>`}</li>`; }).join("");
+      $("cd-bd-lib-foot").textContent = L.count ? `${fmtN(L.count)} libraries for AVR boards in the Arduino list of ${new Date(L.date).toLocaleDateString()}` : "";
+      $("btn-cd-bd-lib-fresh").hidden = !L.count;
+    }
+    const askWorker = msg => new Promise(res => { const w = buildWorker(), seq = ++BD.seq; BD.wait.set(seq, res); w.postMessage(Object.assign({ seq, base: new URL(".", location.href).href, v: w.v }, msg)); });
+    async function findLibs(fresh) {
+      const c = current(), L = BD.lib; if (!c || L.busy) return;
+      const q = $("cd-bd-lib-q").value.trim(); if (!q && !fresh && L.count) { L.items = null; L.q = ""; L.said = ""; showBuild(); return; }
+      L.busy = true; L.err = ""; L.said = ""; showBuild();
+      const m = await askWorker({ op: "search", q, fresh: !!fresh, names: libsOf(c).map(l => l.n) });
+      L.busy = false;
+      if (m.error) { L.err = `The list of Arduino libraries could not be fetched: ${m.error}. Check the connection and find again`; showBuild(); return; }
+      L.q = q; L.items = q ? m.result.items : null; L.count = m.result.count; L.date = m.result.date;
+      m.result.latest.forEach(l => { if (l) L.latest[l.n] = l; });
+      if (fresh) L.said = "The list is fresh now";
+      showBuild();
+    }
+    function setLibs(c, list, said) { c.params.libs = list; if (!list.length) delete c.params.libs; BD.lib.said = said || ""; commit(); showBuild(); }
+    function libClick(e) {
+      const c = current(), b = e.target.closest("button"); if (!c || !b) return;
+      const own = libsOf(c).slice(), L = BD.lib, pick = l => ({ n: l.n, v: l.v, u: l.u, k: l.k });
+      if (b.dataset.libAdd !== undefined) { const l = L.items[+b.dataset.libAdd]; if (!l) return; L.latest[l.n] = l; own.push(pick(l)); setLibs(c, own, `${l.n} ${l.v} is in this sketch's build now; it is fetched at the next Build`); $("cd-bd-lib-q").focus(); }
+      else if (b.dataset.libRm !== undefined) { const [l] = own.splice(+b.dataset.libRm, 1); setLibs(c, own, `${l.n} is out of this sketch's build`); $("cd-bd-lib-q").focus(); }
+      else if (b.dataset.libUp !== undefined) { const i = +b.dataset.libUp, l = L.latest[own[i].n]; if (!l) return; own[i] = pick(l); setLibs(c, own, `${l.n} is version ${l.v} now`); }
     }
     function toggleBuild(on) {
       build(); BD.open = on === undefined ? !BD.open : on;
@@ -1997,10 +2043,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       flush();
       BD.busy = true; BD.step = { step: "fetch" }; BD.err = ""; BD.up = null; const sig = buildSig(c), id = c.id; showBuild();
       const w = buildWorker(), seq = ++BD.seq;
-      const m = await new Promise(res => { BD.wait.set(seq, res); w.postMessage({ seq, code: String(c.params.code || ""), target, base: new URL(".", location.href).href, v: w.v }); });
+      const m = await new Promise(res => { BD.wait.set(seq, res); w.postMessage({ seq, code: String(c.params.code || ""), target, base: new URL(".", location.href).href, v: w.v, libs: libsOf(c), auto: opts.autoLib !== false }); });
       BD.busy = false;
       if (m.error) { BD.err = `The build could not run: ${m.error}. Check the connection and build again`; BD.res = null; showBuild(); return null; }
-      BD.res = m.result; BD.sig = sig; BD.resFor = id; showBuild();
+      // what the build fetched for a missing #include stays with the sketch (and in the circuit's file)
+      if (m.result.added && m.result.added.length && current() === c) { c.params.libs = libsOf(c).concat(m.result.added.filter(a => !libsOf(c).some(l => l.n === a.name)).map(a => ({ n: a.entry.n, v: a.entry.v, u: a.entry.u, k: a.entry.k }))); commit(); }
+      BD.res = m.result; BD.sig = current() === c ? buildSig(c) : sig; BD.resFor = id; BD.lib.said = ""; showBuild();
       setStatus(m.result.ok ? "ok" : "warn", m.result.ok ? `Built: ${fmtN(m.result.flash)} bytes of program for the ${boardOf(c).short || boardOf(c).name}` : "The sketch does not build: see the Build pane");
       return m.result;
     }
@@ -2047,6 +2095,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       $("btn-cd-bd-hex").addEventListener("click", saveHex);
       $("btn-cd-bd-up").addEventListener("click", upload);
       $("cd-bd-old").addEventListener("change", e => { opts.oldBoot = e.target.checked; save(); });
+      $("btn-cd-bd-libs").addEventListener("click", () => { const d = $("cd-bd-libs"); if (d.hidden) return; d.open = !d.open; $("btn-cd-bd-libs").setAttribute("aria-expanded", String(d.open)); if (d.open) { d.scrollIntoView({ block: "start" }); $("cd-bd-lib-q").focus(); } });
+      $("cd-bd-libs").addEventListener("click", libClick);
+      $("cd-bd-lib-form").addEventListener("submit", e => { e.preventDefault(); findLibs(false); });
+      $("btn-cd-bd-lib-fresh").addEventListener("click", () => findLibs(true));
+      $("cd-bd-lib-auto").addEventListener("change", e => { opts.autoLib = e.target.checked; save(); });
+      $("cd-bd-libs").addEventListener("toggle", e => { $("btn-cd-bd-libs").setAttribute("aria-expanded", String(e.target.open)); $("btn-cd-bd-libs").classList.toggle("active", e.target.open); });
       $("cd-bd-errs").addEventListener("click", e => { const r = e.target.closest("[data-bl]"); if (r && +r.dataset.bl) gotoLine(+r.dataset.bl); });
     }
     function syncTools() {
@@ -2127,14 +2181,29 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
               <button type="button" class="btn primary" id="btn-cd-bd-run" title="Compile the sketch for this board with the Arduino IDE's compiler (avr-gcc), here in the browser">Build</button>
               <button type="button" class="btn" id="btn-cd-bd-hex" title="Save the built program as an Intel HEX file, for avrdude or another programmer">Save .hex</button>
               <button type="button" class="btn" id="btn-cd-bd-up" title="Write the built program to the board on a USB port, as the Arduino IDE's Upload does (Chrome or Edge)">Upload…</button>
+              <button type="button" class="btn" id="btn-cd-bd-libs" aria-expanded="false" aria-controls="cd-bd-libs" title="The Arduino libraries of this sketch: find one in the Arduino IDE's list, add it, take it out">Libraries</button>
               <button type="button" class="btn" id="btn-cd-bd-close" title="Close Build and show the serial monitor again">Serial monitor</button></div>
             <div id="cd-bd-status" class="cd-st" role="status" aria-live="polite" hidden></div>
+            <div id="cd-bd-added" class="cd-st cd-pn-st ok" role="status" aria-live="polite" hidden></div>
             <progress id="cd-bd-bar" max="1" value="0" aria-label="Progress" hidden></progress>
             <dl id="cd-bd-sizes" hidden></dl>
             <ul id="cd-bd-errs" class="cd-t-out" aria-label="What the compiler found" hidden></ul>
             <label id="cd-bd-old-wrap" class="cd-bd-opt" hidden><input type="checkbox" id="cd-bd-old"> <span>This Nano has the old bootloader (57600 baud)</span></label>
             <div id="cd-bd-up-status" class="cd-st" role="status" aria-live="polite" hidden></div>
             <div id="cd-bd-help" class="cd-note"></div>
+            <details id="cd-bd-libs" class="cd-bd-libs">
+              <summary><b>Libraries</b> <span id="cd-bd-lib-n" class="muted"></span></summary>
+              <ul id="cd-bd-lib-own" class="cd-lib-list" aria-label="Libraries added to this sketch" hidden></ul>
+              <form id="cd-bd-lib-form" class="cd-lib-find" role="search">
+                <label for="cd-bd-lib-q">Find in the Arduino list</label>
+                <input type="search" id="cd-bd-lib-q" spellcheck="false" autocomplete="off" placeholder="DHT, NeoPixel, OLED…">
+                <button type="submit" class="btn" id="btn-cd-bd-lib-find">Find</button>
+              </form>
+              <div id="cd-bd-lib-st" class="cd-st" role="status" aria-live="polite" hidden></div>
+              <ul id="cd-bd-lib-res" class="cd-lib-list" aria-label="Libraries found" hidden></ul>
+              <label class="cd-bd-opt"><input type="checkbox" id="cd-bd-lib-auto"> <span>Fetch a library when the sketch includes a file none has</span></label>
+              <div class="cd-lib-foot"><span id="cd-bd-lib-foot" class="muted"></span> <button type="button" class="btn" id="btn-cd-bd-lib-fresh" title="Fetch the Arduino list again now (it is fetched again by itself after a week)" hidden>Fetch the list again</button></div>
+            </details>
            </div>
            <div class="cd-box" id="cd-pins" role="region" aria-label="Pins" hidden>
             <div class="cd-side-head"><b>Pins</b><span id="cd-pn-board" class="muted"></span><span class="cd-grow"></span>
