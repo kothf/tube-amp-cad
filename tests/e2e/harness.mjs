@@ -30,10 +30,13 @@ export const browser = process.env.BROWSER === "webkit" ? await webkit.launch() 
 const newContext = browser.newContext.bind(browser);
 // and the tools open in windows of their own (the parts drive them as pages), unless asked for
 // tabs at the bottom of the CAD with { tabs: true } (tests/e2e/04b-window-tabs.mjs)
-browser.newContext = async ({ startScreen, tabs, ...opts } = {}) => {
+// and an Arduino board runs its sketch in the interpreter (what most parts check, and quick), unless asked for
+// the app's default, the built program, with { exact: true } (tests/e2e/10zc-exact-default.mjs)
+browser.newContext = async ({ startScreen, tabs, exact, ...opts } = {}) => {
   const c = await newContext(opts);
   if (!startScreen) await c.addInitScript(() => { try { localStorage.setItem("tubecad_start", "0"); } catch (e) { /* no storage */ } });
   if (!tabs) await c.addInitScript(() => { try { if (localStorage.getItem("tubecad_tabs") === null) localStorage.setItem("tubecad_tabs", "0"); } catch (e) { /* no storage */ } });
+  if (!exact) await c.addInitScript(() => { try { if (localStorage.getItem("tubecad_settings") === null) localStorage.setItem("tubecad_settings", JSON.stringify({ mcuExact: false })); } catch (e) { /* no storage */ } });
   return c;
 };
 export const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });

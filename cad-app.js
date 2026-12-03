@@ -3026,9 +3026,12 @@
       const B = McuBoards.get(c.params.board), st = S.sim.stress && S.sim.stress.get(c.id);
       if (st && st.warn && st.note) st.note.split("; ").forEach(n => issues.push(`${c.label} (${B.name}): ${n}.`));
       // (a board in exact AVR mode runs its built program: the compiler, not the interpreter, judges its sketch)
-      if (c.params.exact && typeof McuAvr !== "undefined" && McuAvr.can(B.id)) { if (!c.params.hex) issues.push(`${c.label} (${B.name}) is set to run its built program, and there is none yet: Run sketch in the Code tab builds it (Analyze ▾ → Code).`); return; }
+      // (until that program is built, the interpreter stands in for it)
+      const exact = typeof McuAvr !== "undefined" && McuAvr.can(B.id) && McuAvr.wants(c.params) && !McuAvr.hold.has(c.id);
+      if (exact && c.params.hex) return;
       const r = McuSketch.compile(String(c.params.code || ""), B);
-      if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
+      if (!r.ok && exact) issues.push(`${c.label} (${B.name}): its program is not built yet, and the interpreter cannot run the sketch in its place (${r.errors[0].msg}): Run sketch in the Code tab builds it (Analyze ▾ → Code).`);
+      else if (!r.ok) issues.push(`${c.label} (${B.name}): its sketch has an error${r.errors[0].line ? ` on line ${r.errors[0].line}` : ""}, so it does not run: ${r.errors[0].msg} (Analyze ▾ → Code).`);
     });
     // servos: the supply in the last Transient run (it sags while the motor turns), and what the servo noticed on its signal
     S.comps.forEach(c => {

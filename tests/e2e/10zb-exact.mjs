@@ -79,7 +79,10 @@ await cad.waitForTimeout(1200);
 // ---- breakpoints belong to the interpreter ----
 await cad.locator("#cd-gutter > span:nth-child(6)").dispatchEvent("mousedown");
 s = await st();
-check("a click on a line's number sets no breakpoint, and says where breakpoints work", s.bp === 0 && /A1 runs its built program: breakpoints and steps work with the interpreted sketch \(Simulation runs: The sketch\)/.test(s.main), { bp: s.bp, main: s.main });
+check("a click on a line's number sets a breakpoint, and says that the interpreter runs the sketch with it", s.bp === 1 && /^Breakpoint on line \d+: with a breakpoint the interpreter runs the sketch, not the built program$/.test(s.main) && s.value === "1" && /^Ready to run/.test(s.status), { bp: s.bp, main: s.main, value: s.value, status: s.status });
+await cad.locator("#cd-gutter > span.bp").dispatchEvent("mousedown");
+s = await st();
+check("the breakpoint taken off: the board runs its built program again", s.bp === 0 && /^Breakpoint taken off line \d+: the board runs its built program again$/.test(s.main) && /^Runs the built program \(exact AVR\)/.test(s.status), { bp: s.bp, main: s.main, status: s.status });
 
 // ---- Russian, a board without the mode, back to the interpreter ----
 await cad.evaluate(() => { window.I18n.set("ru"); }); await cad.waitForTimeout(300);

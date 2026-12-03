@@ -800,8 +800,10 @@ the circuit that was on the sheet.
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and
-  updates. *Simulation runs: The built program (exact AVR)* in the Code tab makes
-  the simulation run that built program instead of reading the sketch: the
+  updates. The simulation runs that built program, not its own reading of the
+  sketch (*Simulation runs: The built program (exact AVR)* in the Code tab, the
+  default; *The sketch (interpreter)* is the quicker, less exact way, and stands
+  in while a board has no program yet or has breakpoints): the
   board's ATmega328P or ATmega2560 (UNO R3, Nano, Pro Mini, Mega 2560, the bare
   chip) is emulated instruction by instruction with
   [avr8js](https://github.com/wokwi/avr8js) (MIT), with its timers, interrupts,

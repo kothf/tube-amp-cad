@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.316.0] - 2026-12-03
+
+### Changed
+- **Arduino boards run their built program by default.** A UNO R3, Nano, Pro Mini, Mega 2560 or bare ATmega328P
+  now runs the program the compiler builds from its sketch (exact AVR mode) unless *Simulation runs: The sketch
+  (interpreter)* is chosen for it in the Code tab. *View ▾ → Settings… → Arduino boards run their built program*
+  turns the default off for every board with no choice of its own.
+- The interpreter stands in, with a note, where the program cannot run: no program built yet (*Run sketch* or
+  *Run live* in the Code tab builds it), a program older than the sketch in a run not started from the Code
+  tab, and when the compiler cannot be fetched. A board no longer stops with "there is no program yet".
+- **Breakpoints work on a board in exact mode**: a board with breakpoints runs its sketch in the interpreter,
+  where the debugger is, and its built program again when the breakpoints are off.
+
 ## [3.315.0] - 2026-12-03
 
 ### Added
