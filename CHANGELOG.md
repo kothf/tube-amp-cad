@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.319.0] - 2026-12-03
+
+### Added
+- **The Leonardo and the Micro run their built program (exact AVR mode), by default like the other AVR boards.**
+  The ATmega32U4 is emulated with its ports, timers 0, 1 and 3, the 10-bit timer 4 (the PWM of pins 6 and 13, its
+  overflow interrupt), the converter's twelve channels, USART1 (`Serial1` on pins 0 and 1), I²C, SPI, EEPROM,
+  watchdog and sleep. `Serial` is the chip's own USB port: the simulation plays the computer, which resets the
+  bus, gives the board an address, picks its configuration and opens the port a few milliseconds after the start,
+  takes what the sketch prints and hands over what is typed in the monitor. The debugger works as on the other
+  boards.
+
+### Fixed
+- **A logic chip on the SPI port's pins got nothing from a built program.** `SPI.transfer()` reached displays and
+  the SPI parts, but a 74HC595 (or any logic chip) wired to the clock and data pins saw no edges, on every AVR
+  board. The byte now goes out as real clock and data edges at the port's own rate when a logic chip listens.
+- The manual still said that a chip's own serial port does not talk to a SoftwareSerial port; since 3.318.0 it
+  does, both ways.
+
 ## [3.318.0] - 2026-12-03
 
 ### Added

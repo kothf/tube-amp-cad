@@ -1,7 +1,7 @@
 /* Exact AVR mode: the built program of an AVR board (mcu-build.js, a .hex) run in the simulation by avr8js
    (avr8js.js, MIT), instruction by instruction at the chip's own clock, in place of the sketch interpreter.
 
-     McuAvr.can(boardId)          has this board an exact mode (ATmega328P boards and chips, Mega 2560)
+     McuAvr.can(boardId)          has this board an exact mode (ATmega328P boards and chips, Mega 2560, Leonardo, Micro)
      McuAvr.wants(params)         does a part with these params ask for it (its own choice, else the app's setting)
      McuAvr.hold                  Set of part ids that run interpreted for now (breakpoints, no compiler)
      McuAvr.compile(e, board)     → what McuSketch.compile gives the simulation: { ok, errors, warnings, exact: true,
@@ -17,7 +17,7 @@
 (function (root) {
   "use strict";
 
-  const KIND = { uno: "m328", nano: "m328", promini5: "m328", promini3: "m328", atmega328p: "m328", atmega328p8: "m328", mega: "m2560" };
+  const KIND = { uno: "m328", nano: "m328", promini5: "m328", promini3: "m328", atmega328p: "m328", atmega328p8: "m328", mega: "m2560", leonardo: "m32u4", micro: "m32u4" };
   const can = id => !!KIND[id];
   const BAUDS = [300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 31250, 38400, 57600, 74880, 76800, 115200, 230400, 250000, 500000, 1000000, 2000000];
   const SLEEP = { 0: "idle", 1: "adc", 2: "down", 3: "save", 6: "standby", 7: "save" };
@@ -70,6 +70,22 @@
       TIFR: tifr, TIMSK: timsk, TCCRA: base, TCCRB: base + 1, TCCRC: base + 2, TCNT: base + 4, ICR: base + 6, OCRA: base + 8, OCRB: base + 10, OCRC: base + 12, OCFC: 8, OCIEC: 8,
       compPortA: a[0].PORT, compPinA: a[1], compPortB: b[0].PORT, compPinB: b[1], compPortC: c[0].PORT, compPinC: c[1], externalClockPort: clk[0].PORT, externalClockPin: clk[1] });
     const usart = (b, vec) => ({ rxCompleteInterrupt: v(vec), dataRegisterEmptyInterrupt: v(vec + 1), txCompleteInterrupt: v(vec + 2), UCSRA: b, UCSRB: b + 1, UCSRC: b + 2, UBRRL: b + 4, UBRRH: b + 5, UDR: b + 6 });
+    if (kind === "m32u4") {
+      // ATmega32U4 (Leonardo, Micro): ports B to F, timers 0, 1 and 3 (avr8js) and the 10-bit timer 4 (timer4 below),
+      // USART1, the converter's channels by the board's A numbers (A0 is ADC7 …; MUX5 is bit 5 of ADCSRB), the USB port
+      const Q = { B: port(0x23, { pinChange: pc(0, 0xff, 0) }), C: port(0x26), D: port(0x29, { externalInterrupts: [ei(0), ei(1), ei(2), ei(3)] }),
+        E: port(0x2c, { externalInterrupts: [null, null, null, null, null, null, Object.assign(ei(6), { interrupt: v(7) })] }), F: port(0x2f) };
+      const map = { B: ["SS", "SCK", "MOSI", "MISO", "D8", "D9", "D10", "D11"], C: [null, null, null, null, null, null, "D5", "D13"], D: ["D3", "D2", "D0", "D1", "D4", null, "D12", "D6"],
+        E: [null, null, null, null, null, null, "D7", null], F: ["A5", "A4", null, null, "A3", "A2", "A1", "A0"] };
+      const m4 = { 0x1e: { type: K, voltage: 1.1 }, 0x1f: { type: K, voltage: 0 } };
+      [[7, 0], [6, 1], [5, 2], [4, 3], [1, 4], [0, 5], [0x20, 6], [0x22, 7], [0x23, 8], [0x24, 9], [0x25, 10], [0x21, 11]].forEach(([mx, a]) => { m4[mx] = { type: SE, channel: a }; });
+      return { flash: 0x8000, sram: 8192, map, ports: Q, mux5: 0x20, usb: { gen: v(10), com: v(11) }, timer4: { ovf: v(41), A: [Q.C, 7], B: [Q.B, 6], D: [Q.D, 7] },
+        timers: [t8(A.timer0Config, 21, [Q.B, 7], [Q.D, 0], [Q.D, 7]), t16(0x80, 0x36, 0x6f, 16, [Q.B, 5], [Q.B, 6], [Q.B, 7], [Q.D, 6]), t16(0x90, 0x38, 0x71, 31, [Q.C, 6], [{ PORT: 0 }, 0], [{ PORT: 0 }, 0], [Q.E, 6])],
+        usarts: [null, usart(0xc8, 25)],
+        adc: Object.assign({}, A.adcConfig, { adcInterrupt: v(29), numChannels: 12, muxInputMask: 0x3f, muxChannels: m4, adcReferences: [R.AREF, R.AVCC, R.Reserved === undefined ? R.AVCC : R.Reserved, R.Internal2V56] }),
+        twi: Object.assign({}, A.twiConfig, { twiInterrupt: v(36) }), spi: Object.assign({}, A.spiConfig, { spiInterrupt: v(24) }),
+        eeprom: Object.assign({}, A.eepromConfig, { eepromReadyInterrupt: v(30) }), wdt: Object.assign({}, A.watchdogConfig, { watchdogInterrupt: v(12) }) };
+    }
     const mux = { 0x1e: { type: K, voltage: 1.1 }, 0x1f: { type: K, voltage: 0 } };
     for (let i = 0; i < 8; i++) { mux[i] = { type: SE, channel: i }; mux[0x20 + i] = { type: SE, channel: 8 + i }; }
     return { flash: 0x40000, sram: 8192 + 0x100, map: MEGA_PORTS, ports: P,
@@ -145,6 +161,7 @@
     const twiOn = () => (data[chip.twi.TWCR] & 4) !== 0, spiOn = () => (data[chip.spi.SPCR] & 0x50) === 0x50;
     // the ports' pins to the circuit. The I2C lines belong to the bus while it is on; the SPI clock stands at its
     // idle level, the data line where the last byte left it
+    const wire = { sck: null, mosi: null }; let spiPend = null;   // a byte of the SPI port played edge by edge (see the port below)
     function sync() {
       dirty = false;
       const tw = twiOn(), sp = spiOn();
@@ -152,8 +169,8 @@
         let s = p.port.pinState(p.bit);
         if (p.bus) {
           if (tw && (p === sda || p === scl)) continue;
-          if (sp && p === sck && s < 2) s = (data[chip.spi.SPCR] >> 3) & 1;
-          else if (sp && p === mosi && s < 2 && p.st < 2) continue;
+          if (sp && p === sck && s < 2) s = wire.sck !== null ? wire.sck : (data[chip.spi.SPCR] >> 3) & 1;
+          else if (sp && p === mosi && s < 2) { if (wire.mosi !== null) s = wire.mosi; else if (p.st < 2) continue; }
         }
         put(p, s);
       }
@@ -203,7 +220,17 @@
 
     // ---- the serial ports ----
     const utf8 = typeof TextDecoder !== "undefined", enc = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+    // a byte the program sent, for the monitor: bytes that follow each other closely make one entry
+    const sent = (po, dec, b, gap) => {
+      po.raw.push(b);
+      const s = dec ? dec.decode(Uint8Array.of(b), { stream: true }) : String.fromCharCode(b);
+      if (!s) return;
+      const t = now(), last = po.out[po.out.length - 1];
+      if (last && t - po.lastT < gap && last.s.length < 2048) last.s += s; else po.out.push({ t, s });
+      po.lastT = t;
+    };
     const ports = chip.usarts.map(cfg => {
+      if (!cfg) return usbPort();   // Serial on a chip with its own USB (ATmega32U4)
       const u = new A.AVRUSART(cpu, cfg, F), dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], raw: [], u, rx: [], lastT: -1 };
       Object.defineProperty(po, "frame", { get() { return { bits: u.bitsPerChar, par: u.parityEnabled ? (u.parityOdd ? 2 : 1) : 0, stop: u.stopBits }; } });
       Object.defineProperty(po, "baud", { get() {
@@ -211,18 +238,163 @@
         const b = u.baudRate, near = BAUDS.reduce((a, x) => (Math.abs(x - b) < Math.abs(a - b) ? x : a), BAUDS[0]);
         return Math.abs(near - b) <= 0.025 * near ? near : Math.round(b);
       } });
-      u.onByteTransmit = b => {
-        po.raw.push(b);
-        const s = dec ? dec.decode(Uint8Array.of(b), { stream: true }) : String.fromCharCode(b);
-        if (!s) return;
-        const t = now(), last = po.out[po.out.length - 1], gap = 25 / (u.baudRate || 9600);
-        if (last && t - po.lastT < gap && last.s.length < 2048) last.s += s; else po.out.push({ t, s });
-        po.lastT = t;
-      };
+      u.onByteTransmit = b => sent(po, dec, b, 25 / (u.baudRate || 9600));
       const pump = () => { while (po.rx.length && u.rxEnable && !u.rxBusy) u.writeByte(po.rx.shift()); if (!u.rxEnable) po.rx.length = 0; };
       u.onRxComplete = pump; po.pump = pump;
       return po;
     });
+
+    // ---- the USB port of an ATmega32U4, with a computer on its other end ----
+    // The chip's USB device controller as the Arduino core uses it (USBCore.cpp, CDC.cpp): the control endpoint and
+    // the endpoints' FIFOs. The computer resets the bus 2 ms after the board attaches, gives it an address, picks
+    // its configuration and opens the serial port (DTR and RTS on), a request every millisecond; from then on it
+    // takes what the sketch prints at once and hands over what is typed. The descriptors are not asked for.
+    function usbPort() {
+      const U = chip.usb, dec = utf8 ? new TextDecoder("utf-8") : null, po = { out: [], raw: [], u: null, usb: true, rx: [], lastT: -1, open: false };
+      Object.defineProperty(po, "baud", { get() { return po.open ? 9600 : 0; } });
+      const UHWCON = 0xd7, USBCON = 0xd8, USBSTA = 0xd9, UDCON = 0xe0, UDINT = 0xe1, UDIEN = 0xe2, UDFNUML = 0xe4, UDFNUMH = 0xe5, UEINTX = 0xe8, UENUM = 0xe9, UECONX = 0xeb, UECFG0X = 0xec, UECFG1X = 0xed,
+        UESTA0X = 0xee, UEIENX = 0xf0, UEDATX = 0xf1, UEBCLX = 0xf2, UEINT = 0xf4, PLLCSR = 0x49;
+      const TXINI = 1, RXOUTI = 4, RXSTPI = 8, RWAL = 0x20, FIFOCON = 0x80;
+      const eps = []; for (let i = 0; i < 7; i++) eps.push({ conx: 0, cfg0: 0, cfg1: 0, intx: 0, ienx: 0, fifo: [], rd: 0 });
+      const GEN = { address: U.gen, flagRegister: UDINT, flagMask: 0, enableRegister: UDIEN, enableMask: 0xff, constant: true };
+      const COM = { address: U.com, flagRegister: UEINT, flagMask: 0, enableRegister: UEIENX, enableMask: 0xff, constant: true };
+      let cur = 0, udint = 0, udien = 0, udcon = 1, usbcon = 0x20, frame = 0, host = false, todo = [];
+      const size = e => 8 << ((e.cfg1 >> 4) & 7), isIn = e => (e.cfg0 & 1) !== 0, type = e => e.cfg0 >> 6, on = e => (e.conx & 1) !== 0 && (e.cfg1 & 2) !== 0;
+      // the two interrupts stand while a flag that is let through is up (the program takes the flags down itself)
+      function irq() {
+        let m = 0; eps.forEach((e, i) => { if (e.intx & e.ienx) m |= 1 << i; });
+        data[UEINT] = m; data[UDINT] = udint;
+        if (udint & udien) cpu.queueInterrupt(GEN); else cpu.clearInterrupt(GEN, false);
+        if (m) cpu.queueInterrupt(COM); else cpu.clearInterrupt(COM, false);
+      }
+      const rxEp = () => eps.find((e, i) => i && on(e) && !isIn(e) && type(e) === 2), txEp = () => eps.find((e, i) => i && on(e) && isIn(e) && type(e) === 2);
+      // what was typed, into the receiving endpoint's bank when it is free
+      function feed() {
+        const e = rxEp(); if (!e || !po.open || (e.intx & FIFOCON) || !po.rx.length) return;
+        e.fifo = po.rx.splice(0, size(e)); e.rd = 0; e.intx |= RXOUTI | RWAL | FIFOCON; irq();
+      }
+      po.pump = feed;
+      // the computer's side: a request to the control endpoint (8 bytes); the next one when this one was taken
+      function setup() {
+        if (!todo.length) return;
+        const e = eps[0];
+        if (on(e) && !(e.intx & RXSTPI)) {
+          const q = todo.shift();
+          if (q === "open") { po.open = true; feed(); } else { e.fifo = q.slice(); e.rd = 0; e.intx |= RXSTPI; irq(); }
+        }
+        if (todo.length) later(setup, 1e-3);
+      }
+      function sof() {
+        if (!host) return;
+        if (asleep <= 0) { udint |= 4; frame = (frame + 1) & 0x7ff; irq(); feed(); }
+        later(sof, 1e-3);
+      }
+      function attach() {
+        if (host || !(usbcon & 0x80) || (usbcon & 0x20) || (udcon & 1)) return;
+        host = true;
+        later(() => {
+          udint |= 8; irq();   // the end of the bus reset
+          todo = [[0x00, 0x05, 1, 0, 0, 0, 0, 0], [0x00, 0x09, 1, 0, 0, 0, 0, 0], [0x21, 0x22, 3, 0, 0, 0, 0, 0], "open"];
+          later(setup, 1e-3); later(sof, 1e-3);
+        }, 2e-3);
+      }
+      const reg = (addr, rd, wr) => { if (rd) cpu.readHooks[addr] = rd; cpu.writeHooks[addr] = v => { wr(v); return true; }; };
+      reg(PLLCSR, null, v => { data[PLLCSR] = (v & 0x12) | (v & 2 ? 1 : 0); });
+      reg(UHWCON, null, v => { data[UHWCON] = v; });
+      reg(USBCON, () => usbcon, v => { usbcon = v; data[USBCON] = v; attach(); });
+      reg(USBSTA, () => 3, () => {});
+      reg(UDCON, () => udcon, v => { udcon = v & 0x0d; data[UDCON] = udcon; attach(); });
+      reg(UDINT, () => udint, v => { udint &= v; irq(); });
+      reg(UDIEN, () => udien, v => { udien = v; data[UDIEN] = v; irq(); });
+      reg(UDFNUML, () => frame & 255, () => {}); reg(UDFNUMH, () => frame >> 8, () => {});
+      reg(UENUM, () => cur, v => { cur = v & 7; if (cur > 6) cur = 6; });
+      reg(UECONX, () => eps[cur].conx, v => { eps[cur].conx = v & 1; });
+      reg(UECFG0X, () => eps[cur].cfg0, v => { eps[cur].cfg0 = v; });
+      reg(UECFG1X, () => eps[cur].cfg1, v => {
+        const e = eps[cur]; e.cfg1 = v; e.fifo = []; e.rd = 0;
+        // memory given to the endpoint: a sending one (and the control one) starts with its bank free
+        e.intx = !(v & 2) ? 0 : cur === 0 ? TXINI : isIn(e) ? TXINI | RWAL | FIFOCON : 0;
+        irq();
+      });
+      reg(UESTA0X, () => (eps[cur].cfg1 & 2 ? 0x80 : 0), () => {});
+      reg(UEIENX, () => eps[cur].ienx, v => { eps[cur].ienx = v; irq(); });
+      reg(UEBCLX, () => { const e = eps[cur]; return isIn(e) && cur ? e.fifo.length : Math.max(0, e.fifo.length - e.rd); }, () => {});
+      reg(UEDATX, () => {
+        const e = eps[cur], v = e.rd < e.fifo.length ? e.fifo[e.rd++] : 0;
+        if (cur && e.rd >= e.fifo.length) e.intx &= ~RWAL;
+        return v;
+      }, v => { const e = eps[cur]; if (e.fifo.length < size(e)) e.fifo.push(v & 255); if (cur && e.fifo.length >= size(e)) e.intx &= ~RWAL; });
+      // a flag is taken down by writing 0 to it
+      reg(UEINTX, () => eps[cur].intx, v => {
+        const e = eps[cur], down = e.intx & ~v & ~RWAL;
+        e.intx &= v | RWAL;
+        if (cur === 0) {
+          // the request was read, or the answer (the empty packet that ends a request) is handed over: the computer takes it at once
+          if (down & (RXSTPI | TXINI)) { e.fifo = []; e.rd = 0; e.intx |= TXINI; }
+        } else if (isIn(e)) {
+          // the bank is sent: the computer has it, the bank is free again
+          if (down & FIFOCON) { if (e === txEp() && po.open) for (const b of e.fifo) sent(po, dec, b, 2e-3); e.fifo = []; e.intx |= TXINI | RWAL | FIFOCON; }
+          else if (down & TXINI) e.intx |= TXINI;
+        } else if (down & FIFOCON) { e.fifo = []; e.rd = 0; e.intx &= ~(RXOUTI | RWAL); feed(); }
+        irq();
+      });
+      data[UDCON] = 1; data[USBCON] = 0x20;
+      return po;
+    }
+
+    // ---- timer 4 of the ATmega32U4: its PWM outputs (pins 6 and 13 of a Leonardo, OC4B) and its overflow ----
+    // The 10-bit counter is not stepped: each period is laid out when it starts (the compare values are taken
+    // then, as the chip takes them at the bottom), and the pins change at their moments. Clocked from the system
+    // clock; the PLL as its clock, the dead times and the fault input are left out.
+    let pwm4 = null;
+    if (chip.timer4) {
+      const T = chip.timer4, TA = 0xc0, TB = 0xc1, TC = 0xc2, TD = 0xc3, CNT = 0xbe, TH = 0xbf, TIMSK = 0x72, TIFR = 0x39, OCR = { A: 0xcf, B: 0xd0, C: 0xd1, D: 0xd2 };
+      const ocr = { A: 0, B: 0, C: 0xff, D: 0 }, OVF = { address: T.ovf, flagRegister: TIFR, flagMask: 4, enableRegister: TIMSK, enableMask: 4 };
+      const chs = [["A", () => (data[TA] >> 6) & 3, () => data[TA] & 2], ["B", () => (data[TA] >> 4) & 3, () => data[TA] & 1], ["D", () => (data[TC] >> 2) & 3, () => data[TC] & 1]]
+        .map(([n, com, en]) => ({ n, com, en, port: cpu.gpioByPort[T[n][0].PORT], bit: T[n][1], key: (byPort.get(T[n][0].PORT * 8 + T[n][1]) || {}).key, on: false }));
+      let gen = 0, t0 = 0, per = 0, presc = 0, going = false;
+      const lay = () => { const cs = data[TB] & 15, top = Math.max(1, ocr.C), pcm = (data[TD] & 3) === 1; return { cs, top, pcm, presc: cs ? 1 << (cs - 1) : 0, counts: pcm ? 2 * top : top + 1 }; };
+      const set = (c, hi) => c.port.timerOverridePin(c.bit, hi ? 2 : 3);
+      // a channel's share of the period at the high level, and where it falls and rises (in counts from the bottom)
+      function plan(c, L) {
+        const com = c.com(); if (!c.en() || com < 2) return null;
+        const o = Math.min(ocr[c.n], L.top);
+        let duty, fall, rise;
+        if (L.pcm) { duty = o / L.top; fall = o; rise = L.counts - o; } else { duty = o >= L.top ? 1 : (o + 1) / L.counts; fall = o + 1; rise = L.counts; }
+        return { duty: com === 3 ? 1 - duty : duty, fall, rise, inv: com === 3, flat: duty <= 0 || duty >= 1 };
+      }
+      function cycle(g) {
+        if (g !== gen) return;
+        const L = lay(); if (!L.cs) { going = false; return; }
+        t0 = cpu.cycles; presc = L.presc; per = L.counts * L.presc;
+        cpu.setInterruptFlag(OVF);
+        for (const c of chs) {
+          const q = plan(c, L);
+          if (!q) { if (c.on) { c.on = false; c.port.timerOverridePin(c.bit, 0); } continue; }
+          c.on = true;
+          if (q.flat) { set(c, q.duty >= 1); continue; }
+          set(c, !q.inv);
+          cpu.addClockEvent(() => { if (g === gen && c.on) set(c, q.inv); }, q.fall * L.presc);
+          if (q.rise < L.counts) cpu.addClockEvent(() => { if (g === gen && c.on) set(c, !q.inv); }, q.rise * L.presc);
+        }
+        cpu.addClockEvent(() => cycle(g), per);
+      }
+      const kick = () => { const L = lay(); if (!L.cs) { gen++; going = false; return; } if (!going || L.presc !== presc || L.counts * L.presc !== per) { gen++; going = true; cycle(gen); } };
+      const off = () => { for (const c of chs) if (c.on && (!c.en() || c.com() < 2)) { c.on = false; c.port.timerOverridePin(c.bit, 0); } };
+      [TA, TB, TC, TD, 0xc4].forEach(a => { cpu.writeHooks[a] = v => { data[a] = v; off(); kick(); return true; }; });
+      Object.keys(OCR).forEach(n => { cpu.writeHooks[OCR[n]] = v => { data[OCR[n]] = v; ocr[n] = ((data[TH] & 3) << 8) | v; if (n === "C") kick(); return true; }; });
+      cpu.readHooks[CNT] = () => { if (!going || !presc) return data[CNT]; const L = lay(); let k = Math.floor((cpu.cycles - t0) / presc) % L.counts; if (L.pcm && k > L.top) k = L.counts - k; data[TH] = (k >> 8) & 3; return k & 255; };
+      cpu.writeHooks[TIFR] = v => { cpu.clearInterruptByFlag(OVF, v); return true; };
+      cpu.writeHooks[TIMSK] = v => { data[TIMSK] = v; cpu.updateInterruptEnable(OVF, v); return true; };
+      data[OCR.C] = 0xff;
+      // the operating point: each output as its average
+      pwm4 = () => { const L = lay(); if (!L.cs) return; for (const c of chs) { const q = plan(c, L); if (q && c.key && c.port.pinState(c.bit) < 2) host.pwm(c.key, F / (L.counts * L.presc), q.duty); } };
+    }
+    // the converter's sixth channel bit where the chip keeps it elsewhere than avr8js looks (ATmega32U4: bit 5 of ADCSRB)
+    if (chip.mux5) {
+      const ADCSRB = chip.adc.ADCSRB, h = cpu.writeHooks[ADCSRA];
+      cpu.writeHooks[ADCSRA] = (v, o, a, m) => { const b = data[ADCSRB]; data[ADCSRB] = (b & ~8) | (b & chip.mux5 ? 8 : 0); try { return h(v, o, a, m); } finally { data[ADCSRB] = b; } };
+    }
 
     // ---- the hardware I2C and SPI ports: their bytes on the pins, as a transfer ----
     let bt = 0, inBurst = false;
@@ -262,6 +434,32 @@
       spi.onByte = val => {
         const mode = spi.spiMode, cpol = mode >> 1, cpha = mode & 1, lsb = spi.dataOrder === "lsbFirst", half = 0.5 / spi.spiFrequency;
         const drive = sck.port.pinState(sck.bit) < 2, dout = mosi.port.pinState(mosi.bit) < 2;
+        // A logic chip on the clock or the data line (a 74HC595) takes the byte only from real edges: each half bit
+        // is a moment of the chip's clock at which the pins change and the circuit is brought up to it; the master
+        // reads its input at the sampling edge, with the circuit at that instant.
+        if (!steady && host.logic && (host.logic(sck.key) || host.logic(mosi.key))) {
+          const hc = Math.max(1, Math.round(half * F)); let r = 0;
+          const lead = i => {
+            const k = lsb ? i : 7 - i;
+            if (cpha && drive) wire.sck = 1 - cpol;
+            if (dout) wire.mosi = (val >> k) & 1;
+            dirty = true;
+            cpu.addClockEvent(() => {
+              spiPend = () => {
+                if (miso ? host.read(miso.key, true) : 1) r |= 1 << k;
+                if (drive) wire.sck = cpha ? cpol : 1 - cpol;
+                dirty = true;
+                cpu.addClockEvent(() => {
+                  if (!cpha && drive) { wire.sck = cpol; dirty = true; }
+                  if (i < 7) lead(i + 1); else { wire.sck = null; spi.completeTransfer(r); }
+                }, hc);
+              };
+              halt = true;
+            }, hc);
+          };
+          lead(0);
+          return;
+        }
         const back = burst(() => {
           let r = 0;
           for (let i = 0; i < 8; i++) {
@@ -451,6 +649,7 @@
         halt = false;
         if (dirty) sync();
         inputs();
+        if (spiPend) { const fn = spiPend; spiPend = null; fn(); if (dirty) sync(); }
         if (steady) return steadyRun();
         if (asleep >= 0) { const c = Math.floor(t * F); if (cpu.cycles < c) cpu.cycles = c; }
         // the slice: short while a pin's interrupt is on (the edge is taken at the next slice), else longer and
@@ -511,7 +710,7 @@
         if (run.reset || cpu.pc >= words) break;
       }
       if (dirty) sync();
-      pwmSteady();
+      pwmSteady(); if (pwm4) pwm4();
       return Infinity;
     }
     return run;

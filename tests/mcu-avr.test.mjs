@@ -63,7 +63,7 @@ function lcdText(s) {
 
 test("which boards have the mode, and the key of a built program", () => {
   for (const b of ["uno", "nano", "promini5", "promini3", "atmega328p", "atmega328p8", "mega"]) assert.ok(A.can(b), b);
-  for (const b of ["leonardo", "micro", "esp32", "esp8266", "pico", "attiny85"]) assert.ok(!A.can(b), b);
+  for (const b of ["esp32", "esp8266", "pico", "attiny85"]) assert.ok(!A.can(b), b);
   const k = A.key("uno", "void setup() {}\nvoid loop() {}\n", []);
   assert.equal(k, A.key("uno", "void setup() {}\nvoid loop() {}\n", []));
   assert.notEqual(k, A.key("uno", "void setup() {}\nvoid loop() { }\n", []));
@@ -385,4 +385,65 @@ test("two boards wired TX to RX with different frames: the listener reads rubbis
   r = tran(await mk(""), 0.03);
   assert.ok(!/T=42/.test(serial(r, "U2")), serial(r, "U2"));
   assert.deepEqual(r.mcu.U2.warnings, ["Serial from A1 comes as 8E1, but Serial here is set to 8N1: it reads rubbish"]);
+});
+
+// ---- ATmega32U4: the Leonardo and the Micro run their built programs ----
+const duty = (d, n = 20) => { const k = d.t.length; let hi = 0; for (let i = k - n - 1; i < k - 1; i++) if (d.v[i] === 1) hi += d.t[i + 1] - d.t[i]; return { duty: hi / (d.t[k - 1] - d.t[k - n - 1]), f: n / 2 / (d.t[k - 1] - d.t[k - n - 1]) }; };
+test("a Leonardo runs its built program: Serial over its own USB port once the computer has opened it, millis, the converter's channels by A number", async () => {
+  assert.equal(A.can("leonardo"), true); assert.equal(A.can("micro"), true);
+  const code = "void setup() { Serial.begin(9600); pinMode(13, OUTPUT); while (!Serial) ; Serial.println(\"hello\"); }\nvoid loop() { digitalWrite(13, HIGH); delay(20); digitalWrite(13, LOW); delay(20); Serial.print(analogRead(A0)); Serial.print(' '); Serial.print(analogRead(A5)); Serial.print(' '); Serial.println(analogRead(A7)); }";
+  // A0 at 3/4 of the supply, A5 at 1/4, A7 (pin 6) at 1/2
+  const nl = await exact(uno(code, ["D13", "A0", "A5", "D6"], [2, 3, 4, 5], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e4 }, { id: "R2", kind: "R", nodes: [1, 3], r: 1e4 }, { id: "R3", kind: "R", nodes: [3, 0], r: 3e4 },
+    { id: "R4", kind: "R", nodes: [1, 4], r: 3e4 }, { id: "R5", kind: "R", nodes: [4, 0], r: 1e4 }, { id: "R6", kind: "R", nodes: [1, 5], r: 1e4 }, { id: "R7", kind: "R", nodes: [5, 0], r: 1e4 }], 6, "leonardo"));
+  const r = tran(nl, 0.2), s = serial(r).split("\r\n");
+  assert.equal(r.mcu.U1.exact, true); assert.equal(r.mcu.U1.error, null);
+  assert.equal(s[0], "hello", "what is printed after while (!Serial) arrives");
+  assert.ok(s.length >= 4 && s.slice(1, 4).every(l => /^76[78] 25[56] 51[12]$/.test(l)), JSON.stringify(s.slice(0, 4)));
+  const d = dig(r, "U1#D13"), per = d.t[d.t.length - 1] - d.t[d.t.length - 3];
+  assert.ok(per > 0.04 && per < 0.0412, `a blink of two 20 ms delays and three conversions takes ${per}`);
+  const up = d.t[Array.from(d.v).indexOf(1)];
+  assert.ok(up > 0.004 && up < 0.04, `the computer opens the port a few milliseconds after the start (${up})`);
+});
+
+test("a Leonardo's PWM pins: timer 4 on pins 6 and 13, timer 3 on pin 5, timer 1 on 9 and 10, timer 0 on 3 and 11", async () => {
+  const code = "void setup() { analogWrite(6, 64); analogWrite(13, 191); analogWrite(5, 128); analogWrite(9, 51); analogWrite(10, 204); analogWrite(3, 32); analogWrite(11, 127); }\nvoid loop() {}";
+  const keys = ["D6", "D13", "D5", "D9", "D10", "D3", "D11"], nl = await exact(uno(code, keys, keys.map((k, i) => 2 + i), keys.map((k, i) => ({ id: "R" + i, kind: "R", nodes: [2 + i, 0], r: 1e4 })), 9, "leonardo"));
+  const r = tran(nl, 0.06), got = Object.fromEntries(keys.map(k => [k, duty(dig(r, "U1#" + k))]));
+  // phase-correct PWM at 490 Hz, the high time value/255; timer 0 is fast PWM at 977 Hz, high for value + 1 of 256
+  for (const [k, v] of [["D6", 64], ["D13", 191], ["D5", 128], ["D9", 51], ["D10", 204]]) { assert.ok(Math.abs(got[k].duty - v / 255) < 0.002, `${k}: duty ${got[k].duty}`); assert.ok(Math.abs(got[k].f - 490.2) < 0.5, `${k}: ${got[k].f} Hz`); }
+  for (const [k, v] of [["D3", 32], ["D11", 127]]) { assert.ok(Math.abs(got[k].duty - (v + 1) / 256) < 0.002, `${k}: duty ${got[k].duty}`); assert.ok(Math.abs(got[k].f - 976.6) < 1, `${k}: ${got[k].f} Hz`); }
+  // the operating point has each pin as its average
+  const dc = E.dcOperatingPoint(E.buildCircuit(nl));
+  assert.ok(Math.abs(dc.x[2 - 1] - 5 * 64 / 255) < 0.03 && Math.abs(dc.x[3 - 1] - 5 * 191 / 255) < 0.03, `pins 6 and 13 at ${dc.x[1]} and ${dc.x[2]} V`);
+});
+
+test("a Micro: what is typed in the monitor reaches Serial over USB; Serial1 is the port on pins 0 and 1, with its frames on the wire", async () => {
+  const code = "void setup() { Serial.begin(115200); Serial1.begin(9600); }\nvoid loop() { if (Serial.available()) { String s = Serial.readStringUntil('\\n'); Serial.print(\"got \"); Serial.println(s); Serial1.print(s); } }";
+  const nl = await exact(uno(code, ["D1"], [2], [{ id: "R1", kind: "R", nodes: [2, 0], r: 1e4 }], 3, "micro"));
+  const s = E.transientLive(nl, { tStop: 1 }); assert.equal(s.ok, true);
+  assert.equal(s.run(0.05), null); s.take();
+  assert.equal(s.serial("U1", "abc\n"), true);
+  assert.equal(s.run(0.1), null);
+  const r = s.take();
+  assert.equal(r.mcu.U1.serial.map(q => q.s).join(""), "got abc\r\n");
+  assert.deepEqual(r.mcu.U1.uart.ports.map(p => [p.name, p.tx, p.begun, p.baud]), [["Serial1", "D1", true, 9600]]);
+  const d = r.digital.find(q => q.name === "U1#D1"), falls = Array.from(d.v).filter((v, i) => i && v === 0).length;
+  assert.equal(falls, 3 + 3 + 3, "a, b, c as frames on pin 1: 0x61, 0x62, 0x63 have three falls each");
+});
+
+test("the chip's SPI port into a logic chip: a 74HC595 on the port's pins gets the byte as real clock and data edges, on a UNO and on a Micro", async () => {
+  const code = "#include <SPI.h>\nvoid setup() {\n  pinMode(10, OUTPUT);\n  SPI.begin();\n  digitalWrite(10, LOW);\n  SPI.transfer(0xA5);\n  digitalWrite(10, HIGH);\n}\nvoid loop() {\n}\n";
+  for (const [board, mosi, sck] of [["uno", "D11", "D13"], ["micro", "MOSI", "SCK"]]) {
+    const parts = { U: ["mcu", { board, code }], X: ["logic", { model: "74HC595" }] }, nets = { V5: ["U.5V", "X.VCC", "X.MR"], "0": ["U.GND", "X.GND", "X.OE"], DS: ["U." + mosi, "X.DS"], CK: ["U." + sck, "X.SHCP"], LT: ["U.D10", "X.STCP"] };
+    for (let i = 0; i < 8; i++) { parts["R" + i] = ["resistor", { r: 10000 }]; nets["Q" + i] = [`X.Q${i}`, `R${i}.1`]; nets["0"].push(`R${i}.2`); }
+    const nl = await exact(netlist(parts, nets)), r = tran(nl, 0.05), names = Object.keys(nets).filter(k => k !== "0");
+    assert.equal(r.mcu.U.error, null, board);
+    const q = [7, 6, 5, 4, 3, 2, 1, 0].map(i => (at(r, names.indexOf("Q" + i) + 1, 0.04) > 2.5 ? 1 : 0)).join("");
+    assert.equal(q, "10100101", `${board}: Q7 to Q0 after the latch`);
+    const ck = dig(r, "X#SHCP"), rises = Array.from(ck.v).filter((v, i) => i && v === 1).length;
+    assert.equal(rises, 8, `${board}: eight clock pulses reach the register`);
+    // the clock is the port's: 4 MHz at the default divider of 4, so a bit is 250 ns
+    const k = Array.from(ck.v).indexOf(1), bit = ck.t[k + 2] - ck.t[k];
+    assert.ok(Math.abs(bit - 250e-9) < 2e-9, `${board}: a bit takes ${bit}`);
+  }
 });
