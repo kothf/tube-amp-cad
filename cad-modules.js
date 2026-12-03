@@ -1,7 +1,7 @@
 // The Code tab's Module… window: a ready-made module (mcu-modules.js: a relay board, a joystick, an LCD keypad
 // shield…) picked from a list, the board's pins it takes chosen with the pin planner's advice (mcu-pins.js),
 // then placed on the sheet as a block (cad-blocks.js) whose connectors already carry the names of the nets put
-// on the board's pins. So the module is wired the moment it lands, and "Pin names" writes its constants.
+// on the board's pins. So the module is wired the moment it lands, and "Write the pin names" under the editor writes its constants.
 (function (root) {
   "use strict";
   const M = () => root.McuModules;

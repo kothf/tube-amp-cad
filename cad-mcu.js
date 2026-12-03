@@ -1216,7 +1216,7 @@ void loop() {
         // what the pins and the memory say about the built program: a pin that cannot do what the program asks of
         // it, a stack close to the variables; and a pin's name that the wiring contradicts
         if (!(res && !res.ok)) {
-          constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}). Pin names sets it to the wiring` }); });
+          constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}): write ${o.expr} here` }); });
           M.plan.issues.forEach(q => { if (q.level === "bad" || q.memory) M.problems.push({ kind: "warn", line: q.line, msg: q.msg, pin: q.pin }); });
         }
         const run = M.run;
@@ -1229,7 +1229,7 @@ void loop() {
       const r = McuSketch.compile(String(c.params.code || ""), boardOf(c));
       r.errors.forEach(e => M.problems.push({ kind: "err", line: e.line || 0, msg: e.msg }));
       r.warnings.forEach(w => M.problems.push({ kind: "warn", line: w.line || 0, msg: w.msg }));
-      constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}). Pin names sets it to the wiring` }); });
+      constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}): write ${o.expr} here` }); });
       // the pin planner's conflicts (a pin that cannot do what the sketch asks, a timer two things need)
       M.plan = pinPlan(c);
       if (r.ok) M.plan.issues.forEach(q => { if (q.level === "bad") M.problems.push({ kind: "warn", line: q.line, msg: q.msg, pin: q.pin }); });
@@ -2963,21 +2963,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       return { own: c.id, ref: desig(c), rails: supplyNets(), named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
     }
     const skeletonOf = c => McuSkeleton.make(boardOf(c), circuitOf(c));
-    function writeSkeleton() {
-      const c = current(); if (!c) return;
-      flush();
-      const out = skeletonOf(c), was = String(c.params.code || "");
-      if (!out.pins) { setStatus("warn", `${desig(c)}: nothing is wired to its pins yet. Wire the parts to the board first, and the sketch is written from that`); return; }
-      if (was === out.code) { setStatus("ok", `${desig(c)}: the sketch is already the one written from the circuit`); return; }
-      c.params.code = out.code; M.stale = !!M.run; commit(); sync(true);
-      M.undo = { id: c.id, code: was };
-      const n = out.found.length, left = out.unknown.length, notes = out.notes.length;
-      const said = `Sketch written from the circuit: ${out.pins} wired pin${out.pins === 1 ? "" : "s"}${left ? `, ${left} not recognised` : ""}${notes ? `, ${notes} note${notes === 1 ? "" : "s"} at its top` : ""}`;
-      $("cd-undo").innerHTML = `${escH(said)}. <button type="button" class="btn" data-act="undo">Bring my sketch back</button>`;
-      setStatus(notes || left ? "warn" : "ok", `${desig(c)}: ${said.replace(/^S/, "s")} (Ctrl+Z brings the old one back)`);
-      void n; gotoLine(1);
-    }
-    // Pin names: a constant for each named net on the board's pins, written under the sketch's header
+    // Pin names (the button under a placed module, and the API): a constant for each named net on the board's pins, written under the sketch's header
     function addConsts() {
       const c = current(); if (!c) return;
       flush();
@@ -3225,10 +3211,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const toggleLive = () => { if (L.on || L.starting) stopLive(); else startLive(); };
 
     function init() {
-      const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file"), pc = $("btn-cd-consts");
-      if (pc) pc.addEventListener("click", addConsts);
+      const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file");
       const pp = $("btn-cd-pins"); if (pp) pp.addEventListener("click", () => togglePins());
-      const sk = $("btn-cd-skel"); if (sk) sk.addEventListener("click", writeSkeleton);
       const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
       if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
@@ -3247,7 +3231,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function open(c) { if (c) pick(c.id); showDock("code"); sync(true); const ta = $("cd-text"); if (ta) ta.focus(); }
     // a line under the editor from elsewhere in the app (a module that was placed), with a way to its pin names
     function note(text) { const u = $("cd-undo"); if (u) u.innerHTML = `${escH(text)} <button type="button" class="btn" data-act="consts" title="Write a constant for each named net on this board's pins into the sketch">Write the pin names</button>`; }
-    return { init, render: sync, open, editing, note, netsOf, trace: expr => transient.evalTrace(expr), addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, writeSkeleton, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
+    return { init, render: sync, open, editing, note, netsOf, trace: expr => transient.evalTrace(expr), addConsts, ai: AIH, aiOpen, aiContext, onTransient, onSim, progress, changed, startLive, stopLive, live: L, check: () => { check(); return M.problems; }, pins: PN, pinPlan, togglePins, skeletonOf, problems: () => M.problems, runSketch, loadExample, current, examples: EXAMPLES, state: M, plot: PL, test: TS, runTest, toggleTest, testStarter };
   }
   CadMcu.highlight = highlight; CadMcu.EXAMPLES = EXAMPLES; CadMcu.exampleFits = exampleFits;
   root.CadMcu = CadMcu;

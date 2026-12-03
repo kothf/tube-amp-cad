@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.324.1] - 2026-12-03
+
+### Changed
+- **View ▾ → Checks is now Design checks.** Its note says what it looks at (ratings and wiring) in place of
+  "under the schematic", which under the heading *On the schematic* read as something drawn on the sheet. It opens
+  the same Checks tab.
+
+### Removed
+- **The From circuit and Pin names buttons in the Code tab.** *AI ▾ → Write from the circuit…* does the job of the
+  first and writes the logic too; it still starts from the same fixed rules that read the parts on the pins. Net
+  names are offered as you type, as before, a constant that disagrees with the wiring gets a warning that names the
+  right pin, and *Write the pin names* stays under the editor after a module is placed.
+
 ## [3.324.0] - 2026-12-03
 
 Found by field test 37: a live model wrote 59 sketches for the chips, displays and sensors, each in a style a real
