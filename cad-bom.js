@@ -292,8 +292,11 @@
     // cad-app.js) and the tolerance runs (cad-tolerance.js). showDock(tab) opens it on a tab, showDock(null) closes it. toggleBom(on, tab):
     // B and the View menu's ticks; a tab that is already showing closes the panel, another tab
     // is brought forward.
+    let dock = null;
     function showDock(tab) {
       const host = document.getElementById("bom");
+      // in a window of its own: shutting it puts it back (shut); a tab asked for brings the window up
+      if (dock && dock.isOut()) { if (!tab) { dock.dockBack(false); return; } }
       bomOpts.open = !!tab; if (tab) bomOpts.tab = tab; saveBomOpts();
       host.hidden = !bomOpts.open; bomSelShown = "";
       host.querySelectorAll("[data-tab]").forEach(t => {
@@ -302,6 +305,7 @@
         document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
       });
       host.querySelectorAll(".bom-tools").forEach(el => { el.hidden = !el.dataset.for.split(" ").includes(bomOpts.tab); });
+      if (dock) { dock.title(); if (dock.isOut()) dock.focus(); }
       cmds.sync(); renderBom(); renderChecks(); renderTolerance(); render();
     }
     function toggleBom(on, tab = "bom") {
@@ -338,16 +342,12 @@
       if (nb) { nb.value = bomOpts.boards || 1; nb.addEventListener("change", () => { bomOpts.boards = Math.max(1, Math.min(100000, Math.round(+nb.value || 1))); nb.value = bomOpts.boards; saveBomOpts(); renderBom(); }); }
       bind("btn-bom-dkkey", () => window.PartSearch && openKeyDialog());
       cmds.bind("btn-bom", "bom"); bind("btn-bom-menu", () => toggleBom(true)); bind("btn-bom-close", () => showDock(null));
-      host.querySelectorAll("[data-tab]").forEach(t => t.addEventListener("click", () => showDock(t.dataset.tab)));
-      host.querySelector(".bom-grip").addEventListener("mousedown", e => {
-        e.preventDefault();
-        const y0 = e.clientY, h0 = host.offsetHeight, max = center.clientHeight - 120;
-        const move = ev => { setH(Math.round(Math.max(120, Math.min(max, h0 + y0 - ev.clientY)))); render(); };
-        const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); saveBomOpts(); };
-        window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
-      });
+      host.querySelectorAll("[data-tab]").forEach(t => t.addEventListener("click", () => { dock.tabClicked(); showDock(t.dataset.tab); }));
+      // where the panel sits: under or beside the sheet, shrunk, grown, in a window of its own (cad-dock.js)
+      dock = CadDock({ host, center, opts: bomOpts, save: saveBomOpts, render, key: e => cmds.key(e), setStatus, i18n: root.I18n, hints: root.Hints, onShut: () => showDock(null) });
+      dock.init();
       if (bomOpts.open) showDock(bomOpts.tab); else showDock(null);
     }
-    return { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, openKeyDialog, partStress, renderBom, toggleBom };
+    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, openKeyDialog, partStress, renderBom, toggleBom };
   };
 })(window);

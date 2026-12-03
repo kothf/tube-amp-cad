@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.326.0] - 2026-12-03
+
+### Added
+- **Room for the circuit: the panel under the sheet moves out of the way.** The panel with the BOM, Checks …
+  Transient, Code and AI tabs could take half the screen. Four buttons at the right of its tabs row now: *shrink* it
+  to its row of tabs (a tab opens it again), *grow* it over the whole sheet for a long sketch (Esc, the button or a
+  double-click on the tabs row puts it back), put it on the *right* of the sheet at full height (drag its left edge
+  to widen it), or open it in a *window of its own* for a second monitor. In that window everything keeps working: a
+  sketch running live, the serial monitor and plotter, the Transient chart, the hover hints, the Russian interface
+  and the CAD's keys. Closing the window shuts the panel; where it sits, its height and width are remembered.
+
+### Fixed
+- **"Power-on playback failed" on circuits with a board.** With Animate on, a sheet with an Arduino or ESP32 ran the
+  power-on playback (made for valves' heaters and LEDs) without the sketch, which failed to converge and left the
+  banner on the sheet. A board's LEDs follow its sketch, so the playback is not run there.
+
 ## [3.325.0] - 2026-12-03
 
 ### Added

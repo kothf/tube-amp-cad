@@ -72,13 +72,18 @@
   }
   function apply() {
     busy = true;
-    try { walk(document.body); if (document.title) { const t = lang === "ru" ? ru(document.title) : null; if (t) document.title = t; } }
+    try { walk(document.body); extra.forEach(walk); if (document.title) { const t = lang === "ru" ? ru(document.title) : null; if (t) document.title = t; } }
     finally { busy = false; }
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-lang]").forEach(b => { const on = b.dataset.lang === lang; b.setAttribute(b.getAttribute("role") === "menuitemradio" ? "aria-checked" : "aria-pressed", String(on)); b.classList.toggle("active", on); });
     // the one-button switch names the language it switches to
     document.querySelectorAll("[data-lang-toggle]").forEach(b => { b.textContent = lang === "ru" ? "EN" : "RU"; b.title = lang === "ru" ? "Interface in English" : "Интерфейс на русском"; });
   }
+  // more roots to translate and watch: the CAD's panel moved into a window of its own (cad-dock.js)
+  const extra = new Set();
+  function addRoot(el) { extra.add(el); if (observer) observer.observe(el, OBS); if (lang !== "en") { busy = true; try { walk(el); } finally { busy = false; } } }
+  function removeRoot(el) { extra.delete(el); }
+  const OBS = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS };
   function watch() {
     if (observer || !root.MutationObserver) return;
     observer = new MutationObserver(list => {
@@ -92,7 +97,7 @@
         }
       } finally { busy = false; }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    observer.observe(document.body, OBS);
   }
   function set(l) {
     lang = l === "ru" ? "ru" : "en";
@@ -110,5 +115,5 @@
     watch(); apply();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  root.I18n = { get lang() { return lang; }, set, ru, en, apply };
+  root.I18n = { get lang() { return lang; }, set, ru, en, apply, addRoot, removeRoot };
 })(window);

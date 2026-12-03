@@ -143,7 +143,8 @@
     // netlist changes
     function powerOn() {
       const r = S.sim.result;
-      if (!S.anim.on || !CadSettings.animations() || !S.comps.some(powerShows) || S.comps.some(c => c.type === "siggen" || c.type === "mains") || (r && r.tran && r.tran.fBase)) return null;
+      // a board's sketch drives its LEDs (a run of the sketch, or Run live): the power-on run, which has no sketch, would show nothing true
+      if (!S.anim.on || !CadSettings.animations() || !S.comps.some(powerShows) || S.comps.some(c => c.type === "siggen" || c.type === "mains" || c.type === "mcu") || (r && r.tran && r.tran.fBase)) return null;
       if (S.anim.power && !S.anim.power.dirty) return S.anim.power;
       const netlist = buildNetlist(), key = JSON.stringify(netlist.elements), old = S.anim.power;
       if (old && old.key === key) { old.dirty = false; return old; }
