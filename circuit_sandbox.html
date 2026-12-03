@@ -973,7 +973,7 @@
         <button class="menu-item check active" data-ico="legend" role="menuitemcheckbox" aria-checked="true" id="btn-legend" title="A key in the corner of the sheet: what the glow and the sticker colours mean">Legend<kbd>what the colours mean</kbd></button>
         <div class="menu-sep"></div>
         <button class="menu-item check" data-ico="bom" role="menuitemcheckbox" aria-checked="false" id="btn-bom" title="Bill of materials under the schematic; export TXT, CSV, XLSX or PDF (B)">Bill of materials<kbd>B</kbd></button>
-        <button class="menu-item check" data-ico="checks" role="menuitemcheckbox" aria-checked="false" id="btn-checks" title="Every part beyond its rating and every wiring problem, in the panel under the schematic">Checks<kbd>under the schematic</kbd></button>
+        <button class="menu-item check" data-ico="checks" role="menuitemcheckbox" aria-checked="false" id="btn-checks" title="Every part beyond its rating and every wiring problem, in the panel under the schematic">Design checks<kbd>ratings and wiring</kbd></button>
         <div class="menu-sep"></div>
         <div class="menu-head">Windows</div>
         <button class="menu-item check" data-ico="tab" role="menuitemcheckbox" id="btn-board-tab" title="Ticked: the board, the instruments and the manual open as tabs at the bottom of this window, and the tabs switch between them. Not ticked: each gets a window of its own (for a second monitor)">Windows as tabs<kbd>tabs at the bottom</kbd></button>
@@ -1138,8 +1138,6 @@
           <span class="bom-tools" data-for="code">
             <label class="cd-need" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
             <button class="btn cd-need" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
-            <button class="btn cd-need" id="btn-cd-skel" title="Write a sketch from the circuit: a constant and a pinMode for every wired pin, the libraries of the modules (servo, display, sensors, drivers), the outputs switched off, and a loop() that prints what the inputs read. Your sketch comes back with one press">From circuit</button>
-            <button class="btn cd-need" id="btn-cd-consts" title="Write a constant for each named net on this board's pins into the sketch (a net RELAY on pin 7 gives const int RELAY = 7;). Typing a net's name in the editor offers the same">Pin names</button>
             <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
             <button class="btn cd-need" id="btn-cd-module" title="Add a ready-made module to this board: a relay board, a MOSFET switch, a joystick, an encoder, an LCD keypad shield… drawn from real parts and wired to the pins you pick">Module…</button>
             <button class="btn cd-need" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>

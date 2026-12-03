@@ -63,16 +63,16 @@ import { cad, check } from "./harness.mjs";
   await cad.keyboard.press("Backspace");
 
   // ---- pin names ----
-  await cad.click("#btn-cd-consts"); await cad.waitForTimeout(150);
+  await cad.evaluate(() => TubeCAD.mcu().addConsts()); await cad.waitForTimeout(150);
   let v = await cad.evaluate(() => ({ v: document.getElementById("cd-text").value, undo: document.getElementById("cd-undo").textContent, st: document.getElementById("cd-status").textContent }));
-  check(v.v.includes("const int BIAS_SENSE = A0;  // net bias sense\n") && (v.v.match(/const int RELAY/g) || []).length === 1 && v.v.includes("const int LINE = 1;") && /2 pin constants written/.test(v.undo), `Pin names writes the constants the sketch lacks, once each (${v.undo.trim()})`);
+  check(v.v.includes("const int BIAS_SENSE = A0;  // net bias sense\n") && (v.v.match(/const int RELAY/g) || []).length === 1 && v.v.includes("const int LINE = 1;") && /2 pin constants written/.test(v.undo), `writing the pin names adds the constants the sketch lacks, once each (${v.undo.trim()})`);
   await cad.evaluate(() => { const ta = document.getElementById("cd-text"); ta.value = ta.value.replace("const int RELAY = 7;", "const int RELAY = 8;"); ta.dispatchEvent(new Event("input")); });
   await cad.waitForTimeout(800);
   const prob = await cad.evaluate(() => [...document.querySelectorAll(".cd-prob")].map(p => p.textContent));
   check(prob.some(p => /RELAY is 8 here, but net RELAY is wired to D7 \(7\)/.test(p)), `a constant that disagrees with the wiring is pointed out (${prob.join(" | ").slice(0, 90)})`);
-  await cad.click("#btn-cd-consts"); await cad.waitForTimeout(700);
+  await cad.evaluate(() => TubeCAD.mcu().addConsts()); await cad.waitForTimeout(700);
   v = await cad.evaluate(() => ({ v: document.getElementById("cd-text").value, undo: document.getElementById("cd-undo").textContent, prob: [...document.querySelectorAll(".cd-prob")].map(p => p.textContent).join(" | ") }));
-  check(v.v.includes("const int RELAY = 7;") && /1 pin constant set to the wiring/.test(v.undo) && !/RELAY is/.test(v.prob), `Pin names sets that constant to the wiring, and the warning goes (${v.undo.trim()})`);
+  check(v.v.includes("const int RELAY = 7;") && /1 pin constant set to the wiring/.test(v.undo) && !/RELAY is/.test(v.prob), `writing the pin names sets that constant to the wiring, and the warning goes (${v.undo.trim()})`);
   await cad.evaluate(TX => { const ta = document.getElementById("cd-text"); ta.value = TX; ta.dispatchEvent(new Event("input")); }, TX);
   await cad.waitForTimeout(700);
 

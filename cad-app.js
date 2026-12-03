@@ -1376,7 +1376,7 @@
     .add({ id: "sheet-next", label: "Next sheet", keys: ["PageDown"], prevent: true, when: () => frames().length > 1, run: () => stepSheet(1), help: "next sheet" })
     .add({ id: "fit", label: "Fit the sheet", keys: ["F"], run: () => fitCurrent(), help: "fit the sheet in use; again: all sheets" })
     .add({ id: "bom", keys: ["B"], run: () => toggleBom(), check: () => bomOpts.open && bomOpts.tab === "bom", help: "bill of materials" })
-    .add({ id: "checks", label: "Checks", run: () => toggleBom(undefined, "checks"), check: () => bomOpts.open && bomOpts.tab === "checks" })
+    .add({ id: "checks", label: "Design checks", run: () => toggleBom(undefined, "checks"), check: () => bomOpts.open && bomOpts.tab === "checks" })
     .add({ id: "tolerance", label: "Tolerance runs", run: () => toggleBom(undefined, "tolerance"), check: () => bomOpts.open && bomOpts.tab === "tolerance" })
     .add({ id: "sweep", label: "Parameter sweep", run: () => toggleBom(undefined, "sweep"), check: () => bomOpts.open && bomOpts.tab === "sweep" })
     .add({ id: "listen", label: "Listen", run: () => toggleBom(undefined, "listen"), check: () => bomOpts.open && bomOpts.tab === "listen" })
