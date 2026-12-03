@@ -18,7 +18,9 @@ const pane = () => cad.evaluate(() => {
   return { status: t($("cd-bd-status")), sizes: t($("cd-bd-sizes")), up: t($("cd-bd-up-status")), cls: $("cd-bd-up-status").className, btn: t($("btn-cd-bd-up")), busy: $("cd-build").getAttribute("aria-busy"), open: !$("cd-build").hidden };
 });
 const built = async () => { await cad.waitForFunction(() => { const b = document.getElementById("cd-build"); return b.getAttribute("aria-busy") === "false" && !/Building|Fetching/.test(document.getElementById("cd-bd-status").textContent); }, null, { timeout: 120000 }); await cad.waitForTimeout(150); return pane(); };
-const settled = async () => { await cad.waitForFunction(() => /Uploaded|does not|did not|stopped|could not|went back|No port|in time/.test(document.getElementById("cd-bd-up-status").textContent), null, { timeout: 60000 }); return pane(); };
+// what an earlier upload (of this part or of one before it) said is wiped before the click, so that the wait is for this one
+const press = () => cad.evaluate(() => { document.getElementById("cd-bd-up-status").textContent = ""; document.getElementById("btn-cd-bd-up").click(); });
+const settled = async () => { await cad.waitForFunction(() => { const s = document.getElementById("cd-bd-up-status"); return !s.hidden && /Uploaded|does not|did not|stopped|could not|went back|No port|in time/.test(s.textContent); }, null, { timeout: 180000 }); return pane(); };
 const size = async () => +(/Program ([\d,]+) of/.exec((await pane()).sizes) || [0, "0"])[1].replace(/,/g, "");
 const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message || e)));
 const SKETCH = "void setup() { Serial.begin(115200); pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, !digitalRead(13)); Serial.println(millis()); delay(250); }\n";
@@ -81,7 +83,7 @@ await cad.evaluate(() => {
   await board("mega", SKETCH);
   if (!(await pane()).open) await cad.click("#btn-cd-build");
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
-  await cad.click("#btn-cd-bd-up");
+  await press();
   const u = await settled(), sz = await size();
   const f = await cad.evaluate(() => ({ used: window.__used(window.__mega.flash), baud: window.__mega.baud, first: window.__mega.flash[0] }));
   check("a Mega 2560 on the port is written through its own bootloader at 115200 baud and read back", /Built for the Mega 2560/.test(u.status) && /Uploaded and read back: [\d,]+ bytes/.test(u.up) && f.baud === 115200 && Math.abs(f.used - sz) <= 4 && f.first === 0x0c, `${u.up} | ${JSON.stringify(f)} size ${sz}`);
@@ -91,7 +93,7 @@ await cad.evaluate(() => {
 {
   await board("leonardo", SKETCH);
   await cad.evaluate(() => { const L = window.__leo = window.__mk.leonardo(); window.__use(L.serial); });
-  await cad.click("#btn-cd-bd-up");
+  await press();
   await cad.waitForFunction(() => /Choose bootloader port/.test(document.getElementById("btn-cd-bd-up").textContent), null, { timeout: 120000 });
   const ask = await pane();
   check("a Leonardo is restarted into its bootloader; the button asks for the bootloader's port and the status says why", /Choose bootloader port/.test(ask.btn) && /in its bootloader for 8 seconds, on another port/.test(ask.up) && /warn/.test(ask.cls) && ask.busy === "true", `${ask.btn} | ${ask.up}`);
@@ -103,7 +105,7 @@ await cad.evaluate(() => {
 
   // the same board again: the browser knows the bootloader's port now
   await cad.evaluate(() => { const L = window.__leo2 = window.__mk.leonardo(); L.known = true; window.__use(L.serial); window.__sawPick = false; const b = document.getElementById("btn-cd-bd-up"); window.__obs = new MutationObserver(() => { if (/Choose/.test(b.textContent)) window.__sawPick = true; }); window.__obs.observe(b, { childList: true, characterData: true, subtree: true }); });
-  await cad.click("#btn-cd-bd-up");
+  await press();
   await cad.waitForFunction(() => window.__leo2.boot.left, null, { timeout: 60000 });
   const u2 = await settled();
   const f2 = await cad.evaluate(() => { window.__obs.disconnect(); return { asks: window.__leo2.asks, saw: window.__sawPick }; });
@@ -111,7 +113,7 @@ await cad.evaluate(() => {
 
   // a board whose sketch does not listen for the touch
   await cad.evaluate(() => { const L = window.__mk.leonardo({ listens: false }); L.serial.requestPort = async () => L.sketch; window.__use(L.serial); });
-  await cad.click("#btn-cd-bd-up");
+  await press();
   const u3 = await settled();
   check("a Leonardo that does not go to its bootloader: the two presses of reset are named", /did not go to its bootloader\. Press its reset button twice quickly, then Upload within 8 seconds/.test(u3.up) && /bad/.test(u3.cls) && u3.busy === "false", u3.up);
 }
