@@ -698,7 +698,7 @@
   function buildSummary() {
     const r = S.sim.result;
     // seq: which run this is, so an instrument window can tell it shows the latest
-    const summary = { type: "SIM_RESULT", version: VERSION, seq: S.sim.seq, at: Date.now(), selectedTubeId: lastTubeId, ok: !!r, error: S.sim.error, warnings: S.sim.warnings || [], empty: !S.comps.length, fSig: signalFreq(), tubes: [], transistors: [], scopes: [], speakers: [], customTubes: usedCustomTubes() };
+    const summary = { type: "SIM_RESULT", version: VERSION, board: S.comps.some(c => c.type === "mcu"), seq: S.sim.seq, at: Date.now(), selectedTubeId: lastTubeId, ok: !!r, error: S.sim.error, warnings: S.sim.warnings || [], empty: !S.comps.length, fSig: signalFreq(), tubes: [], transistors: [], scopes: [], speakers: [], customTubes: usedCustomTubes() };
     if (!r) return summary;
     summary.elapsedMs = r.elapsedMs;
     S.comps.forEach(c => {
@@ -3333,6 +3333,7 @@
     if (revisions) revisions.detach();
     const f = makeComp("frame", { size: opts.size, orient: opts.orient, title: opts.title, date: new Date().toISOString().slice(0, 10) }, 0, 0, 0);
     S.comps = [f]; S.wires = []; S.blocks = []; S.sel.comps.clear(); S.sel.wires.clear();
+    transient.reset();
     setCurFile(null, "");
     storeBoard(null);
     commit(); fitView(); markClean();
@@ -3871,6 +3872,7 @@
     blocks.load(d);
     normalizeWires();
     S.topo = null;
+    transient.reset();   // the last circuit's run, traces and decoders do not belong to this one
   }
   // a circuit file's text onto the sheet (File ▾ → Open…, Recent files); false when it is not a circuit
   function openText(text, name, handle) {

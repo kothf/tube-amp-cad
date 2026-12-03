@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.325.0] - 2026-12-03
+
+### Added
+- **The oscilloscope on a circuit with a board.** It showed flat lines: Steady state is the board at rest, and the
+  power-on run did not show what a library sends on a bus. *Power-on* is now the sketch's start with the circuit
+  (Auto: 2 s), the oscilloscope opens on it when the circuit has a board, and a channel on an I²C, SPI, 1-Wire or
+  serial pin shows every edge of the transfer. The Scenario (cold start, standby…) is for valves and is hidden.
+
+### Changed
+- **Transient tab: a board's pins as logic lanes.** After a run, the pins the sketch used were added as thin lines
+  along the bottom of the volts, drawn only where the circuit's steps fell (a bus transfer looked like noise). They
+  now come in a logic pane of their own with every edge, after a run from the Transient tab too, and a supply rail
+  that was plotted only for want of anything else makes way for them. Taken off, they stay off.
+- **Transient tab: another circuit starts clean.** A file opened after a run kept the last circuit's result, traces
+  and decoders, with the board named by an internal id (*Serial of c3_3997*). Opening a file or a new sheet clears
+  them.
+
 ## [3.324.1] - 2026-12-03
 
 ### Changed

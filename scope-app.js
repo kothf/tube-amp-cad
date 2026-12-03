@@ -285,7 +285,7 @@
   // a long record of the cathodes warming up opens whole; a short one on a few signal periods
   const wholeByDefault = t => !!t.warmup && t.tStop >= 5;
   function defaultTdiv(t) {
-    if (wholeByDefault(t)) return t.tStop / 10;
+    if (wholeByDefault(t) || t.board) return t.tStop / 10;   // a board: what its sketch does is spread over the whole run
     const f = I.result && I.result.fSig;
     return f ? Math.min(t.tStop / 10, SM.pick(SM.TDIV, 5 / f / 10)) : t.tStop / 10;
   }
@@ -848,7 +848,12 @@
   });
   // analysis: steady state (the CAD's settled result) or the power-on transient
   const syncAnalysis = () => {
+    // a circuit with a board: what its sketch does is in the power-on run (the settled circuit is the board at rest),
+    // so the scope opens on it; the valve scenarios do not apply
+    const board = !!(I.result && I.result.board);
+    if (board && !S.boardSeen) { S.boardSeen = true; if (S.analysis !== "startup") { S.analysis = "startup"; if (S.mode === "xy") S.mode = "dual"; } }
     const st = S.analysis === "startup", t = I.transient, running = st && t && t.running;
+    $("scen-row").style.display = board ? "none" : ""; if (board) { $("sb-row").hidden = true; $("soft-row").hidden = true; } else syncScenario();
     document.querySelectorAll("#analysis .btn").forEach(x => x.classList.toggle("active", x.dataset.v === S.analysis));
     ["trig-src", "trig-slope"].forEach(id => { $(id).disabled = st; });
     fillTdiv();
@@ -856,7 +861,7 @@
     $("logt").checked = S.logT; $("ratings").checked = S.ratings;
     document.querySelectorAll("#presets .btn").forEach(b => { b.disabled = !(t && t.ok && !t.running); });
     renderReport(t);
-    $("analysis-note").textContent = st ? "Power-on: the circuit starts cold (capacitors empty, and the tubes' cathodes too unless the Scenario is Hot restart) and every source switches on at t = 0. Above the screen: Duration, Scenario, ▶ Run (the trace draws as it goes; ■ Stop keeps it) and the time presets (keys 1 to 4: Inrush, Warm-up, Settled, Whole) with Log time. Under it: the whole record with a tick at each event, and the report: click an event to zoom to it. Dashed lines: the voltage ratings of capacitors the channel reads across. Zoom with the mouse wheel or Time/div (Ctrl+wheel: volts/div); scroll with the strip under the screen, Shift+wheel, right-drag or ← →."
+    $("analysis-note").textContent = st && board ? "Power-on with a board: every source switches on at t = 0, the board starts and its sketch runs with the circuit. ▶ Run above the screen (Auto is 2 s; a shorter Duration draws finer detail). A channel on a pin that a library drives as a bus (I²C, SPI, 1-Wire, serial) shows every edge of the transfer. Zoom with the mouse wheel or Time/div, scroll with the strip under the screen. To step through the sketch or read its serial output, use the Code tab; logic lanes and bus decoding are in the Transient tab." : !st && board ? "Steady state shows this circuit at rest: its board's sketch does not run here. Press Power-on to see what the sketch does." : st ? "Power-on: the circuit starts cold (capacitors empty, and the tubes' cathodes too unless the Scenario is Hot restart) and every source switches on at t = 0. Above the screen: Duration, Scenario, ▶ Run (the trace draws as it goes; ■ Stop keeps it) and the time presets (keys 1 to 4: Inrush, Warm-up, Settled, Whole) with Log time. Under it: the whole record with a tick at each event, and the report: click an event to zoom to it. Dashed lines: the voltage ratings of capacitors the channel reads across. Zoom with the mouse wheel or Time/div (Ctrl+wheel: volts/div); scroll with the strip under the screen, Shift+wheel, right-drag or ← →."
       : "Steady state: the settled circuit, one window repeated like a triggered scope. Zoom with the mouse wheel (Ctrl+wheel: volts/div); move along the time axis with Shift+wheel or right-drag. Autoset resets the view.";
     $("btn-sim").textContent = running ? "■ Stop" : "▶ Simulate"; $("btn-sim").classList.toggle("active", !!running);
     $("btn-run").textContent = running ? "■ Stop" : "▶ Run"; $("btn-run").classList.toggle("active", !!running); syncRunHint();

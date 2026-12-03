@@ -12,7 +12,7 @@
     S.trans = null;           // { seq, running, progress, tStop, warmup, ok, error, dt, scopes: [{ id, label, ch1: {min,max,nets}, ch2 }], caps, tubes, events }
     function transientMessage() {
       const t = S.trans;
-      return { type: "TRANSIENT_RESULT", version: VERSION, seq: t.seq, running: !!t.running, progress: t.progress || 0, tStop: t.tStop, warmup: !!t.warmup, ok: !!t.ok, error: t.error || null, stale: !!t.stale,
+      return { type: "TRANSIENT_RESULT", version: VERSION, seq: t.seq, running: !!t.running, progress: t.progress || 0, tStop: t.tStop, warmup: !!t.warmup, ok: !!t.ok, error: t.error || null, stale: !!t.stale, board: !!t.board,
         dt: t.dt, watchDt: t.watchDt || 0, cathode: root.TubeSimEngine ? TubeSimEngine.CATHODE : null, elapsedMs: t.running && t.t0 ? Date.now() - t.t0 : t.elapsedMs,
         scenario: t.scenario || { kind: t.warmup ? "cold" : "hot" }, stopped: !!t.stopped, tReached: t.tReached || 0, preview: t.running ? t.preview || null : null, rate: S.transRate || null,
         scopes: t.scopes || [], caps: t.caps || [], tubes: t.tubes || [], events: t.events || [] };
@@ -45,7 +45,78 @@
       const m = /^(\d+) × ([\d.]+) V/.exec(txt) || [], v = m[1] ? +m[1] * +m[2] : parseFloat(txt);
       return v > 0 ? { v, set: false, steady: st.v } : null;
     }
+    // A circuit with a board: switching it on starts the sketch, so its power-on run is the free transient
+    // from zero (the engine that runs a sketch with the circuit), put on the oscilloscope's even grid. What a
+    // library sends on a bus is worked out between the circuit's steps, so a channel on such a pin takes those
+    // edges from the pin's own record, as a logic lane in the Transient tab does.
+    const BOARD_POINTS = 200000;
+    function boardRecord(r, T, nets) {
+      const [a, b] = nets, ya = r.nodes[a], yb = b === undefined || b === 0 ? null : r.nodes[b], t = r.t, n = t.length, N = BOARD_POINTS, t0 = t[0], dt = (r.tStop - t0) / N;
+      const y = k => ya[k] - (yb ? yb[k] : 0), mn = new Float32Array(N), mx = new Float32Array(N);
+      let k = 0, top = -Infinity;
+      const at = x => { while (k < n - 2 && t[k + 1] < x) k++; const u = t[k + 1] > t[k] ? Math.min(1, Math.max(0, (x - t[k]) / (t[k + 1] - t[k]))) : 0; return y(k) + (y(Math.min(n - 1, k + 1)) - y(k)) * u; };
+      for (let i = 0, j = 0; i < N; i++) {
+        const x0 = t0 + i * dt, x1 = x0 + dt; let lo = at(x0), hi = lo;
+        while (j < n && t[j] < x0) j++;
+        for (; j < n && t[j] <= x1; j++) { const v = y(j); if (v < lo) lo = v; if (v > hi) hi = v; }
+        const e = at(x1); if (e < lo) lo = e; if (e > hi) hi = e;
+        mn[i] = lo; mx[i] = hi; if (hi > top) top = hi;
+      }
+      // the board pins on this net, against ground: the edges their analogue trace does not have
+      if (!yb && r.digital) S.comps.filter(c => c.type === "mcu").forEach(c => r.digital.forEach(d => {
+        if (d.name.indexOf(c.id + "#") !== 0 || T.pinNet.get(c.id + ":" + d.name.slice(c.id.length + 1)) !== a || d.t.length < 3) return;
+        const high = top > 1 ? top : 5, lv = v => (v === 0 ? 0 : v === 1 ? high : null);
+        // only a pin with edges closer together than the circuit's steps (a bus transfer) is read this way
+        let q = 0, hidden = false;
+        for (let j = 1; j + 1 < d.t.length && !hidden; j++) { while (q < n - 2 && t[q + 1] <= d.t[j]) q++; if (d.t[j + 1] < t[q + 1]) hidden = true; }
+        if (!hidden) return;
+        k = 0;
+        for (let j = 1; j < d.t.length; j++) {
+          const s0 = d.t[j], s1 = j + 1 < d.t.length ? d.t[j + 1] : r.tStop, L = lv(d.v[j]);
+          if (L === null || !(s1 > s0) || s1 - s0 > 5e-3 || s0 < t0) continue;
+          if (Math.abs(at((s0 + s1) / 2) - L) < 0.4 * high) continue;   // the analogue trace shows this level already
+          const i0 = Math.max(0, Math.floor((s0 - t0) / dt)), i1 = Math.min(N - 1, Math.floor((s1 - t0) / dt));
+          for (let i = i0; i <= i1; i++) {
+            const whole = t0 + i * dt >= s0 && t0 + (i + 1) * dt <= s1;
+            if (whole) { mn[i] = L; mx[i] = L; } else { if (L < mn[i]) mn[i] = L; if (L > mx[i]) mx[i] = L; }
+          }
+        }
+      }));
+      return { min: mn, max: mx, nets };
+    }
+    function runBoardStart(tStop) {
+      const T = topo();
+      stopTransient(false);
+      const netlist = buildNetlist(), map = [];
+      // Auto: two seconds, enough for a sketch whose display library waits a second before it starts
+      tStop = tStop === "auto" ? 2 : Math.min(120, Math.max(0.01, +tStop || 1));
+      S.comps.filter(c => c.type === "scope").forEach(c => {
+        const com = T.pinNet.get(c.id + ":COM");
+        ["CH1", "CH2"].forEach(pid => { if (T.pinConnected.get(c.id + ":" + pid)) map.push({ id: c.id, label: c.label, ch: pid.toLowerCase(), nets: [T.pinNet.get(c.id + ":" + pid), com] }); });
+      });
+      const seq = (S.trans && S.trans.seq || 0) + 1;
+      S.trans = { seq, running: true, progress: 0, tStop, warmup: false, scenario: { kind: "hot" }, board: true, t0: Date.now() };
+      if (channel) channel.postMessage(transientMessage());
+      showBusy();
+      const done = r => {
+        if (!S.trans || S.trans.seq !== seq) return;
+        tJob = null;
+        const scopes = [];
+        if (r.ok) map.forEach(p => { let sc = scopes.find(x => x.id === p.id); if (!sc) scopes.push(sc = { id: p.id, label: p.label }); sc[p.ch] = boardRecord(r, T, p.nets); });
+        const stopped = r.ok ? Object.keys(r.mcu || {}).map(id => r.mcu[id]).filter(m => m && (m.error || (m.errors && m.errors.length))) : [];
+        Object.assign(S.trans, { running: false, ok: !!r.ok, error: r.ok ? null : r.error || "The run failed", dt: r.ok ? (r.tStop - r.t[0]) / BOARD_POINTS : 0, watchDt: 0, elapsedMs: r.elapsedMs, scopes, progress: 1,
+          tStop: r.ok ? r.tStop : S.trans.tStop, stopped: false, finish: null, preview: null, caps: [], tubes: [], events: [] });
+        if (r.ok && r.tStop > 0) S.transRate = { msPerS: r.elapsedMs / r.tStop, parts: netlist.elements.length, tStop: r.tStop, scenario: "hot" };
+        if (channel) channel.postMessage(transientMessage());
+        if (r.ok) setStatus(stopped.length ? "warn" : "ok", `Power-on with the sketch: ${fmtEng(r.tStop, "s")} of circuit time in ${(r.elapsedMs / 1000).toFixed(1)} s · ${r.steps} steps${stopped.length ? " · the sketch has a problem (see the Code tab)" : ""}`);
+        else setStatus("error", "Power-on with the sketch: " + S.trans.error);
+      };
+      const options = { tStop, uic: true, currents: false, budgetMs: 600000 };
+      if (!pool.ok) { setTimeout(() => done(TubeSimEngine.transient(netlist, options)), 0); return; }
+      tJob = pool.run({ netlist, options, kind: "tran" }, { urgent: true, onResult: done, onProgress: f => { if (!S.trans || S.trans.seq !== seq) return; S.trans.progress = f; if (channel) channel.postMessage(transientMessage()); showBusy(); } });
+    }
     function runTransient(tStop, warmup, scenario) {
+      if (topo().hasGround && S.comps.some(c => c.type === "mcu")) return runBoardStart(tStop);
       const scen = scenarioOf(scenario, warmup);
       warmup = scen.kind !== "hot";
       const T = topo();

@@ -2520,11 +2520,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const c = current();
       if (c) {
         M.run = lastOf(c.id); M.runError = lastResult ? null : (boards().length ? error || "the transient failed" : null); M.stale = false;
-        // a run started here: the pins the sketch drove go to the plot, as logic traces
-        if (M.fromHere && M.run) {
-          const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
-          M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
-        }
+        // (the pins the sketch used go to the plot as logic lanes: cad-transient.js does it for every run)
       }
       M.fromHere = false;
       if (TS.pending) testDone(result, error); else if (TS.rows && !TS.stale) { TS.stale = true; showTest(); }
@@ -2649,8 +2645,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // the pins the sketch drives go to the plot, as logic traces (once they are known)
       if (c && M.run && !L.traced && M.run.setup && L.t > 0.05) {
         L.traced = true;
-        const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
-        M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
+        transient.addLogic(M.run.pins.filter(p => p.used).slice(0, 8).map(p => `D(${desig(c)}:${p.key})`));
       }
       if (r.ok === false) { stopLive(r.error || "the run failed", true); return; }
       const now = performance.now();
