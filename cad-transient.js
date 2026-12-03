@@ -144,7 +144,7 @@
       const netlist = buildNetlist();
       const seq = ++TR.seq;
       TR.job = { seq, t0: Date.now() }; TR.progress = 0; TR.stale = false;
-      if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
+      if (!TR.traces) { TR.traces = defaultTraces(list).map(x => asTrace(x)); TR.defaulted = true; }
       const options = { tStop, tStart, maxStep: maxStep || undefined, uic: opts.start === "zero", ic, currents: true, budgetMs: 300000 };
       if (script) options.events = script.events;
       // (how this run was started, for the SPICE export of what a board's pins did in it)
@@ -155,6 +155,7 @@
         if (result.ok) {
           result.kind = "tran"; if (script) result.script = script.tag || true;
           TR.result = result; TR.nets = list; TR.T = T; TR.error = null;
+          autoPins(result);
           // the zoom and the cursors stay while they fit the new run
           if (TR.view && !(TR.view[0] >= result.t[0] && TR.view[1] <= result.tStop)) TR.view = null;
           ["a", "b"].forEach(k => { if (TR.cur[k] !== null && !(TR.cur[k] >= result.t[0] && TR.cur[k] <= result.tStop)) TR.cur[k] = null; });
@@ -214,7 +215,7 @@
       const netlists = plan.values.map(v => { plan.parts.forEach(c => { c.params[plan.key] = v; }); try { return buildNetlist(); } finally { plan.parts.forEach((c, k) => { c.params[plan.key] = keep[k]; }); } });
       const seq = ++TR.seq;
       TR.job = { seq, t0: Date.now() }; TR.progress = 0; TR.stale = false;
-      if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
+      if (!TR.traces) { TR.traces = defaultTraces(list).map(x => asTrace(x)); TR.defaulted = true; }
       const options = { netlists, x: plan.values, currents: true, budgetMs: 300000 };
       const done = result => {
         if (TR.seq !== seq) return;
@@ -248,7 +249,16 @@
       const t = tg.find(x => x.id === opts.dcPart), fh = t ? t.fields.map(f => `<option value="${esc(f.key)}">${esc(f.label)}${f.unit ? ` (${esc(f.unit)})` : ""}</option>`).join("") : "";
       if (fs && document.activeElement !== fs) { if (fs.innerHTML !== fh) fs.innerHTML = fh; fs.hidden = !t; if (t) fs.value = t.fields.some(f => f.key === opts.dcField) ? opts.dcField : t.fields[0].key; }
     }
-    function changed() { if (TR.result && !TR.stale) { TR.stale = true; render(); } }
+    // The stop time nobody has set: 10 ms suits an amplifier's step response, but a sketch has hardly begun by
+    // then (a display's library waits a second before it writes), so a sheet with a board starts at 2 s
+    function fitStop() {
+      if (opts.stopSet) return;
+      const want = S.comps.some(c => c.type === "mcu") ? "2" : "10m";
+      if (opts.stop === want || (opts.stop !== "2" && opts.stop !== "10m")) return;
+      opts.stop = want;
+      ["tr-stop", "cd-stop"].forEach(id => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = want; });
+    }
+    function changed() { fitStop(); if (TR.result && !TR.stale) { TR.stale = true; render(); } }
 
     // a part's current in the run, by I(R3) (into its first pin) or I(Q1.C) (into that pin)
     function partCurrent(name) {
@@ -624,7 +634,7 @@
       if (TR.error && !TR.job) { host.innerHTML = `<div class="bom-empty">${esc(TR.error)}</div>`; return; }
       if (!TR.result && opts.mode === "dc") { host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the DC sweep…" : "Pick what to sweep (a part's value, such as a supply's voltage or a resistor, or the temperature of every transistor), From, To and the number of points, and press ▶ Run: the circuit's DC operating point at each value, plotted against it (SPICE's .dc). Plot nets, currents (I(R3)) and expressions as in a transient; the cursors read the curves, and Measure finds a value, a slope or where a curve crosses a level."}</div>`; return; }
       if (!TR.result) {
-        host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the transient…" : `Press ▶ Run: the circuit runs from ${opts.start === "zero" ? "zero (every capacitor empty)" : "its operating point"} for ${esc(opts.stop || "?")}s, at the steps it needs, and the chart shows the scope channels and named nets (add any net with + Plot a net, or type an expression such as V(OUT)-V(IN) or I(R3)). A pulse, PWL or exponential generator gives one-off events: start-up, a step response, a switching supply's soft start.`}</div>`;
+        host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the transient…" : `Press ▶ Run: the circuit runs from ${opts.start === "zero" ? "zero (every capacitor empty)" : "its operating point"} for ${esc(opts.stop || "?")}s, at the steps it needs, and the chart shows the scope channels and named nets (add any net with + Plot a net, or type an expression such as V(OUT)-V(IN) or I(R3)). A pulse, PWL or exponential generator gives one-off events: start-up, a step response, a switching supply's soft start.`}${!TR.job && S.comps.some(c => c.type === "mcu") ? ` <span>A board's sketch runs with the circuit: the pins it uses are drawn as logic lanes, and + Decode… reads its buses. A sketch that waits first (a display's library takes a second to start) needs a longer Stop.</span>` : ""}</div>`;
         return;
       }
       if (TR.active >= TR.panes.length) TR.active = TR.panes.length - 1;
@@ -689,6 +699,37 @@
       setStatus("ok", `Saved transient.csv (${r.t.length} points, ${tr.length} traces)`);
       return data;
     }
+    // Logic nets and a board's pins into a pane of lanes (the first logic pane; an empty first pane becomes
+    // one; else a new pane): among volts they would be thin lines along the bottom, sampled where the
+    // circuit's steps fell, while a lane draws every edge of the pin's own record
+    function addLogic(list) {
+      const have = new Set((TR.traces || []).map(q => q.expr.toUpperCase())), add = list.filter(e => e && !have.has(e.toUpperCase()));
+      if (!add.length) return false;
+      let p = TR.panes.findIndex(x => x.logic);
+      if (p < 0 && !(TR.traces || []).some(q => q.pane === 0)) { p = 0; TR.panes[0].logic = true; TR.panes[0].fft = false; }
+      if (p < 0) { TR.panes.push({ fft: false, logic: true }); p = TR.panes.length - 1; }
+      TR.traces = (TR.traces || []).concat(add.map(expr => ({ expr, pane: p })));
+      render();
+      return true;
+    }
+    // the pins the sketches of this run used, as lanes: once for a circuit (taken off, they stay off)
+    function autoPins(result) {
+      if (TR.autoPins || !result || !result.mcu) return;
+      const names = new Set(digitalNames(result).map(x => x.name)), list = [];
+      Object.keys(result.mcu).forEach(id => { const c = S.comps.find(x => x.id === id), who = c && desig(c); if (!who) return; (result.mcu[id].pins || []).filter(q => q.used && names.has(`${who}:${q.key}`)).slice(0, 8).forEach(q => list.push(`D(${who}:${q.key})`)); });
+      if (!list.length) return;
+      TR.autoPins = true;
+      // a rail alone among the traces says nothing next to the pins: the lanes take its place
+      if (TR.defaulted && TR.traces && TR.traces.every(q => { const n = (TR.nets || []).find(x => x.name === q.expr); return n && n.kind === "conn" && S.comps.some(c => c.type === "rail" && String(c.params.name || "").trim() === q.expr); })) TR.traces = [];
+      addLogic(list.slice(0, 12));
+    }
+    // another circuit on the sheet (a file opened, a new sheet): nothing of the last one's run stays
+    function reset() {
+      stop(); fitStop();
+      Object.assign(TR, { result: null, nets: null, T: null, stale: false, error: null, traces: null, panes: [{ fft: false }], active: 0, view: null, hover: null, hoverPane: 0, cur: { a: null, b: null }, ref: null, meas: [], decs: [], progress: 0, autoPins: false, defaulted: false });
+      cache = new Map(); cacheOf = null;
+      try { render(); } catch (e) { /* before the tab is built */ }
+    }
     // a trace typed or picked: into the active pane
     function addTrace(expr) {
       expr = String(expr || "").trim(); if (!expr) return false;
@@ -739,8 +780,9 @@
       const bindIn = (id, key, check) => {
         const el = document.getElementById(id); if (!el) return;
         el.value = opts[key];
-        el.addEventListener("change", () => { const v = el.value.trim(); if (check && v && !check(v)) { el.classList.add("bad"); return; } el.classList.remove("bad"); opts[key] = v; save(); render(); });
+        el.addEventListener("change", () => { const v = el.value.trim(); if (check && v && !check(v)) { el.classList.add("bad"); return; } el.classList.remove("bad"); opts[key] = v; if (key === "stop") opts.stopSet = true; save(); render(); });
       };
+      fitStop();
       bindIn("tr-stop", "stop", v => parseEng(v) > 0);
       bindIn("tr-step", "step", v => parseEng(v) > 0);
       bindIn("tr-from", "from", v => parseEng(v) >= 0);
@@ -855,11 +897,11 @@
       live(result, list, T) {
         stop(); result.kind = "tran"; result.live = true;
         TR.result = result; TR.nets = list; TR.T = T; TR.error = null; TR.stale = false; TR.view = null; TR.cur = { a: null, b: null };
-        if (!TR.traces) TR.traces = defaultTraces(list).map(x => asTrace(x));
+        if (!TR.traces) { TR.traces = defaultTraces(list).map(x => asTrace(x)); TR.defaulted = true; }
         render();
       },
       liveEnd() { if (TR.result && TR.result.live) { TR.result.live = false; render(); } },
-      changed, init, render, run, stop, exportCsv, addDecode, decoded, busOffers, decodeCsv, zoomTo, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
+      changed, reset, addLogic, init, render, run, stop, exportCsv, addDecode, decoded, busOffers, decodeCsv, zoomTo, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
       setMode: m => { opts.mode = m === "dc" ? "dc" : "tran"; TR.meas = []; const el = document.getElementById("tr-mode"); if (el) el.value = opts.mode; TR.result = null; TR.view = null; TR.cur = { a: null, b: null }; render(); },
       setDc: o => { Object.assign(opts, o); ["dcFrom", "dcTo", "dcSteps"].forEach(k => { const el = document.getElementById("tr-dc-" + k.slice(2).toLowerCase()); if (el) el.value = opts[k]; }); render(); },
       setTraces: list => { TR.traces = list.map(x => asTrace(x)); TR.traces.forEach(q => { while (q.pane >= TR.panes.length) TR.panes.push({ fft: false }); }); render(); },

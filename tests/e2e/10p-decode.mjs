@@ -86,7 +86,7 @@ const run = stop => cad.evaluate(async stop => {
 
   // the logic pane draws a pin from its own record: a path with the transfer's edges, not the run's time points
   await cad.evaluate(() => { TubeCAD.transient.setTraces(["D(A1:A5)"]); });
-  await cad.click('#tr-pane .tr-logic-b[data-p="0"]');
+  if (!(await cad.evaluate(() => !!TubeCAD.state.tran.panes[0].logic))) await cad.click('#tr-pane .tr-logic-b[data-p="0"]');   // (a board's pins come as lanes by themselves)
   await cad.click("#tr-pane .tr-dec-row:nth-child(2)");
   const pane = await cad.evaluate(() => { const p = document.querySelector('#tr-pane svg.tr-logic[data-pane="0"] path.tr-lane'); return p ? (p.getAttribute("d").match(/V/g) || []).length : -1; });
   check(pane >= 36, `the logic pane shows the clock of one transfer edge by edge (${pane} edges drawn)`);

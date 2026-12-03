@@ -821,8 +821,10 @@ the circuit that was on the sheet.
     set, as a Transient analysis: `delay()`, `millis()`, `digitalWrite()`,
     `digitalRead()`, `analogRead()` of the circuit's voltages, `analogWrite()`
     PWM as real edges (490 / 980 Hz), the ESP32's `ledcWrite()` and
-    `dacWrite()`; the pins the sketch drives appear as logic traces, edge by
-    edge inside a library's transfer (Wire, SPI, OneWire); a serial port's
+    `dacWrite()`; the pins the sketch uses appear as logic lanes in a pane of
+    their own, edge by edge inside a library's transfer (Wire, SPI,
+    OneWire), and the oscilloscope's *Power-on* is the sketch's start: a
+    channel on a bus pin shows the transfer; a serial port's
     bytes go out on its TX wire as real frames (start, data, parity, stop
     bits at the baud rate), and its RX pin reads the wire bit by bit when
     something other than a board's port drives it (a software serial port,

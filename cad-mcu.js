@@ -2520,11 +2520,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const c = current();
       if (c) {
         M.run = lastOf(c.id); M.runError = lastResult ? null : (boards().length ? error || "the transient failed" : null); M.stale = false;
-        // a run started here: the pins the sketch drove go to the plot, as logic traces
-        if (M.fromHere && M.run) {
-          const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
-          M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
-        }
+        // (the pins the sketch used go to the plot as logic lanes: cad-transient.js does it for every run)
       }
       M.fromHere = false;
       if (TS.pending) testDone(result, error); else if (TS.rows && !TS.stale) { TS.stale = true; showTest(); }
@@ -2649,8 +2645,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // the pins the sketch drives go to the plot, as logic traces (once they are known)
       if (c && M.run && !L.traced && M.run.setup && L.t > 0.05) {
         L.traced = true;
-        const have = new Set((transient.shown() || []).map(q => q.expr.toUpperCase()));
-        M.run.pins.filter(p => p.used).slice(0, 6).forEach(p => { const e = `D(${desig(c)}:${p.key})`; if (!have.has(e.toUpperCase())) transient.addTrace(e); });
+        transient.addLogic(M.run.pins.filter(p => p.used).slice(0, 8).map(p => `D(${desig(c)}:${p.key})`));
       }
       if (r.ok === false) { stopLive(r.error || "the run failed", true); return; }
       const now = performance.now();
@@ -3215,7 +3210,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const pp = $("btn-cd-pins"); if (pp) pp.addEventListener("click", () => togglePins());
       const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
-      if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
+      if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; transient.opts.stopSet = true; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
       const bo = $("btn-cd-open"), bs = $("btn-cd-save"), br = $("btn-cd-run");
       if (bo && file) { bo.addEventListener("click", () => file.click()); file.addEventListener("change", () => { openFile(file.files[0]); file.value = ""; }); }
       if (bs) bs.addEventListener("click", saveFile);
