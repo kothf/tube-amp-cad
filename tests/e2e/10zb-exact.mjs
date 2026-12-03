@@ -1,6 +1,6 @@
 // Exact AVR mode (mcu-avr.js, cad-mcu.js): the Code tab's choice of what the simulation runs on a board. The built
 // program is made by the compiler in the browser, kept in the part, and run by the AVR emulator: Blink's edges at
-// the chip's own times, a rebuild after an edit, a sketch that does not build, no breakpoints, boards without the
+// the chip's own times, a rebuild after an edit, a sketch that does not build, boards without the
 // mode, Russian.
 import { cad, check as verdict } from "./harness.mjs";
 
@@ -76,13 +76,13 @@ check("the tab lists the compiler's errors with their lines", s.problems.some(p 
 await cad.evaluate(() => { const ta = document.getElementById("cd-text"); ta.focus(); ta.value = ta.value.replace("pinMode(13, OUTPUT)\n  nothing();", "pinMode(13, OUTPUT);"); ta.dispatchEvent(new Event("input", { bubbles: true })); const b = document.getElementById("btn-cd-bd-close"); if (b && b.getClientRects().length) b.click(); });
 await cad.waitForTimeout(1200);
 
-// ---- breakpoints belong to the interpreter ----
+// ---- breakpoints (the debugger itself: 10zd-exact-debug) ----
 await cad.locator("#cd-gutter > span:nth-child(6)").dispatchEvent("mousedown");
 s = await st();
-check("a click on a line's number sets a breakpoint, and says that the interpreter runs the sketch with it", s.bp === 1 && /^Breakpoint on line \d+: with a breakpoint the interpreter runs the sketch, not the built program$/.test(s.main) && s.value === "1" && /^Ready to run/.test(s.status), { bp: s.bp, main: s.main, value: s.value, status: s.status });
+check("a click on a line's number sets a breakpoint, and the board still runs its built program", s.bp === 1 && /^Breakpoint on line \d+/.test(s.main) && s.value === "1" && /^Runs the built program \(exact AVR\)/.test(s.status), { bp: s.bp, main: s.main, value: s.value, status: s.status });
 await cad.locator("#cd-gutter > span.bp").dispatchEvent("mousedown");
 s = await st();
-check("the breakpoint taken off: the board runs its built program again", s.bp === 0 && /^Breakpoint taken off line \d+: the board runs its built program again$/.test(s.main) && /^Runs the built program \(exact AVR\)/.test(s.status), { bp: s.bp, main: s.main, status: s.status });
+check("the breakpoint taken off", s.bp === 0 && /^Breakpoint taken off line \d+$/.test(s.main), { bp: s.bp, main: s.main });
 
 // ---- Russian, a board without the mode, back to the interpreter ----
 await cad.evaluate(() => { window.I18n.set("ru"); }); await cad.waitForTimeout(300);

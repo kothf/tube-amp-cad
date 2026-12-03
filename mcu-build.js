@@ -122,6 +122,142 @@
     return out;
   }
 
+  // ---- the debugger's map of the program, from the stabs the compiler writes with -g (the linker has put the final
+  // addresses in): where each line of the sketch starts in the flash, the functions with their variables, the
+  // globals, and how each variable's bytes read. The program's bytes are the same with and without -g.
+  //   { lines: [address, line, …] by address (line 0: code from another file),
+  //     funcs: [{ n, a, e, l, vars: [{ n, k: "r" register | "y" stack (Y + at) | "m" memory, at, t, lo, hi }] }],
+  //     globals: [{ n, at, t }] }
+  //   t, how a variable reads: ["i", name, bytes, unsigned] ["f", name, bytes] ["b", name] ["c", name] ["p", name]
+  //     ["e", name, bytes, { value: name }] ["a", length, of] ["o", name, bytes, [[field, offset, t]…]] ["S", "String"]
+  //     ["x", name, bytes]
+  function debugInfo(elf) {
+    const v = new DataView(elf.buffer, elf.byteOffset, elf.byteLength), shoff = v.getUint32(32, true), shentsize = v.getUint16(46, true), shnum = v.getUint16(48, true), strndx = v.getUint16(50, true);
+    const sec = i => { const o = shoff + i * shentsize; return { name: v.getUint32(o, true), type: v.getUint32(o + 4, true), off: v.getUint32(o + 16, true), size: v.getUint32(o + 20, true), link: v.getUint32(o + 24, true) }; };
+    const cstr = at => { let e = at; while (elf[e]) e++; return new TextDecoder().decode(elf.subarray(at, e)); };
+    const shstr = sec(strndx); let stab = null, stabstr = null; const objs = new Map();
+    for (let i = 0; i < shnum; i++) {
+      const x = sec(i), n = cstr(shstr.off + x.name);
+      if (n === ".stab") stab = x; else if (n === ".stabstr") stabstr = x;
+      else if (x.type === 2) { const str = sec(x.link).off; for (let k = x.off; k + 16 <= x.off + x.size; k += 16) if ((elf[k + 12] & 15) === 1) objs.set(cstr(str + v.getUint32(k, true)), v.getUint32(k + 4, true)); }
+    }
+    if (!stab || !stabstr) return null;
+    // -- the types: "(file,number)" names one, "=" defines it where it first appears
+    const defs = new Map(), names = new Map(), OPAQUE = {};
+    function parser(s, i0) {
+      let i = i0;
+      const num = () => { const m = /^-?\d+/.exec(s.slice(i, i + 48)); if (!m) throw OPAQUE; i += m[0].length; return m[0]; };
+      const want = ch => { if (s[i] !== ch) throw OPAQUE; i++; };
+      const bound = t => (/^0\d/.test(t) ? parseInt(t, 8) : /^-/.test(t) ? -1 : +t);     // (octal for the wide ones; only its sign and size are used)
+      function type() {
+        if (s[i] === "(") {
+          const m = /^\((\d+),(\d+)\)/.exec(s.slice(i, i + 24)); if (!m) throw OPAQUE; i += m[0].length; const id = m[1] + "," + m[2];
+          if (s[i] === "=") { i++; const had = defs.has(id); if (!had) defs.set(id, { k: "x", size: 0 }); let d; try { d = def(); } catch (e) { if (!had) defs.delete(id); throw e; } if (!had || defs.get(id).k === "x") defs.set(id, d.ref === id ? { k: "void" } : d); }
+          return { ref: id };
+        }
+        if (s[i] === "-") { const n = +num(); want(";"); return n === -16 ? { k: "b" } : { k: "x", size: 0 }; }
+        return def();
+      }
+      function def(bits) {
+        const ch = s[i];
+        if (ch === "@") { i++; if (s[i] !== "s") throw OPAQUE; i++; const b = +num(); want(";"); return def(b); }
+        if (ch === "(" || ch === "-") { const t = type(); return bits && t.k === "b" ? t : t; }
+        i++;
+        if (ch === "r") { type(); want(";"); const lo = num(); want(";"); const hi = num(); want(";"); const L = bound(lo), H = bound(hi);
+          if (H === 0 && L > 0) return { k: "f", size: L };
+          const size = bits ? bits / 8 : H === 127 || H === 255 ? 1 : 2; return { k: "i", size, u: L >= 0 && !(H === 127 && L === 0 && !bits) ? 1 : 0, ch: H === 127 && L === 0 ? 1 : 0 }; }
+        if (ch === "*" || ch === "&") return { k: "p", to: type() };
+        if (ch === "k" || ch === "B") return type();
+        if (ch === "a") { want("r"); type(); want(";"); num(); want(";"); const hi = +num(); want(";"); return { k: "a", len: hi + 1, of: type() }; }
+        if (ch === "s" || ch === "u") {
+          const size = +num(), out = { k: "o", size, f: [] };
+          if (s[i] === "!") return { k: "x", size, cls: 1 };                       // a class with bases: its bytes only
+          while (s[i] !== ";") {
+            const c = s.indexOf(":", i); if (c < 0) throw OPAQUE; const name = s.slice(i, c); i = c + 1;
+            if (s[i] === ":") return { k: "x", size, cls: 1, f: out.f };               // methods follow: the data members are read
+            if (s[i] === "/") i += 2;
+            const t = type();
+            if (s[i] === ":") { const e = s.indexOf(";", i); if (e < 0) throw OPAQUE; i = e + 1; continue; }   // a static member
+            want(","); const off = +num(); want(","); num(); want(";");
+            if (off % 8 === 0) out.f.push([name, off / 8, t]);
+          }
+          i++; return out;
+        }
+        if (ch === "e") { const map = {}; while (s[i] !== ";") { const c = s.indexOf(":", i); if (c < 0) throw OPAQUE; const name = s.slice(i, c); i = c + 1; map[num()] = name; want(","); } i++; return { k: "e", size: bits ? bits / 8 : 2, map }; }
+        if (ch === "f") { type(); return { k: "x", size: 0 }; }
+        if (ch === "x") { const c = s.indexOf(":", i); if (c < 0) throw OPAQUE; const name = s.slice(i + 1, c); i = c + 1; return { k: "x", size: 0, n: name }; }
+        throw OPAQUE;
+      }
+      return { type, get at() { return i; } };
+    }
+    const typeOf = (s, i) => { try { return parser(s, i).type(); } catch (e) { if (e !== OPAQUE) throw e; const m = /^\((\d+),(\d+)\)/.exec(s.slice(i, i + 24)); return m ? { ref: m[1] + "," + m[2] } : { k: "x", size: 0 }; } };
+    // how a variable of a type reads (the names the sketch uses, a few levels deep)
+    function shape(t, deep, seen) {
+      let name = ""; const chain = seen || new Set();
+      while (t && t.ref) { if (!name && names.has(t.ref)) name = names.get(t.ref); if (chain.has(t.ref)) return ["x", name || "?", 0]; chain.add(t.ref); t = defs.get(t.ref); }
+      if (!t) return ["x", name || "?", 0];
+      if (t.k === "i") return t.size === 1 && (t.ch || /^(char|signed char)$/.test(name)) && name !== "int8_t" ? ["c", name || "char"] : ["i", name || "int", t.size, t.u];
+      if (t.k === "f") return ["f", name || "float", t.size];
+      if (t.k === "b") return ["b", name || "bool"];
+      if (t.k === "e") return ["e", name || "enum", t.size, t.map];
+      if (t.k === "p") { const to = deep < 3 ? shape(t.to, deep + 1, new Set(chain)) : ["x", "?", 0]; return ["p", (to[0] === "a" ? "?" : to[1]) + " *", to[0] === "c" ? 1 : 0]; }
+      if (t.k === "a") return ["a", t.len, deep < 3 ? shape(t.of, deep + 1, new Set(chain)) : ["x", "?", 0]];
+      if (name === "String") return ["S", "String"];
+      if (t.k === "o" || (t.k === "x" && t.f && t.f.length)) return deep < 3 ? ["o", name || "struct", t.size, t.f.slice(0, 24).map(([n, off, ft]) => [n, off, shape(ft, deep + 1, new Set(chain))])] : ["x", name || "struct", t.size];
+      return ["x", name || t.n || "?", t.size || 0];
+    }
+    const plain = n => { const m = /^_Z(\d+)/.exec(n); return m ? n.slice(m[0].length, m[0].length + +m[1]) : n; };
+    // -- the symbols, in the order the compiler wrote them
+    const out = { lines: [], funcs: [], globals: [] }, raw = [];
+    let fn = null, inSketch = false, pending = [], blocks = [], base = 0, next = 0;
+    for (let k = stab.off; k + 12 <= stab.off + stab.size; k += 12) {
+      const strx = v.getUint32(k, true), type = elf[k + 4], desc = v.getUint16(k + 6, true), value = v.getUint32(k + 8, true);
+      if (type === 0) { base = next; next += value; continue; }                                    // a unit's header: its strings start here
+      let str = strx ? cstr(stabstr.off + base + strx) : "";
+      while (str.endsWith("\\") && k + 24 <= stab.off + stab.size) { k += 12; str = str.slice(0, -1) + cstr(stabstr.off + base + v.getUint32(k, true)); }   // a long one goes on in the next
+      if (type === 0x64 || type === 0x84) { inSketch = /(^|\/)sketch\.ino$/.test(str); continue; }
+      if (type === 0x44) { if (fn) { const l = inSketch && !fn.init ? desc : 0; raw.push([fn.a + value, l]); if (l && !fn.l) fn.l = l; } continue; }
+      const c = str.indexOf(":"), name = c < 0 ? "" : str.slice(0, c), kind = c < 0 ? "" : str[c + 1];
+      if (type === 0x24) {
+        if (!str) { if (fn) { fn.e = fn.a + value; fn = null; } continue; }
+        // (init: the start-up code the compiler makes for the globals; no line of the sketch is stopped at in it)
+        fn = { n: plain(name), a: value, e: value, l: 0, vars: [], init: /^_GLOBAL__/.test(name) }; out.funcs.push(fn); pending = []; blocks = []; continue;
+      }
+      if (type === 0xc0) { blocks.push({ vars: pending, lo: value }); pending = []; continue; }
+      if (type === 0xe0) { const b = blocks.pop(); if (b && fn) b.vars.forEach(x => { x.lo = fn.a + b.lo; x.hi = fn.a + value; }); continue; }
+      if (c < 0) continue;
+      if (type === 0x80 && (kind === "t" || kind === "T")) {
+        let i = c + 2; if (str[i] === "t") i++;
+        const m = /^\((\d+),(\d+)\)/.exec(str.slice(i, i + 24));
+        if (m && name && !names.has(m[1] + "," + m[2]) && !/^\._\d+$/.test(name)) names.set(m[1] + "," + m[2], name);
+        typeOf(str, i);
+        // (the definitions inside one that could not be read to its end)
+        const re = /\((\d+),(\d+)\)=/g; let q;
+        while ((q = re.exec(str))) if (!defs.has(q[1] + "," + q[2])) typeOf(str, q.index);
+        continue;
+      }
+      if (kind === "c") continue;                                                                  // a constant: no place in memory
+      const at = c + 1 + (/[A-Za-z]/.test(kind) ? 1 : 0), t = typeOf(str, at);
+      if (type === 0x20) { if (objs.has(name)) out.globals.push({ n: name, at: objs.get(name) - 0x800000, t }); }
+      else if (type === 0x26 || type === 0x28) {
+        if (value < 0x800000) continue;
+        if (kind === "V" && fn) { if (!fn.vars.some(x => x.n === name)) { const x = { n: name, k: "m", at: value - 0x800000, t, lo: fn.a, hi: 0 }; fn.vars.push(x); } }
+        else if (kind !== "V" && !out.globals.some(g => g.n === name)) out.globals.push({ n: name, at: value - 0x800000, t });
+      }
+      else if (fn && (type === 0x40 || type === 0x80 || type === 0xa0)) {
+        const x = { n: name, k: type === 0x40 ? "r" : "y", at: type === 0x40 ? value : value | 0, t, lo: fn.a, hi: 0 };
+        if (name && !/^(this|__)/.test(name) || name === "this") { fn.vars.push(x); if (kind !== "P" && kind !== "p") pending.push(x); }
+      }
+    }
+    out.funcs.forEach(f => f.vars.forEach(x => { if (!x.hi) x.hi = f.e; x.t = shape(x.t, 0); }));
+    out.funcs = out.funcs.filter(f => f.e > f.a && !f.init).sort((a, b) => a.a - b.a); out.funcs.forEach(f => { delete f.init; });
+    out.globals.forEach(g => { g.t = shape(g.t, 0); });
+    out.globals = out.globals.filter(g => g.at >= 0 && g.t[0] !== "x" || (g.t[0] === "x" && g.t[2] > 0));
+    raw.sort((a, b) => a[0] - b[0]);
+    raw.forEach(([a, l], k) => { if (k && raw[k - 1][0] === a) { out.lines[out.lines.length - 1] = l || out.lines[out.lines.length - 1]; return; } out.lines.push(a, l); });
+    return out;
+  }
+
   // the compiler's and the linker's lines → what the Code tab shows
   function diagnostics(log, fns) {
     const out = []; let where = "", pending = "";
@@ -211,7 +347,8 @@
     const as1 = s => env.run("avr-as", [`-mmcu=${t.mcu}`, "-o", "/build/out.o", "/build/out.s"], { "/build/out.s": s }, "/build/out.o");
 
     say({ step: "compile" });
-    const cc = await cc1("/build/sketch.cpp", "sketch.cpp", [], { "/build/sketch.cpp": enc(pre.cpp) });
+    // (-g: the debugger's map of the program; the program's own bytes do not change with it)
+    const cc = await cc1("/build/sketch.cpp", "sketch.cpp", ["-g"], { "/build/sketch.cpp": enc(pre.cpp) });
     log.push(...cc.log);
     const first = diagnostics(cc.log, diag);
     if (cc.code || !cc.out || first.some(e => e.kind === "error")) return fail(first.length ? first : [{ line: 0, col: 0, kind: "error", text: cc.log.slice(-3).join(" ") || "the compiler stopped without a word" }]);
@@ -257,10 +394,11 @@
     log.push(...oc.log);
     if (oc.code || !oc.out) return fail([{ line: 0, col: 0, kind: "error", text: "the program could not be written as a .hex file: " + oc.log.slice(-2).join(" ") }]);
     const res = { ok: true, hex: new TextDecoder().decode(oc.out), flash: sz.flash, ram: sz.ram, flashMax: t.flash, ramMax: t.ram, libs: used.concat(usedX.map(l => l.name)), errors: first.filter(e => e.kind === "warning"), log, upload: t.upload, mcu: t.mcu, sym: symbols(ld.out, ["loop", "setup", "delay"]) };
+    try { res.dbg = debugInfo(ld.out); } catch (e) { res.dbg = null; }
     if (sz.flash > t.flash) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The program is ${sz.flash} bytes and the board holds ${t.flash}: it does not fit` }]; }
     else if (sz.ram > t.ram) { res.ok = false; res.errors = [{ line: 0, col: 0, kind: "error", fit: true, text: `The sketch's variables take ${sz.ram} bytes and the chip has ${t.ram} bytes of memory` }]; }
     return res;
   }
 
-  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, symbols, diagnostics, build, roomy };
+  root.McuBuild = { TARGET, targetOf, blank, functions, prepare, includes, unpack, sizes, symbols, debugInfo, diagnostics, build, roomy };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1192,14 +1192,15 @@ void loop() {
     const exactAsked = c => canExact(c) && McuAvr.wants(c.params);          // what the Simulation runs choice shows
     const exactOf = c => exactAsked(c) && !McuAvr.hold.has(c.id);           // what the next run does
     const hexKey = c => McuAvr.key(c.params.board, String(c.params.code || ""), c.params.libs);
-    const hexFresh = c => !!c.params.hex && c.params.hexFor === hexKey(c);
+    // (dbg: the debugger's map of the program, made with it since 3.317.0; a program without one is built again)
+    const hexFresh = c => !!c.params.hex && c.params.hexFor === hexKey(c) && c.params.dbg !== undefined;
     const EX = { busy: false, failed: new Map(), noTool: false };      // failed: board id → the sketch (hexKey) whose build failed; noTool: the compiler could not be reached
-    // a board with breakpoints runs its sketch in the interpreter (the debugger works there), and so does every
-    // board while the compiler cannot be reached: the built program comes back by itself when the reason has gone
+    // every board runs its sketch in the interpreter while the compiler cannot be reached: the built program comes
+    // back by itself when it can
     function holdSync() {
       if (typeof McuAvr === "undefined") return;
       McuAvr.hold.clear();
-      boards().forEach(b => { if (canExact(b) && (EX.noTool || bpsOf(b.id).length)) McuAvr.hold.add(b.id); });
+      boards().forEach(b => { if (canExact(b) && EX.noTool) McuAvr.hold.add(b.id); });
     }
 
     // ---- the check: the sketch compiled for its board (mcu-sketch.js), and what the last run said ----
@@ -2095,7 +2096,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const builtFor = async c => (buildFresh(c) && BD.resFor === c.id ? BD.res : await runBuild());
     function keepHex(c, res) {
       const k = hexKey(c); if (c.params.hex === res.hex && c.params.hexFor === k) return;
-      c.params.hex = res.hex; c.params.sym = res.sym || {}; c.params.hexFor = k; commit();
+      c.params.hex = res.hex; c.params.sym = res.sym || {}; c.params.dbg = res.dbg || null; c.params.hexFor = k; commit();
     }
     // before a run from this tab: every board in exact mode has the program of its sketch as it is now (built here if not)
     async function exactReady() {
@@ -2130,13 +2131,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // the app's own default leaves no mark in the part; a choice against it does
       const dflt = McuAvr.wants({});
       if (on === dflt) delete c.params.exact; else c.params.exact = on;
-      if (!on) { delete c.params.hex; delete c.params.sym; delete c.params.hexFor; }
+      if (!on) { delete c.params.hex; delete c.params.sym; delete c.params.dbg; delete c.params.hexFor; }
       holdSync();
       commit(); M.stale = !!M.run;
       if (L.on || L.starting) stopLive();
       sync(true);
       if (!on) { setStatus("ok", `${desig(c)} runs its sketch in the interpreter again`); return; }
-      if (!exactOf(c)) { setStatus("ok", bpsOf(c.id).length ? `${desig(c)} runs its built program once its breakpoints are off: with breakpoints the interpreter runs the sketch` : `${desig(c)} runs its built program once the build can run again`); return; }
+      if (!exactOf(c)) { setStatus("ok", `${desig(c)} runs its built program once the build can run again`); return; }
       if (hexFresh(c)) { setStatus("ok", `${desig(c)} runs its built program (exact AVR)`); return; }
       if (await exactReady()) setStatus("ok", `${desig(c)} runs its built program (exact AVR): ${fmtN(BD.res && BD.resFor === c.id ? BD.res.flash : 0)} bytes, built just now`);
       sync(true);
@@ -2672,14 +2673,20 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // ---- the debugger (Run live): breakpoints, pause, steps, the variables ----
     // A live run's sketches are debug builds (mcu-sketch.js): a board's sketch stops at a line, goes on a step at a
     // time, and says what its variables hold. The circuit's time stands while a sketch does.
-    function dbgStops(c) { try { const r = McuSketch.compile(String(c.params.code || ""), boardOf(c), { debug: true }); return r.ok ? r.stops : null; } catch (e) { return null; } }
+    // (a board that runs its built program stops where the compiler says a line starts; before the program is built,
+    // where the interpreter would)
+    function dbgStops(c) {
+      if (exactOf(c) && hexFresh(c) && c.params.dbg && c.params.dbg.lines) { const L = c.params.dbg.lines, out = new Set(); for (let k = 1; k < L.length; k += 2) if (L[k] > 0) out.add(L[k]); return [...out].sort((a, b) => a - b); }
+      return dbgStopsI(c);
+    }
+    function dbgStopsI(c) { try { const r = McuSketch.compile(String(c.params.code || ""), boardOf(c), { debug: true }); return r.ok ? r.stops : null; } catch (e) { return null; } }
     const bpsOf = id => DB.bps.get(id) || [];
     // a breakpoint goes to the first line at or after the asked one where a statement starts (null: there is none)
     const bpSnap = (stops, line) => { if (!stops) return line; const s = stops.find(l => l >= line); return s === undefined ? null : s; };
     function dbgSend(id, cmd) { return L.on || L.starting ? post({ op: "debug", id, cmd }) : Promise.resolve(null); }
     function toggleBp(line) {
       const c = current(); if (!c || !(line > 0)) return;
-      const have = bpsOf(c.id), wasExact = exactOf(c);
+      const have = bpsOf(c.id);
       let to = line, said;
       if (have.includes(line)) { DB.bps.set(c.id, have.filter(l => l !== line)); said = `Breakpoint taken off line ${line}`; }
       else {
@@ -2688,16 +2695,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         if (have.includes(to)) { setStatus("ok", `Line ${to} already has a breakpoint (the next statement after line ${line} starts there)`); return; }
         DB.bps.set(c.id, have.concat(to).sort((a, b) => a - b));
         said = to === line ? `Breakpoint on line ${to}: under Run live the sketch stops before it runs this line` : `Breakpoint on line ${to}, where the next statement starts`;
-      }
-      // the debugger is the interpreter's: a board with breakpoints runs its sketch there, and its program again without them
-      holdSync();
-      const nowExact = exactOf(c);
-      if (wasExact !== nowExact) {
-        M.stale = !!M.run;
-        const live = L.on || L.starting; if (live) stopLive();
-        setStatus("ok", nowExact ? (live ? `Breakpoint taken off line ${line}: Run live again, the board runs its built program` : `Breakpoint taken off line ${line}: the board runs its built program again`)
-          : live ? `Breakpoint on line ${to}: Run live again, the interpreter runs the sketch now so that it can stop there` : `Breakpoint on line ${to}: with a breakpoint the interpreter runs the sketch, not the built program`);
-        sync(true); return;
       }
       setStatus("ok", said);
       if (L.on) dbgSend(c.id, { bps: bpsOf(c.id) });
@@ -2835,9 +2832,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       go.textContent = stopped ? "▶ Continue" : "‖ Pause"; go.dataset.mode = stopped ? "run" : "pause";
       go.title = stopped ? "Let the sketch run on, to the next breakpoint (F8)" : "Stop the sketch where it is, with the circuit's time (F8)";
       const s = $("cd-dbg-status"), run = M.run;
-      const exact = !!c && exactOf(c);
-      bar.querySelectorAll("button").forEach(b => { if (b.id !== "btn-cd-dbg-vars") b.disabled = exact; });
-      const text = !live ? "" : L.starting ? "Starting…" : exact ? (run && run.error ? `The program stopped: ${run.error.msg}` : "Running the built program (exact AVR). To debug, set a breakpoint: the interpreter then runs the sketch and stops there") : run && run.error ? `The sketch stopped with an error at line ${run.error.line}`
+      const text = !live ? "" : L.starting ? "Starting…" : run && run.error && run.exact && !run.error.line ? `The program stopped: ${run.error.msg}` : run && run.error ? `The sketch stopped with an error at line ${run.error.line}`
         : stopped ? `${st.paused ? "Paused" : "Stopped"} at line ${st.line} in ${st.fn}() · ${st.t.toFixed(3)} s`
           : DB.asked === "pause" ? "Pausing…" : st && !st.on ? "The sketch is not running: its board has no supply" : DB.asked && DB.asked !== "run" ? "Running to the step's end…" : "Running";
       if (s.textContent !== text) s.textContent = text;

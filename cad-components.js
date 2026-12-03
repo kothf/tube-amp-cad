@@ -5431,7 +5431,7 @@
         // exact AVR mode (mcu-avr.js): the board runs its built program; stale: the sketch has changed since it was built;
         // auto: without a program of the sketch as it is now, the interpreter runs the sketch (sim-digital.js)
         const avr = typeof McuAvr !== "undefined" && McuAvr.can(B.id) && McuAvr.wants(c.params) && !McuAvr.hold.has(c.id) ? McuAvr : null;
-        const exact = avr ? { exact: true, auto: true, hex: c.params.hex || "", sym: c.params.sym || {}, stale: !!c.params.hex && c.params.hexFor !== avr.key(B.id, String(c.params.code || ""), c.params.libs) } : null;
+        const exact = avr ? { exact: true, auto: true, hex: c.params.hex || "", sym: c.params.sym || {}, dbg: c.params.dbg || null, stale: !!c.params.hex && c.params.hexFor !== avr.key(B.id, String(c.params.code || ""), c.params.libs) } : null;
         out.push({ ...exact, id: c.id, name: c.label || "", kind: "MCU", board: B.id, code: String(c.params.code || ""), nodes: [g, vcc, rst, aref === undefined ? g : aref, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)), has: { reset: wired(G.rst), aref: aref !== undefined && wired("AREF"), aux: (P.aux || []).filter(id => !wired(id)) }, xtal: xt });
       }
     },

@@ -803,7 +803,7 @@ the circuit that was on the sheet.
   updates. The simulation runs that built program, not its own reading of the
   sketch (*Simulation runs: The built program (exact AVR)* in the Code tab, the
   default; *The sketch (interpreter)* is the quicker, less exact way, and stands
-  in while a board has no program yet or has breakpoints): the
+  in while a board has no program yet; the debugger works with both): the
   board's ATmega328P or ATmega2560 (UNO R3, Nano, Pro Mini, Mega 2560, the bare
   chip) is emulated instruction by instruction with
   [avr8js](https://github.com/wokwi/avr8js) (MIT), with its timers, interrupts,
