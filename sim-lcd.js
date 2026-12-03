@@ -133,9 +133,21 @@
       else if (b & 0x01) { s.ddram.fill(0x20); s.ac = 0; s.cg = false; s.shift = 0; s.id = 1; dt = 1.52e-3; }
       s.busy = t + dt;
     }
+    // what it puts on DB7–DB0 while it is read (R/W and E high): the busy flag and the address counter, or the
+    // character at the address. In 4-bit mode the high half first, then the low half
+    s.readByte = (rs, t) => (rs ? (s.cg ? s.cgram[s.ac & 63] : s.ddram[s.ac & 0x7f]) : (t < s.busy ? 0x80 : 0) | (s.ac & 0x7f));
+    s.rdLow = false;
+    s.readOut = (rs, t) => { const b = s.readByte(rs, t); return s.DL ? b : s.rdLow ? (b << 4) & 0xf0 : b & 0xf0; };
     // one bus transfer (E fell): RS, R/W, DB7–DB0 as a byte
     s.bus = (rs, rw, d, t) => {
-      if (rw) return;
+      if (rw) {
+        // a read ends: a character read moves the address on (after its second half in 4-bit mode)
+        s.reads = (s.reads || 0) + 1;
+        const whole = s.DL || s.rdLow; s.rdLow = s.DL ? false : !s.rdLow;
+        if (whole && rs) step(s.id ? 1 : -1);
+        return;
+      }
+      s.rdLow = false;
       if (s.DL) { exec(rs, d, t); return; }
       if (s.nib === null) { s.nib = d >> 4; s.nibRs = rs; return; }
       const b = (s.nib << 4) | (d >> 4); s.nib = null; exec(rs, b, t);
@@ -179,9 +191,11 @@
     const s = { ddram: new Uint8Array(64), gdram: new Uint16Array(64 * 16), lost: 0, writes: 0 };
     s.reset = () => { s.ddram.fill(0x20); s.gdram.fill(0); s.ac = 0; s.hb = 0; s.RE = 0; s.G = 0; s.D = 0; s.C = 0; s.B = 0; s.DL = 1; s.gy = 0; s.gx = 0; s.gstep = 0; s.gw = -1; s.busy = 0; s.nib = null; s.dirty = true; s.cgMode = false; };
     s.reset();
-    function exec(rs, b, t) {
+    // (serial: a byte takes 24 clocks to arrive, and the controller keeps up with a stream at the full clock
+    // rate, as U8g2 sends it at 1 MHz: only a clear, 1.6 ms, still has to be waited for)
+    function exec(rs, b, t, serial) {
       if (t < s.busy) { s.lost++; return; }
-      let dt = 72e-6;
+      let dt = serial ? 0 : 72e-6;
       s.writes++; s.dirty = true;
       if (rs) {
         if (s.RE && s.gstep === 2) {
@@ -214,7 +228,8 @@
       if (s.nib === null) { s.nib = d >> 4; return; }
       const b = (s.nib << 4) | (d >> 4); s.nib = null; exec(rs, b, t);
     };
-    s.byte = (rs, b, t) => exec(rs, b, t);
+    s.byte = (rs, b, t) => exec(rs, b, t, true);
+    s.readOut = (rs, t) => (rs ? 0x20 : (t < s.busy ? 0x80 : 0) | (s.ac & 0x7f));
     const LINE = [0, 32, 16, 48];   // byte offsets of the lines (0x80, 0x90, 0x88, 0x98)
     s.pixel = (x, y) => {
       if (!s.D) return 0;
@@ -473,6 +488,20 @@
       return [(m.vil || 0.3) * lv, (m.vih || 0.7) * lv];
     };
     d.thresholds = vth;
+    // a parallel controller being read (R/W and E high) drives its data pins: a 0 pulls the pin to ground, a 1 to
+    // the supply (d.drives). byte < 0: not read, the pins let go. until: when what it shows changes by time alone
+    // (the busy flag ending), so that the circuit is solved again then (d.wake)
+    d.drives = new Set(); d.wakeAt = Infinity;
+    function drive(byte, mask, until) {
+      let sig = "";
+      if (byte >= 0) for (let k = 0; k < 8; k++) if ((mask >> k) & 1 && keys.includes("D" + k)) sig += ((byte >> k) & 1 ? "+" : "-") + k;
+      d.wakeAt = byte >= 0 && byte & 0x80 ? until : Infinity;
+      if (sig === d.lastPulls) return;
+      d.lastPulls = sig; d.pulls.clear(); d.drives.clear();
+      for (let i = 0; i < sig.length; i += 2) (sig[i] === "+" ? d.drives : d.pulls).add("D" + sig[i + 1]);
+      d.kick = true;
+    }
+    d.wake = () => d.wakeAt;
     // the pins' levels (1, 0, or undefined when not wired / between the thresholds: the last level kept)
     d.sample = (lv, t, vdd) => {
       const on = vdd >= m.vmin * 0.8;
@@ -489,7 +518,9 @@
         if (pull !== d.lastPulls) { d.lastPulls = pull; d.pulls.clear(); if (pull) d.pulls.add(pull); d.kick = true; }
       } else if (hd) {
         if (fall("E")) hd.bus(g("RS") ? 1 : 0, g("RW") ? 1 : 0, byteOf(g), t);
+        drive(g("RW") === 1 && g("E") === 1 ? hd.readOut(g("RS") ? 1 : 0, t) : -1, hd.DL ? 0xff : 0xf0, t < hd.busy ? hd.busy : Infinity);
       } else if (st) {
+        drive(g("PSB") !== 0 && g("RST") !== 0 && g("RW") === 1 && g("E") === 1 ? st.readOut(g("RS") ? 1 : 0, t) : -1, st.DL ? 0xff : 0xf0, t < st.busy ? st.busy : Infinity);
         if (g("RST") === 0) st.reset();
         else if (g("PSB") === 0) {
           // serial: CS (on RS) high, SID (on R/W) read on SCLK (on E) rising

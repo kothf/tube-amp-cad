@@ -6,6 +6,35 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.324.0] - 2026-12-03
+
+Found by field test 37: a live model wrote 56 sketches for the chips, displays and sensors, each in a style a real
+sketch may use, and every one was run in the circuit and checked against what the real part does.
+
+### Added
+- **DS18B20: alarm search.** The alarm flag follows the last conversion against TH and TL, and the alarm search
+  (0xEC, `sensors.hasAlarm()`) finds the sensor only while it is set.
+- **ADS1115: the ALRT pin.** As *conversion ready* it pulses low for 8 µs after each conversion in the continuous
+  mode and stays low after a single shot; as a comparator it works in the traditional and the window mode, latched
+  or not, after 1, 2 or 4 conversions, in either polarity. Open drain: give it a pull-up.
+- **Character LCDs can be read.** With RW wired to a pin (not to ground) a sketch reads the busy flag and the address
+  counter, and reads the display's memory back; the module drives the data lines for it.
+- **MCP4725: the stored value and the general call.** `setVoltage(code, true)` keeps the power-up value, and the
+  I²C general call (reset 0x06, wake-up 0x09) brings the output back to it.
+- **Built programs: input capture, the T1 counter, the analogue comparator.** Timer 1's capture input (pin 8 on an
+  Uno; the capture pins of a Leonardo and a Mega) stamps edges with the counter and calls `ISR(TIMER1_CAPT_vect)`;
+  the timer counts pulses from its T1 pin; the ATmega328P's comparator (`ACSR`, `ISR(ANALOG_COMP_vect)`, the 1.1 V
+  reference, the ADC multiplexer, `ACIC`) looks at the circuit's voltages.
+
+### Fixed
+- **Short pulses on a pin of a board that runs its built program.** The pins were taken at the start of each slice
+  of the program, so one in five of an ADS1115's 8 µs ready pulses never reached the interrupt. The pins are now
+  taken at every step of the circuit while something listens.
+- **ST7920 over hardware SPI.** U8g2 sends a whole frame at 1 MHz without a pause; the display dropped the bytes
+  that came within 72 µs of the last one, which is right for the parallel bus only. The picture is whole now.
+- **Sleep woken by a low level woke again at once.** After `detachInterrupt()` in the routine the request stayed
+  pending and fired the moment the interrupt was attached again, with the button long released.
+
 ## [3.323.1] - 2026-12-03
 
 ### Fixed

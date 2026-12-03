@@ -486,6 +486,7 @@
     function busLevel(m, p, virt) {
       if (p.node < 0) return p.mode === PU ? ONE : p.mode === PD ? ZERO : UNK;
       if (virt && sim.pulledLow && sim.pulledLow(p.node)) return ZERO;
+      if (virt && sim.drivenHigh && sim.drivenHigh(p.node)) return ONE;
       if (virt && p.mode === PU) return ONE;
       const vcc = mcuVcc(m), u = vcc > 0.5 ? (xv(p.node) - xv(m.e.nodes[0])) / vcc : 0.5, el = m.board.elec;
       return u >= el.vih ? ONE : u <= el.vil ? ZERO : p.rv[p.rv.length - 1];
@@ -559,6 +560,7 @@
       const p = m.pins.get(key), vcc = mcuVcc(m);
       const virt = sim.steady || m.burst;
       if (p.node >= 0 && virt && sim.pulledLow && sim.pulledLow(p.node)) return 0;
+      if (p.node >= 0 && virt && sim.drivenHigh && sim.drivenHigh(p.node)) return vcc;
       if (p.node >= 0 && virt && p.mode === PU) return vcc;
       if (p.node >= 0) return xv(p.node) - xv(m.e.nodes[0]);
       // a pin with no wire: its own drive, a pull resistor, or nothing (it reads 0 here; a real open pin floats)
@@ -1074,11 +1076,15 @@
     // is a node pulled low by a display's ACK
     const pulledLow = (node, but) => { for (const d of disps.values()) if (d !== but) for (const k of d.pulls) if (d.nodeOf.get(k) === node) return true; for (const m of mcus.values()) if (m.i2cPull === node && m !== but) return true; return false; };
     sim.pulledLow = pulledLow;
+    // is a node driven high by a display being read (its data pins, sim-lcd.js)
+    const drivenHigh = node => { for (const d of disps.values()) if (d.drives && d.drives.size) for (const k of d.drives) if (d.nodeOf.get(k) === node) return true; return false; };
+    sim.drivenHigh = drivenHigh;
     // a node's level as the sketch's pins drive it (the operating point's run): an output its level,
     // an ACK low, a pull-up high, otherwise the analogue solution read against the thresholds
     // (but: the chip that asks does not count its own pull, so it still sees the master under it)
     function virtualLevel(node, gnd, th, but) {
       if (pulledLow(node, but)) return 0;
+      if (drivenHigh(node)) return 1;
       let pu = false;
       for (const m of mcus.values()) for (const p of m.pins.values()) if (p.node === node) { if (p.mode === OUT || p.mode === DACM) return p.target >= 0.5 ? 1 : 0; if (p.mode === PU) pu = true; }
       if (pu) return 1;
@@ -1092,6 +1098,7 @@
       if (d.tMax !== undefined && t < d.tMax) t = d.tMax;
       d.tMax = t;
       // a chip's pulls that end by time alone (a 1-Wire slot, a presence pulse)
+      d.virtual = !!virtual;
       if (d.tick) d.tick(t);
       const vdd = dispVdd(d), th = d.thresholds(vdd), lv = {}, gnd = d.e.nodes[0], rev = d.rev;
       d.nodeOf.forEach((node, k) => {
@@ -1117,10 +1124,10 @@
       for (let n = 0; n < 16; n++) {
         let te = Infinity; disps.forEach(d => { if (d.nextEvent) te = Math.min(te, d.nextEvent()); });
         if (!(te < T)) break;
-        disps.forEach(d => { if (d.tick) d.tick(te); }); disps.forEach(d => { if (d.tick) dispSample(d, te, true); });
+        disps.forEach(d => { if (d.tick) { d.virtual = true; d.tick(te); } }); disps.forEach(d => { if (d.tick) dispSample(d, te, true); });
         if (!sim.steady) mcus.forEach(m => { if (m.burst && m.run && m.bus.length) busNote(m, te, true); });
       }
-      disps.forEach(d => { if (d.tick) d.tick(T); });
+      disps.forEach(d => { if (d.tick) { d.virtual = true; d.tick(T); } });
     };
     // a board as another board's I2C device (its built program, Wire.begin(address)): it follows the transfer on its
     // SDA and SCL pins edge by edge, as a bus chip does, and its program answers (mcu-avr.js i2c)
@@ -1165,6 +1172,8 @@
     };
     // the module's stamp: the ACKs pulling pins low, the supply current as a conductance
     sim.dispStamp = id => { const d = disps.get(id), keys = d.e.keys || [], g = new Float64Array(keys.length + 1); keys.forEach((k, j) => { if (d.pulls.has(k)) g[j] = G_PULL; }); g[keys.length] = d.gSupply; return g; };
+    // the data pins a display drives high while it is read: a conductance to its supply at each (null: none)
+    sim.dispHigh = id => { const d = disps.get(id); if (!d || !d.drives || !d.drives.size) return null; return (d.e.keys || []).map(k => (d.drives.has(k) ? G_PULL : 0)); };
     // a chip's own stamps (sim-chips.js): [kind, positions in the element's nodes…, value]
     sim.chipStamp = id => {
       const d = disps.get(id); if (!d || !d.stamps) return null;
@@ -1263,6 +1272,8 @@
       for (const o of pending) if (o.pend.length && o.pend[0].t < m) m = o.pend[0].t;
       for (const d of devs) if (d.wake < m) m = d.wake;
       for (const d of dacs.values()) { const e = dacEnd(d); if (e > t + eps(t) && e < m) m = e; }
+      // a chip's own clock (an ADC's ready pulse, a display's busy flag ending)
+      for (const d of disps.values()) if (d.wake) { const e = d.wake(); if (e > t + eps(t) && e < m) m = e; }
       // a board's output still on its edge: the edge's end
       mcus.forEach(u => u.pins.forEach(p => { if (p.node >= 0 && p.s0 !== p.target) { const e = p.t0 + u.board.elec.edge; if (e > t + eps(t) && e < m) m = e; } }));
       return m;

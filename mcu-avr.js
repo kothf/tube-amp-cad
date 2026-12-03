@@ -204,6 +204,20 @@
         put(p, s);
       }
     }
+    // A low-level interrupt (INTn with ISC 00) has no flag of its own on the chip: it asks for as long as the pin is
+    // low. avr8js keeps its flag when the interrupt is switched off while the pin is still low (detachInterrupt() in
+    // the handler, the usual way to wake from sleep), and the next attachInterrupt() then fired at once with the pin
+    // high. The flag is dropped whenever the mask is written; avr8js sets it again if the pin is low then.
+    {
+      const ext = []; Object.values(chip.ports).forEach(c => (c.externalInterrupts || []).forEach(x => { if (x) ext.push(x); }));
+      [...new Set(ext.map(x => x.EIMSK))].forEach(reg => {
+        const h = cpu.writeHooks[reg]; if (!h) return;
+        cpu.writeHooks[reg] = (val, o, a, m) => { ext.forEach(x => { if (x.EIMSK === reg && ((data[x.EICR] >> x.iscOffset) & 3) === 0) data[x.EIFR] &= ~(1 << x.index); }); return h(val, o, a, m); };
+      });
+    }
+    // (edgeAt: the circuit's time of this look, in cycles, when the program has run ahead of it: poll())
+    let edgeAt = -1;
+    const analogue = [], listeners = [];   // the comparator's look at its inputs; what needs every edge of the circuit
     function inputs() {
       freshAt = cpu.cycles;
       for (const p of pins) {
@@ -211,6 +225,7 @@
         const lv = host.read(p.key, true);
         if (lv !== p.in) { p.in = lv; p.port.setPin(p.bit, !!lv); if (p.seen) p.seen(lv); }
       }
+      for (const f of analogue) f();
     }
 
     // ---- timers, the watchdog, the EEPROM ----
@@ -227,6 +242,43 @@
       };
       return tm;
     });
+    // ---- what avr8js leaves out: a 16-bit timer's input capture (ICPn), and below the ATmega328P's comparator ----
+    // An edge on the capture pin copies the counter to ICRn and sets ICFn (its interrupt when ICIEn is set). The
+    // program runs in slices and may be ahead of the circuit: the value captured is the counter's at the circuit's
+    // moment, not at the slice's. While the capture interrupt is on, or a timer is clocked from its pin, the pins
+    // are taken at every step of the circuit (run.fast, poll).
+    const m328 = !chip.tiny && !chip.usb && chip.flash === 0x8000;
+    const caps = new Map();
+    chip.timers.forEach((c, i) => {
+      const tm = tms[i];
+      if (c.externalClockPort) { const p = byPort.get(c.externalClockPort * 8 + c.externalClockPin); if (p) listeners.push(() => (data[c.TCCRB] & 6) === 6 && !!host.wired && host.wired(p.key)); }
+      if (c.bits !== 16 || !c.captureInterrupt || chip.tiny) return;
+      const at = { 0x81: m328 ? [0x25, 0] : chip.usb ? [0x2b, 4] : null, 0x91: chip.usb ? [0x28, 7] : null, 0xa1: [0x10b, 0], 0x121: [0x10b, 1] }[c.TCCRB];
+      const p = at ? byPort.get(at[0] * 8 + at[1]) : null;
+      const IC = { address: c.captureInterrupt, flagRegister: c.TIFR, flagMask: 0x20, enableRegister: c.TIMSK, enableMask: 0x20 };
+      const h1 = cpu.writeHooks[c.TIFR], h2 = cpu.writeHooks[c.TIMSK];
+      cpu.writeHooks[c.TIFR] = (val, o, a, m) => { const r = h1(val, o, a, m); cpu.clearInterruptByFlag(IC, val); return r; };
+      cpu.writeHooks[c.TIMSK] = (val, o, a, m) => { const r = h2(val, o, a, m); cpu.updateInterruptEnable(IC, val); return r; };
+      const cap = {
+        on: () => (data[c.TIMSK] & 0x20) !== 0 && (data[c.TCCRB] & 7) !== 0,
+        // lv: the level the input went to; taken when it is the edge ICESn asks for
+        edge(lv) {
+          if (((data[c.TCCRB] >> 6) & 1) !== (lv ? 1 : 0) || !(data[c.TCCRB] & 7)) return;
+          tm.count(false);
+          let n = tm.tcnt;
+          if (tm.divider && edgeAt >= 0 && cpu.cycles > edgeAt) n = (n - Math.round((cpu.cycles - edgeAt) / tm.divider)) & 0xffff;
+          data[c.ICR] = n & 255; data[c.ICR + 1] = (n >> 8) & 255;
+          cpu.setInterruptFlag(IC);
+        }
+      };
+      caps.set(c.TCCRB, cap);
+      if (p) {
+        const was = p.seen;
+        // (ACIC: the comparator, not the pin, is timer 1's capture input)
+        p.seen = lv => { if (was) was(lv); if (!(m328 && c.TCCRB === 0x81 && (data[0x50] & 4))) cap.edge(lv); };
+        listeners.push(() => cap.on() && !!host.wired && host.wired(p.key));
+      }
+    });
     const wdt = new A.AVRWatchdog(cpu, chip.wdt, clock);
     // (ATtiny85: only switching the watchdog off needs the timed sequence; its time-out is set by a plain write)
     if (chip.tiny) { const W = chip.wdt.WDTCSR, h = cpu.writeHooks[W]; cpu.writeHooks[W] = (v, o, x, m) => { if ((v & 0x18) !== 0x18 && !((o & 8) && !(v & 8))) wdt.changeEnabledCycles = cpu.cycles + 4; return h(v, o, x, m); }; }
@@ -238,6 +290,36 @@
 
     // ---- the converter: the circuit comes to the time the conversion starts, then the pin is sampled ----
     const adc = new A.AVRADC(cpu, chip.adc), adcKey = new Map(board.pins.filter(p => p.adc !== undefined).map(p => [p.adc, p.key]));
+    // ---- the ATmega328P's analogue comparator: AIN0 (D6, or the 1.1 V reference with ACBG) against AIN1 (D7, or an
+    //      analogue input with ACME while the converter is off). Its output ACO, its interrupt on a toggle, a fall or
+    //      a rise, and with ACIC it is timer 1's capture input. Looked at whenever the pins are taken.
+    if (m328) {
+      const ACSR = 0x50, AC = { address: 23 * 2, flagRegister: ACSR, flagMask: 0x10, enableRegister: ACSR, enableMask: 8 };
+      const pos = byPort.get(0x2b * 8 + 6), neg = byPort.get(0x2b * 8 + 7), t1 = caps.get(0x81);
+      let aco = 0, used = false;   // pins nobody asked about are not looked at: an open D6 would be reported as read
+      const level = () => {
+        const vp = data[ACSR] & 0x40 ? 1.1 : pos ? host.volts(pos.key) : 0;
+        const mux = (data[0x7b] & 0x40) && !(data[0x7a] & 0x80) ? adcKey.get(data[0x7c] & 7) : null;
+        const vn = mux ? host.volts(mux) : neg ? host.volts(neg.key) : 0;
+        return vp > vn ? 1 : 0;
+      };
+      analogue.push(() => {
+        if (!used || (data[ACSR] & 0x80)) return;
+        const o = level(); if (o === aco) return;
+        aco = o;
+        const is = data[ACSR] & 3;
+        if (is === 0 || (is === 2 && !o) || (is === 3 && o)) cpu.setInterruptFlag(AC);
+        if ((data[ACSR] & 4) && t1) t1.edge(o);
+      });
+      cpu.readHooks[ACSR] = () => { if (!used) { used = true; if (!(data[ACSR] & 0x80)) aco = level(); } return (data[ACSR] & 0xdf) | (aco << 5); };
+      cpu.writeHooks[ACSR] = val => {
+        data[ACSR] = (val & 0xcf) | (data[ACSR] & 0x10); cpu.clearInterruptByFlag(AC, val); cpu.updateInterruptEnable(AC, val);
+        used = true;
+        if (!(val & 0x80)) aco = level();
+        return true;
+      };
+      listeners.push(() => (data[ACSR] & 0x88) === 8 || ((data[ACSR] & 0x84) === 4 && !!t1 && t1.on()));
+    }
     let adcWait = null;
     function sample(input) {
       const T = A.ADCMuxInputType, R = A.ADCReference, ch = k => (adcKey.has(k) ? host.volts(adcKey.get(k)) : 0);
@@ -1001,7 +1083,7 @@
       get loops() { return Math.max(0, entries - 1); },
       get setupDone() { return entries > 0; },
       get active() { return act; },
-      get fast() { return IRQ.some(q => (data[q[0]] & q[1]) !== 0) || (!!tinySerial && tinySerial.listens()); },
+      get fast() { return IRQ.some(q => (data[q[0]] & q[1]) !== 0) || (!!tinySerial && tinySerial.listens()) || listeners.some(f => f()); },
       get power() { return asleep < 0 ? null : { mode: SLEEP[asleep] || "idle", wdt: wdt.enabled, bod: true, adc: (data[ADCSRA] & 0x80) !== 0, timed: wdt.enabled || asleep === 0 }; },
       port: n => ports[n] || null,
       // the chip as another board's I2C device (null: its port cannot be one)
@@ -1025,9 +1107,12 @@
         po.pump();
         return asleep >= 0;
       },
-      // the chip asleep: a pin's edge may wake it
+      // the chip asleep: a pin's edge may wake it. Awake with a pin's interrupt on: the pins are taken at every
+      // step of the circuit, so that a pulse shorter than the program's slice (an ADC's 8 µs ready pulse) still
+      // sets its interrupt flag
       poll(t) {
-        if (asleep < 0 || run.error || run.reset || run.halted) return false;
+        if (run.error || run.reset || run.halted) return false;
+        if (asleep < 0) { if (!steady && !inBurst && run.fast) { edgeAt = Math.floor(t * F); inputs(); edgeAt = -1; } return false; }
         const c = Math.floor(t * F); if (cpu.cycles < c) cpu.cycles = c;
         inputs();
         return cpu.interruptsEnabled && cpu.nextInterrupt >= 0;
