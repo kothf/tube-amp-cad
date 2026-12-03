@@ -268,3 +268,42 @@ test("a board that stays on its port (already in the bootloader) is used as it i
   const p = await F.bootPort(late.serial, late.sketch, Object.assign({ pick: () => new Promise(r => setTimeout(() => r(late.boot), 550)) }, QUICK));
   assert.equal(p, late.boot); assert.ok(Date.now() - t0 >= 500);          // the port list was open past the 400 ms: its time is the user's
 });
+
+// ---- which board is on the port ----
+test("the port's USB ids name a board with its own USB chip, and only the bridge of a clone", () => {
+  assert.deepEqual(F.usbBoard({ usbVendorId: 0x2341, usbProductId: 0x0043 }), { id: "2341:0043", name: "Arduino UNO R3", boards: ["uno"], bridge: false });
+  assert.deepEqual(F.usbBoard({ usbVendorId: 0x2a03, usbProductId: 0x0042 }).boards, ["mega"]);
+  assert.deepEqual(F.usbBoard({ usbVendorId: 0x2341, usbProductId: 0x8036 }).boards, ["leonardo"]);
+  const ch = F.usbBoard({ usbVendorId: 0x1a86, usbProductId: 0x7523 });
+  assert.ok(ch.bridge && ch.boards === null && /CH340/.test(ch.name));
+  assert.ok(F.usbBoard({ usbVendorId: 0x10c4, usbProductId: 0xea60 }).bridge && F.usbBoard({ usbVendorId: 0x0403, usbProductId: 0x6001 }).bridge);
+  assert.deepEqual(F.usbBoard({ usbVendorId: 0x303a, usbProductId: 0x1001 }).boards, [], "an ESP32 is none of the boards this uploads to");
+  assert.equal(F.usbBoard({}), null); assert.equal(F.usbBoard(null), null);
+  assert.equal(F.usbBoard({ usbVendorId: 0x1234, usbProductId: 1 }).boards, null, "an unknown device is not judged");
+});
+
+test("a chip's signature names the chip and the boards that carry it", () => {
+  assert.deepEqual(F.chipOf([0x1e, 0x95, 0x0f]), { name: "ATmega328P", boards: ["uno", "nano", "promini5", "promini3"], sig: "1e 95 0f" });
+  assert.deepEqual(F.chipOf([0x1e, 0x98, 0x01]).boards, ["mega"]);
+  assert.equal(F.chipOf([0x1e, 0x00, 0x00]).name, "");
+});
+
+// a Web Serial port in front of the board above, whose bootloader listens at one speed only
+const serialOf = (b, speed) => {
+  let baud = 0;
+  return { opens: [], async open(o) { baud = o.baudRate; this.opens.push(baud); }, async close() {}, async setSignals(s) { if (baud === speed) await b.port.signals({ dtr: s.dataTerminalReady }); },
+    readable: { getReader: () => { let off = false; return { async read() { for (;;) { if (off) return { done: true }; try { return { value: await b.port.read(1, 15), done: false }; } catch (e) { /* nothing yet */ } } }, async cancel() { off = true; }, releaseLock() {} }; } },
+    writable: { getWriter: () => ({ async write(x) { if (baud === speed) await b.port.write(x); }, releaseLock() {} }) } };
+};
+
+test("a board that did not answer is asked at the other bootloaders' speeds, and its chip read", async () => {
+  // the sheet said UNO (115200): on the port is a Nano with the old bootloader
+  const old = serialOf(board(), 57600), got = await F.probe(old, { proto: "stk500", baud: 115200 }, FAST);
+  assert.equal(got.proto, "stk500"); assert.equal(got.baud, 57600); assert.equal(got.chip.name, "ATmega328P");
+  assert.ok(!old.opens.includes(115200), "the speed the upload tried is not tried again");
+  // the sheet said Mega (STK500v2): on the port is a UNO
+  const uno = await F.probe(serialOf(board(), 115200), { proto: "stk500v2", baud: 115200 }, FAST);
+  assert.equal(uno.baud, 115200); assert.deepEqual(uno.sig, [0x1e, 0x95, 0x0f]);
+  // nobody there
+  assert.equal(await F.probe(serialOf(board({ deaf: true }), 115200), { proto: "stk500", baud: 115200 }, FAST), null);
+});

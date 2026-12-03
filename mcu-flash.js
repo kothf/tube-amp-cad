@@ -95,7 +95,7 @@
     }
     if (!synced) throw new FlashError("The board does not answer: no bootloader at this speed on this port", "nosync");
     const sig = await cmd(port, [STK.READ_SIGN], 3, o.wait);
-    if (sig.some((x, i) => x !== chip.sig[i])) throw new FlashError(`The chip on the port says ${hex2(sig)}; ${/^[AEIOU]/.test(chip.name) ? "an" : "a"} ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature");
+    sameChip(sig, chip);
     await cmd(port, [STK.ENTER], 0, o.wait);
     const load = a => cmd(port, [STK.LOAD_ADDR, (a >> 1) & 255, (a >> 9) & 255], 0, o.wait);   // the address counts words
     for (let i = 0; i < pg.length; i++) {
@@ -112,13 +112,13 @@
     }
     await cmd(port, [STK.LEAVE], 0, o.wait);
     say({ step: "done", bytes: image.size, pages: pg.length });
-    return { bytes: image.size, pages: pg.length };
+    return { bytes: image.size, pages: pg.length, sig: Array.from(sig) };
   }
 
   const isTimeout = e => e instanceof FlashError || (e && e.name === "TimeoutError");
   const verifyErr = (addr, got, want) => new FlashError(`The board read back another byte at 0x${addr.toString(16)} than was written (0x${got.toString(16)} for 0x${want.toString(16)})`, "verify");
   const fits = (image, chip) => { const top = image.start + image.size; if (top > chip.flash) throw new FlashError(`The program is ${top} bytes and the ${chip.name} holds ${chip.flash}: it does not fit`, "size"); };
-  const sameChip = (sig, chip) => { if (sig.some((x, i) => x !== chip.sig[i])) throw new FlashError(`The chip on the port says ${hex2(sig)}; ${/^[AEIOU]/.test(chip.name) ? "an" : "a"} ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature"); };
+  function sameChip(sig, chip) { if (sig.some((x, i) => x !== chip.sig[i])) { const e = new FlashError(`The chip on the port says ${hex2(sig)}; ${/^[AEIOU]/.test(chip.name) ? "an" : "a"} ${chip.name} says ${hex2(chip.sig)}. Another board is chosen on the sheet than is plugged in`, "signature"); e.sig = Array.from(sig); throw e; } }
 
   /* ---- STK500v2, as the Mega 2560's bootloader (stk500boot.c) speaks it ----
      A message: 1B, sequence number, length (2 bytes, high first), 0E, the body, the XOR of all before. The answer
@@ -188,7 +188,7 @@
     }
     await cmd([V2.LEAVE, 1, 1]);
     say({ step: "done", bytes: image.size, pages: pg.length });
-    return { bytes: image.size, pages: pg.length };
+    return { bytes: image.size, pages: pg.length, sig: Array.from(sig) };
   }
 
   /* ---- AVR109, as the Leonardo's and the Micro's bootloader (Caterina) speaks it ----
@@ -227,7 +227,7 @@
     await done([ch("L")], "to finish");
     await done([ch("E")], "to start the sketch");
     say({ step: "done", bytes: image.size, pages: pg.length });
-    return { bytes: image.size, pages: pg.length };
+    return { bytes: image.size, pages: pg.length, sig: Array.from(sig) };
   }
 
   // The Leonardo's sketch watches its USB port: opened at 1200 baud and closed, the board restarts into its bootloader
@@ -235,6 +235,58 @@
     await serialPort.open({ baudRate: 1200 });
     try { await serialPort.setSignals({ dataTerminalReady: false }); } catch (e) { /* some drivers have no such line */ }
     await serialPort.close();
+  }
+
+  /* ---- which board is on the port ----
+     Two things tell: the USB ids of the port (a board with its own USB chip names itself; a clone's USB bridge
+     names only the bridge) and the chip's signature, which the bootloader gives. */
+  // signature → the chip and the boards of the sheet (mcu-boards.js ids) that carry it
+  const SIGS = { "1e950f": ["ATmega328P", ["uno", "nano", "promini5", "promini3"]], "1e9514": ["ATmega328", ["uno", "nano", "promini5", "promini3"]], "1e9516": ["ATmega328PB", []],
+    "1e9406": ["ATmega168", []], "1e940b": ["ATmega168P", []], "1e9801": ["ATmega2560", ["mega"]], "1e9703": ["ATmega1280", []], "1e9587": ["ATmega32U4", ["leonardo", "micro"]] };
+  const sigKey = sig => Array.from(sig, x => x.toString(16).padStart(2, "0")).join("");
+  const chipOf = sig => { const q = SIGS[sigKey(sig)]; return q ? { name: q[0], boards: q[1], sig: hex2(sig) } : { name: "", boards: [], sig: hex2(sig) }; };
+  // USB vendor:product → the board (boards: the sheet's ids it can be), or a USB-serial bridge (boards: null, any board may sit behind)
+  const ARD = { "0043": ["Arduino UNO R3", ["uno"]], "0001": ["Arduino UNO", ["uno"]], "0243": ["Arduino UNO R3", ["uno"]], "0042": ["Arduino Mega 2560 R3", ["mega"]], "0010": ["Arduino Mega 2560", ["mega"]], "0242": ["Arduino Mega 2560 R3", ["mega"]],
+    "8036": ["Arduino Leonardo", ["leonardo"]], "0036": ["Arduino Leonardo (bootloader)", ["leonardo"]], "8037": ["Arduino Micro", ["micro"]], "0037": ["Arduino Micro (bootloader)", ["micro"]],
+    "0058": ["Arduino Nano Every", []], "0069": ["Arduino UNO R4 Minima", []], "1002": ["Arduino UNO R4 WiFi", []], "003d": ["Arduino Due", []], "804d": ["Arduino Zero", []] };
+  const BRIDGE = { "1a86:7523": "CH340", "1a86:5523": "CH341", "1a86:55d4": "CH9102", "10c4:ea60": "CP210x", "0403:6001": "FT232R", "0403:6015": "FT231X", "067b:2303": "PL2303" };
+  function usbBoard(info) {
+    if (!info || info.usbVendorId === undefined) return null;
+    const h = x => (x || 0).toString(16).padStart(4, "0"), v = h(info.usbVendorId), p = h(info.usbProductId), id = `${v}:${p}`;
+    if (v === "2341" || v === "2a03") { const q = ARD[p]; return q ? { id, name: q[0], boards: q[1], bridge: false } : { id, name: "an Arduino board", boards: null, bridge: false }; }
+    if (BRIDGE[id]) return { id, name: `${BRIDGE[id]} USB-serial bridge`, boards: null, bridge: true };
+    if (v === "303a") return { id, name: "an Espressif (ESP32) board", boards: [], bridge: false };
+    if (v === "2e8a") return { id, name: "a Raspberry Pi Pico", boards: [], bridge: false };
+    return { id, name: "", boards: null, bridge: false };
+  }
+  /* Ask a board behind a USB-serial bridge what it is, when the upload got no answer: the bootloaders of the
+     other boards are tried in turn (reset, sync, signature, leave). serialPort is closed here; tried = what the
+     upload itself asked, { proto, baud }. Gives { proto, baud, sig, chip } or null. */
+  async function probe(serialPort, tried, opts) {
+    const o = opts || {}, ways = [["stk500", 115200], ["stk500", 57600], ["stk500v2", 115200]].filter(w => !(tried && w[0] === tried.proto && w[1] === tried.baud));
+    for (const [proto, baud] of ways) {
+      let p = null;
+      try {
+        p = await open(serialPort, baud);
+        await p.signals({ dtr: false, rts: false }); await sleep(o.resetMs ?? 250);
+        await p.signals({ dtr: true, rts: true }); await sleep(o.bootMs ?? 60);
+        let sig = null;
+        if (proto === "stk500") {
+          for (let i = 0; i < (o.tries ?? 5) && !sig; i++) { await p.flush(); try { await cmd(p, [STK.GET_SYNC], 0, o.syncMs ?? 250); sig = Array.from(await cmd(p, [STK.READ_SIGN], 3, o.wait)); await cmd(p, [STK.LEAVE], 0, o.wait).catch(() => {}); } catch (e) { if (!isTimeout(e)) throw e; sig = null; } }
+        } else {
+          let seq = 0;
+          const c2 = async (body, ms) => { seq = (seq + 1) & 255; await p.write(v2frame(seq, body)); const a = await v2recv(p, seq, ms || o.wait || 1000); if (a[0] !== body[0] || a[1] !== 0) throw new FlashError("refused", "sync"); return a; };
+          for (let i = 0; i < (o.tries ?? 5) && !sig; i++) {
+            await p.flush(); seq = 0;
+            try { await c2([V2.SIGN_ON], o.syncMs ?? 300); sig = []; for (let k = 0; k < 3; k++) { let a; try { a = (await c2([V2.READ_SIGN, 4, 0x30, 0, k, 0]))[2]; } catch (e) { if (!(e instanceof FlashError)) throw e; a = (await c2([V2.SPI_MULTI, 4, 4, 0, 0x30, 0, k, 0]))[5]; } sig.push(a); } await c2([V2.LEAVE, 1, 1]).catch(() => {}); }
+            catch (e) { if (!isTimeout(e)) throw e; sig = null; }
+          }
+        }
+        if (sig && sig[0] === 0x1e) return { proto, baud, sig, chip: chipOf(sig) };
+      } catch (e) { /* this way gave nothing: the next one */ }
+      finally { if (p) await p.close(); }
+    }
+    return null;
   }
 
   /* From the port of the running sketch to the port of the bootloader. The bootloader is another USB device, so
@@ -292,5 +344,5 @@
     };
   }
 
-  root.McuFlash = { CHIPS, FlashError, parseHex, pages, stk500, stk500v2, avr109, touch, bootPort, open, STK, V2 };
+  root.McuFlash = { CHIPS, FlashError, parseHex, pages, stk500, stk500v2, avr109, touch, bootPort, open, STK, V2, chipOf, usbBoard, probe };
 })(typeof window !== "undefined" ? window : globalThis);

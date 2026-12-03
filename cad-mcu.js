@@ -2162,9 +2162,36 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([res.hex], { type: "text/plain" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       BD.up = { ok: `Saved ${name}` }; showBuild();
     }
+    // ---- the board on the USB port, shown before Upload is pressed ----
+    // A browser shows a page only the ports the user has chosen for it once; those it keeps, and they are listed
+    // here whenever they are plugged in. The window that holds the panel asks (it may be the panel's own window).
+    const serialNow = () => { const b = $("btn-cd-bd-up"); return ((((b && b.ownerDocument) || document).defaultView || window).navigator || navigator).serial || navigator.serial || null; };
+    const PORT_CHIP = new WeakMap();      // port → the chip its bootloader named (a clone's bridge does not say)
+    async function knownPort() {
+      const sr = serialNow(); if (!sr || !sr.getPorts) return null;
+      let l = []; try { l = await sr.getPorts(); } catch (e) { return null; }
+      return BD.port && l.includes(BD.port) ? BD.port : l.length === 1 ? l[0] : null;
+    }
+    async function showPort() {
+      const b = $("btn-cd-port"); if (!b) return;
+      const sr = serialNow(), c = current(); if (!sr || !sr.getPorts || !c || !McuBuild.targetOf(c.params.board)) { b.hidden = true; return; }
+      const port = await knownPort(); b.hidden = false; b.classList.remove("warn");
+      if (!port) { b.textContent = "Port…"; b.title = "No board is known on a USB port. Choose the board's port once, here or with Upload…: the browser remembers it, and the board is named here whenever it is plugged in"; return; }
+      let usb = null; try { usb = McuFlash.usbBoard(port.getInfo ? port.getInfo() : null); } catch (e) { usb = null; }
+      const B = boardOf(c), chip = PORT_CHIP.get(port) || "", name = [usb && usb.name ? usb.name.replace(/^an? /, "") : "a serial port", chip].filter(Boolean).join(", ");
+      const other = usb && usb.boards && !usb.boards.includes(c.params.board) || !!chip && !!B.chip && chip !== B.chip;
+      b.textContent = `On USB: ${name}${other ? ` (the sheet has the ${B.short || B.name})` : ""}`; b.classList.toggle("warn", !!other);
+      b.title = `${other ? "Another board is plugged in than the one on the sheet. " : ""}Upload… writes to this port${usb && usb.id ? ` (USB ${usb.id})` : ""}. ${usb && usb.bridge && !chip ? "A clone's USB bridge does not say which board it is: the first upload reads the chip. " : ""}Press to choose another port`;
+    }
+    async function choosePort() {
+      const sr = serialNow(); if (!sr) return;
+      try { BD.port = await sr.requestPort(); } catch (e) { /* the list was closed */ }
+      showPort();
+    }
     async function upload() {
       const c = current(); if (!c || (BD.up && BD.up.busy && !BD.pick)) return;
       // what Upload says sits right under its button, and both are brought into view: the question for a port needs the two
+      const nmOf = b => b.short || b.name;
       const B = boardOf(c), say = up => { BD.up = up; showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
       if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
       // the panel may be in a window of its own: the port is asked for by the window the click was in
@@ -2177,12 +2204,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       // a click while the Leonardo waits in its bootloader: the browser's port list, for the bootloader's port
       if (BD.pick) { const give = BD.pick; serial.requestPort().then(p => give(p), () => {}); return; }
       // one press builds and uploads: the port is asked for first, while the browser still counts the click (a build can take longer than that)
-      let port;
-      try { port = await serial.requestPort(); }
+      // the port the browser already knows for this page is taken as it is (the Port button beside Upload… names it)
+      let port = await knownPort();
+      if (!port) try { port = await serial.requestPort(); BD.port = port; showPort(); }
       catch (e) {
         if (!(e && e.name === "SecurityError")) { say({ note: "No port was chosen: nothing was written" }); return; }
         const r = await builtFor(c); if (r && r.ok) say({ note: "The program is built. Press Upload again to choose the board's port" }); return;
       }
+      // which board is on the port: a board with its own USB chip names itself; a clone's bridge names only the bridge
+      let usb = null; try { usb = McuFlash.usbBoard(port.getInfo ? port.getInfo() : null); } catch (e) { usb = null; }
+      const shortOf = id => { const b = McuBoards.get(id); return b ? b.short || b.name : id; }, onPort = usb && usb.name ? `${usb.name} (USB ${usb.id})` : "";
+      if (usb && usb.boards && !usb.boards.includes(c.params.board)) {
+        const key = `${usb.id}>${c.params.board}`;
+        if (BD.anyway !== key) {
+          BD.anyway = key;
+          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? `Set the board on the sheet to the ${shortOf(usb.boards[0])} (its Board field)` : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro"}, or choose another port (the button beside Upload…). Press Upload… again to write to this port anyway` });
+          return;
+        }
+      }
+      BD.anyway = null;
       if (!res) {
         say({ busy: true, text: "Building the sketch…" });
         res = await builtFor(c); if (!res || !res.ok) { say({ note: "The sketch did not build, so nothing was written: its errors are above" }); return; }
@@ -2209,10 +2249,29 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         p = await McuFlash.open(port, baud);
         if (cat) await new Promise(r => setTimeout(r, 300));       // the new USB port needs a moment
         const done = await (proto === "stk500v2" ? McuFlash.stk500v2 : cat ? McuFlash.avr109 : McuFlash.stk500)(p, McuFlash.parseHex(res.hex), chip, step);
-        say({ ok: `Uploaded and read back: ${fmtN(done.bytes)} bytes. The board runs the sketch now` });
+        if (done.sig) PORT_CHIP.set(port, McuFlash.chipOf(done.sig).name); BD.port = port; showPort();
+        const chipName = done.sig ? McuFlash.chipOf(done.sig).name : "", found = [onPort, chipName].filter(Boolean).join(", ");
+        say({ ok: `Uploaded and read back: ${fmtN(done.bytes)} bytes. The board runs the sketch now${found ? `. On the port: ${found}` : ""}` });
       } catch (e) {
         BD.pick = null;
         const why = e && e.why, m = String(e && e.message || e);
+        const isA = (q, tail) => { const bs = q.boards.filter(id => id !== c.params.board); return `${q.name || "an unknown chip"} (${q.sig})${bs.length ? `: ${bs.length > 1 ? "one of " : "the "}${bs.map(shortOf).join(", ")}` : ""}${tail || ""}`; };
+        if (why === "signature" && e.sig) { PORT_CHIP.set(port, McuFlash.chipOf(e.sig).name); showPort(); say({ err: `The board on the port has an ${isA(McuFlash.chipOf(e.sig))}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` }); return; }
+        if (why === "nosync" && !cat) {
+          // nobody answered as the sheet's board would: is it another board?
+          if (p) { await p.close(); p = null; }
+          say({ busy: true, text: "No answer as the sheet's board: asking which board this is…" });
+          let got = null; try { got = await McuFlash.probe(port, { proto, baud }); } catch (e2) { got = null; }
+          if (got) {
+            PORT_CHIP.set(port, got.chip.name); showPort();
+            const same = got.chip.boards.includes(c.params.board), spd = `${fmtN(got.baud)} baud`;
+            say({ err: same && c.params.board === "nano" && got.baud === 57600 ? `The board on the port is a Nano with the old bootloader (ATmega328P at ${spd}). Tick the old bootloader below and upload again. Nothing was written`
+              : same && got.baud === 115200 && c.params.board === "nano" ? `The board on the port is a Nano with the new bootloader (ATmega328P at ${spd}). Clear the old bootloader tick below and upload again. Nothing was written`
+              : same ? `The board on the port has the ${nm}'s chip (${got.chip.name}) but its bootloader answers at ${spd}, not at ${fmtN(baud)}: ${got.baud === 57600 ? "it is a Nano with the old bootloader or a Pro Mini" : "it is a UNO or a Nano with the new bootloader"}. Set that board on the sheet (its Board field) and upload again. Nothing was written`
+                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` });
+            return;
+          }
+        }
         say({ err: why === "noboot" ? `${m}. Press Upload again: at “Choose bootloader port” pick the port that has just appeared`
           : why === "nosync" && cat ? (moved ? `The ${nm}'s bootloader went back to the sketch before the upload began (it waits 8 seconds). Press Upload again: the browser knows its port now`
             : `The ${nm} did not go to its bootloader. Press its reset button twice quickly, then Upload within 8 seconds and choose the port that appears`)
@@ -2225,6 +2284,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
       // Upload beside Build: the way to the real board is not hidden inside the Build panel
       const tu = $("btn-cd-upload"); if (tu) tu.addEventListener("click", () => { if (!BD.open) toggleBuild(true); upload(); });
+      const tp = $("btn-cd-port"); if (tp) tp.addEventListener("click", choosePort);
+      // a board plugged in or pulled out: the browser says so for the ports it knows
+      if (navigator.serial && navigator.serial.addEventListener) { navigator.serial.addEventListener("connect", () => showPort()); navigator.serial.addEventListener("disconnect", () => showPort()); }
       $("btn-cd-bd-close").addEventListener("click", () => toggleBuild(false));
       $("btn-cd-bd-run").addEventListener("click", () => runBuild());
       $("btn-cd-bd-hex").addEventListener("click", saveHex);
@@ -2240,6 +2302,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     function syncTools() {
       const ex = $("cd-example"), st = $("cd-stop"), c = current(), list = boards();
+      showPort();
       showTabs(); showTest();
       const who = $("cd-who"); if (who) { who.hidden = list.length < 2 || !!opts.plot; who.value = opts.who === "all" ? "all" : "one"; }
       if (ex && c) {
