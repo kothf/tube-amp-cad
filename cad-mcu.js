@@ -1213,6 +1213,12 @@ void loop() {
         if (res) res.errors.forEach(e => M.problems.push({ kind: e.kind === "error" ? "err" : "warn", line: e.line || 0, msg: e.text }));
         if (!(res && !res.ok) && !hexFresh(c)) M.problems.push({ kind: "warn", line: 0, msg: c.params.hex ? "The sketch has changed since its program was built: a run from this tab builds it again first" : "The program is not built yet: a run from this tab builds it first" });
         try { M.plan = pinPlan(c); } catch (e) { M.plan = { issues: [], rows: [] }; }
+        // what the pins and the memory say about the built program: a pin that cannot do what the program asks of
+        // it, a stack close to the variables; and a pin's name that the wiring contradicts
+        if (!(res && !res.ok)) {
+          constsOf(c).forEach(o => { if (o.mismatch !== null) M.problems.push({ kind: "warn", line: o.at, msg: `${o.name} is ${o.mismatch} here, but net ${o.net} is wired to ${boardOf(c).pinName(o.key)} (${o.expr}). Pin names sets it to the wiring` }); });
+          M.plan.issues.forEach(q => { if (q.level === "bad" || q.memory) M.problems.push({ kind: "warn", line: q.line, msg: q.msg, pin: q.pin }); });
+        }
         const run = M.run;
         if (run && !M.stale) {
           if (run.error) M.problems.push({ kind: "err", line: run.error.line || 0, msg: `the program stopped in the run: ${run.error.msg}` });
@@ -2993,7 +2999,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       });
       return m;
     }
-    const pinPlan = c => McuPins.plan(boardOf(c), wiredOf(c), String(c.params.code || ""));
+    // (a board that runs its built program: what the program itself does with the pins, from a dry run of it, with
+    //  the reading of the sketch's text added; a program built before 3.321.0 has no map of the core's functions)
+    function builtUses(c) {
+      if (!exactOf(c) || !hexFresh(c) || !c.params.sym || c.params.sym.$ramTop === undefined) return null;
+      try { return McuAvr.uses({ hex: c.params.hex, sym: c.params.sym, dbg: c.params.dbg }, boardOf(c)); } catch (e) { return null; }
+    }
+    const pinPlan = c => McuPins.plan(boardOf(c), wiredOf(c), String(c.params.code || ""), { built: builtUses(c) });
     const pinSig = c => c.id + "|" + c.params.board + "|" + [...wiredOf(c)].map(([k, w]) => `${k}:${w.net}:${w.parts.join(",")}`).join(";");
     const PN_TAG = { bad: "Conflict", warn: "Check", info: "Note" };
     function showPins() {
@@ -3013,7 +3025,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const st = $("cd-pn-status"), parts = [P.bad ? n(P.bad, "conflict", "conflicts") : "", P.warn ? n(P.warn, "thing to check", "things to check") : "", P.info ? n(P.info, "note", "notes") : ""].filter(Boolean);
       st.className = "cd-st cd-pn-st " + (P.bad ? "bad" : P.warn ? "warn" : "ok");
       st.textContent = (parts.length ? parts.join(", ") : "No conflicts found") + ` · ${n(inUse, "pin", "pins")} in use of ${P.rows.length}`
-        + (P.sketch === "error" ? ` · the sketch has an error${P.error && P.error.line ? ` in line ${P.error.line}` : ""}, so only the wiring is shown` : P.sketch === "empty" ? " · no sketch yet, so only the wiring is shown" : "");
+        + (P.sketch === "error" && exactOf(c) ? " · only the wiring is shown until the sketch is built (Run sketch builds it): the last column then says what the program does with each pin" : P.sketch === "error" ? ` · the sketch has an error${P.error && P.error.line ? ` in line ${P.error.line}` : ""}, so only the wiring is shown` : P.sketch === "empty" ? " · no sketch yet, so only the wiring is shown" : "")
+        + (P.from === "built" ? " · the last column is what the built program does" : exactOf(c) && P.sketch === "ok" ? " · read from the sketch's text: after a build it is what the program does" : "");
       $("cd-pn-issues").innerHTML = P.issues.map((q, k) => `<li><button type="button" class="cd-prob ${q.level === "bad" ? "err" : q.level}" data-pn="${k}" title="${q.line ? "Go to this line" : q.pin ? "Show this pin in the table" : ""}"><span class="cd-tag">${PN_TAG[q.level]}</span>${q.line ? `<span class="cd-ln">line ${q.line}</span>` : ""}<span>${escH(q.msg)}</span></button></li>`).join("");
       $("cd-pn-issues").hidden = !P.issues.length;
       const rows = PN.all ? P.rows : P.rows.filter(r => r.used || r.wired);

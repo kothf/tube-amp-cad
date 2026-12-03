@@ -248,7 +248,8 @@
     // (free-running: with ADATE set and no other trigger source chosen, the end of a conversion starts the next)
     const adcDone = val => { adc.completeADCRead(val); const v = data[ADCSRA]; if ((v & 0xa0) === 0xa0 && !(data[chip.adc.ADCSRB] & 7)) cpu.writeHooks[ADCSRA](v | 0x40, v, ADCSRA, 0xff); };
     const convert = input => { const val = sample(input); cpu.addClockEvent(() => adcDone(val), adc.sampleCycles); };
-    adc.onADCRead = input => { if (steady) convert(input); else { adcWait = input; halt = true; } };
+    let tracing = null;       // the dry run for the pin planner (trace(), below)
+    adc.onADCRead = input => { if (tracing) tracing.adc(input); if (steady || tracing) convert(input); else { adcWait = input; halt = true; } };
 
     // ---- the serial ports ----
     const utf8 = typeof TextDecoder !== "undefined", enc = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
@@ -973,7 +974,129 @@
       pwmSteady(); if (pwm4) pwm4(); if (pwm1) pwm1();
       return Infinity;
     }
+    // ---- what the program does with the pins, for the pin planner (uses(), below): the program runs dry, its
+    // delay() calls passed over, and every use of a pin is told to host.note(key, role, line) with the line of the
+    // sketch that led to it. A use is seen where it happens: in the core's own pin functions (by their addresses),
+    // in the pins' registers (a DDR bit set, a pull-up switched on, a bit of a PIN register tested), at the converter,
+    // at a timer's output, at the pin interrupts' masks and at the serial ports.
+    run.trace = function (seconds, budget) {
+      // A plain use of a pin (made an output, read, a pull-up) is the sketch's when the sketch's own code does it:
+      // the instruction, or the call of the core's function, lies in a function of the sketch (prev: a call
+      // optimised to a jump leaves no return address). Done by a library, it is "a library's pin".
+      let last = 0, prev = 0, news = 0;
+      const own = new Uint8Array(words + 1), hooked = new Uint8Array(words + 1);
+      if (D) dbg.funcs.forEach(f => { if (f.l > 0) own.fill(1, f.a >> 1, Math.min(words, f.e >> 1)); }); else own.fill(1);
+      const mine = pc => own[pc] === 1;
+      const PLAIN = new Set(["out", "in", "pullup", "dw", "din"]);
+      const note = (p, what, own) => { if (!p) return; if (PLAIN.has(what) && !own) { if (what === "dw") return; what = "lib"; } if (host.note(p.key, what, where())) news = cpu.cycles; };
+      const where = () => { if (!D) return 0; const l = lineAt(cpu.pc * 2); if (l) return l; for (const c of callers()) if (c.line) return c.line; return last; };
+      const called = () => { const sp = spNow(); let r = 0; for (let j = 1; j <= PCW; j++) r = r * 256 + data[sp + j]; return mine(r - 1) || mine(prev); };
+      const byNum = n => byKey.get(board.pinOf(n)) || null;
+      const T = { ret: -1, sp: 0, adc(input) { if (input.type === A.ADCMuxInputType.SingleEnded && adcKey.has(input.channel)) note(byKey.get(adcKey.get(input.channel)), "ain"); } };
+      const core = () => T.ret >= 0;
+      // the core's functions: the pin is the first argument (r24), or the second (r22) of a Servo's attach()
+      const at = new Map(), on = (name, fn) => { const a = sym[name]; if (a >= 0 && (a >> 1) < words) { at.set(a >> 1, fn); hooked[a >> 1] = 1; } };
+      const ddr = p => (data[chip.ports[p.l].DDR] >> p.bit) & 1;
+      pins.forEach(p => { p.l = Object.keys(chip.ports).find(l => cpu.gpioByPort[chip.ports[l].PORT] === p.port); });
+      on("pinMode", () => note(byNum(data[24]), data[22] === 1 ? "out" : data[22] === 2 ? "pullup" : "in", called()));
+      on("digitalWrite", () => { const p = byNum(data[24]); if (p && !ddr(p)) note(p, "dw", called()); });
+      on("digitalRead", () => note(byNum(data[24]), "din", called()));
+      on("analogWrite", () => note(byNum(data[24]), "pwm"));
+      on("_Z4tonehjm", () => note(byNum(data[24]), "tone"));
+      on("_ZN5Servo6attachEi", () => note(byNum(data[22]), "servo")); on("_ZN5Servo6attachEiii", () => note(byNum(data[22]), "servo"));
+      // the pins' registers, written outside those functions
+      const pinReg = new Map();
+      Object.keys(chip.ports).forEach(l => {
+        const cfg = chip.ports[l], port = cpu.gpioByPort[cfg.PORT], bitPin = b => byPort.get(cfg.PORT * 8 + b) || null;
+        pinReg.set(cfg.PIN, bitPin);
+        const hd = cpu.writeHooks[cfg.DDR], hp = cpu.writeHooks[cfg.PORT];
+        cpu.writeHooks[cfg.DDR] = (v, o, a, m) => { if (!core()) for (let b = 0; b < 8; b++) if ((v & ~o) >> b & 1) note(bitPin(b), "out", mine(cpu.pc)); return hd(v, o, a, m); };
+        cpu.writeHooks[cfg.PORT] = (v, o, a, m) => { if (!core()) for (let b = 0; b < 8; b++) if (((v & ~o & ~data[cfg.DDR]) >> b) & 1) note(bitPin(b), "pullup", mine(cpu.pc)); return hp(v, o, a, m); };
+        // a timer's output on a pin
+        const ov = port.timerOverridePin.bind(port);
+        port.timerOverridePin = (b, mode) => { if (mode) note(bitPin(b), "pwm"); return ov(b, mode); };
+        // the pin interrupts' masks
+        (cfg.externalInterrupts || []).forEach((q, b) => { if (!q) return; const h = cpu.writeHooks[q.EIMSK]; cpu.writeHooks[q.EIMSK] = (v, o, a, m) => { if ((v & ~o) >> q.index & 1) note(bitPin(b), "irq"); return h ? h(v, o, a, m) : false; }; });
+        const pc = cfg.pinChange; if (pc) { const h = cpu.writeHooks[pc.PCMSK]; cpu.writeHooks[pc.PCMSK] = (v, o, a, m) => { for (let b = 0; b < 8; b++) if (((v & ~o & pc.mask) >> b) & 1) note(bitPin(b + (pc.offset || 0)), "irq"); return h ? h(v, o, a, m) : false; }; }
+      });
+      if (chip.twi) { const W = chip.twi.TWCR, h = cpu.writeHooks[W]; cpu.writeHooks[W] = (v, o, a, m) => { if (v & 4 & ~o) { note(sda, "sda"); note(scl, "scl"); } return h ? h(v, o, a, m) : false; }; }
+      // a PIN register read by the sketch's own code: the bits the next instruction looks at
+      function peek(pc) {
+        const op = prog[pc]; let reg = -1, d = -1, len = 1;
+        if ((op & 0xfd00) === 0x9900) { const f = pinReg.get(((op >> 3) & 31) + 0x20); if (f) note(f(op & 7), "din", true); return; }       // sbic, sbis
+        if ((op & 0xf800) === 0xb000) { reg = (((op >> 5) & 0x30) | (op & 15)) + 0x20; d = (op >> 4) & 31; }                             // in
+        else if ((op & 0xfe0f) === 0x9000) { reg = prog[pc + 1]; d = (op >> 4) & 31; len = 2; }                                         // lds
+        const f = reg >= 0 ? pinReg.get(reg) : null; if (!f) return;
+        const nx = prog[pc + len]; let mask = 0;
+        if ((nx & 0xfc08) === 0xfc00 && ((nx >> 4) & 31) === d) mask = 1 << (nx & 7);                                                     // sbrc, sbrs
+        else if ((nx & 0xf000) === 0x7000 && ((nx >> 4) & 15) + 16 === d) mask = ((nx >> 4) & 0xf0) | (nx & 15);                         // andi
+        else if ((nx & 0xfc00) === 0x2000 && ((nx >> 4) & 31) === d) mask = data[((nx >> 5) & 16) | (nx & 15)];                          // and with a register
+        for (let b = 0; b < 8; b++) if ((mask >> b) & 1) note(f(b), "din", true);
+      }
+      tracing = T;
+      const most = cpu.cycles + seconds * F, t0 = Date.now(), top = sym.$ramTop || 0;
+      let low = spNow() || data.length - 1, n = 0, seen = cpu.cycles; const QUIET = 0.06 * F;
+      try {
+        while (cpu.cycles < most && !run.error) {
+          if ((++n & 4095) === 0 && Date.now() - t0 > budget) break;
+          if (asleep >= 0) {
+            inputs();
+            const ev = cpu.nextClockEvent, due = cpu.interruptsEnabled && cpu.nextInterrupt >= 0;
+            if (!due) { if (!ev) break; if (ev.cycles > cpu.cycles) cpu.cycles = ev.cycles; }
+            cpu.tick(); if (cpu.pc !== sleepPc) sleepOut();
+            continue;
+          }
+          const pc = cpu.pc;
+          if (mark && mark[pc]) last = mark[pc];
+          if (pc === aLoop) { entries++; if (entries > 24 && cpu.cycles - news > QUIET) break; }       // nothing new for a while: that was all
+          else if (pc === aDelay) data[22] = data[23] = data[24] = data[25] = 0;
+          if (T.ret >= 0) { if (pc === T.ret && spNow() > T.sp) T.ret = -1; }
+          else {
+            if (hooked[pc]) { at.get(pc)(); const sp = spNow(); let r = 0; for (let j = 1; j <= PCW; j++) r = r * 256 + data[sp + j]; T.ret = r; T.sp = sp; }
+            else if (own[pc]) peek(pc);
+          }
+          prev = pc;
+          if (hasSleep && prog[pc] === 0x9588 && sleeps()) { step1(cpu); sleepIn(sleepMode()); continue; }
+          step1(cpu); cpu.tick();
+          const sp = data[93] | (data[94] << 8); if (sp && sp < low) low = sp;
+          if (dirty) sync();
+          if (cpu.cycles - seen > 2000) { seen = cpu.cycles; inputs(); }
+          if (run.reset || cpu.pc >= words) break;
+        }
+      } catch (e) { if (e !== STALE) throw e; }
+      tracing = null;
+      // the serial ports that were begun, on their pins
+      ports.forEach((po, k) => { const u = (board.uarts || {})[k]; if (po && po.baud > 0 && u && !po.usb) { if (u[0]) host.note(u[0], "rx", 0); if (u[1]) host.note(u[1], "tx", 0); } });
+      return { t: cpu.cycles / F, loops: Math.max(0, entries - 1), stack: top ? { free: low + 1 - top, low, top } : null };
+    };
     return run;
+  }
+
+  // What the built program does with the pins: { ok, pins: Map(key → { roles: Set, lines: Map(role → line) }), t,
+  // loops, stack: { free } | null }. prog: { hex, sym, dbg }. The inputs change as the run goes (a button pressed and
+  // let go, an analogue input that wanders), so the code behind a digitalRead() is reached.
+  const usesCache = new Map();
+  function uses(prog, board, opts) {
+    opts = opts || {};
+    const ck = board.id + "\n" + prog.hex.length + "\n" + prog.hex.slice(0, 64) + prog.hex.slice(-4096);
+    if (!opts.fresh && usesCache.has(ck)) return usesCache.get(ck);
+    const out = { ok: false, built: true, pins: new Map(), t: 0, loops: 0, stack: null, error: null };
+    const c = compile(prog, board);
+    if (c.ok) {
+      const order = new Map(board.pins.map((p, i) => [p.key, i])), vcc = board.elec.vcc; let run = null;
+      const now = () => (run ? run.$.t : 0), s = {};
+      const note = (k, what, line) => { if (!k) return false; let p = out.pins.get(k); if (!p) out.pins.set(k, p = { roles: new Set(), lines: new Map() }); const fresh = !p.roles.has(what); p.roles.add(what); if (line && !p.lines.has(what)) p.lines.set(what, line); return fresh; };
+      const host = { dry: true, note, use: (k, what) => note(k, what, 0), mode() {}, write() {}, latch() {}, pwm() {}, dac() {}, burst() {}, power() {}, stop() {}, uart() {}, level: () => 0, store: (n, mk) => s[n] || (s[n] = mk()),
+        // a button's two states in turn, each pin at its own moments; an I²C line is let go (high)
+        read(k) { const p = out.pins.get(k); if (p && (p.roles.has("sda") || p.roles.has("scl"))) return 1; return (Math.floor(now() / 0.004 + (order.get(k) || 0) * 0.37) & 1) ^ 1; },
+        volts(k) { return vcc * (0.5 + 0.45 * Math.sin(now() * 230 + (order.get(k) || 0))); }, vcc: () => vcc, aref: () => vcc };
+      try { run = c.start(host); const r = run.trace(opts.time || 4, opts.budget || 300); out.ok = true; out.t = r.t; out.loops = r.loops; out.stack = r.stack; if (run.error) out.stopped = run.error; }
+      catch (e) { out.error = { line: 0, msg: String(e && e.message || e) }; }
+      // a library's pin that has a job with a name (a bus, a servo, PWM …) is that job's
+      out.pins.forEach(p => { if (p.roles.has("in") || p.roles.has("pullup")) p.roles.delete("din"); if (p.roles.has("out")) p.roles.delete("dw"); if (p.roles.size > 1) p.roles.delete("lib"); });
+    } else out.error = c.errors[0] || null;
+    if (usesCache.size > 20) usesCache.clear();
+    usesCache.set(ck, out); return out;
   }
 
   // what a board runs when nothing was chosen for it: the built program, unless Settings say the sketch
@@ -982,5 +1105,5 @@
   // boards (part ids) that run their sketch in the interpreter for now, whatever is chosen: the Code tab puts a
   // board here while it has breakpoints, or when the compiler could not be reached
   const hold = new Set();
-  root.McuAvr = { can, key, compile, parseHex, KIND, wants, hold };
+  root.McuAvr = { can, key, compile, parseHex, KIND, wants, hold, uses };
 })(typeof window !== "undefined" ? window : globalThis);

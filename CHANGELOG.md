@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.321.0] - 2026-12-03
+
+### Added
+- **The pin planner reads the built program.** On a board that runs its built program the *Pins* panel takes what
+  the sketch uses from the program itself: after a build the program runs dry for a moment in the emulated chip
+  (its `delay()` calls passed over, its inputs changing) and every use of a pin is booked on the line of the sketch
+  that led to it. The panel now lists a pin driven through a register (`DDRB |= _BV(5)`, a tested bit of `PIND`),
+  a pin interrupt switched on in `EIMSK` or `PCMSK`, the converter's channel, a timer's output and the pins a
+  library takes for itself, for every library that builds. What the reading of the sketch's text finds is added,
+  and the status line says where the column comes from.
+- **Notes from the built program under the editor**: the planner's conflicts (a servo's pin written with
+  `analogWrite()`, a second job on a bus pin …), a pin name that the wiring contradicts, and a new one: the stack
+  came within 64 bytes of the sketch's variables in the dry run, with the number.
+
 ## [3.320.0] - 2026-12-03
 
 ### Added

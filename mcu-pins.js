@@ -63,6 +63,14 @@
     out.pins.forEach(p => { if ([...p.roles].some(q => BUS.has(q))) p.roles.delete("lib"); if (p.roles.has("in") || p.roles.has("pullup") || p.roles.has("pulldown")) p.roles.delete("din"); if (p.roles.has("out")) p.roles.delete("dw"); });
     return keep(key, out);
   }
+  // the program's uses with the text's: a pin's jobs from both, each with the line that was found for it
+  function join(T, P) {
+    const pins = new Map();
+    const add = (src, first) => src.pins.forEach((p, k) => { let q = pins.get(k); if (!q) pins.set(k, q = { roles: new Set(), lines: new Map() }); p.roles.forEach(r => { q.roles.add(r); const l = p.lines.get(r); if (l && (first || !q.lines.has(r))) q.lines.set(r, l); }); });
+    add(P, true); if (T.ok) add(T, false);
+    pins.forEach(p => { if (p.roles.size > 1) p.roles.delete("lib"); if (p.roles.has("in") || p.roles.has("pullup") || p.roles.has("pulldown")) p.roles.delete("din"); if (p.roles.has("out")) p.roles.delete("dw"); });
+    return { ok: true, empty: false, built: true, pins, wifi: T.wifi, ir: T.ir, timers: T.timers, error: null, steps: T.steps, t: P.t };
+  }
   function keep(key, v) { if (cache.size > 30) cache.clear(); cache.set(key, v); return v; }
 
   // ---- what a pin can do ----
@@ -94,8 +102,10 @@
   // ---- the plan: rows (one per pin) and issues ({ level: "bad" | "warn" | "info", pin, line, msg }) ----
   // wired: Map(key → { net: name or "", parts: ["R3", "VT1"] }) for the pins something is wired to
   function plan(board, wired, code, opts) {
-    const B = board, U = uses(code, B, opts), bus = busOf(B), issues = [];
-    const say = (level, pin, msg, line) => issues.push({ level, pin, msg, line: line || 0 });
+    // (opts.built: what the built program does with the pins, McuAvr.uses(); the reading of the sketch's text is
+    //  added to it, for the branches the program's dry run did not take)
+    const B = board, built = opts && opts.built && opts.built.ok ? opts.built : null, U = built ? join(uses(code, B, opts), built) : uses(code, B, opts), bus = busOf(B), issues = [];
+    const say = (level, pin, msg, line, memory) => issues.push(Object.assign({ level, pin, msg, line: line || 0 }, memory ? { memory: true } : null));
     const gp = B.pins.filter(p => p.n !== undefined && !/^RGB/.test(p.key));
     const roleOf = k => (U.pins.get(k) || { roles: new Set(), lines: new Map() });
     const has = (k, r) => roleOf(k).roles.has(r), lineOf = (k, r) => roleOf(k).lines.get(r) || 0;
@@ -167,7 +177,10 @@
       if (ss && (has(ss[0], "in") || has(ss[0], "pullup") || has(ss[0], "din")) && !has(ss[0], "out")) say("warn", ss[0], `${B.pinName(ss[0])} is the chip's own SPI select: as an input that goes low it switches SPI out of master mode. Make it an OUTPUT, or use it as the chip select`, lineOf(ss[0], "in") || lineOf(ss[0], "pullup"));
     }
 
-    if (U.stopped && !U.stopped.forced) say("info", null, `run without the circuit, the sketch stops in line ${U.stopped.line} (${U.stopped.msg}): what it uses after that is not shown`, U.stopped.line);
+    // the stack and the variables share the chip's memory
+    if (built && built.stack && built.stack.free < 64) say("warn", null, built.stack.free <= 0 ? "In a dry run of the built program the stack ran into the sketch's variables: the chip's memory is too small for this sketch as it is. Make the variables smaller (F(\"…\") around the texts that are printed, shorter arrays)"
+      : `In a dry run of the built program the stack came within ${built.stack.free} bytes of the sketch's variables. A deeper call or a String that grows overwrites them, and the program then does odd things. Make the variables smaller (F("…") around the texts that are printed, shorter arrays)`, 0, true);
+    if (!built && U.stopped && !U.stopped.forced) say("info", null, `run without the circuit, the sketch stops in line ${U.stopped.line} (${U.stopped.msg}): what it uses after that is not shown`, U.stopped.line);
     const rank = { bad: 0, warn: 1, info: 2 };
     issues.sort((a, b) => rank[a.level] - rank[b.level]);
     const rows = gp.map(p => {
@@ -177,7 +190,7 @@
         line: [...R.lines.values()].sort((a, b) => a - b)[0] || 0, level: mine.length ? mine[0].level : "", free: free(p) };
     });
     const n = l => issues.filter(q => q.level === l).length;
-    return { board: B, rows, issues, bad: n("bad"), warn: n("warn"), info: n("info"), sketch: U.ok ? (U.empty ? "empty" : "ok") : "error", error: U.error, wifi: U.wifi, uses: U };
+    return { board: B, rows, issues, bad: n("bad"), warn: n("warn"), info: n("info"), sketch: U.ok ? (U.empty ? "empty" : "ok") : "error", error: U.error, wifi: U.wifi, uses: U, from: built ? "built" : "text", stack: built ? built.stack : null };
   }
 
   // ---- a free pin for a job: the pins that can do it, the plain ones first ----
