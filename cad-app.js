@@ -104,6 +104,12 @@
     comps.forEach(c => compPins(c).forEach(p => { const k = key(p.x, p.y); find(k); bump(k); if (!pinAt.has(k)) pinAt.set(k, []); pinAt.get(k).push({ c, p }); }));
     let groundRoot = null;
     comps.forEach(c => { if (c.type === "ground") { const p = compPins(c)[0]; const r = find(key(p.x, p.y)); if (groundRoot === null) groundRoot = r; else union(r, groundRoot); } });
+    // no ground symbol, but a board fed from its USB socket: the USB cable's ground is the circuit's (a lone
+    // board with its sketch runs as it stands, as it does on a desk)
+    if (groundRoot === null && window.McuBoards) comps.forEach(c => {
+      if (c.type !== "mcu") return; const B = window.McuBoards.get(c.params.board); if (!B.power || !B.power.usb || c.params.power === "ext") return;
+      compPins(c).forEach(p => { if (!/^GND/.test(p.id)) return; const r = find(key(p.x, p.y)); if (groundRoot === null) groundRoot = r; else union(r, groundRoot); });
+    });
     // sheet connectors and power rails with the same name are one net (as if wired)
     const byName = new Map();
     comps.forEach(c => { if (c.type !== "offsheet" && c.type !== "rail") return; const n = connName(c); if (!n) return; const r = find(key(c.x, c.y)); if (byName.has(n)) union(r, byName.get(n)); else byName.set(n, r); });

@@ -805,7 +805,9 @@ the circuit that was on the sheet.
   *Upload…* before any press, and the upload goes there without the port list. A mismatch message carries a
   button that sets the sheet's board; a Nano with the other bootloader is retried by itself. *Real board* in the
   serial monitor shows what the real board prints (and the plotter draws it), and what you type goes to it. The
-  Code tab's toolbar keeps Run and Upload in front; *Sketch ▾* and *Tools ▾* hold the rest. A library the sketch includes and the app has not
+  Code tab's toolbar keeps Run and Upload in front; *Sketch ▾* and *Tools ▾* hold the rest. *Upload…* shows its
+  progress beside the button and leaves the serial monitor in view; the Build panel opens only when something
+  needs you. A board fed from USB needs no ground symbol: its GND pins are the circuit's ground. A library the sketch includes and the app has not
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and
