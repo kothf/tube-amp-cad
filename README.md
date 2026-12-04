@@ -797,12 +797,15 @@ the circuit that was on the sheet.
   page's links, forms and scripts ask the sketch. *Build* compiles the sketch
   for a real AVR board (UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro,
   ATmega328P, and the ATtiny85 with ATTinyCore) with avr-gcc in the browser (the linker shortens the calls that reach, as `-mrelax`), shows the program's size or the
-  compiler's errors, saves the .hex and uploads it to a UNO, Nano, Pro Mini, Mega 2560, Leonardo
+  compiler's errors (*Tools ▾ → Build*), saves the .hex and uploads it to a UNO, Nano, Pro Mini, Mega 2560, Leonardo
   or Micro over USB (Web Serial; the Leonardo and the Micro are restarted into
   their bootloader, whose port is asked for once). The board on the port is detected: by the port's USB ids
   (genuine boards) and by the chip's signature from the bootloader (clones behind a CH340 or CP210x); another board
   than the sheet's is named and nothing is written. The board on a port the browser knows is named beside
-  *Upload…* before any press, and the upload goes there without the port list. A library the sketch includes and the app has not
+  *Upload…* before any press, and the upload goes there without the port list. A mismatch message carries a
+  button that sets the sheet's board; a Nano with the other bootloader is retried by itself. *Real board* in the
+  serial monitor shows what the real board prints (and the plotter draws it), and what you type goes to it. The
+  Code tab's toolbar keeps Run and Upload in front; *Sketch ▾* and *Tools ▾* hold the rest. A library the sketch includes and the app has not
   built in (`#include <DHT.h>`, `<FastLED.h>`, `<U8g2lib.h>`) is fetched from
   the Arduino library list, checked, compiled in the browser and kept with the
   board; *Libraries* in the Build pane searches that list, adds, removes and

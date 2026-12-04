@@ -71,7 +71,7 @@ import { cad, check } from "./harness.mjs";
   check(/A1 \(Arduino UNO R3\): its sketch has an error on line 3/.test(issue), "the Checks list the board whose sketch cannot run");
 
   // an example in the sketch's place, and the sketch back with one press
-  await cad.selectOption("#cd-example", "fade");
+  await cad.click("#btn-cd-sketch").then(() => cad.selectOption("#cd-example", "fade"));
   const ex = await cad.evaluate(() => ({ code: document.getElementById("cd-text").value, undo: document.getElementById("cd-undo").textContent, status: document.getElementById("cd-status").textContent }));
   check(/analogWrite\(LED, level\)/.test(ex.code) && /Bring my sketch back/.test(ex.undo) && /Ready to run/.test(ex.status), "an example replaces the sketch and offers the old one back");
   await cad.click('#cd-undo [data-act="undo"]');

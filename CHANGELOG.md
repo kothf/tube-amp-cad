@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.329.0] - 2026-12-04
+
+### Added
+- **Serial monitor of the real board.** *Real board* in the serial monitor's head shows what the board on the USB
+  port prints, in place of the simulation's output, at the speed of the sketch's `Serial.begin()` (or one chosen
+  beside it). What is typed goes to the board; the times, *Copy output* and the *Plotter* work on it. *Upload…*
+  borrows the port and gives it back.
+- **One-press ways out in the upload's messages.** When another board is plugged in than the sheet's, the message
+  carries *Set the sheet's board to the …*. A Nano that answers with the other bootloader gets its tick set and
+  the upload repeated by itself.
+
+### Changed
+- **The Code tab's toolbar is tidied.** In front: *▶ Run sketch*, *▶ Run live*, *Run for* (the simulation), then
+  *Upload…* with the port button (the real board), then *AI ▾*. *Sketch ▾* holds the examples, *Open sketch…* and
+  *Save sketch*; *Tools ▾* holds *Pins*, *Module…*, *Test script*, *Build* and *Simulation runs*, ticks the tool
+  that is open and counts the pin planner's and the test's notes on its button.
+
 ## [3.328.0] - 2026-12-04
 
 ### Added

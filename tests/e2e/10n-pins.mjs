@@ -27,7 +27,7 @@ const panel = () => cad.evaluate(() => {
     const U = S.comps.find(c => c.type === "mcu"); C.mcu().open(U); await new Promise(r => setTimeout(r, 500));
     return { code: U.params.code, hidden: document.getElementById("cd-pins").hidden };
   });
-  await cad.click("#btn-cd-pins"); await cad.waitForTimeout(300);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-pins")); await cad.waitForTimeout(300);
   let p = await panel();
   check(was.hidden && p.open && !p.serial && p.pressed === "true" && p.focus === "cd-pn-job", `the Pins button opens the planner in place of the serial monitor, the focus in it (${p.focus})`);
   check(/^No conflicts found · 7 pins in use of 22$/.test(p.status) && /ok/.test(p.statusClass) && p.btn === "Pins" && p.issues.length === 0, `the bias monitor has no conflicts: "${p.status}"`);
@@ -85,16 +85,16 @@ void loop() {
   await cad.evaluate(() => TubeCAD.mcu().aiOpen("explain")); await cad.waitForTimeout(200);
   p = await panel();
   const aiSide = p.ai && !p.open && p.pressed === "false";
-  await cad.click("#btn-cd-pins"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-pins")); await cad.waitForTimeout(200);
   p = await panel();
   const back = p.open && !p.ai;
   await cad.click("#btn-cd-pn-close"); await cad.waitForTimeout(200);
   p = await panel();
-  check(aiSide && back && !p.open && p.serial && p.focus === "btn-cd-pins", `the AI helper takes the planner's place and back; Serial monitor closes it, the focus back on the button (${p.focus})`);
+  check(aiSide && back && !p.open && p.serial && p.focus === "btn-cd-tools", `the AI helper takes the planner's place and back; Serial monitor closes it, the focus back on the button (${p.focus})`);
 
   // the wiring changes under the open planner: it follows
   await setCode(was.code);
-  await cad.click("#btn-cd-pins"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-pins")); await cad.waitForTimeout(200);
   const follow = await cad.evaluate(async () => {
     const C = TubeCAD, S = C.state, U = S.comps.find(c => c.type === "mcu"), pin = C.compPins(U).find(q => q.id === "D4");
     const on = w => (Math.abs(w.x1 - pin.x) < 1 && Math.abs(w.y1 - pin.y) < 1) || (Math.abs(w.x2 - pin.x) < 1 && Math.abs(w.y2 - pin.y) < 1);

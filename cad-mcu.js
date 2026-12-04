@@ -1384,6 +1384,7 @@ void loop() {
       $("btn-cd-copy").hidden = !(run && run.serial.length);
       $("cd-times-wrap").hidden = !(run && run.serial.length);
       if (!c) { pre.textContent = ""; say(""); return; }
+      if (RB.on) return realText(pre, say, baud);
       if (busy && M.fromHere) { pre.textContent = ""; say(`Running… ${Math.floor((S.tran.progress || 0) * 100)} %`); return; }
       if (L.starting) { pre.textContent = ""; say("Starting the live run…"); return; }
       if (M.runError) { pre.textContent = ""; say(`The run did not finish: ${escH(M.runError)} <button type="button" class="btn" data-act="run">Run again</button>`, "bad"); return; }
@@ -1451,14 +1452,15 @@ void loop() {
       $("btn-cd-copy").title = on ? "Copy the plotted numbers as a table (CSV): a row a time, a column a curve" : "Copy everything the sketch printed";
       if (!on) { PL.data = null; return; }
       $("cd-times-wrap").hidden = true;
-      const data = PL.data = SerialPlot.parse(run.serial, { end: !L.on });
+      const rows = RB.on ? RB.rows : run.serial;
+      const data = PL.data = SerialPlot.parse(rows, { end: !L.on && !RB.on });
       $("btn-cd-copy").hidden = !data.series.length;
       const empty = $("cd-plot-empty"), chart = $("cd-plot-chart"), legend = $("cd-plot-legend"), none = !data.series.length;
       empty.hidden = !none; chart.hidden = none; legend.hidden = none; $("cd-plot-span").hidden = none; $("cd-plot-read").hidden = none;
       if (none) {
         PL.names = ""; legend.innerHTML = "";
         const left = data.skipped ? ` ${data.skipped.toLocaleString("en-US")} line${data.skipped === 1 ? "" : "s"} printed in this run ${data.skipped === 1 ? "has" : "have"} no numbers the plotter can read (the first: “${escH(data.sample)}”).` : "";
-        empty.innerHTML = `<span>No numbers to plot${run.serial.length ? "" : " yet"}.</span>${left ? ` <span>${left.trim()}</span>` : ""} <span>The plotter draws lines such as these, each printed with Serial.println():</span> <code>512</code> <code>512,300</code> <code>Temp:23.5,Hum:40</code> <a href="help.html#sim-mcu" target="_blank" rel="noopener">How it works</a>`;
+        empty.innerHTML = `<span>No numbers to plot${rows.length ? "" : " yet"}.</span>${left ? ` <span>${left.trim()}</span>` : ""} <span>The plotter draws lines such as these, each printed with Serial.println():</span> <code>512</code> <code>512,300</code> <code>Temp:23.5,Hum:40</code> <a href="help.html#sim-mcu" target="_blank" rel="noopener">How it works</a>`;
         return;
       }
       // the legend is brought up to date in place: a key replaced under the pointer would lose the click on it
@@ -1919,7 +1921,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     function showTest() {
       const box = $("cd-test"), btn = $("btn-cd-test"), c = current(); if (!box) return;
-      if (btn) { btn.classList.toggle("active", TS.open); btn.setAttribute("aria-pressed", String(TS.open)); const bad = TS.rows && !TS.stale ? TS.rows.filter(q => q.ok === false).length : 0; btn.textContent = bad ? `Test script · ${bad}` : "Test script"; btn.classList.toggle("cd-pn-has", !!bad); }
+      if (btn) { btn.classList.toggle("active", TS.open); btn.setAttribute("aria-pressed", String(TS.open)); const bad = TS.rows && !TS.stale ? TS.rows.filter(q => q.ok === false).length : 0; btn.textContent = bad ? `Test script · ${bad}` : "Test script"; btn.classList.toggle("cd-pn-has", !!bad); toolsMark(); }
       const side = AIH.open ? "ai" : PN.open ? "pins" : TS.open ? "test" : BD.open ? "build" : "serial";
       box.hidden = side !== "test"; $("cd-ser-box").hidden = side !== "serial"; showBuild();
       if (box.hidden || !c) return;
@@ -1954,7 +1956,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (TS.open) { AIH.open = false; PN.open = false; BD.open = false; flush(); }
       else testFlush();
       showProblems(); aiShow(); showTest();
-      if (TS.open) $("cd-test-text").focus(); else { const b = $("btn-cd-test"); if (b) b.focus(); }
+      if (TS.open) $("cd-test-text").focus(); else { const b = $("btn-cd-tools") || $("btn-cd-test"); if (b) b.focus(); }
     }
     function testWire() {
       const ta = $("cd-test-text");
@@ -1996,7 +1998,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const stepText = s => s.step === "library" ? `Compiling ${s.name}: file ${s.done + 1} of ${s.total} (once; the browser keeps it)` : s.step === "add" ? `Fetching ${s.name}` + (s.header ? `, which brings ${s.header}` : "") + "…" : s.step === "find" ? `Looking for the library that brings ${s.header}…` : s.step === "index" ? "Fetching the list of Arduino libraries (5.6 MB, once a week)…" : (BD_STEP[s.step] || "Building") + "…";
     function showBuild() {
       const box = $("cd-build"), btn = $("btn-cd-build"), c = current(); if (!box) return;
-      if (btn) { btn.classList.toggle("active", BD.open); btn.setAttribute("aria-pressed", String(BD.open)); }
+      if (btn) { btn.classList.toggle("active", BD.open); btn.setAttribute("aria-pressed", String(BD.open)); toolsMark(); }
       box.hidden = AIH.open || PN.open || TS.open || !BD.open;
       if (box.hidden || !c) return;
       const B = boardOf(c), target = McuBuild.targetOf(c.params.board), st = $("cd-bd-status"), bar = $("cd-bd-bar"), errs = $("cd-bd-errs"), sz = $("cd-bd-sizes"), help = $("cd-bd-help"), ups = $("cd-bd-up-status");
@@ -2028,7 +2030,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const nano = c.params.board === "nano"; $("cd-bd-old-wrap").hidden = !nano; if (nano) $("cd-bd-old").checked = !!opts.oldBoot;
       const ub = $("btn-cd-bd-up"), pick = !!(up && up.pick);
       if (ub.dataset.pick !== String(pick)) { ub.dataset.pick = String(pick); ub.textContent = pick ? "Choose bootloader port…" : "Upload…"; ub.classList.toggle("primary", pick); }
-      ups.hidden = !up; if (up) { ups.className = "cd-st cd-pn-st " + (up.err ? "bad" : up.ok ? "ok" : up.note || up.pick ? "warn" : ""); ups.textContent = up.err || up.ok || up.note || up.text || ""; }
+      ups.hidden = !up; if (up) { ups.className = "cd-st cd-pn-st " + (up.err ? "bad" : up.ok ? "ok" : up.note || up.pick ? "warn" : ""); ups.textContent = up.err || up.ok || up.note || up.text || "";
+        // a way out in the message itself: the sheet's board set to the one that is plugged in
+        if (up.fix && up.fix.board) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.dataset.fixBoard = up.fix.board; b.textContent = `Set the sheet's board to the ${(McuBoards.get(up.fix.board).short || McuBoards.get(up.fix.board).name)}`; ups.append(" ", b); } }
       help.hidden = !target || !!res || BD.busy;
       if (!help.hidden) help.textContent = "Build compiles the sketch with avr-gcc, the compiler the Arduino IDE uses, and links it with the Arduino core: the program that comes out is the one a real board runs. Wire, SPI, EEPROM, SoftwareSerial, Servo, LiquidCrystal and Stepper are built in; any other library of the Arduino list is fetched when the sketch includes it, or from Libraries below. The run on the sheet does not need a build.";
     }
@@ -2077,7 +2081,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       build(); BD.open = on === undefined ? !BD.open : on;
       if (BD.open) { AIH.open = false; PN.open = false; TS.open = false; flush(); }
       showProblems(); aiShow(); showTest();
-      if (BD.open) $("btn-cd-bd-run").focus(); else { const b = $("btn-cd-build"); if (b) b.focus(); }
+      if (BD.open) $("btn-cd-bd-run").focus(); else { const b = $("btn-cd-tools") || $("btn-cd-build"); if (b) b.focus(); }
     }
     function buildWorker() {
       if (BD.worker) return BD.worker;
@@ -2162,6 +2166,70 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([res.hex], { type: "text/plain" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       BD.up = { ok: `Saved ${name}` }; showBuild();
     }
+    // ---- the serial monitor of the real board (Web Serial): what the board on the USB port prints, in place of the run's ----
+    // RB.rows as a run's serial lines ({ t, s }), so the text, the times and the plotter take them as they are
+    const RB = { on: false, port: null, reader: null, rows: [], size: 0, t0: 0, err: "", baud: 0, name: "", raf: 0 };
+    const sketchBaud = c => { const m = /\bSerial\s*\.\s*begin\s*\(\s*(\d+)/.exec(String((c && c.params.code) || "")); return m ? +m[1] : 9600; };
+    function realText(pre, say, baud) {
+      let text = "";
+      if (opts.times) { let open = false; RB.rows.forEach(q => q.s.split(/(?<=\n)/).forEach((ln, i) => { text += (open && i === 0 ? "" : `[${q.t.toFixed(3)} s] `) + ln; open = !ln.endsWith("\n"); })); }
+      else text = RB.rows.map(q => q.s).join("");
+      const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
+      pre.textContent = text; if (atEnd) pre.scrollTop = pre.scrollHeight;
+      baud.textContent = RB.port ? `${RB.baud} baud` : "";
+      $("btn-cd-copy").hidden = !RB.rows.length; $("cd-times-wrap").hidden = !RB.rows.length;
+      if (RB.err) say(`${escH(RB.err)}`, "bad");
+      else if (!RB.port) say("Opening the real board's port…");
+      else say(`The real board${RB.name ? `: ${escH(RB.name)}` : ""}, at ${fmtN(RB.baud)} baud. ${RB.rows.length ? "" : "Nothing received yet: the board restarts when its port is opened, and it must print at this speed. "}Press Real board again for the simulation's output.`);
+      return true;
+    }
+    const realShow = () => { if (RB.raf) return; RB.raf = requestAnimationFrame(() => { RB.raf = 0; showSerial(); }); };
+    async function realStart() {
+      const c = current(), sr = serialNow(); if (!c) return;
+      RB.err = ""; RB.rows = []; RB.size = 0;
+      if (!sr) { RB.on = true; RB.err = "This browser cannot reach a USB serial port. Chrome and Edge on a computer can"; syncTools(); showSerial(); return; }
+      let p = await knownPort();
+      if (!p) try { p = await sr.requestPort(); BD.port = p; } catch (e) { RB.on = false; syncTools(); showSerial(); return; }
+      RB.on = true; RB.baud = +$("cd-real-baud").value || sketchBaud(c);
+      let usb = null; try { usb = McuFlash.usbBoard(p.getInfo ? p.getInfo() : null); } catch (e) { usb = null; }
+      RB.name = (usb && usb.name ? usb.name.replace(/^an? /, "") : "");
+      syncTools(); showSerial(); showPort();
+      try { await p.open({ baudRate: RB.baud, bufferSize: 4096 }); }
+      catch (e) { RB.err = "The port could not be opened: another program holds it (the Arduino IDE's serial monitor?), or the board was pulled. Close that, then press Real board twice"; syncTools(); showSerial(); return; }
+      RB.port = p; RB.t0 = performance.now();
+      const dec = new TextDecoder(), reader = RB.reader = p.readable.getReader();
+      syncTools(); showSerial();
+      (async () => {
+        try {
+          for (;;) {
+            const { value, done } = await reader.read(); if (done) break;
+            if (!value || !value.length) continue;
+            const str = dec.decode(value, { stream: true }); RB.rows.push({ t: (performance.now() - RB.t0) / 1000, s: str }); RB.size += str.length;
+            while (RB.size > 400000 && RB.rows.length > 1) RB.size -= RB.rows.shift().s.length;      // a long session keeps its last part
+            realShow();
+          }
+        } catch (e) { if (RB.reader === reader) RB.err = "The real board's port was closed: the cable was pulled, or the board restarted on another port. Press Real board twice to open it again"; }
+        if (RB.reader === reader) { RB.reader = null; RB.port = null; if (!RB.err) RB.err = "The real board's port was closed. Press Real board twice to open it again"; try { reader.releaseLock(); await p.close(); } catch (e) { /* gone already */ } syncTools(); showSerial(); }
+      })();
+    }
+    // keep: the monitor stays on the real board (an upload borrows the port and gives it back)
+    async function realStop(keep) {
+      const r = RB.reader, p = RB.port; RB.reader = null; RB.port = null;
+      try { if (r) { await r.cancel(); r.releaseLock(); } } catch (e) { /* closed already */ }
+      try { if (p) await p.close(); } catch (e) { /* closed already */ }
+      if (!keep) { RB.on = false; RB.err = ""; }
+    }
+    async function realSend(text) {
+      const p = RB.port; if (!p || !p.writable) return;
+      try { const w = p.writable.getWriter(); await w.write(new TextEncoder().encode(text)); w.releaseLock(); }
+      catch (e) { setStatus("warn", "The text did not reach the real board: its port is closed"); }
+    }
+    // Tools ▾ says what its list holds: a tool that is open, and how many notes the pin planner and the test have
+    function toolsMark() {
+      const b = $("btn-cd-tools"); if (!b) return;
+      const its = ["btn-cd-pins", "btn-cd-test", "btn-cd-build"].map($).filter(Boolean), n = its.reduce((a, el) => a + (+(/· (\d+)$/.exec(el.textContent) || [0, 0])[1]), 0);
+      b.textContent = n ? `Tools · ${n} ▾` : "Tools ▾"; b.classList.toggle("active", its.some(el => el.classList.contains("active"))); b.classList.toggle("cd-pn-has", its.some(el => el.classList.contains("cd-pn-has")));
+    }
     // ---- the board on the USB port, shown before Upload is pressed ----
     // A browser shows a page only the ports the user has chosen for it once; those it keeps, and they are listed
     // here whenever they are plugged in. The window that holds the panel asks (it may be the panel's own window).
@@ -2218,7 +2286,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         const key = `${usb.id}>${c.params.board}`;
         if (BD.anyway !== key) {
           BD.anyway = key;
-          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? `Set the board on the sheet to the ${shortOf(usb.boards[0])} (its Board field)` : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro"}, or choose another port (the button beside Upload…). Press Upload… again to write to this port anyway` });
+          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? `Set the board on the sheet to the ${shortOf(usb.boards[0])} (its Board field)` : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro"}, or choose another port (the button beside Upload…). Press Upload… again to write to this port anyway`, fix: usb.boards.length ? { board: usb.boards[0] } : null });
           return;
         }
       }
@@ -2246,6 +2314,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
           BD.pick = null; moved = boot !== port; port = boot;
         }
         say({ busy: true, text: "Opening the port…" });
+        if (RB.port) await realStop(true);                          // the monitor of the real board lets go of the port for the upload
         p = await McuFlash.open(port, baud);
         if (cat) await new Promise(r => setTimeout(r, 300));       // the new USB port needs a moment
         const done = await (proto === "stk500v2" ? McuFlash.stk500v2 : cat ? McuFlash.avr109 : McuFlash.stk500)(p, McuFlash.parseHex(res.hex), chip, step);
@@ -2256,7 +2325,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         BD.pick = null;
         const why = e && e.why, m = String(e && e.message || e);
         const isA = (q, tail) => { const bs = q.boards.filter(id => id !== c.params.board); return `${q.name || "an unknown chip"} (${q.sig})${bs.length ? `: ${bs.length > 1 ? "one of " : "the "}${bs.map(shortOf).join(", ")}` : ""}${tail || ""}`; };
-        if (why === "signature" && e.sig) { PORT_CHIP.set(port, McuFlash.chipOf(e.sig).name); showPort(); say({ err: `The board on the port has an ${isA(McuFlash.chipOf(e.sig))}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` }); return; }
+        const one = q => { const bs = q.boards.filter(id => id !== c.params.board); return bs.length === 1 ? { board: bs[0] } : null; };
+        if (why === "signature" && e.sig) { const q = McuFlash.chipOf(e.sig); PORT_CHIP.set(port, q.name); showPort(); say({ err: `The board on the port has an ${isA(q)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again`, fix: one(q) }); return; }
         if (why === "nosync" && !cat) {
           // nobody answered as the sheet's board would: is it another board?
           if (p) { await p.close(); p = null; }
@@ -2265,10 +2335,18 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
           if (got) {
             PORT_CHIP.set(port, got.chip.name); showPort();
             const same = got.chip.boards.includes(c.params.board), spd = `${fmtN(got.baud)} baud`;
+            // a Nano whose bootloader is the other one: the tick is set as the board answered, and the upload goes again by itself, once
+            if (same && c.params.board === "nano" && !BD.again) {
+              opts.oldBoot = got.baud === 57600; save(); BD.again = true; BD.port = port;
+              if (p) { await p.close(); p = null; }
+              say({ busy: true, text: `This Nano has the ${opts.oldBoot ? "old" : "new"} bootloader (it answers at ${spd}): noted below, uploading again…` });
+              BD.up = null; setTimeout(() => upload().finally(() => { BD.again = false; }), 0);
+              return;
+            }
             say({ err: same && c.params.board === "nano" && got.baud === 57600 ? `The board on the port is a Nano with the old bootloader (ATmega328P at ${spd}). Tick the old bootloader below and upload again. Nothing was written`
               : same && got.baud === 115200 && c.params.board === "nano" ? `The board on the port is a Nano with the new bootloader (ATmega328P at ${spd}). Clear the old bootloader tick below and upload again. Nothing was written`
               : same ? `The board on the port has the ${nm}'s chip (${got.chip.name}) but its bootloader answers at ${spd}, not at ${fmtN(baud)}: ${got.baud === 57600 ? "it is a Nano with the old bootloader or a Pro Mini" : "it is a UNO or a Nano with the new bootloader"}. Set that board on the sheet (its Board field) and upload again. Nothing was written`
-                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again` });
+                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again`, fix: same ? null : one(got.chip) });
             return;
           }
         }
@@ -2278,13 +2356,19 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
             : why === "nosync" ? `The board does not answer at ${fmtN(baud)} baud. Is it the right port${c.params.board === "nano" ? "? An older Nano or a clone: tick the old bootloader below and upload again" : ", and the right board on the sheet?"}`
               : e && e.name === "InvalidStateError" || /open/i.test(m) && !why ? "The port could not be opened: another program holds it (the Arduino IDE's serial monitor?). Close that and upload again"
                 : why ? m : `The upload stopped: ${m}. Check the cable and upload again` });
-      } finally { if (p) await p.close(); }
+      } finally { if (p) await p.close(); if (RB.on && !RB.port) realStart(); }
     }
     function buildWire() {
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
       // Upload beside Build: the way to the real board is not hidden inside the Build panel
       const tu = $("btn-cd-upload"); if (tu) tu.addEventListener("click", () => { if (!BD.open) toggleBuild(true); upload(); });
       const tp = $("btn-cd-port"); if (tp) tp.addEventListener("click", choosePort);
+      $("cd-bd-up-status").addEventListener("click", e => {
+        const b = e.target.closest("[data-fix-board]"), c = current(); if (!b || !c) return;
+        const to = McuBoards.get(b.dataset.fixBoard); c.params.board = to.id; S.topo = null; commit(); if (cad.updateInspector) cad.updateInspector();
+        BD.anyway = null; BD.up = { note: `The board on the sheet is the ${to.short || to.name} now${S.wires.length ? ": its pins may sit elsewhere, so look at the wiring" : ""}. Press Upload… to write the sketch to it` };
+        open(c); showBuild(); showPort(); $("btn-cd-bd-up").focus();
+      });
       // a board plugged in or pulled out: the browser says so for the ports it knows
       if (navigator.serial && navigator.serial.addEventListener) { navigator.serial.addEventListener("connect", () => showPort()); navigator.serial.addEventListener("disconnect", () => showPort()); }
       $("btn-cd-bd-close").addEventListener("click", () => toggleBuild(false));
@@ -2317,7 +2401,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const lv = $("btn-cd-live");
       if (lv) { lv.textContent = L.on || L.starting ? "■ Stop live" : "▶ Run live"; lv.classList.toggle("active", L.on); lv.setAttribute("aria-pressed", String(L.on)); }
       const send = $("cd-send"), sb = $("btn-cd-send"), hint = $("cd-send-hint");
-      if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? (list.length > 1 && c ? `Enter sends to ${desig(c)}` : "Enter sends") : "Works while Run live is on"; }
+      const rb = $("btn-cd-real"), rbd = $("cd-real-baud");
+      if (rb) { rb.classList.toggle("active", RB.on); rb.setAttribute("aria-pressed", String(RB.on)); rb.hidden = !c || !serialNow(); rbd.hidden = !RB.on; }
+      if (send && RB.on) { send.disabled = !RB.port; sb.disabled = !RB.port; hint.textContent = RB.port ? "Enter sends to the real board" : "The real board's port is not open"; }
+      else if (send) { send.disabled = !L.on; sb.disabled = !L.on; hint.textContent = L.on ? (list.length > 1 && c ? `Enter sends to ${desig(c)}` : "Enter sends") : "Works while Run live is on"; }
       document.querySelectorAll('.bom-tools[data-for="code"] .cd-need').forEach(el => { el.hidden = !c; });
       const xw = $("cd-exact-wrap"), xs = $("cd-exact");
       if (xw && c) { xw.hidden = !canExact(c); if (document.activeElement !== xs) xs.value = exactAsked(c) ? "1" : ""; xs.disabled = EX.busy; }
@@ -2348,7 +2435,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
            <div class="cd-box" id="cd-ser-box" role="region" aria-label="Serial monitor">
             <div class="cd-side-head"><b>Serial monitor</b><select id="cd-who" class="tol-sel" title="Whose output is shown: the board in the editor, or every board's in the order it was printed" aria-label="Whose output" hidden><option value="one">This board</option><option value="all">All boards</option></select><span id="cd-baud" class="muted"></span>
               <button type="button" class="btn toggle" id="btn-cd-plot" aria-pressed="false" title="Serial plotter: the numbers the sketch prints, drawn as curves over the run's time. Press again for the text">Plotter</button>
-              <button type="button" class="btn toggle" id="btn-cd-web" aria-pressed="false" title="The page the sketch's web server gives a browser. With Run live on, its links, buttons and forms ask the sketch. Press again for the text" hidden>Web page</button><span class="cd-grow"></span>
+              <button type="button" class="btn toggle" id="btn-cd-web" aria-pressed="false" title="The page the sketch's web server gives a browser. With Run live on, its links, buttons and forms ask the sketch. Press again for the text" hidden>Web page</button>
+              <button type="button" class="btn toggle" id="btn-cd-real" aria-pressed="false" title="The serial monitor of the real board: what the board on the USB port prints, in place of the simulation's output, and what you type goes to it (Chrome, Edge). The plotter draws it too. Press again for the simulation">Real board</button>
+              <select id="cd-real-baud" class="tol-sel" title="The speed of the real board's serial port: the one in the sketch's Serial.begin(), unless you choose another" aria-label="Speed of the real board's port" hidden><option value="">Sketch's speed</option>${[300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 74880, 115200, 230400, 250000, 500000, 1000000].map(b => `<option value="${b}">${b.toLocaleString("en-US")} baud</option>`).join("")}</select><span class="cd-grow"></span>
               <select id="cd-plot-span" class="tol-sel" title="How much of the run the plot shows" aria-label="Time shown" hidden><option value="0">Whole run</option><option value="10">Last 10 s</option><option value="2">Last 2 s</option></select>
               <label id="cd-times-wrap" title="The simulation's time in front of each line" hidden><input type="checkbox" id="cd-times"> Time of each line</label>
               <button type="button" class="btn" id="btn-cd-copy" title="Copy everything the sketch printed" hidden>Copy output</button></div>
@@ -2472,6 +2561,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         const add = e.target.closest("[data-add]"); if (add) { startPlacing("mcu", { board: add.dataset.add }); setStatus("idle", "Click on the sheet to place the board"); }
       });
       $("cd-send-form").addEventListener("submit", e => { e.preventDefault(); sendSerial(); });
+      $("btn-cd-real").addEventListener("click", () => { if (RB.on) realStop().then(() => { syncTools(); showSerial(); }); else realStart(); });
+      $("cd-real-baud").addEventListener("change", () => { if (RB.on) realStop(true).then(() => realStart()); });
       $("cd-pins").addEventListener("click", pinsClick);
       $("btn-cd-pn-close").addEventListener("click", () => togglePins(false));
       $("cd-pn-job").addEventListener("change", e => { PN.job = e.target.value; showFound(); });
@@ -3012,9 +3103,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (list.length) { L.netlist = nl; post({ op: "patch", list }); }
     }
     function sendSerial() {
-      const c = current(), el = $("cd-send"); if (!c || !el || !L.on) return;
+      const c = current(), el = $("cd-send"); if (!c || !el || !(L.on || RB.port)) return;
       const eol = { nl: "\n", cr: "\r", crnl: "\r\n" }[$("cd-eol").value] || "", text = el.value + eol;
       if (!text) return;
+      if (RB.on) { realSend(text); el.value = ""; el.focus(); return; }
       post({ op: "serial", id: c.id, text }).then(r => { if (r && r.ok === false) setStatus("warn", `${desig(c)}: the sketch is not running, so the text was not taken`); });
       el.value = ""; el.focus();
     }
@@ -3077,7 +3169,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if (btn) {
         const n = P ? P.bad + P.warn : 0;
         btn.textContent = n ? `Pins · ${n}` : "Pins"; btn.classList.toggle("active", PN.open); btn.setAttribute("aria-pressed", String(PN.open));
-        btn.classList.toggle("cd-pn-has", !!(P && P.bad));
+        btn.classList.toggle("cd-pn-has", !!(P && P.bad)); toolsMark();
       }
       if (!box) return;
       const side = AIH.open ? "ai" : PN.open ? "pins" : TS.open ? "test" : BD.open ? "build" : "serial";
@@ -3115,7 +3207,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       build(); PN.open = on === undefined ? !PN.open : on;
       if (PN.open) { AIH.open = false; TS.open = false; BD.open = false; flush(); check(); }
       showProblems(); aiShow(); showTest();
-      if (PN.open) $("cd-pn-job").focus(); else { const b = $("btn-cd-pins"); if (b) b.focus(); }
+      if (PN.open) $("cd-pn-job").focus(); else { const b = $("btn-cd-tools") || $("btn-cd-pins"); if (b) b.focus(); }
     }
     function pinsClick(e) {
       const q = e.target.closest("[data-pn]"), P = M.plan;
@@ -3286,7 +3378,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function init() {
       const ex = $("cd-example"), st = $("cd-stop"), file = $("cd-file");
       const pp = $("btn-cd-pins"); if (pp) pp.addEventListener("click", () => togglePins());
-      const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
+      const am = $("cd-ai-wrap"); if (am) { if (root.UiKit) UiKit.menus(am.closest(".bom-tools") || am);
+        // a choice in a menu's list (the example, how the simulation runs) closes its menu
+        ["cd-example", "cd-exact"].forEach(id => { const el = $(id), m = el && el.closest(".menu"); if (m) el.addEventListener("change", () => { m.querySelector(".menu-list").hidden = true; m.querySelector(":scope > .btn").setAttribute("aria-expanded", "false"); }); }); am.addEventListener("click", e => { const it = e.target.closest("[data-ai-act]"); if (it) { build(); aiOpen(it.dataset.aiAct); } }); }
       if (ex) ex.addEventListener("change", () => { const v = ex.value; ex.value = ""; if (v) loadExample(v); });
       if (st) st.addEventListener("change", () => { const v = st.value.trim(); if (parseEng(v) > 0) { st.removeAttribute("aria-invalid"); transient.opts.stop = v; transient.opts.stopSet = true; const t = $("tr-stop"); if (t) t.value = v; } else st.setAttribute("aria-invalid", "true"); });
       const bo = $("btn-cd-open"), bs = $("btn-cd-save"), br = $("btn-cd-run");

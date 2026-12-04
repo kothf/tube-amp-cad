@@ -45,7 +45,7 @@ void loop() {
 `);
   check(!n, "a sketch that lights an LED 0.3 s after a button has no errors");
 
-  await cad.click("#btn-cd-test"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-test")); await cad.waitForTimeout(200);
   const a = await seen();
   check(a.open && a.pressed === "true" && !a.serialBox && a.start && !a.rows.length, "Test script opens the panel in the monitor's place, with a short guide and Write a starter while the script is empty");
   await cad.click("#btn-cd-test-start"); await cad.waitForTimeout(200);

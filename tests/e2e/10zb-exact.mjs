@@ -25,7 +25,7 @@ const ids = await cad.evaluate(async code => {
 const st = () => cad.evaluate(id => {
   const $ = x => document.getElementById(x), vis = el => !!el && !el.hidden && el.getClientRects().length > 0, c = TubeCAD.state.comps.find(q => q.id === id), T = TubeCAD.state.tran;
   const run = T && T.result && T.result.mcu ? T.result.mcu[id] : null, d = T && T.result ? (T.result.digital || []).find(q => q.name === id + "#D13") : null;
-  return { shown: vis($("cd-exact-wrap")), value: $("cd-exact").value, label: $("cd-exact-wrap").firstChild.textContent.trim(), options: [...$("cd-exact").options].map(o => o.textContent), main: $("status-sim").textContent, status: $("cd-status").textContent,
+  return { shown: !$("cd-exact-wrap").hidden && vis($("btn-cd-tools")), value: $("cd-exact").value, label: $("cd-exact-wrap").firstChild.textContent.trim(), options: [...$("cd-exact").options].map(o => o.textContent), main: $("status-sim").textContent, status: $("cd-status").textContent,
     problems: [...document.querySelectorAll("#cd-problems .cd-prob")].map(b => b.textContent), exact: !!c.params.exact, hex: (c.params.hex || "").length, fresh: !!c.params.hex && c.params.hexFor === McuAvr.key(c.params.board, c.params.code, c.params.libs),
     run: run ? { exact: run.exact, stale: run.stale, error: run.error, serial: run.serial.map(q => q.s).join(""), warnings: run.warnings } : null, edges: d ? [...d.t].filter((t, i) => i > 0 && d.v[i] < 2).map(t => +t.toFixed(5)) : null,
     build: vis($("cd-build")), bp: document.querySelectorAll("#cd-gutter span.bp").length, serialShown: $("cd-serial").textContent };
@@ -36,7 +36,7 @@ let s = await st();
 check("the Code tab of a UNO offers what the simulation runs: the sketch (the default) or the built program", s.shown && s.value === "" && s.label === "Simulation runs" && s.options.join("|") === "The sketch (interpreter)|The built program (exact AVR)", s);
 
 // ---- the choice builds the sketch and keeps the program in the part ----
-await cad.selectOption("#cd-exact", "1");
+await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", "1"));
 await cad.waitForFunction(() => /runs its built program|does not build|could not run/.test(document.getElementById("status-sim").textContent), null, { timeout: 240000 });
 s = await st();
 check("choosing the built program builds the sketch with the compiler, and says so with the program's size", /^A1 runs its built program \(exact AVR\): [\d,]+ bytes, built just now$/.test(s.main), s.main);

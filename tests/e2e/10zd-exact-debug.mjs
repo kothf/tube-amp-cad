@@ -121,7 +121,7 @@ check("Step over from the pause ends the delay and stops at the next line the sk
 
 // ---- the interpreter's debugger is still there for a board set to the sketch ----
 await cad.click("#btn-cd-live"); await cad.waitForTimeout(500);
-await cad.selectOption("#cd-exact", "");
+await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", ""));
 await gut(8);
 await cad.click("#btn-cd-live"); s = await stopped(8);
 x = await exact();

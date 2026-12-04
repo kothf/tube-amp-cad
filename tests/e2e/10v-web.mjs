@@ -20,7 +20,7 @@ const build = (board, parts, nets) => cad.evaluate(async ({ board, parts, nets }
   await new Promise(r => setTimeout(r, 700));
 }, { board, parts, nets });
 const errs = () => cad.evaluate(() => TubeCAD.mcu().check().filter(p => p.kind === "err").map(p => `${p.line}: ${p.msg}`));
-const example = async id => { await cad.selectOption("#cd-example", id); await cad.waitForTimeout(900); return errs(); };
+const example = async id => { await cad.click("#btn-cd-sketch").then(() => cad.selectOption("#cd-example", id)); await cad.waitForTimeout(900); return errs(); };
 async function run(stop) {
   await cad.fill("#cd-stop", String(stop)); await cad.dispatchEvent("#cd-stop", "change");
   await cad.click("#btn-cd-run");
@@ -75,7 +75,7 @@ const live = async on => { if ((await cad.evaluate(() => TubeCAD.mcu().live.on))
 
 // --- pages in a test script: open, expect page, and the lamp in the circuit ------------------------------------
 {
-  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-test"); await cad.waitForTimeout(200); }
+  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-test")); await cad.waitForTimeout(200); }
   await cad.fill("#cd-test-text", `at 1 s: open /on\nby 1.5 s: expect page "The lamp is ON"\nat 1.5 s: expect HL1 lit\nat 2 s: open /off\nat 2.5 s: expect page "lamp is OFF"\nat 2.5 s: expect HL1 dark\nat 2.6 s: expect page "is ON"`);
   await cad.click("#btn-cd-test-run");
   await cad.waitForFunction(() => { const T = TubeCAD.mcu().test; return !T.pending && (T.rows || T.error || T.errors.length); }, null, { timeout: 120000 });

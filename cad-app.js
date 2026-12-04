@@ -4333,7 +4333,7 @@
     tolerance.init();
     power.init();
     transient.init();
-    mcu = CadMcu({ S, aiParts, aiSettings: () => ai.openSettings(), buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
+    mcu = CadMcu({ S, updateInspector, aiParts, aiSettings: () => ai.openSettings(), buildNetlist, circuitIssues, commit, desig, netName, parseEng, render, setStatus, showDock: tab => toggleBom(true, tab), startPlacing, topo, transient, workerUrl: "sim-worker.js" + VERSION });
     mcu.init();
     // the Code tab's Module… window (cad-modules.js): ready-made modules placed wired to the board's pins
     if (window.CadModules && window.McuModules) { modules = CadModules({ S, LIB, addSegment, blocks, commit, compBBox, compPins, desig, drawParts, esc: escH, makeComp, mcu: () => mcu, normalizeWires, render, setStatus, topo }); modules.init(); }
