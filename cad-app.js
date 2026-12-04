@@ -106,9 +106,10 @@
     comps.forEach(c => { if (c.type === "ground") { const p = compPins(c)[0]; const r = find(key(p.x, p.y)); if (groundRoot === null) groundRoot = r; else union(r, groundRoot); } });
     // no ground symbol, but a board fed from its USB socket: the USB cable's ground is the circuit's (a lone
     // board with its sketch runs as it stands, as it does on a desk)
+    let boardGround = false;
     if (groundRoot === null && window.McuBoards) comps.forEach(c => {
       if (c.type !== "mcu") return; const B = window.McuBoards.get(c.params.board); if (!B.power || !B.power.usb || c.params.power === "ext") return;
-      compPins(c).forEach(p => { if (!/^GND/.test(p.id)) return; const r = find(key(p.x, p.y)); if (groundRoot === null) groundRoot = r; else union(r, groundRoot); });
+      compPins(c).forEach(p => { if (!/^GND/.test(p.id)) return; boardGround = true; const r = find(key(p.x, p.y)); if (groundRoot === null) groundRoot = r; else union(r, groundRoot); });
     });
     // sheet connectors and power rails with the same name are one net (as if wired)
     const byName = new Map();
@@ -152,7 +153,7 @@
     comps.forEach(c => compPins(c).forEach(p => pinConnected.set(c.id + ":" + p.id, (degree.get(key(p.x, p.y)) || 0) > 1)));
     const junctions = [];
     degree.forEach((d, k) => { if (d >= 3) { const [x, y] = k.split(",").map(Number); junctions.push({ x, y }); } });
-    return { pinNet, wireNet, nodeCount: next, hasGround: groundRoot !== null, pinConnected, junctions, degree, pinAt, labelKey, labelCount };
+    return { pinNet, wireNet, nodeCount: next, hasGround: groundRoot !== null, boardGround, pinConnected, junctions, degree, pinAt, labelKey, labelCount };
   }
   function topo() { if (!S.topo) S.topo = computeTopology(); return S.topo; }
   // the connections of a design as File › Save writes it (a revision): "partId:pinId" → net number,
@@ -2809,7 +2810,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && p.id !== "GND") return; if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3763,7 +3764,7 @@
       list.forEach(ex => {
         const b = document.createElement("button"); b.className = "start-card"; b.dataset.example = ex.file; b.title = ex.about;
         b.innerHTML = `<img src="examples/thumbs/${ex.file.replace(/\.json$/, ".webp")}${VERSION}" alt="" loading="lazy" width="480" height="339"><b>${escH(ex.title)}</b><span class="start-tag">${escH(ex.tag)}</span><p>${escH(ex.about)}</p>`;
-        b.addEventListener("click", () => { closeStart(); openExample(ex); });
+        b.addEventListener("click", () => { closeStart(); Promise.resolve(openExample(ex)).then(() => { const U = ex.sketch && mcu && S.comps.find(c => c.type === "mcu"); if (U) mcu.open(U); }); });   // a sketch example opens with its sketch in view
         grid.appendChild(b);
       });
     });

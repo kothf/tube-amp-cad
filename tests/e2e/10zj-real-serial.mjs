@@ -97,4 +97,33 @@ await cad.evaluate(async code => {
   check("Real board again closes the port and the simulation's monitor is back", m.pressed === "false" && c2 === 2 && !/real board/i.test(m.note) && !m.send, { m, c2 });
   await cad.evaluate(() => Object.defineProperty(navigator, "serial", { configurable: true, value: window.__realSerial }));
 }
+// --- what a first walk through the Blink example showed ----------------------------------------------------------
+{
+  await cad.evaluate(() => TubeCAD.openStart()); await cad.waitForSelector('.start-card[data-example^="26-"]');
+  await cad.click('.start-card[data-example^="26-"]');
+  await cad.waitForFunction(() => { const t = document.getElementById("cd-text"); return t && t.offsetWidth && /LED_BUILTIN/.test(t.value); }, null, { timeout: 15000 }).catch(() => {});
+  const g = await cad.evaluate(() => ({ code: !!document.getElementById("cd-text").offsetWidth && /LED_BUILTIN/.test(document.getElementById("cd-text").value), insp: document.getElementById("inspector") ? document.getElementById("inspector").innerText : document.body.innerText }));
+  check("the gallery's Blink opens with its sketch in view (the Code tab)", g.code, g.code);
+  check("a board alone on USB has no 'Unconnected pins: GND' in the checks", !/Unconnected pins/.test(g.insp), (/Unconnected[^\n]*/.exec(g.insp) || [""])[0]);
+  // the menus by keyboard
+  await cad.focus("#btn-cd-tools"); await cad.keyboard.press("Enter"); await cad.keyboard.press("ArrowDown");
+  const k1 = await cad.evaluate(() => document.activeElement.id); await cad.keyboard.press("ArrowDown");
+  const k2 = await cad.evaluate(() => document.activeElement.id); await cad.keyboard.press("ArrowUp"); await cad.keyboard.press("ArrowUp");
+  const k3 = await cad.evaluate(() => document.activeElement.id); await cad.keyboard.press("Escape");
+  const k4 = await cad.evaluate(() => ({ id: document.activeElement.id, shut: document.querySelector("#cd-tools-menu .menu-list").hidden }));
+  check("↓ and ↑ walk Tools ▾ (round the ends), Esc shuts it with the focus on its button", k1 === "btn-cd-pins" && k2 === "btn-cd-module" && k3 === "cd-exact" && k4.shut && k4.id === "btn-cd-tools", [k1, k2, k3, JSON.stringify(k4)].join(" "));
+  // the upload's status never moves the buttons before it
+  const xs = () => cad.evaluate(() => ["btn-cd-ai", "btn-cd-sketch", "btn-cd-tools"].map(id => Math.round(document.getElementById(id).getBoundingClientRect().left)).join());
+  const x0 = await xs();
+  await cad.evaluate(() => { const c = document.getElementById("cd-up-chip"); c.hidden = false; c.textContent = "Uploaded and read back: 1,026 bytes"; });
+  const x1 = await xs(); await cad.evaluate(() => { const c = document.getElementById("cd-up-chip"); c.hidden = true; c.textContent = ""; });
+  check("the upload's status sits after the last button: nothing shifts when it appears", x0 === x1, `${x0} | ${x1}`);
+  // Real board with a sketch that has no Serial.begin()
+  await cad.evaluate(() => { const wire = () => ({ opens: [], async open() {}, async close() {}, getInfo: () => ({ usbVendorId: 0x2341, usbProductId: 0x0043 }), readable: { getReader: () => { let off = false; return { async read() { while (!off) await new Promise(r => setTimeout(r, 30)); return { done: true }; }, async cancel() { off = true; }, releaseLock() {} }; } }, writable: { getWriter: () => ({ async write() {}, releaseLock() {} }) } }); const p = wire(); window.__realSerial = navigator.serial; Object.defineProperty(navigator, "serial", { configurable: true, value: { getPorts: async () => [p], requestPort: async () => p, addEventListener() {} } }); });
+  await cad.click("#btn-cd-real"); await cad.waitForFunction(() => /real board/i.test(document.getElementById("cd-serial-note").textContent) && !/Opening/.test(document.getElementById("cd-serial-note").textContent), null, { timeout: 8000 }).catch(() => {});
+  const note = await cad.evaluate(() => document.getElementById("cd-serial-note").textContent);
+  check("Real board on a sketch with no Serial.begin() says why nothing arrives", /this sketch has no Serial\.begin\(\), so a board running it prints nothing/.test(note), note);
+  await cad.click("#btn-cd-real"); await cad.waitForTimeout(300);
+  await cad.evaluate(() => Object.defineProperty(navigator, "serial", { configurable: true, value: window.__realSerial }));
+}
 check("nothing in the page threw", !pageErrors.length, pageErrors.join(" | "));

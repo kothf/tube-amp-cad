@@ -45,6 +45,14 @@
         list.hidden = !open; btn.setAttribute("aria-expanded", String(open));
       });
       list.addEventListener("click", e => { const it = e.target.closest(".menu-item"); if (it && !it.classList.contains("check")) close(m); });
+      // ↓ and ↑ walk the open menu's items (Tab does too); a list or a field inside keeps its own arrows
+      m.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !list.hidden) { close(m); btn.focus(); return; }   // the focus goes back to the button, not into the hidden list
+        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || list.hidden || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+        const its = [...list.querySelectorAll("button, select, input, a[href]")].filter(x => !x.disabled && x.offsetWidth); if (!its.length) return;
+        const i = its.indexOf(e.target.ownerDocument.activeElement), n = e.key === "ArrowDown" ? (i + 1) % its.length : (i <= 0 ? its.length : i) - 1;
+        e.preventDefault(); e.stopPropagation(); its[n].focus();
+      });
     });
     document.addEventListener("click", e => all.forEach(m => { if (!m.contains(e.target)) close(m); }));
     document.addEventListener("keydown", e => { if (e.key === "Escape") all.forEach(close); });

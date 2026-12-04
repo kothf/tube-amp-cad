@@ -2181,7 +2181,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       $("btn-cd-copy").hidden = !RB.rows.length; $("cd-times-wrap").hidden = !RB.rows.length;
       if (RB.err) say(`${escH(RB.err)}`, "bad");
       else if (!RB.port) say("Opening the real board's port…");
-      else say(`The real board${RB.name ? `: ${escH(RB.name)}` : ""}, at ${fmtN(RB.baud)} baud. ${RB.rows.length ? "" : "Nothing received yet: the board restarts when its port is opened, and it must print at this speed. "}Press Real board again for the simulation's output.`);
+      else say(`The real board${RB.name ? `: ${escH(RB.name)}` : ""}, at ${fmtN(RB.baud)} baud. ${RB.rows.length ? "" : /\bSerial\s*\.\s*begin\s*\(/.test(String((current() && current().params.code) || "")) ? "Nothing received yet: the board restarts when its port is opened, and it must print at this speed. " : "Nothing received yet: this sketch has no Serial.begin(), so a board running it prints nothing. "}Press Real board again for the simulation's output.`);
       return true;
     }
     const realShow = () => { if (RB.raf) return; RB.raf = requestAnimationFrame(() => { RB.raf = 0; showSerial(); }); };
@@ -2235,11 +2235,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function showUpChip() {
       const el = $("cd-up-chip"), up = BD.up; if (!el) return;
       clearTimeout(BD.chipT);
-      if (!up || !up.upload) { el.hidden = true; el.textContent = ""; return; }
+      if (!up || !up.upload || up.chipDone) { el.hidden = true; el.textContent = ""; return; }
       const short = up.busy ? up.text : up.ok ? up.ok.replace(/\. The board runs the sketch now.*$/, "") : up.err ? "Not uploaded: see Build" : "Not uploaded yet: see Build";
       el.hidden = false; el.className = "cd-chip " + (up.err ? "bad" : up.ok ? "ok" : up.busy ? "" : "warn"); el.textContent = short; el.title = up.err || up.ok || up.note || up.text || "";
       // a success goes away by itself; what needs the user stays
-      if (up.ok) BD.chipT = setTimeout(() => { if (BD.up === up) { el.hidden = true; el.textContent = ""; } }, 12000);
+      if (up.ok) BD.chipT = setTimeout(() => { up.chipDone = true; if (BD.up === up) { el.hidden = true; el.textContent = ""; } }, 12000);
     }
     // ---- the board on the USB port, shown before Upload is pressed ----
     // A browser shows a page only the ports the user has chosen for it once; those it keeps, and they are listed
@@ -2297,7 +2297,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         const key = `${usb.id}>${c.params.board}`;
         if (BD.anyway !== key) {
           BD.anyway = key;
-          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? `Set the board on the sheet to the ${shortOf(usb.boards[0])} (its Board field)` : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro"}, or choose another port (the button beside Upload…). Press Upload… again to write to this port anyway`, fix: usb.boards.length ? { board: usb.boards[0] } : null });
+          say({ err: `On this port is ${/^an? /.test(usb.name) ? usb.name : "the " + usb.name} (USB ${usb.id}), and the board on the sheet is the ${nmOf(B)}. Nothing was written. ${usb.boards.length ? "" : "This app uploads to the UNO R3, Nano, Pro Mini, Mega 2560, Leonardo and Micro. "}To write to this port anyway, press Upload… again; for another port, use the port button beside it`, fix: usb.boards.length ? { board: usb.boards[0] } : null });
           return;
         }
       }
@@ -2337,7 +2337,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         const why = e && e.why, m = String(e && e.message || e);
         const isA = (q, tail) => { const bs = q.boards.filter(id => id !== c.params.board); return `${q.name || "an unknown chip"} (${q.sig})${bs.length ? `: ${bs.length > 1 ? "one of " : "the "}${bs.map(shortOf).join(", ")}` : ""}${tail || ""}`; };
         const one = q => { const bs = q.boards.filter(id => id !== c.params.board); return bs.length === 1 ? { board: bs[0] } : null; };
-        if (why === "signature" && e.sig) { const q = McuFlash.chipOf(e.sig); PORT_CHIP.set(port, q.name); showPort(); say({ err: `The board on the port has an ${isA(q)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again`, fix: one(q) }); return; }
+        if (why === "signature" && e.sig) { const q = McuFlash.chipOf(e.sig); PORT_CHIP.set(port, q.name); showPort(); say({ err: `The board on the port has an ${isA(q)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written${one(q) ? "" : ". Set the board on the sheet to the one plugged in (its Board field), then upload again"}`, fix: one(q) }); return; }
         if (why === "nosync" && !cat) {
           // nobody answered as the sheet's board would: is it another board?
           if (p) { await p.close(); p = null; }
@@ -2357,7 +2357,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
             say({ err: same && c.params.board === "nano" && got.baud === 57600 ? `The board on the port is a Nano with the old bootloader (ATmega328P at ${spd}). Tick the old bootloader below and upload again. Nothing was written`
               : same && got.baud === 115200 && c.params.board === "nano" ? `The board on the port is a Nano with the new bootloader (ATmega328P at ${spd}). Clear the old bootloader tick below and upload again. Nothing was written`
               : same ? `The board on the port has the ${nm}'s chip (${got.chip.name}) but its bootloader answers at ${spd}, not at ${fmtN(baud)}: ${got.baud === 57600 ? "it is a Nano with the old bootloader or a Pro Mini" : "it is a UNO or a Nano with the new bootloader"}. Set that board on the sheet (its Board field) and upload again. Nothing was written`
-                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written. Set the board on the sheet to the one plugged in (its Board field), then upload again`, fix: same ? null : one(got.chip) });
+                : `The board on the port has an ${isA(got.chip)}, and the board on the sheet is the ${nm} (${chip.name}). Nothing was written${one(got.chip) ? "" : ". Set the board on the sheet to the one plugged in (its Board field), then upload again"}`, fix: same ? null : one(got.chip) });
             return;
           }
         }

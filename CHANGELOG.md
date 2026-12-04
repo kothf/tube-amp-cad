@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.330.1] - 2026-12-04
+
+### Fixed
+From a UX walk through the Blink example as a newcomer (gallery → Run → Upload… → Real board):
+- A gallery example with a sketch opens with the Code tab in view (it opened on the schematic alone).
+- A board alone on USB no longer shows *Unconnected pins: GND* in Checks: with no ground symbol its GND is the ground.
+- The upload's status sits at the end of the Code toolbar, so *AI ▾*, *Sketch ▾* and *Tools ▾* no longer jump
+  when it appears; a success that went away after 12 s stays away when the panel is redrawn.
+- A mismatch message no longer asks to change the Board field by hand when its button does that; the rest reads
+  "To write to this port anyway, press Upload… again; for another port, use the port button beside it".
+- *Real board* with a sketch that has no `Serial.begin()` says that is why nothing arrives.
+- The toolbar menus answer ↓ and ↑, and Esc gives the focus back to the menu's button.
+
 ## [3.330.0] - 2026-12-04
 
 ### Changed
