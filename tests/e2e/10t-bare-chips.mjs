@@ -25,7 +25,7 @@ const build = (board, v, ledPin, more, nets) => cad.evaluate(async ({ board, v, 
 }, { board, v, ledPin, more, nets });
 const setCode = code => cad.evaluate(async code => { const ta = document.getElementById("cd-text"); ta.value = code; ta.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 900)); return TubeCAD.mcu().check().filter(p => p.kind === "err").map(p => p.msg); }, code);
 async function test(script) {
-  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-test"); await cad.waitForTimeout(200); }
+  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-test")); await cad.waitForTimeout(200); }
   await cad.fill("#cd-test-text", script);
   await cad.click("#btn-cd-test-run");
   await cad.waitForFunction(() => { const T = TubeCAD.mcu().test; return !T.pending && (T.rows || T.error || T.errors.length); }, null, { timeout: 120000 });

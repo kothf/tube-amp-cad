@@ -62,10 +62,10 @@ check("on again: the built program", s.value === "1" && /^Runs the built program
 await cad.evaluate(() => CadSettings.close());
 
 // a board's own choice against the default is kept in the part
-await cad.selectOption("#cd-exact", "");
+await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", ""));
 s = await st();
 check("The sketch, chosen for this board: kept in the part, the program leaves it", s.param === "false" && s.hex === 0 && /^A1 runs its sketch in the interpreter again$/.test(s.main), s);
-await cad.selectOption("#cd-exact", "1");
+await cad.click("#btn-cd-tools").then(() => cad.selectOption("#cd-exact", "1"));
 await cad.waitForFunction(() => /built just now|runs its built program \(exact AVR\)$/.test(document.getElementById("status-sim").textContent), null, { timeout: 240000 });
 s = await st();
 check("back to the built program: the mark goes, the program is built", s.param === "none" && s.hex > 2000, s);
@@ -89,7 +89,7 @@ await cad.click("#btn-cd-run"); await ran();
 const t = await cad.evaluate(id => { const T = TubeCAD.state.tran, m = T.result.mcu[id], d = T.result.digital.find(q => q.name === id + "#D4"); return { exact: m.exact, error: m.error, serial: m.serial.map(q => q.s).join(""), edges: [...d.t].filter((x, i) => i > 0 && d.v[i] < 2).map(x => +x.toFixed(5)), status: document.getElementById("cd-status").textContent, hex: (TubeCAD.state.comps.find(q => q.id === id).params.hex || "").length }; }, tid);
 const tg = t.edges.slice(2).map((x, i) => +(x - t.edges[i + 1]).toFixed(5));   // (from the first HIGH on: before it the line is sent)
 check("the ATtiny85's program is built and run: pin 4 every 100 ms by the chip's own clock, the monitor reads PB0's bits", t.exact === true && !t.error && t.hex > 1000 && tg.length >= 3 && tg.every(g => g > 0.0995 && g < 0.1015) && t.serial === "tiny\r\n" && /^Runs the built program \(exact AVR\)/.test(t.status), t);
-await cad.click("#btn-cd-build"); await cad.waitForSelector("#btn-cd-bd-up", { state: "visible" });
+await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build")); await cad.waitForSelector("#btn-cd-bd-up", { state: "visible" });
 await cad.click("#btn-cd-bd-up");
 await cad.waitForFunction(() => !document.getElementById("cd-bd-up-status").hidden, null, { timeout: 60000 });
 const up = await cad.evaluate(() => document.getElementById("cd-bd-up-status").textContent);

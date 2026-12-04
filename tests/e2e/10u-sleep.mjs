@@ -36,7 +36,7 @@ const mean = (expr, a, b) => cad.evaluate(({ expr, a, b }) => { const t = TubeCA
     { VB: ["GB1.+", "A1.VCC"], 0: ["GB1.-", "A1.GND", "HL1.K"], L: ["A1.D0", "R1.1"], M: ["R1.2", "HL1.A"] });
   const ex = await cad.evaluate(() => [...document.getElementById("cd-example").options].map(o => o.value));
   check(ex.includes("sleeptiny") && !ex.includes("sleep") && !ex.includes("deepsleep"), `the ATtiny85 is offered its own sleep example (${ex.filter(x => /sleep/.test(x))})`);
-  await cad.selectOption("#cd-example", "sleeptiny"); await cad.waitForTimeout(900);
+  await cad.click("#btn-cd-sketch").then(() => cad.selectOption("#cd-example", "sleeptiny")); await cad.waitForTimeout(900);
   const errs = await cad.evaluate(() => TubeCAD.mcu().check().filter(p => p.kind === "err").map(p => p.msg));
   const r = await run(7);
   check(!errs.length && !r.error && r.power && r.power.starts.length === 4 && r.power.t.down > 6.8, `the example runs: 20 ms awake, 2 s asleep, four sleeps in 7 s (${r.power ? r.power.starts.length : 0}, ${errs}${r.error ? r.error.msg : ""})`);
@@ -68,7 +68,7 @@ void loop() { Serial.println(millis()); Serial.flush(); LowPower.powerDown(SLEEP
 // --- an ESP32 in deep sleep: it starts again, with its RTC variable kept --------------------------------------
 {
   await build("esp32", [], { 0: ["A1.GND"] });
-  await cad.selectOption("#cd-example", "deepsleep"); await cad.waitForTimeout(900);
+  await cad.click("#btn-cd-sketch").then(() => cad.selectOption("#cd-example", "deepsleep")); await cad.waitForTimeout(900);
   await setCode((await cad.inputValue("#cd-text")).replace("5 * 1000000ULL", "1 * 1000000ULL"));
   const r = await run(4.2);
   check(!r.error && /start 1, woken by power\n/.test(r.serial) && /start 3, woken by the timer\n/.test(r.serial) && r.events.filter(e => e === "wake").length === 3, `the deep sleep example starts again after every second asleep with its count kept (${r.serial.trim().split("\n").join(" | ")})`);
@@ -98,7 +98,7 @@ void loop() { delay(200); Serial.print("."); if (millis() < 500) wdt_reset(); }`
   const r = await run(2.2);
   check(/^power\n\.+watchdog\n/.test(r.serial) && r.events.includes("watchdog") && /the watchdog restarted the board \d times?/.test(r.note), `a watchdog not reset in time restarts the sketch, and MCUSR says so (${r.serial.replace(/\n/g, " ")})`);
   // in Russian the Sleep line is translated
-  await cad.selectOption("#cd-example", "sleep"); await cad.waitForTimeout(900);
+  await cad.click("#btn-cd-sketch").then(() => cad.selectOption("#cd-example", "sleep")); await cad.waitForTimeout(900);
   await setCode((await cad.inputValue("#cd-text")).replace("(1 << WDIE) | (1 << WDP3) | (1 << WDP0)", "(1 << WDIE) | (1 << WDP2) | (1 << WDP1)"));
   const s = await run(3.4);
   check(!s.error && /Sleep: \d+\.\d % of the time \(power-down\)\. The board takes 34 mA asleep, 45 mA awake/.test(s.note) && /^0: \d+\n1: \d+\n2: \d+/.test(s.serial), `the sleep example on an UNO: the chip sleeps, the board's USB chip and lamp do not (${s.note.split("\n").find(l => /^Sleep/.test(l))})`);

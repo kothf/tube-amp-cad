@@ -31,7 +31,9 @@
     function close() {
       const box = $("module-modal"); if (!box) return;
       W.open = false; box.hidden = true;
-      if (W.back && W.back.focus) W.back.focus();
+      // opened from a menu: its item is shut away by now, so the focus goes to the menu's button
+      let back = W.back; const ml = back && back.closest && back.closest(".menu-list"); if (ml && ml.hidden) back = ml.parentNode.querySelector(":scope > .btn") || back;
+      if (back && back.focus) back.focus();
     }
     const roleSays = { out: "an output", in: "an input", pwm: "a PWM output", analog: "an analogue input", irq: "an input, best on an interrupt pin" };
     function show() {

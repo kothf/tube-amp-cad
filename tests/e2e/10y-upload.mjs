@@ -91,7 +91,7 @@ await cad.evaluate(() => {
 // --- the Mega 2560 ------------------------------------------------------------------------------------------
 {
   await board("mega", SKETCH);
-  if (!(await pane()).open) await cad.click("#btn-cd-build");
+  if (!(await pane()).open) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build"));
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x2341, usbProductId: 0x0042 }); window.__use({ requestPort: async () => p }); });
   await press();
   const u = await settled(), sz = await size();
@@ -133,7 +133,7 @@ await cad.evaluate(() => {
 {
   const said = async () => { await cad.waitForFunction(() => { const s = document.getElementById("cd-bd-up-status"); return !s.hidden && /Nothing was written|Uploaded|does not answer/.test(s.textContent); }, null, { timeout: 180000 }); return pane(); };
   await board("uno", SKETCH);
-  if (!(await pane()).open) await cad.click("#btn-cd-build");
+  if (!(await pane()).open) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build"));
   // a Mega with its own USB chip: the port's USB ids say so, and the bootloader is not even asked
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x2341, usbProductId: 0x0042 }); window.__use({ requestPort: async () => p }); });
   await press();
@@ -146,6 +146,22 @@ await cad.evaluate(() => {
   u = await said();
   const f = await cad.evaluate(() => window.__used(window.__mega.flash));
   check("a Mega clone behind a CH340 with a UNO on the sheet: its bootloader is asked, the chip read, the board named", /The board on the port has an ATmega2560 \(1e 98 01\): the Mega 2560, and the board on the sheet is the UNO R3 \(ATmega328P\)\. Nothing was written/.test(u.up) && f === 0, `${u.up} | used ${f}`);
+  // the way out is in the message: one press sets the sheet's board
+  const fix = await cad.evaluate(() => { const b = document.querySelector("#cd-bd-up-status [data-fix-board]"); return b ? b.textContent : ""; });
+  await cad.click("#cd-bd-up-status [data-fix-board]"); await cad.waitForTimeout(400);
+  const after = await cad.evaluate(() => ({ board: TubeCAD.state.comps.find(c => c.type === "mcu").params.board, note: document.getElementById("cd-bd-up-status").textContent, head: document.getElementById("cd-bd-board").textContent }));
+  check("the message carries a button that sets the sheet's board to the one plugged in", fix === "Set the sheet's board to the Mega 2560" && after.board === "mega" && /The board on the sheet is the Mega 2560 now\. Press Upload… to write the sketch to it/.test(after.note) && /Mega 2560/.test(after.head), `${fix} | ${JSON.stringify(after)}`);
+  await press();
+  u = await cad.waitForFunction(() => /Uploaded and read back/.test(document.getElementById("cd-bd-up-status").textContent), null, { timeout: 180000 }).then(() => pane());
+  check("and the next Upload… writes the Mega", /Uploaded and read back/.test(u.up) && /ATmega2560/.test(u.up), u.up);
+  // a Nano with the old bootloader: found by asking, the tick set, the upload repeated by itself
+  await board("nano", SKETCH);
+  await cad.evaluate(() => { const o = document.getElementById("cd-bd-old"); if (o.checked) o.click(); const p = window.__nano = window.__mk.uno(), on = p.signals; p.signals = (s, clear) => { if (p.baud === 57600) on(s, clear); }; p.getInfo = () => ({ usbVendorId: 0x1a86, usbProductId: 0x7523 }); window.__use({ requestPort: async () => p }); });
+  await press();
+  u = await cad.waitForFunction(() => /Uploaded and read back|does not answer|Nothing was written/.test(document.getElementById("cd-bd-up-status").textContent), null, { timeout: 180000 }).then(() => pane());
+  const nn = await cad.evaluate(() => ({ tick: document.getElementById("cd-bd-old").checked, used: window.__used(window.__nano.flash), opens: window.__nano.opens }));
+  check("a Nano with the old bootloader is found by asking it: the tick is set and the upload goes again by itself", /Uploaded and read back/.test(u.up) && nn.tick && nn.used > 100 && nn.opens[nn.opens.length - 1] === 57600, `${u.up} | ${JSON.stringify(nn)}`);
+  await cad.evaluate(() => { const o = document.getElementById("cd-bd-old"); if (o.checked) o.click(); });
 }
 
 // --- the board on a port the browser knows is named beside Upload…, before any press ---------------------------
@@ -164,7 +180,7 @@ await cad.evaluate(() => {
   l = await label();
   check("with a Mega on the sheet the same port is marked: another board is plugged in", l.warn && l.text === "On USB: Arduino UNO R3 (the sheet has the Mega 2560)", JSON.stringify(l));
   await board("uno", SKETCH);
-  if (!(await pane()).open) await cad.click("#btn-cd-build");
+  if (!(await pane()).open) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build"));
   await press();
   const u = await settled();
   const r = await cad.evaluate(() => ({ asked: window.__asked, used: window.__used(window.__uno.flash) }));
@@ -182,7 +198,7 @@ await cad.evaluate(() => {
 {
   await board("mega", SKETCH);
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
-  if ((await pane()).open) await cad.click("#btn-cd-build");
+  if ((await pane()).open) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build"));
   const shut = !(await pane()).open;
   await cad.evaluate(() => { document.getElementById("cd-bd-up-status").textContent = ""; });
   await cad.click("#btn-cd-upload");

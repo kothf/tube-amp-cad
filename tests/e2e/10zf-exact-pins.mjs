@@ -35,12 +35,12 @@ const ran = () => cad.waitForFunction(() => { const T = TubeCAD.state.tran; retu
 const runIt = async () => { await cad.fill("#cd-stop", "0.05"); await cad.press("#cd-stop", "Tab"); await cad.click("#btn-cd-run"); await ran(); await cad.waitForTimeout(300); };
 
 await put(CODE);
-if (!(await cad.evaluate(() => !document.getElementById("cd-pins").hidden))) await cad.click("#btn-cd-pins");
+if (!(await cad.evaluate(() => !document.getElementById("cd-pins").hidden))) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-pins"));
 let p = await pins();
 check("before the build the panel shows the wiring and says what it waits for", /only the wiring is shown until the sketch is built/.test(p.status) && p.rows.D6 && /R1/.test(p.rows.D6.wired) && p.rows.D6.sketch === "—", p);
 
 await runIt();
-if (!(await cad.evaluate(() => !document.getElementById("cd-pins").hidden))) await cad.click("#btn-cd-pins");
+if (!(await cad.evaluate(() => !document.getElementById("cd-pins").hidden))) await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-pins"));
 p = await pins();
 check("after the build the last column is what the program does: the register written through its address, on its line", /the last column is what the built program does/.test(p.status) && p.rows.D6 && p.rows.D6.sketch === "output" && p.rows.D6.line === "4", { status: p.status, d6: p.rows.D6 });
 check("the library's pins are listed as its own, the pull-up input on its line", ["D12", "D11", "D5", "D4", "D3", "D2"].every(k => p.rows[k] && p.rows[k].sketch === "a library's pin") && p.rows.A1 && p.rows.A1.sketch === "input with pull-up" && p.rows.A1.line === "6", p.rows);

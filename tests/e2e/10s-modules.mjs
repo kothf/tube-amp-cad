@@ -18,7 +18,7 @@ const sheet = () => cad.evaluate(() => { const C = TubeCAD, S = C.state, T = C.t
 const clickAt = async (wx, wy) => { const p = await cad.evaluate(([wx, wy]) => { const v = TubeCAD.state.view, r = document.getElementById("cad").getBoundingClientRect(); return [r.left + wx * v.scale + v.ox, r.top + wy * v.scale + v.oy]; }, [wx, wy]); await cad.mouse.move(p[0], p[1]); await cad.mouse.click(p[0], p[1]); await cad.waitForTimeout(350); };
 const setCode = code => cad.evaluate(async code => { const ta = document.getElementById("cd-text"); ta.value = code; ta.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 900)); return TubeCAD.mcu().check().filter(p => p.level === "error").length; }, code);
 async function test(script) {
-  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-test"); await cad.waitForTimeout(200); }
+  if (await cad.evaluate(() => document.getElementById("cd-test").hidden)) { await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-test")); await cad.waitForTimeout(200); }
   await cad.fill("#cd-test-text", script);
   await cad.click("#btn-cd-test-run");
   await cad.waitForFunction(() => { const T = TubeCAD.mcu().test; return !T.pending && (T.rows || T.error || T.errors.length); }, null, { timeout: 120000 });
@@ -34,7 +34,7 @@ const start = board => cad.evaluate(async board => {
 
 {
   await start("uno");
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(250);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(250);
   const a = await win();
   check(a.open && /U1 \(Arduino UNO R3\)/.test(a.board) && a.items === 10 && a.picked === "Relay module, 1 channel" && /mod-item/.test(a.focus), "Module… opens the window for this board, the first module picked and focused");
   check(a.rows.join() === "VCC=5V,IN=D4,GND=GND" && a.canPlace && a.ink > 20, "the relay board's pins: 5V for its coil, a free output for IN, and its drawing in the preview");
@@ -52,11 +52,11 @@ const start = board => cad.evaluate(async board => {
   check(e1.open && !s1.placing && /DT and CLK cannot share D2/.test(e1.sum) && e1.invalid.includes("3") && e1.focus === "mod-pin-3", "DT on the clock's pin: Place says so at the field and stays in the window");
   await cad.keyboard.press("Escape"); await cad.waitForTimeout(150);
   const e2 = await win();
-  check(!e2.open && e2.focus === "btn-cd-module", "Esc closes the window and the focus is back on Module…");
+  check(!e2.open && e2.focus === "btn-cd-tools", "Esc closes the window and the focus is back on Tools ▾ (which holds Module…)");
 }
 {
   // the relay board placed: wired by name, its sketch switches the relay in a test
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("relay1")); await cad.waitForTimeout(150);
   await cad.click("#btn-mod-place"); await cad.waitForTimeout(200);
   const p = await sheet(), w = await win();
@@ -74,7 +74,7 @@ const start = board => cad.evaluate(async board => {
   const run = await test("at 0.2 s: expect K1 off\nat 0.5 s: expect K1 on\nat 0.8 s: expect K1 off\n");
   check(run === "pass,pass,pass", "the sketch pulls IN low and the relay of the module pulls in, then lets go: " + run);
   // a second relay board: the next free pin, a name of its own, the 5V connector that is there already
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(250);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(250);
   const w2 = await win();
   check(w2.rows.join() === "VCC=5V,IN=D7,GND=GND" || /^VCC=5V,IN=D(?!4)\d+,GND=GND$/.test(w2.rows.join()), "a second relay board is offered another pin, not D4: " + w2.rows.join());
   const pin2 = w2.rows[1].split("=")[1];
@@ -85,13 +85,13 @@ const start = board => cad.evaluate(async board => {
 }
 {
   // the LCD keypad shield: its own pins, so not while one of them is in use, and not on an ESP32
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("lcdkeypad")); await cad.waitForTimeout(200);
   const a = await win();
   check(/D[47] is already in use/.test(a.rows.length ? await cad.evaluate(() => document.querySelector("#module-modal .mod-err").textContent) : "") && /cannot go on while its pins are in use/.test(a.sum) && !a.canPlace, "with the relay on D4 the shield cannot go on: the row and the summary say why, Place is off");
   await cad.keyboard.press("Escape");
   await start("uno");
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("lcdkeypad")); await cad.waitForTimeout(200);
   const b = await win();
   check(b.canPlace && b.rows.length === 9 && b.rows[0] === "5V=5V" && b.rows[1] === "A0=A0" && b.rows[7] === "D8=D8" && !b.sum, "on a bare UNO the shield's fixed pins are listed, its 5V once, and it can be placed: " + b.rows.join());
@@ -102,7 +102,7 @@ const start = board => cad.evaluate(async board => {
   const lcd = { rows: await test("at 0.25 s: press SB3 for 0.3 s\nat 0.2 s: expect V(KEYS) > 4.9 V\nat 0.45 s: expect V(KEYS) > 1.5 V\nat 0.45 s: expect V(KEYS) < 1.7 V\nby 0.6 s: expect serial \"1023\"\n") };
   check(lcd.rows === "note,pass,pass,pass,pass", "a LiquidCrystal sketch runs on it; DOWN held puts about 1.6 V on A0 through the ladder: " + lcd.rows);
   await start("esp32");
-  await cad.click("#btn-cd-module"); await cad.waitForTimeout(200);
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("lcdkeypad")); await cad.waitForTimeout(200);
   const c = await win();
   check(/A shield plugs on an UNO's headers/.test(c.block) && !c.canPlace && !c.rows.length, "on an ESP32 the shield says it does not fit and cannot be placed");

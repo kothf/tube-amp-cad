@@ -441,6 +441,10 @@
     #cd-ai-seen { margin: 8px 10px 0; font-size: 12px; color: var(--muted); } #cd-ai-seen summary { cursor: pointer; }
     #cd-ai-ctx { margin: 4px 0 0; padding: 6px 8px; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; color: var(--text); }
     #cd-ai-wrap .menu-list { min-width: 220px; }
+    .cd-sep { width: 1px; align-self: stretch; margin: 3px 2px; background: var(--line); } .cd-sep[hidden] { display: none; }
+    #cd-sketch-menu .menu-list, #cd-tools-menu .menu-list { min-width: 230px; }
+    .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; white-space: nowrap; } .menu-row[hidden] { display: none; }
+    .menu-item.cd-tick { padding-left: 28px; position: relative; justify-content: flex-start; } .menu-item.cd-tick.active::before { content: "✓"; position: absolute; left: 10px; color: var(--accent); }
     .cd-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 3px 10px; border-top: 1px solid var(--line); font-size: 12px; }
     .cd-foot #cd-keys { margin-left: auto; }
     .cd-st.ok { color: var(--ok); } .cd-st.warn { color: var(--warn); } .cd-st.bad { color: var(--bad); font-weight: 600; }
@@ -1156,14 +1160,15 @@
             <button class="btn" id="btn-sw-run" title="Run the sweep; press again to stop">▶ Run</button>
           </span>
           <span class="bom-tools" data-for="code">
-            <label class="cd-need" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
-            <button class="btn cd-need" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
-            <button class="btn cd-need" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
-            <button class="btn cd-need" id="btn-cd-module" title="Add a ready-made module to this board: a relay board, a MOSFET switch, a joystick, an encoder, an LCD keypad shield… drawn from real parts and wired to the pins you pick">Module…</button>
-            <button class="btn cd-need" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>
-            <button class="btn cd-need" id="btn-cd-build" aria-pressed="false" title="Build the sketch for the real board with the Arduino IDE's compiler, here in the browser: its size, the compiler's errors, a .hex file, and the upload to the board over USB">Build</button>
+            <!-- in the simulation -->
+            <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
+            <button class="btn cd-need" id="btn-cd-live" aria-pressed="false" title="Run the sketch with the circuit on and on, close to real time, until you stop it: click switches and buttons on the sheet, turn pots, type to the sketch in the serial monitor. A click on a line's number in the editor sets a breakpoint, and the bar under the editor pauses and steps the sketch">▶ Run live</button>
+            <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
+            <span class="cd-sep cd-need" aria-hidden="true"></span>
+            <!-- on the real board -->
             <button class="btn cd-need" id="btn-cd-upload" title="Build the sketch and write it to the real board on a USB port, in one press, as the Arduino IDE's Upload does: the browser asks which port, then the sketch is built and written (Chrome, Edge and other Chromium browsers)">Upload…</button>
             <button class="btn cd-port" id="btn-cd-port" hidden></button>
+            <span class="cd-sep cd-need" aria-hidden="true"></span>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
               <span class="menu-list" role="menu" hidden>
@@ -1173,11 +1178,23 @@
                 <button class="menu-item" role="menuitem" data-ai-act="check" title="Mismatches between the sketch and the wiring: PWM on a pin without it, a button with no pull-up, a load straight on a pin, a voltage over the converter's range">Check against the circuit</button>
                 <button class="menu-item" role="menuitem" data-ai-act="change" title="Say what to change (debounce the button, add a 30 s delay); the change is shown line by line before it goes in">Change…</button>
               </span></span></span>
-            <label class="cd-need" id="cd-exact-wrap" title="What the simulation runs on this board. The built program (the default): the sketch is built with the Arduino IDE's compiler and the chip's program runs instruction by instruction in an AVR emulator (avr8js), with every library and the chip's own timing; about real time for one board. The sketch: the app reads the sketch itself, quicker and less exact. Breakpoints and steps work with both. For UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P and ATtiny85; Settings choose what a board runs when nothing is chosen here">Simulation runs <select id="cd-exact" class="tol-sel"><option value="">The sketch (interpreter)</option><option value="1">The built program (exact AVR)</option></select></label>
-            <button class="btn cd-need" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
-            <label class="cd-need" title="How long the sketch runs with the circuit, in seconds (3, 500m, 0.2): the Transient tab's stop time">Run for <input type="text" id="cd-stop" class="tol-num sw-num" inputmode="decimal"> s</label>
-            <button class="btn primary cd-need" id="btn-cd-run" title="Run the sketch with the circuit for the time set (the Transient analysis); press again to stop. Ctrl+Enter in the editor">▶ Run sketch</button>
-            <button class="btn cd-need" id="btn-cd-live" aria-pressed="false" title="Run the sketch with the circuit on and on, close to real time, until you stop it: click switches and buttons on the sheet, turn pots, type to the sketch in the serial monitor. A click on a line's number in the editor sets a breakpoint, and the bar under the editor pauses and steps the sketch">▶ Run live</button>
+            <span class="menu cd-need" id="cd-sketch-menu">
+              <button class="btn" id="btn-cd-sketch" title="This sketch: a ready example in its place, open one from a file, save it to a file">Sketch ▾</button>
+              <span class="menu-list" role="menu" hidden>
+                <label class="menu-row" title="A ready sketch in place of this one (your sketch comes back with one press)">Example <select id="cd-example" class="tol-sel"></select></label>
+                <button class="menu-item" role="menuitem" id="btn-cd-open" title="Open a sketch file (.ino) from your computer in place of this one">Open sketch…</button><input type="file" id="cd-file" accept=".ino,.cpp,.c,.h,.txt,text/plain" hidden>
+                <button class="menu-item" role="menuitem" id="btn-cd-save" title="Save this sketch as an .ino file for the Arduino IDE">Save sketch</button>
+              </span></span>
+            <span class="menu cd-need" id="cd-tools-menu">
+              <button class="btn" id="btn-cd-tools" title="The pin planner, ready modules, test scripts, the compiler's output and libraries, and how the simulation runs the sketch">Tools ▾</button>
+              <span class="menu-list right" role="menu" hidden>
+                <button class="menu-item cd-tick" role="menuitem" id="btn-cd-pins" aria-pressed="false" title="The pin planner: every pin of this board with what it can do, what is wired to it and what the sketch uses it for; conflicts (a strapping pin in use, a timer two things need, the ESP32's ADC2 with Wi-Fi) and a free pin for a job">Pins</button>
+                <button class="menu-item cd-tick" role="menuitem" id="btn-cd-module" title="Add a ready-made module to this board: a relay board, a MOSFET switch, a joystick, an encoder, an LCD keypad shield… drawn from real parts and wired to the pins you pick">Module…</button>
+                <button class="menu-item cd-tick" role="menuitem" id="btn-cd-test" aria-pressed="false" title="A test script for this board: what a hand does on the bench (press a button at 2 s, turn a pot, type a line) and what should follow (a relay on by 5 s, a pin high, a voltage, a line on Serial), run and judged at one press">Test script</button>
+                <button class="menu-item cd-tick" role="menuitem" id="btn-cd-build" aria-pressed="false" title="Build the sketch for the real board with the Arduino IDE's compiler, here in the browser: its size, the compiler's errors, a .hex file, and the upload to the board over USB">Build</button>
+                <div class="menu-sep"></div>
+                <label class="menu-row" id="cd-exact-wrap" title="What the simulation runs on this board. The built program (the default): the sketch is built with the Arduino IDE's compiler and the chip's program runs instruction by instruction in an AVR emulator (avr8js), with every library and the chip's own timing; about real time for one board. The sketch: the app reads the sketch itself, quicker and less exact. Breakpoints and steps work with both. For UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P and ATtiny85; Settings choose what a board runs when nothing is chosen here">Simulation runs <select id="cd-exact" class="tol-sel"><option value="">The sketch (interpreter)</option><option value="1">The built program (exact AVR)</option></select></label>
+              </span></span>
           </span>
           <span class="bom-tools" data-for="transient">
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>

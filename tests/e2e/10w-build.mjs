@@ -27,7 +27,7 @@ const pageErrors = []; cad.on("pageerror", e => pageErrors.push(String(e.message
   await board("uno", BLINK);
   // the panes other parts of the run may have left open
   await cad.evaluate(() => { const m = TubeCAD.mcu(); if (m.pins.open) m.togglePins(false); });
-  await cad.click("#btn-cd-build");
+  await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-build"));
   const p0 = await pane();
   check("Build opens its pane in the serial monitor's place, for the board in the editor", p0.open && !p0.serial && p0.pressed === "true" && /A1 · Arduino UNO R3/.test(p0.board) && /avr-gcc/.test(p0.help), JSON.stringify(p0));
   await cad.click("#btn-cd-bd-run");
