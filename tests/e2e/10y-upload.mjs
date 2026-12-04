@@ -202,8 +202,16 @@ await cad.evaluate(() => {
   const shut = !(await pane()).open;
   await cad.evaluate(() => { document.getElementById("cd-bd-up-status").textContent = ""; });
   await cad.click("#btn-cd-upload");
-  const u = await settled();
-  check("Upload… beside Build opens the Build panel and writes the board", shut && u.open && /Uploaded and read back: [\d,]+ bytes/.test(u.up), `${shut} ${u.open} ${u.up}`);
+  await cad.waitForFunction(() => /Uploaded and read back/.test(document.getElementById("cd-up-chip").textContent), null, { timeout: 180000 });
+  const u = await cad.evaluate(() => { const c = document.getElementById("cd-up-chip"); return { open: !document.getElementById("cd-build").hidden, chip: c.textContent, cls: c.className, title: c.title, serial: !document.getElementById("cd-ser-box").hidden, used: window.__used(window.__mega.flash) }; });
+  check("Upload… above the editor builds and writes with the Build panel shut: the progress and the result are beside the button, the serial monitor stays", shut && !u.open && u.serial && /^Uploaded and read back: [\d,]+ bytes$/.test(u.chip) && /ok/.test(u.cls) && /The board runs the sketch now/.test(u.title) && u.used > 100, JSON.stringify(u));
+  // what needs the user opens Build with the whole message
+  await cad.evaluate(() => window.__use({ requestPort: async () => { throw new DOMException("closed", "NotFoundError"); } }));
+  await cad.click("#btn-cd-upload");
+  await cad.waitForFunction(() => /No port was chosen/.test(document.getElementById("cd-bd-up-status").textContent) && !document.getElementById("cd-build").hidden, null, { timeout: 30000 }).catch(() => {});
+  const n = await cad.evaluate(() => ({ open: !document.getElementById("cd-build").hidden, st: document.getElementById("cd-bd-up-status").textContent, chip: document.getElementById("cd-up-chip").textContent }));
+  check("when the upload needs the user, Build opens with the message and the button's line points there", n.open && /No port was chosen: nothing was written/.test(n.st) && /see Build/.test(n.chip), JSON.stringify(n));
+  await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); window.__use({ requestPort: async () => p }); });
 
   const [pop] = await Promise.all([cad.context().waitForEvent("page"), cad.click("#btn-dock-pop")]);
   await pop.waitForSelector("#btn-cd-upload");

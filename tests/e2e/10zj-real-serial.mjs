@@ -15,6 +15,20 @@ await cad.evaluate(async code => {
   await new Promise(r => setTimeout(r, 500));
 }, SKETCH);
 
+// --- a lone board on USB runs as it stands: the cable's ground is the circuit's -----------------------------------
+{
+  await cad.waitForFunction(() => TubeCAD.state.sim.result && !TubeCAD.state.sim.busy, null, { timeout: 30000 }).catch(() => {});
+  const g = await cad.evaluate(() => ({ ground: TubeCAD.state.comps.some(c => c.type === "ground"), has: TubeCAD.topo().hasGround, ok: !!(TubeCAD.state.sim.result && TubeCAD.state.sim.result.ok), err: TubeCAD.state.sim.error }));
+  check("a UNO alone on the sheet, fed from USB, simulates with no ground symbol", !g.ground && g.has && g.ok && !g.err, g);
+  await cad.fill("#cd-stop", "1"); await cad.press("#cd-stop", "Tab"); await cad.click("#btn-cd-run");
+  await cad.waitForFunction(() => /\d+\r?\n/.test(document.getElementById("cd-serial").textContent), null, { timeout: 120000 }).catch(() => {});
+  const ser = await cad.evaluate(() => document.getElementById("cd-serial").textContent);
+  check("and Run sketch runs it: the sketch prints", /^\d+\r?\n\d+/.test(ser), ser.slice(0, 40));
+  // fed from the circuit instead, the board has no supply and no ground: the old message stands
+  const ext = await cad.evaluate(async () => { const C = TubeCAD, U = C.state.comps.find(c => c.type === "mcu"); U.params.power = "ext"; C.state.topo = null; const has = C.topo().hasGround; delete U.params.power; C.state.topo = null; C.commit(); return has; });
+  check("a board fed from the circuit still needs a ground symbol", ext === false, ext);
+}
+
 // --- the toolbar: two ways in front, the rest in two menus -------------------------------------------------------
 {
   const t = await cad.evaluate(() => {

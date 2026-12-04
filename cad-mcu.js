@@ -1998,6 +1998,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const stepText = s => s.step === "library" ? `Compiling ${s.name}: file ${s.done + 1} of ${s.total} (once; the browser keeps it)` : s.step === "add" ? `Fetching ${s.name}` + (s.header ? `, which brings ${s.header}` : "") + "…" : s.step === "find" ? `Looking for the library that brings ${s.header}…` : s.step === "index" ? "Fetching the list of Arduino libraries (5.6 MB, once a week)…" : (BD_STEP[s.step] || "Building") + "…";
     function showBuild() {
       const box = $("cd-build"), btn = $("btn-cd-build"), c = current(); if (!box) return;
+      showUpChip();
       if (btn) { btn.classList.toggle("active", BD.open); btn.setAttribute("aria-pressed", String(BD.open)); toolsMark(); }
       box.hidden = AIH.open || PN.open || TS.open || !BD.open;
       if (box.hidden || !c) return;
@@ -2018,7 +2019,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       st.className = "cd-st cd-pn-st " + cls; st.textContent = msg; st.hidden = !msg;
       const s = BD.step, up = BD.up;
       bar.hidden = !(BD.busy && s && s.step === "fetch" && s.total) && !(up && up.busy && up.total);
-      if (!bar.hidden) { bar.value = up && up.busy ? up.done / up.total : s.done / s.total; }
+      if (!bar.hidden) { bar.value = up && up.busy && up.total ? up.done / up.total : s.done / s.total; }
       const list = res && !BD.busy ? res.errors : [];
       errs.hidden = !list.length;
       errs.innerHTML = list.map(e => `<li class="${e.kind === "error" ? "bad" : "act"}"><button type="button" class="cd-t-row" data-bl="${e.line || 0}"${e.line ? ` title="Go to this line of the sketch"` : ""}><span class="cd-t-mark ${e.kind === "error" ? "bad" : ""}" aria-hidden="true">${e.kind === "error" ? "✗" : "·"}</span><span>${e.line ? `<b>Line ${e.line}</b> ` : ""}<span class="cd-t-got">${escH(e.text)}</span>${e.note ? ` <span class="muted">${escH(e.note)}</span>` : ""}</span></button></li>`).join("");
@@ -2096,7 +2097,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const c = of || current(); if (!c || BD.busy) return null;
       const target = McuBuild.targetOf(c.params.board); if (!target) { showBuild(); return null; }
       flush();
-      BD.busy = true; BD.step = { step: "fetch" }; BD.err = ""; BD.up = null; const sig = buildSig(c), id = c.id; showBuild();
+      BD.busy = true; BD.step = { step: "fetch" }; BD.err = ""; if (!(BD.up && BD.up.busy)) BD.up = null; const sig = buildSig(c), id = c.id; showBuild();
       const w = buildWorker(), seq = ++BD.seq;
       const m = await new Promise(res => { BD.wait.set(seq, res); w.postMessage({ seq, code: String(c.params.code || ""), target, base: new URL(".", location.href).href, v: w.v, libs: libsOf(c), auto: opts.autoLib !== false }); });
       BD.busy = false;
@@ -2230,6 +2231,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const its = ["btn-cd-pins", "btn-cd-test", "btn-cd-build"].map($).filter(Boolean), n = its.reduce((a, el) => a + (+(/· (\d+)$/.exec(el.textContent) || [0, 0])[1]), 0);
       b.textContent = n ? `Tools · ${n} ▾` : "Tools ▾"; b.classList.toggle("active", its.some(el => el.classList.contains("active"))); b.classList.toggle("cd-pn-has", its.some(el => el.classList.contains("cd-pn-has")));
     }
+    // the upload's progress beside the Upload… button: the Build panel need not be open for it (the serial monitor stays in view)
+    function showUpChip() {
+      const el = $("cd-up-chip"), up = BD.up; if (!el) return;
+      clearTimeout(BD.chipT);
+      if (!up || !up.upload) { el.hidden = true; el.textContent = ""; return; }
+      const short = up.busy ? up.text : up.ok ? up.ok.replace(/\. The board runs the sketch now.*$/, "") : up.err ? "Not uploaded: see Build" : "Not uploaded yet: see Build";
+      el.hidden = false; el.className = "cd-chip " + (up.err ? "bad" : up.ok ? "ok" : up.busy ? "" : "warn"); el.textContent = short; el.title = up.err || up.ok || up.note || up.text || "";
+      // a success goes away by itself; what needs the user stays
+      if (up.ok) BD.chipT = setTimeout(() => { if (BD.up === up) { el.hidden = true; el.textContent = ""; } }, 12000);
+    }
     // ---- the board on the USB port, shown before Upload is pressed ----
     // A browser shows a page only the ports the user has chosen for it once; those it keeps, and they are listed
     // here whenever they are plugged in. The window that holds the panel asks (it may be the panel's own window).
@@ -2260,8 +2271,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       const c = current(); if (!c || (BD.up && BD.up.busy && !BD.pick)) return;
       // what Upload says sits right under its button, and both are brought into view: the question for a port needs the two
       const nmOf = b => b.short || b.name;
-      const B = boardOf(c), say = up => { BD.up = up; showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
-      if (!McuBuild.targetOf(c.params.board)) { showBuild(); return; }
+      const B = boardOf(c), say = up => { up.upload = true; BD.up = up; if ((up.err || up.note || up.pick) && !BD.open) toggleBuild(true); showBuild(); const st = $("cd-bd-up-status"); if (!st.hidden && st.scrollIntoView) { st.scrollIntoView({ block: "nearest" }); $("btn-cd-bd-up").scrollIntoView({ block: "nearest" }); } };
+      if (!McuBuild.targetOf(c.params.board)) { if (!BD.open) toggleBuild(true); showBuild(); return; }
       // the panel may be in a window of its own: the port is asked for by the window the click was in
       const serial = ((($("btn-cd-bd-up").ownerDocument || document).defaultView || window).navigator || navigator).serial || navigator.serial;
       if (!serial) { say({ err: "This browser cannot reach a USB serial port. Chrome and Edge on a computer can. Or: Save .hex, and upload it with avrdude" }); return; }
@@ -2361,7 +2372,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function buildWire() {
       const tb = $("btn-cd-build"); if (tb) tb.addEventListener("click", () => toggleBuild());
       // Upload beside Build: the way to the real board is not hidden inside the Build panel
-      const tu = $("btn-cd-upload"); if (tu) tu.addEventListener("click", () => { if (!BD.open) toggleBuild(true); upload(); });
+      const tu = $("btn-cd-upload"); if (tu) tu.addEventListener("click", () => upload());
       const tp = $("btn-cd-port"); if (tp) tp.addEventListener("click", choosePort);
       $("cd-bd-up-status").addEventListener("click", e => {
         const b = e.target.closest("[data-fix-board]"), c = current(); if (!b || !c) return;

@@ -499,6 +499,7 @@
     #cd-bd-bar { display: block; width: calc(100% - 20px); margin: 6px 10px; height: 8px; } #cd-bd-bar[hidden] { display: none; }
     #cd-bd-sizes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; padding: 8px 10px; font-size: 12px; border-bottom: 1px solid var(--line); } #cd-bd-sizes[hidden] { display: none; }
     #cd-bd-sizes dt { color: var(--muted); } #cd-bd-sizes dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; } #cd-bd-sizes meter { width: 120px; height: 10px; }
+    .cd-chip { font-size: 12px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); } .cd-chip.ok { color: var(--ok); } .cd-chip.bad { color: var(--bad); } .cd-chip.warn { color: var(--warn); } .cd-chip[hidden] { display: none; }
     .cd-port { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-port.warn { color: var(--warn, #d29922); border-color: var(--warn, #d29922); }
     .cd-bd-opt { display: flex; gap: 6px; align-items: center; padding: 5px 10px; font-size: 12px; } .cd-bd-opt[hidden] { display: none; }
     .cd-bd-libs { border-top: 1px solid var(--line); font-size: 12px; } .cd-bd-libs[hidden] { display: none; } .cd-bd-libs > summary { padding: 6px 10px; cursor: pointer; }
@@ -1168,6 +1169,7 @@
             <!-- on the real board -->
             <button class="btn cd-need" id="btn-cd-upload" title="Build the sketch and write it to the real board on a USB port, in one press, as the Arduino IDE's Upload does: the browser asks which port, then the sketch is built and written (Chrome, Edge and other Chromium browsers)">Upload…</button>
             <button class="btn cd-port" id="btn-cd-port" hidden></button>
+            <span id="cd-up-chip" class="cd-chip" role="status" aria-live="polite" hidden></span>
             <span class="cd-sep cd-need" aria-hidden="true"></span>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>

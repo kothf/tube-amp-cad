@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.330.0] - 2026-12-04
+
+### Changed
+- **A board on USB needs no ground symbol.** With no ground symbol on the sheet, the GND pins of a board fed
+  from USB are the circuit's ground, as the USB cable's is on the bench: a board alone, or with a LED and a
+  resistor to its GND pin, simulates as drawn. A board fed from the circuit still needs one. The gallery's
+  *Blink on an Arduino UNO* is now the board alone.
+- **Upload's progress beside the button.** *Upload…* above the editor no longer opens the Build panel, so the
+  serial monitor stays in view: the steps and the result show beside the port button. The Build panel opens by
+  itself only when something needs the user (an error, a board that differs, a port to choose).
+
 ## [3.329.0] - 2026-12-04
 
 ### Added
