@@ -139,7 +139,7 @@ await cad.evaluate(() => {
   await press();
   let u = await said();
   const opens1 = await cad.evaluate(() => window.__mega.opens.length);
-  check("a Mega 2560 on the port with a UNO on the sheet: named by its USB ids, nothing written, the port not opened", /On this port is the Arduino Mega 2560 R3 \(USB 2341:0042\), and the board on the sheet is the UNO R3\. Nothing was written\. Set the board on the sheet to the Mega 2560/.test(u.up) && /bad/.test(u.cls) && opens1 === 0, `${u.up} | opens ${opens1}`);
+  check("a Mega 2560 on the port with a UNO on the sheet: named by its USB ids, nothing written, the port not opened", /On this port is the Arduino Mega 2560 R3 \(USB 2341:0042\), and the board on the sheet is the UNO R3\. Nothing was written\. To write to this port anyway, press Upload… again; for another port, use the port button beside it Set the sheet's board to the Mega 2560$/.test(u.up) && /bad/.test(u.cls) && opens1 === 0, `${u.up} | opens ${opens1}`);
   // a clone: the bridge says nothing of the board, so the bootloaders are asked
   await cad.evaluate(() => { const p = window.__mega = window.__mk.mega(); p.getInfo = () => ({ usbVendorId: 0x1a86, usbProductId: 0x7523 }); window.__use({ requestPort: async () => p }); });
   await press();

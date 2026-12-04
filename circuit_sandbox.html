@@ -1169,7 +1169,6 @@
             <!-- on the real board -->
             <button class="btn cd-need" id="btn-cd-upload" title="Build the sketch and write it to the real board on a USB port, in one press, as the Arduino IDE's Upload does: the browser asks which port, then the sketch is built and written (Chrome, Edge and other Chromium browsers)">Upload…</button>
             <button class="btn cd-port" id="btn-cd-port" hidden></button>
-            <span id="cd-up-chip" class="cd-chip" role="status" aria-live="polite" hidden></span>
             <span class="cd-sep cd-need" aria-hidden="true"></span>
             <span id="cd-ai-wrap" class="cd-need"><span class="menu" id="cd-ai-menu">
               <button class="btn" id="btn-cd-ai" title="The AI code helper: it knows what is wired to each pin of this board (uses your AI key)">AI ▾</button>
@@ -1197,6 +1196,7 @@
                 <div class="menu-sep"></div>
                 <label class="menu-row" id="cd-exact-wrap" title="What the simulation runs on this board. The built program (the default): the sketch is built with the Arduino IDE's compiler and the chip's program runs instruction by instruction in an AVR emulator (avr8js), with every library and the chip's own timing; about real time for one board. The sketch: the app reads the sketch itself, quicker and less exact. Breakpoints and steps work with both. For UNO R3, Nano, Pro Mini, Mega 2560, Leonardo, Micro and the bare ATmega328P and ATtiny85; Settings choose what a board runs when nothing is chosen here">Simulation runs <select id="cd-exact" class="tol-sel"><option value="">The sketch (interpreter)</option><option value="1">The built program (exact AVR)</option></select></label>
               </span></span>
+            <span id="cd-up-chip" class="cd-chip" role="status" aria-live="polite" hidden></span>
           </span>
           <span class="bom-tools" data-for="transient">
             <select id="tr-mode" class="tol-sel" title="Transient: the circuit in time (SPICE's .tran). DC sweep: its operating point as one value is stepped, a supply's voltage, a part's value or the temperature (SPICE's .dc)"><option value="tran">Transient</option><option value="dc">DC sweep</option></select>
