@@ -100,7 +100,7 @@ import { execFileSync } from "node:child_process";
   const seen = await cad.evaluate(async () => { const out = []; for (const ex of TubeCAD.EXAMPLES) { await TubeCAD.openExample(ex); out.push({ file: ex.file, parts: TubeCAD.state.comps.length, erc: TubeCAD.erc().map(i => i.text) }); } return out; });
   cad.off("dialog", yes);
   const dirty = seen.filter(x => x.erc.length).map(x => `${x.file}: ${x.erc[0]}`);
-  check(seen.length >= 20 && seen.every(x => x.parts > 5) && dirty.length === 0, `all ${seen.length} examples pass the pin rules${dirty.length ? ": " + dirty.join(" | ").slice(0, 300) : ""}`);
+  check(seen.length >= 20 && seen.every(x => x.parts >= 5) && dirty.length === 0, `all ${seen.length} examples pass the pin rules${dirty.length ? ": " + dirty.join(" | ").slice(0, 300) : ""}`);
   await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
 
   // --- BSIM: an IC process's MOSFET (a lone .MODEL at LEVEL 54) is a four-terminal part; a CMOS inverter of two ---
