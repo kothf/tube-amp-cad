@@ -144,7 +144,8 @@
     "6D22S": 6.4e-3,    // no drop on Svetlana's sheet: the 6DL3's 25 V at 800 mA (RCA), the tube it follows
     "5Z3": 6.4e-4,      // RCA: the 4-pin 5U4G (same structure and ratings), ~50 V @ 225 mA
     "5Z4": 1.13e-3,     // RCA: ~23 V @ 125 mA
-    "6D14P": 1.956e-3   // 6Д14П: ≥ 175 mA at 20 V
+    "6D14P": 1.956e-3,  // 6Д14П: ≥ 175 mA at 20 V
+    "6AL5": 2.25e-3     // RCA 6AL5 plate characteristic: 18 mA at 4 V, 33 mA at 6 V (each diode)
   };
 
   // ---------------------------------------------------------------------------

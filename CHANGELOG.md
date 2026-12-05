@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.342.0] - 2026-12-05
+
+### Added
+- Batch 11 valves, from Andrey's table and the makers' sheets: KT100 (the KT88's model, 45 W), KT170 (fitted to the
+  Tung-Sol 400 V curves), ECC99 (JJ, 9A pinout), 7044 (Tung-Sol, 9H pinout as the 5687), ГУ-81М (12.6 V thoriated
+  filament, anode top cap; µ(g1-g2) estimated from its class-B bias) and the 6AL5 twin detector diode, whose two diodes
+  with their own cathodes are two sections (VL1.1 pins 7/1, VL1.2 pins 2/5). The VT-4C is listed with the 211.
+- Field test: a valve whose sheet gives the current but not the bias is tested at the bias its model needs.
+
 ## [3.341.0] - 2026-12-05
 
 ### Added
