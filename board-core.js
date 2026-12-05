@@ -1386,6 +1386,8 @@
       case "ptx_cat": return [`WIRE-${wires}`, ...(wires === 5 && L.powerTx(p.model).ct ? eiFor("PTP", 76) : []), `TERM-5.08-${wires}`];
       // a Hammond heater transformer sits on the chassis: its leads to pads (P1 P2 S1 [CT] S2)
       case "htx": return L.heaterTx(p.model, p.tap, p.wiring).ct ? ["WIRE-5", "TERM-5.08-5"] : ["WIRE-4", "TERM-5.08-4"];
+      // a Soviet unified transformer on the chassis: its solder tags to pads (P1 P2 and every secondary terminal)
+      case "sovtx": return [`WIRE-${wires}`, `TERM-5.08-${wires}`];
       case "switch": return g.members.length === 1 ? ["TOGGLE-SPDT", "TERM-5.08-3", "WIRE-3"] : g.members.length === 2 ? ["TOGGLE-DPDT", `TERM-5.08-${wires}`, `WIRE-${wires}`] : [`TERM-5.08-${wires}`, `WIRE-${wires}`];
       // a push button on the board; a toggle or a rotary selector on the panel, wired
       case "spst": return (p.kind === "no" || p.kind === "nc") && g.members.length === 1 ? ["SW-PUSH-6MM", "WIRE-2", t2] : [`WIRE-${wires}`, `TERM-5.08-${wires}`];
@@ -2393,7 +2395,7 @@
   // part's ground field overrides it. Each return joins its own pads and runs to the star point
   // XG1 alone; copper joining two returns anywhere but there is reported.
   // ---------------------------------------------------------------------------
-  const SUPPLY_TYPES = new Set(["vdc", "ptx", "ptx_cat", "htx", "mains", "diode", "bridge", "inductor"]), OUTPUT_TYPES = new Set(["opt_se", "opt_cat", "opt_pp", "speaker"]);
+  const SUPPLY_TYPES = new Set(["vdc", "ptx", "ptx_cat", "htx", "sovtx", "mains", "diode", "bridge", "inductor"]), OUTPUT_TYPES = new Set(["opt_se", "opt_cat", "opt_pp", "speaker"]);
   const RETURNS = ["Supply", "Output", "Input", "Signal"];
   function groundGroups(board, model, netlist) {
     const L = root.CadLib, out = { star: null, groupOf: new Map(), byPart: new Map() };

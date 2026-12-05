@@ -1806,7 +1806,7 @@
         prevFill.call(this, t, 0, 0, mw); this.restore();
       };
     }
-    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
+    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "sovtx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
     ctx.lineWidth = 2;
     c._sel = sel;
     // the parts' animations, unless Settings turned them off (CadSettings): drawn plain then
@@ -2489,7 +2489,7 @@
     const host = document.getElementById("inspector");
     const c = selectedComp();
     announceSelectedTube(c);
-    const sig = c ? c.id + ":" + c.type + ":" + c.params.tube + ":" + c.params.connection + ":" + (c.type === "ptx_cat" ? [c.params.model, c.params.tap, c.params.bias].join("/") : c.type === "htx" ? [c.params.model, c.params.tap, c.params.wiring].join("/") : "") : (S.sel.wires.size ? "wires" : "none") + S.sel.comps.size;
+    const sig = c ? c.id + ":" + c.type + ":" + c.params.tube + ":" + c.params.connection + ":" + (c.type === "ptx_cat" ? [c.params.model, c.params.tap, c.params.bias].join("/") : c.type === "htx" ? [c.params.model, c.params.tap, c.params.wiring].join("/") : c.type === "sovtx" ? c.params.model : "") : (S.sel.wires.size ? "wires" : "none") + S.sel.comps.size;
     if (!liveOnly || sig !== inspectorFor) {
       inspectorFor = sig;
       host.innerHTML = "";
@@ -3251,6 +3251,14 @@
         const h = CadLib.heaterTx(c.params.model, c.params.tap, c.params.wiring), vp = vRmsAcross(c, "P1", "P2"), is = CadLib.heaterTxCurrent(h, waveOf(c, "P1"), waveOf(c, "P2"), waveOf(c, "S1"), waveOf(c, "S2"));
         if (vp !== null && vp > 1.1 * h.vp) issues.push(`${c.label} (Hammond ${h.id}) has ${fmtEng(vp, "V", 3)} on its ${h.vp} V primary: it saturates and burns.${h.dual ? " Wire its primaries in series (234 V)." : " On 230 V mains use the 266 series."}`);
         if (is !== null && is > h.ia * 1.02) issues.push(`${c.label} (Hammond ${h.id}) delivers about ${fmtEng(is, "A", 2)} rms, more than its ${h.ia} A rating.`);
+      }
+      if (c.type === "sovtx") {
+        const m = CadLib.sovTx(c.params.model), vp = vRmsAcross(c, "P1", "P2"), p1 = waveOf(c, "P1"), p2 = waveOf(c, "P2"), short = m.name.replace(/-127\/220-50$/, "");
+        if (vp !== null && vp > 1.1 * m.vp) issues.push(`${c.label} (${short}) has ${fmtEng(vp, "V", 3)} on its primary, wired for 220 V: it saturates and burns.`);
+        m.windings.forEach(w => {
+          const a = w.pins[0], b = w.pins[w.pins.length - 1], i = CadLib.sovTxCurrent(m, w, p1, p2, waveOf(c, a), waveOf(c, b));
+          if (i !== null && i > w.i * 1.02) issues.push(`${c.label} (${short}) winding ${a}-${b} delivers about ${fmtEng(i, "A", 2)} rms, more than its ${w.i} A rating.`);
+        });
       }
     });
     // varistors: the voltage across them within their continuous rating

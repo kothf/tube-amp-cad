@@ -41,7 +41,7 @@
   const PASS = {
     resistor: true, pot: true, inductor: true, fuse: true, ntc: true, lamp: true, meter: true, speaker: true, switch: true, spst: true, rotary: true,
     opt_se: [["P1", "P2"], ["S1", "S2"]], opt_cat: [["P1", "P2"], ["S1", "S2"]], itx: [["P1", "P2"], ["S1", "S2"]], opt_pp: [["P1", "U1", "CT", "U2", "P2"], ["S1", "S2"]],
-    ptx: [["HT1", "CT", "HT2"]], ptx_cat: [["P1", "P2"], ["HT1", "CT", "HT2", "B"], ["X1", "X2"]], htx: [["P1", "P2"], ["S1", "CT", "S2"]], vactrol: [["1", "2"]],
+    ptx: [["HT1", "CT", "HT2"]], ptx_cat: [["P1", "P2"], ["HT1", "CT", "HT2", "B"], ["X1", "X2"]], htx: [["P1", "P2"], ["S1", "CT", "S2"]], sovtx: (pins, p) => [["P1", "P2"], ...root.CadLib.sovTx(p.model).windings.map(w => w.pins)], vactrol: [["1", "2"]],
     relay: pins => [["A1", "A2"], ...[1, 2, 3, 4].map(k => [`${k}1`, `${k}2`, `${k}4`]).filter(g => pins.includes(g[0]))]
   };
   const roleOf = (part, id) => { const f = ROLES[part.type]; return f ? f(id, part.params || {}) : PASS[part.type] ? "-" : "def"; };
@@ -54,7 +54,7 @@
     parts.forEach(part => {
       let g = PASS[part.type]; if (!g) return;
       const ids = part.pins.map(p => p.id);
-      if (typeof g === "function") g = g(ids);
+      if (typeof g === "function") g = g(ids, part.params || {});
       (g === true ? [ids] : g).forEach(group => { const nets = part.pins.filter(p => group.includes(p.id) && wired(p)).map(p => p.net); nets.forEach(n => join(nets[0], n)); });
     });
     // per net: its pins by role; per DC island: whether anything defines its level

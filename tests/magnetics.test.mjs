@@ -236,3 +236,52 @@ test("Schaffner RN mains common-mode chokes: noise on both lines meets L, the ma
   assert.equal(fp.silk[0].w, 28);
   assert.match(L.LIB.cmchoke.info({ params: { model: "RN142-4-02-3M3" } }), /two windings of 3\.3mH/);
 });
+
+test("Soviet unified transformers (ТН, ТАН, ТПП): the catalogue's rows, rated voltages at rated load, terminals, ERC, BOM", () => {
+  assert.deepEqual(Object.values(L.SOV_TX).map(t => Object.keys(t).length), [57, 117, 126]);
+  // each row's windings add up to about its rated power (a tapped heater winding counted at 6.3 V; the
+  // catalogue's power is the core's rating, so the windings may stay a little under it)
+  for (const fam of Object.values(L.SOV_TX)) for (const k of Object.keys(fam)) {
+    const m = L.sovTx(k), p = m.windings.reduce((s, w) => s + w.v[w.v.length - 1] * w.i, 0);
+    assert.ok(p > 0.6 * m.va && p < 1.32 * m.va, `${m.name}: windings ${p.toFixed(1)} W against ${m.va} W`);
+  }
+  assert.deepEqual(L.sovTx("TN46").windings.map(w => w.pins.join("-")), ["7-8", "9-10", "11-12-13", "14-15-16"]);
+  assert.deepEqual(L.sovTx("TN5").windings.map(w => w.pins.join("-")), ["7-8", "9-10-11"]);
+  assert.deepEqual(L.sovTx("TAN28").windings.map(w => `${w.pins.join("-")} ${w.v[0]} V ${w.i} A`), ["7-8 56 V 0.16 A", "9-10 56 V 0.16 A", "11-12 40 V 0.2 A", "13-14 40 V 0.2 A", "15-16 16 V 0.2 A", "17-18 16 V 0.2 A", "19-21 6.3 V 1.6 A", "22-24 6.3 V 1.6 A"]);
+  assert.deepEqual(L.sovTx("TPP259").windings.map(w => w.v[0]), [5, 5, 20, 20, 1.34, 1.34]);
+  const run = (model, load) => {
+    const m = L.sovTx(model), tx = { type: "sovtx", params: { model }, pins: { P1: 1, P2: 2 } }, parts = [{ type: "mains", params: { vrms: 220, freq: "50", rs: 0.01 }, pins: { L: 1, N: 2 } }], ends = [];
+    let n = 10;
+    m.windings.forEach(w => { const a = ++n, b = ++n; tx.pins[w.pins[0]] = a; tx.pins[w.pins[w.pins.length - 1]] = b; if (w.pins.length === 3) tx.pins[w.pins[1]] = ++n;
+      parts.push({ type: "resistor", params: { r: load ? w.v[w.v.length - 1] / w.i : 1e7 }, pins: { 1: a, 2: b } }, { type: "resistor", params: { r: 1e6 }, pins: { 1: b, 2: 0 } }); ends.push([a, b]); });
+    parts.push(tx);
+    const r = E.simulate(circuit(parts), { budgetMs: 20000 });
+    assert.ok(r.ok, r.error);
+    return ends.map(([a, b]) => rms(r.tran.nodes[a], r.tran.nodes[b]));
+  };
+  for (const model of ["TN1", "TN46", "TAN28", "TPP201", "TPP323"]) {
+    const m = L.sovTx(model), full = run(model, true), open = run(model, false);
+    m.windings.forEach((w, k) => {
+      near(full[k], w.v[w.v.length - 1], 0.02, `${m.name} ${w.pins.join("-")} at rated current`);
+      near(open[k], w.v[w.v.length - 1] * (1 + m.reg), 0.02, `${m.name} ${w.pins.join("-")} at no load`);
+    });
+  }
+  // the winding current from its terminals, the pins and the ERC's winding groups, the BOM line
+  const m = L.sovTx("TN46"), w = m.windings[0], sw = n => Array.from({ length: 64 }, (x, k) => n * Math.sin(2 * Math.PI * k / 64));
+  near(L.sovTxCurrent(m, w, sw(220 * Math.SQRT2), sw(0), sw(6.3 * Math.SQRT2), sw(0)), 2.3, 0.02, "the rated current from the rated terminal voltages");
+  assert.deepEqual(L.LIB.sovtx.pins({ params: { model: "TN46" } }).map(p => p.id), ["P1", "P2", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]);
+  const bom = globalThis.BomLib.describe({ type: "sovtx", params: { model: "TAN28" } });
+  assert.deepEqual(bom.slice(0, 2), ["Mains transformer", "ТАН28-127/220-50"]);
+  assert.match(bom[2], /^60 W, 220 V primary: 7-8 56 V 0.16 A/);
+  assert.deepEqual(B.fpOptions({ type: "sovtx", members: [{ params: { model: "TN46" }, pins: L.LIB.sovtx.pins({ params: { model: "TN46" } }) }] })[0], "WIRE-12");
+});
+
+test("Lundahl MC step-ups: every connection a kind, ratios and resistances from the datasheets", () => {
+  const P = id => L.ITX_PRESETS.find(p => p.id === id);
+  assert.equal(L.ITX_PRESETS.filter(p => /^ll(19|92|16|96)/.test(p.id) && /MC step-up/.test(p.name)).length, 19);
+  assert.deepEqual([P("ll1931s").ratio, P("ll1931s").dcrp, P("ll1931s").dcrs, P("ll1931p").ratio, P("ll1931p").dcrp], [8, 3.6, 210, 16, 0.9]);
+  assert.deepEqual([P("ll9206c").ratio, P("ll9206c").dcrp, P("ll9206c").dcrs], [10, 10, 790]);
+  near(P("ll9206a").lp, 8000 / (2 * Math.PI * 50), 0.01, "LL9206 all in series: 8 kΩ at 50 Hz");
+  near(P("ll9226e").lp, 3000 / (2 * Math.PI * 50) / 16, 0.01, "LL9226 alt E: primaries in parallel, a sixteenth");
+  assert.deepEqual([P("ll1678e").ratio, P("ll1678e").dcrp, P("ll1678e").dcrs], [32, 1.1, 790]);
+});

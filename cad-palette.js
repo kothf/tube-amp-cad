@@ -94,6 +94,8 @@
       Object.entries(L.POWER_TX).forEach(([k, m]) => X("Transformers", `Power · ${m.name}`, m.rated, "ptx_cat", { model: k }, `${k} ${m.name} power transformer ${m.rated}${m.series === "300" ? "" : " guitar amp " + m.taps.join("v ") + "v primary" + (m.ct ? "" : " bridge") + (m.aux ? " bias winding" : m.bias ? " bias tap" : "")}`));
       Object.entries(L.CHOKE_TX).forEach(([k, m]) => X("Passive", `Choke · ${m.name}`, `${fmtEng(m.l, "H")} ${fmtEng(m.i, "A")}`, "inductor", { model: k, l: m.l, dcr: m.dcr, imax: m.i, vmax: m.v }, `${k} ${m.name} choke inductor filter power supply ${fmtEng(m.l, "H")} ${fmtEng(m.i, "A")} ${Math.round(m.i * 1000)}ma`));
       Object.entries(L.HEATER_TX).forEach(([k, [vp, vs, ia]]) => X("Transformers", `Heater · Hammond ${k}`, `${vs} V CT ${ia} A`, "htx", k.startsWith("266") ? { model: k } : { model: k, tap: String(vp) }, `${k} hammond heater filament transformer ${vs}v ${ia}a ${k.startsWith("266") ? "230v 234v 117v dual primary" : vp + "v"} low voltage`));
+      Object.entries(L.SOV_TX).forEach(([fam, tab]) => Object.keys(tab).forEach(k => { const m = L.sovTx(k), short = m.name.replace(/-127\/220-50$/, ""), v = [...new Set(m.windings.map(w => w.v.join("/")))].join(", ");
+        X("Transformers", `${fam === "TN" ? "Heater" : fam === "TAN" ? "Anode-heater" : "Low-voltage"} · ${short}`, `${m.va} W · ${v} V`, "sovtx", { model: k }, `${short} ${k} ${m.name} soviet ussr mains power transformer ${fam === "TN" ? "heater filament накальный" : fam === "TAN" ? "anode heater анодно-накальный" : "semiconductor low voltage питания"} ${v}v ${m.va}w`); }));
       TUBES().forEach(t => out.push(tubeEntry(t)));
       return out;
     }
