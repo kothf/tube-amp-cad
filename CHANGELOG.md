@@ -19,6 +19,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - BJT models take NF; the Darlingtons use NF = 2 (two diode drops of VBE), also in SPICE exports.
 - Every added part also runs in a small circuit (common-emitter stage, DC + 1 kHz) in the field test.
 
+### Fixed
+- Curve tracer: base-current steps for a hot germanium part whose open-base leakage already passes the
+  plot's top current (it drew no curves).
+
 ## [3.332.0] - 2026-12-05
 
 ### Added

@@ -147,7 +147,9 @@
   function steps(dev, vMax, iTop, n, step) {
     n = Math.max(1, Math.min(24, Math.round(n || 8)));
     if (dev.bip) {
-      const top = ibFor(dev, vMax / 2, iTop) || dev.spec.i / 10;
+      // a hot germanium part's open-base leakage can pass iTop already: then ibFor gives a negative
+      // base current, and the steps take a tenth of the rated current's base drive instead
+      const t0 = ibFor(dev, vMax / 2, iTop), top = t0 > 0 ? t0 : dev.spec.i / 10 / (dev.m.bf || 100);
       const st = step > 0 ? step : stepFor(top, n), out = [];
       for (let k = 0; k <= n && (step > 0 || k * st <= top * 1.0001); k++) out.push(k * st);
       return { step: st, values: out };
