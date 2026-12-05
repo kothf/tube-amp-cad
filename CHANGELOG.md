@@ -6,6 +6,32 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.343.0] - 2026-12-06
+
+### Added
+- Class-D amplifier ICs TPA3116D2, TPA3118D2, TPA3255 and TPA3251 (Integrated circuits › Class-D amplifiers), one
+  bridged channel a section (DA1.1 / DA1.2 on one HTSSOP-32 or HTSSOP-44; new footprints and 3D bodies, the
+  TPA3118D2's exposed pad on GND). New engine element CLASSD, a half bridge: averaged everywhere (the duty cycle
+  softly clipped at 3 % / 97 %, the output through RDS(on) under the overcurrent limit, the undervoltage shutdown of
+  PVCC and VDD, the body diodes, the idle current), and in the Transient tab switching for real against a triangle at
+  the switching frequency, each edge landed on exactly. Gain and switching frequency fields, an inspector readout
+  (PVCC, on/off, duty cycles, output current, the channel's dissipation), Checks (PVCC range, undervoltage, VDD,
+  dissipation), BOM, ERC, the board thermal map, SPICE export (the averaged half bridge as a subcircuit).
+- Checked against the datasheets (maximum power at 1 % and 10 % THD within 5 %: TPA3116D2 43 / 53 W into 4 Ω at
+  21 V, TPA3255 260 / 325 W into 4 Ω at 51 V) and against ngspice, averaged and switching, for all four chips
+  (`tests/classd.test.mjs`, `tests/classd-ngspice.mjs`, now in `npm run test:ngspice`).
+- Example 27: a class-D stereo amplifier after TI's TPA3116D2EVM, with its board (Design from scratch, 1 mm power
+  and output tracks, a heatsink on the chip).
+- Neck-down into fine-pitch pins: where a net's width (a 1 mm power or output track) does not fit between a chip's
+  pins (0.65 mm HTSSOP), the board's own router brings the last straight run into the pin down towards the minimum
+  width, and the board check accepts such a short run (up to 6 mm) narrower than its class or its current asks.
+
+### Fixed
+- SPICE export of a class-D chip includes its input resistors (the inputs floated, so ngspice found no operating
+  point).
+- Transient runs step past a switching edge cleanly: a part whose output jumps at an edge (the class-D bridge) no
+  longer makes the steps after it start a millionth of their length.
+
 ## [3.342.0] - 2026-12-05
 
 ### Added

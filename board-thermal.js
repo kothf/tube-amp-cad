@@ -56,6 +56,7 @@
     if (ONE_LEAD.has(g.type) && L.semiTable && L.isTransistor && L.isTransistor(g.type)) { m = (L.semiTable(g.type) || {})[p.model]; pt = m && m.p; }
     else if (g.type === "reg") { m = (L.REGS || {})[p.model]; pt = m && m.p; }
     else if (g.type === "chipamp") { m = (L.CHIPAMPS || {})[p.model]; pt = m && m.pmax; }
+    else if (g.type === "classd") { m = (L.CLASSD_AMPS || {})[p.model]; pt = m && 2 * m.pdmax; }
     else if (g.type === "zener") { m = (L.ZENERS || {})[p.model]; pt = m && m.p; }
     if (!m || !(pt > 0)) return null;
     const tjmax = m.ge ? 90 : 150, rth = (tjmax - 25) / pt;

@@ -136,6 +136,21 @@
     const pr = net === null || net === undefined ? null : pairOf(names[net], R), pw = pr && pr.width > 0 ? pr.width : 0;
     return { cls, ...r, track: own && own.track > 0 ? own.track : pw || r.track, clearance: own && own.clearance > 0 ? own.clearance : r.clearance, own, pair: pr };
   }
+  // a neck-down: where a net's track is wider than a pad it ends in (a power track into a 0.65 mm
+  // HTSSOP pin), its last straight run into the pad may come down to the minimum width for up to
+  // NECK_LEN mm. neckWidths(R, w, pad): the widths a router tries there, widest first
+  const NECK_LEN = 6;
+  const neckWidths = (R, w, pad) => {
+    const lo = +R.minTrack || 0.1, n = Math.min(pad.w, pad.h);
+    return n >= w ? [] : [...new Set([n, 0.8 * n, 0.6 * n, lo].map(v => Math.round(Math.max(lo, v) * 100) / 100))].filter(v => v < w - 1e-9).sort((a, b) => b - a);
+  };
+  // a track that is such a neck: two points, one in the middle of a pad of its net narrower than the
+  // width wanted (w), no longer than NECK_LEN; the pad, or null
+  function neckPad(t, model, net, w) {
+    if (!t || t.pts.length !== 2 || !model || !model.pads) return null;
+    const [a, b] = t.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return model.pads.find(p => p.net !== null && String(p.net) === String(net) && !(Math.min(p.w, p.h) >= (w || Infinity)) && (!p.layers || p.layers.includes(t.layer)) && [a, b].some(q => Math.abs(q[0] - p.x) < 1e-3 && Math.abs(q[1] - p.y) < 1e-3) && len <= Math.max(p.w, p.h) / 2 + NECK_LEN) || null;
+  }
   // rule areas: keep-outs that carry a rule ({ clearance, track, minTrack }) for the copper inside them
   const ruleAreas = board => (board.keepouts || []).filter(k => k && k.rule && Array.isArray(k.pts) && k.pts.length >= 3);
   /** The rule areas an item (a conn item: s, r, layers) lies in or touches */
@@ -939,6 +954,16 @@
     return smdFp(`SOIC-${n}`, `SOIC-${n}, 1.27 mm pitch, 3.9 mm body (pin 1 at the top left)`, pads,
       [{ t: "line", x1: -1.95, y1: -L / 2 - 0.3, x2: 1.95, y2: -L / 2 - 0.3 }, { t: "line", x1: -1.95, y1: L / 2 + 0.3, x2: 1.95, y2: L / 2 + 0.3 }, { t: "line", x1: -3.6, y1: y0 - 0.6, x2: -3.6, y2: y0 + 0.6 }]);
   }
+  // PowerPAD HTSSOP (TI DAD/DAP-32, 0.65 mm pitch; DDV-44, 0.635 mm), 6.1 mm body, the pins numbered as a SOIC's;
+  // TI's land pattern: 1.5 × 0.45 mm pads on rows 6 mm apart. "-EP": the thermal pad down (DAP), soldered to a
+  // 3.04 × 3.74 mm land (pin n + 1, ground); without it the pad is up, for a heatsink on top (DAD, DDV)
+  function htssop(n, ep) {
+    const h = n / 2, pitch = n === 44 ? 0.635 : 0.65, y0 = -(h - 1) / 2 * pitch, L = n === 44 ? 14 : 11;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.0, y0 + i * pitch, 1.5, pitch * 0.68) : smdPad(i + 1, 3.0, y0 + (n - 1 - i) * pitch, 1.5, pitch * 0.68)));
+    if (ep) pads.push(smdPad(n + 1, 0, 0, 3.04, 3.74, "EP"));
+    return smdFp(`HTSSOP-${n}${ep ? "-EP" : ""}`, `HTSSOP-${n} PowerPAD, ${pitch} mm pitch, 6.1 × ${L} mm body (pin 1 at the top left)${ep ? ", thermal pad down: solder it to ground copper with vias" : ", thermal pad up: a heatsink on top"}`, pads,
+      [{ t: "line", x1: -2.0, y1: -L / 2, x2: 2.0, y2: -L / 2 }, { t: "line", x1: -2.0, y1: L / 2, x2: 2.0, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.5, x2: -3.9, y2: y0 + 0.5 }]);
+  }
   // SMD trimmer, Bourns TC33X style (3 × 3 mm): 1 and 2 at the bottom, the wiper at the top
   function trimTc33() {
     return smdFp("TRIM-TC33", "Trimmer TC33X, SMD 3.8 × 3.6 mm (1 · wiper · 2); check the land against your part's datasheet",
@@ -1041,6 +1066,7 @@
     if ((m = /^SOT-23-([A-Z]{3})$/.exec(name))) return sot23(m[1]);
     if ((m = /^(SOT-89|SOT-223|DPAK|D2PAK)-([A-Z]{3})$/.exec(name))) return tabbed(m[1], m[2]);
     if ((m = /^SOIC-(\d+)$/.exec(name)) && [8, 14, 16].includes(+m[1])) return soic(+m[1]);
+    if ((m = /^HTSSOP-(32|44)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
     if (name === "TRIM-TC33") return trimTc33();
     if ((m = /^WIRE-(\d+)$/.exec(name))) return wirePads(pinNames && pinNames.length === +m[1] ? pinNames : Array.from({ length: +m[1] }, (_, i) => String(i + 1)));
     return null;
@@ -1271,6 +1297,7 @@
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
       case "ota": return ["SOIC-16"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
+      case "classd": return [((L.CLASSD_AMPS || {})[p.model] || (L.CLASSD_AMPS || {}).TPA3116D2 || { pkg: "HTSSOP-32" }).pkg];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
@@ -1452,6 +1479,7 @@
       case "mcu": return [MCU_FP[p.board] || "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
       case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" || p.model === "TDA7265" ? "TO-220-11S" : p.model === "TDA7293" || p.model === "TDA7294" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
+      case "classd": return [];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
@@ -2296,7 +2324,7 @@
       if (on("width") && t.w < minT - 1e-6) out.push({ kind: "width", x: p[0], y: p[1], msg: `Track ${t.w} mm narrower than the minimum ${minT} mm${minT !== R.minTrack ? ` of rule area "${inA[0].name || "rule area"}"` : ""}` });
       else if (on("class") && it && it.net !== null && it.net !== "short") {
         const r = netRule(it.net, model.names, hv, R), aw = inA.filter(k => k.rule.track > 0), want = aw.length ? Math.min(...aw.map(k => +k.rule.track)) : r.track;
-        if (t.w < want - 1e-6) out.push({ kind: "class", x: p[0], y: p[1], msg: `Track on ${model.names[it.net] || it.net} (${r.own && r.own.track ? "its own rule" : r.cls}) is ${t.w} mm; ${aw.length ? `rule area "${aw[0].name || "rule area"}"` : r.own && r.own.track ? "the net" : "the class"} asks ${want} mm` });
+        if (t.w < want - 1e-6 && !neckPad(t, model, it.net, want)) out.push({ kind: "class", x: p[0], y: p[1], msg: `Track on ${model.names[it.net] || it.net} (${r.own && r.own.track ? "its own rule" : r.cls}) is ${t.w} mm; ${aw.length ? `rule area "${aw[0].name || "rule area"}"` : r.own && r.own.track ? "the net" : "the class"} asks ${want} mm` });
       }
     });
     // pours: a net that is not in the schematic; pours of different nets overlapping on a layer
@@ -2314,7 +2342,7 @@
     if (on("current")) board.tracks.forEach((t, ti) => {
       const it = items.find(x => x.kind === "track" && x.ti === ti); if (!it || it.net === null || it.net === "short") return;
       const I = amps[it.net], need = currentWidth(I, R, board.stackup, t.layer);
-      if (need > t.w + 1e-6) out.push({ kind: "current", x: t.pts[0][0], y: t.pts[0][1], msg: `Track on ${model.names[it.net] || it.net} carries ${fmtA(I)}: ${t.w} mm < ${need} mm for a ${R.tempRise || 10} °C rise` });
+      if (need > t.w + 1e-6 && !neckPad(t, model, it.net, need)) out.push({ kind: "current", x: t.pts[0][0], y: t.pts[0][1], msg: `Track on ${model.names[it.net] || it.net} carries ${fmtA(I)}: ${t.w} mm < ${need} mm for a ${R.tempRise || 10} °C rise` });
     });
     // courtyards: parts on the same side overlapping
     const onBoard = model.parts.filter(g => g.place && g.fp && !placedOff.has(g.key)).map(g => ({ g, b: partBox(g), s: sinkBox(g) }));
@@ -2830,5 +2858,5 @@
     return { need, toChassis, ranges, table };
   }
 
-  root.BoardCore = { heatsinkOf, sinkBox, canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
+  root.BoardCore = { NECK_LEN, neckWidths, neckPad, heatsinkOf, sinkBox, canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
 })(typeof window !== "undefined" ? window : globalThis);

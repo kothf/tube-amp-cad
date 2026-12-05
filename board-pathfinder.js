@@ -241,7 +241,7 @@
       const out = [];
       r.keep.forEach(it => out.push({ s: it.s, r: it.r, ls: it.layers.map(li).filter(l => l >= 0), via: it.kind === "via", it }));
       r.paths.forEach(path => runs(path).forEach(run => out.push({ s: [X(run.a), Y(run.a), X(run.b), Y(run.b)], r: r.w / 2, ls: [run.l], via: false })));
-      r.paths.forEach(path => tails(path).forEach(([P, st]) => { const sg = tailSeg(P, st); if (sg) out.push({ s: sg, r: r.w / 2, ls: [Math.floor(st / N)], via: false }); }));
+      r.paths.forEach(path => tails(path).forEach(([P, st]) => { const sg = tailSeg(P, st); if (sg) out.push({ s: sg, r: tailW(r, P) / 2, ls: [Math.floor(st / N)], via: false }); }));
       r.vias.forEach(c => out.push({ s: [X(c), Y(c), X(c), Y(c)], r: r.vr, ls: L.map((_, l) => l), via: true }));
       return out;
     }
@@ -492,13 +492,21 @@
     }
     const ENTRY = 5;
     const entryCache = new Map();
+    // a pad too narrow for the net's width, crowded by its neighbours (a fine-pitch pin): the tail into it
+    // comes down towards the minimum width (BoardCore.neckWidths; the check allows that neck), kept in neckOf
+    const neckOf = new Map();
     function entries(r, H, P) {
       const key = r.id + ":" + P.i;
-      if (!entryCache.has(key)) entryCache.set(key, entriesOf(r, H, P));
+      if (!entryCache.has(key)) {
+        let e = entriesOf(r, H, P, r.w);
+        for (const nw of !e.length && C.neckWidths && P.pad ? C.neckWidths(R, r.w, P.pad) : []) { e = entriesOf(r, H, P, nw); if (e.length) { neckOf.set(key, nw); break; } }
+        entryCache.set(key, e);
+      }
       return entryCache.get(key);
     }
-    function entriesOf(r, H, P) {
-      const hw = r.w / 2, out = [], ls = P.layers.map(li).filter(l => l >= 0), px = P.pad.x, py = P.pad.y;
+    const tailW = (r, P) => neckOf.get(r.id + ":" + P.i) || r.w;
+    function entriesOf(r, H, P, w) {
+      const hw = w / 2, out = [], ls = P.layers.map(li).filter(l => l >= 0), px = P.pad.x, py = P.pad.y;
       const near = walls.filter(({ it, net }) => net !== r.id && C.segDist(it.s[0], it.s[1], it.s[2], it.s[3], px, py) < ENTRY + it.r + 3).map(({ it, net }) => {
         let g = need(r.id, net);
         if (it.kind === "pad" && it.pad.part === P.pad.part) g = Math.min(g, C.itemGap(P, it) - 0.02);
@@ -745,8 +753,12 @@
           const cells = path.slice(k, m + 1).map(s => s % N);
           const pts = cells.map(c => [r4(X(c)), r4(Y(c))]);
           const pa = k === 0 && path.a, pb = m === path.length - 1 && path.b;
-          if (pa) pts.unshift([r4(pa.pad.x), r4(pa.pad.y)]);
-          if (pb) pts.push([r4(pb.pad.x), r4(pb.pad.y)]);
+          // a necked tail goes out as a narrow track of its own, from the pad's middle to the first cell
+          const na = pa && tailW(r, pa) < r.w - 1e-9, nb = pb && tailW(r, pb) < r.w - 1e-9;
+          if (na) addT.push({ layer: L[l], w: tailW(r, pa), pts: [[r4(pa.pad.x), r4(pa.pad.y)], pts[0].slice()], net: name });
+          if (nb) addT.push({ layer: L[l], w: tailW(r, pb), pts: [pts[pts.length - 1].slice(), [r4(pb.pad.x), r4(pb.pad.y)]], net: name });
+          if (pa && !na) pts.unshift([r4(pa.pad.x), r4(pa.pad.y)]);
+          if (pb && !nb) pts.push([r4(pb.pad.x), r4(pb.pad.y)]);
           const simple = pts.filter((q, z) => z === 0 || z === pts.length - 1 || Math.abs((q[0] - pts[z - 1][0]) * (pts[z + 1][1] - q[1]) - (q[1] - pts[z - 1][1]) * (pts[z + 1][0] - q[0])) > 1e-9)
             .filter((q, z, a) => z === 0 || Math.hypot(q[0] - a[z - 1][0], q[1] - a[z - 1][1]) > 1e-6);
           if (simple.length > 1) addT.push({ layer: L[l], w: r.w, pts: simple, net: name });
