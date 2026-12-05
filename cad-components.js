@@ -1962,6 +1962,13 @@
     "TIP35C": { pol: 1, is: 3e-12, bf: 264, br: 4, vaf: 100, ikf: 3, rb: 0.5, re: 0.02, cbe: 2000 * pf, cbc: 500 * pf, v: 100, i: 25, p: 125, pkg: "TO-247", use: "power output, class A" },
     // MJL4281A / MJL4302A: fitted to the typical VBE(on) and hFE curves at 5 V (onsemi MJL4281A/D)
     "MJL4281A": { pol: 1, is: 1.0125e-11, bf: 165, br: 4, vaf: 100, ikf: 6, rb: 1, re: 0.02, cbe: 1500 * pf, cbc: 600 * pf, v: 350, i: 15, p: 230, pkg: "TO-264", use: "power output, 350 V, high gain" },
+    // TIP142 / TIP147, TIP122 / TIP127 Darlingtons (onsemi): one junction with NF = 2 as the КТ827 / КТ972
+    // (VBE two diode drops: 1.9 V at 10 A against the sheet's 3 V max), BF set for an hFE of twice the
+    // sheet's 1000 minimum at its test point (5 A, 4 V; 3 A, 3 V): the sheets give no typical curve
+    "TIP142": { pol: 1, is: 5e-11, bf: 3140, nf: 2, br: 4, vaf: 100, ikf: 8, rb: 2, re: 0.05, cbe: 3000 * pf, cbc: 300 * pf, v: 100, i: 10, p: 125, pkg: "TO-247", use: "Darlington power output, 100 V 10 A, TIP147 pair" },
+    "TIP147": { pol: -1, is: 5e-11, bf: 3120, nf: 2, br: 4, vaf: 80, ikf: 8, rb: 2, re: 0.05, cbe: 3000 * pf, cbc: 400 * pf, v: 100, i: 10, p: 125, pkg: "TO-247", use: "Darlington power output, 100 V 10 A, TIP142 pair" },
+    "TIP122": { pol: 1, is: 2e-11, bf: 3430, nf: 2, br: 4, vaf: 100, ikf: 4, rb: 4, re: 0.05, cbe: 1000 * pf, cbc: 200 * pf, v: 100, i: 5, p: 65, pkg: "TO-220", use: "Darlington, 100 V 5 A: relay and motor drivers, small outputs, TIP127 pair" },
+    "TIP127": { pol: -1, is: 2e-11, bf: 3410, nf: 2, br: 4, vaf: 80, ikf: 4, rb: 4, re: 0.05, cbe: 1000 * pf, cbc: 300 * pf, v: 100, i: 5, p: 65, pkg: "TO-220", use: "Darlington, 100 V 5 A, TIP122 pair" },
     "TIP41C": { pol: 1, is: 2.1e-12, bf: 115, br: 4, vaf: 100, ikf: 1.6, rb: 1.07, re: 0.055, cbe: 500 * pf, cbc: 100 * pf, v: 100, i: 6, p: 65, pkg: "TO-220", use: "power output, regulator" },
     "2SC5200": { pol: 1, is: 2e-12, bf: 110, br: 4, vaf: 100, ikf: 5, rb: 0.14, re: 0.018, cbe: 1500 * pf, cbc: 200 * pf, v: 230, i: 15, p: 150, pkg: "TO-264", use: "power output (Toshiba)" },
     "MJL3281A": { pol: 1, is: 2.7e-12, bf: 115, br: 4, vaf: 100, ikf: 20, rb: 3, cbe: 1500 * pf, cbc: 400 * pf, v: 260, i: 15, p: 200, pkg: "TO-264", use: "power output, linear hFE" },
@@ -2463,7 +2470,18 @@
     "SL22 10005": { r25: 10, imax: 5, r100: 0.18, r50: 0.44, d: 22, w: 5, p: 7.8, lead: 1, use: "10 Ω, 5 A" },
     "SL22 2R510": { r25: 2.5, imax: 10, r100: 0.04, r50: 0.1, d: 22, w: 6, p: 7.8, lead: 1, use: "2.5 Ω, 10 A" },
     "SL22 5R012": { r25: 5, imax: 12, r100: 0.05, r50: 0.12, d: 22, w: 6, p: 7.8, lead: 1, use: "5 Ω, 12 A" },
-    "SL32 10015": { r25: 10, imax: 15, r100: 0.05, r50: 0.11, d: 31, w: 6, p: 7.8, lead: 1, use: "10 Ω, 15 A" }
+    "SL32 10015": { r25: 10, imax: 15, r100: 0.05, r50: 0.11, d: 31, w: 6, p: 7.8, lead: 1, use: "10 Ω, 15 A" },
+    // Amphenol Thermometrics (GE) CL series: the makers' table of resistance under load at 50 % and 100 % of
+    // the largest current; their sheet gives no lead pitch, 7.5 mm is the usual one for a Ø 20 mm disc
+    "CL-11": { r25: 0.7, imax: 12, r100: 0.03, r50: 0.06, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "0.7 Ω, 12 A (Amphenol Thermometrics)" },
+    "CL-21": { r25: 1.3, imax: 8, r100: 0.04, r50: 0.11, d: 13.97, w: 5.33, p: 7.5, lead: 1, use: "1.3 Ω, 8 A (Amphenol Thermometrics)" },
+    "CL-30": { r25: 2.5, imax: 8, r100: 0.06, r50: 0.14, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "2.5 Ω, 8 A (Amphenol Thermometrics)" },
+    "CL-40": { r25: 5, imax: 6, r100: 0.11, r50: 0.27, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "5 Ω, 6 A (Amphenol Thermometrics)" },
+    "CL-50": { r25: 7, imax: 5, r100: 0.17, r50: 0.4, d: 19.56, w: 6.6, p: 7.5, lead: 1, use: "7 Ω, 5 A (Amphenol Thermometrics)" },
+    "CL-60": { r25: 10, imax: 5, r100: 0.18, r50: 0.44, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "10 Ω, 5 A (Amphenol Thermometrics)" },
+    "CL-70": { r25: 16, imax: 4, r100: 0.27, r50: 0.65, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "16 Ω, 4 A (Amphenol Thermometrics)" },
+    "CL-80": { r25: 47, imax: 3, r100: 0.49, r50: 1.2, d: 19.56, w: 5.59, p: 7.5, lead: 1, use: "47 Ω, 3 A (Amphenol Thermometrics)" },
+    "CL-90": { r25: 120, imax: 2, r100: 1.18, r50: 3.04, d: 23.62, w: 5.59, p: 7.5, lead: 1, use: "120 Ω, 2 A (Amphenol Thermometrics)" }
   };
   const ntcLaw = m => { const n = Math.log(m.r50 / m.r100) / Math.LN2; return { r25: m.r25, n, k: m.r100 * Math.pow(m.imax, n) }; };
   // Metal oxide varistors (TDK SIOV StandarD): the largest continuous voltages vrms and vdc, the
@@ -2626,6 +2644,7 @@
     "LM338": { adj: 1, pol: 1, vref: 1.25, iadj: 45e-6, iq: 3.5e-3, line: 1.25e-4, g: 500, ilim: 8, vdo: 1.4, vsat: 0.6, vmax: 35, p: 25, pkg: "TO-220", use: "adjustable positive, 5 A (DC heaters)" },
     "LM337": { adj: 1, pol: -1, vref: 1.25, iadj: 65e-6, iq: 2.5e-3, line: 1.25e-4, g: 200, ilim: 2.2, vdo: 1.45, vsat: 0.5, vmax: 40, p: 15, pkg: "TO-220", use: "adjustable negative, −1.2 to −37 V, 1.5 A" },
     "LM1084": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 500, ilim: 8, vdo: 0.9, vsat: 0.55, vmax: 29, p: 45, pkg: "TO-220", use: "adjustable low dropout, 5 A (1.3 V at 5 A)" },
+    "LT1083": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 500, ilim: 9.5, vdo: 1.0, vsat: 0.4, vmax: 30, p: 60, pkg: "TO-247", use: "adjustable low dropout, 7.5 A (1.3 V at 7.5 A): DC heaters, big low-voltage rails" },
     "LT1085": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 400, ilim: 4, vdo: 1.0, vsat: 0.3, vmax: 30, p: 35, pkg: "TO-220", use: "adjustable low dropout, 3 A (1.3 V at 3 A)" },
     "TL783": { adj: 1, pol: 1, vref: 1.27, iadj: 83e-6, iq: 6e-3, line: 1.27e-5, g: 300, ilim: 0.9, vdo: 4.4, vsat: 8.3, vmax: 125, p: 40, pkg: "TO-220", use: "high voltage adjustable, 1.25–125 V, 700 mA" },
     "LR8": { adj: 1, pol: 1, vref: 1.2, iadj: 10e-6, iq: 0.5e-3, line: 1.2e-5, g: 20, ilim: 0.02, vdo: 11, vsat: 1, vmax: 450, p: 0.74, pkg: "TO-92", use: "high voltage adjustable, 1.2–440 V from up to 450 V, 10 mA" },
@@ -3135,7 +3154,12 @@
   const NEONS = {
     "NE-2": { vs: 75, vm: 59, r: 8e3, i: 0.5e-3, iext: 30e-6, rser: 330e3, use: "standard brightness, the classic indicator" },
     "NE-2H": { vs: 110, vm: 65, r: 3e3, i: 1.9e-3, iext: 0.1e-3, rser: 100e3, use: "high brightness" },
-    "ИН-3": { vs: 85, vm: 60, r: 6e3, i: 0.5e-3, iext: 30e-6, rser: 330e3, use: "IN-3, Soviet indicator" }
+    "ИН-3": { vs: 85, vm: 60, r: 6e3, i: 0.5e-3, iext: 30e-6, rser: 330e3, use: "IN-3, Soviet indicator" },
+    // NE-51 / NE-51H: miniature bayonet (BA9s) lamps for a panel holder, wired from the board. NE-51: the
+    // GE glow lamp sheet's family figures (breakdown 60–90 V, maintaining 59 V at 0.3 mA); NE-51H:
+    // VCC's 95 V AC / 135 V DC largest breakdown at its 1.2 mA design current (maintaining voltage typical)
+    "NE-51": { vs: 74, vm: 59, r: 10e3, i: 0.3e-3, iext: 30e-6, rser: 560e3, use: "bayonet base for a panel holder, standard brightness" },
+    "NE-51H": { vs: 110, vm: 70, r: 3e3, i: 1.2e-3, iext: 0.1e-3, rser: 150e3, use: "bayonet base for a panel holder, high brightness" }
   };
   // Electron-ray tuning indicators ("magic eyes"): the triode (Koren's mu, kg, kp, kvb, x, fitted
   // to the plate current through the ray-control resistor rl at no grid bias and the grid bias
@@ -6783,7 +6807,7 @@
       { sub: "Guitar amp: reverb and speakers" }, ["reverb", null, "Reverb tank 4AB3C1B (long, 8 Ω in)"], ["reverb", { type: "8", input: "E", output: "B", decay: "2", conn: "C", mount: "B" }, "Reverb tank 8EB2C1B (short, 800 Ω in)"],
       ...["c12n-8", "p12n-8", "g12m-8"].map(id => { const q = SPEAKER_PRESETS.find(p => p.id === id); return ["speaker", { model: "ts", r: q.r, re: q.re, le: q.le, fs: q.fs, qms: q.qms, qes: q.qes }, q.name.replace(/ \(.*/, "")]; }),
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
-      { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["mov"], ["cmchoke"],
+      { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["ntc", { model: "CL-60" }, "Inrush limiter CL-60 (10 Ω, 5 A)"], ["mov"], ["cmchoke"],
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
@@ -6859,10 +6883,10 @@
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
-      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
+      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
-      { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
+      { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["neon", { model: "NE-51" }, "Neon lamp NE-51 (bayonet)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
       ["eye", { model: "EM84" }, "Magic eye EM84 (bar)"], ["eye", { model: "6E1P" }, "Magic eye 6E1P (noval fan)"], ["eye", { model: "EM87" }, "Magic eye EM87 (bar)"], ["eye", { model: "EM34" }, "Magic eye EM34 (two shadows)"],
       ["nixie", null, "Nixie tube IN-14"], ["nixie", { model: "IN-12A" }, "Nixie tube IN-12A (top view)"], ["nixie", { model: "IN-18" }, "Nixie tube IN-18 (40 mm)"], ["nixie", { model: "ZM1000" }, "Nixie tube ZM1000 (with point)"], ["nixie", { model: "B5991" }, "Nixie tube B5991 (top view)"],
       ["vfd", null, "VFD IV-11 (one digit)"], ["vfd", { model: "IV-18" }, "VFD IV-18 (eight digits)"], ["lamp", null, "Pilot lamp #47 (6.3 V)"], ["lamp", { model: "60W" }, "Bulb 60 W 230 V (dim-bulb)"],

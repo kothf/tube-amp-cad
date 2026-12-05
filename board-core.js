@@ -1087,7 +1087,7 @@
     // power pairs: pin 1 left, the leads down, the type printed towards you. A TO-3 can is the
     // collector (its case); its two pins are B and E, so it goes on wires (heatsink on the chassis)
     "2SD669A": ["ECB"], "2SB649A": ["ECB"], "2SC4793": ["BCE"], "2SA1837": ["BCE"], "MJE15032": ["BCE"], "MJE15033": ["BCE"],
-    "TIP41C": ["BCE"], "TIP42C": ["BCE"], "TIP35C": ["BCE"], "TIP36C": ["BCE"], "MJL4281A": ["BCE"], "MJL4302A": ["BCE"], "2SC5200": ["BCE"], "2SA1943": ["BCE"], "MJL3281A": ["BCE"], "MJL1302A": ["BCE"],
+    "TIP41C": ["BCE"], "TIP42C": ["BCE"], "TIP142": ["BCE"], "TIP147": ["BCE"], "TIP122": ["BCE"], "TIP127": ["BCE"], "TIP35C": ["BCE"], "TIP36C": ["BCE"], "MJL4281A": ["BCE"], "MJL4302A": ["BCE"], "2SC5200": ["BCE"], "2SA1943": ["BCE"], "MJL3281A": ["BCE"], "MJL1302A": ["BCE"],
     "MJL21194": ["BCE"], "MJL21193": ["BCE"], "MJ15003": ["BEC"], "MJ15004": ["BEC"], "MJ15024": ["BEC"], "MJ15025": ["BEC"], "2N3055": ["BEC"], "MJ2955": ["BEC"],
     // germanium: the cans' leads read E, B, C round the circle from the tab (the collector is
     // marked by a dot or the wider spacing on some makes); the USSR parts' pinouts vary by year
@@ -1120,7 +1120,7 @@
     "LM317": ["AOI"], "LM317L": ["AOI"], "LM338": ["AOI"], "LM337": ["AIO"], "7805": ["IGO"], "7809": ["IGO"], "7812": ["IGO"], "7815": ["IGO"], "7824": ["IGO"],
     "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"],
     // TL783, LM1084, LT1085: ADJ, OUT (tab), IN; LT3080's 3-lead SOT-223: SET, OUT (tab), IN; LR8 TO-92 as the maker draws it
-    "TL783": ["AOI"], "LM1084": ["AOI"], "LT1085": ["AOI"], "LT3080": ["AOI"], "LT3045": ["AOI"], "LR8": ["IOA", "verify"],
+    "TL783": ["AOI"], "LM1084": ["AOI"], "LT1085": ["AOI"], "LT1083": ["AOI"], "LT3080": ["AOI"], "LT3045": ["AOI"], "LR8": ["IOA", "verify"],
     // high-voltage and low-noise pairs: onsemi TO-92 E-B-C, the TO-126 KSC3503/KSA1381 E-C-B,
     // Toshiba's TO-92 (2-5F1B) E-C-B; the 600–1000 V MOSFETs G-D-S, the IXCP10M45S G, A (drain), K (source)
     "2N5551": ["EBC"], "2N5401": ["EBC"], "BC550C": ["CBE"], "BC560C": ["CBE"], "2SC2240": ["ECB"], "2SA970": ["ECB"], "KSC3503": ["ECB"], "KSA1381": ["ECB"],
@@ -1402,7 +1402,7 @@
       case "relay": return [`RELAY-${L.RELAYS[p.model] ? p.model : "G5LE-1"}`, `WIRE-${wires}`];
       case "vactrol": return ["VTL5C", "WIRE-4"];
       // a neon on the board or on the panel; a magic eye in its socket (often on the front panel: wired)
-      case "neon": return ["NEON-T2", "WIRE-2"];
+      case "neon": return /^NE-51/.test(p.model || "") ? ["WIRE-2"] : ["NEON-T2", "WIRE-2"];   // NE-51: bayonet, in a panel holder
       case "eye": { const d = `SOCKET-${(L.EYES[p.model] || {}).base || "UX6"}`; return [d, `WIRE-${wires}`]; }
       // a mercury-vapour rectifier in its UX4 socket (the 866A's anode on its top cap); a lamp, a battery
       // and a panel meter on the chassis or the front panel, wired; a nixie's flying leads, wired
