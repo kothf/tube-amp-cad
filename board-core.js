@@ -341,6 +341,12 @@
     return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 11 ? "Multiwatt15, TDA7293V" : n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050, LM1875T"}), tab at the top`, pads,
       [{ t: "rect", x: -L / 2, y: y0, w: L, h: 4.6 }, { t: "line", x1: -L / 2, y1: y0 + 1.2, x2: L / 2, y2: y0 + 1.2 }]);
   }
+  // R-6 (P600): a 6–10 A axial rectifier (Ø 9.1 × 9.1 mm, leads Ø 1.3 mm), 15.24 mm lead spacing
+  function r6() {
+    const h = 7.62, L = 9.1, D = 9.1;
+    return fp("R-6", "R-6 (P600) axial rectifier, 15.24 mm lead spacing (band at pad 1, the cathode)", [pad(1, -h, 0, 3.2, 1.6, "rect", "K"), pad(2, h, 0, 3.2, 1.6, "circle", "A")],
+      [{ t: "rect", x: -L / 2, y: -D / 2, w: L, h: D }, { t: "line", x1: -h + 1.7, y1: 0, x2: -L / 2, y2: 0 }, { t: "line", x1: L / 2, y1: 0, x2: h - 1.7, y2: 0 }, { t: "line", x1: -L / 2 + 1.2, y1: -D / 2, x2: -L / 2 + 1.2, y2: D / 2 }]);
+  }
   // DO-201AD: a 3–5 A axial rectifier (Ø 5.3 × 9.5 mm, leads Ø 1.3 mm), 15.24 mm lead spacing
   function do201() {
     const h = 7.62, L = 9.5, D = 5.3;
@@ -975,6 +981,7 @@
     if ((m = /^TO-126-([A-Z]{3})$/.exec(name))) return to126(m[1]);
     if ((m = /^TO-220-([A-Z]{2,3})$/.exec(name))) return to220(m[1]);
     if (name === "DO-201AD") return do201();
+    if (name === "R-6") return r6();
     if ((m = /^BRIDGE-(DIP4|SIL4|GBU|KBU|WOB)$/.exec(name))) return bridgeFp(m[1]);
     if ((m = /^JACK-NMJ(4|6)HCD2$/.exec(name))) return neutrik(m[1] === "6");
     if ((m = /^JACK-NJ(2|3|5)FD-V$/.exec(name))) return njfd(+m[1]);
@@ -1219,9 +1226,11 @@
       case "capacitor": { if (L.FILMCAPS && L.FILMCAPS[p.model]) return []; const d = p.c <= 1e-9 ? "0805" : p.c <= 100e-9 ? "1206" : p.c <= 1e-6 ? "1812" : "2220"; return first("CHIP-" + d, ["0603", "0805", "1206", "1210", "1812", "2220"].map(k => "CHIP-" + k)); }
       case "electrolytic": { if (L.ECAPS && L.ECAPS[p.model]) return []; const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
       // the SMD twins: SS14 / US1M / ES1J (SMA), S3M / SS34 (SMC), the 1N4148W and BAT85 in SOD-123; SiC: none here
-      case "diode": { const d = L.DIODES[p.model] || {}; return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" ? [] : ["SMA", "SMB", "SMC"]; }
+      // the SMD-only ones (SOT-23, MiniMELF, SMA, SMC: their own package first), stud and chassis ones none
+      case "diode": { const d = L.DIODES[p.model] || {}; if (d.pkg === "SOT-23") return ["SOT-23-ANK"]; if (d.pkg === "MINIMELF") return ["MINIMELF", "SOD-123", "SOD-323"]; if (d.pkg === "SMA" || d.pkg === "SMC") return first(d.pkg, ["SMA", "SMB", "SMC"]);
+        return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" || d.pkg === "R-6" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" || d.pkg === "stud" ? [] : ["SMA", "SMB", "SMC"]; }
       case "bridge": return [];
-      case "zener": { const z = L.ZENERS[p.model] || {}; return z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
+      case "zener": { const z = L.ZENERS[p.model] || {}; return z.pkg === "SMB" ? ["SMB", "SMC"] : z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
@@ -1305,7 +1314,12 @@
         const d = L.DIODES[p.model] || {};
         if (d.pkg === "TO-220-2") return ["TO-220-KA", "WIRE-2"];
         if (d.pkg === "DO-201AD") return ["DO-201AD", "WIRE-2"];
-        return [...first(d.pkg === "DO-35" ? "DIODE-7.62" : "DIODE-10.16", diodes), "WIRE-2"];
+        if (d.pkg === "R-6") return ["R-6", "DO-201AD", "WIRE-2"];
+        // on the chassis or a heatsink (a stud, a Soviet flat metal case): wire pads
+        if (d.pkg === "stud") return ["WIRE-2"];
+        // surface mount only: no through-hole pattern (the SMD ones are its options)
+        if (d.pkg === "SOT-23" || d.pkg === "MINIMELF" || d.pkg === "SMA" || d.pkg === "SMC") return [];
+        return [...first(d.pkg === "DO-35" ? "DIODE-7.62" : d.pkg === "DO-15" ? "DIODE-12.7" : "DIODE-10.16", diodes), "WIRE-2"];
       }
       // a bridge in its own package, or a chassis-mounted one (KBPC) wired by its Faston tabs
       case "bridge": { const b = L.BRIDGES[p.model] || {}, k = { "DIP-4": "DIP4", "SIL-4": "SIL4", GBU: "GBU", KBU: "KBU", WOB: "WOB" }[b.pkg]; return k ? [`BRIDGE-${k}`, "WIRE-4"] : ["WIRE-4"]; }
@@ -1333,7 +1347,7 @@
       // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
       case "capcan": return [`WIRE-${wires}`];
       case "cmchoke": { const m = L.CMCHOKES[p.model] || L.CMCHOKES["RN122-2-02-6M8"]; return [`CMC-${m.h}`, "WIRE-4"]; }
-      case "zener": { const z = L.ZENERS[p.model] || {}; return first(z.p >= 5 ? "DIODE-15.24" : "DIODE-10.16", diodes); }
+      case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "SMB") return []; return first(z.p >= 5 ? "DIODE-15.24" : z.p < 1 ? "DIODE-7.62" : "DIODE-10.16", diodes); }
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];
       // transformers and filter chokes sit on the chassis (their weight, their field, their heat): wire pads
       // first, a board-mount EI footprint as an option
@@ -1500,7 +1514,8 @@
       diode: { K: "1", A: "2" }, zener: { K: "1", A: "2" }, led: { K: "1", A: "2" }, pot: { 1: "1", W: "2", 2: "3" }, star: { 1: "1" } };
     // sections of one part (a DPDT switch) find their pads as "1.A", "2.A" …
     (SEM[g.type] ? [one] : g.members).forEach((m, k) => m.pins.forEach(p => {
-      const nums = SEM[g.type] ? [SEM[g.type][p.id]] : byName[g.members.length > 1 ? `${k + 1}.${p.id}` : p.id] || [];
+      // a two-pin part on a package that names its pads (a diode's SOT-23: anode pad 1, cathode pad 3) by those names
+      const nums = SEM[g.type] && !(g.type === "diode" && /^SOT-23/.test(f.name)) ? [SEM[g.type][p.id]] : byName[g.members.length > 1 ? `${k + 1}.${p.id}` : p.id] || [];
       nums.forEach(num => { if (num) add(num, m.id, p.id); });
     }));
     return map;

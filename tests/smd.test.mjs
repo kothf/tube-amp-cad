@@ -58,12 +58,15 @@ test("SMD versions: chips, diodes, V-chip electrolytics, SOT-23 / SOT-223 / D²P
     if (["frame", "note", "irremote", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "pickup", "phono", "biasprobe", "loadbox", "variac"].includes(type)) continue;
     const variants = type === "npn" || type === "pnp" ? Object.keys(L.BJTS).filter(k => (L.BJTS[k].pol > 0) === (type === "npn")).map(model => ({ model }))
       : type === "nmos" || type === "pmos" ? Object.keys(L.MOSFETS).filter(k => (L.MOSFETS[k].pol > 0) === (type === "nmos")).map(model => ({ model }))
-      : type === "opamp" ? Object.keys(L.OPAMPS).map(model => ({ model })) : type === "zener" ? Object.keys(L.ZENERS).map(model => ({ model })) : type === "diode" ? ["1N4007", "1N4148"].map(model => ({ model }))
+      : type === "opamp" ? Object.keys(L.OPAMPS).map(model => ({ model })) : type === "zener" ? Object.keys(L.ZENERS).map(model => ({ model })) : type === "diode" ? Object.keys(L.DIODES).map(model => ({ model }))
       : type === "electrolytic" ? [1e-6, 10e-6, 100e-6, 470e-6, 1000e-6].map(c => ({ c })) : [{}];
     for (const params of variants) {
       const g = B.physicalParts({ parts: [part("x", type, "X1", params, Object.fromEntries(def.pins({ params: Object.assign({}, def.defaults, params) }).map(p => [p.id, 1])))] })[0];
       B.smdOptions(g).forEach(n => names.add(n));
-      if (g.smdFp) assert.ok(g.options.includes(g.smdFp) && B.isSmd(g.smdFp) && !B.isSmd(g.defaultFp), `${type} ${JSON.stringify(params)}: the through-hole default first, the SMD one among the options`);
+      // a part made only in SMD (an SMB TVS, a SOT-23 diode): its SMD footprint is the default
+      const smdOnly = (type === "zener" && (L.ZENERS[params.model] || {}).pkg) || (type === "diode" && ["SOT-23", "MINIMELF", "SMA", "SMC"].includes((L.DIODES[params.model] || {}).pkg));
+      if (g.smdFp && smdOnly) assert.ok(g.options.includes(g.smdFp) && B.isSmd(g.defaultFp), `${type} ${JSON.stringify(params)}: SMD only, its SMD footprint the default`);
+      else if (g.smdFp) assert.ok(g.options.includes(g.smdFp) && B.isSmd(g.smdFp) && !B.isSmd(g.defaultFp), `${type} ${JSON.stringify(params)}: the through-hole default first, the SMD one among the options`);
     }
   }
   assert.ok(names.size >= 30, `${names.size} SMD footprints`);
