@@ -1105,10 +1105,16 @@
     "MP21D": ["EBC", "verify"], "P27A": ["EBC", "verify"], "P401": ["BCE", "verify"], "GT403B": ["BCE", "verify"], "GT703G": ["BEC", "verify"], "GT806V": ["BEC", "verify"],
     "GT905A": ["BEC", "verify"], "P201AE": ["BEC", "verify"], "P210A": ["BEC", "verify"], "P214A": ["BEC", "verify"], "P215": ["BEC", "verify"], "P217A": ["BEC", "verify"],
     "IRFP240": ["GDS"], "IRFP250": ["GDS"], "IRFP460": ["GDS"], "IRFP9240": ["GDS"], "2SK1058": ["GSD"], "2SJ162": ["GSD"], "ECX10N20": ["GSD"], "ECX10P20": ["GSD"],
+    "IRF530": ["GDS"], "IRF9530": ["GDS"], "IRF610": ["GDS"], "IRF740": ["GDS"], "IRF830": ["GDS"], "IRFBC40": ["GDS"], "IRFBE30": ["GDS"], "IRFZ44": ["GDS"], "IRLZ44": ["GDS"], "IRFP140": ["GDS"], "IRFP9140": ["GDS"], "STP5NK100Z": ["GDS"], "STF3N80K5": ["GDS"], "AO3400": ["GSD"], "BSS138": ["GSD"], "C2M0280120D": ["GDS"], "2SK3878": ["GDS"],
+    "KP501A": ["GDS", "verify"], "KP505A": ["SDG", "verify"], "KP707V1": ["SDG"], "KP809A1": ["GDS"],
     // JFETs: most American TO-92 parts D-S-G, but J175 D-G-S and 2N5460 S-D-G; the Toshiba types
     // (and their replacements) put the gate in the middle, so drain and source may swap without harm
     "J201": ["DSG"], "J113": ["DSG"], "J310": ["DSG", "verify"], "2N5457": ["DSG"], "MPF102": ["DSG"], "2N5460": ["SDG"], "J175": ["DGS"],
     "2SK170": ["DGS", "verify"], "LSK170B": ["DGS", "verify"], "2SJ74": ["DGS", "verify"], "2SK30A": ["SGD"],
+    // onsemi's BF245 and BF256B: G-S-D (Philips' BF245 D-S-G); the USSR cans from the key: S-D-G
+    "2N5458": ["DSG"], "J111": ["DSG"], "J112": ["DSG"], "BF245A": ["GSD", "verify"], "BF245B": ["GSD", "verify"], "BF245C": ["GSD", "verify"],
+    "BF256B": ["GSD"], "2N3819": ["DGS"], "KP303V": ["SDG", "verify"], "KP303E": ["SDG", "verify"], "KP302A": ["SDG", "verify"], "KP302B": ["SDG", "verify"],
+    "KP307B": ["SDG", "verify"], "KP307D": ["SDG", "verify"], "KP307E": ["SDG", "verify"], "KP103ZH": ["SDG", "verify"], "KP103L": ["SDG", "verify"], "KP103M": ["SDG", "verify"],
     // regulators by their pins: I input, O output, A adjust, G ground (the TO-220 and TO-92 drawings);
     // the TL431: R reference, A anode, K cathode
     "LM317": ["AOI"], "LM317L": ["AOI"], "LM338": ["AOI"], "LM337": ["AIO"], "7805": ["IGO"], "7809": ["IGO"], "7812": ["IGO"], "7815": ["IGO"], "7824": ["IGO"],
@@ -1282,6 +1288,7 @@
         const bjt = t === "npn" || t === "pnp", m = (bjt ? L.BJTS : L.MOSFETS)[p.model] || {}, pkg = m.pkg || "TO-92";
         // the makers' SMD pinouts: SOT-23 B-E-C / G-S-D; the tabbed cases B-C-E / G-D-S (the tab the collector or drain)
         const s23 = `SOT-23-${bjt ? "BEC" : "GSD"}`, tab = bjt ? "BCE" : "GDS";
+        if (pkg === "SOT-23") return [s23];
         if (/TO-92|TO-18/.test(pkg) || !m.pkg) return /^(LND150|DN2540)$/.test(p.model) ? [`SOT-89-${tab}`, s23] : [s23, `SOT-89-${tab}`];
         if (/TO-126/.test(pkg)) return [`SOT-223-${tab}`, `DPAK-${tab}`];
         if (/TO-220/.test(pkg)) return [`D2PAK-${tab}`, `DPAK-${tab}`];
@@ -1434,7 +1441,8 @@
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
       // JFETs come in TO-92 (the other small cases as options)
-      case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0]; return [`TO-92-${order}`, `TO-18-${order}`, "WIRE-3"]; }
+      // the USSR JFETs in metal cans: the TO-18 pattern first
+      case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0], m = L.JFETS[p.model] || {}, can = m.pkg === "TO-18"; return [`TO-${can ? 18 : 92}-${order}`, `TO-${can ? 92 : 18}-${order}`, "WIRE-3"]; }
       // a regulator in its case (a TO-220 one on the board's edge, its heatsink bolted on), or wired
       // (the other case is another part, with its own pinout: an LM317L, a 78L05)
       case "reg": {
@@ -1460,6 +1468,8 @@
         // a TO-3 can sits on the chassis heatsink, wired to the board; one transistor of an array
         // (THAT340, DMMT5401) is wired to where the IC sits
         if (m.pkg === "TO-3" || m.pkg === "SOT-9" || / array$/.test(m.pkg || "")) return ["WIRE-3", ...all];
+        // SMD-only parts (AO3400, BSS138): no through-hole footprint, SOT-23 among the SMD ones
+        if (m.pkg === "SOT-23") return [];
         // germanium cans: their own pattern first, the other cans next
         if (CANS[m.pkg]) return [`${m.pkg}-${order}`, ...["TO-1", "TO-5", "MP"].filter(k => k !== m.pkg).map(k => `${k}-${order}`), ...all, "WIRE-3"];
         const pkg = /TO-220/.test(m.pkg) ? "TO-220" : /TO-126/.test(m.pkg) ? "TO-126" : /TO-18/.test(m.pkg) ? "TO-18" : /TO-264/.test(m.pkg) ? "TO-264" : /TO-3P/.test(m.pkg) ? "TO-3P" : /TO-247/.test(m.pkg) ? "TO-247" : "TO-92";

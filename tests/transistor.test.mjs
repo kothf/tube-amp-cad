@@ -340,7 +340,30 @@ const MOS_DATA = {
   // IXYS DS98704 Fig. 4: plateau current against VGS
   "IXCP10M45S": { curve: [[0.012, -3], [0.12, -2], [0.4, -1]], vds: 10, v: 450, i: 0.1, p: 40, pins: "GDS" },
   "ECX10N20": { v: 200, i: 8, p: 125, cgd: 10, pins: "GSD" },
-  "ECX10P20": { v: 200, i: 8, p: 125, cgd: 10, pins: "GSD" }
+  "ECX10P20": { v: 200, i: 8, p: 125, cgd: 10, pins: "GSD" },
+  // 3.334.0 (Vishay, ST, Alpha & Omega, onsemi, Wolfspeed, Toshiba): typical transfer curves at 25 °C
+  "IRF530": { curve: [[1.2, 4.5], [3.1, 5], [9.5, 6]], vds: 50, v: 100, i: 14, p: 88, cgs: 610, cgd: 60, pins: "GDS" },
+  "IRF9530": { curve: [[1.5, 4], [5.6, 5], [13, 6]], vds: 50, v: 100, i: 12, p: 88, cgs: 767, cgd: 93, pins: "GDS" },
+  "IRF610": { curve: [[0.115, 4.5], [0.32, 5], [1.37, 6]], vds: 50, v: 200, i: 3.3, p: 36, cgs: 125, cgd: 15, pins: "GDS" },
+  "IRF740": { curve: [[0.77, 4.5], [2.2, 5], [10.5, 6]], vds: 50, v: 400, i: 10, p: 125, cgs: 1280, cgd: 120, pins: "GDS" },
+  "IRF830": { curve: [[0.32, 4.5], [0.81, 5], [5, 6]], vds: 50, v: 500, i: 4.5, p: 74, cgs: 542, cgd: 68, pins: "GDS" },
+  "IRFBC40": { curve: [[1.0, 4.5], [3.4, 5], [13, 6]], vds: 100, v: 600, i: 6.2, p: 125, cgs: 1270, cgd: 30, pins: "GDS" },
+  "IRFBE30": { curve: [[0.22, 4.5], [1.0, 5], [5.2, 6]], vds: 100, v: 800, i: 4.1, p: 125, cgs: 1110, cgd: 190, pins: "GDS" },
+  "IRFZ44": { curve: [[11, 4.5], [22, 5], [49, 6]], vds: 25, v: 60, i: 50, p: 150, cgs: 1730, cgd: 170, pins: "GDS" },
+  "IRLZ44": { curve: [[6.9, 2.5], [21.5, 3]], vds: 25, v: 60, i: 50, p: 150, cgs: 3100, cgd: 200, pins: "GDS" },
+  "IRFP140": { curve: [[6.4, 4.5], [14, 5], [29, 6]], vds: 50, v: 100, i: 31, p: 180, cgs: 1590, cgd: 110, pins: "GDS" },
+  "IRFP9140": { curve: [[5.4, 4.5], [10.5, 5], [22, 6]], vds: 50, v: 100, i: 21, p: 180, cgs: 1260, cgd: 140, pins: "GDS" },
+  "STP5NK100Z": { curve: [[0.3, 5.0], [1.4, 5.5], [4.9, 6.0]], vds: 25, v: 1000, i: 3.5, p: 125, cgs: 1133, cgd: 21, pins: "GDS" },
+  "STF3N80K5": { curve: [[0.19, 6], [0.82, 7], [2.0, 8]], vds: 20, v: 800, i: 2.5, p: 20, cgs: 129, cgd: 1, pins: "GDS" },
+  "AO3400": { curve: [[0.44, 1.5], [4, 1.7], [7.1, 1.8]], vds: 5, v: 30, i: 5.8, p: 1.4, cgs: 580, cgd: 50, pins: "GSD" },
+  "BSS138": { curve: [[0.15, 2.0], [0.29, 2.2], [0.5, 2.45]], vds: 10, v: 50, i: 0.22, p: 0.36, cgs: 21, cgd: 6, pins: "GSD" },
+  "C2M0280120D": { curve: [[1.95, 8], [4.6, 10], [8, 11]], vds: 20, v: 1200, i: 10, p: 69.4, cgs: 263, cgd: 4, pins: "GDS" },
+  "2SK3878": { curve: [[1.4, 4.5], [4.4, 5], [9.6, 5.5]], vds: 20, v: 900, i: 9, p: 150, cgs: 2155, cgd: 45, pins: "GDS" },
+  // USSR: threshold (VGS at 1 mA, VDS 10 V) in Uпор, transconductance S ≥ the table's at its current (VDS 20 V), rDS(on) at 10 V
+  "KP501A": { vth: [1, 3], gfs: [0.1, 0.1], v: 240, i: 0.18, p: 0.5, pins: "GDS" },
+  "KP505A": { vth: [0.8, 2], gfs: [0.5, 0.5], rds: 0.3, v: 50, i: 1.4, p: 1, pins: "SDG" },
+  "KP707V1": { curve: [[0.22, 4.5], [1.0, 5], [5.2, 6]], vds: 100, vth: [2, 5], gfs: [1.6, 3], rds: 3, v: 800, i: 3, p: 55, cgd: 95, pins: "SDG" },
+  "KP809A1": { vth: [1.5, 5], gfs: [1.5, 3], rds: 0.3, v: 400, i: 9.6, p: 50, cgd: 220, pins: "GDS" }
 };
 
 test("every MOSFET in the library has its datasheet here", () => {
@@ -354,6 +377,9 @@ for (const [k, d] of Object.entries(MOS_DATA)) {
       const v = vgsFor(k, id, d.vds);
       assert.ok(Math.abs(v - vgs) <= (d.tol || 0.3), `${k} VGS at ${id} A: ${v.toFixed(2)} V, datasheet curve ${vgs} V`);
     }
+    if (d.vth) { const v = vgsFor(k, 1e-3, 10); assert.ok(v >= d.vth[0] && v <= d.vth[1], `${k} VGS at 1 mA ${v.toFixed(2)} V, threshold ${d.vth}`); }
+    if (d.gfs) { const v = vgsFor(k, d.gfs[1], 20), g = (fetAt(k, 20, v + 0.01) - fetAt(k, 20, v)) / 0.01; assert.ok(g >= d.gfs[0], `${k} gfs ${g.toFixed(2)} S at ${d.gfs[1]} A`); }
+    if (d.rds) { const r = 0.1 / fetAt(k, 0.1, 10); assert.ok(r <= d.rds, `${k} rDS(on) ${r.toFixed(3)} Ω at 10 V`); }
     if (d.idss) { const i = fetAt(k, 25, 0); assert.ok(i >= d.idss[0] && (d.idss[1] == null || i <= d.idss[1]), `${k} IDSS ${(i * 1e3).toFixed(1)} mA`); }
     for (const f of ["v", "i", "p"]) assert.equal(m[f], d[f], `${k} ${f}`);
     if (d.cgs != null) assert.equal(Math.round(m.cgs / pf), d.cgs, `${k} cgs`);
@@ -374,7 +400,26 @@ const JFET_DATA = {
   "2SK30A": { idss: [1.2e-3, 3e-3], voff: [0.4, 5], v: 50, pins: "SGD" },  // Toshiba, Y
   "J175": { idss: [7e-3, 70e-3], voff: [3, 6], rds: 125, v: 30, cgs: 15, pins: "DGS" },  // Vishay, onsemi
   "2N5460": { idss: [1e-3, 5e-3], voff: [0.75, 6], v: 40, cgd: 1, pins: "SDG" },  // onsemi
-  "2SJ74": { idss: [6e-3, 12e-3], voff: [0.15, 2], v: 25, cgs: 73, pins: "DGS" }  // Toshiba, BL
+  "2SJ74": { idss: [6e-3, 12e-3], voff: [0.15, 2], v: 25, cgs: 73, pins: "DGS" },  // Toshiba, BL
+  "2N5458": { idss: [2e-3, 9e-3], voff: [1, 7], v: 25, p: 0.31, cgs: 3, cgd: 1.5, pins: "DSG" },  // onsemi: Ciss 4.5, Crss 1.5
+  "J111": { idss: [20e-3, null], voff: [3, 10], rds: 30, v: 35, p: 0.35, cgs: 5, cgd: 5, pins: "DSG" },  // onsemi
+  "J112": { idss: [5e-3, null], voff: [1, 5], rds: 50, v: 35, p: 0.35, cgs: 5, cgd: 5, pins: "DSG" },  // onsemi
+  "BF245A": { idss: [2e-3, 6.5e-3], vgs: [0.4, 2.2], voff: [0.5, 8], v: 30, p: 0.35, cgs: 2.3, cgd: 0.7, pins: "GSD" },  // onsemi: Ciss 3, Crss 0.7
+  "BF245B": { idss: [6e-3, 15e-3], vgs: [1.6, 3.8], voff: [0.5, 8], v: 30, p: 0.35, pins: "GSD" },  // onsemi
+  "BF245C": { idss: [12e-3, 25e-3], vgs: [3.2, 7.5], voff: [0.5, 8], v: 30, p: 0.35, pins: "GSD" },  // onsemi
+  "BF256B": { idss: [6e-3, 13e-3], vgs: [0.5, 7.5], voff: [0.5, 8], gfs: 4.5e-3, v: 30, p: 0.35, pins: "GSD" },  // onsemi
+  "2N3819": { idss: [2e-3, 20e-3], vgs: [0.5, 7.5], voff: [0, 8], gfs: [2e-3, 6.5e-3], v: 25, p: 0.36, cgs: 4, cgd: 4, pins: "DGS" },  // Central: Ciss ≤ 8, Crss ≤ 4
+  // USSR reference tables (rudatasheet.ru): Uотс, Iс нач, S at 10 V (КП302 7 V, КП103 5 V)
+  "KP303V": { idss: [0, 5e-3], voff: [1, 4], gfs: [2e-3, 5e-3], v: 30, p: 0.2, pins: "SDG" },
+  "KP303E": { idss: [0, 20e-3], voff: [0, 8], gfs: [4e-3, null], v: 30, p: 0.2, pins: "SDG" },
+  "KP302A": { idss: [0, 24e-3], voff: [1, 5], gfs: [5e-3, 12e-3], v: 10, p: 0.3, pins: "SDG" },
+  "KP302B": { idss: [0, 43e-3], voff: [2.5, 7], gfs: [7e-3, 14e-3], rds: 150, v: 10, p: 0.3, pins: "SDG" },
+  "KP307B": { idss: [0, 15e-3], voff: [1, 5], gfs: [5e-3, 10e-3], v: 27, p: 0.25, pins: "SDG" },
+  "KP307D": { idss: [8e-3, 24e-3], voff: [1.5, 6], gfs: [6e-3, 12e-3], v: 27, p: 0.25, pins: "SDG" },
+  "KP307E": { idss: [0, 5e-3], voff: [0, 2.5], gfs: [3e-3, 8e-3], v: 27, p: 0.25, pins: "SDG" },
+  "KP103ZH": { idss: [0.35e-3, 3.8e-3], voff: [0.5, 2.2], gfs: [0.5e-3, 2.8e-3], v: 10, p: 0.012, pins: "SDG" },
+  "KP103L": { idss: [1.8e-3, 6.6e-3], voff: [2, 6], gfs: [1.8e-3, 3.8e-3], v: 12, p: 0.066, pins: "SDG" },
+  "KP103M": { idss: [3e-3, 12e-3], voff: [2.8, 7], gfs: [1.3e-3, 4.4e-3], v: 10, p: 0.12, pins: "SDG" }
 };
 
 test("every JFET in the library has its datasheet here", () => {
@@ -387,6 +432,9 @@ for (const [k, d] of Object.entries(JFET_DATA)) {
     assert.ok(idss >= d.idss[0] && (d.idss[1] == null || idss <= d.idss[1]), `${k} IDSS ${(idss * 1e3).toFixed(2)} mA`);
     assert.ok(voff >= d.voff[0] && voff <= d.voff[1], `${k} VGS(off) ${voff} V`);
     if (d.rds) assert.ok(rds <= d.rds, `${k} rds(on) ${rds.toFixed(0)} Ω, datasheet max ${d.rds} Ω`);
+    // VGS at 200 µA (VDS 15 V) inside its range; the forward transfer admittance at VGS = 0 (VDS 10 V)
+    if (d.vgs) { let lo = 0, hi = voff; for (let i = 0; i < 40; i++) { const g = (lo + hi) / 2; if (fetAt(k, 15, -g) > 200e-6) lo = g; else hi = g; } assert.ok(lo >= d.vgs[0] && lo <= d.vgs[1], `${k} VGS at 200 µA ${lo.toFixed(2)} V`); }
+    if (d.gfs) { const [g0, g1] = Array.isArray(d.gfs) ? d.gfs : [d.gfs, null], g = (fetAt(k, 10, 0) - fetAt(k, 10, -0.01)) / 0.01; assert.ok(g >= g0 && (g1 == null || g <= g1), `${k} gfs ${(g * 1e3).toFixed(2)} mS`); }
     for (const f of ["v", "p"]) if (d[f] != null) assert.equal(m[f], d[f], `${k} ${f}`);
     if (d.cgs != null) assert.equal(+(m.cgs / pf).toFixed(2), d.cgs, `${k} cgs`);
     if (d.cgd != null) assert.equal(+(m.cgd / pf).toFixed(2), d.cgd, `${k} cgd`);
