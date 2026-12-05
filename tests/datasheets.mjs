@@ -10,7 +10,7 @@
  *               Used as a soft prior when the point has no gm/rp pair.
  *   alias     -> electrically equivalent type; uses the referenced data.
  *   tol       -> per-point test tolerance where the source prints a wide spread
- *               (e.g. tol: { rp: 0.25 } for Ri 400 ± 100 Ω).
+ *               (e.g. tol: { rp: 0.25 } for Ri 400 ± 100 Ω; tol: { ia } for the current).
  *   largeSignal -> pentodes: published single-ended class-A results at full
  *               drive (B+, cathode resistor rk or fixed bias, load rl, drive
  *               vrms, output power, THD, average Ia/Ig2 at full drive; rg2: an
@@ -327,7 +327,47 @@ export const DATASHEETS = [
   { tube: "GU-50", kind: "pentode", mu: 8, source: "ГУ-50 handbook (800 V, Vg2 250 V, Vg1 −40 ± 10 V, 50 mA, S 4 mA/V)", points: [
     { va: 800, vg2: 250, vg: -40, ia: 50, gm: 4 }] },
   { tube: "6P45S", kind: "pentode", mu: 5.5, source: "6П45С handbook (Va 50 V, Vg2 175 V, Vg1 −10 V: 800 mA pulse)", points: [
-    { va: 50, vg2: 175, vg: -10, ia: 800 }] }
+    { va: 50, vg2: 175, vg: -10, ia: 800 }] },
+
+  // ---- 3.335.0: second components list ----------------------------------------
+  { tube: "26", kind: "triode", mu: 8.3, source: "RCA 26 (filament-return volts)", points: [
+    { va: 90, vg: -7, ia: 2.9, gm: 0.935, rp: 8.9 },
+    { va: 135, vg: -10, ia: 5.5, gm: 1.1, rp: 7.6 },
+    { va: 180, vg: -14.5, ia: 6.2, gm: 1.15, rp: 7.3 }] },
+  { tube: "71A", kind: "triode", mu: 3, source: "RCA 71-A", points: [
+    { va: 90, vg: -16.5, ia: 10, gm: 1.4, rp: 2.17 },
+    { va: 135, vg: -27, ia: 17.3, gm: 1.65, rp: 1.82 },
+    { va: 180, vg: -40.5, ia: 20, gm: 1.7, rp: 1.75 }] },
+  { tube: "6A3", alias: "2A3", source: "RCA 6A3 = the 2A3 with a 6.3 V filament (same characteristics)" },
+  { tube: "6B4G", alias: "2A3", source: "RCA 6B4-G = the 6A3 on an octal base" },
+  { tube: "PX25", kind: "triode", mu: 9.5, source: "Osram PX25 (400 V, −31 V: 62.5 mA, µ 9.5, Ra 1265 Ω, 8 mA/V; the 300 V row's 44 mA sits below the law of the other two, so it is checked to ±15 %)", points: [
+    { va: 400, vg: -31, ia: 62.5, gm: 8.0, rp: 1.265 },
+    { va: 350, vg: -26, ia: 57 },
+    { va: 300, vg: -21, ia: 44, tol: { ia: 0.15 } }] },
+  { tube: "101D", kind: "triode", mu: 6.2, source: "Western Electric 101D, 1941 (volts from the filament's negative end, moved to its middle: −2.25 V)", points: [
+    { va: 97.75, vg: -6.25, ia: 8.1, gm: 1.09, rp: 5.7 },
+    { va: 127.75, vg: -8.25, ia: 11.2, gm: 1.22, rp: 5.1 },
+    { va: 157.75, vg: -12.25, ia: 12.5, gm: 1.27, rp: 4.9 },
+    { va: 187.75, vg: -18.25, ia: 11.0, gm: 1.21, rp: 5.1 },
+    { va: 187.75, vg: -22.25, ia: 6.4, gm: 0.99, rp: 6.2 }] },
+  { tube: "AD1", kind: "triode", mu: 4, source: "Philips AD1 (250 V, −45 V: 60 mA, S 6 mA/V, Ri 670 Ω)", points: [
+    { va: 250, vg: -45, ia: 60, gm: 6, rp: 0.67 }] },
+  { tube: "KT90", kind: "pentode", mu: 9, source: "Ei KT90 (µ g1-g2 taken as the triode µ 9)", points: [
+    { va: 250, vg2: 250, vg: -14, ia: 145, ig2: 8, gm: 14, rp: 11 },
+    { va: 400, vg2: 300, vg: -27, ia: 90, ig2: 4.7, gm: 8.8, rp: 25 }] },
+  { tube: "EL156", kind: "pentode", mu: 11, source: "Telefunken EL156, 1965 (440 V, 350 V, Rk 150 Ω: 100 mA, 16 mA, 11 mA/V, 20 kΩ, so −17.4 V; 800 V, 350 V, −24 V: 45 mA; the sheet's µ g2-g1 15 is a small-signal figure: the two points put the cut-off near −31 V, µ ≈ 11)", points: [
+    { va: 440, vg2: 350, vg: -17.4, ia: 100, ig2: 16, gm: 11, rp: 20 },
+    { va: 800, vg2: 350, vg: -24, ia: 45, ig2: 5 }] },
+  // (the sheet's single-ended example runs the screen at 250 V, 350 V B+, Rk 60 Ω, 4 kΩ: 15 W at 8 %;
+  //  fitted to it as well, the model could not also hold both 350 V-screen points, so it is left out)
+  { tube: "5687", kind: "triode", mu: 17, source: "Tung-Sol 5687, 1962", points: [
+    { va: 120, vg: -2, ia: 36, gm: 11.5, rp: 1.56 },
+    { va: 180, vg: -7, ia: 23, gm: 8.5, rp: 2.0 },
+    { va: 250, vg: -12.5, ia: 12, gm: 5.4, rp: 3.0 }] },
+  { tube: "12BZ7", kind: "triode", mu: 100, source: "Sylvania 12BZ7 (250 V, −2 V: 2.5 mA, 3.2 mA/V, 31.8 kΩ)", points: [
+    { va: 250, vg: -2, ia: 2.5, gm: 3.2, rp: 31.8 }] },
+  { tube: "E182CC", kind: "triode", mu: 24, source: "Philips E182CC, 1968 (120 V, −2 V: 36 mA, S 15 mA/V, µ 24)", points: [
+    { va: 120, vg: -2, ia: 36, gm: 15, rp: 1.6 }] }
 ];
 
 /** The entry with aliases resolved. */

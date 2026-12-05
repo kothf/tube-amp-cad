@@ -2296,7 +2296,7 @@ var TUBE_DATABASE = [
   },
   {
     nameGost: "801A", nameWestern: "801A / VT-62 (Directly Heated Transmitter Triode)", commonName: "801A",
-    type: "Directly Heated Transmitter Triode", category: "power", origin: "Western", socket: "UX4 4-pin (bayonet)", pinCount: 4,
+    type: "Directly Heated Transmitter Triode", category: "power", origin: "Western", socket: "Western Electric 4-pin bayonet", pinCount: 4,
     vh: 7.5, ih: 1.25, heaterWarning: "DHT: thoriated filament 7.5V @ 1.25A. Plate up to 600V!",
     isDHT: true,
     vaMax: 600, paMax: 20, ikMax: 0, vg2Max: 0,
@@ -2511,6 +2511,243 @@ var TUBE_DATABASE = [
       { pin: 8, sym: "A", role: "Anode", isPlate: true },
       { pin: "cap", sym: "K", role: "Cathode / B+ OUT (top cap)", isCathode: true }
     ]
+  },
+  // ---------------- 3.335.0: second components list (maker datasheets, frank.pocnet.net scans) ----------------
+  {
+    nameGost: "26", nameWestern: "26 (Directly Heated Triode)", commonName: "26",
+    type: "Directly Heated Triode", category: "small_signal", origin: "Western", socket: "UX4 4-pin", pinCount: 4,
+    vh: 1.5, ih: 1.05, heaterWarning: "DHT: filament 1.5V @ 1.05A (AC or DC). Hum-balance pot with AC filament.",
+    isDHT: true,
+    vaMax: 180, paMax: 0, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 8.388, kg: 4037, kp: 112.8, kvb: 385.1, x: 1.3 } },
+    pinout: [
+      { pin: 1, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 2, sym: "A", role: "Plate", isPlate: true },
+      { pin: 3, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 4, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "71A", nameWestern: "71A (Directly Heated Power Triode)", commonName: "71A",
+    type: "Directly Heated Power Triode", category: "power", origin: "Western", socket: "UX4 4-pin", pinCount: 4,
+    vh: 5.0, ih: 0.25, heaterWarning: "DHT: filament 5.0V @ 0.25A. Hum-balance pot with AC filament.",
+    isDHT: true,
+    vaMax: 180, paMax: 0, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 3.18, kg: 17240, kp: 18.88, kvb: 110.7, x: 1.79 } },
+    pinout: [
+      { pin: 1, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 2, sym: "A", role: "Plate", isPlate: true },
+      { pin: 3, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 4, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "6A3", nameWestern: "6A3 (Directly Heated Power Triode, 2A3 with a 6.3 V filament)", commonName: "6A3",
+    type: "Directly Heated Power Triode", category: "power", origin: "Western", socket: "UX4 4-pin", pinCount: 4,
+    vh: 6.3, ih: 1.0, heaterWarning: "DHT: filament 6.3V @ 1.0A. Hum-balance pot with AC filament.",
+    isDHT: true,
+    vaMax: 325, paMax: 0, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 4.181, kg: 1237, kp: 63.83, kvb: 182.8, x: 1.34 } },
+    pinout: [
+      { pin: 1, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 2, sym: "A", role: "Plate", isPlate: true },
+      { pin: 3, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 4, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "6B4G", nameWestern: "6B4G (Directly Heated Power Triode, octal 6A3)", commonName: "6B4G",
+    type: "Directly Heated Power Triode", category: "power", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 6.3, ih: 1.0, heaterWarning: "DHT: filament 6.3V @ 1.0A on pins 2 & 7. Hum-balance pot with AC filament.",
+    isDHT: true,
+    vaMax: 325, paMax: 0, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 4.181, kg: 1237, kp: 63.83, kvb: 182.8, x: 1.34 } },
+    pinout: [
+      { pin: 1, sym: "NC", role: "Shell" },
+      { pin: 2, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 3, sym: "A", role: "Plate", isPlate: true },
+      { pin: 5, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 7, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "PX25", nameWestern: "PX25 (Osram Directly Heated Power Triode)", commonName: "PX25",
+    type: "Directly Heated Power Triode", category: "power", origin: "Western", socket: "British B4 4-pin", pinCount: 4,
+    vh: 4, ih: 2, heaterWarning: "DHT: filament 4.0V @ 2.0A. British 4-pin base (anode pin 1, grid pin 2, filament pins 3 & 4).",
+    isDHT: true,
+    vaMax: 400, paMax: 25, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 8.801, kg: 4130, kp: 172.8, kvb: 181.5, x: 1.8 } },
+    pinout: [
+      { pin: 1, sym: "A", role: "Plate", isPlate: true },
+      { pin: 2, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 3, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 4, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "101D", nameWestern: "101D (Western Electric Directly Heated Triode)", commonName: "101D",
+    type: "Directly Heated Triode", category: "small_signal", origin: "Western", socket: "Western Electric 4-pin bayonet", pinCount: 4,
+    vh: 4.5, ih: 1.0, heaterWarning: "DHT: filament run at 1.0A DC (about 4.5V). Western Electric 4-pin bayonet base: no board socket here.",
+    isDHT: true,
+    vaMax: 190, paMax: 0, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 6.251, kg: 5373, kp: 63.08, kvb: 558.6, x: 1.36 } },
+    pinout: [
+      { pin: 1, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 2, sym: "A", role: "Plate", isPlate: true },
+      { pin: 3, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 4, sym: "F-", role: "Filament", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "AD1", nameWestern: "AD1 (Philips Directly Heated Power Triode)", commonName: "AD1",
+    type: "Directly Heated Power Triode", category: "power", origin: "Western", socket: "Philips P (8 side contacts)", pinCount: 8,
+    vh: 4, ih: 0.95, heaterWarning: "DHT: filament 4.0V @ 0.95A on contacts 2 & 3. Side-contact P base: no board socket here.",
+    isDHT: true,
+    vaMax: 250, paMax: 15, ikMax: 90, vg2Max: 0,
+    koren: { Triode: { mu: 4.308, kg: 1324, kp: 56.06, kvb: 190.5, x: 1.42 } },
+    pinout: [
+      { pin: 2, sym: "F+", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 3, sym: "F-", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 6, sym: "G", role: "Control Grid", isGrid: true },
+      { pin: 8, sym: "A", role: "Plate", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "KT90", nameWestern: "KT90 (Ei beam power tetrode)", commonName: "KT90",
+    type: "Beam Power Tetrode", category: "power", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 6.3, ih: 1.6, heaterWarning: "Octal pins 2 & 7: 6.3V @ 1.6A.",
+    vaMax: 750, paMax: 50, ikMax: 230, vg2Max: 650,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.061, mu: 8.04, kg: 1262, kp: 44.44, lam: 1583, x: 1.54, kg2: 8824 },
+      Ultralinear: { vk: 35.7, ks: 1.061, mu: 8.04, kg: 1262, kp: 44.44, lam: 1583, x: 1.54, kg2: 8824 },
+      Triode: { mu: 7.461, kg: 1992, kp: 49.62, kvb: 191.9, x: 1.7 }
+    },
+    pinout: [
+      { pin: 1, sym: "NC", role: "No Connection" },
+      { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 3, sym: "A", role: "Plate", isPlate: true },
+      { pin: 4, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 5, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 6, sym: "NC", role: "No Connection" },
+      { pin: 7, sym: "H", role: "Heater", isHeater: true },
+      { pin: 8, sym: "K", role: "Cathode & beam plates", isCathode: true }
+    ]
+  },
+  {
+    nameGost: "EL156", nameWestern: "EL156 (Telefunken output pentode)", commonName: "EL156",
+    type: "Power Output Pentode", category: "power", origin: "Western", socket: "Telefunken Stahl 10", pinCount: 10,
+    vh: 6.3, ih: 1.9, heaterWarning: "Heater pins 2 & 3: 6.3V @ 1.9A. Stahl 10 base: no board socket here.",
+    vaMax: 800, paMax: 50, ikMax: 180, vg2Max: 450,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.133, mu: 11.81, kg: 975.6, kp: 93.4, lam: 1547, x: 1.44, kg2: 2369 },
+      Ultralinear: { vk: 35.7, ks: 1.133, mu: 11.81, kg: 975.6, kp: 93.4, lam: 1547, x: 1.44, kg2: 2369 },
+      Triode: { mu: 11.07, kg: 1265, kp: 124.1, kvb: 61.84, x: 1.6 }
+    },
+    pinout: [
+      { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 3, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "A", role: "Plate", isPlate: true },
+      { pin: 6, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 8, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 9, sym: "K", role: "Cathode & suppressor", isCathode: true }
+    ]
+  },
+  {
+    nameGost: "5687", nameWestern: "5687 (Tung-Sol medium-mu twin triode)", commonName: "5687",
+    type: "Dual Medium-Mu Triode", category: "small_signal", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 12.6, ih: 0.45, heaterWarning: "Dual Heater: Pins 4-5 = 12.6V @ 0.45A. Pin 8 = Center Tap (4+5 to 6.3V, pin 8 to 0V for 6.3V @ 0.9A). Not the 12AU7 pinout.",
+    vaMax: 300, paMax: 4.2, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 18.08, kg: 462.4, kp: 135, kvb: 376.2, x: 1.4 } },
+    pinout: [
+      { pin: 1, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 2, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 3, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 4, sym: "H1", role: "Heater 1", isHeater: true },
+      { pin: 5, sym: "H2", role: "Heater 2", isHeater: true },
+      { pin: 6, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 7, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 8, sym: "CT", role: "Heater Center Tap", isHeater: true },
+      { pin: 9, sym: "A1", role: "Plate 1", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "12BZ7", nameWestern: "12BZ7 (Sylvania high-mu twin triode)", commonName: "12BZ7",
+    type: "Dual High-Mu Triode", category: "small_signal", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 12.6, ih: 0.3, heaterWarning: "Dual Heater: Pins 4-5 = 12.6V @ 0.3A. Pin 9 = Center Tap (4+5 to 6.3V, pin 9 to 0V for 6.3V @ 0.6A). The 12AX7 pinout.",
+    hasPin9CenterTap: true,
+    vaMax: 300, paMax: 1.5, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 98.7, kg: 521.7, kp: 517.4, kvb: 388, x: 1.12 } },
+    pinout: [
+      { pin: 1, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 2, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 3, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 4, sym: "H1", role: "Heater 1", isHeater: true },
+      { pin: 5, sym: "H2", role: "Heater 2", isHeater: true },
+      { pin: 6, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 7, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 8, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 9, sym: "CT", role: "Heater Center Tap", isHeater: true }
+    ]
+  },
+  {
+    nameGost: "E182CC / 7119", nameWestern: "E182CC / 7119 (Philips special-quality high-gm twin triode)", commonName: "E182CC",
+    type: "Dual High-Gm Triode", category: "small_signal", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 12.6, ih: 0.32, heaterWarning: "Dual Heater: Pins 4-5 = 12.6V @ 0.32A. Pin 8 = Center Tap (4+5 to 6.3V, pin 8 to 0V for 6.3V @ 0.64A).",
+    vaMax: 300, paMax: 4.5, ikMax: 0, vg2Max: 0,
+    koren: { Triode: { mu: 23.82, kg: 238.1, kp: 199.1, kvb: 316.4, x: 1.3 } },
+    pinout: [
+      { pin: 1, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 2, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 3, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 4, sym: "H1", role: "Heater 1", isHeater: true },
+      { pin: 5, sym: "H2", role: "Heater 2", isHeater: true },
+      { pin: 6, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 7, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 8, sym: "CT", role: "Heater Center Tap", isHeater: true },
+      { pin: 9, sym: "A1", role: "Plate 1", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "5Z3", nameWestern: "5Z3 (Full-Wave Rectifier, the 4-pin 5U4G)", commonName: "5Z3",
+    type: "Full-Wave Directly Heated Rectifier", category: "rectifier", origin: "Western", socket: "UX4 4-pin", pinCount: 4,
+    vh: 5.0, ih: 3.0, heaterWarning: "Directly heated: 5.0V @ 3.0A. B+ appears on filament pins 1 & 4.",
+    vaMax: 500, paMax: 0, ikMax: 250, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 80, kp: 30, kvb: 8, x: 1.5 } },
+    pinout: [
+      { pin: 1, sym: "F+", role: "Filament / B+ OUT", isHeater: true, isCathode: true },
+      { pin: 2, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 3, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 4, sym: "F-", role: "Filament / B+ OUT", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "5Z4", nameWestern: "5Z4 (Full-Wave Indirectly Heated Rectifier, metal)", commonName: "5Z4",
+    type: "Full-Wave Indirectly Heated Rectifier", category: "rectifier", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 5.0, ih: 2.0, heaterWarning: "Heater 5.0V @ 2.0A on pins 2 & 8; pin 8 is also the cathode (B+ OUT). Pin 1: the metal shell.",
+    vaMax: 400, paMax: 0, ikMax: 125, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 1, sym: "NC", role: "Shell" },
+      { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 4, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 6, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 8, sym: "K_H", role: "Heater / cathode, B+ OUT", isHeater: true, isCathode: true }
+    ]
+  },
+  {
+    nameGost: "6Д14П", nameWestern: "6D14P (damper diode, cathode on the top cap)", commonName: "6D14P",
+    type: "Half-Wave Indirectly Heated Rectifier (TV damper)", category: "rectifier", origin: "Soviet", socket: "Noval B9A + cathode top cap", pinCount: 9,
+    vh: 6.3, ih: 1.125, heaterWarning: "Heater pins 4 & 5: 6.3V @ 1.125A. The cathode (B+ OUT) is the top cap; anode on pins 2, 7, 9. Heater to cathode: 750 V with the heater negative.",
+    vaMax: 750, paMax: 0, ikMax: 150, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 2, sym: "A", role: "Anode", isPlate: true },
+      { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "H", role: "Heater", isHeater: true },
+      { pin: 7, sym: "A", role: "Anode", isPlate: true },
+      { pin: 9, sym: "A", role: "Anode", isPlate: true },
+      { pin: "cap", sym: "K", role: "Cathode (top cap), B+ OUT", isCathode: true }
+    ]
   }
 ];
 
@@ -2573,7 +2810,20 @@ var TUBE_RATINGS = {
   "5V4G": { piv: 1400, source: "RCA 5V4-G (1941)" },
   "EZ80": { vhk: 500, source: "Philips EZ80 (1969)" },
   "6AX4GT": { piv: 4400, vhk: 300, vhkNeg: 4400, source: "RCA 6AX4-GT (1961), damper ratings" },
-  "6D22S": { piv: 6000, vhk: 200, vhkNeg: 600, source: "Svetlana 6D22S (1997)" }
+  "6D22S": { piv: 6000, vhk: 200, vhkNeg: 600, source: "Svetlana 6D22S (1997)" },
+  "26": { rg: 1e6, source: "RCA 26 (typical grid resistor)" },
+  "71A": { rg: 0.5e6, source: "RCA 71-A" },
+  "6A3": { rg: 0.5e6, rgFixed: 10e3, source: "RCA 6A3" },
+  "6B4G": { rg: 0.5e6, rgFixed: 10e3, source: "RCA 6B4-G" },
+  "AD1": { rg: 0.7e6, rgFixed: 0.3e6, source: "Philips AD1" },
+  "KT90": { vg2: 650, pg2: 8, vhk: 300, source: "Ei KT90" },
+  "EL156": { vg2: 450, pg2: 8, rg: 0.1e6, source: "Telefunken EL156" },
+  "5687": { vhk: 90, rg: 1e6, source: "Tung-Sol 5687" },
+  "12BZ7": { vhk: 180, source: "Sylvania 12BZ7" },
+  "E182CC": { rg: 0.47e6, rgFixed: 0.1e6, source: "Philips E182CC / 7044" },
+  "5Z3": { piv: 1400, source: "RCA 5Z3" },
+  "5Z4": { piv: 1100, source: "RCA 5Z4" },
+  "6D14P": { piv: 5600, vhk: 100, vhkNeg: 750, source: "6Д14П reference data (pulse inverse voltage)" }
 };
 TUBE_DATABASE.forEach(t => {
   const L = (t.book && t.book.limits) || {}, own = TUBE_RATINGS[t.commonName] || {}, out = {};
@@ -2593,7 +2843,7 @@ TUBE_DATABASE.forEach(t => {
   t.directlyHeated = /(^|[^n])directly heated/i.test(t.type) || /^(5Ts3S|5U4G|GM-70|845)$/.test(t.commonName);
   // slow-start cathodes, built to warm after the amplifier's tubes (the GZ34 / 5AR4's soft start;
   // TV damper diodes such as the 6Д22С, should one be added): the power-on run's longest warm-up
-  t.slowWarm = /^(GZ34|6D22S)$/.test(t.commonName);
+  t.slowWarm = /^(GZ34|6D22S|6D14P)$/.test(t.commonName);
 });
 
 /* Interelectrode capacitances (pF) from the datasheets, for the simulation: triodes { cgk, cga, cak },
@@ -2642,7 +2892,19 @@ var TUBE_CAPS = {
   "GU-29": { cin: 14.5, cga: 0.12, cout: 7.0, source: "RCA 829B (ГУ-29 sheet: 13–17, 0.1, 5–9 pF)" },
   "6CW4": { cgk: 4.3, cga: 0.92, cak: 1.8, source: "RCA 6CW4" },
   "7586": { cgk: 4.2, cga: 2.2, cak: 1.4, source: "RCA 7586" },
-  "4P1L": { cin: 8.5, cga: 0.1, cout: 9.3, source: "4П1Л reference data (middle of 7.5–9.5 and 7.8–10.8 pF)" }
+  "4P1L": { cin: 8.5, cga: 0.1, cout: 9.3, source: "4П1Л reference data (middle of 7.5–9.5 and 7.8–10.8 pF)" },
+  "26": { cgk: 2.8, cga: 8.1, cak: 2.5, source: "RCA 26 (grid-filament, grid-plate, plate-filament)" },
+  "71A": { cgk: 3.2, cga: 7.5, cak: 2.9, source: "RCA 71-A" },
+  "6A3": { cgk: 7.0, cga: 16, cak: 5.0, source: "RCA 6A3" },
+  "6B4G": { cgk: 7.0, cga: 16, cak: 5.0, source: "RCA 6B4-G" },
+  "PX25": { cgk: 11.4, cga: 14.8, cak: 8.3, source: "Osram PX25" },
+  "101D": { cgk: 4.4, cga: 6.4, cak: 2.9, source: "Western Electric 101D" },
+  "AD1": { cgk: 8, cga: 23, cak: 5, source: "Philips AD1 (Cag < 23 pF; Cgk, Cak typical, estimated)" },
+  "KT90": { cin: 10, cga: 1.8, cout: 29, source: "Ei KT90" },
+  "EL156": { cin: 19, cga: 0.5, cout: 7.5, source: "Telefunken EL156" },
+  "5687": { cgk: 4.0, cga: 4.0, cak: 0.6, source: "Tung-Sol 5687" },
+  "12BZ7": { cgk: 6.5, cga: 2.5, cak: 0.7, source: "Sylvania 12BZ7" },
+  "E182CC": { cgk: 6.0, cga: 4.0, cak: 1.1, source: "Philips E182CC" }
 };
 // the same tube under another name
 var TUBE_CAPS_LIKE = { "6N8S": "6SN7GT", "6N9S": "6SL7GT", "6S4S": "2A3", "6P3S-E": "6L6GC", "6P6S": "6V6GT", "6P14P": "EL84", "6P14P-EV": "EL84", "6P27S": "EL34", "6CG7": "6SN7GT", "6AQ5A": "6V6GT", "KT66": "6L6GC" };

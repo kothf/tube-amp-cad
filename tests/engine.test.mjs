@@ -22,9 +22,9 @@ const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
 const near = (actual, expected, relTol, msg) =>
   assert.ok(Math.abs(actual - expected) <= relTol * Math.abs(expected), `${msg}: got ${actual}, expected ${expected} ±${relTol * 100}%`);
 
-test("tube database: 147 tubes, every amplifier tube has Koren parameters", () => {
+test("tube database: 162 tubes, every amplifier tube has Koren parameters", () => {
   const db = globalThis.TUBE_DATABASE;
-  assert.equal(db.length, 147);
+  assert.equal(db.length, 162);
   for (const t of db) {
     if (t.category === "rectifier") assert.ok(E.RECTIFIER_PERVEANCE[t.commonName], `${t.commonName}: rectifier perveance`);
     else for (const k of ["mu", "kg", "kp", "kvb", "x"]) assert.ok(t.koren.Triode[k] > 0, `${t.commonName}: Triode.${k}`);
@@ -401,7 +401,7 @@ for (const t of globalThis.TUBE_DATABASE.filter(t => t.category !== "rectifier")
     test(`datasheet: ${t.commonName} at ${where} (${ds.source})`, () => {
       const vg = pt.vg === null ? biasFor(ds.kind, p, pt) : pt.vg;
       if (pt.vg === null) assert.ok(vg < 0 && vg > -pt.va / 2, `${t.commonName}: bias for ${pt.ia} mA is ${vg.toFixed(2)} V`);
-      else near(mA(ds.kind, p, pt, vg), pt.ia, 0.1, `${t.commonName} Ia (mA)`);
+      else near(mA(ds.kind, p, pt, vg), pt.ia, (pt.tol && pt.tol.ia) || 0.1, `${t.commonName} Ia (mA)`);
       if (pt.gm) near((mA(ds.kind, p, pt, vg + 0.02) - mA(ds.kind, p, pt, vg - 0.02)) / 0.04, pt.gm, 0.15, `${t.commonName} gm (mA/V)`);
       if (pt.rp) {
         const h = Math.max(0.5, pt.va * 0.002);
