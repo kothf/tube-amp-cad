@@ -89,6 +89,7 @@
       case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }
       case "ota": return ["Operational transconductance amplifier", p.model, "DIP-16, dual"];
       case "diffrx": return ["Balanced line receiver", p.model, "DIP-8, THAT Corp."];
+      case "micpre": { const m = L.MIC_PRE[p.model] || {}; return ["Microphone preamplifier", p.model, m.pkg ? `${m.pkg}, ${m.maker}` : ""]; }
       case "balout": return ["Balanced line driver", p.model, "DIP-8, THAT Corp."];
       case "vca": return ["Voltage-controlled amplifier", p.model, "SIP-8, THAT Corp."];
       case "bargraph": return ["LED bar-graph driver", p.model, "DIP-18"];
@@ -103,7 +104,7 @@
       case "mcu": { const b = root.McuBoards ? root.McuBoards.get(p.board) : null; if (b && b.bare) return ["Microcontroller", b.mpn, `${b.chip}, DIP-${b.tiny ? 8 : 28}, ${b.bare.xtal ? `${b.bare.xtal / 1e6} MHz crystal` : `${b.fcpu / 1e6} MHz internal clock`}; a socket is usual`]; return ["Microcontroller board", b ? b.name : p.board, b ? `${b.chip}, ${b.elec.vcc} V pins; on header sockets, 2.54 mm` : ""]; }
       case "lcd": { const T = root.TubeLcd, m = T && T.MODELS[p.model || "1602"]; if (!m) return ["Display module", p.model, ""]; const i2c = m.kind === "char" && p.iface === "i2c";
         return [m.kind === "char" ? `Character LCD module, HD44780${i2c ? ", on a PCF8574 I²C backpack" : ""}` : m.oled ? "OLED display module" : "Graphic LCD module", m.title, `${m.kind === "char" ? (T.BACKLIGHTS[p.backlight || "blue"] || {}).name + " backlight, " : ""}${m.pcb[0]} × ${m.pcb[1]} mm, ${m.vmin}–${m.vmax} V${i2c ? `, address 0x${T.I2C_ADDR(p.addr).toString(16).toUpperCase()}` : ""}`]; }
-      case "tl431": { const m = L.SHUNTS[p.model]; return ["Shunt voltage reference", p.model, m ? `${m.vref} V ref., ${m.v} V, ${m.pkg}` : ""]; }
+      case "tl431": { const m = L.SHUNTS[p.model]; return ["Shunt voltage reference", p.model, m ? (m.fixed ? `${m.fixed} V fixed, ${m.pkg}` : `${m.vref} V ref., ${m.v} V, ${m.pkg}`) : ""]; }
       case "vdc": return ["DC supply (bench)", f(p.v, "V"), ""];
       case "siggen": return ["Signal generator (bench)", "", ""];
       case "isrc": return ["Current source (ideal)", f(p.i, "A"), ""];
