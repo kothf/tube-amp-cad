@@ -183,8 +183,8 @@ import { readFile } from "node:fs/promises";
   await search.press("Enter");
   const placing = await cad.evaluate(() => TubeCAD.state.placing);
   await cad.keyboard.press("Escape"); await search.fill(""); await cad.keyboard.press("Escape");
-  check(hit.length === 1 && /NPN · 2N2222A/.test(hit[0]) && tubes.some(t => /^EL84/.test(t)) && /Resistor\s*47kΩ/.test(val) && placing && placing.type === "resistor" && placing.params.r === 47000,
-    `palette search finds part numbers (${hit[0]}), tubes (EL84) and values ("47k" → ${val && val.replace(/\s+/g, " ")}; Enter picks it)`);
+  check(hit.length <= 2 && /NPN · 2N2222A/.test(hit[0]) && tubes.some(t => /^EL84/.test(t)) && /Resistor\s*47kΩ/.test(val) && placing && placing.type === "resistor" && placing.params.r === 47000,
+    `palette search finds part numbers (${hit.join(" | ")}; PN2222A names the 2N2222A die too), tubes (EL84) and values ("47k" → ${val && val.replace(/\s+/g, " ")}; Enter picks it)`);
   {
     // the parts panel: every row shows its symbol, ↓ + Enter picks from the search, right-click
     // adds to Favorites (kept after a reload), a picked part goes to Recent, a part dragged onto the sheet is placed there
