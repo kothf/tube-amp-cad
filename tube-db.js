@@ -1793,7 +1793,7 @@ var TUBE_DATABASE = [
     ]
   },
   {
-    nameGost: "211 / VT-4-C", nameWestern: "211 / VT-4-C (High-Voltage Power Triode)", commonName: "211",
+    nameGost: "211 / VT-4-C", nameWestern: "211 / VT-4-C / VT-4C (High-Voltage Power Triode)", commonName: "211",
     type: "Directly Heated Transmitter Triode", category: "power", origin: "Western", socket: "Jumbo 4-pin bayonet (RCA 4AZ)", pinCount: 4,
     vh: 10.0, ih: 3.25, heaterWarning: "DANGER: Plate voltage up to 1000V-1250V! Filament is 10.0V @ 3.25A.",
     isDHT: true,
@@ -2748,6 +2748,114 @@ var TUBE_DATABASE = [
       { pin: 9, sym: "A", role: "Anode", isPlate: true },
       { pin: "cap", sym: "K", role: "Cathode (top cap), B+ OUT", isCathode: true }
     ]
+  },
+  // ---- 3.342.0: valves from Andrey's table ----------------------------------
+  {
+    nameGost: "KT100", nameWestern: "KT100 (Shuguang beam tetrode, KT88 / 6550 class)", commonName: "KT100",
+    type: "Beam Power Tetrode", category: "power", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 6.3, ih: 1.6, heaterWarning: "Octal pins 2 & 7: 6.3V @ 1.6A. A KT88 / 6550 drop-in with more anode dissipation.",
+    vaMax: 800, paMax: 45, ikMax: 230, vg2Max: 600,
+    koren: {
+      Pentode: { vk: 34.89, ks: 0.7458, mu: 8.024, kg: 780.2, kp: 67.6, lam: 1851, x: 1.36, kg2: 4000 },
+      Ultralinear: { vk: 34.89, ks: 0.7458, mu: 8.024, kg: 780.2, kp: 67.6, lam: 1851, x: 1.36, kg2: 4000 },
+      Triode: { mu: 7.71, kg: 900.5, kp: 80.05, kvb: 0.00001537, x: 1.45 }
+    },
+    pinout: [
+      { pin: 1, sym: "NC", role: "No Connection" }, { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 3, sym: "A", role: "Plate", isPlate: true }, { pin: 4, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 5, sym: "G1", role: "Control Grid", isGrid: true }, { pin: 6, sym: "NC", role: "No Connection" },
+      { pin: 7, sym: "H", role: "Heater", isHeater: true }, { pin: 8, sym: "K", role: "Cathode & beam plates", isCathode: true }
+    ]
+  },
+  {
+    nameGost: "KT170", nameWestern: "KT170 (Tung-Sol beam tetrode)", commonName: "KT170",
+    type: "Beam Power Tetrode", category: "power", origin: "Western", socket: "Octal K8A", pinCount: 8,
+    vh: 6.3, ih: 1.9, heaterWarning: "Octal pins 2 & 7: 6.3V @ 1.75–2.0A. Bulb 68 mm across, 150 mm tall: check the spacing and the heater winding (2 A a tube).",
+    vaMax: 850, paMax: 85, ikMax: 300, vg2Max: 650,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.133, mu: 7.216, kg: 817.2, kp: 47.88, lam: 1851, x: 1.41, kg2: 3051 },
+      Ultralinear: { vk: 35.7, ks: 1.133, mu: 7.216, kg: 817.2, kp: 47.88, lam: 1851, x: 1.41, kg2: 3051 },
+      Triode: { mu: 6.782, kg: 1107, kp: 57.27, kvb: 0.0000794, x: 1.54 }
+    },
+    pinout: [
+      { pin: 1, sym: "NC", role: "Outer metal screen" }, { pin: 2, sym: "H", role: "Heater", isHeater: true },
+      { pin: 3, sym: "A", role: "Plate", isPlate: true }, { pin: 4, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 5, sym: "G1", role: "Control Grid", isGrid: true }, { pin: 6, sym: "NC", role: "No Connection" },
+      { pin: 7, sym: "H", role: "Heater", isHeater: true }, { pin: 8, sym: "K", role: "Cathode & beam plates", isCathode: true }
+    ]
+  },
+  {
+    nameGost: "ECC99", nameWestern: "ECC99 (JJ high-current twin triode)", commonName: "ECC99",
+    type: "Dual Medium-Mu Triode", category: "small_signal", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 12.6, ih: 0.4, heaterWarning: "Dual Heater: Pins 4-5 = 12.6V @ 0.4A. Pin 9 = Center Tap (4+5 to 6.3V, pin 9 to 0V for 6.3V @ 0.8A). The 12AU7 pinout, not the 5687's.",
+    hasPin9CenterTap: true,
+    vaMax: 400, paMax: 5, ikMax: 60, vg2Max: 0,
+    koren: { Triode: { mu: 23.19, kg: 419.9, kp: 173.5, kvb: 272.1, x: 1.43 } },
+    pinout: [
+      { pin: 1, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 2, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 3, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 4, sym: "H1", role: "Heater 1", isHeater: true },
+      { pin: 5, sym: "H2", role: "Heater 2", isHeater: true },
+      { pin: 6, sym: "A1", role: "Plate 1", isPlate: true },
+      { pin: 7, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 8, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 9, sym: "CT", role: "Heater Center Tap", isHeater: true }
+    ]
+  },
+  {
+    nameGost: "7044", nameWestern: "7044 (Tung-Sol computer twin triode)", commonName: "7044",
+    type: "Dual Medium-Mu Triode", category: "small_signal", origin: "Western", socket: "Noval B9A", pinCount: 9,
+    vh: 12.6, ih: 0.45, heaterWarning: "Dual Heater: Pins 4-5 = 12.6V @ 0.45A. Pin 8 = Center Tap (4+5 to 6.3V, pin 8 to 0V for 6.3V @ 0.9A). The 5687 (9H) pinout: NOT the 12AU7's or the ECC99's.",
+    vaMax: 300, paMax: 4.5, ikMax: 50, vg2Max: 0,
+    koren: { Triode: { mu: 20.9, kg: 266, kp: 94.22, kvb: 362, x: 1.15 } },
+    pinout: [
+      { pin: 1, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 2, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 3, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 4, sym: "H1", role: "Heater 1", isHeater: true },
+      { pin: 5, sym: "H2", role: "Heater 2", isHeater: true },
+      { pin: 6, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 7, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 8, sym: "CT", role: "Heater Center Tap", isHeater: true },
+      { pin: 9, sym: "A1", role: "Plate 1", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "ГУ-81М", nameWestern: "GU-81M (transmitting pentode, thoriated filament)", commonName: "GU-81M",
+    type: "Directly Heated Transmitting Pentode", category: "power", origin: "Soviet", socket: "Special 6-pin + anode and g3 top caps", pinCount: 6,
+    vh: 12.6, ih: 10.5, heaterWarning: "Filament pins 1 & 2: 12.6V @ 10.5A (two 6.3 V halves, centre tap pin 5). Anode on the top cap up to 3000 V; g3 on the other cap and pin 6. Radiation cooled, 120 mm bulb.",
+    vaMax: 3000, paMax: 450, ikMax: 600, vg2Max: 600,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.133, mu: 3.239, kg: 3200, kp: 249.7, lam: 5013, x: 1.39, kg2: 10690 },
+      Ultralinear: { vk: 35.7, ks: 1.133, mu: 3.239, kg: 3200, kp: 249.7, lam: 5013, x: 1.39, kg2: 10690 },
+      Triode: { mu: 3.195, kg: 3526, kp: 140100000000, kvb: 0.000009705, x: 1.45 }
+    },
+    pinout: [
+      { pin: 1, sym: "F", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 2, sym: "F", role: "Filament", isHeater: true, isCathode: true },
+      { pin: 3, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 4, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 5, sym: "FC", role: "Filament centre tap", isHeater: true, isCathode: true },
+      { pin: 6, sym: "G3", role: "Suppressor grid (also its top cap)" },
+      { pin: "cap", sym: "A", role: "Anode (top cap, up to 3000V)", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "6Х2П / 6AL5", nameWestern: "6AL5 / EAA91 / 6X2P (twin signal diode)", commonName: "6AL5",
+    type: "Twin Diode, separate cathodes (detector)", category: "rectifier", origin: "Western", socket: "Miniature B7G", pinCount: 7,
+    vh: 6.3, ih: 0.3, heaterWarning: "Heater pins 3 & 4: 6.3V @ 0.3A. Two separate diodes: VL1.1 is pins 7 (anode) and 1 (cathode), VL1.2 pins 2 and 5. Pin 6: the shield between them.",
+    vaMax: 330, paMax: 0, ikMax: 9, vg2Max: 0,
+    koren: { Triode: { mu: 1.0, kg: 100, kp: 40, kvb: 10, x: 1.5 } },
+    pinout: [
+      { pin: 1, sym: "K1", role: "Cathode 1", isCathode: true },
+      { pin: 2, sym: "A2", role: "Plate 2", isPlate: true },
+      { pin: 3, sym: "H", role: "Heater", isHeater: true },
+      { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "K2", role: "Cathode 2", isCathode: true },
+      { pin: 6, sym: "S", role: "Internal shield" },
+      { pin: 7, sym: "A1", role: "Plate 1", isPlate: true }
+    ]
   }
 ];
 
@@ -2823,7 +2931,13 @@ var TUBE_RATINGS = {
   "E182CC": { rg: 0.47e6, rgFixed: 0.1e6, source: "Philips E182CC / 7044" },
   "5Z3": { piv: 1400, source: "RCA 5Z3" },
   "5Z4": { piv: 1100, source: "RCA 5Z4" },
-  "6D14P": { piv: 5600, vhk: 100, vhkNeg: 750, source: "6Д14П reference data (pulse inverse voltage)" }
+  "6D14P": { piv: 5600, vhk: 100, vhkNeg: 750, source: "6Д14П reference data (pulse inverse voltage)" },
+  "KT100": { vg2: 600, pg2: 8, source: "Shuguang KT100 (Andrey's table; screen dissipation as the KT88)" },
+  "KT170": { vg2: 650, pg2: 11, vhk: 300, rg: 0.51e6, source: "Tung-Sol KT170" },
+  "ECC99": { vhk: 200, source: "JJ ECC99" },
+  "7044": { vhk: 100, vhkNeg: 200, rg: 0.47e6, rgFixed: 0.1e6, source: "Tung-Sol 7044 (1961)" },
+  "GU-81M": { vg2: 600, pg2: 120, source: "GU-81 (Polish handbook sheet): Ug2 600 V, Pg2 120 W" },
+  "6AL5": { piv: 330, vhk: 330, vhkNeg: 330, source: "RCA 6AL5 (1954)" }
 };
 TUBE_DATABASE.forEach(t => {
   const L = (t.book && t.book.limits) || {}, own = TUBE_RATINGS[t.commonName] || {}, out = {};
@@ -2904,7 +3018,12 @@ var TUBE_CAPS = {
   "EL156": { cin: 19, cga: 0.5, cout: 7.5, source: "Telefunken EL156" },
   "5687": { cgk: 4.0, cga: 4.0, cak: 0.6, source: "Tung-Sol 5687" },
   "12BZ7": { cgk: 6.5, cga: 2.5, cak: 0.7, source: "Sylvania 12BZ7" },
-  "E182CC": { cgk: 6.0, cga: 4.0, cak: 1.1, source: "Philips E182CC" }
+  "E182CC": { cgk: 6.0, cga: 4.0, cak: 1.1, source: "Philips E182CC" },
+  "KT100": { cin: 16, cga: 1.2, cout: 12, source: "Andrey's table (Shuguang KT100)" },
+  "KT170": { cin: 22, cga: 1.5, cout: 17, source: "Andrey's table (Tung-Sol KT170)" },
+  "ECC99": { cgk: 5.8, cga: 5.1, cak: 0.91, source: "JJ ECC99" },
+  "7044": { cgk: 4.8, cga: 6.0, cak: 0.65, source: "Tung-Sol 7044" },
+  "GU-81M": { cin: 28.5, cga: 0.1, cout: 23.5, source: "GU-81 (Polish handbook sheet)" }
 };
 // the same tube under another name
 var TUBE_CAPS_LIKE = { "6N8S": "6SN7GT", "6N9S": "6SL7GT", "6S4S": "2A3", "6P3S-E": "6L6GC", "6P6S": "6V6GT", "6P14P": "EL84", "6P14P-EV": "EL84", "6P27S": "EL34", "6CG7": "6SN7GT", "6AQ5A": "6V6GT", "KT66": "6L6GC" };
@@ -2946,9 +3065,11 @@ var TUBE_BULBS = {
   "GU-29": { d: 61, h: 95, source: "ГУ-29 sheet (110 mm overall less the 15 mm pins)" },
   "813": { d: 65.1, h: 168.3, source: "RCA 813 (2-9/16 in, seated 6-5/8 in)" },
   "4P1L": { d: 32, h: 75, source: "4П1Л reference data" },
-  "6D22S": { d: 28.5, h: 76, source: "Svetlana 6D22S" }
+  "6D22S": { d: 28.5, h: 76, source: "Svetlana 6D22S" },
+  "KT170": { d: 68, h: 150, source: "Tung-Sol KT170 outline" },
+  "GU-81M": { d: 120, h: 260, source: "GU-81 outline (Ø120, 260 mm max overall)" }
 };
-var TUBE_BULBS_LIKE = { "6P14P": "EL84", "6P14P-EV": "EL84", "6P27S": "EL34", "6P6S": "6V6GT", "6N13S": "6AS7G", "2A3": "6S4S" };
+var TUBE_BULBS_LIKE = { "6P14P": "EL84", "6P14P-EV": "EL84", "6P27S": "EL34", "6P6S": "6V6GT", "6N13S": "6AS7G", "2A3": "6S4S", "KT100": "KT88" };
 TUBE_DATABASE.forEach(t => { const b = TUBE_BULBS[t.commonName] || TUBE_BULBS[TUBE_BULBS_LIKE[t.commonName]]; if (b) t.bulb = b; });
 
 /* Tube sockets sold by GoodComponent (GD-Parts / EIZZ / CMC, www.goodcomponent.com), for the

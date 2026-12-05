@@ -139,8 +139,10 @@
     return { tau: own > 0 ? own : Math.round(w.tau * 10) / 10, auto: Math.round(w.tau * 10) / 10, own: own > 0, cls: w.cls, ph: w.ph,
       emit: 12 * ik, rated: ik, peak: bookPk > 0 ? bookPk / 1000 : 3 * ik, peakFromBook: bookPk > 0, directly: dh };
   }
+  // two diodes with their own cathodes (6AL5 / 6Х2П): each is a section, VL1.1 and VL1.2, as a dual triode's
+  const twinDiode = t => !!(t && t.category === "rectifier" && t.pinout && t.pinout.some(p => p.sym === "K1") && t.pinout.some(p => p.sym === "K2"));
   // a single-anode rectifier (a TV damper diode, the 6Ц13П): one anode on its symbol, no second
-  const halfWave = t => !!(t && t.category === "rectifier" && t.pinout && !t.pinout.some(p => p.sym === "A2"));
+  const halfWave = t => !!(t && t.category === "rectifier" && t.pinout && (!t.pinout.some(p => p.sym === "A2") || twinDiode(t)));
   function tubeKind(t) {
     if (!t) return "triode";
     if (t.category === "rectifier") return "rectifier";
@@ -5093,10 +5095,10 @@
         const heater = po.filter(p => p.isHeater).map(p => p.pin);
         const cap = /top cap/.test(t.socket) ? ["cap"] : [];
         const out = {};
-        let k = pick(tp ? ["K" + tp] : twin ? ["K" + sec, "K", "K_H"] : ["K", "K_H"]);
+        let k = pick(tp ? ["K" + tp] : twin || twinDiode(t) ? ["K" + sec, "K", "K_H"] : ["K", "K_H"]);
         if (!k.length) k = filament.length ? filament : heater;
         if (kind === "rectifier") {
-          out.A1 = pick(["A1", "A"]); if (!out.A1.length) out.A1 = cap;
+          out.A1 = pick(twinDiode(t) ? ["A" + sec] : ["A1", "A"]); if (!out.A1.length) out.A1 = cap;
           if (!halfWave(t)) out.A2 = pick(["A2"]);
         } else {
           out.A = pick(tp ? ["A" + tp] : twin ? ["A" + sec] : ["A"]); if (!out.A.length) out.A = cap;

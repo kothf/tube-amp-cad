@@ -367,7 +367,23 @@ export const DATASHEETS = [
   { tube: "12BZ7", kind: "triode", mu: 100, source: "Sylvania 12BZ7 (250 V, −2 V: 2.5 mA, 3.2 mA/V, 31.8 kΩ)", points: [
     { va: 250, vg: -2, ia: 2.5, gm: 3.2, rp: 31.8 }] },
   { tube: "E182CC", kind: "triode", mu: 24, source: "Philips E182CC, 1968 (120 V, −2 V: 36 mA, S 15 mA/V, µ 24)", points: [
-    { va: 120, vg: -2, ia: 36, gm: 15, rp: 1.6 }] }
+    { va: 120, vg: -2, ia: 36, gm: 15, rp: 1.6 }] },
+
+  // ---- 3.342.0: valves from Andrey's table ----------------------------------
+  { tube: "KT100", alias: "KT88", source: "Shuguang KT100: the KT88 / 6550 die with more dissipation (Andrey's table: 11.5 mA/V, ~12 kΩ, as the KT88)" },
+  { tube: "KT170", kind: "pentode", mu: 8, source: "Tung-Sol KT170 (400 V, Vg2 225 V: −14 V gives 155–210 mA, S 14 mA/V; the other grid lines read off its plate curves at 400 V)", points: [
+    { va: 400, vg2: 225, vg: -14, ia: 160, gm: 14 },
+    { va: 400, vg2: 225, vg: -10, ia: 215 },
+    { va: 400, vg2: 225, vg: -20, ia: 93 },
+    { va: 400, vg2: 225, vg: -25, ia: 50, tol: { ia: 0.2 } }] },
+  { tube: "ECC99", kind: "triode", mu: 22, source: "JJ ECC99 (150 V, −4 V: 18 mA, 9.5 mA/V, 2.3 kΩ, µ 22)", points: [
+    { va: 150, vg: -4, ia: 18, gm: 9.5, rp: 2.3 }] },
+  { tube: "7044", kind: "triode", mu: 21, source: "Tung-Sol 7044, 1961 (120 V, −2 V: 26–45 mA, taken at 35.5; S 10 mA/V and 2.1 kΩ from Andrey's table; 150 V, −14 V: ≤ 0.2 mA)", points: [
+    { va: 120, vg: -2, ia: 35.5, gm: 10, rp: 2.1 },
+    { va: 150, vg: -14, ia: 0.1, tol: { ia: 1 } }] },
+  { tube: "GU-81M", kind: "pentode", mu: 3.5, source: "GU-81 (Polish handbook sheet: 2 kV, Ug2 600 V, 200 mA: S 5.5 mA/V; class B at 2.5 kV, Ug2 600 V biased to −180 V, near cut-off, so µ g1-g2 ≈ 3.5)", points: [
+    { va: 2000, vg2: 600, vg: null, ia: 200, gm: 5.5 },
+    { va: 2500, vg2: 600, vg: -180, ia: 10, tol: { ia: 1 } }] }
 ];
 
 /** The entry with aliases resolved. */
