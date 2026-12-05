@@ -140,6 +140,13 @@
           const ops = (silk.get(g.key) || BoardFab.partSilk(g, S.board.outline, padsOn)).map(o => (o.t === "line" && px > 0.15 ? { ...o, w: Math.max(o.w, px) } : o));
           BoardFab.paint(ctx, ops, sel ? "#00e5ff" : COLORS[L], "erase");
           const b = partBox(g);
+          // a catalogue heatsink standing behind the tab (not on the silkscreen): its outline, dashed, and its name
+          const hb = B.sinkBox && B.sinkBox(g);
+          if (hb) {
+            ctx.strokeStyle = sel ? "#00e5ff" : "rgba(139,148,158,0.85)"; ctx.lineWidth = Math.max(0.12, px); ctx.setLineDash([1.2, 0.8]);
+            ctx.strokeRect(hb.x1, hb.y1, hb.x2 - hb.x1, hb.y2 - hb.y1); ctx.setLineDash([]);
+            if (scale > 6) { const fh = Math.max(0.9, 8 * px); ctx.font = `${fh}px ui-monospace, monospace`; ctx.fillStyle = "#8b949e"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(B.heatsinkOf(g).key, (hb.x1 + hb.x2) / 2, (hb.y1 + hb.y2) / 2); }
+          }
           if (scale > 6 && g.value) {
             const fh = Math.max(1, 9 * px); ctx.font = `${fh}px ui-monospace, monospace`;
             const tw = ctx.measureText(g.value).width, cx = (b.x1 + b.x2) / 2, inside = tw <= (b.x2 - b.x1) * 0.9 && fh <= (b.y2 - b.y1) * 0.5;

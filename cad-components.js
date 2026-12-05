@@ -593,12 +593,18 @@
   function icPins(ctx, c, b, slant) {
     const def = c && LIB[c.type], pins = def ? def.pins(c) : [];
     ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textBaseline = "middle";
+    // names along the top or bottom wider than their pins' spacing (AGNDL, AGNDR): every other one a row further in
+    const inner = new Set(), [bx0, by0, bx1, by1] = b;
+    [ps => ps.filter(p => p.y < by0 && p.x >= bx0 && p.x <= bx1), ps => ps.filter(p => p.y > by1 && p.x >= bx0 && p.x <= bx1)].forEach(pick => {
+      const row = pick(pins).filter(p => p.t).sort((a, b2) => a.x - b2.x);
+      if (row.some((p, i) => i && (String(p.t).length + String(row[i - 1].t).length) * 2.1 > p.x - row[i - 1].x - 1.5)) row.forEach((p, i) => i % 2 && inner.add(p));
+    });
     pins.forEach(p => {
       const [x0, y0, x1, y1] = b;
       if (p.x < x0) { line(ctx, [p.x, p.y, x0, p.y]); ctx.textAlign = "left"; if (p.t) ctx.fillText(p.t, x0 + 3, p.y); }
       else if (p.x > x1) { line(ctx, [p.x, p.y, x1, p.y]); ctx.textAlign = "right"; if (p.t) ctx.fillText(p.t, x1 - 3, p.y); }
-      else if (p.y < y0) { const e = slant ? y0 + (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y0; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e + 6); }
-      else if (p.y > y1) { const e = slant ? y1 - (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y1; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e - 6); }
+      else if (p.y < y0) { const e = slant ? y0 + (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y0; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e + (inner.has(p) ? 13 : 6)); }
+      else if (p.y > y1) { const e = slant ? y1 - (y1 - y0) / 2 * ((p.x - x0) / (x1 - x0)) : y1; line(ctx, [p.x, p.y, p.x, e]); ctx.textAlign = "center"; if (p.t) ctx.fillText(p.t, p.x, e - (inner.has(p) ? 13 : 6)); }
     });
   }
   function icBox(ctx, c, b, title) {
@@ -811,7 +817,8 @@
     },
     diffrx(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "RX"); },
     micpre(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "MIC"); },
-    balout(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "DRV"); },
+    // (a box taller than the pins' rows: the sense pins' names on top and bottom stay clear of the outputs')
+    balout(ctx, c) { icBox(ctx, c, [-30, -34, 30, 34], "DRV"); },
     vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
     bargraph(ctx, c) { icBox(ctx, c, [-40, -60, 40, 60], (c && c.params.model) || "LM3915"); },
     // a charge-pump inverter: its box, the pump capacitor's pins on top, the output marked −V
@@ -1329,6 +1336,9 @@
         const y = k.y;
         ctx.fillStyle = k.name === down ? COL.value : COL.fill; ctx.fillRect(k.x, y, k.w, k.h);
         ctx.lineWidth = k.name === plan ? 1.6 : 0.7; ctx.strokeRect(k.x, y, k.w, k.h);
+        // a long name (Source, Power) a size smaller, inside its key
+        const fs = Math.min(keys.length === 1 ? 7 : 5, (k.w - 1) / (0.6 * String(k.name).length));
+        ctx.font = `${+fs.toFixed(2)}px ui-monospace, monospace`;
         ctx.fillStyle = k.name === down ? COL.fill : COL.value; ctx.fillText(k.name, k.x + k.w / 2, y + k.h / 2 + 0.5);
       });
       ctx.textBaseline = "alphabetic"; ctx.lineWidth = 2;
@@ -2638,6 +2648,43 @@
   // Shunt references (Semi.shunt): vref (REF − A in regulation), gm (A/V, 1/gm the datasheet's
   // dynamic impedance |zKA|), imax: the cathode's current limit, rref: REF's bias (Iref at vref),
   // roff: K–A leakage off, v: the cathode's maximum, p: Ptot.
+  // Heatsinks (3.337.0 → 3.338.0), the makers' thermal resistance to still air (75 °C rise for Aavid's).
+  // kind "board": stands on the board behind a TO-220's tab (soldered pins or clipped), w across the
+  // tab, d behind it, h its height (mm); "chassis": an extrusion the transistor is bolted to, w × h its
+  // profile, l the length. src: Aavid's sheets (577202B, 529802B, 530002B); Fischer's tables (SK 104, SK 95)
+  // and, where Fischer prints only a curve, its value by length as RS / Conrad list it (SK 08, SK 31, SK 85, SK 92)
+  const HEATSINKS = {
+    "577202B00000G": { maker: "Aavid", kind: "board", rth: 24.4, w: 13.2, d: 12.7, h: 19.05, use: "slim clip-on channel, TO-220" },
+    "529802B02500G": { maker: "Aavid", kind: "board", rth: 3.7, w: 41.9, d: 25.4, h: 38.1, use: "radial fins, solder pins, TO-220" },
+    "530002B02500G": { maker: "Aavid", kind: "board", rth: 2.6, w: 41.9, d: 25.4, h: 63.5, use: "radial fins, solder pins, TO-220, tall" },
+    "SK 95 25": { maker: "Fischer", kind: "board", rth: 36, w: 12.6, d: 6.5, h: 25, use: "small finger, TO-220" },
+    "SK 104 25,4": { maker: "Fischer", kind: "board", rth: 14, w: 34.9, d: 12.7, h: 25.4, use: "PCB extrusion, solder pins, TO-220" },
+    "SK 104 38,1": { maker: "Fischer", kind: "board", rth: 11, w: 34.9, d: 12.7, h: 38.1, use: "PCB extrusion, solder pins, TO-220" },
+    "SK 104 50,8": { maker: "Fischer", kind: "board", rth: 9, w: 34.9, d: 12.7, h: 50.8, use: "PCB extrusion, solder pins, TO-220" },
+    "SK 104 63,5": { maker: "Fischer", kind: "board", rth: 8, w: 34.9, d: 12.7, h: 63.5, use: "PCB extrusion, solder pins, TO-220" },
+    "SK 31 50": { maker: "Fischer", kind: "chassis", rth: 6.8, w: 50, h: 12, l: 50, use: "flat 50 × 12 mm profile, 50 mm" },
+    "SK 08 50": { maker: "Fischer", kind: "chassis", rth: 2.3, w: 88, h: 35, l: 50, use: "88 × 35 mm profile, 50 mm" },
+    "SK 92 50": { maker: "Fischer", kind: "chassis", rth: 1.75, w: 100, h: 40, l: 50, use: "100 × 40 mm profile, 50 mm" },
+    "SK 92 75": { maker: "Fischer", kind: "chassis", rth: 1.25, w: 100, h: 40, l: 75, use: "100 × 40 mm profile, 75 mm" },
+    "SK 92 100": { maker: "Fischer", kind: "chassis", rth: 1.0, w: 100, h: 40, l: 100, use: "100 × 40 mm profile, 100 mm" },
+    "SK 85 37,5": { maker: "Fischer", kind: "chassis", rth: 1.35, w: 160, h: 40, l: 37.5, use: "160 × 40 mm profile, 37.5 mm" },
+    "SK 85 50": { maker: "Fischer", kind: "chassis", rth: 1.3, w: 160, h: 40, l: 50, use: "160 × 40 mm profile, 50 mm" },
+    "SK 85 75": { maker: "Fischer", kind: "chassis", rth: 1.1, w: 160, h: 40, l: 75, use: "160 × 40 mm profile, 75 mm" },
+    "SK 85 100": { maker: "Fischer", kind: "chassis", rth: 0.9, w: 160, h: 40, l: 100, use: "160 × 40 mm profile, 100 mm" }
+  };
+  // a transistor's Cooling (params.thermal): the values as saved since 3.208.0, in plain words; parts given the same
+  // heatsink number share one heatsink (their heat adds up on it)
+  const COOLING = [["", "Fixed temperature (no self-heating)"], ["air", "Free air, heats itself"], ["hs1", "On heatsink 1"], ["hs2", "On heatsink 2"], ["hs3", "On heatsink 3"], ["hs4", "On heatsink 4"]];
+  // the Heatsink lists (schematic and board): grouped board-standing and chassis, the best first in each, the
+  // part number and °C/W in the label (the use in the hint)
+  const heatsinkOptions = own => [["", own]].concat(Object.keys(HEATSINKS).sort((a, b) => HEATSINKS[a].rth - HEATSINKS[b].rth)
+    .map(k => [k, `${HEATSINKS[k].maker} ${k} · ${HEATSINKS[k].rth} °C/W`, HEATSINKS[k].kind === "board" ? "Stands on the board" : "Chassis extrusion (bolted to the chassis)"]));
+  // the largest heatsink thermal resistance that keeps the junction at tj (°C) with p (W) at ta: less the junction
+  // to case and the 0.5 °C/W insulating pad
+  const heatsinkNeeded = (p, rjc, ta, tj) => (p > 0 ? (tj - ta) / p - rjc - 0.5 : Infinity);
+  const heatsinkLabel = k => { const m = HEATSINKS[k]; return m ? `${m.maker} ${k} · ${m.rth} °C/W, ${m.use}` : k; };
+  // a transistor's heatsink to the air (°C/W): its catalogue heatsink's, else the Heatsink Rth field's, else 1.5
+  const hsRsa = p => (HEATSINKS[p.hsm] ? HEATSINKS[p.hsm].rth : isFinite(p.hsr) && p.hsr > 0 ? +p.hsr : 1.5);
   const SHUNTS = {
     "TL431": { vref: 2.495, gm: 5, imax: 0.15, rref: 1.25e6, roff: 3.6e8, v: 36, p: 0.77, pkg: "TO-92", use: "adjustable shunt reference, 2.5–36 V, 1–100 mA" },
     // 3.337.0: TI LM4040 fixed references (two leads, K and A): fixed the voltage at 100 µA, zz the
@@ -3578,10 +3625,11 @@
         { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -40, max: 150, dflt: 25 },
         // self-heating: the junction runs at the temperature its own dissipation gives, in free air
         // or on a heatsink that every part set to the same heatsink shares (a VBE multiplier with its outputs)
-        { key: "thermal", label: "Cooling", kind: "select", options: [["", "Fixed temperature"], ["air", "Self-heating, free air"], ["hs1", "Self-heating, heatsink 1"], ["hs2", "Self-heating, heatsink 2"], ["hs3", "Self-heating, heatsink 3"], ["hs4", "Self-heating, heatsink 4"]] },
-        { key: "hsr", label: "Heatsink Rth", unit: "°C/W", kind: "number", min: 0.05, max: 100, dflt: 1.5, when: c => /^hs/.test(c.params.thermal || "") }],
+        { key: "thermal", label: "Cooling", kind: "select", options: COOLING },
+        { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("Own value (Heatsink Rth)"), when: c => /^hs/.test(c.params.thermal || "") },
+        { key: "hsr", label: "Heatsink Rth", unit: "°C/W", kind: "number", min: 0.05, max: 100, dflt: 1.5, when: c => /^hs/.test(c.params.thermal || "") && !HEATSINKS[c.params.hsm] }],
       info: c => { const m = BJTS[c.params.model] || BJTS[def], t = isFinite(c.params.temp) ? c.params.temp : 25, a = bjtAt(m, t);
-        const th = c.params.thermal ? bjtThermal(m) : null, cool = th ? (c.params.thermal === "air" ? `, self-heating in free air (Rth j-c ${+th.rjc.toFixed(1)} °C/W, case to air ${+th.rca.toFixed(0)} °C/W)` : `, self-heating on heatsink ${c.params.thermal.slice(2)} (Rth j-c ${+th.rjc.toFixed(2)} °C/W, 0.5 °C/W insulator, heatsink ${isFinite(c.params.hsr) && c.params.hsr > 0 ? c.params.hsr : 1.5} °C/W)`) + `, Tj max ${th.tjmax} °C` : "";
+        const th = c.params.thermal ? bjtThermal(m) : null, cool = th ? (c.params.thermal === "air" ? `, self-heating in free air (Rth j-c ${+th.rjc.toFixed(1)} °C/W, case to air ${+th.rca.toFixed(0)} °C/W)` : `, self-heating on heatsink ${c.params.thermal.slice(2)} (Rth j-c ${+th.rjc.toFixed(2)} °C/W, 0.5 °C/W insulator, heatsink ${HEATSINKS[c.params.hsm] ? `${HEATSINKS[c.params.hsm].maker} ${c.params.hsm}, ` : ""}${hsRsa(c.params)} °C/W)`) + `, Tj max ${th.tjmax} °C` : "";
         return `${c.params.model} (${m.use}): Vceo ${m.v} V, Ic ${m.i} A, Ptot ${m.p} W, ${m.pkg}. Model: Gummel-Poon${m.ge ? " (germanium)" : ""} at ${t} °C${th ? " ambient" + cool : ""}, hFE ≈ ${Math.round(a.bf)}, Early voltage ${Math.round(m.vaf)} V${m.rb || m.re ? `, base resistance ${m.rb || 0} Ω, emitter resistance ${fmtEng(m.re || 0, "Ω")}` : ""}${m.ge ? `, leakage ICBO ${fmtEng(a.icbo, "A", 2)} (${fmtEng(m.icbo, "A", 2)} at 25 °C, doubling every 10 °C)` : ""}.`; },
       build: (c, net, alloc, out) => {
         const m = bjtAt(Object.assign({}, BJTS[c.params.model] || BJTS[def], { pol }), c.params.temp);
@@ -3599,7 +3647,7 @@
   function bjtTherm(c, base, pol) {
     const m0 = bjtAt(Object.assign({}, base, { pol }), 25), th = bjtThermal(base), ta = isFinite(c.params.temp) ? +c.params.temp : 25, hs = c.params.thermal;
     return { model0: { pol, is: m0.is, bf: m0.bf, br: m0.br, vaf: m0.vaf, ikf: m0.ikf, nf: m0.nf || 1, vt: m0.vt, icbo: m0.icbo, t: 25, ge: m0.ge ? 1 : 0, rb: m0.rb || 0, re: m0.re || 0 },
-      therm: { ta, rjc: th.rjc, rca: th.rca, cc: th.cc, tjmax: th.tjmax, sink: /^hs/.test(hs) ? hs : "", rsa: isFinite(c.params.hsr) && c.params.hsr > 0 ? +c.params.hsr : 1.5, cs: 100 } };
+      therm: { ta, rjc: th.rjc, rca: th.rca, cc: th.cc, tjmax: th.tjmax, sink: /^hs/.test(hs) ? hs : "", rsa: hsRsa(c.params), cs: 100 } };
   }
   function mosPart(pol) {
     const def = pol > 0 ? "IRF820" : "IRF9610";
@@ -3608,7 +3656,9 @@
       defaults: { model: def },
       pins: () => [{ id: "D", x: 10, y: -30, name: "drain" }, { id: "G", x: -30, y: 10, name: "gate" }, { id: "S", x: 10, y: 30, name: "source" }],
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Type", kind: "select", options: semiOptions(MOSFETS, pol), wide: true }],
+      // (the simulation has no self-heating for a MOSFET: its heatsink is for the board's thermal map and 3D view)
+      fields: [{ key: "model", label: "Type", kind: "select", options: semiOptions(MOSFETS, pol), wide: true },
+        { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)"), when: c => /^TO-(126|220|247|3P|264)/.test((MOSFETS[c.params.model] || {}).pkg || "") }],
       info: c => { const m = MOSFETS[c.params.model] || MOSFETS[def]; return `${c.params.model} (${m.use}): Vds ${m.v} V, Id ${m.i} A, Ptot ${m.p} W, ${m.pkg}. Model: square law, ${m.vto < 0 === pol > 0 ? "depletion, Vgs(off)" : "threshold"} ${m.vto} V, Kp ${m.kp} A/V²; body diode included.`; },
       build: (c, net, alloc, out) => {
         const m = MOSFETS[c.params.model] || MOSFETS[def], d = net("D"), g = net("G"), s = net("S");
@@ -3716,12 +3766,13 @@
   }
   const SPICE_THERM_FIELDS = [
     { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -40, max: 150, dflt: 25, when: c => !!spiceBjt(c) },
-    { key: "thermal", label: "Cooling", kind: "select", options: [["", "Fixed temperature"], ["air", "Self-heating, free air"], ["hs1", "Self-heating, heatsink 1"], ["hs2", "Self-heating, heatsink 2"], ["hs3", "Self-heating, heatsink 3"], ["hs4", "Self-heating, heatsink 4"]], when: c => spiceBjt(c) === "lone" },
+    { key: "thermal", label: "Cooling", kind: "select", options: COOLING, when: c => spiceBjt(c) === "lone" },
     { key: "tpkg", label: "Case", kind: "select", options: [["TO-92", "TO-92"], ["TO-18", "TO-18"], ["TO-5", "TO-5"], ["TO-126", "TO-126"], ["TO-220", "TO-220"], ["TO-220F", "TO-220F"], ["TO-247", "TO-247"], ["TO-3P", "TO-3P"], ["TO-264", "TO-264"], ["TO-3", "TO-3"], ["TO-1", "TO-1"], ["MP", "MP"], ["SOT-9", "SOT-9"]], when: c => spiceBjt(c) === "lone" && !!c.params.thermal },
     { key: "ptot", label: "Ptot", unit: "W", kind: "number", typed: "tsrc", min: 0.01, max: 1000, dflt: c => (junctionData(c) || {}).ptot || 0.625, when: c => spiceBjt(c) === "lone" && !!c.params.thermal || !!junctionData(c) },
     { key: "rjc", label: "Rθjc", unit: "°C/W", kind: "number", typed: "tsrc", min: 0.05, max: 500, dflt: c => (junctionData(c) || {}).rjc, when: c => !!junctionData(c) },
     { key: "tjmax", label: "Tjmax", unit: "°C", kind: "number", typed: "tsrc", min: 85, max: 250, dflt: c => (junctionData(c) || {}).tjmax, when: c => !!junctionData(c) },
-    { key: "hsr", label: "Heatsink Rth", unit: "°C/W", kind: "number", min: 0.05, max: 100, dflt: 1.5, when: c => spiceBjt(c) === "lone" && /^hs/.test(c.params.thermal || "") }];
+    { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("Own value (Heatsink Rth)"), when: c => spiceBjt(c) === "lone" && /^hs/.test(c.params.thermal || "") },
+    { key: "hsr", label: "Heatsink Rth", unit: "°C/W", kind: "number", min: 0.05, max: 100, dflt: 1.5, when: c => spiceBjt(c) === "lone" && /^hs/.test(c.params.thermal || "") && !HEATSINKS[c.params.hsm] }];
   // SN.build's temperature and self-heating for a SPICE part (nothing when it is at 25 °C and fixed)
   function spiceTherm(c) {
     const p = c.params, kind = spiceBjt(c); if (!kind) return {};
@@ -3731,7 +3782,7 @@
       // a germanium model (EG under 0.8 eV) takes germanium's 90 °C junction limit, as the built-in parts do
       let ge = false; try { const b = root.SpiceNet.flat(p.text, p.sub).els.find(e => e.kind === "BJT"); ge = !!(b && b.tdata && b.tdata.eg < 0.8); } catch (e) { /* no model: silicon */ }
       const th = bjtThermal({ p: isFinite(p.ptot) && +p.ptot > 0 ? +p.ptot : 0.625, pkg: p.tpkg || "TO-92", ge });
-      o.temp = ta; o.therm = { ta, rjc: th.rjc, rca: th.rca, cc: th.cc, tjmax: th.tjmax, sink: /^hs/.test(p.thermal) ? p.thermal : "", rsa: isFinite(p.hsr) && p.hsr > 0 ? +p.hsr : 1.5, cs: 100 };
+      o.temp = ta; o.therm = { ta, rjc: th.rjc, rca: th.rca, cc: th.cc, tjmax: th.tjmax, sink: /^hs/.test(p.thermal) ? p.thermal : "", rsa: hsRsa(p), cs: 100 };
     }
     return o;
   }
@@ -4045,7 +4096,7 @@
       }
     },
     switch: {
-      name: "Switch (changeover)", prefix: "SA", group: "Switches & relays", bbox: [-30, -14, 30, 14],
+      name: "Switch (changeover)", prefix: "SA", group: "Switches & relays", bbox: [-30, -20, 30, 20],
       defaults: { pos: "A" },
       flip: c => (c.params.pos === "B" ? "A" : "B"),
       pins: () => [{ id: "C", x: -30, y: 0, name: "common" }, { id: "A", x: 30, y: -10, name: "throw A" }, { id: "B", x: 30, y: 10, name: "throw B" }],
@@ -5605,10 +5656,14 @@
         if (MW15(c.params.model)) p.push({ id: "GND", x: -20, y: 40, name: "ground (pins 1, 4)" }, { id: "BOOT", x: 20, y: 40, name: "bootstrap (pin 6)" }, { id: "MUTE", x: -20, y: -40, name: "mute (pin 10)" }, { id: "STBY", x: 20, y: -40, name: "standby (pin 9)" });
         return p;
       },
-      pinSpots: c => [["-", -36, -10, 0, -1], ["+", -36, 10, 0, 1], ["OUT", 36, 0, 0, -1], ["V+", 0, -36, 1, 0], ["V-", 0, 36, 1, 0], ["G1", -20, -36, -1, 0], ["G8", 20, -36, 1, 0], ["BYP", 20, 36, 1, 0], ["GND", -20, 36, -1, 0], MW15(c.params.model) ? ["MUTE", -20, -36, -1, 0] : ["MUTE", 20, 36, 1, 0], ["BOOT", 20, 36, 1, 0], ["STBY", 20, -36, 1, 0]],
+      // (on the Multiwatt15 chips the supply pins' two numbers sit, a size smaller, between their lead and STBY's or BOOT's,
+      // crossing neither; the TDA7265's V− the same between V− and MUTE)
+      pinSpots: c => [["-", -36, -10, 0, -1], ["+", -36, 10, 0, 1], ["OUT", 36, 0, 0, -1], ...(MW15(c.params.model) ? [["V+", 10, -36, 0, 0, 7], ["V-", 10, 36, 0, 0, 7]] : c.params.model === "TDA7265" ? [["V+", 0, -36, 1, 0], ["V-", 10, 36, 0, 0]] : [["V+", 0, -36, 1, 0], ["V-", 0, 36, 1, 0]]), ["G1", -20, -36, -1, 0], ["G8", 20, -36, 1, 0], ["BYP", 20, 36, 1, 0], ["GND", -20, 36, -1, 0], MW15(c.params.model) ? ["MUTE", -20, -36, -1, 0] : ["MUTE", 20, 36, 1, 0], ["BOOT", 20, 36, 1, 0], ["STBY", 20, -36, 1, 0]],
       pinNumbers: c => Object.assign({}, chipampPins(c)),
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(CHIPAMPS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(CHIPAMPS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        // (no self-heating in the simulation: for the board's thermal map and 3D view)
+        { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)") }],
       info: c => {
         const m = CHIPAMPS[c.params.model] || CHIPAMPS.LM386, k = c.params.model;
         const base = `${k} (${m.use}), ${m.pkg}: ${m.pout}. Supply ${m.vmin}–${m.vmax} V${k === "LM386" ? "" : ` (±${m.vmin / 2}–±${m.vmax / 2} V)`}, ${fmtEng(m.iq, "A")} quiescent, output current limit ${fmtEng(m.isc, "A")}, up to ${m.pmax} W dissipated ${k === "LM386" ? "(DIP-8, in still air)" : "on a heatsink"}. `;
@@ -5684,7 +5739,9 @@
       defaults: { model: "74HC00" },
       bbox: c => logicGeom(logicIc(c)).bbox,
       pins: c => logicGeom(logicIc(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
-      pinSpots: c => logicGeom(logicIc(c)).pins.map(p => p.side === "l" ? [p.id, p.x + 4, p.y, 0, -1] : p.side === "r" ? [p.id, p.x - 4, p.y, 0, -1] : p.side === "t" ? [p.id, p.x, p.y + 4, 1, 0] : [p.id, p.x, p.y - 4, 1, 0]),
+      // (a side's pins 10 apart, a counter's outputs: their numbers a size smaller, clear of the next lead up)
+      pinSpots: c => { const ps = logicGeom(logicIc(c)).pins, tight = p => ps.some(q => q !== p && q.side === p.side && Math.abs(q.y - p.y) === 10) ? 7 : 9;
+        return ps.map(p => p.side === "l" ? [p.id, p.x + 4, p.y, 0, -1, tight(p)] : p.side === "r" ? [p.id, p.x - 4, p.y, 0, -1, tight(p)] : p.side === "t" ? [p.id, p.x, p.y + 4, 1, 0] : [p.id, p.x, p.y - 4, 1, 0]); },
       pinNumbers: c => logicPinNumbers(logicIc(c), logicUnit(c)),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGIC_ICS).map(([k, m]) => [k, `${k} · ${m.use}`, LOGIC_FAMS[m.fam].name]) }],
@@ -6134,7 +6191,7 @@
       build: () => {}
     },
     fuse: {
-      name: "Fuse", prefix: "FU", group: "Passive", bbox: [-30, -8, 30, 8],
+      name: "Fuse", prefix: "FU", group: "Passive", bbox: c => (c && c.params && c.params.speed === "TF" ? [-30, -16, 30, 8] : [-30, -8, 30, 8]),
       defaults: { a: 1, speed: "T", size: "5x20" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => (c.params.speed === "TF" ? `${c.params.tc || 130} °C ${fmtEng(+c.params.a, "A")}` : `${c.params.speed}${fmtEng(+c.params.a, "A")}`),
@@ -6149,7 +6206,7 @@
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: fuseCold(c.params.a) })
     },
     ntc: {
-      name: "Inrush limiter (NTC)", prefix: "RK", group: "Passive", bbox: [-30, -12, 30, 12],
+      name: "Inrush limiter (NTC)", prefix: "RK", group: "Passive", bbox: [-30, -12, 30, 19],
       defaults: { model: "SL22 10005" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -6579,7 +6636,7 @@
       }
     },
     mov: {
-      name: "Varistor (MOV)", prefix: "RU", group: "Passive", bbox: [-30, -12, 30, 12],
+      name: "Varistor (MOV)", prefix: "RU", group: "Passive", bbox: [-30, -12, 30, 19],
       defaults: { model: "S10K275" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -7295,8 +7352,17 @@
       const idle = th.tjIdle !== undefined ? th.tjIdle : th.tj;
       h += kv("Junction (idle)", `${idle.toFixed(1)} °C`, lvl(idle));
       if (Math.abs(th.tjAvg - idle) > 0.5) h += kv("Junction (signal)", `${th.tjAvg.toFixed(1)} °C at ${fmtEng(th.pAvg, "W", 2)} average`, lvl(th.tjAvg));
-      if (th.sink) h += kv("Heatsink", `${th.sink.slice(2)}: ${th.ts.toFixed(1)} °C`);
-    } else if (m.p > 2) h += R.note(`Rated ${m.p} W with the case at 25 °C: needs a heatsink well before that.`);
+      if (th.sink) {
+        h += kv("Heatsink", `${th.sink.slice(2)}${HEATSINKS[c.params.hsm] ? ` (${HEATSINKS[c.params.hsm].maker} ${c.params.hsm})` : ""}: ${th.ts.toFixed(1)} °C`);
+        // what it takes to stay 25 °C under Tj max at this dissipation
+        const need = heatsinkNeeded(Math.max(th.pAvg || 0, th.p || 0), bjtThermal(m).rjc, isFinite(c.params.temp) ? +c.params.temp : 25, tjmax - 25);
+        if (need < hsRsa(c.params)) h += R.note(need > 0 ? `For Tj ≤ ${tjmax - 25} °C this needs a heatsink of ${need.toFixed(1)} °C/W or less (it has ${hsRsa(c.params)}).` : `Too much heat for any heatsink: the junction alone runs past ${tjmax - 25} °C.`, need > 0 ? "warn" : "bad");
+      }
+    } else if (m.p > 2) {
+      // how big a heatsink this dissipation needs (Cooling → On heatsink n works it out in the simulation)
+      const need = heatsinkNeeded(d.pd, bjtThermal(m).rjc, 25, 125);
+      h += R.note(d.pd > 0.5 && need < 60 ? `At ${fmtEng(d.pd, "W", 2)}: a heatsink of ${need > 0 ? need.toFixed(1) + " °C/W or less" : "— too much heat for any"} keeps the junction under 125 °C${bip ? "; set Cooling → On heatsink to simulate it" : ""}.` : `Rated ${m.p} W with the case at 25 °C: needs a heatsink well before that.`);
+    }
     return h;
   };
   ["npn", "pnp", "nmos", "pmos", "njf", "pjf"].forEach(t => { UI[t] = { readout: semiReadout }; });
@@ -7568,5 +7634,27 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { MIC_PRE, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  // Pin numbers beside the leads, as the sheet writes them. Tubes: outside the envelope (IEC 61082-1 terminal
+  // designations); a part with pinSpots of its own (op-amps, chip amps, logic) brings them in the same form:
+  // [terminal, point on its lead, side to write on, size (a smaller one for a long number between two leads)]
+  // in symbol coordinates. Gives each text at its place on the sheet relative to the part, turned and mirrored
+  // (flip -1) like the part, with its alignment (vertical: written up the page, the alignment along the text): what
+  // drawPinNumbers in cad-app.js writes and the symbol test checks.
+  const TUBE_PIN_SPOTS = [["A", 0, -40, 1, 0], ["A1", -20, -40, -1, 0], ["A2", 20, -40, 1, 0],
+    ["G", -40, 0, 0, 1], ["G1", -40, 0, 0, 1], ["G2", 40, -10, 0, -1], ["K", 0, 44, -1, 0], ["H", 10, 47, 0, 1]];
+  const turn = (x, y, rot) => [[x, y], [-y, x], [-x, -y], [y, -x]][rot & 3];
+  function pinLabels(c, flip, ids) {
+    const def = LIB[c.type], nums = (def.pinNumbers && def.pinNumbers(c)) || {}, f = flip || 1, out = [];
+    const spots = (typeof def.pinSpots === "function" ? def.pinSpots(c) : def.pinSpots) || (c.type === "tube" ? TUBE_PIN_SPOTS : []);
+    for (const [id, x, y, nx, ny, size] of spots) {
+      if (!nums[id] || (ids && !ids.has(id) && id !== "H")) continue;
+      const [px, py] = turn(f * x, y, c.rot || 0), [dx, dy] = turn(f * nx, ny, c.rot || 0);
+      // a small number written over its lead, the part turned a quarter: the leads now stand 10 apart side by side,
+      // too close for a level number, so it is written up the lead (turned −90°, centred on it, beside it)
+      if (size && ny && !nx && dx) { out.push({ id, text: String(nums[id]), size, x: px + dx * 3, y: py, align: "center", baseline: dx > 0 ? "top" : "bottom", vertical: true }); continue; }
+      out.push({ id, text: String(nums[id]), size: size || 9, x: px + dx * 4, y: py + dy * 3, align: dx > 0 ? "left" : dx < 0 ? "right" : "center", baseline: dy > 0 ? "top" : dy < 0 ? "bottom" : "middle" });
+    }
+    return out;
+  }
+  root.CadLib = { MIC_PRE, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

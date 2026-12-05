@@ -659,10 +659,13 @@ import { readFile } from "node:fs/promises";
   const gl = await bd.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
   if (gl) {
     const pv1 = await bd.evaluate(() => { const v = BoardApp.preview(); return v && document.querySelector("#inspector .preview3d") ? { key: v.key, n: v.batches.length, glass: v.batches.some(b => b.k === "glass") } : null; });
-    await bd.locator("#inspector select").first().selectOption("SOCKET-OCTAL");
+    // a valve is offered the sockets of its own base: a real noval socket from the shop's list
+    const real = await bd.evaluate(() => [...document.querySelector("#inspector select").options].map(o => o.value).find(v => /^SOCKET-B9A\./.test(v)));
+    await bd.locator("#inspector select").first().selectOption(real);
     await bd.waitForTimeout(300);
     const pv2 = await bd.evaluate(() => BoardApp.preview() && BoardApp.preview().key);
-    check(pv1 && pv1.n > 0 && pv1.glass && /SOCKET-B9A/.test(pv1.key) && /SOCKET-OCTAL/.test(pv2), `the inspector shows the part in 3D (${pv1 && pv1.key}) and follows a footprint change (${pv2})`);
+    const others = await bd.evaluate(() => [...document.querySelector("#inspector select").options].map(o => o.value).filter(v => /^SOCKET-(B7G|B9D|OCTAL|UX4)/.test(v)));
+    check(pv1 && pv1.n > 0 && pv1.glass && /SOCKET-B9A/.test(pv1.key) && real && pv2 && pv2.includes(real) && !others.length, `the inspector shows the part in 3D (${pv1 && pv1.key}) and follows a footprint change (${pv2}); no socket of another base offered (${others})`);
     await bd.keyboard.press("Control+z");
     await bd.click("#btn-view"); await bd.click("#btn-3d"); await bd.waitForTimeout(400);
     const v3 = await bd.evaluate(() => { const v = BoardApp.viewer(); return { shown: !document.getElementById("view3d").hidden, kinds: v ? [...new Set(v.batches.map(b => b.k))].sort().join(",") : "" }; });

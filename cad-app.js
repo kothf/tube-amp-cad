@@ -1764,22 +1764,14 @@
   // Reference designation as shown on the diagram: the label as typed, e.g. R1, VL1.2
   function desig(c) { return c.label || ""; }
 
-  // Tube pin numbers beside the terminal lines, outside the envelope (IEC 61082-1 terminal
-  // designations): [terminal, point on its lead, side to write on] in symbol coordinates
-  const TUBE_PIN_SPOTS = [["A", 0, -40, 1, 0], ["A1", -20, -40, -1, 0], ["A2", 20, -40, 1, 0],
-    ["G", -40, 0, 0, 1], ["G1", -40, 0, 0, 1], ["G2", 40, -10, 0, -1], ["K", 0, 44, -1, 0], ["H", 10, 47, 0, 1]];
-  // (a part with pinSpots of its own, an op-amp, brings them in the same form)
+  // the pin numbers beside the leads (CadLib.pinLabels lays them out: tubes, op-amps, chip amps, logic)
   function drawPinNumbers(c, sel) {
-    const def = LIB[c.type], nums = def.pinNumbers(c) || {}, ids = new Set(compPins(c).map(p => p.id).concat("H"));
     ctx.save();
-    ctx.font = "9px ui-monospace, Menlo, monospace";
     ctx.fillStyle = sel ? COL.bodySel : COL.value;
-    for (const [id, x, y, nx, ny] of (typeof def.pinSpots === "function" ? def.pinSpots(c) : def.pinSpots) || TUBE_PIN_SPOTS) {
-      if (!nums[id] || !ids.has(id)) continue;
-      const f = flipX(c), [px, py] = rotPt(f * x, y, c.rot), [dx, dy] = rotPt(f * nx, ny, c.rot);
-      ctx.textAlign = dx > 0 ? "left" : dx < 0 ? "right" : "center";
-      ctx.textBaseline = dy > 0 ? "top" : dy < 0 ? "bottom" : "middle";
-      ctx.fillText(nums[id], c.x + px + dx * 4, c.y + py + dy * 3);
+    for (const t of CadLib.pinLabels(c, flipX(c), new Set(compPins(c).map(p => p.id)))) {
+      ctx.font = `${t.size}px ui-monospace, Menlo, monospace`;
+      ctx.textAlign = t.align; ctx.textBaseline = t.baseline;
+      if (t.vertical) { ctx.save(); ctx.translate(c.x + t.x, c.y + t.y); ctx.rotate(-Math.PI / 2); ctx.fillText(t.text, 0, 0); ctx.restore(); } else ctx.fillText(t.text, c.x + t.x, c.y + t.y);
     }
     ctx.restore();
   }
@@ -2650,7 +2642,7 @@
         u.onclick = () => {
           const prm = library.paramsOf(cid); if (!prm) return;
           // the sheet's own fields (temperature, cooling, part number) go with it
-          ["temp", "thermal", "hsr", "partno", "lcsc"].forEach(k => { if (c.params[k] !== undefined && c.params[k] !== "") prm[k] = c.params[k]; });
+          ["temp", "thermal", "hsr", "hsm", "partno", "lcsc"].forEach(k => { if (c.params[k] !== undefined && c.params[k] !== "") prm[k] = c.params[k]; });
           c.type = "part"; c.params = prm; copiedTo.delete(c.id); commit(); updateInspector(); render();
           setStatus("ok", `${c.label} now uses ${prm.name} from My library`);
         };

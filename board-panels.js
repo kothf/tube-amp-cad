@@ -82,7 +82,8 @@
       const row = document.createElement("div"); row.className = "row";
       row.innerHTML = `<span>${label}</span>`;
       let el;
-      if (Array.isArray(type)) { el = document.createElement("select"); type.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; el.appendChild(o); }); el.value = String(value); el.addEventListener("change", () => onSet(el.value)); }
+      // (an option's third element puts it under that heading, an <optgroup>)
+      if (Array.isArray(type)) { el = document.createElement("select"); const grp = {}; type.forEach(([v, t, g]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; if (g) { if (!grp[g]) { grp[g] = document.createElement("optgroup"); grp[g].label = g; el.appendChild(grp[g]); } grp[g].appendChild(o); } else el.appendChild(o); }); el.value = String(value); el.addEventListener("change", () => onSet(el.value)); }
       else { el = document.createElement("input"); el.value = value; el.addEventListener("change", () => { const n = type === "text" ? el.value : parseFloat(String(el.value).replace(",", ".")); if (type !== "text" && !isFinite(n)) { el.classList.add("invalid"); return; } onSet(n); }); el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); }); }
       row.appendChild(el); return row;
     }
@@ -167,10 +168,16 @@
         if (B.canLift(bp.fp, bp)) { const lf = field("Height above board (mm)", +(+bp.lift > 0 ? +bp.lift : 0.4).toFixed(2), v => { if (v >= 0 && v <= 15) { if (v > 0.4 + 1e-9) bp.lift = +v; else delete bp.lift; commit(`${g.ref}: ${v > 0.4 + 1e-9 ? `raised ${v} mm off the board` : "lying on the board"}`); } }); lf.title = "The gap between the board and the lying body (0.4 mm usual). Raise a hot resistor 5–10 mm on its leads so air flows under it and the board under it stays cool: the 3D view, STEP, the height check and the thermal map follow"; h.appendChild(lf); }
         // the thermal map's heat path of a case made for a heatsink (a TO-220 standing, or bent over onto copper), or of an SMD power case
         if (/^(TO-(126|220|247|3P|264)|D2PAK|DPAK|SOT-223)/.test(bp.fp)) {
-          const hp = field("Heat path", bp.heat || "auto", v => { if (v === "auto") { delete bp.heat; delete bp.rth; } else bp.heat = v; commit(); }, [["auto", "Auto (the schematic's Cooling, else free air)"], ["heatsink", "On a heatsink"], ["board", "Tab on the board's copper"], ["air", "Free air, no heatsink"], ["chassis", "On the chassis"]]);
+          const hp = field("Heat path", bp.heat || "auto", v => { if (v === "auto") { delete bp.heat; delete bp.rth; delete bp.hs; } else { bp.heat = v; if (v !== "heatsink") delete bp.hs; } commit(); }, [["auto", (hsAuto => (hsAuto ? `Auto: ${hsAuto.sink.maker} ${hsAuto.key} (from the schematic)` : "Auto (the schematic's Cooling, else free air)"))(!bp.heat && B.heatsinkOf ? B.heatsinkOf(Object.assign({}, g, { place: bp })) : null)], ["heatsink", "On a heatsink"], ["board", "Tab on the board's copper"], ["air", "Free air, no heatsink"], ["chassis", "On the chassis"]]);
           hp.title = "For the thermal map (3D view → Thermal). Auto: the Cooling set in the schematic, else free air: no heatsink is ever assumed, so a part that needs one shows hot until you give it one here. Tab on the board's copper: a part bent over (right-angle) with its tab soldered or bolted flat to the board";
           h.appendChild(hp);
-          if (bp.heat === "heatsink") { const hr = field("Heatsink (°C/W)", bp.rth > 0 ? bp.rth : 1.5, v => { if (v > 0) { bp.rth = v; commit(); } }); hr.title = "The heatsink's thermal resistance to the air, for the thermal map"; h.appendChild(hr); }
+          if (bp.heat === "heatsink") {
+            // a catalogue heatsink (CadLib.HEATSINKS): its °C/W, and a board one stands behind the tab in 3D
+            const HS = (window.CadLib && window.CadLib.HEATSINKS) || {};
+            const hm = field("Heatsink", bp.hs && HS[bp.hs] ? bp.hs : "", v => { if (v) { bp.hs = v; delete bp.rth; } else delete bp.hs; commit(); }, window.CadLib.heatsinkOptions("Own value (°C/W below)"));
+            hm.classList.add("wide"); hm.title = "A catalogue heatsink: its thermal resistance to still air for the thermal map; one that stands on the board (Aavid 5298/5300/5772, Fischer SK 104 / SK 95) is drawn behind the tab in 3D"; h.appendChild(hm);
+            if (!(bp.hs && HS[bp.hs])) { const hr = field("Heatsink (°C/W)", bp.rth > 0 ? bp.rth : 1.5, v => { if (v > 0) { bp.rth = v; commit(); } }); hr.title = "The heatsink's thermal resistance to the air, for the thermal map"; h.appendChild(hr); }
+          }
         }
         partNoField(h, g, bp);
         partPreview(h, g);

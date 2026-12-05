@@ -331,21 +331,23 @@
 
     // ---- the parts: bodies, heat, how each sits on the board
     const scene = root.Board3D ? root.Board3D.scene(board, model, { tubes: true }) : { bodies: [] }, dn = down(board, opts.orient);
-    const byRef = new Map(); scene.bodies.forEach(s => { if (!byRef.has(s.ref)) byRef.set(s.ref, []); byRef.get(s.ref).push(s); });
+    const byRef = new Map(); scene.bodies.forEach(s => { if (s.sink) return; if (!byRef.has(s.ref)) byRef.set(s.ref, []); byRef.get(s.ref).push(s); });
     const src = sources(model, netlist, opts.point), padsOf = new Map();
     (model.pads || []).forEach(p => { if (!padsOf.has(p.part)) padsOf.set(p.part, []); padsOf.get(p.part).push(p); });
     const parts = [];
     (model.parts || []).forEach(g => {
       if (!g.place || !g.fp || g.type === "heater" || g.type === "star") return;
       const s = src.get(g.key) || { p: 0, heater: 0 }, sol = byRef.get(g.ref), pads = (padsOf.get(g.key) || []).filter(p => cellNear(p.x, p.y) >= 0);
-      const how = g.place.heat || "auto";
+      // on Auto, the schematic's catalogue heatsink (BoardCore.heatsinkOf) where the simulation gave no heatsink temperature
+      // (a MOSFET or chip amp: no self-heating there)
+      const hsOf = C.heatsinkOf ? C.heatsinkOf(g) : null, how = g.place.heat || (hsOf && s.ts === undefined ? "heatsink" : "auto");
       if (!sol || offBoard(g.fp.name) || !pads.length) { if (s.p + s.heater > 0.01) parts.push({ key: g.key, ref: g.ref, value: g.value, type: g.type, p: s.p, heater: s.heater, off: true, tj: s.tj, ts: s.ts, mount: "wired", path: "chassis" }); return; }
       const bb = bodyOf(sol), bulb = g.type === "tube" || g.type === "hgrect" || g.type === "gasreg" || g.type === "eye" ? bb.glass : null, b = bulb || bb.body, back = g.place.side === "B";
       const w = Math.max(0.5, b.x1 - b.x0), l = Math.max(0.5, b.y1 - b.y0), zb = back ? -b.z1 : b.z0 - t, hgt = Math.max(0.5, b.z1 - b.z0), gap = Math.max(0, zb);
       const smd = pads.every(p => p.smd), vert = !!g.fp.vert, lifted = C.liftOf ? C.liftOf(g.place, g.fp.name) > 0 : false;
       // exposed surface (mm²): a bulb its cylinder and dome, another body its sides and top (and its underside when it stands clear)
       const area = bulb ? Math.PI * Math.min(w, l) * hgt + Math.PI * Math.min(w, l) * Math.min(w, l) / 4 : 2 * (w + l) * hgt + w * l * (gap > 1.5 ? 2 : 1);
-      const P = { key: g.key, ref: g.ref, value: g.value, type: g.type, p: s.p, heater: s.heater, tj: s.tj, ts: s.ts, sink: s.sink, how, rth: g.place.rth, back, smd, vert, lifted, bulb: !!bulb,
+      const P = { key: g.key, ref: g.ref, value: g.value, type: g.type, p: s.p, heater: s.heater, tj: s.tj, ts: s.ts, sink: s.sink, how, rth: hsOf ? hsOf.sink.rth : g.place.rth, back, smd, vert, lifted, bulb: !!bulb,
         box: { x0: bb.all.x0, y0: bb.all.y0, z0: bb.all.z0, x1: bb.all.x1, y1: bb.all.y1, z1: bb.all.z1 }, body: b, w, l, hgt, gap, area, film: null, emis: EPS, pads: [], under: [] };
       // to the air: every face of every solid of the part, its leads too, as MöbiusCAD has them; a part of
       // bodies that conduct very differently (a TO-220's copper tab and its epoxy) is a node for each, joined
