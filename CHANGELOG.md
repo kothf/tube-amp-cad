@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.336.0] - 2026-12-05
+
+### Added
+- **Lundahl moving-coil step-ups** as interstage / input transformer kinds, one per connection: LL1931 and LL1933
+  (1:8, 1:16), LL1941 and LL1943 (1:16, 1:32), LL1961 (1:3.2, 1:6.4), LL9206, LL9226 and LL1678 in their
+  termination alternatives A, C and E. Turns and copper resistances from the datasheets, inductance from the
+  sheet's no-load impedance or from its printed bass corner; leakage and capacitance typical.
+- **Soviet unified mains transformers** (new part `sovtx`, Transformers): 300 models of the ТН (heater), ТАН
+  (anode-heater) and ТПП (low-voltage) series from the catalogue tables, each winding on its own terminal numbers,
+  primary wired for 220 V. Inspector readout of every winding's voltage and current, Checks for an overloaded
+  winding or an over-voltage primary, BOM line, wire pads on the board.
+- Field test: every MC step-up connection from its datasheet's source into 47 kΩ (gain, flat 20 Hz – 20 kHz),
+  every Soviet transformer at rated load and open circuit on 220 V.
+
 ## [3.335.0] - 2026-12-05
 
 ### Added

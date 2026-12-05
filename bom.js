@@ -68,6 +68,7 @@
       case "opt_cat": { const m = L.OUTPUT_TX[p.model] || {}; return ["Output transformer, single-ended", m.name || p.model, m.w + " W, " + m.ma + " mA DC"]; }
       case "opt_pp": { const m = L.optModel && L.optModel({ type: "opt_pp", params: p }); return ["Output transformer, push-pull", (m ? m.name + " " : "") + f(p.zaa, "") + ":" + f(p.zs, "Ω"), m ? `${m.w} W, UL tap ${p.tap} %` : "UL tap " + p.tap + " %, Lp " + f(p.lp, "H")]; }
       case "ptx": return ["Power transformer", p.vrms + "-0-" + p.vrms + " V", p.freq + " Hz"];
+      case "sovtx": { const m = L.sovTx(p.model); return ["Mains transformer", m.name, `${m.va} W, 220 V primary: ${m.windings.map(w => `${w.pins.join("-")} ${w.v.join("/")} V ${w.i} A`).join(", ")}`]; }
       case "htx": { const h = L.heaterTx(p.model, p.tap, p.wiring); return ["Heater transformer", "Hammond " + h.id, `${h.vs} V${h.ct ? " CT" : ""} ${h.ia} A, ${h.dual ? "117/234" : h.vp} V primary`]; }
       case "ptx_cat": { const m = L.POWER_TX[p.model] || {}; return ["Power transformer", m.name || p.model, m.rated + "; heaters " + m.heaters]; }
       case "tube": { const t = L.tubeByName(p.tube); return ["Vacuum tube" + (t && t.type ? ", " + t.type.toLowerCase() : ""), p.tube, t && t.socket ? t.socket : ""]; }

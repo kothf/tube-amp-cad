@@ -429,6 +429,58 @@
     return Math.sqrt(q / p1.length);
   }
 
+  // Soviet unified mains transformers, 50 Hz, primary wired for 220 V (catalogue «Параметры
+  // трансформаторов», after the OST/GOST tables of the unified ТН, ТАН and ТПП series): each winding's
+  // rated voltage under rated load and its current, terminals as numbered on the part.
+  //   TN  (накальные, heater): [VA, I of each winding]. ТН1–ТН11: 7-8 6.3 V, 9-10-11 5 / 6.3 V;
+  //       ТН12–ТН29 add 12-13-14 5 / 6.3 V; ТН30–ТН61: 7-8 and 9-10 6.3 V, 11-12-13 and 14-15-16 5 / 6.3 V
+  //   TAN (анодно-накальные, anode + heater): [VA, V1, V2, V3, V4, I1, I2, I3, I4], each a pair of equal
+  //       windings: 7-8 and 9-10 V1, 11-12 and 13-14 V2, 15-16 and 17-18 V3, 19-21 and 22-24 V4 (6.3 V)
+  //   TPP (питания полупроводниковых, low voltage): [VA, V of 11-12, 13-14, 15-16, 17-18, 19-20, 21-22, I of each]
+  // Left out: ТН15 and ТН17 (their rows don't add up to the rated power in the scan); ТАН27's currents
+  // are printed ten times too small (0.035, 0.029: taken as 0.35, 0.29, which then add up to its 60 W).
+  // The catalogue gives no resistances or no-load voltages: the regulation is the Hammond heater
+  // transformers' fit by size (heaterTx), split half and half between primary and secondaries, and
+  // the magnetizing current as theirs (estimated, and the info says so).
+  const SOV_TX = {
+    TN: { "TN1": [8.8, 0.6, 0.8], "TN2": [13.3, 0.1, 2], "TN3": [13.3, 0.25, 1.8], "TN4": [20, 1.65, 1.65], "TN5": [30, 0.48, 4.3], "TN6": [41, 0.43, 6], "TN7": [42, 3.3, 3.3], "TN8": [58, 4.6, 4.6], "TN9": [58, 0.5, 8.6], "TN10": [77, 6, 6], "TN11": [98, 7.8, 7.8], "TN12": [8.7, 0.37, 0.51, 0.51], "TN13": [13.3, 0.71, 0.71, 0.71], "TN14": [20, 1.4, 0.92, 0.92], "TN18": [30, 3.3, 0.8, 0.8], "TN19": [30, 0.8, 1.75, 2.4], "TN20": [41, 0.9, 2.8, 2.8], "TN21": [41, 0.9, 1, 4.5], "TN22": [41.5, 3.8, 1.4, 1.4], "TN23": [58, 1.4, 3.9, 3.9], "TN24": [58, 6.3, 1.4, 1.4], "TN25": [58, 5.6, 1.8, 1.8], "TN26": [58, 1.6, 2.7, 7.8], "TN27": [77, 0.73, 3.7, 7.8], "TN28": [77, 1.8, 4.8, 5.7], "TN29": [98, 2.2, 4.5, 9.1], "TN30": [13.3, 0.55, 0.55, 0.55, 0.55], "TN31": [20, 2.8, 0.13, 0.13, 0.13], "TN32": [20, 0.65, 0.65, 1, 1], "TN33": [20, 0.2, 1, 1, 1], "TN34": [30, 2.4, 0.8, 0.8, 0.8], "TN35": [30, 1, 2, 0.8, 0.85], "TN36": [30, 1.2, 1.2, 1.2, 1.2], "TN37": [41, 4, 0.85, 0.8, 0.85], "TN38": [41, 0.85, 2.8, 1.4, 1.4], "TN39": [41, 0.8, 0.8, 2.4, 2.4], "TN40": [41, 2.8, 1.2, 1.2, 1.2], "TN41": [58, 0.6, 1.3, 2.9, 4.4], "TN42": [58, 1.4, 2.6, 2.6, 2.6], "TN43": [58, 4.7, 1.5, 1.5, 1.5], "TN44": [58, 0.86, 2.16, 3, 3], "TN45": [58, 2.64, 2.16, 0.95, 0.95], "TN46": [58, 2.3, 2.3, 2.3, 2.3], "TN47": [58, 0.92, 3.5, 2.4, 2.4], "TN48": [58, 2.4, 4.8, 1, 1], "TN50": [77, 1.6, 5.6, 2.5, 2.5], "TN51": [77, 1.5, 1.5, 4.7, 4.7], "TN52": [77, 0.45, 5.9, 3, 3], "TN53": [98, 0.82, 3.2, 5.7, 5.7], "TN54": [98, 2.2, 4.45, 4.45, 4.45], "TN55": [98, 0.76, 0.76, 7, 7], "TN56": [98, 5.4, 3.4, 3.4, 3.4], "TN57": [98, 1.64, 3, 5.5, 5.5], "TN58": [122, 2.7, 5.5, 5.5, 5.5], "TN59": [122, 1.8, 4.3, 6.6, 6.6], "TN60": [152, 5.9, 5.9, 6.1, 6.1], "TN61": [190, 6.1, 8, 8, 8] },
+    TAN: { "TAN1": [36, 28, 28, 6.3, 6.3, 0.24, 0.19, 0.24, 0.8], "TAN2": [36, 56, 40, 16, 6.3, 0.095, 0.14, 0.14, 0.8], "TAN3": [36, 56, 56, 12.6, 6.3, 0.104, 0.104, 0.104, 0.8], "TAN4": [36, 80, 80, 20, 6.3, 0.075, 0.07, 0.075, 0.8], "TAN5": [36, 80, 56, 24, 6.3, 0.07, 0.095, 0.095, 0.8], "TAN6": [36, 125, 112, 13, 6.3, 0.055, 0.048, 0.055, 0.8], "TAN7": [36, 180, 112, 20, 6.3, 0.036, 0.05, 0.05, 0.8], "TAN8": [36, 160, 140, 20, 6.3, 0.04, 0.04, 0.04, 0.8], "TAN9": [36, 315, 125, 25, 6.3, 0.025, 0.035, 0.035, 0.8], "TAN10": [36, 200, 180, 20, 6.3, 0.032, 0.032, 0.032, 0.8], "TAN11": [36, 250, 224, 26, 6.3, 0.026, 0.026, 0.026, 0.8], "TAN12": [36, 224, 125, 25, 6.3, 0.032, 0.04, 0.04, 0.8], "TAN13": [50, 28, 28, 6.3, 6.3, 0.34, 0.25, 0.34, 1.05], "TAN14": [50, 56, 40, 16, 6.3, 0.14, 0.185, 0.185, 1.05], "TAN15": [50, 56, 56, 12.6, 6.3, 0.15, 0.14, 0.15, 1.05], "TAN16": [50, 80, 56, 24, 6.3, 0.09, 0.15, 0.15, 1.05], "TAN17": [50, 80, 80, 20, 6.3, 0.12, 0.08, 0.12, 1.05], "TAN18": [50, 125, 112, 13, 6.3, 0.08, 0.063, 0.08, 1.05], "TAN19": [50, 180, 112, 20, 6.3, 0.056, 0.06, 0.06, 1.05], "TAN20": [50, 160, 140, 20, 6.3, 0.053, 0.06, 0.06, 1.05], "TAN21": [50, 200, 180, 20, 6.3, 0.047, 0.045, 0.047, 1.05], "TAN22": [50, 224, 125, 25, 6.3, 0.043, 0.057, 0.057, 1.05], "TAN23": [50, 315, 125, 25, 6.3, 0.035, 0.05, 0.05, 1.05], "TAN24": [50, 250, 224, 26, 6.3, 0.035, 0.038, 0.038, 1.05], "TAN25": [50, 315, 280, 35, 6.3, 0.028, 0.03, 0.03, 1.05], "TAN26": [50, 355, 200, 25, 6.3, 0.03, 0.034, 0.034, 1.05], "TAN27": [60, 28, 28, 6.3, 6.3, 0.35, 0.29, 0.35, 1.6], "TAN28": [60, 56, 40, 16, 6.3, 0.16, 0.2, 0.2, 1.6], "TAN29": [60, 56, 56, 12.6, 6.3, 0.175, 0.145, 0.175, 1.6], "TAN30": [60, 80, 56, 24, 6.3, 0.1, 0.15, 0.15, 1.6], "TAN31": [60, 80, 80, 20, 6.3, 0.1, 0.1, 0.12, 1.6], "TAN32": [60, 125, 112, 13, 6.3, 0.087, 0.073, 0.087, 1.6], "TAN33": [60, 180, 112, 20, 6.3, 0.063, 0.065, 0.065, 1.6], "TAN34": [60, 160, 140, 20, 6.3, 0.065, 0.06, 0.065, 1.6], "TAN35": [60, 224, 125, 25, 6.3, 0.045, 0.065, 0.065, 1.6], "TAN36": [60, 200, 180, 20, 6.3, 0.05, 0.05, 0.05, 1.6], "TAN37": [60, 250, 224, 26, 6.3, 0.04, 0.04, 0.04, 1.6], "TAN38": [60, 315, 125, 25, 6.3, 0.043, 0.04, 0.043, 1.6], "TAN39": [60, 315, 280, 35, 6.3, 0.032, 0.032, 0.032, 1.6], "TAN40": [60, 355, 200, 25, 6.3, 0.029, 0.043, 0.043, 1.6], "TAN41": [78, 28, 28, 6.3, 6.3, 0.475, 0.375, 0.475, 1.9], "TAN42": [78, 56, 40, 16, 6.3, 0.21, 0.27, 0.27, 1.9], "TAN43": [78, 56, 56, 12.6, 6.3, 0.23, 0.2, 0.23, 1.9], "TAN44": [78, 80, 56, 24, 6.3, 0.14, 0.2, 0.2, 1.9], "TAN45": [78, 80, 80, 20, 6.3, 0.16, 0.14, 0.16, 1.9], "TAN46": [78, 125, 112, 13, 6.3, 0.118, 0.096, 0.118, 1.9], "TAN47": [78, 180, 112, 20, 6.3, 0.088, 0.083, 0.088, 1.9], "TAN48": [78, 160, 140, 20, 6.3, 0.084, 0.084, 0.084, 1.9], "TAN49": [78, 224, 125, 25, 6.3, 0.062, 0.085, 0.085, 1.9], "TAN50": [78, 200, 180, 20, 6.3, 0.065, 0.07, 0.07, 1.9], "TAN51": [78, 250, 224, 26, 6.3, 0.054, 0.054, 0.054, 1.9], "TAN52": [78, 315, 125, 25, 6.3, 0.043, 0.09, 0.09, 1.9], "TAN53": [78, 315, 280, 35, 6.3, 0.043, 0.043, 0.043, 1.9], "TAN54": [78, 355, 200, 25, 6.3, 0.035, 0.064, 0.064, 1.9], "TAN55": [100, 28, 28, 6.3, 6.3, 0.605, 0.485, 0.605, 2.45], "TAN56": [100, 56, 40, 16, 6.3, 0.29, 0.33, 0.33, 2.45], "TAN57": [100, 56, 56, 12.6, 6.3, 0.3, 0.25, 0.3, 2.45], "TAN58": [100, 80, 56, 24, 6.3, 0.195, 0.24, 0.24, 2.45], "TAN59": [100, 80, 80, 20, 6.3, 0.2, 0.18, 0.2, 2.45], "TAN60": [100, 125, 112, 13, 6.3, 0.15, 0.125, 0.15, 2.45], "TAN61": [100, 180, 112, 20, 6.3, 0.1, 0.125, 0.125, 2.45], "TAN62": [100, 160, 140, 20, 6.3, 0.11, 0.105, 0.105, 2.45], "TAN63": [100, 224, 125, 25, 6.3, 0.08, 0.11, 0.11, 2.45], "TAN64": [100, 200, 180, 20, 6.3, 0.083, 0.09, 0.09, 2.45], "TAN65": [100, 250, 224, 26, 6.3, 0.065, 0.073, 0.073, 2.45], "TAN66": [100, 315, 125, 25, 6.3, 0.055, 0.115, 0.115, 2.45], "TAN67": [100, 315, 280, 35, 6.3, 0.045, 0.065, 0.065, 2.45], "TAN68": [100, 355, 200, 25, 6.3, 0.053, 0.07, 0.07, 2.45], "TAN69": [122, 28, 28, 6.3, 6.3, 0.68, 0.11, 0.71, 2.8], "TAN70": [122, 56, 40, 16, 6.3, 0.3, 0.47, 0.47, 2.8], "TAN71": [122, 56, 56, 12.6, 6.3, 0.295, 0.39, 0.39, 2.8], "TAN72": [122, 80, 56, 24, 6.3, 0.21, 0.33, 0.33, 2.8], "TAN73": [122, 80, 80, 20, 6.3, 0.24, 0.24, 0.24, 2.8], "TAN74": [122, 125, 112, 13, 6.3, 0.18, 0.165, 0.18, 2.8], "TAN75": [122, 180, 112, 20, 6.3, 0.13, 0.15, 0.15, 2.8], "TAN76": [122, 160, 140, 20, 6.3, 0.13, 0.14, 0.14, 2.8], "TAN77": [122, 224, 125, 25, 6.3, 0.1, 0.13, 0.13, 2.8], "TAN78": [122, 200, 180, 20, 6.3, 0.105, 0.11, 0.11, 2.8], "TAN79": [122, 250, 224, 26, 6.3, 0.085, 0.088, 0.088, 2.8], "TAN80": [122, 315, 125, 25, 6.3, 0.07, 0.14, 0.14, 2.8], "TAN81": [122, 315, 280, 35, 6.3, 0.065, 0.072, 0.072, 2.8], "TAN82": [122, 355, 200, 25, 6.3, 0.065, 0.09, 0.09, 2.8], "TAN104": [153, 28, 28, 6.3, 6.3, 0.89, 0.9, 0.9, 3.3], "TAN105": [153, 56, 40, 16, 6.3, 0.47, 0.525, 0.525, 3.3], "TAN106": [153, 56, 56, 12.6, 6.3, 0.4, 0.49, 0.49, 3.3], "TAN107": [153, 80, 56, 24, 6.3, 0.29, 0.41, 0.41, 3.3], "TAN108": [153, 80, 80, 20, 6.3, 0.26, 0.35, 0.35, 3.3], "TAN109": [153, 125, 112, 13, 6.3, 0.23, 0.215, 0.23, 3.3], "TAN110": [153, 180, 112, 20, 6.3, 0.17, 0.19, 0.19, 3.3], "TAN111": [153, 160, 140, 20, 6.3, 0.17, 0.18, 0.18, 3.3], "TAN112": [153, 224, 125, 25, 6.3, 0.12, 0.19, 0.19, 3.3], "TAN113": [153, 200, 180, 20, 6.3, 0.14, 0.14, 0.14, 3.3], "TAN114": [153, 250, 224, 26, 6.3, 0.11, 0.115, 0.115, 3.3], "TAN115": [153, 315, 125, 25, 6.3, 0.087, 0.19, 0.19, 3.3], "TAN116": [153, 315, 280, 35, 6.3, 0.085, 0.092, 0.092, 3.3], "TAN117": [153, 355, 200, 25, 6.3, 0.08, 0.125, 0.125, 3.3], "TAN118": [190, 125, 112, 13, 6.3, 0.26, 0.28, 0.28, 4.35], "TAN119": [190, 180, 112, 20, 6.3, 0.21, 0.22, 0.22, 4.35], "TAN120": [190, 160, 140, 20, 6.3, 0.205, 0.218, 0.218, 4.35], "TAN121": [190, 224, 125, 25, 6.3, 0.175, 0.19, 0.19, 4.35], "TAN122": [190, 200, 180, 20, 6.3, 0.163, 0.175, 0.175, 4.35], "TAN123": [190, 250, 224, 26, 6.3, 0.13, 0.14, 0.14, 4.35], "TAN124": [190, 315, 125, 25, 6.3, 0.14, 0.155, 0.155, 4.35], "TAN125": [280, 125, 112, 13, 6.3, 0.42, 0.42, 0.42, 5], "TAN126": [280, 180, 112, 20, 6.3, 0.335, 0.37, 0.37, 5], "TAN127": [280, 160, 140, 20, 6.3, 0.335, 0.325, 0.335, 5], "TAN128": [280, 224, 125, 25, 6.3, 0.31, 0.24, 0.31, 5], "TAN129": [280, 200, 180, 20, 6.3, 0.27, 0.255, 0.27, 5], "TAN130": [280, 315, 280, 35, 6.3, 0.165, 0.18, 0.18, 5], "TAN131": [280, 250, 224, 25, 6.3, 0.21, 0.215, 0.215, 5], "TAN132": [280, 315, 125, 25, 6.3, 0.215, 0.255, 0.255, 5], "TAN133": [280, 355, 200, 25, 6.3, 0.16, 0.22, 0.22, 5], "TAN134": [440, 200, 180, 20, 6.3, 0.4, 0.4, 0.4, 10], "TAN135": [440, 250, 224, 26, 6.3, 0.32, 0.32, 0.32, 10], "TAN136": [440, 280, 315, 35, 6.3, 0.24, 0.265, 0.265, 10], "TAN137": [440, 315, 125, 25, 6.3, 0.4, 0.2, 0.4, 10], "TAN138": [440, 355, 200, 25, 6.3, 0.285, 0.25, 0.285, 10] },
+    TPP: { "TPP48": [14, 12.6, 12.6, 12.6, 12.6, 1.4, 1.4, 0.27], "TPP67": [26, 45, 45, 45, 45, 30, 30, 0.12], "TPP88": [14, 6.3, 6.3, 9, 9, 0.7, 1, 0.434], "TPP201": [1.6, 1.25, 1.25, 1.25, 1.25, 0.35, 0.35, 0.29], "TPP202": [1.6, 1.24, 1.24, 2.48, 2.48, 0.65, 0.65, 0.188], "TPP203": [1.6, 2.53, 2.53, 2.51, 2.51, 0.65, 0.65, 0.146], "TPP204": [1.6, 2.5, 2.5, 5, 5, 1.3, 1.3, 0.094], "TPP205": [1.6, 2.5, 2.5, 10, 10, 0.65, 0.65, 0.063], "TPP206": [1.6, 5, 5, 5, 5, 1.32, 1.32, 0.073], "TPP207": [1.6, 5, 5, 20, 20, 1.3, 1.3, 0.031], "TPP208": [1.6, 10, 10, 10, 10, 2.6, 2.6, 0.037], "TPP209": [1.6, 10, 10, 20, 20, 5, 5, 0.024], "TPP210": [3.25, 1.26, 1.26, 1.25, 1.25, 0.35, 0.35, 0.57], "TPP211": [3.25, 1.25, 1.25, 2.48, 2.48, 0.35, 0.35, 0.395], "TPP212": [3.25, 1.26, 1.26, 2.48, 2.48, 0.65, 0.65, 0.37], "TPP213": [3.25, 2.52, 2.52, 2.5, 2.5, 0.65, 0.6, 0.288], "TPP214": [3.25, 4, 4, 6.3, 6.3, 0.74, 0.73, 0.147], "TPP215": [3.25, 5, 5, 10, 10, 1.3, 1.3, 0.1], "TPP216": [3.25, 10, 10, 10, 10, 2.6, 2.6, 0.072], "TPP217": [3.25, 10, 10, 20, 20, 2.64, 2.64, 0.05], "TPP218": [3.25, 10, 10, 20, 20, 5, 5, 0.047], "TPP219": [5.5, 1.26, 1.26, 1.25, 1.25, 0.35, 0.35, 0.965], "TPP220": [5.5, 2.53, 2.52, 2.51, 2.5, 0.66, 0.66, 0.485], "TPP221": [5.5, 2.48, 2.47, 5, 5, 1.32, 1.32, 0.31], "TPP222": [5.5, 2.48, 2.48, 10, 10, 0.66, 0.67, 0.21], "TPP223": [5.5, 5, 5, 5, 5, 1.25, 1.25, 0.244], "TPP224": [5.5, 5, 5, 10, 10, 2.62, 2.61, 0.156], "TPP225": [5.5, 10, 10, 20, 20, 2.57, 2.57, 0.084], "TPP226": [5.5, 20, 20, 20, 20, 3.98, 3.96, 0.063], "TPP227": [9, 1.25, 1.25, 1.24, 1.24, 0.35, 0.35, 1.57], "TPP228": [9, 1.25, 1.25, 2.51, 2.5, 0.67, 0.67, 1.02], "TPP229": [9, 2.54, 2.54, 2.52, 2.52, 0.68, 0.67, 0.795], "TPP230": [9, 2.49, 2.48, 5, 5, 0.66, 0.66, 0.55], "TPP231": [9, 2.5, 2.5, 10, 10, 2.6, 2.6, 0.293], "TPP232": [9, 5.04, 5.04, 10, 10, 2.63, 2.63, 0.255], "TPP233": [9, 5, 5, 20, 20, 1.3, 1.3, 0.17], "TPP234": [9, 10, 10, 10, 10, 2.55, 2.55, 0.2], "TPP235": [9, 10, 10, 20, 20, 2.57, 2.57, 0.138], "TPP236": [9, 10, 10, 20, 20, 5, 5, 0.128], "TPP237": [14.5, 4.97, 4.97, 10, 10, 1.3, 1.29, 0.445], "TPP238": [9, 20, 20, 20, 20, 4, 4, 0.102], "TPP239": [14.5, 1.24, 1.24, 1.23, 1.23, 0.34, 0.34, 2.55], "TPP240": [14.5, 1.24, 1.24, 2.5, 2.49, 0.34, 0.34, 1.77], "TPP241": [14.5, 2.5, 2.5, 2.5, 2.5, 0.62, 0.62, 1.28], "TPP242": [14.5, 2.47, 2.46, 5, 4.96, 1.29, 1.28, 0.825], "TPP243": [14.5, 2.49, 2.46, 10, 10, 0.67, 0.68, 0.552], "TPP244": [14.5, 3.95, 3.95, 6.27, 6.27, 0.74, 0.73, 0.655], "TPP245": [14.5, 5.05, 5.05, 10, 10, 2.61, 2.61, 0.415], "TPP246": [14.5, 4.97, 4.97, 20, 20, 5.04, 5.04, 0.242], "TPP247": [14.5, 10, 9.98, 20, 20, 2.59, 2.58, 0.223], "TPP248": [14.5, 20, 20, 20, 20, 4, 4, 0.165], "TPP249": [22, 1.25, 1.25, 2.53, 2.51, 0.35, 0.35, 2.56], "TPP250": [22, 2.51, 2.5, 5.05, 5, 0.63, 0.63, 1.35], "TPP251": [22, 2.5, 2.5, 9.95, 10, 2.58, 2.58, 0.73], "TPP252": [22, 5.05, 5.05, 5.03, 5.03, 1.32, 1.32, 0.97], "TPP253": [22, 5.05, 5.02, 10, 10, 2.59, 2.58, 0.61], "TPP254": [31, 2.5, 2.5, 5, 5, 1.34, 1.34, 1.76], "TPP255": [31, 2.5, 2.5, 10, 10, 0.72, 0.72, 1.18], "TPP256": [31, 4, 4, 6.3, 6.3, 0.72, 0.72, 1.4], "TPP257": [31, 5, 5, 5, 5, 1.35, 1.35, 1.37], "TPP258": [31, 5, 5, 10, 10, 2.6, 2.6, 0.88], "TPP259": [31, 5, 5, 20, 20, 1.34, 1.34, 0.59], "TPP260": [31, 10, 10, 10, 10, 2.5, 2.5, 0.69], "TPP261": [31, 10, 10, 20, 20, 2.6, 2.6, 0.475], "TPP262": [31, 20, 20, 20, 20, 4.1, 4.1, 0.352], "TPP263": [57, 1.28, 1.27, 1.26, 1.26, 0.36, 0.36, 10], "TPP264": [57, 2.48, 2.47, 2.45, 2.45, 0.7, 0.7, 5.05], "TPP265": [57, 2.47, 2.45, 5, 4.97, 0.69, 0.69, 3.5], "TPP266": [57, 2.48, 2.48, 10, 10, 2.57, 2.57, 1.89], "TPP267": [57, 5, 4.98, 4.97, 4.95, 1.31, 1.31, 2.52], "TPP268": [57, 4.98, 4.94, 10, 9.85, 2.57, 2.55, 1.62], "TPP269": [57, 4.98, 4.98, 20, 20, 1.34, 1.34, 1.08], "TPP270": [57, 10, 10, 10, 10, 2.59, 2.58, 1.26], "TPP271": [57, 9.95, 10, 20, 20, 4.97, 4.95, 0.815], "TPP272": [72, 2.49, 2.48, 5, 5, 1.35, 1.35, 4.1], "TPP273": [72, 1.25, 1.25, 1.25, 1.25, 0.42, 0.42, 12], "TPP274": [72, 1.25, 1.25, 2.5, 2.5, 0.46, 0.46, 8.8], "TPP275": [72, 2.51, 2.51, 2.51, 2.5, 0.68, 0.68, 5.35], "TPP276": [72, 2.5, 2.5, 10, 10, 0.71, 0.71, 2.73], "TPP277": [72, 5, 5, 5, 5, 1.36, 1.35, 3.2], "TPP278": [72, 5, 5, 10, 10, 1.35, 1.35, 2.2], "TPP279": [72, 5, 5, 20, 20, 5, 5, 1.2], "TPP280": [72, 10, 10, 9.93, 9.93, 2.64, 2.64, 1.6], "TPP281": [72, 10, 10, 20, 20, 2.62, 2.62, 1.1], "TPP282": [72, 20, 20, 20, 20, 4, 4, 0.815], "TPP283": [90, 1.25, 1.25, 2.48, 2.48, 0.62, 0.62, 10.2], "TPP284": [90, 2.47, 2.46, 5, 4.98, 0.61, 0.61, 5.5], "TPP285": [90, 2.5, 2.5, 9.95, 9.95, 2.61, 2.61, 2.98], "TPP286": [90, 3.92, 3.91, 6.36, 6.34, 0.75, 0.75, 4.1], "TPP287": [90, 5, 5, 10, 10, 2.63, 2.63, 2.55], "TPP288": [90, 5, 5, 20, 20, 1.33, 1.32, 1.7], "TPP289": [90, 10, 10, 20, 20, 5, 5, 1.29], "TPP290": [110, 1.25, 1.25, 2.5, 2.5, 0.62, 0.62, 12.5], "TPP291": [110, 2.5, 2.5, 5, 5, 1.42, 1.42, 6.25], "TPP292": [110, 2.5, 2.5, 10, 10, 0.62, 0.62, 4.08], "TPP293": [110, 4.06, 4.06, 6.32, 6.32, 0.62, 0.62, 4.95], "TPP294": [110, 5, 5, 5, 5, 1.46, 1.46, 4.85], "TPP295": [110, 5, 5, 20, 20, 5, 5, 1.84], "TPP296": [110, 10, 10, 10, 10, 2.65, 2.65, 2.44], "TPP297": [110, 9.93, 9.93, 20, 20, 5.05, 5.05, 1.53], "TPP298": [135, 1.25, 1.25, 1.25, 1.25, 0.31, 0.31, 24], "TPP299": [135, 1.25, 1.25, 2.49, 2.49, 0.31, 0.31, 16.7], "TPP300": [135, 2.5, 2.5, 2.49, 2.49, 0.63, 0.63, 12], "TPP301": [135, 2.48, 2.48, 4.98, 4.98, 0.62, 0.62, 8.3], "TPP302": [135, 2.46, 2.46, 9.9, 9.9, 2.45, 2.45, 4.5], "TPP303": [135, 4.95, 4.95, 4.93, 4.93, 1.56, 1.56, 6], "TPP304": [135, 4.92, 4.92, 10, 10, 2.45, 2.45, 3.86], "TPP305": [135, 19.8, 19.8, 19.8, 19.8, 4, 4, 1.53], "TPP306": [135, 4.95, 4.95, 20, 20, 1.55, 1.55, 2.56], "TPP307": [135, 10, 10, 10, 10, 2.49, 2.49, 3], "TPP308": [135, 10, 10, 20, 20, 2.48, 2.48, 2.07], "TPP309": [160, 1.28, 1.28, 2.56, 2.56, 0.64, 0.64, 18.2], "TPP310": [160, 2.53, 2.53, 5.05, 5.05, 1.28, 1.28, 9.15], "TPP311": [160, 2.5, 2.5, 10, 10, 2.5, 2.5, 5.35], "TPP312": [160, 10.1, 10.1, 20.2, 20.2, 5.05, 5.05, 2.29], "TPP313": [160, 4.1, 4.1, 6.3, 6.3, 0.63, 0.63, 7.25], "TPP314": [160, 5, 5, 10, 10, 1.28, 1.28, 4.92], "TPP315": [160, 5.05, 5.05, 20.2, 20.2, 5.05, 5.05, 2.67], "TPP316": [200, 1.25, 1.25, 2.5, 2.5, 0.31, 0.31, 25.6], "TPP317": [200, 2.5, 2.5, 2.49, 2.49, 0.62, 0.62, 18.6], "TPP318": [200, 2.48, 2.48, 5, 5, 0.62, 0.62, 12.9], "TPP319": [200, 2.5, 2.5, 10, 10, 0.63, 0.63, 8], "TPP320": [200, 5, 5, 5, 5, 1.25, 1.25, 9.3], "TPP321": [200, 5, 5, 20, 20, 1.26, 1.26, 4], "TPP322": [200, 10, 10, 20, 20, 2.48, 2.48, 3.2], "TPP323": [200, 20, 20, 20, 20, 4.07, 4.07, 2.4] }
+  };
+  const SOV_TX_NAME = { TN: "ТН", TAN: "ТАН", TPP: "ТПП" };
+  // a model's family and windings: [{ pins: ["7", "8"] or ["9", "10", "11"] (tapped), v: [V to each tap], i }]
+  function sovTx(model) {
+    const fam = /^TAN/.test(model) ? "TAN" : /^TPP/.test(model) ? "TPP" : "TN", tab = SOV_TX[fam];
+    const key = tab[model] ? model : fam === "TN" ? "TN46" : Object.keys(tab)[0], d = tab[key], no = +key.replace(/\D+/, "");
+    const w = [], W = (pins, v, i) => w.push({ pins, v: [].concat(v), i });
+    if (fam === "TN") {
+      if (no <= 29) { W(["7", "8"], 6.3, d[1]); W(["9", "10", "11"], [5, 6.3], d[2]); if (no >= 12) W(["12", "13", "14"], [5, 6.3], d[3]); }
+      else { W(["7", "8"], 6.3, d[1]); W(["9", "10"], 6.3, d[2]); W(["11", "12", "13"], [5, 6.3], d[3]); W(["14", "15", "16"], [5, 6.3], d[4]); }
+    } else if (fam === "TAN") {
+      [["7", "8"], ["9", "10"], ["11", "12"], ["13", "14"], ["15", "16"], ["17", "18"], ["19", "21"], ["22", "24"]].forEach((p, k) => W(p, d[1 + (k >> 1)], d[5 + (k >> 1)]));
+    } else [["11", "12"], ["13", "14"], ["15", "16"], ["17", "18"], ["19", "20"], ["21", "22"]].forEach((p, k) => W(p, d[1 + k], d[7]));
+    const va = d[0], vp = 220, reg = 0.227 * Math.pow(va, -0.163), iex = 0.022 * Math.pow(va, 0.35) * 115 / vp;
+    w.forEach(x => { const vt = x.v[x.v.length - 1]; x.r = reg / 2 * vt / x.i; x.open = x.v.map(v => v * (1 + reg)); x.share = vt * x.i / va; });
+    return { id: key, fam, name: `${SOV_TX_NAME[fam]}${no}-127/220-50`, va, vp, reg, rp: reg / 2 * vp * vp / (va * (1 + reg) * (1 + reg)), lp: vp / (2 * Math.PI * 50 * iex), windings: w };
+  }
+  // the pins down the right side: each winding's terminals 20 apart, 20 between windings
+  function sovTxGeom(m) {
+    let y = 0; const pins = [];
+    m.windings.forEach(w => { w.pins.forEach((p, k) => pins.push({ id: p, y: y + 20 * k, w })); y += 20 * (w.pins.length - 1) + 20; });
+    const h = Math.max(60, y - 20), top = -Math.round(h / 40) * 20;
+    pins.forEach(p => { p.y += top; });
+    return { pins, top, bottom: top + h };
+  }
+  // a winding's rms current from the primary's and its own terminals' waves: the open voltage it would
+  // have (the primary's, stepped by the turns) less what it has, over its resistance and the primary's as
+  // it sees it when every winding carries the same share of its rating
+  function sovTxCurrent(m, w, p1, p2, a, b) {
+    if (!p1 || !p2 || !a || !b) return null;
+    const n = w.open[w.open.length - 1] / m.vp, rt = w.r + m.rp * n * n / w.share; let q = 0;   // the others loaded in step with it
+    for (let k = 0; k < p1.length; k++) { const i = ((p1[k] - p2[k]) * n - (a[k] - b[k])) / rt; q += i * i; }
+    return Math.sqrt(q / p1.length);
+  }
+
   // ---------------------------------------------------------------------------
   // Drawing sheet (IEC 61082-1: ISO 5457 frame with a reference grid, ISO 7200
   // title block). 4 drawing units per millimetre; landscape sheets.
@@ -1506,6 +1558,22 @@
     htx(ctx, c) {
       DRAW.opt_se(ctx);
       if (c && heaterTx(c.params.model, c.params.tap, c.params.wiring).ct) line(ctx, [12, 0, 40, 0]);
+    },
+    // a Soviet unified transformer: the 220 V primary on the left, every secondary down the right as its
+    // own coil (a tapped heater winding with its tap lead), its rated voltage beside it
+    sovtx(ctx, c) {
+      const m = sovTx(c ? c.params.model : "TN46"), g = sovTxGeom(m);
+      ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.arc(-12, -30 + 5 + i * 10, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      line(ctx, [-40, -30, -12, -30]); line(ctx, [-40, 30, -12, 30]);
+      line(ctx, [-2, Math.min(-32, g.top - 2), -2, Math.max(32, g.bottom + 2)]); line(ctx, [2, Math.min(-32, g.top - 2), 2, Math.max(32, g.bottom + 2)]);
+      ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+      m.windings.forEach(w => {
+        const ps = g.pins.filter(p => p.w === w), y1 = ps[0].y, y2 = ps[ps.length - 1].y, n = Math.max(2, Math.round((y2 - y1) / 10)), st = (y2 - y1) / n;
+        ctx.beginPath(); for (let i = 0; i < n; i++) ctx.arc(12, y1 + st / 2 + i * st, st / 2, Math.PI * 1.5, Math.PI / 2, true); ctx.stroke();
+        ps.forEach(p => line(ctx, [12, p.y, 40, p.y]));
+        ctx.fillStyle = ctx.strokeStyle; ctx.fillText(w.v.map(v => String(v)).join("/") + "V", 28, (y1 + y2) / 2);
+      });
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(-20, -24, 2, 0, Math.PI * 2); ctx.fill();
     },
     itx(ctx, c) {
       DRAW.opt_se(ctx);
@@ -2673,7 +2741,49 @@
     { id: "ll1660s", name: "Lundahl LL1660/10mA single-ended interstage 1:1.125 (Alt S)", ratio: 1.125, lp: 130, dcrp: 1110, dcrs: 1250, llk: 31e-3, cs: 100e-12, idc: 10e-3, ct: "no",
       src: "LL1660/10mA Alt S: 4 : 4.5, 130 H gapped for 10 mA, 25 Hz – 40 kHz ±1 dB from 14 kΩ, primaries 2 × 315 + 2 × 240 Ω in series, secondaries 2 × 625 Ω; leakage and capacitance typical (not on the datasheet)" },
     { id: "ll1660v", name: "Lundahl LL1660/10mA single-ended to push-pull grids 1:1.78 CT (Alt V)", ratio: 1.778, lp: 42, dcrp: 312, dcrs: 1110, llk: 22e-3, cs: 100e-12, idc: 18e-3, ct: "yes",
-      src: "LL1660/10mA Alt V: 2.25 : 2 + 2, 42 H gapped for 18 mA, 25 Hz – 30 kHz ±1 dB from 3.5 kΩ, primary the two 625 Ω sections in parallel, secondary 2 × 315 + 2 × 240 Ω; leakage and capacitance typical (not on the datasheet)" }
+      src: "LL1660/10mA Alt V: 2.25 : 2 + 2, 42 H gapped for 18 mA, 25 Hz – 30 kHz ±1 dB from 3.5 kΩ, primary the two 625 Ω sections in parallel, secondary 2 × 315 + 2 × 240 Ω; leakage and capacitance typical (not on the datasheet)" },
+    // Lundahl moving-coil step-ups (3.336.0), each connection its own kind. The datasheets give the turns, the copper
+    // resistances and the band; LL9206, LL9226 and LL1678 also the primary's no-load impedance at 50 Hz (its
+    // inductance). For the others the inductance is set by the printed −1 dB bass corner from the printed source
+    // (L = 1.965 R / 2πf), and for all the leakage resonates with a typical 50 pF secondary at twice the top.
+    { id: "ll1931s", name: "Lundahl LL1931 MC step-up 1:8 (amorphous, serial-serial)", ratio: 8, lp: 1.68, dcrp: 3.6, dcrs: 210, llk: 0.000198, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1931: 1+1 : 8+8, 1.8 Ω per primary, 105 Ω per secondary, 10 Hz – 100 kHz ±1 dB from 50 Ω (serial, secondaries open); inductance (from that 10 Hz corner), leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1931p", name: "Lundahl LL1931 MC step-up 1:16 (amorphous, parallel-serial)", ratio: 16, lp: 0.419, dcrp: 0.9, dcrs: 210, llk: 4.95e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1931 parallel-serial: primaries in parallel (0.9 Ω), secondaries in series (210 Ω); inductance a quarter of the serial connection's; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1933s", name: "Lundahl LL1933 MC step-up 1:8 (nickel core, serial-serial)", ratio: 8, lp: 2.07, dcrp: 3, dcrs: 170, llk: 0.000198, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1933: 1+1 : 8+8, 1.5 Ω per primary, 85 Ω per secondary, 8 Hz – 100 kHz ±1 dB from 50 Ω (serial); inductance (from the 8 Hz corner), leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1933p", name: "Lundahl LL1933 MC step-up 1:16 (nickel core, parallel-serial)", ratio: 16, lp: 0.518, dcrp: 0.75, dcrs: 170, llk: 4.95e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1933 parallel-serial: 0.75 Ω : 170 Ω; inductance a quarter of the serial connection's; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1941s", name: "Lundahl LL1941 MC step-up 1:16 (amorphous, serial-serial)", ratio: 16, lp: 0.363, dcrp: 1.6, dcrs: 210, llk: 4.95e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1941: 1+1 : 16+16, 0.8 Ω per primary, 105 Ω per secondary, 10 Hz – 100 kHz ±1 dB from 10 Ω (serial); inductance (from the 10 Hz corner), leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1941p", name: "Lundahl LL1941 MC step-up 1:32 (amorphous, parallel-serial)", ratio: 32, lp: 0.0907, dcrp: 0.4, dcrs: 210, llk: 1.24e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1941 parallel-serial: 0.4 Ω : 210 Ω; inductance a quarter of the serial connection's; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1943s", name: "Lundahl LL1943 MC step-up 1:16 (nickel core, serial-serial)", ratio: 16, lp: 0.453, dcrp: 1.6, dcrs: 170, llk: 4.95e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1943: 1+1 : 16+16, 0.8 Ω per primary, 85 Ω per secondary, 8 Hz – 100 kHz ±1 dB from 10 Ω (serial); inductance (from the 8 Hz corner), leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1943p", name: "Lundahl LL1943 MC step-up 1:32 (nickel core, parallel-serial)", ratio: 32, lp: 0.113, dcrp: 0.4, dcrs: 170, llk: 1.24e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1943 parallel-serial: 0.4 Ω : 170 Ω; inductance a quarter of the serial connection's; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9206a", name: "Lundahl LL9206 MC step-up 1:5 (alt A, 400 Ω cartridge)", ratio: 5, lp: 25.5, dcrp: 40, dcrs: 790, llk: 0.00203, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9206 alt A: 1+1+1+1 : 10+10 connected 1:5, 40 Ω / 790 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here all of it); 10 Hz – 90 kHz ±1.5 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9206c", name: "Lundahl LL9206 MC step-up 1:10 (alt C, 100 Ω cartridge)", ratio: 10, lp: 6.37, dcrp: 10, dcrs: 790, llk: 0.000507, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9206 alt C: 1+1+1+1 : 10+10 connected 1:10, 10 Ω / 790 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here 1/4 of it); 10 Hz – 90 kHz ±1.5 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9206e", name: "Lundahl LL9206 MC step-up 1:20 (alt E, 25 Ω cartridge)", ratio: 20, lp: 1.59, dcrp: 2.5, dcrs: 790, llk: 0.000127, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9206 alt E: 1+1+1+1 : 10+10 connected 1:20, 2.5 Ω / 790 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here 1/16 of it); 10 Hz – 90 kHz ±1.5 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9226a", name: "Lundahl LL9226 MC step-up 1:5 (alt A, cartridge < 100 Ω)", ratio: 5, lp: 9.55, dcrp: 20, dcrs: 260, llk: 0.00203, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9226 alt A: 1+1+1+1 : 10+10 connected 1:5, 20 Ω / 260 Ω; primary no-load impedance 3 kΩ at 50 Hz all in series (9.5 H, here all of it); 10 Hz – 50 kHz ±1 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9226c", name: "Lundahl LL9226 MC step-up 1:10 (alt C, cartridge < 50 Ω)", ratio: 10, lp: 2.39, dcrp: 5, dcrs: 260, llk: 0.000507, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9226 alt C: 1+1+1+1 : 10+10 connected 1:10, 5 Ω / 260 Ω; primary no-load impedance 3 kΩ at 50 Hz all in series (9.5 H, here 1/4 of it); 10 Hz – 50 kHz ±1 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll9226e", name: "Lundahl LL9226 MC step-up 1:20 (alt E, cartridge < 25 Ω)", ratio: 20, lp: 0.597, dcrp: 1, dcrs: 260, llk: 0.000127, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL9226 alt E: 1+1+1+1 : 10+10 connected 1:20, 1 Ω / 260 Ω; primary no-load impedance 3 kΩ at 50 Hz all in series (9.5 H, here 1/16 of it); 10 Hz – 50 kHz ±1 dB from 50 Ω into 100 kΩ; leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1678a", name: "Lundahl LL1678 MC step-up 1:8 (alt A, 150 Ω cartridge)", ratio: 8, lp: 25.5, dcrp: 18, dcrs: 750, llk: 0.000792, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1678 alt A: 1+1+1+1 : 16+16 connected 1:8, 18 Ω / 750 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here all of it); leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1678c", name: "Lundahl LL1678 MC step-up 1:16 (alt C, 25 Ω cartridge)", ratio: 16, lp: 6.37, dcrp: 4.5, dcrs: 790, llk: 0.000198, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1678 alt C: 1+1+1+1 : 16+16 connected 1:16, 4.5 Ω / 790 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here 1/4 of it); leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1678e", name: "Lundahl LL1678 MC step-up 1:32 (alt E, 10 Ω cartridge)", ratio: 32, lp: 1.59, dcrp: 1.1, dcrs: 790, llk: 4.95e-5, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1678 alt E: 1+1+1+1 : 16+16 connected 1:32, 1.1 Ω / 790 Ω; primary no-load impedance 8 kΩ at 50 Hz all in series (25.5 H, here 1/16 of it); leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1961s", name: "Lundahl LL1961 MC step-up 1:3.2 (serial-serial)", ratio: 3.2, lp: 0.323, dcrp: 2.4, dcrs: 12.8, llk: 0.00124, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1961: 1+1 : 3.2+3.2, 1.2 Ω per primary, 6.4 Ω per secondary, −1 dB at 12 Hz (source not stated: 10 Ω taken); inductance from that corner, leakage and capacitance typical (not on the datasheet)" },
+    { id: "ll1961p", name: "Lundahl LL1961 MC step-up 1:6.4 (parallel-serial)", ratio: 6.4, lp: 0.0808, dcrp: 0.6, dcrs: 12.8, llk: 0.000309, cs: 5e-11, idc: 0, ct: "no",
+      src: "LL1961 parallel-serial: 0.6 Ω : 12.8 Ω; inductance a quarter of the serial connection's; leakage and capacitance typical (not on the datasheet)" }
   ];
   const ITX_KEYS = ["ratio", "lp", "dcrp", "dcrs", "llk", "cs", "idc", "ct"];
   const ITX_FIELD_NAMES = { ratio: "turns ratio", lp: "primary inductance", dcrp: "primary DCR", dcrs: "secondary DCR", llk: "leakage", cs: "winding capacitance", idc: "DC rating", ct: "centre tap" };
@@ -4661,6 +4771,48 @@
         out.push({ id: c.id, kind: "XFMR", nodes: [], lp: h.lp, k: 0.999, primaryTurns: h.vp, windings: [{ a: pa, b: net("P2"), turns: h.vp }, ...sec] });
       }
     },
+    sovtx: {
+      // a Soviet unified mains transformer (ТН, ТАН, ТПП): the primary on the left, as wired for 220 V
+      // mains; every secondary down the right with the part's own terminal numbers
+      name: "Soviet mains transformer (ТН / ТАН / ТПП)", prefix: "T", group: "Transformers",
+      bbox: c => { const g = sovTxGeom(sovTx(c ? c.params.model : "TN46")); return [-40, Math.min(-34, g.top - 4), 40, Math.max(34, g.bottom + 4)]; },
+      defaults: { model: "TN46" },
+      pins: c => [{ id: "P1", x: -40, y: -30, name: "primary" }, { id: "P2", x: -40, y: 30, name: "primary" },
+        ...sovTxGeom(sovTx(c.params.model)).pins.map(p => ({ id: p.id, x: 40, y: p.y, name: `terminal ${p.id} (${p.w.pins.join("-")}, ${p.w.v.join(" / ")} V)` }))],
+      value: c => sovTx(c.params.model).name.replace(/-127\/220-50$/, ""),
+      fields: [
+        { key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(SOV_TX).flatMap(([fam, tab]) => Object.keys(tab).map(k => {
+          const m = sovTx(k), v = [...new Set(m.windings.map(w => w.v.join("/")))];
+          return [k, `${m.name.replace(/-127\/220-50$/, "")} · ${m.va} W · ${v.join(", ")} V`];
+        })) }
+      ],
+      info: c => {
+        const m = sovTx(c.params.model), list = m.windings.map(w => `${w.pins.join("-")} ${w.v.join(" / ")} V ${w.i} A`).join(", ");
+        return `${m.name}, ${m.va} W, primary wired for 220 V (the 127 V connection is not modelled): ${list}. Voltages are at the rated load of every winding. ` +
+          `The catalogue gives no resistances or no-load voltages: ${Math.round(m.reg * 100)} % regulation is estimated by size (as the Hammond heater transformers), ` +
+          `winding resistances follow from it (primary ${fmtEng(m.rp, "Ω")}), magnetizing ${fmtEng(m.lp, "H")} (estimated). Chassis mount, solder tags. Wire an AC mains source to the primary.` +
+          (m.fam === "TAN" ? " The 6.3 V windings' taps (20, 23) are not drawn." : "");
+      },
+      partNo: c => sovTx(c.params.model).name,
+      build: (c, net, alloc, out) => {
+        const m = sovTx(c.params.model), pa = alloc();
+        out.push({ id: c.id + "#rp", kind: "R", nodes: [net("P1"), pa], r: Math.max(m.rp, 1e-3) });
+        const windings = [{ a: pa, b: net("P2"), turns: m.vp }];
+        m.windings.forEach((w, k) => {
+          const vt = w.v[w.v.length - 1], a = alloc(), b = alloc();
+          if (w.pins.length === 2) {
+            out.push({ id: c.id + "#r" + k + "a", kind: "R", nodes: [net(w.pins[0]), a], r: Math.max(w.r / 2, 1e-4) });
+            out.push({ id: c.id + "#r" + k + "b", kind: "R", nodes: [b, net(w.pins[1])], r: Math.max(w.r / 2, 1e-4) });
+            windings.push({ a, b, turns: w.open[0] });
+          } else {   // tapped: first terminal to the tap carries v[0], the tap to the last the rest
+            out.push({ id: c.id + "#r" + k + "a", kind: "R", nodes: [net(w.pins[0]), a], r: Math.max(w.r * w.v[0] / vt, 1e-4) });
+            out.push({ id: c.id + "#r" + k + "b", kind: "R", nodes: [b, net(w.pins[2])], r: Math.max(w.r * (vt - w.v[0]) / vt, 1e-4) });
+            windings.push({ a, b: net(w.pins[1]), turns: w.open[0] }, { a: net(w.pins[1]), b, turns: w.open[1] - w.open[0] });
+          }
+        });
+        out.push({ id: c.id, kind: "XFMR", nodes: [], lp: m.lp, k: 0.999, primaryTurns: m.vp, windings });
+      }
+    },
     mains: {
       name: "AC mains", prefix: "G", group: "Sources", bbox: [-16, -30, 16, 30],
       defaults: { vrms: 230, freq: "50", rs: 0.5 },
@@ -6488,7 +6640,7 @@
       ["itx", null, "Interstage 1:1"], ["itx", itxPreset("is12ct"), "Interstage 1:2 CT (to push-pull)"], ["itx", itxPreset("mic10"), "Input, microphone 1:10"], ["itx", itxPreset("mc10"), "Input, moving-coil step-up"],
       { sub: "Manufactured: Hammond catalog" },
       ["opt_cat", null, "Output 125SE"], ["ptx_cat", null, "Power 300"], ["ptx_cat", { model: "291KX" }, "Power 291KX, guitar amp"], ["ptx_cat", { model: "AS-1T250", tap: "240" }, "Power Antek AS-1T250, toroidal"], ["itx", itxPreset("ll1660v"), "Interstage LL1660 (Lundahl), SE to PP"], ["itx", itxPreset("ll1538"), "Mic input LL1538 (Lundahl)"],
-      ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"]] },
+      ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"], ["sovtx", null, "Heater ТН46 (USSR), 4 × 6.3 V"], ["sovtx", { model: "TAN28" }, "Anode-heater ТАН28 (USSR)"], ["sovtx", { model: "TPP259" }, "Low-voltage ТПП259 (USSR)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"],
@@ -6892,6 +7044,18 @@
         let t = R.kv("Primary (rms)", fmtEng(vp, "V", 3), vp !== null && vp > 1.1 * h.vp ? "bad" : "") + R.kv("Secondary (rms)", fmtEng(vs, "V", 3) + ` · rated ${h.vs} V`, vs !== null && vs > 1.08 * h.vs && is !== null && is > 0.5 * h.ia ? "warn" : "");
         if (is !== null) t += R.kv("Secondary current (rms)", `${fmtEng(is, "A", 3)} · ${Math.round(is / h.ia * 100)}% of ${h.ia} A`, is > h.ia ? "bad" : is > 0.9 * h.ia ? "warn" : "");
         if (vp !== null && vp > 1.1 * h.vp) t += R.note(`The primary is rated ${h.vp} V: ${fmtEng(vp, "V", 3)} overloads it (it saturates and burns).`, "warn");
+        return t;
+      }
+    },
+    sovtx: {
+      readout: (c, R) => {
+        const m = sovTx(c.params.model), vp = R.vRms("P1", "P2"), p1 = R.wave("P1"), p2 = R.wave("P2");
+        let t = R.kv("Primary (rms)", fmtEng(vp, "V", 3) + " · rated 220 V", vp !== null && vp > 1.1 * m.vp ? "bad" : "");
+        m.windings.forEach(w => {
+          const a = w.pins[0], b = w.pins[w.pins.length - 1], v = R.vRms(a, b), vt = w.v[w.v.length - 1], i = sovTxCurrent(m, w, p1, p2, R.wave(a), R.wave(b));
+          t += R.kv(`${a}-${b} (rms)`, `${fmtEng(v, "V", 3)} · rated ${vt} V` + (i !== null ? ` · ${fmtEng(i, "A", 2)}, ${Math.round(i / w.i * 100)}% of ${w.i} A` : ""), i !== null && i > w.i * 1.02 ? "bad" : i !== null && i > 0.9 * w.i ? "warn" : "");
+        });
+        if (vp !== null && vp > 1.1 * m.vp) t += R.note(`The primary is wired for 220 V: ${fmtEng(vp, "V", 3)} overloads it (it saturates and burns).`, "warn");
         return t;
       }
     },
@@ -7303,5 +7467,5 @@
     const info = LIB[k].info, fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
     LIB[k].info = c => { const t = info(c), j = junctionData(c); return j ? `${String(t).trim()} Junction for the board's thermal map: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C${j.src ? ` (${j.src})` : " (as typed)"}.` : t; };
   });
-  root.CadLib = { CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
