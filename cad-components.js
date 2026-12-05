@@ -2063,7 +2063,32 @@
     "ECX10N20": { pol: 1, vto: 0.05, kp: 0.32, lambda: 0.01, cgs: 500 * pf, cgd: 10 * pf, v: 200, i: 8, p: 125, pkg: "TO-247", use: "lateral power output (Exicon)" },
     "IRFP9240": { pol: -1, vto: -3.55, kp: 3.65, lambda: 0.003, cgs: 1120 * pf, cgd: 81 * pf, v: 200, i: 12, p: 150, pkg: "TO-247", use: "power output" },
     "2SJ162": { pol: -1, vto: -0.05, kp: 0.32, lambda: 0.01, cgs: 860 * pf, cgd: 40 * pf, v: 160, i: 7, p: 100, pkg: "TO-3P", use: "lateral power output (Hitachi)" },
-    "ECX10P20": { pol: -1, vto: -0.05, kp: 0.32, lambda: 0.01, cgs: 700 * pf, cgd: 10 * pf, v: 200, i: 8, p: 125, pkg: "TO-247", use: "lateral power output (Exicon)" }
+    "ECX10P20": { pol: -1, vto: -0.05, kp: 0.32, lambda: 0.01, cgs: 700 * pf, cgd: 10 * pf, v: 200, i: 8, p: 125, pkg: "TO-247", use: "lateral power output (Exicon)" },
+    // 3.334.0: fitted to the makers' typical transfer curves (25 °C) within 0.25 V; the square law runs
+    // high at large currents for the low-voltage AO3400 / IRLZ44 (their rDS(on) comes out low)
+    "IRF530": { pol: 1, vto: 3.67, kp: 2.81, lambda: 0.005, cgs: 610 * pf, cgd: 60 * pf, v: 100, i: 14, p: 88, pkg: "TO-220", use: "power output, switch (Vishay)" },
+    "IRF9530": { pol: -1, vto: -2.97, kp: 2.24, lambda: 0.005, cgs: 767 * pf, cgd: 93 * pf, v: 100, i: 12, p: 88, pkg: "TO-220", use: "power output, IRF530 complement (Vishay)" },
+    "IRF610": { pol: 1, vto: 3.94, kp: 0.585, lambda: 0.002, cgs: 125 * pf, cgd: 15 * pf, v: 200, i: 3.3, p: 36, pkg: "TO-220", use: "200 V follower, CCS, regulator (Vishay)" },
+    "IRF740": { pol: 1, vto: 3.99, kp: 4.63, lambda: 0.002, cgs: 1280 * pf, cgd: 120 * pf, v: 400, i: 10, p: 125, pkg: "TO-220", use: "400 V regulator, SE output, follower (Vishay)" },
+    "IRF830": { pol: 1, vto: 4.04, kp: 2.11, lambda: 0.002, cgs: 542 * pf, cgd: 68 * pf, v: 500, i: 4.5, p: 74, pkg: "TO-220", use: "500 V regulator, mu-follower, CCS (Vishay)" },
+    "IRFBC40": { pol: 1, vto: 3.92, kp: 5, lambda: 0.002, cgs: 1270 * pf, cgd: 30 * pf, v: 600, i: 6.2, p: 125, pkg: "TO-220", use: "600 V regulator, follower (Vishay)" },
+    "IRFBE30": { pol: 1, vto: 4.16, kp: 2.56, lambda: 0.002, cgs: 1110 * pf, cgd: 190 * pf, v: 800, i: 4.1, p: 125, pkg: "TO-220", use: "800 V regulator, follower (Vishay)" },
+    "IRFZ44": { pol: 1, vto: 3.1, kp: 10.4, lambda: 0.005, cgs: 1730 * pf, cgd: 170 * pf, v: 60, i: 50, p: 150, pkg: "TO-220", use: "low-voltage switch, heater regulator (Vishay)" },
+    "IRLZ44": { pol: 1, vto: 1.85, kp: 28.7, lambda: 0.005, cgs: 3100 * pf, cgd: 200 * pf, v: 60, i: 50, p: 150, pkg: "TO-220", use: "logic-level switch, 5 V gate drive (Vishay)" },
+    "IRFP140": { pol: 1, vto: 3.12, kp: 5.85, lambda: 0.005, cgs: 1590 * pf, cgd: 110 * pf, v: 100, i: 31, p: 180, pkg: "TO-247", use: "power output (Vishay)" },
+    "IRFP9140": { pol: -1, vto: -2.98, kp: 3.91, lambda: 0.005, cgs: 1260 * pf, cgd: 140 * pf, v: 100, i: 21, p: 180, pkg: "TO-247", use: "power output, IRFP140 complement (Vishay)" },
+    "STP5NK100Z": { pol: 1, vto: 4.77, kp: 6.1, lambda: 0.002, cgs: 1132.7 * pf, cgd: 21.3 * pf, v: 1000, i: 3.5, p: 125, pkg: "TO-220", use: "1000 V regulator, CCS, follower (ST)" },
+    "STF3N80K5": { pol: 1, vto: 5.11, kp: 0.455, lambda: 0.002, cgs: 129.4 * pf, cgd: 0.6 * pf, v: 800, i: 2.5, p: 20, pkg: "TO-220F", use: "800 V, very low Crss: mu-follower, CCS (ST)" },
+    "AO3400": { pol: 1, vto: 1.4, kp: 86.8, lambda: 0.005, cgs: 580 * pf, cgd: 50 * pf, v: 30, i: 5.8, p: 1.4, pkg: "SOT-23", use: "logic-level switch, SMD (Alpha & Omega)" },
+    "BSS138": { pol: 1, vto: 1.46, kp: 0.979, lambda: 0.005, cgs: 21 * pf, cgd: 6 * pf, v: 50, i: 0.22, p: 0.36, pkg: "SOT-23", use: "logic-level small switch, level shifter, SMD (onsemi)" },
+    "C2M0280120D": { pol: 1, vto: 5.12, kp: 0.411, lambda: 0.002, cgs: 263 * pf, cgd: 4 * pf, v: 1200, i: 10, p: 69.4, pkg: "TO-247", use: "SiC 1200 V, HV regulator / follower (Wolfspeed)" },
+    "2SK3878": { pol: 1, vto: 3.88, kp: 6.91, lambda: 0.002, cgs: 2155 * pf, cgd: 45 * pf, v: 900, i: 9, p: 150, pkg: "TO-3P", use: "900 V regulator, follower (Toshiba)" },
+    // USSR (rudatasheet.ru tables): КП707В1 takes the curve of its listed analogue IRFBE30, the others the
+    // middle of the threshold range and a gain that meets the table's S; Ciss, Crss the tables' maxima
+    "KP501A": { pol: 1, vto: 2, kp: 0.1, lambda: 0.002, cgs: 9 * pf, cgd: 1 * pf, v: 240, i: 0.18, p: 0.5, pkg: "TO-92", use: "КП501А (USSR), 240 V small switch, KT-26 (ZVN2120)" },
+    "KP505A": { pol: 1, vto: 1.4, kp: 0.5, lambda: 0.005, cgs: 250 * pf, cgd: 30 * pf, v: 50, i: 1.4, p: 1, pkg: "TO-92", use: "КП505А (USSR), logic-level switch, KT-26 (BSS295; capacitances estimated)" },
+    "KP707V1": { pol: 1, vto: 4.16, kp: 2.56, lambda: 0.002, cgs: 2505 * pf, cgd: 95 * pf, v: 800, i: 3, p: 55, pkg: "TO-220", use: "КП707В1 (USSR), 800 V regulator, follower (IRFBE30)" },
+    "KP809A1": { pol: 1, vto: 3.25, kp: 3, lambda: 0.002, cgs: 2780 * pf, cgd: 220 * pf, v: 400, i: 9.6, p: 50, pkg: "TO-3P", use: "КП809А1 (USSR), 400 V power, TO-218 (BUZ323)" }
   };
   // zener: breakdown bv (V) at the test current izt (A), dynamic resistance zzt (Ω), power p (W):
   // the 1 W 1N47xxA series and some 5 W 1N53xxB
@@ -2483,7 +2508,30 @@
     "2SK30A": { pol: 1, vto: -2.0, beta: 0.5e-3, lambda: 5e-3, is: 1e-13, cgs: 5.6 * pf, cgd: 2.6 * pf, v: 50, i: 0.01, p: 0.1, pkg: "TO-92", use: "general audio, Y (IDSS 1.2–3 mA)" },
     "J175": { pol: -1, vto: 4.0, beta: 1.5e-3, lambda: 4e-3, is: 2e-13, cgs: 15 * pf, cgd: 5.5 * pf, v: 30, i: 0.05, p: 0.35, pkg: "TO-92", use: "P-channel switch, current source (IDSS 7–60 mA)" },
     "2N5460": { pol: -1, vto: 1.8, beta: 0.75e-3, lambda: 3e-3, is: 1.5e-13, cgs: 4 * pf, cgd: 1 * pf, v: 40, i: 0.01, p: 0.31, pkg: "TO-92", use: "P-channel general purpose (IDSS 1–5 mA)" },
-    "2SJ74": { pol: -1, vto: 0.82, beta: 13.4e-3, lambda: 2e-3, is: 1e-12, cgs: 73 * pf, cgd: 32 * pf, v: 25, i: 0.01, p: 0.4, pkg: "TO-92", use: "low-noise, 2SK170 complement, BL (IDSS 6–12 mA)" }
+    "2SJ74": { pol: -1, vto: 0.82, beta: 13.4e-3, lambda: 2e-3, is: 1e-12, cgs: 73 * pf, cgd: 32 * pf, v: 25, i: 0.01, p: 0.4, pkg: "TO-92", use: "low-noise, 2SK170 complement, BL (IDSS 6–12 mA)" },
+    // 3.334.0: onsemi 2N5458, J111 / J112 (rDS(on) ≤ 30 / 50 Ω: IDSS high enough for it), BF245A/B/C (by
+    // their VGS at 200 µA), BF256B (process 50, BF245's capacitances); Central 2N3819
+    "2N5458": { pol: 1, vto: -3.5, beta: 0.49e-3, lambda: 2.3e-3, is: 1.8e-13, cgs: 3 * pf, cgd: 1.5 * pf, v: 25, i: 0.01, p: 0.31, pkg: "TO-92", use: "general audio, buffer (IDSS 2–9 mA)" },
+    "J111": { pol: 1, vto: -6, beta: 3.3e-3, lambda: 4e-3, is: 2e-13, cgs: 5 * pf, cgd: 5 * pf, v: 35, i: 0.05, p: 0.35, pkg: "TO-92", use: "switch, mute, chopper (IDSS ≥ 20 mA, rDS(on) ≤ 30 Ω)" },
+    "J112": { pol: 1, vto: -2.5, beta: 6.4e-3, lambda: 4e-3, is: 2e-13, cgs: 5 * pf, cgd: 5 * pf, v: 35, i: 0.05, p: 0.35, pkg: "TO-92", use: "switch, mute, chopper (IDSS ≥ 5 mA, rDS(on) ≤ 50 Ω)" },
+    "BF245A": { pol: 1, vto: -1.7, beta: 1.38e-3, lambda: 3e-3, is: 2e-13, cgs: 2.3 * pf, cgd: 0.7 * pf, v: 30, i: 0.01, p: 0.35, pkg: "TO-92", use: "VHF, buffer, A grade (IDSS 2–6.5 mA)" },
+    "BF245B": { pol: 1, vto: -3.1, beta: 1.04e-3, lambda: 3e-3, is: 2e-13, cgs: 2.3 * pf, cgd: 0.7 * pf, v: 30, i: 0.01, p: 0.35, pkg: "TO-92", use: "VHF, buffer, B grade (IDSS 6–15 mA)" },
+    "BF245C": { pol: 1, vto: -5.9, beta: 0.52e-3, lambda: 3e-3, is: 2e-13, cgs: 2.3 * pf, cgd: 0.7 * pf, v: 30, i: 0.01, p: 0.35, pkg: "TO-92", use: "VHF, buffer, C grade (IDSS 12–25 mA)" },
+    "BF256B": { pol: 1, vto: -3, beta: 1.06e-3, lambda: 3e-3, is: 2e-13, cgs: 2.3 * pf, cgd: 0.7 * pf, v: 30, i: 0.01, p: 0.35, pkg: "TO-92", use: "VHF, buffer (IDSS 6–13 mA)" },
+    "2N3819": { pol: 1, vto: -3.5, beta: 0.82e-3, lambda: 4e-3, is: 2e-13, cgs: 4 * pf, cgd: 4 * pf, v: 25, i: 0.01, p: 0.36, pkg: "TO-92", use: "general purpose, RF (IDSS 2–20 mA)" },
+    // USSR (rudatasheet.ru reference tables): pinch-off in the middle of the grade's range, IDSS = S·|vto|/2
+    // from the middle of its transconductance S, inside the IDSS limits; Ciss, Crss the maxima;
+    // v the gate-source maximum (КП103: drain-source), i the drain current
+    "KP303V": { pol: 1, vto: -2.5, beta: 0.7e-3, lambda: 3e-3, is: 2e-13, cgs: 4 * pf, cgd: 2 * pf, v: 30, i: 0.02, p: 0.2, pkg: "TO-18", use: "КП303В (USSR), low-noise input (IDSS ≤ 5 mA)" },
+    "KP303E": { pol: 1, vto: -4, beta: 0.75e-3, lambda: 3e-3, is: 2e-13, cgs: 4 * pf, cgd: 2 * pf, v: 30, i: 0.02, p: 0.2, pkg: "TO-18", use: "КП303Е (USSR), RF, buffer (IDSS ≤ 20 mA)" },
+    "KP302A": { pol: 1, vto: -3, beta: 1.42e-3, lambda: 3e-3, is: 3e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.024, p: 0.3, pkg: "TO-18", use: "КП302А (USSR), wideband, low-noise (IDSS ≤ 24 mA)" },
+    "KP302B": { pol: 1, vto: -4.5, beta: 1.17e-3, lambda: 3e-3, is: 3e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.043, p: 0.3, pkg: "TO-18", use: "КП302Б (USSR), switch, current source (IDSS ≤ 43 mA, rси ≤ 150 Ω)" },
+    "KP307B": { pol: 1, vto: -2.5, beta: 1.5e-3, lambda: 3e-3, is: 2e-13, cgs: 3.5 * pf, cgd: 1.5 * pf, v: 27, i: 0.025, p: 0.25, pkg: "TO-18", use: "КП307Б (USSR), low-noise input (IDSS ≤ 15 mA)" },
+    "KP307D": { pol: 1, vto: -3.5, beta: 1.29e-3, lambda: 3e-3, is: 2e-13, cgs: 3.5 * pf, cgd: 1.5 * pf, v: 27, i: 0.025, p: 0.25, pkg: "TO-18", use: "КП307Д (USSR), VHF, buffer (IDSS 8–24 mA)" },
+    "KP307E": { pol: 1, vto: -1.2, beta: 2.08e-3, lambda: 3e-3, is: 2e-13, cgs: 3.5 * pf, cgd: 1.5 * pf, v: 27, i: 0.025, p: 0.25, pkg: "TO-18", use: "КП307Е (USSR), low-noise input (IDSS ≤ 5 mA)" },
+    "KP103ZH": { pol: -1, vto: 1.2, beta: 0.63e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.004, p: 0.012, pkg: "TO-18", use: "КП103Ж (USSR), P-channel low-noise (IDSS 0.35–3.8 mA)" },
+    "KP103L": { pol: -1, vto: 3.5, beta: 0.37e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 12, i: 0.007, p: 0.066, pkg: "TO-18", use: "КП103Л (USSR), P-channel low-noise (IDSS 1.8–6.6 mA)" },
+    "KP103M": { pol: -1, vto: 4.5, beta: 0.32e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.012, p: 0.12, pkg: "TO-18", use: "КП103М (USSR), P-channel low-noise (IDSS 3–12 mA)" }
   };
   // Three-terminal regulators (Semi.reg): adj (LM317 family: vref between OUT and ADJ, iadj out of
   // ADJ, iq the minimum load, which flows to OUT) or fixed (78xx: vref = the output, iq to GND);

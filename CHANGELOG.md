@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.334.0] - 2026-12-05
+
+### Added
+- **21 MOSFETs**: IRF530 / IRF9530, IRF610, IRF740, IRF830, IRFBC40, IRFBE30, IRFZ44, IRLZ44, IRFP140 / IRFP9140,
+  STP5NK100Z, STF3N80K5, C2M0280120D (SiC), 2SK3878, AO3400 and BSS138 (SOT-23 only), each fitted to its maker's
+  typical transfer curve within 0.25 V; Soviet КП501А, КП505А, КП707В1, КП809А1 from the reference tables
+  (threshold, S, rDS(on) checked in tests).
+- **18 JFETs**: 2N5458, J111, J112, BF245A / BF245B / BF245C, BF256B, 2N3819; Soviet КП303В, КП303Е, КП302А,
+  КП302Б, КП307Б, КП307Д, КП307Е, КП103Ж, КП103Л, КП103М (IDSS, pinch-off, VGS at 200 µA, gfs, rDS(on) and
+  pins checked in tests/transistor.test.mjs).
+- Every added FET also runs in a small circuit in the field test (MOSFET source follower, JFET self-biased
+  common-source stage).
+
+### Fixed
+- SMD-only MOSFETs (SOT-23) get their SOT-23 footprint as the default; JFETs in metal cans default to TO-18.
+
 ## [3.333.0] - 2026-12-05
 
 ### Added
