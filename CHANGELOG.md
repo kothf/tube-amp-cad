@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.333.0] - 2026-12-05
+
+### Added
+- **48 Soviet transistors**: КТ315Г / КТ361Г, КТ3102БМ / КТ3107Б, КТ3102ЕМ / КТ3107Л, КТ342БМ, КТ503Е / КТ502Е,
+  КТ3117А-1, КТ940А / КТ9115А, КТ969А, КТ604БМ, КТ605БМ, КТ611БМ, КТ815Г / КТ814Г, КТ817Г / КТ816Г,
+  КТ961Б / КТ639Д, КТ972А / КТ973А, КТ819Г / КТ818Г, КТ819ГМ / КТ818ГМ, КТ805А, КТ808А, КТ803А, КТ812Б,
+  КТ838А, КТ827А / КТ825Г; germanium МП20Б, МП21Д, П27А, П401, ГТ403Б, ГТ703Г, ГТ806В, ГТ905А, П201АЭ,
+  П210А, П214А, П215, П217А. Latin names (KT3102EM), Cyrillic in the description for search. Each takes its
+  electrical analogue's model with BF set to the middle of the reference book's h21э range at its test point;
+  ratings, Cк and pin order checked in tests/transistor.test.mjs.
+- BJT models take NF; the Darlingtons use NF = 2 (two diode drops of VBE), also in SPICE exports.
+- Every added part also runs in a small circuit (common-emitter stage, DC + 1 kHz) in the field test.
+
 ## [3.332.0] - 2026-12-05
 
 ### Added

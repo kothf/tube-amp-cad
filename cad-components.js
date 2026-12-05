@@ -1947,6 +1947,48 @@
     "MJ21195": { pol: -1, is: 7.2e-13, bf: 105, br: 4, vaf: 80, ikf: 3.5, rb: 1.53, re: 0.0262, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3), wide SOA" },
     "MJ21194": { pol: 1, is: 1.7e-12, bf: 65, br: 3, vaf: 100, ikf: 20, re: 0.067, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3; MJL21194 die)" },
     "MJ21193": { pol: -1, is: 2.4e-11, bf: 85, br: 3, vaf: 80, ikf: 4.5, rb: 2.55, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3; MJL21193 die)" },
+    // USSR silicon (reference-book data: h21э range at its test point, ratings, Cк). The books give no
+    // typical curves, so each type takes the model of its electrical analogue in this table (IS, RB,
+    // RE, IKF, VAF: КТ3102 ← BC547B, КТ815 ← BD139, КТ819 ← TIP41C, КТ819ГМ ← 2N3055 …) and BF
+    // set so the small-signal h21э at the book's test point sits at the middle of the range (the
+    // geometric mean; twice the minimum where only a minimum is given). The Darlingtons (КТ972/973,
+    // КТ827/825) are one junction with NF = 2, so VBE is two diode drops and BF the product gain.
+    // USSR types are written in Latin letters (KT3102EM = КТ3102ЕМ).
+    "KT315G": { pol: 1, is: 6.73e-15, bf: 121, br: 0.737, vaf: 74, ikf: 0.0668, cbe: 8 * pf, cbc: 5 * pf, v: 35, i: 0.1, p: 0.15, pkg: "KT-13", use: "КТ315Г, small signal, flat КТ-13 case (USSR)" },
+    "KT361G": { pol: -1, is: 1.41e-15, bf: 89.9, br: 4.98, vaf: 18.7, ikf: 0.08, cbe: 10 * pf, cbc: 5 * pf, v: 35, i: 0.05, p: 0.15, pkg: "KT-13", use: "КТ361Г, small signal, КТ315Г pair, flat КТ-13 case (USSR)" },
+    "KT3102BM": { pol: 1, is: 7e-15, bf: 307, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 4.5 * pf, v: 50, i: 0.1, p: 0.25, pkg: "TO-92", use: "КТ3102БМ, small signal, 50 V (USSR)" },
+    "KT3102EM": { pol: 1, is: 7e-15, bf: 614, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 4.5 * pf, v: 50, i: 0.1, p: 0.25, pkg: "TO-92", use: "КТ3102ЕМ, low noise (NF 4 dB), high gain (USSR)" },
+    "KT3107B": { pol: -1, is: 1e-14, bf: 155, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 45, i: 0.1, p: 0.3, pkg: "TO-92", use: "КТ3107Б, small signal, 45 V, КТ3102БМ pair (USSR)" },
+    "KT3107L": { pol: -1, is: 1e-14, bf: 526, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 2.5 * pf, v: 20, i: 0.1, p: 0.3, pkg: "TO-92", use: "КТ3107Л, low noise (NF 4 dB), high gain, КТ3102ЕМ pair (USSR)" },
+    "KT342BM": { pol: 1, is: 7e-15, bf: 307, br: 7.5, vaf: 63, ikf: 0.1, cbe: 9 * pf, cbc: 4.5 * pf, v: 30, i: 0.05, p: 0.25, pkg: "TO-92", use: "КТ342БМ, small signal, high gain (USSR)" },
+    "KT502E": { pol: -1, is: 1e-14, bf: 67.8, br: 10, vaf: 50, ikf: 0.3, cbe: 10 * pf, cbc: 15 * pf, v: 80, i: 0.15, p: 0.35, pkg: "TO-92", use: "КТ502Е, 80 V, 150 mA, КТ503Е pair (USSR)" },
+    "KT503E": { pol: 1, is: 7e-15, bf: 69, br: 7.5, vaf: 63, ikf: 0.3, cbe: 9 * pf, cbc: 15 * pf, v: 80, i: 0.15, p: 0.35, pkg: "TO-92", use: "КТ503Е, 80 V, 150 mA, КТ502Е pair (USSR)" },
+    "KT3117A1": { pol: 1, is: 1.43e-14, bf: 197, br: 6.09, vaf: 74, ikf: 0.285, cbe: 25 * pf, cbc: 8 * pf, v: 60, i: 0.4, p: 0.5, pkg: "TO-92", use: "КТ3117А-1, 60 V, 400 mA switching / driver (USSR)" },
+    "KT940A": { pol: 1, is: 1e-13, bf: 56.9, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 5 * pf, v: 300, i: 0.1, p: 10, pkg: "TO-126", use: "КТ940А, high voltage 300 V, video / CCS (USSR)" },
+    "KT9115A": { pol: -1, is: 1e-13, bf: 56.9, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 5 * pf, v: 300, i: 0.1, p: 10, pkg: "TO-126", use: "КТ9115А, high voltage 300 V, КТ940А pair (USSR)" },
+    "KT969A": { pol: 1, is: 2e-14, bf: 138, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, cbc: 1.8 * pf, v: 300, i: 0.1, p: 6, pkg: "TO-126", use: "КТ969А, high voltage 300 V, low Ck 1.8 pF (USSR)" },
+    "KT604BM": { pol: 1, is: 1e-13, bf: 55.7, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 7 * pf, v: 300, i: 0.2, p: 3, pkg: "TO-126", use: "КТ604БМ, high voltage 300 V (USSR)" },
+    "KT605BM": { pol: 1, is: 1e-13, bf: 55.7, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 7 * pf, v: 300, i: 0.1, p: 0.4, pkg: "TO-126", use: "КТ605БМ, high voltage 300 V (USSR)" },
+    "KT611BM": { pol: 1, is: 1e-13, bf: 55.7, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 5 * pf, v: 200, i: 0.1, p: 3, pkg: "TO-126", use: "КТ611БМ, high voltage 200 V (USSR)" },
+    "KT815G": { pol: 1, is: 1.3e-13, bf: 76.8, br: 5, vaf: 100, ikf: 1, rb: 2.52, re: 0.046, cbe: 100 * pf, cbc: 50 * pf, v: 100, i: 1.5, p: 10, pkg: "TO-126", use: "КТ815Г, driver, КТ814Г pair (USSR)" },
+    "KT814G": { pol: -1, is: 2.3e-13, bf: 76.8, br: 5, vaf: 100, ikf: 1, re: 0.067, cbe: 100 * pf, cbc: 50 * pf, v: 100, i: 1.5, p: 10, pkg: "TO-126", use: "КТ814Г, driver, КТ815Г pair (USSR)" },
+    "KT817G": { pol: 1, is: 1.3e-13, bf: 98.4, br: 5, vaf: 100, ikf: 2, rb: 2.52, re: 0.046, cbe: 100 * pf, cbc: 50 * pf, v: 100, i: 3, p: 25, pkg: "TO-126", use: "КТ817Г, driver / small output, КТ816Г pair (USSR)" },
+    "KT816G": { pol: -1, is: 2.3e-13, bf: 98.4, br: 5, vaf: 100, ikf: 2, re: 0.067, cbe: 100 * pf, cbc: 50 * pf, v: 100, i: 3, p: 25, pkg: "TO-126", use: "КТ816Г, driver / small output, КТ817Г pair (USSR)" },
+    "KT961B": { pol: 1, is: 1.3e-13, bf: 129, br: 5, vaf: 100, ikf: 1, rb: 2.52, re: 0.046, cbe: 100 * pf, cbc: 40 * pf, v: 80, i: 1.5, p: 12.5, pkg: "TO-126", use: "КТ961Б, driver, 50 MHz (USSR)" },
+    "KT639D": { pol: -1, is: 2.3e-13, bf: 129, br: 5, vaf: 100, ikf: 1, re: 0.067, cbe: 100 * pf, cbc: 40 * pf, v: 60, i: 1.5, p: 12.5, pkg: "TO-126", use: "КТ639Д, driver, КТ961 pair (USSR)" },
+    "KT972A": { pol: 1, is: 1.2e-11, bf: 2450, nf: 2, br: 4, vaf: 100, ikf: 3, rb: 10, re: 0.05, cbe: 300 * pf, cbc: 30 * pf, v: 60, i: 4, p: 8, pkg: "TO-126", use: "КТ972А, Darlington, КТ973А pair (USSR)" },
+    "KT973A": { pol: -1, is: 1.2e-11, bf: 2430, nf: 2, br: 4, vaf: 80, ikf: 3, rb: 10, re: 0.05, cbe: 300 * pf, cbc: 30 * pf, v: 60, i: 4, p: 8, pkg: "TO-126", use: "КТ973А, Darlington, КТ972А pair (USSR)" },
+    "KT819G": { pol: 1, is: 2.1e-12, bf: 144, br: 4, vaf: 100, ikf: 1.6, rb: 1.07, re: 0.055, cbe: 500 * pf, cbc: 300 * pf, v: 100, i: 10, p: 60, pkg: "TO-220", use: "КТ819Г, power output, КТ818Г pair (USSR)" },
+    "KT818G": { pol: -1, is: 2.1e-12, bf: 144, br: 4, vaf: 80, ikf: 1.6, rb: 1.08, re: 0.055, cbe: 500 * pf, cbc: 300 * pf, v: 90, i: 10, p: 60, pkg: "TO-220", use: "КТ818Г, power output, КТ819Г pair (USSR)" },
+    "KT819GM": { pol: 1, is: 3.9e-12, bf: 90.6, br: 3, vaf: 50, ikf: 3, rb: 0.81, re: 0.021, cbe: 1500 * pf, cbc: 500 * pf, v: 100, i: 15, p: 100, pkg: "TO-3", use: "КТ819ГМ, power output, metal case, КТ818ГМ pair (USSR)" },
+    "KT818GM": { pol: -1, is: 3e-12, bf: 92.4, br: 3, vaf: 50, ikf: 3, rb: 0.23, re: 0.094, cbe: 1500 * pf, cbc: 500 * pf, v: 90, i: 15, p: 100, pkg: "TO-3", use: "КТ818ГМ, power output, metal case, КТ819ГМ pair (USSR)" },
+    "KT805A": { pol: 1, is: 3.9e-12, bf: 53.9, br: 3, vaf: 50, ikf: 3, rb: 0.81, re: 0.021, cbe: 1500 * pf, cbc: 300 * pf, v: 160, i: 5, p: 30, pkg: "TO-3", use: "КТ805А, power, 160 V (UКЭR), round flange case (USSR)" },
+    "KT808A": { pol: 1, is: 3.9e-12, bf: 104, br: 3, vaf: 50, ikf: 3, rb: 0.81, re: 0.021, cbe: 1500 * pf, cbc: 400 * pf, v: 120, i: 10, p: 50, pkg: "TO-3", use: "КТ808А, power, 120 V, round flange case (USSR)" },
+    "KT803A": { pol: 1, is: 3.9e-12, bf: 85.6, br: 3, vaf: 50, ikf: 3, rb: 0.81, re: 0.021, cbe: 1500 * pf, cbc: 200 * pf, v: 60, i: 10, p: 60, pkg: "TO-3", use: "КТ803А, power, 60 V, round flange case (USSR)" },
+    "KT812B": { pol: 1, is: 3e-12, bf: 39.6, br: 3, vaf: 200, ikf: 4, rb: 0.3, re: 0.05, cbe: 1000 * pf, cbc: 80 * pf, v: 300, i: 8, p: 50, pkg: "TO-3", use: "КТ812Б, high voltage power switch, 300 V (USSR)" },
+    "KT838A": { pol: 1, is: 3e-12, bf: 35.2, br: 3, vaf: 300, ikf: 2, rb: 0.5, re: 0.1, cbe: 1000 * pf, cbc: 150 * pf, v: 1500, i: 5, p: 12.5, pkg: "TO-3", use: "КТ838А, 1500 V line output switch (USSR)" },
+    "KT827A": { pol: 1, is: 5e-11, bf: 8470, nf: 2, br: 4, vaf: 100, ikf: 15, rb: 2, re: 0.05, cbe: 3000 * pf, cbc: 300 * pf, v: 100, i: 20, p: 125, pkg: "TO-3", use: "КТ827А, Darlington power output, КТ825Г pair (USSR)" },
+    "KT825G": { pol: -1, is: 5e-11, bf: 3030, nf: 2, br: 4, vaf: 80, ikf: 15, rb: 2, re: 0.05, cbe: 3000 * pf, cbc: 500 * pf, v: 90, i: 20, p: 125, pkg: "TO-3", use: "КТ825Г, Darlington power output, КТ827А pair (USSR)" },
     // germanium, alloy junction. IS sets VBE at about a third of silicon's (0.15–0.25 V at 1 mA
     // for the small ones, 0.3–0.4 V at the rated current for the power ones), and the reverse
     // leakage it brings is of the µA order Ge parts have. BF: the middle of the datasheet's hFE
@@ -1970,6 +2012,19 @@
     "GT402G": { ge: 1, icbo: 1e-05, pol: -1, is: 5e-7, bf: 100, br: 5, vaf: 40, ikf: 0.6, cbe: geCbe(1e6, 20e-3), cbc: 60 * pf, v: 40, i: 0.5, p: 0.6, pkg: "TO-1", use: "ГТ402Г, germanium driver / output, pairs with GT404G (USSR)" },
     "GT404G": { ge: 1, icbo: 1e-05, pol: 1, is: 5e-7, bf: 100, br: 5, vaf: 40, ikf: 0.6, cbe: geCbe(1e6, 20e-3), cbc: 60 * pf, v: 40, i: 0.5, p: 0.6, pkg: "TO-1", use: "ГТ404Г, germanium driver / output, pairs with GT402G (USSR)" },
     "P213B": { ge: 1, icbo: 0.0003, pol: -1, is: 2e-6, bf: 60, br: 3, vaf: 40, ikf: 3, cbe: geCbe(0.2e6, 0.3), cbc: 800 * pf, v: 45, i: 5, p: 10, pkg: "TO-3", use: "П213Б, germanium power output (USSR)" },
+    "MP20B": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, bf: 125, br: 5, vaf: 30, ikf: 0.3, cbe: 4100 * pf, cbc: 50 * pf, v: 30, i: 0.3, p: 0.15, pkg: "MP", use: "МП20Б, germanium switching / driver (USSR)" },
+    "MP21D": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, bf: 108, br: 5, vaf: 30, ikf: 0.3, cbe: 3080 * pf, cbc: 50 * pf, v: 60, i: 0.3, p: 0.15, pkg: "MP", use: "МП21Д, germanium 60 V switching / driver (USSR)" },
+    "P27A": { ge: 1, icbo: 0.000001, pol: -1, is: 2e-7, bf: 54.6, br: 5, vaf: 30, ikf: 0.01, cbe: 3080 * pf, cbc: 50 * pf, v: 5, i: 0.006, p: 0.03, pkg: "MP", use: "П27А, germanium low noise (NF 5 dB) preamp (USSR)" },
+    "P401": { ge: 1, icbo: 0.000003, pol: -1, is: 3e-7, bf: 77.1, br: 5, vaf: 30, ikf: 0.03, cbe: 1030 * pf, cbc: 10 * pf, v: 10, i: 0.02, p: 0.1, pkg: "MP", use: "П401, germanium RF, 30 MHz (USSR)" },
+    "GT403B": { ge: 1, icbo: 0.000015, pol: -1, is: 0.000001, bf: 91.4, br: 5, vaf: 40, ikf: 1, cbe: 879000 * pf, cbc: 100 * pf, v: 45, i: 1.25, p: 4, pkg: "TO-5", use: "ГТ403Б, germanium driver / output (USSR)" },
+    "GT703G": { ge: 1, icbo: 0.00015, pol: -1, is: 0.000002, bf: 71.7, br: 5, vaf: 40, ikf: 3, cbe: 2640000 * pf, cbc: 300 * pf, v: 30, i: 3.5, p: 15, pkg: "TO-3", use: "ГТ703Г, germanium power output (USSR)" },
+    "GT806V": { ge: 1, icbo: 0.0005, pol: -1, is: 0.00002, bf: 64.3, br: 5, vaf: 40, ikf: 8, cbe: 616000 * pf, cbc: 500 * pf, v: 120, i: 15, p: 30, pkg: "TO-3", use: "ГТ806В, germanium fast power switch, 120 V (USSR)" },
+    "GT905A": { ge: 1, icbo: 0.0001, pol: -1, is: 0.000005, bf: 148, br: 5, vaf: 40, ikf: 3, cbe: 30800 * pf, cbc: 150 * pf, v: 75, i: 3, p: 6, pkg: "TO-3", use: "ГТ905А, germanium fast power switch, 60 MHz (USSR)" },
+    "P201AE": { ge: 1, icbo: 0.0001, pol: -1, is: 0.000001, bf: 78.3, br: 5, vaf: 40, ikf: 1.5, cbe: 6160000 * pf, cbc: 300 * pf, v: 45, i: 1.5, p: 10, pkg: "TO-3", use: "П201АЭ, germanium power (USSR)" },
+    "P210A": { ge: 1, icbo: 0.0025, pol: -1, is: 0.00001, bf: 63.5, br: 5, vaf: 40, ikf: 8, cbe: 18500000 * pf, cbc: 1000 * pf, v: 65, i: 12, p: 60, pkg: "TO-3", use: "П210А, germanium high-current power (USSR)" },
+    "P214A": { ge: 1, icbo: 0.0003, pol: -1, is: 0.000002, bf: 86.8, br: 5, vaf: 40, ikf: 3, cbe: 9230000 * pf, cbc: 800 * pf, v: 60, i: 5, p: 10, pkg: "TO-3", use: "П214А, germanium power (USSR)" },
+    "P215": { ge: 1, icbo: 0.0003, pol: -1, is: 0.000002, bf: 54.9, br: 5, vaf: 40, ikf: 3, cbe: 9230000 * pf, cbc: 800 * pf, v: 80, i: 5, p: 10, pkg: "TO-3", use: "П215, germanium power, 80 V (USSR)" },
+    "P217A": { ge: 1, icbo: 0.0005, pol: -1, is: 0.000003, bf: 42.2, br: 5, vaf: 40, ikf: 5, cbe: 9230000 * pf, cbc: 1000 * pf, v: 60, i: 7.5, p: 30, pkg: "TO-3", use: "П217А, germanium power (USSR)" },
     // Western
     "AC127": { ge: 1, icbo: 3e-06, pol: 1, is: 4e-7, bf: 120, br: 5, vaf: 30, ikf: 0.6, cbe: geCbe(1.5e6, 20e-3), cbc: 60 * pf, v: 12, i: 0.5, p: 0.34, pkg: "TO-1", use: "germanium audio output, pairs with AC128" },
     "AC128": { ge: 1, icbo: 4e-06, pol: -1, is: 5e-7, bf: 95, br: 5, vaf: 30, ikf: 4, cbe: geCbe(1.5e6, 20e-3), cbc: 100 * pf, v: 16, i: 1, p: 0.26, pkg: "TO-1", use: "germanium audio output, Fuzz Face" },
@@ -3277,7 +3332,7 @@
   // the Type list of a transistor; a third element sorts the entry under a heading (Silicon / Germanium)
   // BJTs: germanium apart; silicon by size: small signal (TO-92, TO-18, arrays), drivers (TO-126,
   // small TO-220, under 30 W), power; the Soviet silicon parts under their own heading
-  const bjtGroup = (k, m) => m.ge ? "Germanium" : /\(USSR\)/.test(m.use || "") ? "Silicon, USSR" : /^(TO-92|TO-18|TO-5|SO|SOT)/.test(m.pkg || "TO-92") ? "Silicon, small signal" : m.p < 30 ? "Silicon, drivers" : "Silicon, power";
+  const bjtGroup = (k, m) => m.ge ? "Germanium" : /\(USSR\)/.test(m.use || "") ? "Silicon, USSR" : /^(TO-92|TO-18|TO-5|KT-13|SO|SOT)/.test(m.pkg || "TO-92") ? "Silicon, small signal" : m.p < 30 ? "Silicon, drivers" : "Silicon, power";
   const semiOptions = (tab, pol) => () => Object.entries(tab).filter(([, m]) => m.pol === pol).map(([k, m]) => [k, `${k} · ${m.v} V ${m.i} A ${m.p} W · ${m.use}`, tab === BJTS ? bjtGroup(k, m) : undefined]);
   // Mirror (M), for every part that can be rotated: the inspector field is added by the CAD
   // (cad-app.js), so new parts get it without listing it here
@@ -6413,7 +6468,10 @@
       ["pnp", { model: "AD162" }, "PNP, power"], ["npn", { model: "AD161" }, "NPN, power"], ["pnp", { model: "AD149" }, "PNP, power, TO-3"],
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
-      ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"]] },
+      ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"],
+      ["pnp", { model: "MP20B" }, "PNP, switch, driver"], ["pnp", { model: "MP21D" }, "PNP, 60 V"], ["pnp", { model: "P27A" }, "PNP, low noise"], ["pnp", { model: "P401" }, "PNP, RF"],
+      ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
+      ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
