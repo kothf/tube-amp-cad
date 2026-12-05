@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.341.0] - 2026-12-05
+
+### Added
+- Batch 10, from the datasheet figures Andrey sent for the parts skipped earlier for want of a sheet:
+  - JFETs 2SK117-Y/GR/BL, 2SK209-GR/BL (SOT-23), 2SK369-GR/BL/V, 2SK246-GR/BL, 2SJ103-GR/BL, LSK389A–D (one half of
+    the dual, wired to the chip) and BF862 (SOT-23): each grade at its middle IDSS, VGS(off) from the typical Yfs; their
+    turn-on rounded over 10 mV (pinch-off near half a volt).
+  - MOSFETs 2SK2013, 2SK1530 / 2SJ201, laterals 2SK2221 / 2SJ352 and BUZ900 / BUZ905 (TO-3), FQP30N06 / FQP27P06,
+    FQA28N15 / FQA36P15, IXTP16N25L2 and depletion IXTP3N50D2 / IXTP08N50D2: kp from gfs at its current.
+  - BJTs BF469 / BF470, BF871 / BF872 (E-C-B), Hitachi 2SC2547 / 2SA1084 (grade E) and Soviet ГТ308Б/В, ГТ322А/Б,
+    П13Б, П14Б, П15А, П16Б, МП101Б, МП111Б, МП113А, МП114, МП115, МП116 (h21э at the book's test point). All eight new germanium
+    ones are in the parts panel under Germanium transistors; ГТ308 is E-C-B in a row and ГТ322 E, B, C round the can, as
+    drawn on rudatasheet.ru.
+  - Diodes HFA15TB60, HFA25TB60, BYW29-200, BY228, BY255, SB560, MBR20100CT (one leg), BAV99 (one diode), BAX16,
+    germanium point contact 1N34A, 1N60, OA90, OA91, AA119; BZX79-C zeners (2.4–75 V) and 5KP 5 kW TVS (P600).
+  - TDA2003A (10 W, 8–18 V single supply, output biased inside at 0.48 of it), TDA1308 (dual headphone driver, as a dual
+    op-amp), REF5020 … REF5010 precision references (SOIC-8, sourcing ±10 mA modelled).
+  - Parts panel: 2SK369-BL, 2SK1530, 2SJ201, ГТ308В, П15А, TDA2003A, TDA1308, REF5025.
+- Field test section `ic10` (TDA2003A, TDA1308, REF50xx).
+
 ## [3.340.0] - 2026-12-05
 
 ### Added

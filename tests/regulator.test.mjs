@@ -69,7 +69,7 @@ test("JFETs: the gate conducts once forward-biased; a common-source stage's gain
 test("regulators: the LM317 family's Vout = 1.25 V·(1 + R2/R1) + Iadj·R2, the 78xx / 79xx their own voltage", () => {
   for (const [model, m] of Object.entries(L.REGS)) {
     // the input well above the dropout (an LR8 needs 12 V of headroom, a TL783 about 5 V at 100 mA)
-    const p = m.pol, vin = p * (m.adj ? Math.max(15, 5 + m.vdo + 2 * m.vsat) : m.vref + 5), load = m.pkg === "TO-92" ? 500 : 50;
+    const p = m.pol, vin = p * (m.adj ? Math.max(15, 5 + m.vdo + 2 * m.vsat) : m.vref + 5), load = m.pkg === "TO-92" ? 500 : m.ilim < 0.1 ? 1e3 : 50;
     const parts = [V(vin, 1), { id: "U", type: "reg", params: { model }, pins: m.adj ? { I: 1, O: 2, A: 3 } : { I: 1, O: 2, G: 0 } }, R(load, 2, 0)];
     // a SET-pin part (LT3080, LT3045: vref 0) takes one resistor from SET to ground, Vout = Iset·Rset
     const set = m.adj && m.vref === 0, rset = set ? 3.3 / m.iadj : 0;
@@ -81,7 +81,7 @@ test("regulators: the LM317 family's Vout = 1.25 V·(1 + R2/R1) + Iadj·R2, the 
     // the chip's heat: its output current (the bias current included) across IN − OUT, and the ADJ
     // current or the ground current (with the internal divider's) from the input
     const d = r.dc.devices.U.main, vi = Math.abs(vin);
-    near(d.pd, (vi - vo) * d.iout + (m.adj ? (vi - Math.abs(r.dc.nodes[3])) * m.iadj : vi * (m.iq + vo / (m.vref / 1e-3))), 0.01, `${model} dissipation`);
+    near(d.pd, (vi - vo) * d.iout + (m.adj ? (vi - Math.abs(r.dc.nodes[3])) * m.iadj : vi * (m.iq + vo / (m.rdiv || m.vref / 1e-3))), 0.01, `${model} dissipation`);
   }
 });
 
@@ -142,7 +142,8 @@ test("board: every JFET, regulator and TL431 pin lands on a pad of each footprin
     ...Object.entries(L.REGS).map(([k, m]) => ["reg", k, m.adj ? { I: 1, O: 2, A: 3 } : { I: 1, O: 2, G: 3 }]), ["tl431", "TL431", { K: 1, A: 2, R: 3 }]];
   for (const [type, model, pins] of cases) {
     const g = B.physicalParts({ parts: [part(type, { model }, pins)] })[0];
-    assert.ok(g.smdFp, `${model} has an SMD version`);
+    // (one half of a dual in an SOIC-8, LSK389, is wired to where the chip sits: no SMD pattern of its own)
+    if (!/SOIC/.test((L.JFETS[model] || {}).pkg || "")) assert.ok(g.smdFp, `${model} has an SMD version`);
     for (const name of g.options) {
       const map = B.padMap(g, B.footprint(name, ["a", "b", "c"])), on = new Set([...map.values()].flat().map(q => q.pin));
       Object.keys(pins).forEach(pin => assert.ok(on.has(pin), `${model} ${name}: pin ${pin} has no pad`));
