@@ -2065,8 +2065,12 @@ npm run build:wasm  # sim-solver.wasm (wasm/solver.ts) and board-router.wasm (wa
   without being listed: its symbol (pin numbers off the leads, the drawing
   inside its selection box, no overlapping texts: `tests/symbols.test.mjs`),
   its board side (every pin on a pad of each footprint, the 3D body inside
-  its courtyard: `tests/library.test.mjs`) and a run in a small circuit
-  (`tests/smoke.test.mjs`).
+  its courtyard, the same pads and body after saving: `tests/library.test.mjs`),
+  a run in a small circuit (`tests/smoke.test.mjs`) and its data (a hover
+  hint for the part and each field, Russian for every English label and
+  choice, no value that is not a number: `tests/data.test.mjs`). In the
+  browser tests, one of every panel part is saved and opened again
+  (`tests/e2e/05e-roundtrip.mjs`).
 - `npm run test:e2e` drives the real pages in headless Chromium: editing with
   mouse and keyboard, simulation, instruments, exports, BOM, panels and
   stickers.

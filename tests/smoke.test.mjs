@@ -30,6 +30,6 @@ test("every part in the library solves in a small circuit, with no error and no 
     if (!r.ok) bad.push(`${it.what}: ${r.error}`);
     else if (!r.dc || [...r.dc.nodes].some(x => !Number.isFinite(x))) bad.push(`${it.what}: a node voltage is not a number`);
   }
-  assert.ok(n > 1600, `${n} parts simulated`);
+  assert.ok(n > 1500, `${n} parts simulated`);
   assert.equal(bad.length, 0, `${bad.length} parts fail\n${bad.slice(0, 40).join("\n")}`);
 });

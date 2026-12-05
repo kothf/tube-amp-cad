@@ -1,6 +1,7 @@
 /* The whole parts library on the board (3.338.0), every part and every footprint it offers, so a part added
    later is checked too (tests/library-parts.mjs lists them):
    - every schematic pin lands on a pad of each footprint, and no pad joins two nets;
+   - saved to a file and opened again, each part on each footprint has the same pads and 3D body;
    - each footprint builds a 3D body, with no broken coordinate, that stands on the board and keeps inside its
      courtyard (a valve's glass and what sits on top of its socket may reach over it, as they do, and so may a panel jack's barrel past the board's edge; node --test). */
 import test from "node:test";
@@ -24,7 +25,10 @@ for (const it of variants(L)) {
   const g = m.parts[0]; if (!g) continue;   // not a board part (a probe, a ground symbol)
   for (const fp of [...new Set([...(g.options || []), g.smdFp].filter(f => f && !/^WIRE/.test(f)))]) {
     board.parts[g.key].fp = fp;
-    try { placed.push({ it, fp, pins, model: B.model(board, netlist) }); } catch (e) { placed.push({ it, fp, err: `threw ${e.message}` }); }
+    let model; try { model = B.model(board, netlist); } catch (e) { placed.push({ it, fp, err: `threw ${e.message}` }); continue; }
+    // saved and opened again: the file is JSON, the board and the part's values read back from it
+    let again; try { const nl = JSON.parse(JSON.stringify(netlist)); again = B.model(JSON.parse(JSON.stringify(board)), nl); } catch (e) { again = { err: e.message }; }
+    placed.push({ it, fp, pins, model, again });
   }
 }
 
@@ -60,4 +64,17 @@ test("every footprint builds a sound 3D body, on the board and inside its courty
     if (box[0] < fb[0] - 1 || box[1] < fb[1] - 1 || box[2] > fb[2] + 1 || box[3] > fb[3] + front) bad.push(`${it.what} on ${fp}: 3D ${box.map(v => v.toFixed(1))} past its courtyard ${fb.map(v => v.toFixed(1))}`);
   }
   report("3D bodies", bad);
+});
+
+test("saved and opened again, every part on every footprint has the same pads and the same 3D body", () => {
+  const bad = [];
+  const pads = m => JSON.stringify(m.pads.map(p => [p.num, +p.x.toFixed(4), +p.y.toFixed(4), p.pins.map(q => q.pin + ":" + q.net)]));
+  const body = m => { try { return JSON.stringify(D3.partBodies(m.parts[0], 1.6, {}).map(b => (b.verts || []).length)); } catch (e) { return "threw " + e.message; } };
+  for (const { it, fp, model, again, err } of placed) {
+    if (err) continue;
+    if (again.err) { bad.push(`${it.what} on ${fp}: opening it again threw ${again.err}`); continue; }
+    if (pads(again) !== pads(model)) bad.push(`${it.what} on ${fp}: other pads after opening it again`);
+    else if (body(again) !== body(model)) bad.push(`${it.what} on ${fp}: another 3D body after opening it again`);
+  }
+  report("parts that change when saved", bad);
 });

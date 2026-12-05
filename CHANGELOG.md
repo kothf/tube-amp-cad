@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.339.0] - 2026-12-05
+
+### Added
+- Library-wide data test (`tests/data.test.mjs`) for every part, now and added later: a hover hint for each panel
+  part and each inspector field, Russian for every panel label, field name and choice in English words, no value
+  that is not a number. Save and open again: each part on each footprint keeps its pads and 3D body
+  (`tests/library.test.mjs`), and one of every panel part saved and opened in the CAD is the same file with the same
+  netlist (`tests/e2e/05e-roundtrip.mjs`).
+
+### Fixed
+- The hover hints of the LM13700 OTA, THAT 2180 VCA, mic preamp ICs, THAT balanced receivers and driver, LM3915/3916
+  bar-graph driver and ICL7660 charge pump never showed in the parts panel (they were filed as field hints).
+- Hints for the can capacitor's Model, the logic source's frequency, duty cycle, repeat, delay, low level and edge
+  time, and the drawing frame's title block fields.
+- Russian for 97 texts that stayed English: PNP and op-amp panel labels, signal generator and logic source fields,
+  fuse, switch, rotary and terminal choices, cable, record and jack choices, IR remote and stepper driver fields.
+
 ## [3.338.0] - 2026-12-05
 
 ### Added
