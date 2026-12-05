@@ -439,7 +439,8 @@ import { readFile } from "node:fs/promises";
     // and the mount, the Molex number shows as the part number and goes to the BOM with the rating
     const got = await cad.evaluate(async () => {
       const C = TubeCAD, S = C.state; S.comps = []; S.wires = []; S.sel.comps.clear(); S.sel.wires.clear();
-      const a = C.makeComp("molex", { family: "minifit", pins: 8 }, 300, 300, 0), b = C.makeComp("molex", { family: "kk254", pins: 3, mount: "ra" }, 500, 300, 0); S.comps.push(a, b);
+      const a = C.makeComp("molex", { family: "minifit", pins: 8 }, 300, 300, 0); S.comps.push(a);
+      const b = C.makeComp("molex", { family: "kk254", pins: 3, mount: "ra" }, 500, 300, 0); S.comps.push(b);
       S.sel.comps.add(a.id); C.commit(); C.updateInspector && C.updateInspector();
       await new Promise(r => setTimeout(r, 200));
       const sels = [...document.querySelectorAll("#inspector select")];
