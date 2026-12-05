@@ -177,7 +177,7 @@ import { readFile } from "node:fs/promises";
   await search.fill("мп39"); const ge1 = await cad.locator("#palette .pal-item").allTextContents();
   await search.fill("ac128"); const ge2 = await cad.locator("#palette .pal-item").allTextContents();
   await search.fill("germanium"); const ge3 = (await cad.locator("#palette .pal-item").allTextContents()).filter(t => /NPN|PNP/.test(t)).length;   // the germanium diodes match too
-  check(ge1.length === 1 && /MP39B/.test(ge1[0]) && ge2.some(t => /PNP · AC128/.test(t)) && ge3 === 20, `the search finds the germanium transistors: "мп39" → ${ge1.join("")}, "ac128" → AC128, "germanium" → ${ge3} transistors`);
+  check(ge1.length === 1 && /MP39B/.test(ge1[0]) && ge2.some(t => /PNP · AC128/.test(t)) && ge3 === 33, `the search finds the germanium transistors: "мп39" → ${ge1.join("")}, "ac128" → AC128, "germanium" → ${ge3} transistors`);
   await search.fill("el84"); const tubes = await cad.locator("#palette .pal-item").allTextContents();
   await search.fill("47k"); const val = await cad.locator("#palette .pal-item").first().textContent();
   await search.press("Enter");
@@ -229,7 +229,7 @@ import { readFile } from "node:fs/promises";
     {
       const semi = pal.Semiconductors || [], ge = semi.filter(t => t.startsWith("Germanium transistors: "));
       const want = await cad.evaluate(() => Object.values(CadLib.BJTS).filter(m => m.ge).length);
-      check(ge.length === want && want === 20 && semi.slice(-ge.length).every(t => ge.includes(t)) && !semi.some(t => /^Transistors: .*germanium/i.test(t)),
+      check(ge.length === want && want === 33 && semi.slice(-ge.length).every(t => ge.includes(t)) && !semi.some(t => /^Transistors: .*germanium/i.test(t)),
         `palette: Semiconductors › Germanium transistors lists all ${want} germanium BJTs at the bottom (${ge.length} rows)`);
     }
     // the current source: 2 mA from ground up into 10 kΩ gives 20 V; the inspector reads it

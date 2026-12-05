@@ -1095,6 +1095,15 @@
     "AD149": ["BEC"], "AD161": ["ECB", "verify"], "AD162": ["ECB", "verify"], "P213B": ["BEC", "verify"],
     "MP39B": ["EBC", "verify"], "MP40A": ["EBC", "verify"], "MP41A": ["EBC", "verify"], "MP42B": ["EBC", "verify"], "MP25B": ["EBC", "verify"], "MP26B": ["EBC", "verify"], "MP38A": ["EBC", "verify"],
     "GT402G": ["EBC", "verify"], "GT404G": ["EBC", "verify"],
+    // USSR silicon and germanium (the reference books' drawings; round-flange and TO-3 power parts go on wires)
+    "KT315G": ["BCE"], "KT361G": ["BCE", "verify"], "KT3102BM": ["CBE"], "KT3102EM": ["CBE"], "KT3107B": ["CBE", "verify"], "KT3107L": ["CBE", "verify"],
+    "KT342BM": ["CBE"], "KT502E": ["CBE"], "KT503E": ["CBE"], "KT3117A1": ["CBE"], "KT940A": ["ECB"], "KT9115A": ["ECB"],
+    "KT969A": ["ECB"], "KT604BM": ["ECB"], "KT605BM": ["ECB"], "KT611BM": ["ECB"], "KT815G": ["ECB"], "KT814G": ["ECB"],
+    "KT817G": ["ECB"], "KT816G": ["ECB"], "KT961B": ["ECB"], "KT639D": ["ECB"], "KT972A": ["ECB"], "KT973A": ["ECB"],
+    "KT819G": ["ECB"], "KT818G": ["ECB"], "KT819GM": ["BEC"], "KT818GM": ["BEC"], "KT805A": ["BEC", "verify"], "KT808A": ["BEC", "verify"],
+    "KT803A": ["BEC", "verify"], "KT812B": ["BEC", "verify"], "KT838A": ["BEC", "verify"], "KT827A": ["BEC"], "KT825G": ["BEC"], "MP20B": ["EBC", "verify"],
+    "MP21D": ["EBC", "verify"], "P27A": ["EBC", "verify"], "P401": ["BCE", "verify"], "GT403B": ["BCE", "verify"], "GT703G": ["BEC", "verify"], "GT806V": ["BEC", "verify"],
+    "GT905A": ["BEC", "verify"], "P201AE": ["BEC", "verify"], "P210A": ["BEC", "verify"], "P214A": ["BEC", "verify"], "P215": ["BEC", "verify"], "P217A": ["BEC", "verify"],
     "IRFP240": ["GDS"], "IRFP250": ["GDS"], "IRFP460": ["GDS"], "IRFP9240": ["GDS"], "2SK1058": ["GSD"], "2SJ162": ["GSD"], "ECX10N20": ["GSD"], "ECX10P20": ["GSD"],
     // JFETs: most American TO-92 parts D-S-G, but J175 D-G-S and 2N5460 S-D-G; the Toshiba types
     // (and their replacements) put the gate in the middle, so drain and source may swap without harm
