@@ -180,6 +180,11 @@ const BJT_DATA = {
   "KT803A": { h21: [[5, 10, 10, 70]], v: 60, i: 10, p: 60, cob: 250 },
   "KT812B": { h21: [[8, 2.5, 4, null]], v: 300, i: 8, p: 50, cob: 100 },
   "KT838A": { h21: [[3.5, 5, 4, null]], v: 1500, i: 5, p: 12.5, cob: 170 },
+  // onsemi Darlingtons: hFE min 1000 (no typical curve), VBE(on) max 3 V at 10 A / 2.5 V at 3 A
+  "TIP142": { hfe: [[5, 4, 1000, null]], vbe: [10, 4, 3.0], v: 100, i: 10, p: 125, pins: "BCE" },
+  "TIP147": { hfe: [[5, 4, 1000, null]], vbe: [10, 4, 3.0], v: 100, i: 10, p: 125, pins: "BCE" },
+  "TIP122": { hfe: [[3, 3, 1000, null]], vbe: [3, 3, 2.5], v: 100, i: 5, p: 65, pins: "BCE" },
+  "TIP127": { hfe: [[3, 3, 1000, null]], vbe: [3, 3, 2.5], v: 100, i: 5, p: 65, pins: "BCE" },
   "KT827A": { h21: [[10, 3, 750, 18000]], v: 100, i: 20, p: 125, cob: 400, pins: "BEC" },
   "KT825G": { h21: [[10, 10, 750, null]], v: 90, i: 20, p: 125, cob: 600, pins: "BEC" },
   // germanium: the USSR reference tables (h21э small-signal), Valvo, Siemens, Telefunken, Central

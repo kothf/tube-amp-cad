@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.340.0] - 2026-12-05
+
+### Added
+- Darlingtons TIP142 / TIP147 (100 V 10 A, TO-247) and TIP122 / TIP127 (100 V 5 A, TO-220) from onsemi's sheets:
+  one junction with NF 2 (VBE 1.9 V at 10 A against the sheet's 3 V max), hFE twice the 1000 minimum at the test
+  point, the sheets giving no typical curve.
+- LT1083 7.5 A low-dropout adjustable regulator (TO-247, about 1.3 V at 7.5 A), in the parts panel.
+- Amphenol Thermometrics CL-11, CL-21, CL-30, CL-40, CL-50, CL-60, CL-70, CL-80 and CL-90 inrush limiters with the
+  makers' resistance under load at 50 % and 100 % of the rated current (CL-60 in the parts panel).
+- NE-51 and NE-51H neon lamps (bayonet base for a panel holder, wired from the board; NE-51 in the parts panel).
+- `tests/parts9.test.mjs`; field test section `misc` (LT1083, CL series, NE-51): 16 of 16 parts pass.
+
 ## [3.339.0] - 2026-12-05
 
 ### Added
