@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.331.0] - 2026-12-05
+
+### Added
+- **35 more diodes** from their datasheets (VF fitted to the maximum at the sheet's test current): small signal
+  1N914, LL4148 (MiniMELF), BAS16 and MMBD4148 (SOT-23), BAV21; small Schottky BAT41, BAT46, BAT54, 1N5711;
+  Schottky rectifiers SS14 (SMA), SS34 (SMC), MBR1045 (TO-220AC); fast UF4004, FR207 (DO-15), FR307;
+  6A10 / 10A10 in the R-6 package (new footprint and 3D body); ultrafast MUR860, MUR1560, RHRP860, STTH8R06;
+  SiC C3D10060A, IDH08G65C6.
+- **Soviet diodes** from the handbook tables (rudatasheet.ru): КД522Б, КД521А, Д226Б, КД105Б, КД209А, КД226Г,
+  КД202Р and КД213А (stud / heatsink case: wire pads), germanium Д9Б, Д9Е, Д2В and Д7Ж (new kind "germanium").
+- **Zener series**: 0.5 W BZX55C (2.4–75 V) and 1N5221B–1N5252B, 1.3 W BZX85C (3.3–75 V); **SMBJ** 600 W TVS
+  diodes (5.0–188 V stand-off) in SMB.
+- The diode's Model list and the zener's Type list are grouped (rectifiers, fast, signal, Schottky, SiC, germanium;
+  zeners by power).
+
+### Changed
+- SOT-23 diodes map their pads by name (anode pad 1, cathode pad 3); 0.5 W zeners default to the DO-35 footprint.
+
 ## [3.330.1] - 2026-12-04
 
 ### Fixed

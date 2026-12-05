@@ -31,7 +31,9 @@ const VF_MAX = {
   "1N4001": [1, 1.1], "1N4004": [1, 1.1], "1N4007": [1, 1.1], "1N5404": [3, 1], "1N5408": [3, 1],
   UF4007: [1, 1.7], UF5408: [3, 1.7], MUR160: [1, 1.25], MUR460: [4, 1.28], HER108: [1, 1.7], FR107: [1, 1.3],
   "1N4148": [0.01, 1], BAT85: [0.1, 0.8], "1N5817": [1, 0.45], "1N5819": [1, 0.6], "1N5822": [3, 0.525], SB1100: [1, 0.85],
-  C3D02060A: [2, 1.7], C3D04060A: [4, 1.8], C4D02120A: [2, 1.8], HFA08TB60: [8, 1.7], BYV26E: [1, 2.5]
+  C3D02060A: [2, 1.7], C3D04060A: [4, 1.8], C4D02120A: [2, 1.8], HFA08TB60: [8, 1.7], BYV26E: [1, 2.5],
+  // 3.331.0
+  "1N914": [0.01, 1], "LL4148": [0.05, 1], "BAS16": [0.05, 1], "MMBD4148": [0.01, 1], "BAV21": [0.1, 1], "BAT41": [0.2, 1], "BAT46": [0.25, 1], "BAT54": [0.01, 0.4], "1N5711": [0.015, 1], "SS14": [1, 0.5], "SS34": [3, 0.5], "MBR1045": [20, 0.84], "UF4004": [1, 1], "FR207": [2, 1.3], "FR307": [3, 1.3], "6A10": [6, 1], "10A10": [10, 1], "MUR860": [8, 1.5], "MUR1560": [15, 1.5], "RHRP860": [8, 2.1], "STTH8R06": [8, 2.9], "C3D10060A": [10, 1.8], "IDH08G65C6": [8, 1.35], "КД522Б": [0.1, 1.1], "КД521А": [0.05, 1], "Д226Б": [0.3, 1], "КД105Б": [0.3, 1], "КД209А": [0.7, 1], "КД226Г": [1.7, 1.4], "КД202Р": [5, 0.9], "КД213А": [10, 1], "Д9Б": [0.09, 1], "Д9Е": [0.03, 1], "Д2В": [0.009, 1], "Д7Ж": [0.3, 0.5]
 };
 
 test("diodes: forward voltage at the rated current under the datasheet maximum, and above the kind's knee", () => {
@@ -43,7 +45,7 @@ test("diodes: forward voltage at the rated current under the datasheet maximum, 
     assert.ok(r.ok, `${model}: ${r.error}`);
     const vf = r.dc.nodes[1];
     assert.ok(vf <= vmax, `${model}: ${vf.toFixed(3)} V at ${i} A, datasheet max ${vmax} V`);
-    const knee = { schottky: 0.25, sic: 0.9 }[d.kind] || 0.6;
+    const knee = { schottky: 0.25, sic: 0.9, germanium: 0.15 }[d.kind] || 0.6;
     assert.ok(vf > knee, `${model}: ${vf.toFixed(3)} V at ${i} A, below a ${d.kind} diode's ${knee} V`);
   }
 });
@@ -146,14 +148,17 @@ test("SPICE: a diode's model carries its stored charge and junction capacitance"
 
 test("board: diodes and bridges in their packages, every pin on a pad, pad 1 the cathode or the maker's first pin", () => {
   const part = (type, params, pins) => ({ id: "x", type, label: "X1", params: Object.assign({}, L.LIB[type].defaults, params), pins: Object.entries(pins).map(([id, net]) => ({ id, net })) });
-  const want = { "DO-35": "DIODE-7.62", "DO-41": "DIODE-10.16", "SOD-57": "DIODE-10.16", "DO-201AD": "DO-201AD", "TO-220-2": "TO-220-KA" };
+  const want = { "DO-35": "DIODE-7.62", "DO-41": "DIODE-10.16", "SOD-57": "DIODE-10.16", "DO-201AD": "DO-201AD", "TO-220-2": "TO-220-KA",
+    "DO-15": "DIODE-12.7", "R-6": "R-6", stud: "WIRE-2", MINIMELF: "MINIMELF", SMA: "SMA", SMC: "SMC", "SOT-23": "SOT-23-ANK" };
   for (const [model, d] of Object.entries(L.DIODES)) {
     const g = B.physicalParts({ parts: [part("diode", { model }, { A: 1, K: 2 })] })[0];
     assert.equal(g.defaultFp, want[d.pkg], model);
     for (const name of g.options) {
       const map = B.padMap(g, B.footprint(name, ["A", "K"]));
       assert.equal(map.size, 2, `${model} ${name}`);
-      if (!/^WIRE/.test(name)) assert.equal(map.get("1")[0].pin, "K", `${model} ${name}: pad 1 is the cathode`);
+      // SOT-23: the maker's pin 1 the anode, 3 the cathode, 2 not connected
+      if (/^SOT-23/.test(name)) { assert.equal(map.get("1")[0].pin, "A", `${model} ${name}`); assert.equal(map.get("3")[0].pin, "K", `${model} ${name}`); }
+      else if (!/^WIRE/.test(name)) assert.equal(map.get("1")[0].pin, "K", `${model} ${name}: pad 1 is the cathode`);
     }
   }
   const bw = { "DIP-4": "BRIDGE-DIP4", "SIL-4": "BRIDGE-SIL4", GBU: "BRIDGE-GBU", KBU: "BRIDGE-KBU", WOB: "BRIDGE-WOB", KBPC: "WIRE-4" };

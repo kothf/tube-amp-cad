@@ -414,7 +414,7 @@
     ["DIP-4", "DIP-4"], ["DIP-6", "DIP-6"], ["DIP-8", "DIP-8"], ["DIP-14", "DIP-14"], ["DIP-16", "DIP-16"], ["SOIC-8", "SOIC-8"], ["SOIC-14", "SOIC-14"], ["SOIC-16", "SOIC-16"],
     ["SOT-23", "SOT-23-BEC"], ["SOT-89", "SOT-89-BCE"], ["SOT-223", "SOT-223-BCE"], ["DPAK", "DPAK-GDS"], ["D²PAK", "D2PAK-GDS"], ["0603 chip", "CHIP-0603"], ["0805 chip", "CHIP-0805"], ["1206 chip", "CHIP-1206"], ["2512 chip", "CHIP-2512"],
     ["SMA diode", "SMA"], ["SMB diode", "SMB"], ["SMC diode", "SMC"], ["LED 3 mm", "LED-3MM"], ["LED 5 mm", "LED-5MM"],
-    ["Resistor, 10.16 mm", "AXIAL-10.16"], ["Resistor, 15.24 mm", "AXIAL-15.24"], ["Diode DO-41", "DIODE-10.16"], ["Diode DO-201AD", "DO-201AD"], ["Film box, 7.5 mm", "BOX-7.5"], ["Film box, 15 mm", "BOX-15"], ["Ceramic disc", "DISC-5.08"],
+    ["Resistor, 10.16 mm", "AXIAL-10.16"], ["Resistor, 15.24 mm", "AXIAL-15.24"], ["Diode DO-41", "DIODE-10.16"], ["Diode DO-201AD", "DO-201AD"], ["Diode R-6", "R-6"], ["Film box, 7.5 mm", "BOX-7.5"], ["Film box, 15 mm", "BOX-15"], ["Ceramic disc", "DISC-5.08"],
     ["Can Ø 6.3 mm", "RADIAL-D6.3-P2.5"], ["Can Ø 10 mm", "RADIAL-D10-P5"], ["Can Ø 16 mm", "RADIAL-D16-P7.5"], ["Snap-in Ø 30 mm", "SNAPIN-D30"],
     ["Bridge GBU", "BRIDGE-GBU"], ["Bridge KBU", "BRIDGE-KBU"], ["Bridge round (WOB)", "BRIDGE-WOB"], ["Relay G5LE", "RELAY-G5LE-1"], ["Trimmer 3296W", "TRIM-3296W"], ["Header 1×4", "HEADER-1x4"]];
   const BODY_COLORS = { black: ["Black", C.black], grey: ["Grey", C.generic], blue: ["Light blue (resistor)", C.resistor], red: ["Red (film)", C.film], tan: ["Tan (ceramic)", C.chipCap], navy: ["Dark blue (can)", C.ecap],
@@ -717,8 +717,8 @@
     } else if ((m = /^TOGGLE-/.exec(name))) {
       const r = fp.silk.find(s => s.t === "rect");
       out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, 0.5, 10, C.black, to), cylZ(0, 0, 3, 10, 19, C.metal, to), cylZ(0, 0, 1.1, 19, 30, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
-    } else if (name === "DO-201AD") {
-      const L = 9.5, Dm = 5.3, h = 7.62, zc = Dm / 2 + 0.4;
+    } else if (name === "DO-201AD" || name === "R-6") {
+      const L = name === "R-6" ? 9.1 : 9.5, Dm = name === "R-6" ? 9.1 : 5.3, h = 7.62, zc = Dm / 2 + 0.4;
       out.push(cylX(0, zc, Dm / 2, -L / 2, L / 2, C.diode, to), cylX(0, zc, Dm / 2 + 0.05, -L / 2 + 0.1 * L, -L / 2 + 0.22 * L, C.band, to));
       [-1, 1].forEach(sg => { out.push(cylX(0, zc, 0.65, sg < 0 ? -h : L / 2, sg < 0 ? -L / 2 : h, C.lead, to)); lead(sg * h, 0, zc); });
     } else if (name === "BRIDGE-DIP4") {

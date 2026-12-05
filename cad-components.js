@@ -1979,6 +1979,41 @@
     "1N4764A": { bv: 100, izt: 0.0025, zzt: 350, p: 1 },
     "1N5349B": { bv: 12, izt: 0.1, zzt: 2.5, p: 5 }, "1N5352B": { bv: 15, izt: 0.075, zzt: 2.5, p: 5 }, "1N5359B": { bv: 24, izt: 0.05, zzt: 3.5, p: 5 }, "1N5363B": { bv: 30, izt: 0.04, zzt: 8, p: 5 },
     "1N5378B": { bv: 100, izt: 0.012, zzt: 90, p: 5 }, "1N5388B": { bv: 200, izt: 0.005, zzt: 480, p: 5 },
+    // 3.331.0: the 0.5 W BZX55C (Vishay) and 1N52xxB (onsemi) series and the 1.3 W BZX85C (Vishay): nominal voltage,
+    // test current and dynamic resistance from the makers' tables; Vishay SMBJ 600 W TVS in SMB (VBR the middle of
+    // its range at IT, the slope (VC − VBR)/IPP)
+    "BZX55C2V4": { bv: 2.4, izt: 0.005, zzt: 85, p: 0.5 }, "BZX55C2V7": { bv: 2.7, izt: 0.005, zzt: 85, p: 0.5 }, "BZX55C3V0": { bv: 3, izt: 0.005, zzt: 85, p: 0.5 }, "BZX55C3V3": { bv: 3.3, izt: 0.005, zzt: 85, p: 0.5 },
+    "BZX55C3V6": { bv: 3.6, izt: 0.005, zzt: 85, p: 0.5 }, "BZX55C3V9": { bv: 3.9, izt: 0.005, zzt: 85, p: 0.5 }, "BZX55C4V3": { bv: 4.3, izt: 0.005, zzt: 75, p: 0.5 }, "BZX55C4V7": { bv: 4.7, izt: 0.005, zzt: 60, p: 0.5 },
+    "BZX55C5V1": { bv: 5.1, izt: 0.005, zzt: 35, p: 0.5 }, "BZX55C5V6": { bv: 5.6, izt: 0.005, zzt: 25, p: 0.5 }, "BZX55C6V2": { bv: 6.2, izt: 0.005, zzt: 10, p: 0.5 }, "BZX55C6V8": { bv: 6.8, izt: 0.005, zzt: 8, p: 0.5 },
+    "BZX55C7V5": { bv: 7.5, izt: 0.005, zzt: 7, p: 0.5 }, "BZX55C8V2": { bv: 8.2, izt: 0.005, zzt: 7, p: 0.5 }, "BZX55C9V1": { bv: 9.1, izt: 0.005, zzt: 10, p: 0.5 }, "BZX55C10": { bv: 10, izt: 0.005, zzt: 15, p: 0.5 },
+    "BZX55C11": { bv: 11, izt: 0.005, zzt: 20, p: 0.5 }, "BZX55C12": { bv: 12, izt: 0.005, zzt: 20, p: 0.5 }, "BZX55C13": { bv: 13, izt: 0.005, zzt: 26, p: 0.5 }, "BZX55C15": { bv: 15, izt: 0.005, zzt: 30, p: 0.5 },
+    "BZX55C16": { bv: 16, izt: 0.005, zzt: 40, p: 0.5 }, "BZX55C18": { bv: 18, izt: 0.005, zzt: 50, p: 0.5 }, "BZX55C20": { bv: 20, izt: 0.005, zzt: 55, p: 0.5 }, "BZX55C22": { bv: 22, izt: 0.005, zzt: 55, p: 0.5 },
+    "BZX55C24": { bv: 24, izt: 0.005, zzt: 80, p: 0.5 }, "BZX55C27": { bv: 27, izt: 0.005, zzt: 80, p: 0.5 }, "BZX55C30": { bv: 30, izt: 0.005, zzt: 80, p: 0.5 }, "BZX55C33": { bv: 33, izt: 0.005, zzt: 80, p: 0.5 },
+    "BZX55C36": { bv: 36, izt: 0.005, zzt: 80, p: 0.5 }, "BZX55C39": { bv: 39, izt: 0.0025, zzt: 90, p: 0.5 }, "BZX55C43": { bv: 43, izt: 0.0025, zzt: 90, p: 0.5 }, "BZX55C47": { bv: 47, izt: 0.0025, zzt: 110, p: 0.5 },
+    "BZX55C51": { bv: 51, izt: 0.0025, zzt: 125, p: 0.5 }, "BZX55C56": { bv: 56, izt: 0.0025, zzt: 135, p: 0.5 }, "BZX55C62": { bv: 62, izt: 0.0025, zzt: 150, p: 0.5 }, "BZX55C68": { bv: 68, izt: 0.0025, zzt: 200, p: 0.5 },
+    "BZX55C75": { bv: 75, izt: 0.0025, zzt: 250, p: 0.5 }, "BZX85C3V3": { bv: 3.3, izt: 0.08, zzt: 20, p: 1.3 }, "BZX85C3V6": { bv: 3.6, izt: 0.06, zzt: 20, p: 1.3 }, "BZX85C3V9": { bv: 3.9, izt: 0.06, zzt: 15, p: 1.3 },
+    "BZX85C4V3": { bv: 4.3, izt: 0.05, zzt: 13, p: 1.3 }, "BZX85C4V7": { bv: 4.7, izt: 0.045, zzt: 13, p: 1.3 }, "BZX85C5V1": { bv: 5.1, izt: 0.045, zzt: 10, p: 1.3 }, "BZX85C5V6": { bv: 5.6, izt: 0.045, zzt: 7, p: 1.3 },
+    "BZX85C6V2": { bv: 6.2, izt: 0.035, zzt: 4, p: 1.3 }, "BZX85C6V8": { bv: 6.8, izt: 0.035, zzt: 3.5, p: 1.3 }, "BZX85C7V5": { bv: 7.5, izt: 0.035, zzt: 3, p: 1.3 }, "BZX85C8V2": { bv: 8.2, izt: 0.025, zzt: 5, p: 1.3 },
+    "BZX85C9V1": { bv: 9.1, izt: 0.025, zzt: 5, p: 1.3 }, "BZX85C10": { bv: 10, izt: 0.025, zzt: 7, p: 1.3 }, "BZX85C11": { bv: 11, izt: 0.02, zzt: 8, p: 1.3 }, "BZX85C12": { bv: 12, izt: 0.02, zzt: 9, p: 1.3 },
+    "BZX85C13": { bv: 13, izt: 0.02, zzt: 10, p: 1.3 }, "BZX85C15": { bv: 15, izt: 0.015, zzt: 15, p: 1.3 }, "BZX85C16": { bv: 16, izt: 0.015, zzt: 15, p: 1.3 }, "BZX85C18": { bv: 18, izt: 0.015, zzt: 20, p: 1.3 },
+    "BZX85C20": { bv: 20, izt: 0.01, zzt: 24, p: 1.3 }, "BZX85C22": { bv: 22, izt: 0.01, zzt: 25, p: 1.3 }, "BZX85C24": { bv: 24, izt: 0.01, zzt: 25, p: 1.3 }, "BZX85C27": { bv: 27, izt: 0.008, zzt: 30, p: 1.3 },
+    "BZX85C30": { bv: 30, izt: 0.008, zzt: 30, p: 1.3 }, "BZX85C33": { bv: 33, izt: 0.008, zzt: 35, p: 1.3 }, "BZX85C36": { bv: 36, izt: 0.008, zzt: 40, p: 1.3 }, "BZX85C39": { bv: 39, izt: 0.006, zzt: 50, p: 1.3 },
+    "BZX85C43": { bv: 43, izt: 0.006, zzt: 50, p: 1.3 }, "BZX85C47": { bv: 47, izt: 0.004, zzt: 90, p: 1.3 }, "BZX85C51": { bv: 51, izt: 0.004, zzt: 115, p: 1.3 }, "BZX85C56": { bv: 56, izt: 0.004, zzt: 120, p: 1.3 },
+    "BZX85C62": { bv: 62, izt: 0.004, zzt: 125, p: 1.3 }, "BZX85C68": { bv: 68, izt: 0.004, zzt: 130, p: 1.3 }, "BZX85C75": { bv: 75, izt: 0.004, zzt: 135, p: 1.3 }, "1N5221B": { bv: 2.4, izt: 0.02, zzt: 30, p: 0.5 },
+    "1N5222B": { bv: 2.5, izt: 0.02, zzt: 30, p: 0.5 }, "1N5223B": { bv: 2.7, izt: 0.02, zzt: 30, p: 0.5 }, "1N5225B": { bv: 3, izt: 0.02, zzt: 29, p: 0.5 }, "1N5226B": { bv: 3.3, izt: 0.02, zzt: 28, p: 0.5 },
+    "1N5227B": { bv: 3.6, izt: 0.02, zzt: 24, p: 0.5 }, "1N5228B": { bv: 3.9, izt: 0.02, zzt: 23, p: 0.5 }, "1N5229B": { bv: 4.3, izt: 0.02, zzt: 22, p: 0.5 }, "1N5230B": { bv: 4.7, izt: 0.02, zzt: 19, p: 0.5 },
+    "1N5231B": { bv: 5.1, izt: 0.02, zzt: 17, p: 0.5 }, "1N5232B": { bv: 5.6, izt: 0.02, zzt: 11, p: 0.5 }, "1N5233B": { bv: 6, izt: 0.02, zzt: 7, p: 0.5 }, "1N5234B": { bv: 6.2, izt: 0.02, zzt: 7, p: 0.5 },
+    "1N5235B": { bv: 6.8, izt: 0.02, zzt: 5, p: 0.5 }, "1N5236B": { bv: 7.5, izt: 0.02, zzt: 6, p: 0.5 }, "1N5237B": { bv: 8.2, izt: 0.02, zzt: 8, p: 0.5 }, "1N5238B": { bv: 8.7, izt: 0.02, zzt: 8, p: 0.5 },
+    "1N5239B": { bv: 9.1, izt: 0.02, zzt: 10, p: 0.5 }, "1N5240B": { bv: 10, izt: 0.02, zzt: 17, p: 0.5 }, "1N5241B": { bv: 11, izt: 0.02, zzt: 22, p: 0.5 }, "1N5242B": { bv: 12, izt: 0.02, zzt: 30, p: 0.5 },
+    "1N5243B": { bv: 13, izt: 0.0095, zzt: 13, p: 0.5 }, "1N5244B": { bv: 14, izt: 0.009, zzt: 15, p: 0.5 }, "1N5245B": { bv: 15, izt: 0.0085, zzt: 16, p: 0.5 }, "1N5246B": { bv: 16, izt: 0.0078, zzt: 17, p: 0.5 },
+    "1N5247B": { bv: 17, izt: 0.0074, zzt: 19, p: 0.5 }, "1N5248B": { bv: 18, izt: 0.007, zzt: 21, p: 0.5 }, "1N5249B": { bv: 19, izt: 0.0066, zzt: 23, p: 0.5 }, "1N5250B": { bv: 20, izt: 0.0062, zzt: 25, p: 0.5 },
+    "1N5251B": { bv: 22, izt: 0.0056, zzt: 29, p: 0.5 }, "1N5252B": { bv: 24, izt: 0.0052, zzt: 33, p: 0.5 },
+    "SMBJ5.0A": { bv: 6.735, izt: 0.01, zzt: 0.0378, p: 5, tvs: 1, vwm: 5, vc: 9.2, ipp: 65.2, ppk: 600, pkg: "SMB" }, "SMBJ12A": { bv: 14, izt: 0.001, zzt: 0.1954, p: 5, tvs: 1, vwm: 12, vc: 19.9, ipp: 30.2, ppk: 600, pkg: "SMB" },
+    "SMBJ15A": { bv: 17.6, izt: 0.001, zzt: 0.2764, p: 5, tvs: 1, vwm: 15, vc: 24.4, ipp: 24.6, ppk: 600, pkg: "SMB" }, "SMBJ18A": { bv: 21.05, izt: 0.001, zzt: 0.3976, p: 5, tvs: 1, vwm: 18, vc: 29.2, ipp: 20.5, ppk: 600, pkg: "SMB" },
+    "SMBJ24A": { bv: 28.1, izt: 0.001, zzt: 0.7013, p: 5, tvs: 1, vwm: 24, vc: 38.9, ipp: 15.4, ppk: 600, pkg: "SMB" }, "SMBJ33A": { bv: 38.65, izt: 0.001, zzt: 1.2965, p: 5, tvs: 1, vwm: 33, vc: 53.3, ipp: 11.3, ppk: 600, pkg: "SMB" },
+    "SMBJ48A": { bv: 56.1, izt: 0.001, zzt: 2.7308, p: 5, tvs: 1, vwm: 48, vc: 77.4, ipp: 7.8, ppk: 600, pkg: "SMB" }, "SMBJ58A": { bv: 67.8, izt: 0.001, zzt: 4.0312, p: 5, tvs: 1, vwm: 58, vc: 93.6, ipp: 6.4, ppk: 600, pkg: "SMB" },
+    "SMBJ100A": { bv: 117, izt: 0.001, zzt: 12.1622, p: 5, tvs: 1, vwm: 100, vc: 162, ipp: 3.7, ppk: 600, pkg: "SMB" }, "SMBJ150A": { bv: 176, izt: 0.001, zzt: 26.8, p: 5, tvs: 1, vwm: 150, vc: 243, ipp: 2.5, ppk: 600, pkg: "SMB" },
+    "SMBJ188A": { bv: 220, izt: 0.001, zzt: 54, p: 5, tvs: 1, vwm: 188, vc: 328, ipp: 2, ppk: 600, pkg: "SMB" },
     // TVS diodes (Vishay P6KE / 1.5KE, unidirectional "A" types): bv the middle of the VBR range at
     // the test current IT, zzt the clamp's slope (VC at IPPM − VBR) / IPPM, p the steady 5 / 6.5 W
     // (lead at 75 °C); vwm the stand-off voltage, vc the clamp at ipp (10/1000 µs), ppk the peak pulse power
@@ -2020,7 +2055,47 @@
     "C4D02120A": { kind: "sic", is: 2e-14, n: 1.3, rs: 0.22, tt: 0, cj: 20e-12, v: 1200, i: 2, pkg: "TO-220-2", use: "SiC Schottky 2 A, 1200 V, no recovery" },
     "HFA08TB60": { kind: "fast", is: 1.2e-10, n: 1.8, rs: 0.03, tt: 4e-8, cj: 10e-12, v: 600, i: 8, pkg: "TO-220-2", use: "HEXFRED hyperfast 8 A, 600 V, 18 ns, soft recovery", trr: 18e-9 },
     "BYV26E": { kind: "fast", is: 1e-9, n: 2.4, rs: 0.3, tt: 1.67e-7, cj: 20e-12, v: 1000, i: 1, pkg: "SOD-57", use: "fast avalanche 1 A, 1000 V, 75 ns", trr: 75e-9 },
+    // 3.331.0: more signal, Schottky, fast, SiC and germanium diodes from their datasheets (Soviet types from the
+    // handbook tables at rudatasheet.ru); VF fitted to the sheet's maximum at its test current (90 % of it), signal
+    // diodes on the 1N4148's curve, germanium point-contact ones through a 0.3 V at 1 mA point
+    "1N914": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.77e-9, cj: 4e-12, v: 100, i: 0.2, pkg: "DO-35", use: "small signal, 4 ns (the 1N4148's older twin)", trr: 4e-9 },
+    "LL4148": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.77e-9, cj: 4e-12, v: 100, i: 0.15, pkg: "MINIMELF", use: "small signal, MiniMELF (SOD-80) glass SMD, 4 ns", trr: 4e-9 },
+    "BAS16": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 8.66e-9, cj: 2e-12, v: 100, i: 0.2, pkg: "SOT-23", use: "small signal, SOT-23, 6 ns", trr: 6e-9 },
+    "MMBD4148": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.77e-9, cj: 4e-12, v: 100, i: 0.2, pkg: "SOT-23", use: "small signal, SOT-23, 4 ns (1N4148 die)", trr: 4e-9 },
+    "BAV21": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 7.21e-8, cj: 1.5e-12, v: 250, i: 0.25, pkg: "DO-35", use: "high-voltage small signal, 250 V, 50 ns", trr: 5e-8 },
+    "BAT41": { kind: "schottky", is: 8.28e-10, n: 1.1, rs: 1.76, tt: 0, cj: 2e-12, v: 100, i: 0.1, pkg: "DO-35", use: "small-signal Schottky, 100 V" },
+    "BAT46": { kind: "schottky", is: 4.39e-8, n: 1.1, rs: 1.83, tt: 0, cj: 6e-12, v: 100, i: 0.15, pkg: "DO-35", use: "small-signal Schottky, 100 V, 0.45 V at 10 mA" },
+    "BAT54": { kind: "schottky", is: 3.79e-8, n: 1.1, rs: 0.502, tt: 0, cj: 1e-11, v: 30, i: 0.2, pkg: "SOT-23", use: "small-signal Schottky, SOT-23, 30 V" },
+    "1N5711": { kind: "schottky", is: 6.97e-9, n: 1.1, rs: 32.4, tt: 0, cj: 2e-12, v: 70, i: 0.015, pkg: "DO-35", use: "RF/detector Schottky, 70 V, 0.41 V at 1 mA" },
+    "SS14": { kind: "schottky", is: 0.00000437, n: 1.1, rs: 0.099, tt: 0, cj: 1.1e-10, v: 40, i: 1, pkg: "SMA", use: "Schottky 1 A, 40 V, SMA" },
+    "SS34": { kind: "schottky", is: 0.0000131, n: 1.1, rs: 0.033, tt: 0, cj: 2.5e-10, v: 40, i: 3, pkg: "SMC", use: "Schottky 3 A, 40 V, SMC" },
+    "MBR1045": { kind: "schottky", is: 0.0000873, n: 1.1, rs: 0.0203, tt: 0, cj: 6e-10, v: 45, i: 10, pkg: "TO-220-2", use: "Schottky 10 A, 45 V, TO-220AC" },
+    "UF4004": { kind: "fast", is: 3.3e-8, n: 1.9, rs: 0.0538, tt: 1.11e-7, cj: 1.7e-11, v: 400, i: 1, pkg: "DO-41", use: "ultrafast 1 A, 400 V, 50 ns", trr: 5e-8 },
+    "FR207": { kind: "fast", is: 6.59e-8, n: 1.9, rs: 0.162, tt: 0.00000111, cj: 2.5e-11, v: 1000, i: 2, pkg: "DO-15", use: "fast recovery 2 A, 1000 V, 500 ns, DO-15", trr: 5e-7 },
+    "FR307": { kind: "fast", is: 9.89e-8, n: 1.9, rs: 0.108, tt: 0.00000111, cj: 4e-11, v: 1000, i: 3, pkg: "DO-201AD", use: "fast recovery 3 A, 1000 V, 500 ns", trr: 5e-7 },
+    "6A10": { kind: "rectifier", is: 1.51e-7, n: 1.8, rs: 0.0143, tt: 0.0000043, cj: 7e-11, v: 1000, i: 6, pkg: "R-6", use: "6 A rectifier, 1000 V, R-6" },
+    "10A10": { kind: "rectifier", is: 2.51e-7, n: 1.8, rs: 0.00857, tt: 0.0000043, cj: 1e-10, v: 1000, i: 10, pkg: "R-6", use: "10 A rectifier, 1000 V, R-6" },
+    "MUR860": { kind: "fast", is: 2.64e-7, n: 1.9, rs: 0.063, tt: 1.33e-7, cj: 4e-11, v: 600, i: 8, pkg: "TO-220-2", use: "ultrafast 8 A, 600 V, 60 ns, TO-220AC", trr: 6e-8 },
+    "MUR1560": { kind: "fast", is: 4.95e-7, n: 1.9, rs: 0.0336, tt: 1.33e-7, cj: 7e-11, v: 600, i: 15, pkg: "TO-220-2", use: "ultrafast 15 A, 600 V, 60 ns, TO-220AC", trr: 6e-8 },
+    "RHRP860": { kind: "fast", is: 2.64e-7, n: 1.9, rs: 0.13, tt: 6.67e-8, cj: 2.5e-11, v: 600, i: 8, pkg: "TO-220-2", use: "hyperfast 8 A, 600 V, 30 ns, TO-220AC", trr: 3e-8 },
+    "STTH8R06": { kind: "fast", is: 2.64e-7, n: 1.9, rs: 0.22, tt: 5.56e-8, cj: 3e-11, v: 600, i: 8, pkg: "TO-220-2", use: "Turbo 2 ultrafast 8 A, 600 V, 25 ns", trr: 2.5e-8 },
+    "C3D10060A": { kind: "sic", is: 1.04e-12, n: 1.3, rs: 0.0615, tt: 0, cj: 5.6e-11, v: 600, i: 10, pkg: "TO-220-2", use: "SiC Schottky 10 A, 600 V, no recovery" },
+    "IDH08G65C6": { kind: "sic", is: 8.3e-13, n: 1.3, rs: 0.0263, tt: 0, cj: 4e-11, v: 650, i: 8, pkg: "TO-220-2", use: "CoolSiC Schottky 8 A, 650 V, no recovery" },
+    "КД522Б": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.77e-9, cj: 4e-12, v: 50, i: 0.1, pkg: "DO-35", use: "Soviet small signal, 50 V, 100 mA, 4 ns (1N4148 type)", trr: 4e-9 },
+    "КД521А": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.77e-9, cj: 4e-12, v: 75, i: 0.05, pkg: "DO-35", use: "Soviet small signal, 75 V, 50 mA (1N914A type)", trr: 4e-9 },
+    "Д226Б": { kind: "rectifier", is: 7.54e-9, n: 1.8, rs: 0.286, tt: 0.0000043, cj: 1.5e-11, v: 200, i: 0.3, pkg: "DO-41", use: "Soviet alloyed rectifier, 200 V, 300 mA, metal-glass" },
+    "КД105Б": { kind: "rectifier", is: 7.54e-9, n: 1.8, rs: 0.286, tt: 0.0000043, cj: 1.5e-11, v: 400, i: 0.3, pkg: "DO-41", use: "Soviet rectifier, 400 V, 300 mA" },
+    "КД209А": { kind: "rectifier", is: 1.76e-8, n: 1.8, rs: 0.122, tt: 0.0000043, cj: 1.5e-11, v: 400, i: 0.7, pkg: "DO-41", use: "Soviet rectifier, 400 V, 700 mA" },
+    "КД226Г": { kind: "fast", is: 5.61e-8, n: 1.9, rs: 0.243, tt: 5.56e-7, cj: 2.5e-11, v: 600, i: 1.7, pkg: "DO-15", use: "Soviet fast rectifier, 600 V, 1.7 A, 250 ns", trr: 2.5e-7 },
+    "КД202Р": { kind: "rectifier", is: 1.44e-7, n: 1.8, rs: 0.0004, tt: 0.0000043, cj: 1e-10, v: 600, i: 5, pkg: "stud", use: "Soviet stud rectifier, 600 V, 5 A, on the chassis" },
+    "КД213А": { kind: "fast", is: 3.3e-7, n: 1.9, rs: 0.00538, tt: 6.67e-7, cj: 5.5e-10, v: 200, i: 10, pkg: "stud", use: "Soviet fast rectifier, 200 V, 10 A, 300 ns, on a heatsink", trr: 3e-7 },
+    "Д9Б": { kind: "germanium", is: 1.54e-7, n: 1.3, rs: 5.04, tt: 2.22e-7, cj: 1e-12, v: 10, i: 0.04, pkg: "DO-35", use: "Soviet germanium point-contact, 10 V, 40 mA (detector)", trr: 1e-7 },
+    "Д9Е": { kind: "germanium", is: 2.19e-7, n: 1.3, rs: 16.7, tt: 2.22e-7, cj: 1e-12, v: 30, i: 0.02, pkg: "DO-35", use: "Soviet germanium point-contact, 30 V, 20 mA (detector)", trr: 1e-7 },
+    "Д2В": { kind: "germanium", is: 9.4e-7, n: 1.3, rs: 65.8, tt: 0.00000667, cj: 2e-13, v: 30, i: 0.025, pkg: "DO-35", use: "Soviet germanium point-contact, 30 V, 25 mA (detector)", trr: 0.000003 },
+    "Д7Ж": { kind: "germanium", is: 0.0000346, n: 1.3, rs: 0.484, tt: 0.000001, cj: 3e-11, v: 400, i: 0.3, pkg: "DO-41", use: "Soviet germanium alloyed rectifier, 400 V, 300 mA" },
   };
+  // the Model list's groups, by the diode's kind
+  const DIODE_GROUPS = { rectifier: "Rectifiers", fast: "Fast and ultrafast rectifiers", signal: "Small-signal diodes", schottky: "Schottky diodes", sic: "Silicon carbide (SiC) Schottky", germanium: "Germanium diodes" };
   // bridge rectifiers: four diodes of one model (the parameters as DIODES), the ratings of the bridge
   // (v: VRRM per diode, i: average output current), the package (DIP-4, an inline SIL-4, or a
   // chassis-mounted KBPC with Faston tabs) and its pin order, pad 1 first
@@ -4551,7 +4626,7 @@
       defaults: { model: "1N4007" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Model", kind: "select", options: () => Object.entries(DIODES).map(([k, d]) => [k, `${k} · ${d.use}`]), wide: true }],
+      fields: [{ key: "model", label: "Model", kind: "select", options: () => Object.entries(DIODES).map(([k, d]) => [k, `${k} · ${d.use}`, DIODE_GROUPS[d.kind] || "Diodes"]), wide: true }],
       info: c => {
         const d = DIODES[c.params.model] || DIODES["1N4007"];
         const rec = d.tt ? `stored charge ${fmtEng(d.tt, "s")} × I (reverse recovery${d.trr ? ` ${fmtEng(d.trr, "s")}` : ""})` : "no stored charge (no reverse recovery)";
@@ -4587,7 +4662,7 @@
       defaults: { model: "1N4742A" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.model,
-      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(ZENERS).map(([k, z]) => [k, z.tvs ? `${k} · TVS ${z.vwm} V stand-off, ${z.ppk} W peak` : `${k} · ${z.bv} V ${z.p} W`, z.tvs ? "TVS (transient suppressors)" : "Zener diodes"]), wide: true }],
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(ZENERS).map(([k, z]) => [k, z.tvs ? `${k} · TVS ${z.vwm} V stand-off, ${z.ppk} W peak` : `${k} · ${z.bv} V ${z.p} W`, z.tvs ? "TVS (transient suppressors)" : `Zener diodes ${z.p} W`]), wide: true }],
       info: c => { const z = ZENERS[c.params.model] || ZENERS["1N4742A"]; if (z.tvs) return `${c.params.model} (Vishay): a transient voltage suppressor. It stands off ${z.vwm} V (leaking only µA below that), breaks down at ${z.bv} V (${fmtEng(z.izt, "A")}) and clamps a ${z.ppk} W 10/1000 µs surge: ${z.vc} V at ${z.ipp} A. Steady power ${z.p} W. Modelled: the breakdown and the clamp's slope (${fmtEng(z.zzt, "Ω")}), forward a silicon diode. Put it across the rail it protects, cathode to +; the surge's energy is not tracked, only its voltage and current.`; return `${c.params.model}: ${z.bv} V at ${z.izt * 1000} mA, ${z.zzt} Ω dynamic resistance, ${z.p} W. Conducts forward like a silicon diode; reverse current flows above the zener voltage.`; },
       // forward junction A -> K; breakdown path K -> rz -> junction -> offset -> A, which together
       // drop bv at izt with zzt dynamic resistance
@@ -6276,7 +6351,7 @@
       ["iec"], ["terminal"], ["header"], ["faston"],
       { sub: "Power connectors (XT)" }, ["xt", { model: "XT30PW-M" }, "XT30 male, PCB"], ["xt", { model: "XT30PW-F" }, "XT30 female, PCB"], ["xt", null, "XT60 male, PCB"], ["xt", { model: "XT60PW-F" }, "XT60 female, PCB"],
       ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"]] },
-    { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
+    { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["diode", { model: "1N4148" }, "Diode, small signal"], ["diode", { model: "Д9Б" }, "Diode, germanium"], ["diode", { model: "MUR860" }, "Diode, ultrafast TO-220"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
       ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["nmos", { model: "IXTP01N100D" }, "N-MOSFET, depletion, 1000 V"], ["nmos", { model: "IXCP10M45S" }, "Current regulator IXCP10M45S"], ["pmos", null, "P-MOSFET"],
