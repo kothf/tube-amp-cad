@@ -338,7 +338,7 @@
     const e = n > 11 ? 1.27 : 1.7, row = n > 5 ? 5.08 : 3.7, L = n > 5 ? 20 : 10.4, x0 = -(n - 1) / 2 * e, pads = [];
     for (let k = 1; k <= n; k++) pads.push(pad(k, +(x0 + (k - 1) * e).toFixed(3), k % 2 ? row : 0, n > 11 ? 1.7 : 1.8, n > 11 ? 1.0 : 1.1, k === 1 ? "rect" : "circle"));
     const y0 = -4.6 - 1.3;
-    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 11 ? "Multiwatt15, TDA7293V" : n > 5 ? "TO-220-11, LM3886T" : "Pentawatt, TDA2050, LM1875T"}), tab at the top`, pads,
+    return fp(`TO-220-${n}S`, `TO-220-${n}, staggered leads (${n > 11 ? "Multiwatt15, TDA7293V, TDA7294V" : n > 5 ? "TO-220-11, LM3886T, TDA7265 Multiwatt11" : "Pentawatt, TDA2050, LM1875T"}), tab at the top`, pads,
       [{ t: "rect", x: -L / 2, y: y0, w: L, h: 4.6 }, { t: "line", x1: -L / 2, y1: y0 + 1.2, x2: L / 2, y2: y0 + 1.2 }]);
   }
   // R-6 (P600): a 6–10 A axial rectifier (Ø 9.1 × 9.1 mm, leads Ø 1.3 mm), 15.24 mm lead spacing
@@ -1257,6 +1257,7 @@
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
+      case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
       case "ota": return ["SOIC-16"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
@@ -1283,7 +1284,7 @@
         const m = L.REGS[p.model] || {}, order = (PINOUT[p.model] || ["AOI"])[0];
         return m.pkg === "TO-92" ? [`SOT-89-${order}`] : m.adj && m.pol > 0 ? [`SOT-223-${order}`, `DPAK-${order}`, `D2PAK-${order}`] : [`DPAK-${order}`, `D2PAK-${order}`];
       }
-      case "tl431": return ["SOT-23-KRA", "SOT-89-RAK"];
+      case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["SOT-23-KAR"] : ["SOT-23-KRA", "SOT-89-RAK"];
       case "npn": case "pnp": case "nmos": case "pmos": {
         const bjt = t === "npn" || t === "pnp", m = (bjt ? L.BJTS : L.MOSFETS)[p.model] || {}, pkg = m.pkg || "TO-92";
         // the makers' SMD pinouts: SOT-23 B-E-C / G-S-D; the tabbed cases B-C-E / G-D-S (the tab the collector or drain)
@@ -1438,7 +1439,7 @@
       // a microcontroller board on its header sockets
       case "mcu": return [MCU_FP[p.board] || "ARDUINO-UNO"];
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
-      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" ? "TO-220-11S" : p.model === "TDA7293" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
+      case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" || p.model === "TDA7265" ? "TO-220-11S" : p.model === "TDA7293" || p.model === "TDA7294" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
@@ -1459,11 +1460,12 @@
       case "chargepump": return ["DIP-8", "WIRE-5"];
       case "ota": return ["DIP-16", `WIRE-${wires}`];
       case "diffrx": case "balout": return ["DIP-8", `WIRE-${wires}`];
+      case "micpre": return p.model === "INA163" ? [`WIRE-${wires}`] : ["DIP-8", `WIRE-${wires}`];
       case "vca": return ["SIP-8", `WIRE-${wires}`];
       case "bargraph": return ["DIP-18", `WIRE-${wires}`];
       case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
       case "optocoupler": return ["DIP-4", "WIRE-4"];
-      case "tl431": return ["TO-92-RAK", "WIRE-3"];
+      case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["TO-92-RKA", "WIRE-2"] : ["TO-92-RAK", "WIRE-3"];
       case "npn": case "pnp": case "nmos": case "pmos": {
         const m = (t === "npn" || t === "pnp" ? L.BJTS : L.MOSFETS)[p.model] || {}, order = (PINOUT[p.model] || [t[1] === "m" ? "GDS" : "EBC"])[0];
         const all = ["TO-92", "TO-18", "TO-126", "TO-220", "TO-247", "TO-3P", "TO-264"].map(k => `${k}-${order}`);

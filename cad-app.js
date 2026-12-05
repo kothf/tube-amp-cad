@@ -2925,9 +2925,13 @@
       if (pd > m.pmax) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(pd, "W", 2)}${pd > d.pd ? " on average with the signal on" : ""}, more than the ${m.pmax} W its package can${c.params.model === "LM386" ? "" : " on a large heatsink"}.`);
       const mu = (S.sim.result.dc.devices[c.id + "#mute"] || {}).main;
       if (c.params.model === "LM3886" && mu && !(mu.i > 0.5e-3 || -mu.i > 0.5e-3)) issues.push(`${c.label} (LM3886) is muted: draw 0.5 mA or more from its mute pin (8), a resistor to V− (10 kΩ from −28 V).`);
-      if (c.params.model === "TDA7293") {
+      if (c.params.model === "TDA7265" && !/\.2$/.test(c.label || "")) {
+        const vp = netDC(pinNetOf(c, "V+")), vm = netDC(pinNetOf(c, "MUTE"));
+        if (vp !== null && vm !== null && vp - vm < 6) issues.push(`${c.label} (TDA7265) is ${vp - vm < 2.5 ? "in standby" : "muted"}: MUTE/STAND-BY (pin 5) sits ${(vp - vm).toFixed(1)} V below +VS; it plays more than 6 V below +VS (tie it to GND, or through 10 kΩ).`);
+      }
+      if (c.params.model === "TDA7293" || c.params.model === "TDA7294") {
         const g = netDC(pinNetOf(c, "GND")), low = ["MUTE", "STBY"].filter(k => { const v = netDC(pinNetOf(c, k)); return v !== null && g !== null && v - g < 3.5; });
-        if (low.length) issues.push(`${c.label} (TDA7293) is ${low.includes("STBY") ? "in standby" : "muted"}: ${low.map(k => (k === "MUTE" ? "MUTE (pin 10)" : "STAND-BY (pin 9)")).join(" and ")} must be above 3.5 V over its GND, a resistor from a 5 V or so rail.`);
+        if (low.length) issues.push(`${c.label} (${c.params.model}) is ${low.includes("STBY") ? "in standby" : "muted"}: ${low.map(k => (k === "MUTE" ? "MUTE (pin 10)" : "STAND-BY (pin 9)")).join(" and ")} must be above 3.5 V over its GND, a resistor from a 5 V or so rail.`);
       }
     });
     S.comps.forEach(c => {
@@ -2946,6 +2950,8 @@
       const d = (S.sim.result.dc.devices[c.id] || {}).main, m = CadLib.SHUNTS[c.params.model];
       if (d && m && d.vka > m.v) issues.push(`${c.label} (${c.params.model}) has ${d.vka.toFixed(1)} V on its cathode, more than its ${m.v} V rating.`);
       if (d && m && d.pd > m.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(d.pd, "W", 2)}, more than its ${m.p} W rating.`);
+      if (d && m && m.fixed && d.ik > m.iop) issues.push(`${c.label} (${c.params.model}) carries ${fmtEng(d.ik, "A", 2)}, more than the ${fmtEng(m.iop, "A")} it is specified for: raise the resistor feeding it.`);
+      else if (d && m && m.fixed && d.ik < m.izmin && d.vka > 0.5) issues.push(`${c.label} (${c.params.model}) carries only ${fmtEng(Math.max(d.ik, 0), "A", 2)}, less than the ${fmtEng(m.izmin, "A")} it needs to hold ${m.fixed} V: lower the resistor feeding it or the load.`);
     });
     // diodes and bridges: the peak reverse voltage over the capture (or DC) against VRRM, the average current against the rating
     S.comps.forEach(c => {
@@ -3001,6 +3007,10 @@
         const i = worstPinCurrent(c, "IABC"), v = dv("V+", "V-");
         if (i !== null && Math.abs(i) > 2e-3) issues.push(`${c.label} (LM13700) has ${fmtEng(Math.abs(i), "A", 2)} into IABC, more than its 2 mA: raise the resistor feeding it.`);
         if (v !== null && v > 36) issues.push(`${c.label} (LM13700) has ${v.toFixed(1)} V between V+ and V−, more than its 36 V.`);
+      } else if (c.type === "micpre") {
+        const m = CadLib.MIC_PRE[c.params.model], v = dv("V+", "V-");
+        if (m && v !== null && v > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V between its supply pins, more than its ${m.vmax} V (±${m.vmax / 2} V).`);
+        else if (m && v !== null && v < m.vmin) issues.push(`${c.label} (${c.params.model}) has only ${v.toFixed(1)} V between its supply pins; it needs ${m.vmin} V (±${m.vmin / 2} V).`);
       } else if (c.type === "diffrx" || c.type === "balout") {
         const v = dv("V+", "V-");
         if (v !== null && v > 36) issues.push(`${c.label} (${c.params.model}) has ${v.toFixed(1)} V between its supply pins, more than its 36 V (±18 V).`);

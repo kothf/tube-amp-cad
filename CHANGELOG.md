@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.337.0] - 2026-12-05
+
+### Added
+- **Op-amps** OPA627 (the SOIC-8 Difet made now: 45 MHz, 150 V/µs), OPA1642, OPA2156, LME49720, OPA604 and
+  OPA2604, each with its datasheet's open-loop gain, gain-bandwidth, slew rate, swing, output current, bias and
+  supply current.
+- **Power amplifiers** TDA7294 (the TDA7293's pins, mute and standby; 70 W into 8 Ω from ±35 V) and TDA7265
+  (stereo 2 × 25 W in a Multiwatt11: DA1.1 and DA1.2 on one package, MUTE / STAND-BY pin 5 referred to +VS,
+  Checks while it is muted).
+- **LM4040 fixed references** 2.048, 2.5, 3, 4.096, 5, 8.192 and 10 V on the shunt-reference part: two leads,
+  dynamic impedance and minimum current from the datasheet, Checks for too little or too much current, TO-92 and
+  SOT-23 with TI's pinouts.
+- **Microphone preamplifiers** (new part `micpre`, Integrated circuits › Audio ICs): INA217, INA163, THAT1510,
+  THAT1512, the three-op-amp instrumentation amplifier with each datasheet's gain equation, bandwidth, swing and
+  bias current; DIP-8 / SOIC-8, the INA163 SOIC-14.
+- Field test: every new chip in a small circuit (follower and gain stage, chip amp into its load, reference on a
+  resistor, mic preamp at 40 dB).
+
 ## [3.336.0] - 2026-12-05
 
 ### Added
