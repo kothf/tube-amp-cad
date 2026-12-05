@@ -185,3 +185,28 @@ test("the same board routed twice gives the same copper (the price map carried f
   const tight = () => { const { board, nl } = setup(NETLIST, AT, 62, 50), c0 = check(board, nl); const r = PF.route(board, c0.m, c0.conn, { clr: c0.clr, hv: c0.hv, netlist: nl, time: 1e9 }); apply(board, r); const c1 = check(board, nl); return JSON.stringify([r.add, r.open, r.conflicts, c1.drc.length]); };
   assert.equal(tight(), tight());
 });
+
+test("fine pitch: a 1 mm power net reaches a 0.65 mm HTSSOP's ground pins through narrow necks the check allows", () => {
+  const nl0 = {
+    names: { 0: "GND", 1: "PVCC" }, volts: { 0: 0, 1: 24 },
+    parts: [
+      part("da1", "classd", "DA1.1", { model: "TPA3116D2" }, { "IN+": null, "IN-": null, "OUT+": null, "OUT-": null, PVCC: 1, GND: 0 }),
+      part("c1", "capacitor", "C1", { c: 1e-7 }, { 1: 1, 2: 0 }),
+      part("gnd", "ground", "", {}, { G: 0 })
+    ]
+  };
+  const { board, nl } = setup(nl0, { "DA1.1": [25, 25], DA1: [25, 25], C1: [50, 25] }, 70, 50);
+  Object.assign(board.rules, { clearance: 0.2, minTrack: 0.25, track: 0.3 });
+  const c0 = check(board, nl), gndPads = c0.m.pads.filter(p => p.ref === "DA1" && p.net === 0);
+  assert.ok(gndPads.length >= 4 && gndPads.every(p => Math.min(p.w, p.h) < 1), `${gndPads.length} ground pins, narrower than the 1 mm power width`);
+  const r = PF.route(board, c0.m, c0.conn, { clr: c0.clr, hv: c0.hv, netlist: nl });
+  assert.equal(r.open, 0); assert.equal(r.conflicts, 0);
+  apply(board, r);
+  const hv = B.hvNets(nl.volts, board.rules.hvVolts), m = B.model(board, nl), conn = B.connectivity(board, m.pads);
+  assert.equal(conn.unrouted, 0);
+  assert.deepEqual(B.drc(board, m, conn, hv, [], nl).filter(d => ["clearance", "short", "width", "class"].includes(d.kind)).map(d => d.msg), []);
+  // into each ground pin a neck no wider than the pin, out of it the net's full width
+  const necks = board.tracks.filter(t => t.net === "GND" && t.w < 1 - 1e-9);
+  assert.ok(necks.length >= 4 && necks.every(t => B.neckPad(t, m, 0, 1)), `${necks.length} necks, each a short run into a pin`);
+  assert.ok(board.tracks.some(t => t.net === "GND" && t.w >= 1 - 1e-9), "the rest at the power width");
+});

@@ -723,7 +723,7 @@
     "Draw an amplifier, simulate it, measure and listen to it, then lay out its board. Open an example to see how it works, or start a circuit of your own.":
       "Нарисуйте усилитель, рассчитайте его, измерьте и послушайте, затем разведите плату. Откройте пример, чтобы увидеть, как всё работает, или начните свою схему.",
     "Tube amplifiers": "Ламповые усилители", "Tubes with transistors": "Лампы с транзисторами", "Transistor amplifiers": "Транзисторные усилители", "555 timer": "Таймер 555", "Amplifier control with Arduino": "Управление усилителем на Arduino", "Other": "Другое",
-    "tubes": "лампы", "tube + transistor": "лампа + транзистор", "tube + MOSFET": "лампа + MOSFET", "transistor": "транзистор",
+    "tubes": "лампы", "tube + transistor": "лампа + транзистор", "tube + MOSFET": "лампа + MOSFET", "transistor": "транзистор", "class D": "класс D",
     // examples
     "Gubin three-tube amplifier": "Трёхламповый усилитель Губина", "Gubin stereo amplifier with 5Ц4С supply": "Стереоусилитель Губина с питанием на 5Ц4С",
     "Single-ended 2A3, Hammond 1627SEA": "Однотактный 2A3, Hammond 1627SEA", "Push-pull EL84 ultralinear, Hammond 1608": "Двухтактный EL84, ультралинейный, Hammond 1608",
@@ -731,6 +731,7 @@
     "12AX7 stage + IRF820 follower": "Каскад 12AX7 + повторитель на IRF820", "10 W complementary MOSFET amplifier": "Комплементарный усилитель на MOSFET, 10 Вт",
     "2N3904 common emitter, RE unbypassed": "2N3904 с общим эмиттером, RE без шунта", "2N3904 common emitter, RE bypassed": "2N3904 с общим эмиттером, RE зашунтирован",
     "NE555 astable multivibrator": "NE555, мультивибратор", "NE555 flashing LED": "NE555, мигающий светодиод", "NE555 metronome": "NE555, метроном",
+    "Class-D stereo amplifier, TPA3116D2": "Стереоусилитель класса D на TPA3116D2", "Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; simulated 11 W a channel at 0.5 V in, 92 % efficient; run the Transient tab for 2 ms to see the 400 kHz switching": "TPA3116D2EVM от Texas Instruments (SLOU336B): 24 В, 26 дБ, 10 мкГн + 680 нФ на каждый выход, цепь Цобеля, 4 Ом; в расчёте 11 Вт на канал при 0,5 В на входе, КПД 92 %; запустите вкладку «Переходный процесс» на 2 мс, чтобы увидеть переключение на 400 кГц",
     "Blink on an Arduino UNO": "Мигание на Arduino UNO", "Arduino UNO alone, fed from USB: its own LED (L, pin 13) blinks once a second. The sketch to start with, and to try Upload… on a real board": "Одна Arduino UNO с питанием от USB: её собственный светодиод (L, вывод 13) мигает раз в секунду. Скетч для начала и для пробы «Загрузить в плату…» на настоящей плате",
     "Soft start and speaker protection": "Плавный пуск и защита громкоговорителя", "Bias monitor with a display": "Монитор тока покоя с дисплеем", "Fan control by temperature": "Управление вентилятором по температуре",
     "Motorised volume pot with a remote": "Моторизованный регулятор громкости с пультом", "Relay input selector with an encoder": "Релейный селектор входов с энкодером",
@@ -1358,6 +1359,9 @@
     "Charge-pump inverter": "Инвертор на коммутируемых конденсаторах",
     "OTA (LM13700)": "ОТА (LM13700)",
     "Microphone preamplifier": "Микрофонный предусилитель",
+    "Class-D amplifier IC": "Микросхема усилителя класса D", "Duty cycle OUT+ · OUT−": "Коэффициент заполнения OUT+ · OUT−", "Output swing (BTL, before the filter)": "Размах на выходе (BTL, до фильтра)", "Dissipation (this channel)": "Рассеяние (этот канал)", "off (undervoltage)": "выключен (пониженное напряжение)", "State": "Состояние", "Output current (DC)": "Выходной ток (пост.)", "Class-D amplifiers": "Усилители класса D", "Switching frequency": "Частота переключения",
+    "TPA3116D2 (2 × 50 W class D)": "TPA3116D2 (2 × 50 Вт, класс D)", "TPA3118D2 (2 × 30 W class D)": "TPA3118D2 (2 × 30 Вт, класс D)", "TPA3255 (2 × 315 W class D)": "TPA3255 (2 × 315 Вт, класс D)", "TPA3251 (2 × 175 W class D)": "TPA3251 (2 × 175 Вт, класс D)",
+    "TPA3116D2 · class D, 2 × 50 W, 4.5–26 V": "TPA3116D2 · класс D, 2 × 50 Вт, 4,5–26 В", "TPA3118D2 · class D, 2 × 30 W, 4.5–26 V, pad down": "TPA3118D2 · класс D, 2 × 30 Вт, 4,5–26 В, площадка снизу", "TPA3255 · class D, 2 × 315 W, 18–53.5 V": "TPA3255 · класс D, 2 × 315 Вт, 18–53,5 В", "TPA3251 · class D, 2 × 175 W, 12–38 V": "TPA3251 · класс D, 2 × 175 Вт, 12–38 В",
     "INA217 mic preamp": "Микрофонный предусилитель INA217", "INA163 mic preamp": "Микрофонный предусилитель INA163",
     "THAT1510 mic preamp": "Микрофонный предусилитель THAT1510", "THAT1512 mic preamp": "Микрофонный предусилитель THAT1512",
     "LM4040 2.5 V reference": "Источник опорного LM4040 2,5 В", "LM4040 5 V reference": "Источник опорного LM4040 5 В", "LM4040 10 V reference": "Источник опорного LM4040 10 В",

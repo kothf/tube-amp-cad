@@ -819,6 +819,7 @@
     },
     diffrx(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "RX"); },
     micpre(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "MIC"); },
+    classd(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "CLASS D"); },
     // (a box taller than the pins' rows: the sense pins' names on top and bottom stay clear of the outputs')
     balout(ctx, c) { icBox(ctx, c, [-30, -34, 30, 34], "DRV"); },
     vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
@@ -2914,6 +2915,33 @@
     THAT1512: { rf: 5e3, rd: 10e3, ka: 0.5, gbwIn: 100e6, gbwOut: 16.5e6, sr: 19e6, ib: 4.8e-6, rin: 37e6, ro: 10, isc: 35e-3, dhi: 1.7, dlo: 1.7, iq: 6e-3, vmin: 10, vmax: 40, pkg: "DIP-8",
       pins: { RG1: "1", "IN-": "2", "IN+": "3", "V-": "4", REF: "5", OUT: "6", "V+": "7", RG2: "8" }, maker: "THAT Corp.", use: "mic preamp, G = 0.5 + 5 kΩ/RG, quieter at low gain" }
   };
+  // Class-D amplifier ICs (Texas Instruments), two BTL channels each: the engine's CLASSD half bridges (sim-engine.js).
+  //   gains: the BTL gain choices, dB (rin: each input's resistance at that gain); inv: the output in antiphase to the
+  //   input (TPA325x); rds: each output transistor, Ω; ilim: overcurrent limit, A; uvlo: PVCC undervoltage, V; uvdd: VDD
+  //   (gate supply) undervoltage, V, where it has one; iq: PVCC idle current, idd: VDD's, A; fsw: switching frequencies, Hz;
+  //   pins / pins2: channel 1 (.1) and 2 (.2); pkg the board footprint
+  // pdmax: an estimate of what one channel may dissipate (W) with the PowerPAD on a heatsink (or, pad down, on a large copper area)
+  const CLASSD_AMPS = {
+    TPA3116D2: { pdmax: 6, gains: [20, 26, 32, 36], rin: { 20: 60e3, 26: 30e3, 32: 15e3, 36: 9e3 }, rds: 0.12, ilim: 7.5, uvlo: 4.2, iq: 0.032, fsw: [400e3, 500e3, 600e3, 1e6, 1.2e6], dmin: 0.03, dmax: 0.97,
+      vmin: 4.5, vmax: 26, pkg: "HTSSOP-32", pout: "2 × 50 W into 4 Ω from 21 V (10 % THD), 2 × 30 W into 8 Ω from 24 V", pd: "DAD, the PowerPAD up for a heatsink on top",
+      pins: { "IN+": "10", "IN-": "11", "OUT+": "23", "OUT-": "21", PVCC: "17,18,19,31,32", GND: "9,22,25,28" },
+      pins2: { "IN+": "4", "IN-": "5", "OUT+": "29", "OUT-": "27", PVCC: "17,18,19,31,32", GND: "9,22,25,28" }, use: "class D, 2 × 50 W, 4.5–26 V" },
+    TPA3118D2: { pdmax: 4, gains: [20, 26, 32, 36], rin: { 20: 60e3, 26: 30e3, 32: 15e3, 36: 9e3 }, rds: 0.12, ilim: 7.5, uvlo: 4.2, iq: 0.032, fsw: [400e3, 500e3, 600e3, 1e6, 1.2e6], dmin: 0.03, dmax: 0.97,
+      vmin: 4.5, vmax: 26, pkg: "HTSSOP-32-EP", pout: "2 × 30 W into 8 Ω from 24 V (10 % THD)", pd: "DAP, the PowerPAD down: soldered to the board's ground copper",
+      pins: { "IN+": "10", "IN-": "11", "OUT+": "23", "OUT-": "21", PVCC: "17,18,19,31,32", GND: "9,22,25,28,33" },
+      pins2: { "IN+": "4", "IN-": "5", "OUT+": "29", "OUT-": "27", PVCC: "17,18,19,31,32", GND: "9,22,25,28,33" }, use: "class D, 2 × 30 W, 4.5–26 V, pad down" },
+    TPA3255: { pdmax: 20, gains: [21.5], rin: { 21.5: 20e3 }, inv: true, rds: 0.085, ilim: 17, uvlo: 14.5, uvdd: 8.7, iq: 0.02, idd: 0.12, fsw: [450e3, 500e3, 600e3], dmin: 0.03, dmax: 0.97,
+      vmin: 18, vmax: 53.5, pkg: "HTSSOP-44", pout: "2 × 315 W into 4 Ω from 51 V (10 % THD)", pd: "DDV, the PowerPAD up for a heatsink on top", vdd: true,
+      pins: { "IN+": "5", "IN-": "6", "OUT+": "39,40", "OUT-": "35", PVCC: "29,30,31,36,37,38", GND: "12,13,25,26,33,34,41,42", VDD: "1,2,22" },
+      pins2: { "IN+": "16", "IN-": "17", "OUT+": "32", "OUT-": "27,28", PVCC: "29,30,31,36,37,38", GND: "12,13,25,26,33,34,41,42", VDD: "1,2,22" }, use: "class D, 2 × 315 W, 18–53.5 V" },
+    TPA3251: { pdmax: 12, gains: [20], rin: { 20: 24e3 }, inv: true, rds: 0.06, ilim: 14, uvlo: 10, uvdd: 9.5, iq: 0.02, idd: 0.12, fsw: [600e3, 500e3, 450e3], dmin: 0.03, dmax: 0.97,
+      vmin: 12, vmax: 38, pkg: "HTSSOP-44", pout: "2 × 175 W into 4 Ω from 36 V (10 % THD)", pd: "DDV, the PowerPAD up for a heatsink on top", vdd: true,
+      pins: { "IN+": "5", "IN-": "6", "OUT+": "39,40", "OUT-": "35", PVCC: "29,30,31,36,37,38", GND: "12,13,25,26,33,34,41,42", VDD: "1,2,22" },
+      pins2: { "IN+": "16", "IN-": "17", "OUT+": "32", "OUT-": "27,28", PVCC: "29,30,31,36,37,38", GND: "12,13,25,26,33,34,41,42", VDD: "1,2,22" }, use: "class D, 2 × 175 W, 12–38 V" }
+  };
+  const classdOf = c => CLASSD_AMPS[c.params.model] || CLASSD_AMPS.TPA3116D2;
+  const classdGain = c => { const m = classdOf(c), g = +c.params.gain; return m.gains.includes(g) ? g : m.gains.includes(26) ? 26 : m.gains[0]; };
+  const classdFsw = c => { const m = classdOf(c), f = +c.params.fsw; return m.fsw.includes(f) ? f : m.fsw[0]; };
   // THAT1646 OutSmarts balanced line driver: +6 dB from its input to the differential output, 25 Ω
   // in each output (50 Ω balanced), the outputs floating (the common-mode current servoed to zero,
   // so a grounded output doubles the other); 5 kΩ input, 15 V/µs, 70 mA, swing VCC − 2.2 / VEE + 2.25
@@ -5342,6 +5370,41 @@
       }
     },
     // microphone preamplifier (INA217, INA163, THAT1510/1512): the gain resistor between RG1 and RG2
+    classd: {
+      // DA: a class-D amplifier IC, one BTL channel a section (DA1.1, DA1.2), drawn as a box
+      name: "Class-D amplifier IC", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      defaults: { model: "TPA3116D2", gain: 26, fsw: 400e3 },
+      pins: c => {
+        const m = classdOf(c), p = [{ id: "IN+", x: -40, y: -10, name: "In+ (positive input)", t: "In+" }, { id: "IN-", x: -40, y: 10, name: "In− (negative input)", t: "In−" },
+          { id: "OUT+", x: 40, y: -10, name: "Out+ (positive output)", t: "Out+" }, { id: "OUT-", x: 40, y: 10, name: "Out− (negative output)", t: "Out−" },
+          { id: "PVCC", x: 0, y: -40, name: "PVCC (power supply)", t: "PVCC" }, { id: "GND", x: 0, y: 40, name: "GND", t: "GND" }];
+        if (m.vdd) p.push({ id: "VDD", x: -20, y: -40, name: "VDD (12 V gate and logic supply)", t: "VDD" });
+        return p;
+      },
+      pinNumbers: c => Object.assign({}, /\.2$/.test(c.label || "") ? classdOf(c).pins2 : classdOf(c).pins),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(CLASSD_AMPS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "gain", label: "Gain", kind: "select", options: c => classdOf(c).gains.map(g => [g, `${g} dB`]), dflt: 26 },
+        { key: "fsw", label: "Switching frequency", kind: "select", options: c => classdOf(c).fsw.map(f => [f, `${f / 1e3} kHz`]), dflt: 400e3 },
+        { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)") }],
+      info: c => {
+        const k = CLASSD_AMPS[c.params.model] ? c.params.model : "TPA3116D2", m = classdOf(c), g = classdGain(c), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1";
+        return `${k} (Texas Instruments), ${m.pkg} (${m.pd}): ${m.pout}. PVCC ${m.vmin}–${m.vmax} V${m.vdd ? ", VDD 12 V for the gates and logic" : ""}. Two BTL channels: name them ${base}.1 and ${base}.2; both share the supply pins. ` +
+          `Gain ${g} dB${m.gains.length > 1 ? " (the GAIN/SLV pin's divider on the board: 20, 26, 32 or 36 dB)" : ""}${m.inv ? ", inverting" : ""}, each input ${fmtEng(m.rin[g], "Ω")} (feed it through 1 µF or more). ` +
+          `Each output switches between PVCC and GND through ${fmtEng(m.rds, "Ω")} at ${classdFsw(c) / 1e3} kHz: put the datasheet's LC filter after it (10 µH and 680 nF per side for 4–8 Ω), the speaker across the two filtered outputs, never an output to ground. ` +
+          `Modelled: the average of the switching everywhere (operating point, the signal runs, Bode, noise) and the real switching in the Transient tab; the clipping (shortest pulse ${Math.round(m.dmin * 100)} %), the overcurrent limit (${m.ilim} A), the undervoltage shutdown (PVCC below ${m.uvlo} V${m.uvdd ? `, VDD below ${m.uvdd} V` : ""}), the body diodes, the supply current. ` +
+          `Not modelled: the bootstrap capacitors, GVDD and the mode pins (wire them on the board as the datasheet does), dead time, the thermal and DC protection, the spread spectrum.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = classdOf(c), g = Math.pow(10, classdGain(c) / 20), sgn = m.inv ? -1 : 1, nodes = o => [net("IN+"), net("IN-"), net(o), net("PVCC"), net("GND")].concat(m.vdd ? [net("VDD")] : []);
+        const model = s => ({ s, g, rds: m.rds, ilim: m.ilim, uvlo: m.uvlo, uvdd: m.uvdd || 0, iq: m.iq / 4, idd: (m.idd || 0) / 4, fsw: classdFsw(c), dmin: m.dmin, dmax: m.dmax });
+        out.push({ id: c.id, part: "p", kind: "CLASSD", nodes: nodes("OUT+"), model: model(sgn) }, { id: c.id + "#n", part: "n", kind: "CLASSD", nodes: nodes("OUT-"), model: model(-sgn) });
+        const rin = m.rin[classdGain(c)];
+        out.push({ id: c.id + "#rip", kind: "R", nodes: [net("IN+"), net("GND")], r: rin }, { id: c.id + "#rin", kind: "R", nodes: [net("IN-"), net("GND")], r: rin });
+        out.push({ id: c.id + "#lp", kind: "R", nodes: [net("PVCC"), 0], r: 1e9 }, { id: c.id + "#lg", kind: "R", nodes: [net("GND"), 0], r: 1e9 });
+        if (m.vdd) out.push({ id: c.id + "#ld", kind: "R", nodes: [net("VDD"), 0], r: 1e9 });
+      }
+    },
     micpre: {
       name: "Microphone preamplifier", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "INA217" },
@@ -7064,6 +7127,7 @@
       ["opamp", { model: "OPA627" }, "OPA627 (Difet, audio)"], ["opamp", { model: "OPA1642" }, "OPA1642 (dual JFET, audio)"], ["opamp", { model: "OPA2156" }, "OPA2156 (dual CMOS, 25 MHz)"], ["opamp", { model: "LME49720" }, "LME49720 (dual, audio)"], ["opamp", { model: "OPA604" }, "OPA604 (FET, ±24 V)"], ["opamp", { model: "OPA2604" }, "OPA2604 (dual FET, ±24 V)"], ["opamp", { model: "TDA1308" }, "TDA1308 (dual, headphones)"],
       { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "TDA2003A" }, "TDA2003A (10 W, single supply)"], ["chipamp", { model: "LM1875" }, "LM1875 (25 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
       ["chipamp", { model: "TDA7293" }, "TDA7293 (100 W)"], ["chipamp", { model: "TDA7294" }, "TDA7294 (70 W)"], ["chipamp", { model: "TDA7265" }, "TDA7265 (stereo 2 × 25 W)"], ["chipamp", { model: "TPA6120A2" }, "TPA6120A2 (headphones)"],
+      { sub: "Class-D amplifiers" }, ["classd", null, "TPA3116D2 (2 × 50 W class D)"], ["classd", { model: "TPA3118D2" }, "TPA3118D2 (2 × 30 W class D)"], ["classd", { model: "TPA3255", gain: 21.5, fsw: 450e3 }, "TPA3255 (2 × 315 W class D)"], ["classd", { model: "TPA3251", gain: 20, fsw: 600e3 }, "TPA3251 (2 × 175 W class D)"],
       { sub: "Audio ICs" }, ["ota", null, "LM13700 OTA"], ["vca", null, "THAT 2180 VCA"], ["micpre", null, "INA217 mic preamp"], ["micpre", { model: "INA163" }, "INA163 mic preamp"], ["micpre", { model: "THAT1510" }, "THAT1510 mic preamp"], ["micpre", { model: "THAT1512" }, "THAT1512 mic preamp"], ["diffrx", null, "THAT1240 line receiver"], ["diffrx", { model: "THAT1246" }, "THAT1246 line receiver, −6 dB"],
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
@@ -7626,6 +7690,25 @@
     }
   };
   UI.chipamp = UI.opamp;
+  // class-D ICs: PVCC against its range and undervoltage limit, each half bridge's duty cycle and current, the channel's heat
+  UI.classd = {
+    readout: (c, R) => {
+      const m = classdOf(c), dp = (R.r.dc.devices[c.id] || {}).main, dn = (R.r.dc.devices[c.id + "#n"] || {}).main, kv = R.kv;
+      if (!dp || !dn) return R.note("No data.");
+      let h = kv("PVCC", fmtEng(dp.vs, "V", 3), dp.vs > m.vmax ? "bad" : dp.vs < m.vmin ? "warn" : "");
+      if (m.vdd) { const v = R.vAcross("VDD", "GND"); if (v !== null) h += kv("VDD", fmtEng(v, "V", 3), v < m.uvdd ? "warn" : ""); }
+      h += kv("State", dp.on ? `on · ${classdFsw(c) / 1e3} kHz · ${classdGain(c)} dB` : "off (undervoltage)", dp.on ? "" : "warn");
+      h += kv("Duty cycle OUT+ · OUT−", `${(dp.d * 100).toFixed(1)} % · ${(dn.d * 100).toFixed(1)} %`);
+      h += kv("Output current (DC)", fmtEng(dp.iout, "A", 2), Math.abs(dp.iout) > 0.8 * m.ilim ? "warn" : "");
+      const wp = R.wave("OUT+"), wn = R.wave("OUT-");
+      if (wp && wn) { const d = wp.map((v, i) => v - wn[i]), st = R.stats(d), lim = (m.dmax - m.dmin) * dp.vs; h += kv("Output swing (BTL, before the filter)", fmtEng(st.pp, "Vpp", 2), st.pp > 0.97 * 2 * lim ? "warn" : ""); }
+      const pd = dp.pd + dn.pd, s = R.sig && R.sig.on ? [(R.sig.dev(c.id) || {}).main, (R.sig.dev(c.id + "#n") || {}).main] : [];
+      h += kv("Dissipation (this channel)", fmtEng(pd, "W", 2) + ` · ${m.pdmax} W max`, pd > m.pdmax ? "bad" : "");
+      if (s[0] && s[1] && R.sig.differs(s[0].pd + s[1].pd, pd, 1e-3)) { const p = s[0].pd + s[1].pd; h += kv("Dissipation with signal (avg)", fmtEng(p, "W", 2), p > m.pdmax ? "bad" : p > 0.6 * m.pdmax ? "warn" : ""); }
+      if (!dp.on) h += R.note(`Off: PVCC must be over ${m.uvlo} V${m.uvdd ? ` and VDD over ${m.uvdd} V` : ""}.`, "warn");
+      return h;
+    }
+  };
   // regulators: input, output and the headroom between them; the chip's heat
   UI.reg = {
     readout: (c, R) => {
@@ -7869,5 +7952,5 @@
     }
     return out;
   }
-  root.CadLib = { MOLEX, molexPins, MIC_PRE, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MOLEX, molexPins, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

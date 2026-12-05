@@ -983,6 +983,12 @@
       out.push(...moulded([-1.95, -L / 2, 0.15, 1.95, L / 2, 1.6], 2.4, Math.min(L - 0.8, 3), 0.6, Math.min(1.6, L - 1.2), to, null, fl ? [1.2, fl.y - 0.2, 1.95, fl.y + 0.2] : null));
       // gull-wing leads: the foot on the pad, up beside the body to the paddle's height (the frame's own lead meets its finger there)
       pads.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 1.95), p.y - 0.2, Math.max(p.x, sg * 1.95) - sg * 0.2, p.y + 0.2, 0, 0.15, C.lead, to), box(Math.min(sg * 1.95, sg * 2.15), p.y - 0.2, Math.max(sg * 1.95, sg * 2.15), p.y + 0.2, 0.15, 0.75, C.lead, to)); });
+    } else if ((m = /^HTSSOP-(\d+)/.exec(name))) {
+      // a PowerPAD TSSOP: 6.1 mm wide, 1.1 mm tall; the pad up (no "-EP") shows as metal on top
+      const n = +m[1], L = n === 44 ? 14 : 11, sig = pads.filter(p => p.name !== "EP");
+      out.push(box(-3.05, -L / 2, 3.05, L / 2, 0.1, 1.1, C.black, to));
+      if (!/-EP$/.test(name)) out.push(box(-1.8, -L / 2 + 1.5, 1.8, L / 2 - 1.5, 1.1, 1.13, C.metal, to));
+      sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 3.05), p.y - 0.12, Math.max(p.x, sg * 3.05), p.y + 0.12, 0, 0.12, C.lead, to)); });
     } else if (name === "TRIM-TC33") {
       out.push(box(-1.9, -1.8, 1.9, 1.8, 0, 1.2, C.trim, to), cylZ(0, 0, 1.2, 1.2, 1.9, C.ceramic, to));
     } else {

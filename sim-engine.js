@@ -720,6 +720,54 @@
   const latchMargins = (e, x) => (e.kind === "GLOW" ? glowMargins(e, x) : e.kind === "RELAY" ? relayMargins(e, x) : timerMargins(e, x));
   const latchNext = (e, mg, q) => (e.kind === "TIMER555" ? timerNext(mg, q) : glowNext(mg, q));
   // ---------------------------------------------------------------------------
+  // Class-D half bridge (nodes IN+, IN−, OUT, PVCC, GND, and VDD for a chip with a separate gate supply:
+  // TPA3255). A BTL channel is two of them, s = +1 and −1. The chip's loop holds the bridge's average
+  // switch voltage at PVCC/2 + s·g·(IN+ − IN−)/2 (g the BTL gain, V/V), its duty cycle d that over PVCC,
+  // kept between dmin and dmax (the shortest pulse it makes: past that it clips). Each output is that
+  // voltage through the transistor's RDS(on); the current it gives comes from PVCC for the share d of
+  // the time and from GND for the rest, so the supply sees the power the load takes. The output current
+  // is held under the overcurrent limit ilim, smoothly (the chip's cycle-by-cycle limit, averaged).
+  // Below the undervoltage limits (PVCC under uvlo, VDD under uvdd) the bridge is off (high
+  // impedance), the body diodes from OUT to PVCC and from GND to OUT left. iq: PVCC's idle current.
+  // Averaged everywhere (operating point, the signal runs, Bode, noise); in the Transient tab it switches
+  // (classdQ): the bridge is high (q = 1) while the duty cycle is above the triangle of the chip's
+  // oscillator at fsw (natural sampling, BD modulation: at rest both halves of a channel switch
+  // together at 50 %), its edges landed on exactly (classdBreak).
+  // ---------------------------------------------------------------------------
+  const smax = (a, b, w) => b + w * softplus((a - b) / w), smin = (a, b, w) => b - w * softplus((b - a) / w);
+  function classdDuty(V, m) {
+    const vs = Math.max(V[3] - V[4], 1e-3), vt = vs / 2 + m.s * m.g * (V[0] - V[1]) / 2, w = 0.01 * vs + 0.01;
+    return smin(smax(vt, m.dmin * vs, w), m.dmax * vs, w) / vs;
+  }
+  // currents into the IN+, IN−, OUT, PVCC, GND (and VDD) pins; q: the switch's state, or null for its average
+  function classdI(V, m, q) {
+    const vs = V[3] - V[4], sig = u => 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, u))));
+    const en = sig((vs - m.uvlo) / 0.02) * (m.uvdd ? sig((V[5] - V[4] - m.uvdd) / 0.02) : 1);
+    const d = q === null || q === undefined ? classdDuty(V, m) : q;
+    const lin = (V[4] + d * Math.max(vs, 0) - V[2]) / m.rds, io = en * m.ilim * Math.tanh(lin / m.ilim);
+    // the body diodes (0.7 V, 20 mΩ past it), and the idle current from PVCC to GND as PVCC comes up
+    const dio = v => 0.02 * softplus((v - 0.7) / 0.02) / 0.02, dh = dio(V[2] - V[3]), dl = dio(V[4] - V[2]);
+    const iq = m.iq * sig((vs - 2) / 0.5);
+    const I = [0, 0, -io + dh - dl, d * io - dh + iq, (1 - d) * io + dl - iq];
+    if (V.length > 5) { const id = m.idd ? m.idd * sig((V[5] - V[4] - 2) / 0.5) : 0; I.push(id); I[4] -= id; }
+    return I;
+  }
+  // the switch's state over a step ending at t, h long: the duty cycle at the step's start against the triangle at its middle
+  const classdTri = (m, t) => { const u = ((t * m.fsw + (m.ph || 0)) % 1 + 1) % 1; return u < 0.5 ? 2 * u : 2 - 2 * u; };
+  function classdQ(e, xprev, t, h) {
+    const d = classdDuty(e.nodes.map(k => vn(xprev, k)), e.model);
+    return d > classdTri(e.model, t - h / 2) ? 1 : 0;
+  }
+  // the next edge of the bridge after t (or the triangle's next corner), its duty cycle as it stands at x
+  function classdBreak(e, t, x) {
+    const m = e.model, d = classdDuty(e.nodes.map(k => vn(x, k)), m), T = 1 / m.fsw;
+    const p = t * m.fsw + (m.ph || 0), u = ((p % 1) + 1) % 1, base = t - u * T, eps = 1e-3;
+    const cands = u < 0.5 ? [d / 2, 0.5] : [1 - d / 2, 1];
+    for (const c of cands) if (c > u + eps) return base + c * T;
+    return base + T + Math.min(d / 2, 0.5) * T;
+  }
+
+  // ---------------------------------------------------------------------------
   // Light-dependent resistor in a vactrol (nodes A, B, and S+, S− across the LED's sense resistor
   // rs). Its light is an extra unknown, in amperes of LED current: at DC it is the LED's current;
   // in a step it relaxes toward it, quickly as the LED brightens (ton) and slowly as it dims (toff),
@@ -1814,6 +1862,13 @@
         case "OPAMP":
           stampNonlinear(nd, W => Semi.opamp(W, e.model, mode.dc, e._gain), nd.map(k => vn(x, k)), 1e-6);
           break;
+        case "CLASSD": {
+          // switching only in the Transient tab (circ.tw, e._pwm), its state fixed over the step
+          const q = e._pwm && circ.tw && !mode.dc && mode.prev ? classdQ(e, mode.prev, mode.t, mode.h) : null;
+          e._q = q;
+          stampNonlinear(nd, W => classdI(W, e.model, q), nd.map(k => vn(x, k)), 1e-6);
+          break;
+        }
         case "REG":
           stampNonlinear(nd, W => Semi.reg(W, e.model, e._gain, e._lin), nd.map(k => vn(x, k)), 1e-6);
           break;
@@ -2153,6 +2208,12 @@
       const I = Semi.opamp(v, e.model, !!dc);
       return { vd: v[0] - v[1], vout: v[2], vs: v[3] - v[4], iout: -I[2], iq: I[3], pd: I.reduce((s, i, k) => s + i * v[k], 0), clip: Semi.opampClip(v, e.model) };
     }
+    // a class-D half bridge: PVCC, its duty cycle (average, or the switch's state), the output current and
+    // what it dissipates (RDS(on) and the body diodes; its idle current)
+    if (e.kind === "CLASSD") {
+      const q = e._pwm ? e._q : null, I = classdI(v, e.model, q), vs = v[3] - v[4];
+      return { vs, d: q === null || q === undefined ? classdDuty(v, e.model) : q, vout: v[2] - v[4], iout: -I[2], i: -I[2], pd: I.reduce((s, i, k) => s + i * v[k], 0), on: vs > e.model.uvlo && (!e.model.uvdd || v[5] - v[4] > e.model.uvdd) };
+    }
     // a regulator: input − output (its headroom), output above REF, the output current and the
     // chip's dissipation; a shunt reference: K − A, REF − A, the cathode current
     if (e.kind === "REG") {
@@ -2231,6 +2292,7 @@
       case "BSIM": return Semi.bsim(v, e).I.map((i, k) => [nd[k], i]);
       case "TIMER555": { const I = timerCurrents([v[0], v[2], v[6], v[7]], latchOf(e, x)); return [[nd[0], I[0]], [nd[2], I[1]], [nd[6], I[2]], [nd[7], I[3]]]; }
       case "OPAMP": return Semi.opamp(v, e.model, !!dc).map((i, k) => [nd[k], i]);
+      case "CLASSD": return classdI(v, e.model, e._pwm ? e._q : null).map((i, k) => [nd[k], i]);
       case "GLOW": return two(glowCurrents(v, e.model, latchOf(e, x))[0]);
       case "RELAY": return relayCurrents(v, e.model, latchOf(e, x)).map((i, k) => [nd[k], i]).slice(2);
       case "LDR": return two(ldrG(e.model, x[e.light])[0] * (v[0] - v[1]));
@@ -2850,7 +2912,7 @@
     const sigAvg = !averaged && nCap > 1;
     // (of the elements' states only what the parts read with the signal on: the semiconductors' and
     // ICs' dissipation, a latch's share of the time, a cell's resistance, a zener's own parts)
-    const SIG_KINDS = new Set(["BJT", "MOS", "MOS4", "BSIM", "OPAMP", "REG", "SHUNT", "TIMER555", "GLOW", "RELAY", "LDR", "D", "VDIODE"]);
+    const SIG_KINDS = new Set(["BJT", "MOS", "MOS4", "BSIM", "OPAMP", "CLASSD", "REG", "SHUNT", "TIMER555", "GLOW", "RELAY", "LDR", "D", "VDIODE"]);
     const sigKeep = sigAvg ? circ.els.map(e => !!e.id && (SIG_KINDS.has(e.kind) || /#(zz|bv)$/.test(e.id))) : null;
     const nodeSum = new Float64Array(nodeCount), devSum = {}, curSum = [];
     // animation frames: every element's terminal currents at up to 120 instants over the window
@@ -2940,6 +3002,24 @@
   const Spice = {
     // an op-amp as a subcircuit (pins IN+ IN− OUT V+ V− N1 N2) of current sources, Semi.opamp term
     // by term; the shared terms are behavioural voltages on inner nodes (a current X as X volts)
+    // a class-D half bridge, averaged (as everywhere but the Transient tab): its duty cycle clipped softly,
+    // the output through RDS(on) under the current limit, the undervoltage enable, the body diodes, the idle current
+    // (and 1 MΩ from OUT to GND: with the bridge off at the start of ngspice's source stepping the output would float)
+    classd: (m, name) => {
+      const VS = "max(V(PVCC,PGND),1e-3)", sp = x => `(max(${x},0)+ln(1+exp(-abs(${x}))))`, sig = x => `1/(1+exp(min(max(-(${x}),-60),60)))`, w = `(0.01*${VS}+0.01)`;
+      const vt = `(${VS}/2+${g(m.s * m.g / 2)}*V(INP,INN))`, lo = `(${g(m.dmin)}*${VS})`, hi = `(${g(m.dmax)}*${VS})`;
+      const smax = `(${lo}+${w}*${sp(`(${vt}-${lo})/${w}`)})`;
+      const L = [`.subckt ${name} INP INN OUT PVCC PGND${m.uvdd ? " VDD" : ""}`,
+        `BD D PGND V=(${hi}-${w}*${sp(`(${hi}-${smax})/${w}`)})/${VS}`,
+        `BEN EN PGND V=${sig(`(V(PVCC,PGND)-${g(m.uvlo)})/0.02`)}${m.uvdd ? `*${sig(`(V(VDD,PGND)-${g(m.uvdd)})/0.02`)}` : ""}`,
+        `BIO IO PGND V=V(EN,PGND)*${g(m.ilim)}*tanh((V(D,PGND)*max(V(PVCC,PGND),0)-V(OUT,PGND))/${g(m.rds * m.ilim)})`,
+        "BO PGND OUT I=V(IO,PGND)", "ROFF OUT PGND 1meg", "BS PVCC PGND I=V(D,PGND)*V(IO,PGND)",
+        `BDH OUT PVCC I=${sp("(V(OUT,PVCC)-0.7)/0.02")}`, `BDL PGND OUT I=${sp("(V(PGND,OUT)-0.7)/0.02")}`,
+        `BQ PVCC PGND I=${g(m.iq)}*${sig("(V(PVCC,PGND)-2)/0.5")}`];
+      if (m.uvdd && m.idd) L.push(`BQD VDD PGND I=${g(m.idd)}*${sig("(V(VDD,PGND)-2)/0.5")}`);
+      L.push(".ends");
+      return L;
+    },
     opamp: (m, name) => {
       const sp = x => `0.05*(max((${x})/0.05,0)+ln(1+exp(-abs((${x})/0.05))))`, pos = X => `${X}/(1+exp(min(max(-${X}*1e9,-60),60)))`;
       const L = [`.subckt ${name} INP INN OUT VP VN N1 N2`, `RIN INP INN ${g(m.rin)}`,
@@ -3277,7 +3357,10 @@
     circ.els.forEach(e => { delete e._vlast; });
     // the sources' corners
     const waves = circ.els.filter(e => e.tw).map(e => e.tw);
-    const nextBreak = t => { let b = horizon; for (const w of waves) { const v = srcBreak(w, t); if (v < b) b = v; } if (dig) b = Math.min(b, dig.nextTime(t)); return b; };
+    // class-D bridges switch here (opts.pwm false: their averages, as in the other runs); each edge a corner
+    const cds = opts.pwm === false ? [] : circ.els.filter(e => e.kind === "CLASSD" && e.model.fsw > 0);
+    cds.forEach(e => { e._pwm = true; });
+    const nextBreak = t => { let b = horizon; for (const w of waves) { const v = srcBreak(w, t); if (v < b) b = v; } if (dig) b = Math.min(b, dig.nextTime(t)); for (const e of cds) { const v = classdBreak(e, t, x); if (v < b) b = v; } return b; };
     // the record: every unknown at each kept step, and with opts.currents every part's terminal
     // currents after them (as currentsOf lists them; a capacitor's from its charge over the step)
     const curIds = opts.currents ? currentsOf(circ, x, []) : null, nI = curIds ? curIds.length / 3 : 0, curVals = new Float64Array(nI);
@@ -3430,14 +3513,14 @@
         hist = [[t, x]]; nb = nb2;
         // (a chip that changed what it puts into the circuit, a bridge's output switched: the step that follows
         // holds the jump, and the slopes across it say nothing about what comes after)
-        stepped = !!(kicked && dig.jump);
+        stepped = !!(kicked && dig.jump) || (corner && cds.length > 0);   // (a class-D bridge's edge: the switch node jumps likewise)
       } else if (stepped) {
         stepped = false; hist = [[t, x]]; h = hh;
-        if (dig) nb = nextBreak(t);
+        if (dig || cds.length) nb = nextBreak(t);
       } else {
         hist.push([t, x, xd]); if (hist.length > 3) hist.shift();
         h = hh * grow;
-        if (dig) nb = nextBreak(t);
+        if (dig || cds.length) nb = nextBreak(t);
       }
       h = Math.max(Math.min(h, maxStep), hMin);
       if (fails) fails = 0;
@@ -3736,6 +3819,7 @@
         }
         case "BSIM": jac(nd, W => Semi.bsim(W, e).I, 1e-6); jac(nd, W => Semi.bsim(W, e).Q, 1e-5, addB); break;
         case "OPAMP": jac(nd, W => Semi.opamp(W, e.model), 1e-6); break;
+        case "CLASSD": jac(nd, W => classdI(W, e.model, null), 1e-6); break;
         case "REG": jac(nd, W => Semi.reg(W, e.model), 1e-6); break;
         case "SHUNT": jac(nd, W => Semi.shunt(W, e.model), 1e-6); break;
         case "TRIODE": jac(nd, V => { const [ia, ig] = tubeCurrents(e, V[0] - V[2], V[1] - V[2]); return [ia, ig, -(ia + ig)]; }, 1e-3); break;
