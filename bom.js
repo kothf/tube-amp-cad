@@ -108,6 +108,7 @@
       case "vdc": return ["DC supply (bench)", f(p.v, "V"), ""];
       case "siggen": return ["Signal generator (bench)", "", ""];
       case "isrc": return ["Current source (ideal)", f(p.i, "A"), ""];
+      case "classd": { const m = (L.CLASSD_AMPS || {})[p.model] || {}; return ["Class-D amplifier IC", p.model || "TPA3116D2", m.pkg ? `${m.pkg}, ${m.use}` : ""]; }
       case "chipamp": { const m = L.CHIPAMPS[p.model] || {}; return ["Power amplifier IC", p.model, m.pkg ? `${m.pkg}, ${m.pout}${m.pkg === "DIP-8" ? "" : ", on a heatsink"}` : ""]; }
       case "neon": { const m = L.NEONS[p.model] || {}; return ["Neon indicator lamp", p.model, m.vs ? `strikes at ${m.vs} V, ${f(m.i, "A")}; series resistor ${f(m.rser, "Ω")} on 230 V` : ""]; }
       case "eye": { const m = L.EYES[p.model] || {}; return ["Tuning indicator tube (magic eye)", p.model, m.vt ? `target ${m.vt} V ${f(m.it, "A")}, ${m.base === "OCTAL" ? "octal" : m.base === "B9A" ? "noval" : "6-pin"} socket, 6.3 V ${m.ih || 0.3} A heater` : ""]; }

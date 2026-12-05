@@ -233,5 +233,17 @@
    "steps": 22285,
    "evals": 212580
   }
+ },
+ "27-class-d-tpa3116d2.json": {
+  "full": {
+   "newton": 4854,
+   "steps": 2300,
+   "evals": 97080
+  },
+  "power-on": {
+   "newton": 116243,
+   "steps": 40024,
+   "evals": 2324860
+  }
  }
 }

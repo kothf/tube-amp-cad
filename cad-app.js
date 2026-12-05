@@ -1995,6 +1995,14 @@
       ctx.textAlign = "left";
       return;
     }
+    if (c.type === "classd" && (c.rot & 3) === 0) {
+      // above the outputs' side: PVCC (and VDD) leave the top at the middle and to its left
+      ctx.textAlign = "left";
+      ctx.fillText(desig(c), c.x + 8, b.y1 - 17);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
+      return;
+    }
     if (c.type === "relay" && (c.rot & 3) === 0) {
       // beside the contacts: the coil's and the contacts' wires leave up and down, so text above
       // the symbol would sit across them
@@ -2762,6 +2770,7 @@
       else if (c.type === "resistor") { const p = resistorPower(c); if (p) res += p; }
       else if (c.type === "tube") { const d = tubeData(c); if (d && d.dc && d.kind !== "rectifier") tubes += (d.metrics ? d.metrics.pAvg : d.dc.vak * d.dc.ia) + (d.dc.vg2k && d.dc.ig2 ? d.dc.vg2k * d.dc.ig2 : 0); }
       else if (c.type === "opamp" || c.type === "chipamp") { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) ics += d.pd; }
+      else if (c.type === "classd") [c.id, c.id + "#n"].forEach(k => { const d = (r.dc.devices[k] || {}).main; if (d && d.pd > 0) ics += d.pd; });
       else if (CadLib.isTransistor(c.type)) { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) semi += d.pd; }
       else if (c.type === "reg" || c.type === "tl431") { const d = (r.dc.devices[c.id] || {}).main; if (d && d.pd > 0) ics += d.pd; }
       else if (c.type === "vdc" || c.type === "rail") { const d = (r.dc.devices[c.id] || {}).main; if (d) { sup += -d.i * c.params.v; haveSup = true; } }
@@ -2925,6 +2934,19 @@
         const g = netDC(pinNetOf(c, "GND")), low = ["MUTE", "STBY"].filter(k => { const v = netDC(pinNetOf(c, k)); return v !== null && g !== null && v - g < 3.5; });
         if (low.length) issues.push(`${c.label} (${c.params.model}) is ${low.includes("STBY") ? "in standby" : "muted"}: ${low.map(k => (k === "MUTE" ? "MUTE (pin 10)" : "STAND-BY (pin 9)")).join(" and ")} must be above 3.5 V over its GND, a resistor from a 5 V or so rail.`);
       }
+    });
+    // class-D amplifier ICs: PVCC (and VDD) within range, not shut down by undervoltage, an output not stuck at a rail
+    S.comps.forEach(c => {
+      if (c.type !== "classd" || !S.sim.result) return;
+      const d = (S.sim.result.dc.devices[c.id] || {}).main, m = CadLib.CLASSD_AMPS[c.params.model] || CadLib.CLASSD_AMPS.TPA3116D2;
+      if (!d) return;
+      const k = c.params.model || "TPA3116D2", gnd = netDC(pinNetOf(c, "GND")), vdd = m.vdd ? netDC(pinNetOf(c, "VDD")) : null;
+      if (d.vs > m.vmax) issues.push(`${c.label} (${k}) has ${d.vs.toFixed(1)} V on PVCC, more than its ${m.vmax} V rating.`);
+      else if (d.vs < m.uvlo) issues.push(`${c.label} (${k}) is off: PVCC is ${d.vs.toFixed(1)} V, under its ${m.uvlo} V undervoltage limit (it needs ${m.vmin}–${m.vmax} V).`);
+      else if (d.vs < m.vmin) issues.push(`${c.label} (${k}) has ${d.vs.toFixed(1)} V on PVCC, less than the ${m.vmin} V it is specified from.`);
+      if (m.vdd && vdd !== null && gnd !== null && vdd - gnd < m.uvdd) issues.push(`${c.label} (${k}) is off: VDD is ${(vdd - gnd).toFixed(1)} V; it needs 12 V for its gates and logic (pins 1, 2, 22).`);
+      const ps = Math.max(d.pd + ((S.sim.result.dc.devices[c.id + "#n"] || {}).main || { pd: 0 }).pd, sigPd(c) * 2);
+      if (ps > m.pdmax) issues.push(`${c.label} (${k}) dissipates about ${fmtEng(ps, "W", 2)} in this channel, more than the ${m.pdmax} W its package takes ${m.pkg.endsWith("-EP") ? "on a large ground copper area" : "with a heatsink on its PowerPAD"}.`);
     });
     S.comps.forEach(c => {
       if (c.type !== "reg" || !S.sim.result) return;
@@ -3667,6 +3689,8 @@
     { file: "10-555-metronome.json", title: "NE555 metronome", tag: "555", about: "555-timer-circuits.com, metronome: 1K, 250K speed pot (here 50k), 22 µF, an 8 Ω speaker through 22 µF; simulated 0.641 Hz (formula 0.648 Hz); power-on transient 5 s" },
     { file: "11-555-car-tachometer.json", title: "NE555 car tachometer", tag: "555", about: "555-timer-circuits.com, car tachometer: a one-shot of 47k and 100 nF from a 9 V zener supply; simulated 5.16 ms pulses (1.1 RC = 5.17 ms), the meter's current proportional to the spark rate" },
     { file: "12-555-simplest-oscillator.json", title: "NE555 simplest oscillator", tag: "555", about: "555-timer-circuits.com, the simplest 555 oscillator: the output charges 100 nF through 10k; simulated 572 Hz at 60 % high, slower than the 721 Hz of an ideal output because pin 3 rises only to VCC − 1.4 V" },
+    // a class-D power amp: averaged in the normal runs, switching at 400 kHz in the Transient tab
+    { file: "27-class-d-tpa3116d2.json", title: "Class-D stereo amplifier, TPA3116D2", tag: "class D", about: "Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; simulated 11 W a channel at 0.5 V in, 92 % efficient; run the Transient tab for 2 ms to see the 400 kHz switching" },
     // amplifier-control projects on an Arduino Nano, each with its sketch (sketch: true: they run in Analyze ▾ → Code, and
     // are left out where the examples are compared with SPICE programs, which cannot run a sketch)
     // the simplest sketch, on a board with nothing wired: to try Run and Upload… (noBoard: a bought board, no PCB of its own)
@@ -3763,7 +3787,7 @@
   // (examples/thumbs, drawn by scripts/example-thumbs.mjs). It shows by itself when the CAD
   // opens on an empty sheet, unless its tick box was cleared.
   const START_KEY = "tubecad_start";
-  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Amplifier control with Arduino", t => t === "Arduino"]];
+  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Class-D amplifiers", t => t === "class D"], ["Amplifier control with Arduino", t => t === "Arduino"]];
   function buildGallery() {
     const host = document.getElementById("start-gallery"); if (!host || host.childElementCount) return;
     const grouped = EX_GROUPS.map(([name, is]) => [name, EXAMPLES.filter(ex => is(ex.tag))]);
@@ -4080,6 +4104,13 @@
         case "REG": case "SHUNT": {
           const pm = (S.comps.find(c => c.id === e.id) || { params: {} }).params.model || id, name = `${e.kind}_${pm}`.replace(/[^A-Za-z0-9_]/g, "_");
           if (!models.has(name)) { models.add(name); lines.push(...TubeSimEngine.Spice[e.kind === "REG" ? "reg" : "shunt"](e.model, name)); }
+          lines.push(`X${id} ${nd.join(" ")} ${name}`);
+          break;
+        }
+        // a class-D IC's half bridge: averaged (the switching is the Transient tab's own)
+        case "CLASSD": {
+          const pm = (S.comps.find(c => c.id === String(e.id).split("#")[0]) || { params: {} }).params.model || id, name = `CLASSD_${pm}_${e.part || "p"}_${Math.round(e.model.g * 1000)}`.replace(/[^A-Za-z0-9_]/g, "_");
+          if (!models.has(name)) { models.add(name); lines.push(...TubeSimEngine.Spice.classd(e.model, name)); }
           lines.push(`X${id} ${nd.join(" ")} ${name}`);
           break;
         }
