@@ -336,7 +336,7 @@
     const L = root.CadLib, m = L[COPYABLE[type][0]][model], name = String(model).replace(/[^A-Za-z0-9_.-]/g, "_");
     let line;
     if (type === "npn" || type === "pnp") {
-      line = `.MODEL ${name} ${type.toUpperCase()}(IS=${g6(m.is)} BF=${g6(m.bf)} BR=${g6(m.br || 1)} NF=1 VAF=${g6(m.vaf || 1e9)}${m.ikf ? ` IKF=${g6(m.ikf)}` : ""}${m.rb ? ` RB=${g6(m.rb)}` : ""}${m.re ? ` RE=${g6(m.re)}` : ""}`
+      line = `.MODEL ${name} ${type.toUpperCase()}(IS=${g6(m.is)} BF=${g6(m.bf)} BR=${g6(m.br || 1)} NF=${g6(m.nf || 1)} VAF=${g6(m.vaf || 1e9)}${m.ikf ? ` IKF=${g6(m.ikf)}` : ""}${m.rb ? ` RB=${g6(m.rb)}` : ""}${m.re ? ` RE=${g6(m.re)}` : ""}`
         + ` CJE=${g6(m.cbe || 0)} MJE=0 CJC=${g6(m.cbc || 0)} MJC=0 XTI=3 EG=${m.ge ? 0.67 : 1.11} XTB=1.5 TNOM=27${m.icbo ? ` ICBO=${g6(m.icbo)}` : ""})`;
     } else if (type === "nmos" || type === "pmos") {
       // the app's power MOSFET: the square law, a body diode (IS 1e-12, N 1.5), Cgs and Cgd constant: LTspice's VDMOS

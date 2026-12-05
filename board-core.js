@@ -1110,6 +1110,13 @@
     // Toshiba's TO-92 (2-5F1B) E-C-B; the 600–1000 V MOSFETs G-D-S, the IXCP10M45S G, A (drain), K (source)
     "2N5551": ["EBC"], "2N5401": ["EBC"], "BC550C": ["CBE"], "BC560C": ["CBE"], "2SC2240": ["ECB"], "2SA970": ["ECB"], "KSC3503": ["ECB"], "KSA1381": ["ECB"],
     "2SK3767": ["GDS"], "IRFBG30": ["GDS"], "IXTP01N100D": ["GDS"], "IXCP10M45S": ["GDS"],
+    // 3.332.0: TO-92 E-B-C (2N4401/03, MPSA18), C-B-E (BC337/327, PN2222A), E-C-B (BC639/640, KSC1845/KSA992,
+    // Toshiba, ZTX E-Line), TO-126 E-C-B (2SC2911/2SA1209); TO-220/TO-3P/TO-264 B-C-E; TO-3 B-E (case C)
+    "BC337-25": ["CBE"], "BC639": ["ECB"], "2N4401": ["EBC"], "PN2222A": ["CBE"], "MPSA18": ["EBC"], "KSC1845": ["ECB"], "2SC1815": ["ECB"], "2SC2705": ["ECB"], "2SC2911": ["ECB"],
+    "ZTX450": ["ECB"], "ZTX458": ["ECB"], "BC327-25": ["CBE"], "BC640": ["ECB"], "2N4403": ["EBC"], "KSA992": ["ECB"], "2SA1145": ["ECB"], "2SA1209": ["ECB"], "ZTX550": ["ECB"],
+    "ZTX558": ["ECB"], "2SC3298B": ["BCE"], "MJE15034": ["BCE"], "TIP31C": ["BCE"], "BD711": ["BCE"], "BD911": ["BCE"], "TIP3055": ["BCE"], "NJW0281": ["BCE"], "2SC3281": ["BCE"],
+    "2SC5242": ["BCE"], "MJ21196": ["BEC"], "2SA1306B": ["BCE"], "MJE15035": ["BCE"], "TIP32C": ["BCE"], "BD712": ["BCE"], "BD912": ["BCE"], "TIP2955": ["BCE"], "NJW0302": ["BCE"],
+    "2SA1302": ["BCE"], "2SA1962": ["BCE"], "MJ21195": ["BEC"], "MJ21193": ["BEC"], "MJ21194": ["BEC"],
     // the LM334 in TO-92: V+, R, V− (P, R, M)
     "LM334": ["PRM"]
   };

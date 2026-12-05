@@ -268,13 +268,13 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
   {
-    // the transistor's Type list sorts the parts under Silicon and Germanium
+    // the transistor's Type list sorts the parts under Germanium and the Silicon headings (small signal, drivers, power)
     const groups = await cad.evaluate(() => {
       const f = CadLib.LIB.pnp.fields.find(x => x.key === "model"), opts = f.options({ params: {} }), by = {};
       opts.forEach(([k, , g]) => (by[g] = by[g] || []).push(k));
-      return { ge: by.Germanium || [], si: by.Silicon || [], none: opts.filter(o => !o[2]).length };
+      return { ge: by.Germanium || [], si: Object.keys(by).filter(g => /^Silicon/.test(g)).flatMap(g => by[g]), groups: Object.keys(by), none: opts.filter(o => !o[2]).length };
     });
-    check(groups.none === 0 && groups.ge.includes("AC128") && groups.ge.includes("MP39B") && !groups.ge.includes("BC557B") && groups.si.includes("BC557B"),
+    check(groups.none === 0 && groups.ge.includes("AC128") && groups.ge.includes("MP39B") && !groups.ge.includes("BC557B") && groups.si.includes("BC557B") && groups.groups.includes("Silicon, small signal") && groups.groups.includes("Silicon, power"),
       `the PNP Type list puts ${groups.ge.length} germanium parts under Germanium and ${groups.si.length} under Silicon`);
   }
   {

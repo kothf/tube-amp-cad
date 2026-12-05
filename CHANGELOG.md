@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.332.0] - 2026-12-05
+
+### Added
+- **40 more transistors** fitted to their datasheets: small signal BC337-25 / BC327-25, BC639 / BC640,
+  2N4401 / 2N4403, PN2222A, MPSA18, KSC1845 / KSA992, 2SC1815, 2SC2705 / 2SA1145, ZTX450 / ZTX550,
+  ZTX458 / ZTX558, 2SC2911 / 2SA1209; drivers 2SC3298B / 2SA1306B, MJE15034 / MJE15035, TIP31C / TIP32C;
+  power BD711 / BD712, BD911 / BD912, TIP3055 / TIP2955, NJW0281 / NJW0302, 2SC3281 / 2SA1302,
+  2SC5242 / 2SA1962, MJ21193 / MJ21194 and MJ21195 / MJ21196 (TO-3). Drivers and power parts: IS, RB, RE
+  least-squares fitted to the sheet's typical VBE(on) curve, BF and IKF to its typical hFE curve; each part
+  has its datasheet points and pin order in tests/transistor.test.mjs.
+
+### Changed
+- The transistor Type list is grouped: Silicon, small signal / drivers / power, and Germanium.
+
 ## [3.331.0] - 2026-12-05
 
 ### Added
