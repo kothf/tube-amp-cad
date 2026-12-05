@@ -67,7 +67,7 @@
     const order = [["Passive", ["resistor", "pot", "capacitor", "electrolytic", "inductor", "speaker", "fuse", "ntc", "mov", "crystal"]],
       ["Switches & relays", ["switch", "spst", "rotary", "relay", "vactrol"]],
       ["Transformers", ["opt_se", "opt_cat", "opt_pp", "ptx", "ptx_cat", "itx", "htx", "sovtx"]],
-      ["Sources", ["vdc", "rail", "isrc", "siggen", "logicsrc", "mains", "pickup", "phono", "vcvs", "vccs"]], ["Ground & connectors", ["ground", "netlabel", "bus", "offsheet", "jack", "iec", "terminal", "header", "faston", "xt"]],
+      ["Sources", ["vdc", "rail", "isrc", "siggen", "logicsrc", "mains", "pickup", "phono", "vcvs", "vccs"]], ["Ground & connectors", ["ground", "netlabel", "bus", "offsheet", "jack", "iec", "terminal", "header", "faston", "xt", "molex"]],
       ["Tubes", ["tube"]], ["Semiconductors", ["diode", "bridge", "zener", "led", "npn", "pnp", "nmos", "pmos", "njf", "pjf"]],
       ["Integrated circuits", ["opamp", "chipamp", "micpre", "timer555", "logic", "reg", "tl431"]], ["Microcontroller boards", ["mcu"]], ["Gas-discharge tubes", ["gasreg", "neon", "eye"]], ["Instruments", ["scope"]], ["Document", ["frame", "note"]]];
     let h = "";

@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.343.0] - 2026-12-06
+
+### Added
+- **Molex connectors** (Ground & connectors → Molex connectors): one part per family, KK 254 (2.54 mm), Mini-Fit Jr. (4.2 mm, dual row), Micro-Fit 3.0 (3 mm, dual row), KK 396 (3.96 mm), PicoBlade (1.25 mm) and SL (2.54 mm, latched). The inspector's Family, Pins and Mount (vertical or right-angle) pick the header; the Pins list offers only the counts Molex makes that family with in that mount. A dual-row header is numbered as Molex numbers it, row by row: 1 … n/2 on the symbol's left, n/2 + 1 … n on its right.
+- **Their footprints and 3D bodies**: pads, drills, outlines and locating pegs as KiCad's Connector_Molex footprints have them, heights from DigiKey's figures (the KK 254 and SL right-angle housings, which KiCad has no footprint for, from DigiKey's height and the series' other right-angle depths). A right-angle one lies with its mouth at the bottom and can sit flush with the board's edge. In 3D the natural or black nylon housing with its shroud or the KK's friction-lock wall, the latch, tinned square pins, the pegs.
+- **BOM**: the Molex part number (0022272041 for a vertical 4-pin KK 254 …; all 190 checked against DigiKey's listings as active parts) and the rating per pin, unless you type another number.
+
 ## [3.342.0] - 2026-12-05
 
 ### Added

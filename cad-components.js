@@ -1213,6 +1213,18 @@
       ctx.fillStyle = COL.value; ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("+", 10, 0); ctx.fillText("−", 10, 20); ctx.textBaseline = "alphabetic";
     },
+    // a Molex header: the housing, a pin per contact numbered as Molex numbers them (a dual row's second row on the right)
+    molex(ctx, c) {
+      const pins = LIB.molex.pins(c), dual = pins.some(p => p.x > 0), rows = Math.max(...pins.map(p => p.y)) / 20 + 1, x1 = dual ? -14 : -8, x2 = dual ? 14 : 8;
+      ctx.fillStyle = COL.fill; ctx.fillRect(x1, -9, x2 - x1, 20 * (rows - 1) + 18); ctx.strokeRect(x1, -9, x2 - x1, 20 * (rows - 1) + 18);
+      ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "middle";
+      pins.forEach(p => {
+        const s = p.x < 0 ? -1 : 1;
+        line(ctx, [p.x, p.y, s * (Math.abs(x1) + 1), p.y]); ctx.fillStyle = ctx.strokeStyle; ctx.fillRect(s > 0 ? x2 - 5 : x1 - 1, p.y - 2, 6, 4);
+        ctx.fillStyle = COL.value; ctx.textAlign = s < 0 ? "left" : "right"; ctx.fillText(p.id, s * (Math.abs(x1) - 7), p.y);
+      });
+      ctx.textBaseline = "alphabetic";
+    },
     faston(ctx) {
       line(ctx, [-20, 0, -6, 0]);
       ctx.fillStyle = COL.fill; ctx.fillRect(-6, -4, 16, 8); ctx.strokeRect(-6, -4, 16, 8);
@@ -2666,6 +2678,32 @@
     "XT90H-M": { s: "XT90", g: "M", mount: "cable", a: 45, v: 500, mpn: "XT90H-M.G.Y", use: "XT90 male, on a lead (10 AWG)" },
     "XT90H-F": { s: "XT90", g: "F", mount: "cable", a: 45, v: 500, mpn: "XT90H-F.G.Y", use: "XT90 female, on a lead (10 AWG)" },
     "XT90S-F": { s: "XT90", g: "F", mount: "cable", a: 45, v: 500, mpn: "XT90S-F.G.Y", use: "XT90-S female, anti-spark, on a lead (10 AWG)", spark: true }
+  };
+  // Molex wire-to-board headers, one part per family (Molex's catalogue; the part numbers, pin counts and
+  // heights checked against DigiKey's listings, 2026-12): name, the footprint family (board-core.js MOLEX_FP),
+  // pitch (mm), rows (2: Molex numbers row by row, 1 … n/2 then n/2 + 1 … n), the pin counts made vertical (v)
+  // and right-angle (ra), the current per pin (A, Molex's maximum with the thickest wire the crimp takes) and
+  // voltage, the header's order number (Molex's 10-digit number; dashed: the old catalogue's form)
+  const MOLEX_RANGE = (a, b, s) => Array.from({ length: Math.floor((b - a) / (s || 1)) + 1 }, (_, i) => a + i * (s || 1));
+  const MOLEX_P2 = n => String(n).padStart(2, "0");
+  const MOLEX = {
+    kk254: { name: "KK 254", fp: "KK254", pitch: 2.54, rows: 1, v: MOLEX_RANGE(2, 16), ra: [...MOLEX_RANGE(2, 18), 20], a: 4, volts: 250,
+      pn: (n, ra) => (ra ? `0022053${MOLEX_P2(n)}1` : `0022272${MOLEX_P2(n)}1`), series: ra => (ra ? "7478" : "6410"), use: "2.54 mm, signal and low current: fans, LEDs, pots, switches, sensors" },
+    minifit: { name: "Mini-Fit Jr.", fp: "MINIFIT", pitch: 4.2, rows: 2, v: MOLEX_RANGE(2, 24, 2), ra: MOLEX_RANGE(2, 24, 2), a: 9, volts: 600,
+      pn: (n, ra) => (ra ? `0039300${MOLEX_P2(n)}0` : `0039281${MOLEX_P2(n)}3`), series: ra => (ra ? "5569" : "5566"), use: "4.2 mm, power: heaters, supply rails, transformer leads (the ATX connector's family)" },
+    microfit: { name: "Micro-Fit 3.0", fp: "MICROFIT", pitch: 3, rows: 2, v: MOLEX_RANGE(2, 24, 2), ra: MOLEX_RANGE(2, 24, 2), a: 8.5, volts: 600,
+      pn: (n, ra) => `043045${MOLEX_P2(n)}${ra ? "00" : "12"}`, series: () => "43045", use: "3 mm, compact power: supplies, motors, boards wired together" },
+    kk396: { name: "KK 396", fp: "KK396", pitch: 3.96, rows: 1, v: MOLEX_RANGE(2, 18), ra: MOLEX_RANGE(2, 18), a: 7, volts: 250,
+      pn: (n, ra) => `00266${ra ? "05" : "04"}${MOLEX_P2(n)}0`, series: ra => (ra ? "41792" : "41791"), use: "3.96 mm, power in a single row: heaters, mains to a board, speaker leads" },
+    picoblade: { name: "PicoBlade", fp: "PICOBLADE", pitch: 1.25, rows: 1, v: MOLEX_RANGE(2, 15), ra: MOLEX_RANGE(2, 15), a: 1, volts: 125,
+      pn: (n, ra) => `05304${ra ? "8" : "7"}${MOLEX_P2(n)}10`, series: ra => (ra ? "53048" : "53047"), use: "1.25 mm, miniature signal: displays, encoders, small sensors" },
+    sl: { name: "SL", fp: "SL", pitch: 2.54, rows: 1, v: MOLEX_RANGE(2, 25), ra: MOLEX_RANGE(2, 25).filter(n => n !== 21), a: 3, volts: 250,
+      pn: (n, ra) => `0705${ra ? "5" : "4"}3${String(n - 1).padStart(4, "0")}`, series: ra => (ra ? "70553" : "70543"), use: "2.54 mm, latched signal: a lead that must not shake loose" }
+  };
+  // the pin count a Molex part has: the one set, else the nearest its family makes in that mount
+  const molexPins = p => {
+    const m = MOLEX[p && p.family] || MOLEX.kk254, list = m[p && p.mount === "ra" ? "ra" : "v"], n = +(p && p.pins) || 4;
+    return list.includes(n) ? n : list.reduce((b, k) => (Math.abs(k - n) < Math.abs(b - n) ? k : b), list[0]);
   };
   // JFETs, SPICE NJF / PJF level 1: pinch-off vto (V, the gate-source voltage at which the channel
   // closes: negative N-channel, positive P-channel), beta (A/V², so IDSS = beta·vto²), lambda,
@@ -6329,6 +6367,30 @@
       info: () => "A straight 2.54 mm pin header for a plug-on lead (heater, LED, pot or switch wiring); signal currents, 3 A at most per pin.",
       build: () => {}
     },
+    // a Molex header on the board: one part per family, its pins and mount picked in the inspector
+    molex: {
+      name: "Molex connector", prefix: "XP", group: "Ground & connectors",
+      bbox: c => { const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), rows = m.rows; return rows === 2 ? [-30, -10, 30, 20 * (n / 2 - 1) + 10] : [-30, -10, 14, 20 * (n - 1) + 10]; },
+      defaults: { family: "kk254", pins: 4, mount: "v" },
+      pins: c => {
+        const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), cols = n / m.rows;
+        return Array.from({ length: n }, (_, i) => (m.rows === 2 && i >= cols ? { id: String(i + 1), x: 30, y: (i - cols) * 20 } : { id: String(i + 1), x: -30, y: i * 20 }));
+      },
+      value: c => { const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params); return `${m.name} ${m.rows === 2 ? `2×${n / 2}` : `1×${n}`}${c.params.mount === "ra" ? " RA" : ""}`; },
+      fields: [{ key: "family", label: "Family", kind: "select", wide: true, options: () => Object.entries(MOLEX).map(([k, m]) => [k, `${m.name} · ${m.pitch} mm, ${m.a} A`]) },
+        { key: "pins", label: "Pins", kind: "select", options: c => { const m = MOLEX[c.params.family] || MOLEX.kk254; return m[c.params.mount === "ra" ? "ra" : "v"].map(n => [n, m.rows === 2 ? `${n} (2 × ${n / 2})` : String(n)]); } },
+        { key: "mount", label: "Mount", kind: "select", wide: true, options: [["v", "Vertical"], ["ra", "Right-angle (flat on the board, mouth to its edge)"]] }],
+      partNo: c => { const m = MOLEX[c.params.family] || MOLEX.kk254; return m.pn(molexPins(c.params), c.params.mount === "ra"); },
+      info: c => {
+        const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), ra = c.params.mount === "ra";
+        return `Molex ${m.name} header, ${m.series(ra)} series, part number ${m.pn(n, ra)}: ${m.rows === 2 ? `2 × ${n / 2}` : `1 × ${n}`} pins at ${m.pitch} mm, ${ra ? "right-angle (it lies on the board, its mouth to the front: put it at the board's edge)" : "vertical (the lead plugs in from above)"}. ` +
+          `Up to ${m.a} A a pin, ${m.volts} V (Molex's rating with the thickest wire the crimp takes; less with thinner wire or every pin loaded). Its lead's housing is the ${m.name} receptacle with crimped terminals. ` +
+          (m.rows === 2 ? `Pins numbered as Molex does, row by row: 1 … ${n / 2} on the left of the symbol, ${n / 2 + 1} … ${n} on the right (the row on the latch's side). ` : "") +
+          (c.params.family === "picoblade" ? "Its 0.5 mm holes are under Board Design's default 0.6 mm minimum drill: lower the rule to 0.5 mm if your maker drills that small (most do). " : "") +
+          `${+c.params.pins !== n ? `${m.name} ${ra ? "right-angle" : "vertical"} headers come with ${m[ra ? "ra" : "v"].join(", ")} pins: this one has ${n}. ` : ""}Nothing of it is simulated.`;
+      },
+      build: () => {}
+    },
     faston: {
       name: "Faston tab", prefix: "XT", group: "Ground & connectors", bbox: [-20, -8, 14, 8],
       defaults: { size: "6.3" },
@@ -6958,7 +7020,9 @@
       ["jack", { kind: "NL4" }, "speakON NL4"], ["jack", { kind: "POSTS" }, "Binding posts (speaker)"], ["jack", { kind: "BANANA" }, "Banana sockets 4 mm"], ["jack", { kind: "DC21" }, "DC socket 2.1 mm (pedal)"],
       ["iec"], ["terminal"], ["header"], ["faston"],
       { sub: "Power connectors (XT)" }, ["xt", { model: "XT30PW-M" }, "XT30 male, PCB"], ["xt", { model: "XT30PW-F" }, "XT30 female, PCB"], ["xt", null, "XT60 male, PCB"], ["xt", { model: "XT60PW-F" }, "XT60 female, PCB"],
-      ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"]] },
+      ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"],
+      { sub: "Molex connectors" }, ["molex", null, "Molex KK 254 (2.54 mm)"], ["molex", { family: "minifit" }, "Molex Mini-Fit Jr. (4.2 mm)"], ["molex", { family: "microfit" }, "Molex Micro-Fit 3.0 (3 mm)"],
+      ["molex", { family: "kk396" }, "Molex KK 396 (3.96 mm)"], ["molex", { family: "picoblade" }, "Molex PicoBlade (1.25 mm)"], ["molex", { family: "sl" }, "Molex SL (2.54 mm, latched)"]] },
     { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["diode", { model: "1N4148" }, "Diode, small signal"], ["diode", { model: "Д9Б" }, "Diode, germanium"], ["diode", { model: "MUR860" }, "Diode, ultrafast TO-220"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
@@ -7805,5 +7869,5 @@
     }
     return out;
   }
-  root.CadLib = { MIC_PRE, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MOLEX, molexPins, MIC_PRE, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
