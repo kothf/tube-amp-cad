@@ -6,6 +6,37 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.338.0] - 2026-12-05
+
+### Added
+- **Catalogue heatsinks**: Aavid 577202B (24.4 °C/W clip), 529802B (3.7 °C/W) and 530002B (2.6 °C/W), Fischer
+  SK 95 and SK 104 (25.4–63.5 mm, 14–8 °C/W) standing on the board, and the chassis extrusions Fischer SK 31,
+  SK 08, SK 92 (50–100 mm) and SK 85 (37.5–100 mm, down to 0.9 °C/W), with the makers' thermal resistance to
+  still air. A transistor's Cooling has a **Heatsink** list (its °C/W drives the junction temperature); a board
+  part's Heat path "On a heatsink" has the same list for the thermal map, and a board-standing heatsink is drawn
+  in 3D behind the TO-220's tab (black anodised aluminium, at its real height). The board check notes two such
+  heatsinks in each other's way, or one standing over another part (a courtyard note).
+- **Heatsinks picked once** (from a walkthrough of the task): with the Board's Heat path on Auto the board takes the
+  schematic's heatsink (thermal map, 3D, overlap check) and says so; a board-standing heatsink is outlined in the 2D
+  layout and selects its part, and the check notes one standing past the board's edge. MOSFETs with a tab case and chip amps have the Heatsink field too (for the board).
+  Cooling reads in plain words (Fixed temperature (no self-heating), Free air, On heatsink 1–4; saved values
+  unchanged); the Heatsink lists are grouped, on the board and chassis, best first; the readout gives the °C/W a part
+  needs.
+- **Library-wide tests** that cover any part added later: pin numbers never over a lead or another number
+  (tests/symbols.test.mjs, CadLib.pinLabels shared with the sheet), every symbol inside its selection box with no
+  overlapping texts, every pin on a pad of each footprint and every 3D body inside its courtyard
+  (tests/library.test.mjs), and every part solving in a small circuit (tests/smoke.test.mjs).
+
+### Fixed
+- TDA7293/TDA7294 symbol: the supply pins' numbers (7,13 and 8,15) no longer run over the STBY and BOOT leads;
+  TDA7265's "1,6" clear of MUTE; logic counters' (74HC4040, 74HC393…) numbers a size smaller, clear of the next
+  lead, and written along the lead when the part is turned.
+- Symbols: crowded pin names along an IC's top or bottom (PGA2311's AGNDL/AGNDR) staggered; THAT1646's box taller
+  (S+/O+ apart); IR remote key names fit their keys; switch, NTC, MOV and thermal-fuse marks inside the selection box.
+- Board: a valve is offered only the sockets of its own base (a 12AX7 was offered UX4 and B7G sockets that lack its
+  pins); Y2 disc capacitors' courtyard as wide as the disc; the
+  ESP32-DevKitC's includes the antenna end over its edge.
+
 ## [3.337.0] - 2026-12-05
 
 ### Added

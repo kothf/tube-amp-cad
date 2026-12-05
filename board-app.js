@@ -276,7 +276,8 @@
   const hitPad = (x, y) => S.model && S.model.pads.find(p => (!p.smd || S.show[p.layers[0]]) && Math.abs(x - p.x) <= p.w / 2 + 0.2 && Math.abs(y - p.y) <= p.h / 2 + 0.2);
   function hitPart(x, y) {
     if (!S.model) return null;
-    for (let i = S.model.parts.length - 1; i >= 0; i--) { const g = S.model.parts[i]; if (!g.place) continue; const b = partBox(g); if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) return g; }
+    // (a part's board-standing heatsink picks it too)
+    for (let i = S.model.parts.length - 1; i >= 0; i--) { const g = S.model.parts[i]; if (!g.place) continue; const b = partBox(g), h = B.sinkBox && B.sinkBox(g); if ((x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) || (h && x >= h.x1 && x <= h.x2 && y >= h.y1 && y <= h.y2)) return g; }
     return null;
   }
   function hitSeg(x, y, tolPx) {

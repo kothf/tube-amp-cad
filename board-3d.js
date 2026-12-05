@@ -56,7 +56,8 @@
     // layers it is lower, along them far higher), and the rubber bung its leads come out through
     ecore: { name: "Wound foil and paper, electrolyte-soaked", k: 1.0, density: 1.3, cp: 1800, emis: 0.9, cat: "other" },
     gas: { name: "Dry nitrogen (sealed in the can)", k: 0.026, density: 0.00115, cp: 1040, emis: 0.9, cat: "other" },
-    rubber: { name: "EPDM rubber", k: 0.25, density: 1.2, cp: 1900, emis: 0.9, cat: "plastic" }
+    rubber: { name: "EPDM rubber", k: 0.25, density: 1.2, cp: 1900, emis: 0.9, cat: "plastic" },
+    anodised: { name: "Aluminium, black anodised", k: 200, density: 2.7, cp: 896, emis: 0.85, cat: "aluminium" }
   };
   // a body's material where its drawing says none: by its colour, else by the part's type
   const MAT_BY_COLOR = [["lead", "lead"], ["metal", "metal"], ["getter", "metal"], ["plate", "plate"], ["gold", "gold"], ["coil", "winding"],
@@ -649,6 +650,15 @@
       // meets it; the others end in the moulding, joined to the die only by bond wires
       const mid = pads.reduce((a, p) => (Math.abs(p.x - dx) < Math.abs(a.x - dx) ? p : a), pads[0]);
       pads.forEach(p => { const yl = p === mid ? r.y + tb / 2 : r.y + r.h / 2; lead(p.x, p.y, 1.2); out.push(cylY(p.x, 1.2, 0.3, Math.min(p.y, yl), Math.max(p.y, yl), C.lead, to)); out.push(cylZ(p.x, yl, 0.3, 1.2, zb, C.lead, to, p === mid ? { tabLead: true } : undefined)); });
+      // a catalogue heatsink that stands on the board (its Heat path): a base against the tab, fins behind it
+      // (sink: the thermal map counts it through its °C/W, not as part of the body)
+      // (the Board's pick, or on Auto the schematic's: BoardCore.heatsinkOf)
+      const hsOf = B().heatsinkOf ? B().heatsinkOf(g) : null, hs = hsOf && hsOf.sink;
+      if (hs && hs.kind === "board") {
+        const y1 = r.y, y0 = y1 - hs.d, x0 = dx - hs.w / 2, base = Math.min(2, hs.d / 3), n = Math.max(2, Math.round(hs.w / 6)), fw = Math.min(1.5, hs.w / (2 * n)), col = [0.1, 0.1, 0.11];
+        out.push(box(x0, y1 - base, x0 + hs.w, y1, 0.3, hs.h, col, to, { mat: "anodised", sink: true }));
+        for (let k = 0; k < n; k++) { const fx = x0 + (hs.w - fw) * k / (n - 1); out.push(box(fx, y0, fx + fw, y1 - base, 0.3, hs.h, col, to, { mat: "anodised", sink: true })); }
+      }
     } else if ((m = /^LED-(\d)MM$/.exec(name))) {
       const r = +m[1] / 2, H = m[1] === "5" ? 8.6 : 5.3, col = C.led;
       out.push(cylZ(0, 0, r + 0.4, 1.5, 2.5, col, to, { alpha: 0.75 }), cylZ(0, 0, r, 2.5, 1.5 + H - r * 0.6, col, to, { alpha: 0.75 }), cylZ(0, 0, r * 0.7, 1.5 + H - r * 0.6, 1.5 + H - r * 0.2, col, to, { alpha: 0.75 }), cylZ(0, 0, r * 0.35, 1.5 + H - r * 0.2, 1.5 + H, col, to, { alpha: 0.75 }));

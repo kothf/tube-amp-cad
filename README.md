@@ -1639,7 +1639,13 @@ the circuit file, so one file holds both.
   assumed: a TO-220 is in free air unless the schematic's **Cooling** or
   its **Heat path** says otherwise (a heatsink with its °C/W, its tab bent
   over onto the board's copper, the chassis), so a part that needs a
-  heatsink shows hot and gets a check note. The board is solved as a plate in two copper sheets with
+  heatsink shows hot and gets a check note; both can pick a **catalogue
+  heatsink** (Aavid 5772/5298/5300, Fischer SK 95, SK 104, SK 31, SK 08,
+  SK 92, SK 85 with the makers' °C/W, grouped board/chassis, best first),
+  picked once: on Auto the board takes the schematic's (MOSFETs and chip
+  amps have the field too); one that stands on the board is drawn behind
+  the tab in 3D, outlined in the layout and in the overlap check, and the
+  transistor's readout gives the °C/W it needs. The board is solved as a plate in two copper sheets with
   the real copper coverage, natural convection and radiation worked out face
   by face as in MöbiusCAD (board faces and edges, every face of the parts'
   3D bodies and leads), each 3D body with its material (conductivity,
@@ -2055,6 +2061,12 @@ npm run build:wasm  # sim-solver.wasm (wasm/solver.ts) and board-router.wasm (wa
   `wasm/router/rust-toolchain.toml` pins the compiler, so the bytes match CI's
   `npm run build:wasm -- --check`.
 - `npm run test:engine` runs the solver and model tests (Node, no browser).
+  Some go through the whole parts library, so a part added later is checked
+  without being listed: its symbol (pin numbers off the leads, the drawing
+  inside its selection box, no overlapping texts: `tests/symbols.test.mjs`),
+  its board side (every pin on a pad of each footprint, the 3D body inside
+  its courtyard: `tests/library.test.mjs`) and a run in a small circuit
+  (`tests/smoke.test.mjs`).
 - `npm run test:e2e` drives the real pages in headless Chromium: editing with
   mouse and keyboard, simulation, instruments, exports, BOM, panels and
   stickers.

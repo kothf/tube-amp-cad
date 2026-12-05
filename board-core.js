@@ -401,10 +401,10 @@
       [{ t: "rect", x: -4.75, y: -2.4, w: 9.5, h: 4.8 }, { t: "circle", x: -3.9, y: -1.5, r: 0.6 }]);
   }
   // ceramic disc and silver mica capacitors (the small values in valve circuits)
-  function disc(pitch) {   // the 7.62 mm ones (high-voltage discs) with 0.6–0.8 mm leads a 1.0 mm drill, as KiCad's C_Disc P7.50
-    const [d, dr] = pitch > 7 ? [2, 1] : [1.6, 0.8];
+  function disc(pitch, body) {   // the 7.62 mm ones (high-voltage discs) with 0.6–0.8 mm leads a 1.0 mm drill, as KiCad's C_Disc P7.50
+    const [d, dr] = pitch > 7 ? [2, 1] : [1.6, 0.8], w = Math.max(pitch + 3.2, body && body.d > 0 ? +body.d + 0.4 : 0);   // a catalogue disc (Y2) as wide as it is
     return fp(`DISC-${pitch}`, `Ceramic disc / silver mica, ${pitch} mm lead spacing`, [pad(1, -pitch / 2, 0, d, dr), pad(2, pitch / 2, 0, d, dr)],
-      [{ t: "rect", x: -pitch / 2 - 1.6, y: -1.4, w: pitch + 3.2, h: 2.8 }]);
+      [{ t: "rect", x: -w / 2, y: -1.4, w, h: 2.8 }]);
   }
   // axial electrolytics (the classic can, lying down) and snap-in cans for the HT reservoir
   const ECAP_AXIAL = { 20.32: [12, 8], 25.4: [16, 10], 30.48: [20, 13], 40.64: [30, 16], 50.8: [38, 22] };
@@ -794,7 +794,7 @@
       ["VIN", "GND", "RESET", "5V", "A7", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "AREF", "3V3", "D13"], 15.24, 18, 43.2, { usb: "top" }), "nano");
     if (kind === "ESP32-DEVKITC") return mark(two("ESP32-DevKitC V4 on two 19-pin sockets (rows 25.4 mm apart), antenna at the top, USB at the bottom",
       ["3V3", "EN", "IO36", "IO39", "IO34", "IO35", "IO32", "IO33", "IO25", "IO26", "IO27", "IO14", "IO12", "GND", "IO13", "NC", "NC", "NC", "5V"],
-      ["GND", "IO23", "IO22", "IO1", "IO3", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "NC", "NC", "NC"], 25.4, 27.94, 48.26, { usb: "bottom" }), "esp32");
+      ["GND", "IO23", "IO22", "IO1", "IO3", "IO21", "GND", "IO19", "IO18", "IO5", "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "NC", "NC", "NC"], 25.4, 27.94, 48.26, { usb: "bottom", ant: 6 }), "esp32");   // the WROOM's antenna end 6 mm over the top edge
     // Arduino Micro: 48 × 18 mm, USB at the top
     if (kind === "ARDUINO-MICRO") return mark(two("Arduino Micro on two 17-pin sockets (rows 15.24 mm apart), USB at the top",
       ["MOSI", "SS", "D1", "D0", "RESET", "GND", ...mcuList("D", 2, 12)],
@@ -1001,7 +1001,7 @@
     if (name === "LED-3MM") return led3();
     if ((m = /^POT-(\w+)$/.exec(name)) && POTS[m[1]]) return pot(m[1]);
     if (name === "TRIM-3296W") return trim3296();
-    if ((m = /^DISC-([\d.]+)$/.exec(name)) && ["2.54", "5.08", "7.62"].includes(m[1])) return disc(+m[1]);
+    if ((m = /^DISC-([\d.]+)$/.exec(name)) && ["2.54", "5.08", "7.62"].includes(m[1])) return disc(+m[1], body);
     if ((m = /^ECAP-AXIAL-([\d.]+)$/.exec(name)) && ECAP_AXIAL[m[1]]) return ecapAxial(+m[1]);
     if ((m = /^SNAPIN-D(\d+)$/.exec(name)) && SNAPIN.includes(+m[1])) return snapin(+m[1], body);
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
@@ -1507,10 +1507,14 @@
       }
       case "tube": {
         const t = L.tubeByName(p.tube), d = socketFor(t), cap = t && /top cap/i.test(t.socket) ? "-CAP" : "";
-        const all = ["B9A", "B7G", "B9D", "OCTAL", "UX4"].map(k => `SOCKET-${k}${cap}`);
+        // only the bases with a pin for every pin its sections use (a 12AX7's pin 9 is on no UX4 or B7G socket)
+        const top = Math.max(0, ...g.members.flatMap(m => { const d2 = L.LIB[m.type]; return d2 && d2.pinNumbers ? Object.values(d2.pinNumbers(m) || {}) : []; }).flatMap(v => String(v).split(",")).map(Number).filter(Number.isFinite));
+        const all = ["B9A", "B7G", "B9D", "OCTAL", "UX4"].filter(k => SOCKETS[k].n >= top).map(k => `SOCKET-${k}${cap}`);
         // the real sockets of its base from the shop's list come right after the generic one
         const real = d ? gcFor(/^SOCKET-([A-Z0-9]+)/.exec(d)[1]).map(id => `${d}.${id}`) : [];
-        return d ? [d, ...real, ...all.filter(a => a !== d), `WIRE-${wires}`] : [`WIRE-${wires}`, ...all];
+        // a valve whose base is known goes on a socket of that base (a 300B's UX4 base on no noval socket); the
+        // other bases only for one the database gives no base for
+        return d ? [d, ...real, `WIRE-${wires}`] : [`WIRE-${wires}`, ...all];
       }
       default: return [`WIRE-${wires}`];
     }
@@ -2069,6 +2073,24 @@
     const pts = [[g.fp.box[0], g.fp.box[1]], [g.fp.box[2], g.fp.box[1]], [g.fp.box[0], g.fp.box[3]], [g.fp.box[2], g.fp.box[3]]].map(p => place(p, g.place));
     return { x1: Math.min(...pts.map(p => p[0])), y1: Math.min(...pts.map(p => p[1])), x2: Math.max(...pts.map(p => p[0])), y2: Math.max(...pts.map(p => p[1])) };
   }
+  // a catalogue heatsink standing on the board behind a TO-220/247's tab (its Heat path, as the 3D view draws it): its box
+  // on the board, so the courtyard check sees two sinks, or a sink and a part, in each other's way
+  // A part's catalogue heatsink: the Board's Heat path "On a heatsink" pick, or on Auto the schematic's (a transistor's
+  // Cooling on a heatsink with one from the list), so it is picked once. { key, sink (HEATSINKS row), from } or null
+  function heatsinkOf(g) {
+    const H = root.CadLib && root.CadLib.HEATSINKS, pl = g && g.place; if (!H || !pl) return null;
+    if (pl.heat === "heatsink") return H[pl.hs] ? { key: pl.hs, sink: H[pl.hs], from: "board" } : null;
+    if (pl.heat && pl.heat !== "auto") return null;
+    // (a transistor that self-heats in the simulation only while its Cooling is on a heatsink; a MOSFET or chip amp by its pick alone)
+    const p = (g.members || []).filter(m => m.params && H[m.params.hsm] && (/^hs/.test(m.params.thermal || "") || m.type === "nmos" || m.type === "pmos" || m.type === "chipamp")).map(m => m.params)[0];
+    return p ? { key: p.hsm, sink: H[p.hsm], from: "schematic" } : null;
+  }
+  function sinkBox(g) {
+    const h = heatsinkOf(g), hs = h && h.sink, r = hs && hs.kind === "board" && /^TO-(126|220|247|3P|264)-/.test(g.fp.name) && g.fp.silk.find(s => s.t === "rect");
+    if (!r) return null;
+    const cx = r.x + r.w / 2, pts = [[cx - hs.w / 2, r.y - hs.d], [cx + hs.w / 2, r.y - hs.d], [cx - hs.w / 2, r.y], [cx + hs.w / 2, r.y]].map(p => place(p, g.place));
+    return { x1: Math.min(...pts.map(p => p[0])), y1: Math.min(...pts.map(p => p[1])), x2: Math.max(...pts.map(p => p[0])), y2: Math.max(...pts.map(p => p[1])) };
+  }
   function partSilk(g, noRef, outline, pads) {
     const r4 = v => +(+v).toFixed(4), P = pt => place(pt, g.place).map(r4), ops = [];
     g.fp.silk.forEach(s => {
@@ -2202,6 +2224,8 @@
       const n = c.filter(([x, y]) => ins(x, y)).length;
       if (n === 0 && !ins(g.place.x, g.place.y)) { placedOff.add(g.key); if (on("unplaced")) out.push({ kind: "unplaced", x: g.place.x, y: g.place.y, msg: `${g.ref} is not on the board yet` }); }
       else if (n < 4 && on("edge")) out.push({ kind: "edge", x: g.place.x, y: g.place.y, msg: `${g.ref} reaches over the board edge` });
+      // its board-standing heatsink, behind the tab: turn the part so the tab faces into the board
+      else if (on("edge")) { const h = sinkBox(g); if (h && [[h.x1, h.y1], [h.x2, h.y1], [h.x1, h.y2], [h.x2, h.y2]].some(([x, y]) => !ins(x, y))) out.push({ kind: "edge", x: (h.x1 + h.x2) / 2, y: (h.y1 + h.y2) / 2, msg: `${g.ref}'s heatsink (${heatsinkOf(g).key}) stands past the board edge: turn ${g.ref} so its tab faces into the board, or move it in` }); }
     });
     if (on("edge")) items.forEach(it => {
       if (it.kind === "pad" && placedOff.has(it.pad.part)) return;
@@ -2276,11 +2300,16 @@
       if (need > t.w + 1e-6) out.push({ kind: "current", x: t.pts[0][0], y: t.pts[0][1], msg: `Track on ${model.names[it.net] || it.net} carries ${fmtA(I)}: ${t.w} mm < ${need} mm for a ${R.tempRise || 10} °C rise` });
     });
     // courtyards: parts on the same side overlapping
-    const onBoard = model.parts.filter(g => g.place && g.fp && !placedOff.has(g.key)).map(g => ({ g, b: partBox(g) }));
+    const onBoard = model.parts.filter(g => g.place && g.fp && !placedOff.has(g.key)).map(g => ({ g, b: partBox(g), s: sinkBox(g) }));
+    const cross = (p, q) => { const x1 = Math.max(p.x1, q.x1), x2 = Math.min(p.x2, q.x2), y1 = Math.max(p.y1, q.y1), y2 = Math.min(p.y2, q.y2); return x2 - x1 > 0.05 && y2 - y1 > 0.05 ? [(x1 + x2) / 2, (y1 + y2) / 2] : null; };
     if (on("courtyard")) onBoard.forEach((a, i) => onBoard.slice(i + 1).forEach(b => {
       if ((a.g.place.side || "F") !== (b.g.place.side || "F")) return;
-      const x1 = Math.max(a.b.x1, b.b.x1), x2 = Math.min(a.b.x2, b.b.x2), y1 = Math.max(a.b.y1, b.b.y1), y2 = Math.min(a.b.y2, b.b.y2);
-      if (x2 - x1 > 0.05 && y2 - y1 > 0.05) out.push({ kind: "courtyard", x: (x1 + x2) / 2, y: (y1 + y2) / 2, msg: `${a.g.ref} and ${b.g.ref} overlap (courtyards)` });
+      let at = cross(a.b, b.b);
+      if (at) return out.push({ kind: "courtyard", x: at[0], y: at[1], msg: `${a.g.ref} and ${b.g.ref} overlap (courtyards)` });
+      // the heatsinks: two sinks in each other's way, or one over another part
+      if (a.s && b.s && (at = cross(a.s, b.s))) return out.push({ kind: "courtyard", x: at[0], y: at[1], msg: `The heatsinks of ${a.g.ref} (${heatsinkOf(a.g).key}) and ${b.g.ref} (${heatsinkOf(b.g).key}) overlap: move the parts apart or pick narrower heatsinks` });
+      const [s, o] = a.s && cross(a.s, b.b) ? [a, b] : b.s && cross(b.s, a.b) ? [b, a] : [];
+      if (s) { at = cross(s.s, o.b); out.push({ kind: "courtyard", x: at[0], y: at[1], msg: `${s.g.ref}'s heatsink (${heatsinkOf(s.g).key}) stands over ${o.g.ref}` }); }
     }));
     // Z-axis: a top-side part taller than the room under the enclosure's lid (parts whose footprint knows its height)
     if (on("height") && R.maxHeight > 0) onBoard.forEach(({ g }) => {
@@ -2784,5 +2813,5 @@
     return { need, toChassis, ranges, table };
   }
 
-  root.BoardCore = { canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
+  root.BoardCore = { heatsinkOf, sinkBox, canLift, liftOf, itemBoxes, boxSep, segWithin, registerFootprints, isCustom, gcFlange: flangeOutline, gcBoard, segBox, segItem, itemGap: gap, canStand, axialStand, mountedName, partFootprint, socketPads, underSocket, holeRing, npHoles, padCapsule, hotWhy, boxPoly, FPDATA: { BRIDGE_PINS, FUSES, AXIAL, BOX, ECAP_AXIAL, SNAPIN, POTS, SOCKETS, EI, XF, CHIPS, SMD_DIODES, SMD_ECAP, TABBED }, currentWidth, netCurrents, fmtA, partBox, partSilk, segInPoly, polyHitsPoly, koLayers, entryGap, anchoredOk, RES, GLYPHS, strokeText, fillZones, zonePoly, outlinePoly, rasterise, pip, flashOf, segSeg, teardrops, groundGroups, RETURNS, migrateNetNames, withHeaters, isHeaterNet, ipcClearance, IPC, netRanges, clearanceRules, DOC_VERSION, LAYERS, COPPER, SOCKETS, PINOUT, newBoard, normaliseBoard, normaliseStackup, defaultRules, normaliseRules, ALLCU, LAYER_COUNTS, copperOf, innerOf, isPlane, routeLayers, layerName, CLASSES, classNames, userClasses, pairKey, netClassOf, classRule, netRule, pairOf, ruleAreas, areasOf, netTable, edgeDist, cornerHoles, arrange, footprint, fpOptions, applyPartNumbers, smdOptions, isSmd, onSide, physicalParts, padMap, sync, place, model, connectivity, drc, hvNets, segDist, isOffboard };
 })(typeof window !== "undefined" ? window : globalThis);
