@@ -211,6 +211,18 @@ const BJT_DATA = {
   "P214A": { h21: [[0.2, 5, 50, 150]], v: 60, i: 5, p: 10 },
   "P215": { h21: [[0.2, 5, 20, 150]], v: 80, i: 5, p: 10 },
   "P217A": { h21: [[1, 5, 20, 60]], v: 60, i: 7.5, p: 30 },
+  // 3.341.0 (the reference figures Andrey sent): h21э at the book's test point
+  "GT308B": { h21: [[0.01, 1.3, 50, 120]], v: 15, i: 0.05, p: 0.15, cob: 8 }, "GT308V": { h21: [[0.01, 1.3, 80, 150]], v: 15, i: 0.05, p: 0.15, cob: 8 },
+  "GT322A": { h21: [[0.001, 5, 30, 100]], v: 10, i: 0.01, p: 0.05, cob: 1.8 }, "GT322B": { h21: [[0.001, 5, 50, 120]], v: 6, i: 0.01, p: 0.05, cob: 1.8 },
+  "P13B": { h21: [[0.001, 5, 20, 60]], v: 15, i: 0.02, p: 0.15 }, "P14B": { h21: [[0.001, 5, 30, 60]], v: 30, i: 0.02, p: 0.15 },
+  "P15A": { h21: [[0.001, 5, 50, 100]], v: 15, i: 0.02, p: 0.15 }, "P16B": { h21: [[0.001, 5, 50, 120]], v: 15, i: 0.05, p: 0.2 },
+  "MP101B": { h21: [[0.001, 5, 15, 45]], v: 20, i: 0.02, p: 0.15 }, "MP111B": { h21: [[0.001, 5, 15, 45]], v: 20, i: 0.02, p: 0.15 },
+  "MP113A": { h21: [[0.001, 5, 35, 105]], v: 10, i: 0.02, p: 0.15 }, "MP114": { h21: [[0.001, 5, 9, 30]], v: 60, i: 0.01, p: 0.15 },
+  "MP115": { h21: [[0.001, 5, 9, 45]], v: 30, i: 0.01, p: 0.15 }, "MP116": { h21: [[0.001, 5, 15, 100]], v: 15, i: 0.01, p: 0.15 },
+  // 3.341.0: BF469/470, BF871/872 (hFE ≥ 50 at 25 mA, 20 V; Cre), Hitachi 2SC2547/2SA1084 grade E (400–800)
+  "BF469": { hfe: [[0.025, 20, 50, null]], v: 250, i: 0.05, p: 10, cob: 1.8, pins: "ECB" }, "BF470": { hfe: [[0.025, 20, 50, null]], v: 250, i: 0.05, p: 10, cob: 1.8, pins: "ECB" },
+  "BF871": { hfe: [[0.025, 20, 50, null]], v: 300, i: 0.05, p: 5, cob: 2, pins: "ECB" }, "BF872": { hfe: [[0.025, 20, 50, null]], v: 300, i: 0.05, p: 5, cob: 2, pins: "ECB" },
+  "2SC2547": { hfe: [[0.001, 6, 400, 800]], v: 90, i: 0.1, p: 0.4, cob: 2.3, pins: "ECB" }, "2SA1084": { hfe: [[0.001, 6, 400, 800]], v: 90, i: 0.1, p: 0.4, cob: 3.2, pins: "ECB" },
   "AC127": { hfe: [[0.5, 1, 50, null]], v: 12, i: 0.5, p: 0.34 },
   "AC128": { hfe: [[0.3, 1, 63, 117], [1, 1, 56, 104]], v: 16, i: 1 },   // typical 90 at 0.3 A, 80 at 1 A, ±30 %
   "AC187": { hfe: [[0.3, 1, 100, 500]], v: 15 },
@@ -368,7 +380,23 @@ const MOS_DATA = {
   "KP501A": { vth: [1, 3], gfs: [0.1, 0.1], v: 240, i: 0.18, p: 0.5, pins: "GDS" },
   "KP505A": { vth: [0.8, 2], gfs: [0.5, 0.5], rds: 0.3, v: 50, i: 1.4, p: 1, pins: "SDG" },
   "KP707V1": { curve: [[0.22, 4.5], [1.0, 5], [5.2, 6]], vds: 100, vth: [2, 5], gfs: [1.6, 3], rds: 3, v: 800, i: 3, p: 55, cgd: 95, pins: "SDG" },
-  "KP809A1": { vth: [1.5, 5], gfs: [1.5, 3], rds: 0.3, v: 400, i: 9.6, p: 50, cgd: 220, pins: "GDS" }
+  "KP809A1": { vth: [1.5, 5], gfs: [1.5, 3], rds: 0.3, v: 400, i: 9.6, p: 50, cgd: 220, pins: "GDS" },
+  // 3.341.0 (the figures Andrey sent): threshold (VGS at 1 mA) inside the grade's range, gfs at the sheet's current
+  // (the laterals: VGS at 100 mA inside the VGS(off) range), depletion IDSS; Ciss − Crss, Crss
+  "2SK2013": { vth: [1.4, 2.8], gfs: [0.6, 0.3], v: 180, i: 1, p: 25, cgs: 165, cgd: 45, pins: "GDS" },
+  "2SK1530": { vth: [1.4, 2.8], gfs: [4.5, 3], v: 200, i: 12, p: 150, cgs: 800, cgd: 100, pins: "GDS" },
+  "2SJ201": { v: 200, i: 12, p: 150, cgs: 1270, cgd: 230, pins: "GDS" },
+  "2SK2221": { curve: [[0.1, 0.8]], vds: 10, tol: 0.65, gfs: [1, 3], v: 200, i: 8, p: 100, cgs: 585, cgd: 15, pins: "GDS" },
+  "2SJ352": { v: 200, i: 8, p: 100, cgs: 780, cgd: 20, pins: "GDS" },
+  "BUZ900": { curve: [[0.1, 0.8]], vds: 10, tol: 0.7, gfs: [0.7, 3], v: 160, i: 8, p: 125, cgs: 585, cgd: 15, pins: "GSD" },
+  "BUZ905": { v: 160, i: 8, p: 125, cgs: 880, cgd: 20, pins: "GSD" },
+  "FQP30N06": { vth: [2, 4], gfs: [13, 16], v: 60, i: 30, p: 79, cgs: 725, cgd: 75, pins: "GDS" },
+  "FQP27P06": { v: 60, i: 27, p: 120, cgs: 955, cgd: 145, pins: "GDS" },
+  "FQA28N15": { vth: [2, 4], gfs: [20, 14], v: 150, i: 28, p: 200, cgs: 1560, cgd: 90, pins: "GDS" },
+  "FQA36P15": { v: 150, i: 36, p: 290, cgs: 2220, cgd: 180, pins: "GDS" },
+  "IXTP16N25L2": { vth: [2.5, 4.5], gfs: [4.5, 8], v: 250, i: 16, p: 150, cgs: 1385, cgd: 45, pins: "GDS" },
+  "IXTP3N50D2": { idss: [3, null], v: 500, i: 3, p: 100, cgs: 802, cgd: 18, pins: "GDS" },
+  "IXTP08N50D2": { idss: [0.8, null], v: 500, i: 0.8, p: 30, cgs: 252, cgd: 8, pins: "GDS" }
 };
 
 test("every MOSFET in the library has its datasheet here", () => {
@@ -424,7 +452,25 @@ const JFET_DATA = {
   "KP307E": { idss: [0, 5e-3], voff: [0, 2.5], gfs: [3e-3, 8e-3], v: 27, p: 0.25, pins: "SDG" },
   "KP103ZH": { idss: [0.35e-3, 3.8e-3], voff: [0.5, 2.2], gfs: [0.5e-3, 2.8e-3], v: 10, p: 0.012, pins: "SDG" },
   "KP103L": { idss: [1.8e-3, 6.6e-3], voff: [2, 6], gfs: [1.8e-3, 3.8e-3], v: 12, p: 0.066, pins: "SDG" },
-  "KP103M": { idss: [3e-3, 12e-3], voff: [2.8, 7], gfs: [1.3e-3, 4.4e-3], v: 10, p: 0.12, pins: "SDG" }
+  "KP103M": { idss: [3e-3, 12e-3], voff: [2.8, 7], gfs: [1.3e-3, 4.4e-3], v: 10, p: 0.12, pins: "SDG" },
+  // 3.341.0 (Toshiba / Linear Systems / NXP figures Andrey sent): the grade's IDSS, VGS(off), Yfs at VGS = 0 within 25 %
+  "2SK117-Y": { idss: [1.2e-3, 3e-3], voff: [0.2, 1.5], gfs: [6.8e-3, 11.3e-3], v: 50, p: 0.3, cgs: 10, cgd: 3, pins: "DGS" },
+  "2SK117-GR": { idss: [2.6e-3, 6.5e-3], voff: [0.2, 1.5], gfs: [11.3e-3, 18.8e-3], v: 50, p: 0.3, cgs: 10, cgd: 3, pins: "DGS" },
+  "2SK117-BL": { idss: [6e-3, 14e-3], voff: [0.2, 1.5], gfs: [16.5e-3, 27.5e-3], v: 50, p: 0.3, cgs: 10, cgd: 3, pins: "DGS" },
+  "2SK209-GR": { idss: [2.6e-3, 6.5e-3], voff: [0.2, 1.5], gfs: [11.3e-3, 18.8e-3], v: 50, p: 0.2, pins: "DSG" },
+  "2SK209-BL": { idss: [6e-3, 14e-3], voff: [0.2, 1.5], gfs: [16.5e-3, 27.5e-3], v: 50, p: 0.2, pins: "DSG" },
+  "2SK369-GR": { idss: [5e-3, 10e-3], voff: [0.3, 1.2], gfs: [20e-3, null], v: 40, p: 0.4, cgs: 50, cgd: 15, pins: "DGS" },
+  "2SK369-BL": { idss: [8e-3, 16e-3], voff: [0.3, 1.2], gfs: [30e-3, 50e-3], v: 40, p: 0.4, cgs: 50, cgd: 15, pins: "DGS" },
+  "2SK369-V": { idss: [14e-3, 30e-3], voff: [0.3, 1.2], gfs: [20e-3, null], v: 40, p: 0.4, pins: "DGS" },
+  "2SK246-GR": { idss: [2.6e-3, 6.5e-3], voff: [0.7, 6], gfs: [1.5e-3, 3.5e-3], v: 50, p: 0.3, cgs: 6.8, cgd: 2.2, pins: "DGS" },
+  "2SK246-BL": { idss: [6e-3, 14e-3], voff: [0.7, 6], gfs: [1.5e-3, 3.5e-3], v: 50, p: 0.3, pins: "DGS" },
+  "2SJ103-GR": { idss: [2.6e-3, 6.5e-3], voff: [0.3, 6], gfs: [3e-3, 5e-3], v: 50, p: 0.3, cgs: 14.4, cgd: 3.6, pins: "DGS" },
+  "2SJ103-BL": { idss: [6e-3, 14e-3], voff: [0.3, 6], gfs: [1.5e-3, null], v: 50, p: 0.3, pins: "DGS" },
+  "LSK389A": { idss: [2.6e-3, 6.5e-3], voff: [0.3, 2.4], v: 40, cgs: 20, cgd: 5, pins: "DSG" },
+  "LSK389B": { idss: [6e-3, 12e-3], voff: [0.3, 2.4], v: 40, pins: "DSG" },
+  "LSK389C": { idss: [10e-3, 20e-3], voff: [0.3, 2.4], v: 40, pins: "DSG" },
+  "LSK389D": { idss: [17e-3, 30e-3], voff: [0.3, 2.4], v: 40, pins: "DSG" },
+  "BF862": { idss: [10e-3, 25e-3], voff: [0.3, 1.2], v: 20, p: 0.25, cgs: 8.1, cgd: 1.9, pins: "DSG" }
 };
 
 test("every JFET in the library has its datasheet here", () => {

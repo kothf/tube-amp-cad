@@ -877,7 +877,7 @@
       ctx.fillText("V+", 9, -24);
       if (k === "LM3886" || k === "TDA7265") { ctx.fillText("V−", 0, 23); ctx.fillText("GND", -18, 23); ctx.fillText("MUTE", 19, 23); }
       else if (MW15(k)) { ctx.fillText("V−", 0, 23); ctx.fillText("GND", -18, 23); ctx.fillText("BST", 19, 23); ctx.fillText("MUTE", -16, -23); ctx.fillText("STBY", 18, -16); }
-      else ctx.fillText(k === "LM386" ? "GND" : "V−", 9, 24);
+      else ctx.fillText(SINGLE(k) ? "GND" : "V−", 9, 24);
       if (k === "LM386") { ctx.fillText("G", -20, -24); ctx.fillText("G", 20, -24); ctx.fillText("BYP", 20, 16); }
       ctx.fillText("PWR", 14, 2);
     },
@@ -1943,6 +1943,14 @@
     "BD140": { pol: -1, is: 2.3e-13, bf: 150, br: 5, vaf: 100, ikf: 1, re: 0.067, cbe: 100 * pf, cbc: 40 * pf, v: 80, i: 1.5, p: 12.5, pkg: "TO-126", use: "driver, regulator pass" },
     "MPSA92": { pol: -1, is: 1e-14, bf: 100, br: 5, vaf: 200, ikf: 0.1, cbe: 50 * pf, cbc: 6 * pf, v: 300, i: 0.5, p: 0.625, pkg: "TO-92", use: "high voltage, CCS / cascode" },
     "MJE350": { pol: -1, is: 1e-13, bf: 100, br: 4, vaf: 200, ikf: 0.3, cbe: 100 * pf, cbc: 20 * pf, v: 300, i: 0.5, p: 20, pkg: "TO-126", use: "high voltage, CCS / follower" },
+    // 3.341.0 (from the datasheet figures Andrey sent): BF469/BF470, BF871/BF872 hFE twice the 50 minimum at 25 mA, 20 V;
+    // 2SC2547/2SA1084 the middle of grade E at 1 mA, 6 V
+    "BF469": { is: 2e-14, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, pol: 1, cbc: 1.8 * pf, v: 250, i: 0.05, p: 10, bf: 112, pkg: "TO-126", use: "high voltage 250 V, video / class A VAS, Cre 1.8 pF, BF470 pair" },
+    "BF470": { is: 2e-14, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, pol: -1, cbc: 1.8 * pf, v: 250, i: 0.05, p: 10, bf: 112, pkg: "TO-126", use: "high voltage 250 V, video / class A VAS, Cre 1.8 pF, BF469 pair" },
+    "BF871": { is: 2e-14, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, pol: 1, cbc: 2 * pf, v: 300, i: 0.05, p: 5, bf: 112, pkg: "TO-126", use: "high voltage 300 V, video / VAS, TO-202 (a TO-126 pattern), BF872 pair" },
+    "BF872": { is: 2e-14, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, pol: -1, cbc: 2 * pf, v: 300, i: 0.05, p: 5, bf: 112, pkg: "TO-126", use: "high voltage 300 V, video / VAS, TO-202 (a TO-126 pattern), BF871 pair" },
+    "2SC2547": { is: 7e-15, br: 7, vaf: 100, ikf: 0.1, cbe: 10 * pf, pol: 1, cbc: 2.3 * pf, v: 90, i: 0.1, p: 0.4, bf: 542, pkg: "TO-92", use: "ultra-low noise audio input (NF 0.5 dB), E grade (hFE 400–800), 2SA1084 pair (Hitachi)" },
+    "2SA1084": { is: 1e-14, br: 7, vaf: 80, ikf: 0.1, cbe: 12 * pf, pol: -1, cbc: 3.2 * pf, v: 90, i: 0.1, p: 0.4, bf: 535, pkg: "TO-92", use: "ultra-low noise audio input, E grade (hFE 400–800), 2SC2547 pair (Hitachi)" },
     "KSA1381": { pol: -1, is: 2e-14, bf: 150, br: 4, vaf: 200, ikf: 0.1, cbe: 30 * pf, cbc: 3.1 * pf, v: 300, i: 0.1, p: 7, pkg: "TO-126", use: "high voltage, 300 V, low Cob (E grade, hFE 100–200), KSC3503 pair" },
     "THAT340 PNP": { pol: -1, is: 1e-14, bf: 75, br: 5, vaf: 60, ikf: 0.02, rb: 25, cbe: 10 * pf, cbc: 4 * pf, v: 36, i: 0.02, p: 0.1, pkg: "SO-14 array", use: "matched array: one PNP of a THAT340 (2 NPN + 2 PNP)" },
     // drivers and power output, as complementary pairs. Fitted to the datasheets: BF the mid-current
@@ -2112,6 +2120,22 @@
     "P214A": { ge: 1, icbo: 0.0003, pol: -1, is: 0.000002, bf: 86.8, br: 5, vaf: 40, ikf: 3, cbe: 9230000 * pf, cbc: 800 * pf, v: 60, i: 5, p: 10, pkg: "TO-3", use: "П214А, germanium power (USSR)" },
     "P215": { ge: 1, icbo: 0.0003, pol: -1, is: 0.000002, bf: 54.9, br: 5, vaf: 40, ikf: 3, cbe: 9230000 * pf, cbc: 800 * pf, v: 80, i: 5, p: 10, pkg: "TO-3", use: "П215, germanium power, 80 V (USSR)" },
     "P217A": { ge: 1, icbo: 0.0005, pol: -1, is: 0.000003, bf: 42.2, br: 5, vaf: 40, ikf: 5, cbe: 9230000 * pf, cbc: 1000 * pf, v: 60, i: 7.5, p: 30, pkg: "TO-3", use: "П217А, germanium power (USSR)" },
+    // 3.341.0 (from the reference figures Andrey sent): h21э the middle of the suffix's range at the book's test point
+    // (Uк 5 V, Iэ 1 mA; ГТ308 Uк 1 V, Iэ 10 mA), fгр from Cbe; МП101/МП111–МП116 silicon alloy (2N3904's junction)
+    "GT308B": { ge: 1, icbo: 0.000003, pol: -1, is: 1e-7, br: 5, vaf: 30, ikf: 0.05, cbe: 513 * pf, cbc: 8 * pf, v: 15, i: 0.05, p: 0.15, bf: 104, pkg: "TO-18", use: "ГТ308Б, germanium RF / fast switch, 120 MHz (USSR)" },
+    "GT308V": { ge: 1, icbo: 0.000003, pol: -1, is: 1e-7, br: 5, vaf: 30, ikf: 0.05, cbe: 513 * pf, cbc: 8 * pf, v: 15, i: 0.05, p: 0.15, bf: 147, pkg: "TO-18", use: "ГТ308В, germanium RF, low noise (NF ≤ 8 dB), 120 MHz (USSR)" },
+    "GT322A": { ge: 1, icbo: 0.000004, pol: -1, is: 5e-8, br: 5, vaf: 30, ikf: 0.01, cbe: 76.95 * pf, cbc: 1.8 * pf, v: 10, i: 0.01, p: 0.05, bf: 55.5, pkg: "TO-18", use: "ГТ322А, germanium RF / IF, low noise (NF ≤ 4 dB), 4th lead the shield (USSR)" },
+    "GT322B": { ge: 1, icbo: 0.000004, pol: -1, is: 5e-8, br: 5, vaf: 30, ikf: 0.01, cbe: 76.95 * pf, cbc: 1.8 * pf, v: 6, i: 0.01, p: 0.05, bf: 78.5, pkg: "TO-18", use: "ГТ322Б, germanium IF, low noise, UКЭR only 6 V (USSR)" },
+    "P13B": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, br: 5, vaf: 30, ikf: 0.02, cbe: 6156 * pf, cbc: 50 * pf, v: 15, i: 0.02, p: 0.15, bf: 32.4, pkg: "MP", use: "П13Б, germanium audio, low noise (USSR)" },
+    "P14B": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, br: 5, vaf: 30, ikf: 0.02, cbe: 6156 * pf, cbc: 50 * pf, v: 30, i: 0.02, p: 0.15, bf: 39.7, pkg: "MP", use: "П14Б, germanium audio driver, 30 V (USSR)" },
+    "P15A": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, br: 5, vaf: 30, ikf: 0.02, cbe: 3078 * pf, cbc: 50 * pf, v: 15, i: 0.02, p: 0.15, bf: 66.2, pkg: "MP", use: "П15А, germanium audio, high gain (USSR)" },
+    "P16B": { ge: 1, icbo: 0.000015, pol: -1, is: 3e-7, br: 5, vaf: 30, ikf: 0.1, cbe: 3078 * pf, cbc: 50 * pf, v: 15, i: 0.05, p: 0.2, bf: 68, pkg: "MP", use: "П16Б, germanium switching / driver, 300 mA pulses (USSR)" },
+    "MP101B": { is: 6.734e-15, br: 0.7371, vaf: 30, ikf: 0.05, cbe: 12310 * pf, pol: 1, cbc: 40 * pf, v: 20, i: 0.02, p: 0.15, bf: 23.5, pkg: "MP", use: "МП101Б, silicon alloy, low leakage, 20 V (USSR)" },
+    "MP111B": { is: 6.734e-15, br: 0.7371, vaf: 30, ikf: 0.05, cbe: 6156 * pf, pol: 1, cbc: 40 * pf, v: 20, i: 0.02, p: 0.15, bf: 23.5, pkg: "MP", use: "МП111Б, silicon alloy, 20 V (USSR)" },
+    "MP113A": { is: 6.734e-15, br: 0.7371, vaf: 30, ikf: 0.05, cbe: 5130 * pf, pol: 1, cbc: 40 * pf, v: 10, i: 0.02, p: 0.15, bf: 54.9, pkg: "MP", use: "МП113А, silicon alloy, high gain, 10 V (USSR)" },
+    "MP114": { is: 6.734e-15, br: 0.7371, vaf: 60, ikf: 0.05, cbe: 61560 * pf, pol: 1, cbc: 40 * pf, v: 60, i: 0.01, p: 0.15, bf: 15.9, pkg: "MP", use: "МП114, silicon alloy, high voltage 60 V, low gain (USSR)" },
+    "MP115": { is: 6.734e-15, br: 0.7371, vaf: 40, ikf: 0.05, cbe: 61560 * pf, pol: 1, cbc: 40 * pf, v: 30, i: 0.01, p: 0.15, bf: 18.8, pkg: "MP", use: "МП115, silicon alloy, 30 V (USSR)" },
+    "MP116": { is: 6.734e-15, br: 0.7371, vaf: 30, ikf: 0.05, cbe: 12310 * pf, pol: 1, cbc: 40 * pf, v: 15, i: 0.01, p: 0.15, bf: 35, pkg: "MP", use: "МП116, silicon alloy, high gain, 15 V (USSR)" },
     // Western
     "AC127": { ge: 1, icbo: 3e-06, pol: 1, is: 4e-7, bf: 120, br: 5, vaf: 30, ikf: 0.6, cbe: geCbe(1.5e6, 20e-3), cbc: 60 * pf, v: 12, i: 0.5, p: 0.34, pkg: "TO-1", use: "germanium audio output, pairs with AC128" },
     "AC128": { ge: 1, icbo: 4e-06, pol: -1, is: 5e-7, bf: 95, br: 5, vaf: 30, ikf: 4, cbe: geCbe(1.5e6, 20e-3), cbc: 100 * pf, v: 16, i: 1, p: 0.26, pkg: "TO-1", use: "germanium audio output, Fuzz Face" },
@@ -2175,7 +2199,24 @@
     "KP501A": { pol: 1, vto: 2, kp: 0.1, lambda: 0.002, cgs: 9 * pf, cgd: 1 * pf, v: 240, i: 0.18, p: 0.5, pkg: "TO-92", use: "КП501А (USSR), 240 V small switch, KT-26 (ZVN2120)" },
     "KP505A": { pol: 1, vto: 1.4, kp: 0.5, lambda: 0.005, cgs: 250 * pf, cgd: 30 * pf, v: 50, i: 1.4, p: 1, pkg: "TO-92", use: "КП505А (USSR), logic-level switch, KT-26 (BSS295; capacitances estimated)" },
     "KP707V1": { pol: 1, vto: 4.16, kp: 2.56, lambda: 0.002, cgs: 2505 * pf, cgd: 95 * pf, v: 800, i: 3, p: 55, pkg: "TO-220", use: "КП707В1 (USSR), 800 V regulator, follower (IRFBE30)" },
-    "KP809A1": { pol: 1, vto: 3.25, kp: 3, lambda: 0.002, cgs: 2780 * pf, cgd: 220 * pf, v: 400, i: 9.6, p: 50, pkg: "TO-3P", use: "КП809А1 (USSR), 400 V power, TO-218 (BUZ323)" }
+    "KP809A1": { pol: 1, vto: 3.25, kp: 3, lambda: 0.002, cgs: 2780 * pf, cgd: 220 * pf, v: 400, i: 9.6, p: 50, pkg: "TO-3P", use: "КП809А1 (USSR), 400 V power, TO-218 (BUZ323)" },
+    // 3.341.0 (from the Toshiba / Renesas / Semelab / onsemi / IXYS figures Andrey sent): kp from the typical gfs at its
+    // current, vto from the middle of the threshold range (Toshiba: Y grade, VGS at 1 mA); the laterals vto 0 (VGS(off)
+    // is at 100 mA); depletion IXTP…D2 IDSS from gfs at IDSS. Ciss − Crss and Crss
+    "2SK2013": { pol: 1, vto: 2.05, kp: 0.817, lambda: 0.003, cgs: 165 * pf, cgd: 45 * pf, v: 180, i: 1, p: 25, pkg: "TO-220F", use: "high voltage class A driver / VAS, Y grade (Toshiba), 2SJ313 pair" },
+    "2SK1530": { pol: 1, vto: 2.08, kp: 4.17, lambda: 0.003, cgs: 800 * pf, cgd: 100 * pf, v: 200, i: 12, p: 150, pkg: "TO-3P", use: "vertical audio power output, Y grade (Toshiba), 2SJ201 pair" },
+    "2SJ201": { pol: -1, vto: -2.08, kp: 4.17, lambda: 0.003, cgs: 1270 * pf, cgd: 230 * pf, v: 200, i: 12, p: 150, pkg: "TO-3P", use: "vertical audio power output, Y grade (Toshiba), 2SK1530 pair" },
+    "2SK2221": { pol: 1, vto: 0, kp: 0.26, lambda: 0.01, cgs: 585 * pf, cgd: 15 * pf, v: 200, i: 8, p: 100, pkg: "TO-3P", use: "lateral power output (Renesas), gate protection diodes, 2SJ352 pair" },
+    "2SJ352": { pol: -1, vto: 0, kp: 0.26, lambda: 0.01, cgs: 780 * pf, cgd: 20 * pf, v: 200, i: 8, p: 100, pkg: "TO-3P", use: "lateral power output (Renesas), gate protection diodes, 2SK2221 pair" },
+    "BUZ900": { pol: 1, vto: 0, kp: 0.167, lambda: 0.01, cgs: 585 * pf, cgd: 15 * pf, v: 160, i: 8, p: 125, pkg: "TO-3", use: "lateral power output, TO-3 (Semelab), BUZ905 pair" },
+    "BUZ905": { pol: -1, vto: 0, kp: 0.167, lambda: 0.01, cgs: 880 * pf, cgd: 20 * pf, v: 160, i: 8, p: 125, pkg: "TO-3", use: "lateral power output, TO-3 (Semelab), BUZ900 pair" },
+    "FQP30N06": { pol: 1, vto: 3, kp: 7, lambda: 0.005, cgs: 725 * pf, cgd: 75 * pf, v: 60, i: 30, p: 79, pkg: "TO-220", use: "planar DMOS, low-voltage class A (onsemi), FQP27P06 pair" },
+    "FQP27P06": { pol: -1, vto: -3, kp: 4.48, lambda: 0.005, cgs: 955 * pf, cgd: 145 * pf, v: 60, i: 27, p: 120, pkg: "TO-220", use: "planar DMOS, low-voltage class A (onsemi), FQP30N06 pair" },
+    "FQA28N15": { pol: 1, vto: 3, kp: 17.3, lambda: 0.003, cgs: 1560 * pf, cgd: 90 * pf, v: 150, i: 28, p: 200, pkg: "TO-3P", use: "planar DMOS, high-power class A (onsemi), FQA36P15 pair" },
+    "FQA36P15": { pol: -1, vto: -3, kp: 12.25, lambda: 0.003, cgs: 2220 * pf, cgd: 180 * pf, v: 150, i: 36, p: 290, pkg: "TO-3P", use: "planar DMOS, high-power class A (onsemi), FQA28N15 pair" },
+    "IXTP16N25L2": { pol: 1, vto: 3.5, kp: 1.69, lambda: 0.003, cgs: 1385 * pf, cgd: 45 * pf, v: 250, i: 16, p: 150, pkg: "TO-220", use: "Linear L2: extended forward-bias SOA for linear amps (IXYS)" },
+    "IXTP3N50D2": { pol: 1, vto: -3, kp: 0.8, lambda: 0.002, cgs: 802 * pf, cgd: 18 * pf, v: 500, i: 3, p: 100, pkg: "TO-220", use: "depletion, 500 V: HV active load, CCS, cascode (IDSS ≥ 3 A, IXYS)" },
+    "IXTP08N50D2": { pol: 1, vto: -3, kp: 0.25, lambda: 0.002, cgs: 252 * pf, cgd: 8 * pf, v: 500, i: 0.8, p: 30, pkg: "TO-220", use: "depletion, 500 V: HV CCS, cascode (IDSS ≥ 0.8 A, IXYS)" }
   };
   // zener: breakdown bv (V) at the test current izt (A), dynamic resistance zzt (Ω), power p (W):
   // the 1 W 1N47xxA series and some 5 W 1N53xxB
@@ -2221,6 +2262,17 @@
     "1N5243B": { bv: 13, izt: 0.0095, zzt: 13, p: 0.5 }, "1N5244B": { bv: 14, izt: 0.009, zzt: 15, p: 0.5 }, "1N5245B": { bv: 15, izt: 0.0085, zzt: 16, p: 0.5 }, "1N5246B": { bv: 16, izt: 0.0078, zzt: 17, p: 0.5 },
     "1N5247B": { bv: 17, izt: 0.0074, zzt: 19, p: 0.5 }, "1N5248B": { bv: 18, izt: 0.007, zzt: 21, p: 0.5 }, "1N5249B": { bv: 19, izt: 0.0066, zzt: 23, p: 0.5 }, "1N5250B": { bv: 20, izt: 0.0062, zzt: 25, p: 0.5 },
     "1N5251B": { bv: 22, izt: 0.0056, zzt: 29, p: 0.5 }, "1N5252B": { bv: 24, izt: 0.0052, zzt: 33, p: 0.5 },
+    // 3.341.0: BZX79-C (500 mW, ±5 %), the BZX55's test currents and slopes (2 mA above 24 V)
+    "BZX79C2V4": { bv: 2.4, izt: 0.005, zzt: 85, p: 0.5 }, "BZX79C2V7": { bv: 2.7, izt: 0.005, zzt: 85, p: 0.5 }, "BZX79C3V0": { bv: 3, izt: 0.005, zzt: 85, p: 0.5 }, "BZX79C3V3": { bv: 3.3, izt: 0.005, zzt: 85, p: 0.5 },
+    "BZX79C3V6": { bv: 3.6, izt: 0.005, zzt: 85, p: 0.5 }, "BZX79C3V9": { bv: 3.9, izt: 0.005, zzt: 85, p: 0.5 }, "BZX79C4V3": { bv: 4.3, izt: 0.005, zzt: 75, p: 0.5 }, "BZX79C4V7": { bv: 4.7, izt: 0.005, zzt: 60, p: 0.5 },
+    "BZX79C5V1": { bv: 5.1, izt: 0.005, zzt: 35, p: 0.5 }, "BZX79C5V6": { bv: 5.6, izt: 0.005, zzt: 25, p: 0.5 }, "BZX79C6V2": { bv: 6.2, izt: 0.005, zzt: 10, p: 0.5 }, "BZX79C6V8": { bv: 6.8, izt: 0.005, zzt: 8, p: 0.5 },
+    "BZX79C7V5": { bv: 7.5, izt: 0.005, zzt: 7, p: 0.5 }, "BZX79C8V2": { bv: 8.2, izt: 0.005, zzt: 7, p: 0.5 }, "BZX79C9V1": { bv: 9.1, izt: 0.005, zzt: 10, p: 0.5 }, "BZX79C10": { bv: 10, izt: 0.005, zzt: 15, p: 0.5 },
+    "BZX79C11": { bv: 11, izt: 0.005, zzt: 20, p: 0.5 }, "BZX79C12": { bv: 12, izt: 0.005, zzt: 20, p: 0.5 }, "BZX79C13": { bv: 13, izt: 0.005, zzt: 26, p: 0.5 }, "BZX79C15": { bv: 15, izt: 0.005, zzt: 30, p: 0.5 },
+    "BZX79C16": { bv: 16, izt: 0.005, zzt: 40, p: 0.5 }, "BZX79C18": { bv: 18, izt: 0.005, zzt: 50, p: 0.5 }, "BZX79C20": { bv: 20, izt: 0.005, zzt: 55, p: 0.5 }, "BZX79C22": { bv: 22, izt: 0.005, zzt: 55, p: 0.5 },
+    "BZX79C24": { bv: 24, izt: 0.005, zzt: 80, p: 0.5 }, "BZX79C27": { bv: 27, izt: 0.002, zzt: 80, p: 0.5 }, "BZX79C30": { bv: 30, izt: 0.002, zzt: 80, p: 0.5 }, "BZX79C33": { bv: 33, izt: 0.002, zzt: 80, p: 0.5 },
+    "BZX79C36": { bv: 36, izt: 0.002, zzt: 80, p: 0.5 }, "BZX79C39": { bv: 39, izt: 0.002, zzt: 90, p: 0.5 }, "BZX79C43": { bv: 43, izt: 0.002, zzt: 90, p: 0.5 }, "BZX79C47": { bv: 47, izt: 0.002, zzt: 110, p: 0.5 },
+    "BZX79C51": { bv: 51, izt: 0.002, zzt: 125, p: 0.5 }, "BZX79C56": { bv: 56, izt: 0.002, zzt: 135, p: 0.5 }, "BZX79C62": { bv: 62, izt: 0.002, zzt: 150, p: 0.5 }, "BZX79C68": { bv: 68, izt: 0.002, zzt: 200, p: 0.5 },
+    "BZX79C75": { bv: 75, izt: 0.002, zzt: 250, p: 0.5 },
     "SMBJ5.0A": { bv: 6.735, izt: 0.01, zzt: 0.0378, p: 5, tvs: 1, vwm: 5, vc: 9.2, ipp: 65.2, ppk: 600, pkg: "SMB" }, "SMBJ12A": { bv: 14, izt: 0.001, zzt: 0.1954, p: 5, tvs: 1, vwm: 12, vc: 19.9, ipp: 30.2, ppk: 600, pkg: "SMB" },
     "SMBJ15A": { bv: 17.6, izt: 0.001, zzt: 0.2764, p: 5, tvs: 1, vwm: 15, vc: 24.4, ipp: 24.6, ppk: 600, pkg: "SMB" }, "SMBJ18A": { bv: 21.05, izt: 0.001, zzt: 0.3976, p: 5, tvs: 1, vwm: 18, vc: 29.2, ipp: 20.5, ppk: 600, pkg: "SMB" },
     "SMBJ24A": { bv: 28.1, izt: 0.001, zzt: 0.7013, p: 5, tvs: 1, vwm: 24, vc: 38.9, ipp: 15.4, ppk: 600, pkg: "SMB" }, "SMBJ33A": { bv: 38.65, izt: 0.001, zzt: 1.2965, p: 5, tvs: 1, vwm: 33, vc: 53.3, ipp: 11.3, ppk: 600, pkg: "SMB" },
@@ -2237,7 +2289,14 @@
     "P6KE200A": { bv: 200, izt: 0.001, zzt: 33.6, p: 5, tvs: 1, vwm: 171, vc: 274, ipp: 2.2, ppk: 600 }, "P6KE400A": { bv: 400, izt: 0.001, zzt: 134, p: 5, tvs: 1, vwm: 342, vc: 548, ipp: 1.1, ppk: 600 },
     "1.5KE15A": { bv: 15.05, izt: 0.001, zzt: 0.087, p: 6.5, tvs: 1, vwm: 12.8, vc: 21.2, ipp: 70.8, ppk: 1500 }, "1.5KE33A": { bv: 33.05, izt: 0.001, zzt: 0.39, p: 6.5, tvs: 1, vwm: 28.2, vc: 45.7, ipp: 32.8, ppk: 1500 },
     "1.5KE47A": { bv: 47.05, izt: 0.001, zzt: 0.77, p: 6.5, tvs: 1, vwm: 40.2, vc: 64.8, ipp: 23.1, ppk: 1500 }, "1.5KE100A": { bv: 100, izt: 0.001, zzt: 3.4, p: 6.5, tvs: 1, vwm: 85.5, vc: 137, ipp: 10.9, ppk: 1500 },
-    "1.5KE200A": { bv: 200, izt: 0.001, zzt: 13.5, p: 6.5, tvs: 1, vwm: 171, vc: 274, ipp: 5.5, ppk: 1500 }, "1.5KE400A": { bv: 400, izt: 0.001, zzt: 54.8, p: 6.5, tvs: 1, vwm: 342, vc: 548, ipp: 2.7, ppk: 1500 }
+    "1.5KE200A": { bv: 200, izt: 0.001, zzt: 13.5, p: 6.5, tvs: 1, vwm: 171, vc: 274, ipp: 5.5, ppk: 1500 }, "1.5KE400A": { bv: 400, izt: 0.001, zzt: 54.8, p: 6.5, tvs: 1, vwm: 342, vc: 548, ipp: 2.7, ppk: 1500 },
+    // 3.341.0: 5KP (5 kW, 10/1000 µs, P600), the same VBR and clamp as the SMBJ of its stand-off; IPP = 5000 W / VC
+    "5KP5.0A": { bv: 6.735, izt: 0.01, zzt: 0.00454, p: 8, tvs: 1, vwm: 5, vc: 9.2, ipp: 543.5, ppk: 5000, pkg: "R-6" }, "5KP12A": { bv: 14, izt: 0.001, zzt: 0.02348, p: 8, tvs: 1, vwm: 12, vc: 19.9, ipp: 251.3, ppk: 5000, pkg: "R-6" },
+    "5KP15A": { bv: 17.6, izt: 0.001, zzt: 0.03319, p: 8, tvs: 1, vwm: 15, vc: 24.4, ipp: 204.9, ppk: 5000, pkg: "R-6" }, "5KP18A": { bv: 21.05, izt: 0.001, zzt: 0.04761, p: 8, tvs: 1, vwm: 18, vc: 29.2, ipp: 171.2, ppk: 5000, pkg: "R-6" },
+    "5KP24A": { bv: 28.1, izt: 0.001, zzt: 0.08405, p: 8, tvs: 1, vwm: 24, vc: 38.9, ipp: 128.5, ppk: 5000, pkg: "R-6" }, "5KP33A": { bv: 38.65, izt: 0.001, zzt: 0.15618, p: 8, tvs: 1, vwm: 33, vc: 53.3, ipp: 93.8, ppk: 5000, pkg: "R-6" },
+    "5KP48A": { bv: 56.1, izt: 0.001, zzt: 0.32972, p: 8, tvs: 1, vwm: 48, vc: 77.4, ipp: 64.6, ppk: 5000, pkg: "R-6" }, "5KP58A": { bv: 67.8, izt: 0.001, zzt: 0.48315, p: 8, tvs: 1, vwm: 58, vc: 93.6, ipp: 53.4, ppk: 5000, pkg: "R-6" },
+    "5KP100A": { bv: 117, izt: 0.001, zzt: 1.45631, p: 8, tvs: 1, vwm: 100, vc: 162, ipp: 30.9, ppk: 5000, pkg: "R-6" }, "5KP150A": { bv: 176, izt: 0.001, zzt: 3.25243, p: 8, tvs: 1, vwm: 150, vc: 243, ipp: 20.6, ppk: 5000, pkg: "R-6" },
+    "5KP188A": { bv: 220, izt: 0.001, zzt: 7.10526, p: 8, tvs: 1, vwm: 188, vc: 328, ipp: 15.2, ppk: 5000, pkg: "R-6" }
   };
   // rectifier and signal diodes: saturation current is (A) and emission coefficient n fitted to the
   // datasheet's forward voltage, series resistance rs (Ω), transit time tt (s: the stored charge
@@ -2306,6 +2365,22 @@
     "Д9Е": { kind: "germanium", is: 2.19e-7, n: 1.3, rs: 16.7, tt: 2.22e-7, cj: 1e-12, v: 30, i: 0.02, pkg: "DO-35", use: "Soviet germanium point-contact, 30 V, 20 mA (detector)", trr: 1e-7 },
     "Д2В": { kind: "germanium", is: 9.4e-7, n: 1.3, rs: 65.8, tt: 0.00000667, cj: 2e-13, v: 30, i: 0.025, pkg: "DO-35", use: "Soviet germanium point-contact, 30 V, 25 mA (detector)", trr: 0.000003 },
     "Д7Ж": { kind: "germanium", is: 0.0000346, n: 1.3, rs: 0.484, tt: 0.000001, cj: 3e-11, v: 400, i: 0.3, pkg: "DO-41", use: "Soviet germanium alloyed rectifier, 400 V, 300 mA" },
+    // 3.341.0 (the figures Andrey sent): VF 90 % of the maximum at its current; germanium point contact through 0.3 V at
+    // 1 mA (1N60 0.28 V) with the series resistance of its soft knee
+    "HFA15TB60": { kind: "fast", is: 4.97e-11, n: 1.8, rs: 0.02, tt: 4.22e-8, cj: 2e-11, v: 600, i: 15, pkg: "TO-220-2", use: "HEXFRED ultrafast soft recovery 15 A, 600 V, 19 ns", trr: 1.9e-8 },
+    "HFA25TB60": { kind: "fast", is: 8.29e-11, n: 1.8, rs: 0.012, tt: 5.11e-8, cj: 3e-11, v: 600, i: 25, pkg: "TO-220-2", use: "HEXFRED ultrafast soft recovery 25 A, 600 V, 23 ns", trr: 2.3e-8 },
+    "BYW29-200": { kind: "fast", is: 4.58e-8, n: 1.6, rs: 0.02, tt: 5.56e-8, cj: 4.5e-11, v: 200, i: 8, pkg: "TO-220-2", use: "ultrafast epitaxial 8 A, 200 V, 25 ns: quiet audio supplies", trr: 2.5e-8 },
+    "BY228": { kind: "rectifier", is: 2.71e-10, n: 1.8, rs: 0.05, tt: 0.0000043, cj: 3e-11, v: 1500, i: 3, pkg: "DO-201AD", use: "controlled-recovery damper 3 A, 1500 V (SOD-64): HV supplies, snubbers" },
+    "BY255": { kind: "rectifier", is: 1.2e-8, n: 1.8, rs: 0.03, tt: 0.0000043, cj: 3e-11, v: 1300, i: 3, pkg: "DO-201AD", use: "avalanche rectifier 3 A, 1300 V" },
+    "SB560": { kind: "schottky", is: 4.03e-8, n: 1.1, rs: 0.02, tt: 0, cj: 3e-10, v: 60, i: 5, pkg: "DO-201AD", use: "Schottky 5 A, 60 V: low-voltage rails, DC heaters" },
+    "MBR20100CT": { kind: "schottky", is: 5.76e-9, n: 1.1, rs: 0.025, tt: 0, cj: 4e-10, v: 100, i: 10, pkg: "TO-220-2", use: "Schottky 10 A, 100 V: one leg of the dual (common cathode; pin 3 the other anode)" },
+    "BAV99": { kind: "signal", is: 2.23e-10, n: 1.75, rs: 0.6, tt: 5.77e-9, cj: 1.5e-12, v: 70, i: 0.2, pkg: "SOT-23", use: "small signal, SOT-23: one of its two diodes (pin 1 anode, pin 3 cathode), 4 ns", trr: 4e-9 },
+    "BAX16": { kind: "signal", is: 1.67e-11, n: 1.75, rs: 1.5, tt: 1.73e-7, cj: 5e-12, v: 150, i: 0.2, pkg: "DO-35", use: "high-voltage small signal, 150 V, 120 ns", trr: 1.2e-7 },
+    "1N34A": { kind: "germanium", is: 8.4e-7, n: 1.3, rs: 62, tt: 2.22e-7, cj: 1e-12, v: 60, i: 0.05, pkg: "DO-35", use: "germanium point contact, 60 V, 50 mA: AM detector, SWR bridge", trr: 1e-7 },
+    "1N60": { kind: "germanium", is: 0.00000152, n: 1.3, rs: 62, tt: 2.22e-7, cj: 1e-12, v: 40, i: 0.05, pkg: "DO-35", use: "germanium point contact, 40 V: AM / video detector", trr: 1e-7 },
+    "OA90": { kind: "germanium", is: 0.00000908, n: 1.3, rs: 142, tt: 2.22e-7, cj: 1e-12, v: 30, i: 0.01, pkg: "DO-35", use: "germanium point contact (Mullard), 30 V, 10 mA: video / AM detector", trr: 1e-7 },
+    "OA91": { kind: "germanium", is: 5.71e-7, n: 1.3, rs: 49, tt: 2.22e-7, cj: 1.2e-12, v: 115, i: 0.05, pkg: "DO-35", use: "germanium point contact (Mullard), 115 V: AGC, limiter", trr: 1e-7 },
+    "AA119": { kind: "germanium", is: 3.34e-7, n: 1.3, rs: 31, tt: 2.22e-7, cj: 1e-12, v: 45, i: 0.035, pkg: "DO-35", use: "germanium point contact, 45 V: FM ratio detector, discriminator", trr: 1e-7 },
   };
   // the Model list's groups, by the diode's kind
   const DIODE_GROUPS = { rectifier: "Rectifiers", fast: "Fast and ultrafast rectifiers", signal: "Small-signal diodes", schottky: "Schottky diodes", sic: "Silicon carbide (SiC) Schottky", germanium: "Germanium diodes" };
@@ -2629,7 +2704,28 @@
     "KP307E": { pol: 1, vto: -1.2, beta: 2.08e-3, lambda: 3e-3, is: 2e-13, cgs: 3.5 * pf, cgd: 1.5 * pf, v: 27, i: 0.025, p: 0.25, pkg: "TO-18", use: "КП307Е (USSR), low-noise input (IDSS ≤ 5 mA)" },
     "KP103ZH": { pol: -1, vto: 1.2, beta: 0.63e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.004, p: 0.012, pkg: "TO-18", use: "КП103Ж (USSR), P-channel low-noise (IDSS 0.35–3.8 mA)" },
     "KP103L": { pol: -1, vto: 3.5, beta: 0.37e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 12, i: 0.007, p: 0.066, pkg: "TO-18", use: "КП103Л (USSR), P-channel low-noise (IDSS 1.8–6.6 mA)" },
-    "KP103M": { pol: -1, vto: 4.5, beta: 0.32e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.012, p: 0.12, pkg: "TO-18", use: "КП103М (USSR), P-channel low-noise (IDSS 3–12 mA)" }
+    "KP103M": { pol: -1, vto: 4.5, beta: 0.32e-3, lambda: 5e-3, is: 2e-13, cgs: 12 * pf, cgd: 8 * pf, v: 10, i: 0.012, p: 0.12, pkg: "TO-18", use: "КП103М (USSR), P-channel low-noise (IDSS 3–12 mA)" },
+    // 3.341.0 (from the Toshiba / Linear Systems / NXP figures Andrey sent): each grade's middle IDSS (geometric) and
+    // VGS(off) = 2·IDSS / |Yfs| from its typical Yfs at VGS = 0 (LSK389 and BF862: Yfs at 2 mA and 10 mA give β);
+    // Ciss − Crss and Crss. The LSK389 is a matched dual: one half here, two parts for the pair. s: the turn-on rounded
+    // over 10 mV, not the default 50 (their pinch-off is near half a volt, so the default would show at their bias)
+    "2SK117-Y": { pol: 1, vto: -0.42, beta: 10.7e-3, lambda: 3e-3, is: 2e-13, cgs: 10 * pf, cgd: 3 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "low-noise audio input (NF 1 dB), Y (IDSS 1.2–3 mA)" },
+    "2SK117-GR": { pol: 1, vto: -0.548, beta: 13.7e-3, lambda: 3e-3, is: 2e-13, cgs: 10 * pf, cgd: 3 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "low-noise audio input (NF 1 dB), GR (IDSS 2.6–6.5 mA)" },
+    "2SK117-BL": { pol: 1, vto: -0.833, beta: 13.2e-3, lambda: 3e-3, is: 2e-13, cgs: 10 * pf, cgd: 3 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "low-noise audio input (NF 1 dB), BL (IDSS 6–14 mA)" },
+    "2SK209-GR": { pol: 1, vto: -0.548, beta: 13.7e-3, lambda: 3e-3, is: 2e-13, cgs: 10 * pf, cgd: 3 * pf, v: 50, i: 0.01, p: 0.2, s: 0.01, pkg: "SOT-23", use: "the 2SK117 in SMD (SOT-23), GR (IDSS 2.6–6.5 mA)" },
+    "2SK209-BL": { pol: 1, vto: -0.833, beta: 13.2e-3, lambda: 3e-3, is: 2e-13, cgs: 10 * pf, cgd: 3 * pf, v: 50, i: 0.01, p: 0.2, s: 0.01, pkg: "SOT-23", use: "the 2SK117 in SMD (SOT-23), BL (IDSS 6–14 mA)" },
+    "2SK369-GR": { pol: 1, vto: -0.447, beta: 35.4e-3, lambda: 3e-3, is: 1e-12, cgs: 50 * pf, cgd: 15 * pf, v: 40, i: 0.01, p: 0.4, s: 0.01, pkg: "TO-92", use: "ultra-low noise MC / phono input (0.7 nV/√Hz), GR (IDSS 5–10 mA)" },
+    "2SK369-BL": { pol: 1, vto: -0.566, beta: 35.3e-3, lambda: 3e-3, is: 1e-12, cgs: 50 * pf, cgd: 15 * pf, v: 40, i: 0.01, p: 0.4, s: 0.01, pkg: "TO-92", use: "ultra-low noise MC / phono input (0.7 nV/√Hz), BL (IDSS 8–16 mA)" },
+    "2SK369-V": { pol: 1, vto: -0.761, beta: 35.4e-3, lambda: 3e-3, is: 1e-12, cgs: 50 * pf, cgd: 15 * pf, v: 40, i: 0.01, p: 0.4, s: 0.01, pkg: "TO-92", use: "ultra-low noise MC / phono input (0.7 nV/√Hz), V (IDSS 14–30 mA)" },
+    "2SK246-GR": { pol: 1, vto: -3.3, beta: 0.377e-3, lambda: 3e-3, is: 2e-13, cgs: 6.8 * pf, cgd: 2.2 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "general purpose, CCS, cascode, GR (IDSS 2.6–6.5 mA), 2SJ103 pair" },
+    "2SK246-BL": { pol: 1, vto: -5.6, beta: 0.292e-3, lambda: 3e-3, is: 2e-13, cgs: 6.8 * pf, cgd: 2.2 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "general purpose, CCS, cascode, BL (IDSS 6–14 mA), 2SJ103 pair" },
+    "2SJ103-GR": { pol: -1, vto: 2.06, beta: 0.97e-3, lambda: 3e-3, is: 2e-13, cgs: 14.4 * pf, cgd: 3.6 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "P-channel general purpose, GR (IDSS 2.6–6.5 mA), 2SK246 pair" },
+    "2SJ103-BL": { pol: -1, vto: 3.07, beta: 0.97e-3, lambda: 3e-3, is: 2e-13, cgs: 14.4 * pf, cgd: 3.6 * pf, v: 50, i: 0.01, p: 0.3, s: 0.01, pkg: "TO-92", use: "P-channel general purpose, BL (IDSS 6–14 mA), 2SK246 pair" },
+    "LSK389A": { pol: 1, vto: -0.41, beta: 24.5e-3, lambda: 3e-3, is: 1e-12, cgs: 20 * pf, cgd: 5 * pf, v: 40, i: 0.01, p: 0.2, s: 0.01, pkg: "SOIC-8 dual", use: "low-noise matched dual (1.3 nV/√Hz), one half, A (IDSS 2.6–6.5 mA)" },
+    "LSK389B": { pol: 1, vto: -0.589, beta: 24.5e-3, lambda: 3e-3, is: 1e-12, cgs: 20 * pf, cgd: 5 * pf, v: 40, i: 0.01, p: 0.2, s: 0.01, pkg: "SOIC-8 dual", use: "low-noise matched dual (1.3 nV/√Hz), one half, B (IDSS 6–12 mA)" },
+    "LSK389C": { pol: 1, vto: -0.76, beta: 24.5e-3, lambda: 3e-3, is: 1e-12, cgs: 20 * pf, cgd: 5 * pf, v: 40, i: 0.01, p: 0.2, s: 0.01, pkg: "SOIC-8 dual", use: "low-noise matched dual (1.3 nV/√Hz), one half, C (IDSS 10–20 mA)" },
+    "LSK389D": { pol: 1, vto: -0.96, beta: 24.5e-3, lambda: 3e-3, is: 1e-12, cgs: 20 * pf, cgd: 5 * pf, v: 40, i: 0.01, p: 0.2, s: 0.01, pkg: "SOIC-8 dual", use: "low-noise matched dual (1.3 nV/√Hz), one half, D (IDSS 17–30 mA)" },
+    "BF862": { pol: 1, vto: -0.56, beta: 50.6e-3, lambda: 3e-3, is: 1e-12, cgs: 8.1 * pf, cgd: 1.9 * pf, v: 20, i: 0.01, p: 0.25, s: 0.01, pkg: "SOT-23", use: "0.8 nV/√Hz with Ciss 10 pF, SMD (IDSS 10–25 mA, 20 V max)" }
   };
   // Three-terminal regulators (Semi.reg): adj (LM317 family: vref between OUT and ADJ, iadj out of
   // ADJ, iq the minimum load, which flows to OUT) or fixed (78xx: vref = the output, iq to GND);
@@ -2660,7 +2756,16 @@
     "78L12": { adj: 0, pol: 1, vref: 12, iq: 3e-3, line: 1e-3, g: 50, ilim: 0.14, vdo: 1.4, vsat: 0.3, vmax: 35, p: 0.625, pkg: "TO-92", use: "fixed +12 V, 100 mA" },
     "7905": { adj: 0, pol: -1, vref: 5, iq: 3e-3, line: 3e-4, g: 100, ilim: 2.1, vdo: 1.1, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed −5 V, 1.5 A" },
     "7912": { adj: 0, pol: -1, vref: 12, iq: 3e-3, line: 3e-4, g: 100, ilim: 2.1, vdo: 1.1, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed −12 V, 1.5 A" },
-    "7915": { adj: 0, pol: -1, vref: 15, iq: 3e-3, line: 3e-4, g: 100, ilim: 2.1, vdo: 1.1, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed −15 V, 1.5 A" }
+    "7915": { adj: 0, pol: -1, vref: 15, iq: 3e-3, line: 3e-4, g: 100, ilim: 2.1, vdo: 1.1, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed −15 V, 1.5 A" },
+    // 3.341.0 (TI REF50xx, SBOS410O): precision series references, VIN to 18 V, 0.8 mA, ±10 mA (sourcing modelled),
+    // 1 ppm/V line, 20 ppm/mA load, 25 mA short circuit, 0.2 V dropout; SOIC-8: VIN 2, GND 4, VOUT 6
+    "REF5020": { adj: 0, pol: 1, vref: 2.048, iq: 0.8e-3, line: 2.048e-06, g: 24.41, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 102400, pkg: "SOIC-8", ref: 1, use: "precision reference 2.048 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5025": { adj: 0, pol: 1, vref: 2.5, iq: 0.8e-3, line: 2.5e-06, g: 20.0, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 125000, pkg: "SOIC-8", ref: 1, use: "precision reference 2.5 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5030": { adj: 0, pol: 1, vref: 3.0, iq: 0.8e-3, line: 3e-06, g: 16.67, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 150000, pkg: "SOIC-8", ref: 1, use: "precision reference 3 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5040": { adj: 0, pol: 1, vref: 4.096, iq: 0.8e-3, line: 4.096e-06, g: 12.21, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 204800, pkg: "SOIC-8", ref: 1, use: "precision reference 4.096 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5045": { adj: 0, pol: 1, vref: 4.5, iq: 0.8e-3, line: 4.5e-06, g: 11.11, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 225000, pkg: "SOIC-8", ref: 1, use: "precision reference 4.5 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5050": { adj: 0, pol: 1, vref: 5.0, iq: 0.8e-3, line: 5e-06, g: 10.0, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 250000, pkg: "SOIC-8", ref: 1, use: "precision reference 5 V, 0.05 %, 3 ppm/°C, ±10 mA" },
+    "REF5010": { adj: 0, pol: 1, vref: 10.0, iq: 0.8e-3, line: 1e-05, g: 5.0, ilim: 0.025, vdo: 0.2, vsat: 0.05, vmax: 18, p: 0.5, rdiv: 500000, pkg: "SOIC-8", ref: 1, use: "precision reference 10 V, 0.05 %, 3 ppm/°C, ±10 mA" }
   };
   // the engine's model of a regulator; a fixed one's internal divider draws about 1 mA
   const regModel = m => ({ adj: m.adj, pol: m.pol, vref: m.vref, line: m.line, iadj: m.iadj || 0, iq: m.iq, g: m.g, ilim: m.ilim, vdo: m.vdo, vsat: m.vsat, rdiv: m.rdiv || m.vref / 1e-3 });
@@ -3407,6 +3512,9 @@
     "LME49720": { units: 2, a0: 1e7, gbw: 55e6, sr: 20e6, rin: 30e3, ib: 10e-9, ro: 50, isc: 53e-3, isk: 42e-3, dhi: 1, dlo: 1, iq: 5e-3, vmax: 34, cc: 10e-12, input: "bipolar (NPN)", use: "dual ultra-low distortion bipolar, the LM4562's die" },
     "OPA604": { units: 1, a0: 1e5, gbw: 20e6, sr: 25e6, rin: 1e12, ib: 50e-12, ro: 25, isc: 40e-3, isk: 40e-3, dhi: 2, dlo: 2, iq: 5.3e-3, vmax: 48, cc: 10e-12, input: "FET", use: "single FET audio, ±24 V, drives 600 Ω" },
     "OPA2604": { units: 2, a0: 1e5, gbw: 20e6, sr: 25e6, rin: 1e12, ib: 50e-12, ro: 25, isc: 40e-3, isk: 40e-3, dhi: 2, dlo: 2, iq: 5.3e-3, vmax: 48, cc: 10e-12, input: "FET", use: "dual FET audio, ±24 V, drives 600 Ω" },
+    // 3.341.0 (Philips TDA1308): a dual CMOS headphone driver in the dual op-amp's pins, 3–7 V; the swing into 32 Ω
+    // (0.75–4.25 V from 5 V) from ro 12 Ω and 80 mA
+    "TDA1308": { units: 2, a0: 3162, gbw: 5.5e6, sr: 5e6, rin: 1e12, ib: 10e-12, ro: 12, isc: 80e-3, isk: 80e-3, dhi: 0.1, dlo: 0.1, iq: 1.5e-3, vmax: 7, cc: 10e-12, input: "CMOS", use: "dual headphone driver, 3–7 V, 60 mW into 32 Ω" },
     "LM324": { units: 4, a0: 100e3, gbw: 1.2e6, sr: 0.5e6, rin: 2e6, ib: -20e-9, ro: 100, isc: 40e-3, isk: 20e-3, dhi: 1.5, dlo: 0.02, iq: 0.25e-3, vmax: 32, cc: 10e-12, input: "bipolar (PNP), down to V−", use: "quad, single supply: inputs and output reach V−" }
   };
   // the pins of each amplifier in its package: IN+, IN−, OUT and the supply (pins 1 and 8 of an
@@ -3431,6 +3539,9 @@
       pins: { "+": "3", "-": "2", OUT: "5", "V+": "6", "V-": "4", G1: "1", G8: "8", BYP: "7" }, pout: "0.3 W into 8 Ω from 6 V, 0.7 W from 9 V", use: "low-voltage, gain 20–200, battery amps and headphones" },
     "TDA2050": { a0: 1e4, gbw: 3e6, sr: 8e6, rin: 500e3, ib: 0.1e-6, ro: 0.2, isc: 4, isk: 4, dhi: 2.5, dlo: 2.5, iq: 55e-3, vmax: 50, vmin: 9, cc: 10e-12, pmax: 25, gmin: 16, pkg: "TO-220-5",
       pins: { "+": "1", "-": "2", "V-": "3", OUT: "4", "V+": "5" }, pout: "about 25 W into 4 Ω from ±18 V", use: "32 W hi-fi, Pentawatt" },
+    // 3.341.0 (ST TDA2003A, Doc 018796): single supply, the output biased inside at 0.48 of it (6.9 V from 14.4 V)
+    "TDA2003A": { a0: 1e5, gbw: 10e6, sr: 8e6, rin: 1e6, ib: 0.5e-6, ro: 0.2, isc: 3.5, isk: 3.5, dhi: 0.8, dlo: 0.8, iq: 44e-3, vmax: 18, vmin: 8, cc: 10e-12, pmax: 20, gmin: 10, pkg: "TO-220-5",
+      pins: { "+": "1", "-": "2", "V-": "3", OUT: "4", "V+": "5" }, pout: "6 W into 4 Ω, 10 W into 2 Ω from 14.4 V at 10 % THD", use: "10 W car radio, single 8–18 V supply, Pentawatt" },
     "LM3886": { a0: 5.6e5, gbw: 8e6, sr: 19e6, rin: 1e6, ib: 0.2e-6, ro: 0.1, isc: 11.5, isk: 11.5, dhi: 3.2, dlo: 3.2, iq: 50e-3, vmax: 84, vmin: 20, cc: 10e-12, pmax: 125, gmin: 10, pkg: "TO-220-11",
       pins: { "V+": "1,5", OUT: "3", "V-": "4", GND: "7", MUTE: "8", "-": "9", "+": "10" }, pout: "68 W into 4 Ω, 38 W into 8 Ω from ±28 V", use: "68 W, mute, overture series" },
     "LM1875": { a0: 3.16e4, gbw: 5.5e6, sr: 8e6, rin: 1e6, ib: 0.2e-6, ro: 0.2, isc: 4, isk: 4, dhi: 3, dlo: 3, iq: 70e-3, vmax: 60, vmin: 16, cc: 10e-12, pmax: 25, gmin: 10, pkg: "TO-220-5",
@@ -3451,6 +3562,8 @@
   // a TPA6120A2 holds two amplifiers: DA1.1 the left (pins 1–5), DA1.2 the right (16–20); so does a TDA7265.
   // MW15: the Multiwatt15 chips with mute and stand-by pins (TDA7293, TDA7294)
   const MW15 = k => k === "TDA7293" || k === "TDA7294";
+  // the single-supply chips: V− is their ground
+  const SINGLE = k => k === "LM386" || k === "TDA2003A";
   const chipampPins = c => { const m = CHIPAMPS[c.params.model] || CHIPAMPS.LM386; return m.pins2 && /\.2$/.test(c.label || "") ? m.pins2 : m.pins; };
   // ---------------------------------------------------------------------------
   // Logic ICs, 74HC and CD4000B: their logic runs in the logic simulator (sim-digital.js) in the
@@ -3840,7 +3953,7 @@
       info: c => { const m = JFETS[c.params.model] || JFETS[def], idss = m.beta * m.vto * m.vto; return `${c.params.model} (${m.use}): V(BR)GSS ${m.v} V, Ptot ${m.p} W, ${m.pkg}. Model: SPICE JFET, IDSS ${fmtEng(idss, "A", 2)}, Vgs(off) ${m.vto} V, gfs ${fmtEng(2 * idss / Math.abs(m.vto), "S", 2)} at IDSS, gate junctions included (the gate conducts above about ${pol > 0 ? "+" : "−"}0.5 V). Real parts spread widely: IDSS and Vgs(off) vary several times between samples of one type.`; },
       build: (c, net, alloc, out) => {
         const m = JFETS[c.params.model] || JFETS[def], d = net("D"), g = net("G"), s = net("S");
-        out.push({ id: c.id, kind: "MOS", nodes: [d, g, s], model: { pol, vto: m.vto, kp: 2 * m.beta, lambda: m.lambda, jf: { beta: m.beta, is: m.is } } });
+        out.push({ id: c.id, kind: "MOS", nodes: [d, g, s], model: Object.assign({ pol, vto: m.vto, kp: 2 * m.beta, lambda: m.lambda, jf: { beta: m.beta, is: m.is } }, m.s ? { s: m.s } : {}) });
         // the gate junctions (exported inside the SPICE JFET, so internal there)
         out.push({ id: c.id + "#gs", kind: "D", nodes: pol > 0 ? [g, s] : [s, g], is: m.is, n: 1, internal: true }, { id: c.id + "#gd", kind: "D", nodes: pol > 0 ? [g, d] : [d, g], is: m.is, n: 1, internal: true });
         out.push({ id: c.id + "#cgs", kind: "C", nodes: [g, s], c: m.cgs }, { id: c.id + "#cgd", kind: "C", nodes: [g, d], c: m.cgd });
@@ -5387,6 +5500,8 @@
       defaults: { model: "LM317" },
       pins: c => [{ id: "I", x: -40, y: 0, name: "input" }, { id: "O", x: 40, y: 0, name: "output" },
         (REGS[c.params.model] || REGS.LM317).adj ? { id: "A", x: 0, y: 30, name: "adjust" } : { id: "G", x: 0, y: 30, name: "ground" }],
+      // an SOIC-8 reference (REF50xx) by its pins: VIN 2, GND 4, VOUT 6; the others by their package drawing
+      pinNumbers: c => ((REGS[c.params.model] || {}).ref ? { I: "2", G: "4", O: "6" } : null),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true,
         options: () => Object.entries(REGS).map(([k, m]) => [k, `${k} · ${m.use} · ${m.pkg}`, m.adj ? (m.pol > 0 ? "Adjustable, positive" : "Adjustable, negative") : m.pol > 0 ? "Fixed, positive" : "Fixed, negative"]) }],
@@ -5394,6 +5509,7 @@
         const m = REGS[c.params.model] || REGS.LM317, sg = m.pol > 0 ? "" : "−";
         return `${c.params.model} (${m.use}), ${m.pkg}. ` + (m.adj
           ? `OUT sits ${sg}${m.vref} V from ADJ: with R1 from OUT to ADJ and R2 from ADJ to ground, Vout = ${sg}${m.vref} V × (1 + R2/R1) + ${fmtEng(m.iadj, "A")} × R2. It needs ${fmtEng(m.iq, "A")} of load or more (R1 = 240 Ω takes 5 mA), or the output creeps up. `
+          : m.ref ? `A precision reference: holds VOUT (pin 6) at ${m.vref} V from GND (pin 4) with VIN (pin 2) from ${m.vref < 2.5 ? 2.7 : +(m.vref + 0.2).toFixed(2)} to ${m.vmax} V, drawing ${fmtEng(m.iq, "A")}; up to 10 mA out. Put 1–50 µF on VOUT (it is stable with any of them) and 0.1 µF on VIN; TRIM/NR (pin 5) 1 µF to ground lowers the noise, TEMP (pin 3) gives 575 mV + 2.64 mV/°C. Pins 1, 7 and 8 stay open. `
           : `Holds OUT at ${sg}${m.vref} V from GND, drawing ${fmtEng(m.iq, "A")} into GND. `)
           + `Modelled: the error amplifier (output resistance ${fmtEng(1 / m.g, "Ω")}), the line regulation (ripple rejection about ${Math.round(-20 * Math.log10(m.line / m.vref * (m.adj ? 4 : 1)))} dB${m.adj ? " at 5 V out, more with ADJ bypassed by 10 µF" : ""}), the current limit (${fmtEng(m.ilim, "A")}), the dropout (${m.vdo} V and more with current: keep IN at least ${(m.vdo + 0.7).toFixed(1)} V beyond OUT), and the input-output maximum of ${m.vmax} V. Not modelled: the ripple rejection falling at high frequencies, the thermal shutdown.`;
       },
@@ -5673,7 +5789,7 @@
       defaults: { model: "LM386" },
       pins: c => {
         const p = [{ id: "-", x: -40, y: -10, name: "inverting input" }, { id: "+", x: -40, y: 10, name: "non-inverting input" }, { id: "OUT", x: 40, y: 0, name: "output" },
-          { id: "V+", x: 0, y: -40, name: "positive supply" }, { id: "V-", x: 0, y: 40, name: c.params.model === "LM386" ? "ground" : "negative supply" }];
+          { id: "V+", x: 0, y: -40, name: "positive supply" }, { id: "V-", x: 0, y: 40, name: SINGLE(c.params.model) ? "ground" : "negative supply" }];
         if (c.params.model === "LM386") p.push({ id: "G1", x: -20, y: -40, name: "gain (pin 1)" }, { id: "G8", x: 20, y: -40, name: "gain (pin 8)" }, { id: "BYP", x: 20, y: 40, name: "bypass (pin 7)" });
         if (c.params.model === "LM3886") p.push({ id: "GND", x: -20, y: 40, name: "ground (pin 7)" }, { id: "MUTE", x: 20, y: 40, name: "mute (pin 8)" });
         if (c.params.model === "TDA7265") p.push({ id: "GND", x: -20, y: 40, name: "ground (pin 9)" }, { id: "MUTE", x: 20, y: 40, name: "mute / stand-by (pin 5)" });
@@ -5690,8 +5806,9 @@
         { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)") }],
       info: c => {
         const m = CHIPAMPS[c.params.model] || CHIPAMPS.LM386, k = c.params.model;
-        const base = `${k} (${m.use}), ${m.pkg}: ${m.pout}. Supply ${m.vmin}–${m.vmax} V${k === "LM386" ? "" : ` (±${m.vmin / 2}–±${m.vmax / 2} V)`}, ${fmtEng(m.iq, "A")} quiescent, output current limit ${fmtEng(m.isc, "A")}, up to ${m.pmax} W dissipated ${k === "LM386" ? "(DIP-8, in still air)" : "on a heatsink"}. `;
+        const base = `${k} (${m.use}), ${m.pkg}: ${m.pout}. Supply ${m.vmin}–${m.vmax} V${SINGLE(k) ? "" : ` (±${m.vmin / 2}–±${m.vmax / 2} V)`}, ${fmtEng(m.iq, "A")} quiescent, output current limit ${fmtEng(m.isc, "A")}, up to ${m.pmax} W dissipated ${k === "LM386" ? "(DIP-8, in still air)" : "on a heatsink"}. `;
         if (k === "LM386") return base + "Inside: 50 kΩ from each input to ground and the output biased at half the supply (pin 7: 10 µF to ground there quietens the supply's ripple). The gain is 20 with pins 1 and 8 open, 200 with 10 µF between them; a resistor in series with that capacitor sets it in between. Take the output through a capacitor (220 µF or more) to the speaker, and put 0.05 µF + 10 Ω from the output to ground (the Zobel) against oscillation.";
+        if (k === "TDA2003A") return base + "Inside: the non-inverting input over 150 kΩ to a bias at 0.48 of the supply, so the output sits near half of it. Wire it as the datasheet does: the signal through 10 µF to pin 1; 220 Ω from OUT to pin 2 and 2.2 Ω + 470 µF from pin 2 to ground (gain 100, 40 dB); the speaker through 1000 µF; 0.1 µF + 1 Ω from OUT to ground (the Boucherot cell). The tab is on ground (pin 3). Not modelled: the load-dump and thermal protection.";
         if (k === "TPA6120A2") return base + `A current-feedback amplifier: the feedback resistor sets its speed, so keep it near the datasheet's 1 kΩ (OUT to IN−) and set the gain with the resistor from IN− to ground; no capacitor across the feedback resistor. Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 (left: pins 1–5) and .2 (right: pins 16–20); both channels' supplies must be wired, to the same rails, and the PowerPAD soldered to a copper area. Modelled as a voltage-feedback amplifier of the same speed and output; not modelled: the bandwidth's dependence on the feedback resistor.`;
         if (k === "TDA7265") return base + `Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 (IN+ 11, IN− 10, OUT 2) and .2 (IN+ 7, IN− 8, OUT 4); they share +VS (3), −VS (1 and the tab, 6), GND (9) and MUTE/STAND-BY (5). Wire each non-inverting with a gain of 20 or more (the datasheet's 30 dB: 30 kΩ from OUT to IN−, 1 kΩ and 22 µF to ground), and 4.7 Ω + 0.1 µF from each output to ground. Pin 5 sets the state against +VS: within 2.5 V of +VS stand-by, 2.5–6 V below it muted, more than 6 V below it playing (tie it to GND, or through 10 kΩ with a capacitor for a soft turn-on). Not modelled: the mute fade, the thermal protection; Checks warns while it is muted.`;
         if (MW15(k)) return base + "Wire it as a non-inverting amplifier with a gain of " + (k === "TDA7294" ? "16 or more (24 dB)" : "20 or more (26 dB)") + ": 22 kΩ from OUT to IN−, 680 Ω and 22 µF from IN− to ground. It plays once MUTE (pin 10) and STAND-BY (pin 9) are above 3.5 V over its GND (pins 1 and 4): a resistor from a 5 V or so rail, with a capacitor to ground for a slow, quiet turn-on. 22 µF from BOOTSTRAP (pin 6) to OUT; pin 5 (clip detector, open drain) and pins 11, 12 (for paralleled slaves) can stay open. The tab is on V− (pin 8). Not modelled: the bootstrap (the swing is the datasheet's with it), the mute and standby fade, the thermal protection; Checks warns while it is muted.";
@@ -5705,6 +5822,11 @@
           out.push({ id: c.id + "#cc", kind: "C", nodes: [n1, n2], c: m.cc }, { id: c.id + "#c1", kind: "C", nodes: [n1, vneg], c: 1e-12 }, { id: c.id + "#c2", kind: "C", nodes: [n2, vneg], c: 3e-12 });
           out.push({ id: c.id + "#lp", kind: "R", nodes: [net("V+"), 0], r: 1e9 }, { id: c.id + "#ln", kind: "R", nodes: [vneg, 0], r: 1e9 });
         };
+        if (c.params.model === "TDA2003A") {
+          // IN+ over 150 kΩ to the bias, 0.479 of the supply (6.9 V of 14.4 V) through 52.1k / 47.9k
+          const b = alloc();
+          out.push({ id: c.id + "#rb1", kind: "R", nodes: [net("V+"), b], r: 52.1e3 }, { id: c.id + "#rb2", kind: "R", nodes: [b, vneg], r: 47.9e3 }, { id: c.id + "#ri", kind: "R", nodes: [net("+"), b], r: 150e3 });
+        }
         if (c.params.model === "LM386") {
           // the input pins over 50 kΩ to ground; the difference, raised on the bias (pin 7, half of
           // V+ through 2 × 50 kΩ), drives the amplifier, whose feedback (28.36 kΩ to pin 1, 1.35 kΩ
@@ -6838,8 +6960,8 @@
     { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["diode", { model: "1N4148" }, "Diode, small signal"], ["diode", { model: "Д9Б" }, "Diode, germanium"], ["diode", { model: "MUR860" }, "Diode, ultrafast TO-220"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
-      ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["nmos", { model: "IXTP01N100D" }, "N-MOSFET, depletion, 1000 V"], ["nmos", { model: "IXCP10M45S" }, "Current regulator IXCP10M45S"], ["pmos", null, "P-MOSFET"],
-      ["njf", null, "N-JFET"], ["njf", { model: "2SK170" }, "N-JFET, low noise"], ["pjf", null, "P-JFET"],
+      ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["nmos", { model: "IXTP01N100D" }, "N-MOSFET, depletion, 1000 V"], ["nmos", { model: "IXCP10M45S" }, "Current regulator IXCP10M45S"], ["pmos", null, "P-MOSFET"], ["nmos", { model: "2SK1530" }, "N-MOSFET, audio output"], ["pmos", { model: "2SJ201" }, "P-MOSFET, audio output"],
+      ["njf", null, "N-JFET"], ["njf", { model: "2SK170" }, "N-JFET, low noise"], ["njf", { model: "2SK369-BL" }, "N-JFET, MC input"], ["pjf", null, "P-JFET"],
       // every germanium transistor of BJTS, under its own heading at the bottom of the transistors
       { sub: "Germanium transistors" },
       ["pnp", { model: "AC128" }, "PNP, Fuzz Face"], ["npn", { model: "AC127" }, "NPN, AC128 pair"],
@@ -6849,7 +6971,8 @@
       ["pnp", { model: "MP39B" }, "PNP, small signal"], ["pnp", { model: "MP40A" }, "PNP, 30 V"], ["pnp", { model: "MP41A" }, "PNP, low noise"],
       ["pnp", { model: "MP42B" }, "PNP, fuzz, switch"], ["pnp", { model: "MP25B" }, "PNP, 40 V"], ["pnp", { model: "MP26B" }, "PNP, 70 V"], ["npn", { model: "MP38A" }, "NPN, small signal"],
       ["pnp", { model: "GT402G" }, "PNP, driver"], ["npn", { model: "GT404G" }, "NPN, driver"], ["pnp", { model: "P213B" }, "PNP, power, TO-3"],
-      ["pnp", { model: "MP20B" }, "PNP, switch, driver"], ["pnp", { model: "MP21D" }, "PNP, 60 V"], ["pnp", { model: "P27A" }, "PNP, low noise"], ["pnp", { model: "P401" }, "PNP, RF"],
+      ["pnp", { model: "MP20B" }, "PNP, switch, driver"], ["pnp", { model: "MP21D" }, "PNP, 60 V"], ["pnp", { model: "P27A" }, "PNP, low noise"], ["pnp", { model: "P401" }, "PNP, RF"], ["pnp", { model: "GT308B" }, "PNP, RF"], ["pnp", { model: "GT308V" }, "PNP, RF, 120 MHz"], ["pnp", { model: "GT322A" }, "PNP, low noise"], ["pnp", { model: "GT322B" }, "PNP, RF"],
+      ["pnp", { model: "P13B" }, "PNP, small signal"], ["pnp", { model: "P14B" }, "PNP, 30 V"], ["pnp", { model: "P15A" }, "PNP, audio"], ["pnp", { model: "P16B" }, "PNP, switch, driver"],
       ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
@@ -6872,8 +6995,8 @@
       ["opamp", { model: "TL071" }, "TL071 (JFET)"], ["opamp", { model: "TL072" }, "TL072 (dual JFET)"], ["opamp", { model: "TL074" }, "TL074 (quad JFET)"],
       ["opamp", { model: "LM741" }, "LM741"], ["opamp", { model: "LM301A" }, "LM301A (external comp.)"], ["opamp", { model: "LM324" }, "LM324 (quad, single supply)"], ["opamp", { model: "NE5532" }, "NE5532 (dual, low noise)"], ["opamp", { model: "OPA2134" }, "OPA2134 (dual FET, audio)"], ["opamp", { model: "LM4562" }, "LM4562 (dual, audio)"],
       ["opamp", { model: "NE5534" }, "NE5534 (low noise)"], ["opamp", { model: "RC4558" }, "RC4558 (dual, pedals)"], ["opamp", { model: "OPA1656" }, "OPA1656 (dual CMOS, audio)"],
-      ["opamp", { model: "OPA627" }, "OPA627 (Difet, audio)"], ["opamp", { model: "OPA1642" }, "OPA1642 (dual JFET, audio)"], ["opamp", { model: "OPA2156" }, "OPA2156 (dual CMOS, 25 MHz)"], ["opamp", { model: "LME49720" }, "LME49720 (dual, audio)"], ["opamp", { model: "OPA604" }, "OPA604 (FET, ±24 V)"], ["opamp", { model: "OPA2604" }, "OPA2604 (dual FET, ±24 V)"],
-      { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "LM1875" }, "LM1875 (25 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
+      ["opamp", { model: "OPA627" }, "OPA627 (Difet, audio)"], ["opamp", { model: "OPA1642" }, "OPA1642 (dual JFET, audio)"], ["opamp", { model: "OPA2156" }, "OPA2156 (dual CMOS, 25 MHz)"], ["opamp", { model: "LME49720" }, "LME49720 (dual, audio)"], ["opamp", { model: "OPA604" }, "OPA604 (FET, ±24 V)"], ["opamp", { model: "OPA2604" }, "OPA2604 (dual FET, ±24 V)"], ["opamp", { model: "TDA1308" }, "TDA1308 (dual, headphones)"],
+      { sub: "Power amplifiers" }, ["chipamp", null, "LM386 (low voltage, 0.5 W)"], ["chipamp", { model: "TDA2050" }, "TDA2050 (32 W)"], ["chipamp", { model: "TDA2003A" }, "TDA2003A (10 W, single supply)"], ["chipamp", { model: "LM1875" }, "LM1875 (25 W)"], ["chipamp", { model: "LM3886" }, "LM3886 (68 W)"],
       ["chipamp", { model: "TDA7293" }, "TDA7293 (100 W)"], ["chipamp", { model: "TDA7294" }, "TDA7294 (70 W)"], ["chipamp", { model: "TDA7265" }, "TDA7265 (stereo 2 × 25 W)"], ["chipamp", { model: "TPA6120A2" }, "TPA6120A2 (headphones)"],
       { sub: "Audio ICs" }, ["ota", null, "LM13700 OTA"], ["vca", null, "THAT 2180 VCA"], ["micpre", null, "INA217 mic preamp"], ["micpre", { model: "INA163" }, "INA163 mic preamp"], ["micpre", { model: "THAT1510" }, "THAT1510 mic preamp"], ["micpre", { model: "THAT1512" }, "THAT1512 mic preamp"], ["diffrx", null, "THAT1240 line receiver"], ["diffrx", { model: "THAT1246" }, "THAT1246 line receiver, −6 dB"],
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
@@ -6883,7 +7006,7 @@
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
-      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
+      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["reg", { model: "REF5025" }, "REF5025 precision reference 2.5 V"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
       { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["neon", { model: "NE-51" }, "Neon lamp NE-51 (bayonet)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],

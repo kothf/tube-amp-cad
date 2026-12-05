@@ -1104,6 +1104,17 @@
     "KT803A": ["BEC", "verify"], "KT812B": ["BEC", "verify"], "KT838A": ["BEC", "verify"], "KT827A": ["BEC"], "KT825G": ["BEC"], "MP20B": ["EBC", "verify"],
     "MP21D": ["EBC", "verify"], "P27A": ["EBC", "verify"], "P401": ["BCE", "verify"], "GT403B": ["BCE", "verify"], "GT703G": ["BEC", "verify"], "GT806V": ["BEC", "verify"],
     "GT905A": ["BEC", "verify"], "P201AE": ["BEC", "verify"], "P210A": ["BEC", "verify"], "P214A": ["BEC", "verify"], "P215": ["BEC", "verify"], "P217A": ["BEC", "verify"],
+    // 3.341.0: BF469/470, BF871/872 and the Hitachi 2SC2547/2SA1084 E-C-B; the USSR cans from Andrey's notes (П13–П16,
+    // МП1xx: collector apart, then base and emitter); ГТ308 E-C-B in a row and ГТ322 E, B, C round the can (rudatasheet.ru
+    // drawings; ГТ322's 4th lead the shield, not drawn); Toshiba TO-92 JFETs D-G-S, the SOT-23 ones (2SK209, BF862) D-S-G; power MOSFETs G-D-S, the TO-3 laterals G-S with the drain the case
+    "BF469": ["ECB"], "BF470": ["ECB"], "BF871": ["ECB"], "BF872": ["ECB"], "2SC2547": ["ECB"], "2SA1084": ["ECB"],
+    "GT308B": ["ECB"], "GT308V": ["ECB"], "GT322A": ["EBC"], "GT322B": ["EBC"], "P13B": ["EBC", "verify"], "P14B": ["EBC", "verify"],
+    "P15A": ["EBC", "verify"], "P16B": ["EBC", "verify"], "MP101B": ["EBC", "verify"], "MP111B": ["EBC", "verify"], "MP113A": ["EBC", "verify"], "MP114": ["EBC", "verify"],
+    "MP115": ["EBC", "verify"], "MP116": ["EBC", "verify"],
+    "2SK117-Y": ["DGS"], "2SK117-GR": ["DGS"], "2SK117-BL": ["DGS"], "2SK209-GR": ["DSG", "verify"], "2SK209-BL": ["DSG", "verify"], "2SK369-GR": ["DGS"], "2SK369-BL": ["DGS"], "2SK369-V": ["DGS"],
+    "2SK246-GR": ["DGS"], "2SK246-BL": ["DGS"], "2SJ103-GR": ["DGS"], "2SJ103-BL": ["DGS"], "LSK389A": ["DSG"], "LSK389B": ["DSG"], "LSK389C": ["DSG"], "LSK389D": ["DSG"], "BF862": ["DSG"],
+    "2SK2013": ["GDS"], "2SK1530": ["GDS"], "2SJ201": ["GDS"], "2SK2221": ["GDS"], "2SJ352": ["GDS"], "BUZ900": ["GSD"], "BUZ905": ["GSD"], "FQP30N06": ["GDS"], "FQP27P06": ["GDS"],
+    "FQA28N15": ["GDS"], "FQA36P15": ["GDS"], "IXTP16N25L2": ["GDS"], "IXTP3N50D2": ["GDS"], "IXTP08N50D2": ["GDS"],
     "IRFP240": ["GDS"], "IRFP250": ["GDS"], "IRFP460": ["GDS"], "IRFP9240": ["GDS"], "2SK1058": ["GSD"], "2SJ162": ["GSD"], "ECX10N20": ["GSD"], "ECX10P20": ["GSD"],
     "IRF530": ["GDS"], "IRF9530": ["GDS"], "IRF610": ["GDS"], "IRF740": ["GDS"], "IRF830": ["GDS"], "IRFBC40": ["GDS"], "IRFBE30": ["GDS"], "IRFZ44": ["GDS"], "IRLZ44": ["GDS"], "IRFP140": ["GDS"], "IRFP9140": ["GDS"], "STP5NK100Z": ["GDS"], "STF3N80K5": ["GDS"], "AO3400": ["GSD"], "BSS138": ["GSD"], "C2M0280120D": ["GDS"], "2SK3878": ["GDS"],
     "KP501A": ["GDS", "verify"], "KP505A": ["SDG", "verify"], "KP707V1": ["SDG"], "KP809A1": ["GDS"],
@@ -1252,7 +1263,7 @@
       case "diode": { const d = L.DIODES[p.model] || {}; if (d.pkg === "SOT-23") return ["SOT-23-ANK"]; if (d.pkg === "MINIMELF") return ["MINIMELF", "SOD-123", "SOD-323"]; if (d.pkg === "SMA" || d.pkg === "SMC") return first(d.pkg, ["SMA", "SMB", "SMC"]);
         return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" || d.pkg === "R-6" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" || d.pkg === "stud" ? [] : ["SMA", "SMB", "SMC"]; }
       case "bridge": return [];
-      case "zener": { const z = L.ZENERS[p.model] || {}; return z.pkg === "SMB" ? ["SMB", "SMC"] : z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
+      case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "R-6") return []; return z.pkg === "SMB" ? ["SMB", "SMC"] : z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
@@ -1276,12 +1287,13 @@
           default: return n > 3 && n <= 16 ? [`SOIC-${n <= 8 ? 8 : n <= 14 ? 14 : 16}`] : [];
         }
       }
-      // JFETs: SOT-23 D-S-G as the MMBFJ201, MMBF5457 (MMBFJ175 for the P-channel ones)
-      case "njf": case "pjf": return ["SOT-23-DSG"];
+      // JFETs: SOT-23 D-S-G as the MMBFJ201, MMBF5457 (MMBFJ175 for the P-channel ones); one half of an SOIC-8 dual none
+      case "njf": case "pjf": return /SOIC/.test((L.JFETS[p.model] || {}).pkg || "") ? [] : ["SOT-23-DSG"];
       // regulators: SOT-223 / DPAK with the output (LM317) or ground (78xx) or input (79xx) on the tab,
       // the 100 mA ones SOT-89; the TL431 SOT-23 (K-REF-A, TI's DBZ) or SOT-89 (REF-A-K, the tab the anode)
       case "reg": {
         const m = L.REGS[p.model] || {}, order = (PINOUT[p.model] || ["AOI"])[0];
+        if (m.pkg === "SOIC-8") return ["SOIC-8"];
         return m.pkg === "TO-92" ? [`SOT-89-${order}`] : m.adj && m.pol > 0 ? [`SOT-223-${order}`, `DPAK-${order}`, `D2PAK-${order}`] : [`DPAK-${order}`, `D2PAK-${order}`];
       }
       case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["SOT-23-KAR"] : ["SOT-23-KRA", "SOT-89-RAK"];
@@ -1371,7 +1383,7 @@
       // a can capacitor stands on the chassis (twist lugs): one wire pad per lug
       case "capcan": return [`WIRE-${wires}`];
       case "cmchoke": { const m = L.CMCHOKES[p.model] || L.CMCHOKES["RN122-2-02-6M8"]; return [`CMC-${m.h}`, "WIRE-4"]; }
-      case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "SMB") return []; return first(z.p >= 5 ? "DIODE-15.24" : z.p < 1 ? "DIODE-7.62" : "DIODE-10.16", diodes); }
+      case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "SMB") return []; if (z.pkg === "R-6") return ["R-6", "DO-201AD", "WIRE-2"]; return first(z.p >= 5 ? "DIODE-15.24" : z.p < 1 ? "DIODE-7.62" : "DIODE-10.16", diodes); }
       case "led": return ["LED-5MM", "LED-3MM", "WIRE-2"];
       // transformers and filter chokes sit on the chassis (their weight, their field, their heat): wire pads
       // first, a board-mount EI footprint as an option
@@ -1445,12 +1457,17 @@
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
       // JFETs come in TO-92 (the other small cases as options)
       // the USSR JFETs in metal cans: the TO-18 pattern first
-      case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0], m = L.JFETS[p.model] || {}, can = m.pkg === "TO-18"; return [`TO-${can ? 18 : 92}-${order}`, `TO-${can ? 92 : 18}-${order}`, "WIRE-3"]; }
+      case "njf": case "pjf": { const order = (PINOUT[p.model] || ["DSG"])[0], m = L.JFETS[p.model] || {}, can = m.pkg === "TO-18";
+        // an SMD-only one (2SK209, BF862) none; one half of a dual in an SOIC-8 (LSK389) wired to where the chip sits
+        if (m.pkg === "SOT-23") return [];
+        if (/SOIC/.test(m.pkg || "")) return ["WIRE-3"];
+        return [`TO-${can ? 18 : 92}-${order}`, `TO-${can ? 92 : 18}-${order}`, "WIRE-3"]; }
       // a regulator in its case (a TO-220 one on the board's edge, its heatsink bolted on), or wired
       // (the other case is another part, with its own pinout: an LM317L, a 78L05)
       case "reg": {
         const m = L.REGS[p.model] || {}, o = (PINOUT[p.model] || ["AOI"])[0];
-        // an SOT-223 part on its own pattern; an MSOP/DFN one (LT3045) on a module, wired
+        // an SOT-223 part on its own pattern; an MSOP/DFN one (LT3045) on a module, wired; an SOIC-8 reference (REF50xx) SMD only
+        if (m.pkg === "SOIC-8") return [];
         if (m.pkg === "SOT-223") return [`SOT-223-${o}`, `TO-220-${o}`, "WIRE-3"];
         if (/MSOP|DFN/.test(m.pkg || "")) return ["WIRE-3", `SOT-223-${o}`];
         return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${o}`, "WIRE-3"];
