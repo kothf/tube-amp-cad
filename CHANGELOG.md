@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.335.0] - 2026-12-05
+
+### Added
+- **15 valves** from their makers' datasheets, Koren models fitted to the published points: directly heated
+  triodes 26, 71A, 101D, PX25, AD1, 6A3 and 6B4G (the 2A3's data); beam tetrode KT90 and pentode EL156; twin
+  triodes 5687, 12BZ7 and E182CC / 7119; rectifiers 5Z3 and 5Z4; the Soviet damper diode 6Д14П (cathode on the
+  top cap, slow warm-up). Ratings, interelectrode capacitances, pinouts and rectifier drops from the sheets.
+- Each new tube also runs in a small circuit in the field test (triode or pentode stage, rectifier supply).
+
+### Changed
+- Datasheet reference points may carry their own current tolerance (`tol: { ia }`), used where a sheet's
+  row sits off the law of its other rows (PX25 at 300 V).
+
 ## [3.334.0] - 2026-12-05
 
 ### Added
