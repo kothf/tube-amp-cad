@@ -1901,6 +1901,52 @@
     "MJ15004": { pol: -1, is: 3.1e-12, bf: 70, br: 3, vaf: 80, ikf: 8, re: 0.059, cbe: 2000 * pf, cbc: 1000 * pf, v: 140, i: 20, p: 250, pkg: "TO-3", use: "power output (TO-3)" },
     "MJ15025": { pol: -1, is: 3.3e-12, bf: 50, br: 3, vaf: 100, ikf: 5, rb: 2.04, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3)" },
     "MJ2955": { pol: -1, is: 3e-12, bf: 50, br: 3, vaf: 50, ikf: 3, rb: 0.23, re: 0.094, cbe: 1500 * pf, cbc: 700 * pf, v: 60, i: 15, p: 115, pkg: "TO-3", use: "power output, regulator (vintage)" },
+    // 3.332.0: more small-signal parts (onsemi, Diotec, Toshiba, Sanyo, Diodes Inc. sheets), fitted the same
+    // way: IS to the typical VBE, BF and IKF to the typical hFE (the middle of the grade where only limits are given)
+    "BC337-25": { pol: 1, is: 3.54e-14, bf: 286, br: 7, vaf: 100, ikf: 0.5, re: 0.219, cbe: 40 * pf, cbc: 12 * pf, v: 45, i: 0.8, p: 0.625, pkg: "TO-92", use: "general purpose, 800 mA (hFE group -25: 160–400)" },
+    "BC639": { pol: 1, is: 1.1e-13, bf: 109, br: 5, vaf: 100, ikf: 1, re: 0.163, cbe: 80 * pf, cbc: 10 * pf, v: 80, i: 1, p: 1, pkg: "TO-92", use: "driver, 80 V 1 A, small output stages" },
+    "2N4401": { pol: 1, is: 2.42e-14, bf: 145, br: 4, vaf: 90, ikf: 1, re: 0.35, cbe: 30 * pf, cbc: 6.5 * pf, v: 40, i: 0.6, p: 0.625, pkg: "TO-92", use: "general purpose, switching, 600 mA" },
+    "PN2222A": { pol: 1, is: 3.2e-14, bf: 163, br: 6, vaf: 74, ikf: 0.5, re: 0.401, cbe: 25 * pf, cbc: 8 * pf, v: 40, i: 0.6, p: 0.625, pkg: "TO-92", use: "general purpose (2N2222A in TO-92, C-B-E)" },
+    "MPSA18": { pol: 1, is: 7.98e-14, bf: 852, br: 7, vaf: 100, ikf: 16, cbe: 10 * pf, cbc: 5.6 * pf, v: 45, i: 0.2, p: 0.625, pkg: "TO-92", use: "low noise, very high gain (hFE 500–1500)" },
+    "KSC1845": { pol: 1, is: 1.16e-13, bf: 404, br: 7, vaf: 100, ikf: 16, cbe: 6 * pf, cbc: 1.6 * pf, v: 120, i: 0.05, p: 0.5, pkg: "TO-92", use: "low noise, 120 V (2SC1845; F grade, hFE 300–600)" },
+    "2SC1815": { pol: 1, is: 5.11e-14, bf: 283, br: 6, vaf: 100, ikf: 0.06, cbe: 8 * pf, cbc: 2 * pf, v: 50, i: 0.15, p: 0.4, pkg: "TO-92", use: "general purpose, low noise (GR grade, hFE 200–400)" },
+    "2SC2705": { pol: 1, is: 3.81e-14, bf: 165, br: 6, vaf: 150, ikf: 0.25, cbe: 8 * pf, cbc: 1.8 * pf, v: 150, i: 0.05, p: 0.8, pkg: "TO-92", use: "high voltage, low Cob (1.8 pF), 150 V (Y grade, hFE 120–240)" },
+    "2SC2911": { pol: 1, is: 3.81e-14, bf: 196, br: 5, vaf: 150, ikf: 0.25, cbe: 20 * pf, cbc: 3 * pf, v: 160, i: 0.14, p: 10, pkg: "TO-126", use: "high voltage pre-driver, 160 V, low Cob (S rank, hFE 140–280)" },
+    "ZTX450": { pol: 1, is: 7.67e-14, bf: 197, br: 5, vaf: 100, ikf: 0.25, re: 0.14, cbe: 60 * pf, cbc: 15 * pf, v: 45, i: 1, p: 1, pkg: "TO-92", use: "medium power, 1 A, E-Line (fits a TO-92 footprint)" },
+    "ZTX458": { pol: 1, is: 1.46e-14, bf: 158, br: 4, vaf: 300, ikf: 0.25, cbe: 30 * pf, cbc: 5 * pf, v: 400, i: 0.3, p: 1, pkg: "TO-92", use: "high voltage, 400 V, E-Line (CCS, cascode)" },
+    "BC327-25": { pol: -1, is: 3.53e-14, bf: 277, br: 7, vaf: 60, ikf: 0.5, re: 0.219, cbe: 40 * pf, cbc: 12 * pf, v: 45, i: 0.8, p: 0.625, pkg: "TO-92", use: "general purpose, 800 mA (-25 group), BC337 pair" },
+    "BC640": { pol: -1, is: 1.08e-13, bf: 153, br: 5, vaf: 80, ikf: 1, re: 0.201, cbe: 80 * pf, cbc: 9 * pf, v: 80, i: 0.5, p: 0.625, pkg: "TO-92", use: "driver, 80 V, BC639 pair" },
+    "2N4403": { pol: -1, is: 2.5e-14, bf: 190, br: 4, vaf: 60, ikf: 0.25, re: 0.373, cbe: 30 * pf, cbc: 8.5 * pf, v: 40, i: 0.6, p: 0.625, pkg: "TO-92", use: "general purpose, switching, 2N4401 pair" },
+    "KSA992": { pol: -1, is: 5.3e-14, bf: 396, br: 7, vaf: 80, ikf: 8, cbe: 6 * pf, cbc: 2 * pf, v: 120, i: 0.05, p: 0.5, pkg: "TO-92", use: "low noise, 120 V (2SA992; F grade), KSC1845 pair" },
+    "2SA1145": { pol: -1, is: 3.75e-14, bf: 162, br: 6, vaf: 100, ikf: 0.25, cbe: 8 * pf, cbc: 2.5 * pf, v: 150, i: 0.05, p: 0.8, pkg: "TO-92", use: "high voltage, low Cob, 150 V (Y grade), 2SC2705 pair" },
+    "2SA1209": { pol: -1, is: 3.75e-14, bf: 193, br: 5, vaf: 100, ikf: 0.25, cbe: 20 * pf, cbc: 4 * pf, v: 160, i: 0.14, p: 10, pkg: "TO-126", use: "high voltage pre-driver, 160 V (S rank), 2SC2911 pair" },
+    "ZTX550": { pol: -1, is: 7.5e-14, bf: 191, br: 5, vaf: 80, ikf: 0.25, re: 0.141, cbe: 60 * pf, cbc: 15 * pf, v: 45, i: 1, p: 1, pkg: "TO-92", use: "medium power, 1 A, E-Line, ZTX450 pair" },
+    "ZTX558": { pol: -1, is: 1.68e-14, bf: 179, br: 4, vaf: 200, ikf: 0.12, cbe: 30 * pf, cbc: 5 * pf, v: 400, i: 0.2, p: 1, pkg: "TO-92", use: "high voltage, 400 V, E-Line, ZTX458 pair" },
+    // 3.332.0 drivers and power pairs: IS, RB, RE least-squares fitted to the typical 25 °C VBE(on) curve and
+    // BF, IKF to the typical hFE curve read off each sheet (TIP3055/TIP2955: no VBE curve, the 2N3055's / MJ2955's
+    // stands in; 2SC3298B: its complement 2SA1306B's curves). MJ21193/MJ21194 are the TO-3 MJL21193/MJL21194.
+    "2SC3298B": { pol: 1, is: 4.73e-12, bf: 129, br: 4, vaf: 100, ikf: 1.2, rb: 5, re: 0.038, cbe: 150 * pf, cbc: 25 * pf, v: 200, i: 1.5, p: 20, pkg: "TO-220F", use: "driver, 200 V, 1.5 A, 2SA1306B pair" },
+    "MJE15034": { pol: 1, is: 2.66e-12, bf: 191, br: 4, vaf: 150, ikf: 0.7, rb: 2.09, re: 0.0259, cbe: 300 * pf, cbc: 50 * pf, v: 350, i: 4, p: 50, pkg: "TO-220", use: "driver, 350 V (class A, high-voltage drivers)" },
+    "TIP31C": { pol: 1, is: 2.25e-12, bf: 143, br: 4, vaf: 100, ikf: 0.7, rb: 4.16, re: 0.0437, cbe: 300 * pf, cbc: 60 * pf, v: 100, i: 3, p: 40, pkg: "TO-220", use: "general power, 3 A, regulator, small output" },
+    "BD711": { pol: 1, is: 6.28e-12, bf: 271, br: 4, vaf: 100, ikf: 1, rb: 3.48, re: 0.0353, cbe: 1000 * pf, cbc: 150 * pf, v: 100, i: 12, p: 75, pkg: "TO-220", use: "power output, 12 A, 75 W" },
+    "BD911": { pol: 1, is: 3.99e-12, bf: 322, br: 4, vaf: 100, ikf: 0.7, rb: 2.71, re: 0.0318, cbe: 1000 * pf, cbc: 150 * pf, v: 100, i: 15, p: 90, pkg: "TO-220", use: "power output, 15 A, 90 W" },
+    "TIP3055": { pol: 1, is: 3.26e-12, bf: 131, br: 4, vaf: 50, ikf: 1.2, rb: 1.04, re: 0.0175, cbe: 1500 * pf, cbc: 500 * pf, v: 60, i: 15, p: 90, pkg: "TO-247", use: "power output, regulator (2N3055 in plastic)" },
+    "NJW0281": { pol: 1, is: 7.73e-13, bf: 119, br: 4, vaf: 100, ikf: 18, rb: 1.54, re: 0.0146, cbe: 1500 * pf, cbc: 400 * pf, v: 250, i: 15, p: 150, pkg: "TO-3P", use: "power output, linear hFE (TO-3P)" },
+    "2SC3281": { pol: 1, is: 9.18e-13, bf: 94.4, br: 4, vaf: 100, ikf: 18, rb: 1.29, re: 0.0158, cbe: 1500 * pf, cbc: 270 * pf, v: 200, i: 15, p: 150, pkg: "TO-264", use: "power output (Toshiba, vintage 100 W amps)" },
+    "2SC5242": { pol: 1, is: 3.77e-12, bf: 95.1, br: 4, vaf: 100, ikf: 15, rb: 0.805, re: 0.0104, cbe: 1500 * pf, cbc: 200 * pf, v: 230, i: 15, p: 130, pkg: "TO-3P", use: "power output (Toshiba, TO-3P)" },
+    "MJ21196": { pol: 1, is: 5e-14, bf: 48.2, br: 4, vaf: 100, ikf: 10, re: 0.03, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3), wide SOA, MJ21195 pair" },
+    "2SA1306B": { pol: -1, is: 4.81e-12, bf: 131, br: 4, vaf: 80, ikf: 1, rb: 5, re: 0.0348, cbe: 150 * pf, cbc: 30 * pf, v: 200, i: 1.5, p: 20, pkg: "TO-220F", use: "driver, 200 V, 1.5 A" },
+    "MJE15035": { pol: -1, is: 7.94e-13, bf: 273, br: 4, vaf: 120, ikf: 0.7, rb: 3.47, re: 0.0333, cbe: 300 * pf, cbc: 80 * pf, v: 350, i: 4, p: 50, pkg: "TO-220", use: "driver, 350 V, MJE15034 pair" },
+    "TIP32C": { pol: -1, is: 2.25e-12, bf: 142, br: 4, vaf: 80, ikf: 0.7, rb: 4.16, re: 0.0435, cbe: 300 * pf, cbc: 80 * pf, v: 100, i: 3, p: 40, pkg: "TO-220", use: "general power, 3 A, TIP31C pair" },
+    "BD712": { pol: -1, is: 2.33e-12, bf: 166, br: 4, vaf: 80, ikf: 1.2, rb: 2.88, re: 0.0424, cbe: 1000 * pf, cbc: 250 * pf, v: 100, i: 12, p: 75, pkg: "TO-220", use: "power output, 12 A, BD711 pair" },
+    "BD912": { pol: -1, is: 2.51e-13, bf: 168, br: 4, vaf: 80, ikf: 1.2, rb: 2.73, re: 0.0419, cbe: 1000 * pf, cbc: 250 * pf, v: 100, i: 15, p: 90, pkg: "TO-220", use: "power output, 15 A, BD911 pair" },
+    "TIP2955": { pol: -1, is: 5.52e-13, bf: 122, br: 4, vaf: 50, ikf: 1.5, rb: 1.78, re: 0.0333, cbe: 1500 * pf, cbc: 700 * pf, v: 60, i: 15, p: 90, pkg: "TO-247", use: "power output, regulator, TIP3055 pair" },
+    "NJW0302": { pol: -1, is: 1.69e-12, bf: 116, br: 4, vaf: 80, ikf: 6, rb: 1.49, re: 0.0153, cbe: 1500 * pf, cbc: 400 * pf, v: 250, i: 15, p: 150, pkg: "TO-3P", use: "power output, linear hFE (TO-3P), NJW0281 pair" },
+    "2SA1302": { pol: -1, is: 1.12e-11, bf: 107, br: 4, vaf: 80, ikf: 18, rb: 1.92, re: 0.0201, cbe: 1500 * pf, cbc: 470 * pf, v: 200, i: 15, p: 150, pkg: "TO-264", use: "power output (Toshiba), 2SC3281 pair" },
+    "2SA1962": { pol: -1, is: 4.16e-12, bf: 107, br: 4, vaf: 80, ikf: 4.5, rb: 0.938, re: 0.0165, cbe: 1500 * pf, cbc: 360 * pf, v: 230, i: 15, p: 130, pkg: "TO-3P", use: "power output (Toshiba, TO-3P), 2SC5242 pair" },
+    "MJ21195": { pol: -1, is: 7.2e-13, bf: 105, br: 4, vaf: 80, ikf: 3.5, rb: 1.53, re: 0.0262, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3), wide SOA" },
+    "MJ21194": { pol: 1, is: 1.7e-12, bf: 65, br: 3, vaf: 100, ikf: 20, re: 0.067, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3; MJL21194 die)" },
+    "MJ21193": { pol: -1, is: 2.4e-11, bf: 85, br: 3, vaf: 80, ikf: 4.5, rb: 2.55, cbe: 2000 * pf, cbc: 500 * pf, v: 250, i: 16, p: 250, pkg: "TO-3", use: "power output (TO-3; MJL21193 die)" },
     // germanium, alloy junction. IS sets VBE at about a third of silicon's (0.15–0.25 V at 1 mA
     // for the small ones, 0.3–0.4 V at the rated current for the power ones), and the reverse
     // leakage it brings is of the µA order Ge parts have. BF: the middle of the datasheet's hFE
@@ -3229,7 +3275,10 @@
   const semiTable = t => (t === "npn" || t === "pnp" ? BJTS : t === "njf" || t === "pjf" ? JFETS : MOSFETS);
   const semiRating = m => `${m.v} V, ${m.i} A, ${m.p} W, ${m.pkg}`;
   // the Type list of a transistor; a third element sorts the entry under a heading (Silicon / Germanium)
-  const semiOptions = (tab, pol) => () => Object.entries(tab).filter(([, m]) => m.pol === pol).map(([k, m]) => [k, `${k} · ${m.v} V ${m.i} A ${m.p} W · ${m.use}`, tab === BJTS ? (m.ge ? "Germanium" : "Silicon") : undefined]);
+  // BJTs: germanium apart; silicon by size: small signal (TO-92, TO-18, arrays), drivers (TO-126,
+  // small TO-220, under 30 W), power; the Soviet silicon parts under their own heading
+  const bjtGroup = (k, m) => m.ge ? "Germanium" : /\(USSR\)/.test(m.use || "") ? "Silicon, USSR" : /^(TO-92|TO-18|TO-5|SO|SOT)/.test(m.pkg || "TO-92") ? "Silicon, small signal" : m.p < 30 ? "Silicon, drivers" : "Silicon, power";
+  const semiOptions = (tab, pol) => () => Object.entries(tab).filter(([, m]) => m.pol === pol).map(([k, m]) => [k, `${k} · ${m.v} V ${m.i} A ${m.p} W · ${m.use}`, tab === BJTS ? bjtGroup(k, m) : undefined]);
   // Mirror (M), for every part that can be rotated: the inspector field is added by the CAD
   // (cad-app.js), so new parts get it without listing it here
   const FLIP_FIELD = { key: "flip", label: "Mirror (M)", kind: "select", options: [["no", "No"], ["yes", "Mirrored left–right"]] };
@@ -3279,7 +3328,7 @@
         const m = bjtAt(Object.assign({}, BJTS[c.params.model] || BJTS[def], { pol }), c.params.temp);
         // base and emitter resistance: the junctions sit on inner nodes behind them, the capacitances too
         const b = m.rb ? alloc() : net("B"), e = m.re ? alloc() : net("E");
-        out.push(Object.assign({ id: c.id, kind: "BJT", nodes: [net("C"), b, e], model: { pol, is: m.is, bf: m.bf, br: m.br, vaf: m.vaf, ikf: m.ikf, nf: 1, vt: m.vt, icbo: m.icbo, t: m.t, ge: m.ge ? 1 : 0, rb: m.rb || 0, re: m.re || 0 } },
+        out.push(Object.assign({ id: c.id, kind: "BJT", nodes: [net("C"), b, e], model: { pol, is: m.is, bf: m.bf, br: m.br, vaf: m.vaf, ikf: m.ikf, nf: m.nf || 1, vt: m.vt, icbo: m.icbo, t: m.t, ge: m.ge ? 1 : 0, rb: m.rb || 0, re: m.re || 0 } },
           m.rb || m.re ? { ext: [net("C"), net("B"), net("E")] } : {}, c.params.thermal ? bjtTherm(c, BJTS[c.params.model] || BJTS[def], pol) : {}));
         if (m.rb) out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), b], r: m.rb });
         if (m.re) out.push({ id: c.id + "#re", kind: "R", nodes: [e, net("E")], r: m.re });
@@ -3290,7 +3339,7 @@
   // the engine's self-heating fields for a BJT: its model at 25 °C (model0) and its thermal path (therm)
   function bjtTherm(c, base, pol) {
     const m0 = bjtAt(Object.assign({}, base, { pol }), 25), th = bjtThermal(base), ta = isFinite(c.params.temp) ? +c.params.temp : 25, hs = c.params.thermal;
-    return { model0: { pol, is: m0.is, bf: m0.bf, br: m0.br, vaf: m0.vaf, ikf: m0.ikf, nf: 1, vt: m0.vt, icbo: m0.icbo, t: 25, ge: m0.ge ? 1 : 0, rb: m0.rb || 0, re: m0.re || 0 },
+    return { model0: { pol, is: m0.is, bf: m0.bf, br: m0.br, vaf: m0.vaf, ikf: m0.ikf, nf: m0.nf || 1, vt: m0.vt, icbo: m0.icbo, t: 25, ge: m0.ge ? 1 : 0, rb: m0.rb || 0, re: m0.re || 0 },
       therm: { ta, rjc: th.rjc, rca: th.rca, cc: th.cc, tjmax: th.tjmax, sink: /^hs/.test(hs) ? hs : "", rsa: isFinite(c.params.hsr) && c.params.hsr > 0 ? +c.params.hsr : 1.5, cs: 100 } };
   }
   function mosPart(pol) {

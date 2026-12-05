@@ -183,8 +183,8 @@ import { readFile } from "node:fs/promises";
   await search.press("Enter");
   const placing = await cad.evaluate(() => TubeCAD.state.placing);
   await cad.keyboard.press("Escape"); await search.fill(""); await cad.keyboard.press("Escape");
-  check(hit.length === 1 && /NPN · 2N2222A/.test(hit[0]) && tubes.some(t => /^EL84/.test(t)) && /Resistor\s*47kΩ/.test(val) && placing && placing.type === "resistor" && placing.params.r === 47000,
-    `palette search finds part numbers (${hit[0]}), tubes (EL84) and values ("47k" → ${val && val.replace(/\s+/g, " ")}; Enter picks it)`);
+  check(hit.length <= 2 && /NPN · 2N2222A/.test(hit[0]) && tubes.some(t => /^EL84/.test(t)) && /Resistor\s*47kΩ/.test(val) && placing && placing.type === "resistor" && placing.params.r === 47000,
+    `palette search finds part numbers (${hit.join(" | ")}; PN2222A names the 2N2222A die too), tubes (EL84) and values ("47k" → ${val && val.replace(/\s+/g, " ")}; Enter picks it)`);
   {
     // the parts panel: every row shows its symbol, ↓ + Enter picks from the search, right-click
     // adds to Favorites (kept after a reload), a picked part goes to Recent, a part dragged onto the sheet is placed there
@@ -268,13 +268,13 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
   {
-    // the transistor's Type list sorts the parts under Silicon and Germanium
+    // the transistor's Type list sorts the parts under Germanium and the Silicon headings (small signal, drivers, power)
     const groups = await cad.evaluate(() => {
       const f = CadLib.LIB.pnp.fields.find(x => x.key === "model"), opts = f.options({ params: {} }), by = {};
       opts.forEach(([k, , g]) => (by[g] = by[g] || []).push(k));
-      return { ge: by.Germanium || [], si: by.Silicon || [], none: opts.filter(o => !o[2]).length };
+      return { ge: by.Germanium || [], si: Object.keys(by).filter(g => /^Silicon/.test(g)).flatMap(g => by[g]), groups: Object.keys(by), none: opts.filter(o => !o[2]).length };
     });
-    check(groups.none === 0 && groups.ge.includes("AC128") && groups.ge.includes("MP39B") && !groups.ge.includes("BC557B") && groups.si.includes("BC557B"),
+    check(groups.none === 0 && groups.ge.includes("AC128") && groups.ge.includes("MP39B") && !groups.ge.includes("BC557B") && groups.si.includes("BC557B") && groups.groups.includes("Silicon, small signal") && groups.groups.includes("Silicon, power"),
       `the PNP Type list puts ${groups.ge.length} germanium parts under Germanium and ${groups.si.length} under Silicon`);
   }
   {
