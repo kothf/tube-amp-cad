@@ -552,20 +552,22 @@
   }
   // Molex wire-to-board headers (the part's family, pin count and mount: cad-components.js MOLEX), seen
   // from above. The pads, the housing's outline and the pegs as KiCad's Connector_Molex footprints have
-  // them (made from Molex's drawings), the heights from DigiKey's figures for each series; two have no
-  // KiCad footprint, the KK 254 and SL right-angle ones (7478, 70553): their pins as the vertical one's,
-  // their housing from DigiKey's height and the depth of the series' other right-angle housings (marked
-  // own: true). Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
+  // them (made from Molex's drawings), the heights from DigiKey's figures for each series. The KK 254 and
+  // SL right-angle ones (7478, 70553), which KiCad has no footprint for, from Molex's sales drawings
+  // (SDA-7478, SDA-70553, as Andrey sent them): KK 254 Ø 1.8 mm pads, 1.19 mm holes, the housing 3.68 mm
+  // behind the pins to 7.75 mm in front (the pins' tips), 6.5 mm high; SL Ø 1.75 mm pads, 1.09 mm holes,
+  // the shroud 2.54 mm past the end pins, 2.29 mm behind to 11.3 mm in front, 6.99 mm high. Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
   // row at +y (Molex numbers row by row: 1 … n/2, then n/2 + 1 … n).
   //   pad [w, h] and dr (drill), body [x1, y1, x2, y2] past the first and last pin (x2 counted from the
   //   last column), latch [width (0: the pins' span), y, depth]: the latch's ramp, centred, h the housing's height, wall:
-  //   1 (the KK's friction-lock wall on one side) or 4 (a shroud), pinTop (vertical: the pins' tips),
+  //   1 (the KK's friction-lock wall on one side) or 4 (a shroud), plate (a right-angle KK: where its upright
+  //   plate ends in front of the pins, KiCad's frame turned), pinTop (vertical: the pins' tips),
   //   pegs: the locating pegs' unplated holes, rot: the housing lies at −y in KiCad's frame (turned
   //   half round here, so every right-angle one opens to the front, +y, as the XT ones do)
   const MOLEX_FP = {
     KK254: { p: 2.54, black: false,
       V: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -2.92, 1.27, 2.88], h: 11.7, base: 3.18, pinTop: 10.67, wall: 1, title: "KK 254 vertical (6410)" },
-      RA: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -6.35, 1.27, 1.6], h: 6.5, wall: 1, rot: true, own: true, title: "KK 254 right-angle (7478)" } },
+      RA: { pad: [1.8, 1.8], dr: 1.19, body: [-1.27, -7.75, 1.27, 3.68], h: 6.5, wall: 1, plate: 1.6, rot: true, title: "KK 254 right-angle (7478)" } },
     MINIFIT: { p: 4.2, rp: 5.5, black: false,
       V: { pad: [2.7, 3.3], dr: 1.4, body: [-2.7, -2.25, 2.7, 7.35], latch: [3.4, 7.35, 1.4], h: 12.8, base: 2, pinTop: 10.5, wall: 4, title: "Mini-Fit Jr. vertical (5566)" },
       RA: { pad: [2.7, 3.7], dr: 1.8, body: [-2.7, -13.9, 2.7, -1.1], h: 9.6, wall: 4, rot: true, pegs: "mfj", title: "Mini-Fit Jr. right-angle (5569)" } },
@@ -580,7 +582,7 @@
       RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -0.75, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
     SL: { p: 2.54, black: true,
       V: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -2.55, 2.5, 2.55], latch: [0, 2.55, 1.5], h: 11.8, base: 2, pinTop: 10.5, wall: 4, title: "SL vertical (70543)" },
-      RA: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -7.4, 2.5, 1.6], h: 5.45, wall: 4, rot: true, own: true, title: "SL right-angle (70553)" } }
+      RA: { pad: [1.75, 1.75], dr: 1.09, body: [-2.54, -11.3, 2.54, 2.29], h: 6.99, wall: 4, rot: true, title: "SL right-angle (70553)" } }
   };
   // the pegs' holes by column count (KiCad's footprints): Mini-Fit Jr. right-angle Ø 3 mm, one under the middle
   // of a 1- or 2-column housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the
@@ -615,7 +617,7 @@
     lines.push({ t: "line", x1: ex + sx * 0.8, y1: p1.y - 0.5, x2: ex, y2: p1.y }, { t: "line", x1: ex, y1: p1.y, x2: ex + sx * 0.8, y2: p1.y + 0.5 });
     const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
     const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
-    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
     f.zHeight = S.h;
     // a right-angle one's mouth may sit flush with the board's edge: no courtyard margin beyond it
     if (mount === "RA") f.box[3] = body[3];

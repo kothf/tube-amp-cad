@@ -99,6 +99,12 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   near(w(fpOf("kk254", "v", 6)), 6 * 2.54, 1e-9, "KK 254 width"); near(fpOf("kk254", "v", 6).molex.body[3] - fpOf("kk254", "v", 6).molex.body[1], 5.8, 1e-9, "KK 254 depth");
   near(w(fpOf("minifit", "v", 10)), 4 * 4.2 + 5.4, 1e-9, "Mini-Fit width");
   near(fpOf("minifit", "v", 4).zHeight, 12.8, 1e-9, "Mini-Fit vertical height (DigiKey)");
+  // the right-angle KK 254 (SDA-7478) and SL (SDA-70553), from Molex's drawings: pads, holes, the housing's
+  // reach behind and in front of the pins, its width and height
+  const kk = fpOf("kk254", "ra", 4), sl = fpOf("sl", "ra", 4);
+  assert.deepEqual(pd("kk254", "ra", 4), [1.8, 1.8, 1.19]); assert.deepEqual(pd("sl", "ra", 4), [1.75, 1.75, 1.09]);
+  near(kk.molex.body[1], -3.68, 1e-9, "KK 254 RA behind"); near(kk.molex.body[3], 7.75, 1e-9, "KK 254 RA in front"); near(w(kk), 4 * 2.54, 1e-9, "KK 254 RA width"); near(kk.zHeight, 6.5, 1e-9, "KK 254 RA height");
+  near(sl.molex.body[1], -2.29, 1e-9, "SL RA behind"); near(sl.molex.body[3], 11.3, 1e-9, "SL RA in front"); near(w(sl), 5 * 2.54, 1e-9, "SL RA width (N + 1) · 2.54"); near(sl.zHeight, 6.99, 1e-9, "SL RA height");
 });
 
 test("board: every family, mount and pin count, pins on their own pads, a 3D body in the courtyard, no rule broken by the pattern", () => {
