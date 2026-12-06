@@ -750,6 +750,14 @@
     [...["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"].map((n, i) => pad(i + 1, -6.35, -8.89 + 2.54 * i, 1.7, 1.0, i ? "circle" : "rect", n)),
       ...["VMOT", "GNDM", "2B", "2A", "1A", "1B", "VDD", "GND"].map((n, i) => pad(i + 9, 6.35, -8.89 + 2.54 * i, 1.7, 1.0, "circle", n))],
     [{ t: "rect", x: -7.62, y: -10.16, w: 15.24, h: 20.32 }]);
+  // the TMC2208/TMC2209 SilentStepStick (Watterott v2): the same 16 pins, and on its top edge DIAG and INDEX 2.54 and 5.08 mm
+  // in from EN, with the VREF trimmer's test pad between them a little lower
+  const stepDrvTmc = () => {
+    const f = stepDrv();
+    return fp("STEPDRV-19", "TMC2208 / TMC2209 SilentStepStick, 2 × 8 pins rows 12.7 mm apart, DIAG · VREF · INDEX on the top edge",
+      [...f.pads, pad(17, -3.81, -8.89, 1.7, 1.0, "circle", "DIAG"), pad(18, -2.54, -7.3, 1.2, 0.7, "circle", "VREF"), pad(19, -1.27, -8.89, 1.7, 1.0, "circle", "INDEX")],
+      [{ t: "rect", x: -7.62, y: -10.16, w: 15.24, h: 20.32 }]);
+  };
   // a 12 mm buzzer (TMB12A, the kits' passive one): leads 7.6 mm apart
   // quartz crystals: the low HC-49S can (leads 4.88 mm apart, 11 × 4.7 mm) and the watch crystal's 3 × 8 mm cylinder laid on the board
   const xtalFp = name => (name === "XTAL-3X8"
@@ -1125,6 +1133,16 @@
     return smdFp("HTSSOP-16-EP", "HTSSOP-16 PowerPAD (TI PWP), 0.65 mm pitch, 4.4 × 5.0 mm body, thermal pad down: solder it to ground copper with vias", pads,
       [{ t: "line", x1: -1.4, y1: -2.75, x2: 1.4, y2: -2.75 }, { t: "line", x1: -1.4, y1: 2.75, x2: 1.4, y2: 2.75 }, { t: "line", x1: -3.9, y1: y0 - 0.4, x2: -3.9, y2: y0 + 0.4 }]);
   }
+  // HTSSOP-24 PowerPAD (TI PWP0024J, DRV10983; the DRV10983's own sheet has no drawing, the DRV10983-Q1's has):
+  // 4.4 × 7.8 mm body, leads over 6.4 mm, 0.65 mm pitch; TI's land: 1.5 × 0.45 mm pads on rows 5.8 mm apart, the
+  // thermal pad's land 3.2 × 5.26 mm (pin 25, ground)
+  function htssop24ep() {
+    const n = 24, h = n / 2, y0 = -(h - 1) / 2 * 0.65;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -2.9, y0 + i * 0.65, 1.5, 0.45) : smdPad(i + 1, 2.9, y0 + (n - 1 - i) * 0.65, 1.5, 0.45)));
+    pads.push(smdPad(25, 0, 0, 3.2, 5.26, "EP"));
+    return smdFp("HTSSOP-24-EP", "HTSSOP-24 PowerPAD (TI PWP), 0.65 mm pitch, 4.4 × 7.8 mm body, thermal pad down: solder it to ground copper with vias", pads,
+      [{ t: "line", x1: -1.4, y1: -4.15, x2: 1.4, y2: -4.15 }, { t: "line", x1: -1.4, y1: 4.15, x2: 1.4, y2: 4.15 }, { t: "line", x1: -3.9, y1: y0 - 0.4, x2: -3.9, y2: y0 + 0.4 }]);
+  }
   // HSOP-8 PowerPAD (TI DDA0008B, DRV8871): an SOIC-8 body (3.9 × 4.9 mm, leads over 6.0 mm) with a thermal pad;
   // TI's land: 1.55 × 0.6 mm pads on rows 5.4 mm apart, the pad's land 2.71 × 3.4 mm (pin 9, ground)
   function hsop8ep() {
@@ -1241,6 +1259,7 @@
     if (name === "IR-RX") return irRx();
     if (name === "ACS712-MOD") return acsMod();
     if (name === "STEPDRV-16") return stepDrv();
+    if (name === "STEPDRV-19") return stepDrvTmc();
     if (name === "BUZZER-12MM") return buzzer12();
     if (name === "XTAL-HC49S" || name === "XTAL-3X8") return xtalFp(name);
     if (MCU_DIP[name]) {
@@ -1268,6 +1287,7 @@
     if (name === "SOIC-20W") return soicw(20);
     if (name === "SSOP-24") return ssop24();
     if (name === "HTSSOP-16-EP") return htssop16ep();
+    if (name === "HTSSOP-24-EP") return htssop24ep();
     if (name === "HSOP-8-EP") return hsop8ep();
     if (name === "TO-263-7") return to263_7();
     if (name === "MPSO-30") return mpso30();
@@ -1505,6 +1525,7 @@
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "classd": return [((L.CLASSD_AMPS || {})[p.model] || (L.CLASSD_AMPS || {}).TPA3116D2 || { pkg: "HTSSOP-32" }).pkg];
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.smd ? [m.smd] : []; }
+      case "bldcdrv": { const m = (L.BLDC_DRIVERS || {})[p.model] || (L.BLDC_DRIVERS || {}).DRV10983 || {}; return m.smd ? [m.smd] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
@@ -1670,7 +1691,7 @@
       case "acs712": return ["ACS712-MOD", "WIRE-5"];
       // a stepper motor's lead and the ULN2003 board's wires on a pin header (the 28BYJ-48's plug is 2.54 mm); a driver module in its two socket strips
       case "stepper": case "uln2003": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
-      case "stepdrv": return ["STEPDRV-16", "WIRE-16"];
+      case "stepdrv": return /^TMC/.test(p.model || "") ? ["STEPDRV-19", "WIRE-19"] : ["STEPDRV-16", "WIRE-16"];
       // a DC motor on a screw terminal; the L298N module and a motorised pot sit off the board, on wires
       case "dcmotor": return [t2, "WIRE-2"];
       // a fan's lead on its 2.54 mm plug (the 3- and 4-pin fan header), or on wires
@@ -1698,6 +1719,8 @@
       case "classd": return [];
       // motor driver ICs: the through-hole ones in their DIP-16 or Multiwatt (on a heatsink at the board's edge); the SMD-only ones none
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.pkg ? [m.pkg] : []; }
+      // the DRV10983 comes in HTSSOP-24 only: no through-hole footprint
+      case "bldcdrv": return [];
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];

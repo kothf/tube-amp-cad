@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.355.0] - 2026-12-06
+
+Stepper and BLDC driver ICs, third batch of the shift-register and driver-IC list.
+
+### Added
+- **TMC2208 and TMC2209 stepper modules** as Modules of the stepper driver: step sizes by MS1/MS2 (TMC2209 to 1/64), the current from the trimmer or a voltage wired to VREF, the standstill current reduction to 17/32 (PDN high keeps it full), EN (no pull-down: open is off), INDEX every 4 full steps, DIAG on a short; DIAG, VREF and INDEX pins on the top edge and the 19-pad footprint.
+- **DRV10983 sensorless BLDC driver** (part `bldcdrv`, Integrated circuits › Motor drivers): sine drive, back-EMF observer with a phase-locked loop and the commutation advance (modes 0 and 1), align/open-loop start and hand-off, the speed command by voltage, PWM duty or I²C, the acceleration and lock current limits, the lock detects with their 5 s retry, standby, UVLO, the junction temperature, FG, its buck/linear regulator, V3P3, V1P8, the charge pump and its I²C registers (0x52, EEPROM shadow behind SIdata). The EEPROM can be set for any of the brushless motors (Rm, Kt, advance = L/R, limits, start current). HTSSOP-24 PowerPAD footprint and 3D body.
+- `tests/tmc.test.mjs`, `tests/bldcdrv.test.mjs`.
+
 ## [3.354.0] - 2026-12-06
 
 Motor driver ICs, second batch of the shift-register and driver-IC list.

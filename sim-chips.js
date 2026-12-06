@@ -43,7 +43,12 @@
     // a PC fan with its own driver inside (a brushless motor): it reads its supply and PWM pins, and drives its tach
     FAN: { title: "FAN", use: "fan", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     L298N: { title: "L298N", use: "dual H-bridge, 5–35 V, 2 A a bridge", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
-    DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 }
+    DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 },
+    // a sensorless BLDC driver (TI SLVSCP6H): logic thresholds in volts (2.2 V / 0.6 V), its supply VCC 8–28 V
+    DRV10983: { title: "DRV10983", use: "sensorless three-phase BLDC motor driver, 8–28 V, 2 A, I²C", pins: [], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SPEED", "DIR"], vmin: 8, vmax: 28, vabs: 30, idd: 0, vil: 0.6, vih: 2.2, volts: true },
+    // the TMC22xx modules (SilentStepStick, BIGTREETECH): Trinamic/ADI TMC220X Rev 1.14, TMC2209 Rev 1.09; RDSon high + low
+    TMC2208: { title: "TMC2208", use: "silent stepper driver, STEP and DIR, to 1/16 step (1/256 inside), 5.5–36 V, 1.2 A RMS", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.25, vabs: 5.5, idd: 1e-3, vil: 0.3, vih: 0.7, vm: [5.5, 36], imax: 2.0, tStep: 100e-9, rs: 0.57 },
+    TMC2209: { title: "TMC2209", use: "silent stepper driver, STEP and DIR, to 1/64 step (1/256 inside), 5.5–29 V, 2 A RMS", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.25, vabs: 5.5, idd: 1e-3, vil: 0.3, vih: 0.7, vm: [5.5, 29], imax: 2.8, tStep: 100e-9, rs: 0.34 }
   };
 
   // Dallas/Maxim CRC-8 (x⁸ + x⁵ + x⁴ + 1), as the 1-Wire ROM and scratchpad carry it
@@ -674,14 +679,16 @@
     // coils. A real one chops the supply to hold that current: here each output pair is a source of the
     // voltage the current needs across the coil it finds (measured at each look), up to the motor supply.
     function stepdrv() {
-      const drv = m.title === "DRV8825", open = new Set(opt.open || []), K = d.keep || (d.keep = { r: [0, 0], e: [0, 0], m: [false, false] });
+      const drv = m.title === "DRV8825", tmc = /^TMC/.test(m.title), Q = tmc ? 256 : 32, TURN = 4 * Q, open = new Set(opt.open || []), K = d.keep || (d.keep = { r: [0, 0], e: [0, 0], m: [false, false] });
       const ilim = Math.min(m.imax, Math.max(0.02, +opt.ilim || 1)), rs = m.rs, vmK = m.vdd === "VMOT" ? "_vdd" : "VMOT";
-      const DEF = { EN: 0, MS1: 0, MS2: 0, MS3: 0, STEP: 0, DIR: 0, SLP: drv ? 0 : 1, RST: 0 };
+      const DEF = { EN: 0, MS1: 0, MS2: 0, MS3: 0, STEP: 0, DIR: 0, SLP: drv || tmc ? 0 : 1, RST: 0 };
+      // a TMC22xx: PDN_UART (low or open: the current drops to IHOLD = 16/31 at standstill), SPREAD (TMC2209), DIAG and INDEX
+      const PDN = m.title === "TMC2209" ? "RST" : "MS3", HOLD = 17 / 32, T_STILL = Math.pow(2, 20) / 12e6 + 0.44, T_RAMP = 0.33;
       const COILS = [["1A", "1B"], ["2A", "2B"]];
-      st = { idx: 16, pos: 0, pulses: 0, asleep: 0, mode: 1, active: false, why: "", tRise: null, want: [0, 0], sat: false, vm: 0 };
+      st = { idx: Q / 2, scale: 1, ilim, vio: 0, tStep: 0, err: false, pos: 0, pulses: 0, asleep: 0, mode: 1, active: false, why: "", tRise: null, want: [0, 0], sat: false, vm: 0 };
       const drive = () => {
         // what each pair of outputs is asked for, and the voltage that takes
-        const th = st.idx * Math.PI / 64, want = st.active ? [ilim * Math.cos(th), ilim * Math.sin(th)] : [0, 0];
+        const th = st.idx * 2 * Math.PI / TURN, I = st.ilim * st.scale, want = st.active ? [I * Math.cos(th), I * Math.sin(th)] : [0, 0];
         let ch = false, sat = false;
         want.forEach((i, j) => {
           // (a coil not yet measured: a twentieth of the supply shows its resistance at the next look)
@@ -690,6 +697,8 @@
           if (Math.abs(e - K.e[j]) > 1e-4 * Math.max(1, st.vm) || (e === 0) !== (K.e[j] === 0)) { K.e[j] = e; ch = true; }
         });
         if (st.active !== K.on) { K.on = st.active; ch = true; }
+        const ix = tmc && st.active && st.idx === 0, er = tmc && !!st.err;
+        if (ix !== !!K.ix || er !== !!K.er) { K.ix = ix; K.er = er; ch = true; }
         st.want = want; st.sat = sat;
         if (ch) changed();
       };
@@ -705,33 +714,61 @@
           K.m[j] = true;
         });
         const code = L("MS1") | (L("MS2") << 1) | (L("MS3") << 2);
-        const mode = drv ? [1, 2, 4, 8, 16, 32, 32, 32][code] : { 0: 1, 1: 2, 2: 4, 3: 8, 7: 16 }[code];
+        const mode = tmc ? (m.title === "TMC2209" ? [8, 32, 64, 16] : [8, 2, 4, 16])[code & 3] : drv ? [1, 2, 4, 8, 16, 32, 32, 32][code] : { 0: 1, 1: 2, 2: 4, 3: 8, 7: 16 }[code];
         if (!mode) warn("MS1, MS2 and MS3 are set to a combination the A4988 does not list: full step is MS1–MS3 low, sixteenth step all three high");
         st.mode = mode || 1;
-        const rst = L("RST"), slp = L("SLP"), awake = rst && slp;
-        if (!rst) st.idx = 16;
+        const rst = tmc ? 1 : L("RST"), slp = tmc ? 1 : L("SLP"), awake = rst && slp;
+        if (!rst) st.idx = Q / 2;
         const P = d.prev;
         if (P.STEP !== undefined && now.STEP && !P.STEP && !open.has("STEP")) {
           st.tRise = t;
           if (!awake) st.asleep++;
           else {
-            const s = 32 / st.mode, dir = L("DIR") ? 1 : -1, was = st.idx;
+            const s = Q / st.mode, dir = L("DIR") ? 1 : -1, was = st.idx, H = Q / 2;
             // full step: the places 45° off the coils' axes; else the multiples of the step
-            let n = s === 32 ? (dir > 0 ? Math.floor((was - 16) / 32 + 1 + 1e-9) : Math.ceil((was - 16) / 32 - 1 - 1e-9)) * 32 + 16 : (dir > 0 ? Math.floor(was / s + 1 + 1e-9) : Math.ceil(was / s - 1 - 1e-9)) * s;
-            st.pos += n - was; st.idx = ((n % 128) + 128) % 128; st.pulses++;
+            let n = s === Q ? (dir > 0 ? Math.floor((was - H) / Q + 1 + 1e-9) : Math.ceil((was - H) / Q - 1 - 1e-9)) * Q + H : (dir > 0 ? Math.floor(was / s + 1 + 1e-9) : Math.ceil(was / s - 1 - 1e-9)) * s;
+            st.pos += n - was; st.idx = ((n % TURN) + TURN) % TURN; st.pulses++; st.tStep = t;
           }
         } else if (P.STEP && !now.STEP && st.tRise !== null && t - st.tRise < m.tStep * 0.99) warn(`a STEP pulse of ${((t - st.tRise) * 1e6).toFixed(1)} µs: it wants ${m.tStep * 1e6} µs or more, and a real one may miss such a step. Hold STEP high longer (AccelStepper: setMinPulseWidth(3))`);
-        const uv = st.vm < m.vm[0] * 0.9;
+        const uv = st.vm < (tmc ? 4.2 : m.vm[0] * 0.9);
         st.why = !rst && !slp ? (drv ? "RST and SLP are low: it sleeps. Wire both to the logic supply (3.3 V or 5 V)" : "RST and SLP are low: it sleeps")
           : !rst ? (open.has("RST") && !drv ? "RST is left open: join it to SLP beside it (SLP has a pull-up on the module)" : "RST is low: it is held in reset")
-            : !slp ? "SLP is low: it sleeps" : L("EN") ? "EN is high: the outputs are off (low enables them)" : uv ? `VMOT is ${st.vm.toFixed(1)} V: under ${m.vm[0]} V its outputs stay off` : "";
+            : !slp ? "SLP is low: it sleeps" : tmc && st.err ? "it found a short on an output and switched its bridges off: take EN high and low again to restart" : L("EN") ? "EN is high: the outputs are off (low enables them)" : uv ? `VMOT is ${st.vm.toFixed(1)} V: under ${m.vm[0]} V its outputs stay off` : "";
         st.active = !st.why;
+        if (tmc) {
+          // VREF: the trimmer's wiper (its voltage set here, behind 5 kΩ), or what drives the pin: peak current = VREF ÷ opt.vref, flat above 2.5 V
+          st.vio = d.vddNow || 0;
+          if (opt.vrefWired && has("VREF") && !d.virtual) { const vr = V("VREF") || 0, i = Math.min(m.imax, Math.max(0, Math.min(2.5, vr)) / (+opt.vref || 1)); if (Math.abs(i - st.ilim) > 1e-3) st.ilim = i; }
+          // EN high clears the error latch; at standstill (no step for 2^20 clocks, then TPOWERDOWN) the current ramps to IHOLD
+          if (L("EN")) st.err = false;
+          const still = t - st.tStep - T_STILL;
+          st.scale = L(PDN) || !st.active || still <= 0 ? 1 : Math.max(HOLD, 1 - (1 - HOLD) * still / T_RAMP);
+          if (open.has("EN")) warn("EN is left open: the module has no pull resistor on it. Wire it to GND (outputs on) or to a pin of the sketch board");
+          // the short detector (1.3 µs, then off until EN is cycled): an output pulled 2.5 V down while high, 2 V up while low, or a coil of next to nothing
+          if (!d.virtual && K.on && st.vm > 6) COILS.forEach(([p, q], j) => {
+            const e = K.e[j]; if (Math.abs(e) < 1e-3 || !has(p) || !has(q)) return;
+            // (here the high output stands at the voltage the current needs, not at VMOT: an output 2.5 V under it is shorted to ground)
+            const vh = V(e > 0 ? p : q), vl = V(e > 0 ? q : p), want = Math.abs(e);
+            if (want - vh > 2.5 || vl > 2 || (K.m[j] && K.r[j] < 0.05)) { st.err = true; warn(`a short on its outputs (${e > 0 ? p : q}): it switched its bridges off. DIAG goes high until EN is taken high`); }
+          });
+        }
         if (st.asleep) warn(`${st.why || "it was asleep or in reset"}: STEP pulses came that it did not count`);
         if (st.vm > m.vm[1] + 0.05) warn(`VMOT is ${st.vm.toFixed(1)} V, over its ${m.vm[1]} V`);
+        st.lastT = t;
         drive();
       };
+      // the standstill current ramp, in steps of a twentieth of it
+      d.wake = () => {
+        if (!tmc || !st.active || L0(PDN)) return Infinity;
+        const t1 = st.tStep + T_STILL; if (st.scale > HOLD + 1e-9) return st.lastT === undefined || st.lastT < t1 ? t1 + 1e-6 : st.lastT + T_RAMP / 20;
+        return Infinity;
+      };
+      const L0 = k => (open.has(k) ? DEF[k] : d.prev[k]) ? 1 : 0;
       d.stamps = () => {
         const o = [];
+        // DIAG (high on an error) and INDEX (high for a step at the coil B sine's rising zero), pushed to VIO
+        if (tmc && has("VREF") && st.vio > 1) o.push(["g", "VREF", "_gnd", 1 / 5000], ["gm", "VREF", "_gnd", "_vdd", "_gnd", ilim * (+opt.vref || 1) / st.vio / 5000]);
+        if (tmc) [["DIAG", K.er], ["INDEX", K.ix]].forEach(([k, hi]) => { if (has(k)) o.push(["g", k, hi ? "_vdd" : "_gnd", 1 / 100]); });
         COILS.forEach(([p, q], j) => {
           const e = K.e[j], g = K.on ? 2 / rs : 1e-6;
           if (has(p)) o.push(["g", p, "_gnd", g]); if (has(q)) o.push(["g", q, "_gnd", g]);
@@ -741,7 +778,7 @@
         if (K.on && st.vm > 0.1) { let p = 0; COILS.forEach((c, j) => { if (K.r[j] < 1e8) p += K.e[j] * K.e[j] / (K.r[j] + rs); }); if (p > 0) o.push(["g", vmK, "_gnd", p / (st.vm * st.vm)]); }
         return o;
       };
-      d.state = () => ({ mode: st.mode, idx: st.idx, steps: st.pos / 32, pulses: st.pulses, ignored: st.asleep, active: st.active, why: st.why, ilim, ia: K.on && K.r[0] < 1e8 ? K.e[0] / (K.r[0] + rs) : 0, ib: K.on && K.r[1] < 1e8 ? K.e[1] / (K.r[1] + rs) : 0, vm: st.vm, sat: st.sat, open: [K.r[0] >= 1e8, K.r[1] >= 1e8], r: K.r.slice() });
+      d.state = () => ({ mode: st.mode, idx: st.idx, steps: st.pos / Q, scale: st.scale, err: !!st.err, pulses: st.pulses, ignored: st.asleep, active: st.active, why: st.why, ilim: st.ilim, ia: K.on && K.r[0] < 1e8 ? K.e[0] / (K.r[0] + rs) : 0, ib: K.on && K.r[1] < 1e8 ? K.e[1] / (K.r[1] + rs) : 0, vm: st.vm, sat: st.sat, open: [K.r[0] >= 1e8, K.r[1] >= 1e8], r: K.r.slice() });
     }
 
     // (called again at each power-up: the chip starts from its power-on state)
@@ -1365,7 +1402,272 @@
       d.state = () => ({ rpm: st.rpm, target: st.target, angle: st.ang, v: st.v, i: st.i, peak: st.peak, duty: opt.pwm && st.pwmSeen ? st.duty : null, pulses: st.pulses, hz: st.rpm / 30, low: K.low });
     }
 
-    const init = { MDRV: mdrv, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
+
+    // ---- a sensorless three-phase BLDC driver (DRV10983; TI SLVSCP6H) ----
+    // Its outputs U, V, W are each a source behind one switch's on-resistance (0.125 Ω: 0.25 Ω high + low), at the
+    // sine-with-third-harmonic voltages of a 180° drive: the line-to-line voltage is a sine of peak U (U = VCC at 100 %),
+    // one phase at a time held at ground. Where the drive stands in its turn (θ) comes from its start sequence:
+    // align (or, for IPD, a short align: the inductive position sense is not simulated), then open loop (the angle
+    // turned at A1·t + A2·t²/2 Hz with OpenLCurr through the motor), then closed loop: the back-EMF estimated from the
+    // outputs' voltages less Rm × their currents (the chip measures its currents; here they are its sources' currents),
+    // its angle by a Clarke transform, the drive put at that angle plus the advance time. The speed command (SPEED
+    // analogue or PWM, or SpdCtrl over I²C) sets U, held under the acceleration current limit (Rm, Kt as programmed)
+    // and ramped at ClsLpAccel. Also: the lock detects (current, abnormal speed, open-loop stuck, closed-loop stuck,
+    // no motor) with their 5 s retry, overcurrent, UVLO, thermal shutdown, standby, FG, the regulators (averaged),
+    // the I²C registers 0x00–0x03, 0x10–0x1E and the EEPROM image 0x20–0x2B.
+    //   opt.ee: the 12 EEPROM bytes 0x20…0x2B; opt.linear: the regulator in linear mode (a resistor on SW)
+    function drv10983() {
+      const RDS = 0.125, G = 1 / RDS, EE0 = [0x4a, 0x4e, 0x2a, 0x00, 0x98, 0xe4, 0x7a, 0xf4, 0x69, 0xb9, 0xad, 0x0c];
+      const ee = (Array.isArray(opt.ee) && opt.ee.length === 12 ? opt.ee : EE0).map(x => x & 255);
+      const K = d.keep || (d.keep = { v: [0, 0, 0], on: false, fg: 1, g: 0, vreg: 0, v33: 0, v18: 0 });
+      const OUT = ["U", "V", "W"], TW = 2 * Math.PI / 3, S3 = Math.sqrt(3);
+      const reg = new Array(0x30).fill(0);
+      const fresh = () => ({ phase: "wait", tPh: 0, th: 0, fol: 0, U: 0, f: 0, thE: null, e: 0, i: [0, 0, 0], ipk: 0, cmd: 0, vcc: 0, lockUntil: 0, fault: 0, status: 0, tLast: null,
+        tLow: null, tHigh: null, duty: 0, pwmSeen: false, stby: false, tZero: null, slowT: null, overT: null, pd: 0, tj: 25, hot: false, uvlo: true, next: Infinity, said: {}, ktc: 0, handT: null, ocT: null, fgEdges: 0, fgCnt: 0, dir: 1 });
+      st = fresh();
+      for (let k = 0; k < 12; k++) reg[0x20 + k] = ee[k];
+      const eeprom = ee.slice();
+      let ptr = 0, prog = 0, spd8 = 0;
+      // the EEPROM image, decoded
+      const P = () => {
+        const r = k => reg[0x20 + k], code = (b, w) => (b & 15) << ((b >> 4) & 7) ;
+        return {
+          rm: code(r(0) & 0x7f) * 0.00967, kt: code(r(1) & 0x7f) / 1090, tadv: 2.5e-6 * code(r(2) & 0x7f), advMd: !!(r(2) & 0x80),
+          isd: !!(r(3) & 8), iol: [0.2, 0.4, 0.8, 1.6][r(4) >> 6], olRate: [6, 3, 1.5, 0.7, 0.34, 0.16, 0.07, 0.023][(r(4) >> 3) & 7], brake: [0, 2.7, 1.3, 0.67, 0.33, 0.16, 0.08, 0.04][r(4) & 7],
+          a2: [57, 29, 14, 6.9, 3.3, 1.6, 0.66, 0.22][(r(5) >> 3) & 7], a1: [76, 38, 19, 9.2, 4.5, 2.1, 0.9, 0.3][r(5) & 7],
+          thr: (n => (n & 16 ? ((n & 15) + 1) * 12.8 : (n & 15) * 0.8))(r(6) >> 3), align: [5.3, 2.7, 1.3, 0.67, 0.33, 0.16, 0.08, 0.04][r(6) & 7],
+          lockEn: ((r(7) >> 4) & 15) | (r(10) & 8 ? 16 : 0) | (r(9) & 0x80 ? 32 : 0), avs: !!(r(7) & 4),
+          swi: (r(8) >> 4) * 0.2, hwi: (((r(8) >> 1) & 7) + 1) * 0.4, clRate: [Infinity, 48, 48, 0.77, 0.37, 0.19, 0.091, 0.045][(r(9) >> 4) & 7],
+          ipd: (r(10) >> 4) !== 0, ipdClk: [12, 24, 47, 95][r(10) & 3], vreg: r(10) & 4 ? 3.3 : 5, fgol: r(11) >> 6, fgcyc: (r(11) >> 4) & 3, pwm: !!(r(11) & 2), olOnly: !!(r(11) & 1)
+        };
+      };
+      let p = P();
+      const v = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+      const lock = (bit, t, why) => {
+        st.fault |= 1 << bit;
+        // (FaultCode shows it even when that detect is off; only an enabled one stops the motor)
+        if (!(p.lockEn & (1 << bit))) return;
+        st.phase = "lock"; st.tPh = t; st.lockUntil = t + 5; st.status |= 0x10; st.why = why;
+      };
+      const start = t => { st.phase = p.brake ? "brake" : "align"; st.tPh = t; st.fault = 0; st.status &= ~0x10; st.why = ""; st.U = 0; st.fol = 0; st.thE = null; st.f = 0; st.ipk = 0; st.handT = null; st.slowT = null; st.overT = null; };
+      // the drive at angle th and line-to-line peak U: each phase's voltage, the lowest at ground
+      const volts = (th, U) => { const a = OUT.map((x, k) => U / S3 * Math.sin(th - k * TW * st.dir)); const lo = Math.min(...a); return a.map(x => x - lo); };
+      d.onSample = (t, now) => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) { st = fresh(); p = P(); }
+        if (!d.warnings.length) st.said = {};
+        const dt = st.tLast === null ? 0 : Math.max(0, t - st.tLast); st.tLast = t;
+        const vcc = Math.max(0, d.vddNow || 0); st.vcc = vcc;
+        // the currents its outputs gave at the last solution (its own sources: what it measures)
+        // (with the source voltages that solution was made with: the stamps' own)
+        const vs0 = K.vs || [0, 0, 0];
+        if (!d.virtual) OUT.forEach((k, j) => { st.i[j] = K.onS && has(k) ? (vs0[j] - v(k)) * G : 0; });
+        const ipk = Math.max(...st.i.map(Math.abs)); if (ipk > st.ipk) st.ipk = ipk;
+        // supply: UVLO 7.1 / 7.4 V
+        if (st.uvlo && vcc >= 7.4) { st.uvlo = false; st.phase = "wait"; st.tPh = t; }
+        else if (!st.uvlo && vcc < 7.1) { st.uvlo = true; }
+        // the speed command: I²C (OverRide), SPEED as a voltage, or as a PWM duty
+        const ov = !!(reg[1] & 0x80);
+        let cmd;
+        if (ov) cmd = (((reg[1] & 1) << 8) | reg[0]) / 511;
+        else if (p.pwm) {
+          const lvl = now.SPEED ? 1 : 0;
+          if (d.prev.SPEED !== undefined && lvl !== (d.prev.SPEED ? 1 : 0)) { if (lvl) { if (st.tHigh !== null && st.tLow !== null && st.tLow > st.tHigh) { st.duty = (st.tLow - st.tHigh) / (t - st.tHigh); st.pwmSeen = true; } st.tHigh = t; } else st.tLow = t; }
+          // held low (or high) for 60 ms: 0 % (or 100 %)
+          const last = lvl ? st.tHigh : st.tLow;
+          if (last === null || t - last > 0.06) st.duty = lvl;
+          cmd = st.duty;
+        } else {
+          const vs = v("SPEED");
+          if (vs > 4.05 && !st.said.sp) { st.said.sp = true; warn(`SPEED is at ${vs.toFixed(1)} V, over its 4 V absolute maximum: it wants 0 to 3.3 V (V3P3 is its full scale)`); }
+          cmd = vs < 0.1 ? 0 : Math.min(1, (vs - 0.1) / (0.9 * (K.v33 || 3.2) - 0.1));
+        }
+        st.cmd = cmd;
+        // standby: no command for 5 ms (analogue) or 60 ms (PWM, I²C); out of it after 700 ms (analogue) or 55 ms
+        if (cmd <= 0) { if (st.tZero === null) st.tZero = t; if (!st.stby && t - st.tZero >= (p.pwm || ov ? 0.06 : 0.005)) { st.stby = true; st.status |= 0x40; } }
+        else { st.tZero = null; }
+        const dir = now.DIR ? -1 : 1;
+        if (st.dirWas !== undefined && dir !== st.dirWas && st.phase !== "wait") start(t);
+        st.dirWas = dir; st.dir = dir;
+        // the junction: its switches' losses and its own supply, 36.1 °C/W
+        const pd = st.i.reduce((s, i) => s + i * i * RDS, 0) + vcc * (opt.linear ? 11e-3 : 3.5e-3);
+        st.pd += (pd - st.pd) * Math.min(1, dt / 0.5); st.tj = 25 + st.pd * 36.1;
+        if (!st.hot && st.tj > 150) { st.hot = true; st.status |= 0x80; } else if (st.hot && st.tj < 140) { st.hot = false; st.status &= ~0x80; }
+        // the start sequence and the drive
+        let U = 0, th = st.th, run = false;
+        const elapsed = t - st.tPh;
+        // the back-EMF from the outputs (Clarke): α = E sin θe, β = −E cos θe; its angle, its speed
+        const eo = OUT.map((k, j) => v(k) - p.rm * st.i[j]);
+        const al = (2 * eo[0] - eo[1] - eo[2]) / 3, be = (eo[1] - eo[2]) / S3 * st.dir;
+        const thE = Math.atan2(al, -be);
+        if (K.on) {
+          st.e += (Math.hypot(al, be) * S3 - st.e) * Math.min(1, dt / 0.01);
+          // (a phase-locked loop on it: the back-EMF turned into the loop's own frame and smoothed there over 2 ms, so the
+          // inductive spikes after each drive step weigh nothing; the loop's angle moves on smoothly at its speed)
+          if (st.thE === null) { st.thd = thE; st.fe = st.phase === "open" ? st.fol : 0; st.ps = 0; st.pc = 1; }
+          else if (dt > 0) {
+            // (less the motor's inductive drop jωL·i, the inductance taken as tSETTING × Rm: the advance setting is L/R)
+            const sd = Math.sin(st.thd), cd = Math.cos(st.thd), w = Math.min(1, dt / 2e-3), wl = 2 * Math.PI * st.fe * p.tadv * p.rm;
+            const ia = (2 * st.i[0] - st.i[1] - st.i[2]) / 3, ib = (st.i[1] - st.i[2]) / S3 * st.dir;
+            const er = -be + wl * ia, ei = al + wl * ib;
+            st.ps += (ei * cd - er * sd - st.ps) * w; st.pc += (ei * sd + er * cd - st.pc) * w;
+            const ph = Math.atan2(st.ps, st.pc), WN = 2 * Math.PI * 12;
+            st.fe += WN * WN / (2 * Math.PI) * ph * dt;
+            st.thd += (2 * Math.PI * st.fe + 1.4 * WN * ph) * dt;
+            if (st.thd > Math.PI) st.thd -= 2 * Math.PI; else if (st.thd < -Math.PI) st.thd += 2 * Math.PI;
+          }
+          st.thE = thE;
+        } else { st.thE = null; st.e = 0; st.fe = 0; }
+        if (st.uvlo || st.hot) { st.why = st.uvlo ? `VCC is ${vcc.toFixed(1)} V: under its 7.1 V lockout` : "it is too hot (150 °C): it waits to cool to 140 °C"; }
+        else if (cmd <= 0 && st.phase !== "lock") { st.phase = "wait"; st.tPh = t; st.why = st.stby ? "standby: SPEED is at zero" : "no speed command"; }
+        else if (st.phase === "wait") { const d0 = st.stby ? (p.pwm || ov ? 0.055 : 0.7) : 0; if (elapsed >= d0) { st.stby = false; st.status &= ~0x40; start(t); } else st.why = "waking from standby"; }
+        if (!st.uvlo && !st.hot) {
+          if (st.phase === "lock" && t >= st.lockUntil) start(t);
+          const el = t - st.tPh;
+          if (st.phase === "brake") { if (el >= p.brake) { st.phase = "align"; st.tPh = t; } else { run = true; U = 0; } }
+          if (st.phase === "align") {
+            // V in, W out at OpenLCurr through two phases (2 Rm), ramped at OpLCurrRt; IPD: a quarter second
+            const tA = p.ipd ? 6 / p.ipdClk : p.align;
+            th = Math.PI; U = Math.min(2 * p.iol * p.rm, p.olRate * vcc * el); run = true;
+            if (el >= tA) { st.phase = "open"; st.tPh = t; st.fol = 0; st.th = Math.PI; }
+          }
+          if (st.phase === "open") {
+            const e2 = t - st.tPh; st.fol = Math.min(Math.max(p.thr, 0.1), p.a1 * e2 + 0.5 * p.a2 * e2 * e2);
+            th = st.th + 2 * Math.PI * st.fol * dt; U = Math.min(S3 * p.iol * p.rm + p.kt * st.fol, vcc, 2 * p.iol * p.rm + p.olRate * vcc * e2); run = true;
+            if (st.fol >= p.thr && !p.olOnly) {
+              // the hand-off: no back-EMF to be found means a rotor that did not follow (Lock4)
+              if (st.e < 0.3 * p.kt * st.fol) lock(4, t, "the rotor did not follow the open-loop start (open-loop stuck lock): more OpenLCurr, slower StAccel, or a lighter load");
+              else { st.phase = "closed"; st.tPh = t; st.f = st.fol; st.handT = t; }
+            }
+            if (st.phase === "open") st.U = U;
+          }
+          if (st.phase === "closed") {
+            run = true;
+            st.f = st.fe;
+            // (mode 1: the advance shrinks with the voltage over the back-EMF, so it is none unloaded)
+            const tadv = p.advMd ? p.tadv * Math.max(0, st.U - p.kt * Math.abs(st.f)) / Math.max(st.U, 1e-3) : p.tadv;
+            th = st.thd + 2 * Math.PI * st.f * tadv;
+            // the amplitude: the command, ramped, under the acceleration current limit, over the back-EMF (AVS)
+            const bemf = p.kt * Math.abs(st.f);
+            let want = cmd * vcc;
+            if (p.swi > 0) want = Math.min(want, S3 * p.swi * p.rm + bemf);
+            if (p.avs) want = Math.max(want, Math.min(bemf, vcc));
+            const rise = p.clRate * vcc * dt;
+            U = want > st.U ? Math.min(want, st.U + rise) : want; U = Math.min(U, vcc);
+            // lock detects: abnormal speed (Kt × speed over the drive for 0.3 s), closed-loop stuck (the speed fell
+            // under half the hand-off), no motor (under 140 mA after the hand-off)
+            if (bemf > U * 1.05 + 0.2) { if (st.overT === null) st.overT = t; else if (t - st.overT > 0.3) lock(1, t, "abnormal speed (the back-EMF Kt × speed over the drive): the motor is out of step"); } else st.overT = null;
+            if (Math.abs(st.f) < p.thr / 2) { if (st.slowT === null) st.slowT = t; else if (t - st.slowT > 0.1) lock(5, t, "the motor stopped in closed loop (closed-loop stuck lock): a locked rotor"); } else st.slowT = null;
+            if (st.handT !== null && t - st.handT > 0.05) { if (st.ipk < 0.14) lock(3, t, "no motor: under 140 mA in its phases after the hand-off"); st.handT = null; }
+          }
+          // lock detection current limit (Lock0) and the phase-to-phase overcurrent (3–4 A: off while it lasts)
+          if (run && st.phase !== "lock") {
+            if (ipk > p.hwi) lock(0, t, `a phase took ${ipk.toFixed(2)} A, over the lock detection current limit HWiLimitThr (${p.hwi.toFixed(1)} A)`);
+            if (ipk > 3.5) { st.status |= 0x20; st.ocT = t; }
+          }
+          if (st.ocT !== null && t - st.ocT < 1e-3) run = false; else st.ocT = null;
+          if (st.phase === "lock") { run = false; st.why = st.why || "locked"; }
+          else if (run) st.why = "";
+        }
+        st.th = th; st.U = run ? U : 0;
+        // (the drive moves in steps of 6° and of 1 % of VCC: the circuit is solved again at each, not at every look)
+        const QA = Math.PI / 30, thq = Math.round(th / QA) * QA, Uq = Math.round(U / Math.max(0.05, 0.01 * vcc)) * Math.max(0.05, 0.01 * vcc);
+        const vv = run ? volts(thq, Math.min(Uq, vcc)) : [0, 0, 0];
+        // FG: low for half of each electrical cycle (FGcycle divides it); high while locked or (FGOLsel) in open loop
+        const cyc = th / (2 * Math.PI), div = [1, 1.5, 2, 3][p.fgcyc];
+        let fg = 1;
+        // (with a little hysteresis: the estimated angle wanders a few degrees)
+        const half = x => (((Math.floor(x) % 2) + 2) % 2 ? 0 : 1);
+        if (run && (st.phase === "closed" || (st.phase === "open" && p.fgol === 0))) { const a = half(cyc / div * 2 - 0.04), b = half(cyc / div * 2 + 0.04); fg = a === b ? a : K.fg; }
+        // the regulators: VREG (5 V or 3.3 V), V3P3 under it, V1P8; VCP at VCC + 5 V
+        const on = !st.uvlo, vr = on ? Math.min(p.vreg, Math.max(0, vcc - 0.6)) : 0, v33 = on ? Math.min(3.3, Math.max(0, vr - 0.1)) : 0, v18 = on ? Math.min(1.78, v33) : 0;
+        // what VCC gives: the motor's power through the switches, the regulator's load, its own current
+        const pm = run ? OUT.reduce((s, k, j) => s + Math.max(0, v(k) * st.i[j]) + st.i[j] * st.i[j] * RDS, 0) : 0;
+        const ireg = has("VREG") ? Math.max(0, (vr - v("VREG")) * 2) : 0, preg = opt.linear ? ireg * vcc : ireg * vr / 0.85;
+        const g = vcc > 1 ? (pm + preg + vcc * (st.stby ? (opt.linear ? 9e-3 : 3e-3) : opt.linear ? 11e-3 : 3.5e-3)) / (vcc * vcc) : 0;
+        let ch = false;
+        vv.forEach((x, j) => { if (Math.abs(x - K.v[j]) > 1e-6) { K.v[j] = x; ch = true; } });
+        if (run !== K.on) { K.on = run; ch = true; }
+        if (fg !== K.fg) { K.fg = fg; ch = true; st.fgEdges++; }
+        [["vreg", vr], ["v33", v33], ["v18", v18]].forEach(([k, x]) => { if (Math.abs(x - K[k]) > 1e-3) { K[k] = x; ch = true; } });
+        if (Math.abs(g - K.g) > 0.05 * K.g + 1e-6) { K.g = g; ch = true; }
+        if (ch) changed();
+        // the next look: every 6° of the drive's turn, and often through the timed stages
+        const fr = Math.abs(st.phase === "open" ? st.fol : st.f), toNext = fr > 0.5 ? (QA - Math.abs(th - thq + (th >= thq ? -QA / 2 : QA / 2)) + QA / 2) / (2 * Math.PI * fr) : 2e-3;
+        st.next = !run && st.phase !== "wait" && st.phase !== "lock" ? Infinity : st.phase === "lock" ? st.lockUntil : st.phase === "wait" ? (st.stby ? st.tPh + 0.7 : Infinity) : t + Math.max(1e-6, Math.min(2e-3, toNext));
+        if (st.phase === "wait" && cmd > 0 && st.stby) st.next = t + 5e-3;
+        if (vcc > 28.05 && !st.said.vcc) { st.said.vcc = true; warn(`VCC is ${vcc.toFixed(1)} V, over its 28 V rating (30 V absolute)`); }
+        if (st.tj > 125 && !st.said.tj) { st.said.tj = true; warn(`its junction would reach ${Math.round(st.tj)} °C (${st.pd.toFixed(2)} W at 36 °C/W): it shuts down at 150 °C`); }
+        if (opt.unwired && !st.said.w) { st.said.w = true; opt.unwired.forEach(w => warn(w)); }
+      };
+      d.wake = () => st.next;
+      d.stamps = () => {
+        const o = [], on = K.on && st.vcc > 0.1;
+        K.vs = on ? K.v.slice() : [0, 0, 0]; K.onS = on;
+        OUT.forEach((k, j) => {
+          if (!has(k)) return;
+          o.push(["g", k, "_gnd", on ? G : 1e-6]);
+          if (on && K.v[j] > 1e-4) o.push(["gm", k, "_gnd", "_vdd", "_gnd", K.v[j] / st.vcc * G]);
+        });
+        if (K.g > 0) o.push(["g", "_vdd", "_gnd", K.g]);
+        // the regulators from its 1 V reference node: VREG behind 0.5 Ω, V3P3 and V1P8 behind 1 Ω, VCP behind 1 kΩ over VCC
+        if (has("REF")) {
+          if (has("VREG")) o.push(["g", "VREG", "_gnd", 2], ["gm", "VREG", "_gnd", "REF", "_gnd", 2 * K.vreg]);
+          if (has("V3P3")) o.push(["g", "V3P3", "_gnd", 1], ["gm", "V3P3", "_gnd", "REF", "_gnd", K.v33]);
+          if (has("V1P8")) o.push(["g", "V1P8", "_gnd", 1], ["gm", "V1P8", "_gnd", "REF", "_gnd", K.v18]);
+          if (has("VCP") && K.vreg > 0) o.push(["g", "VCP", "_vdd", 1e-3], ["gm", "VCP", "_vdd", "REF", "_gnd", 5e-3]);
+        }
+        // FG: open drain, 5 mA at 0.3 V
+        if (has("FG")) o.push(["g", "FG", "_gnd", K.fg ? 1e-9 : 1 / 37]);
+        return o;
+      };
+      // I²C at 0x52: a register address, then data (the address steps on); reads from the address set
+      const rd = a => {
+        const f10 = Math.round(Math.abs(st.f) * 10), per = st.f ? Math.round(1 / Math.abs(st.f) / 10e-6) : 0xffff, kt = Math.round((st.f ? st.e / Math.abs(st.f) : 0) * 2 * 1442);
+        const cur = Math.round(1023 + Math.max(...st.i.map(Math.abs)) * 512 / 3);
+        switch (a) {
+          case 0x10: { const s = st.status; st.status &= ~0x20; return s; }
+          case 0x11: return (Math.min(0xffff, f10) >> 8) & 255; case 0x12: return Math.min(0xffff, f10) & 255;
+          case 0x13: return (Math.min(0xffff, per) >> 8) & 255; case 0x14: return Math.min(0xffff, per) & 255;
+          case 0x15: return (Math.min(0xffff, kt) >> 8) & 255; case 0x16: return Math.min(0xffff, kt) & 255;
+          case 0x17: return (Math.min(2047, cur) >> 8) & 7; case 0x18: return Math.min(2047, cur) & 255;
+          case 0x1a: return Math.min(255, Math.round(st.vcc * 256 / 30));
+          case 0x1b: return Math.min(255, Math.round(st.cmd * 255)); case 0x1c: return Math.min(255, Math.round(st.vcc ? st.U / st.vcc * 255 : 0));
+          case 0x1e: return st.fault & 0x3f;
+          default: return reg[a] || 0;
+        }
+      };
+      bus = i2c({
+        addr: () => 0x52,
+        start() {},
+        write(b, i, t) {
+          if (i === 0) { ptr = b & 0x3f; return; }
+          d.writes++;
+          const a = ptr; ptr = (ptr + 1) & 0x3f;
+          if (a === 0x00) { reg[0] = b; reg[1] = (reg[1] & 0x80) | spd8; }
+          // (SpdCtrl[8] waits in a buffer until SpdCtrl[7:0] is written)
+          else if (a === 0x01) { reg[1] = (b & 0x80) | (reg[1] & 1); spd8 = b & 1; }
+          else if (a === 0x02) { prog = b; reg[2] = b; }
+          else if (a === 0x03) {
+            reg[3] = b & 0xc0;
+            if (b & 0x20) { for (let k = 0; k < 12; k++) reg[0x20 + k] = eeprom[k]; p = P(); }
+            if (b & 0x10) {
+              if (prog !== 0xb6) warn("eeWrite was set without enProgKey = 0xB6 written to DevCtrl (0x02) just before: the EEPROM was not written");
+              else if (st.vcc < 22) warn(`the EEPROM was written with VCC at ${st.vcc.toFixed(1)} V: it wants 22 V or more for that`);
+              else { for (let k = 0; k < 12; k++) eeprom[k] = reg[0x20 + k]; }
+              prog = 0;
+            }
+          } else if (a >= 0x20 && a <= 0x2b) {
+            if (!(reg[3] & 0x40)) { warn(`a write to 0x${a.toString(16).toUpperCase()} without SIdata (bit 6 of EECtrl, 0x03) set: the register stays as it was`); return; }
+            reg[a] = b; p = P();
+          }
+          void t; changed();
+        },
+        read(i) { const a = ptr; ptr = (ptr + 1) & 0x3f; return rd(a); }
+      }, pullOf("SDA"));
+      d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
+        fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
+    }
+    const init = { MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

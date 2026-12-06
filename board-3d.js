@@ -1003,9 +1003,9 @@
       out.push(box(-3.05, -L / 2, 3.05, L / 2, 0.1, 1.1, C.black, to));
       if (!/-EP$/.test(name)) out.push(box(-1.8, -L / 2 + 1.5, 1.8, L / 2 - 1.5, 1.1, 1.13, C.metal, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 3.05), p.y - 0.12, Math.max(p.x, sg * 3.05), p.y + 0.12, 0, 0.12, C.lead, to)); });
-    } else if ((m = /^(SSOP-24|HTSSOP-16-EP|HSOP-8-EP|MPSO-30)$/.exec(name))) {
+    } else if ((m = /^(SSOP-24|HTSSOP-16-EP|HTSSOP-24-EP|HSOP-8-EP|MPSO-30)$/.exec(name))) {
       // the motor drivers' small-outline packages: body half-width, half-length and height (mm), gull-wing leads out to the pads
-      const [hw, hl, H] = { "SSOP-24": [2.8, 3.9, 1.5], "HTSSOP-16-EP": [2.2, 2.5, 1.1], "HSOP-8-EP": [1.95, 2.45, 1.6], "MPSO-30": [8.0, 8.6, 2.35] }[m[1]];
+      const [hw, hl, H] = { "SSOP-24": [2.8, 3.9, 1.5], "HTSSOP-16-EP": [2.2, 2.5, 1.1], "HTSSOP-24-EP": [2.2, 3.9, 1.1], "HSOP-8-EP": [1.95, 2.45, 1.6], "MPSO-30": [8.0, 8.6, 2.35] }[m[1]];
       const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
       out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });

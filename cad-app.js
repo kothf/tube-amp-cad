@@ -2032,7 +2032,7 @@
       if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
       return;
     }
-    if (c.type === "mdrv" && (c.rot & 3) === 0) {
+    if ((c.type === "mdrv" || c.type === "bldcdrv") && (c.rot & 3) === 0) {
       // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
       const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
       const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
@@ -3152,9 +3152,9 @@
     // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
     S.comps.forEach(c => {
       const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid"];
-      if (!own.includes(c.type) && c.type !== "motorpot" && c.type !== "l298n" && c.type !== "mdrv") return;
+      if (!own.includes(c.type) && c.type !== "motorpot" && c.type !== "l298n" && c.type !== "mdrv" && c.type !== "bldcdrv") return;
       const d = chipState(c); if (!d) return;
-      const name = `${c.label} (${own.includes(c.type) ? c.params.model || CadLib.LIB[c.type].defaults.model : c.type === "motorpot" ? "motorised pot" : c.type === "mdrv" ? c.params.model || "DRV8833" : "L298N"})`, f = d.final;
+      const name = `${c.label} (${own.includes(c.type) ? c.params.model || CadLib.LIB[c.type].defaults.model : c.type === "motorpot" ? "motorised pot" : c.type === "mdrv" ? c.params.model || "DRV8833" : c.type === "bldcdrv" ? c.params.model || "DRV10983" : "L298N"})`, f = d.final;
       if ((c.type === "l298n" || c.type === "mdrv") && f && f.why) issues.push(`${name}: ${f.why}.`);
       d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
@@ -4261,7 +4261,8 @@
           if (e.chip === "L298N") { lines.push(`* ${id}: an L298N bridge module. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open`); break; }
           if (e.chip === "MDRV") { lines.push(`* ${id}: a motor driver IC. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open and its inputs keep their pull-downs`); break; }
           if (e.chip === "STEPPER") { lines.push(`* ${id}: a stepper motor. Its coils stay as resistors; its rotor turns in Tube Amp CAD's own simulator only`); break; }
-          if (e.chip === "A4988" || e.chip === "DRV8825") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }
+          if (e.chip === "DRV10983") { lines.push(`* ${id}: a DRV10983 sensorless BLDC driver. It drives its motor in Tube Amp CAD's own simulator only: here its outputs are open and its pins keep their leaks`); break; }
+          if (e.chip === "A4988" || e.chip === "DRV8825" || e.chip === "TMC2208" || e.chip === "TMC2209") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }
           if (e.chip) { lines.push(`* ${id}: ${e.chip}. It runs in Tube Amp CAD's own simulator only (its bus, and what it then does to the circuit): here its pins keep only their leakage`); break; }
           lines.push(`* ${id}: a display module (${e.model}). Its controller runs in Tube Amp CAD's own simulator only: here its pull-ups, backlight and supply stay, its logic is left out`);
           break;
