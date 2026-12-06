@@ -8321,7 +8321,7 @@
       readout: (c, R) => {
         const m = darlOf(c), top = m.src ? "VS" : "COM", vt = R.vAcross(top, "GND");
         let h = vt === null ? "" : R.kv(m.src ? "Supply VS" : "COM", fmtEng(vt, "V", 3), vt > m.vmax ? "bad" : "");
-        let pd = 0, itot = 0, any = false, rows = "";
+        let pd = 0, any = false, rows = "";
         for (let i = 1; i <= m.n; i++) {
           const ip = R.pinCurrent("OUT" + i), vin = R.vAcross("IN" + i, "GND"), iin = R.pinCurrent("IN" + i);
           if (vin !== null && iin !== null) pd += Math.max(0, vin * iin);
@@ -8329,7 +8329,7 @@
           const io = m.src ? -ip : ip, v = m.src ? R.vAcross("VS", "OUT" + i) : R.vAcross("OUT" + i, "GND");
           if (v === null) continue;
           any = true;
-          if (io > 1e-3) { pd += io * v; itot += io; rows += R.kv(`OUT${i}`, `on · ${fmtEng(io, "A", 3)} · ${fmtEng(v, "V", 3)} ${m.src ? "dropped" : "left across it"}`, io > m.imax ? "bad" : ""); }
+          if (io > 1e-3) { pd += io * v; rows += R.kv(`OUT${i}`, `on · ${fmtEng(io, "A", 3)} · ${fmtEng(v, "V", 3)} ${m.src ? "dropped" : "left across it"}`, io > m.imax ? "bad" : ""); }
           else if (io < -1e-3) rows += R.kv(`OUT${i}`, `clamp diode carrying ${fmtEng(-io, "A", 2)}`);
           if (!m.src && v > m.vmax) rows += R.kv(`OUT${i}`, `${fmtEng(v, "V", 3)}: over ${m.vmax} V`, "bad");
         }
