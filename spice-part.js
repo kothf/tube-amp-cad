@@ -9,7 +9,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  let st = null, timer = 0, onDone = null, ownPins = null;
+  let st = null, timer = 0, onDone = null, ownPins = null, roles = null;
 
   function build() {
     const m = document.createElement("div"); m.className = "modal"; m.id = "sppart-modal"; m.hidden = true;
@@ -52,7 +52,7 @@
 
   function parse(keep) {
     const text = $("sppart-text").value;
-    st = { text, lib: null, items: [], f: null, keep: keep || null, own: ownPins };
+    st = { text, lib: null, items: [], f: null, keep: keep || null, own: ownPins, roles };
     $("sppart-sub").innerHTML = ""; $("sppart-pins").innerHTML = ""; $("sppart-count").textContent = ""; $("sppart-est").textContent = "";
     if (!text.trim()) { say("", ""); validate(); return; }
     try { st.lib = root.SpiceModel.parseLib(text); st.items = root.SpiceNet.list(st.lib); } catch (e) { say("warn", "⚠ " + esc(e.message)); validate(); return; }
@@ -108,7 +108,9 @@
     // a library part's pin for a pin of the model: the one of its name or number, else the next in order
     // (an op-amp's usual names too: inp is the pin drawn "+", vee the one drawn "V-", out the output that has no name)
     const ALIAS = { inp: ["+", "in+"], "in+": ["+", "inp"], inn: ["-", "in-", "−"], "in-": ["-", "inn", "−"], vcc: ["v+", "vdd", "vp"], vdd: ["v+", "vcc"], vp: ["v+", "vcc"], vee: ["v-", "vss", "vn", "v−"], vss: ["v-", "vee"], vn: ["v-", "vee"], out: ["output", "o", "~", ""], output: ["out", ""] };
-    const guess = (p, i) => { const n = p.toLowerCase(), named = o => String(o.name || "").toLowerCase(), q = own.find(o => named(o) === n) || own.find(o => String(o.id).toLowerCase() === n) || (ALIAS[n] && own.find(o => ALIAS[n].includes(named(o)))) || own[i]; return q ? q.id : ""; };
+    // what each pin of the model is, when Add part worked it out (an op-amp's +, -, V+, V-, OUT): tried before its name
+    const guess = (p, i) => { const r = st.roles && st.keep && String(st.keep.sub).toLowerCase() === f.name.toLowerCase() && st.roles[i]; if (r) { const q = find(r); if (q) return q; } return find(p, i); };
+    const find = (p, i) => { const n = p.toLowerCase(), named = o => String(o.name || "").toLowerCase(), q = own.find(o => named(o) === n) || own.find(o => String(o.id).toLowerCase() === n) || (ALIAS[n] && own.find(o => ALIAS[n].includes(named(o)))) || (i === undefined ? null : own[i]); return q ? q.id : ""; };
     f.pins.forEach((p, i) => {
       const row = document.createElement("label"); row.className = "spimp-pin";
       row.innerHTML = `<code title="Pin ${i + 1} of the model">${esc(p)}</code>`;
@@ -153,10 +155,11 @@
   function done() { if (!validate()) return; const r = result(), cb = onDone; close(); if (cb) cb(r); }
   function close() { $("sppart-modal").hidden = true; onDone = null; }
   /** Open for a part's params (its model, if it has one, is shown); cb(params to set) on "Use this model" */
-  // opts.pins: the pins of a library part ([{ id, name, unit }]): the model is set on them, the drawing stays; opts.note: a line of advice
+  // opts.pins: the pins of a library part ([{ id, name, unit }]): the model is set on them, the drawing stays; opts.note: a line of advice;
+  // opts.roles: what each pin of the model is (["+", "-", "V+", "V-", "OUT"]), matched to the part's pin names before the model's own
   function open(params, cb, opts) {
     if (!$("sppart-modal")) build();
-    onDone = cb; ownPins = opts && opts.pins ? opts.pins : null;
+    onDone = cb; ownPins = opts && opts.pins ? opts.pins : null; roles = opts && opts.roles ? opts.roles : null;
     $("sppart-note").textContent = (opts && opts.note) || "";
     $("sppart-text").value = (params && params.text) || "";
     // over whatever dialog asked for it (the parts library's)

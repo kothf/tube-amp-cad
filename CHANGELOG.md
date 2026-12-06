@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.351.0] - 2026-12-06
+
+UX pass on adding a part, from the field test's review.
+
+### Added
+- **Edit ▾ → Add part by number…** with **Shift+A** over the sheet, and **Add part by number…** on the start screen: the dialog was only reachable from the parts panel. (Chrome keeps Ctrl+Shift+A for its tab search, so the key is Shift+A.)
+- **Open the datasheet ↗** beside the pin order (and beside a box's pads, or under the name of a part with no pin order to choose): the maker's PDF when your DigiKey key gave its address, else DigiKey's search for the number.
+- **Find NE5532's model online…** for a part of your library that has no SPICE model: the name is looked up as Add part… does, you pick the model, and Model… opens with its pins already given to the part's pins of the same role (an op-amp's +, −, V+, V−, output; a transistor's C, B, E).
+
+### Changed
+- A **spinner** turns beside the message while a number is looked up and its model downloaded, and Find is greyed out until the answer comes; typing another number makes Find ready for it at once.
+- The dialog is shorter: the intro is one line with **How it works** to unfold, and the junction line is folded under **Thermal data**.
+- Placing a **part of several units** from the library (Place on the sheet, or the part in the panel) puts all its units on the pointer, stacked, under one designator (DA1.1, DA1.2, DA1.3), as Add part… already did; before only unit 1 came.
+
 ## [3.350.0] - 2026-12-06
 
 Field test of adding a new part (Add part… with 56 real part numbers and live downloads, the parts library with KiCad 10's own files, both languages, keyboard, offline, narrow windows) and what it found.

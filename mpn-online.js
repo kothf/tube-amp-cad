@@ -54,7 +54,9 @@
     const pick = re => { const k = Object.keys(par).find(n => re.test(n)); return k ? par[k] : ""; };
     return { source: "DigiKey", maker: (p.Manufacturer && p.Manufacturer.Name) || "", series: p.Series && p.Series.Name && p.Series.Name !== "-" ? p.Series.Name : "", mpn: p.ManufacturerProductNumber || "",
       pkg: pick(/^Package \/ Case$/i), device: pick(/^Supplier Device Package$/i), size: pick(/^Size \/ Dimension$/i), height: pick(/^Height/i), lead: pick(/^Lead Spacing$/i),
-      mount: pick(/^Mounting Type$/i), power: pick(/^Power \(Watts\)$|^Power$/i), pmax: pick(/^Power - Max$|^Power Dissipation \(Max\)$|^Power - Rated$/i), rth: pick(/^Thermal Resistance/i), voltage: pick(/^Voltage - Rated$|^Voltage Rating/i), capacitance: pick(/^Capacitance$/i), temp: pick(/^Operating Temperature$/i), life: pick(/^Lifetime @ Temp/i) };
+      mount: pick(/^Mounting Type$/i), power: pick(/^Power \(Watts\)$|^Power$/i), pmax: pick(/^Power - Max$|^Power Dissipation \(Max\)$|^Power - Rated$/i), rth: pick(/^Thermal Resistance/i), voltage: pick(/^Voltage - Rated$|^Voltage Rating/i), capacitance: pick(/^Capacitance$/i), temp: pick(/^Operating Temperature$/i), life: pick(/^Lifetime @ Temp/i),
+      // the maker's datasheet (DigiKey sometimes writes it without the scheme: //www.ti.com/…)
+      datasheet: /^(https?:)?\/\//i.test(p.DatasheetUrl || "") ? String(p.DatasheetUrl).replace(/^\/\//, "https://") : "" };
   }
   /** DigiKey's prices for the product: the packaging sold in the smallest amounts (cut tape, bulk,
       tube; not full reels, nor Digi-Reel with its reeling fee), its price breaks [[qty, unit price]],

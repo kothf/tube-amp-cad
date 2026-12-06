@@ -1336,7 +1336,7 @@
   // toolbar and menu buttons bound to them and the help's Keyboard list all come from it.
   // A new command with a key and a help text shows up in the help by itself.
   const cmds = UiKit.commands();
-  const ICONS = Object.fromEntries(["netlabel", "rotate", "mirror", "delete", "duplicate", "undo", "redo", "copy", "paste", "select-all"].map(n => [n, Icons.svg(n)]));
+  const ICONS = Object.fromEntries(["netlabel", "rotate", "mirror", "delete", "duplicate", "undo", "redo", "copy", "paste", "select-all", "chip"].map(n => [n, Icons.svg(n)]));
   const helpModal = () => document.getElementById("help-modal");
   const toggleHelp = () => { const m = helpModal(); m.hidden = !m.hidden; };
   const zoomBy = k => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, k);
@@ -1416,6 +1416,7 @@
     .add({ id: "sheet-make", label: "Make sheet from selection…", title: "The selected stage moves to a sheet of its own; a sheet symbol takes its place, with a pin wherever a wire crossed its edge. Place more instances of it (a second channel) from Blocks…", when: () => S.sel.comps.size > 0, run: () => blocks.openDialog("sheet") })
     .add({ id: "sheet-open", label: "Open sheet", title: "Step into this sheet symbol's sheet (double-click does too)", when: () => { const c = S.comps.find(k => S.sel.comps.has(k.id)); return !!c && c.type === "sheetsym"; }, run: () => hier.enter(S.comps.find(k => S.sel.comps.has(k.id))) })
     .add({ id: "sheet-up", label: "Up to the sheet above", keys: ["Alt+Backspace"], prevent: true, title: "Back to the sheet holding this sheet's symbol", when: () => !!(currentSheet() || {}).sheetOf, run: () => hier.leave(), help: "from a hierarchical sheet up to the sheet above" })
+    .add({ id: "add-part", label: "Add part by number…", icon: ICONS.chip, keys: ["Shift+A"], prevent: true, title: "Type a maker's part number (OPA2134, IRF540N, 2N3819): its SPICE model is found online, its pins matched and it is placed with a symbol and package", run: () => addPart.open(), help: "add a part by its maker's part number (model found online)" })
     .add({ id: "settings", label: "Settings…", title: "Part animations on or off", run: () => CadSettings.openDialog() })
     .add({ id: "renumber", menuId: "menu-renumber", label: "Renumber designations", title: "Letter code (R, C, L, T, VL …) and number for every part, in reading order", run: () => renumber() })
     // settings without a key: View menu ticks and the toolbar's switches
@@ -2359,6 +2360,7 @@
     setTimeout(() => { const el = document.querySelector("#inspector input[data-key='name']"); if (el) { el.focus(); el.select(); } }, 0);
   }
   function startPlacing(type, params, el, more) {
+    if (!more && type === "part") more = otherUnits(params);
     S.placing = { type, params: params || {}, rot: 0 };
     if (more && more.length) S.placing.more = more;
     S.wiring = null;
@@ -2366,6 +2368,19 @@
     if (el) el.classList.add("active");
     setTool("select");
     canvas.focus();
+  }
+
+  // a library part of several units (a dual op-amp: A, B and the supply pins) is placed whole, under one
+  // designator: its other units stacked below the first, as they would be drawn by hand
+  function otherUnits(params) {
+    if (!params || !params.lib || !(params.units > 1) || (params.unit || 1) !== 1) return null;
+    const box = u => LIB.part.bbox({ type: "part", params: Object.assign({}, params, { unit: u }) }), snap = v => Math.ceil(v / (2 * GRID)) * 2 * GRID;
+    const more = []; let y = 0, prev = box(1);
+    for (let u = 2; u <= params.units; u++) {
+      const b = box(u); y += snap(prev[3] - b[1] + 2 * GRID); prev = b;
+      more.push({ params: Object.assign({}, params, { unit: u }), dx: 0, dy: y });
+    }
+    return more;
   }
 
   // ---------------------------------------------------------------------------
@@ -2400,6 +2415,7 @@
   let palette = null;
   // the user's own parts (cad-library.js): kept in this browser, listed in the panel as My library
   const library = CadLibrary({ thumb: (...a) => partThumb(...a), setStatus: (...a) => setStatus(...a), changed: () => { if (palette) palette.rebuild(); updateInspector(); }, place: params => startPlacing("part", params),
+    findModel: (name, cb) => addPart.open(name, { forModel: cb }),
     sheet: { placed: id => { const all = S.comps.filter(c => c.type === "part" && c.params.lib === id); return { n: all.length, old: all.filter(c => (library.differs(c.params) || []).length).length }; }, update: id => updateFromLibrary(S.comps.filter(c => c.type === "part" && c.params.lib === id)) } });
   // Add part…: a part by its maker's number, its model found and downloaded (cad-addpart.js)
   const addPart = CadAddPart({ thumb: (...a) => partThumb(...a), setStatus: (...a) => setStatus(...a), library, index: "spice-index.json" + VERSION,
@@ -4269,7 +4285,7 @@
       template: w => `${w[0]}px 1fr ${w[1]}px` });
 
     buildPalette();
-    cmds.menuItems(document.querySelector("#edit-menu .menu-list"), ["undo", "redo", null, "rotate", "mirror", "duplicate", "delete", null, "copy", "paste", "select-all", null, "block-make", "block-update", "blocks", null, "sheet-make", "sheet-up", null, "renumber"]);
+    cmds.menuItems(document.querySelector("#edit-menu .menu-list"), ["undo", "redo", null, "rotate", "mirror", "duplicate", "delete", null, "copy", "paste", "select-all", null, "block-make", "block-update", "blocks", null, "sheet-make", "sheet-up", null, "add-part", "renumber"]);
     blocks.init();
     // the version under the name: "?v=3.72.0" is stamped by npm run package, the source says "dev"
     const ver = (VERSION.match(/[?&]v=([^&]+)/) || [])[1];
@@ -4297,6 +4313,7 @@
     bind("btn-start-close", closeStart);
     bind("btn-start-new", () => { closeStart(); openSheetDialog("new"); });
     bind("btn-start-open", () => { closeStart(); openDialog(); });
+    bind("btn-start-addpart", () => { closeStart(); addPart.open(); });
     document.getElementById("start-show").addEventListener("change", e => { try { localStorage.setItem(START_KEY, e.target.checked ? "1" : "0"); } catch (err) { /* private mode */ } });
     document.getElementById("file-input").addEventListener("change", e => { const fl = [...e.target.files]; if (fl.some(f => isKicadFile(f.name))) openKicad(fl); else if (fl.some(f => isLtspiceFile(f.name))) openLtspice(fl); else if (fl[0]) openFile(fl[0]); e.target.value = ""; });
     bind("btn-save", saveFile);

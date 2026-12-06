@@ -13,7 +13,7 @@
   const esc = t => String(t === undefined || t === null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
   function CadLibrary(o) {
-    // o: { thumb(type, params, w, h, big), setStatus(kind, text), changed() (the panel is drawn again), place(params) }
+    // o: { thumb(type, params, w, h, big), setStatus(kind, text), changed() (the panel is drawn again), place(params), findModel(name, cb(model)) (Add part… looking up only the model) }
     //      sheet: { placed(id) → { n, old } (how many of the part are on the sheet, how many differ from the library), update(id) → n }
     const P = root.PartLib;
     let lib = P.empty(), dbp = null, sel = null, offer = null, find = "";
@@ -244,7 +244,7 @@
             <span title="The letters of its designator on the sheet: DA1, VT3, X2">Designator</span><input type="text" id="plib-prefix" maxlength="4" value="${esc(p.prefix)}">
             <span>Description</span><input type="text" id="plib-desc" value="${esc(p.desc)}">
             <span title="The pads on the board. A pin goes to the pad of its number.">Footprint</span><div class="plib-fprow"><select id="plib-fp"><option value="">None: a row of pads on the board</option>${fits.length ? `<optgroup label="Fit this part">${fits.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</optgroup>` : ""}${others.length ? `<optgroup label="Other footprints">${others.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</optgroup>` : ""}</select><button class="btn" id="plib-fpedit" title="Change this footprint: pads, holes, silkscreen. Every part that uses it follows."${fp ? "" : " disabled"}>Edit…</button><button class="btn" id="plib-fpnew" title="Draw a footprint for this part: a usual package from a few numbers, or pad by pad">Draw…</button></div>
-            <span title="How the part is simulated">SPICE model</span><div class="plib-model"><span>${p.spice ? esc(p.spice.sub) + (um && p.units.length > 1 ? (um.pack ? ": one model for the whole package" : `: one for each of units ${Object.keys(um.maps).map(k => String.fromCharCode(64 + +k)).join(", ")}`) : "") : "none: left out of the simulation"}</span><button class="btn" id="plib-model">Model…</button>${p.spice ? `<button class="btn" id="plib-nomodel">Remove</button>` : ""}</div>
+            <span title="How the part is simulated">SPICE model</span><div class="plib-model"><span>${p.spice ? esc(p.spice.sub) + (um && p.units.length > 1 ? (um.pack ? ": one model for the whole package" : `: one for each of units ${Object.keys(um.maps).map(k => String.fromCharCode(64 + +k)).join(", ")}`) : "") : "none: left out of the simulation"}</span><button class="btn" id="plib-model">Model…</button>${p.spice ? `<button class="btn" id="plib-nomodel">Remove</button>` : o.findModel ? `<button class="btn" id="plib-findmodel" title="Look ${esc(p.name)} up in the public KiCad SPICE library, as Add part… does, and give the model's pins to this part's pins">Find ${esc(p.name)}'s model online…</button>` : ""}</div>
           </div>
           <p class="insp-help">${pins} pin${pins === 1 ? "" : "s"}${p.units.length > 1 ? ` in ${p.units.length} units` : ""}${p.src ? ` · from ${esc(p.src)}` : ""}${p.fpHint ? ` · KiCad names the footprint ${esc(p.fpHint)}` : p.filters ? ` · KiCad's footprints for it: ${esc(p.filters)}` : ""}</p>
           ${miss.length ? `<p class="plib-warn">⚠ The footprint has no pad ${miss.length === 1 ? "number" : "numbers"} ${esc(miss.slice(0, 12).join(", "))}${miss.length > 12 ? "…" : ""}: ${miss.length === 1 ? "that pin stays" : "those pins stay"} unconnected on the board.</p>` : ""}
@@ -261,9 +261,12 @@
       set("plib-desc", v => { p.desc = v; });
       set("plib-fp", v => { p.fp = v; });
       if ($("plib-clean")) $("plib-clean").onclick = () => { unused.forEach(k => delete lib.footprints[k]); changed(); render(); };
-      if ($("plib-model")) $("plib-model").onclick = () => root.SpicePart.open(p.spice ? { text: p.spice.text, sub: p.spice.sub, name: p.spice.sub, sym: "own", map: p.spice.map } : null,
+      // the Model… dialog over this part's pins, with a model in it (its own, one found online) or empty to paste one
+      const model = (given, roles) => root.SpicePart.open(given,
         r => { p.spice = { text: r.text, sub: r.sub, map: r.map }; changed(); render(); }, { pins: p.units.flatMap((u, k) => u.pins.map(q => ({ id: q.id, name: q.name || "", unit: many ? String.fromCharCode(65 + k) : "" }))),
-          note: many ? "A model of one amplifier: give its pins to unit A and the supply pins where they are; every unit drawn like A gets its own. A model of the whole package: give its pins to all the units." : "" });
+          note: many ? "A model of one amplifier: give its pins to unit A and the supply pins where they are; every unit drawn like A gets its own. A model of the whole package: give its pins to all the units." : "", roles });
+      if ($("plib-model")) $("plib-model").onclick = () => model(p.spice ? { text: p.spice.text, sub: p.spice.sub, name: p.spice.sub, sym: "own", map: p.spice.map } : null);
+      if ($("plib-findmodel")) $("plib-findmodel").onclick = () => o.findModel(p.name, m => model({ text: m.text, sub: m.sub, name: m.sub, sym: "own" }, m.roles));
       if ($("plib-nomodel")) $("plib-nomodel").onclick = () => { delete p.spice; changed(); render(); };
       if ($("plib-update")) $("plib-update").onclick = () => { const n = o.sheet.update(p.id); o.setStatus("ok", `${p.name}: ${n} part${n === 1 ? "" : "s"} on the sheet updated from the library.`); render(); };
       $("plib-draw").onclick = () => draw(p.id);
