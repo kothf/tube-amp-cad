@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.349.0] - 2026-12-06
+
+### Added
+- **Molex C-Grid III headers** (2.54 mm, dual row, shrouded, latched) in the Molex connector part: 6–68 pins, straight 90130-11nn or right-angle 90130-31nn, 3 A a pin, 350 V. Holes, housing length (A + 4.88), the 9.75 mm housing across the rows, the heights and the right-angle housing's place over its tails are from Molex's drawing SDA-90130 (rev CA6). Pins are numbered in pairs across the rows, like Milli-Grid.
+
 ## [3.348.0] - 2026-12-06
 
 ### Added
