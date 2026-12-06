@@ -405,9 +405,10 @@
   }
   // A Molex header (board-core.js molexFp): the natural or black nylon housing at its height, tinned square pins.
   // Vertical: the floor with a four-wall shroud round the pins (Mini-Fit, Micro-Fit, PicoBlade, SL) or the KK's
-  // single friction-lock wall at the back, the latch's ramp; right-angle: the solid rear and the open mouth at the
-  // front (+y), the pins bent down behind or under it (a dual row's second row the higher one in the mouth), or the
-  // KK's upright plate with its floor under the pins. Locating pegs into their holes.
+  // single friction-lock wall at the back (+y), the latch's ramp; right-angle: the solid rear and the open mouth at
+  // the front (+y), the pins bent down behind or under it (a dual row's second row the higher one in the mouth), the
+  // KK 254's upright plate with its floor under the pins, or the KK 396's wafer with its wall over them as a roof
+  // and the pins reaching past it. Locating pegs into their holes.
   function molexBody(fp, pads, out, to, t) {
     const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon;
     const s = Math.min(1.14, Math.max(0.4, X.p * 0.25)), q = s / 2, foot = -1.2 - t;
@@ -417,7 +418,7 @@
       if (X.wall === 4) {
         const w = Math.min(0.8, (by2 - by1) / 6, (bx2 - bx1) / 6);
         out.push(holedPrism("z", rect(bx1, by1, bx2, by2), [inset(w)], X.base, H, col, to));
-      } else out.push(box(bx1, by1, bx2, by1 + 0.9, X.base, H, col, to));
+      } else out.push(box(bx1, by2 - 0.9, bx2, by2, X.base, H, col, to)); // the KK's friction-lock wall, at the rear (+y)
       if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, col, to)); }
       pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, C.metal, to)));
     } else {
@@ -426,15 +427,18 @@
         const w = Math.min(0.8, H / 6, (bx2 - bx1) / 6);
         out.push(box(bx1, by1, bx2, front - D, 0, H, col, to));
         out.push(holedPrism("y", rect(bx1, 0, bx2, H), [rect(bx1 + w, w, bx2 - w, H - w)], front - D, front, col, to));
+      } else if (X.roof) {
+        // the KK 396: the wafer the pins go through, the friction-lock wall over them as a roof to the front
+        out.push(box(bx1, by1, bx2, by1 + X.roof, 0, H, col, to), box(bx1, by1 + X.roof, bx2, front, H - Math.min(1.2, H / 6), H, col, to));
       } else {
-        // the KK: an upright plate round the pins' bend, a floor (the friction-lock wall) under them to the front
+        // the KK 254: an upright plate round the pins' bend, a floor (the friction-lock wall) under them to the front
         const plate = X.plate !== undefined ? X.plate - by1 : by1 < 0 ? Math.min(-2 * by1, (by2 - by1) / 2) : 3;
         out.push(box(bx1, by1, bx2, by1 + plate, 0, H, col, to), box(bx1, by1 + plate, bx2, front, 0, Math.min(1, H / 5), col, to));
       }
       // the rows: one at mid-height, two a pitch apart (the row further back the higher)
       const ys = [...new Set(pads.map(p => p.y))].sort((a, b) => b - a);
       pads.forEach(p => {
-        const r = ys.indexOf(p.y), z = ys.length > 1 ? H / 2 + (r - (ys.length - 1) / 2) * X.p : H / 2, tip = front - 0.8;
+        const zc = X.pinZ || H / 2, r = ys.indexOf(p.y), z = ys.length > 1 ? zc + (r - (ys.length - 1) / 2) * X.p : zc, tip = X.tip !== undefined ? X.tip : front - 0.8;
         out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, z + q, C.metal, to), box(p.x - q, Math.min(p.y, tip), p.x + q, Math.max(p.y, tip), z - q, z + q, C.metal, to));
       });
     }

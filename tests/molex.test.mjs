@@ -68,7 +68,7 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
     } else f.pads.forEach(p => assert.equal(p.y, 0));
     // every pad inside the courtyard, rings at least as KiCad's
     f.pads.forEach(p => { assert.ok(p.x - p.w / 2 >= f.box[0] && p.x + p.w / 2 <= f.box[2], what + " pad in courtyard"); });
-    if (mount === "ra") near(f.box[3], f.molex.body[3], 1e-9, what + ": no courtyard past the mouth");
+    if (mount === "ra") near(f.box[3], Math.max(f.molex.body[3], f.molex.tip ?? -Infinity), 1e-9, what + ": no courtyard past the mouth (or the pins' tips)");
   }
   // KiCad's numbers: pads and drills
   const pd = (fam, mount, n) => { const p = fpOf(fam, mount, n).pads[1]; return [p.w, p.h, p.drill]; };
@@ -79,13 +79,14 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   assert.deepEqual(pd("picoblade", "ra", 4), [0.8, 1.3, 0.5]);
   assert.deepEqual(pd("sl", "v", 4), [1.74, 1.74, 1.09]);
   // the pegs: Mini-Fit right-angle Ø 3 under the middle up to two columns, else under the end columns, 7.3 mm in
-  // front of the pins; Micro-Fit right-angle one in the middle up to three columns, else 2.16 mm in from the ends;
+  // front of the pins; Micro-Fit right-angle one in the middle up to three columns, else 2.15 mm in from the ends
+  // (SD-43045-001 p. 1);
   // Micro-Fit vertical Ø 1.02 mm, 3 mm outside the end columns, 3.94 mm behind row 1
   const holes = (fam, mount, n) => fpOf(fam, mount, n).holes;
   assert.deepEqual(holes("minifit", "ra", 4), [{ x: 0, y: 7.3, d: 3 }]);
   assert.deepEqual(holes("minifit", "ra", 8).map(h => h.x), [6.3, -6.3]);
   assert.deepEqual(holes("microfit", "ra", 6), [{ x: 0, y: 4.32, d: 3 }]);
-  assert.deepEqual(holes("microfit", "ra", 10).map(h => h.x), [3.84, -3.86]);
+  assert.deepEqual(holes("microfit", "ra", 10).map(h => h.x), [3.85, -3.85]);
   assert.deepEqual(holes("microfit", "v", 4), [{ x: -4.5, y: 3.94, d: 1.02 }, { x: 4.5, y: 3.94, d: 1.02 }]);
   assert.deepEqual(holes("kk254", "v", 4), []);
   // the right-angle housings lie at the front, the second row of tails behind the first
@@ -104,7 +105,26 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   const kk = fpOf("kk254", "ra", 4), sl = fpOf("sl", "ra", 4);
   assert.deepEqual(pd("kk254", "ra", 4), [1.8, 1.8, 1.19]); assert.deepEqual(pd("sl", "ra", 4), [1.75, 1.75, 1.09]);
   near(kk.molex.body[1], -3.68, 1e-9, "KK 254 RA behind"); near(kk.molex.body[3], 7.75, 1e-9, "KK 254 RA in front"); near(w(kk), 4 * 2.54, 1e-9, "KK 254 RA width"); near(kk.zHeight, 6.5, 1e-9, "KK 254 RA height");
-  near(sl.molex.body[1], -2.29, 1e-9, "SL RA behind"); near(sl.molex.body[3], 11.3, 1e-9, "SL RA in front"); near(w(sl), 5 * 2.54, 1e-9, "SL RA width (N + 1) · 2.54"); near(sl.zHeight, 6.99, 1e-9, "SL RA height");
+  // SL (SDA-70553 rev M p. 1): 13.21 mm in front of the tails, 0.38 behind; the width B − A + 2 × 1.02 walls
+  // (2.545 past the end pins, 2.415 for 2 pins); the pin row 2.54 above the board
+  near(sl.molex.body[1], -0.38, 1e-9, "SL RA behind"); near(sl.molex.body[3], 13.21, 1e-9, "SL RA in front"); near(w(sl), 3 * 2.54 + 2 * 2.545, 1e-9, "SL RA width"); near(sl.zHeight, 6.99, 1e-9, "SL RA height");
+  near(w(fpOf("sl", "ra", 2)), 2.54 + 2 * 2.415, 1e-9, "SL RA 2-pin width");
+  near(sl.molex.pinZ, 2.54, 1e-9, "SL RA pin row height");
+  // SL vertical (SDA-70543 p. 1): the same width, 5.08 deep, 11.81 high, base 2.92
+  const slv = fpOf("sl", "v", 4);
+  near(w(slv), 3 * 2.54 + 2 * 2.545, 1e-9, "SL V width"); near(slv.molex.body[3] - slv.molex.body[1], 5.08, 1e-9, "SL V depth");
+  near(slv.zHeight, 11.81, 1e-9, "SL V height"); near(slv.molex.base, 2.92, 1e-9, "SL V base");
+  // KK 396 vertical (SDA-41791 p. 1, 14): 5.11 in front, 4.90 behind (the friction wall), base 3.30, pins
+  // 11.43 above it; right-angle (SDA-41792 p. 1–2): the wafer 5.41 in front of the tails, the housing to 16.74,
+  // 10.01 high, the pins 5.11 over the board reaching 20.14
+  const k3v = fpOf("kk396", "v", 4), k3r = fpOf("kk396", "ra", 4);
+  near(k3v.molex.body[1], -5.11, 1e-9, "KK 396 V front"); near(k3v.molex.body[3], 4.9, 1e-9, "KK 396 V rear"); near(k3v.molex.base, 3.3, 1e-9, "KK 396 V base");
+  near(k3v.molex.pinTop, 14.73, 1e-9, "KK 396 V pins"); near(k3v.zHeight, 14.73, 1e-9, "KK 396 V height (its pins)");
+  near(k3r.molex.body[1], 5.41, 1e-9, "KK 396 RA wafer"); near(k3r.molex.body[3], 16.74, 1e-9, "KK 396 RA front"); near(k3r.zHeight, 10.01, 1e-9, "KK 396 RA height");
+  near(k3r.molex.tip, 20.14, 1e-9, "KK 396 RA pin tips"); near(k3r.box[3], 20.14, 1e-9, "KK 396 RA courtyard to the tips");
+  // Micro-Fit vertical (SD-43045-005 p. 1): 2.47 behind row 1; PicoBlade right-angle (530480001-SD p. 1): 5.5 deep
+  near(fpOf("microfit", "v", 4).molex.body[1], -2.47, 1e-9, "Micro-Fit V rear");
+  const pb = fpOf("picoblade", "ra", 4); near(pb.molex.body[1], -1.05, 1e-9, "PicoBlade RA rear"); near(pb.molex.body[3] - pb.molex.body[1], 5.5, 1e-9, "PicoBlade RA depth");
 });
 
 test("board: every family, mount and pin count, pins on their own pads, a 3D body in the courtyard, no rule broken by the pattern", () => {
@@ -130,7 +150,7 @@ test("board: every family, mount and pin count, pins on their own pads, a 3D bod
     assert.deepEqual(msgs, fam === "picoblade" ? ["XP1: drill 0.5 mm < 0.6 mm"] : [], what);
     // a right-angle one with its mouth flush with the board's edge is on the board
     if (mount === "ra") {
-      Object.values(board.parts).forEach(p => Object.assign(p, { y: board.outline.h - f.molex.body[3] }));
+      Object.values(board.parts).forEach(p => Object.assign(p, { y: board.outline.h - f.box[3] }));
       const m2 = B.model(board, netlist), d2 = B.drc(board, m2, B.connectivity(board, m2.pads), B.hvNets(netlist.volts, board.rules.hvVolts), [], netlist);
       assert.deepEqual(d2.filter(d => d.kind === "edge").map(d => d.msg), [], what + " flush with the edge");
     }
@@ -147,6 +167,14 @@ test("3D: a shroud with its mouth, tinned pins, natural or black nylon; BOM: the
   const parts = [{ id: "a", type: "molex", label: "XP1", params: { family: "minifit", pins: 4, mount: "v" } }, { id: "b", type: "molex", label: "XP2", params: { family: "kk254", pins: 3, mount: "ra" } }];
   const rows = BOM.build(parts, {}), by = r => rows.find(x => x.refs === r), txt = JSON.stringify(rows);
   assert.equal(by("XP1").partno, "0039281043"); assert.equal(by("XP2").partno, "0022053031");
-  assert.ok(/0039281043/.test(txt) && /9 A, 600 V/.test(txt), "Mini-Fit: number and rating " + txt);
+  // Mini-Fit Jr. derated by pin count (catalogue K-18 p. 1, 16 AWG): 4 pins 8 A each
+  assert.ok(/0039281043/.test(txt) && /8 A, 600 V/.test(txt), "Mini-Fit: number and derated rating " + txt);
+  assert.deepEqual([2, 4, 6, 8, 10, 12, 24].map(n => L.molexAmps(M.minifit, n)), [9, 8, 8, 7, 7, 6, 6]);
+  assert.equal(L.molexAmps(M.kk254, 10), 4);
+  assert.ok(L.LIB.molex.info(comp("minifit", "ra", 12)).includes("6 A a pin with all 12 loaded"));
+  // the KK's friction-lock wall at the rear (+y) of a vertical one
+  const kv = B.footprint("MOLEX-KK254-V-4"), kvb = D3.partBodies({ id: "x", label: "XP1", fp: kv, place: { x: 0, y: 0, rot: 0, side: "F" } }, 1.6, {});
+  const tall = kvb.filter(s => s.color === D3.COLORS.nylon).flatMap(s => s.verts).filter(v => v[2] > 1.6 + kv.molex.base + 1);
+  assert.ok(tall.length && tall.every(v => -v[1] >= kv.molex.body[3] - 0.9 - 1e-6), "KK wall on the +y side");
   assert.ok(/0022053031/.test(txt) && /right-angle/.test(txt), "KK 254 right-angle " + txt);
 });

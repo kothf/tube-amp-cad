@@ -551,19 +551,38 @@
     return f;
   }
   // Molex wire-to-board headers (the part's family, pin count and mount: cad-components.js MOLEX), seen
-  // from above. The pads, the housing's outline and the pegs as KiCad's Connector_Molex footprints have
-  // them (made from Molex's drawings), the heights from DigiKey's figures for each series. The KK 254 and
-  // SL right-angle ones (7478, 70553), which KiCad has no footprint for, from Molex's sales drawings
-  // (SDA-7478, SDA-70553, as Andrey sent them): KK 254 Ø 1.8 mm pads, 1.19 mm holes, the housing 3.68 mm
-  // behind the pins to 7.75 mm in front (the pins' tips), 6.5 mm high; SL Ø 1.75 mm pads, 1.09 mm holes,
-  // the shroud 2.54 mm past the end pins, 2.29 mm behind to 11.3 mm in front, 6.99 mm high. Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
-  // row at +y (Molex numbers row by row: 1 … n/2, then n/2 + 1 … n).
+  // from above. Checked (2026-12) against Molex's own sales drawings, cited by document and page:
+  //   KK 254 vertical: SDAE-6410-N p. 1–2 (2.54·N wide, 5.8 mm deep, 11.7 mm high, base 3.18, pins to 10.67);
+  //     right-angle: SDA-7478 (Ø 1.8 mm pads, 1.19 mm holes, 3.68 mm behind to 7.75 mm in front, 6.5 mm high;
+  //     summary: tails 3.58 mm, 1.6 mm board).
+  //   Mini-Fit Jr. vertical: catalogue K-18 p. 1 (12.8 mm high, 9.6 mm deep, span + 5.4); right-angle: 55690002-SD
+  //     p. 2 (rows 5.5 mm, Ø 3 pegs 7.30 in front, 13.9 in front to 1.1 behind, 9.6 mm high).
+  //   Micro-Fit 3.0 vertical: SD-43045-005 rev G p. 1 (2.47 behind row 1, Ø 1.02 pegs 3 mm outside the end
+  //     columns 3.94 behind, 9.91 high); right-angle: SD-43045-001 rev H1 p. 1 (8.92 in front, 0.99 behind,
+  //     7.37 high, Ø 3 pegs 4.32 in front, 2.15 in from the end columns).
+  //   KK 396 vertical: SDA-41791 R2 p. 1 and table p. 14 (friction wall on the rear, 4.90 behind and 5.11 in
+  //     front of the pins, base 3.30 high, pins 11.43 above it); right-angle: SDA-41792 L1 p. 1–2 (the wafer
+  //     5.41 in front of the tails, 3.30 thick, the wall over the pins to 16.74, 10.01 high, the pins 5.11 above
+  //     the board, 11.43 past the wafer).
+  //   PicoBlade vertical: 530470000-SD rev B p. 1 (±1.5 past the end pins, 4.2 high, floor 1.18, pins 2.25
+  //     above it); right-angle: 530480001-SD rev B p. 1 (5.5 deep: 1.05 behind, 4.45 in front; 3.5 high).
+  //   SL vertical: SDA-70543 p. 1 (B − A + 2 × 1.02 mm walls: 2.545 mm past the end pins, 2.415 for 2 pins;
+  //     5.08 deep, 11.43 + 0.38 standoff high, base 2.92, pins to about 8.9); right-angle: SDA-70553 rev M p. 1
+  //     (Ø 1.75 pads, 1.09 holes, the shroud 13.21 in front of the tails to 0.38 behind, the same width, 6.99
+  //     high, the pin row 2.54 above the board).
+  // Pads, holes and pegs agree with KiCad's Connector_Molex footprints where KiCad has one. Each spec in
+  // KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second row at +y (Molex numbers row by
+  // row: 1 … n/2, then n/2 + 1 … n).
   //   pad [w, h] and dr (drill), body [x1, y1, x2, y2] past the first and last pin (x2 counted from the
-  //   last column), latch [width (0: the pins' span), y, depth]: the latch's ramp, centred, h the housing's height, wall:
-  //   1 (the KK's friction-lock wall on one side) or 4 (a shroud), plate (a right-angle KK: where its upright
-  //   plate ends in front of the pins, KiCad's frame turned), pinTop (vertical: the pins' tips),
-  //   pegs: the locating pegs' unplated holes, rot: the housing lies at −y in KiCad's frame (turned
-  //   half round here, so every right-angle one opens to the front, +y, as the XT ones do)
+  //   last column; a function of the pin count where the ends differ), latch [width (0: the pins' span), y,
+  //   depth]: the latch's ramp, centred, h the housing's height, wall: 1 (the KK's friction-lock wall, on the
+  //   +y side of a vertical one) or 4 (a shroud), plate (a right-angle KK 254: where its upright plate ends in
+  //   front of the pins, KiCad's frame turned), roof (a right-angle KK 396: the wafer's thickness, the wall over
+  //   the pins), pinTop (vertical: the pins' tips), pinZ (right-angle: the pins' height over the board), tip
+  //   (right-angle: how far in front of the tails the pins reach, where past the housing), pegs: the locating
+  //   pegs' unplated holes, rot: the housing lies at −y in KiCad's frame (turned half round here, so every
+  //   right-angle one opens to the front, +y, as the XT ones do)
+  const SL_END = n => (n === 2 ? 2.415 : 2.545);
   const MOLEX_FP = {
     KK254: { p: 2.54, black: false,
       V: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -2.92, 1.27, 2.88], h: 11.7, base: 3.18, pinTop: 10.67, wall: 1, title: "KK 254 vertical (6410)" },
@@ -572,25 +591,25 @@
       V: { pad: [2.7, 3.3], dr: 1.4, body: [-2.7, -2.25, 2.7, 7.35], latch: [3.4, 7.35, 1.4], h: 12.8, base: 2, pinTop: 10.5, wall: 4, title: "Mini-Fit Jr. vertical (5566)" },
       RA: { pad: [2.7, 3.7], dr: 1.8, body: [-2.7, -13.9, 2.7, -1.1], h: 9.6, wall: 4, rot: true, pegs: "mfj", title: "Mini-Fit Jr. right-angle (5569)" } },
     MICROFIT: { p: 3, rp: 3, black: true,
-      V: { pad: [1.5, 1.5], dr: 1.02, body: [-3.575, -1.97, 3.575, 4.9], latch: [1.4, 4.9, 1.4], h: 9.91, base: 2, pinTop: 8, wall: 4, pegs: "mf3v", title: "Micro-Fit 3.0 vertical (43045)" },
+      V: { pad: [1.5, 1.5], dr: 1.02, body: [-3.575, -2.47, 3.575, 4.9], latch: [1.4, 4.9, 1.4], h: 9.91, base: 2, pinTop: 8, wall: 4, pegs: "mf3v", title: "Micro-Fit 3.0 vertical (43045)" },
       RA: { pad: [1.5, 1.5], dr: 1.02, body: [-3.575, -8.92, 3.575, 0.99], h: 7.37, wall: 4, rot: true, pegs: "mf3r", title: "Micro-Fit 3.0 right-angle (43045)" } },
     KK396: { p: 3.96, black: false,
-      V: { pad: [3.16, 4.1], dr: 1.7, body: [-1.91, -5.11, 1.91, 3.895], h: 11.33, base: 3.2, pinTop: 10.3, wall: 1, title: "KK 396 vertical (41791)" },
-      RA: { pad: [3.16, 4.1], dr: 1.7, body: [-1.905, -8.71, 1.905, 2.4], h: 10, wall: 1, rot: true, title: "KK 396 right-angle (41792)" } },
+      V: { pad: [3.16, 4.1], dr: 1.7, body: [-1.905, -5.11, 1.905, 4.9], h: 11.33, base: 3.3, pinTop: 14.73, wall: 1, title: "KK 396 vertical (41791)" },
+      RA: { pad: [3.16, 4.1], dr: 1.7, body: [-1.905, -16.74, 1.905, -5.41], h: 10.01, wall: 1, roof: 3.3, pinZ: 5.11, tip: 20.14, rot: true, title: "KK 396 right-angle (41792)" } },
     PICOBLADE: { p: 1.25, black: false,
-      V: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -2.05, 1.5, 1.15], h: 4.2, base: 0.8, pinTop: 3.6, wall: 4, title: "PicoBlade vertical (53047)" },
-      RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -0.75, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
+      V: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -2.05, 1.5, 1.15], h: 4.2, base: 1.18, pinTop: 3.43, wall: 4, title: "PicoBlade vertical (53047)" },
+      RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -1.05, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
     SL: { p: 2.54, black: true,
-      V: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -2.55, 2.5, 2.55], latch: [0, 2.55, 1.5], h: 11.8, base: 2, pinTop: 10.5, wall: 4, title: "SL vertical (70543)" },
-      RA: { pad: [1.75, 1.75], dr: 1.09, body: [-2.54, -11.3, 2.54, 2.29], h: 6.99, wall: 4, rot: true, title: "SL right-angle (70553)" } }
+      V: { pad: [1.74, 1.74], dr: 1.09, body: n => [-SL_END(n), -2.54, SL_END(n), 2.54], latch: [0, 2.54, 1.5], h: 11.81, base: 2.92, pinTop: 8.9, wall: 4, title: "SL vertical (70543)" },
+      RA: { pad: [1.75, 1.75], dr: 1.09, body: n => [-SL_END(n), -13.21, SL_END(n), 0.38], h: 6.99, wall: 4, pinZ: 2.54, rot: true, title: "SL right-angle (70553)" } }
   };
-  // the pegs' holes by column count (KiCad's footprints): Mini-Fit Jr. right-angle Ø 3 mm, one under the middle
-  // of a 1- or 2-column housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the
-  // middle up to 3 columns, else 2.16 mm in from the first and last; Micro-Fit vertical Ø 1.02 mm, 3 mm outside
+  // the pegs' holes by column count: Mini-Fit Jr. right-angle Ø 3 mm, one under the middle of a 1- or 2-column
+  // housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the middle up to 3
+  // columns, else 2.15 mm in from the first and last (SD-43045-001 p. 1); Micro-Fit vertical Ø 1.02 mm, 3 mm outside
   const molexPegs = (kind, cols, p) => {
     const xl = (cols - 1) * p;
     if (kind === "mfj") return (cols <= 2 ? [xl / 2] : [0, xl]).map(x => ({ x, y: -7.3, d: 3 }));
-    if (kind === "mf3r") return (cols <= 3 ? [xl / 2] : [2.16, xl - 2.14]).map(x => ({ x, y: -4.32, d: 3 }));
+    if (kind === "mf3r") return (cols <= 3 ? [xl / 2] : [2.15, xl - 2.15]).map(x => ({ x, y: -4.32, d: 3 }));
     if (kind === "mf3v") return [-3, xl + 3].map(x => ({ x, y: 3.94, d: 1.02 }));
     return [];
   };
@@ -606,7 +625,7 @@
       const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * (F.rp || 0));
       pads.push({ ...pad(i + 1, x, y, S.pad[0], S.dr, i ? "circle" : "rect", String(i + 1)), h: S.pad[1], ...(ring ? { pitchRing: true } : {}) });
     }
-    const body = box(S.body[0], S.body[1], xl + S.body[2], S.body[3]);
+    const SB = typeof S.body === "function" ? S.body(n) : S.body, body = box(SB[0], SB[1], xl + SB[2], SB[3]);
     const lw = S.latch && (S.latch[0] || xl), latch = S.latch ? box(xl / 2 - lw / 2, S.latch[1], xl / 2 + lw / 2, S.latch[1] + S.latch[2]) : null;
     const holes = S.pegs ? molexPegs(S.pegs, cols, F.p).map(h => { const [x, y] = T(h.x, h.y); return { x, y, d: h.d }; }) : [];
     const silk = [{ t: "rect", x: body[0], y: body[1], w: body[2] - body[0], h: body[3] - body[1] }];
@@ -617,10 +636,12 @@
     lines.push({ t: "line", x1: ex + sx * 0.8, y1: p1.y - 0.5, x2: ex, y2: p1.y }, { t: "line", x1: ex, y1: p1.y, x2: ex + sx * 0.8, y2: p1.y + 0.5 });
     const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
     const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
-    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
-    f.zHeight = S.h;
-    // a right-angle one's mouth may sit flush with the board's edge: no courtyard margin beyond it
-    if (mount === "RA") f.box[3] = body[3];
+    const tip = S.tip ? T(0, -S.tip)[1] : undefined;
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, roof: S.roof, pinZ: S.pinZ, tip, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.zHeight = Math.max(S.h, mount === "RA" ? 0 : S.pinTop || 0);
+    // a right-angle one's mouth (or its pins, where they reach past it) may sit flush with the board's edge:
+    // no courtyard margin beyond it
+    if (mount === "RA") f.box[3] = Math.max(body[3], tip || -Infinity);
     return f;
   }
   // fuse holders: clips for 5 × 20 mm (Littelfuse 519, pins 5 mm apart, clips 20.6 mm) and 6.3 × 32 mm

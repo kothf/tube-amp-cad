@@ -242,7 +242,7 @@
     "header.ways": "Pins in the row.",
     "faston.size": "6.3 mm (0.250\") for mains and heater current, 4.8 mm (0.187\") for lighter wires.",
     "xt.model": "Series (XT30 20 A, XT60 35 A, XT90 45 A), male (M, pins) or female (F, sockets) and mounting: PW right-angle on the board, UPB vertical on the board, XT60 solder cups upright in the board, U / H on a lead. A male mates with a female of the same series. The footprint and 3D body follow it.",
-    "molex.family": "The Molex series: its pitch and the current a pin carries (Molex's maximum with the thickest wire). The lead's housing and crimp terminals must be of the same series.",
+    "molex.family": "The Molex series: its pitch and the current a pin carries (Molex's maximum with the thickest wire; a Mini-Fit Jr. is derated by its pin count in the BOM and info). The lead's housing and crimp terminals must be of the same series.",
     "molex.pins": "The pin counts this series is made with in this mount; a dual-row series counts both rows (Molex numbers row by row).",
     "molex.mount": "Vertical: the lead plugs in from above. Right-angle: it lies on the board with its mouth to the front, for the board's edge.",
     "capacitor.v": "The capacitor's voltage rating. Checks warns once the peak voltage across it passes 80 % of it. Left unset, the BOM picks one from the simulated peak.",
