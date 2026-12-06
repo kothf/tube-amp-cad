@@ -33,6 +33,7 @@
     // a brushed DC motor, also the one inside a motorised potentiometer (it reads the voltage its turning makes),
     // and the L298N bridge module (it reads its pins' voltages itself: its logic supply is one of them)
     MOTOR: { title: "MOTOR", use: "DC motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    MDRV: { title: "MDRV", use: "motor driver IC", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     // a brushless motor: its back-EMF and torque as stamps, its rotor's angle, its Hall sensors
     BLDC: { title: "BLDC", use: "brushless motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     // a small AC motor: its rotor as a conductance beside each winding's magnetising inductance
@@ -917,6 +918,206 @@
       };
     }
 
+    // ---- motor driver ICs (cad-components.js MOTOR_DRIVERS): DC motor bridges ----
+    // Each output is high (an upper transistor to the motor supply), low (a lower one to ground or to the bridge's sense
+    // pin) or open, as the maker's truth table has it for the inputs' levels; an open bridge's lower output is held near
+    // ground, as the diodes hold it while a motor runs on. The transistors are their on-resistances (and, for the old
+    // bipolar chips, their saturation knee). On top: the undervoltage lockout, the overcurrent trip or limit, the current
+    // regulation (a sense pin's 0.2 V, a DRV8871's ILIM resistor), the current-sense outputs, nFAULT and DIAG, sleep, and
+    // the junction temperature its losses would make. Not simulated: switching times, dead time, the charge pumps.
+    function mdrv() {
+      const fmtT = x => (x >= 1e-3 ? `${+(x * 1e3).toFixed(2)} ms` : `${Math.round(x * 1e6)} µs`);
+      const s = opt.s || {}, open = new Set(opt.open || []), RC = 100, IREF = 10e-6, lg = s.logic;
+      const HS = s.hs || { r: 0.3 }, LS = s.ls || { r: 0.3 }, vdh = HS.vd || 0, vdl = LS.vd || 0;
+      // the bridges: [inputs…, outputs…] by the truth table's kind
+      const LAYOUT = {
+        l293: [["EN12", "A1", "A2", "Y1", "Y2"], ["EN34", "A3", "A4", "Y3", "Y4"]],
+        l298: [["ENA", "IN1", "IN2", "OUT1", "OUT2"], ["ENB", "IN3", "IN4", "OUT3", "OUT4"]],
+        l6203: [["EN", "IN1", "IN2", "OUT1", "OUT2"]],
+        tb6612: [["AIN1", "AIN2", "PWMA", "AO1", "AO2"], ["BIN1", "BIN2", "PWMB", "BO1", "BO2"]],
+        in2: has("AIN1") ? [["AIN1", "AIN2", "AOUT1", "AOUT2"], ["BIN1", "BIN2", "BOUT1", "BOUT2"]] : [["IN1", "IN2", "OUT1", "OUT2"]],
+        bts: [["INH", "IN", "OUT"]],
+        vnh: [["INA", "INB", "PWM", "ENA", "ENB", "OUTA", "OUTB"]]
+      }[lg] || [];
+      const nOut = { l293: 2, l298: 2, l6203: 2, tb6612: 2, in2: 2, bts: 1, vnh: 2 }[lg] || 2;
+      const BR = LAYOUT.map(r => ({ ins: r.slice(0, r.length - nOut), outs: r.slice(r.length - nOut) }));
+      const OUTS = BR.flatMap(b => b.outs), INS = [...new Set(BR.flatMap(b => b.ins).concat(s.sleep ? [s.sleep] : [], has("STBY") ? ["STBY"] : [], s.csDis ? [s.csDis] : []))];
+      const RET = o => (s.sense && s.sense[o] && has(s.sense[o]) ? s.sense[o] : "_gnd");
+      // TTL inputs of the bipolar chips float high; the others have pull-downs (or are open drain pulled up outside)
+      const FLOAT = lg === "l293" || lg === "l298" ? 1 : 0;
+      const K = d.keep || (d.keep = { o: Object.fromEntries(OUTS.map(k => [k, "z"])), vs: 0, vl: 0, fault: false, latch: {}, cs: null, sleep: false, vref: 0 });
+      const fresh = () => ({ lv: {}, vs: 0, vl: 0, why: "", i: {}, peak: {}, ov: {}, said: {}, tLast: null, tot: 0, hi: {}, edges: {}, hold: {}, retry: {}, chop: {}, chops: 0, trips: 0, low0: null, pe: 0, pd: 0, fault: false, latch: {}, inPrev: {} });
+      st = K.st || (K.st = fresh());
+      const v = key => { const u = V && has(key) ? V(key) : undefined; return u === undefined ? 0 : u; };
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) { Object.assign(st, fresh()); K.latch = {}; }
+        if (!d.warnings.length) st.said = {};
+        const vs = Math.max(0, v(s.vs)), vl = s.vlog ? Math.max(0, v(s.vlog)) : 5;
+        const dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        // the inputs' levels, with the hysteresis between the two thresholds
+        INS.forEach(key => {
+          if (!has(key) || open.has(key)) { st.lv[key] = FLOAT; return; }
+          const sl = key === s.sleep, rel = s.rel ? vl : 1;
+          const hi = (sl && s.sleepVih) || (key === "INH" && s.vihInh) || s.vih, lo = (sl && s.sleepVil) || s.vil;
+          const u = v(key), was = st.lv[key], now = u > hi * rel ? 1 : u < lo * rel ? 0 : was === undefined ? 0 : was;
+          if (was !== undefined && now !== was) st.edges[key] = (st.edges[key] || 0) + 1;
+          st.lv[key] = now;
+        });
+        const L = st.lv;
+        if (dt > 0) { st.tot += dt; INS.forEach(k => { if (L[k]) st.hi[k] = (st.hi[k] || 0) + dt; }); }
+        // undervoltage (with its hysteresis), the logic supply, the overvoltage lockout
+        const uvOn = s.uvOn || s.uv || 0, uvd = K.vs > 0 && st.why === "" ? s.uv || 0 : uvOn;
+        st.vs = vs; st.vl = vl;
+        st.why = vs < Math.max(1, uvd) ? (vs < 0.5 ? `no motor supply on ${s.vs}` : `its supply ${s.vs} is ${vs.toFixed(1)} V: under the ${uvOn} V it starts at`)
+          : s.vlog && vl < (st.why === "" && s.uvLog ? s.uvLog : s.vlogMin) ? `its logic supply ${s.vlog} is ${vl.toFixed(1)} V: it wants ${s.vlogMin} V or more` : "";
+        if (s.ov && vs > s.ov && !st.why) st.ovl = true; else st.ovl = false;
+        // asleep: the sleep pin low, STBY low, INH low, or (DRV8871) both inputs low for a millisecond
+        let sleep = (s.sleep && !L[s.sleep]) || (has("STBY") && !L.STBY) || (lg === "bts" && !L.INH);
+        if (s.tsleep) { const any = L.IN1 || L.IN2; if (any) st.low0 = null; else if (st.low0 === null) st.low0 = t; if (st.low0 !== null && t - st.low0 >= s.tsleep) sleep = true; }
+        // what the truth table asks
+        const o = {};
+        BR.forEach(b => {
+          const I = b.ins.map(k => L[k]);
+          let x = ["z", "z"];
+          if (lg === "l293" || lg === "l298" || lg === "l6203") x = I[0] ? [I[1] ? "h" : "l", I[2] ? "h" : "l"] : ["z", "z"];
+          else if (lg === "tb6612") x = I[0] && I[1] ? ["l", "l"] : I[0] || I[1] ? (I[2] ? (I[0] ? ["h", "l"] : ["l", "h"]) : ["l", "l"]) : ["z", "z"];
+          else if (lg === "in2") x = I[0] && I[1] ? ["l", "l"] : I[0] ? ["h", "l"] : I[1] ? ["l", "h"] : ["z", "z"];
+          else if (lg === "bts") x = [I[0] ? (I[1] ? "h" : "l") : "z"];
+          else if (lg === "vnh") x = [I[3] ? (I[0] ? "h" : I[2] ? "l" : "z") : "z", I[4] ? (I[1] ? "h" : I[2] ? "l" : "z") : "z"];
+          if (sleep) x = x.map(() => "z");
+          b.outs.forEach((k, n) => { o[k] = x[n]; });
+        });
+        // the overvoltage lockout of the BTS7960 / VNH: the BTS turns the upper switch on, the VNH everything off
+        if (st.ovl) OUTS.forEach(k => { o[k] = lg === "bts" ? "h" : "z"; });
+        if (st.why) OUTS.forEach(k => { o[k] = "z"; });
+        // (the currents by the outputs as the last solution had them)
+        if (!d.virtual) OUTS.forEach(k => {
+          const w = K.o[k], u = v(k), r = RET(k), vr = r === "_gnd" ? 0 : v(r);
+          st.i[k] = !has(k) ? 0 : w === "h" ? (K.vs - vdh - u) / HS.r : w === "l" ? -(u - vr - vdl) / LS.r : w === "c" ? -u / RC : 0;
+        });
+        // protection: the overcurrent trip (off for a while, or latched until its input toggles), the BTS's switched
+        // current limit, current regulation (the bridge brakes for its off time)
+        st.fault = false;
+        if (!st.why) BR.forEach((b, j) => {
+          const iMax = Math.max(...b.outs.map(k => Math.abs(st.i[k] || 0)));
+          if (s.ocp) {
+            if (st.retry[j] && t < st.retry[j]) { b.outs.forEach(k => { o[k] = "z"; }); st.fault = true; }
+            else if (!d.virtual && dt > 0 && iMax > s.ocp && b.outs.some(k => K.o[k] !== "z")) { st.retry[j] = t + s.tRetry; st.trips++; b.outs.forEach(k => { o[k] = "z"; }); st.fault = true; if (!st.said["ocp" + j]) { st.said["ocp" + j] = true; warn(`${b.outs.join(" and ")} carried ${iMax.toFixed(1)} A: over its ${s.ocp} A overcurrent trip, so it turns the bridge off and tries again ${fmtT(s.tRetry)} later`); } }
+          }
+          if (lg === "bts") {
+            const k = b.outs[0], i = st.i[k] || 0;
+            if (st.hold[k] && t < st.hold[k].until) { o[k] = st.hold[k].to; st.fault = true; }
+            else if (!d.virtual && dt > 0 && ((K.o[k] === "h" && i > s.ilimHs) || (K.o[k] === "l" && -i > s.ilimLs))) {
+              const hsTrip = K.o[k] === "h"; st.hold[k] = { until: t + s.tcl, to: hsTrip ? "l" : "h" }; o[k] = st.hold[k].to; st.fault = true; st.trips++;
+              if (!st.said.cl) { st.said.cl = true; warn(`the ${hsTrip ? "upper" : "lower"} switch carried ${Math.abs(i).toFixed(0)} A: at its ${hsTrip ? s.ilimHs : s.ilimLs} A current limit it hands the current to the other switch for ${fmtT(s.tcl)} and IS reports the fault`); }
+            }
+          }
+          if (s.latch) b.outs.forEach((k, n) => {
+            const inp = n ? "INB" : "INA", rise = L[inp] && !st.inPrev[inp];
+            if (K.latch[k] && rise) K.latch[k] = false;
+            if (!K.latch[k] && !d.virtual && dt > 0) {
+              const i = st.i[k] || 0;
+              if ((K.o[k] === "h" && i > s.ilimHs) || (s.ilimLs && K.o[k] === "l" && -i > s.ilimLs)) {
+                K.latch[k] = true; st.trips++;
+                if (!st.said["lat" + k]) { st.said["lat" + k] = true; warn(`${k} carried ${Math.abs(i).toFixed(0)} A: past its ${K.o[k] === "h" ? s.ilimHs : s.ilimLs} A limit the half bridge latches off and pulls its DIAG low until ${inp} goes low and high again`); }
+              }
+            }
+            if (K.latch[k]) { o[k] = "z"; st.fault = true; }
+          });
+          // current regulation: past the trip point the bridge brakes (slow decay) for its off time
+          if (s.chop && b.outs.length === 2 && o[b.outs[0]] !== "z" && o[b.outs[0]] !== o[b.outs[1]]) {
+            if (st.chop[j] && t < st.chop[j]) { b.outs.forEach(k => { o[k] = "l"; }); }
+            else if (!d.virtual && dt > 0) {
+              let over = false;
+              if (s.chop === "sense") { const r = RET(b.outs[0]); over = r !== "_gnd" && v(r) > s.vtrip; }
+              else if (s.chop === "ilim" && has("ILIM")) { const vi = v("ILIM"); const trip = vi > 0.05 ? 64e3 * IREF / vi : Infinity; over = iMax > trip; st.itrip = trip; }
+              if (over) { st.chop[j] = t + s.toff; st.chops++; b.outs.forEach(k => { o[k] = "l"; }); }
+            }
+          }
+        });
+        BR.forEach(b => b.ins.forEach(k => { st.inPrev[k] = L[k]; }));
+        // an open bridge: its lower output is the one the diodes hold
+        BR.forEach(b => {
+          if (b.outs.length !== 2) return;
+          const [p, q] = b.outs;
+          if (o[p] !== "z" || o[q] !== "z") return;
+          const was = K.o[p] === "c" ? p : K.o[q] === "c" ? q : null, a = v(p), c = v(q);
+          const low = was === null ? (K.o[p] === "l" || (K.o[p] !== "h" && a <= c) ? p : q) : (v(was === p ? q : p) < -0.3 ? (was === p ? q : p) : was);
+          o[low] = "c";
+        });
+        // the current-sense output's source: the output whose upper switch carries the motor's current
+        let cs = null;
+        if (s.cs && !st.why && !(s.csDis && L[s.csDis])) {
+          if (lg === "bts") cs = o.OUT === "h" ? "OUT" : null;
+          else { const hsOn = OUTS.filter(k => o[k] === "h"); if (hsOn.length === 1 && OUTS.some(k => o[k] === "l")) cs = hsOn[0]; }
+        }
+        const sl = sleep && !st.why, vref = s.logic === "l6203" ? Math.max(0, Math.min(13.5, vs - 1.5)) : 0;
+        let ch = false;
+        OUTS.forEach(k => { if (o[k] !== K.o[k]) { K.o[k] = o[k]; ch = true; } });
+        if (Math.abs(vs - K.vs) > 0.01 * Math.max(1, K.vs)) { K.vs = vs; ch = true; }
+        if (Math.abs(vl - K.vl) > 0.01 * Math.max(1, K.vl)) { K.vl = vl; ch = true; }
+        if (st.fault !== K.fault || cs !== K.cs || sl !== K.sleep || Math.abs(vref - K.vref) > 0.05) { K.fault = st.fault; K.cs = cs; K.sleep = sl; K.vref = vref; ch = true; }
+        if (ch) changed();
+        // losses and the junction temperature they would make (an average over the run), overloads, limits said once
+        if (!d.virtual && dt > 0) {
+          let p = vs * (sl ? s.isleep || 0 : s.iq || 0) + (s.vlog ? vl * (s.iqLog || 0) : 0);
+          OUTS.forEach(k => { const i = Math.abs(st.i[k] || 0), w = K.o[k]; if (w === "h") p += i * i * HS.r + vdh * i; else if (w === "l") p += i * i * LS.r + vdl * i; });
+          st.pe += p * dt; st.pd = st.pe / st.tot;
+          OUTS.forEach(k => {
+            const i = Math.abs(st.i[k] || 0);
+            if (i > (st.peak[k] || 0)) st.peak[k] = i;
+            const ov = st.ov[k];
+            if (i > s.imax * 1.02) { if (!ov) st.ov[k] = { t, last: t, i }; else { ov.last = t; if (i > ov.i) ov.i = i; }
+              if (ov && t - ov.t > 0.1 && !st.said["over" + k]) { st.said["over" + k] = true; warn(`${k} carries ${ov.i.toFixed(1)} A: over the ${s.imax} A an output stands for long. The load is too heavy for it`); } }
+            else if (ov && t - ov.last > 0.005) { if (ov.i > s.ipk && !st.said["over" + k] && !st.said["pk" + k]) { st.said["pk" + k] = true; warn(`${k} carried ${ov.i.toFixed(1)} A for ${Math.max(1, Math.round((ov.last - ov.t) * 1000))} ms: over its ${s.ipk} A peak. A motor takes its stalled current at every start and nearly twice that when it is turned round at full speed`); } st.ov[k] = null; }
+          });
+          if (!st.said.vs && vs > s.vmax * 1.01) { st.said.vs = true; warn(`its supply ${s.vs} is ${vs.toFixed(1)} V, over the ${s.vmax} V it is rated for`); }
+          if (!st.said.vmin && s.vmin && vs > 1 && vs < s.vmin * 0.98 && !st.why && st.tot > 1e-3) { st.said.vmin = true; warn(`its supply is ${vs.toFixed(1)} V: it is made for ${s.vmin} V or more (the upper transistors' gate drive runs short)`); }
+          if (!st.said.tj && st.tot > 0.05 && 25 + st.pd * s.rth > s.tsd) { st.said.tj = true; warn(`it loses ${st.pd.toFixed(2)} W: in still air (${s.rth} K/W) its junction would reach ${Math.round(25 + st.pd * s.rth)} °C, past its ${s.tsd} °C shutdown${s.rthc ? ". Bolt it to a heatsink" : ". Give it more copper, or a lighter load"}`); }
+          // (an open input of the bipolar chips floats high: said; the others are pulled down inside and read low, as meant)
+          if (FLOAT) INS.forEach(k => { if (!has(k) || !open.has(k) || st.said["open" + k] || st.why) return; st.said["open" + k] = true; warn(`${k} is not connected: a TTL input left open reads high. Tie it to ground or drive it`); });
+        }
+        st.cs = cs;
+      };
+      d.stamps = () => {
+        const out = [];
+        OUTS.forEach(k => {
+          if (!has(k)) return;
+          const w = K.o[k], r = RET(k);
+          if (w === "h" && has(s.vs) && K.vs > vdh + 0.1) { out.push(["g", k, s.vs, 1 / HS.r]); if (vdh) out.push(["gm", s.vs, k, s.vs, "_gnd", vdh / (HS.r * K.vs)]); }
+          else if (w === "l") { out.push(["g", k, r, 1 / LS.r]); if (vdl && K.vs > 0.5) out.push(["gm", k, r, s.vs, "_gnd", vdl / (LS.r * K.vs)]); }
+          else if (w === "c") out.push(["g", k, "_gnd", 1 / RC]);
+          else out.push(["g", k, "_gnd", 1e-7]);
+        });
+        // what it takes from its supplies (asleep: its sleep current)
+        if (has(s.vs) && K.vs > 0.5) out.push(["g", s.vs, "_gnd", (K.sleep ? s.isleep || 1e-9 : s.iq || 1e-9) / K.vs]);
+        if (s.vlog && has(s.vlog) && K.vl > 0.5) out.push(["g", s.vlog, "_gnd", (K.sleep ? s.isleep || 1e-9 : s.iqLog || 1e-9) / K.vl]);
+        // nFAULT and the VNH's DIAG pins pulled low on a fault
+        if (s.fault && has(s.fault) && K.fault) out.push(["g", s.fault, "_gnd", 1 / 50]);
+        if (s.latch) [["OUTA", "ENA"], ["OUTB", "ENB"]].forEach(([o, e]) => { if (K.latch[o] && has(e)) out.push(["g", e, "_gnd", 1 / 100]); });
+        // the current sense: a current into the CS / IS pin in proportion to the upper switch's (its voltage across it);
+        // the BTS's IS reports a fault with 4.5 mA
+        if (s.cs && has(s.cs) && has("REF")) {
+          if (lg === "bts" && K.fault) out.push(["gm", s.cs, "_gnd", "REF", "_gnd", s.ifault]);
+          else if (K.cs && has(K.cs)) out.push(["gm", s.cs, "_gnd", s.vs, K.cs, 1 / (HS.r * s.k)]);
+        }
+        // the ILIM pin's reference current (its resistor's voltage sets the trip point); the L6203's own 13.5 V on VREF
+        if (s.chop === "ilim" && has("ILIM") && has("REF")) out.push(["gm", "ILIM", "_gnd", "REF", "_gnd", IREF]);
+        if (has("VREF") && has("REF")) { out.push(["g", "VREF", "_gnd", 1 / 100]); if (K.vref > 0) out.push(["gm", "VREF", "_gnd", "REF", "_gnd", K.vref / 100]); }
+        return out;
+      };
+      d.state = () => {
+        const br = BR.map(b => {
+          const os = b.outs.map(k => K.o[k]), i = Math.max(...b.outs.map(k => Math.abs(st.i[k] || 0))), pk = Math.max(...b.outs.map(k => st.peak[k] || 0));
+          const en = b.ins.find(k => /^(EN|PWM|INH|ENA)/.test(k)), duty = en && st.tot > 0 ? (st.hi[en] || 0) / st.tot : null, pwm = !!(en && (st.edges[en] || 0) > 3);
+          const m = st.why ? "off" : os.length === 1 ? (os[0] === "h" ? "high" : os[0] === "l" ? "low" : "off") : os[0] === "h" && os[1] === "l" ? "forward" : os[0] === "l" && os[1] === "h" ? "reverse"
+            : os[0] === os[1] && os[0] !== "z" && os[0] !== "c" ? "brake" : os.every(x => x === "z" || x === "c") ? "coast" : "half";
+          return { outs: b.outs, o: os, mode: m, i, peak: pk, duty, pwm, en };
+        });
+        return { on: !st.why, why: st.why, vs: st.vs, vl: st.vl, sleep: K.sleep, fault: st.fault || K.fault, bridges: br, pd: st.pd, tj: 25 + st.pd * (s.rth || 0), chops: st.chops, trips: st.trips, itrip: st.itrip, cs: st.cs, ov: !!st.ovl };
+      };
+    }
+
 
     // ---- a brushless DC motor (three phases in star, trapezoidal back-EMF, Hall sensors) ----
     // In the circuit each phase is its inductance and resistance from its terminal to the star point N; the rotor's
@@ -1164,7 +1365,7 @@
       d.state = () => ({ rpm: st.rpm, target: st.target, angle: st.ang, v: st.v, i: st.i, peak: st.peak, duty: opt.pwm && st.pwmSeen ? st.duty : null, pulses: st.pulses, hz: st.rpm / 30, low: K.low });
     }
 
-    const init = { ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
+    const init = { MDRV: mdrv, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

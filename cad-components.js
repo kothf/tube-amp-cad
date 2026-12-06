@@ -820,6 +820,12 @@
     diffrx(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "RX"); },
     micpre(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "MIC"); },
     classd(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "CLASS D"); },
+    // a motor driver IC: its type written up the middle, clear of the pin names
+    mdrv(ctx, c) {
+      const m = mdrvOf(c), k = MOTOR_DRIVERS[c.params.model] ? c.params.model : "DRV8833";
+      icBox(ctx, c, mdrvGeom(m).box, "");
+      ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
+    },
     // (a box taller than the pins' rows: the sense pins' names on top and bottom stay clear of the outputs')
     balout(ctx, c) { icBox(ctx, c, [-30, -34, 30, 34], "DRV"); },
     vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
@@ -3163,6 +3169,96 @@
       pins2: { "IN+": "16", "IN-": "17", "OUT+": "32", "OUT-": "27,28", PVCC: "29,30,31,36,37,38", GND: "12,13,25,26,33,34,41,42", VDD: "1,2,22" }, use: "class D, 2 × 175 W, 12–38 V" }
   };
   const classdOf = c => CLASSD_AMPS[c.params.model] || CLASSD_AMPS.TPA3116D2;
+  // Motor driver ICs: DC motor bridges (sim-chips.js "MDRV" sets each output high, low or open from the inputs as the
+  // maker's truth table does, and stamps the output transistors). From the makers' datasheets (2026-12):
+  //   pins: [id, label, side (l r t b), package pin numbers, what it is]; pkg / smd: the board footprints (THT, SMD)
+  //   logic: whose truth table; vs: the motor supply pin; vlog: a logic supply pin (with vlogMin), else the chip makes its own
+  //   vil / vih: input thresholds, V (rel: shares of the logic supply); rpd: inputs' pull-downs, Ω (sleep: the sleep pin's)
+  //   hs / ls: an output transistor on, { r: Ω, vd: V for the bipolar ones' saturation knee } (typical, 25 °C)
+  //   imax: continuous current an output stands, A; ipk: its peak; ocp: overcurrent trip, A (retry after tRetry s, or
+  //   latched until the input is toggled: latch); chop: current regulation ("sense": a bridge's sense pin to 0.2 V,
+  //   "ilim": 64 kV / R on the ILIM pin), toff its off time; cs: current-sense output pin and its ratio k
+  //   uv / uvOn: undervoltage off and on again (motor supply, or vlog with uvLog); ov: overvoltage
+  //   iq: supply current running, A (iqLog: the logic supply's); isleep: asleep; rth: junction to air, K/W (rthc: to the case,
+  //   where it goes on a heatsink); tsd: thermal shutdown, °C; tpd: input to output delay, s; dead: dead time, s; fpwm: top PWM rate
+  const MOTOR_DRIVERS = {
+    L293D: { maker: "Texas Instruments", sheet: "SLRS008D (2016)", use: "quad half-H, 4.5–36 V, 0.6 A, diodes inside", pkg: "DIP-16", smd: null, logic: "l293",
+      pins: [["EN12", "1,2EN", "l", "1", "enable of drivers 1 and 2: high runs them, low leaves 1Y and 2Y open"], ["A1", "1A", "l", "2", "input of driver 1: 1Y follows it"], ["A2", "2A", "l", "7", "input of driver 2"],
+        ["EN34", "3,4EN", "l", "9", "enable of drivers 3 and 4"], ["A3", "3A", "l", "10", "input of driver 3"], ["A4", "4A", "l", "15", "input of driver 4"],
+        ["Y1", "1Y", "r", "3", "output 1"], ["Y2", "2Y", "r", "6", "output 2"], ["Y3", "3Y", "r", "11", "output 3"], ["Y4", "4Y", "r", "14", "output 4"],
+        ["VCC1", "VCC1", "t", "16", "logic supply, 4.5–7 V (5 V)"], ["VCC2", "VCC2", "t", "8", "motor supply, VCC1 to 36 V"], ["GND", "GND", "b", "4,5,12,13", "ground and heatsink: solder all four pins to a ground copper area"]],
+      vs: "VCC2", vlog: "VCC1", vlogMin: 4.5, vil: 1.5, vih: 2.3, hs: { r: 0.67, vd: 1.0 }, ls: { r: 0.5, vd: 0.9 }, imax: 0.6, ipk: 1.2, vmax: 36, uv: 4.5,
+      iq: 0.008, iqLog: 0.02, rth: 36.4, tsd: 150, tpd: 800e-9, fpwm: 5e3, diodes: "inside (1.3 V at 0.6 A)" },
+    L298: { maker: "STMicroelectronics", sheet: "DS0218 rev 5 (2023)", use: "dual full bridge, to 46 V, 2 A a bridge, Multiwatt15", pkg: "TO-220-15S", smd: null, logic: "l298",
+      pins: [["ENA", "ENA", "l", "6", "enable of bridge A: high runs it, low leaves OUT1 and OUT2 open (PWM here sets the speed)"], ["IN1", "IN1", "l", "5", "bridge A: high puts OUT1 on VS, low on SENSE A"], ["IN2", "IN2", "l", "7", "bridge A: OUT2"],
+        ["ENB", "ENB", "l", "11", "enable of bridge B"], ["IN3", "IN3", "l", "10", "bridge B: OUT3"], ["IN4", "IN4", "l", "12", "bridge B: OUT4"],
+        ["OUT1", "OUT1", "r", "2", "bridge A output"], ["OUT2", "OUT2", "r", "3", "bridge A output"], ["OUT3", "OUT3", "r", "13", "bridge B output"], ["OUT4", "OUT4", "r", "14", "bridge B output"],
+        ["VS", "VS", "t", "4", "motor supply, to 46 V (100 nF to ground at the pin)"], ["VSS", "VSS", "t", "9", "logic supply, 4.5–7 V (100 nF to ground)"],
+        ["SENA", "SENSE A", "b", "1", "bridge A's lower transistors' emitters: to ground, or through a sense resistor (to 2 V)"], ["GND", "GND", "b", "8", "ground (the tab)"], ["SENB", "SENSE B", "b", "15", "bridge B's sense"]],
+      vs: "VS", vlog: "VSS", vlogMin: 4.5, vil: 1.5, vih: 2.3, hs: { r: 0.65, vd: 0.7 }, ls: { r: 0.5, vd: 0.7 }, imax: 2, ipk: 3, vmax: 46, uv: 4.8,
+      sense: { OUT1: "SENA", OUT2: "SENA", OUT3: "SENB", OUT4: "SENB" }, iq: 0.03, iqLog: 0.015, rth: 35, rthc: 3, tsd: 130, tpd: 2e-6, fpwm: 25e3, diodes: "none: four fast diodes from each output to VS and to ground are needed" },
+    L6203: { maker: "STMicroelectronics", sheet: "L6201/L6202/L6203 (2003)", use: "DMOS full bridge, 12–48 V, 4 A, Multiwatt11", pkg: "TO-220-11S", smd: null, logic: "l6203",
+      pins: [["IN1", "IN1", "l", "5", "high puts OUT1 on VS, low on SENSE"], ["IN2", "IN2", "l", "7", "OUT2"], ["EN", "ENABLE", "l", "11", "high runs the bridge, low turns every transistor off"],
+        ["OUT1", "OUT1", "r", "3", "output 1"], ["OUT2", "OUT2", "r", "1", "output 2"],
+        ["VS", "VS", "t", "2", "motor supply, 12–48 V"], ["BOOT1", "BOOT1", "t", "4", "bootstrap: 15 nF to OUT1"], ["BOOT2", "BOOT2", "t", "8", "bootstrap: 15 nF to OUT2"], ["VREF", "VREF", "t", "9", "the chip's own 13.5 V: 220 nF to ground"],
+        ["SENSE", "SENSE", "b", "10", "the lower transistors' sources: to ground, or through a sense resistor"], ["GND", "GND", "b", "6", "ground (the tab)"]],
+      vs: "VS", vil: 0.8, vih: 2.0, hs: { r: 0.3 }, ls: { r: 0.3 }, imax: 4, ipk: 5, vmax: 48, vmin: 12, uv: 8,
+      sense: { OUT1: "SENSE", OUT2: "SENSE" }, iq: 0.01, rth: 35, rthc: 3, tsd: 150, tpd: 400e-9, dead: 100e-9, fpwm: 100e3, diodes: "the DMOS body diodes (1.35 V at 3 A)" },
+    TB6612FNG: { maker: "Toshiba", sheet: "TB6612FNG datasheet (2012-11-01)", use: "dual bridge, 2.5–13.5 V, 1.2 A a bridge, SSOP-24", pkg: null, smd: "SSOP-24", logic: "tb6612",
+      pins: [["AIN1", "AIN1", "l", "21", "bridge A input 1"], ["AIN2", "AIN2", "l", "22", "bridge A input 2"], ["PWMA", "PWMA", "l", "23", "bridge A PWM: high drives, low brakes (the speed)"],
+        ["BIN1", "BIN1", "l", "17", "bridge B input 1"], ["BIN2", "BIN2", "l", "16", "bridge B input 2"], ["PWMB", "PWMB", "l", "15", "bridge B PWM"], ["STBY", "STBY", "l", "19", "standby when low: every output open, 1 µA"],
+        ["AO1", "AO1", "r", "1,2", "bridge A output 1"], ["AO2", "AO2", "r", "5,6", "bridge A output 2"], ["BO1", "BO1", "r", "11,12", "bridge B output 1"], ["BO2", "BO2", "r", "7,8", "bridge B output 2"],
+        ["VM", "VM", "t", "13,14,24", "motor supply, 2.5–13.5 V"], ["VCC", "VCC", "t", "20", "logic supply, 2.7–5.5 V"], ["GND", "GND", "b", "3,4,9,10,18", "ground (PGND1, PGND2 and GND)"]],
+      vs: "VM", vlog: "VCC", vlogMin: 2.2, uvLog: 1.9, rel: true, vil: 0.3, vih: 0.7, rpd: 200e3, hs: { r: 0.25 }, ls: { r: 0.25 }, imax: 1.2, ipk: 3.2, vmax: 13.5, uv: 2.5,
+      iq: 0, iqLog: 1.3e-3, isleep: 1e-6, rth: 160, tsd: 175, tpd: 300e-9, dead: 230e-9, fpwm: 100e3, diodes: "inside (1 V at 1 A)" },
+    DRV8833: { maker: "Texas Instruments", sheet: "SLVSAR1E (2015)", use: "dual bridge, 2.7–10.8 V, 1.5 A a bridge, PowerPAD", pkg: null, smd: "HTSSOP-16-EP", logic: "in2", sleep: "nSLEEP", fault: "nFAULT",
+      pins: [["AIN1", "AIN1", "l", "16", "bridge A: AOUT1"], ["AIN2", "AIN2", "l", "15", "bridge A: AOUT2"], ["BIN1", "BIN1", "l", "9", "bridge B: BOUT1"], ["BIN2", "BIN2", "l", "10", "bridge B: BOUT2"], ["nSLEEP", "nSLEEP", "l", "1", "low: asleep, every output open (1.6 µA)"],
+        ["AOUT1", "AOUT1", "r", "2", "bridge A output 1"], ["AOUT2", "AOUT2", "r", "4", "bridge A output 2"], ["BOUT1", "BOUT1", "r", "7", "bridge B output 1"], ["BOUT2", "BOUT2", "r", "5", "bridge B output 2"], ["nFAULT", "nFAULT", "r", "8", "open drain, low on overcurrent, overheating or undervoltage"],
+        ["VM", "VM", "t", "12", "motor supply, 2.7–10.8 V (10 µF)"], ["VCP", "VCP", "t", "11", "charge pump: 10 nF to VM"], ["VINT", "VINT", "t", "14", "internal supply: 2.2 µF to ground"],
+        ["AISEN", "AISEN", "b", "3", "bridge A's return: to ground, or a sense resistor (the current is held to 0.2 V across it)"], ["BISEN", "BISEN", "b", "6", "bridge B's return"], ["GND", "GND", "b", "13,17", "ground and the PowerPAD"]],
+      vs: "VM", vil: 0.7, vih: 2.0, sleepVil: 0.5, sleepVih: 2.5, rpd: 150e3, rpdSleep: 500e3, hs: { r: 0.2 }, ls: { r: 0.16 }, imax: 1.5, ipk: 2, vmax: 10.8, uv: 2.6, uvOn: 2.7,
+      ocp: 3.3, tRetry: 1.35e-3, chop: "sense", vtrip: 0.2, toff: 20e-6, sense: { AOUT1: "AISEN", AOUT2: "AISEN", BOUT1: "BISEN", BOUT2: "BISEN" },
+      iq: 1.7e-3, isleep: 1.6e-6, rth: 40.5, tsd: 160, tpd: 1.1e-6, dead: 450e-9, fpwm: 50e3, diodes: "the FETs' body diodes" },
+    DRV8871: { maker: "Texas Instruments", sheet: "SLVSCY9B (2016)", use: "bridge, 6.5–45 V, 3.6 A peak, current limit, PowerPAD", pkg: null, smd: "HSOP-8-EP", logic: "in2",
+      pins: [["IN1", "IN1", "l", "3", "high puts OUT1 on VM (both low a millisecond: asleep)"], ["IN2", "IN2", "l", "2", "OUT2"], ["ILIM", "ILIM", "l", "4", "a resistor to ground sets the current limit: 64 kV / R (15 kΩ or more)"],
+        ["OUT1", "OUT1", "r", "6", "output 1"], ["OUT2", "OUT2", "r", "8", "output 2"],
+        ["VM", "VM", "t", "5", "motor supply, 6.5–45 V (0.1 µF and bulk)"], ["GND", "GND", "b", "1,7,9", "ground, power ground and the PowerPAD"]],
+      vs: "VM", vil: 0.5, vih: 1.5, rpd: 100e3, hs: { r: 0.307 }, ls: { r: 0.258 }, imax: 2, ipk: 3.6, vmax: 45, uv: 6.1, uvOn: 6.3,
+      ocp: 4.5, tRetry: 3e-3, chop: "ilim", toff: 25e-6, iq: 3e-3, isleep: 10e-6, tsleep: 1e-3, rth: 41.1, tsd: 175, tpd: 0.7e-6, dead: 220e-9, fpwm: 200e3, diodes: "the FETs' body diodes (0.8 V at 1 A)" },
+    BTS7960B: { maker: "Infineon", sheet: "BTS 7960 Rev 1.1 (2004)", use: "half bridge, 5.5–27.5 V, 43 A limit, TO-263-7", pkg: null, smd: "TO-263-7", logic: "bts", half: true,
+      pins: [["IN", "IN", "l", "2", "high: the upper switch on (OUT to VS), low: the lower one (OUT to GND)"], ["INH", "INH", "l", "3", "low: asleep, both switches off (7 µA)"], ["SR", "SR", "l", "5", "slew rate: a resistor to ground (0 to 51 kΩ) slows the switching"],
+        ["OUT", "OUT", "r", "4,8", "output (pin 4 and the tab)"], ["IS", "IS", "r", "6", "current sense: the upper switch's current / 8500 (a resistor to ground), 4.5 mA on a fault"],
+        ["VS", "VS", "t", "7", "supply, 5.5–27.5 V (470 nF at the pin)"], ["GND", "GND", "b", "1", "ground"]],
+      vs: "VS", vil: 1.4, vih: 1.6, vihInh: 1.75, rpd: 175e3, hs: { r: 0.007 }, ls: { r: 0.009 }, imax: 40, ipk: 60, vmax: 27.5, uv: 5.4, uvOn: 5.5, ov: 28.8,
+      ilimHs: 60, ilimLs: 43, tcl: 115e-6, cs: "IS", k: 8500, ifault: 4.5e-3, iq: 2e-3, isleep: 7e-6, rth: 35, rthc: 1.0, tsd: 175, tpd: 3e-6, fpwm: 25e3, diodes: "the switches' body diodes (0.8 V at 9 A), freewheeling is active" },
+    "VNH2SP30-E": { maker: "STMicroelectronics", sheet: "DocID10832 Rev 10 (2017)", use: "full bridge, 5.5–16 V, 30 A, MultiPowerSO-30", pkg: null, smd: "MPSO-30", logic: "vnh",
+      pins: [["INA", "INA", "l", "5", "high: OUTA to VCC, low: OUTA to ground"], ["INB", "INB", "l", "11", "OUTB"], ["PWM", "PWM", "l", "8", "low turns both lower switches off (the speed, to 20 kHz)"],
+        ["ENA", "ENA/DIAGA", "l", "6", "open drain: pull up (3.3 kΩ) to run half A; the chip pulls it low on a fault"], ["ENB", "ENB/DIAGB", "l", "10", "half B's enable and fault"],
+        ["OUTA", "OUTA", "r", "1,25,30,32", "output A (three pins and its slug)"], ["OUTB", "OUTB", "r", "15,16,21,33", "output B"], ["CS", "CS", "r", "9", "current sense: the output current / 11370 into a resistor to ground"],
+        ["VCC", "VCC", "t", "3,13,23,31", "supply, 5.5–16 V (three pins and the large slug)"], ["GND", "GND", "b", "18,19,20,26,27,28", "GNDA and GNDB: join them"]],
+      vs: "VCC", vil: 1.25, vih: 3.25, rpd: 0, hs: { r: 0.014 }, ls: { r: 0.005 }, imax: 30, ipk: 50, vmax: 16, uv: 5.5, uvOn: 5.5, ov: 19,
+      ilimHs: 50, latch: true, cs: "CS", k: 11370, iq: 5e-3, isleep: 12e-6, rth: 30, rthc: 1.5, tsd: 175, tpd: 10e-6, fpwm: 20e3, ens: true, diodes: "the switches' body diodes (0.8 V at 15 A)" },
+    "VNH5019A-E": { maker: "STMicroelectronics", sheet: "DocID15701 Rev 11 (2017)", use: "full bridge, 5.5–24 V, 30 A, 3 V logic, MultiPowerSO-30", pkg: null, smd: "MPSO-30", logic: "vnh",
+      pins: [["INA", "INA", "l", "4", "high: OUTA to VCC, low: OUTA to ground"], ["INB", "INB", "l", "10", "OUTB"], ["PWM", "PWM", "l", "7", "low turns both lower switches off (the speed, to 20 kHz)"],
+        ["ENA", "ENA/DIAGA", "l", "5", "open drain: pull up (3.3 kΩ) to run half A; the chip pulls it low on a fault"], ["ENB", "ENB/DIAGB", "l", "9", "half B's enable and fault"], ["CSDIS", "CS_DIS", "l", "6", "high turns the current sense off"],
+        ["OUTA", "OUTA", "r", "1,25,30,32", "output A (three pins and its slug)"], ["OUTB", "OUTB", "r", "15,16,21,33", "output B"], ["CS", "CS", "r", "8", "current sense: the output current / 7000 into a resistor to ground"],
+        ["VCC", "VCC", "t", "3,13,23,31", "supply, 5.5–24 V (three pins and the large slug)"], ["VBAT", "VBAT", "t", "12", "battery side of the reverse-battery MOSFET (or join it to VCC)"], ["CP", "CP", "t", "11", "charge pump to that MOSFET's gate"],
+        ["GND", "GND", "b", "18,19,20,26,27,28", "GNDA and GNDB: join them"]],
+      vs: "VCC", vil: 0.9, vih: 2.1, rpd: 0, hs: { r: 0.012 }, ls: { r: 0.006 }, imax: 30, ipk: 50, vmax: 24, uv: 4.5, uvOn: 5.0, ov: 27,
+      ilimHs: 50, ilimLs: 115, latch: true, cs: "CS", csDis: "CSDIS", k: 7000, iq: 4e-3, isleep: 10e-6, rth: 30, rthc: 1.7, tsd: 175, tpd: 10e-6, fpwm: 20e3, ens: true, diodes: "the switches' body diodes (0.6 V at 15 A, hot)" }
+  };
+  const mdrvOf = c => MOTOR_DRIVERS[c && c.params && c.params.model] || MOTOR_DRIVERS.DRV8833;
+  // the symbol: inputs down the left, outputs down the right (20 apart), supplies along the top, grounds and sense along the bottom
+  function mdrvGeom(m) {
+    const side = s => m.pins.filter(p => p[2] === s), L = side("l"), R = side("r"), T = side("t"), Bm = side("b");
+    const rows = Math.max(L.length, R.length), cols = Math.max(T.length, Bm.length, 3);
+    const lab = list => Math.max(0, ...list.map(p => p[1].length)) * 4.3 + 11, hh = rows * 10 + 10, hw = Math.ceil(Math.max(40, cols * 10 + 10, lab(L), lab(R)) / 10) * 10, pins = [];
+    const col = (list, y, s) => list.forEach((p, i) => pins.push({ id: p[0], x: (i - (list.length - 1) / 2) * 20, y, t: p[1], name: `${p[1]} (${p[4]})`, side: s }));
+    L.forEach((p, i) => pins.push({ id: p[0], x: -hw - 10, y: -hh + 20 + i * 20, t: p[1], name: `${p[1]} (${p[4]})`, side: "l" }));
+    R.forEach((p, i) => pins.push({ id: p[0], x: hw + 10, y: -hh + 20 + i * 20, t: p[1], name: `${p[1]} (${p[4]})`, side: "r" }));
+    col(T, -hh - 10, "t"); col(Bm, hh + 10, "b");
+    return { pins, box: [-hw, -hh, hw, hh], bbox: [-hw - 10, -hh - 10, hw + 10, hh + 10] };
+  }
   const classdGain = c => { const m = classdOf(c), g = +c.params.gain; return m.gains.includes(g) ? g : m.gains.includes(26) ? 26 : m.gains[0]; };
   const classdFsw = c => { const m = classdOf(c), f = +c.params.fsw; return m.fsw.includes(f) ? f : m.fsw[0]; };
   // THAT1646 OutSmarts balanced line driver: +6 dB from its input to the differential output, 25 Ω
@@ -7170,6 +7266,53 @@
         out.push({ id: c.id, kind: "DISP", chip: "L298N", model: "L298N", opt: { open: INS.filter(k => !wired(k)), reg }, nodes: [g, g, ...keys.map(k => net(k))], keys, wired: keys.map(k => wired(k)) });
       }
     },
+    // a motor driver IC (L293D, L298, L6203, TB6612FNG, DRV8833, DRV8871, BTS7960B, VNH2SP30-E, VNH5019A-E): the model in
+    // sim-chips.js ("MDRV") sets each output by the truth table; here the pins, the inputs' pull-downs and the reference
+    // node the chip's own currents are drawn from
+    mdrv: {
+      name: "Motor driver IC", prefix: "DA", group: "Integrated circuits",
+      defaults: { model: "DRV8833" },
+      bbox: c => mdrvGeom(mdrvOf(c)).bbox,
+      pins: c => mdrvGeom(mdrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(mdrvOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (MOTOR_DRIVERS[c.params.model] ? c.params.model : "DRV8833"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(MOTOR_DRIVERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const k = MOTOR_DRIVERS[c.params.model] ? c.params.model : "DRV8833", m = mdrvOf(c), lim = [];
+        if (m.ocp) lim.push(`an overcurrent trip at ${m.ocp} A (off for ${m.tRetry * 1e3} ms, then it tries again)`);
+        if (m.ilimHs) lim.push(m.logic === "bts" ? `a current limit at ${m.ilimHs} A (upper) and ${m.ilimLs} A (lower): the other switch takes over for ${Math.round(m.tcl * 1e6)} µs` : `the upper switches limited at ${m.ilimHs} A${m.ilimLs ? `, the lower ones off past ${m.ilimLs} A` : ""}: the half bridge latches off until its input toggles`);
+        if (m.chop === "sense") lim.push(`current regulation: a sense resistor on ${Object.values(m.sense).filter((x, i, a) => a.indexOf(x) === i).join(" / ")} holds the current to 0.2 V / R (the bridge brakes ${Math.round(m.toff * 1e6)} µs)`);
+        if (m.chop === "ilim") lim.push(`current regulation set by the ILIM resistor: 64 kV / R (the bridge brakes ${Math.round(m.toff * 1e6)} µs)`);
+        if (m.cs) lim.push(`current sense on ${m.cs}: the upper switch's current / ${m.k}`);
+        const tt = { l293: "Each driver's output follows its input while its enable pair is high; with the enable low it is open. Two drivers make a bridge: one input high and the other low runs a motor, both the same brakes it, the enable low lets it coast.",
+          l298: "IN1 and IN2 set OUT1 and OUT2 while ENA is high: one high and one low runs the motor, both the same brakes it, ENA low lets it coast (PWM on ENA sets the speed). IN3, IN4 and ENB do the same for bridge B.",
+          l6203: "IN1 and IN2 set OUT1 and OUT2 while ENABLE is high: one high and one low runs the motor, both the same brakes it, ENABLE low turns every transistor off.",
+          tb6612: "Per bridge: IN1 high and IN2 low runs it one way (CW), the other way round CCW, both high brakes, both low stops (outputs open); with the inputs set, PWM high drives and low brakes, so PWM sets the speed. STBY low opens every output.",
+          in2: m.sleep ? "Per bridge: xIN1 high and xIN2 low runs it forward, swapped in reverse, both high brakes (slow decay), both low coasts (outputs open). PWM on one input sets the speed. nSLEEP low puts it to sleep." : "IN1 high and IN2 low runs it forward, swapped in reverse, both high brakes, both low coasts (outputs open) and after a millisecond it sleeps. PWM on one input sets the speed.",
+          bts: "One half bridge: INH high wakes it, then IN high turns the upper switch on (OUT to VS) and low the lower one. Two of them make a full bridge for one motor.",
+          vnh: "INA and INB set each half: high to VCC, low to ground (both high or both low brakes). PWM low turns the lower switches off, so PWM sets the speed. ENA/DIAGA and ENB/DIAGB must be pulled up to run; the chip pulls them low on a fault." }[m.logic];
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}. ${tt} ` +
+          `Each transistor ${m.hs.vd ? `drops about ${(m.hs.vd + m.hs.r * m.imax / 2).toFixed(1)} V at ${m.imax / 2} A (bipolar)` : `${fmtEng(m.hs.r, "Ω")} upper, ${fmtEng(m.ls.r, "Ω")} lower`}; ${m.imax} A an output for long, ${m.ipk} A peak. Diodes: ${m.diodes}. ` +
+          `Modelled: the truth table${m.sleep || m.tsleep || m.logic === "bts" || m.logic === "tb6612" ? ", sleep" : ""}, the undervoltage lockout (${m.uv} V)${m.ov ? `, the overvoltage lockout (${m.ov} V)` : ""}${lim.length ? ", " + lim.join(", ") : ""}, the supply current, and the junction temperature its losses make in still air (${m.rth} K/W, shutdown at ${m.tsd} °C: it warns). ` +
+          `Not modelled: switching times (${fmtEng(m.tpd, "s")} delay${m.dead ? `, ${fmtEng(m.dead, "s")} dead time` : ""}; PWM up to ${fmtEng(m.fpwm, "Hz")}), the charge pump and bootstrap pins, the thermal shutdown itself.`;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = mdrvOf(c), g = net("GND");
+        if (g === undefined) return;
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => { if (a !== undefined && b !== undefined) out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true }); };
+        const ids = m.pins.map(p => p[0]).filter(k => k !== "GND"), side = k => (m.pins.find(p => p[0] === k) || [])[2];
+        R("lg", g, 0, 1e9);
+        // inputs: their pull-downs (the sleep pin's own), the rest a leak; outputs and the other pins a leak
+        ids.forEach(k => R("p" + k, net(k), g, side(k) === "l" && m.rpd && k !== "ILIM" && k !== "SR" ? (k === m.sleep && m.rpdSleep ? m.rpdSleep : m.rpd) : 10e6));
+        // the chip's own 1 V reference node: the ILIM and fault currents and the L6203's VREF come from it
+        const ref = alloc(); out.push({ id: c.id + "#ref", kind: "V", nodes: [ref, g], v: 1, internal: true });
+        const keys = [...ids, "REF"], nodes = keys.map(k => (k === "REF" ? ref : net(k)));
+        const s = { logic: m.logic, vs: m.vs, vlog: m.vlog, vlogMin: m.vlogMin, uvLog: m.uvLog, rel: m.rel, vil: m.vil, vih: m.vih, vihInh: m.vihInh, sleepVil: m.sleepVil, sleepVih: m.sleepVih, sleep: m.sleep, fault: m.fault,
+          hs: m.hs, ls: m.ls, imax: m.imax, ipk: m.ipk, vmax: m.vmax, vmin: m.vmin, uv: m.uv, uvOn: m.uvOn, ov: m.ov, ocp: m.ocp, tRetry: m.tRetry, chop: m.chop, vtrip: m.vtrip, toff: m.toff, sense: m.sense,
+          ilimHs: m.ilimHs, ilimLs: m.ilimLs, tcl: m.tcl, latch: m.latch, cs: m.cs, csDis: m.csDis, k: m.k, ifault: m.ifault, iq: m.iq, iqLog: m.iqLog, isleep: m.isleep, tsleep: m.tsleep, rth: m.rth, rthc: m.rthc, tsd: m.tsd };
+        out.push({ id: c.id, kind: "DISP", chip: "MDRV", model: "MDRV", opt: { s, open: ids.filter(k => side(k) === "l" && !wired(k)) }, nodes: [g, g, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(k)) });
+      }
+    },
     // a stepper motor: each coil a resistor in the circuit (no inductance: its current follows its voltage at
     // once), and a model that reads the coils' currents and turns the rotor after their field (sim-chips.js)
     stepper: {
@@ -7663,6 +7806,9 @@
       { sub: "Class-D amplifiers" }, ["classd", null, "TPA3116D2 (2 × 50 W class D)"], ["classd", { model: "TPA3118D2" }, "TPA3118D2 (2 × 30 W class D)"], ["classd", { model: "TPA3255", gain: 21.5, fsw: 450e3 }, "TPA3255 (2 × 315 W class D)"], ["classd", { model: "TPA3251", gain: 20, fsw: 600e3 }, "TPA3251 (2 × 175 W class D)"],
       { sub: "Audio ICs" }, ["ota", null, "LM13700 OTA"], ["vca", null, "THAT 2180 VCA"], ["micpre", null, "INA217 mic preamp"], ["micpre", { model: "INA163" }, "INA163 mic preamp"], ["micpre", { model: "THAT1510" }, "THAT1510 mic preamp"], ["micpre", { model: "THAT1512" }, "THAT1512 mic preamp"], ["diffrx", null, "THAT1240 line receiver"], ["diffrx", { model: "THAT1246" }, "THAT1246 line receiver, −6 dB"],
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
+      { sub: "Motor drivers" }, ["mdrv", { model: "L293D" }, "L293D quad half-H"], ["mdrv", { model: "L298" }, "L298 dual bridge, 2 A"], ["mdrv", { model: "L6203" }, "L6203 DMOS bridge, 4 A"],
+      ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
+      ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],
@@ -7879,6 +8025,24 @@
         const pos = f.pos === null ? +c.params.pos || 0 : f.pos, law = c.params.taper === "lin" ? pos : (Math.pow(10, 2 * pos) - 1) / 99, r = Math.max(+c.params.r || 100e3, 1), run = Math.abs(f.rpm) > 60;
         let h = R.kv("Knob", `${(pos * 100).toFixed(1)} % of its travel`) + R.kv("Pin 1 to wiper", `${fmtEng(r * law, "Ω", 3)} of ${fmtEng(r, "Ω", 3)}`)
           + R.kv("Motor", run ? `${f.slip ? "turning against the end stop: the clutch slips" : f.rpm > 0 ? "turning clockwise (up)" : "turning anticlockwise (down)"} · ${fmtEng(f.v, "V", 2)} · ${fmtEng(Math.abs(f.i), "A", 2)}` : "at rest", run && f.slip ? "warn" : "");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    mdrv: {
+      readout: (c, R) => {
+        const m = mdrvOf(c), d = R.chip && R.chip(), f = d && d.final, vs = R.vAcross(m.vs, "GND"), vl = m.vlog ? R.vAcross(m.vlog, "GND") : null;
+        let h = (vs === null ? "" : R.kv(`Supply ${m.vs}`, fmtEng(vs, "V", 3), vs > m.vmax ? "bad" : vs < m.uv ? "warn" : "")) + (vl === null ? "" : R.kv(`Logic ${m.vlog}`, fmtEng(vl, "V", 3), vl < (m.vlogMin || 0) ? "warn" : ""));
+        if (!f) return h + R.note("What its bridges do shows after Simulate, a Transient run or in Run live.");
+        const word = { forward: "forward", reverse: "reverse", brake: "brake (both outputs the same)", coast: "coasting (outputs open)", half: "one output open", high: "high (to the supply)", low: "low (to ground)", off: "off" };
+        f.bridges.forEach(b => {
+          h += R.kv(b.outs.length > 1 ? `${b.outs.join(" · ")}` : b.outs[0], `${word[b.mode] || b.mode} · ${fmtEng(b.i, "A", 2)}${b.peak > b.i * 1.05 ? ` (peak ${fmtEng(b.peak, "A", 2)})` : ""}${b.pwm && b.duty !== null ? ` · ${b.en} high ${Math.round(b.duty * 100)} % of the time (PWM)` : ""}`, b.peak > m.ipk ? "bad" : b.i > m.imax ? "warn" : "");
+        });
+        if (f.sleep) h += R.kv("State", "asleep");
+        if (f.fault) h += R.kv("Fault", "yes: an output is off or limited", "warn");
+        if (f.chops) h += R.kv("Current regulation", `${f.chops} times${f.itrip ? ` · trip ${fmtEng(f.itrip, "A", 2)}` : ""}`);
+        h += R.kv("Losses", `${fmtEng(f.pd, "W", 2)} · junction about ${Math.round(f.tj)} °C in still air`, f.tj > m.tsd ? "bad" : f.tj > m.tsd - 25 ? "warn" : "");
+        if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, "warn");
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
@@ -8556,5 +8720,5 @@
     }
     return out;
   }
-  root.CadLib = { SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MOTOR_DRIVERS, mdrvOf, mdrvGeom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

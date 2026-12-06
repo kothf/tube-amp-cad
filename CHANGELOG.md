@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.354.0] - 2026-12-06
+
+Motor driver ICs, second batch of the shift-register and driver-IC list.
+
+### Added
+- **Nine motor driver ICs** in Integrated circuits › Motor drivers (part `mdrv`), from the makers' datasheets: **L293D**, **L298**, **L6203**, **TB6612FNG**, **DRV8833**, **DRV8871**, **BTS7960B**, **VNH2SP30-E**, **VNH5019A-E**. Each output goes high, low or open by the maker's truth table, through the typical on-resistance (and the bipolar chips' saturation knee); sleep, undervoltage and overvoltage lockout, overcurrent trip, switched or latched current limit, current regulation (sense pin, ILIM resistor), current-sense outputs (IS, CS), nFAULT/DIAG and the junction temperature the losses make are simulated. The inspector shows each bridge's mode, current, PWM duty, losses and junction temperature.
+- Footprints with the makers' land patterns and 3D bodies: **SSOP-24** (TB6612FNG), **HTSSOP-16-EP** (DRV8833 PowerPAD), **HSOP-8-EP** (DRV8871), **TO-263-7** (BTS7960B) and **MultiPowerSO-30** (VNH, its three slugs as pads 31–33); the L293D in DIP-16, the L298 and L6203 in Multiwatt15/11.
+- `tests/mdrv.test.mjs`: each chip's truth table and drops against its datasheet, its protections and sense outputs; a field test drives a gear motor with each (forward, reverse, PWM).
+
+### Changed
+- A motor driver writes its designation over its top left corner, left of its supply pins.
+
 ## [3.353.0] - 2026-12-06
 
 Motors and encoders, from the makers' datasheets.

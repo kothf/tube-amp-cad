@@ -997,12 +997,23 @@
       out.push(...moulded([-hw, -L / 2, 0.15, hw, L / 2, H], wide ? 3 : 2.4, Math.min(L - 0.8, wide ? 4 : 3), 0.6, Math.min(1.6, L - 1.2), to, null, fl ? [wide ? 1.5 : 1.2, fl.y - 0.2, hw, fl.y + 0.2] : null));
       // gull-wing leads: the foot on the pad, up beside the body to the paddle's height (the frame's own lead meets its finger there)
       pads.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - 0.2, Math.max(p.x, sg * hw) - sg * 0.2, p.y + 0.2, 0, 0.15, C.lead, to), box(Math.min(sg * hw, sg * (hw + 0.2)), p.y - 0.2, Math.max(sg * hw, sg * (hw + 0.2)), p.y + 0.2, 0.15, 0.75, C.lead, to)); });
-    } else if ((m = /^HTSSOP-(\d+)/.exec(name))) {
+    } else if ((m = /^HTSSOP-(32|44)/.exec(name))) {
       // a PowerPAD TSSOP: 6.1 mm wide, 1.1 mm tall; the pad up (no "-EP") shows as metal on top
       const n = +m[1], L = n === 44 ? 14 : 11, sig = pads.filter(p => p.name !== "EP");
       out.push(box(-3.05, -L / 2, 3.05, L / 2, 0.1, 1.1, C.black, to));
       if (!/-EP$/.test(name)) out.push(box(-1.8, -L / 2 + 1.5, 1.8, L / 2 - 1.5, 1.1, 1.13, C.metal, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 3.05), p.y - 0.12, Math.max(p.x, sg * 3.05), p.y + 0.12, 0, 0.12, C.lead, to)); });
+    } else if ((m = /^(SSOP-24|HTSSOP-16-EP|HSOP-8-EP|MPSO-30)$/.exec(name))) {
+      // the motor drivers' small-outline packages: body half-width, half-length and height (mm), gull-wing leads out to the pads
+      const [hw, hl, H] = { "SSOP-24": [2.8, 3.9, 1.5], "HTSSOP-16-EP": [2.2, 2.5, 1.1], "HSOP-8-EP": [1.95, 2.45, 1.6], "MPSO-30": [8.0, 8.6, 2.35] }[m[1]];
+      const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
+      out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
+      sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });
+    } else if (name === "TO-263-7") {
+      // D²PAK-7: the moulding over the tab, the tab's metal behind it and soldered under it, the seven leads out of the front
+      out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
+      out.push(box(-4.0, -7.4, 4.0, 1.5, 0, 0.15, C.metal, to, { mat: "tab", main: true }), box(-3.3, -7.4, 3.3, -6.4, 0.15, 1.45, C.metal, to));
+      pads.slice(0, 7).forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
     } else if (name === "TRIM-TC33") {
       out.push(box(-1.9, -1.8, 1.9, 1.8, 0, 1.2, C.trim, to), cylZ(0, 0, 1.2, 1.2, 1.9, C.ceramic, to));
     } else {
