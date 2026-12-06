@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.350.0] - 2026-12-06
+
+Field test of adding a new part (Add part… with 56 real part numbers and live downloads, the parts library with KiCad 10's own files, both languages, keyboard, offline, narrow windows) and what it found.
+
+### Added
+- **Did you mean**: a part number that finds nothing offers the names close to it (a letter added, left out, changed or swapped; an O typed for a 0), one press looks it up.
+- **Pads of the package** for a part drawn as a box (an AD797, a 6N137): each pin of the model is put on its pad from the datasheet; the board, BOM and the saved file follow (`params.pads`). Before, the model's pins went on pads 1, 2, 3… in the model's order, which put an AD797's + input on the offset pin.
+- A model that uses a value it does not set (LTspice's **PC817** takes `{Igain}` from its symbol) asks for it instead of refusing the part; for optocouplers the dialog says what the value does.
+
+### Fixed
+- **LM311 from Add part got the wrong pins** (inverting input on the output, output on the emitter) and never switched: the comparator test only steered the + input. Now both inputs must steer the output, and Intusoft's note (`+ IN -  + OUT -  + SUP -`) is read, which also draws the library's LM111, LM139 and LM193 as comparators (they were left for the user to pin).
+- **KiCad 10 symbol folders**: a symbol that extends one in another file (NE5532, TL072, LM358 extend LM2904 in `Amplifier_Operational.kicad_symdir`) came in as an empty part with no pins; now the parent is found among all files read together, and a symbol whose parent is missing is left out with a note naming the file to add (shown in the dialog too).
+- Zetex/Diodes **ZVN/ZVP MOSFETs** in TO-92 (E-Line) are offered D G S (datasheet), not S G D.
+- No connection said in words ("no connection to raw.githubusercontent.com (GitHub)") instead of "Failed to fetch".
+- A DIP-6 part's junction says "typical for DIP-6", not DIP-8. The model's source reads "Model from <collection>" without the library's "uncategorized" folder.
+- The Add part dialog keeps Tab inside itself and gives the focus back to + Add part… when closed.
+- Deleting a library part says that the ones on the sheet keep their own copy.
+- Russian: the comparator's "pins taken from the names" line and the new texts.
+
 ## [3.349.0] - 2026-12-06
 
 ### Added

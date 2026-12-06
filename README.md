@@ -418,8 +418,10 @@ model. *Parts library…* in the panel opens it.
   read from its pin names or its note, or found by trying the model in a small
   test circuit every way round (*Pins of the model* shows it and lets you
   change it). A number the app has built in (2N3904, TL072, LM317T,
-  NE555P) is offered as the built-in part first. No model for the number: the dialog says so and takes
-  the maker's file from you instead.
+  NE555P) is offered as the built-in part first. No model for the number: the dialog says so, offers
+  the names close to it (a slip of the keys: TL72 → TL072) and takes the maker's file from you instead.
+  A model that uses a value LTspice sets on its symbol (the PC817's `Igain`) asks for it; a part drawn
+  as a box gets *Pads of the package*, to put each pin of the model on its pad from the datasheet.
 
 - **From KiCad's libraries:** *Add from KiCad files…* reads symbol libraries
   (`.kicad_sym`) and footprints (`.kicad_mod`), several at once or as a ZIP;
@@ -427,7 +429,9 @@ model. *Parts library…* in the panel opens it.
   folder with everything in it), and files, folders and ZIPs can be dropped
   on the dialog. A symbol
   library lists its symbols with a Find box; tick the ones to add. Derived
-  symbols (`extends`) come with their parent's drawing.
+  symbols (`extends`) come with their parent's drawing, also from another file
+  of the same import (KiCad 10's one-symbol-a-file `.kicad_symdir` folders);
+  one whose parent is missing is left out with a note naming the file to add.
 - **Drawn here:** *New part…* and *Edit drawing…* open the symbol editor:
   Line, Rectangle, Circle, Text and Pin tools, Select to move and delete,
   Undo, units of a package, a table of the pins, and *Make a box from a list

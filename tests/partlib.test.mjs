@@ -258,3 +258,19 @@ test("a ZIP of a KiCad library: every symbol library and footprint in it, whatev
   assert.deepEqual(await P.unzip(bytes.buffer), files, "an ArrayBuffer is read as well");
   await assert.rejects(P.unzip(new TextEncoder().encode("this is no archive at all")), /not a ZIP file/);
 });
+
+test("KiCad 10 keeps one symbol to a file: a symbol extends a parent read from another file, and one whose parent is missing says so", () => {
+  const K = globalThis.KicadImport;
+  const parent = `(kicad_symbol_lib (version 20251024) (symbol "AMP2" (property "Reference" "U") (property "Description" "Dual op-amp")
+    (symbol "AMP2_1_1" (polyline (pts (xy -5 5) (xy 5 0) (xy -5 -5) (xy -5 5)))
+      (pin input line (at -7.62 2.54 0) (length 2.54) (name "+") (number "3"))
+      (pin input line (at -7.62 -2.54 0) (length 2.54) (name "-") (number "2"))
+      (pin output line (at 7.62 0 180) (length 2.54) (name "~") (number "1")))))`;
+  const child = `(kicad_symbol_lib (version 20251024) (symbol "KID2" (extends "AMP2") (property "Reference" "U") (property "Value" "KID2")))`;
+  const lone = K.readSymbols(child)[0];
+  assert.equal(lone.missing, "AMP2");
+  const kid = K.readSymbols(child, K.rawSymbols(parent))[0];
+  assert.equal(kid.missing, ""); assert.equal(kid.sym(1).pins.length, 3, "the parent's pins");
+  const offered = globalThis.PartLib.symbols(child, "KID2.kicad_sym", K.rawSymbols(parent));
+  assert.equal(offered[0].missing, ""); assert.equal(offered[0].read().units[0].pins.length, 3);
+});

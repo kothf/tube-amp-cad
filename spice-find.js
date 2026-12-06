@@ -23,7 +23,7 @@
   }
   function load(url) {
     if (index) return Promise.resolve(index);
-    if (!loading) loading = fetch(url || "spice-index.json").then(r => { if (!r.ok) throw new Error("the list of models could not be read"); return r.json(); }).then(d => (index = read(d))).catch(e => { loading = null; throw e; });
+    if (!loading) loading = fetch(url || "spice-index.json").catch(() => { throw new Error("no connection"); }).then(r => { if (!r.ok) throw new Error("the list of models could not be read"); return r.json(); }).then(d => (index = read(d))).catch(e => { loading = null; throw e; });
     return loading;
   }
   /** The models a part number may mean, best first: the name itself; the names it begins with
@@ -38,6 +38,33 @@
     if (out.length < (limit || 12)) { const more = []; for (const [k, v] of ix.names) if (k.length > q.length && k.startsWith(q)) more.push(v); more.sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name)); more.slice(0, (limit || 12) - out.length).forEach(v => add(v, "starts")); }
     return out.slice(0, limit || 12);
   }
+  /** Names close to a part number that finds nothing, best first (a typing slip: TL72 → TL072, 2N39O4 → 2N3904):
+      at most two letters added, left out, changed or swapped (one for a short number); an O typed for a 0 or
+      an I for a 1 costs nothing; the same first two letters come first. names: the names to look in (the index's, and the app's own parts). */
+  function near(names, pn, limit) {
+    const fold = s => norm(s).replace(/O/g, "0").replace(/I/g, "1"), q = fold(pn), max = q.length < 5 ? 1 : 2, out = [];
+    if (q.length < 3) return out;
+    const dist = (a, b) => {
+      if (Math.abs(a.length - b.length) > max) return 99;
+      let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const c = [i]; let low = i;
+        for (let j = 1; j <= b.length; j++) {
+          let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+          c.push(v); low = Math.min(low, v);
+        }
+        if (low > max) return 99;
+        p2 = p; p = c;
+      }
+      return p[b.length];
+    };
+    const seen = new Set();
+    for (const name of names) { const k = norm(name); if (seen.has(k)) continue; seen.add(k); const d = dist(q, fold(k)); if (d <= max) out.push({ name, d }); }
+    const head = norm(pn).slice(0, 2), off = x => (norm(x.name).slice(0, 2) === head ? 0 : 1);
+    out.sort((a, b) => a.d - b.d || off(a) - off(b) || a.name.length - b.name.length || a.name.localeCompare(b.name));
+    return out.slice(0, limit || 6).map(x => x.name);
+  }
   const urlOf = (ix, c) => `https://raw.githubusercontent.com/kicad-spice-library/KiCad-Spice-Library/${ix.commit}/${c.file.split("/").map(encodeURIComponent).join("/")}`;
   /** The model's own text out of its file: { text, sub, kind, pins } (throws when the file has no such part) */
   function cut(fileText, name) {
@@ -49,7 +76,9 @@
   }
   /** Download a candidate's model: { text, sub, kind, pins, url } */
   async function get(ix, c) {
-    const url = urlOf(ix, c), r = await fetch(url);
+    const url = urlOf(ix, c);
+    // no answer at all (offline, a blocked site) says only "Failed to fetch": said in words instead
+    const r = await fetch(url).catch(() => { throw new Error("the model's file could not be downloaded: no connection to raw.githubusercontent.com (GitHub). Check the internet connection and press Find again"); });
     if (!r.ok) throw new Error(`the model's file could not be downloaded (${r.status})`);
     const buf = await r.arrayBuffer(), text = new TextDecoder("latin1").decode(buf);
     return Object.assign(cut(text, c.name), { url, file: c.file });
@@ -138,11 +167,11 @@
         third pin must carry under 50 mA (a string of junctions stands still too, but not like that);
       shunt: REF tied to the cathode, fed through 1 kΩ from 10 then 15 V: the cathode must stand still (to 0.4 %) at 1.1 to 3 V,
         and at twice that with REF on the middle of two equal resistors from cathode to anode;
-      comp: ±12 V supplies, 10 kΩ from the output to V+, the inverting input at 0 V: the output must be high with the
-        other input at +1 V and low with it at −1 V;
+      comp: ±12 V supplies, 10 kΩ from the output to V+: the output must be high with the non-inverting input at +1 V and
+        low at −1 V (the other at 0 V), and high with the inverting input at −1 V and low at +1 V (soft: a weaker swing);
       opto: 5 V through 330 Ω into the LED: its current must leave by its cathode; then the collector on 5 V through
         100 Ω must fall with the LED lit ({ swing }: by how much). */
-  function behaves(m, kind, map) {
+  function behaves(m, kind, map, soft) {
     if (kind === "reg") {
       for (const pol of [1, -1]) for (const [v1, v2] of [[12, 15], [30, 35]]) {
         // 1 Ω in the third pin shows its current: a regulator's is a few milliamps, whatever the load
@@ -161,10 +190,13 @@
       return r && Math.abs(r[2] - 2 * a) < 0.1 * a ? {} : null;
     }
     if (kind === "comp") {
-      const sym = m.pins.length === 6 ? "comp6" : "comp";
-      const at = v => { const r = bench(m, sym, map, { "+": 1, "-": 2, "V+": 3, "V-": 4, OUT: 5 }, [V("p", 3, 12), V("n", 4, -12), V("a", 1, v), V("b", 2, 0), R("l", 3, 5, 10000)]); return r ? r[5] : NaN; };
-      const hi = at(1); if (!(hi > 9)) return null;
-      return hi - at(-1) > 5 ? {} : null;
+      // both inputs must steer the output: an output pin taken for the inverting input, its emitter for the
+      // output, passes a test of the non-inverting input alone (an LM311 model numbered by its pins did);
+      // soft: a crude model whose "open" output still sinks a little (an Intusoft LM311 stands at 5 V on 10 kΩ)
+      const sym = m.pins.length === 6 ? "comp6" : "comp", top = soft ? 3 : 9, swing = soft ? 2.5 : 5;
+      const at = (a, b) => { const r = bench(m, sym, map, { "+": 1, "-": 2, "V+": 3, "V-": 4, OUT: 5 }, [V("p", 3, 12), V("n", 4, -12), V("a", 1, a), V("b", 2, b), R("l", 3, 5, 10000)]); return r ? r[5] : NaN; };
+      const hi = at(1, 0); if (!(hi > top) || !(hi - at(-1, 0) > swing)) return null;
+      const hi2 = at(0, -1); return hi2 > top && hi2 - at(0, 1) > swing ? {} : null;
     }
     if (kind === "opto") {
       const at = (v, vcc) => bench(m, "opto", map, { A: 2, K: 5, C: 4 }, [V("v", 1, v), R("r", 1, 2, 330), R("k", 5, 0, 1), V("s", 3, vcc), R("l", 3, 4, 100)]);
@@ -217,6 +249,14 @@
     const map = lines.flat().filter(w => w.length > 1).map(pinOf).filter(Boolean);
     return full(map) ? map : null;
   }
+  // a comparator's pins as Intusoft's note lists them, in the model's order: "+ IN -  + OUT -  + SUP -" (an LM311:
+  // inputs, the output's collector and emitter, supplies) or "+ IN -  OUT  + SUP -" (an LM339)
+  function compNote(m) {
+    const h = String((m && m.hint) || "").replace(/\s+/g, " "), n = m.pins.length;
+    if (n === 6 && /\+ ?IN ?- ?\+ ?OUT ?- ?\+ ?SUP ?-/i.test(h)) return ["+", "-", "OUT", "E", "V+", "V-"];
+    if (n === 5 && /\+ ?IN ?- ?OUT ?\+ ?SUP ?-/i.test(h)) return ["+", "-", "OUT", "V+", "V-"];
+    return null;
+  }
   /** What a found model is drawn as and which of its pins is which: { sym, map, sure, how, adj }.
       how: device (a lone device, or a subcircuit around one) | usual (the usual order of makers' files) |
       names (the model's pin names, or its maker's note) | probe (found in a test circuit) |
@@ -228,7 +268,9 @@
     if (base !== "box" && base !== "opamp" && !(odd && m.kind === "subckt")) return std(base);
     if (fam === "comp" && (n === 5 || n === 6)) {
       // the usual order of makers' models, when the model behaves as a comparator that way; else the way that does
-      const sym = n === 6 ? "comp6" : "comp", usual = S.comp6.pins.slice(0, n);
+      const sym = n === 6 ? "comp6" : "comp", usual = S.comp6.pins.slice(0, n), noted = compNote(m);
+      // the maker's note names the pins ("+ IN -  + OUT -  + SUP -"): taken when the model behaves that way
+      if (noted && (!canProbe(m) || behaves(m, "comp", noted, true))) return { sym, map: noted, sure: true, how: "names" };
       if (!canProbe(m) || behaves(m, "comp", usual)) return { sym, map: usual, sure: true, how: "usual" };
       const p = probe(m, "comp"); if (p) return { sym, map: p.map, sure: true, how: "probe" };
       return { sym, map: usual, sure: false, how: "ask" };
@@ -251,5 +293,5 @@
     if ((fam === "reg" || fam === "shunt") && n === 3 && FAMILIES.find(x => x[0] === fam)[1].test(norm(pn))) return { sym: fam, map: S[fam].pins.slice(), sure: false, how: "ask", adj: false };
     return { sym: "box", map: m.pins.map((_, i) => String(i + 1)), sure: true, how: "box" };
   }
-  root.SpiceFind = { KINDS, norm, read, load, candidates, urlOf, cut, get, symFor, mapFor, family, behaves, probe, recognise, reset() { index = null; loading = null; } };
+  root.SpiceFind = { KINDS, norm, read, load, candidates, near, urlOf, cut, get, symFor, mapFor, family, behaves, probe, recognise, reset() { index = null; loading = null; } };
 })(typeof window !== "undefined" ? window : globalThis);
