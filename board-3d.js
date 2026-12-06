@@ -18,7 +18,7 @@
     glass: [0.78, 0.88, 0.95], neon: [1, 0.62, 0.42], plate: [0.3, 0.3, 0.32], getter: [0.62, 0.62, 0.66], ceramic: [0.9, 0.87, 0.78], bakelite: [0.16, 0.13, 0.11], core: [0.36, 0.36, 0.39],
     coil: [0.86, 0.55, 0.2], terminal: [0.1, 0.55, 0.28], jack: [0.15, 0.15, 0.16], pot: [0.25, 0.27, 0.32], trim: [0.2, 0.35, 0.75], led: [0.9, 0.15, 0.1],
     wireRed: [0.8, 0.12, 0.1], wireBlack: [0.08, 0.08, 0.08], generic: [0.55, 0.55, 0.58], chipCap: [0.66, 0.52, 0.34], glassRed: [0.7, 0.2, 0.15],
-    sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3],
+    sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3], nylon: [0.93, 0.9, 0.81],
     die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1]
   };
   // ---------------------------------------------------------------------------
@@ -403,6 +403,43 @@
       contacts.forEach(p => out.push(cylZ(p.x, p.y, Math.min(p.drill * 0.42, rPin), -1.2 - t, 0.2, metal, to)));
     }
   }
+  // A Molex header (board-core.js molexFp): the natural or black nylon housing at its height, tinned square pins.
+  // Vertical: the floor with a four-wall shroud round the pins (Mini-Fit, Micro-Fit, PicoBlade, SL) or the KK's
+  // single friction-lock wall at the back, the latch's ramp; right-angle: the solid rear and the open mouth at the
+  // front (+y), the pins bent down behind or under it (a dual row's second row the higher one in the mouth), or the
+  // KK's upright plate with its floor under the pins. Locating pegs into their holes.
+  function molexBody(fp, pads, out, to, t) {
+    const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon;
+    const s = Math.min(1.14, Math.max(0.4, X.p * 0.25)), q = s / 2, foot = -1.2 - t;
+    const inset = (w) => rect(bx1 + w, by1 + w, bx2 - w, by2 - w);
+    if (!X.ra) {
+      out.push(box(bx1, by1, bx2, by2, 0, X.base, col, to));
+      if (X.wall === 4) {
+        const w = Math.min(0.8, (by2 - by1) / 6, (bx2 - bx1) / 6);
+        out.push(holedPrism("z", rect(bx1, by1, bx2, by2), [inset(w)], X.base, H, col, to));
+      } else out.push(box(bx1, by1, bx2, by1 + 0.9, X.base, H, col, to));
+      if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, col, to)); }
+      pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, C.metal, to)));
+    } else {
+      const D = (by2 - by1) * 0.6, front = by2;
+      if (X.wall === 4) {
+        const w = Math.min(0.8, H / 6, (bx2 - bx1) / 6);
+        out.push(box(bx1, by1, bx2, front - D, 0, H, col, to));
+        out.push(holedPrism("y", rect(bx1, 0, bx2, H), [rect(bx1 + w, w, bx2 - w, H - w)], front - D, front, col, to));
+      } else {
+        // the KK: an upright plate round the pins' bend, a floor (the friction-lock wall) under them to the front
+        const plate = by1 < 0 ? Math.min(-2 * by1, (by2 - by1) / 2) : 3;
+        out.push(box(bx1, by1, bx2, by1 + plate, 0, H, col, to), box(bx1, by1 + plate, bx2, front, 0, Math.min(1, H / 5), col, to));
+      }
+      // the rows: one at mid-height, two a pitch apart (the row further back the higher)
+      const ys = [...new Set(pads.map(p => p.y))].sort((a, b) => b - a);
+      pads.forEach(p => {
+        const r = ys.indexOf(p.y), z = ys.length > 1 ? H / 2 + (r - (ys.length - 1) / 2) * X.p : H / 2, tip = front - 0.8;
+        out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, z + q, C.metal, to), box(p.x - q, Math.min(p.y, tip), p.x + q, Math.max(p.y, tip), z - q, z + q, C.metal, to));
+      });
+    }
+    (fp.holes || []).forEach(h => out.push(cylZ(h.x, h.y, h.d / 2 - 0.1, foot, 0.2, col, to)));
+  }
   // ---------------------------------------------------------------------------
   // A footprint's own 3D body (fp.body3d, set in the footprint editor for a drawn or imported footprint):
   //   { shape: box | cylx (a cylinder lying along x: axial) | cylz (standing: a radial can) |
@@ -778,6 +815,8 @@
       pads.forEach(p => out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, -3 - t, 8.5, C.metal, to)));
     } else if (fp.xt) {
       xtBody(fp, pads, out, to, t, lead);
+    } else if (fp.molex) {
+      molexBody(fp, pads, out, to, t);
     } else if ((m = /^FASTON-(6\.3|4\.8)$/.exec(name))) {
       const w = m[1] === "6.3" ? 6.35 : 4.75;
       out.push(box(-w / 2 - 0.8, -1.2, w / 2 + 0.8, 1.2, 0, 1.2, C.metal, to), box(-w / 2, -0.4, w / 2, 0.4, 1.2, 9, C.metal, to)); lead(0, 0, 0.5);
