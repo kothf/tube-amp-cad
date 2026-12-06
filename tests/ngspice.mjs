@@ -42,8 +42,9 @@ const server = createServer(async (req, res) => {
   res.writeHead(200, { "content-type": MIME[extname(path)] || "application/octet-stream" }); res.end(body);
 }).listen(0);
 
-// ngspice in batch mode; its output as text (it exits non-zero on a netlist it cannot run)
-const ngspice = file => new Promise(done => execFile(NGSPICE, ["-b", file], { maxBuffer: 1 << 28, timeout: 600000 },
+// ngspice in batch mode; its output as text (it exits non-zero on a netlist it cannot run). 15 minutes a netlist:
+// example 07's transient takes 4.5–9.5 min on CI runners (the job itself stops at 20)
+const ngspice = file => new Promise(done => execFile(NGSPICE, ["-b", file], { maxBuffer: 1 << 28, timeout: 900000 },
   (err, stdout, stderr) => done({ err, out: stdout + stderr })));
 // or LTspice (SIM=ltspice): batch mode writes <file>.raw and <file>.log next to the netlist
 const LT = process.env.SIM === "ltspice", NAME = LT ? "LTspice" : "ngspice";
