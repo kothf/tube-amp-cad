@@ -568,8 +568,8 @@
   //     above it); right-angle: 530480001-SD rev B p. 1 (5.5 deep: 1.05 behind, 4.45 in front; 3.5 high).
   //   SL vertical: SDA-70543 p. 1 (B − A + 2 × 1.02 mm walls: 2.545 mm past the end pins, 2.415 for 2 pins;
   //     5.08 deep, 11.43 + 0.38 standoff high, base 2.92, pins to about 8.9); right-angle: SDA-70553 rev M p. 1
-  //     (Ø 1.75 pads, 1.09 holes, the shroud 13.21 in front of the tails to 0.38 behind, the same width, 6.99
-  //     high, the pin row 2.54 above the board).
+  //     (Ø 1.75 pads, 1.09 holes, the shroud 13.21 in front of the tails to 0.38 behind, the mouth 8.89 deep,
+  //     the same width (the table's B is inside the 1.02 mm walls), 6.99 high, the pin row 2.54 above the board).
   // Pads, holes and pegs agree with KiCad's Connector_Molex footprints where KiCad has one. Each spec in
   // KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second row at +y (Molex numbers row by
   // row: 1 … n/2, then n/2 + 1 … n).
@@ -601,7 +601,7 @@
       RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -1.05, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
     SL: { p: 2.54, black: true,
       V: { pad: [1.74, 1.74], dr: 1.09, body: n => [-SL_END(n), -2.54, SL_END(n), 2.54], latch: [0, 2.54, 1.5], h: 11.81, base: 2.92, pinTop: 8.9, wall: 4, title: "SL vertical (70543)" },
-      RA: { pad: [1.75, 1.75], dr: 1.09, body: n => [-SL_END(n), -13.21, SL_END(n), 0.38], h: 6.99, wall: 4, pinZ: 2.54, rot: true, title: "SL right-angle (70553)" } }
+      RA: { pad: [1.75, 1.75], dr: 1.09, body: n => [-SL_END(n), -13.21, SL_END(n), 0.38], h: 6.99, wall: 4, pinZ: 2.54, mouth: 8.89, rot: true, title: "SL right-angle (70553)" } }
   };
   // the pegs' holes by column count: Mini-Fit Jr. right-angle Ø 3 mm, one under the middle of a 1- or 2-column
   // housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the middle up to 3
@@ -637,7 +637,7 @@
     const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
     const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
     const tip = S.tip ? T(0, -S.tip)[1] : undefined;
-    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, roof: S.roof, pinZ: S.pinZ, tip, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, mouth: S.mouth, roof: S.roof, pinZ: S.pinZ, tip, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
     f.zHeight = Math.max(S.h, mount === "RA" ? 0 : S.pinTop || 0);
     // a right-angle one's mouth (or its pins, where they reach past it) may sit flush with the board's edge:
     // no courtyard margin beyond it

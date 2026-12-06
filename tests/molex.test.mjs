@@ -109,7 +109,7 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   // (2.545 past the end pins, 2.415 for 2 pins); the pin row 2.54 above the board
   near(sl.molex.body[1], -0.38, 1e-9, "SL RA behind"); near(sl.molex.body[3], 13.21, 1e-9, "SL RA in front"); near(w(sl), 3 * 2.54 + 2 * 2.545, 1e-9, "SL RA width"); near(sl.zHeight, 6.99, 1e-9, "SL RA height");
   near(w(fpOf("sl", "ra", 2)), 2.54 + 2 * 2.415, 1e-9, "SL RA 2-pin width");
-  near(sl.molex.pinZ, 2.54, 1e-9, "SL RA pin row height");
+  near(sl.molex.pinZ, 2.54, 1e-9, "SL RA pin row height"); near(sl.molex.mouth, 8.89, 1e-9, "SL RA mouth depth");
   // SL vertical (SDA-70543 p. 1): the same width, 5.08 deep, 11.81 high, base 2.92
   const slv = fpOf("sl", "v", 4);
   near(w(slv), 3 * 2.54 + 2 * 2.545, 1e-9, "SL V width"); near(slv.molex.body[3] - slv.molex.body[1], 5.08, 1e-9, "SL V depth");

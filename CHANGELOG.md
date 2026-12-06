@@ -6,17 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.346.2] - 2026-12-06
+## [3.346.3] - 2026-12-06
 
 ### Fixed
 - **Every Molex header checked against Molex's own sales drawings** (KK 254, Mini-Fit Jr., Micro-Fit 3.0, KK 396, PicoBlade, SL; vertical and right-angle). Part numbers, pitches, holes, pads and the Mini-Fit Jr. housings matched. Fixed from the drawings:
-  - SL right-angle (SDA-70553): the shroud reaches 13.21 mm in front of the tails and 0.38 mm behind them (was 11.3 and 2.29), 2.545 mm past the end pins (2.415 mm on the 2-pin one); the pins 2.54 mm above the board.
+  - SL right-angle (SDA-70553): the housing is the table's B plus its two 1.02 mm walls wide (2.545 mm past the end pins, 2.415 mm on the 2-pin one), so 3.346.2's B-wide outline was 2.04 mm too narrow; it keeps 3.346.2's 0.38 mm behind / 13.21 mm in front and 8.89 mm mouth; the pins 2.54 mm above the board.
   - SL vertical (SDA-70543): the same width, 5.08 mm deep, 11.81 mm high, the floor 2.92 mm.
   - KK 396 vertical (SDA-41791): the friction wall 4.90 mm behind the pins, base 3.30 mm, pins 14.73 mm high. Right-angle (SDA-41792): the housing 5.41 to 16.74 mm in front of the tails, 10.01 mm high, its wall a roof over the pins, the pins 5.11 mm up and reaching 20.14 mm (the courtyard ends at their tips).
   - Micro-Fit 3.0 vertical (SD-43045-005): 2.47 mm behind row 1; right-angle (SD-43045-001): pegs 2.15 mm in from the end columns, symmetric.
   - PicoBlade right-angle (530480001-SD): 5.5 mm deep (1.05 mm behind the pins); vertical: floor and pin height.
   - KK 254 and KK 396 vertical in 3D: the friction-lock wall on the correct (rear) side.
 - **Mini-Fit Jr. derated by pin count** (Molex catalogue p. K-18, 16 AWG, every pin loaded): 9 A for 2 pins, 8 A for 4–6, 7 A for 8–10, 6 A for 12–24, in the info and the BOM.
+
+## [3.346.2] - 2026-12-06
+
+### Fixed
+- **Molex SL right-angle header** (70553) checked against Molex's drawing SDA-70553 rev M: the housing is the pins' span + 3.05 mm wide (5.33 mm for 2 circuits), not (N + 1) · 2.54 mm, so 2 mm narrower, and it reaches from 0.38 mm behind the pins to its mouth 13.21 mm in front of them (was 2.29 / 11.3 mm), with an 8.89 mm deep mouth. Footprint outline, courtyard and 3D body follow.
 
 ## [3.346.1] - 2026-12-06
 
