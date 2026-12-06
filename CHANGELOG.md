@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.346.0] - 2026-12-06
+
+- Nutube 6P1 refitted with a small Koren kvb (Andrey's note): gm no longer collapses at the 5–6 V its anode really
+  sees, so Korg's Fig. 2 test stage (12 V, 330 kΩ, +2.5 V) gains 4.7 (sheet 5, 3.7–6.4) instead of 3.0. At 12 V / +2 V
+  the model reads 29.9 µA, 43.6 µS, 223 kΩ against the sheet's 32 µA, 54 µS, 330 kΩ (which disagree among themselves:
+  gm × Ra is 17.8, µ 14.5). New optional Koren parameter `kgg`, the grid current's own perveance (engine and SPICE
+  export), so the Nutube's grid draws the sheet's 6 µA at +2 V, 12 V (was 9.5 µA). New engine test of the Korg stage gain; the datasheet test now honours a point's gm tolerance.
+
 ## [3.345.0] - 2026-12-06
 
 - 6П42С and 6П44С TV line-output beam tetrodes (pinouts and outlines from the handbook sheets; 6П42С fitted to its

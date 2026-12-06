@@ -2899,7 +2899,7 @@ var TUBE_DATABASE = [
     type: "Twin Triode (VFD structure, filament cathode)", category: "small_signal", origin: "Western", socket: "Nutube in-line 17 (2.0 mm, soldered)", pinCount: 17,
     vh: 0.7, ih: 0.034, heaterWarning: "FILAMENT 0.7 V DC (0.6–0.8 V), 17 mA per filament, both in parallel: pin 9 (F2, the middle) against pins 1–2 and 16–17 (F1, F3), which are the two triodes' cathodes. Anode 5–80 V, grid up to +5 V: it runs with the grid POSITIVE (about +2.5 V). Soldered in, lying flat; keep it off a stiff mount (it is microphonic).",
     vaMax: 80, paMax: 0.0017, ikMax: 0.2, vg2Max: 0,
-    koren: { Triode: { vg0: -2, mu: 19.89, kg: 29550, kp: 171.1, kvb: 195.5, x: 1.72 } },
+    koren: { Triode: { vg0: -2, mu: 9.85, kg: 95530, kp: 18600, kvb: 4.024, x: 1.801, kgg: 33600 } },
     pinout: [
       { pin: 1, sym: "K1", role: "Filament F1 (left), triode 1's cathode", isHeater: true, isCathode: true },
       { pin: 2, sym: "K1", role: "Filament F1 (left), triode 1's cathode", isHeater: true, isCathode: true },
