@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.353.0] - 2026-12-06
+
+Motors and encoders, from the makers' datasheets.
+
+### Added
+- **Fans** (Noctua, Sunon, Delta; 5 V and 12 V, 40 to 140 mm): start voltage, speed from voltage, two tach pulses a turn on an open collector, and 4-wire fans read the duty of a PWM on their PWM wire.
+- **Gear motors with Hall encoders** (N20, JGA25-370, 37GB): A and B in quadrature at the encoder's pulses × the gearbox ratio a turn.
+- **Optical encoder** (Omron E6B2, 100–2000 P/R) with an index pulse Z; it turns by hand in Run live.
+- **AS5600 magnetic angle sensor** on I²C with its registers (RAW ANGLE, ANGLE with ZPOS/MPOS/MANG, STATUS, AGC, MAGNITUDE), OUT and DIR; the magnet turns with the mouse wheel in Run live.
+- **Brushless motors** with Hall sensors (NEMA 17 and 23 at 24 V), an A2212 outrunner and a gimbal motor: trapezoidal back-EMF, Hall outputs; they turn only under a six-step driver.
+- **Small AC motors**: shaded-pole fan motors, capacitor-run motors (230 V 50 Hz, 115 V 60 Hz; they hum without their capacitor), synchronous turntable and geared motors that lock to the mains.
+- **Solenoid** (JF-0530B 12 V and 6 V) with pull-in and release currents and a duty-cycle warning.
+- **Continuous-rotation servos** (FS90R, SG90 360°): the pulse sets speed and direction.
+- More stepper sizes (NEMA 8 to 34, PM15S, 35BYJ46), DC motors (FF-180 to 775, JGB37-520, vibration motors), the DS3218 servo, and 12 and 18 detent rotary encoders (PEC11R).
+- Motor shafts, fan blades and the solenoid's plunger move in the drawing under Animate and in Run live.
+
+### Fixed
+- The logic source's clock dropped pulses on long runs (from about 0.5 s at 25 kHz): its phase is now counted from whole periods.
+
 ## [3.352.0] - 2026-12-06
 
 Shift registers, first batch of the shift-register and driver-IC list.
