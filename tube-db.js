@@ -624,6 +624,42 @@ var TUBE_DATABASE = [
     ]
   },
   {
+    nameGost: "6П42С", nameWestern: "6P42S (TV line-output beam tetrode)", commonName: "6P42S",
+    type: "Beam Power Tetrode", category: "power", origin: "Soviet", socket: "Magnoval B9D + anode top cap", pinCount: 9,
+    vh: 6.3, ih: 2.1, heaterWarning: "HEAVY HEATER: pins 4 & 5, 6.3V @ 2.1A. Anode on the top cap. A TV line-output tube: the handbook gives pulse test points only, no audio operating point.",
+    vaMax: 400, paMax: 35, ikMax: 500, vg2Max: 300,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.133, mu: 3.847, kg: 1843, kp: 28.87, lam: 1186, x: 1.8, kg2: 7095 },
+      Ultralinear: { vk: 35.7, ks: 1.133, mu: 3.847, kg: 1843, kp: 28.87, lam: 1186, x: 1.8, kg2: 7095 },
+      Triode: { mu: 3.839, kg: 1405, kp: 30.73, kvb: 5.93e-8, x: 1.8 }
+    },
+    pinout: [
+      { pin: 1, sym: "G1", role: "Control Grid", isGrid: true }, { pin: 2, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 3, sym: "K", role: "Cathode & beam plates", isCathode: true }, { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "H", role: "Heater", isHeater: true }, { pin: 6, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 7, sym: "G2", role: "Screen Grid", isScreen: true }, { pin: 8, sym: "K", role: "Cathode & beam plates", isCathode: true },
+      { pin: 9, sym: "NC", role: "No Connection" }, { pin: "cap", sym: "A", role: "Anode (top cap)", isPlate: true }
+    ]
+  },
+  {
+    nameGost: "6П44С", nameWestern: "6P44S (TV line-output beam tetrode)", commonName: "6P44S",
+    type: "Beam Power Tetrode", category: "power", origin: "Soviet", socket: "Noval B9A + anode top cap", pinCount: 9,
+    vh: 6.3, ih: 1.35, heaterWarning: "Pins 4 & 5: 6.3V @ 1.35A. Anode on the top cap. A TV line-output tube: the handbook gives its test points at Ua 50 V, no audio operating point.",
+    vaMax: 250, paMax: 21, ikMax: 250, vg2Max: 250,
+    koren: {
+      Pentode: { vk: 35.7, ks: 1.133, mu: 4.598, kg: 9816, kp: 44.19, lam: 1464, x: 1.8, kg2: 38550 },
+      Ultralinear: { vk: 35.7, ks: 1.133, mu: 4.598, kg: 9816, kp: 44.19, lam: 1464, x: 1.8, kg2: 38550 },
+      Triode: { mu: 4.595, kg: 7680, kp: 46.38, kvb: 1.216e-11, x: 1.8 }
+    },
+    pinout: [
+      { pin: 1, sym: "G1", role: "Control Grid", isGrid: true }, { pin: 2, sym: "G1", role: "Control Grid", isGrid: true },
+      { pin: 3, sym: "K", role: "Cathode & beam plates", isCathode: true }, { pin: 4, sym: "H", role: "Heater", isHeater: true },
+      { pin: 5, sym: "H", role: "Heater", isHeater: true }, { pin: 6, sym: "G2", role: "Screen Grid", isScreen: true },
+      { pin: 7, sym: "G2", role: "Screen Grid", isScreen: true }, { pin: 8, sym: "K", role: "Cathode & beam plates", isCathode: true },
+      { pin: 9, sym: "NC", role: "No Connection" }, { pin: "cap", sym: "A", role: "Anode (top cap)", isPlate: true }
+    ]
+  },
+  {
     nameGost: "6С33С-В", nameWestern: "6S33S-V", commonName: "6S33S-V",
     type: "Giant Low-Rp Triode", category: "power", origin: "Soviet", socket: "Glass, no base (fig. 11С): 7 pins", pinCount: 7,
     vh: 12.6, ih: 3.2, heaterWarning: "Heater in two halves, pins 1 & 2 and 6 & 7: 12.6 V with the halves in series, 6.3 V in parallel (Katsnelson & Larionov p. 106). Internal Rp ~ 80 Ohms.",
@@ -2856,6 +2892,26 @@ var TUBE_DATABASE = [
       { pin: 6, sym: "S", role: "Internal shield" },
       { pin: 7, sym: "A1", role: "Plate 1", isPlate: true }
     ]
+  },
+  // ---- 3.345.0: Korg Nutube, from Korg's own sheet ------------------------------------------------
+  {
+    nameGost: "Nutube 6P1", nameWestern: "Nutube 6P1 (Korg / Noritake VFD twin triode)", commonName: "Nutube 6P1",
+    type: "Twin Triode (VFD structure, filament cathode)", category: "small_signal", origin: "Western", socket: "Nutube in-line 17 (2.0 mm, soldered)", pinCount: 17,
+    vh: 0.7, ih: 0.034, heaterWarning: "FILAMENT 0.7 V DC (0.6–0.8 V), 17 mA per filament, both in parallel: pin 9 (F2, the middle) against pins 1–2 and 16–17 (F1, F3), which are the two triodes' cathodes. Anode 5–80 V, grid up to +5 V: it runs with the grid POSITIVE (about +2.5 V). Soldered in, lying flat; keep it off a stiff mount (it is microphonic).",
+    vaMax: 80, paMax: 0.0017, ikMax: 0.2, vg2Max: 0,
+    koren: { Triode: { vg0: -2, mu: 19.89, kg: 29550, kp: 171.1, kvb: 195.5, x: 1.72 } },
+    pinout: [
+      { pin: 1, sym: "K1", role: "Filament F1 (left), triode 1's cathode", isHeater: true, isCathode: true },
+      { pin: 2, sym: "K1", role: "Filament F1 (left), triode 1's cathode", isHeater: true, isCathode: true },
+      { pin: 4, sym: "G1", role: "Grid 1", isGrid: true },
+      { pin: 7, sym: "A1", role: "Anode 1", isPlate: true },
+      { pin: 8, sym: "S", role: "GND (internal shield)", isShield: true },
+      { pin: 9, sym: "H", role: "Filament F2 (middle)", isHeater: true },
+      { pin: 10, sym: "A2", role: "Anode 2", isPlate: true },
+      { pin: 14, sym: "G2", role: "Grid 2", isGrid: true },
+      { pin: 16, sym: "K2", role: "Filament F3 (right), triode 2's cathode", isHeater: true, isCathode: true },
+      { pin: 17, sym: "K2", role: "Filament F3 (right), triode 2's cathode", isHeater: true, isCathode: true }
+    ]
   }
 ];
 
@@ -3062,6 +3118,8 @@ var TUBE_BULBS = {
   "300B": { d: 61.9, h: 134.9, source: "Western Electric 300B" },
   "6S4S": { d: 52, h: 124, source: "6С4С handbook sheet (140 mm overall)" },
   "6P45S": { d: 45.6, h: 96.6, source: "Svetlana EL509" },
+  "6P42S": { d: 46, h: 125, source: "6П42С handbook outline (Ø46, 125 mm max less the cap)" },
+  "6P44S": { d: 30.2, h: 87.5, source: "6П44С handbook outline (Ø30.2, 96 mm max with the cap, 8.5 mm pins)" },
   "GU-29": { d: 61, h: 95, source: "ГУ-29 sheet (110 mm overall less the 15 mm pins)" },
   "813": { d: 65.1, h: 168.3, source: "RCA 813 (2-9/16 in, seated 6-5/8 in)" },
   "4P1L": { d: 32, h: 75, source: "4П1Л reference data" },

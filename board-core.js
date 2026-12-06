@@ -831,6 +831,15 @@
     return fp(`SIP-${n}`, `SIP-${n}, 2.54 mm pitch (pin 1 square)`, Array.from({ length: n }, (_, i) => pad(i + 1, +(x0 + i * 2.54).toFixed(3), 0, 1.6, 0.8, i ? "circle" : "rect")),
       [{ t: "rect", x: -L / 2, y: -1.6, w: L, h: 3.2 }]);
   }
+  // Korg's Nutube 6P1 (its sheet, "External Dimensions"): 17 places on a 2.0 mm pitch, leads only at 1 2 4 7 8 9 10
+  // 14 16 17 (0.9 mm holes; pads 1.5 mm, not Korg's 1.45, for the usual 0.3 mm ring, 0.5 mm apart); the 45 × 16 mm glass lies flat over the board, centred on pin 9, the
+  // leads 2 mm in from its long edge
+  const NUTUBE_PINS = [1, 2, 4, 7, 8, 9, 10, 14, 16, 17];
+  function nutube() {
+    return fp("NUTUBE-6P1", "Korg Nutube 6P1, 17 places at 2.0 mm (10 leads), the 45 × 16 mm glass lying flat (pin 1 square)",
+      NUTUBE_PINS.map(k => pad(k, (k - 9) * 2, 0, 1.5, 0.9, k === 1 ? "rect" : "circle")),
+      [{ t: "rect", x: -22.5, y: -14, w: 45, h: 16 }, { t: "rect", x: -12.5, y: -11, w: 25, h: 8 }, { t: "line", x1: -18.5, y1: 1.4, x2: -17.5, y2: 1.4 }]);
+  }
   // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
   // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
   const MCU_FP = { uno: "ARDUINO-UNO", nano: "ARDUINO-NANO", mega: "ARDUINO-MEGA", leonardo: "ARDUINO-LEONARDO", micro: "ARDUINO-MICRO", promini5: "ARDUINO-PRO-MINI", promini3: "ARDUINO-PRO-MINI", unor4: "ARDUINO-UNO-R4",
@@ -1135,6 +1144,7 @@
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?$/.exec(name))) return /^\d+$/.test(m[1]) ? socket(null, +m[1], !!m[2]) : socket(m[1], 0, !!m[2]);
     if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18, 20].includes(+m[1])) return dip(+m[1]);
     if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
+    if (name === "NUTUBE-6P1") return nutube();
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
     if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
     if (Object.values(MCU_FP).includes(name) && !MCU_DIP[name]) return mcuBoardFp(name);
@@ -1259,6 +1269,7 @@
   const SOCKET_OF = [[/Magnoval|B9D/i, "B9D"], [/Noval|B9A/i, "B9A"], [/B7G|^Miniature/i, "B7G"], [/Octal|K8A/i, "OCTAL"], [/UX4/i, "UX4"]];
   function socketFor(tube) {
     const s = (tube && tube.socket) || "", k = SOCKET_OF.find(([re]) => re.test(s));
+    if (/^Nutube/i.test(s)) return "NUTUBE-6P1";   // soldered in: its own footprint, no socket
     return k ? `SOCKET-${k[1]}${/top cap/i.test(s) ? "-CAP" : ""}` : null;
   }
 
@@ -1636,7 +1647,7 @@
         const top = Math.max(0, ...g.members.flatMap(m => { const d2 = L.LIB[m.type]; return d2 && d2.pinNumbers ? Object.values(d2.pinNumbers(m) || {}) : []; }).flatMap(v => String(v).split(",")).map(Number).filter(Number.isFinite));
         const all = ["B9A", "B7G", "B9D", "OCTAL", "UX4"].filter(k => SOCKETS[k].n >= top).map(k => `SOCKET-${k}${cap}`);
         // the real sockets of its base from the shop's list come right after the generic one
-        const real = d ? gcFor(/^SOCKET-([A-Z0-9]+)/.exec(d)[1]).map(id => `${d}.${id}`) : [];
+        const real = d && /^SOCKET-/.test(d) ? gcFor(/^SOCKET-([A-Z0-9]+)/.exec(d)[1]).map(id => `${d}.${id}`) : [];
         // a valve whose base is known goes on a socket of that base (a 300B's UX4 base on no noval socket); the
         // other bases only for one the database gives no base for
         return d ? [d, ...real, `WIRE-${wires}`] : [`WIRE-${wires}`, ...all];

@@ -6,9 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.345.0] - 2026-12-06
+
+- 6П42С and 6П44С TV line-output beam tetrodes (pinouts and outlines from the handbook sheets; 6П42С fitted to its
+  plate curves at Ug2 150 V and its transfer curve within 8 %, 6П44С to its Ua 50 V test point). No audio operating
+  point is published for either.
+- Korg Nutube 6P1 from Korg's sheet: a VFD-structure twin triode with filament cathodes (0.7 V, 17 mA a filament),
+  run with the grid positive. New optional Koren parameter `vg0`, a contact-potential grid offset in the plate and
+  screen terms (engine, analytic Jacobian, SPICE export, curve plots); the Nutube's is −2 V, giving its sheet's
+  32 µA at +2 V and 12 V within 11 %, gm within 10 %. Its own board footprint NUTUBE-6P1 (17 places at 2.0 mm, leads at
+  1 2 4 7 8 9 10 14 16 17, 0.9 mm holes, 1.5 mm pads) and a flat glass 3D body; the board wires its filament from pin 9 against the cathode
+  pins, and pin 8 (its shield) to ground.
+
 ## [3.344.0] - 2026-12-06
 
-### Added
 - **Molex connectors** (Ground & connectors → Molex connectors): one part per family, KK 254 (2.54 mm), Mini-Fit Jr. (4.2 mm, dual row), Micro-Fit 3.0 (3 mm, dual row), KK 396 (3.96 mm), PicoBlade (1.25 mm) and SL (2.54 mm, latched). The inspector's Family, Pins and Mount (vertical or right-angle) pick the header; the Pins list offers only the counts Molex makes that family with in that mount. A dual-row header is numbered as Molex numbers it, row by row: 1 … n/2 on the symbol's left, n/2 + 1 … n on its right.
 - **Their footprints and 3D bodies**: pads, drills, outlines and locating pegs as KiCad's Connector_Molex footprints have them, heights from DigiKey's figures (the KK 254 and SL right-angle housings, which KiCad has no footprint for, from DigiKey's height and the series' other right-angle depths). A right-angle one lies with its mouth at the bottom and can sit flush with the board's edge. In 3D the natural or black nylon housing with its shroud or the KK's friction-lock wall, the latch, tinned square pins, the pegs.
 - **BOM**: the Molex part number (0022272041 for a vertical 4-pin KK 254 …; all 190 checked against DigiKey's listings as active parts) and the rating per pin, unless you type another number.

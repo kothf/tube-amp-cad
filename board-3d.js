@@ -706,6 +706,14 @@
       pads.forEach(p => { lead(p.x, p.y, 3); out.push(cylY(p.x, 3, 0.4, Math.min(p.y, r.y + r.h), Math.max(p.y, r.y + r.h), C.lead, to)); });
     } else if (name === "TRIM-3296W") {
       out.push(box(-4.75, -2.4, 4.75, 2.4, 0.5, 10, C.trim, to), cylZ(-3.9, -1.5, 0.9, 10, 11, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "NUTUBE-6P1") {
+      // Korg's Nutube lying flat 2.5 mm over the board on its leads: the 45 × 16 mm glass sandwich, 5.6 mm thick,
+      // its two green phosphor anodes and the filament wires between them showing through
+      const z0 = 2.5, z1 = z0 + 5.6;
+      pads.forEach(p => lead(p.x, p.y, z0 + 0.3));
+      if (opts.tubes !== false) out.push(box(-22.5, -14, 22.5, 2, z0, z1, C.glass, to, { alpha: 0.35, glass: true, heat: true }),
+        box(-9.8, -9, -3.4, -4, z0 + 1.2, z0 + 1.6, [0.35, 0.95, 0.55], to, { inner: true }), box(3.4, -9, 9.8, -4, z0 + 1.2, z0 + 1.6, [0.35, 0.95, 0.55], to, { inner: true }),
+        box(-12, -6.6, 12, -6.4, z0 + 2.4, z0 + 2.5, C.getter, to, { inner: true }), cylZ(0, -6.5, 4, z1, z1 + 0.8, C.glass, to, { alpha: 0.35, glass: true }));
     } else if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?(?:\.([A-Z0-9-]+))?$/.exec(name))) {
       // the valve's own envelope where its datasheet gives it (tube-db.js TUBE_BULBS), else the socket's usual one
       const k = m[1], S = D.SOCKETS[k] || { body: 26 }, tb = tubeOf(g), [td, th] = (tb && tb.bulb && tb.bulb.d ? [tb.bulb.d, tb.bulb.h] : null) || (g.type === "delayrelay" ? [28, 68] : null) || TUBE[k] || [22, 50];   // an Amperite delay relay's glass: 28 × 68 mm (r-type.org)

@@ -47,7 +47,7 @@
   const Koren = {
     triodeIa(vak, vgk, p) {
       if (vak <= 0) return 0;
-      const e1 = (vak / p.kp) * softplus(p.kp * (1 / p.mu + vgk / Math.sqrt(p.kvb + vak * vak)));
+      const e1 = (vak / p.kp) * softplus(p.kp * (1 / p.mu + (vgk + (p.vg0 || 0)) / Math.sqrt(p.kvb + vak * vak)));
       return e1 > 0 ? (2 * Math.pow(e1, p.x)) / p.kg : 0;
     },
     // Pentode / beam tetrode. Koren's space-charge term Is sets the current
@@ -62,7 +62,7 @@
     // stalls on that jump (a cold start with a grid shift crosses it). Above it, unchanged.
     pentodeIs(vgk, vg2k, p) {
       if (vg2k <= 0) return 0;
-      const e1 = (vg2k / p.kp) * softplus(p.kp * (1 / p.mu + vgk / vg2k));
+      const e1 = (vg2k / p.kp) * softplus(p.kp * (1 / p.mu + (vgk + (p.vg0 || 0)) / vg2k));
       return e1 > 0 ? (2 * Math.pow(e1, p.x)) / p.kg * screenFade(vg2k) : 0;
     },
     pentodeIa(vak, vgk, vg2k, p) {
@@ -72,11 +72,14 @@
     // Screen current: Koren's (Vg1 + Vg2/mu)^x / kg2 plus the knee share
     screenI(vgk, vg2k, p, vak) {
       if (vg2k <= 0) return 0;
-      const e = vgk + vg2k / p.mu;
+      const e = vgk + (p.vg0 || 0) + vg2k / p.mu;
       const base = e > 0 ? Math.pow(e, p.x) / (p.kg2 || 1500) * screenFade(vg2k) : 0;
       if (vak === undefined || !p.ks) return base;
       return base + p.ks * Koren.pentodeIs(vgk, vg2k, p) * (1 - Math.tanh(Math.max(vak, 0) / p.vk));
     },
+    // vg0 (optional): a grid offset in volts added to Vgk in the space-charge terms, the contact
+    // potential of a tube run with its grid positive (Korg's Nutube: plate current as if the grid sat
+    // ~2.5 V lower); grid conduction still from Vgk itself
     // Grid current (the grid as the anode of a diode, the plate or screen taking its share)
     gridI(vgk, acc, p) { return gridIJ(vgk, acc, p)[0]; }
   };
@@ -195,7 +198,7 @@
   function tubeJacobian(e, vak, vgk, vg2k) {
     const p = e.model;
     if (p.spice || e._emit !== undefined) return null;
-    const sh = e.gridShift || 0, sc = e.iScale || 1, vg = vgk + sh, pent = e.kind === "PENTODE", [ig, dig, diA] = gridIJ(vgk, pent ? vg2k : vak, p);
+    const sh = e.gridShift || 0, sc = e.iScale || 1, vg = vgk + sh + (p.vg0 || 0), pent = e.kind === "PENTODE", [ig, dig, diA] = gridIJ(vgk, pent ? vg2k : vak, p);
     if (!pent) {
       let ia = 0, da = 0, dg = 0;
       if (vak > 0) {
@@ -3087,18 +3090,18 @@
       return `${g(2 / m.kg)}*pwr(${G},1.5)/(1+${g(GRID.D)}*sqrt(${a}/(${g(m.mu)}*max(${G},1e-30))))`;
     },
     triode: m => ({
-      plate: `pwr(max(V(A,K)/${g(m.kp)}*ln(1+exp(${g(m.kp)}*(1/${g(m.mu)}+V(G,K)/sqrt(${g(m.kvb)}+V(A,K)*V(A,K))))),0),${g(m.x)})*${g(2 / m.kg)}`,
+      plate: `pwr(max(V(A,K)/${g(m.kp)}*ln(1+exp(${g(m.kp)}*(1/${g(m.mu)}+(V(G,K)${m.vg0 ? "+" + g(m.vg0) : ""})/sqrt(${g(m.kvb)}+V(A,K)*V(A,K))))),0),${g(m.x)})*${g(2 / m.kg)}`,
       grid: Spice.grid(m, "V(G,K)", "V(A,K)")
     }),
     pentode: m => {
       // with the fade-in below SCREEN_FADE volts on the screen: s²(3 − 2s), s = Vg2k / SCREEN_FADE
       // (min/max rather than if(), so LTspice and ngspice both read it)
       const F = SCREEN_FADE, sf = `min(max(V(G2,K),0)/${F},1)`, fade = `pwr(${sf},2)*(3-2*${sf})`;
-      const is = `pwr(max(V(G2,K)/${g(m.kp)}*ln(1+exp(${g(m.kp)}*(1/${g(m.mu)}+V(G1,K)/max(V(G2,K),1e-3)))),0),${g(m.x)})*${g(2 / m.kg)}*${fade}`;
+      const is = `pwr(max(V(G2,K)/${g(m.kp)}*ln(1+exp(${g(m.kp)}*(1/${g(m.mu)}+(V(G1,K)${m.vg0 ? "+" + g(m.vg0) : ""})/max(V(G2,K),1e-3)))),0),${g(m.x)})*${g(2 / m.kg)}*${fade}`;
       const va = "max(V(A,K),0)";
       return {
         plate: `${is}*tanh(${va}/${g(m.vk)})*(1+${va}/${g(m.lam)})`,
-        screen: `pwr(max(V(G1,K)+V(G2,K)/${g(m.mu)},0),${g(m.x)})/${g(m.kg2 || 1500)}*${fade}+${g(m.ks || 0)}*${is}*(1-tanh(${va}/${g(m.vk)}))`,
+        screen: `pwr(max(V(G1,K)${m.vg0 ? "+" + g(m.vg0) : ""}+V(G2,K)/${g(m.mu)},0),${g(m.x)})/${g(m.kg2 || 1500)}*${fade}+${g(m.ks || 0)}*${is}*(1-tanh(${va}/${g(m.vk)}))`,
         grid: Spice.grid(m, "V(G1,K)", "V(G2,K)")
       };
     }

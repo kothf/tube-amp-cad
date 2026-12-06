@@ -328,6 +328,17 @@ export const DATASHEETS = [
     { va: 800, vg2: 250, vg: -40, ia: 50, gm: 4 }] },
   { tube: "6P45S", kind: "pentode", mu: 5.5, source: "6П45С handbook (Va 50 V, Vg2 175 V, Vg1 −10 V: 800 mA pulse)", points: [
     { va: 50, vg2: 175, vg: -10, ia: 800 }] },
+  { tube: "6P42S", kind: "pentode", mu: 3.6, source: "6П42С handbook plate curves at Ug2 150 V (Ua 150 V: −5 V 715 mA, −10 V 550, −15 V 370) and transfer curve at Ua 75 V (−20 V 210 mA, −30 V 70); Ri 2.5 kΩ on the flat", points: [
+    { va: 150, vg2: 150, vg: -5, ia: 715 },
+    { va: 150, vg2: 150, vg: -10, ia: 550, rp: 2.5, tol: { rp: 0.5 } },
+    { va: 150, vg2: 150, vg: -15, ia: 370 },
+    { va: 75, vg2: 150, vg: -20, ia: 210, tol: { ia: 0.2 } },
+    { va: 75, vg2: 150, vg: -30, ia: 70, tol: { ia: 0.3 } }] },
+  { tube: "6P44S", kind: "pentode", mu: 3.8, source: "6П44С handbook (Ua 50 V, Ug2 200 V, Ug1 −10 V: 100 ± 30 mA; the 420 mA pulse figure has no grid voltage given, so it is left out; Ua = Ug2 = 170 V, Ug1 −60 V: ≤ 0.7 mA, a limit the model meets, not a point); S taken as about 6 mA/V (± 50 %), the 6П42С's curves scaled down: Andrey's notes give 15–18 mA/V, which the handbook's cut-off at −60 V would not allow in Koren's law", points: [
+    { va: 50, vg2: 200, vg: -10, ia: 100, gm: 6, tol: { ia: 0.3, gm: 0.5 } }] },
+  { tube: "Nutube 6P1", kind: "triode", mu: 14.5, vg0: -2, source: "Korg Nutube 6P1 sheet (Ea 12 V, Eg +2 V: 32 µA, gm 54 µS, Ra 330 kΩ, µ 14.5; its test stage: 18.2 µA through 330 kΩ from 12 V, so Ea 6 V, at +2.5 V bias, gain 5 into 330 kΩ ∥ 10 MΩ, so gm about 31 µS there; a contact potential vg0 of −2 V lets Koren's law work with the grid positive)", points: [
+    { va: 12, vg: 2, ia: 0.032, gm: 0.054, rp: 330, tol: { ia: 0.15, gm: 0.3, rp: 0.3 } },
+    { va: 6, vg: 2.5, ia: 0.0182, gm: 0.031, tol: { ia: 0.3, gm: 0.3 } }] },
 
   // ---- 3.335.0: second components list ----------------------------------------
   { tube: "26", kind: "triode", mu: 8.3, source: "RCA 26 (filament-return volts)", points: [

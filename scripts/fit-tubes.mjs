@@ -198,8 +198,10 @@ export function fitTube(name) {
   if (ds.kind === "triode") {
     // database values predate Koren's x2 factor: halve kg as the starting point
     const start = { ...t.koren.Triode, kg: t.koren.Triode.kg * 2 };
-    const r = minimize(datasheetCost(ds, start), toVec("triode", start));
-    return { Triode: tidy(fromVec("triode", r.x)) };
+    // a tube run with its grid positive (the Nutube): its contact potential vg0, held as the datasheet gives it
+    const fixed = ds.vg0 !== undefined ? { vg0: ds.vg0 } : {};
+    const r = minimize(datasheetCost(ds, start, fixed), toVec("triode", start));
+    return { Triode: tidy(fromVec("triode", r.x, fixed)) };
   }
   // pentodes: start from the library entry (older entries used Koren's atan knee)
   const lib = t.koren.Pentode;
