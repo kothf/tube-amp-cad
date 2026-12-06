@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.344.0] - 2026-12-06
+
+### Added
+- 6П42С and 6П44С TV line-output beam tetrodes (pinouts and outlines from the handbook sheets; 6П42С fitted to its
+  plate curves at Ug2 150 V and its transfer curve within 8 %, 6П44С to its Ua 50 V test point). No audio operating
+  point is published for either.
+- Korg Nutube 6P1 from Korg's sheet: a VFD-structure twin triode with filament cathodes (0.7 V, 17 mA a filament),
+  run with the grid positive. New optional Koren parameter `vg0`, a contact-potential grid offset in the plate and
+  screen terms (engine, analytic Jacobian, SPICE export, curve plots); the Nutube's is −2 V, giving its sheet's
+  32 µA at +2 V and 12 V within 11 %, gm within 10 %. Its own board footprint NUTUBE-6P1 (17 places at 2.0 mm, leads at
+  1 2 4 7 8 9 10 14 16 17, 0.9 mm holes, 1.5 mm pads) and a flat glass 3D body; the board wires its filament from pin 9 against the cathode
+  pins, and pin 8 (its shield) to ground.
+
 ## [3.343.0] - 2026-12-06
 
 ### Added
