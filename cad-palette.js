@@ -207,7 +207,7 @@
         if (!own.length) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = "Your own parts: symbols and footprints from KiCad's libraries, with a SPICE model if you give one."; box.appendChild(p); }
         if (o.addPart) {
           const a = document.createElement("button"); a.type = "button"; a.className = "pal-more pal-add"; a.id = "pal-add"; a.textContent = "+ Add part…";
-          a.title = "A part by its maker's part number: its SPICE model is found and downloaded, you choose the package";
+          a.title = "A part by its maker's part number: its SPICE model is found and downloaded, you choose the package (Shift+A)";
           a.addEventListener("click", () => o.addPart(""));
           box.appendChild(a);
         }

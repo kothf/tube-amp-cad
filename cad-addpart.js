@@ -104,9 +104,9 @@
       const m = document.createElement("div"); m.className = "modal"; m.id = "addpart-modal"; m.hidden = true;
       m.innerHTML = `<div class="modal-box addpart">
         <div class="insp-title">Add a part</div>
-        <p class="insp-help">Type the maker's part number. Its SPICE model is looked up in the public KiCad SPICE library and downloaded, so the part is simulated as its maker describes it.</p>
-        <form class="addpart-row" id="addpart-form"><input type="text" id="addpart-pn" placeholder="TL072CP, 2N3904, IRF540, 1N4148…" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Part number"><button class="btn active" id="addpart-find" type="submit">Find</button></form>
-        <div id="addpart-msg" class="insp-help" role="status"></div>
+        <div class="insp-help addpart-intro"><span>Type the maker's part number.</span> <details class="addpart-more" id="addpart-about"><summary>How it works</summary><span class="insp-help">Its SPICE model is looked up in the public KiCad SPICE library and downloaded, so the part is simulated as its maker describes it. The app works out what it is and which pin is which, offers the usual package and pin order, and places it with a symbol and a footprint.</span></details></div>
+        <form class="addpart-row" id="addpart-form"><input type="text" id="addpart-pn" placeholder="TL072CP, 2N3904, IRF540, 1N4148…" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Part number"><button class="btn active" id="addpart-find" type="submit" title="Look the number up (Enter)">Find</button></form>
+        <div id="addpart-msg" class="insp-help" role="status" aria-live="polite"></div>
         <div id="addpart-body"></div>
         <div class="modal-actions"><button class="btn" id="addpart-paste" title="For a part the library does not have: paste or open the maker's SPICE model yourself">I have the model file…</button><span class="addpart-gap"></span><button class="btn" id="addpart-cancel">Cancel</button><button class="btn active" id="addpart-ok" disabled>Place on the sheet</button></div>
       </div>`;
@@ -123,16 +123,28 @@
       });
       $("addpart-cancel").onclick = close;
       $("addpart-form").onsubmit = e => { e.preventDefault(); find(); };
+      // a new number typed while the last one is still being looked up: Find takes it at once
+      $("addpart-pn").addEventListener("input", () => { $("addpart-find").disabled = false; });
       $("addpart-ok").onclick = done;
       $("addpart-paste").onclick = () => { from = null; close(); o.pasteModel(); };
     }
-    const say = (kind, text) => { const el = $("addpart-msg"); el.className = "insp-help" + (kind ? " " + kind : ""); el.textContent = text || ""; };
+    // kind "busy": a spinner beside the text, and Find greyed out until the answer comes (or the number is changed)
+    const say = (kind, text) => {
+      const el = $("addpart-msg"), busy = kind === "busy"; el.className = "insp-help" + (kind ? " " + kind : ""); el.textContent = text || "";
+      $("addpart-find").disabled = busy; $("addpart-body").setAttribute("aria-busy", busy ? "true" : "false");
+    };
     let from = null;   // what had the focus before the dialog opened (+ Add part…): it gets it back
     function close() { const m = $("addpart-modal"); if (m) m.hidden = true; st = null; if (from && from.isConnected && from.focus) from.focus(); from = null; }
-    function open(pn) {
+    // opts.forModel(model): only the model is wanted, for a part of the user's library that has none
+    // ({ text, sub, name, pins }); the drawing and the package stay the part's own
+    function open(pn, opts) {
       if (!$("addpart-modal")) build();
       if ($("addpart-modal").hidden) from = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-      st = { pn: "", list: [], model: null, busy: 0 };
+      const forModel = opts && typeof opts.forModel === "function" ? opts.forModel : null;
+      st = { pn: "", list: [], model: null, busy: 0, forModel };
+      $("addpart-modal").querySelector(".insp-title").textContent = forModel ? `A SPICE model for ${pn}` : "Add a part";
+      $("addpart-ok").textContent = forModel ? "Use this model" : "Place on the sheet";
+      $("addpart-paste").hidden = !!forModel;
       $("addpart-pn").value = pn || ""; $("addpart-body").innerHTML = ""; $("addpart-ok").disabled = true; say("", "");
       document.body.appendChild($("addpart-modal")); $("addpart-modal").hidden = false;
       $("addpart-pn").focus();
@@ -143,18 +155,18 @@
       const pn = $("addpart-pn").value.trim(), mine = ++st.busy;
       st.pn = pn; st.list = []; st.model = null; $("addpart-body").innerHTML = ""; $("addpart-ok").disabled = true;
       if (pn.length < 3) { say("warn", "Type at least three characters of the part number."); return; }
-      say("", "Looking it up…");
+      say("busy", "Looking it up…");
       const own = builtin(pn);
       let ix = null, failed = "";
       try { ix = await F.load(o.index); } catch (e) { failed = e.message; }
       if (!st || mine !== st.busy) return;
-      if (!ix && !own) { say("warn", `⚠ The list of models could not be read (${failed}). Check the connection and try again.`); return; }
+      if (!ix && (!own || st.forModel)) { say("warn", `⚠ The list of models could not be read (${failed}). Check the connection and try again.`); return; }
       dkLookUp(pn);
-      st.ix = ix; st.list = (own ? [{ name: own.key, kind: "own", own, why: own.key.toUpperCase() === F.norm(pn) ? "exact" : "base", file: "" }] : []).concat(ix ? F.candidates(ix, pn, 12) : []);
+      st.ix = ix; st.list = (own && !st.forModel ? [{ name: own.key, kind: "own", own, why: own.key.toUpperCase() === F.norm(pn) ? "exact" : "base", file: "" }] : []).concat(ix ? F.candidates(ix, pn, 12) : []);
       if (!st.list.length) {
         // close names, in case of a slip of the keys (TL72, 2N39O4): one press looks the right one up
         const close = F.near((ix ? [...ix.names.keys()] : []).concat(builtinNames()), pn, 6);
-        say("warn", `No model of ${pn} in the library.${close.length ? "" : " The part number may be spelled differently there (try it without its last letters)."} If you have the maker's model file, press “I have the model file…”.`);
+        say("warn", `No model of ${pn} in the library.${close.length ? "" : " The part number may be spelled differently there (try it without its last letters)."} ${st.forModel ? " If you have the maker's model file, cancel and press Model… to paste it." : " If you have the maker's model file, press “I have the model file…”."}`);
         if (close.length) {
           $("addpart-body").innerHTML = `<div class="addpart-near" id="addpart-near"><span class="insp-help">Did you mean</span>${close.map(n => `<button type="button" class="btn addpart-nearbtn">${esc(n)}</button>`).join("")}</div>`;
           $("addpart-body").querySelectorAll(".addpart-nearbtn").forEach(b => { b.onclick = () => { $("addpart-pn").value = b.textContent; find(); }; });
@@ -181,17 +193,24 @@
       const t = typ || {}, d = dk || {};
       return { ptot: d.ptot || t.ptot, rjc: d.rjc || t.rjc, tjmax: d.tjmax || t.tjmax || 150, src: dk ? "DigiKey" + (dk.ptot && dk.rjc ? "" : ", the rest " + (t.src || "typical")) : t.src };
     }
+    // the datasheet beside the pin order: the maker's own PDF when DigiKey (with the user's key) gave its
+    // address, else DigiKey's search for the number, whose product page links it
+    function dsLink() {
+      const url = st.dk && st.dk.datasheet ? st.dk.datasheet : `https://www.digikey.com/en/products/result?keywords=${encodeURIComponent(st.pn)}`;
+      const title = st.dk && st.dk.datasheet ? `${st.pn}: the maker's datasheet (address from DigiKey)` : `DigiKey's search for ${st.pn}: its product page has the datasheet`;
+      return `<a class="addpart-ds" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">Open the datasheet ↗</a>`;
+    }
     function junctionLine() {
       const j = junction(); if (!j) return "";
       const fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
       const why = st.dk === null && root.PartSearch && root.PartSearch.ready() ? " Asking DigiKey…" : j.src === (root.PartNo.typicalThermal(fpName()) || {}).src && !(root.PartSearch && root.PartSearch.ready()) ? " With a DigiKey key (BOM ▸ DigiKey key…) the maker's values are taken." : "";
-      return `<p class="insp-help" id="addpart-junction" title="For the board's thermal map: the die inside the package is sized to Rθjc and the junction is checked against Tjmax. The part's fields keep them; type the datasheet's values over them if they differ.">Junction: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C (${esc(j.src)}).${why}</p>`;
+      return `<details class="addpart-more" id="addpart-details"><summary>Thermal data</summary><p class="insp-help" id="addpart-junction" title="For the board's thermal map: the die inside the package is sized to Rθjc and the junction is checked against Tjmax. The part's fields keep them; type the datasheet's values over them if they differ.">Junction: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C (${esc(j.src)}).${why}</p></details>`;
     }
     // download candidate k and show what it is
     async function take(k, given) {
       const c = st.list[k], mine = ++st.busy; st.k = k; st.model = null; st.need = null; $("addpart-ok").disabled = true;
       if (c.own) { st.model = { own: c.own }; st.sym = null; st.amps = 1; st.pkg = null; st.order = null; say("", ""); render(); return; }
-      say("", given ? `Looking at the model of ${c.name}…` : `Downloading the model of ${c.name}…`);
+      say("busy", given ? `Looking at the model of ${c.name}…` : `Downloading the model of ${c.name}…`);
       let m;
       try {
         m = given || await F.get(st.ix, c);
@@ -199,7 +218,7 @@
         const open = missingParam(m);
         if (open) { if (st && mine === st.busy) { st.need = { m, name: open }; say("", ""); render(); } return; }
         // what it is and which pin is which: a regulator or an optocoupler is tried in a test circuit, which takes a moment
-        if (m.kind === "subckt" && st && mine === st.busy) { say("", `Looking at the model of ${c.name}…`); await new Promise(r => setTimeout(r, 30)); }
+        if (m.kind === "subckt" && st && mine === st.busy) { say("busy", `Looking at the model of ${c.name}…`); await new Promise(r => setTimeout(r, 30)); }
         m.is = F.recognise(m, st ? st.pn : "");
       }
       catch (e) { if (st && mine === st.busy) { say("warn", `⚠ ${c.name}: ${e.message}.${st.list.length > 1 && !/no connection/.test(e.message) ? " Another of the list may work." : ""}`); render(); } return; }
@@ -273,6 +292,7 @@
       if (N && st.pkg) p.part = { no: N.norm(st.pn), maker: "", text: FAMILY[st.sym] ? st.pkg : (DIODE_NAMES[st.pkg] || st.pkg).replace(/^WIRE-(\d+)$/, "wire pads").replace(/ \(.*$/, "").replace(/,.*$/, ""), fp: fpName(), source: "Add part" };
       return p;
     }
+    const sourceOf = c => "Model from " + c.file.split("/").slice(1, 3).filter(x => !/^(Manufacturer|uncategorized)$/i.test(x)).join(" / ");
     function render() {
       const host = $("addpart-body"), c = st.list[st.k], m = st.model;
       const pick = st.list.length > 1 ? `<label class="addpart-f"><span>Model</span><select id="addpart-cand">${st.list.map((x, i) => `<option value="${i}">${esc(x.name)} · ${x.own ? "built into the app" : esc(F.KINDS[x.kind] || "model")}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}</option>`).join("")}</select></label>` : "";
@@ -297,24 +317,33 @@
         if (pick) { $("addpart-cand").value = String(st.k); $("addpart-cand").onchange = () => take(+$("addpart-cand").value); }
         $("addpart-ok").disabled = false; return;
       }
+      if (st.forModel) {
+        host.innerHTML = `<div class="addpart-found"><div><b>${esc(c.name)}</b><span>${esc(F.KINDS[c.kind] || "SPICE model")}, ${m.pins.length} pin${m.pins.length === 1 ? "" : "s"}</span>${c.why !== "exact" ? `<span>the nearest to ${esc(st.pn)}</span>` : ""}<span class="muted" title="${esc(c.file)}">${esc(sourceOf(c))}</span></div></div>
+          ${pick}
+          <p class="insp-help" id="addpart-formodel">Next, each pin of the model is given to a pin of your part, by name where they match: check them against the datasheet. ${dsLink()}</p>`;
+        if (pick) { $("addpart-cand").value = String(st.k); $("addpart-cand").onchange = () => take(+$("addpart-cand").value); }
+        $("addpart-ok").disabled = false; return;
+      }
       const packs = packages();
       if (!st.pkg || !packs.some(p => p.id === st.pkg)) { const u = usualCase(st.pn, FAMILY[st.sym] || st.sym); st.pkg = packs.some(p => p.id === u) ? u : packs.length ? packs[0].id : null; }
       const fam = FAMILY[st.sym], ords = orders();
       if (fam && !ords.includes(st.order)) st.order = ords.includes(usualOrder(st.pn, fam, st.pkg)) ? usualOrder(st.pn, fam, st.pkg) : ords[0];
       const S = root.CadLib.SPICE_SYMS[st.sym], what = S ? S.name : `A box with the model's ${m.pins.length} pins`;
       // where the model comes from: the maker's or the collection's folder of the library (its "uncategorized" left out)
-      const src = "Model from " + c.file.split("/").slice(1, 3).filter(x => !/^(Manufacturer|uncategorized)$/i.test(x)).join(" / ");
+      const src = sourceOf(c);
       const words = fam ? st.order.split("").map(l => CASES[fam].words[l]).join(", ") : "";
+      // the datasheet link goes beside the pin order; a part with none shown (an op-amp's usual DIP-8) has it under its name
+      const pins = pinRows(S), dsTop = !fam && st.sym !== "box" && !pins;
       host.innerHTML = `<div class="addpart-found"><img id="addpart-pic" alt="" src="${o.thumb("spice", spiceParams(), 150, 110, true)}">
-          <div><b>${esc(c.name)}</b><span>${esc(what)}</span>${c.why !== "exact" ? `<span>the nearest to ${esc(st.pn)}</span>` : ""}<span class="muted" title="${esc(c.file)}">${esc(src)}</span></div></div>
+          <div><b>${esc(c.name)}</b><span>${esc(what)}</span>${c.why !== "exact" ? `<span>the nearest to ${esc(st.pn)}</span>` : ""}<span class="muted" title="${esc(c.file)}">${esc(src)}</span>${dsTop ? dsLink() : ""}</div></div>
         ${pick}
         ${st.sym === "comp" ? `<label class="addpart-f" title="How many comparators the package holds: an LM311 one, an LM393 two, an LM339 four"><span>Comparators in the package</span><select id="addpart-amps"><option value="1">One</option><option value="2">Two (dual)</option><option value="4">Four (quad)</option></select></label>` : ""}
         ${st.sym === "opamp" ? `<label class="addpart-f" title="How many amplifiers the package holds: a TL071 one, a TL072 two, a TL074 four"><span>Amplifiers in the package</span><select id="addpart-amps"><option value="1">One</option><option value="2">Two (dual)</option><option value="4">Four (quad)</option></select></label>` : ""}
         ${packs.length ? `<label class="addpart-f"><span>Package</span><select id="addpart-pkg">${packs.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>` : ""}
-        ${fam && ords.length > 1 ? `<label class="addpart-f" title="Hold the part with its marking facing you and its legs down: the pins from left to right. The usual order for this kind of number is offered; the datasheet has the last word."><span>Pins, left to right</span><select id="addpart-order">${ords.map(x => `<option value="${x}">${x.split("").join(" ")}</option>`).join("")}</select></label><p class="insp-help addpart-check">${esc(words)}: check this against the datasheet, makers differ.</p>` : ""}
+        ${fam && ords.length > 1 ? `<label class="addpart-f" title="Hold the part with its marking facing you and its legs down: the pins from left to right. The usual order for this kind of number is offered; the datasheet has the last word."><span>Pins, left to right</span><select id="addpart-order">${ords.map(x => `<option value="${x}">${x.split("").join(" ")}</option>`).join("")}</select></label><p class="insp-help addpart-check">${esc(words)}: check this against the datasheet, makers differ. ${dsLink()}</p>` : fam ? `<p class="insp-help addpart-check">${dsLink()}</p>` : ""}
         ${junctionLine()}
-        ${pinRows(S)}
-        ${st.sym === "box" ? padRows() || `<p class="insp-help">The pads take the model's pins in the model's order, pad 1 first: check them against the datasheet's pinout.</p>` : ""}
+        ${pins}
+        ${st.sym === "box" ? padRows() || `<p class="insp-help">The pads take the model's pins in the model's order, pad 1 first: check them against the datasheet's pinout. ${dsLink()}</p>` : ""}
         ${(st.sym === "opamp" || st.sym === "comp") && st.amps > 1 ? `<p class="insp-help">It goes into your parts library and its ${st.amps} ${st.sym === "comp" ? "comparators" : "amplifiers"} and supply pins are placed together (DA1.1 … DA1.${st.amps + 1}).</p>` : ""}`;
       host.querySelectorAll(".addpart-pad select").forEach((sel, i) => { sel.value = st.pads[i] || ""; sel.onchange = () => { st.pads[i] = sel.value; render(); }; });
       host.querySelectorAll(".addpart-pin select").forEach((sel, i) => { sel.value = st.map[i] || ""; sel.onchange = () => { st.map[i] = sel.value; st.how = "set"; render(); }; });
@@ -339,7 +368,7 @@
       if (!st.pads || st.pads.length !== m.pins.length || st.pads.some(x => +x > n)) st.pads = m.pins.map((_, i) => (i < n ? String(i + 1) : ""));
       const bad = padsBad();
       return `<details class="addpart-pins" id="addpart-pads" open><summary>Pads of the package</summary>
-        <p class="insp-help">Put each pin of the model on its pad from the datasheet's pinout: the model's order is rarely the package's. Pads not chosen stay unconnected (an op-amp's offset pins, an unused pin).</p>
+        <p class="insp-help">Put each pin of the model on its pad from the datasheet's pinout: the model's order is rarely the package's. Pads not chosen stay unconnected (an op-amp's offset pins, an unused pin). ${dsLink()}</p>
         ${m.hint ? `<p class="insp-help addpart-note">The model's note: ${esc(String(m.hint).replace(/[|\s]+/g, " ").trim().slice(0, 220))}</p>` : ""}
         ${m.pins.map((p, i) => `<label class="addpart-f addpart-pad"><span>Pin ${i + 1} of the model${String(p) !== String(i + 1) ? ` (${esc(p)})` : ""}</span><select>${Array.from({ length: n }, (_, k) => `<option value="${k + 1}">Pad ${k + 1}</option>`).join("")}<option value="">No pad</option></select></label>`).join("")}
         ${bad ? `<p class="insp-help warn" id="addpart-padbad">${esc(bad)}</p>` : ""}</details>`;
@@ -361,6 +390,7 @@
       const comp = st.sym === "comp" || st.sym === "comp6" ? " A comparator's output is usually an open collector: it needs a resistor to the supply." : "";
       return `<details class="addpart-pins" id="addpart-pins"${st.how === "ask" || st.how === "set" ? " open" : ""}><summary>Pins of the model</summary>
         <p class="insp-help${st.how === "ask" ? " warn" : ""}" id="addpart-how">${esc(HOW[st.how])}${st.how === "usual" && st.sym === "comp6" ? " The sixth is the emitter of the output transistor (its ground)." : ""}${comp}</p>
+        <p class="insp-help">${dsLink()}</p>
         ${m.hint ? `<p class="insp-help addpart-note">The model's note: ${esc(String(m.hint).replace(/[|\s]+/g, " ").trim().slice(0, 220))}</p>` : ""}
         ${m.pins.map((p, i) => `<label class="addpart-f addpart-pin"><span>Pin ${i + 1} of the model${String(p) !== String(i + 1) ? ` (${esc(p)})` : ""}</span><select>${S.pins.map(id => `<option value="${esc(id)}">${esc(id)} · ${esc(names[id])}</option>`).join("")}<option value="">Not connected</option></select></label>`).join("")}
         ${st.how === "ask" && !bad ? `<button class="btn" type="button" id="addpart-pinsok">These pins are right</button>` : ""}
@@ -370,6 +400,7 @@
       if (!st || !st.model) return;
       from = null;   // placing goes on over the sheet: the focus stays off the panel, so R, Space and Esc reach it
       const m = st.model, name = st.list[st.k].name, pn = st.pn, st0 = st.sym;
+      if (st.forModel) { const cb = st.forModel, r = { text: m.text, sub: m.sub, name, pins: m.pins.slice(), roles: st.sym !== "box" && st.map ? st.map.slice() : null }; close(); cb(r); return; }
       if (m.own) { const prm = Object.assign({}, m.own.params, { partno: pn }); close(); o.place(m.own.type, prm); o.setStatus("ok", `${name}: click where it goes.`); return; }
       if ((st.sym === "opamp" || st.sym === "comp") && st.amps > 1) {
         // a dual or quad: a library part of several units, all of them placed at once

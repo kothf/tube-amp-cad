@@ -149,6 +149,51 @@ import { fileURLToPath } from "node:url";
   await cad.keyboard.press("Escape");
   check(await cad.evaluate(() => document.getElementById("addpart-modal").hidden), "Esc closes it");
 
+  // the UX pass of 2026-12-06: a way in from Edit ▾ and Shift+A, a spinner while it looks up, the datasheet beside the pin order
+  await cad.click("#cad"); await cad.keyboard.press("Shift+A");
+  check(await cad.evaluate(() => !document.getElementById("addpart-modal").hidden && document.activeElement.id === "addpart-pn"), "Shift+A over the sheet opens Add part");
+  await cad.keyboard.press("Escape");
+  await cad.click("#btn-edit"); await cad.click("#edit-menu .menu-item:has-text('Add part by number')");
+  check(await cad.evaluate(() => !document.getElementById("addpart-modal").hidden && /Shift\+A/.test([...document.querySelectorAll("#edit-menu .menu-item")].map(b => b.textContent).join())), "Edit ▾ → Add part by number… (Shift+A) opens it too");
+  await cad.evaluate(() => SpiceFind.reset());
+  const slow = async r => { await new Promise(k => setTimeout(k, 800)); r.fallback(); };
+  await cad.route(/raw\.githubusercontent\.com/, slow);
+  await cad.fill("#addpart-pn", "QTEST"); await cad.click("#addpart-find");
+  await cad.waitForFunction(() => document.getElementById("addpart-msg").classList.contains("busy"));
+  check(await cad.evaluate(() => document.getElementById("addpart-find").disabled && /Looking it up|Downloading the model of QTEST/.test(document.getElementById("addpart-msg").textContent)), "while it downloads, a spinner turns and Find waits");
+  await cad.type("#addpart-pn", "X");
+  check(await cad.evaluate(() => !document.getElementById("addpart-find").disabled), "typing another number makes Find ready for it");
+  await cad.fill("#addpart-pn", "QTEST"); await pending();
+  await cad.unroute(/raw\.githubusercontent\.com/, slow);
+  const ux = await cad.evaluate(() => ({ busy: document.getElementById("addpart-msg").classList.contains("busy"), find: document.getElementById("addpart-find").disabled, ds: (document.querySelector(".addpart-check .addpart-ds") || {}).href || "",
+    det: document.getElementById("addpart-details"), about: document.getElementById("addpart-about") }));
+  check(!ux.busy && !ux.find && /digikey\.com\/en\/products\/result\?keywords=QTEST$/.test(ux.ds), `the answer stops the spinner; Open the datasheet sits beside the pin order (${ux.ds})`);
+  check(await cad.evaluate(() => !document.getElementById("addpart-details").open && !document.getElementById("addpart-about").open && /Junction: Ptot/.test(document.getElementById("addpart-junction").textContent)), "the intro and the junction are folded (How it works, Thermal data)");
+  await cad.keyboard.press("Escape");
+  // a part of the library with no model: its model found by name, its pins given by role in Model…
+  const lid = await cad.evaluate(async () => { await TubeCAD.library.clear(); const made = PartLib.opampPackage("TESTAMP", 2, "dip", null); return TubeCAD.library.addPart(made.part, made.fp); });
+  await cad.evaluate(id => TubeCAD.library.open(id), lid);
+  await cad.click('.plib-list button[data-id="' + lid + '"]').catch(() => {});
+  check(await cad.evaluate(() => /Find TESTAMP's model online/.test((document.getElementById("plib-findmodel") || {}).textContent || "")), "a library part with no model offers to find it online");
+  await cad.click("#plib-findmodel"); await pending();
+  const fm = await cad.evaluate(() => ({ title: document.querySelector("#addpart-modal .insp-title").textContent, ok: document.getElementById("addpart-ok").textContent, paste: document.getElementById("addpart-paste").hidden, pkg: !!document.getElementById("addpart-pkg") }));
+  check(fm.title === "A SPICE model for TESTAMP" && fm.ok === "Use this model" && fm.paste && !fm.pkg, "Add part opens for the model only: no package, Use this model");
+  await cad.click("#addpart-ok");
+  await cad.waitForFunction(() => !document.getElementById("sppart-modal").hidden);
+  const sm = await cad.evaluate(() => ({ sym: document.getElementById("sppart-sym").value, map: [...document.querySelectorAll("#sppart-pins select")].map(s => s.value).join(","), ok: !document.getElementById("sppart-ok").disabled }));
+  check(sm.sym === "own" && sm.map === "3,2,8,4,1" && sm.ok, `Model… opens with the model's pins on the part's by role: +, −, V+, V−, output (${sm.map})`);
+  await cad.click("#sppart-ok");
+  check(await cad.evaluate(id => (TubeCAD.library.part(id).spice || {}).sub === "TESTAMP", lid), "the model is the library part's now");
+  // Place on the sheet puts every unit of the package
+  await cad.evaluate(() => { TubeCAD.newCircuit(); });
+  await cad.evaluate(id => TubeCAD.library.open(id), lid);
+  await cad.click('.plib-list button[data-id="' + lid + '"]').catch(() => {});
+  await cad.click("#plib-place");
+  await clickAt(300, 200); await cad.keyboard.press("Escape");
+  const un = (await state()).comps.filter(c => c.type === "part").map(c => `${c.label}:${c.params.unit}`).join(" ");
+  check(un === "DA1.1:1 DA1.2:2 DA1.3:3", `placing a part of several units from the library puts them all (${un})`);
+  await cad.evaluate(() => TubeCAD.newCircuit());
+
   await cad.fill("#pal-search", "");
   await cad.unroute(/spice-index\.json/); await cad.unroute(/raw\.githubusercontent\.com/);
   await cad.evaluate(() => { SpiceFind.reset(); TubeCAD.newCircuit(); return TubeCAD.library.clear(); });
