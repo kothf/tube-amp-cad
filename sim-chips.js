@@ -25,6 +25,7 @@
     INA219: { title: "INA219", use: "current, voltage and power monitor with I²C, 0…26 V bus", pins: ["VCC", "GND", "SCL", "SDA", "VIN+", "VIN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.7e-3, vil: 0.3, vih: 0.7 },
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
+    AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
@@ -33,6 +34,14 @@
     // and the L298N bridge module (it reads its pins' voltages itself: its logic supply is one of them)
     MOTOR: { title: "MOTOR", use: "DC motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     MDRV: { title: "MDRV", use: "motor driver IC", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    // a brushless motor: its back-EMF and torque as stamps, its rotor's angle, its Hall sensors
+    BLDC: { title: "BLDC", use: "brushless motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    // a small AC motor: its rotor as a conductance beside each winding's magnetising inductance
+    ACMOTOR: { title: "ACMOTOR", use: "AC motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    // a solenoid: its plunger pulled in by the coil's current
+    SOLENOID: { title: "SOLENOID", use: "solenoid", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
+    // a PC fan with its own driver inside (a brushless motor): it reads its supply and PWM pins, and drives its tach
+    FAN: { title: "FAN", use: "fan", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     L298N: { title: "L298N", use: "dual H-bridge, 5–35 V, 2 A a bridge", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 }
   };
@@ -263,6 +272,56 @@
         return [["g", "OUT", "_gnd", 1], ["gm", "OUT", "_gnd", "_vdd", "_gnd", st.code / 4096]];
       };
       d.state = () => ({ code: st.code, out: st.pd ? 0 : (d.vddNow || 0) * st.code / 4096, pd: st.pd });
+    }
+
+    // ---- AS5600 ----
+    // The magnet's angle at t: where it was set, turned on at its speed, and by hand (d.turn, Run live). Its
+    // registers by the datasheet; the address pointer moves on after each byte read. ANGLE is RAW ANGLE scaled
+    // between ZPOS and MPOS (or over MANG from ZPOS); OUT is ANGLE's share of VCC behind 50 Ω
+    function as5600() {
+      const K = d.keep || (d.keep = { hand: 0 });
+      st = { ptr: 0, reg: new Uint8Array(256), reads: 0, q: -1 };
+      const mag = opt.magnet || "ok";
+      const deg = t => { const a = (+opt.angle || 0) + K.hand + 360 * (+opt.spin || 0) * Math.max(0, t || 0); return a; };
+      const raw = t => { let a = deg(t) % 360; if (a < 0) a += 360; let r = Math.floor(a / 360 * 4096) % 4096; if (d.prev.DIR) r = (4096 - r) % 4096; return mag === "none" ? 0 : r; };
+      const u12 = i => ((st.reg[i] & 15) << 8) | st.reg[i + 1];
+      const scaled = r => {
+        const z = u12(0x01), mp = u12(0x03), ma = u12(0x05);
+        const span = mp ? ((mp - z) % 4096 + 4096) % 4096 : ma ? ma : 4096;
+        if (!span || span === 4096) return ((r - z) % 4096 + 4096) % 4096;
+        const x = ((r - z) % 4096 + 4096) % 4096;
+        return Math.min(4095, Math.round(x * 4096 / span));
+      };
+      const regAt = (i, t) => {
+        const r = raw(t), a = scaled(r), agc = mag === "weak" ? 255 : mag === "strong" ? 0 : 128, mg = mag === "none" ? 0 : mag === "weak" ? 400 : mag === "strong" ? 3800 : 2000;
+        switch (i) {
+          case 0x0b: return mag === "none" ? 0 : mag === "weak" ? 0x30 : mag === "strong" ? 0x28 : 0x20;
+          case 0x0c: return r >> 8; case 0x0d: return r & 255;
+          case 0x0e: return a >> 8; case 0x0f: return a & 255;
+          case 0x1a: return agc; case 0x1b: return mg >> 8; case 0x1c: return mg & 255;
+          default: return st.reg[i];
+        }
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x36,
+        start(rd) { first = !rd; },
+        write(b) { if (first) { st.ptr = b; first = false; return; } if (st.ptr <= 0x08) { st.reg[st.ptr] = b; changed(); } else if (st.ptr === 0xff) warn("it got a BURN command: a real AS5600 writes its settings for good (only three times in its life); not done here"); st.ptr = (st.ptr + 1) & 255; d.writes++; },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 255; st.reads++; return v; }
+      }, pullOf("SDA"));
+      d.turn = (n) => { K.hand += n; changed(); };
+      // OUT follows the angle, in 1024 steps a turn (the next step wakes the circuit)
+      d.onSample = t => { const q = Math.floor(scaled(raw(t)) / 4); if (q !== st.q) { st.q = q; st.t = t; changed(); } st.tNow = t; };
+      d.wake = () => {
+        const w = 360 * (+opt.spin || 0); if (!w || st.tNow === undefined || mag === "none") return Infinity;
+        const per = 360 / 1024, a = deg(st.tNow), nx = w > 0 ? (Math.floor(a / per + 1e-9) + 1) * per : (Math.ceil(a / per - 1e-9) - 1) * per;
+        return st.tNow + Math.abs(nx - a) / Math.abs(w) + 1e-9;
+      };
+      d.stamps = () => {
+        if (!d.power || !has("OUT")) return [];
+        return [["g", "OUT", "_gnd", 1 / 50], ["gm", "OUT", "_gnd", "_vdd", "_gnd", Math.max(0, st.q) * 4 / 4096 / 50]];
+      };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, r = raw(tt), a = scaled(r); return { deg: ((deg(tt) % 360) + 360) % 360, raw: r, angle: a, md: mag !== "none", ml: mag === "weak", mh: mag === "strong", out: (d.vddNow || 0) * Math.max(0, st.q) * 4 / 4096, reads: st.reads, hand: K.hand }; };
     }
 
     // ---- ADS1115 ----
@@ -733,7 +792,34 @@
           if (st.over !== null && st.over !== undefined && t - st.over > 0.15 && !st.said) { st.said = true; warn(pot ? `its motor has ${Math.abs(st.va).toFixed(1)} V across it: it is made for ${v0} V. Feed the bridge from less, or pulse the input that is high (analogWrite) with the other one low` : `it has ${Math.abs(st.va).toFixed(1)} V across it: it is a ${v0} V motor and wears out fast`); }
         }
       };
+      // a gear motor's Hall encoder: two sensors a quarter of a cycle apart on the motor's own shaft (ppr cycles a
+      // turn), each output pulled up to VCC on the encoder's board (10 kΩ) and pulled low by its sensor; A leads
+      // B when it turns clockwise. Its sensors want 3 V or more on VCC
+      const enc = opt.enc || null;
+      if (enc) {
+        K.q = K.q === undefined ? 0 : K.q;
+        const quarter = () => Math.floor(st.ang * ratio / (2 * Math.PI) * enc.ppr * 4 + 1e-9);
+        const encSample = () => {
+          const vcc = (V && has("VCC") && has("GND") ? (V("VCC") || 0) - (V("GND") || 0) : 0), on = vcc > 3;
+          const q = on ? ((quarter() % 4) + 4) % 4 : -1;
+          if (q !== K.q || on !== K.on) { if (on && K.on && K.q >= 0) st.edges = (st.edges || 0) + 1; K.q = q; K.on = on; changed(); }
+          st.vcc = vcc;
+        };
+        const was = d.onSample; d.onSample = t => { was(t); encSample(); };
+        // (the next edge: where the motor's shaft reaches the next quarter of a cycle at its speed now)
+        d.wake = () => {
+          if (st.tLast === null || Math.abs(st.w) < 1e-6) return Infinity;
+          const x = st.ang * ratio / (2 * Math.PI) * enc.ppr * 4, nx = st.w > 0 ? Math.floor(x + 1e-9) + 1 : Math.ceil(x - 1e-9) - 1;
+          return st.tLast + Math.abs(nx - x) / (Math.abs(st.w) / (2 * Math.PI) * enc.ppr * 4) + 1e-9;
+        };
+      }
       d.stamps = () => {
+        if (enc) {
+          const o = [], lowA = K.on && (K.q === 0 || K.q === 1), lowB = K.on && (K.q === 1 || K.q === 2);
+          if (has("VCC") && has("GND")) o.push(["g", "VCC", "GND", K.on ? 0.01 / Math.max(3, st.vcc || 5) * 1 : 1e-9]);
+          [["A", lowA], ["B", lowB]].forEach(([k, low]) => { if (!has(k)) return; if (has("VCC")) o.push(["g", k, "VCC", 1e-4]); if (has("GND")) o.push(["g", k, "GND", low ? 1 / 50 : 1e-9]); });
+          return o;
+        }
         if (!pot) return [];
         const o = [], f = law(K.q), ra = Math.max(pot.r * f, 0.1), rb = Math.max(pot.r * (1 - f), 0.1);
         [["1", "W", "2"], ["1b", "Wb", "2b"]].slice(0, pot.gangs === 2 ? 2 : 1).forEach(([a, w, b]) => {
@@ -741,7 +827,8 @@
         });
         return o;
       };
-      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, turns: st.ang / (2 * Math.PI), angle: st.ang * 180 / Math.PI, i: st.i, peak: st.peak, v: st.v, va: st.va, pos: pot ? K.pos : null, slip: st.slip, moved: st.moved, v0 });
+      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, turns: st.ang / (2 * Math.PI), angle: st.ang * 180 / Math.PI, i: st.i, peak: st.peak, v: st.v, va: st.va, pos: pot ? K.pos : null, slip: st.slip, moved: st.moved, v0,
+        enc: enc ? { ppr: enc.ppr, ratio, edges: st.edges || 0, count: Math.floor(st.ang * ratio / (2 * Math.PI) * enc.ppr * 4 + 1e-9), on: !!K.on, hz: Math.abs(st.w) / (2 * Math.PI) * enc.ppr } : null });
     }
 
     // ---- the L298N dual H-bridge module ----
@@ -1031,7 +1118,254 @@
       };
     }
 
-    const init = { MDRV: mdrv, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
+
+    // ---- a brushless DC motor (three phases in star, trapezoidal back-EMF, Hall sensors) ----
+    // In the circuit each phase is its inductance and resistance from its terminal to the star point N; the rotor's
+    // speed is the voltage of node W (rad/s) across a capacitor of the rotor's inertia. This model stamps what
+    // depends on where the rotor is: each phase's back-EMF (ke · f(θ) · ω, as a current e/R beside its resistance),
+    // and the torque into W (ke · f(θ) · i of each phase), with f the trapezoid (flat ±1 for 120°, 60° from one to
+    // the other) at the electrical angle θ, which it integrates from W. f is updated every 7.5° on its slopes.
+    // The Hall sensors (open collector to H−) are low for half of each electrical turn, 120° apart: sensor U from
+    // where phase U's back-EMF reaches its positive flat (30° past its zero crossing), so the classic six steps
+    // (phase k high while its sensor is low and the next one's is not, low the other way round) follow the flats.
+    //   opt: ke (V per rad/s, a phase), r (Ω a phase), pp (pole pairs), hall
+    function bldc() {
+      const ke = +opt.ke || 0.01, R = +opt.r || 1, pp = +opt.pp || 4, Q = 7.5;
+      const K = d.keep || (d.keep = { f: [0, -1, 1], h: [1, 0, 1] });
+      const fresh = () => ({ th: 0, w: 0, tLast: null, i: [0, 0, 0], peak: 0, turns: 0, said: {}, hz: 0, edges: 0 });
+      st = K.st || (K.st = fresh());
+      const trap = x => { x = ((x % 360) + 360) % 360; return x < 30 ? x / 30 : x < 150 ? 1 : x < 210 ? 1 - (x - 150) / 30 : x < 330 ? -1 : -1 + (x - 330) / 30; };
+      // the shape on its slopes in steps of Q (the middle of each step)
+      const fq = x => { x = ((x % 360) + 360) % 360; const k = Math.floor(x / Q); return trap(k * Q + Q / 2); };
+      const A = ["aU", "aV", "aW"];
+      const update = () => {
+        const x = st.th * 180 / Math.PI;
+        const f = [0, 1, 2].map(k => fq(x - 120 * k)), h = [0, 1, 2].map(k => ((((x - 120 * k - 30) % 360) + 360) % 360) < 180 ? 1 : 0);
+        let ch = false;
+        f.forEach((v, k) => { if (v !== K.f[k]) { K.f[k] = v; ch = true; } });
+        h.forEach((v, k) => { if (v !== K.h[k]) { K.h[k] = v; ch = true; st.edges++; } });
+        if (ch) changed();
+      };
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = {};
+        const v = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+        const w = v("Wm"), dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        if (dt > 0) st.th += pp * (st.w + w) / 2 * dt;
+        st.w = w;
+        update();
+        if (!d.virtual) {
+          [0, 1, 2].forEach(k => { st.i[k] = (v(A[k]) - v("N") - ke * K.f[k] * w) / R; });
+          const pk = Math.max(...st.i.map(Math.abs)); if (pk > st.peak) st.peak = pk;
+          if (opt.imax && pk > 1.5 * opt.imax && !st.said.i && t > 1e-3) { st.said.i = true; warn(`a phase carries ${pk.toFixed(1)} A, over 1.5 times its rated ${opt.imax} A: limit the driver's current`); }
+          if (opt.hall && has("H+")) { const vh = v("H+") - v("H-"); if (vh > 0.5 && vh < 3.5 && !st.said.h) { st.said.h = true; warn(`its Hall sensors have ${vh.toFixed(1)} V: they want 4.5–24 V (5 V from the driver or the board)`); } }
+        }
+      };
+      // (the next change: the next step on a slope, or the next Hall edge, at the speed now)
+      d.wake = () => {
+        if (st.tLast === null || Math.abs(st.w) < 1e-3) return Infinity;
+        const x = st.th * 180 / Math.PI, nx = st.w > 0 ? (Math.floor(x / Q + 1e-9) + 1) * Q : (Math.ceil(x / Q - 1e-9) - 1) * Q;
+        return st.tLast + Math.abs(nx - x) * Math.PI / 180 / (pp * Math.abs(st.w)) + 1e-9;
+      };
+      d.stamps = () => {
+        const o = [];
+        [0, 1, 2].forEach(k => {
+          const f = K.f[k]; if (!f) return;
+          o.push(["gm", A[k], "N", "Wm", "_gnd", ke * f / R]);
+          o.push(["gm", "Wm", "_gnd", A[k], "N", ke * f / R]);
+          o.push(["gm", "Wm", "_gnd", "Wm", "_gnd", -ke * ke * f * f / R]);
+        });
+        if (opt.hall) ["HU", "HV", "HW"].forEach((k, j) => { if (has(k) && has("H-")) o.push(["g", k, "H-", has("H+") && (V ? (V("H+") || 0) - (V("H-") || 0) : 0) > 3.5 && K.h[j] ? 1 / 50 : 1e-9]); });
+        return o;
+      };
+      d.state = () => ({ rpm: st.w * 30 / Math.PI, angle: st.th / pp * 180 / Math.PI, turns: st.th / pp / (2 * Math.PI), i: st.i.slice(), peak: st.peak, hall: K.h.slice(), edges: st.edges, eHz: Math.abs(st.w) * pp / (2 * Math.PI) });
+    }
+
+    // ---- a small AC motor (shaded-pole, capacitor-run, synchronous) ----
+    // Each winding is its resistance, then its magnetising inductance to the common, and beside that inductance the
+    // rotor's share: a conductance g(s) = R2·s / (R2² + (s·X2)²) (the rotor branch R2/s + jX2 seen as a conductance),
+    // which this model stamps at the slip s the rotor has. The torque is the power that conductance takes, over the
+    // field's synchronous speed, times how much of the field turns: for two windings that is measured from their
+    // fluxes (a capacitor in the auxiliary winding's lead makes it turn; without one it only pulses and the motor
+    // hums at its stalled current); a shaded-pole motor's shading rings turn a fixed share of it. A synchronous motor
+    // (its rotor a permanent magnet) locks to the field's speed when it can pull its load in.
+    //   opt: f (Hz, rated), pp (pole pairs), r2, x2 (rotor branch, Ω), j (inertia as a time: s to synchronous speed
+    //        at rated torque), tr (rated torque at the shaft, N·m), shade (share of a turning field, one winding),
+    //        sync, load (share of rated torque), two (two windings), ratio (gearbox)
+    function acmotor() {
+      const f0 = +opt.f || 50, pp = +opt.pp || 1, r2 = +opt.r2 || 100, x2 = +opt.x2 || 50, tr = +opt.tr || 0.01, ratio = +opt.ratio || 1;
+      const K = d.keep || (d.keep = { g: [0, 0] });
+      const fresh = () => ({ w: 0, ang: 0, tLast: null, lm: 0, la: 0, cross: 0, sq: 0, pm: 0, pa: 0, eta: 0, s: 1, said: {}, im: 0, ia: 0, irms: 0, i2: 0, locked: false, hum: 0, f: f0, lastZ: null, per: 0, vrms2: 0 });
+      st = K.st || (K.st = fresh());
+      const ws = () => 2 * Math.PI * (st.f || f0) / pp;
+      const gOf = s => { const a = Math.abs(s); return r2 * a / (r2 * r2 + a * a * x2 * x2); };
+      const J = tr / ratio * (+opt.j || 0.3) / (2 * Math.PI * f0 / pp);   // (at the motor's shaft) up to synchronous speed in about opt.j seconds at rated torque
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = {};
+        const v = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+        const dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        const vm = v("xM") - v("C"), va = opt.two ? v("xA") - v("C") : 0;
+        if (dt > 0) {
+          // fluxes (high-passed over 0.2 s: no drift), the field's turning share over about two cycles
+          const hp = Math.exp(-dt / 0.2), a = 1 - Math.exp(-dt / (2 / f0));
+          const lm0 = st.lm, la0 = st.la;
+          st.lm = st.lm * hp + vm * dt; st.la = st.la * hp + va * dt;
+          const cr = st.lm * (st.la - la0) / dt - st.la * (st.lm - lm0) / dt, sq = st.lm * st.lm + st.la * st.la;
+          st.cross += (cr - st.cross) * a; st.sq += (sq - st.sq) * a;
+          st.pm += (K.g[0] * vm * vm - st.pm) * a; st.pa += (K.g[1] * va * va - st.pa) * a;
+          st.vrms2 += (vm * vm - st.vrms2) * a;
+          // the supply's frequency from the zero crossings of the main winding's voltage
+          if (st.lastV !== undefined && st.lastV < 0 && vm >= 0) { if (st.lastZ !== null) { const per = t - st.lastZ; if (per > 1 / 500 && per < 1 / 5) st.f = 1 / per; } st.lastZ = t; }
+          st.lastV = vm;
+          // (two windings: the share of the field that turns, from M toward A; one: its shading's share, and once it
+          // runs the single winding's own pull grows with the speed, as an induction motor's backward field fades)
+          const sh = opt.shade || 0, eta = opt.two ? (st.sq > 1e-12 ? -Math.max(-1, Math.min(1, st.cross / (2 * Math.PI * st.f * st.sq))) : 0)
+            : (Math.sqrt(st.vrms2) > 1 ? (st.w >= 0 ? 1 : -1) * (opt.sync ? sh : sh + (1 - sh) * Math.min(1, Math.abs(st.w) / ws())) : 0);
+          st.eta = eta;
+          const W = ws(), pg = st.pm + st.pa, T = eta * pg / W * (st.s < 0 ? -1 : 1), tl = (+opt.load || 0) * tr / ratio * (opt.fan ? Math.sign(st.w) * (st.w / (opt.wr || W)) ** 2 : Math.tanh(st.w / (0.02 * W))), tf = 0.05 * tr / ratio * st.w / W;
+          if (opt.sync) {
+            // a magnet rotor: pulled into step when the field's torque can bring the load along, else it only buzzes
+            const can = Math.abs(eta) * pg / W > 0.6 * Math.abs(tl) + 0.02 * tr / ratio && Math.sqrt(st.vrms2) > 0.5 * (+opt.v || 0);
+            const target = can ? Math.sign(eta || 1) * W : 0;
+            st.w += (target - st.w) * (1 - Math.exp(-dt / (+opt.j || 0.05)));
+            st.locked = can && Math.abs(st.w - target) < 0.02 * W;
+          } else {
+            st.w += (T - tl - tf) / J * dt;
+            if (Math.abs(st.w) > 1.02 * W) st.w = Math.sign(st.w) * 1.02 * W;
+          }
+          st.ang += st.w * dt;
+          st.hum = Math.abs(eta) < 0.05 && Math.sqrt(st.vrms2) > 0.5 * (+opt.v || 0) && Math.abs(st.w) < 0.05 * W ? st.hum + dt : 0;
+        }
+        const s = opt.sync ? null : 1 - Math.abs(st.w) / ws();
+        st.s = s === null ? 0 : s;
+        const g = opt.sync ? [+opt.gs || 0, opt.two ? +opt.gs || 0 : 0] : [gOf(st.s), opt.two ? gOf(st.s) : 0];
+        let ch = false;
+        // (changed by more than 2 % of itself or of its value at 5 % slip: near synchronous speed it barely moves)
+        const gRef = opt.sync ? 0 : gOf(0.05);
+        g.forEach((x, k) => { if (Math.abs(x - K.g[k]) > 0.02 * Math.max(K.g[k], gRef, 1e-12)) { K.g[k] = x; ch = true; } });
+        if (ch) changed();
+        if (!d.virtual) {
+          st.im = (v(opt.two ? "M" : "1") - v("xM")) / (+opt.r1 || 1);
+          if (dt > 0) st.i2 += (st.im * st.im - st.i2) * (1 - Math.exp(-dt / (2 / f0)));
+          st.irms = Math.sqrt(st.i2);
+          if (st.hum > 0.3 && !st.said.hum) { st.said.hum = true; warn(opt.two ? "it hums and does not start: its field only pulses. The capacitor between M and A (with the line on C and M) makes the auxiliary winding's current lead and the field turn" : "it hums and does not start"); }
+          const vr = Math.sqrt(st.vrms2);
+          if (vr > 1.15 * (+opt.v || 1e9) && !st.said.v && t > 0.1) { st.said.v = true; warn(`its winding has ${vr.toFixed(0)} V rms across it: it is made for ${opt.v} V`); }
+          if (opt.f && Math.abs(st.f - f0) > 0.15 * f0 && !st.said.f && t > 0.2) { st.said.f = true; warn(`the supply is ${st.f.toFixed(0)} Hz and it is made for ${f0} Hz: ${opt.sync ? "it turns at a speed in step with the supply's frequency" : "its speed and current change with it"}`); }
+        }
+      };
+      d.stamps = () => {
+        const o = [];
+        if (K.g[0] > 0 && has("xM") && has("C")) o.push(["g", "xM", "C", K.g[0]]);
+        if (opt.two && K.g[1] > 0 && has("xA") && has("C")) o.push(["g", "xA", "C", K.g[1]]);
+        return o;
+      };
+      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, angle: st.ang / ratio * 180 / Math.PI, turns: st.ang / ratio / (2 * Math.PI), slip: st.s, sync: (st.f || f0) * 60 / pp / ratio, eta: st.eta, irms: st.irms, locked: st.locked, f: st.f, vrms: Math.sqrt(st.vrms2), pin: st.pm + st.pa });
+    }
+
+    // ---- a solenoid (push-pull, open frame): the plunger pulled in while the coil's current holds it ----
+    //   opt: r (Ω), ipull (A that pulls it in against its spring), irel (A under which it lets go), tin, tout (s to travel)
+    function solenoid() {
+      const R = +opt.r || 10, ip = +opt.ipull || 0.5, ir = +opt.irel || 0.15, tin = +opt.tin || 0.02, tout = +opt.tout || 0.03;
+      const fresh = () => ({ pos: 0, tLast: null, i: 0, peak: 0, ins: 0, said: {}, hot: 0 });
+      const K = d.keep || (d.keep = {});
+      st = K.st || (K.st = fresh());
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = {};
+        const v = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+        const dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t;
+        st.i = (v("1") - v("x")) / R;
+        const a = Math.abs(st.i); if (a > st.peak) st.peak = a;
+        if (dt > 0) {
+          const was = st.pos;
+          if (a >= ip || (st.pos > 0.5 && a > ir)) st.pos = Math.min(1, st.pos + dt / tin); else if (a < ir || st.pos < 1) st.pos = a < ir ? Math.max(0, st.pos - dt / tout) : st.pos;
+          if (was < 1 && st.pos >= 1) st.ins++;
+          // its duty: a 100 % rated coil may stay on, else it heats (here: over a minute at the full current)
+          st.hot = Math.max(0, st.hot + dt * ((a / ip) * (a / ip) - (opt.duty || 1)) / 60);
+          if (st.hot > 1 && !st.said.hot) { st.said.hot = true; warn(`it has been on for long at ${a.toFixed(2)} A: it is rated for ${Math.round((opt.duty || 1) * 100)} % of the time, so it overheats. Drop its current once it has pulled in (a PWM hold, or a resistor in series)`); }
+        }
+      };
+      d.state = () => ({ pos: st.pos, i: st.i, peak: st.peak, pulls: st.ins, held: st.pos >= 1 });
+    }
+
+    // ---- a PC fan (its brushless motor and the driver chip inside it) ----
+    // Its speed follows its supply above the voltage it starts at, and with a fourth wire the duty of the PWM
+    // signal there (the fan pulls PWM up itself: left open it runs at full speed); it comes up to speed with its
+    // time constant. What it takes from its supply grows with its speed (the air it moves) and is highest while
+    // it speeds up (its driver's current limit). The tach output (open collector) goes low twice a turn.
+    //   opt: v (rated V), i (A at full speed), rpm (at v), min (turns a minute at the lowest PWM), vstart (V it
+    //        starts at), tm (s), stop0 (stops at 0 % PWM), tach (has a tach wire), pwm (has a PWM wire)
+    function fan() {
+      const v0 = +opt.v || 12, i0 = +opt.i || 0.1, rpm0 = +opt.rpm || 2000, rmin = +opt.min || 0.2 * rpm0, vs = +opt.vstart || 0.4 * v0, tm = +opt.tm || 1;
+      const K = d.keep || (d.keep = { low: false, g: 0 });
+      const fresh = () => ({ rpm: 0, ang: 0, tLast: null, v: 0, i: 0, peak: 0, duty: 1, hi: 0, tot: 0, lvl: 1, edges: 0, pulses: 0, run: false, said: {}, target: 0, pwmSeen: false });
+      st = K.st || (K.st = fresh());
+      const target = v => {
+        if (v < (st.run ? 0.75 * vs : vs)) return 0;
+        // above where it starts its speed rises nearly in step with the voltage
+        const f = Math.min(1.25, (v - 0.6 * vs) / (v0 - 0.6 * vs));
+        if (!opt.pwm || !st.pwmSeen) return rpm0 * f;
+        const dd = st.duty;
+        if (dd < 0.05 && opt.stop0) return 0;
+        return f * (dd <= 0.2 ? rmin : rmin + (rpm0 - rmin) * (dd - 0.2) / 0.8);
+      };
+      const draw = (v, rpm, acc) => {
+        // the driver's few milliamps, the air's load (as the square of the speed), more while it speeds up
+        const x = rpm / rpm0, run = i0 * (0.08 + 0.92 * x * x) * Math.max(0.3, v / v0);
+        return v < 1 ? 0 : acc ? Math.max(run, 1.4 * i0 * Math.min(1, v / v0)) : run;
+      };
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) Object.assign(st, fresh());
+        if (!d.warnings.length) st.said = {};
+        const vv = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+        const v = vv("V+") - vv("GND"), dt = st.tLast === null ? 0 : t - st.tLast;
+        st.tLast = t; st.v = v;
+        if (opt.pwm && has("PWM")) {
+          const lvl = vv("PWM") - vv("GND") > 1.6 ? 1 : vv("PWM") - vv("GND") < 0.8 ? 0 : st.lvl;
+          // (the duty: averaged over 20 ms, each stretch at the level it had; a steady level counts at once)
+          if (dt > 0) { const a = 1 - Math.exp(-dt / 0.02); st.duty += (st.lvl - st.duty) * a; }
+          if (lvl !== st.lvl) { st.edges++; if (st.edges > 4) st.pwmSeen = true; }
+          st.lvl = lvl;
+          if (!st.pwmSeen) st.duty = lvl;
+          if (!st.pwmSeen && lvl === 0) st.pwmSeen = true;
+        }
+        const want = target(v); st.target = want;
+        const acc = want > st.rpm + 0.02 * rpm0;
+        if (dt > 0) {
+          const a = 1 - Math.exp(-dt / tm), was = st.rpm;
+          st.rpm += (want - st.rpm) * a;
+          st.ang += (was + st.rpm) / 2 / 60 * dt * 360;
+          st.run = st.rpm > 0.1 * rmin;
+        }
+        // the tach: low for the first and third quarter of each turn (two pulses a turn)
+        if (opt.tach) {
+          const q = Math.floor(st.ang / 90), low = st.rpm > 1 && (q & 1) === 0;
+          if (low !== K.low) { K.low = low; if (low) st.pulses++; changed(); }
+        }
+        if (!d.virtual) {
+          st.i = draw(v, st.rpm, acc);
+          if (st.i > st.peak) st.peak = st.i;
+          const g = v > 0.5 ? st.i / v : 0;
+          if (Math.abs(g - K.g) > 0.01 * K.g + 1e-7) { K.g = g; changed(); }
+          if (v > 1.2 * v0 + 0.3 && !st.said.over) { st.said.over = true; warn(`it has ${v.toFixed(1)} V across it: it is a ${v0} V fan`); }
+          if (v < -0.5 && !st.said.rev) { st.said.rev = true; warn("its supply is the wrong way round: a fan's driver does not run backwards (and may be damaged)"); }
+          if (v > 0.5 && v < vs && st.rpm < 1 && t > 0.2 && !st.said.low) { st.said.low = true; warn(`${v.toFixed(1)} V is under the ${vs} V it starts at: it stands still`); }
+        }
+      };
+      // (the next tach edge: a quarter of a turn on from where it is)
+      d.wake = () => { if (!opt.tach || st.rpm < 1 || st.tLast === null) return Infinity; const left = 90 - (st.ang % 90); return st.tLast + left / (st.rpm / 60 * 360) + 1e-9; };
+      d.stamps = () => {
+        const o = [];
+        if (has("V+") && has("GND") && K.g > 0) o.push(["g", "V+", "GND", K.g]);
+        if (opt.tach && has("TACH") && has("GND")) o.push(["g", "TACH", "GND", K.low ? 1 / 50 : 1e-9]);
+        return o;
+      };
+      d.state = () => ({ rpm: st.rpm, target: st.target, angle: st.ang, v: st.v, i: st.i, peak: st.peak, duty: opt.pwm && st.pwmSeen ? st.duty : null, pulses: st.pulses, hz: st.rpm / 30, low: K.low });
+    }
+
+    const init = { MDRV: mdrv, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

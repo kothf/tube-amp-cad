@@ -121,6 +121,12 @@
       case "chip": { const m = L.busChip({ params: p }); return ["Integrated circuit", (p.model || "DS18B20") + (p.model === "MCP4131" ? "-" + (p.r || "103") : ""), `${m.name.replace(/^\S+ /, "")}, ${m.pkg}`]; }
       case "acs712": { const m = L.acsModel({ params: p }); return ["Current sensor module", `ACS712-${p.model || "05B"}`, `Hall effect, ±${m.range} A, ${m.sens * 1000} mV/A, 5 V`]; }
       case "dcmotor": { const m = L.dcMotor({ params: p }); return ["DC motor", p.model || "TT-6V", m.use]; }
+      case "acmotor": { const m = L.acMotor({ params: p }); return ["AC motor", p.model || "A2123-HBT", m.use]; }
+      case "solenoid": { const m = L.solenoidModel({ params: p }); return ["Solenoid", p.model || "JF-0530B-12V", m.use]; }
+      case "bldc": { const m = L.bldcModel({ params: p }); return ["Brushless motor", p.model || "42BLF01", m.use]; }
+      case "optenc": { const m = L.optEnc({ params: p }); return ["Optical encoder", `${p.model || "E6B2-CWZ6C"} ${p.ppr || 600}P/R`, m.use]; }
+      case "encmotor": { const m = L.encMotor({ params: p }); return ["Gear motor with encoder", p.model || "JGA25-12V-ENC", m.use]; }
+      case "fan": { const m = L.fanModel({ params: p }); return ["Fan", p.model || "NF-A4x10-FLX", m.use]; }
       case "l298n": return ["Motor driver module", "L298N", "dual H-bridge, 5–35 V, 2 A a bridge, with a 5 V regulator"];
       case "motorpot": return ["Motorised potentiometer", `${f(+p.r || 100e3, "Ω")} ${p.taper === "lin" ? "B (linear)" : "A (audio)"}`, `${+p.gangs === 1 ? "one track" : "stereo"}, 4.5 V motor with clutch (Alps RK168 or the like)`];
       case "stepper": { const m = L.stepperModel({ params: p }); return ["Stepper motor", p.model || "28BYJ-48", m.use]; }

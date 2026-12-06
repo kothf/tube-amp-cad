@@ -1673,6 +1673,13 @@
       case "stepdrv": return ["STEPDRV-16", "WIRE-16"];
       // a DC motor on a screw terminal; the L298N module and a motorised pot sit off the board, on wires
       case "dcmotor": return [t2, "WIRE-2"];
+      // a fan's lead on its 2.54 mm plug (the 3- and 4-pin fan header), or on wires
+      case "acmotor": return [`TERM-7.5-${wires}`, `WIRE-${wires}`];
+      case "solenoid": return [t2, "WIRE-2"];
+      case "bldc": return [wires > 3 ? `HEADER-1x${wires}` : "TERM-5.08-3", `WIRE-${wires}`];
+      case "optenc": return ["HEADER-1x5", "WIRE-5"];
+      case "encmotor": return ["HEADER-1x6", "WIRE-6"];
+      case "fan": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "l298n": case "motorpot": return [`WIRE-${wires}`];
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
@@ -1787,7 +1794,7 @@
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
     }
-    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && (g.type === "stepper" || g.type === "uln2003"))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
+    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
       // pin numbers from the part's pinout (a tube's, an op-amp's); the sections of a dual tube or
       // the amplifiers of a dual op-amp each bring their own
