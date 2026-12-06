@@ -451,7 +451,7 @@ import { readFile } from "node:fs/promises";
     });
     check(got.labels === "XP1 XP2", `Molex: designators XP (${got.labels})`);
     check(got.fam === 6 && got.counts === "2,4,6,8,10,12,14,16,18,20,22,24" && got.pn, `Molex: six families, the Mini-Fit's pin counts (${got.counts}), its number in Part number (${got.pn})`);
-    check(/XP1 0039281083 9 A, 600 V/.test(got.bom) && /XP2 0022053031 4 A, 250 V/.test(got.bom), `Molex: BOM numbers and ratings (${got.bom})`);
+    check(/XP1 0039281083 7 A, 600 V/.test(got.bom) && /XP2 0022053031 4 A, 250 V/.test(got.bom), `Molex: BOM numbers and ratings (8-pin Mini-Fit derated to 7 A) (${got.bom})`);
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
 
