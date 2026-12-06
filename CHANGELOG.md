@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.356.0] - 2026-12-06
+
+Buffers, power shift registers and Darlington arrays, fourth batch of the shift-register and driver-IC list.
+
+### Added
+- **74HC125, 74HC244, 74HC541** 3-state buffers and the **74HC245** bus transceiver (Integrated circuits › Logic): outputs let go while OE is high; the 245 drives A to B or B to A by DIR. TI datasheets' typical delays; the SPICE export matches ngspice's XSPICE run.
+- **TPIC6B595 and TPIC6C595** power shift registers (TI): a 595's logic with open-drain DMOS outputs (4.5 / 6.6 Ω, 50 / 33 V), a body diode and a clamp that takes a coil's kick at about 50 / 37 V, SER OUT to chain, the G-to-drain delays.
+- **Darlington driver arrays** (new part `darl`, Integrated circuits › Driver arrays): **ULN2003A**, **ULN2803A** (sinks, clamp diodes to COM) and **UDN2981A** (source driver). Each channel is built from its transistors and resistors as the maker draws them, fitted to the datasheets' typical saturation and input-current figures; the inspector shows each output's current and drop, the losses and the junction temperature. DIP-16/18 and SOIC-16 / SOIC-18 wide footprints (new SOIC-18W).
+- `tests/buffers.test.mjs`, `tests/darl.test.mjs`.
+
 ## [3.355.0] - 2026-12-06
 
 Stepper and BLDC driver ICs, third batch of the shift-register and driver-IC list.

@@ -36,6 +36,8 @@
     // a BLDC driver: VCC and ground; SPEED pulled down inside; DIR, SCL, SDA driven from outside; U, V, W and the
     // regulators' outputs; FG open drain
     bldcdrv: id => (id === "VCC" || id === "GND" || id === "PGND" || id === "SWGND" ? "pwr" : id === "SPEED" ? "def" : id === "DIR" ? "in" : id === "U" || id === "V" || id === "W" || id === "VREG" || id === "V3P3" ? "out" : "-"),
+    // a Darlington array: inputs pulled down inside (open is off), the outputs (open collector: they may be joined or left open), COM a clamp return
+    darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),
     mdrv: (id, p) => {
       const D = (root.CadLib && root.CadLib.MOTOR_DRIVERS) || {}, m = D[p.model] || D.DRV8833, pin = m && m.pins.find(q => q[0] === id);
       if (!pin) return "-";

@@ -2032,7 +2032,7 @@
       if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
       return;
     }
-    if ((c.type === "mdrv" || c.type === "bldcdrv") && (c.rot & 3) === 0) {
+    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl") && (c.rot & 3) === 0) {
       // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
       const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
       const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
