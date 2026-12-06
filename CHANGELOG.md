@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.348.0] - 2026-12-06
+
+### Added
+- **Molex Milli-Grid headers** (2 mm, dual row, shrouded) in the Molex connector part: 4–50 pins, vertical 87831-nn20 or right-angle 87833-nn20, 2 A a pin, 125 V. Holes, outlines, heights and the right-angle housing's position over its tails are from Molex's drawings SD-87831-0001 and SD-87833-0001. The pins are numbered as Molex does, in pairs across the rows (pin 1 in the row behind on the right-angle header), and the symbol puts odd pins on the left, even on the right.
+
 ## [3.347.0] - 2026-12-06
 
 ### Added

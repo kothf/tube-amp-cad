@@ -609,7 +609,15 @@
       V: { pad: [3.7, 3.7], dr: 1.8, rp: 5.7, body: n => [-MEGA_END(n), -3.31, MEGA_END(n), 9.17], latch: [3.4, 9.17, 1.55], h: 14.8, base: 2.5, pinTop: 12.3, wall: 4, pegs: "megav", ears: [4.5, 7.55], title: "Mega-Fit vertical (76829)" },
       RA: { pad: [3.7, 3.7], dr: 1.8, rp: 5.5, body: n => [-MEGA_END(n), -15.9, MEGA_END(n), -1.1], h: 14.53, wall: 4, pinZ: 6.65, rot: true, pegs: "mfj", title: "Mega-Fit right-angle (76825)" } },
     ULTRAFIT: { p: 3.5, black: true,
-      V: { pad: [1.7, 1.7], dr: 1.02, rp: 4.6, body: [-2.25, -2.7, 2.25, 7.3], latch: [7.8, -6.01, 3.31], h: 11.8, base: 2, pinTop: 9.5, wall: 4, pegs: "ufv", title: "Ultra-Fit vertical (172298)" } }
+      V: { pad: [1.7, 1.7], dr: 1.02, rp: 4.6, body: [-2.25, -2.7, 2.25, 7.3], latch: [7.8, -6.01, 3.31], h: 11.8, base: 2, pinTop: 9.5, wall: 4, pegs: "ufv", title: "Ultra-Fit vertical (172298)" } },
+    // Milli-Grid (SD-87831-0001 vertical, SD-87833-0001 right-angle): Ø 0.9 mm holes 2 mm apart both ways, the housing
+    // 2.325 mm past the end columns (C = A + 4.65), numbered in pairs across the rows (zig: 1 and 2 in the first column).
+    // Vertical: 6.3 mm deep about the rows, 6.4 mm high, the pins 3.9 − 3.6 = 0.3 mm under the top. Right-angle: 6.4 mm
+    // deep from the front row of tails to the mouth (that row 1.7 mm behind the shroud's floor face, the other 2 mm further
+    // back), 6.3 mm high, the contacts 2.15 and 4.15 mm over the board, the mouth 3.9 mm deep
+    MILLIGRID: { p: 2, rp: 2, black: true, zig: true,
+      V: { pad: [1.35, 1.35], dr: 0.9, body: [-2.325, -2.15, 2.325, 4.15], h: 6.4, base: 1.7, pinTop: 6.1, wall: 4, title: "Milli-Grid vertical (87831)" },
+      RA: { pad: [1.35, 1.35], dr: 0.9, body: [-2.325, -6.4, 2.325, 0], h: 6.3, wall: 4, pinZ: 3.15, mouth: 3.9, rot: true, title: "Milli-Grid right-angle (87833)" } }
   };
   // the pegs' holes by column count: Mini-Fit Jr. right-angle Ø 3 mm, one under the middle of a 1- or 2-column
   // housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the middle up to 3
@@ -635,7 +643,8 @@
     const box = (x1, y1, x2, y2) => { const [a, b] = T(x1, y1), [c, d] = T(x2, y2); return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]; };
     const pads = [], ring = Math.min(...S.pad) - S.dr < 0.6;
     for (let i = 0; i < n; i++) {
-      const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * rp);
+      // Milli-Grid pairs across the rows (pin 1 at the origin; on a right-angle one in the row behind, SD-87833 CKT # 1); the others row by row
+      const r = F.zig ? (S.rot ? 1 - (i % 2) : i % 2) : Math.floor(i / cols), c = F.zig ? Math.floor(i / 2) : i % cols, [x, y] = T(c * F.p, r * rp);
       pads.push({ ...pad(i + 1, x, y, S.pad[0], S.dr, i ? "circle" : "rect", String(i + 1)), h: S.pad[1], ...(ring ? { pitchRing: true } : {}) });
     }
     const SB = typeof S.body === "function" ? S.body(n) : S.body, body = box(SB[0], SB[1], xl + SB[2], SB[3]);
