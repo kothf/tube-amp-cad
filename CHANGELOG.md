@@ -17,6 +17,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
   - PicoBlade right-angle (530480001-SD): 5.5 mm deep (1.05 mm behind the pins); vertical: floor and pin height.
   - KK 254 and KK 396 vertical in 3D: the friction-lock wall on the correct (rear) side.
 - **Mini-Fit Jr. derated by pin count** (Molex catalogue p. K-18, 16 AWG, every pin loaded): 9 A for 2 pins, 8 A for 4–6, 7 A for 8–10, 6 A for 12–24, in the info and the BOM.
+- ngspice check: each netlist may run 15 minutes (was 10); example 07's transient takes 4.5–9.5 min on CI runners and timed out twice on a slow one.
 
 ## [3.346.2] - 2026-12-06
 
