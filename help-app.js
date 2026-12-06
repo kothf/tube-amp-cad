@@ -69,7 +69,7 @@
       ["Transformers", ["opt_se", "opt_cat", "opt_pp", "ptx", "ptx_cat", "itx", "htx", "sovtx"]],
       ["Sources", ["vdc", "rail", "isrc", "siggen", "logicsrc", "mains", "pickup", "phono", "vcvs", "vccs"]], ["Ground & connectors", ["ground", "netlabel", "bus", "offsheet", "jack", "iec", "terminal", "header", "faston", "xt", "molex"]],
       ["Tubes", ["tube"]], ["Semiconductors", ["diode", "bridge", "zener", "led", "npn", "pnp", "nmos", "pmos", "njf", "pjf"]],
-      ["Integrated circuits", ["opamp", "chipamp", "classd", "micpre", "timer555", "logic", "reg", "tl431"]], ["Microcontroller boards", ["mcu"]], ["Gas-discharge tubes", ["gasreg", "neon", "eye"]], ["Instruments", ["scope"]], ["Document", ["frame", "note"]]];
+      ["Integrated circuits", ["opamp", "chipamp", "classd", "micpre", "mdrv", "timer555", "logic", "reg", "tl431"]], ["Microcontroller boards", ["mcu"]], ["Gas-discharge tubes", ["gasreg", "neon", "eye"]], ["Instruments", ["scope"]], ["Document", ["frame", "note"]]];
     let h = "";
     order.forEach(([g, types]) => {
       h += `<h4>${esc(T(g))}</h4>`;

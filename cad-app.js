@@ -2004,6 +2004,17 @@
       if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
       return;
     }
+    if (c.type === "mdrv" && (c.rot & 3) === 0) {
+      // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
+      const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
+      const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
+      ctx.textAlign = fx > 0 ? "right" : "left";
+      ctx.fillText(desig(c), tx, ty - 15);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, tx, ty - 3);
+      ctx.textAlign = "left";
+      return;
+    }
     if (c.type === "relay" && (c.rot & 3) === 0) {
       // beside the contacts: the coil's and the contacts' wires leave up and down, so text above
       // the symbol would sit across them
@@ -3112,10 +3123,10 @@
     });
     // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
     S.comps.forEach(c => {
-      if (c.type !== "dcmotor" && c.type !== "motorpot" && c.type !== "l298n") return;
+      if (c.type !== "dcmotor" && c.type !== "motorpot" && c.type !== "l298n" && c.type !== "mdrv") return;
       const d = chipState(c); if (!d) return;
-      const name = `${c.label} (${c.type === "dcmotor" ? c.params.model || "TT-6V" : c.type === "motorpot" ? "motorised pot" : "L298N"})`, f = d.final;
-      if (c.type === "l298n" && f && f.why) issues.push(`${name}: ${f.why}.`);
+      const name = `${c.label} (${c.type === "dcmotor" ? c.params.model || "TT-6V" : c.type === "motorpot" ? "motorised pot" : c.type === "mdrv" ? c.params.model || "DRV8833" : "L298N"})`, f = d.final;
+      if ((c.type === "l298n" || c.type === "mdrv") && f && f.why) issues.push(`${name}: ${f.why}.`);
       d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
     // bus chips (sim-chips.js): what they noticed on their pins in the last run
@@ -4215,6 +4226,7 @@
         case "DISP":
           if (e.chip === "MOTOR") { lines.push(`* ${id}: a DC motor${e.opt && e.opt.pot ? " turning a potentiometer: the wiper stays where it starts here; it moves in Tube Amp CAD's own simulator only" : ". Its winding, inertia (a capacitor) and friction are the elements beside this line"}`); break; }
           if (e.chip === "L298N") { lines.push(`* ${id}: an L298N bridge module. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open`); break; }
+          if (e.chip === "MDRV") { lines.push(`* ${id}: a motor driver IC. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open and its inputs keep their pull-downs`); break; }
           if (e.chip === "STEPPER") { lines.push(`* ${id}: a stepper motor. Its coils stay as resistors; its rotor turns in Tube Amp CAD's own simulator only`); break; }
           if (e.chip === "A4988" || e.chip === "DRV8825") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }
           if (e.chip) { lines.push(`* ${id}: ${e.chip}. It runs in Tube Amp CAD's own simulator only (its bus, and what it then does to the circuit): here its pins keep only their leakage`); break; }

@@ -31,6 +31,16 @@
     // (its inputs are biased inside, through the gain setting's input resistance to GND)
     classd: id => (id === "IN+" || id === "IN-" ? "def" : id === "OUT+" || id === "OUT-" ? "out" : id === "PVCC" || id === "GND" || id === "VDD" ? "pwr" : "-"),
     chipamp: id => (id === "+" || id === "-" ? "in" : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
+    // a motor driver IC: its motor supply and ground; inputs with pull-downs inside define their own level, the TTL and
+    // open-drain ones need driving; the bridge outputs; the logic supply may share the motor's (both 5 V)
+    mdrv: (id, p) => {
+      const D = (root.CadLib && root.CadLib.MOTOR_DRIVERS) || {}, m = D[p.model] || D.DRV8833, pin = m && m.pins.find(q => q[0] === id);
+      if (!pin) return "-";
+      if (id === m.vs || id === "GND") return "pwr";
+      if (pin[2] === "l") return id === "ILIM" || id === "SR" ? "-" : m.rpd ? "def" : "in";
+      if (pin[2] === "r") return /^(nFAULT|CS|IS)$/.test(id) ? "-" : "out";
+      return id === m.vlog ? "def" : "-";
+    },
     logic: id => (id === "VCC" || id === "GND" ? "pwr" : /^(Y|Q\d*|QN|CO)$/.test(id) ? "out" : "in"), logicsrc: id => (id === "+" ? "src" : "-"),
     mcu: () => "-", lcd: () => "-", encoder: () => "-", thermistor: () => "-", buzzer: () => "-", crystal: () => "-", servo: id => (id === "SIG" ? "in" : "pwr"), irrecv: id => (id === "OUT" ? "-" : "pwr"), stepper: () => "-", dcmotor: () => "-", motorpot: () => "-", l298n: id => (id === "VS" || id === "GND" ? "pwr" : /^(IN|EN)/.test(id) ? "in" : "-"), uln2003: id => (id === "+" || id === "-" ? "pwr" : /^IN/.test(id) ? "in" : "-"), stepdrv: (id, p) => (/^(VMOT|GNDM|GND)$/.test(id) || (id === "VDD" && p.model !== "DRV8825") ? "pwr" : /^[12][AB]$/.test(id) || id === "VDD" ? "-" : "in"), acs712: id => (id === "OUT" ? "out" : id === "VCC" || id === "GND" ? "pwr" : "-"), chip: (id, p) => { const m = CadLib.busChip({ params: p }); return id === m.vdd || id === m.gnd || /^(VA[+-]|VCC|VDD|VSS|DGND|AGND[LR]|GND)$/.test(id) ? "pwr" : /^(OUT\d?|VOUT[LR]|SDO|REF)$/.test(id) ? "out" : /^(SDA|DQ|P0[AWB]|VIN[+-]|ALRT)$/.test(id) ? "-" : "in"; },
     timer555: id => ({ 1: "pwr", 8: "pwr", 3: "out", 2: "in", 6: "in", 4: "in" }[id] || "def"),

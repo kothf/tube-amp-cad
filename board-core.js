@@ -1107,6 +1107,50 @@
     return smdFp(`SOIC-${n}W`, `SOIC-${n} wide, 1.27 mm pitch, 7.5 mm body (pin 1 at the top left)`, pads,
       [{ t: "line", x1: -3.75, y1: -L / 2 - 0.3, x2: 3.75, y2: -L / 2 - 0.3 }, { t: "line", x1: -3.75, y1: L / 2 + 0.3, x2: 3.75, y2: L / 2 + 0.3 }, { t: "line", x1: -5.9, y1: y0 - 0.6, x2: -5.9, y2: y0 + 0.6 }]);
   }
+  // motor driver packages, from the makers' drawings (2026-12):
+  // SSOP-24: Toshiba SSOP24-P-300-0.65A (TB6612FNG): 7.8 × 5.6 mm body, leads over 7.6 mm, 0.65 mm pitch; no land
+  // pattern given: IPC-style 1.5 × 0.4 mm pads on rows 7 mm apart
+  function ssop24() {
+    const n = 24, h = n / 2, y0 = -(h - 1) / 2 * 0.65;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.5, y0 + i * 0.65, 1.5, 0.4) : smdPad(i + 1, 3.5, y0 + (n - 1 - i) * 0.65, 1.5, 0.4)));
+    return smdFp("SSOP-24", "SSOP-24, 0.65 mm pitch, 5.6 × 7.8 mm body (Toshiba SSOP24-P-300-0.65A; pin 1 at the top left)", pads,
+      [{ t: "line", x1: -2.0, y1: -4.0, x2: 2.0, y2: -4.0 }, { t: "line", x1: -2.0, y1: 4.0, x2: 2.0, y2: 4.0 }, { t: "line", x1: -4.6, y1: y0 - 0.4, x2: -4.6, y2: y0 + 0.4 }]);
+  }
+  // HTSSOP-16 PowerPAD (TI PWP0016C, DRV8833): 4.4 × 5.0 mm body, leads over 6.4 mm, 0.65 mm pitch; TI's land:
+  // 1.5 × 0.45 mm pads on rows 5.8 mm apart, the thermal pad's land 2.46 × 2.31 mm (pin 17, ground)
+  function htssop16ep() {
+    const n = 16, h = n / 2, y0 = -(h - 1) / 2 * 0.65;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -2.9, y0 + i * 0.65, 1.5, 0.45) : smdPad(i + 1, 2.9, y0 + (n - 1 - i) * 0.65, 1.5, 0.45)));
+    pads.push(smdPad(17, 0, 0, 2.46, 2.31, "EP"));
+    return smdFp("HTSSOP-16-EP", "HTSSOP-16 PowerPAD (TI PWP), 0.65 mm pitch, 4.4 × 5.0 mm body, thermal pad down: solder it to ground copper with vias", pads,
+      [{ t: "line", x1: -1.4, y1: -2.75, x2: 1.4, y2: -2.75 }, { t: "line", x1: -1.4, y1: 2.75, x2: 1.4, y2: 2.75 }, { t: "line", x1: -3.9, y1: y0 - 0.4, x2: -3.9, y2: y0 + 0.4 }]);
+  }
+  // HSOP-8 PowerPAD (TI DDA0008B, DRV8871): an SOIC-8 body (3.9 × 4.9 mm, leads over 6.0 mm) with a thermal pad;
+  // TI's land: 1.55 × 0.6 mm pads on rows 5.4 mm apart, the pad's land 2.71 × 3.4 mm (pin 9, ground)
+  function hsop8ep() {
+    const y0 = -1.5 * 1.27;
+    const pads = Array.from({ length: 8 }, (_, i) => (i < 4 ? smdPad(i + 1, -2.7, y0 + i * 1.27, 1.55, 0.6) : smdPad(i + 1, 2.7, y0 + (7 - i) * 1.27, 1.55, 0.6)));
+    pads.push(smdPad(9, 0, 0, 2.71, 3.4, "EP"));
+    return smdFp("HSOP-8-EP", "HSOP-8 PowerPAD (TI DDA, SOIC-8 with a thermal pad), 1.27 mm pitch, thermal pad down: solder it to ground copper with vias", pads,
+      [{ t: "line", x1: -1.4, y1: -2.75, x2: 1.4, y2: -2.75 }, { t: "line", x1: -1.4, y1: 2.75, x2: 1.4, y2: 2.75 }, { t: "line", x1: -3.75, y1: y0 - 0.5, x2: -3.75, y2: y0 + 0.5 }]);
+  }
+  // TO-263-7 (Infineon P-TO-263-7, BTS7960B): Infineon's footprint: the tab's land 10.8 × 9.4 mm (pin 8, the output),
+  // seven 0.8 × 4.6 mm lead pads at 1.27 mm, 16.15 mm from the tab land's far edge to the lead pads' ends
+  function to263_7() {
+    const pads = Array.from({ length: 7 }, (_, i) => smdPad(i + 1, (i - 3) * 1.27, 5.775, 0.8, 4.6));
+    pads.push(smdPad(8, 0, -3.375, 10.8, 9.4, "TAB"));
+    return smdFp("TO-263-7", "TO-263-7 (D²PAK-7, Infineon P-TO-263-7), 1.27 mm pitch, the tab soldered down (pin 8)", pads,
+      [{ t: "line", x1: -5.6, y1: 2.9, x2: -5.6, y2: 4.2 }, { t: "line", x1: 5.6, y1: 2.9, x2: 5.6, y2: 4.2 }]);
+  }
+  // MultiPowerSO-30 (ST, VNH2SP30-E / VNH5019A-E): 16.0 × 17.2 mm body, leads over 19.0 mm, 1 mm pitch, turned so pin 1
+  // is at the top left; ST's suggested land: 0.65 × 1.3 mm pads, the three slugs' lands: VCC 5.25 × 10.3 mm by pins 1–15
+  // (pin 31), OUTA and OUTB 5.25 × 6.23 mm by pins 25–30 and 16–21 (pins 32, 33), 2.1 mm apart and 0.85 mm from VCC's
+  function mpso30() {
+    const pads = Array.from({ length: 30 }, (_, i) => (i < 15 ? smdPad(i + 1, -9.1, -7 + i, 1.3, 0.65) : smdPad(i + 1, 9.1, 7 - (i - 15), 1.3, 0.65)));
+    pads.push(smdPad(31, -3.05, 0, 5.25, 10.3, "VCC"), smdPad(32, 3.05, -4.165, 5.25, 6.23, "OUTA"), smdPad(33, 3.05, 4.165, 5.25, 6.23, "OUTB"));
+    return smdFp("MPSO-30", "MultiPowerSO-30 (ST), 1 mm pitch, 16 × 17.2 mm body, three slugs soldered down (VCC, OUTA, OUTB: big copper areas)", pads,
+      [{ t: "line", x1: -8.0, y1: -8.7, x2: 8.0, y2: -8.7 }, { t: "line", x1: -8.0, y1: 8.7, x2: 8.0, y2: 8.7 }, { t: "line", x1: -10.2, y1: -7.5, x2: -10.2, y2: -6.5 }]);
+  }
   // PowerPAD HTSSOP (TI DAD/DAP-32, 0.65 mm pitch; DDV-44, 0.635 mm), 6.1 mm body, the pins numbered as a SOIC's;
   // TI's land pattern: 1.5 × 0.45 mm pads on rows 6 mm apart. "-EP": the thermal pad down (DAP), soldered to a
   // 3.04 × 3.74 mm land (pin n + 1, ground); without it the pad is up, for a heatsink on top (DAD, DDV)
@@ -1222,6 +1266,11 @@
     if ((m = /^(SOT-89|SOT-223|DPAK|D2PAK)-([A-Z]{3})$/.exec(name))) return tabbed(m[1], m[2]);
     if ((m = /^SOIC-(\d+)$/.exec(name)) && [8, 14, 16].includes(+m[1])) return soic(+m[1]);
     if (name === "SOIC-20W") return soicw(20);
+    if (name === "SSOP-24") return ssop24();
+    if (name === "HTSSOP-16-EP") return htssop16ep();
+    if (name === "HSOP-8-EP") return hsop8ep();
+    if (name === "TO-263-7") return to263_7();
+    if (name === "MPSO-30") return mpso30();
     if ((m = /^HTSSOP-(32|44)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
     if (name === "TRIM-TC33") return trimTc33();
     if ((m = /^WIRE-(\d+)$/.exec(name))) return wirePads(pinNames && pinNames.length === +m[1] ? pinNames : Array.from({ length: +m[1] }, (_, i) => String(i + 1)));
@@ -1455,6 +1504,7 @@
       case "ota": return ["SOIC-16"];
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "classd": return [((L.CLASSD_AMPS || {})[p.model] || (L.CLASSD_AMPS || {}).TPA3116D2 || { pkg: "HTSSOP-32" }).pkg];
+      case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.smd ? [m.smd] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
@@ -1639,6 +1689,8 @@
       // power amplifier ICs: an LM386 in its DIP-8, the others standing at the board's edge on a heatsink
       case "chipamp": return p.model === "LM386" ? ["DIP-8", `WIRE-${wires}`] : p.model === "TPA6120A2" ? [`WIRE-${wires}`] : [p.model === "LM3886" || p.model === "TDA7265" ? "TO-220-11S" : p.model === "TDA7293" || p.model === "TDA7294" ? "TO-220-15S" : "TO-220-5S", `WIRE-${wires}`];
       case "classd": return [];
+      // motor driver ICs: the through-hole ones in their DIP-16 or Multiwatt (on a heatsink at the board's edge); the SMD-only ones none
+      case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.pkg ? [m.pkg] : []; }
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];
