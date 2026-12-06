@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.346.2] - 2026-12-06
+
+### Fixed
+- **Molex SL right-angle header** (70553) checked against Molex's drawing SDA-70553 rev M: the housing is the pins' span + 3.05 mm wide (5.33 mm for 2 circuits), not (N + 1) · 2.54 mm, so 2 mm narrower, and it reaches from 0.38 mm behind the pins to its mouth 13.21 mm in front of them (was 2.29 / 11.3 mm), with an 8.89 mm deep mouth. Footprint outline, courtyard and 3D body follow.
+
 ## [3.346.1] - 2026-12-06
 
 ### Fixed

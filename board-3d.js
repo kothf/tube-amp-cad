@@ -421,7 +421,7 @@
       if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, col, to)); }
       pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, C.metal, to)));
     } else {
-      const D = (by2 - by1) * 0.6, front = by2;
+      const D = X.mouth || (by2 - by1) * 0.6, front = by2;
       if (X.wall === 4) {
         const w = Math.min(0.8, H / 6, (bx2 - bx1) / 6);
         out.push(box(bx1, by1, bx2, front - D, 0, H, col, to));
