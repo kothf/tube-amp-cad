@@ -568,6 +568,23 @@
   }
   // a servo's horn (degrees): where Run live has it now; under Animate the last Transient run played back in
   // real time (then 1.5 s at its end, in a loop); otherwise where that run left it
+  // the motors whose drawing turns with the shaft (c._ang, degrees)
+  const SPINNERS = ["dcmotor", "fan", "encmotor", "bldc", "acmotor"];
+  // a shaft's angle under Animate (not in Run live, which has its own): from where the run left it, on at its speed,
+  // slowed for the eye (up to 1.5 turns a second; under that as it is)
+  function spinAngle(ang, rpm) {
+    if (!(S.anim.on && S.anim.since) || (S.live && S.live.on) || !rpm || Math.abs(rpm) < 0.5) return ang;
+    const rps = Math.abs(rpm) / 60, vis = rps <= 1 ? rps : 1 + 0.5 * (1 - Math.exp(-(rps - 1) / 20));
+    return ang + Math.sign(rpm) * vis * 360 * ((performance.now() - S.anim.since) / 1000);
+  }
+  // an encoder's knob or shaft under Animate: where its set motion has it (detents or turns), played over and over
+  function encoderAnim(c) {
+    if (!(S.anim.on && S.anim.since) || (S.live && S.live.on)) return null;
+    const p = c.params, n = Math.max(0, +p.count || 0), rate = Math.max(+p.rate || 10, 0.01), t0 = +p.start || 0;
+    if (p.motion === "none" || !p.motion || !n) return null;
+    const total = p.motion === "both" ? 2 * n : n, span = t0 + total / rate + 1.5, t = ((performance.now() - S.anim.since) / 1000) % span, k = Math.max(0, Math.min(total, (t - t0) * rate));
+    return p.motion === "ccw" ? -k : p.motion === "both" ? (k <= n ? k : 2 * n - k) : k;
+  }
   function servoLevel(c) {
     const q = partState(c); if (!q) return null;
     if (!(S.live && S.live.on) && S.anim.on && S.anim.since && q.track && q.track.length > 1) {
@@ -1273,9 +1290,11 @@
   const playing = () => S.anim.on || !!(S.live && S.live.on);
   // a rotary encoder played: a detent to the right or the left (its knob's mark follows; Run live plays the
   // contacts), its knob pressed while the mouse button is held
+  // an optical encoder turns by a 24th of a turn a click or a notch of the wheel
+  const optStep = c => Math.max(1, Math.round((+c.params.ppr || 600) / 24));
   function encTurn(c, n) {
     c.params.pos = (+c.params.pos || 0) + n;
-    setStatus("ok", `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
+    setStatus("ok", c.type === "chip" ? `${desig(c) || "AS5600"}: magnet turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}` : c.type === "optenc" ? `${desig(c) || LIB[c.type].name} turned ${Math.abs(n)} cycles ${n > 0 ? "clockwise" : "anticlockwise"}` : `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
     if (mcu && S.live && S.live.on) mcu.changed();
     render();
   }
@@ -1301,6 +1320,11 @@
       irPress(c, k.name); S.drag = { kind: "irkey", c };
       return true;
     }
+    if (c.type === "optenc") {
+      const r = (c.rot & 3) * Math.PI / 2, dx = m.wx - c.x, dy = m.wy - c.y, lx = (dx * Math.cos(r) + dy * Math.sin(r)) * flipX(c);
+      encTurn(c, (lx > 14 ? 1 : -1) * optStep(c));
+      return true;
+    }
     if (c.type === "encoder") {
       const r = (c.rot & 3) * Math.PI / 2, dx = m.wx - c.x, dy = m.wy - c.y, lx = (dx * Math.cos(r) + dy * Math.sin(r)) * flipX(c), ly = -dx * Math.sin(r) + dy * Math.cos(r);
       if (Math.hypot(lx - 2, ly) <= 4.5) { encPush(c, true); S.drag = { kind: "encpush", c }; } else encTurn(c, lx > 2 ? 1 : -1);
@@ -1318,7 +1342,8 @@
     const m = evPos(e);
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
     const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
-    if (k && k.type === "encoder") { encTurn(k, e.deltaY < 0 ? 1 : -1); return; }
+    if (k && k.type === "chip" && k.params.model === "AS5600") { encTurn(k, e.deltaY < 0 ? 15 : -15); return; }
+    if (k && (k.type === "encoder" || k.type === "optenc")) { encTurn(k, (e.deltaY < 0 ? 1 : -1) * (k.type === "optenc" ? optStep(k) : 1)); return; }
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
       setKnob(k, Math.round(Math.min(1, Math.max(0, p0 + (e.deltaY < 0 ? 0.02 : -0.02))) * 100) / 100);
@@ -1466,7 +1491,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "irremote" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && k.params.model === "AS5600") || k.type === "irremote" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1818,13 +1843,16 @@
     // a lit mains switch's neon: glowing while switched on in a simulated circuit
     if (c.type === "mainssw" && live) c._lit = c.params.pos === "on" && !!S.sim.result;
     if (c.type === "servo" && live) c._ang = servoLevel(c);
-    if (c.type === "stepper" && live) { const d = chipState(c); c._ang = d && d.final && d.final.driven ? d.final.angle : null; }
-    if (c.type === "dcmotor" && live) { const d = chipState(c); c._ang = d && d.final ? d.final.angle : null; }
+    // motors under Animate turn on at the speed the run ended with (fast ones shown slowed down), Run live as it goes
+    if (c.type === "stepper" && live) { const d = chipState(c); c._ang = d && d.final && d.final.driven ? spinAngle(d.final.angle, d.final.moving ? d.final.speed * 60 / d.final.per : 0) : null; }
+    if (SPINNERS.includes(c.type) && live) { const d = chipState(c); c._ang = d && d.final ? spinAngle(d.final.angle, d.final.rpm || 0) : null; }
+    if ((c.type === "encoder" || c.type === "optenc") && live) { const a = encoderAnim(c); if (a !== null) c._encPos = a; }
+    if (c.type === "solenoid" && live) { const d = chipState(c); c._pos = d && d.final ? d.final.pos : null; }
     if (c.type === "motorpot" && live) { const d = chipState(c); c._pos = d && d.final && d.final.pos !== null ? d.final.pos : null; }
     if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
     DRAW[c.type](ctx, c);
-    delete c._sel; delete c._ang; delete c._pos; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
+    delete c._sel; delete c._ang; delete c._encPos; delete c._pos; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
     ctx.restore();
   }
@@ -2827,7 +2855,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3101,9 +3129,10 @@
     });
     // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
     S.comps.forEach(c => {
-      if (c.type !== "dcmotor" && c.type !== "motorpot" && c.type !== "l298n") return;
+      const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid"];
+      if (!own.includes(c.type) && c.type !== "motorpot" && c.type !== "l298n") return;
       const d = chipState(c); if (!d) return;
-      const name = `${c.label} (${c.type === "dcmotor" ? c.params.model || "TT-6V" : c.type === "motorpot" ? "motorised pot" : "L298N"})`, f = d.final;
+      const name = `${c.label} (${own.includes(c.type) ? c.params.model || CadLib.LIB[c.type].defaults.model : c.type === "motorpot" ? "motorised pot" : "L298N"})`, f = d.final;
       if (c.type === "l298n" && f && f.why) issues.push(`${name}: ${f.why}.`);
       d.warnings.forEach(w => issues.push(`${name}: ${w}.`));
     });
@@ -4203,6 +4232,10 @@
         }
         case "DISP":
           if (e.chip === "MOTOR") { lines.push(`* ${id}: a DC motor${e.opt && e.opt.pot ? " turning a potentiometer: the wiper stays where it starts here; it moves in Tube Amp CAD's own simulator only" : ". Its winding, inertia (a capacitor) and friction are the elements beside this line"}`); break; }
+          if (e.chip === "FAN") { lines.push(`* ${id}: a fan with its driver inside. Its speed, current and tach run in Tube Amp CAD's own simulator only: here its pins keep only their leakage (and the PWM pull-up)`); break; }
+          if (e.chip === "BLDC") { lines.push(`* ${id}: a brushless motor. Its windings stay as resistors and inductors; its back-EMF, rotor and Hall sensors run in Tube Amp CAD's own simulator only`); break; }
+          if (e.chip === "ACMOTOR") { lines.push(`* ${id}: an AC motor. Its windings stay as resistors and inductors; its rotor runs in Tube Amp CAD's own simulator only`); break; }
+          if (e.chip === "SOLENOID") { lines.push(`* ${id}: a solenoid. Its coil stays as a resistor and an inductor; its plunger moves in Tube Amp CAD's own simulator only`); break; }
           if (e.chip === "L298N") { lines.push(`* ${id}: an L298N bridge module. Its bridges switch in Tube Amp CAD's own simulator only: here its outputs are open`); break; }
           if (e.chip === "STEPPER") { lines.push(`* ${id}: a stepper motor. Its coils stay as resistors; its rotor turns in Tube Amp CAD's own simulator only`); break; }
           if (e.chip === "A4988" || e.chip === "DRV8825") { lines.push(`* ${id}: a ${e.chip} stepper driver module. It steps in Tube Amp CAD's own simulator only: here its pins keep only their pull resistors`); break; }

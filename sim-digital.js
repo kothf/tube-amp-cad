@@ -263,7 +263,8 @@
         case "clock": {
           // high for duty·period from delay, each period
           const per = p.period, hi = per * (p.duty !== undefined ? p.duty : 0.5), t0 = p.delay || 0;
-          const level = tt => { if (tt < t0 - eps(tt)) return ZERO; const ph = ((tt - t0) % per + per) % per; return ph < hi - eps(per) || per - ph < eps(per) ? ONE : ZERO; };
+          // (the phase within the period to the time's own rounding: % on a long run's time loses a pulse now and then)
+          const level = tt => { if (tt < t0 - eps(tt)) return ZERO; const k = Math.floor((tt - t0) / per + 1e-9), ph = tt - t0 - k * per; return ph < hi - eps(tt) || per - ph < eps(tt) ? ONE : ZERO; };
           const nextEdge = tt => { if (tt < t0 - eps(tt)) return t0; const k = Math.floor((tt - t0) / per + 1e-9), a = t0 + k * per + hi; return a > tt + eps(tt) ? a : t0 + (k + 1) * per; };
           post(d.outs[0], level(t), STRONG, t);
           d.wake = nextEdge(t);
@@ -283,7 +284,14 @@
           // a rotary encoder's contacts (1: closed): A and B to the common, and the push switch. Its plan
           // (encPlan) holds the changes to come, in time order; a live run adds to it (sim.poke)
           if (dc || !d.q) { d.q = encPlan(p); d.st = [0, 0, p.down ? 1 : 0]; d.pos = 0; d.end = d.q.length ? d.q[d.q.length - 1][0] : 0; for (let k = 0; k < 3; k++) post(d.outs[k], d.st[k] ? ONE : ZERO, STRONG, t); }
-          if (!dc) while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); d.st[ev[1]] = ev[2]; if (ev[3]) d.pos += ev[3]; post(d.outs[ev[1]], ev[2] ? ONE : ZERO, STRONG, t); }
+          if (!dc) while (d.q.length && d.q[0][0] <= t + eps(t)) {
+            const ev = d.q.shift(); d.st[ev[1]] = ev[2]; if (ev[3]) d.pos += ev[3]; post(d.outs[ev[1]], ev[2] ? ONE : ZERO, STRONG, t);
+            // an optical encoder's index (p.ppr cycles a turn): Z on for the quarter of a cycle after each whole turn
+            if (p.ppr && ev[1] !== 2) {
+              const z = ev[3] !== 0 ? (((d.pos % p.ppr) + p.ppr) % p.ppr === 0 ? 1 : 0) : 0;
+              if (z !== d.st[2]) { d.st[2] = z; if (z) d.turns = (d.turns || 0) + 1; post(d.outs[2], z ? ONE : ZERO, STRONG, t); }
+            }
+          }
           d.wake = !dc && d.q.length ? d.q[0][0] : Infinity;
           return;
         }
@@ -306,6 +314,30 @@
           const sig = inp(d, 0);
           if (dc || d.ang === undefined) { d.ang = p.rest !== undefined ? p.rest : 90; d.t0 = t; d.to = d.ang; d.us = 0; d.per = 0; d.up = null; d.last = -Infinity; d.osig = sig; d.track = [[t, d.ang]]; d.n = 0; d.said = new Set(); d.on = false; d.mv = false; d.notes = []; post(d.outs[0], ZERO, STRONG, t); if (dc) return; }
           const now = servoAt(d, t);
+          if (p.cont) {
+            // a continuous-rotation servo (FS90R): the pulse sets its speed and way, not a place; 1.5 ms (its
+            // neutral, within a dead band) stops it
+            if (d.rate === undefined) d.rate = 0;
+            if (sig !== d.osig) {
+              if (sig === ONE) { if (d.up !== null) d.per = t - d.up; d.up = t; }
+              else if (sig === ZERO && d.osig === ONE && d.up !== null) {
+                const us = (t - d.up) * 1e6, c = p.cont;
+                d.us = us; d.last = t; d.n++;
+                if (us >= (p.usMin || 500) - 250 && us <= (p.usMax || 2400) + 250) {
+                  const off = us - c.neutral, x = Math.abs(off) <= c.dead ? 0 : Math.sign(off) * Math.min(1, (Math.abs(off) - c.dead) / (c.full - c.dead)), rate = x * (p.speed || 600);
+                  if (Math.abs(rate - d.rate) > 0.5 || !d.on) { d.ang = now; d.t0 = t; d.rate = rate; d.track.push([t, now]); }
+                  d.on = true;
+                } else if (!d.said.has("width")) { d.said.add("width"); d.notes.push(`a pulse of ${us < 10 ? us.toFixed(1) : Math.round(us)} µs is not a servo pulse (about ${p.usMin || 500} to ${p.usMax || 2400} µs every 20 ms): it does not follow it`); }
+              }
+              d.osig = sig;
+            }
+            if (d.on && t - d.last > 0.06) { d.on = false; d.ang = now; d.t0 = t; d.rate = 0; d.track.push([t, now]); }
+            const moving = d.on && d.rate !== 0;
+            d.to = moving ? now + d.rate : now;
+            if (moving !== !!d.mv) { d.mv = moving; post(d.outs[0], moving ? ONE : ZERO, STRONG, t); }
+            d.wake = d.on ? d.last + 0.06 + 1e-9 : Infinity;
+            return;
+          }
           if (sig !== d.osig) {
             if (sig === ONE) { if (d.up !== null) d.per = t - d.up; d.up = t; }
             else if (sig === ZERO && d.osig === ONE && d.up !== null) {
@@ -340,7 +372,7 @@
       }
     }
     // where a servo's horn is at t (degrees): from ang at t0 toward its place at its speed
-    const servoAt = (d, t) => { if (!d.on || d.to === d.ang) return d.on ? d.to : d.ang; const g = (t - d.t0) * (d.p.speed || 600); return g >= Math.abs(d.to - d.ang) ? d.to : d.ang + Math.sign(d.to - d.ang) * g; };
+    const servoAt = (d, t) => { if (d.p.cont) return d.on && d.rate ? d.ang + d.rate * (t - d.t0) : d.ang; if (!d.on || d.to === d.ang) return d.on ? d.to : d.ang; const g = (t - d.t0) * (d.p.speed || 600); return g >= Math.abs(d.to - d.ang) ? d.to : d.ang + Math.sign(d.to - d.ang) * g; };
     // An encoder's changes, [t, contact (0 A, 1 B, 2 push), closed, detent step]: a detent is one full cycle of
     // both contacts (as an EC11's), A first when turned clockwise; each change bounces if p.bounce is set
     function encDetent(q, t0, tau, cw, bounce) {
@@ -1363,6 +1395,9 @@
     sim.mcuInput = (id, text) => { const m = mcus.get(id); if (!m || !m.run) return false; if (m.run.input(text, 0, m.t - m.off)) m.soft = Math.min(m.soft, m.t); return true; };
     // a live run's hand on a part: an encoder turned by n detents (turn) or its knob pressed or let go (press), from t on
     sim.poke = (id, q, t) => {
+      // a chip turned by hand (the AS5600's magnet): degrees
+      const dp = disps.get(id);
+      if (dp && dp.turn && q.turn) { dp.turn(q.turn, t); sim.kick = true; return true; }
       // a remote's key pressed (ir: what it sends) or let go (ir: null), seen by a receiver
       if (q.ir !== undefined) {
         const r = devs.find(k => k.id === id && k.type === "irrecv"); if (!r || !r.q) return false;
@@ -1383,7 +1418,7 @@
       const out = {};
       devs.forEach(d => {
         if (d.type === "servo" && d.track) { const a = servoAt(d, t); out[d.id] = { angle: a, to: d.to, us: d.us, period: d.per, on: !!d.on, pulses: d.n, moving: !!d.mv, track: d.track.concat([[t, a]]), notes: (d.notes || []).slice() }; }
-        else if (d.type === "encoder" && d.st) out[d.id] = { pos: d.pos, a: d.st[0], b: d.st[1], s: d.st[2] };
+        else if (d.type === "encoder" && d.st) { out[d.id] = { pos: d.pos, a: d.st[0], b: d.st[1], s: d.st[2] }; if (d.p.ppr) out[d.id].index = d.turns || 0; }
         else if (d.type === "irrecv" && d.q) out[d.id] = { frames: d.n, last: d.last, low: !!d.st, held: !!d.held };
       });
       return out;

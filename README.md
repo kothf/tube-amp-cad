@@ -996,6 +996,16 @@ the circuit that was on the sheet.
     wipers move with its motor and its clutch slips at the ends; the
     `L298N` library is built in (`tests/motor.test.mjs`,
     `tests/e2e/10l-motor.mjs`);
+  - motors and encoders (`sim-chips.js` "FAN", "BLDC", "ACMOTOR",
+    "SOLENOID", "AS5600", the encoder in "MOTOR"): fans with tach and
+    4-wire PWM, gear motors with Hall encoders, an optical encoder with
+    index, the AS5600 angle sensor on I²C, BLDC motors with Hall sensors
+    that turn only under a six-step driver, shaded-pole, capacitor-run and
+    synchronous AC motors (a PSC motor hums without its capacitor), a
+    solenoid, continuous-rotation servos, and more stepper and DC sizes,
+    all from the makers' datasheets; shafts turn under Animate and the
+    encoders turn by hand in Run live (`tests/motors2.test.mjs`,
+    `tests/e2e/10zk-motors.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the

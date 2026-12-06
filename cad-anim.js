@@ -131,7 +131,7 @@
       const b = document.getElementById("btn-anim"); if (b) { b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); }
       cancelAnimationFrame(S.anim.raf);
       if (on) {
-        if (!animData() && !powerOn() && !S.comps.some(c => c.type === "tube" || (c.type === "lcd" && S.lcdTran))) setStatus("warn", S.sim.result ? "Nothing to animate: the circuit has no signal (add a signal generator) and no LED to blink" : "Simulate first: the animation plays the simulated signal");
+        if (!animData() && !powerOn() && !S.comps.some(c => c.type === "tube" || (c.type === "lcd" && S.lcdTran) || ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "stepper", "encoder", "optenc", "servo"].includes(c.type))) setStatus("warn", S.sim.result ? "Nothing to animate: the circuit has no signal (add a signal generator) and no LED to blink" : "Simulate first: the animation plays the simulated signal");
         else if (S.comps.some(c => c.type === "pot" || (CadLib.LIB[c.type] || {}).flip)) setStatus("ok", "Animate: drag a pot's wiper (or turn it with the wheel) and click a switch to play the circuit live");
         S.anim.raf = requestAnimationFrame(animTick);
       }

@@ -1251,7 +1251,7 @@
     // a rotary encoder with its push switch: the knob with its mark (turned as its detents count), the
     // contacts A and B round the common C on the left, the switch's two pins on the right
     encoder(ctx, c) {
-      const p = (c && c.params) || {}, n = +p.detents || 20, a = (+p.pos || 0) * 2 * Math.PI / n - Math.PI / 2, down = c && (c._down !== undefined ? c._down : p.down === "yes");
+      const p = (c && c.params) || {}, n = +p.detents || 20, a = (c && c._encPos !== undefined ? c._encPos : +p.pos || 0) * 2 * Math.PI / n - Math.PI / 2, down = c && (c._down !== undefined ? c._down : p.down === "yes");
       [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y])); [-20, 20].forEach(y => line(ctx, [18, y, 30, y]));
       ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 36, 54); ctx.strokeRect(-18, -27, 36, 54);
       ctx.beginPath(); ctx.arc(2, 0, 11, 0, Math.PI * 2); ctx.stroke();
@@ -1268,12 +1268,14 @@
       const p = (c && c.params) || {}, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : isFinite(+p.angle) ? +p.angle : 90, th = Math.PI * (1 - ang / 180);
       [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y]));
       ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 36, 54); ctx.strokeRect(-18, -27, 36, 54);
-      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(4, 4, 13, Math.PI, 0); ctx.stroke();
-      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(4, 4, 3, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 3; line(ctx, [4 + 3 * Math.cos(th), 4 - 3 * Math.sin(th), 4 + 12 * Math.cos(th), 4 - 12 * Math.sin(th)]); ctx.lineWidth = 2;
+      const cont = !!servoModel(c).cont;
+      ctx.lineWidth = 1; ctx.beginPath(); if (cont) ctx.arc(4, 0, 13, 0, Math.PI * 2); else ctx.arc(4, 4, 13, Math.PI, 0); ctx.stroke();
+      const hy = cont ? 0 : 4;
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(4, hy, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [4 + 3 * Math.cos(th), hy - 3 * Math.sin(th), 4 + 12 * Math.cos(th), hy - 12 * Math.sin(th)]); ctx.lineWidth = 2;
       ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
       ctx.fillText("S", -16, -17.5); ctx.fillText("+", -16, 2.5); ctx.fillText("−", -16, 22.5);
-      ctx.textAlign = "center"; ctx.fillText(`${Math.round(ang)}°`, 4, 20);
+      ctx.textAlign = "center"; ctx.fillText(cont ? "360°" : `${Math.round(ang)}°`, 4, 21);
     },
     // a DC motor: a circle with M, a mark on its rim that turns with the shaft (c._ang, degrees)
     dcmotor(ctx, c) {
@@ -1283,6 +1285,83 @@
       ctx.fillStyle = COL.value; ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 14, 1);
       ctx.lineWidth = 3; line(ctx, [14 + 13 * Math.cos(th), 13 * Math.sin(th), 14 + 19 * Math.cos(th), 19 * Math.sin(th)]); ctx.lineWidth = 2;
       ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
+    },
+    // an AC motor: a circle with M and "~", its leads, a mark on its rim (c._ang)
+    acmotor(ctx, c) {
+      const three = acPins(c).length === 3, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
+      if (three) { line(ctx, [-30, -20, -10, -20, -6, -14]); line(ctx, [-30, 0, -6, 0]); line(ctx, [-30, 20, -10, 20, -6, 14]); }
+      else { line(ctx, [-30, -10, -8, -10, -4, -6]); line(ctx, [-30, 10, -8, 10, -4, 6]); }
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(14, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 12px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 14, -3);
+      ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k <= 16; k++) { const x = 7 + 14 * k / 16, y = 8 - 3 * Math.sin(k / 16 * 2 * Math.PI); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [14 + 13 * Math.cos(th), 13 * Math.sin(th), 14 + 19 * Math.cos(th), 19 * Math.sin(th)]); ctx.lineWidth = 2;
+      if (three) { ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("C", -28, -25); ctx.fillText("M", -28, -5); ctx.fillText("A", -28, 15); }
+    },
+    // a solenoid: its coil and the plunger, drawn pulled in as far as the simulation has it (c._pos, 0 out … 1 in)
+    solenoid(ctx, c) {
+      const pos = c && c._pos !== undefined && c._pos !== null ? c._pos : 0;
+      line(ctx, [-30, -10, -10, -10, -10, -14]); line(ctx, [-30, 10, -10, 10, -10, 14]);
+      ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.arc(-10, -10.5 + k * 7 + 3.5, 3.5, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.fill; ctx.fillRect(-4, -16, 22, 32); ctx.strokeRect(-4, -16, 22, 32);
+      const px = 6 + 14 * (1 - pos);
+      ctx.fillStyle = COL.value; ctx.fillRect(px - 8, -5, 26, 10); ctx.strokeRect(px - 8, -5, 26, 10);
+      line(ctx, [px + 18, 0, px + 22, 0]);
+    },
+    // a brushless motor: a circle with "BLDC", three phase leads and the Hall leads, a mark on its rim (c._ang)
+    bldc(ctx, c) {
+      const ids = bldcPins(c), n = ids.length, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180, R = Math.min(22, n * 10 - 2), cx = 18;
+      ids.forEach((id, i) => { const y = -(n - 1) * 10 + i * 20; line(ctx, [-30, y, -6, y]); });
+      if (n > 3) { ctx.fillStyle = COL.fill; ctx.fillRect(-6, -(n * 10), 50, n * 20); ctx.strokeRect(-6, -(n * 10), 50, n * 20); }
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(cx, n > 3 ? -30 : 0, n > 3 ? 18 : R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const cy = n > 3 ? -30 : 0, rr = n > 3 ? 18 : R;
+      ctx.fillStyle = COL.value; ctx.font = "bold 9px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("BLDC", cx, cy + 1);
+      ctx.lineWidth = 3; line(ctx, [cx + (rr - 6) * Math.cos(th), cy + (rr - 6) * Math.sin(th), cx + (rr - 1) * Math.cos(th), cy + (rr - 1) * Math.sin(th)]); ctx.lineWidth = 2;
+      ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
+      ids.forEach((id, i) => ctx.fillText(id.replace("-", "−"), n > 3 ? -4 : -28, -(n - 1) * 10 + i * 20 + (n > 3 ? 0 : -5)));
+    },
+    // an optical encoder: its round body, the slotted disc turned to where the run or the hand has it (c._encPos
+    // cycles, or params.pos), its five leads
+    optenc(ctx, c) {
+      const p = (c && c.params) || {}, n = +p.ppr || 600, pos = c && c._encPos !== undefined ? c._encPos : +p.pos || 0, a0 = pos / n * 2 * Math.PI - Math.PI / 2, cx = 14;
+      [-40, -20, 0, 20, 40].forEach(y => line(ctx, [-30, y, -14, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-14, -44, 50, 88); ctx.strokeRect(-14, -44, 50, 88);
+      ctx.beginPath(); ctx.arc(cx, 0, 19, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1;
+      for (let k = 0; k < 16; k++) { const a = a0 + k * Math.PI / 8; line(ctx, [cx + 13 * Math.cos(a), 13 * Math.sin(a), cx + 17 * Math.cos(a), 17 * Math.sin(a)]); }
+      ctx.beginPath(); ctx.arc(cx, 0, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [cx + 5 * Math.cos(a0), 5 * Math.sin(a0), cx + 11 * Math.cos(a0), 11 * Math.sin(a0)]); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      [["+", -40], ["0V", -20], ["A", 0], ["B", 20], ["Z", 40]].forEach(([t, y]) => ctx.fillText(t, -12, y - 5));
+    },
+    // a gear motor with an encoder: the motor's circle (its mark turning, c._ang), the encoder's box behind it
+    encmotor(ctx, c) {
+      const ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
+      line(ctx, [-30, -50, -8, -50, -8, -46]); line(ctx, [-30, -30, -8, -30, -8, -34]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(14, -40, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 13px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 14, -39);
+      ctx.lineWidth = 3; line(ctx, [14 + 12 * Math.cos(th), -40 + 12 * Math.sin(th), 14 + 17 * Math.cos(th), -40 + 17 * Math.sin(th)]); ctx.lineWidth = 2;
+      [-10, 10, 30, 50].forEach(y => line(ctx, [-30, y, -8, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-8, -18, 44, 76); ctx.strokeRect(-8, -18, 44, 76);
+      ctx.setLineDash([3, 3]); line(ctx, [14, -22, 14, -18]); ctx.setLineDash([]);
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left";
+      [["VCC", -10], ["GND", 10], ["A", 30], ["B", 50]].forEach(([t, y]) => ctx.fillText(t, -6, y));
+      ctx.textAlign = "center"; ctx.fillText("ENC", 22, 20);
+      ctx.textAlign = "left"; ctx.fillText("+", -28, -56); ctx.fillText("−", -28, -24);
+    },
+    // a fan: its frame, the hub and seven blades turned to where the simulation has them (c._ang), its leads
+    fan(ctx, c) {
+      const ids = fanPins(c), n = ids.length, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, cx = 18, R = 20;
+      ids.forEach((id, i) => { const y = -(n - 1) * 10 + i * 20; line(ctx, [-30, y, -6, y]); });
+      ctx.fillStyle = COL.fill; ctx.fillRect(-6, -24, 48, 48); ctx.strokeRect(-6, -24, 48, 48);
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, 0, R, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 7; k++) {
+        const a = (ang + k * 360 / 7) * Math.PI / 180, b = a + 0.7;
+        ctx.beginPath(); ctx.moveTo(cx + 5 * Math.cos(a), 5 * Math.sin(a)); ctx.quadraticCurveTo(cx + 15 * Math.cos(a + 0.2), 15 * Math.sin(a + 0.2), cx + 18 * Math.cos(b), 18 * Math.sin(b)); ctx.stroke();
+      }
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, 0, 5, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const sh = { "V+": "+", GND: "−", TACH: "T", PWM: "P" };
+      ids.forEach((id, i) => ctx.fillText(sh[id], -28, -(n - 1) * 10 + i * 20 - 5));
     },
     // a motorised pot: its track or two, the wipers at the place the simulation has them (c._pos), the motor
     // under them, joined to the wipers by the shaft (dashed)
@@ -2435,7 +2514,12 @@
     SG90: { idle: 0.006, run: 0.22, stall: 0.65, speed: 600, vmin: 3, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "micro servo 9 g, 1.8 kg·cm, plastic gears" },
     MG90S: { idle: 0.006, run: 0.25, stall: 0.7, speed: 600, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "micro servo 13 g, 1.8 kg·cm, metal gears" },
     MG996R: { idle: 0.01, run: 0.5, stall: 2.5, speed: 353, vmin: 4.8, vmax: 7.2, usMin: 500, usMax: 2500, span: 180, use: "standard servo 55 g, 9.4 kg·cm, metal gears" },
-    S3003: { idle: 0.008, run: 0.3, stall: 1.2, speed: 261, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "Futaba standard servo 37 g, 3.2 kg·cm" }
+    S3003: { idle: 0.008, run: 0.3, stall: 1.2, speed: 261, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2400, span: 180, use: "Futaba standard servo 37 g, 3.2 kg·cm" },
+    DS3218: { idle: 0.01, run: 0.6, stall: 1.8, speed: 375, vmin: 4.8, vmax: 6.8, usMin: 500, usMax: 2500, span: 180, use: "standard servo 60 g, 18–21 kg·cm, metal gears, 180°" },
+    // continuous rotation: speed in °/s at full speed (FS90R: 110 turns a minute at 4.8 V), cont: the neutral pulse
+    // (stopped), the dead band either side of it, and how far from neutral full speed is reached (µs)
+    FS90R: { idle: 0.006, run: 0.2, stall: 0.55, speed: 660, vmin: 4.8, vmax: 6, usMin: 700, usMax: 2300, span: 360, cont: { neutral: 1500, dead: 45, full: 800 }, use: "Feetech micro servo 9 g, continuous rotation, 110 turns a minute" },
+    "SG90-360": { idle: 0.006, run: 0.22, stall: 0.65, speed: 720, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2500, span: 360, cont: { neutral: 1500, dead: 30, full: 600 }, use: "micro servo 9 g, continuous rotation, about 120 turns a minute (typical figures)" }
   };
   // Infrared remote controls: the protocol, the address, and each key's command (rows as the handset has them;
   // null: no key there). The cheap NEC handsets sold with Arduino kits, and two TV remotes
@@ -2473,7 +2557,19 @@
     "28BYJ-48-12V": { uni: true, r: 200, i0: 0.06, v: 12, per: 2048, top: 550, acc: 700000, use: "12 V geared motor, five wires, 2048 steps a turn", wires: "blue, pink, yellow, orange; red the coils' middle" },
     "17HS4401": { r: 1.5, i0: 1.7, per: 200, top: 3000, acc: 1200000, use: "NEMA 17, 1.7 A, 1.5 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" },
     "17HS4023": { r: 4, i0: 0.7, per: 200, top: 2500, acc: 1300000, use: "NEMA 17 slim, 0.7 A, 4 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" },
-    "42BYGHW208": { r: 30, i0: 0.4, v: 12, per: 200, top: 1000, acc: 900000, use: "NEMA 17, 12 V, 0.4 A, 30 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" }
+    "42BYGHW208": { r: 30, i0: 0.4, v: 12, per: 200, top: 1000, acc: 900000, use: "NEMA 17, 12 V, 0.4 A, 30 Ω, 200 steps a turn", wires: "black and green one coil, red and blue the other" },
+    // StepperOnline's data sheets (current, resistance, inductance, holding torque, rotor inertia); acc from half the
+    // holding torque over the rotor's inertia, top from the inductance (on about 24 V; the NEMA 34 on 60 V)
+    "8HS11-0204S": { r: 24, i0: 0.2, v: 4.8, per: 200, top: 3000, acc: 890000, use: "NEMA 8, 0.2 A, 24 Ω, 1.4 N·cm", wires: "black and green one coil, red and blue the other" },
+    "11HS20-0674S": { r: 9.2, i0: 0.67, per: 200, top: 3500, acc: 1060000, use: "NEMA 11, 0.67 A, 9.2 Ω, 12 N·cm", wires: "black and green one coil, red and blue the other" },
+    "14HS13-0804S": { r: 6.8, i0: 0.8, per: 200, top: 1750, acc: 2000000, use: "NEMA 14, 0.8 A, 6.8 Ω, 18 N·cm", wires: "black and green one coil, red and blue the other" },
+    "17HS19-2004S1": { r: 1.6, i0: 2, per: 200, top: 2300, acc: 1140000, use: "NEMA 17, 2 A, 1.6 Ω, 59 N·cm (the common 3D-printer motor)", wires: "black and green one coil, red and blue the other" },
+    "23HS22-2804S": { r: 0.9, i0: 2.8, per: 200, top: 1900, acc: 640000, use: "NEMA 23, 2.8 A, 0.9 Ω, 1.2 N·m", wires: "black and green one coil, red and blue the other" },
+    "23HS45-4204S": { r: 0.88, i0: 4.2, per: 200, top: 1000, acc: 600000, use: "NEMA 23, 4.2 A, 0.88 Ω, 3 N·m", wires: "black and green one coil, red and blue the other" },
+    "34HS59-5004S": { r: 1, i0: 5, per: 200, top: 600, acc: 575000, use: "NEMA 34, 5 A, 1 Ω, 13 N·m", wires: "black and green one coil, red and blue the other" },
+    // NMB PM15S-020: the 15 mm tin-can motor of a CD/DVD drive's sled (18° a step); 35BYJ46: 7.5° behind a 1:85 gearbox
+    "PM15S-020": { r: 30, i0: 0.167, v: 5, per: 20, top: 800, acc: 100000, use: "15 mm micro stepper (CD/DVD sled), 5 V, 30 Ω, 20 steps a turn", wires: "four wires, two to a coil" },
+    "35BYJ46-12V": { uni: true, r: 130, i0: 0.092, v: 12, per: 4080, top: 550, acc: 700000, use: "12 V geared motor (35BYJ46-13), five wires, 4080 steps a turn", wires: "four coil ends and the red middle" }
   };
   const stepperModel = c => STEPPERS[c && c.params ? c.params.model : c] || STEPPERS["28BYJ-48"];
   const stepperPins = c => (stepperModel(c).uni ? ["A", "B", "C", "D", "COM"] : ["A+", "A-", "B+", "B-"]);
@@ -2492,9 +2588,96 @@
     "130-3V": { v: 3, r: 1.4, i0: 0.2, n: 12000, ratio: 1, tm: 0.03, use: "130-size toy motor, 1.5–3 V, 12 000 turns a minute" },
     "JGA25-12V": { v: 12, r: 5.5, i0: 0.1, n: 5964, ratio: 21.3, tm: 0.04, use: "JGA25-370 gear motor 1:21, 12 V, 280 turns a minute" },
     "RS385-12V": { v: 12, r: 2.4, i0: 0.3, n: 12000, ratio: 1, tm: 0.04, use: "RS-385 motor, 12 V, 12 000 turns a minute, 5 A stalled" },
-    "FAN-80-12V": { v: 12, r: 30, i0: 0.12, n: 2600, ratio: 1, tm: 0.4, use: "80 mm case fan, 12 V, 0.12 A, 2600 turns a minute (seen from its two wires)" }
+    "FAN-80-12V": { v: 12, r: 30, i0: 0.12, n: 2600, ratio: 1, tm: 0.4, use: "80 mm case fan, 12 V, 0.12 A, 2600 turns a minute (seen from its two wires)" },
+    // Mabuchi's data sheets (r = rated V / stalled A), Transmotec's 12 V 775, Constar's coreless 8520, a JGB37-520
+    // as sold (seller's figures), Precision Microdrives' vibration motors (r from the starting current)
+    "FF-180SH-2.4V": { v: 2.4, r: 0.63, i0: 0.13, n: 7700, ratio: 1, tm: 0.02, use: "Mabuchi FF-180SH-2657, 2.4 V, 7700 turns a minute" },
+    "RE-280RA-3V": { v: 3, r: 0.64, i0: 0.16, n: 9200, ratio: 1, tm: 0.03, use: "Mabuchi RE-280RA-2865, 3 V, 9200 turns a minute" },
+    "RF-370CA-12V": { v: 12, r: 11.3, i0: 0.026, n: 5600, ratio: 1, tm: 0.03, use: "Mabuchi RF-370CA-15370, 12 V, 5600 turns a minute" },
+    "RS-540SH-12V": { v: 12, r: 0.32, i0: 0.95, n: 17500, ratio: 1, tm: 0.03, use: "Mabuchi RS-540SH-5045, 12 V, 17 500 turns a minute, 37 A stalled" },
+    "RS-550PC-12V": { v: 12, r: 0.17, i0: 1.15, n: 18200, ratio: 1, tm: 0.03, use: "Mabuchi RS-550PC-7527, 12 V, 18 200 turns a minute, 70 A stalled" },
+    "RS-555PC-12V": { v: 12, r: 1.21, i0: 0.17, n: 4800, ratio: 1, tm: 0.03, use: "Mabuchi RS-555PC-3550, 12 V, 4800 turns a minute" },
+    "775-12V": { v: 12, r: 0.084, i0: 2.8, n: 21000, ratio: 1, tm: 0.04, use: "Transmotec 775-9009F, 12 V, 21 000 turns a minute, 144 A stalled" },
+    "8520-3V": { v: 3, r: 0.83, i0: 0.09, n: 23650, ratio: 1, tm: 0.0042, use: "Constar 8520 coreless (small drones), 3 V, 23 650 turns a minute" },
+    "JGB37-520-12V": { v: 12, r: 10, i0: 0.06, n: 5992, ratio: 56, tm: 0.04, use: "JGB37-520 gear motor 1:56, 12 V, 107 turns a minute (seller's figures)" },
+    "VIB-1027-3V": { v: 3, r: 28, i0: 0.058, n: 12200, ratio: 1, tm: 0.03, use: "coin vibration motor 10 × 2.7 mm (PMD 310-103), 3 V, 58 mA" },
+    "VIB-304-3V": { v: 3, r: 35, i0: 0.076, n: 11000, ratio: 1, tm: 0.01, use: "cylinder vibration motor 4 mm (PMD 304-10C), 3 V, 76 mA" }
   };
   const dcMotor = c => DCMOTORS[c && c.params ? c.params.model : c] || DCMOTORS["TT-6V"];
+  // small AC motors: kind (shaded: shaded-pole, one winding; psc: capacitor-run, main and auxiliary windings with
+  // a run capacitor cap (F) between M and A; sync: permanent-magnet synchronous, two windings and a phase
+  // capacitor, or sync1: one winding that starts by itself), v (rated V rms), f (Hz), i (A rms), p (W taken), rpm
+  // (at the output shaft), pp (pole pairs), ratio (gearbox), j (s to come up to speed)
+  const ACMOTORS = {
+    "A2123-HBT": { kind: "shaded", v: 230, f: 50, i: 0.14, p: 23, rpm: 2700, pp: 1, ratio: 1, j: 1.5, shade: 0.35, use: "Sunon 120 mm AC fan (shaded-pole), 230 V 50 Hz, 23 W, 2700 turns a minute" },
+    "M4Q045-BD01-01": { kind: "shaded", v: 230, f: 50, i: 0.19, p: 29, rpm: 1300, pp: 2, ratio: 1, j: 0.4, shade: 0.4, use: "ebm-papst shaded-pole motor, 230 V 50 Hz, 29 W, 1300 turns a minute" },
+    "PSC-230V-25W": { kind: "psc", v: 230, f: 50, i: 0.2, p: 40, rpm: 1350, pp: 2, ratio: 1, j: 0.8, cap: 2e-6, use: "capacitor-run motor (typical figures), 230 V 50 Hz, 25 W, 1350 turns a minute, 2 µF" },
+    "PSC-115V-60Hz": { kind: "psc", v: 115, f: 60, i: 0.35, p: 38, rpm: 1600, pp: 2, ratio: 1, j: 0.8, cap: 5e-6, use: "capacitor-run motor (typical figures), 115 V 60 Hz, 25 W, 1600 turns a minute, 5 µF" },
+    "9904-111-31813": { kind: "sync", v: 110, f: 50, i: 0.018, p: 1.8, rpm: 250, pp: 12, ratio: 1, j: 0.05, cap: 0.22e-6, use: "Premotec 24-pole synchronous turntable motor, 110 V (220 V with 6.8 kΩ), 250 turns a minute at 50 Hz" },
+    "49TYJ-220V": { kind: "sync1", v: 220, f: 50, i: 0.02, p: 4, rpm: 5, pp: 12, ratio: 50, j: 0.05, shade: 0.5, use: "49TYJ geared synchronous motor, 220 V 50 Hz, 4 W, 5 turns a minute (seller's figures)" }
+  };
+  const acMotor = c => ACMOTORS[c && c.params ? c.params.model : c] || ACMOTORS["A2123-HBT"];
+  const acPins = c => (/^(psc|sync)$/.test(acMotor(c).kind) ? ["C", "M", "A"] : ["1", "2"]);
+  // its circuit, out of the rated figures: a winding's resistance r1 and magnetising inductance lm, the rotor branch
+  // r2 and x2 (at the rated slip it takes the rated power), the rated torque at the output shaft
+  function acNet(m) {
+    const two = /^(psc|sync)$/.test(m.kind), iw = two ? m.i / 1.3 : m.i, pw = two ? m.p / 2 : m.p, z = m.v / iw, pf = Math.min(0.95, pw / (m.v * iw));
+    const r1 = 0.35 * z * pf, qv = m.v * iw * Math.sqrt(1 - pf * pf), vx = m.v - iw * r1, lm = vx * vx / (qv * 2 * Math.PI * m.f);
+    const ws = 2 * Math.PI * m.f / m.pp, sync = /^sync/.test(m.kind), sr = sync ? 0 : Math.max(0.02, 1 - m.rpm * m.ratio / (60 * m.f / m.pp));
+    const pag = pw - iw * iw * r1, gr = pag / (vx * vx), x2 = 0.15 * 2 * Math.PI * m.f * lm;
+    let disc = sr * sr - 4 * gr * gr * sr * sr * x2 * x2; const x2u = disc > 0 ? x2 : 0.4 / (2 * gr);
+    disc = Math.max(0, sr * sr - 4 * gr * gr * sr * sr * x2u * x2u);
+    const r2 = sync ? 1 : (sr + Math.sqrt(disc)) / (2 * gr);
+    const eta = m.kind === "shaded" ? (m.shade || 0.35) + (1 - (m.shade || 0.35)) * (1 - sr) : 0.8, tr = sync ? 0.3 * m.p / ws * m.ratio : eta * pag * (two ? 2 : 1) / ws * m.ratio;
+    return { two, r1, lm, r2, x2: x2u, tr, gs: sync ? gr : 0, ws };
+  }
+
+  // brushless DC motors: v (rated V), rpm (rated speed), t (rated torque, N·m), i (rated A), rll and lll (line to
+  // line Ω and H), kt (N·m/A, as the maker gives it: two phases conducting), pp (pole pairs), j (rotor inertia,
+  // kg·m²), i0 (A without load at v), hall (Hall sensors for the driver)
+  const BLDCS = {
+    "42BLF01": { v: 24, rpm: 4000, t: 0.063, i: 1.9, rll: 1.8, lll: 0.54e-3, kt: 0.035, pp: 4, j: 24e-7, i0: 0.3, hall: true, use: "NEMA 17 size, 24 V, 26 W, 4000 turns a minute, Hall sensors" },
+    "FL42BLS02": { v: 24, rpm: 4000, t: 0.125, i: 3.45, rll: 0.8, lll: 1.2e-3, kt: 0.0366, pp: 4, j: 48e-7, i0: 0.5, hall: true, use: "Fulling, NEMA 17 size, 24 V, 52 W, 4000 turns a minute, Hall sensors" },
+    "57BLF02": { v: 24, rpm: 3000, t: 0.4, i: 6.67, rll: 0.3, lll: 0.42e-3, kt: 0.06, pp: 4, j: 170e-7, i0: 0.8, hall: true, use: "NEMA 23 size, 24 V, 125 W, 3000 turns a minute, Hall sensors" },
+    "57BL03": { v: 24, rpm: 3000, t: 0.165, i: 2.75, rll: 0.9, lll: 1.3e-3, kt: 0.06, pp: 2, j: 58e-7, i0: 0.4, hall: true, use: "NEMA 23 size, 24 V, 52 W, 3000 turns a minute, Hall sensors" },
+    "A2212-1000KV": { v: 11.1, rpm: 10000, t: 0.08, i: 10, rll: 0.09, lll: 30e-6, kt: 0.0095, pp: 7, j: 30e-7, i0: 0.5, hall: false, use: "outrunner for drones and planes, 1000 turns a minute a volt, 3S LiPo, no sensors" },
+    "GBM2804H-100T": { v: 10, rpm: 1500, t: 0.03, i: 0.8, rll: 10, lll: 2e-3, kt: 0.06, pp: 7, j: 12e-7, i0: 0.07, hall: false, use: "gimbal motor, 10 Ω, slow and smooth, no sensors" }
+  };
+  const bldcModel = c => BLDCS[c && c.params ? c.params.model : c] || BLDCS["42BLF01"];
+  const bldcPins = c => (bldcModel(c).hall ? ["U", "V", "W", "H+", "H-", "HU", "HV", "HW"] : ["U", "V", "W"]);
+  // in the circuit: ke a phase (V per rad/s, half the line-to-line kt), R and L a phase, the friction (resistor across
+  // the speed node) from the no-load current, the load from the rated torque
+  const bldcNet = (m, load) => { const ke = m.kt / 2, w0 = m.v / (2 * ke) * 0.95; return { ke, r: m.rll / 2, l: m.lll / 2, rf: w0 / Math.max(1e-6, m.kt * m.i0), tl: (+load || 0) * m.t, w0 }; };
+
+  // gear motors with a Hall encoder on the motor's own shaft (the same fields as DCMOTORS, ppr: cycles of A a turn
+  // of the motor, before the gearbox)
+  const ENCMOTORS = {
+    "N20-6V-ENC": Object.assign({}, DCMOTORS["N20-6V"], { ppr: 7, use: "N20 1:100 with a Hall encoder, 7 cycles a motor turn, 6 V, 300 turns a minute" }),
+    "JGA25-12V-ENC": Object.assign({}, DCMOTORS["JGA25-12V"], { ppr: 11, use: "JGA25-370 1:21 with a Hall encoder, 11 cycles a motor turn, 12 V, 280 turns a minute" }),
+    "N20-12V-ENC": { v: 12, r: 17, i0: 0.06, n: 30000, ratio: 30, tm: 0.03, ppr: 7, use: "N20 1:30 with a Hall encoder (SparkFun), 7 cycles a motor turn, 12 V, 1000 turns a minute" },
+    "37GB-12V-ENC": { v: 12, r: 4.1, i0: 0.13, n: 9968, ratio: 56, tm: 0.05, ppr: 11, use: "37 mm (520 class) 1:56 with a Hall encoder, 11 cycles a motor turn, 12 V, 178 turns a minute" }
+  };
+  const encMotor = c => ENCMOTORS[c && c.params ? c.params.model : c] || ENCMOTORS["JGA25-12V-ENC"];
+
+  // PC fans (a brushless motor with its driver inside): size (mm), v (rated V), i (A at full speed), rpm (at v),
+  // min (turns a minute at the lowest PWM duty, 20 %), vstart (V it starts from rest at), tm (s to come up to
+  // speed: about a third of the way in tm), wires (2: supply only, 3: with tach, 4: with tach and PWM), stop0
+  // (stops at 0 % duty), air (m³/h), noise (dB(A))
+  const FANS = {
+    "NF-A4x10-5V": { size: 40, v: 5, i: 0.044, rpm: 4500, vstart: 4, tm: 0.3, wires: 3, air: 8.2, use: "Noctua 40 mm, 5 V, 4500 turns a minute" },
+    "NF-A4x10-FLX": { size: 40, v: 12, i: 0.022, rpm: 4500, vstart: 8, tm: 0.3, wires: 3, air: 8.2, use: "Noctua 40 mm, 12 V, 4500 turns a minute" },
+    "NF-A6x25-PWM": { size: 60, v: 12, i: 0.06, rpm: 3000, min: 700, vstart: 7, tm: 0.45, wires: 4, stop0: true, air: 29.2, use: "Noctua 60 mm, 12 V, PWM" },
+    "NF-A8-PWM": { size: 80, v: 12, i: 0.06, rpm: 2200, min: 400, vstart: 7, tm: 0.55, wires: 4, stop0: true, air: 55.5, use: "Noctua 80 mm, 12 V, PWM" },
+    "NF-A9-PWM": { size: 92, v: 12, i: 0.09, rpm: 2000, min: 500, vstart: 7, tm: 0.6, wires: 4, stop0: true, air: 78.9, use: "Noctua 92 mm, 12 V, PWM" },
+    "NF-A12x25-PWM": { size: 120, v: 12, i: 0.1, rpm: 2000, min: 460, vstart: 7, tm: 0.8, wires: 4, stop0: true, air: 102.1, use: "Noctua 120 mm, 12 V, PWM" },
+    "NF-A14-PWM": { size: 140, v: 12, i: 0.1, rpm: 1500, min: 300, vstart: 7, tm: 0.9, wires: 4, stop0: true, air: 140.2, use: "Noctua 140 mm, 12 V, PWM" },
+    "MF40101V1-1000U-G99": { size: 40, v: 12, i: 0.051, rpm: 7000, vstart: 4.5, tm: 0.3, wires: 3, air: 13.6, noise: 27.3, use: "Sunon 40 mm, 12 V, 7000 turns a minute, tach" },
+    "EFB0412HHD": { size: 40, v: 12, i: 0.1, rpm: 8200, vstart: 5, tm: 0.3, wires: 3, air: 16, noise: 30.5, use: "Delta 40 × 20 mm, 12 V, 8200 turns a minute, tach" },
+    "AFB0812SH": { size: 80, v: 12, i: 0.34, rpm: 4000, vstart: 4, tm: 0.6, wires: 3, air: 79.2, noise: 40, use: "Delta 80 mm, 12 V, 0.34 A, 4000 turns a minute, tach" }
+  };
+  const fanModel = c => FANS[c && c.params ? c.params.model : c] || FANS["NF-A4x10-FLX"];
+  const fanPins = c => ["V+", "GND", "TACH", "PWM"].slice(0, fanModel(c).wires);
+
   // what a motor is in the circuit: k (V for each rad/s), the capacitor that stands for its inertia, and across
   // it its friction: a part that grows with the speed (a resistor, rf) and a part that does not (a current, ic:
   // most of a small motor's friction, and its load: a share of the stall torque). The steady part is why a
@@ -2507,6 +2690,20 @@
   // Allegro ACS712 Hall current sensors: the range (A), the sensitivity at 5 V (V/A)
   const ACS712 = { "05B": { range: 5, sens: 0.185 }, "20A": { range: 20, sens: 0.100 }, "30A": { range: 30, sens: 0.066 } };
   const acsModel = c => ACS712[c && c.params ? c.params.model : c] || ACS712["05B"];
+  // optical incremental encoders (Omron E6B2-C): supply range (V), current (A, at most), the highest output
+  // frequency (Hz), pull: its own pull-up on each output (Ω; none: open collector)
+  const OPTENCS = {
+    "E6B2-CWZ6C": { vmin: 5, vmax: 24, idd: 0.08, fmax: 100e3, use: "Omron, NPN open collector, 5–24 V" },
+    "E6B2-CWZ3E": { vmin: 5, vmax: 12, idd: 0.1, fmax: 100e3, pull: 2000, use: "Omron, voltage output (2 kΩ pull-ups), 5–12 V" }
+  };
+  const optEnc = c => OPTENCS[c && c.params ? c.params.model : c] || OPTENCS["E6B2-CWZ6C"];
+  // solenoids: v (rated V), r (coil Ω), l (H, plunger out), ipull / irel (A it pulls in at / lets go under), tin / tout
+  // (s to travel), stroke (mm), duty (share of the time it may be on)
+  const SOLENOIDS = {
+    "JF-0530B-12V": { v: 12, r: 40, l: 0.04, ipull: 0.2, irel: 0.06, tin: 0.015, tout: 0.02, stroke: 10, duty: 1, use: "push-pull, 12 V, 0.3 A, 10 mm stroke, about 5 N (sellers' figures)" },
+    "JF-0530B-6V": { v: 6, r: 5.5, l: 0.006, ipull: 0.7, irel: 0.2, tin: 0.015, tout: 0.02, stroke: 10, duty: 0.5, use: "push-pull, 6 V, 1.1 A, 10 mm stroke (sellers' figures)" }
+  };
+  const solenoidModel = c => SOLENOIDS[c && c.params ? c.params.model : c] || SOLENOIDS["JF-0530B-12V"];
   const servoModel = c => SERVOS[c && c.params ? c.params.model : c] || SERVOS.SG90;
   // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
   // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
@@ -2538,6 +2735,8 @@
     PGA2311: { name: "PGA2311 stereo volume control (SPI)", gnd: "DGND", vdd: "VD+", left: ["VINL", "VINR", "CS", "SCLK", "SDI", "MUTE", "ZCEN"], right: ["VOUTL", "VOUTR", "SDO"], top: ["VA+", "VD+"], bottom: ["VA-", "AGNDL", "AGNDR", "DGND"], w: 40,
       num: { ZCEN: 1, CS: 2, SDI: 3, "VD+": 4, DGND: 5, SCLK: 6, SDO: 7, MUTE: 8, VINR: 9, AGNDR: 10, VOUTR: 11, "VA+": 12, "VA-": 13, VOUTL: 14, AGNDL: 15, VINL: 16 }, fp: "DIP-16", pkg: "DIP-16", bus: "SPI", open: ["SDO"],
       names: { ZCEN: "zero-crossing enable (high: changes wait for a zero crossing)", MUTE: "mute, active low (open: not muted)", SDO: "data out to the next chip (not simulated)", "VA+": "analogue supply, +5 V", "VA-": "analogue supply, −5 V", "VD+": "digital supply, +5 V", CS: "chip select, active low" } },
+    AS5600: { name: "AS5600 magnetic angle sensor module (I²C)", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA", "DIR"], right: ["OUT", "GPO"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, OUT: 2, GND: 3, DIR: 4, SCL: 5, SDA: 6, GPO: 7 }, fp: "SIP-7", pkg: "module, 7-pin header", bus: "I²C", module: true, open: ["OUT", "GPO", "DIR"],
+      names: { OUT: "analogue output: 0 … VCC over a turn", GPO: "programming pin (leave open)", DIR: "direction: low (or open) the angle grows clockwise, high anticlockwise", VCC: "supply, 3.3 V or 5 V" } },
     MCP4131: { name: "MCP4131 digital potentiometer (SPI)", gnd: "VSS", vdd: "VDD", left: ["CS", "SCK", "SDI"], right: ["P0A", "P0W", "P0B"], top: ["VDD"], bottom: ["VSS"], w: 40, num: { CS: 1, SCK: 2, SDI: 3, VSS: 4, P0A: 5, P0W: 6, P0B: 7, VDD: 8 }, fp: "DIP-8", pkg: "DIP-8", bus: "SPI", open: ["P0A", "P0W", "P0B"],
       names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } }
   };
@@ -6540,7 +6739,7 @@
         { id: "S1", x: 30, y: -20, name: "push switch (SW on a module)" }, { id: "S2", x: 30, y: 20, name: "push switch (to ground)" }],
       value: c => (c.params.motion === "none" ? `${c.params.detents} detents` : `${c.params.count} ${c.params.motion === "cw" ? "right" : c.params.motion === "ccw" ? "left" : "right, then left"}`),
       fields: [
-        { key: "detents", label: "Detents a turn", kind: "select", options: [[20, "20 (EC11, KY-040)"], [24, "24 (EC12, PEC11)"], [30, "30 (EC11 30/15)"]] },
+        { key: "detents", label: "Detents a turn", kind: "select", options: [[12, "12 (PEC11R)"], [18, "18 (PEC11R)"], [20, "20 (EC11, KY-040)"], [24, "24 (EC12, PEC11R)"], [30, "30 (EC11 30/15)"]] },
         { key: "motion", label: "In a run it turns", kind: "select", wide: true, options: [["none", "Not at all (turn it by hand in Run live)"], ["cw", "Clockwise (to the right)"], ["ccw", "Anticlockwise (to the left)"], ["both", "Clockwise, then back"]] },
         { key: "count", label: "Detents", kind: "number", min: 1, max: 1000, dflt: 5, when: c => c.params.motion !== "none" },
         { key: "rate", label: "Speed (detents a second)", kind: "number", min: 0.1, max: 500, dflt: 10, when: c => c.params.motion !== "none" },
@@ -6560,6 +6759,40 @@
         [["a", "A", "C"], ["b", "B", "C"], ["s", "S1", "S2"]].forEach(([k, x, y]) => {
           const mid = alloc();
           out.push({ id: c.id + "#k" + k, kind: "DAC", nodes: [mid, net(y), net(y)], in: key(k), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#r" + k, kind: "R", nodes: [mid, net(x)], r: 0.1, internal: true });
+        });
+      }
+    },
+    // an optical incremental encoder (Omron E6B2): A and B in quadrature, Z once a turn, each an NPN output to 0 V
+    // (open collector, or with its own pull-up to the supply: "voltage output"); turned in a run as set here, by
+    // hand in Run live (sim-digital.js "encoder" with p.ppr: a cycle of A and B is one "detent")
+    optenc: {
+      name: "Optical encoder", prefix: "SA", group: "Sensors & actuators", bbox: [-30, -48, 40, 46],
+      defaults: { model: "E6B2-CWZ6C", ppr: 600, motion: "none", turns: 2, rate: 1, start: 0.01, pos: 0 },
+      pins: () => [{ id: "V+", x: -30, y: -40, name: "supply + (brown wire)" }, { id: "GND", x: -30, y: -20, name: "0 V (blue wire)" }, { id: "A", x: -30, y: 0, name: "output A (black wire)" },
+        { id: "B", x: -30, y: 20, name: "output B (white wire): a quarter of a cycle after A when it turns clockwise" }, { id: "Z", x: -30, y: 40, name: "index Z (orange wire): once a turn" }],
+      value: c => `${c.params.model} ${c.params.ppr} P/R`,
+      fields: [
+        { key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(OPTENCS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "ppr", label: "Pulses a turn", kind: "select", options: [[100, "100"], [200, "200"], [360, "360"], [500, "500"], [600, "600"], [1000, "1000"], [1024, "1024"], [2000, "2000"]] },
+        { key: "motion", label: "In a run it turns", kind: "select", wide: true, options: [["none", "Not at all (turn it by hand in Run live)"], ["cw", "Clockwise (to the right)"], ["ccw", "Anticlockwise (to the left)"], ["both", "Clockwise, then back"]] },
+        { key: "turns", label: "Turns", kind: "number", min: 0.01, max: 1000, dflt: 2, when: c => c.params.motion !== "none" },
+        { key: "rate", label: "Speed (turns a second)", kind: "number", min: 0.01, max: 100, dflt: 1, when: c => c.params.motion !== "none" },
+        { key: "start", label: "Starts at", unit: "s", kind: "eng", zero: true, when: c => c.params.motion !== "none" }],
+      info: c => {
+        const m = optEnc(c), n = +c.params.ppr || 600;
+        return `${c.params.model} (${m.use}): ${n} cycles of A and B a turn (${4 * n} edges counted both ways on both), Z once a turn; ${m.vmin}–${m.vmax} V, up to ${fmtEng(m.idd, "A")}; it follows up to ${fmtEng(m.fmax, "Hz")} on each output (${Math.round(m.fmax / n * 60)} turns a minute at ${n} pulses). `
+          + (m.pull ? `Its outputs have their own ${fmtEng(m.pull, "Ω")} pull-ups to its supply: on 12–24 V their high is too high for a board's pin, so put a divider or an optocoupler between. ` : "Its outputs are NPN open collectors: pull each up (1–10 kΩ to the board's 5 V or 3.3 V, or INPUT_PULLUP) and they go low while their transistor conducts; the encoder itself can run from 5 V. ")
+          + (c.params.motion === "none" ? "In a Transient run it stands still unless you set how it turns here; " : `In a run it turns ${c.params.turns} turns at ${c.params.rate} a second from ${fmtEng(+c.params.start || 0, "s")}; `)
+          + `in Analyze ▾ → Code → ▶ Run live a click on its right half turns it clockwise by ${Math.max(1, Math.round(n / 24))} cycles (a 24th of a turn), on its left half back, and the mouse wheel turns it too. A sketch counts A's and B's changes in interrupts (an Uno has two: pins 2 and 3) and zeroes its count on Z. Its disc turns in the drawing.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = optEnc(c), p = c.params, n = Math.max(1, Math.round(+p.ppr || 600)), key = k => c.id + "#" + k;
+        out.push({ id: c.id, kind: "DIG", type: "encoder", in: [], out: [key("a"), key("b"), key("z")], p: { motion: p.motion, rate: (+p.rate || 1) * n, count: Math.round((+p.turns || 0) * n), start: +p.start || 0, press: 0, hold: 0.1, bounce: 0, down: false, ppr: n, liveRate: 400 }, live: { pos: Math.round(+p.pos || 0), down: false } });
+        out.push({ id: c.id + "#rs", kind: "R", nodes: [net("V+"), net("GND")], r: 12 / (m.idd / 2), internal: true });
+        [["a", "A"], ["b", "B"], ["z", "Z"]].forEach(([k, x]) => {
+          const mid = alloc();
+          out.push({ id: c.id + "#k" + k, kind: "DAC", nodes: [mid, net("GND"), net("GND")], in: key(k), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#r" + k, kind: "R", nodes: [mid, net(x)], r: 20, internal: true });
+          out.push({ id: c.id + "#u" + k, kind: "R", nodes: [net("V+"), net(x)], r: m.pull || 1e9, internal: true });
         });
       }
     },
@@ -6615,6 +6848,136 @@
         const m = dcMotor(c), q = dcMotorNet(m, c.params.load), x = alloc();
         out.push(...dcMotorEls(c.id, net("M+"), x, net("M-"), m, q));
         out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v }, nodes: [0, 0, net("M+"), x, net("M-")], keys: ["M+", "X", "M-"], wired: [true, true, true] });
+      }
+    },
+    // a small AC motor on the mains (sim-chips.js ACMOTOR): one winding (shaded-pole, a self-starting synchronous
+    // one) or two with a common (capacitor-run, a turntable's synchronous motor)
+    acmotor: {
+      name: "AC motor", prefix: "M", group: "Sensors & actuators",
+      bbox: c => (acPins(c).length === 3 ? [-30, -30, 44, 30] : [-30, -24, 44, 24]),
+      defaults: { model: "A2123-HBT", load: "0" },
+      pins: c => (acPins(c).length === 3 ? [{ id: "C", x: -30, y: -20, name: "common of the two windings: to the line's neutral" }, { id: "M", x: -30, y: 0, name: "main winding: to the line" }, { id: "A", x: -30, y: 20, name: "auxiliary winding: through the capacitor from M" }]
+        : [{ id: "1", x: -30, y: -10, name: "winding" }, { id: "2", x: -30, y: 10, name: "winding" }]),
+      value: c => (ACMOTORS[c.params.model] ? c.params.model : "A2123-HBT"),
+      fields: [{ key: "model", label: "Motor", kind: "select", wide: true, options: () => Object.entries(ACMOTORS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "load", label: "Load on the shaft", kind: "select", wide: true, options: c => (acMotor(c).kind === "shaded" ? [["0", "None (free shaft)"], ["0.5", "Half its fan or pump (half the torque at rated speed)"], ["1", "Its fan or pump (rated torque at rated speed)"]] : [["0", "None (free shaft)"], ["0.5", "Half its rated torque"], ["1", "Its rated torque"]]) }],
+      info: c => {
+        const m = acMotor(c), id = ACMOTORS[c.params.model] ? c.params.model : "A2123-HBT", q = acNet(m), sync = 60 * m.f / m.pp / m.ratio;
+        const how = { shaded: "A shaded-pole motor: one winding, and copper rings round part of each pole that delay its flux, so the field turns a little and the rotor starts by itself, always the same way. Weak and wasteful, but simple and quiet: fans, pumps, small blowers. ",
+          psc: `A capacitor-run (PSC) motor: a main winding and an auxiliary one, with a run capacitor (${fmtEng(m.cap, "F")}, a film motor capacitor for ${m.v > 150 ? 450 : 250} V AC) between M and A. The line goes to C and M; the capacitor makes the auxiliary winding's current lead, so the field turns. Swap the capacitor to the other winding's end and it turns the other way. Without it, it only hums. `,
+          sync: `A synchronous motor (a permanent-magnet rotor) with two windings: it turns exactly in step with the mains, ${Math.round(sync)} turns a minute at ${m.f} Hz (a turntable's platter speed comes from the pulley, not the voltage). The capacitor (${fmtEng(m.cap, "F")}) between M and A makes the second winding's current lead; a turntable feeds it from a regulated or a filtered supply, and a series resistor drops the voltage to quieten it. `,
+          sync1: "A small geared synchronous motor with one winding: it starts by itself and turns in step with the mains (its direction may be either way at a start unless it has a ratchet). " }[m.kind];
+        return `${id} (${m.use}): ${m.v} V ${m.f} Hz, ${fmtEng(m.i, "A", 2)}, ${m.p} W taken, ${m.rpm} turns a minute${m.ratio > 1 ? ` at the gearbox's shaft (1:${m.ratio})` : ""}; the field turns at ${Math.round(60 * m.f / m.pp)} turns a minute (${2 * m.pp} poles). ` + how
+          + `In the simulation each winding is ${fmtEng(q.r1, "Ω", 3)} and ${fmtEng(q.lm, "H", 3)}, with the rotor beside that inductance as a resistance that grows as the rotor comes up to speed (an induction motor's slip; a synchronous one locks in step); the torque comes from the power the rotor takes and how much of the field turns. Feed it from the Mains part or an AC source. Its shaft turns in the drawing.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = acMotor(c), q = acNet(m), two = q.two, cm = two ? net("C") : net("2"), wm = two ? net("M") : net("1"), xm = alloc(), keys = two ? ["C", "M", "A", "xM", "xA"] : ["1", "C", "xM"], nodes = [];
+        out.push({ id: c.id + "#r1", kind: "R", nodes: [wm, xm], r: q.r1 }, { id: c.id + "#lm", kind: "L", nodes: [xm, cm], l: q.lm });
+        let xa = null;
+        if (two) { xa = alloc(); out.push({ id: c.id + "#ra", kind: "R", nodes: [net("A"), xa], r: 1.3 * q.r1 }, { id: c.id + "#la", kind: "L", nodes: [xa, cm], l: q.lm }); }
+        (two ? ["C", "M", "A"] : ["1", "2"]).forEach(k => out.push({ id: c.id + "#lk" + k, kind: "R", nodes: [net(k), 0], r: 1e9, internal: true }));
+        if (two) nodes.push(cm, wm, net("A"), xm, xa); else nodes.push(wm, cm, xm);
+        out.push({ id: c.id, kind: "DISP", chip: "ACMOTOR", model: "ACMOTOR", opt: { f: m.f, pp: m.pp, r1: q.r1, r2: q.r2, x2: q.x2, tr: q.tr, j: m.j, shade: m.shade || 0, fan: m.kind === "shaded", wr: m.rpm * m.ratio * Math.PI / 30, sync: /^sync/.test(m.kind), gs: q.gs, two, v: m.v, ratio: m.ratio, load: +c.params.load || 0 }, nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
+      }
+    },
+    // a push-pull solenoid: its coil (resistance and inductance) and the plunger (sim-chips.js SOLENOID)
+    solenoid: {
+      name: "Solenoid", prefix: "YA", group: "Sensors & actuators", bbox: [-30, -24, 40, 24],
+      defaults: { model: "JF-0530B-12V" },
+      pins: () => [{ id: "1", x: -30, y: -10, name: "coil" }, { id: "2", x: -30, y: 10, name: "coil" }],
+      value: c => (SOLENOIDS[c.params.model] ? c.params.model : "JF-0530B-12V"),
+      fields: [{ key: "model", label: "Solenoid", kind: "select", wide: true, options: () => Object.entries(SOLENOIDS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = solenoidModel(c), id = SOLENOIDS[c.params.model] ? c.params.model : "JF-0530B-12V";
+        return `${id} (${m.use}): coil ${m.r} Ω (${fmtEng(m.v / m.r, "A", 2)} on ${m.v} V), stroke ${m.stroke} mm, it pulls in from about ${fmtEng(m.ipull, "A", 2)} and lets go under ${fmtEng(m.irel, "A", 2)}, in about ${Math.round(m.tin * 1000)} ms. Rated for ${Math.round(m.duty * 100)} % of the time on: `
+          + (m.duty < 1 ? "on longer it overheats, so drop its current once it has pulled in (PWM, or a resistor switched in series). " : "it may stay on. ")
+          + "Switch it with a transistor or a MOSFET and put a diode across it (or a diode and a zener for a faster release): its inductance kicks back when it is switched off. In the simulation it is its resistance and inductance, and the plunger moves with the current; it moves in the drawing.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = solenoidModel(c), x = alloc();
+        out.push({ id: c.id + "#r", kind: "R", nodes: [net("1"), x], r: m.r }, { id: c.id + "#l", kind: "L", nodes: [x, net("2")], l: m.l });
+        out.push({ id: c.id, kind: "DISP", chip: "SOLENOID", model: "SOLENOID", opt: { r: m.r, ipull: m.ipull, irel: m.irel, tin: m.tin, tout: m.tout, duty: m.duty }, nodes: [0, 0, net("1"), x, net("2")], keys: ["1", "x", "2"], wired: [true, true, true] });
+      }
+    },
+    // a brushless DC motor: three phases in star, and on a Hall motor its sensors' five wires (sim-chips.js BLDC)
+    bldc: {
+      name: "Brushless motor (BLDC)", prefix: "M", group: "Sensors & actuators",
+      bbox: c => { const n = bldcPins(c).length; return [-30, -(n * 10 + 4), 44, n * 10 + 4]; },
+      defaults: { model: "42BLF01", load: "0" },
+      pins: c => { const ids = bldcPins(c), n = ids.length, nm = { U: "phase U (yellow wire)", V: "phase V (green wire)", W: "phase W (blue wire)", "H+": "Hall supply + (red, 5 V)", "H-": "Hall ground (black)", HU: "Hall sensor U, open collector (yellow)", HV: "Hall sensor V, open collector (green)", HW: "Hall sensor W, open collector (blue)" };
+        return ids.map((id, i) => ({ id, x: -30, y: -(n - 1) * 10 + i * 20, name: nm[id] })); },
+      value: c => (BLDCS[c.params.model] ? c.params.model : "42BLF01"),
+      fields: [{ key: "model", label: "Motor", kind: "select", wide: true, options: () => Object.entries(BLDCS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "load", label: "Load on the shaft", kind: "select", wide: true, options: [["0", "None (free shaft)"], ["0.5", "Half its rated torque"], ["1", "Its rated torque"]] }],
+      info: c => {
+        const m = bldcModel(c), id = BLDCS[c.params.model] ? c.params.model : "42BLF01", q = bldcNet(m, 0);
+        return `${id} (${m.use}): ${m.v} V, ${m.rpm} turns a minute and ${m.t} N·m at ${m.i} A rated; ${m.rll} Ω and ${fmtEng(m.lll, "H", 2)} line to line, torque constant ${m.kt} N·m/A, ${m.pp} pole pairs (${m.pp} electrical turns a turn of the shaft). `
+          + "It has no brushes: a driver must switch its three phases in turn as the rotor goes round (six steps a turn of the field, two phases on at a time), "
+          + (m.hall ? "told where the rotor is by its three Hall sensors, which want 5 V on H+ and pull-ups (4.7–10 kΩ) on HU, HV and HW: each goes low for half an electrical turn, 120° after the one before. " : "finding where the rotor is from the back-EMF of the phase that is off (an ESC does that), so it has no sensor wires. ")
+          + "Connected straight to a DC supply it does not turn: it only jerks to a place and holds. "
+          + `In the simulation each phase is ${q.r} Ω and ${fmtEng(q.l, "H", 2)} to the star point and makes a back-EMF of the trapezoid's shape (flat for 120° each way), ${fmtEng(m.kt / 2 * 1000 * Math.PI / 30, "V", 3)} a phase for each 1000 turns a minute; the rotor has its inertia and friction, and the load set here. Its shaft turns in the drawing.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = bldcModel(c), q = bldcNet(m, c.params.load), N = alloc(), W = alloc(), ids = bldcPins(c), A = {};
+        ["U", "V", "W"].forEach(k => { A[k] = alloc(); out.push({ id: c.id + "#l" + k, kind: "L", nodes: [net(k), A[k]], l: q.l }, { id: c.id + "#r" + k, kind: "R", nodes: [A[k], N], r: q.r }); });
+        out.push({ id: c.id + "#j", kind: "C", nodes: [W, 0], c: m.j }, { id: c.id + "#f", kind: "R", nodes: [W, 0], r: q.rf }, { id: c.id + "#ln", kind: "R", nodes: [N, 0], r: 1e8, internal: true });
+        if (q.tl > 0) out.push({ id: c.id + "#tl", kind: "B", nodes: [W, 0], out: "i", ast: BX.mul(BX.n(q.tl), BX.tanh(BX.mul(BX.n(2), BX.v(0, 1)))), internal: true });
+        ids.forEach(k => out.push({ id: c.id + "#lk" + k, kind: "R", nodes: [net(k), 0], r: 1e9, internal: true }));
+        const keys = [...ids, "aU", "aV", "aW", "N", "Wm"], nodes = [...ids.map(k => net(k)), A.U, A.V, A.W, N, W];
+        out.push({ id: c.id, kind: "DISP", chip: "BLDC", model: "BLDC", opt: { ke: q.ke, r: q.r, pp: m.pp, hall: !!m.hall, imax: m.i }, nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
+      }
+    },
+    // a gear motor with a Hall encoder: the motor of "dcmotor", and the encoder's board on the motor's back with its
+    // two sensors (sim-chips.js MOTOR, opt.enc)
+    encmotor: {
+      name: "Gear motor with encoder", prefix: "M", group: "Sensors & actuators", bbox: [-30, -60, 44, 60],
+      defaults: { model: "JGA25-12V-ENC", load: "0" },
+      pins: () => [{ id: "M+", x: -30, y: -50, name: "motor + (red wire, M1): with plus here it turns clockwise" }, { id: "M-", x: -30, y: -30, name: "motor − (white or black wire, M2)" },
+        { id: "VCC", x: -30, y: -10, name: "encoder supply, 3.3–5 V (blue wire)" }, { id: "GND", x: -30, y: 10, name: "encoder ground (green or black wire)" },
+        { id: "A", x: -30, y: 30, name: "encoder output A (yellow wire, C1): pulled up on the board, low half of each cycle" }, { id: "B", x: -30, y: 50, name: "encoder output B (white wire, C2): a quarter of a cycle after A when it turns clockwise" }],
+      value: c => (ENCMOTORS[c.params.model] ? c.params.model : "JGA25-12V-ENC"),
+      fields: [{ key: "model", label: "Motor", kind: "select", wide: true, options: () => Object.entries(ENCMOTORS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "load", label: "Load on the shaft", kind: "select", wide: true, options: [["0", "None (free shaft)"], ["0.15", "Light (a small robot on the floor)"], ["0.4", "Heavy"]] }],
+      info: c => {
+        const m = encMotor(c), id = ENCMOTORS[c.params.model] ? c.params.model : "JGA25-12V-ENC", per = m.ppr * m.ratio;
+        return `${id} (${m.use}): winding ${m.r} Ω, ${m.v} V, ${fmtEng(m.i0, "A", 2)} with a free shaft, ${Math.round(m.n / m.ratio)} turns a minute at the gearbox's shaft, ${fmtEng(m.v / m.r, "A", 2)} stalled. `
+          + `Its encoder sits on the motor's own shaft: ${m.ppr} cycles of A and B for each turn of the motor, so ${Math.round(per * 10) / 10} cycles (${Math.round(per * 40) / 10} edges of A and B together) for a turn of the output shaft. `
+          + "Wire VCC to the board's 5 V (or 3.3 V), GND to ground, A and B to two interrupt pins (2 and 3 on an Uno); the outputs have their pull-ups on the encoder's board. Count on A's change: B equal to A means one way, different the other. "
+          + "Drive the motor from an H-bridge (L298N) on its own supply, never from a board's pin. In the simulation the motor is that of the DC motor part, and the encoder's outputs switch as its shaft turns; the mark on its rim turns in Run live.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = encMotor(c), q = dcMotorNet(m, c.params.load), x = alloc();
+        out.push(...dcMotorEls(c.id, net("M+"), x, net("M-"), m, q));
+        ["VCC", "GND", "A", "B"].forEach(k => out.push({ id: c.id + "#lk" + k, kind: "R", nodes: [net(k), 0], r: 1e9, internal: true }));
+        out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v, enc: { ppr: m.ppr } }, nodes: [0, 0, net("M+"), x, net("M-"), net("VCC"), net("GND"), net("A"), net("B")], keys: ["M+", "X", "M-", "VCC", "GND", "A", "B"], wired: [true, true, true, true, true, true, true] });
+      }
+    },
+    // a PC fan: two wires (supply), three (and tach), four (and PWM); its driver inside (sim-chips.js FAN)
+    fan: {
+      name: "Fan", prefix: "M", group: "Sensors & actuators",
+      bbox: c => { const n = fanPins(c).length; return [-30, -Math.max(26, n * 10 + 4), 44, Math.max(26, n * 10 + 4)]; },
+      defaults: { model: "NF-A4x10-FLX" },
+      pins: c => { const ids = fanPins(c), n = ids.length, nm = { "V+": "supply plus (yellow or red wire, pin 2 of the fan plug)", GND: "ground (black wire, pin 1)", TACH: "tach, open collector: low twice a turn (green wire, pin 3)", PWM: "speed control, PWM at 25 kHz; left open: full speed (blue wire, pin 4)" };
+        return ids.map((id, i) => ({ id, x: -30, y: -(n - 1) * 10 + i * 20, name: nm[id] })); },
+      value: c => (FANS[c.params.model] ? c.params.model : "NF-A4x10-FLX"),
+      fields: [{ key: "model", label: "Fan", kind: "select", wide: true, options: () => Object.entries(FANS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = fanModel(c), id = FANS[c.params.model] ? c.params.model : "NF-A4x10-FLX";
+        return `${id} (${m.use}): ${m.size} mm, ${m.v} V, ${fmtEng(m.i, "A", 2)} and ${m.rpm} turns a minute at full speed${m.air ? `, ${m.air} m³/h, ${m.noise} dB(A)` : ""}. Inside is a brushless motor with its own driver: it runs one way only, and its speed follows its voltage from about ${m.vstart} V up. `
+          + (m.wires >= 3 ? "The tach wire is an open collector that goes low twice a turn: pull it up (10 kΩ to the board's 5 V or 3.3 V, or INPUT_PULLUP) and count its falls: turns a minute = pulses a second × 30. " : "")
+          + (m.wires === 4 ? `The PWM wire sets its speed by the duty of a 25 kHz signal (Intel's 4-wire fan spec): ${m.min} turns a minute at 20 % or less${m.stop0 ? ", stopped at 0 %" : ""}, full speed at 100 %, and full speed when it is left open (the fan pulls it up itself). Drive it from an open-collector transistor or straight from a pin; an Arduino Uno's timer 1 makes 25 kHz with ICR1 = 320. ` : "To slow it down lower its voltage (a transistor or a buck converter): PWM on its supply makes a 3-wire fan's tach unreadable. ")
+          + `It takes up to about ${fmtEng(1.4 * m.i, "A", 2)} while it speeds up, and comes to speed in about ${(m.tm * 3).toFixed(1)} s. Here it is its supply current (more as it turns faster), its tach and its PWM input; its blades turn in Run live.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = fanModel(c), ids = fanPins(c);
+        ids.forEach(k => out.push({ id: c.id + "#lk" + k, kind: "R", nodes: [net(k), 0], r: 1e9, internal: true }));
+        if (m.wires === 4) {
+          // the fan's own pull-up on PWM: 10 kΩ to its 5 V (its supply while that is under 5 V)
+          const p5 = alloc();
+          out.push({ id: c.id + "#p5", kind: "B", nodes: [p5, net("GND"), net("V+"), net("GND")], out: "v", ast: BX.q(BX.gt(BX.v(2, 3), BX.n(5)), BX.n(5), BX.q(BX.gt(BX.n(0), BX.v(2, 3)), BX.n(0), BX.v(2, 3))), internal: true },
+            { id: c.id + "#pu", kind: "R", nodes: [p5, net("PWM")], r: 10e3, internal: true });
+        }
+        out.push({ id: c.id, kind: "DISP", chip: "FAN", model: "FAN", opt: { v: m.v, i: m.i, rpm: m.rpm, min: m.min, vstart: m.vstart, tm: m.tm, stop0: !!m.stop0, tach: m.wires >= 3, pwm: m.wires === 4 }, nodes: [0, 0, ...ids.map(k => net(k))], keys: ids.slice(), wired: ids.map(() => true) });
       }
     },
     // a motorised potentiometer (Alps RK168 and the like): one or two tracks on one shaft and a small motor
@@ -6833,9 +7196,12 @@
       pins: () => [{ id: "SIG", x: -30, y: -20, name: "signal (orange or yellow wire)" }, { id: "V+", x: -30, y: 0, name: "supply (red wire)" }, { id: "GND", x: -30, y: 20, name: "ground (brown or black wire)" }],
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(SERVOS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
-        { key: "angle", label: "Starts at", unit: "°", kind: "number", min: 0, max: 180, dflt: 90, zero: true }],
+        { key: "angle", label: "Starts at", unit: "°", kind: "number", min: 0, max: 180, dflt: 90, zero: true, when: c => !servoModel(c).cont }],
       info: c => {
         const m = servoModel(c);
+        if (m.cont) return `${c.params.model} (${m.use}): ${m.vmin}–${m.vmax} V. It turns round and round: a pulse of ${m.cont.neutral} µs every 20 ms stops it (within ±${m.cont.dead} µs), shorter pulses turn it one way and longer ones the other, faster the further from ${m.cont.neutral} µs, at full speed (${Math.round(m.speed / 6)} turns a minute) from ${m.cont.neutral - m.cont.full} µs and ${m.cont.neutral + m.cont.full} µs. `
+          + `It takes about ${fmtEng(m.idle, "A")} at rest, ${fmtEng(m.run, "A")} while it turns and up to ${fmtEng(m.stall, "A")} stalled (typical figures): give it its own supply (grounds joined). In a sketch: #include <Servo.h>, Servo s; s.attach(9); s.write(90) stops it, s.write(0) and s.write(180) turn it at full speed either way (or s.writeMicroseconds(1300)). `
+          + "A real one's stop point drifts a little: its trimmer sets it. The horn in the drawing turns after a Transient run or in Run live; without pulses it stops.";
         return `${c.params.model} (${m.use}): ${m.vmin}–${m.vmax} V, a pulse of ${m.usMin} µs to ${m.usMax} µs every 20 ms turns it from 0° to ${m.span}° (1.5 ms: about the middle), at ${m.speed}°/s at 4.8 V without load. `
           + `It takes about ${fmtEng(m.idle, "A")} at rest, ${fmtEng(m.run, "A")} while it turns and up to ${fmtEng(m.stall, "A")} stalled (typical figures). That is more than a board's 5 V pin or USB gives without sagging: a servo that resets the board wants its own supply (grounds joined) and a few hundred µF across it. `
           + "In a sketch: #include <Servo.h>, Servo s; s.attach(9); s.write(90); (ESP32Servo.h on an ESP32). The horn in the drawing shows where it stands after a Transient run or in Run live, and the inspector its pulse; the supply's current rises while it turns. Without pulses it lets go and stays.";
@@ -6844,7 +7210,7 @@
         const m = servoModel(c), g = net("GND"), v = net("V+"), sg = net("SIG"), key = k => c.id + "#" + k, mid = alloc();
         out.push({ id: c.id + "#in", kind: "ADC", nodes: [sg, g, v], out: key("sig"), p: { lo: 0.25, hi: 0.45, hyst: true, rise: 0, fall: 0 }, internal: true },
           { id: c.id + "#rin", kind: "R", nodes: [sg, g], r: 100e3, internal: true }, { id: c.id + "#rs", kind: "R", nodes: [v, g], r: 5 / m.idle, internal: true },
-          { id: c.id, kind: "DIG", type: "servo", in: [key("sig")], out: [key("mv")], p: { speed: m.speed, usMin: m.usMin, usMax: m.usMax, span: m.span, rest: isFinite(+c.params.angle) ? +c.params.angle : 90 } },
+          { id: c.id, kind: "DIG", type: "servo", in: [key("sig")], out: [key("mv")], p: { speed: m.speed, usMin: m.usMin, usMax: m.usMax, span: m.span, cont: m.cont || null, rest: isFinite(+c.params.angle) ? +c.params.angle : 90 } },
           { id: c.id + "#km", kind: "DAC", nodes: [mid, g, g], in: key("mv"), p: { sw: true, trise: 0, tfall: 0 }, internal: true }, { id: c.id + "#rm", kind: "R", nodes: [v, mid], r: 5 / (m.run - m.idle), internal: true });
       }
     },
@@ -6904,7 +7270,10 @@
         { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => c.params.model === "MCP4725" || c.params.model === "INA219",
           options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
-        { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => c.params.model === "INA219" }],
+        { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => c.params.model === "INA219" },
+        { key: "angle", label: "Magnet at", unit: "°", kind: "number", min: 0, max: 360, dflt: 0, zero: true, when: c => c.params.model === "AS5600" },
+        { key: "spin", label: "Magnet turns (turns a second)", kind: "number", min: -50, max: 50, dflt: 0, zero: true, when: c => c.params.model === "AS5600" },
+        { key: "magnet", label: "Magnet", kind: "select", wide: true, when: c => c.params.model === "AS5600", options: [["ok", "In place (6 mm disc, 1–3 mm away)"], ["weak", "Too far (too weak)"], ["strong", "Too close (too strong)"], ["none", "No magnet"]] }],
       info: c => {
         const id = c.params.model, run = " What the sketch has set shows in the inspector after Simulate (the sketch run to its first wait in loop()) or a Transient run, and the Checks say what the chip noticed on its pins.";
         switch (id) {
@@ -6913,6 +7282,9 @@
           case "INA219": return `Current and power monitor on I²C, on its usual module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between VIN+ and VIN−: wire it into the positive lead (VIN+ from the supply, VIN− to the load, the grounds joined). It reads the shunt's drop in 10 µV steps up to ±320 mV (±3.2 A with 0.1 Ω) and the bus voltage at VIN− in 4 mV steps up to 26 V. VCC 3.0–5.5 V, 0.7 mA. In a sketch: #include <Adafruit_INA219.h>, Adafruit_INA219 ina; ina.begin(); ina.getBusVoltage_V(), ina.getCurrent_mA(), ina.getPower_mW(). The library's calibrations assume the 0.1 Ω shunt: with another one, scale the current yourself.` + run;
           case "PT2258": return "Six-channel electronic volume control on I²C: each channel 0 to −79 dB in 1 dB steps (a master setting for all six plus one for each), and a mute of about 95 dB. Supply 5–10 V (9 V typical), 10 mA. The signals ride on REF, half the supply (10 µF from REF to ground): couple every input and output through a capacitor. Inputs are 33 kΩ, outputs 600 Ω, at most 2.5 V rms on 9 V. Address by CODE1 and CODE2 (to VCC: 1): 0x40 with both low, 0x44 with CODE1, 0x42 with CODE2, 0x46 with both (in Wire's 7-bit form; the datasheet's 0x80, 0x88, 0x84, 0x8C). Its bus pins read low under 2.4 V and high over 3.0 V. In a sketch, with Wire: wait 200 ms after power-up, send 0xC0 to clear it, then a volume as two bytes in one transmission: 0xD0 + tens and 0xE0 + units of the attenuation for all channels (0x80/0x90 channel 1, 0x40/0x50 channel 2, 0x00/0x10 channel 3, 0x20/0x30 channel 4, 0x60/0x70 channel 5, 0xA0/0xB0 channel 6); 0xF9 mutes, 0xF8 unmutes. The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike." + run;
           case "PGA2311": return "Stereo audio volume control on SPI: gain from +31.5 dB down to −95.5 dB in 0.5 dB steps, and mute. Each write is 16 bits while CS is low, the right channel's byte first, then the left's: N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, so 192 is 0 dB. Analogue supplies +5 V and −5 V (VA+, VA−), digital +5 V (VD+); inputs 10 kΩ, outputs swing to within 1.25 V of the analogue supplies (about 2.6 V rms). MUTE low mutes (the outputs then 10 kΩ to ground); it comes up muted until written. In a sketch: SPI.begin(); digitalWrite(CS, LOW); SPI.transfer(right); SPI.transfer(left); digitalWrite(CS, HIGH). The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) is not simulated." + run;
+          case "AS5600": return "Contactless 12-bit angle sensor (ams AS5600) on its usual module: a diametrically magnetised disc magnet over the chip turns with the shaft, and the chip reads its angle, 0 to 4095 a turn (0.088°). I²C at address 0x36 (fixed): RAW ANGLE at 0x0C–0x0D, ANGLE (scaled by ZPOS, MPOS or MANG) at 0x0E–0x0F, STATUS at 0x0B (MD: magnet detected, ML: too weak, MH: too strong), AGC at 0x1A, MAGNITUDE at 0x1B–0x1C. "
+            + "OUT gives the angle as a voltage, 0 to VCC over a turn (its default, OUTS = 00; the PWM output is not simulated). DIR low (or open, it has a pull-down on most modules) makes the angle grow clockwise. VCC 3.3 V or 5 V, 6.5 mA. In a sketch: #include <AS5600.h> (Rob Tillaart), AS5600 as5600; Wire.begin(); as5600.begin(); as5600.readAngle(); or read two bytes from 0x0C with Wire. "
+            + "Set where the magnet stands, and how fast it turns in a run, here; in Run live the mouse wheel over it turns the magnet by 15°." + run;
           case "MCP4131": return `Digital potentiometer on SPI: ${fmtEng({ 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[c.params.r || "103"] || 10e3, "Ω")} between P0A and P0B in 128 steps (129 wiper positions, 0 at B, 128 at A), the wiper's own resistance about 75 Ω; it starts at mid-scale (64). VDD 1.8–5.5 V. The resistor's pins must stay between VSS and VDD, so audio through it needs a bias of half the supply, and 2.5 mA is its limit. A write is 16 bits with CS low: 0x00, then the step (SPI.transfer(0); SPI.transfer(64)); 0x04 alone steps up, 0x08 down. It is a real resistor in the circuit: a divider, a gain setting, a bias trim. Reading back over SDO is not simulated.` + run;
           default: return `DS18B20 thermometer on the 1-Wire bus: −55 to +125 °C, ±0.5 °C from −10 to +85 °C, 9 to 12 bits (0.0625 °C at 12 bits, a conversion then takes 750 ms). VDD 3.0–5.5 V; the data line needs 4.7 kΩ to the supply, and several sensors share one pin (each has its own 64-bit code). It reads the temperature set here (${isFinite(+c.params.temp) ? +c.params.temp : 25} °C). In a sketch: #include <OneWire.h> and <DallasTemperature.h>, OneWire bus(2); DallasTemperature sensors(&bus); sensors.begin(); sensors.requestTemperatures(); sensors.getTempCByIndex(0). A reading of −127 means no sensor answered; 85 means it was read before a conversion finished. Parasite power (VDD to ground) is not simulated.` + run;
         }
@@ -6931,7 +7303,11 @@
         // the ADS1115's address follows where ADDR is wired
         const same = (a, b) => wired(a) && net(a) === net(b);
         const addr = id === "ADS1115" ? (same("ADDR", "VDD") ? "vdd" : same("ADDR", "SDA") ? "sda" : same("ADDR", "SCL") ? "scl" : "gnd") : p.addr || "";
-        out.push({ id: c.id, kind: "DISP", chip: id, model: id, opt: { temp: +p.temp, addr: addr || (id === "MCP4725" ? "60" : "40"), r: p.r || "103", shunt: +p.shunt, serial: c.label || c.id }, nodes: [g, v, ...nodes], keys, wired: wd });
+        if (id === "AS5600" && wired("DIR")) R("pdd", net("DIR"), g, 10e3);
+        const el = { id: c.id, kind: "DISP", chip: id, model: id, opt: { temp: +p.temp, addr: addr || (id === "MCP4725" ? "60" : "40"), r: p.r || "103", shunt: +p.shunt, serial: c.label || c.id }, nodes: [g, v, ...nodes], keys, wired: wd };
+        // the AS5600's magnet: where it stands, how fast it turns, turned by hand in Run live (live.pos: degrees)
+        if (id === "AS5600") { Object.assign(el.opt, { angle: +p.angle || 0, spin: +p.spin || 0, magnet: p.magnet || "ok" }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
+        out.push(el);
       }
     },
     mov: {
@@ -7134,16 +7510,16 @@
       ["pnp", { model: "P13B" }, "PNP, small signal"], ["pnp", { model: "P14B" }, "PNP, 30 V"], ["pnp", { model: "P15A" }, "PNP, audio"], ["pnp", { model: "P16B" }, "PNP, switch, driver"],
       ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
-    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"],
+    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
-      ["encoder", null, "Rotary encoder with push switch"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
+      ["encoder", null, "Rotary encoder with push switch"], ["optenc", null, "Optical encoder 600 P/R with index"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"],
-      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
+      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
-      ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"],
+      ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"], ["servo", { model: "FS90R" }, "Servo FS90R (continuous rotation)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
       ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
@@ -7261,6 +7637,7 @@
         switch (d.chip) {
           case "DS18B20": h += R.kv("Temperature set", `${f.set} °C`) + R.kv("Last conversion", f.converted ? `${f.temp.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} °C at ${f.bits} bits` : "none yet (it reads 85 °C until the first one)", f.converted ? "" : "warn") + R.kv("Bus resets seen", String(f.resets)); break;
           case "MCP4725": h += R.kv("Code", `${f.code} of 4095`) + R.kv("Output", f.pd ? "powered down" : fmtEng(f.out, "V", 4)); break;
+          case "AS5600": h += R.kv("Magnet", `${f.deg.toFixed(2)}° · RAW ANGLE ${f.raw}${f.angle !== f.raw ? ` · ANGLE ${f.angle}` : ""}`) + R.kv("Status", f.md ? (f.ml ? "magnet too weak" : f.mh ? "magnet too strong" : "magnet detected") : "no magnet", f.md && !f.ml && !f.mh ? "" : "warn") + R.kv("OUT", fmtEng(f.out, "V", 4)) + R.kv("Read by the sketch", `${f.reads} times`); break;
           case "ADS1115": h += R.kv("Range", `±${f.range} V`) + R.kv("Last reading", f.reads ? `${f.counts} counts · ${fmtEng(f.volts, "V", 5)} (${["A0−A1", "A0−A3", "A1−A3", "A2−A3", "A0", "A1", "A2", "A3"][f.mux]})` : "none yet") + R.kv("Readings", String(f.reads)); break;
           case "INA219": h += R.kv("Bus voltage", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "PT2258": h += R.kv("All channels", f.mute ? "muted" : db(-f.master)) + R.kv("Each channel", f.att.map(a => db(-a)).join(" · ")) + (f.cleared ? "" : R.note("Not cleared yet (0xC0): it has no settings of its own after power-up.", "warn")); break;
@@ -7277,7 +7654,8 @@
         let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.05 ? "bad" : v < m.vmin - 0.05 ? "warn" : "");
         if (v !== null && v > m.vmax + 0.05) h += R.note(`Over its ${m.vmax} V: the motor and the electronics overheat.`, "bad");
         if (!q) return h + R.note("Its place and its pulses show after a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
-        h += R.kv("Horn", `${q.angle.toFixed(1)}°${q.moving ? ` · turning to ${q.to.toFixed(1)}°` : q.on ? "" : " · not held (no pulses)"}`);
+        if (m.cont) h += R.kv("Shaft", `${q.moving ? `turning ${q.to > q.angle ? "clockwise" : "anticlockwise"} at ${Math.round(Math.abs(q.to - q.angle) / 6)} turns a minute` : q.on ? "stopped (neutral pulse)" : "stopped (no pulses)"} · ${(q.angle / 360).toFixed(2)} turns in all`);
+        else h += R.kv("Horn", `${q.angle.toFixed(1)}°${q.moving ? ` · turning to ${q.to.toFixed(1)}°` : q.on ? "" : " · not held (no pulses)"}`);
         if (q.pulses) h += R.kv("Last pulse", `${Math.round(q.us)} µs` + (q.period ? ` · every ${fmtEng(q.period, "s", 3)} (${fmtEng(1 / q.period, "Hz", 3)})` : ""), q.period && (q.period < 0.004 || q.period > 0.05) ? "warn" : "");
         else h += R.note("No pulse reached its signal pin in the run.", "warn");
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
@@ -7294,6 +7672,75 @@
           + R.kv("Voltage across it", fmtEng(f.v, "V", 3), Math.abs(f.v) > 1.5 * m.v + 0.2 ? "bad" : "")
           + R.kv("Current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most · ${fmtEng(m.v / m.r, "A", 2)} stalled on ${m.v} V`)
           + R.kv("Turned", `${f.turns > 0 ? "+" : ""}${Math.abs(f.turns) >= 100 ? Math.round(f.turns) : f.turns.toFixed(1)} turns`);
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    acmotor: {
+      readout: (c, R) => {
+        const m = acMotor(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its speed shows after a Transient run (Analyze ▾ → Transient) of the mains feeding it, or in Run live.");
+        const rpm = Math.round(f.rpm), still = Math.abs(f.rpm) < 0.5;
+        let h = R.kv("Speed", still ? "at rest" : `${Math.abs(rpm)} turns a minute ${rpm > 0 ? "clockwise" : "anticlockwise"}${/^sync/.test(m.kind) ? (f.locked ? " · in step with the mains" : " · not in step") : ` · slip ${(f.slip * 100).toFixed(1)} %`}`)
+          + R.kv("Supply", `${fmtEng(f.vrms, "V", 3)} rms at ${fmtEng(f.f, "Hz", 3)} · ${fmtEng(f.irms, "A", 2)} rms in the main winding`, f.vrms > 1.15 * m.v ? "bad" : "")
+          + R.kv("Field", `${Math.round(Math.abs(f.eta) * 100)} % of it turns`, Math.abs(f.eta) < 0.05 ? "warn" : "");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    solenoid: {
+      readout: (c, R) => {
+        const m = solenoidModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its plunger shows after Simulate, a Transient run or in Run live.");
+        let h = R.kv("Plunger", f.held ? "pulled in" : f.pos > 0 ? `moving (${Math.round(f.pos * 100)} % in)` : "out (released)") + R.kv("Coil current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most · pulls in at ${fmtEng(m.ipull, "A", 2)}`);
+        if (f.pulls) h += R.kv("Pulled in", `${f.pulls} time${f.pulls === 1 ? "" : "s"} in the run`);
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    bldc: {
+      readout: (c, R) => {
+        const m = bldcModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its speed shows after Simulate, a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        const rpm = Math.round(f.rpm), still = Math.abs(f.rpm) < 0.5;
+        let h = R.kv("Speed", still ? "at rest" : `${Math.abs(rpm)} turns a minute ${rpm > 0 ? "clockwise" : "anticlockwise"} · field at ${fmtEng(f.eHz, "Hz", 3)}`)
+          + R.kv("Phase currents", `U ${fmtEng(f.i[0], "A", 2)} · V ${fmtEng(f.i[1], "A", 2)} · W ${fmtEng(f.i[2], "A", 2)} · ${fmtEng(f.peak, "A", 2)} at most (rated ${m.i} A)`, f.peak > 1.5 * m.i ? "warn" : "")
+          + R.kv("Turned", `${f.turns > 0 ? "+" : ""}${Math.abs(f.turns) >= 100 ? Math.round(f.turns) : f.turns.toFixed(2)} turns`);
+        if (m.hall) h += R.kv("Hall sensors", `U ${f.hall[0] ? "low" : "off"} · V ${f.hall[1] ? "low" : "off"} · W ${f.hall[2] ? "low" : "off"}`);
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    optenc: {
+      readout: (c, R) => {
+        const q = R.part && R.part(), n = +c.params.ppr || 600, v = R.vAcross("V+", "GND"), m = optEnc(c);
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.5 ? "bad" : v < m.vmin - 0.3 ? "warn" : "");
+        if (!q) return h;
+        return h + R.kv("Turned in the run", `${q.pos > 0 ? "+" : ""}${q.pos} cycles (${(q.pos / n).toFixed(3)} turns, ${(q.pos / n * 360).toFixed(1)}°)`) + R.kv("Index pulses", String(q.index || 0))
+          + R.kv("Outputs now", `A ${q.a ? "low" : "off"} · B ${q.b ? "low" : "off"} · Z ${q.s ? "low" : "off"}`);
+      }
+    },
+    encmotor: {
+      readout: (c, R) => {
+        const m = encMotor(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its speed and count show after Simulate, a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        const rpm = Math.round(f.rpm), still = Math.abs(f.rpm) < 0.5;
+        let h = R.kv("Speed", still ? "at rest" : `${Math.abs(rpm)} turns a minute ${rpm > 0 ? "clockwise" : "anticlockwise"} (the motor itself ${Math.abs(Math.round(f.rpm * m.ratio))})`)
+          + R.kv("Current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most · ${fmtEng(m.v / m.r, "A", 2)} stalled on ${m.v} V`)
+          + R.kv("Turned", `${f.turns > 0 ? "+" : ""}${Math.abs(f.turns) >= 100 ? Math.round(f.turns) : f.turns.toFixed(2)} turns`);
+        if (f.enc) h += R.kv("Encoder", f.enc.on ? `${f.enc.count > 0 ? "+" : ""}${f.enc.count} edges (×4 counting) · A at ${fmtEng(f.enc.hz, "Hz", 3)}` : "not powered: its VCC is under 3 V", f.enc.on ? "" : "warn");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    fan: {
+      readout: (c, R) => {
+        const m = fanModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its speed shows after Simulate, a Transient run (Analyze ▾ → Transient, or ▶ Run in the Code window) or in Run live.");
+        let h = R.kv("Speed", f.rpm < 1 ? "at rest" : `${Math.round(f.rpm)} turns a minute${Math.abs(f.target - f.rpm) > 0.03 * m.rpm ? ` · going to ${Math.round(f.target)}` : ""}`)
+          + R.kv("Supply", `${fmtEng(f.v, "V", 3)} · ${fmtEng(f.i, "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most`, f.v > 1.2 * m.v + 0.3 ? "bad" : "");
+        if (f.duty !== null) h += R.kv("PWM duty", `${Math.round(f.duty * 100)} %`);
+        if (m.wires >= 3) h += R.kv("Tach", f.rpm < 1 ? "no pulses" : `${fmtEng(f.hz, "Hz", 3)} (two pulses a turn) · ${f.pulses} pulses in the run`);
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
@@ -7982,5 +8429,5 @@
     }
     return out;
   }
-  root.CadLib = { MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
