@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.347.0] - 2026-12-06
+
+### Added
+- **Molex Mega-Fit and Ultra-Fit headers** in the Molex connector part (Family field, and in the parts panel under Molex connectors).
+  - Mega-Fit: 5.7 mm, dual row, 2–12 pins, 23.5 A a pin, 600 V. It comes vertical (76829-00nn) or right-angle (76825-00nn). Pads, Ø 1.8 mm holes, Ø 3 mm pegs, outlines and heights are from SD-76829-0100 and SD-76825-0100. The vertical header's pegs stand on ears past the housing's ends, so the courtyard and the 3D body include them. Rows are 5.7 mm apart on the vertical header and 5.5 mm on the right-angle one.
+  - Ultra-Fit: 3.5 mm, dual row, 4–16 pins, 14 A a pin, 600 V, vertical only (172298-11nn, SD-172298-1000). Molex's dual-row right-angle Ultra-Fit header (172316) is obsolete at DigiKey, so a right-angle choice stays vertical and the info says why.
+  - The Mount list offers right-angle only for families that come that way.
+- Courtyards of Molex footprints now take in their locating pegs.
+
 ## [3.346.3] - 2026-12-06
 
 ### Fixed

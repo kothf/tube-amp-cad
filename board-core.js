@@ -583,6 +583,9 @@
   //   pegs' unplated holes, rot: the housing lies at −y in KiCad's frame (turned half round here, so every
   //   right-angle one opens to the front, +y, as the XT ones do)
   const SL_END = n => (n === 2 ? 2.415 : 2.545);
+  // Mega-Fit: the housing 3.175 mm past the end columns, 4.175 for the 2-circuit one (8.35 wide: SD-76825-0100 p. 4,
+  // SD-76829-0100 p. 4, dim A)
+  const MEGA_END = n => (n === 2 ? 4.175 : 3.175);
   const MOLEX_FP = {
     KK254: { p: 2.54, black: false,
       V: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -2.92, 1.27, 2.88], h: 11.7, base: 3.18, pinTop: 10.67, wall: 1, title: "KK 254 vertical (6410)" },
@@ -601,7 +604,12 @@
       RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -1.05, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
     SL: { p: 2.54, black: true,
       V: { pad: [1.74, 1.74], dr: 1.09, body: n => [-SL_END(n), -2.54, SL_END(n), 2.54], latch: [0, 2.54, 1.5], h: 11.81, base: 2.92, pinTop: 8.9, wall: 4, title: "SL vertical (70543)" },
-      RA: { pad: [1.75, 1.75], dr: 1.09, body: n => [-SL_END(n), -13.21, SL_END(n), 0.38], h: 6.99, wall: 4, pinZ: 2.54, mouth: 8.89, rot: true, title: "SL right-angle (70553)" } }
+      RA: { pad: [1.75, 1.75], dr: 1.09, body: n => [-SL_END(n), -13.21, SL_END(n), 0.38], h: 6.99, wall: 4, pinZ: 2.54, mouth: 8.89, rot: true, title: "SL right-angle (70553)" } },
+    MEGAFIT: { p: 5.7, black: true,
+      V: { pad: [3.7, 3.7], dr: 1.8, rp: 5.7, body: n => [-MEGA_END(n), -3.31, MEGA_END(n), 9.17], latch: [3.4, 9.17, 1.55], h: 14.8, base: 2.5, pinTop: 12.3, wall: 4, pegs: "megav", ears: [4.5, 7.55], title: "Mega-Fit vertical (76829)" },
+      RA: { pad: [3.7, 3.7], dr: 1.8, rp: 5.5, body: n => [-MEGA_END(n), -15.9, MEGA_END(n), -1.1], h: 14.53, wall: 4, pinZ: 6.65, rot: true, pegs: "mfj", title: "Mega-Fit right-angle (76825)" } },
+    ULTRAFIT: { p: 3.5, black: true,
+      V: { pad: [1.7, 1.7], dr: 1.02, rp: 4.6, body: [-2.25, -2.7, 2.25, 7.3], latch: [7.8, -6.01, 3.31], h: 11.8, base: 2, pinTop: 9.5, wall: 4, pegs: "ufv", title: "Ultra-Fit vertical (172298)" } }
   };
   // the pegs' holes by column count: Mini-Fit Jr. right-angle Ø 3 mm, one under the middle of a 1- or 2-column
   // housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the middle up to 3
@@ -611,24 +619,34 @@
     if (kind === "mfj") return (cols <= 2 ? [xl / 2] : [0, xl]).map(x => ({ x, y: -7.3, d: 3 }));
     if (kind === "mf3r") return (cols <= 3 ? [xl / 2] : [2.15, xl - 2.15]).map(x => ({ x, y: -4.32, d: 3 }));
     if (kind === "mf3v") return [-3, xl + 3].map(x => ({ x, y: 3.94, d: 1.02 }));
+    // Mega-Fit vertical (SD-76829-0100 p. 2): Ø 3 mm, 5.17 mm outside the end columns (6.17 for 2 circuits), 0.325 mm
+    // past the second row
+    // Ultra-Fit vertical (SD-172298-1000 p. 2): one Ø 1.6 mm peg 1.75 mm in from the first column, 2.23 mm past row 2
+    if (kind === "ufv") return [{ x: 1.75, y: 6.83, d: 1.6 }];
+    if (kind === "megav") { const o = cols === 1 ? 6.17 : 5.17; return [-o, xl + o].map(x => ({ x, y: 6.025, d: 3 })); }
     return [];
   };
   function molexFp(fam, mount, n) {
     const F = MOLEX_FP[fam], S = F[mount], L = root.CadLib, M = L && L.MOLEX && Object.values(L.MOLEX).find(m => m.fp === fam);
     if (!F || !S || !M || !(M[mount === "RA" ? "ra" : "v"] || []).includes(n)) return null;
-    const rows = M.rows, cols = n / rows, xl = (cols - 1) * F.p, k = S.rot ? -1 : 1, dx = S.rot ? xl / 2 : -xl / 2;
+    const rows = M.rows, cols = n / rows, xl = (cols - 1) * F.p, k = S.rot ? -1 : 1, dx = S.rot ? xl / 2 : -xl / 2, rp = S.rp || F.rp || 0;
     // KiCad's frame to ours: turned half round where the housing lies at −y, the columns centred on x = 0
     const T = (x, y) => [+(k * x + dx).toFixed(3), +(k * y).toFixed(3)];
     const box = (x1, y1, x2, y2) => { const [a, b] = T(x1, y1), [c, d] = T(x2, y2); return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]; };
     const pads = [], ring = Math.min(...S.pad) - S.dr < 0.6;
     for (let i = 0; i < n; i++) {
-      const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * (F.rp || 0));
+      const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * rp);
       pads.push({ ...pad(i + 1, x, y, S.pad[0], S.dr, i ? "circle" : "rect", String(i + 1)), h: S.pad[1], ...(ring ? { pitchRing: true } : {}) });
     }
     const SB = typeof S.body === "function" ? S.body(n) : S.body, body = box(SB[0], SB[1], xl + SB[2], SB[3]);
     const lw = S.latch && (S.latch[0] || xl), latch = S.latch ? box(xl / 2 - lw / 2, S.latch[1], xl / 2 + lw / 2, S.latch[1] + S.latch[2]) : null;
     const holes = S.pegs ? molexPegs(S.pegs, cols, F.p).map(h => { const [x, y] = T(h.x, h.y); return { x, y, d: h.d }; }) : [];
     const silk = [{ t: "rect", x: body[0], y: body[1], w: body[2] - body[0], h: body[3] - body[1] }];
+    // Mega-Fit vertical: ears out to the pegs past the housing's ends (KiCad's 76829 outline, 4.5–7.55 mm behind row 1)
+    const ears = [];
+    if (S.ears) holes.forEach(h => { const [, ya] = T(0, S.ears[0]), [, yb] = T(0, S.ears[1]), e = h.x < 0 ? body[0] : body[2];
+      silk.push({ t: "line", x1: h.x, y1: ya, x2: e, y2: ya }, { t: "line", x1: h.x, y1: yb, x2: e, y2: yb });
+      ears.push([Math.min(e, h.x - h.d / 2), Math.min(ya, yb), Math.max(e, h.x + h.d / 2), Math.max(ya, yb)].map(v => +v.toFixed(3))); });
     if (latch) silk.push({ t: "line", x1: latch[0], y1: latch[1], x2: latch[0], y2: latch[3] }, { t: "line", x1: latch[0], y1: latch[3], x2: latch[2], y2: latch[3] }, { t: "line", x1: latch[2], y1: latch[3], x2: latch[2], y2: latch[1] });
     // pin 1: an arrow pointing at it from outside the housing's end
     const p1 = pads[0], ex = p1.x < 0 ? body[0] - 0.4 : body[2] + 0.4, sx = p1.x < 0 ? -1 : 1;
@@ -637,8 +655,10 @@
     const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
     const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
     const tip = S.tip ? T(0, -S.tip)[1] : undefined;
-    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, mouth: S.mouth, roof: S.roof, pinZ: S.pinZ, tip, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp, body, latch, h: S.h, plate: S.plate, mouth: S.mouth, roof: S.roof, pinZ: S.pinZ, tip, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot, ears };
     f.zHeight = Math.max(S.h, mount === "RA" ? 0 : S.pinTop || 0);
+    // the pegs inside the courtyard (Mega-Fit's stand past the housing's ends)
+    holes.forEach(h => { const r = h.d / 2 + 0.5; f.box = [Math.min(f.box[0], h.x - r), Math.min(f.box[1], h.y - r), Math.max(f.box[2], h.x + r), Math.max(f.box[3], h.y + r)].map(v => +v.toFixed(3)); });
     // a right-angle one's mouth (or its pins, where they reach past it) may sit flush with the board's edge:
     // no courtyard margin beyond it
     if (mount === "RA") f.box[3] = Math.max(body[3], tip || -Infinity);
@@ -1511,7 +1531,7 @@
       case "faston": return [`FASTON-${p.size === "4.8" ? "4.8" : "6.3"}`, `FASTON-${p.size === "4.8" ? "6.3" : "4.8"}`, "WIRE-1"];
       // XT power connectors: the board-mount ones on their own pattern, the cable ones wired
       // Molex headers: the family's pattern for its pin count and mount, or wire pads
-      case "molex": { const n = L.molexPins ? L.molexPins(p) : wires; return [`MOLEX-${(L.MOLEX[p.family] || L.MOLEX.kk254).fp}-${p.mount === "ra" ? "RA" : "V"}-${n}`, `WIRE-${n}`]; }
+      case "molex": { const n = L.molexPins ? L.molexPins(p) : wires; return [`MOLEX-${(L.MOLEX[p.family] || L.MOLEX.kk254).fp}-${(L.molexRA ? L.molexRA(p) : p.mount === "ra") ? "RA" : "V"}-${n}`, `WIRE-${n}`]; }
       case "xt": { const k = L.XTS && L.XTS[p.model] ? p.model : "XT60PW-M"; return XT_FP[k] ? [`AMASS-${k}`, "WIRE-2"] : ["WIRE-2"]; }
       // a fuse in board clips (or a panel holder on the chassis, wired)
       case "fuse": {
