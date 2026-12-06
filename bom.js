@@ -84,7 +84,7 @@
       case "terminal": return ["Terminal block", `${p.ways} ways`, `${p.pitch} mm pitch`];
       case "header": return ["Pin header, 2.54 mm", `1 × ${p.ways}`, ""];
       case "faston": return ["Quick-connect tab, board mount", `${p.size} mm`, ""];
-      case "molex": { const m = L.MOLEX[p.family] || L.MOLEX.kk254, n = L.molexPins(p), ra = p.mount === "ra"; return [`Connector header, Molex ${m.name} ${m.series(ra)}, ${ra ? "right-angle" : "vertical"}`, `${m.rows === 2 ? `2 × ${n / 2}` : `1 × ${n}`}, ${m.pitch} mm`, `${L.molexAmps ? L.molexAmps(m, n) : m.a} A, ${m.volts} V`]; }
+      case "molex": { const m = L.MOLEX[p.family] || L.MOLEX.kk254, n = L.molexPins(p), ra = L.molexRA ? L.molexRA(p) : p.mount === "ra"; return [`Connector header, Molex ${m.name} ${m.series(ra)}, ${ra ? "right-angle" : "vertical"}`, `${m.rows === 2 ? `2 × ${n / 2}` : `1 × ${n}`}, ${m.pitch} mm`, `${L.molexAmps ? L.molexAmps(m, n) : m.a} A, ${m.volts} V`]; }
       case "xt": { const m = L.XTS[p.model] || {}; return [`Power connector, Amass ${m.s || "XT"} ${m.g === "F" ? "female" : "male"}${m.spark ? ", anti-spark" : ""}, ${{ pw: "right-angle PCB", pb: "vertical PCB", v: "solder cups", cable: "cable" }[m.mount] || ""}`, p.model, m.a ? `${m.a} A, ${m.v} V DC` : ""]; }
       case "zener": { const z = L.ZENERS[p.model] || {}; return z.tvs ? ["TVS diode, unidirectional", p.model, `${z.vwm} V stand-off, ${z.ppk} W peak`] : ["Zener diode", p.model, z.bv + " V, " + z.p + " W"]; }
       case "crd": { const m = L.CRDS && L.CRDS[p.model] || {}; return ["Current-regulator diode", p.model, m.i ? `${f(m.i, "A")}, ${m.pov} V, ${m.pkg}` : ""]; }

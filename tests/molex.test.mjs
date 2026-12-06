@@ -1,5 +1,5 @@
 /**
- * Molex wire-to-board headers (KK 254, Mini-Fit Jr., Micro-Fit 3.0, KK 396, PicoBlade, SL; vertical and
+ * Molex wire-to-board headers (KK 254, Mini-Fit Jr., Micro-Fit 3.0, KK 396, PicoBlade, SL, Mega-Fit, Ultra-Fit; vertical and
  * right-angle, every pin count each makes): the part, the order numbers (checked against DigiKey's listings),
  * the footprints against KiCad's Connector_Molex patterns, the design-rule checks on a board, the 3D body,
  * the bill of materials (node --test).
@@ -18,7 +18,7 @@ const comp = (fam, mount, pins) => ({ id: "j", type: "molex", label: "XP1", para
 
 test("Molex: one part per family, pins and mount in the inspector, nothing simulated, XP, the order number for every pin count", () => {
   const out = []; L.LIB.molex.build(comp("kk254", "v", 4), () => 1, null, out); assert.equal(out.length, 0);
-  assert.deepEqual(Object.keys(M), ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl"]);
+  assert.deepEqual(Object.keys(M), ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl", "megafit", "ultrafit"]);
   assert.deepEqual(L.LIB.molex.fields.map(f => f.key), ["family", "pins", "mount"]);
   // the counts Molex makes (DigiKey, 2026-12): KK 254 vertical 2–16, right-angle 2–18 and 20; the dual-row
   // ones even counts 2–24; KK 396 2–18; PicoBlade 2–15; SL 2–25 (right-angle: no 21)
@@ -29,6 +29,11 @@ test("Molex: one part per family, pins and mount in the inspector, nothing simul
   const pn = (f, n, ra) => M[f].pn(n, ra);
   assert.equal(pn("kk254", 4, false), "0022272041"); assert.equal(pn("kk254", 20, true), "0022053201");
   assert.equal(pn("minifit", 8, false), "0039281083"); assert.equal(pn("minifit", 24, true), "0039300240");
+  assert.equal(pn("megafit", 4, false), "0768290004"); assert.equal(pn("megafit", 12, true), "0768250012");
+  assert.equal(pn("ultrafit", 4, false), "1722981104"); assert.equal(pn("ultrafit", 16, false), "1722981116");
+  // Ultra-Fit's dual-row right-angle header (172316) is obsolete: vertical only, a right-angle ask falls back with a note
+  assert.deepEqual(M.ultrafit.ra, []); assert.equal(L.molexRA({ family: "ultrafit", mount: "ra" }), false);
+  assert.equal(L.LIB.molex.partNo(comp("ultrafit", "ra", 6)), "1722981106");
   assert.equal(pn("microfit", 4, false), "0430450412"); assert.equal(pn("microfit", 16, true), "0430451600");
   assert.equal(pn("kk396", 3, false), "0026604030"); assert.equal(pn("kk396", 18, true), "0026605180");
   assert.equal(pn("picoblade", 4, false), "0530470410"); assert.equal(pn("picoblade", 15, true), "0530481510");
@@ -64,7 +69,7 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
     if (m.rows === 2) {
       // row by row: pin k + n/2 straight behind pin k
       const row2 = f.pads.slice(cols);
-      row2.forEach((p, i) => { near(p.x, row1[i].x, 1e-6, what + " rows aligned"); near(Math.abs(p.y - row1[i].y), fam === "minifit" ? 5.5 : 3, 1e-6, what + " row spacing"); });
+      row2.forEach((p, i) => { near(p.x, row1[i].x, 1e-6, what + " rows aligned"); near(Math.abs(p.y - row1[i].y), ({ minifit: 5.5, megafit: mount === "ra" ? 5.5 : 5.7, ultrafit: 4.6 })[fam] ?? 3, 1e-6, what + " row spacing"); });
     } else f.pads.forEach(p => assert.equal(p.y, 0));
     // every pad inside the courtyard, rings at least as KiCad's
     f.pads.forEach(p => { assert.ok(p.x - p.w / 2 >= f.box[0] && p.x + p.w / 2 <= f.box[2], what + " pad in courtyard"); });
@@ -90,11 +95,25 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   assert.deepEqual(holes("microfit", "v", 4), [{ x: -4.5, y: 3.94, d: 1.02 }, { x: 4.5, y: 3.94, d: 1.02 }]);
   assert.deepEqual(holes("kk254", "v", 4), []);
   // the right-angle housings lie at the front, the second row of tails behind the first
-  for (const fam of ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl"]) {
+  for (const fam of ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl", "megafit"]) {
     const f = fpOf(fam, "ra", M[fam].rows === 2 ? 4 : 3);
     assert.ok(f.molex.body[3] > 3, fam + " mouth at +y");
     if (M[fam].rows === 2) assert.ok(f.pads[2].y < f.pads[0].y, fam + " row 2 behind");
   }
+  // Mega-Fit (SD-76829 / SD-76825): pads 3.7, Ø 1.8 holes; vertical rows 5.7, Ø 3 pegs 5.17 mm outside the end
+  // columns (6.17 for 2 circuits) 0.325 behind row 2; right-angle rows 5.5, pegs like Mini-Fit's 7.3 mm in front
+  assert.deepEqual(pd("megafit", "v", 4), [3.7, 3.7, 1.8]); assert.deepEqual(pd("megafit", "ra", 4), [3.7, 3.7, 1.8]);
+  assert.deepEqual(holes("megafit", "v", 2).map(h => [h.x, h.y, h.d]), [[-6.17, 6.025, 3], [6.17, 6.025, 3]]);
+  assert.deepEqual(holes("megafit", "v", 8).map(h => h.x.toFixed(3)), ["-13.720", "13.720"]);
+  assert.deepEqual(holes("megafit", "ra", 4).map(h => [h.x, h.y]), [[0, 7.3]]);
+  near(fpOf("megafit", "v", 2).molex.body[2] - fpOf("megafit", "v", 2).molex.body[0], 8.35, 1e-9, "Mega-Fit 2 ckt dim A");
+  near(fpOf("megafit", "v", 8).molex.body[2] - fpOf("megafit", "v", 8).molex.body[0], 3 * 5.7 + 6.35, 1e-9, "Mega-Fit 8 ckt dim A");
+  near(fpOf("megafit", "v", 4).zHeight, 14.8, 1e-9, "Mega-Fit V height"); near(fpOf("megafit", "ra", 4).zHeight, 14.53, 1e-9, "Mega-Fit RA height");
+  // Ultra-Fit (SD-172298-1000): vertical only, Ø 1.02 holes, rows 4.6, one Ø 1.6 peg 1.75 from column 1, 2.23 past row 2
+  assert.equal(pd("ultrafit", "v", 4)[2], 1.02);
+  assert.deepEqual(holes("ultrafit", "v", 4).map(h => [h.d]), [[1.6]]);
+  near(fpOf("ultrafit", "v", 4).zHeight, 11.8, 1e-9, "Ultra-Fit height");
+  assert.equal(B.footprint("MOLEX-ULTRAFIT-RA-4"), null);
   // KiCad's outlines: KK 254 vertical 2.54·n wide, 5.8 mm deep; Mini-Fit vertical 5.4 mm past the end columns
   const w = f => f.molex.body[2] - f.molex.body[0];
   near(w(fpOf("kk254", "v", 6)), 6 * 2.54, 1e-9, "KK 254 width"); near(fpOf("kk254", "v", 6).molex.body[3] - fpOf("kk254", "v", 6).molex.body[1], 5.8, 1e-9, "KK 254 depth");

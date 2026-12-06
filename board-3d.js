@@ -415,6 +415,7 @@
     const inset = (w) => rect(bx1 + w, by1 + w, bx2 - w, by2 - w);
     if (!X.ra) {
       out.push(box(bx1, by1, bx2, by2, 0, X.base, col, to));
+      (X.ears || []).forEach(e => out.push(box(e[0], e[1], e[2], e[3], 0, X.base, col, to)));   // Mega-Fit's peg ears
       if (X.wall === 4) {
         const w = Math.min(0.8, (by2 - by1) / 6, (bx2 - bx1) / 6);
         out.push(holedPrism("z", rect(bx1, by1, bx2, by2), [inset(w)], X.base, H, col, to));
