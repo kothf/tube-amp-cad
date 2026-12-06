@@ -428,7 +428,7 @@
         out.push(holedPrism("y", rect(bx1, 0, bx2, H), [rect(bx1 + w, w, bx2 - w, H - w)], front - D, front, col, to));
       } else {
         // the KK: an upright plate round the pins' bend, a floor (the friction-lock wall) under them to the front
-        const plate = by1 < 0 ? Math.min(-2 * by1, (by2 - by1) / 2) : 3;
+        const plate = X.plate !== undefined ? X.plate - by1 : by1 < 0 ? Math.min(-2 * by1, (by2 - by1) / 2) : 3;
         out.push(box(bx1, by1, bx2, by1 + plate, 0, H, col, to), box(bx1, by1 + plate, bx2, front, 0, Math.min(1, H / 5), col, to));
       }
       // the rows: one at mid-height, two a pitch apart (the row further back the higher)

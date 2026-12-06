@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.346.1] - 2026-12-06
+
+### Fixed
+- **Molex KK 254 and SL right-angle headers** (7478, 70553) from Molex's sales drawings instead of an estimate: KK 254 Ø 1.8 mm pads on 1.19 mm holes, the housing from 3.68 mm behind the pins to 7.75 mm in front (the pins' tips), 6.5 mm high; SL Ø 1.75 mm pads on 1.09 mm holes, the shroud (N + 1) · 2.54 mm wide, from 2.29 mm behind the pins to 11.3 mm in front, 6.99 mm high. Footprint, courtyard and 3D body follow.
+
 ## [3.346.0] - 2026-12-06
 
 - Nutube 6P1 refitted with a small Koren kvb (Andrey's note): gm no longer collapses at the 5–6 V its anode really
