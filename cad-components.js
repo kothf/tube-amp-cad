@@ -1413,7 +1413,7 @@
       // is active low (an inverting output, PRE and CLR, a counter clocked on its falling edge)
       const m = logicIc(c), G = logicGeom(m), [x0, y0, x1, y1] = G.box, ids = logicPinIds(m);
       ctx.fillStyle = COL.fill; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-      const bubbled = new Set(m.kind === "nand" || m.kind === "nor" || m.kind === "inverter" ? ["Y"] : m.kind === "dff" ? (m.lowSR ? ["PRE", "CLR", "QN"] : ["QN"]) : m.kind === "counter" ? ["CP"] : []);
+      const bubbled = new Set(m.kind === "nand" || m.kind === "nor" || m.kind === "inverter" ? ["Y"] : m.kind === "dff" ? (m.lowSR ? ["PRE", "CLR", "QN"] : ["QN"]) : m.kind === "counter" ? ["CP"] : m.kind === "shreg" ? m.low || [] : []);
       const bub = (x, y) => { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke(); };
       G.pins.forEach(p => {
         const ex = p.side === "l" ? x0 : p.side === "r" ? x1 : p.x, ey = p.side === "t" ? y0 : p.side === "b" ? y1 : p.y;
@@ -1428,7 +1428,7 @@
         if (m.schmitt) { ctx.lineWidth = 1; line(ctx, [-6, 9, 2, 9, 2, 3, 6, 3]); line(ctx, [-2, 9, -2, 3, 6, 3]); }
       } else {
         ctx.font = "7px ui-monospace, monospace";
-        const lab = { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: m.kind === "sr595" ? "R" : "CT=0", CE: "EN", RST: "R", CO: "CO", DS: "1D", SHCP: "C1/→", STCP: "C2", OE: "EN3", Q7S: "Q7S" };
+        const lab = m.kind === "shreg" ? { Q7N: "Q̄7", QSN: "Q'S", STR: "STB" } : { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: m.kind === "sr595" ? "R" : "CT=0", CE: "EN", RST: "R", CO: "CO", DS: "1D", SHCP: "C1/→", STCP: "C2", OE: "EN3", Q7S: "Q7S" };
         G.pins.forEach(p => {
           if (p.id === "VCC" || p.id === "GND") return;
           const t = lab[p.id] || p.id;
@@ -1439,7 +1439,7 @@
           if (p.id === "CLK" || p.id === "CP" || p.id === "SHCP" || p.id === "STCP") { ctx.lineWidth = 1; line(ctx, [x0, p.y - 3, x0 + 5, p.y, x0, p.y + 3]); }
         });
         ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center";
-        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : m.kind === "sr595" ? "SRG8" : `CTR${m.bits}`;
+        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : m.kind === "sr595" ? "SRG8" : m.kind === "shreg" ? (m.chip === "4015" ? "SRG4" : "SRG8") : `CTR${m.bits}`;
         if (head) ctx.fillText(head, 0, y0 + 7);
       }
       // the supplies' names left of their leads (the pin numbers go on the right)
@@ -3686,10 +3686,22 @@
     "74HC4040": { fam: "hc", kind: "counter", bits: 12, units: LCTR12, pkg: 16, tpd: 14e-9, stage: 8e-9, use: "12-stage binary ripple counter" },
     // tpd: SHCP to Q7S and STCP to Qn, 16 and 17 ns typical at 4.5 V (Nexperia 74HC595 data sheet, rev. 2021): 17 ns taken for both
     "74HC595": { fam: "hc", kind: "sr595", units: [[14, 11, 12, 10, 13, 15, 1, 2, 3, 4, 5, 6, 7, 9]], pkg: 16, tpd: 17e-9, use: "8-bit shift register with output latches, 3-state" },
+    // shift registers (kind "shreg", sim-digital.js shreg; pins in SHREG_IO's order). tpd: typical, 74HC at 4.5 V
+    // (Nexperia data sheets: 74HC164 rev. 11 CP to Qn 15 ns; 74HC165 rev. 6 CP or CE to Q7 19 ns, PL 18 ns;
+    // 74HC166 rev. 6 CP to Q7 18 ns; 74HC299 rev. 7 CP to Q0, Q7 24 ns), CD4000B at 10 V (TI: CD4021B 80 ns,
+    // CD4015B 80 ns from its delay curve at 50 pF; CD4094B clock to QS 125, to Q'S 110, to the parallel
+    // outputs 195, strobe 145, output enable 60 ns)
+    "74HC164": { fam: "hc", kind: "shreg", chip: "164", units: [[1, 2, 8, 9, 3, 4, 5, 6, 10, 11, 12, 13]], pkg: 14, tpd: 15e-9, low: ["MR"], use: "8-bit serial-in, parallel-out shift register" },
+    "74HC165": { fam: "hc", kind: "shreg", chip: "165", units: [[10, 2, 15, 1, 11, 12, 13, 14, 3, 4, 5, 6, 9, 7]], pkg: 16, tpd: 19e-9, low: ["CE", "PL", "Q7N"], use: "8-bit parallel-in, serial-out shift register (reads buttons)" },
+    "74HC166": { fam: "hc", kind: "shreg", chip: "166", units: [[1, 7, 6, 15, 9, 2, 3, 4, 5, 10, 11, 12, 14, 13]], pkg: 16, tpd: 18e-9, low: ["CE", "PE", "MR"], use: "8-bit parallel-in, serial-out shift register, synchronous load" },
+    "74HC299": { fam: "hc", kind: "shreg", chip: "299", units: [[11, 18, 12, 1, 19, 9, 2, 3, 7, 13, 6, 14, 5, 15, 4, 16, 8, 17]], pkg: 20, tpd: 24e-9, low: ["MR", "OE1", "OE2"], use: "8-bit universal shift register, both ways, 3-state I/O" },
     "CD4001": { fam: "cd", kind: "nor", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NOR" },
     "CD4011": { fam: "cd", kind: "nand", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NAND" },
     "CD4013": { fam: "cd", kind: "dff", units: [[5, 3, 6, 4, 1, 2], [9, 11, 8, 10, 13, 12]], pkg: 14, tpd: 65e-9, use: "dual D flip-flop, set and reset" },
     "CD4017": { fam: "cd", kind: "johnson", units: [[14, 13, 15, 3, 2, 4, 7, 10, 1, 5, 6, 9, 11, 12]], pkg: 16, tpd: 130e-9, use: "decade counter, 10 decoded outputs" },
+    "CD4015": { fam: "cd", kind: "shreg", chip: "4015", units: [[7, 9, 6, 5, 4, 3, 10], [15, 1, 14, 13, 12, 11, 2]], pkg: 16, tpd: 80e-9, use: "dual 4-stage serial-in, parallel-out shift register" },
+    "CD4021": { fam: "cd", kind: "shreg", chip: "4021", units: [[11, 10, 9, 7, 6, 5, 4, 13, 14, 15, 1, 2, 12, 3]], pkg: 16, tpd: 80e-9, use: "8-stage parallel-in, serial-out shift register (reads buttons)" },
+    "CD4094": { fam: "cd", kind: "shreg", chip: "4094", units: [[2, 3, 1, 15, 4, 5, 6, 7, 14, 13, 12, 11, 9, 10]], pkg: 16, tpd: 125e-9, pdelay: 195e-9, sdelay: 145e-9, edelay: 60e-9, ndelay: 110e-9, use: "8-stage shift-and-store register, 3-state outputs" },
     "CD4040": { fam: "cd", kind: "counter", bits: 12, units: LCTR12, pkg: 16, tpd: 90e-9, stage: 40e-9, use: "12-stage binary ripple counter" },
     "CD4069": { fam: "cd", kind: "inverter", units: LINV, pkg: 14, tpd: 30e-9, use: "hex inverter" },
     "CD4070": { fam: "cd", kind: "xor", units: LG2C, pkg: 14, tpd: 70e-9, use: "quad 2-input XOR" },
@@ -3707,15 +3719,48 @@
       case "counter": return { ins: ["CP", "MR"], outs: Array.from({ length: m.bits }, (_, i) => "Q" + i) };
       case "johnson": return { ins: ["CLK", "CE", "RST"], outs: Array.from({ length: 10 }, (_, i) => "Q" + i).concat("CO") };
       case "sr595": return { ins: ["DS", "SHCP", "STCP", "MR", "OE"], outs: Array.from({ length: 8 }, (_, i) => "Q" + i).concat("Q7S") };
+      case "shreg": return SHREG_IO[m.chip];
       default: return { ins: ["A", "B"], outs: ["Y"] };
     }
   }
+  // the shift registers' pins, inputs then outputs (sim-digital.js shreg reads them in this order); io: pins
+  // that are both (the 74HC299's I/O pins: drawn once, with the outputs)
+  const seq = (pre, n, from) => Array.from({ length: n }, (_, i) => pre + (i + (from || 0)));
+  const SHREG_IO = {
+    164: { ins: ["DSA", "DSB", "CP", "MR"], outs: seq("Q", 8) },
+    165: { ins: ["DS", "CP", "CE", "PL", ...seq("D", 8)], outs: ["Q7", "Q7N"] },
+    166: { ins: ["DS", "CP", "CE", "PE", "MR", ...seq("D", 8)], outs: ["Q7"] },
+    4021: { ins: ["SER", "CLK", "PS", ...seq("PI", 8, 1)], outs: ["Q6", "Q7", "Q8"] },
+    4015: { ins: ["DATA", "CLK", "RST"], outs: seq("Q", 4, 1) },
+    4094: { ins: ["DATA", "CLK", "STR", "OE"], outs: [...seq("Q", 8, 1), "QS", "QSN"] },
+    299: { ins: ["DSR", "DSL", "CP", "S0", "S1", "MR", "OE1", "OE2", ...seq("IO", 8)], outs: [...seq("IO", 8), "Q0", "Q7"], io: seq("IO", 8) }
+  };
+  // what each shift register does and how a sketch drives it (the inspector's info)
+  const SHREG_INFO = {
+    164: "Each rising edge of CP shifts the stages up one (Q0 to Q1 … Q6 to Q7) and takes DSA AND DSB into Q0: tie one of them high and feed the other. It has no output latch, so the outputs ripple while a byte goes in; MR low clears all eight. shiftOut(data, clock, MSBFIRST, value) leaves the first bit sent on Q7.",
+    165: "PL low copies D0–D7 into the stages at once; with PL high each rising edge of CP (CE low) shifts them toward Q7 and takes DS into the first. Reading eight buttons: pulse PL low, then shiftIn(data, clock, MSBFIRST) gets D7 first. Chain chips by taking Q7 into the next chip's DS. Q̄7 is Q7 inverted.",
+    166: "On a rising edge of CP (CE low) PE low copies D0–D7 into the stages, PE high shifts them toward Q7 with DS into the first: the load waits for the clock (the 74HC165 loads at once). MR low clears it. Reading buttons: PE low, one clock, PE high, then shiftIn() gets D7 first.",
+    299: "S1 and S0 choose what a rising edge of CP does: 00 hold, 01 shift right (DSR into Q0, toward Q7), 10 shift left (DSL into Q7, toward Q0), 11 load the levels on the I/O pins. The I/O pins drive the stages' outputs while OE1 and OE2 are low and the mode is not 11; MR low clears it. Q0 and Q7 always drive, for chaining both ways.",
+    4015: "Two 4-stage registers in one package (DD1.1 is register A, DD1.2 register B): each rising clock edge shifts its stages up one with DATA into Q1; RST high clears them. Q4 into the next register's DATA makes an 8-stage one.",
+    4021: "PS high copies PI-1…PI-8 into the stages at once; with PS low each rising edge of CLOCK shifts them toward stage 8 with SERIAL IN into stage 1. Only stages 6, 7 and 8 come out. Reading buttons: pulse PS high, then shiftIn(data, clock, MSBFIRST) gets PI-8 first.",
+    4094: "Each rising clock edge shifts DATA into stage 1 and the stages up one; while STROBE is high the outputs Q1–Q8 follow the stages, while it is low they hold, so a sketch shifts a byte in with STROBE low and pulses it high. OE high turns Q1–Q8 on, low lets them go. QS (the last stage, changing on the rising edge) feeds the next chip's DATA; Q'S changes on the falling edge, for chips clocked slowly."
+  };
+  // a pin's name where a shift register's differs from the common one (an active-low MR, a CD4000's CLK)
+  const SHREG_NAMES = {
+    DSA: "serial data in A (ANDed with B)", DSB: "serial data in B (ANDed with A)", DS: "serial data in", SER: "serial data in", DATA: "serial data in",
+    CP: "clock (shifts on its rising edge)", CLK: "clock (shifts on its rising edge)", MR: "master reset (low clears)", CE: "clock enable (low: the clock runs)",
+    PL: "parallel load (low: D0–D7 go in at once)", PE: "parallel enable (low: D0–D7 go in on the clock)", PS: "parallel/serial (high: PI-1…PI-8 go in at once)",
+    RST: "reset (high clears)", STR: "strobe (high: the outputs follow the stages, low: they hold)", OE: "output enable (high: Q1–Q8 on, low: they let go)",
+    Q7N: "serial out, inverted (Q̄7)", QS: "serial out QS (last stage, on the rising clock), to the next chip's DATA", QSN: "serial out Q'S (last stage, on the falling clock), for slow clocks",
+    DSR: "serial data in, shifting right (into Q0)", DSL: "serial data in, shifting left (into Q7)", S0: "mode select S0", S1: "mode select S1 (S1 S0: 00 hold, 01 right, 10 left, 11 load)",
+    OE1: "output enable 1 (low: I/O pins drive)", OE2: "output enable 2 (low: I/O pins drive)"
+  };
   const LOGIC_PIN_NAMES = { A: "input A", B: "input B", Y: "output", D: "data", CLK: "clock", S: "set (high)", R: "reset (high)", PRE: "preset (low)", CLR: "clear (low)", Q: "output Q", QN: "output Q̄",
     CP: "clock (counts on its falling edge)", MR: "master reset (high)", CE: "clock enable (low)", RST: "reset (high)", CO: "carry out (high for counts 0–4)",
     DS: "serial data in", SHCP: "shift clock (shifts on its rising edge)", STCP: "storage clock, the latch (outputs change on its rising edge)", OE: "output enable (low: outputs on)", Q7S: "serial data out, to the next chip's DS" };
   // a unit's symbol: its box and its pins ({ id, x, y, name, side })
   function logicGeom(m) {
-    const ids = logicPinIds(m), P = (id, x, y, side) => ({ id, x, y, side, name: LOGIC_PIN_NAMES[id] || (/^Q\d+$/.test(id) ? "output " + id : id) });
+    const ids = logicPinIds(m), P = (id, x, y, side) => ({ id, x, y, side, name: (m.kind === "shreg" && (SHREG_NAMES[id] || (/^(Q0|Q7)$/.test(id) && /^(165|166|299)$/.test(m.chip) ? "serial out " + id : ""))) || LOGIC_PIN_NAMES[id] || (/^Q\d+$/.test(id) ? "output " + id : /^IO\d+$/.test(id) ? "parallel data in or 3-state out " + id.slice(2) : /^(D|PI)\d+$/.test(id) ? "parallel data in " + id : id) });
     const vdd = m.fam === "cd" ? "VDD" : "VCC", vss = m.fam === "cd" ? "VSS" : "GND";
     const sup = (y0, y1, x) => [Object.assign(P("VCC", x || 0, y0, "t"), { name: `supply (${vdd})` }), Object.assign(P("GND", x || 0, y1, "b"), { name: `ground (${vss})` })];
     switch (m.kind) {
@@ -3727,13 +3772,20 @@
         const ys = ids.ins.length === 2 ? [-10, 10] : ids.ins.length === 5 ? [-40, -20, 0, 20, 40] : [-10, 0, 10], left = ids.ins.map((id, k) => P(id, -40, ys[k], "l"));
         return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left, ...ids.outs.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
       }
+      case "shreg": {
+        // the inputs down the left, the outputs (with the 299's I/O pins) down the right, a row each, under the SRG heading
+        const io = ids.io || [], left = ids.ins.filter(id => !io.includes(id)), rows = Math.max(left.length, ids.outs.length), top = -10 * Math.floor(rows / 2) - 20, bot = top + 10 * (rows + 2);
+        return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left.map((id, i) => P(id, -40, top + 10 * (i + 2), "l")), ...ids.outs.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
+      }
       default: return { box: [-15, -20, 15, 20], bbox: [-30, -30, 30, 30], pins: [P("A", -30, -10, "l"), P("B", -30, 10, "l"), P("Y", 30, 0, "r"), ...sup(-30, 30)] };
     }
   }
+  // a unit's symbol pins in package order (the units' lists): inputs, then the outputs not also inputs
+  const logicPinOrder = m => { const ids = logicPinIds(m), io = ids.io || []; return ids.ins.filter(id => !io.includes(id)).concat(ids.outs); };
   // the package pin of each symbol pin of unit k (1…), supplies included
   function logicPinNumbers(m, k) {
-    const ids = logicPinIds(m), u = m.units[k - 1] || m.units[0], out = {};
-    ids.ins.concat(ids.outs).forEach((id, i) => { out[id] = String(u[i]); });
+    const u = m.units[k - 1] || m.units[0], out = {};
+    logicPinOrder(m).forEach((id, i) => { out[id] = String(u[i]); });
     out.VCC = String(m.pkg); out.GND = String(m.pkg / 2);
     return out;
   }
@@ -3743,16 +3795,82 @@
   // adc_bridge, the logic as d_ models (a ripple counter as toggle flip-flops, the 4017 as a
   // five-stage Johnson ring and its decoding gates), each output a dac_bridge scaled to the rails
   // behind the output resistance. The output's current comes from GND here, not from VCC
+  // a shift register's logic for the SPICE export, as XSPICE models: a D flip-flop per stage, gates in front of
+  // each for the load or the mode, an asynchronous load as each stage's set and reset. Returns the enable net
+  // of each 3-state output ({ id: net })
+  function shregSpice(m, name, L, g, z) {
+    const dl = id => "d_" + id, q = id => "q_" + id, d = g(m.tpd), ff = `${name}_ff`, A = (k, ins, out, model) => L.push(`Ag_${k} [${ins.join(" ")}] ${out} ${name}_${model}`), tri = {};
+    const buf = (from, id) => L.push(`Ab_${id} ${from} ${q(id)} ${name}_buf`);
+    const stage = (i, data, clk, set, rst) => L.push(`Ag_s${i} ${data} ${clk} ${set || "NULL"} ${rst || "NULL"} sg${i} NULL ${ff}`);
+    const prev = (i, first) => (i ? "sg" + (i - 1) : first);
+    switch (m.chip) {
+      case "164":
+        A("in", [dl("DSA"), dl("DSB")], "sin", "and");
+        for (let i = 0; i < 8; i++) { stage(i, prev(i, "sin"), dl("CP"), null, "~" + dl("MR")); buf("sg" + i, "Q" + i); }
+        break;
+      case "165": case "4021": {
+        // the asynchronous load: each stage set (its input high) or reset (low) while the load is on
+        const c165 = m.chip === "165", ld = c165 ? "~" + dl("PL") : dl("PS"), ser = dl(c165 ? "DS" : "SER"), par = i => dl(c165 ? "D" + i : "PI" + (i + 1));
+        let ck = dl("CLK");
+        if (c165) { A("ck", [dl("CP"), dl("CE")], "ck", "or"); ck = "ck"; }
+        for (let i = 0; i < 8; i++) { A("ld" + i, [ld, par(i)], "ls" + i, "and"); A("lr" + i, [ld, "~" + par(i)], "lr" + i, "and"); stage(i, prev(i, ser), ck, "ls" + i, "lr" + i); }
+        if (c165) { buf("sg7", "Q7"); L.push(`Ai_q7n sg7 ${q("Q7N")} ${name}_inv`); } else { buf("sg5", "Q6"); buf("sg6", "Q7"); buf("sg7", "Q8"); }
+        break;
+      }
+      case "166":
+        A("ck", [dl("CP"), dl("CE")], "ck", "or");
+        for (let i = 0; i < 8; i++) { A("sh" + i, [dl("PE"), prev(i, dl("DS"))], "sh" + i, "and"); A("pl" + i, ["~" + dl("PE"), dl("D" + i)], "pl" + i, "and"); A("dn" + i, ["sh" + i, "pl" + i], "dn" + i, "or"); stage(i, "dn" + i, "ck", null, "~" + dl("MR")); }
+        buf("sg7", "Q7");
+        break;
+      case "4015":
+        for (let i = 0; i < 4; i++) { stage(i, prev(i, dl("DATA")), dl("CLK"), null, dl("RST")); buf("sg" + i, "Q" + (i + 1)); }
+        break;
+      case "4094":
+        // the stages give QS in the clock's time; the latch adds the rest of the parallel outputs' delay, its
+        // enable the strobe's; Q'S takes the last stage on the falling clock
+        for (let i = 0; i < 8; i++) {
+          stage(i, prev(i, dl("DATA")), dl("CLK"));
+          L.push(`Ag_l${i} sg${i} ${dl("STR")} NULL NULL ${q("Q" + (i + 1))} NULL ${name}_lat`);
+          tri["Q" + (i + 1)] = "en";
+        }
+        buf("sg7", "QS");
+        L.push(`Ag_qsn sg7 ~${dl("CLK")} NULL NULL ${q("QSN")} NULL ${name}_ffn`, `Ab_en ${dl("OE")} en ${name}_en`);
+        L.push(`.model ${name}_lat d_dlatch(data_delay=${g(m.pdelay - m.tpd)} enable_delay=${g(m.sdelay)} set_delay=${z} reset_delay=${z} ic=0 rise_delay=${z} fall_delay=${z})`,
+          `.model ${name}_ffn d_dff(clk_delay=${g(m.ndelay)} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_en d_buffer(rise_delay=${g(m.edelay)} fall_delay=${g(m.edelay)})`);
+        break;
+      case "299":
+        // S1 S0 picks each stage's input: itself (00), the stage below or DSR (01), the stage above or DSL (10), its I/O pin (11)
+        for (let i = 0; i < 8; i++) {
+          A("h" + i, ["~" + dl("S1"), "~" + dl("S0"), "sg" + i], "h" + i, "and");
+          A("r" + i, ["~" + dl("S1"), dl("S0"), i ? "sg" + (i - 1) : dl("DSR")], "r" + i, "and");
+          A("l" + i, [dl("S1"), "~" + dl("S0"), i < 7 ? "sg" + (i + 1) : dl("DSL")], "l" + i, "and");
+          A("p" + i, [dl("S1"), dl("S0"), dl("IO" + i)], "p" + i, "and");
+          A("n" + i, ["h" + i, "r" + i, "l" + i, "p" + i], "n" + i, "or");
+          stage(i, "n" + i, dl("CP"), null, "~" + dl("MR"));
+          buf("sg" + i, "IO" + i); tri["IO" + i] = "en";
+        }
+        buf("sg0", "Q0"); buf("sg7", "Q7");
+        A("ld", [dl("S0"), dl("S1")], "ld", "and"); A("en0", ["~" + dl("OE1"), "~" + dl("OE2"), "~ld"], "en0", "and"); L.push(`Ab_en en0 en ${name}_en`);
+        L.push(`.model ${name}_en d_buffer(rise_delay=${d} fall_delay=${d})`);
+        break;
+    }
+    L.push(`.model ${ff} d_dff(clk_delay=${d} set_delay=${d} reset_delay=${d} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_buf d_buffer(rise_delay=${z} fall_delay=${z})`,
+      `.model ${name}_inv d_inverter(rise_delay=${z} fall_delay=${z})`, `.model ${name}_and d_and(rise_delay=${z} fall_delay=${z})`, `.model ${name}_or d_or(rise_delay=${z} fall_delay=${z})`);
+    return tri;
+  }
+
   function logicSpice(model, name) {
     const m = LOGIC_ICS[model] || LOGIC_ICS["74HC00"], F = LOGIC_FAMS[m.fam], { ins, outs } = logicPinIds(m), th = m.schmitt ? F.st : F.th, g = v => +(+v).toPrecision(6), d = g(m.tpd), z = 1e-12;
-    const L = [`.subckt ${name} ${ins.join(" ")} ${outs.join(" ")} VCC GND`, `* ${model} (${m.use}), one unit; thresholds ${th[0]} and ${th[1]} of the supply`];
+    const L = [`.subckt ${name} ${logicPinOrder(m).join(" ")} VCC GND`, `* ${model} (${m.use}), one unit; thresholds ${th[0]} and ${th[1]} of the supply`];
     L.push(`.model ${name}_hy hyst(in_low=${g((th[0] + th[1]) / 2 - 1e-5)} in_high=${g((th[0] + th[1]) / 2 + 1e-5)} hyst=${g((th[1] - th[0]) / 2)} out_lower_limit=0 out_upper_limit=1 input_domain=0.001 fraction=TRUE)`,
       `.model ${name}_ad adc_bridge(in_low=0.5 in_high=0.5 rise_delay=${z} fall_delay=${z})`, `.model ${name}_da dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=${g(F.tt)} t_fall=${g(F.tt)})`);
     ins.forEach(id => L.push(`Bn_${id} n_${id} 0 V=(V(${id})-V(GND))/max(V(VCC)-V(GND),1e-3)`, `Ah_${id} n_${id} h_${id} ${name}_hy`, `Aa_${id} [h_${id}] [d_${id}] ${name}_ad`,
       `C_${id} ${id} GND ${g(F.cin)}`, `Dl_${id} GND ${id} ${name}_cl`, `Dh_${id} ${id} VCC ${name}_cl`));
     L.push(`.model ${name}_cl D(IS=1e-15 N=1)`);
-    const dl = id => "d_" + id, q = dl;
+    const dl = id => "d_" + id;
+    let q = dl, tri = {};
     switch (m.kind) {
+      case "shreg": tri = shregSpice(m, name, L, g, z); q = id => "q_" + id; break;
       case "dff": {
         const inv = m.lowSR ? "~" : "";
         L.push(`Ag ${dl("D")} ${dl("CLK")} ${inv}${dl(ins[2])} ${inv}${dl(ins[3])} ${q("Q")} ${q("QN")} ${name}_ff`, `.model ${name}_ff d_dff(clk_delay=${d} set_delay=${d} reset_delay=${d} ic=0 rise_delay=${z} fall_delay=${z})`);
@@ -3780,7 +3898,12 @@
       case "inverter": L.push(`Ag ${dl("A")} ${q("Y")} ${name}_g`, `.model ${name}_g d_inverter(rise_delay=${d} fall_delay=${d})`); break;
       default: L.push(`Ag [${dl("A")} ${dl("B")}] ${q("Y")} ${name}_g`, `.model ${name}_g d_${m.kind}(rise_delay=${d} fall_delay=${d})`);
     }
-    outs.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${id} ${F.rout}`));
+    outs.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${tri[id] ? "x_" + id : id} ${F.rout}`));
+    // a 3-state output: a switch after its resistance, closed while its enable is high
+    const ens = [...new Set(Object.values(tri))];
+    ens.forEach(e => L.push(`Ae_${e} [${e}] [v_${e}] ${name}_de`));
+    Object.keys(tri).forEach(id => L.push(`S_${id} x_${id} ${id} v_${tri[id]} 0 ${name}_sw`));
+    if (ens.length) L.push(`.model ${name}_de dac_bridge(out_low=0 out_high=1 out_undef=0 t_rise=1e-10 t_fall=1e-10)`, `.model ${name}_sw sw(vt=0.5 ron=1e-3 roff=1e12)`);
     L.push(`.ends ${name}`);
     return L;
   }
@@ -6011,7 +6134,7 @@
       name: "Logic IC", prefix: "DD", group: "Integrated circuits",
       defaults: { model: "74HC00" },
       bbox: c => logicGeom(logicIc(c)).bbox,
-      pins: c => logicGeom(logicIc(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
+      pins: c => logicGeom(logicIc(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name, side: p.side })),
       // (a side's pins 10 apart, a counter's outputs: their numbers a size smaller, clear of the next lead up)
       pinSpots: c => { const ps = logicGeom(logicIc(c)).pins, tight = p => ps.some(q => q !== p && q.side === p.side && Math.abs(q.y - p.y) === 10) ? 7 : 9;
         return ps.map(p => p.side === "l" ? [p.id, p.x + 4, p.y, 0, -1, tight(p)] : p.side === "r" ? [p.id, p.x - 4, p.y, 0, -1, tight(p)] : p.side === "t" ? [p.id, p.x, p.y + 4, 1, 0] : [p.id, p.x, p.y - 4, 1, 0]); },
@@ -6020,7 +6143,7 @@
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGIC_ICS).map(([k, m]) => [k, `${k} · ${m.use}`, LOGIC_FAMS[m.fam].name]) }],
       info: c => {
         const m = logicIc(c), F = LOGIC_FAMS[m.fam], u = logicUnit(c), n = m.units.length, nums = logicPinNumbers(m, u), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DD1";
-        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register" }[m.kind];
+        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register", shreg: "shift register" }[m.kind];
         return `${c.params.model} (${m.use}), ${F.name}, DIP-${m.pkg}: supply ${F.vmin}–${F.vmax} V on pins ${nums.VCC} and ${nums.GND}. `
           + (n > 1 ? `This is ${what} ${u} of ${n}: name the others ${base}.1 … .${n} to put them in one package, and wire the supply on each. ` : "")
           + `Its logic runs in Analyze ▾ Transient (logic simulator, delays ${fmtEng(m.tpd, "s")}${m.stage ? `, ${fmtEng(m.stage, "s")} more per stage` : ""}); the other analyses hold the state it starts in. `
@@ -6030,10 +6153,13 @@
           + (m.kind === "johnson" ? "It counts on the clock's rising edge while CE is low; RST high returns it to Q0. " : "")
           + (m.kind === "sr595" ? "A sketch fills it with shiftOut(data, clock, MSBFIRST, value) between digitalWrite(latch, LOW) and digitalWrite(latch, HIGH): DS is the data pin, SHCP the clock, STCP the latch; the first bit sent ends on Q7. MR (low clears the shift stages) goes to the supply and OE (low: outputs on, high: they let go) to ground when not used; Q7S feeds the next chip's DS. Each output gives or takes up to 6 mA at 5 V within the logic levels, 35 mA at most, 70 mA for the chip. "
             : "")
+          + (m.kind === "shreg" ? SHREG_INFO[m.chip] + " " : "")
           + "Unused inputs must go to a rail: a CMOS input left open floats.";
       },
       build: (c, net, alloc, out) => {
         const m = logicIc(c), F = LOGIC_FAMS[m.fam], { ins, outs } = logicPinIds(m), g = net("GND"), v = net("VCC"), key = id => c.id + "#" + id, th = m.schmitt ? F.st : F.th;
+        // an I/O pin's output has a logic net of its own: the pin's level comes back in through its input
+        const okey = id => (ins.includes(id) ? key(id) + "~o" : key(id));
         // the pins: an input read against the rails, an output driven between them
         ins.forEach(id => {
           const n = net(id);
@@ -6043,14 +6169,15 @@
         });
         outs.forEach(id => {
           const mid = alloc();
-          const tri = m.kind === "sr595" && id !== "Q7S";
-          out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: key(id), p: tri ? { trise: F.tt, tfall: F.tt, tri: true } : { trise: F.tt, tfall: F.tt }, internal: true });
+          const tri = (m.kind === "sr595" && id !== "Q7S") || (m.chip === "4094" && /^Q\d$/.test(id)) || /^IO\d$/.test(id);
+          out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: okey(id), p: tri ? { trise: F.tt, tfall: F.tt, tri: true } : { trise: F.tt, tfall: F.tt }, internal: true });
           out.push({ id: c.id + "#ro" + id, kind: "R", nodes: [mid, net(id)], r: F.rout, internal: true });
         });
         const d = m.tpd;
         if (m.kind === "dff") out.push({ id: c.id, kind: "DIG", type: "dff", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, !!m.lowSR, !!m.lowSR], out: [false, false] }, p: { clk_delay: d, set_delay: d, reset_delay: d, rise_delay: 0, fall_delay: 0, ic: 0 } });
         else if (m.kind === "counter") out.push({ id: c.id, kind: "DIG", type: "counter", in: ins.map(key), out: outs.map(key), p: { delay: d, stage: m.stage, reset_delay: d, edge: "fall" } });
         else if (m.kind === "johnson") out.push({ id: c.id, kind: "DIG", type: "johnson", in: ins.map(key), out: outs.map(key), p: { delay: d } });
+        else if (m.kind === "shreg") out.push({ id: c.id, kind: "DIG", type: "shreg", in: ins.map(key), out: outs.map(okey), p: { chip: m.chip, delay: d, pdelay: m.pdelay, sdelay: m.sdelay, edelay: m.edelay, ndelay: m.ndelay } });
         else if (m.kind === "sr595") out.push({ id: c.id, kind: "DIG", type: "sr595", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, false, true, true], out: outs.map(() => false) }, p: { delay: d } });
         else out.push({ id: c.id, kind: "DIG", type: m.kind, in: ins.map(key), out: outs.map(key), p: { rise_delay: d, fall_delay: d } });
         // a gigohm from each supply pin to ground: a unit left unwired does not float
@@ -7162,8 +7289,8 @@
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
-      ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"],
-      ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"],
+      ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],
+      ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"], ["logic", { model: "CD4015" }, "CD4015 dual 4-stage shift register"], ["logic", { model: "CD4021" }, "CD4021 shift register, parallel in"], ["logic", { model: "CD4094" }, "CD4094 shift-and-store register"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
       ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["reg", { model: "REF5025" }, "REF5025 precision reference 2.5 V"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
@@ -7982,5 +8109,5 @@
     }
     return out;
   }
-  root.CadLib = { MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

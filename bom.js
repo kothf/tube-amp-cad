@@ -174,7 +174,7 @@
     if ((m = /^(?:CHIP|LED)-(\d{4})$/.exec(n))) return m[1];
     if ((m = /^CP-SMD-D([\d.]+)$/.exec(n))) return "Ø" + m[1] + " mm";
     if ((m = /^(SOT-23|SOT-89|SOT-223|DPAK|D2PAK)-[A-Z]{3}$/.exec(n))) return m[1] === "D2PAK" ? "D²PAK" : m[1];
-    if (/^SOIC-\d+$/.test(n) || /^(SOD-123|SOD-323|SMA|SMB|SMC)$/.test(n)) return n;
+    if (/^SOIC-\d+W?$/.test(n) || /^(SOD-123|SOD-323|SMA|SMB|SMC)$/.test(n)) return n;
     if (n === "MINIMELF") return "MiniMELF";
     if (n === "TRIM-TC33") return "TC33";
     return "";
