@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
   const fx = n => fileURLToPath(new URL(`../fixtures/${n}`, import.meta.url));
   // the list of models and the models' files come from the tests' own fixtures, not from the network
   const index = { source: "test", commit: "0".repeat(40), files: ["Models/Maker/Test/testamp.lib", "Models/Transistor/devices.lib", "Models/Maker/Test/oddparts.lib"],
-    names: "TESTAMP\t0\tX5\nQTEST\t1\tN\nQTESTP\t1\tP\nDTEST\t1\tD\nGONE\t1\tN\nTST7805\t2\tX3\nTST317\t2\tX3\nOPTOTEST\t2\tX4\nTST393\t2\tX5\nBZXTEST\t2\tD\nTSTNET\t2\tX3\n" };
+    names: "TESTAMP\t0\tX5\nQTEST\t1\tN\nQTESTP\t1\tP\nDTEST\t1\tD\nGONE\t1\tN\nTST7805\t2\tX3\nTST317\t2\tX3\nOPTOTEST\t2\tX4\nTST393\t2\tX5\nBZXTEST\t2\tD\nTSTNET\t2\tX3\nTST311\t2\tX6\nTSTOPTP\t2\tX4\nTSTBOX6\t2\tX6\n" };
   let asked = [];
   await cad.route(/spice-index\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify(index) }));
   await cad.route(/raw\.githubusercontent\.com/, async r => { const name = decodeURIComponent(r.request().url().split("/").pop()); asked.push(name); r.fulfill({ contentType: "text/plain", body: await readFile(fx(name)) }); });
@@ -125,6 +125,30 @@ import { fileURLToPath } from "node:url";
   check(d.sym === "diode" && /DO-41/.test(d.pkg), `a diode is offered in its usual case (${d.pkg})`);
   await cad.keyboard.press("Escape");
   check(await cad.evaluate(() => document.getElementById("addpart-modal").hidden), "Esc closes the dialog");
+  // the field test of 2026-12-06: a slip of the keys, a comparator noted Intusoft's way, a value LTspice's symbol sets, a box's pads
+  await cad.evaluate(() => TubeCAD.addPart.open("QTFST")); await pending();
+  check(await cad.evaluate(() => /No model of QTFST/.test(document.getElementById("addpart-msg").textContent) && [...document.querySelectorAll(".addpart-nearbtn")].map(b => b.textContent).includes("QTEST")), "a number with a slip in it offers the names close to it (Did you mean QTEST)");
+  await cad.click(".addpart-nearbtn"); await pending();
+  check(await cad.evaluate(() => document.getElementById("addpart-pn").value === "QTEST" && TubeCAD.addPart.state().sym === "npn"), "and one press looks that one up");
+  await cad.evaluate(() => TubeCAD.addPart.open("TST311")); await pending();
+  check(await cad.evaluate(() => { const s = TubeCAD.addPart.state(); return s.sym === "comp6" && s.how === "names" && s.map.join(" ") === "+ - OUT E V+ V-"; }), "TST311: the comparator's pins are read from its note (+ IN −  + OUT −  + SUP −)");
+  await cad.evaluate(() => TubeCAD.addPart.open("TSTOPTP"));
+  await cad.waitForSelector("#addpart-need");
+  check(await cad.evaluate(() => /Igain/.test(document.getElementById("addpart-need").textContent) && document.getElementById("addpart-ok").disabled && document.activeElement.id === "addpart-needval"), "a model that leaves {Igain} to LTspice's symbol asks for its value");
+  await cad.fill("#addpart-needval", "x"); await cad.press("#addpart-needval", "Enter");
+  check(await cad.evaluate(() => /Type a number for Igain/.test(document.getElementById("addpart-msg").textContent)), "a value that is no number is refused");
+  await cad.fill("#addpart-needval", "1m"); await cad.press("#addpart-needval", "Enter"); await pending();
+  check(await cad.evaluate(() => { const s = TubeCAD.addPart.state(); return s.sym === "opto" && /\.param Igain=1m/.test(TubeCAD.addPart.params().text); }), "given it, the model is read: an optocoupler, the value kept in its text");
+  await cad.evaluate(() => TubeCAD.addPart.open("TSTBOX6")); await pending();
+  const bx = await cad.evaluate(() => ({ sym: TubeCAD.addPart.state().sym, pkg: document.getElementById("addpart-pkg").value, rows: document.querySelectorAll(".addpart-pad select").length, first: [...document.querySelectorAll(".addpart-pad select")].map(s => s.value).join("") }));
+  check(bx.sym === "box" && bx.pkg === "DIP-8" && bx.rows === 6 && bx.first === "123456", `a box in a ${bx.pkg}: a pad for each pin of the model, pad 1 up to start with`);
+  await cad.locator(".addpart-pad select").nth(0).selectOption("2");
+  check(await cad.evaluate(() => /Pad 2 is given to two pins/.test((document.getElementById("addpart-padbad") || {}).textContent || "") && document.getElementById("addpart-ok").disabled), "a pad given twice is said, and the part is not placed");
+  for (const [i, v] of [[0, "8"], [1, "7"]]) await cad.locator(".addpart-pad select").nth(i).selectOption(v);
+  check(await cad.evaluate(() => JSON.stringify(TubeCAD.addPart.params().pads) === JSON.stringify(["8", "7", "3", "4", "5", "6"]) && !document.getElementById("addpart-ok").disabled), "the pads chosen go with the part");
+  await cad.keyboard.press("Escape");
+  check(await cad.evaluate(() => document.getElementById("addpart-modal").hidden), "Esc closes it");
+
   await cad.fill("#pal-search", "");
   await cad.unroute(/spice-index\.json/); await cad.unroute(/raw\.githubusercontent\.com/);
   await cad.evaluate(() => { SpiceFind.reset(); TubeCAD.newCircuit(); return TubeCAD.library.clear(); });

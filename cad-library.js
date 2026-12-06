@@ -55,14 +55,18 @@
     /** files: [{ name, text }] of .kicad_sym, .kicad_mod, or a library file of this app. Symbol libraries are
         offered for picking (returned as { offer }), footprints and library files are added at once. */
     function read(files) {
-      const fps = {}, syms = [], notes = []; let whole = null;
+      const fps = {}, syms = [], notes = [], others = new Map(), lost = new Map(); let whole = null;
+      // every symbol of every symbol file first: a KiCad 10 library is a folder of one-symbol files whose parts extend each other
+      files.forEach(f => { if (/\.kicad_sym$/i.test(f.name)) { try { root.KicadImport.rawSymbols(f.text).forEach((v, k) => { if (!others.has(k)) others.set(k, v); }); } catch (e) { /* said below */ } } });
       files.forEach(f => {
         try {
           if (/\.kicad_mod$/i.test(f.name)) { const d = P.footprint(f.text, f.name); fps[d.name] = d; }
-          else if (/\.kicad_sym$/i.test(f.name)) P.symbols(f.text, f.name).forEach(s => syms.push(s));
+          else if (/\.kicad_sym$/i.test(f.name)) P.symbols(f.text, f.name, others).forEach(s => { if (s.missing) lost.set(s.missing, (lost.get(s.missing) || []).concat(s.name)); else syms.push(s); });
           else { const l = P.fromFile(f.text); whole = whole || P.empty(); P.add(whole, l.parts, l.footprints); }
         } catch (e) { notes.push(`${f.name}: ${e.message}`); }
       });
+      // a symbol drawn by a parent that was not given is left out, with the file to add
+      lost.forEach((names, up) => notes.push(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} drawn by ${up} in KiCad (extends): add ${up}.kicad_sym too, or the whole folder`));
       return { fps, syms, whole, notes };
     }
     function addFiles(files, pickAll) {
@@ -105,6 +109,8 @@
       const n = addFiles(g.files);
       if (g.notes.length) { n.notes = n.notes.concat(g.notes); o.setStatus("warn", `Parts library: ${n.notes.join("; ")}`); }
       render();
+      // what was left out is said in the dialog too, over the list (the status bar is under it, easy to miss)
+      if (n.notes.length && $("plib-body")) { const p = document.createElement("p"); p.className = "plib-warn"; p.id = "plib-notes"; p.textContent = `⚠ ${n.notes.join("; ")}.`; $("plib-body").prepend(p); }
       return n;
     }
     // the files of what was dropped: files themselves, and every file of the folders (and their folders)
@@ -268,7 +274,11 @@
         let name = `${p.name} copy`; for (let k = 2; lib.parts.some(x => x.name.toLowerCase() === name.toLowerCase()); k++) name = `${p.name} copy ${k}`;
         q.name = name; P.add(lib, [q], {}); sel = lib.parts.find(x => x.name === name).id; changed(); render();
       };
-      $("plib-del").onclick = () => { P.remove(lib, p.id); sel = null; changed(); render(); };
+      $("plib-del").onclick = () => {
+        // the ones on the sheet hold a copy of everything: they stay as they are, and the status says so
+        const n = on.n; P.remove(lib, p.id); sel = null; changed(); render();
+        o.setStatus("ok", n ? `${p.name} is deleted from the library; the ${n} on the sheet keep${n === 1 ? "s" : ""} ${n === 1 ? "its" : "their"} own copy.` : `${p.name} is deleted from the library.`);
+      };
       $("plib-place").onclick = () => { close(); o.place(paramsOf(p)); };
     }
 

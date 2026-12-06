@@ -311,7 +311,8 @@
   /** Typical junction data for a footprint name ("TO-220-GDS", "SOIC-8"): { ptot, rjc, tjmax, src }, or null */
   function typicalThermal(fp) {
     const n = String(fp || "").toUpperCase().replace(/^LIB:/, "").replace("D²PAK", "D2PAK"), k = THERMAL_PKG.find(([re]) => re.test(n));
-    return k ? { rjc: k[1], ptot: k[2], tjmax: TJMAX, src: "typical for " + k[3] } : null;
+    // the small DIPs share their values: named as the one asked for (a DIP-6 optocoupler's, not "DIP-8")
+    return k ? { rjc: k[1], ptot: k[2], tjmax: TJMAX, src: "typical for " + (k[3] === "DIP-8" ? /^DIP-\d+/.exec(n)[0] : k[3]) } : null;
   }
   // "625 mW", "50W (Tc)", "2.5W (Ta), 150W (Tc)" → [{ w, at: "c" | "a" | "" }]
   function wattsOf(t) {

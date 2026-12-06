@@ -228,3 +228,33 @@ test("the new drawings reach the board: cases and pin orders that exist, pads by
   assert.equal(A.usualCase("LM7805CT", "reg"), "TO-220"); assert.equal(A.usualCase("78L05", "reg"), "TO-92"); assert.equal(A.usualCase("LD1117V33", "reg"), "SOT-223");
   assert.deepEqual([["LM7805", "TO-220"], ["78L05", "TO-92"], ["LM7912", "TO-220"], ["LM317T", "TO-220"], ["LM337T", "TO-220"]].map(([n, k]) => A.usualOrder(n, "reg", k)), ["IGO", "OGI", "GIO", "GOI", "GIO"]);
 });
+
+test("a comparator noted Intusoft's way (+ IN −  + OUT −  + SUP −) takes its pins from the note, and both inputs steer it", () => {
+  const r = is("TST311");
+  assert.equal(r.sym, "comp6"); assert.equal(r.how, "names"); assert.deepEqual(r.map, ["+", "-", "OUT", "E", "V+", "V-"]);
+  const out = (p, n) => wired(r, { "+": 1, "-": 2, "V+": 3, "V-": 5, OUT: 4, E: 0 }, [Vs("a", 1, p), Vs("b", 2, n), Vs("p", 3, 12), Vs("n", 5, -12), Rs("l", 3, 4, 10000)])[4];
+  assert.ok(out(1, 0) > 9 && out(-1, 0) < 1 && out(0, -1) > 9 && out(0, 1) < 1, "high with + above −, low below");
+  // the output's pin taken for the inverting input and its emitter for the output passed the old test of + alone
+  assert.equal(F.behaves(r.m, "comp", ["+", "E", "-", "OUT", "V+", "V-"]), null);
+});
+
+test("a number that finds nothing offers the names close to it: a slip of the keys, an O for a 0", () => {
+  const names = ["TL072", "TL071", "T122", "2N3904", "2N3906", "2N3055", "NE5534", "BC547B"];
+  assert.deepEqual(F.near(names, "TL72"), ["TL072"]);
+  assert.deepEqual(F.near(names, "2N39O4").slice(0, 2), ["2N3904", "2N3906"]);
+  assert.deepEqual(F.near(names, "NE5S34"), ["NE5534"]);
+  assert.deepEqual(F.near(names, "XYZ12345"), []); assert.deepEqual(F.near(names, "ab"), []);
+});
+
+test("a box's pins go on the pads the user gave them (params.pads), else pad 1 up in the model's order", () => {
+  const c = { params: { sym: "box", pinNames: ["1", "2", "99", "50", "38", "14"], map: [] } };
+  assert.deepEqual(L.LIB.spice.pinNumbers(c), { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6" });
+  c.params.pads = ["3", "2", "7", "4", "6", "5"];
+  assert.deepEqual(L.LIB.spice.pinNumbers(c), { 1: "3", 2: "2", 3: "7", 4: "4", 5: "6", 6: "5" });
+});
+
+test("small things the field test found: a ZVN's E-Line pins, a DIP-6's junction named as such", () => {
+  assert.equal(A.usualOrder("ZVN2110A", "mos", "TO-92"), "DGS"); assert.equal(A.usualOrder("2N7000", "mos", "TO-92"), "SGD");
+  assert.equal(globalThis.PartNo.typicalThermal("DIP-6").src, "typical for DIP-6");
+  assert.equal(globalThis.PartNo.typicalThermal("DIP-8").src, "typical for DIP-8");
+});

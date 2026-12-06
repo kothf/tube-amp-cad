@@ -26,10 +26,12 @@
 
   /** Every symbol of a KiCad symbol library as [{ name, desc, pins, units, footprint, read() }]: read()
       gives the library part (the drawing is made only for the ones taken) */
-  function symbols(text, file) {
-    const K = root.KicadImport, src = String(file || "").replace(/^.*[\\/]/, "").replace(/\.kicad_sym$/i, "");
-    return K.readSymbols(text).filter(s => !s.power).map(s => ({
-      name: s.name, desc: s.desc, units: s.units, footprint: s.footprint, keywords: s.keywords,
+  // others: the symbols of the other files read with it (KicadImport.rawSymbols), for a parent that is in another file;
+  // missing: the parent KiCad draws the symbol by, when it is in none of them (the part cannot be drawn without it)
+  function symbols(text, file, others) {
+    const K = root.KicadImport, src = String(file || "").replace(/^.*[\\/]/, "").replace(/\.kicad_sym$/i, "").replace(/\.kicad_symdir$/i, "");
+    return K.readSymbols(text, others).filter(s => !s.power).map(s => ({
+      name: s.name, desc: s.desc, missing: s.missing || "", units: s.units, footprint: s.footprint, keywords: s.keywords,
       read() {
         const units = []; for (let u = 1; u <= s.units; u++) units.push(s.sym(u));
         return { id: "", name: s.name, prefix: /^valve/i.test(src) && /^U$/i.test(s.ref) ? "VL" : prefixOf(s.ref), desc: s.desc || "", keywords: s.keywords || "", datasheet: /^https?:/.test(s.datasheet) ? s.datasheet : "", units,

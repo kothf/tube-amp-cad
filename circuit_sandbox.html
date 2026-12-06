@@ -103,7 +103,8 @@
     .pal-item.tube span { font-family: ui-monospace, Menlo, monospace; }
     .pal-more { width: 100%; background: none; border: 1px dashed var(--line); border-radius: 6px; color: var(--accent); padding: 4px 8px; margin: 6px 0 4px; cursor: pointer; font-size: 12px; }
     .pal-add { border-style: solid; border-color: var(--accent); font-weight: 600; }
-    .addpart { width: min(520px, 96vw); }
+    .addpart { width: min(520px, 96vw); max-height: 94vh; overflow-y: auto; }
+    .addpart-near { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; } .addpart-near .insp-help { margin: 0 4px 0 0; } .addpart-nearbtn { font: 13px ui-monospace, monospace; padding: 3px 9px; }
     .addpart-row { display: flex; gap: 8px; margin: 8px 0; } .addpart-row input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: 14px ui-monospace, monospace; }
     .addpart-found { display: flex; gap: 12px; align-items: center; margin: 6px 0 10px; } .addpart-found img { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
     .addpart-found div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } .addpart-found b { font-size: 15px; }

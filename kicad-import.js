@@ -713,14 +713,21 @@
   }
   /** A symbol library (.kicad_sym): [{ name, ref, value, desc, footprint, filters, keywords, datasheet, units, power, sym(unit) }],
       a derived symbol (extends) with its parent's drawing. sym(unit) is the drawing and pins as a part keeps them. */
-  function readSymbols(text) {
+  /** A symbol library's symbols by name, as read (for readSymbols' others) */
+  function rawSymbols(text) {
     const t = parse(text);
     if (t[0] !== "kicad_symbol_lib") throw new Error("not a KiCad symbol library");
-    const raw = new Map(kids(t, "symbol").map(s => [String(s[1]), s])), out = [];
+    return new Map(kids(t, "symbol").map(s => [String(s[1]), s]));
+  }
+  // others: symbols of the other files read together (KiCad 10 keeps a symbol to a file, a .kicad_symdir folder,
+  // and an NE5532 there extends the LM2904 of its own file); a symbol whose parent is in neither has missing set
+  function readSymbols(text, others) {
+    const raw = rawSymbols(text), out = [];
     raw.forEach((s, name) => {
-      let base = s; for (let k = 0; k < 8 && kid(base, "extends"); k++) { const up = raw.get(String(kid(base, "extends")[1])); if (!up) break; base = up; }
+      let base = s, missing = "";
+      for (let k = 0; k < 8 && kid(base, "extends"); k++) { const up = String(kid(base, "extends")[1]), b = raw.get(up) || (others && others.get(up)); if (!b) { missing = up; break; } base = b; }
       const lib = libSymbol(base), U = 1 / 0.127;
-      out.push({ name, ref: prop(s, "Reference") || lib.ref || "U", value: prop(s, "Value") || name, desc: prop(s, "Description") || prop(s, "ki_description"), footprint: prop(s, "Footprint"),
+      out.push({ name, missing, ref: prop(s, "Reference") || lib.ref || "U", value: prop(s, "Value") || name, desc: prop(s, "Description") || prop(s, "ki_description"), footprint: prop(s, "Footprint"),
         filters: prop(s, "ki_fp_filters"), keywords: prop(s, "ki_keywords"), datasheet: prop(s, "Datasheet"), units: Math.max(lib.count, 1), power: lib.power,
         sym: unit => symData(lib, unit || 1, U) });
     });
@@ -972,5 +979,5 @@
     return board;
   }
 
-  root.KicadImport = { parse, readSch, readPcb, readSymbols, readFootprint, importProject, mapPart, matrix, engValue, findTube, symData, fpData };
+  root.KicadImport = { parse, readSch, readPcb, readSymbols, rawSymbols, readFootprint, importProject, mapPart, matrix, engValue, findTube, symData, fpData };
 })(typeof window !== "undefined" ? window : globalThis);

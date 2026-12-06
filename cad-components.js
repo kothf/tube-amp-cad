@@ -6987,7 +6987,9 @@
         if (sym === "opto") return { A: "1", K: "2", E: "3", C: "4" };
         if (sym === "optob") return { A: "1", K: "2", E: "4", C: "5", B: "6" };
         if (SPICE_SYMS[sym]) return null;
-        return Object.fromEntries((c.params.pinNames || []).map((_, i) => [String(i + 1), String(i + 1)]));
+        // a box: its pins on the pads in the model's order, unless Add part… was told the package's pads (params.pads)
+        const pads = Array.isArray(c.params.pads) ? c.params.pads : [];
+        return Object.fromEntries((c.params.pinNames || []).map((_, i) => [String(i + 1), String(pads[i] || i + 1)]));
       },
       value: c => c.params.name || c.params.sub || "no model",
       fields: [{ key: "model", label: "Model", kind: "spice", wide: true }].concat(SPICE_THERM_FIELDS),
