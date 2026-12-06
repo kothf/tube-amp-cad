@@ -77,6 +77,8 @@
       if (vak === undefined || !p.ks) return base;
       return base + p.ks * Koren.pentodeIs(vgk, vg2k, p) * (1 - Math.tanh(Math.max(vak, 0) / p.vk));
     },
+    // kgg (optional): the grid current's own perveance in place of kg (Ig = 2/kgg · Vg^1.5 …), for a
+    // tube whose grid takes a share unlike a valve's (the Nutube's VFD grid mesh)
     // vg0 (optional): a grid offset in volts added to Vgk in the space-charge terms, the contact
     // potential of a tube run with its grid positive (Korg's Nutube: plate current as if the grid sat
     // ~2.5 V lower); grid conduction still from Vgk itself
@@ -97,7 +99,7 @@
   function gridIJ(vgk, acc, p) {
     const u = (vgk + GRID.vc) / GRID.vs, g = GRID.vs * softplus(u);
     if (!(g > 1e-12)) return [0, 0, 0];
-    const dg = sigmoid(u), k = 2 / p.kg, base = k * Math.pow(g, 1.5), dbase = 1.5 * k * Math.sqrt(g) * dg;
+    const dg = sigmoid(u), k = 2 / (p.kgg || p.kg), base = k * Math.pow(g, 1.5), dbase = 1.5 * k * Math.sqrt(g) * dg;
     // the accelerating voltage, smoothed at 0 (acc²/(acc + 1)) so the square root has a slope there
     const a = acc > 0 ? acc * acc / (acc + 1) : 0, da = acc > 0 ? acc * (acc + 2) / ((acc + 1) * (acc + 1)) : 0;
     const mg = (p.mu || 1) * g, s = Math.sqrt(a / mg), den = 1 + GRID.D * s;
@@ -3087,7 +3089,7 @@
     // the grid current law (gridIJ), on the grid voltage and the accelerating electrode's
     grid: (m, vg, va) => {
       const G = `${g(GRID.vs)}*ln(1+exp(min((${vg}+${g(GRID.vc)})/${g(GRID.vs)},500)))`, a = `pwr(max(${va},0),2)/(max(${va},0)+1)`;
-      return `${g(2 / m.kg)}*pwr(${G},1.5)/(1+${g(GRID.D)}*sqrt(${a}/(${g(m.mu)}*max(${G},1e-30))))`;
+      return `${g(2 / (m.kgg || m.kg))}*pwr(${G},1.5)/(1+${g(GRID.D)}*sqrt(${a}/(${g(m.mu)}*max(${G},1e-30))))`;
     },
     triode: m => ({
       plate: `pwr(max(V(A,K)/${g(m.kp)}*ln(1+exp(${g(m.kp)}*(1/${g(m.mu)}+(V(G,K)${m.vg0 ? "+" + g(m.vg0) : ""})/sqrt(${g(m.kvb)}+V(A,K)*V(A,K))))),0),${g(m.x)})*${g(2 / m.kg)}`,

@@ -387,6 +387,19 @@ function biasFor(kind, p, pt) {
   return (lo + hi) / 2;
 }
 
+// Korg's Fig. 2 test stage: 12 V through 330 kΩ (∥ 10 MΩ), grid at +2.5 V; the sheet gives a gain of 5 (3.7–6.4)
+test("Nutube 6P1 in Korg's test stage gains within the sheet's 3.7–6.4", () => {
+  const p = globalThis.TUBE_DATABASE.find(t => t.commonName === "Nutube 6P1").koren.Triode;
+  const I = (va, vg) => E.Koren.triodeIa(va, vg, p);
+  let lo = 0.01, hi = 12;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; (12 - m) / 330e3 > I(m, 2.5) ? (lo = m) : (hi = m); }
+  const va = (lo + hi) / 2, h = 1e-3, gm = (I(va, 2.5 + h) - I(va, 2.5 - h)) / (2 * h), rp = 2 * h / (I(va + h, 2.5) - I(va - h, 2.5));
+  const rl = 330e3 * 10e6 / (330e3 + 10e6), gain = gm * rp * rl / (rp + rl);
+  assert.ok(gain > 3.7 && gain < 6.4, `gain ${gain.toFixed(2)}`);
+  near(I(va, 2.5) * 1e6, 18.2, 0.2, "Nutube stage current (µA)");
+  near(E.Koren.gridI(2, 12, p) * 1e6, 6, 0.1, "Nutube grid current at +2 V, 12 V (µA)");   // the sheet: 6 µA
+});
+
 test("every amplifier tube has datasheet reference data", () => {
   const missing = globalThis.TUBE_DATABASE.filter(t => t.category !== "rectifier" && !datasheetFor(t.commonName)).map(t => t.commonName);
   assert.deepEqual(missing, []);
@@ -402,7 +415,7 @@ for (const t of globalThis.TUBE_DATABASE.filter(t => t.category !== "rectifier")
       const vg = pt.vg === null ? biasFor(ds.kind, p, pt) : pt.vg;
       if (pt.vg === null) assert.ok(vg < 0 && vg > -pt.va / 2, `${t.commonName}: bias for ${pt.ia} mA is ${vg.toFixed(2)} V`);
       else near(mA(ds.kind, p, pt, vg), pt.ia, (pt.tol && pt.tol.ia) || 0.1, `${t.commonName} Ia (mA)`);
-      if (pt.gm) near((mA(ds.kind, p, pt, vg + 0.02) - mA(ds.kind, p, pt, vg - 0.02)) / 0.04, pt.gm, 0.15, `${t.commonName} gm (mA/V)`);
+      if (pt.gm) near((mA(ds.kind, p, pt, vg + 0.02) - mA(ds.kind, p, pt, vg - 0.02)) / 0.04, pt.gm, (pt.tol && pt.tol.gm) || 0.15, `${t.commonName} gm (mA/V)`);
       if (pt.rp) {
         const h = Math.max(0.5, pt.va * 0.002);
         const rp = (2 * h) / (mA(ds.kind, p, { ...pt, va: pt.va + h }, vg) - mA(ds.kind, p, { ...pt, va: pt.va - h }, vg));
