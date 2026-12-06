@@ -2709,7 +2709,12 @@
     // Ultra-Fit: the dual-row vertical header with kinked pins, tin, black, 172298-11nn (SD-172298-1000 p. 3); 14 A, 600 V
     // (Molex's Ultra-Fit flyer 987651-1008 p. 2). Vertical only: the dual-row right-angle 172316 is obsolete at DigiKey (2026-12)
     ultrafit: { name: "Ultra-Fit", fp: "ULTRAFIT", pitch: 3.5, rows: 2, v: MOLEX_RANGE(4, 16, 2), ra: [], a: 14, volts: 600,
-      pn: n => `17229811${MOLEX_P2(n)}`, series: () => "172298", use: "3.5 mm, compact power between Micro-Fit and Mega-Fit (vertical only)" }
+      pn: n => `17229811${MOLEX_P2(n)}`, series: () => "172298", use: "3.5 mm, compact power between Micro-Fit and Mega-Fit (vertical only)" },
+    // Milli-Grid: shrouded, dual side slots, 0.38 µm gold, black; vertical 87831-nn20 (SD-87831-0001), right-angle 87833-nn20
+    // (SD-87833-0001), 4–50 circuits; 2 A a contact, 125 V (Molex's product summaries). Numbered in pairs across the rows
+    // (zig: 1 and 2 in the first column, as an IDC header)
+    milligrid: { name: "Milli-Grid", fp: "MILLIGRID", pitch: 2, rows: 2, zig: true, v: MOLEX_RANGE(4, 50, 2), ra: MOLEX_RANGE(4, 50, 2), a: 2, volts: 125,
+      pn: (n, ra) => `08783${ra ? "3" : "1"}${MOLEX_P2(n)}20`, series: ra => (ra ? "87833" : "87831"), use: "2 mm, dense signal wiring: control boards, front panels" }
   };
   // a right-angle one only where the family makes it (Ultra-Fit: vertical only)
   const molexRA = p => !!(p && p.mount === "ra" && (MOLEX[p.family] || MOLEX.kk254).ra.length);
@@ -6451,6 +6456,7 @@
       defaults: { family: "kk254", pins: 4, mount: "v" },
       pins: c => {
         const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), cols = n / m.rows;
+        if (m.zig) return Array.from({ length: n }, (_, i) => ({ id: String(i + 1), x: i % 2 ? 30 : -30, y: Math.floor(i / 2) * 20 }));
         return Array.from({ length: n }, (_, i) => (m.rows === 2 && i >= cols ? { id: String(i + 1), x: 30, y: (i - cols) * 20 } : { id: String(i + 1), x: -30, y: i * 20 }));
       },
       value: c => { const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params); return `${m.name} ${m.rows === 2 ? `2×${n / 2}` : `1×${n}`}${molexRA(c.params) ? " RA" : ""}`; },
@@ -6462,7 +6468,7 @@
         const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), ra = molexRA(c.params);
         return `Molex ${m.name} header, ${m.series(ra)} series, part number ${m.pn(n, ra)}: ${m.rows === 2 ? `2 × ${n / 2}` : `1 × ${n}`} pins at ${m.pitch} mm, ${ra ? "right-angle (it lies on the board, its mouth to the front: put it at the board's edge)" : "vertical (the lead plugs in from above)"}. ` +
           `Up to ${m.a} A a pin, ${m.volts} V (Molex's rating with the thickest wire the crimp takes; less with thinner wire or every pin loaded${m.derate ? `: ${molexAmps(m, n)} A a pin with all ${n} loaded, Molex's derating` : ""}). Its lead's housing is the ${m.name} receptacle with crimped terminals. ` +
-          (m.rows === 2 ? `Pins numbered as Molex does, row by row: 1 … ${n / 2} on the left of the symbol, ${n / 2 + 1} … ${n} on the right (the row on the latch's side). ` : "") +
+          (m.zig ? `Pins numbered as Molex does, in pairs across the rows: odd pins (1, 3 … ${n - 1}) on the left of the symbol, even pins (2, 4 … ${n}) on the right. ` : m.rows === 2 ? `Pins numbered as Molex does, row by row: 1 … ${n / 2} on the left of the symbol, ${n / 2 + 1} … ${n} on the right (the row on the latch's side). ` : "") +
           (c.params.family === "picoblade" ? "Its 0.5 mm holes are under Board Design's default 0.6 mm minimum drill: lower the rule to 0.5 mm if your maker drills that small (most do). " : "") +
           (c.params.mount === "ra" && !ra ? `Molex no longer makes a right-angle ${m.name} header (obsolete at DigiKey): this one is vertical. ` : "") +
           `${+c.params.pins !== n ? `${m.name} ${ra ? "right-angle" : "vertical"} headers come with ${m[ra ? "ra" : "v"].join(", ")} pins: this one has ${n}. ` : ""}Nothing of it is simulated.`;
@@ -7101,7 +7107,8 @@
       ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"],
       { sub: "Molex connectors" }, ["molex", null, "Molex KK 254 (2.54 mm)"], ["molex", { family: "minifit" }, "Molex Mini-Fit Jr. (4.2 mm)"], ["molex", { family: "microfit" }, "Molex Micro-Fit 3.0 (3 mm)"],
       ["molex", { family: "kk396" }, "Molex KK 396 (3.96 mm)"], ["molex", { family: "picoblade" }, "Molex PicoBlade (1.25 mm)"], ["molex", { family: "sl" }, "Molex SL (2.54 mm, latched)"],
-      ["molex", { family: "megafit" }, "Molex Mega-Fit (5.7 mm)"], ["molex", { family: "ultrafit" }, "Molex Ultra-Fit (3.5 mm)"]] },
+      ["molex", { family: "megafit" }, "Molex Mega-Fit (5.7 mm)"], ["molex", { family: "ultrafit" }, "Molex Ultra-Fit (3.5 mm)"],
+      ["molex", { family: "milligrid" }, "Molex Milli-Grid (2 mm)"]] },
     { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["diode", { model: "1N4148" }, "Diode, small signal"], ["diode", { model: "Д9Б" }, "Diode, germanium"], ["diode", { model: "MUR860" }, "Diode, ultrafast TO-220"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],

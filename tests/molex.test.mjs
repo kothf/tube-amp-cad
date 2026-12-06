@@ -1,5 +1,5 @@
 /**
- * Molex wire-to-board headers (KK 254, Mini-Fit Jr., Micro-Fit 3.0, KK 396, PicoBlade, SL, Mega-Fit, Ultra-Fit; vertical and
+ * Molex wire-to-board headers (KK 254, Mini-Fit Jr., Micro-Fit 3.0, KK 396, PicoBlade, SL, Mega-Fit, Ultra-Fit, Milli-Grid; vertical and
  * right-angle, every pin count each makes): the part, the order numbers (checked against DigiKey's listings),
  * the footprints against KiCad's Connector_Molex patterns, the design-rule checks on a board, the 3D body,
  * the bill of materials (node --test).
@@ -18,7 +18,7 @@ const comp = (fam, mount, pins) => ({ id: "j", type: "molex", label: "XP1", para
 
 test("Molex: one part per family, pins and mount in the inspector, nothing simulated, XP, the order number for every pin count", () => {
   const out = []; L.LIB.molex.build(comp("kk254", "v", 4), () => 1, null, out); assert.equal(out.length, 0);
-  assert.deepEqual(Object.keys(M), ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl", "megafit", "ultrafit"]);
+  assert.deepEqual(Object.keys(M), ["kk254", "minifit", "microfit", "kk396", "picoblade", "sl", "megafit", "ultrafit", "milligrid"]);
   assert.deepEqual(L.LIB.molex.fields.map(f => f.key), ["family", "pins", "mount"]);
   // the counts Molex makes (DigiKey, 2026-12): KK 254 vertical 2–16, right-angle 2–18 and 20; the dual-row
   // ones even counts 2–24; KK 396 2–18; PicoBlade 2–15; SL 2–25 (right-angle: no 21)
@@ -34,6 +34,9 @@ test("Molex: one part per family, pins and mount in the inspector, nothing simul
   // Ultra-Fit's dual-row right-angle header (172316) is obsolete: vertical only, a right-angle ask falls back with a note
   assert.deepEqual(M.ultrafit.ra, []); assert.equal(L.molexRA({ family: "ultrafit", mount: "ra" }), false);
   assert.equal(L.LIB.molex.partNo(comp("ultrafit", "ra", 6)), "1722981106");
+  assert.equal(pn("milligrid", 14, false), "0878311420"); assert.equal(pn("milligrid", 14, true), "0878331420"); assert.equal(pn("milligrid", 50, true), "0878335020");
+  // the symbol: odd pins on the left, even on the right, pair by pair
+  assert.deepEqual(L.LIB.molex.pins(comp("milligrid", "v", 4)).map(p => [p.id, p.x, p.y]), [["1", -30, 0], ["2", 30, 0], ["3", -30, 20], ["4", 30, 20]]);
   assert.equal(pn("microfit", 4, false), "0430450412"); assert.equal(pn("microfit", 16, true), "0430451600");
   assert.equal(pn("kk396", 3, false), "0026604030"); assert.equal(pn("kk396", 18, true), "0026605180");
   assert.equal(pn("picoblade", 4, false), "0530470410"); assert.equal(pn("picoblade", 15, true), "0530481510");
@@ -42,8 +45,8 @@ test("Molex: one part per family, pins and mount in the inspector, nothing simul
     const c = comp(fam, mount, n), pins = L.LIB.molex.pins(c);
     assert.equal(pins.length, n, `${fam} ${mount} ${n}`);
     assert.deepEqual(pins.map(p => p.id), Array.from({ length: n }, (_, i) => String(i + 1)));
-    // a dual row's second row on the symbol's right, in order down from the top
-    if (m.rows === 2) assert.deepEqual(pins.filter(p => p.x > 0).map(p => +p.id), Array.from({ length: n / 2 }, (_, i) => n / 2 + i + 1));
+    // a dual row's second row on the symbol's right, in order down from the top (Milli-Grid: the even pins)
+    if (m.rows === 2) assert.deepEqual(pins.filter(p => p.x > 0).map(p => +p.id), Array.from({ length: n / 2 }, (_, i) => (m.zig ? 2 * i + 2 : n / 2 + i + 1)));
     assert.equal(L.LIB.molex.partNo(c), m.pn(n, mount === "ra"));
     assert.equal(L.LIB.molex.prefix, "XP");
     assert.ok(L.LIB.molex.info(c).includes(m.pn(n, mount === "ra")) && L.LIB.molex.info(c).includes(`${m.a} A`));
@@ -62,11 +65,15 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
     assert.ok(f, what);
     assert.equal(f.pads.length, n, what);
     assert.equal(f.pads[0].shape, "rect", what + ": pin 1 square");
-    const cols = n / m.rows, row1 = f.pads.slice(0, cols);
+    const cols = n / m.rows, row1 = m.zig ? f.pads.filter((_, i) => i % 2 === 0) : f.pads.slice(0, cols);
     // the columns at the pitch, centred
     for (let i = 1; i < cols; i++) near(Math.abs(row1[i].x - row1[i - 1].x), m.pitch, 1e-6, what + " pitch");
     near(row1[0].x + row1[cols - 1].x, 0, 1e-6, what + " centred");
-    if (m.rows === 2) {
+    if (m.zig) {
+      // Milli-Grid: in pairs across the rows, pin 2k + 2 straight across from pin 2k + 1
+      for (let k = 0; k < n; k += 2) { near(f.pads[k + 1].x, f.pads[k].x, 1e-6, what + " pairs aligned"); near(Math.abs(f.pads[k + 1].y - f.pads[k].y), 2, 1e-6, what + " pair rows"); }
+      for (let k = 2; k < n; k += 2) near(Math.abs(f.pads[k].x - f.pads[k - 2].x), 2, 1e-6, what + " pair pitch");
+    } else if (m.rows === 2) {
       // row by row: pin k + n/2 straight behind pin k
       const row2 = f.pads.slice(cols);
       row2.forEach((p, i) => { near(p.x, row1[i].x, 1e-6, what + " rows aligned"); near(Math.abs(p.y - row1[i].y), ({ minifit: 5.5, megafit: mount === "ra" ? 5.5 : 5.7, ultrafit: 4.6 })[fam] ?? 3, 1e-6, what + " row spacing"); });
@@ -114,8 +121,16 @@ test("footprints: KiCad's Connector_Molex pads, pitch and drills; Molex's number
   assert.deepEqual(holes("ultrafit", "v", 4).map(h => [h.d]), [[1.6]]);
   near(fpOf("ultrafit", "v", 4).zHeight, 11.8, 1e-9, "Ultra-Fit height");
   assert.equal(B.footprint("MOLEX-ULTRAFIT-RA-4"), null);
-  // KiCad's outlines: KK 254 vertical 2.54·n wide, 5.8 mm deep; Mini-Fit vertical 5.4 mm past the end columns
+  // Milli-Grid (SD-87831-0001 p. 2–3, SD-87833-0001 p. 2): Ø 0.9 holes; vertical 6.3 deep about the rows, 6.4 high,
+  // 4.65 wider than the columns; right-angle 6.4 deep from the front tails, 6.3 high, pin 1 in the row behind
   const w = f => f.molex.body[2] - f.molex.body[0];
+  const mgv = fpOf("milligrid", "v", 4), mgr = fpOf("milligrid", "ra", 4);
+  assert.equal(pd("milligrid", "v", 4)[2], 0.9);
+  near(w(mgv), 2 + 4.65, 1e-9, "Milli-Grid 4 ckt C"); near(w(fpOf("milligrid", "ra", 50)), 48 + 4.65, 1e-9, "Milli-Grid RA 50 ckt A");
+  near(mgv.molex.body[3] - mgv.molex.body[1], 6.3, 1e-9, "Milli-Grid V depth"); near(mgv.zHeight, 6.4, 1e-9, "Milli-Grid V height");
+  near(mgr.molex.body[1], 0, 1e-9, "Milli-Grid RA rear at the front tails"); near(mgr.molex.body[3], 6.4, 1e-9, "Milli-Grid RA front"); near(mgr.zHeight, 6.3, 1e-9, "Milli-Grid RA height");
+  assert.ok(mgr.pads[0].y < mgr.pads[1].y, "Milli-Grid RA: pin 1 in the row behind");
+  // KiCad's outlines: KK 254 vertical 2.54·n wide, 5.8 mm deep; Mini-Fit vertical 5.4 mm past the end columns
   near(w(fpOf("kk254", "v", 6)), 6 * 2.54, 1e-9, "KK 254 width"); near(fpOf("kk254", "v", 6).molex.body[3] - fpOf("kk254", "v", 6).molex.body[1], 5.8, 1e-9, "KK 254 depth");
   near(w(fpOf("minifit", "v", 10)), 4 * 4.2 + 5.4, 1e-9, "Mini-Fit width");
   near(fpOf("minifit", "v", 4).zHeight, 12.8, 1e-9, "Mini-Fit vertical height (DigiKey)");

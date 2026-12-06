@@ -246,7 +246,7 @@
     "Molex connector": "Разъём Molex", "Molex connectors": "Разъёмы Molex", "Family": "Серия", "Right-angle (flat on the board, mouth to its edge)": "Угловой (лежит на плате, гнездом к краю)",
     "Molex KK 254 (2.54 mm)": "Molex KK 254 (2,54 мм)", "Molex Mini-Fit Jr. (4.2 mm)": "Molex Mini-Fit Jr. (4,2 мм)", "Molex Micro-Fit 3.0 (3 mm)": "Molex Micro-Fit 3.0 (3 мм)",
     "Molex KK 396 (3.96 mm)": "Molex KK 396 (3,96 мм)", "Molex PicoBlade (1.25 mm)": "Molex PicoBlade (1,25 мм)", "Molex SL (2.54 mm, latched)": "Molex SL (2,54 мм, с защёлкой)",
-    "Molex Mega-Fit (5.7 mm)": "Molex Mega-Fit (5,7 мм)", "Molex Ultra-Fit (3.5 mm)": "Molex Ultra-Fit (3,5 мм)",
+    "Molex Mega-Fit (5.7 mm)": "Molex Mega-Fit (5,7 мм)", "Molex Ultra-Fit (3.5 mm)": "Molex Ultra-Fit (3,5 мм)", "Molex Milli-Grid (2 mm)": "Molex Milli-Grid (2 мм)",
     "Semiconductors": "Полупроводники", "Silicon diode": "Кремниевый диод", "Diode, ultrafast": "Диод быстрый", "Diode, Schottky": "Диод Шоттки",
     "Diode, SiC Schottky": "Диод Шоттки SiC", "Bridge rectifier": "Диодный мост", "Zener diode": "Стабилитрон", "LED": "Светодиод", "red LED": "красный светодиод",
     "Transistors": "Транзисторы", "NPN transistor": "Транзистор NPN", "PNP transistor": "Транзистор PNP", "NPN, high voltage": "NPN высоковольтный",
@@ -4199,7 +4199,7 @@
     [/^XT90-S female, anti-spark$/, "XT90-S гнездо, с защитой от искрения"],
     [/^Amass (XT\S+) power connector, (right-angle, mouth at the bottom|vertical|solder cups upright in the board)(\.?)$/, (m, k, how, dot) => `Силовой разъём Amass ${k}, ${{ "right-angle, mouth at the bottom": "угловой, гнездом вниз", vertical: "вертикальный", "solder cups upright in the board": "чашками под пайку стоя в плату" }[how]}${dot}`],
     // Molex headers: the Family list, the footprint
-    [/^(KK 254|Mini-Fit Jr\.|Micro-Fit 3\.0|KK 396|PicoBlade|SL|Mega-Fit|Ultra-Fit) · ([\d.]+) mm, ([\d.]+) A$/, (m, f, p, a) => `${f} · ${p.replace(".", ",")} мм, ${a.replace(".", ",")} А`],
+    [/^(KK 254|Mini-Fit Jr\.|Micro-Fit 3\.0|KK 396|PicoBlade|SL|Mega-Fit|Ultra-Fit|Milli-Grid) · ([\d.]+) mm, ([\d.]+) A$/, (m, f, p, a) => `${f} · ${p.replace(".", ",")} мм, ${a.replace(".", ",")} А`],
     [/^Molex (.+) header, (\d+) × (\d+), ([\d.]+) mm, (right-angle, mouth at the bottom|vertical) \((\d+)\)(\.?)$/, (m, f, r, c, p, how, pn, dot) => `Вилка Molex ${f}, ${r} × ${c}, ${p.replace(".", ",")} мм, ${how === "vertical" ? "вертикальная" : "угловая, гнездом вниз"} (${pn})${dot}`],
     [/^DIP-(\d+), 2\.54 mm pitch, rows 7\.62 mm apart \(pin 1 square, the notch at the top\)(\.?)$/, "DIP-$1, шаг 2,54 мм, ряды через 7,62 мм (вывод 1 квадратный, ключ сверху)$2"],
     [/^needs ([\d.]+) mm$/, "нужно $1 мм"],
