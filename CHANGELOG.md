@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.353.0] - 2026-12-06
+
 Motors and encoders, from the makers' datasheets.
 
 ### Added
@@ -22,6 +24,19 @@ Motors and encoders, from the makers' datasheets.
 
 ### Fixed
 - The logic source's clock dropped pulses on long runs (from about 0.5 s at 25 kHz): its phase is now counted from whole periods.
+
+## [3.352.0] - 2026-12-06
+
+Shift registers, first batch of the shift-register and driver-IC list.
+
+### Added
+- **Seven shift registers** in Integrated circuits › Logic, each simulated in the logic simulator with its analogue pins: **74HC164** (serial in, parallel out; DSA AND DSB), **74HC165** (parallel in, serial out; PL low loads at once, CP OR CE clocks; reads eight buttons with `shiftIn()`), **74HC166** (parallel in, the load waits for the clock), **74HC299** (universal: hold, shift right, shift left, load from its 3-state I/O pins), **CD4015** (two 4-stage registers), **CD4021** (parallel in, PS high loads at once) and **CD4094** (shift and store: the outputs follow the stages while STROBE is high, 3-state by OE, QS and Q'S to chain). Pins and typical delays from Nexperia's and TI's data sheets; active-low pins have a bubble on the symbol; the inspector says how a sketch drives each.
+- The SPICE export writes each as an XSPICE subcircuit (3-state outputs as switches), and each matches ngspice edge for edge (`tests/digital-ngspice.mjs`); `tests/shiftregs.test.mjs` runs each through its function table.
+- **SOIC-20W** footprint (wide SO-20, 7.5 mm body) with its 3D body; the 74HC299 uses DIP-20 or SOIC-20W.
+
+### Changed
+- A tall register or counter (595, the new shift registers, 4017, 4040, 393) writes its designation over the top left corner, beside the supply pin, instead of across its input leads.
+- The symbol test reads a pin's own side for its lead (a logic IC's left-hand pins far down a tall symbol were taken for vertical leads).
 
 ## [3.351.0] - 2026-12-06
 

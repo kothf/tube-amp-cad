@@ -990,12 +990,13 @@
       out.push(box(-T.tw / 2 + 0.3, ty0, T.tw / 2 - 0.3, ty1, 0, 0.15, C.metal, to, { mat: "tab", main: true }));
       if (die) out.push(box(die[0], die[1], die[3], die[4], die[2], die[5], C.die, to, DIE));
       pads.slice(0, T.pins).forEach(p => out.push(box(p.x - 0.3, yb, p.x + 0.3, p.y + T.ph / 2 - 0.3, 0, 0.15, C.lead, to)));
-    } else if ((m = /^SOIC-(\d+)$/.exec(name))) {
-      const n = +m[1], L = (n / 2 - 1) * 1.27 + 1.1 + 0.6;
+    } else if ((m = /^SOIC-(\d+)(W?)$/.exec(name))) {
+      // (W: the wide body, 7.5 mm, 2.35 mm tall)
+      const n = +m[1], wide = !!m[2], hw = wide ? 3.75 : 1.95, L = (n / 2 - 1) * 1.27 + (wide ? 1.4 : 1.1) + 0.6, H = wide ? 2.35 : 1.6;
       const fl = pads.filter(p => p.x > 0).sort((a, b) => Math.abs(a.y) - Math.abs(b.y))[0];
-      out.push(...moulded([-1.95, -L / 2, 0.15, 1.95, L / 2, 1.6], 2.4, Math.min(L - 0.8, 3), 0.6, Math.min(1.6, L - 1.2), to, null, fl ? [1.2, fl.y - 0.2, 1.95, fl.y + 0.2] : null));
+      out.push(...moulded([-hw, -L / 2, 0.15, hw, L / 2, H], wide ? 3 : 2.4, Math.min(L - 0.8, wide ? 4 : 3), 0.6, Math.min(1.6, L - 1.2), to, null, fl ? [wide ? 1.5 : 1.2, fl.y - 0.2, hw, fl.y + 0.2] : null));
       // gull-wing leads: the foot on the pad, up beside the body to the paddle's height (the frame's own lead meets its finger there)
-      pads.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 1.95), p.y - 0.2, Math.max(p.x, sg * 1.95) - sg * 0.2, p.y + 0.2, 0, 0.15, C.lead, to), box(Math.min(sg * 1.95, sg * 2.15), p.y - 0.2, Math.max(sg * 1.95, sg * 2.15), p.y + 0.2, 0.15, 0.75, C.lead, to)); });
+      pads.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - 0.2, Math.max(p.x, sg * hw) - sg * 0.2, p.y + 0.2, 0, 0.15, C.lead, to), box(Math.min(sg * hw, sg * (hw + 0.2)), p.y - 0.2, Math.max(sg * hw, sg * (hw + 0.2)), p.y + 0.2, 0.15, 0.75, C.lead, to)); });
     } else if ((m = /^HTSSOP-(\d+)/.exec(name))) {
       // a PowerPAD TSSOP: 6.1 mm wide, 1.1 mm tall; the pad up (no "-EP") shows as metal on top
       const n = +m[1], L = n === 44 ? 14 : 11, sig = pads.filter(p => p.name !== "EP");

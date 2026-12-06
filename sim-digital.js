@@ -189,6 +189,112 @@
       post(d.outs[0], q, STRONG, t + dl + (up ? rise : fall));
       post(d.outs[1], toggle(q), STRONG, t + dl + (up ? fall : rise));
     }
+    // the shift registers of the logic ICs (cad-components.js LOGIC_ICS, kind "shreg"), by p.chip; inputs
+    // and outputs in the order SHREG_IO there lists them, every input at its pin's own level (an active-low
+    // pin is read low = on here). Bit 0 of d.c is the first stage (Q0, Q1 of a CD4000 part), each shift
+    // moving the stages one up with the serial input into bit 0 (a 74HC299 shifting left: one down)
+    //   164  DSA DSB CP MR | Q0…Q7               SIPO, DSA AND DSB in, MR low clears
+    //   165  DS CP CE PL D0…D7 | Q7 Q7N          PISO, PL low loads at once, clock = CP OR CE
+    //   166  DS CP CE PE MR D0…D7 | Q7          PISO, PE low loads on the clock, MR low clears
+    //   4021 SER CLK PS PI1…PI8 | Q6 Q7 Q8      PISO, PS high loads at once
+    //   4015 DATA CLK RST | Q1…Q4                SIPO, RST high clears
+    //   4094 DATA CLK STR OE | Q1…Q8 QS QSN      SIPO, latch open while STR high, Q1…Q8 3-state (OE high:
+    //                                            on), QS the last stage, QSN (Q'S) the last stage taken on the falling clock
+    //   299  DSR DSL CP S0 S1 MR OE1 OE2 IO0…IO7 | IO0…IO7 Q0 Q7   universal: S1 S0 = 00 hold, 01 shift
+    //                                            right, 10 shift left, 11 load from the I/O pins (their outputs off)
+    // p.delay: clock to output; p.pdelay: clock to the 4094's parallel outputs, p.sdelay: strobe to them, p.edelay: OE to them,
+    // p.ndelay: the falling clock to Q'S
+    function shreg(d, t, dc) {
+      const p = d.p, ch = String(p.chip), nIn = d.ins.length, I = k => (d.ins[k] ? inp(d, k) : null);
+      const v = new Array(nIn); for (let k = 0; k < nIn; k++) v[k] = I(k);
+      const old = d.old || v, up = k => v[k] === ONE && old[k] === ZERO, dn = k => v[k] === ZERO && old[k] === ONE;
+      const one = k => (v[k] === ONE ? 1 : 0), word = (k0, n) => { let w = 0; for (let i = 0; i < n; i++) if (v[k0 + i] === ONE) w |= 1 << i; return w; };
+      const dl = dc ? 0 : p.delay !== undefined ? p.delay : D;
+      if (dc || d.c === undefined) { d.c = 0; d.lat = 0; d.qsn = 0; d.ob = []; }
+      let pdl = dl;   // the delay of this change on the parallel outputs
+      // the clock: rising edges of CP OR CE (the 165 and 166 gate their clock with CE that way)
+      const orClk = (a, b) => (v[a] === ONE || v[b] === ONE ? ONE : v[a] === ZERO && v[b] === ZERO ? ZERO : UNK);
+      switch (ch) {
+        case "164":
+          if (v[3] === ZERO) d.c = 0;
+          else if (up(2)) d.c = ((d.c << 1) | (one(0) & one(1))) & 255;
+          break;
+        case "165": {
+          const ck = orClk(1, 2);
+          if (v[3] === ZERO) d.c = word(4, 8);
+          else if (ck === ONE && d.ock === ZERO) d.c = ((d.c << 1) | one(0)) & 255;
+          d.ock = ck;
+          break;
+        }
+        case "166": {
+          const ck = orClk(1, 2);
+          if (v[4] === ZERO) d.c = 0;
+          else if (ck === ONE && d.ock === ZERO) d.c = v[3] === ZERO ? word(5, 8) : ((d.c << 1) | one(0)) & 255;
+          d.ock = ck;
+          break;
+        }
+        case "4021":
+          if (v[2] === ONE) d.c = word(3, 8);
+          else if (up(1)) d.c = ((d.c << 1) | one(0)) & 255;
+          break;
+        case "4015":
+          if (v[2] === ONE) d.c = 0;
+          else if (up(1)) d.c = ((d.c << 1) | one(0)) & 15;
+          break;
+        case "4094": {
+          // the stages show a clock edge's shift only after the clock's delay (d.cAt); the latch takes what
+          // they show, so a strobe falling before then keeps the old byte (as XSPICE's d_dlatch behind d_dff)
+          const seen = () => (t >= d.cAt - eps(t) ? d.c : d.cPrev), pd = p.pdelay !== undefined ? p.pdelay : dl, sd = p.sdelay !== undefined ? p.sdelay : dl;
+          if (d.cAt === undefined) { d.cAt = 0; d.cPrev = 0; }
+          if (dn(1)) { const b = (seen() >> 7) & 1; if (b !== d.qsn) { d.qsn = b; post(d.outs[9], b, STRONG, t + (p.ndelay !== undefined ? p.ndelay : dl)); } }
+          if (up(1)) { d.cPrev = seen(); d.c = ((d.c << 1) | one(0)) & 255; d.cAt = t + dl; }
+          if (v[2] === ONE) {
+            if (up(2)) { d.lat = d.c; pdl = t < d.cAt ? Math.max(sd, d.cAt - t + pd - dl) : sd; }
+            else if (up(1)) { d.lat = d.c; pdl = pd; }
+          } else if (dn(2) && d.lat !== seen()) { d.lat = seen(); pdl = 0; }
+          if (dc) pdl = 0;
+          break;
+        }
+        case "299": {
+          const s0 = v[3], s1 = v[4];
+          if (v[5] === ZERO) d.c = 0;
+          else if (up(2)) {
+            if (s0 === ONE && s1 === ZERO) d.c = ((d.c << 1) | one(0)) & 255;
+            else if (s0 === ZERO && s1 === ONE) d.c = (d.c >> 1) | (one(1) << 7);
+            else if (s0 === ONE && s1 === ONE) d.c = word(8, 8);
+          }
+          break;
+        }
+      }
+      // the outputs: [level, strength, delay] each, posted when they change
+      const sg3 = en => (en === true ? STRONG : en === false ? HIZ : UNDET), bit = (w, i) => (w >> i) & 1;
+      const o = [];
+      switch (ch) {
+        case "164": for (let i = 0; i < 8; i++) o.push([bit(d.c, i), STRONG]); break;
+        case "165": o.push([bit(d.c, 7), STRONG], [1 - bit(d.c, 7), STRONG]); break;
+        case "166": o.push([bit(d.c, 7), STRONG]); break;
+        case "4021": o.push([bit(d.c, 5), STRONG], [bit(d.c, 6), STRONG], [bit(d.c, 7), STRONG]); break;
+        case "4015": for (let i = 0; i < 4; i++) o.push([bit(d.c, i), STRONG]); break;
+        case "4094": { const en = sg3(v[3] === ONE ? true : v[3] === ZERO ? false : null); for (let i = 0; i < 8; i++) o.push([bit(d.lat, i), en]); o.push([bit(d.c, 7), STRONG]); break; }
+        case "299": {
+          const off = v[6] === ONE || v[7] === ONE || (v[3] === ONE && v[4] === ONE), on = v[6] === ZERO && v[7] === ZERO && !(v[3] === ONE && v[4] === ONE);
+          const en = sg3(on ? true : off ? false : null);
+          for (let i = 0; i < 8; i++) o.push([bit(d.c, i), en]);
+          o.push([bit(d.c, 0), STRONG], [bit(d.c, 7), STRONG]);
+          break;
+        }
+      }
+      o.forEach(([b, sg], k) => {
+        const was = d.ob[k];
+        if (!dc && was && was[0] === b && was[1] === sg) return;
+        // an enable changing alone: the enable's delay
+        const own = ch === "4094" && k < 8 ? (was && was[0] === b ? (p.edelay !== undefined ? p.edelay : dl) : pdl) : dl;
+        d.ob[k] = [b, sg];
+        post(d.outs[k], b, sg, t + (dc ? 0 : own));
+      });
+      if (dc && ch === "4094") post(d.outs[9], 0, STRONG, t);
+      d.old = v;
+    }
     function evalDev(d, t, dc) {
       const p = d.p;
       if (GATES.has(d.type)) return gate(d, t, dc);
@@ -250,6 +356,7 @@
           if (stRise || sg !== d.sg) outQ(false);
           d.osh = sh; d.ostc = stc; return;
         }
+        case "shreg": return shreg(d, t, dc);
         case "johnson": {
           // a CD4017: counts on the clock's rising edge with clock-enable low (or enable falling
           // with the clock high); one of ten outputs high, carry high for counts 0 to 4
