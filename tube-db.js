@@ -2893,7 +2893,7 @@ var TUBE_DATABASE = [
       { pin: 7, sym: "A1", role: "Plate 1", isPlate: true }
     ]
   },
-  // ---- 3.344.0: Korg Nutube, from Korg's own sheet ------------------------------------------------
+  // ---- 3.345.0: Korg Nutube, from Korg's own sheet ------------------------------------------------
   {
     nameGost: "Nutube 6P1", nameWestern: "Nutube 6P1 (Korg / Noritake VFD twin triode)", commonName: "Nutube 6P1",
     type: "Twin Triode (VFD structure, filament cathode)", category: "small_signal", origin: "Western", socket: "Nutube in-line 17 (2.0 mm, soldered)", pinCount: 17,

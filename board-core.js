@@ -481,6 +481,27 @@
     return fp(`FASTON-${size}`, `Quick-connect tab ${size} mm (Keystone ${big ? "1287" : "1285"}), board mount`, [pad(1, 0, 0, big ? 2.8 : 2.4, big ? 1.35 : 1.2, "rect", "1")],
       [{ t: "rect", x: -w / 2 - 0.8, y: -2, w: w + 1.6, h: 4 }, { t: "line", x1: -w / 2, y1: 0, x2: -2.2, y2: 0 }, { t: "line", x1: 2.2, y1: 0, x2: w / 2, y2: 0 }]);
   }
+  // a silkscreen outline's lines broken where they would cross a pad (a square pad counts as its circumcircle,
+  // an oval one as the circle round its long side), 0.35 mm clear of the copper
+  function breakAtPads(silk, pads) {
+    const lines = [];
+    silk.forEach(q => {
+      const segs = q.t === "rect" ? [[q.x, q.y, q.x + q.w, q.y], [q.x + q.w, q.y, q.x + q.w, q.y + q.h], [q.x + q.w, q.y + q.h, q.x, q.y + q.h], [q.x, q.y + q.h, q.x, q.y]] : [[q.x1, q.y1, q.x2, q.y2]];
+      segs.forEach(([x1, y1, x2, y2]) => {
+        const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy, cut = [];
+        pads.forEach(pd => {
+          // a square pad counts as its circumcircle
+          const r = (pd.shape === "rect" ? Math.hypot(pd.w, pd.h || pd.w) / 2 : Math.max(pd.w, pd.h || pd.w) / 2) + 0.35, fx = x1 - pd.x, fy = y1 - pd.y, b = fx * dx + fy * dy, c = fx * fx + fy * fy - r * r, disc = b * b - L2 * c;
+          if (disc > 0) cut.push([(-b - Math.sqrt(disc)) / L2, (-b + Math.sqrt(disc)) / L2]);
+        });
+        cut.sort((a, b) => a[0] - b[0]);
+        let t0 = 0;
+        cut.forEach(([a, b]) => { if (a > t0 + 0.02) lines.push({ t: "line", x1: +(x1 + dx * t0).toFixed(3), y1: +(y1 + dy * t0).toFixed(3), x2: +(x1 + dx * Math.min(a, 1)).toFixed(3), y2: +(y1 + dy * Math.min(a, 1)).toFixed(3) }); t0 = Math.max(t0, b); });
+        if (t0 < 0.98) lines.push({ t: "line", x1: +(x1 + dx * t0).toFixed(3), y1: +(y1 + dy * t0).toFixed(3), x2, y2 });
+      });
+    });
+    return lines;
+  }
   // Amass XT power connectors (Amass spec sheets and KiCad's Connector_AMASS), seen from above.
   // Right-angle ones (PW) lie with their mouth to the front, at the bottom (+y), over the board's
   // edge; the vertical ones (UPB, and the XT60's solder cups pushed into the board) stand with
@@ -520,28 +541,84 @@
     (X.mp || []).forEach(([x, y], k) => pads.push(pad(3 + k, x, y, X.mpD, X.mpDrill, "circle", "MP")));
     // the outline's lines broken where they would cross a pad (the rear of a right-angle housing runs
     // between its pins, its sides past the mounting tabs)
-    const lines = [];
-    silk.forEach(q => {
-      const segs = q.t === "rect" ? [[q.x, q.y, q.x + q.w, q.y], [q.x + q.w, q.y, q.x + q.w, q.y + q.h], [q.x + q.w, q.y + q.h, q.x, q.y + q.h], [q.x, q.y + q.h, q.x, q.y]] : [[q.x1, q.y1, q.x2, q.y2]];
-      segs.forEach(([x1, y1, x2, y2]) => {
-        const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy, cut = [];
-        pads.forEach(pd => {
-          // a square pad counts as its circumcircle
-          const r = (pd.shape === "rect" ? pd.w * Math.SQRT1_2 : pd.w / 2) + 0.35, fx = x1 - pd.x, fy = y1 - pd.y, b = fx * dx + fy * dy, c = fx * fx + fy * fy - r * r, disc = b * b - L2 * c;
-          if (disc > 0) cut.push([(-b - Math.sqrt(disc)) / L2, (-b + Math.sqrt(disc)) / L2]);
-        });
-        cut.sort((a, b) => a[0] - b[0]);
-        let t0 = 0;
-        cut.forEach(([a, b]) => { if (a > t0 + 0.02) lines.push({ t: "line", x1: +(x1 + dx * t0).toFixed(3), y1: +(y1 + dy * t0).toFixed(3), x2: +(x1 + dx * Math.min(a, 1)).toFixed(3), y2: +(y1 + dy * Math.min(a, 1)).toFixed(3) }); t0 = Math.max(t0, b); });
-        if (t0 < 0.98) lines.push({ t: "line", x1: +(x1 + dx * t0).toFixed(3), y1: +(y1 + dy * t0).toFixed(3), x2, y2 });
-      });
-    });
+    const lines = breakAtPads(silk, pads);
     silk.length = 0; silk.push(...lines);
     const kind = X.up ? (model.startsWith("XT60-") ? "solder cups upright in the board" : "vertical") : "right-angle, mouth at the bottom";
     const f = fp(`AMASS-${model}`, `Amass ${model} power connector, ${kind}`, pads, silk);
     f.xt = { model, h: X.h, up: !!X.up, body: X.body, ch: X.ch || 0, male: /-M$/.test(model), mate: XT_MATE[model.slice(0, 4)] }; f.zHeight = X.h;
     // the mouth may sit flush with the board's edge: no courtyard margin beyond it
     if (!X.up) f.box[3] = Math.max(...X.body.map(b => b[3]));
+    return f;
+  }
+  // Molex wire-to-board headers (the part's family, pin count and mount: cad-components.js MOLEX), seen
+  // from above. The pads, the housing's outline and the pegs as KiCad's Connector_Molex footprints have
+  // them (made from Molex's drawings), the heights from DigiKey's figures for each series; two have no
+  // KiCad footprint, the KK 254 and SL right-angle ones (7478, 70553): their pins as the vertical one's,
+  // their housing from DigiKey's height and the depth of the series' other right-angle housings (marked
+  // own: true). Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
+  // row at +y (Molex numbers row by row: 1 … n/2, then n/2 + 1 … n).
+  //   pad [w, h] and dr (drill), body [x1, y1, x2, y2] past the first and last pin (x2 counted from the
+  //   last column), latch [width (0: the pins' span), y, depth]: the latch's ramp, centred, h the housing's height, wall:
+  //   1 (the KK's friction-lock wall on one side) or 4 (a shroud), pinTop (vertical: the pins' tips),
+  //   pegs: the locating pegs' unplated holes, rot: the housing lies at −y in KiCad's frame (turned
+  //   half round here, so every right-angle one opens to the front, +y, as the XT ones do)
+  const MOLEX_FP = {
+    KK254: { p: 2.54, black: false,
+      V: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -2.92, 1.27, 2.88], h: 11.7, base: 3.18, pinTop: 10.67, wall: 1, title: "KK 254 vertical (6410)" },
+      RA: { pad: [1.74, 2.19], dr: 1.19, body: [-1.27, -6.35, 1.27, 1.6], h: 6.5, wall: 1, rot: true, own: true, title: "KK 254 right-angle (7478)" } },
+    MINIFIT: { p: 4.2, rp: 5.5, black: false,
+      V: { pad: [2.7, 3.3], dr: 1.4, body: [-2.7, -2.25, 2.7, 7.35], latch: [3.4, 7.35, 1.4], h: 12.8, base: 2, pinTop: 10.5, wall: 4, title: "Mini-Fit Jr. vertical (5566)" },
+      RA: { pad: [2.7, 3.7], dr: 1.8, body: [-2.7, -13.9, 2.7, -1.1], h: 9.6, wall: 4, rot: true, pegs: "mfj", title: "Mini-Fit Jr. right-angle (5569)" } },
+    MICROFIT: { p: 3, rp: 3, black: true,
+      V: { pad: [1.5, 1.5], dr: 1.02, body: [-3.575, -1.97, 3.575, 4.9], latch: [1.4, 4.9, 1.4], h: 9.91, base: 2, pinTop: 8, wall: 4, pegs: "mf3v", title: "Micro-Fit 3.0 vertical (43045)" },
+      RA: { pad: [1.5, 1.5], dr: 1.02, body: [-3.575, -8.92, 3.575, 0.99], h: 7.37, wall: 4, rot: true, pegs: "mf3r", title: "Micro-Fit 3.0 right-angle (43045)" } },
+    KK396: { p: 3.96, black: false,
+      V: { pad: [3.16, 4.1], dr: 1.7, body: [-1.91, -5.11, 1.91, 3.895], h: 11.33, base: 3.2, pinTop: 10.3, wall: 1, title: "KK 396 vertical (41791)" },
+      RA: { pad: [3.16, 4.1], dr: 1.7, body: [-1.905, -8.71, 1.905, 2.4], h: 10, wall: 1, rot: true, title: "KK 396 right-angle (41792)" } },
+    PICOBLADE: { p: 1.25, black: false,
+      V: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -2.05, 1.5, 1.15], h: 4.2, base: 0.8, pinTop: 3.6, wall: 4, title: "PicoBlade vertical (53047)" },
+      RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -0.75, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
+    SL: { p: 2.54, black: true,
+      V: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -2.55, 2.5, 2.55], latch: [0, 2.55, 1.5], h: 11.8, base: 2, pinTop: 10.5, wall: 4, title: "SL vertical (70543)" },
+      RA: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -7.4, 2.5, 1.6], h: 5.45, wall: 4, rot: true, own: true, title: "SL right-angle (70553)" } }
+  };
+  // the pegs' holes by column count (KiCad's footprints): Mini-Fit Jr. right-angle Ø 3 mm, one under the middle
+  // of a 1- or 2-column housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the
+  // middle up to 3 columns, else 2.16 mm in from the first and last; Micro-Fit vertical Ø 1.02 mm, 3 mm outside
+  const molexPegs = (kind, cols, p) => {
+    const xl = (cols - 1) * p;
+    if (kind === "mfj") return (cols <= 2 ? [xl / 2] : [0, xl]).map(x => ({ x, y: -7.3, d: 3 }));
+    if (kind === "mf3r") return (cols <= 3 ? [xl / 2] : [2.16, xl - 2.14]).map(x => ({ x, y: -4.32, d: 3 }));
+    if (kind === "mf3v") return [-3, xl + 3].map(x => ({ x, y: 3.94, d: 1.02 }));
+    return [];
+  };
+  function molexFp(fam, mount, n) {
+    const F = MOLEX_FP[fam], S = F[mount], L = root.CadLib, M = L && L.MOLEX && Object.values(L.MOLEX).find(m => m.fp === fam);
+    if (!F || !S || !M || !(M[mount === "RA" ? "ra" : "v"] || []).includes(n)) return null;
+    const rows = M.rows, cols = n / rows, xl = (cols - 1) * F.p, k = S.rot ? -1 : 1, dx = S.rot ? xl / 2 : -xl / 2;
+    // KiCad's frame to ours: turned half round where the housing lies at −y, the columns centred on x = 0
+    const T = (x, y) => [+(k * x + dx).toFixed(3), +(k * y).toFixed(3)];
+    const box = (x1, y1, x2, y2) => { const [a, b] = T(x1, y1), [c, d] = T(x2, y2); return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]; };
+    const pads = [], ring = Math.min(...S.pad) - S.dr < 0.6;
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * (F.rp || 0));
+      pads.push({ ...pad(i + 1, x, y, S.pad[0], S.dr, i ? "circle" : "rect", String(i + 1)), h: S.pad[1], ...(ring ? { pitchRing: true } : {}) });
+    }
+    const body = box(S.body[0], S.body[1], xl + S.body[2], S.body[3]);
+    const lw = S.latch && (S.latch[0] || xl), latch = S.latch ? box(xl / 2 - lw / 2, S.latch[1], xl / 2 + lw / 2, S.latch[1] + S.latch[2]) : null;
+    const holes = S.pegs ? molexPegs(S.pegs, cols, F.p).map(h => { const [x, y] = T(h.x, h.y); return { x, y, d: h.d }; }) : [];
+    const silk = [{ t: "rect", x: body[0], y: body[1], w: body[2] - body[0], h: body[3] - body[1] }];
+    if (latch) silk.push({ t: "line", x1: latch[0], y1: latch[1], x2: latch[0], y2: latch[3] }, { t: "line", x1: latch[0], y1: latch[3], x2: latch[2], y2: latch[3] }, { t: "line", x1: latch[2], y1: latch[3], x2: latch[2], y2: latch[1] });
+    // pin 1: an arrow pointing at it from outside the housing's end
+    const p1 = pads[0], ex = p1.x < 0 ? body[0] - 0.4 : body[2] + 0.4, sx = p1.x < 0 ? -1 : 1;
+    const lines = breakAtPads(silk, pads);
+    lines.push({ t: "line", x1: ex + sx * 0.8, y1: p1.y - 0.5, x2: ex, y2: p1.y }, { t: "line", x1: ex, y1: p1.y, x2: ex + sx * 0.8, y2: p1.y + 0.5 });
+    const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
+    const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.zHeight = S.h;
+    // a right-angle one's mouth may sit flush with the board's edge: no courtyard margin beyond it
+    if (mount === "RA") f.box[3] = body[3];
     return f;
   }
   // fuse holders: clips for 5 × 20 mm (Littelfuse 519, pins 5 mm apart, clips 20.6 mm) and 6.3 × 32 mm
@@ -1022,6 +1099,7 @@
     if ((m = /^HEADER-1x(\d+)$/.exec(name)) && +m[1] >= 1 && +m[1] <= 20) return header(+m[1]);
     if ((m = /^FASTON-(6\.3|4\.8)$/.exec(name))) return faston(m[1]);
     if ((m = /^AMASS-(.+)$/.exec(name)) && XT_FP[m[1]]) return xtFp(m[1]);
+    if ((m = /^MOLEX-([A-Z0-9]+)-(V|RA)-(\d+)$/.exec(name))) { const f = molexFp(m[1], m[2], +m[3]); if (f) return f; }
     if ((m = /^FUSE-(5X20|6\.3X32|TR5)$/.exec(name))) return fuseFp(m[1]);
     if ((m = /^(MOV|NTC)-D([\d.]+)-P([\d.]+)$/.exec(name))) {
       const L = root.CadLib, t = m[1] === "MOV" ? L.MOVS : L.NTCS, part = Object.values(t).find(x => String(x.d) === m[2] && String(x.p) === m[3]);
@@ -1409,6 +1487,8 @@
       case "header": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "faston": return [`FASTON-${p.size === "4.8" ? "4.8" : "6.3"}`, `FASTON-${p.size === "4.8" ? "6.3" : "4.8"}`, "WIRE-1"];
       // XT power connectors: the board-mount ones on their own pattern, the cable ones wired
+      // Molex headers: the family's pattern for its pin count and mount, or wire pads
+      case "molex": { const n = L.molexPins ? L.molexPins(p) : wires; return [`MOLEX-${(L.MOLEX[p.family] || L.MOLEX.kk254).fp}-${p.mount === "ra" ? "RA" : "V"}-${n}`, `WIRE-${n}`]; }
       case "xt": { const k = L.XTS && L.XTS[p.model] ? p.model : "XT60PW-M"; return XT_FP[k] ? [`AMASS-${k}`, "WIRE-2"] : ["WIRE-2"]; }
       // a fuse in board clips (or a panel holder on the chassis, wired)
       case "fuse": {

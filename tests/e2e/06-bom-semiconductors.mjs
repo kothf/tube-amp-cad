@@ -224,7 +224,7 @@ import { readFile } from "node:fs/promises";
     });
     const src = (pal.Sources || []).join(" | "), gc = (pal["Ground & connectors"] || []).join(" | ");
     check(src === "DC supplies: DC supply | DC supplies: Power rail | DC supplies: Current source | DC supplies: Battery 9 V (PP3) | DC supplies: Battery 12 V (8 × AA) | DC supplies: Li-ion cell 18650 | AC sources: Signal generator | AC sources: AC mains | Logic: Clock or bit pattern | Instruments and records: Guitar pickup, single coil | Instruments and records: Guitar pickup, humbucker | Instruments and records: Phono cartridge, moving magnet | Instruments and records: Phono cartridge, moving coil | Controlled sources: Voltage-controlled voltage (E) | Controlled sources: Voltage-controlled current (G)"
-      && gc === "Ground | Net label | Sheet connector | Hierarchical sheet | Sheet port (hierarchy) | Connectors: Jack, 6.35 mm switched | Connectors: RCA socket | Connectors: XLR female (input) | Connectors: XLR male (output) | Connectors: speakON NL4 | Connectors: Binding posts (speaker) | Connectors: Banana sockets 4 mm | Connectors: DC socket 2.1 mm (pedal) | Connectors: IEC mains inlet | Connectors: Terminal block | Connectors: Pin header | Connectors: Faston tab | Power connectors (XT): XT30 male, PCB | Power connectors (XT): XT30 female, PCB | Power connectors (XT): XT60 male, PCB | Power connectors (XT): XT60 female, PCB | Power connectors (XT): XT90 male, PCB | Power connectors (XT): XT90 female, PCB | Power connectors (XT): XT90-S female, anti-spark", `palette: Sources split into DC supplies and AC sources (${src}); Ground & connectors apart (${gc})`);
+      && gc === "Ground | Net label | Sheet connector | Hierarchical sheet | Sheet port (hierarchy) | Connectors: Jack, 6.35 mm switched | Connectors: RCA socket | Connectors: XLR female (input) | Connectors: XLR male (output) | Connectors: speakON NL4 | Connectors: Binding posts (speaker) | Connectors: Banana sockets 4 mm | Connectors: DC socket 2.1 mm (pedal) | Connectors: IEC mains inlet | Connectors: Terminal block | Connectors: Pin header | Connectors: Faston tab | Power connectors (XT): XT30 male, PCB | Power connectors (XT): XT30 female, PCB | Power connectors (XT): XT60 male, PCB | Power connectors (XT): XT60 female, PCB | Power connectors (XT): XT90 male, PCB | Power connectors (XT): XT90 female, PCB | Power connectors (XT): XT90-S female, anti-spark | Molex connectors: Molex KK 254 (2.54 mm) | Molex connectors: Molex Mini-Fit Jr. (4.2 mm) | Molex connectors: Molex Micro-Fit 3.0 (3 mm) | Molex connectors: Molex KK 396 (3.96 mm) | Molex connectors: Molex PicoBlade (1.25 mm) | Molex connectors: Molex SL (2.54 mm, latched)", `palette: Sources split into DC supplies and AC sources (${src}); Ground & connectors apart (${gc})`);
     // every germanium transistor has a row, under its own heading at the bottom of Semiconductors
     {
       const semi = pal.Semiconductors || [], ge = semi.filter(t => t.startsWith("Germanium transistors: "));
@@ -434,6 +434,27 @@ import { readFile } from "node:fs/promises";
     check(/XP1 XT60PW-M30\.G\.Y 35 A, 500 V DC/.test(got.bom) && /XS1 XT90S-F\.G\.Y 45 A/.test(got.bom), `XT: BOM order codes and ratings (${got.bom})`);
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
+  {
+    // Molex headers: a Mini-Fit Jr. with its Pins set to 8 and a right-angle KK 254; the Pins list follows the family
+    // and the mount, the Molex number shows as the part number and goes to the BOM with the rating
+    const got = await cad.evaluate(async () => {
+      const C = TubeCAD, S = C.state; S.comps = []; S.wires = []; S.sel.comps.clear(); S.sel.wires.clear();
+      const a = C.makeComp("molex", { family: "minifit", pins: 8 }, 300, 300, 0); S.comps.push(a);
+      const b = C.makeComp("molex", { family: "kk254", pins: 3, mount: "ra" }, 500, 300, 0); S.comps.push(b);
+      S.sel.comps.add(a.id); C.commit(); C.updateInspector && C.updateInspector();
+      await new Promise(r => setTimeout(r, 200));
+      const sels = [...document.querySelectorAll("#inspector select")];
+      const fam = sels.find(el => [...el.options].some(o => o.value === "picoblade")), pins = sels.find(el => [...el.options].some(o => o.value === "24"));
+      const pn = [...document.querySelectorAll("#inspector input[type=text]")].find(el => el.placeholder === "0039281083");
+      return { labels: S.comps.map(c => c.label).join(" "), fam: fam ? fam.options.length : 0, counts: pins ? [...pins.options].map(o => o.value).join(",") : "", pn: !!pn,
+        bom: C.bomData().rows.map(r => `${r.refs} ${r.partno} ${r.rating}`).join(" | ") };
+    });
+    check(got.labels === "XP1 XP2", `Molex: designators XP (${got.labels})`);
+    check(got.fam === 6 && got.counts === "2,4,6,8,10,12,14,16,18,20,22,24" && got.pn, `Molex: six families, the Mini-Fit's pin counts (${got.counts}), its number in Part number (${got.pn})`);
+    check(/XP1 0039281083 9 A, 600 V/.test(got.bom) && /XP2 0022053031 4 A, 250 V/.test(got.bom), `Molex: BOM numbers and ratings (${got.bom})`);
+    await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
+  }
+
   {
     // a mains input: IEC inlet, T1A fuse, varistor, inrush limiter, KBU8K bridge into a 350 V reservoir and
     // a 1 kΩ load. The fuse runs above 75 % of its rating and the capacitor above 80 % (Checks); the NTC
