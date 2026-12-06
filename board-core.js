@@ -1100,6 +1100,13 @@
     return smdFp(`SOIC-${n}`, `SOIC-${n}, 1.27 mm pitch, 3.9 mm body (pin 1 at the top left)`, pads,
       [{ t: "line", x1: -1.95, y1: -L / 2 - 0.3, x2: 1.95, y2: -L / 2 - 0.3 }, { t: "line", x1: -1.95, y1: L / 2 + 0.3, x2: 1.95, y2: L / 2 + 0.3 }, { t: "line", x1: -3.6, y1: y0 - 0.6, x2: -3.6, y2: y0 + 0.6 }]);
   }
+  // wide SOIC (SO20, Nexperia SOT163-1: 7.5 mm body, leads over 10.3 mm, 1.27 mm pitch): IPC-style 2.0 × 0.6 mm pads on rows 9.3 mm apart
+  function soicw(n) {
+    const h = n / 2, y0 = -(h - 1) / 2 * 1.27, L = (h - 1) * 1.27 + 1.4;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -4.65, y0 + i * 1.27, 2.0, 0.6) : smdPad(i + 1, 4.65, y0 + (n - 1 - i) * 1.27, 2.0, 0.6)));
+    return smdFp(`SOIC-${n}W`, `SOIC-${n} wide, 1.27 mm pitch, 7.5 mm body (pin 1 at the top left)`, pads,
+      [{ t: "line", x1: -3.75, y1: -L / 2 - 0.3, x2: 3.75, y2: -L / 2 - 0.3 }, { t: "line", x1: -3.75, y1: L / 2 + 0.3, x2: 3.75, y2: L / 2 + 0.3 }, { t: "line", x1: -5.9, y1: y0 - 0.6, x2: -5.9, y2: y0 + 0.6 }]);
+  }
   // PowerPAD HTSSOP (TI DAD/DAP-32, 0.65 mm pitch; DDV-44, 0.635 mm), 6.1 mm body, the pins numbered as a SOIC's;
   // TI's land pattern: 1.5 × 0.45 mm pads on rows 6 mm apart. "-EP": the thermal pad down (DAP), soldered to a
   // 3.04 × 3.74 mm land (pin n + 1, ground); without it the pad is up, for a heatsink on top (DAD, DDV)
@@ -1214,6 +1221,7 @@
     if ((m = /^SOT-23-([A-Z]{3})$/.exec(name))) return sot23(m[1]);
     if ((m = /^(SOT-89|SOT-223|DPAK|D2PAK)-([A-Z]{3})$/.exec(name))) return tabbed(m[1], m[2]);
     if ((m = /^SOIC-(\d+)$/.exec(name)) && [8, 14, 16].includes(+m[1])) return soic(+m[1]);
+    if (name === "SOIC-20W") return soicw(20);
     if ((m = /^HTSSOP-(32|44)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
     if (name === "TRIM-TC33") return trimTc33();
     if ((m = /^WIRE-(\d+)$/.exec(name))) return wirePads(pinNames && pinNames.length === +m[1] ? pinNames : Array.from({ length: +m[1] }, (_, i) => String(i + 1)));
@@ -1448,7 +1456,7 @@
       case "chipamp": return p.model === "LM386" ? ["SOIC-8"] : [];
       case "classd": return [((L.CLASSD_AMPS || {})[p.model] || (L.CLASSD_AMPS || {}).TPA3116D2 || { pkg: "HTSSOP-32" }).pkg];
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
-      case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
+      case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
         const n = g.members[0].pins.length;
         switch (p.sym) {
@@ -1678,7 +1686,7 @@
       // an op-amp's package; its amplifiers (DA1.1 … DA1.4) share it
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "DIP-14" : "DIP-8", `WIRE-${wires}`]; }
       // a logic IC's package; its gates (DD1.1 … DD1.4) share it
-      case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 16 ? "DIP-16" : "DIP-14", `WIRE-${wires}`]; }
+      case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "DIP-20" : m.pkg === 16 ? "DIP-16" : "DIP-14", `WIRE-${wires}`]; }
       // a SPICE part: the case of the symbol it took (an op-amp a DIP-8, a transistor the usual
       // cases); a box a DIP its pins fit, pad 1 the model's first pin (three pins or fewer: wired)
       case "spice": {

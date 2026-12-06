@@ -2013,6 +2013,17 @@
       ctx.fillText(val, b.x2 + 6, c.y + 11);
       return;
     }
+    if (c.type === "logic" && (c.rot & 3) === 0 && /^(shreg|sr595|counter|johnson)$/.test((CadLib.LOGIC_ICS[c.params.model] || {}).kind)) {
+      // a tall register or counter: over its top left corner, beside the supply pin, where no lead runs (its
+      // inputs start two rows down); at the left middle the text would sit on the input leads
+      const vp = compPins(c).find(p => p.id === "VCC"), tx = vp.x - 28 * flipX(c);
+      ctx.textAlign = flipX(c) > 0 ? "right" : "left";
+      ctx.fillText(desig(c), tx, vp.y + 3);
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      ctx.fillText(val, tx, vp.y + 16);
+      ctx.textAlign = "left";
+      return;
+    }
     if (c.type === "mcu" && (c.rot & 3) === 0) {
       // over the board's top left corner, beside its supply pins: the rows of pins on both sides
       // stay free for their wires and net labels

@@ -210,33 +210,46 @@ for (const b of BENCHES) {
 // own period (set/reset pulsed once, active-low ones held inactive), every output's crossings of
 // half the supply the same in number and within a tenth of the IC's delay
 if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries(L.LOGIC_ICS)) {
-  const F = L.LOGIC_FAMS[m.fam], vcc = m.fam === "cd" ? 10 : 5, { ins, outs } = L.logicPinIds(m), T = m.fam === "cd" ? 4e-6 : 1e-6, tStop = 40 * T;
-  const nIn = k => 2 + k, nOut = k => 2 + ins.length + k, net = [`* ${model}`, ...L.logicSpice(model, "LG"), `V1 1 0 ${vcc}`], els = [{ id: "V1", kind: "V", nodes: [1, 0], v: vcc }];
+  const F = L.LOGIC_FAMS[m.fam], vcc = m.fam === "cd" ? 10 : 5, { ins, outs } = L.logicPinIds(m), io = L.logicPinIds(m).io || [], T = m.fam === "cd" ? 4e-6 : 1e-6, tStop = 40 * T;
+  // a node per pin (an I/O pin's one node is both); an input's source, an I/O pin's through 10 kΩ
+  const order = L.logicPinOrder(m), node = id => 2 + order.indexOf(id), nSrc = k => 2 + order.length + k;
+  const net = [`* ${model}`, ...L.logicSpice(model, "LG"), `V1 1 0 ${vcc}`], els = [{ id: "V1", kind: "V", nodes: [1, 0], v: vcc }];
+  const low = m.low || [];
   ins.forEach((id, k) => {
-    const per = [1, 2.7, 3.9][Math.min(k, 2)] * T;
-    const held = m.kind === "sr595" && (id === "MR" || id === "OE");   // the 74HC595's reset is active low, its outputs on with OE low
-    const w = /^(PRE|CLR)$/.test(id) || id === "CE" || held ? null : /^(S|R|MR|RST)$/.test(id) ? [0, vcc, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3] : [0, vcc, 0.3 * T + k * 0.17 * T, F.tt, F.tt, per / 2 - F.tt, per];
-    const dc = id === "CE" || id === "OE" ? 0 : vcc;
-    if (!w) { net.push(`VI${k} ${nIn(k)} 0 ${dc}`); els.push({ id: "VI" + k, kind: "V", nodes: [nIn(k), 0], v: dc }); return; }
-    net.push(`VI${k} ${nIn(k)} 0 PULSE(${w.join(" ")})`);
-    els.push({ id: "VI" + k, kind: "V", nodes: [nIn(k), 0], v: 0, tw: { type: "pulse", v1: w[0], v2: w[1], td: w[2], tr: w[3], tf: w[4], pw: w[5], per: w[6] } });
+    const per = [1, 2.7, 3.9][Math.min(k, 2)] * T, at = io.includes(id) ? nSrc(k) : node(id);
+    const held = (m.kind === "sr595" && (id === "MR" || id === "OE")) || (low.includes(id) && /^(CE|OE\d?)$/.test(id));   // active-low enables held on
+    const resetLike = /^(S|R|MR|RST)$/.test(id) && !(m.kind === "sr595" && id === "MR");
+    const w = /^(PRE|CLR)$/.test(id) || id === "CE" || held ? null : resetLike ? (low.includes(id) ? [vcc, 0, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3] : [0, vcc, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3]) : [0, vcc, 0.3 * T + k * 0.17 * T, F.tt, F.tt, per / 2 - F.tt, per];
+    const dc = id === "CE" || /^OE\d?$/.test(id) && (m.kind === "sr595" || low.includes(id)) ? 0 : vcc;
+    if (!w) { net.push(`VI${k} ${at} 0 ${dc}`); els.push({ id: "VI" + k, kind: "V", nodes: [at, 0], v: dc }); }
+    else {
+      net.push(`VI${k} ${at} 0 PULSE(${w.join(" ")})`);
+      els.push({ id: "VI" + k, kind: "V", nodes: [at, 0], v: 0, tw: { type: "pulse", v1: w[0], v2: w[1], td: w[2], tr: w[3], tf: w[4], pw: w[5], per: w[6] } });
+    }
+    if (at !== node(id)) { net.push(`RS${k} ${at} ${node(id)} 10k`); els.push({ id: "RS" + k, kind: "R", nodes: [at, node(id)], r: 1e4 }); }
   });
+  const nOut = k => node(outs[k]);
   outs.forEach((o, k) => { net.push(`RL${k} ${nOut(k)} 0 100k`); els.push({ id: "RL" + k, kind: "R", nodes: [nOut(k), 0], r: 1e5 }); });
   const file = join(work, `cad-${model}.cir`), out = join(work, `cad-${model}.txt`);
-  net.push(`XU ${ins.map((_, k) => nIn(k)).join(" ")} ${outs.map((_, k) => nOut(k)).join(" ")} 1 0 LG`, `.tran ${T / 2000} ${tStop}`, ".control", "run", `wrdata ${out} ${outs.map((_, k) => `v(${nOut(k)})`).join(" ")}`, ".endc", ".end");
+  net.push(`XU ${order.map(node).join(" ")} 1 0 LG`, `.tran ${T / 2000} ${tStop}`, ".control", "run", `wrdata ${out} ${outs.map((_, k) => `v(${nOut(k)})`).join(" ")}`, ".endc", ".end");
   writeFileSync(file, net.join("\n"));
-  let n = 2 + ins.length + outs.length;
-  const pins = { VCC: 1, GND: 0 }; ins.forEach((id, k) => { pins[id] = nIn(k); }); outs.forEach((id, k) => { pins[id] = nOut(k); });
+  let n = 2 + order.length + ins.length;
+  const pins = { VCC: 1, GND: 0 }; order.forEach(id => { pins[id] = node(id); });
   L.LIB.logic.build({ id: "U", type: "logic", label: "DD1", params: { model } }, p => pins[p], () => n++, els);
   try { execFileSync(NGSPICE, ["-b", file], { stdio: "ignore" }); } catch { check(false, `cad-logic ${model}: ngspice failed (${file})`); continue; }
   const rows = readFileSync(out, "utf8").trim().split("\n").map(l => l.trim().split(/\s+/).map(Number)), r = E.transient({ nodeCount: n, elements: els }, { tStop, maxStep: T / 200 });
   if (!r.ok) { check(false, `cad-logic ${model}: ${r.error}`); continue; }
+  if (process.env.DUMP === model) {
+    const ts = (process.env.AT || "").split(",").map(Number);
+    for (const x of ts) console.log(`  t=${x}µs here: ${order.map(id => id + "=" + at(r.t, r.nodes[node(id)], x * 1e-6).toFixed(2)).join(" ")}\n           ngspice: ${outs.map((id, k) => id + "=" + at(rows.map(y => y[0]), rows.map(y => y[2 * k + 1]), x * 1e-6).toFixed(2)).join(" ")}`);
+  }
   const th = vcc / 2, cross = (t, y) => { const a = []; for (let i = 1; i < t.length; i++) if ((y[i - 1] - th) * (y[i] - th) < 0) a.push(t[i - 1] + (th - y[i - 1]) / (y[i] - y[i - 1]) * (t[i] - t[i - 1])); return a; };
   let worst = 0, same = true, count = 0;
   outs.forEach((o, k) => {
     const a = cross(r.t, r.nodes[nOut(k)]), b = cross(rows.map(x => x[0]), rows.map(x => x[2 * k + 1]));
     if (a.length !== b.length) { same = false; console.log(`  ${model} ${o}: ${a.length} edges here, ${b.length} in ngspice`); }
-    a.forEach((x, i) => { if (i < b.length) worst = Math.max(worst, Math.abs(x - b[i])); }); count += a.length;
+    a.forEach((x, i) => { if (i < b.length) { if (process.env.KEEP && Math.abs(x - b[i]) > 0.1 * m.tpd) console.log(`  ${model} ${o} edge ${i}: ${(x * 1e6).toFixed(4)} µs here, ${(b[i] * 1e6).toFixed(4)} µs in ngspice`); worst = Math.max(worst, Math.abs(x - b[i])); } }); count += a.length;
+    if (process.env.KEEP && a.length !== b.length) console.log(`  ${model} ${o}: here ${a.map(x => (x * 1e6).toFixed(3)).join(" ")}\n    ngspice ${b.map(x => (x * 1e6).toFixed(3)).join(" ")}`);
   });
   check(same && count > 0 && worst <= 0.1 * m.tpd, `cad-logic ${model}: ${count} output edges as in ngspice, within ${(worst * 1e9).toFixed(2)} ns (≤ ${(0.1 * m.tpd * 1e9).toFixed(1)} ns)`);
 }

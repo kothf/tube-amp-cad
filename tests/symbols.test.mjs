@@ -22,7 +22,10 @@ const box = t => {
 };
 const hit = (a, b, m) => a.x0 < b.x1 - m && b.x0 < a.x1 - m && a.y0 < b.y1 - m && b.y0 < a.y1 - m;
 // a lead: from the pin's end 10 units in toward the body, along the side it leaves from (0.5 either side of its line)
-const lead = (x, y) => (Math.abs(y) >= Math.abs(x)
+// (a pin that says which side it leaves from, as a logic IC's do, runs straight in from that side: on a tall
+// symbol a left-hand pin far down sits further from the middle in y than in x)
+const lead = (x, y, dir) => (dir ? { x0: Math.min(x, x - 10 * dir[0]) - (dir[0] ? 0 : 0.5), x1: Math.max(x, x - 10 * dir[0]) + (dir[0] ? 0 : 0.5), y0: Math.min(y, y - 10 * dir[1]) - (dir[1] ? 0 : 0.5), y1: Math.max(y, y - 10 * dir[1]) + (dir[1] ? 0 : 0.5) }
+  : Math.abs(y) >= Math.abs(x)
   ? { x0: x - 0.5, x1: x + 0.5, y0: Math.min(y, y - Math.sign(y) * 10), y1: Math.max(y, y - Math.sign(y) * 10) }
   : { y0: y - 0.5, y1: y + 0.5, x0: Math.min(x, x - Math.sign(x) * 10), x1: Math.max(x, x - Math.sign(x) * 10) });
 
@@ -30,7 +33,8 @@ function clashes(c) {
   const def = L.LIB[c.type], pins = def.pins(c), out = [];
   for (const flip of [1, -1]) for (let rot = 0; rot < 4; rot++) {
     const cc = Object.assign({}, c, { rot }), labels = L.pinLabels(cc, flip, new Set(pins.map(p => p.id))).map(t => ({ t, b: box(t) }));
-    const leads = pins.map(p => { const [x, y] = turn(flip * p.x, p.y, rot); return { id: p.id, b: lead(x, y) }; });
+    const SIDE = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
+    const leads = pins.map(p => { const [x, y] = turn(flip * p.x, p.y, rot), s = SIDE[p.side], dir = s && turn(flip * s[0], s[1], rot); return { id: p.id, b: lead(x, y, dir) }; });
     const where = `${c.params.model || c.params.tube} ${c.label}${rot ? " turned " + rot * 90 + "°" : ""}${flip < 0 ? " mirrored" : ""}`;
     labels.forEach((a, i) => {
       labels.slice(i + 1).forEach(b => hit(a.b, b.b, 0.3) && out.push(`${where}: ${a.t.id} "${a.t.text}" over ${b.t.id} "${b.t.text}"`));
