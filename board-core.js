@@ -617,7 +617,15 @@
     // back), 6.3 mm high, the contacts 2.15 and 4.15 mm over the board, the mouth 3.9 mm deep
     MILLIGRID: { p: 2, rp: 2, black: true, zig: true,
       V: { pad: [1.35, 1.35], dr: 0.9, body: [-2.325, -2.15, 2.325, 4.15], h: 6.4, base: 1.7, pinTop: 6.1, wall: 4, title: "Milli-Grid vertical (87831)" },
-      RA: { pad: [1.35, 1.35], dr: 0.9, body: [-2.325, -6.4, 2.325, 0], h: 6.3, wall: 4, pinZ: 3.15, mouth: 3.9, rot: true, title: "Milli-Grid right-angle (87833)" } }
+      RA: { pad: [1.35, 1.35], dr: 0.9, body: [-2.325, -6.4, 2.325, 0], h: 6.3, wall: 4, pinZ: 3.15, mouth: 3.9, rot: true, title: "Milli-Grid right-angle (87833)" } },
+    // C-Grid III (SDA-90130 rev CA6, both styles on one drawing): Ø 1.0 mm holes on a 2.54 mm grid, the housing B = A + 4.88
+    // long (2.44 mm past the end columns), 9.75 mm across the rows and centred on them, numbered in pairs across the rows
+    // (CKT # 1 and # 2 in the first column). Straight: 10.9 mm high, the pins 7.6 − 6.75 mm under the mouth. Right-angle:
+    // 9.75 mm high (the rows 3.6 and 6.15 mm over the board), the mouth 7.68 + 2.858 mm in front of the near row of tails,
+    // the housing's end walls 0.36 mm behind it, the far row 2.54 mm further back
+    CGRID3: { p: 2.54, rp: 2.54, black: true, zig: true,
+      V: { pad: [1.7, 1.7], dr: 1, body: [-2.44, -3.605, 2.44, 6.145], h: 10.9, base: 1, pinTop: 10.05, wall: 4, title: "C-Grid III vertical (90130-1)" },
+      RA: { pad: [1.7, 1.7], dr: 1, body: [-2.44, -10.538, 2.44, 0.362], h: 9.75, wall: 4, pinZ: 4.875, mouth: 7.68, rot: true, title: "C-Grid III right-angle (90130-3)" } }
   };
   // the pegs' holes by column count: Mini-Fit Jr. right-angle Ø 3 mm, one under the middle of a 1- or 2-column
   // housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the middle up to 3

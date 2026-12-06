@@ -2714,7 +2714,12 @@
     // (SD-87833-0001), 4–50 circuits; 2 A a contact, 125 V (Molex's product summaries). Numbered in pairs across the rows
     // (zig: 1 and 2 in the first column, as an IDC header)
     milligrid: { name: "Milli-Grid", fp: "MILLIGRID", pitch: 2, rows: 2, zig: true, v: MOLEX_RANGE(4, 50, 2), ra: MOLEX_RANGE(4, 50, 2), a: 2, volts: 125,
-      pn: (n, ra) => `08783${ra ? "3" : "1"}${MOLEX_P2(n)}20`, series: ra => (ra ? "87833" : "87831"), use: "2 mm, dense signal wiring: control boards, front panels" }
+      pn: (n, ra) => `08783${ra ? "3" : "1"}${MOLEX_P2(n)}20`, series: ra => (ra ? "87833" : "87831"), use: "2 mm, dense signal wiring: control boards, front panels" },
+    // C-Grid III: shrouded, polarized, tin over nickel, black; straight 90130-11nn, right-angle 90130-31nn (style, plating 1,
+    // circuits: SDA-90130 rev CA6), 6–68 circuits; 3 A a contact, 350 V (Molex's product summary for 90130-1112).
+    // Numbered in pairs across the rows (zig)
+    cgrid3: { name: "C-Grid III", fp: "CGRID3", pitch: 2.54, rows: 2, zig: true, v: MOLEX_RANGE(6, 68, 2), ra: MOLEX_RANGE(6, 68, 2), a: 3, volts: 350,
+      pn: (n, ra) => `090130${ra ? "3" : "1"}1${MOLEX_P2(n)}`, series: ra => (ra ? "90130-31" : "90130-11"), use: "2.54 mm, latched dual-row signal: control and display boards" }
   };
   // a right-angle one only where the family makes it (Ultra-Fit: vertical only)
   const molexRA = p => !!(p && p.mount === "ra" && (MOLEX[p.family] || MOLEX.kk254).ra.length);
@@ -7108,7 +7113,7 @@
       { sub: "Molex connectors" }, ["molex", null, "Molex KK 254 (2.54 mm)"], ["molex", { family: "minifit" }, "Molex Mini-Fit Jr. (4.2 mm)"], ["molex", { family: "microfit" }, "Molex Micro-Fit 3.0 (3 mm)"],
       ["molex", { family: "kk396" }, "Molex KK 396 (3.96 mm)"], ["molex", { family: "picoblade" }, "Molex PicoBlade (1.25 mm)"], ["molex", { family: "sl" }, "Molex SL (2.54 mm, latched)"],
       ["molex", { family: "megafit" }, "Molex Mega-Fit (5.7 mm)"], ["molex", { family: "ultrafit" }, "Molex Ultra-Fit (3.5 mm)"],
-      ["molex", { family: "milligrid" }, "Molex Milli-Grid (2 mm)"]] },
+      ["molex", { family: "milligrid" }, "Molex Milli-Grid (2 mm)"], ["molex", { family: "cgrid3" }, "Molex C-Grid III (2.54 mm)"]] },
     { group: "Semiconductors", items: [["diode"], ["diode", { model: "UF4007" }, "Diode, ultrafast"], ["diode", { model: "1N5819" }, "Diode, Schottky"], ["diode", { model: "C3D02060A" }, "Diode, SiC Schottky"], ["diode", { model: "1N4148" }, "Diode, small signal"], ["diode", { model: "Д9Б" }, "Diode, germanium"], ["diode", { model: "MUR860" }, "Diode, ultrafast TO-220"], ["bridge"], ["zener"], ["zener", { model: "P6KE400A" }, "TVS diode (transient suppressor)"], ["crd", null, "Current-regulator diode"], ["led"],
       { sub: "Transistors" }, ["npn"], ["pnp"], ["npn", { model: "MJE340" }, "NPN, high voltage"], ["pnp", { model: "MJE350" }, "PNP, high voltage"],
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
