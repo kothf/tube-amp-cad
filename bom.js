@@ -109,6 +109,7 @@
       case "vdc": return ["DC supply (bench)", f(p.v, "V"), ""];
       case "siggen": return ["Signal generator (bench)", "", ""];
       case "isrc": return ["Current source (ideal)", f(p.i, "A"), ""];
+      case "bldcdrv": { const m = (L.BLDC_DRIVERS || {})[p.model] || (L.BLDC_DRIVERS || {}).DRV10983 || {}; return ["BLDC motor driver IC", p.model || "DRV10983", `${m.smd || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return ["Motor driver IC", p.model || "DRV8833", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "classd": { const m = (L.CLASSD_AMPS || {})[p.model] || {}; return ["Class-D amplifier IC", p.model || "TPA3116D2", m.pkg ? `${m.pkg}, ${m.use}` : ""]; }
       case "chipamp": { const m = L.CHIPAMPS[p.model] || {}; return ["Power amplifier IC", p.model, m.pkg ? `${m.pkg}, ${m.pout}${m.pkg === "DIP-8" ? "" : ", on a heatsink"}` : ""]; }

@@ -826,6 +826,11 @@
       icBox(ctx, c, mdrvGeom(m).box, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    bldcdrv(ctx, c) {
+      const k = BLDC_DRIVERS[c.params.model] ? c.params.model : "DRV10983";
+      icBox(ctx, c, mdrvGeom(bldcDrvOf(c)).box, "");
+      ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
+    },
     // (a box taller than the pins' rows: the sense pins' names on top and bottom stay clear of the outputs')
     balout(ctx, c) { icBox(ctx, c, [-30, -34, 30, 34], "DRV"); },
     vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
@@ -1402,7 +1407,7 @@
       ids.forEach((id, i) => ctx.fillText(id.replace("-", "−"), -16, -(n - 1) * 10 + i * 20));
     },
     uln2003(ctx, c) { icBox(ctx, c, [-28, -60, 28, 60], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ULN2003", 0, 0); ctx.restore(); },
-    stepdrv(ctx, c) { icBox(ctx, c, [-30, -80, 30, 80], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(stepdrvModel(c).name, 0, 0); ctx.restore(); },
+    stepdrv(ctx, c) { icBox(ctx, c, [-30, stepdrvModel(c).tmc ? -90 : -80, 30, 80], ""); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(stepdrvModel(c).name, 0, stepdrvModel(c).tmc ? 9 : 0); ctx.restore(); },   // (a TMC's name right of the middle: SPREAD is long)
     // a Hall current sensor: the current's path through it on the left (a thick line with its arrow), the
     // supply, the output and ground on the right
     acs712(ctx, c) {
@@ -2583,7 +2588,12 @@
   // trimmer for each ampere of the limit
   const STEPDRVS = {
     A4988: { name: "A4988", vm: [8, 35], imax: 2, cool: 1, micro: 16, vref: 0.544, t: { MS1: "MS1", MS2: "MS2", MS3: "MS3", "1A": "1A", "1B": "1B", "2A": "2A", "2B": "2B", VDD: "VDD" } },
-    DRV8825: { name: "DRV8825", vm: [8.2, 45], imax: 2.5, cool: 1.5, micro: 32, vref: 0.5, t: { MS1: "M0", MS2: "M1", MS3: "M2", "1A": "A1", "1B": "A2", "2A": "B1", "2B": "B2", VDD: "FLT" } }
+    DRV8825: { name: "DRV8825", vm: [8.2, 45], imax: 2.5, cool: 1.5, micro: 32, vref: 0.5, t: { MS1: "M0", MS2: "M1", MS3: "M2", "1A": "A1", "1B": "A2", "2A": "B1", "2B": "B2", VDD: "FLT" } },
+    // Trinamic/ADI TMC2208 and TMC2209 on the SilentStepStick-style module (0.11 Ω sense resistors, Watterott v2 pinout):
+    // IRMS = 325 mV / (0.11 + 0.03 or 0.02 Ω) / √2 × VREF / 2.5 V, so the peak is 0.93 A or 1 A a volt of VREF.
+    // vm: the modules' ratings (the chips: 5.5–36 V, 5.5–29 V); imax: peak (2208: 2 A; 2209: 2.5 A at VREF 2.5 V, the chip 2.8 A)
+    TMC2208: { name: "TMC2208", vm: [5.5, 35], imax: 2.0, cool: 1.7, rms: 1.2, micro: 16, vref: 1.077, tmc: true, t: { MS3: "PDN", RST: "NC", SLP: "NC", "1A": "M1A", "1B": "M1B", "2A": "M2A", "2B": "M2B", VDD: "VIO" } },
+    TMC2209: { name: "TMC2209", vm: [5.5, 28], imax: 2.5, cool: 2.0, rms: 1.4, micro: 64, vref: 1.0, tmc: true, t: { MS3: "SPREAD", RST: "PDN", SLP: "NC", "1A": "M1A", "1B": "M1B", "2A": "M2A", "2B": "M2B", VDD: "VIO" } }
   };
   const stepdrvModel = c => STEPDRVS[c && c.params ? c.params.model : c] || STEPDRVS.A4988;
   // brushed DC motors: v (rated V), r (winding, Ω), i0 (A with a free shaft at v), n (the motor's own turns a
@@ -3258,6 +3268,37 @@
     R.forEach((p, i) => pins.push({ id: p[0], x: hw + 10, y: -hh + 20 + i * 20, t: p[1], name: `${p[1]} (${p[4]})`, side: "r" }));
     col(T, -hh - 10, "t"); col(Bm, hh + 10, "b");
     return { pins, box: [-hw, -hh, hw, hh], bbox: [-hw - 10, -hh - 10, hw + 10, hh + 10] };
+  }
+  // sensorless BLDC drivers (TI DRV10983, SLVSCP6H 2020): pins [id, label, side, package pins, hint]; the EEPROM's
+  // defaults (Table 8) decoded in sim-chips.js drv10983(). Package: HTSSOP-24 PowerPAD (TI PWP), the pad pin 25, ground
+  const BLDC_DRIVERS = {
+    DRV10983: { maker: "Texas Instruments", sheet: "SLVSCP6H (2020)", use: "sensorless BLDC driver, 8–28 V, 2 A (3 A peak), sine drive, I²C", smd: "HTSSOP-24-EP", rth: 36.1,
+      pins: [["SPEED", "SPEED", "l", "13", "speed command: 0.1 to 3 V (analogue), or a PWM duty"], ["DIR", "DIR", "l", "14", "direction: low U-V-W, high U-W-V"], ["SCL", "SCL", "l", "10", "I²C clock (4.7 kΩ to 3.3 V)"], ["SDA", "SDA", "l", "11", "I²C data, address 0x52 (4.7 kΩ to 3.3 V)"],
+        ["FG", "FG", "l", "12", "speed output, open drain: a pulse an electrical turn"], ["V3P3", "V3P3", "l", "9", "3.3 V LDO out (1 µF; up to 5 mA for pull-ups)"], ["V1P8", "V1P8", "l", "7", "1.8 V core (1 µF, no load)"],
+        ["U", "U", "r", "17,18", "motor phase U"], ["V", "V", "r", "19,20", "motor phase V"], ["W", "W", "r", "21,22", "motor phase W"], ["SW", "SW", "r", "4", "regulator switch: 47 µH (buck) or 39 Ω (linear) to VREG"], ["VREG", "VREG", "r", "6", "regulator output and sense, 5 V or 3.3 V (10 µF)"],
+        ["VCC", "VCC", "t", "23,24", "supply 8 to 28 V (10 µF)"], ["VCP", "VCP", "t", "1", "charge pump out (1 µF to VCC)"], ["CPP", "CPP", "t", "2", "charge pump capacitor (0.1 µF to CPN)"], ["CPN", "CPN", "t", "3", "charge pump capacitor"],
+        ["GND", "GND", "b", "8,25", "ground and the thermal pad"], ["PGND", "PGND", "b", "15,16", "power ground"], ["SWGND", "SWGND", "b", "5", "regulator ground"]] }
+  };
+  const bldcDrvOf = c => BLDC_DRIVERS[c && c.params && c.params.model] || BLDC_DRIVERS.DRV10983;
+  // its EEPROM bytes for a motor: Rm (phase to centre, LSB 9.67 mΩ) and Kt (line-to-line V per electrical Hz, × 1090)
+  // as value[3:0] << shift[6:4]; the speed input (SpdCtrlMd) and the regulator's voltage (VregSel)
+  const drvCode = x => { let n = Math.max(0, Math.round(x)), sh = 0; while (n > 15 && sh < 7) { sh++; n = Math.round(x / (1 << sh)); } return (sh << 4) | Math.min(15, n); };
+  function drv10983Eeprom(p) {
+    const ee = [0x4a, 0x4e, 0x2a, 0x00, 0x98, 0xe4, 0x7a, 0xf4, 0x69, 0xb9, 0xad, 0x0c], mot = BLDCS[p.motor];
+    if (mot) {
+      ee[0] = drvCode(mot.rll / 2 / 0.00967); ee[1] = drvCode(mot.kt * 2 * Math.PI / mot.pp * 1090);
+      // the advance: mode 1 (tadv = tSETTING × (U − BEMF)/U) with tSETTING = L/R of the motor
+      ee[2] = 0x80 | drvCode(mot.lll / mot.rll / 2.5e-6);
+      // the current limits: the acceleration limit at its rated current (2.4 A at most, under the chip's 3 A peak), the lock limit at 1.5 × that or more
+      const sw = Math.min(12, Math.max(1, Math.round(mot.i / 0.2))), hw = Math.min(7, Math.max(0, Math.ceil(1.5 * mot.i / 0.4) - 1));
+      ee[8] = (sw << 4) | (hw << 1) | (ee[8] & 1);
+      // the open-loop start current: the largest of 0.2/0.4/0.8/1.6 A within 85 % of its rated current
+      const ol = [0.2, 0.4, 0.8, 1.6].reduce((k, a, j) => (a <= 0.85 * mot.i ? j : k), 0);
+      ee[4] = (ol << 6) | (ee[4] & 0x3f);
+    }
+    if (p.speed === "pwm") ee[11] |= 2;
+    if (p.vreg === "5") ee[10] &= ~4;
+    return ee;
   }
   const classdGain = c => { const m = classdOf(c), g = +c.params.gain; return m.gains.includes(g) ? g : m.gains.includes(26) ? 26 : m.gains[0]; };
   const classdFsw = c => { const m = classdOf(c), f = +c.params.fsw; return m.fsw.includes(f) ? f : m.fsw[0]; };
@@ -7313,6 +7354,46 @@
         out.push({ id: c.id, kind: "DISP", chip: "MDRV", model: "MDRV", opt: { s, open: ids.filter(k => side(k) === "l" && !wired(k)) }, nodes: [g, g, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(k)) });
       }
     },
+    // a sensorless BLDC driver IC (DRV10983): the model in sim-chips.js drives U, V, W from its start sequence and its
+    // back-EMF estimate; here the pins, leaks and the 1 V reference node its regulators are stamped from
+    bldcdrv: {
+      name: "BLDC motor driver IC", prefix: "DA", group: "Integrated circuits",
+      defaults: { model: "DRV10983", motor: "", speed: "analog", reg: "buck", vreg: "3.3" },
+      bbox: c => mdrvGeom(bldcDrvOf(c)).bbox,
+      pins: c => mdrvGeom(bldcDrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(bldcDrvOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (BLDC_DRIVERS[c.params.model] ? c.params.model : "DRV10983"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(BLDC_DRIVERS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "motor", label: "EEPROM set for", kind: "select", wide: true, options: () => [["", "Its factory EEPROM (Rm 1.54 Ω, Kt 205 mV/Hz)"], ...Object.entries(BLDCS).map(([k, m]) => [k, `${k} (Rm ${fmtEng(m.rll / 2, "Ω", 2)}, Kt ${Math.round(m.kt * 2 * Math.PI / m.pp * 1000)} mV/Hz)`])] },
+        { key: "speed", label: "SPEED input", kind: "select", options: [["analog", "Analogue (0.1–3 V)"], ["pwm", "PWM duty"]] },
+        { key: "reg", label: "Regulator", kind: "select", options: [["buck", "Buck (47 µH on SW)"], ["linear", "Linear (39 Ω on SW)"]] },
+        { key: "vreg", label: "VREG", kind: "select", options: [["3.3", "3.3 V (factory)"], ["5", "5 V"]] }],
+      info: c => {
+        const p = c.params, mot = BLDCS[p.motor], ee = drv10983Eeprom(p);
+        return "TI DRV10983 (SLVSCP6H): a three-phase BLDC motor driver without Hall sensors. It drives the motor with sine-shaped voltages (quiet: the line-to-line voltage is a sine, one phase at a time held at ground) and finds the rotor from the back-EMF it estimates out of its own phase currents, the motor's resistance Rm and its back-EMF constant Kt, both kept in its EEPROM. "
+          + `Here the EEPROM is ${mot ? `set for the ${p.motor}: Rm ${fmtEng(mot.rll / 2, "Ω", 3)} (half its line-to-line resistance), Kt ${Math.round(mot.kt * 2 * Math.PI / mot.pp * 1000)} mV/Hz (its line-to-line back-EMF a hertz of electrical speed), the advance in mode 1 (tadv = tSETTING × (U − BEMF)/U, tSETTING ${Math.round(mot.lll / mot.rll * 1e6)} µs = its L/R: none unloaded, more with the current), the acceleration current limit at its ${Math.min(mot.i, 2.4)} A (2.4 A at most), the lock limit at 1.5 × that (3.2 A at most) and the open-loop start current at the largest step within 85 % of it` : "as it leaves the factory: Rm 1.54 Ω, Kt 205 mV/Hz. Set it for the motor (the field above): the motor will not run well on another motor's values"}; 0x20–0x2B: ${ee.map(x => x.toString(16).toUpperCase().padStart(2, "0")).join(" ")}. `
+          + "Start (factory settings): it finds the rotor (inductive sense, IPD), turns the field in open loop at 0.8 A, speeding up at 4.5 Hz/s + 3.3 Hz/s², and at 12 Hz electrical hands over to closed loop. The speed command sets the drive's amplitude, not the speed: SPEED 0.1 V to 3 V (analogue, 0 to 100 %) or a PWM duty (1 to 100 kHz), or SpdCtrl over I²C; under 0.1 V (30 mV) it stops and goes to standby. DIR picks the direction. "
+          + "Limits (factory): the acceleration current limit 1.2 A (it holds the drive under Rm × 1.2 A + the back-EMF), the lock detection current limit 2 A, overcurrent 3–4 A, 2 A continuous; a locked or lost motor stops it for 5 s, then it tries again. FG gives a pulse an electrical turn (open drain: a pull-up to V3P3). "
+          + "Its own supply: a regulator on SW (47 µH and 10 µF for buck, 5 V or 3.3 V for up to 100 mA outside; or 39 Ω for linear, inside use only), V3P3 (5 mA) and V1P8 (1 µF each), the charge pump (0.1 µF CPP–CPN, 1 µF VCP–VCC). I²C at 0x52: the speed, period, Kt, current, supply and fault registers, and the EEPROM image (SIdata, then enProgKey 0xB6 and eeWrite with VCC at 22 V or more). "
+          + "Simulated: the start sequence (IPD as a short align: the inductive sense itself is not simulated), the back-EMF estimate and the drive angle with its advance, the speed command, the current limits, the lock detects, standby, FG, UVLO (7.1 V), the junction temperature (36 °C/W) and thermal shutdown, the regulators (averaged) and the registers. Not simulated: the PWM switching (25 kHz), dead time, ISD, reverse drive and brake starts.";
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = bldcDrvOf(c), g = net("GND"), vcc = net("VCC");
+        if (g === undefined || vcc === undefined) return;
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => { if (a !== undefined && b !== undefined) out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true }); };
+        const ids = m.pins.map(p => p[0]).filter(k => k !== "GND" && k !== "VCC");
+        R("lg", g, 0, 1e9); R("lv", vcc, g, 10e6);
+        // PGND and SWGND joined to GND under the pad; SPEED's pull-down (55 kΩ), the other pins a leak
+        ["PGND", "SWGND"].forEach(k => { if (wired(k)) R("j" + k, net(k), g, 1e-3); });
+        ids.forEach(k => { if (k !== "PGND" && k !== "SWGND") R("p" + k, net(k), g, k === "SPEED" ? 55e3 : 10e6); });
+        const ref = alloc(); out.push({ id: c.id + "#ref", kind: "V", nodes: [ref, g], v: 1, internal: true });
+        const keys = [...ids.filter(k => k !== "PGND" && k !== "SWGND"), "REF"], nodes = keys.map(k => (k === "REF" ? ref : net(k)));
+        const unwired = [];
+        if (!wired("SW") || !wired("VREG")) unwired.push("SW and VREG want the regulator's part between them (47 µH for buck, 39 Ω for linear) and 10 µF on VREG: without it the chip has no supply of its own");
+        if (!wired("CPP") || !wired("CPN")) unwired.push("CPP and CPN want their 0.1 µF capacitor: the charge pump drives the upper switches");
+        out.push({ id: c.id, kind: "DISP", chip: "DRV10983", model: "DRV10983", opt: { ee: drv10983Eeprom(c.params), linear: c.params.reg === "linear", unwired: unwired.length ? unwired : null, serial: c.label || c.id }, nodes: [g, vcc, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(k)) });
+      }
+    },
     // a stepper motor: each coil a resistor in the circuit (no inductance: its current follows its voltage at
     // once), and a model that reads the coils' currents and turns the rotor after their field (sim-chips.js)
     stepper: {
@@ -7370,22 +7451,38 @@
         });
       }
     },
-    // a STEP/DIR stepper driver module (Pololu's A4988 or DRV8825 carrier): its translator and its two bridges
-    // are a model in sim-chips.js; here its pins' pull resistors as the module has them
+    // a STEP/DIR stepper driver module (Pololu's A4988 or DRV8825 carrier, a TMC2208 or TMC2209 SilentStepStick): its
+    // translator and its two bridges are a model in sim-chips.js; here its pins' pull resistors as the module has them
     stepdrv: {
-      name: "Stepper driver (A4988, DRV8825)", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -80, 40, 80],
+      name: "Stepper driver (A4988, DRV8825, TMC2208, TMC2209)", prefix: "DA", group: "Sensors & actuators", bbox: c => (stepdrvModel(c).tmc ? [-40, -100, 40, 80] : [-40, -80, 40, 80]),
       defaults: { model: "A4988", ilim: 1 },
       pins: c => {
-        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, t = id => m.t[id] || id;
-        const L = [["EN", "enable: low (or open) switches the outputs on"], ["MS1", "step size, bit 1"], ["MS2", "step size, bit 2"], ["MS3", "step size, bit 3"], ["RST", drv ? "reset: high to run (wire it to the logic supply)" : "reset: high to run (join it to SLP)"], ["SLP", drv ? "sleep: high to run (wire it to the logic supply)" : "sleep: high to run (pulled up on the module)"], ["STEP", "each rising edge is one step"], ["DIR", "direction"]];
-        const R = [["VMOT", `motor supply, ${m.vm[0]} to ${m.vm[1]} V (100 µF across it)`], ["GNDM", "motor supply ground"], ["2B", "coil 2"], ["2A", "coil 2"], ["1A", "coil 1"], ["1B", "coil 1"], ["VDD", drv ? "fault output (not simulated): leave it open" : "logic supply, 3 to 5.5 V"], ["GND", "logic ground"]];
-        return [...L.map(([id, name], i) => ({ id, x: -40, y: -70 + i * 20, t: t(id), name })), ...R.map(([id, name], i) => ({ id, x: 40, y: -70 + i * 20, t: id === "GNDM" ? "GND" : t(id), name }))];
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, tmc = !!m.tmc, t209 = m.name === "TMC2209", t = id => m.t[id] || id;
+        const L = tmc
+          ? [["EN", "enable: low switches the outputs on, high lets the motor go (no pull resistor on the module)"], ["MS1", "step size, bit 1 (pulled down)"], ["MS2", "step size, bit 2 (pulled down)"],
+            ["MS3", t209 ? "SPREAD: low (or open) the quiet stealthChop chopper, high spreadCycle" : "PDN_UART: low (or open) lowers the current at standstill, high keeps it (the module's jumper picks this pin)"],
+            ["RST", t209 ? "PDN_UART: low (or open) lowers the current at standstill, high keeps it (the module's jumper picks this pin)" : "not connected (the other place of the module's PDN_UART jumper)"],
+            ["SLP", t209 ? "not connected (the other place of the module's PDN_UART jumper)" : "not connected"], ["STEP", "each rising edge is one step"], ["DIR", "direction"]]
+          : [["EN", "enable: low (or open) switches the outputs on"], ["MS1", "step size, bit 1"], ["MS2", "step size, bit 2"], ["MS3", "step size, bit 3"], ["RST", drv ? "reset: high to run (wire it to the logic supply)" : "reset: high to run (join it to SLP)"], ["SLP", drv ? "sleep: high to run (wire it to the logic supply)" : "sleep: high to run (pulled up on the module)"], ["STEP", "each rising edge is one step"], ["DIR", "direction"]];
+        const R = [["VMOT", `motor supply, ${m.vm[0]} to ${m.vm[1]} V (100 µF across it)`], ["GNDM", "motor supply ground"], ["2B", "coil 2"], ["2A", "coil 2"], ["1A", "coil 1"], ["1B", "coil 1"], ["VDD", drv ? "fault output (not simulated): leave it open" : tmc ? "logic supply VIO, 3 to 5.25 V" : "logic supply, 3 to 5.5 V"], ["GND", "logic ground"]];
+        const T = tmc ? [["DIAG", -20, "error output: high after a short or overheating, until EN goes high"], ["VREF", 0, "current setting: the trimmer's wiper (peak current = VREF × " + fmtEng(1 / m.vref, "A", 3) + "/V up to 2.5 V); drive it to set the current from a DAC"], ["INDEX", 20, "a pulse every 4 full steps (coil B's current crossing zero upwards)"]] : [];
+        return [...L.map(([id, name], i) => ({ id, x: -40, y: -70 + i * 20, t: t(id), name })), ...R.map(([id, name], i) => ({ id, x: 40, y: -70 + i * 20, t: id === "GNDM" ? "GND" : t(id), name })), ...T.map(([id, x, name]) => ({ id, x, y: -100, t: id, name }))];
       },
       value: c => `${stepdrvModel(c).name} ${fmtEng(Math.max(0.02, +c.params.ilim || 1), "A", 2)}`,
-      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: [["A4988", "A4988 · 8–35 V, 1 A (2 A cooled), to 1/16 step"], ["DRV8825", "DRV8825 · 8.2–45 V, 1.5 A (2.2 A cooled), to 1/32 step"]] },
+      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: [["A4988", "A4988 · 8–35 V, 1 A (2 A cooled), to 1/16 step"], ["DRV8825", "DRV8825 · 8.2–45 V, 1.5 A (2.2 A cooled), to 1/32 step"], ["TMC2208", "TMC2208 · 5.5–35 V, 1.2 A RMS, to 1/16 step, silent"], ["TMC2209", "TMC2209 · 5.5–28 V, 2 A RMS, to 1/64 step, silent"]] },
         { key: "ilim", label: "Current limit", unit: "A", kind: "number", min: 0.05, max: 2.5, dflt: 1 }],
       info: c => {
         const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, i = Math.max(0.02, +c.params.ilim || 1);
+        if (m.tmc) {
+          const t209 = m.name === "TMC2209";
+          return `${m.name} silent stepper driver module (Trinamic, now Analog Devices; the SilentStepStick layout of Watterott, BIGTREETECH and others): each rising edge on STEP moves the motor one step in the direction DIR gives, as an A4988 does, and it fits the same sockets. Inside, every step is cut into 256 microsteps (MicroPlyer) and the default stealthChop chopper drives the coils with almost no noise. Motor supply ${m.vm[0]} to ${m.vm[1]} V on VMOT with 100 µF across it; logic supply VIO 3 to 5.25 V (the chip itself runs from VMOT: give it VMOT before VIO). `
+            + `Current limit: here the peak in a coil; ${fmtEng(i, "A", 2)} is ${fmtEng(i / Math.SQRT2, "A", 2)} RMS and ${fmtEng(i * m.vref, "V", 3)} on VREF (with the module's 0.11 Ω sense resistors: IRMS = 325 mV ÷ (0.11 + ${t209 ? "0.02" : "0.03"}) Ω ÷ √2 × VREF ÷ 2.5 V; above 2.5 V on VREF the current stays at its full scale). It is rated ${m.rms} A RMS (${t209 ? "2 A RMS for short times, 2.8 A peak" : "1.4 A RMS for short times, 2 A peak"}); from about 1 A RMS it wants a heatsink. VREF may also be driven from a DAC or a divider: then that voltage sets the current. `
+            + (t209 ? "Step size by MS1, MS2 (open: low, pulled down): both low 1/8, MS1 high 1/32, MS2 high 1/64, both high 1/16; there is no full-step setting. SPREAD high picks the spreadCycle chopper (stronger at speed, louder); low or open stealthChop. "
+              : "Step size by MS1, MS2 (open: low, pulled down): both low 1/8, MS1 high 1/2, MS2 high 1/4, both high 1/16; there is no full-step setting. ")
+            + `PDN_UART (${t209 ? "the pin under SPREAD" : "the fourth pin"}, as the module's jumper picks): low or open lets the current fall to about half (IHOLD 16 of 31) once the motor has stood still for about half a second, which keeps it cooler; high keeps the full current. The same pin speaks UART to set everything else (the registers are not simulated). EN low switches the outputs on; high lets the motor go and clears an error. `
+            + "DIAG goes high after a short on an output (it then stops: take EN high and low again) or overheating (143 °C); INDEX gives a pulse every 4 full steps. In a sketch: AccelStepper motor(AccelStepper::DRIVER, stepPin, dirPin); as for an A4988 (pulses of 100 ns or more). "
+            + `Here the outputs are a steady voltage that puts the wanted current through the coil found between them: the chopping, the stealthChop and spreadCycle waveforms, StallGuard and the 1/256 interpolation between steps are not simulated (the current moves by the step size set).`;
+        }
         return `${m.name} stepper driver module: each rising edge on STEP moves the motor one step in the direction DIR gives, so a sketch needs two pins. It holds the coils' current at the limit set here by chopping the motor supply (${m.vm[0]} to ${m.vm[1]} V on VMOT, with 100 µF across it), which lets a low-resistance motor run from 12 V or 24 V. `
           + `Current limit: the module's trimmer; ${fmtEng(i, "A", 2)} here is ${fmtEng(i * m.vref, "V", 3)} on it (${drv ? "the limit is twice the trimmer's voltage" : "limit = trimmer's voltage ÷ 0.544 with the usual 68 mΩ sense resistors"}). Set it to the motor's rated current or less; above ${m.cool} A the chip wants a heatsink and moving air. In full steps both coils carry 71 % of it. `
           + (drv ? "Step size by M0, M1, M2 (open: low): none high is full steps, M0 half, M1 quarter, M0 and M1 eighth, M2 sixteenth, and M2 with another 1/32. RST and SLP must both be high: wire them to the board's 3.3 V or 5 V pin. It has no logic supply pin: its logic runs from VMOT, and the pin in that place is FAULT. "
@@ -7394,20 +7491,22 @@
           + "Here the outputs are a steady voltage that puts the wanted current through the coil found between them: the chopping itself, the decay modes and the heat are not simulated.";
       },
       build: (c, net, alloc, out, ctx) => {
-        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, id = drv ? "DRV8825" : "A4988";
+        const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, tmc = !!m.tmc, id = m.name;
         const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
         const g = wired("GND") || !wired("GNDM") ? net("GND") : net("GNDM"), vm = net("VMOT"), v = drv ? vm : net("VDD");
         if (g === undefined || v === undefined) return;
         if (net("GND") !== undefined && net("GNDM") !== undefined && net("GND") !== net("GNDM")) R("gg", net("GND"), net("GNDM"), 1e-3);
         R("lg", g, 0, 1e9); R("lv", v, g, 10e6); if (!drv) R("lm", vm, g, 10e6); else R("lf", net("VDD"), g, 1e9);
-        const dig = ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], outs = ["1A", "1B", "2A", "2B"];
-        // the module's own pull resistors
+        const dig = ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], outs = ["1A", "1B", "2A", "2B"], top = tmc ? ["DIAG", "VREF", "INDEX"] : [];
+        // the module's own pull resistors (a TMC22xx: MS1, MS2, SPREAD and PDN_UART pulled down inside, EN, STEP, DIR not)
         dig.forEach(k => {
-          if (!drv && k === "SLP") R("pu" + k, net(k), v, 100e3);
+          if (tmc) R("pd" + k, net(k), g, k === "MS1" || k === "MS2" || k === "MS3" || (k === "RST" && m.name === "TMC2209") ? 100e3 : 1e9);
+          else if (!drv && k === "SLP") R("pu" + k, net(k), v, 100e3);
           else R("pd" + k, net(k), g, drv ? (k === "RST" || k === "SLP" ? 1e6 : 100e3) : k === "MS2" ? 50e3 : k === "RST" || k === "STEP" || k === "DIR" ? 1e9 : 100e3);
         });
-        const ids = [...dig, ...outs, ...(drv ? [] : ["VMOT"])], keys = ids.slice(), nodes = ids.map(k => net(k)), wd = ids.map(k => wired(k));
-        out.push({ id: c.id, kind: "DISP", chip: id, model: id, opt: { ilim: Math.max(0.02, +c.params.ilim || 1), open: dig.filter(k => !wired(k)), serial: c.label || c.id }, nodes: [g, v, ...nodes], keys, wired: wd });
+        top.forEach(k => R("l" + k, net(k), g, 1e9));
+        const ids = [...dig, ...outs, ...(drv ? [] : ["VMOT"]), ...top], keys = ids.slice(), nodes = ids.map(k => net(k)), wd = ids.map(k => wired(k));
+        out.push({ id: c.id, kind: "DISP", chip: id, model: id, opt: { ilim: Math.max(0.02, +c.params.ilim || 1), open: dig.filter(k => !wired(k)), serial: c.label || c.id, vref: m.vref, vrefWired: tmc && wired("VREF") }, nodes: [g, v, ...nodes], keys, wired: wd });
       }
     },
     // an infrared receiver module (VS1838B, TSOP38238, the KY-022 board): its output stage pulls OUT low while
@@ -7785,7 +7884,7 @@
       ["encoder", null, "Rotary encoder with push switch"], ["optenc", null, "Optical encoder 600 P/R with index"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
-      ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"],
+      ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"], ["stepdrv", { model: "TMC2208" }, "Stepper driver TMC2208"], ["stepdrv", { model: "TMC2209" }, "Stepper driver TMC2209"],
       ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
@@ -7809,6 +7908,7 @@
       { sub: "Motor drivers" }, ["mdrv", { model: "L293D" }, "L293D quad half-H"], ["mdrv", { model: "L298" }, "L298 dual bridge, 2 A"], ["mdrv", { model: "L6203" }, "L6203 DMOS bridge, 4 A"],
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
+      ["bldcdrv", { model: "DRV10983" }, "DRV10983 sensorless BLDC driver"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],
@@ -8029,6 +8129,21 @@
         return h;
       }
     },
+    bldcdrv: {
+      readout: (c, R) => {
+        const d = R.chip && R.chip(), f = d && d.final, vcc = R.vAcross("VCC", "GND");
+        let h = vcc === null ? "" : R.kv("Supply VCC", fmtEng(vcc, "V", 3), vcc > 28 ? "bad" : vcc < 8 ? "warn" : "");
+        if (!f) return h + R.note("What it does shows after Simulate, a Transient run or in Run live.");
+        const ph = { wait: "stopped", brake: "braking", align: "finding the rotor (align)", open: "open-loop start", closed: "running (closed loop)", lock: "locked out" }[f.phase] || f.phase;
+        h += R.kv("State", ph, f.phase === "lock" ? "bad" : "") + R.kv("Speed command", `${Math.round(f.cmd * 100)} % · drive ${Math.round(f.duty * 100)} %`);
+        if (f.phase === "open" || f.phase === "closed") h += R.kv("Speed", `${fmtEng(Math.abs(f.f), "Hz", 3)} electrical (${Math.round(Math.abs(f.f) * 60)} turns a minute ÷ pole pairs)`) + R.kv("Phase current", `${fmtEng(Math.max(...f.i.map(Math.abs)), "A", 2)} · peak ${fmtEng(f.ipk, "A", 2)}`);
+        if (f.phase === "lock") h += R.kv("Restart in", fmtEng(f.lockFor, "s", 2));
+        h += R.kv("EEPROM", `Rm ${fmtEng(f.rm, "Ω", 3)}, Kt ${Math.round(f.kt * 1000)} mV/Hz, hand-off ${fmtEng(f.thr, "Hz", 2)}`) + R.kv("Junction", `${Math.round(f.tj)} °C (${f.pd.toFixed(2)} W)`, f.tj > 125 ? "warn" : "");
+        if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, f.phase === "lock" ? "warn" : "");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
     mdrv: {
       readout: (c, R) => {
         const m = mdrvOf(c), d = R.chip && R.chip(), f = d && d.final, vs = R.vAcross(m.vs, "GND"), vl = m.vlog ? R.vAcross(m.vlog, "GND") : null;
@@ -8083,6 +8198,8 @@
         const fs = Math.round(f.steps * 1000) / 1000;
         h += R.kv("Step size", f.mode === 1 ? "full step" : `1/${f.mode} step`) + R.kv("Steps taken", `${f.pulses} pulses · ${fs > 0 ? "+" : ""}${fs} full steps`)
           + R.kv("Outputs", f.active ? `on · ${fmtEng(f.ia, "A", 2)} and ${fmtEng(f.ib, "A", 2)} (limit ${fmtEng(f.ilim, "A", 2)})` : "off", f.active ? "" : "warn");
+        if (m.tmc && f.active) h += R.kv("At standstill", f.scale < 0.999 ? `current lowered to ${Math.round(f.scale * 100)} % (PDN_UART low)` : "full current");
+        if (m.tmc && f.err) h += R.kv("DIAG", "high: a short on an output", "bad");
         if (f.why) h += R.note(`${f.why}.`, "warn");
         if (f.active && (f.open[0] || f.open[1])) h += R.note(`No coil between ${f.open[0] ? `${m.t["1A"]} and ${m.t["1B"]}` : `${m.t["2A"]} and ${m.t["2B"]}`}: each of the motor's coils goes to one pair of outputs.`, "warn");
         else if (f.active && f.sat) h += R.note(`The motor supply cannot push ${fmtEng(f.ilim, "A", 2)} through coils of ${fmtEng(Math.max(f.r[0], f.r[1]), "Ω", 2)}: the current stays under the limit. That is fine for a motor made for this voltage.`);
@@ -8720,5 +8837,5 @@
     }
     return out;
   }
-  root.CadLib = { MOTOR_DRIVERS, mdrvOf, mdrvGeom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
