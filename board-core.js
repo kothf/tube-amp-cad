@@ -555,8 +555,9 @@
   // them (made from Molex's drawings), the heights from DigiKey's figures for each series. The KK 254 and
   // SL right-angle ones (7478, 70553), which KiCad has no footprint for, from Molex's sales drawings
   // (SDA-7478, SDA-70553, as Andrey sent them): KK 254 Ø 1.8 mm pads, 1.19 mm holes, the housing 3.68 mm
-  // behind the pins to 7.75 mm in front (the pins' tips), 6.5 mm high; SL Ø 1.75 mm pads, 1.09 mm holes,
-  // the shroud 2.54 mm past the end pins, 2.29 mm behind to 11.3 mm in front, 6.99 mm high. Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
+  // behind the pins to 7.75 mm in front (the pins' tips), 6.5 mm high; SL Ø 1.75 mm pads, 1.09 mm holes
+  // (SDA-70553 rev M itself: the housing B = A + 3.05 mm wide, 5.33 mm for 2 circuits, from 0.38 mm behind
+  // the tails to the mouth 13.21 mm in front, the mouth 8.89 mm deep, 6.99 mm high). Each spec in KiCad's own frame: pin 1 at (0, 0), the row along +x, a dual row's second
   // row at +y (Molex numbers row by row: 1 … n/2, then n/2 + 1 … n).
   //   pad [w, h] and dr (drill), body [x1, y1, x2, y2] past the first and last pin (x2 counted from the
   //   last column), latch [width (0: the pins' span), y, depth]: the latch's ramp, centred, h the housing's height, wall:
@@ -582,7 +583,7 @@
       RA: { pad: [0.8, 1.3], dr: 0.5, body: [-1.5, -0.75, 1.5, 4.45], h: 3.5, wall: 4, title: "PicoBlade right-angle (53048)" } },
     SL: { p: 2.54, black: true,
       V: { pad: [1.74, 1.74], dr: 1.09, body: [-2.5, -2.55, 2.5, 2.55], latch: [0, 2.55, 1.5], h: 11.8, base: 2, pinTop: 10.5, wall: 4, title: "SL vertical (70543)" },
-      RA: { pad: [1.75, 1.75], dr: 1.09, body: [-2.54, -11.3, 2.54, 2.29], h: 6.99, wall: 4, rot: true, title: "SL right-angle (70553)" } }
+      RA: { pad: [1.75, 1.75], dr: 1.09, body: [-1.525, -13.21, 1.525, 0.38], ends: n => n === 2 ? 1.395 : 1.525, mouth: 8.89, h: 6.99, wall: 4, rot: true, title: "SL right-angle (70553)" } }
   };
   // the pegs' holes by column count (KiCad's footprints): Mini-Fit Jr. right-angle Ø 3 mm, one under the middle
   // of a 1- or 2-column housing, else under the first and last columns; Micro-Fit right-angle Ø 3 mm, one in the
@@ -606,7 +607,10 @@
       const r = Math.floor(i / cols), c = i % cols, [x, y] = T(c * F.p, r * (F.rp || 0));
       pads.push({ ...pad(i + 1, x, y, S.pad[0], S.dr, i ? "circle" : "rect", String(i + 1)), h: S.pad[1], ...(ring ? { pitchRing: true } : {}) });
     }
-    const body = box(S.body[0], S.body[1], xl + S.body[2], S.body[3]);
+    // ends: the housing's reach past the first and last pins where it depends on the count (SL right-angle:
+    // B = A + 3.05 mm, but 5.33 mm for 2 circuits, SDA-70553)
+    const e = S.ends ? S.ends(n) : null;
+    const body = box(e !== null ? -e : S.body[0], S.body[1], xl + (e !== null ? e : S.body[2]), S.body[3]);
     const lw = S.latch && (S.latch[0] || xl), latch = S.latch ? box(xl / 2 - lw / 2, S.latch[1], xl / 2 + lw / 2, S.latch[1] + S.latch[2]) : null;
     const holes = S.pegs ? molexPegs(S.pegs, cols, F.p).map(h => { const [x, y] = T(h.x, h.y); return { x, y, d: h.d }; }) : [];
     const silk = [{ t: "rect", x: body[0], y: body[1], w: body[2] - body[0], h: body[3] - body[1] }];
@@ -617,7 +621,7 @@
     lines.push({ t: "line", x1: ex + sx * 0.8, y1: p1.y - 0.5, x2: ex, y2: p1.y }, { t: "line", x1: ex, y1: p1.y, x2: ex + sx * 0.8, y2: p1.y + 0.5 });
     const kind = mount === "RA" ? "right-angle, mouth at the bottom" : "vertical";
     const f = fp(`MOLEX-${fam}-${mount}-${n}`, `Molex ${M.name} header, ${rows === 2 ? `2 × ${cols}` : `1 × ${n}`}, ${F.p} mm, ${kind} (${M.pn(n, mount === "RA")})`, pads, lines, holes);
-    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
+    f.molex = { fam, ra: mount === "RA", n, rows, cols, p: F.p, rp: F.rp || 0, body, latch, h: S.h, plate: S.plate, mouth: S.mouth, base: S.base || 0, pinTop: S.pinTop || S.h, wall: S.wall, black: F.black, rot: !!S.rot };
     f.zHeight = S.h;
     // a right-angle one's mouth may sit flush with the board's edge: no courtyard margin beyond it
     if (mount === "RA") f.box[3] = body[3];
