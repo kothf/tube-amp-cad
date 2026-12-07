@@ -450,6 +450,21 @@
         X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 44: 0x44, 45: 0x45 }[par.addr] || 0x40;
         X.include("Adafruit_INA219.h"); G.globals.push(a === 0x40 ? `Adafruit_INA219 ${o};` : pad(`Adafruit_INA219 ${o}(${hex(a)});`, "its address, as set in the part"));
         G.setup.push(`${o}.begin();`); G.prints.push([`${o}_V`, `${o}.getBusVoltage_V()`, 2], [`${o}_mA`, `${o}.getCurrent_mA()`, 1]); X.found(null, `current monitor ${m.ref} at ${hex(a)}: Adafruit INA219 library`);
+      } else if (model === "INA226") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 44: 0x44, 45: 0x45 }[par.addr] || 0x40, rs = +par.shunt > 0 ? +par.shunt : 0.1;
+        X.include("INA226.h"); G.globals.push(pad(`INA226 ${o}(${hex(a)});`, "its address, as set in the part"));
+        G.setup.push(`${o}.begin();`, pad(`${o}.setMaxCurrentShunt(${+(0.08 / rs).toFixed(3)}, ${rs});`, "the most current it reads, and its shunt"));
+        G.prints.push([`${o}_V`, `${o}.getBusVoltage()`, 3], [`${o}_mA`, `${o}.getCurrent_mA()`, 1]); X.found(null, `current monitor ${m.ref} at ${hex(a)}: INA226 library (Rob Tillaart)`);
+      } else if (model === "INA3221") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 42: 0x42, 43: 0x43 }[par.addr] || 0x40, rs = +par.shunt > 0 ? +par.shunt : 0.1;
+        X.include("Adafruit_INA3221.h"); G.globals.push(`Adafruit_INA3221 ${o};`);
+        G.setup.push(`${o}.begin(${hex(a)});`, pad(`for (int ch = 0; ch < 3; ch++) ${o}.setShuntResistance(ch, ${rs});`, "the module's shunts (the library assumes 0.05)"));
+        [1, 2, 3].filter(c => X.netOf(m, `IN${c}-`)).forEach(c => G.prints.push([`${o}_V${c}`, `${o}.getBusVoltage(${c - 1})`, 3], [`${o}_mA${c}`, `${o}.getCurrentAmps(${c - 1}) * 1000`, 1]));
+        X.found(null, `three-channel current monitor ${m.ref} at ${hex(a)}: Adafruit INA3221 library`);
+      } else if (model === "MAX17048") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("lipo");
+        X.include("Adafruit_MAX1704X.h"); G.globals.push(`Adafruit_MAX17048 ${o};`); G.setup.push(pad(`${o}.begin();`, "it answers only with a cell on CELL"));
+        G.prints.push([`${o}_V`, `${o}.cellVoltage()`, 3], [`${o}_pct`, `${o}.cellPercent()`, 1]); X.found(null, `fuel gauge ${m.ref} at 0x36: Adafruit MAX1704X library`);
       } else if (model === "ADS1115") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("ads"), an = X.netOf(m, "ADDR");
         const a = 0x48 + (an ? (X.isSup(an) ? 1 : an === X.netOf(m, "SDA") ? 2 : an === X.netOf(m, "SCL") ? 3 : 0) : ({ vdd: 1, sda: 2, scl: 3 }[par.addr] || 0));

@@ -1032,6 +1032,13 @@ the circuit that was on the sheet.
     (TP4056 with DW01A protection, MCP73831, IP5306) as CC/CV behavioural
     sources, averaged DC-DC modules (LM2596, MP1584, XL4015, MT3608,
     XL6009), LiPo packs (`tests/robotpower.test.mjs`);
+  - power monitors, a fuel gauge and protection boards (`sim-chips.js`
+    "INA226", "INA3221", "MAX17048", "BMS"; `cad-components.js` BMS_BOARDS):
+    INA226 and INA3221 with conversion timing, alerts and power-valid,
+    MAX17048 on the cell's open-circuit curve, 1S–4S boards that latch
+    their MOSFETs off on over-/under-voltage and over-current and balance;
+    Rob Tillaart's INA226, Adafruit_INA3221 and Adafruit_MAX1704X libraries
+    built in (`tests/powermon.test.mjs`);
   - force, magnetic and touch sensors (`cad-components.js` LOADCELLS,
     FSRS, HALLS, REEDS, ENDSTOPS, TOUCHES; `sim-chips.js` "HX711"): load
     cell bridges read by the HX711 bit by bit (gains, power-down,
@@ -1148,7 +1155,7 @@ the circuit that was on the sheet.
   (RG-58/174/316/6 or ideal) as a lossy line whose loss and noise are exact in
   AC and the RF analysis. Crystals are Butterworth–Van Dyke models; capacitors
   take ESR and ESL.
-- **RF transformers, ceramic filters, RF connectors (3.368.0).** 1:1 and 1:4
+- **RF transformers, ceramic filters, RF connectors (3.370.0).** 1:1 and 1:4
   RF transformers and baluns (T1-1/T4-1 class, FT37-43 hand-wound) with their
   band from magnetising and leakage inductance; 10.7 MHz and 455 kHz ceramic IF
   filters; SMA, BNC, F and U.FL connectors with board footprints and 3D bodies.

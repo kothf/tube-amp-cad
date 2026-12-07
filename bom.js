@@ -148,6 +148,7 @@
       case "endstop": { const m = (L.ENDSTOPS || {})[p.model] || {}; return ["End stop", p.model === "KW12" || !p.model ? "KW12-3 microswitch" : p.model === "OPT" ? "optical end stop board (TCST2103)" : "mechanical end stop board", m.use || ""]; }
       case "touch": return ["Touch sensor module", "TTP223", "capacitive touch pad, 2.0 to 5.5 V"];
       case "charger": { const m = L.chargerModel({ params: p }); return [m.kind === "mcp" ? "Li-ion charger IC" : m.kind === "ip" ? "Power bank module" : "Li-ion charger module", p.model === "TP4056-bare" ? "TP4056" : p.model || "TP4056", m.use]; }
+      case "bms": { const m = L.bmsModel({ params: p }); return ["Battery protection board", p.model || "1S-3A", m.use]; }
       case "dcdc": { const m = L.dcdcModel({ params: p }); return ["DC-DC converter module", p.model || "LM2596", `${m.use}, set to ${+L.dcdcVout({ params: p }).toFixed(2)} V`]; }
       case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
