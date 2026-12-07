@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.382.0] - 2026-12-07
+
+SCRs, triacs, DIAC, optotriacs and solid-state relays, batch 8 of the third parts list.
+
+### Added
+- Thyristors (Semiconductors › Thyristors & triacs): SCRs BT151-500R and MCR100-6; triacs BT136-600, BT137-600, BTA16-600B and Z0103MA; the DB3 DIAC. Two-transistor models fitted to each datasheet's gate trigger current (per quadrant for triacs), holding current and on-state voltage; a lamp dimmer's firing angle follows its pot, SCRs turn off at the mains zero.
+- Optotriacs MOC3021M (random phase), MOC3041M and MOC3063M (zero-crossing inhibit at about 12 V) in DIP-6.
+- Solid-state relays (Switches & relays › Solid-state relays): Omron G3MB-202P (PCB, own SIP-4 footprint) and SSR-25DA (panel, on wires), zero-crossing, with the snubber's leakage current.
+- Inspector readouts (state, current, gate current) and Checks: mains peak or DC over VDRM, optotriac LED over 60 mA, SSR input over its maximum or reversed, gate over 2 A. BOM, ERC, thermal map, EN/RU hints.
+
 ## [3.381.0] - 2026-12-07
 
 TM1637 display modules and WS2812B pixels, batch 7 of the third parts list.

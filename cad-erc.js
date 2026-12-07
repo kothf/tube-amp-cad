@@ -52,6 +52,8 @@
       return m.outs.some(o => o.id === id) ? "out" : "-";
     },
     darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),
+    // a thyristor's gate needs something to drive it (a resistor, a DIAC, an optotriac)
+    scr: id => (id === "G" ? "in" : "def"), triac: id => (id === "G" ? "in" : "def"),
     mdrv: (id, p) => {
       const D = (root.CadLib && root.CadLib.MOTOR_DRIVERS) || {}, m = D[p.model] || D.DRV8833, pin = m && m.pins.find(q => q[0] === id);
       if (!pin) return "-";
