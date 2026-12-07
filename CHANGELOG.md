@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.359.0] - 2026-12-07
+
+DRV8301, the last part of the shift-register and driver-IC list.
+
+### Added
+- **DRV8301 three-phase gate driver** (TI SLOS719F) under Integrated circuits › Gate drivers, HTSSOP-56 PowerPAD footprint and 3D. Three half bridges' gate drivers (bootstrap highs with trickle charge, GVDD 11 V from the charge pump), 45 ns propagation plus the DTC dead time, 6- and 3-PWM modes, PVDD1/GVDD lockouts with nFAULT, VDS overcurrent on each MOSFET (cycle-by-cycle limit, latch shut down, report only) with nOCTW, two shunt amplifiers (REF/2 − G·(SN − SP), gain 10–80, DC_CAL), AVDD/DVDD, and the 1.5 A buck averaged as a current-mode converter (soft start, 2.7 A limit, PWRGD, EN_BUCK). The SPI registers are inspector fields; the inspector reads the DTC and RT_CLK resistors (dead time, buck frequency) and warns when the DTC field differs.
+- `tests/drv8301.test.mjs`.
+
 ## [3.358.0] - 2026-12-07
 
 LED drivers, sixth batch of the shift-register and driver-IC list.

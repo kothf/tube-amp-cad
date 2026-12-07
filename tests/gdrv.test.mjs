@@ -41,7 +41,7 @@ test("every gate driver: pins on the grid, each with a number that is a pad of i
   Object.entries(L.GATE_DRIVERS).forEach(([k, m]) => {
     const c = { type: "gdrv", params: { model: k }, label: "DA1" }, pins = L.LIB.gdrv.pins(c), nums = L.LIB.gdrv.pinNumbers(c);
     pins.forEach(p => { assert.equal(Math.abs(p.x % 10), 0, `${k} ${p.id} x`); assert.equal(Math.abs(p.y % 10), 0, `${k} ${p.id} y`); assert.ok(nums[p.id], `${k} ${p.id} number`); });
-    [m.pkg, m.smd].filter(Boolean).forEach(name => { const pads = new Set(B.footprint(name).pads.map(q => q.num)); Object.values(nums).forEach(u => assert.ok(pads.has(u), `${k}: ${u} on ${name}`)); });
+    [m.pkg, m.smd].filter(Boolean).forEach(name => { const pads = new Set(B.footprint(name).pads.map(q => q.num)); Object.values(nums).flatMap(u => String(u).split(",")).forEach(u => assert.ok(pads.has(u), `${k}: ${u} on ${name}`)); });
   });
 });
 
