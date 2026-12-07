@@ -1335,7 +1335,7 @@
     if ((m = /^CHOKE-EI(\d+)$/.exec(name)) && EI.includes(+m[1])) return ei(+m[1], "CHOKE");
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?\.([A-Z0-9-]+)$/.exec(name))) return gcBoard(m[3]) && gcBoard(m[3]).base === m[1] ? gcSocket(m[3], !!m[2]) : null;
     if ((m = /^SOCKET-([A-Z0-9]+)(-CAP)?$/.exec(name))) return /^\d+$/.test(m[1]) ? socket(null, +m[1], !!m[2]) : socket(m[1], 0, !!m[2]);
-    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18, 20].includes(+m[1])) return dip(+m[1]);
+    if ((m = /^DIP-(\d+)$/.exec(name)) && [4, 6, 8, 14, 16, 18, 20, 24, 28].includes(+m[1])) return dip(+m[1]);
     if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if (name === "NUTUBE-6P1") return nutube();
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);

@@ -29,6 +29,8 @@
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
     // a 16-channel PWM and servo driver (3.371.0)
+    MCP23017: { title: "MCP23017", use: "16-bit I/O expander, I²C at 0x20–0x27", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], vmin: 1.8, vmax: 5.5, vabs: 6.5, idd: 1e-3, vil: 0.2, vih: 0.8 },
+    PCF8574: { title: "PCF8574", use: "8-bit quasi-bidirectional I/O expander, I²C at 0x20–0x27 (PCF8574A: 0x38–0x3F)", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], vmin: 2.5, vmax: 6, vabs: 7, idd: 100e-6, vil: 0.3, vih: 0.7 },
     PCA9685: { title: "PCA9685", use: "16-channel 12-bit PWM / servo driver, I²C", pins: ["VCC", "GND", "SCL", "SDA", "OE", "V+", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "OE", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 6e-3, vil: 0.3, vih: 0.7 },
     // a battery protection board (passive: its switches follow the cells, no bus)
     BMS: { title: "BMS", use: "Li-ion battery protection board", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
@@ -1477,6 +1479,110 @@
     // of a write lands in the same register), RESTART read as set after a wake with outputs that were running.
     // MODE2: INVRT, OUTDRV (totem pole, else open drain). OE high turns the outputs off (the board pulls it low).
     // The breakout's 220 Ω in each output line is in the stamps' drive, not drawn.
+    // ---- MCP23017 (Microchip DS20001952C), IOCON.BANK = 0 register map: IODIR A/B 0x00/0x01 (all inputs at reset), IPOL,
+    // GPINTEN, DEFVAL, INTCON, IOCON (0x0A = 0x0B), GPPU (100 kΩ pull-ups), INTF, INTCAP, GPIO 0x12/0x13, OLAT 0x14/0x15.
+    // The address pointer steps on after each byte (SEQOP = 0), round the 22 registers. Interrupt on change (or against
+    // DEFVAL): INTF and INTCAP latch, INTA/INTB go active (low, push-pull, unless IOCON says ODR/INTPOL; MIRROR ties them)
+    // until INTCAP or GPIO of that port is read. RESET low: all registers back to their reset values
+    function mcp23017() {
+      const r = new Uint8Array(0x16); r[0] = 0xff; r[1] = 0xff;
+      st = { r, ptr: 0, last: [0, 0], int: [false, false], tNow: d.onAt || 0 };
+      const pins = p => Array.from({ length: 8 }, (_, k) => (p ? "GPB" : "GPA") + k);
+      const addr = () => 0x20 | (d.prev.A0 ? 1 : 0) | (d.prev.A1 ? 2 : 0) | (d.prev.A2 ? 4 : 0);
+      const iocon = () => r[0x0a];
+      // the pins' levels now, as the port reads them (an output reads back its latch's level)
+      const port = p => pins(p).reduce((v, k, i) => ((r[p] >> i) & 1 ? ((wiredK(k) ? d.prev[k] : (r[0x0c + p] >> i) & 1) ? v | (1 << i) : v) : ((r[0x14 + p] >> i) & 1 ? v | (1 << i) : v)), 0);
+      const outs = () => {
+        let ch = false;
+        [0, 1].forEach(p => pins(p).forEach((k, i) => {
+          if (!wiredK(k)) return;
+          const out = !((r[p] >> i) & 1), hi = (r[0x14 + p] >> i) & 1, want = out ? (hi ? "d" : "p") : "z";
+          const now = d.drives.has(k) ? "d" : d.pulls.has(k) ? "p" : "z";
+          if (want !== now) { d.drives.delete(k); d.pulls.delete(k); if (want === "d") d.drives.add(k); else if (want === "p") d.pulls.add(k); ch = true; }
+        }));
+        // INTA / INTB: active while a flag is up (MIRROR: either port's flag on both)
+        const c = iocon(), mir = !!(c & 0x40), odr = !!(c & 0x04), pol = !!(c & 0x02);
+        [0, 1].forEach(p => {
+          const k = p ? "INTB" : "INTA"; if (!wiredK(k)) return;
+          const act = mir ? st.int[0] || st.int[1] : st.int[p], hi = odr ? !act ? null : false : act === pol;
+          const want = hi === null ? "z" : hi ? "d" : "p", now = d.drives.has(k) ? "d" : d.pulls.has(k) ? "p" : "z";
+          if (want !== now) { d.drives.delete(k); d.pulls.delete(k); if (want === "d") d.drives.add(k); else if (want === "p") d.pulls.add(k); ch = true; }
+        });
+        if (ch) changed();
+      };
+      const rst = () => { r.fill(0); r[0] = 0xff; r[1] = 0xff; st.int = [false, false]; st.ptr = 0; outs(); };
+      let first = true;
+      bus = i2c({
+        addr, start(rd) { first = !rd; },
+        write(b) {
+          if (first) { st.ptr = b % 0x16; first = false; return; }
+          const a = st.ptr; d.writes++;
+          if (a === 0x0a || a === 0x0b) r[0x0a] = r[0x0b] = b & 0xfe;
+          else if (a === 0x0e || a === 0x0f || a === 0x10 || a === 0x11) { /* read-only */ }
+          else if (a === 0x12 || a === 0x13) r[a + 2] = b;          // (a write to GPIO writes OLAT)
+          else r[a] = b;
+          if (!(iocon() & 0x20)) st.ptr = (a + 1) % 0x16;
+          outs();
+        },
+        read() {
+          const a = st.ptr; let v;
+          if (a === 0x12 || a === 0x13) { const p = a - 0x12; v = port(p) ^ r[2 + p]; st.int[p] = false; r[0x0e + p] = 0; }
+          else if (a === 0x10 || a === 0x11) { const p = a - 0x10; v = r[a]; st.int[p] = false; r[0x0e + p] = 0; }
+          else v = r[a];
+          if (!(iocon() & 0x20)) st.ptr = (a + 1) % 0x16;
+          outs();
+          return v;
+        }
+      }, pullOf("SDA"));
+      d.drives = new Set();
+      // the inputs' pull-ups (GPPU, 100 kΩ)
+      d.stamps = () => { const o = []; if (!d.power) return o; [0, 1].forEach(p => pins(p).forEach((k, i) => { if (has(k) && ((r[p] >> i) & 1) && ((r[0x0c + p] >> i) & 1)) o.push(["g", k, "_vdd", 1 / 100e3]); })); return o; };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        if (wiredK("RESET") && now.RESET === 0) { if (!st.inReset) { st.inReset = true; rst(); changed(); } return; }
+        st.inReset = false;
+        [0, 1].forEach(p => {
+          const v = pins(p).reduce((x, k, i) => ((wiredK(k) ? now[k] : (r[0x0c + p] >> i) & 1) ? x | (1 << i) : x), 0), en = r[0x04 + p] & r[p];
+          const ref = pins(p).reduce((x, k, i) => ((r[0x08 + p] >> i) & 1 ? x | (((r[0x06 + p] >> i) & 1) << i) : x | (((st.last[p] >> i) & 1) << i)), 0);
+          const hit = (v ^ ref) & en;
+          if (hit && !st.int[p]) { r[0x0e + p] = hit; r[0x10 + p] = v; st.int[p] = true; }
+          st.last[p] = v;
+        });
+        outs();
+      };
+      d.reset0 = rst;
+      d.state = () => ({ addr: addr(), iodir: [r[0], r[1]], olat: [r[0x14], r[0x15]], gppu: [r[0x0c], r[0x0d]], gpio: [port(0), port(1)], int: st.int.slice(), intf: [r[0x0e], r[0x0f]], intcap: [r[0x10], r[0x11]], iocon: r[0x0a] });
+      outs();
+    }
+    // ---- PCF8574 / PCF8574A (TI SCPS068): quasi-bidirectional pins. A byte written sets each pin: 0 a strong low, 1 a weak
+    // high (100 µA, about 30 kΩ here) that an outside switch can pull down; a read returns the pins as they are. INT (open drain)
+    // goes low when an input changes from what was last read or written, and lets go at the next read or write
+    function pcf8574() {
+      const a8 = (opt.addr || "").toUpperCase() === "A";
+      st = { out: 0xff, int: false, seen: 0xff, tNow: d.onAt || 0 };
+      const pins = Array.from({ length: 8 }, (_, k) => "P" + k);
+      const addr = () => (a8 ? 0x38 : 0x20) | (d.prev.A0 ? 1 : 0) | (d.prev.A1 ? 2 : 0) | (d.prev.A2 ? 4 : 0);
+      const level = () => pins.reduce((v, k, i) => ((wiredK(k) ? d.prev[k] : (st.out >> i) & 1) ? v | (1 << i) : v), 0);   // (an open pin: its own weak high)
+      const outs = () => {
+        let ch = false;
+        pins.forEach((k, i) => { if (!wiredK(k)) return; const low = !((st.out >> i) & 1); if (low !== d.pulls.has(k)) { if (low) d.pulls.add(k); else d.pulls.delete(k); ch = true; } });
+        if (wiredK("INT") && st.int !== d.pulls.has("INT")) { if (st.int) d.pulls.add("INT"); else d.pulls.delete("INT"); ch = true; }
+        if (ch) changed();
+      };
+      bus = i2c({
+        addr, start() {},
+        write(b) { d.writes++; st.out = b; st.int = false; st.seen = b; outs(); },
+        read() { const v = level(); st.int = false; st.seen = v; outs(); return v; }
+      }, pullOf("SDA"));
+      d.stamps = () => (d.power ? pins.filter((k, i) => has(k) && (st.out >> i) & 1).map(k => ["g", k, "_vdd", 1 / 30e3]) : []);
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        const v = pins.reduce((x, k, i) => ((wiredK(k) ? now[k] : (st.out >> i) & 1) ? x | (1 << i) : x), 0);
+        if (((v ^ st.seen) & st.out) && !st.int) { st.int = true; outs(); }
+      };
+      d.state = () => ({ addr: addr(), out: st.out, pins: level(), int: st.int });
+      outs();
+    }
     function pca9685() {
       const r = new Uint8Array(256); r[0] = 0x11; r[1] = 0x04; r[0xfe] = 0x1e; r[2] = 0xe2; r[3] = 0xe4; r[4] = 0xe8; r[5] = 0xe0;
       for (let k = 0; k < 16; k++) r[0x09 + 4 * k] = 0x10;
@@ -3013,7 +3119,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
