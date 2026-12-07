@@ -1296,7 +1296,7 @@
   const optStep = c => Math.max(1, Math.round((+c.params.ppr || 600) / 24));
   function encTurn(c, n) {
     c.params.pos = (+c.params.pos || 0) + n;
-    setStatus("ok", c.type === "chip" && CadLib.TOFS.has(c.params.model) ? `${desig(c) || c.params.model}: object at ${Math.max(0, (+c.params.dist || 0) + c.params.pos)} mm` : c.type === "chip" && CadLib.IMUS.has(c.params.model) ? `${desig(c) || c.params.model}: turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}, heading ${(((+c.params.heading || 0) + c.params.pos) % 360 + 360) % 360}°` : c.type === "chip" ? `${desig(c) || "AS5600"}: magnet turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}` : c.type === "optenc" ? `${desig(c) || LIB[c.type].name} turned ${Math.abs(n)} cycles ${n > 0 ? "clockwise" : "anticlockwise"}` : `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
+    setStatus("ok", c.type === "chip" && c.params.model === "MPR121" ? (() => { const f = Math.round(+(c.params.finger === undefined || c.params.finger === "" ? -1 : c.params.finger)) + c.params.pos; return `${desig(c) || "MPR121"}: finger ${f >= 0 && f <= 11 ? `on electrode ${f}` : "off the electrodes"}`; })() : c.type === "chip" && CadLib.TOFS.has(c.params.model) ? `${desig(c) || c.params.model}: object at ${Math.max(0, (+c.params.dist || 0) + c.params.pos)} mm` : c.type === "chip" && CadLib.IMUS.has(c.params.model) ? `${desig(c) || c.params.model}: turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}, heading ${(((+c.params.heading || 0) + c.params.pos) % 360 + 360) % 360}°` : c.type === "chip" ? `${desig(c) || c.params.model}: magnet turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}` : c.type === "optenc" ? `${desig(c) || LIB[c.type].name} turned ${Math.abs(n)} cycles ${n > 0 ? "clockwise" : "anticlockwise"}` : `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
     if (mcu && S.live && S.live.on) mcu.changed();
     render();
   }
@@ -1380,7 +1380,8 @@
     const m = evPos(e);
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
     const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
-    if (k && k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model))) { encTurn(k, e.deltaY < 0 ? 15 : -15); return; }
+    if (k && k.type === "chip" && k.params.model === "MPR121") { encTurn(k, e.deltaY < 0 ? 1 : -1); return; }
+    if (k && k.type === "chip" && (k.params.model === "AS5600" || k.params.model === "AS5048B" || CadLib.IMUS.has(k.params.model))) { encTurn(k, e.deltaY < 0 ? 15 : -15); return; }
     if (k && k.type === "chip" && CadLib.TOFS.has(k.params.model)) { encTurn(k, e.deltaY < 0 ? 10 : -10); return; }
     if (k && ["sonar", "irdist", "linesens", "loadcell", "fsr", "hall", "reed"].includes(k.type)) { senseMove(k, e.deltaY < 0 ? 1 : -1); return; }
     if (k && (k.type === "encoder" || k.type === "optenc")) { encTurn(k, (e.deltaY < 0 ? 1 : -1) * (k.type === "optenc" ? optStep(k) : 1)); return; }
@@ -1532,7 +1533,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model) || CadLib.TOFS.has(k.params.model))) || k.type === "irremote" || k.type === "presence" || k.type === "sonar" || k.type === "irdist" || k.type === "linesens" || ["loadcell", "fsr", "hall", "reed", "endstop", "touch"].includes(k.type) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || k.params.model === "AS5048B" || k.params.model === "MPR121" || CadLib.IMUS.has(k.params.model) || CadLib.TOFS.has(k.params.model))) || k.type === "irremote" || k.type === "presence" || k.type === "sonar" || k.type === "irdist" || k.type === "linesens" || ["loadcell", "fsr", "hall", "reed", "endstop", "touch"].includes(k.type) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");

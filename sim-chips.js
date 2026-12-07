@@ -40,6 +40,10 @@
     VL53L1X: { title: "VL53L1X", use: "time-of-flight distance sensor to 4 m, I²C", pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "XSHUT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 18e-3, vil: 0.3, vih: 0.7 },
     // the HX711 bridge ADC on its module (third parts list batch 3): SCK in, DT out (push-pull), its excitation on E+
     HX711: { title: "HX711", use: "24-bit ADC for load cells, gain 128/64/32", pins: ["VCC", "GND", "DT", "SCK", "E+", "E-", "A-", "A+", "B-", "B+"], gnd: "GND", vdd: "VCC", digital: ["SCK", "DT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 1.5e-3, vil: 0.3, vih: 0.7 },
+    // AS5048B 14-bit magnetic angle sensor (ams adapter board) and the MPR121 12-electrode touch controller (Adafruit
+    // breakout), third parts list batch 3b: PWM pushed both ways, IRQ open drain
+    AS5048B: { title: "AS5048B", use: "14-bit magnetic angle sensor, I²C", pins: ["VDD5V", "VDD3V", "GND", "SDA", "SCL", "A1", "A2", "PWM"], gnd: "GND", vdd: "VDD5V", digital: ["SCL", "SDA", "A1", "A2", "PWM"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 15e-3, vil: 0.3, vih: 0.7 },
+    MPR121: { title: "MPR121", use: "12-electrode capacitive touch controller, I²C", pins: ["VIN", "3VO", "GND", "SCL", "SDA", "IRQ", "ADDR", "ELE0", "ELE1", "ELE2", "ELE3", "ELE4", "ELE5", "ELE6", "ELE7", "ELE8", "ELE9", "ELE10", "ELE11"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "IRQ"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.4e-3, vil: 0.3, vih: 0.7 },
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
@@ -379,6 +383,151 @@
         return [["g", "OUT", "_gnd", 1 / 50], ["gm", "OUT", "_gnd", "_vdd", "_gnd", Math.max(0, st.q) * 4 / 4096 / 50]];
       };
       d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, r = raw(tt), a = scaled(r); return { deg: ((deg(tt) % 360) + 360) % 360, raw: r, angle: a, md: mag !== "none", ml: mag === "weak", mh: mag === "strong", out: (d.vddNow || 0) * Math.max(0, st.q) * 4 / 4096, reads: st.reads, hand: K.hand }; };
+    }
+
+    // ---- AS5048B ----
+    // ams AS5048B (datasheet v1-04): 14-bit angle at 0xFE (bits 13..6) and 0xFF (bits 5..0), less the zero position
+    // at 0x16/0x17; DIAG 0xFB (OCF bit 0, COF 1, COMP low 2: field too strong, COMP high 3: too weak), AGC 0xFA (0 a
+    // strong field, 255 a weak one), MAGNITUDE 0xFC/0xFD. Address 0x40 + A2·2 + A1, its OTP bits at 0x15 (the top
+    // one inverted). PWM: 1 kHz, 4119 clocks a period, high for 16 + the 12-bit angle
+    function as5048b() {
+      const K = d.keep || (d.keep = { hand: 0 });
+      st = { ptr: 0, reg: new Uint8Array(256), reads: 0, pwm: 0 };
+      const mag = opt.magnet || "ok", per = 1e-3, t0 = d.onAt || 0;
+      const deg = t => (+opt.angle || 0) + K.hand + 360 * (+opt.spin || 0) * Math.max(0, t || 0);
+      const raw = t => { let a = deg(t) % 360; if (a < 0) a += 360; return mag === "none" ? 0 : Math.floor(a / 360 * 16384) % 16384; };
+      const zero = () => ((st.reg[0x16] << 6) | (st.reg[0x17] & 63)) & 16383;
+      const angle = t => ((raw(t) - zero()) % 16384 + 16384) % 16384;
+      const regAt = (i, t) => {
+        const a = angle(t), mg = mag === "none" ? 0 : mag === "weak" ? 600 : mag === "strong" ? 12000 : 3500;
+        switch (i) {
+          case 0xfa: return mag === "ok" ? 128 : mag === "strong" ? 0 : 255;
+          case 0xfb: return 1 | (mag === "strong" ? 4 : mag === "ok" ? 0 : 8);
+          case 0xfc: return mg >> 6; case 0xfd: return mg & 63;
+          case 0xfe: return a >> 6; case 0xff: return a & 63;
+          default: return st.reg[i];
+        }
+      };
+      const addr = () => (((st.reg[0x15] & 31) << 2) | (d.prev.A2 ? 2 : 0) | (d.prev.A1 ? 1 : 0)) ^ 0x40;
+      let first = true;
+      bus = i2c({
+        addr,
+        start(rd) { first = !rd; },
+        write(b) {
+          if (first) { st.ptr = b; first = false; return; }
+          if (st.ptr === 0x03 || st.ptr === 0x15 || st.ptr === 0x16 || st.ptr === 0x17) { st.reg[st.ptr] = st.ptr === 0x16 ? b : st.ptr === 0x17 ? b & 63 : b; changed(); }
+          if (st.ptr === 0x03 && (b & 8)) warn("it got a BURN command: a real AS5048B writes its zero position or address for good (once); here it keeps them for the run only");
+          st.ptr = (st.ptr + 1) & 255; d.writes++;
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 255; st.reads++; return v; }
+      }, pullOf("SDA"));
+      d.turn = n => { K.hand += n; changed(); };
+      // PWM, when wired: high from each period's start for (16 + angle12) of its 4119 clocks
+      const pwmOn = wiredK("PWM");
+      d.drives = new Set();
+      const setPwm = b => { if (b !== st.pwm) { st.pwm = b; if (b) { d.pulls.delete("PWM"); d.drives.add("PWM"); } else { d.drives.delete("PWM"); d.pulls.add("PWM"); } changed(); } };
+      const highFor = t => (16 + (mag === "none" ? 0 : angle(t) >> 2)) / 4119 * per;
+      if (pwmOn) d.pulls.add("PWM");
+      d.onSample = t => {
+        st.tNow = t;
+        if (!pwmOn || t < t0) return;
+        const k = Math.floor((t - t0) / per + 1e-9), ph = t - t0 - k * per;
+        setPwm(ph < highFor(t0 + k * per) - 1e-12 ? 1 : 0);
+      };
+      d.wake = () => {
+        if (!pwmOn || st.tNow === undefined) return Infinity;
+        const t = Math.max(st.tNow, t0), k = Math.floor((t - t0) / per + 1e-9), s = t0 + k * per, fall = s + highFor(s);
+        return t < fall - 1e-12 ? fall : s + per;
+      };
+      d.check = () => {
+        const v = d.vddNow || 0, v3 = V("VDD3V");
+        if (v > 0.5 && v < 4.5 && !(wiredK("VDD3V") && v3 !== undefined && Math.abs(v3 - v) < 0.1)) warn(`its VDD5V is at ${v.toFixed(2)} V: below 4.5 V its regulator drops out. For 3.3 V tie VDD3V to VDD5V`);
+      };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, a = angle(tt); return { deg: ((deg(tt) % 360) + 360) % 360, raw: raw(tt), angle: a, zero: zero(), weak: mag === "weak" || mag === "none", strong: mag === "strong", none: mag === "none", reads: st.reads, addr: addr(), duty: pwmOn ? highFor(tt) / per : null, hand: K.hand }; };
+    }
+
+    // ---- MPR121 ----
+    // NXP MPR121 (datasheet rev 4): each electrode is charged with CDC µA for CDT µs and its voltage read, 10 bits of
+    // its supply (the breakout's 3.3 V): the pad's own 12 pF reads about 207 with the Adafruit library's 16 µA and
+    // 0.5 µs, a finger's 6 pF more takes it to about 138. An electrode is touched when its baseline less its filtered
+    // data is over its touch threshold (0x41 + 2n), let go under its release threshold (0x42 + 2n). Running (ECR, 0x5E,
+    // electrodes enabled) it takes writes only to ECR and the GPIO registers. Starting to run loads the baseline (CL:
+    // 10 its 5 top bits, 11 all of it); then it tracks the data while not touched (here after 50 ms). IRQ goes low
+    // when the touch status changes, high again when 0x00 or 0x01 is read. 0x80 = 0x63 resets it
+    function mpr121() {
+      const K = d.keep || (d.keep = { hand: 0 });
+      st = { ptr: 0, reg: new Uint8Array(256), reads: 0, base: new Array(13).fill(0), touched: 0, irq: false, runAt: -1, cnt: 0 };
+      const reset = () => { st.reg.fill(0); st.reg[0x5c] = 0x10; st.reg[0x5d] = 0x24; st.touched = 0; st.base.fill(0); st.runAt = -1; st.cnt = 0; setIrq(false); };
+      const setIrq = on => { if (on !== st.irq) { st.irq = on; pullOf("IRQ")(on); changed(); } };
+      // the finger set in the inspector lands at opt.at (s) into the run, so a sketch has its baselines first; the
+      // wheel in Run live moves it on from there (K.hand electrodes)
+      const landAt = isFinite(+opt.at) ? Math.max(0, +opt.at) : 0.1;
+      const finger = () => { const f0 = Math.round(+(opt.finger === undefined || opt.finger === "" ? -1 : opt.finger)), on = (st.tNow || 0) >= landAt - 1e-12 ? f0 : -1, f = on + K.hand; return f >= 0 && f <= 11 ? f : -1; };
+      const vref = () => Math.min(3.3, d.vddNow || 0);
+      const data = k => {
+        if (k >= st.cnt) return 0;
+        const g1 = st.reg[0x5c] & 63, g2 = (st.reg[0x5d] >> 5) & 7, c1 = st.reg[0x5f + k] & 63, c2 = (st.reg[0x6c + (k >> 1)] >> (k & 1 ? 4 : 0)) & 7;
+        const I = (c1 || g1) * 1e-6, n = c2 || g2, T = n ? 0.5e-6 * (1 << (n - 1)) : 0, C = 12e-12 + (finger() === k ? 6e-12 : 0), vr = vref();
+        if (!vr) return 0;
+        return Math.max(0, Math.min(1023, Math.round(I * T / C / vr * 1024)));
+      };
+      // the touch status and baselines as of t
+      const settle = t => {
+        if (t !== undefined && t > (st.tNow || 0)) st.tNow = t;
+        if (st.cnt === 0) return;
+        let s = st.touched;
+        for (let k = 0; k < st.cnt; k++) {
+          const v = data(k), dl = st.base[k] - v, on = (s >> k) & 1;
+          if (on && dl < st.reg[0x42 + 2 * k]) s &= ~(1 << k);
+          else if (!on && dl > st.reg[0x41 + 2 * k]) s |= 1 << k;
+          if (!((s >> k) & 1) && t - st.runAt >= 0.05 && ((st.reg[0x5e] >> 6) & 3) !== 1) st.base[k] = v & ~3;
+        }
+        if (s !== st.touched) { st.touched = s; setIrq(true); changed(); }
+      };
+      const regAt = (i, t) => {
+        settle(t);
+        if (i === 0x00) { setIrq(false); return st.touched & 255; }
+        if (i === 0x01) { setIrq(false); return (st.touched >> 8) & 15; }
+        if (i === 0x02 || i === 0x03) return 0;
+        if (i >= 0x04 && i <= 0x1d) { const v = data((i - 4) >> 1); return i & 1 ? (v >> 8) & 3 : v & 255; }
+        if (i >= 0x1e && i <= 0x2a) return (st.base[i - 0x1e] >> 2) & 255;
+        return st.reg[i];
+      };
+      const write = (r, b, t) => {
+        settle(t);
+        if (r === 0x80) { if (b === 0x63) reset(); return; }
+        const running = (st.reg[0x5e] & 0x3f) !== 0;
+        if (running && r !== 0x5e && !(r >= 0x73 && r <= 0x7a)) { warn(`a write to 0x${r.toString(16).toUpperCase()} while it runs: the MPR121 takes it only in stop mode (ECR, 0x5E = 0)`); return; }
+        st.reg[r] = b; changed();
+        if (r === 0x5e) {
+          const n = b & 15, cnt = n > 12 ? 12 : n, wasRun = st.cnt > 0;
+          st.cnt = cnt;
+          if (cnt && !wasRun) {
+            st.runAt = t; const cl = (b >> 6) & 3;
+            for (let k = 0; k < cnt; k++) { const v = data(k); if (cl === 2) st.base[k] = v & 0x3e0; else if (cl === 3) st.base[k] = v & ~3; }
+          }
+          if (!cnt) { st.touched = 0; }
+        }
+      };
+      reset();
+      const addr = () => 0x5a + ({ gnd: 0, vdd: 1, sda: 2, scl: 3 }[opt.addr] || 0);
+      let first = true;
+      bus = i2c({
+        addr,
+        start(rd) { first = !rd; },
+        write(b, i, t) { if (first) { st.ptr = b; first = false; return; } write(st.ptr, b, t); st.ptr = (st.ptr + 1) & 255; d.writes++; },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 255; st.reads++; return v; }
+      }, pullOf("SDA"));
+      d.turn = n => { K.hand += n; changed(); };
+      d.onSample = t => { st.tNow = t; settle(t); };
+      d.wake = () => {
+        if (st.tNow === undefined) return Infinity;
+        let w = Infinity;
+        if (st.cnt && st.tNow < st.runAt + 0.05) w = st.runAt + 0.0501;
+        if (+opt.finger >= 0 && st.tNow < landAt) w = Math.min(w, landAt);
+        return w;
+      };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t; settle(tt); return { finger: finger(), touched: st.touched, cnt: st.cnt, data: Array.from({ length: 12 }, (_, k) => data(k)), base: st.base.slice(0, 12), irq: st.irq, reads: st.reads, addr: addr() }; };
     }
 
     // ---- motion sensors (3.360.0) ----
@@ -2228,7 +2377,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
