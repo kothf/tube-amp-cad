@@ -1,5 +1,5 @@
 /**
- * Motion boards (3.370.0): the PCA9685 servo driver (Adafruit_PWMServoDriver), linear actuators, DC pumps and
+ * Motion boards (3.371.0): the PCA9685 servo driver (Adafruit_PWMServoDriver), linear actuators, DC pumps and
  * big servos (node --test).
  */
 import { test } from "node:test";

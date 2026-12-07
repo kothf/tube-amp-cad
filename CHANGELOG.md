@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.370.0] - 2026-12-07
+## [3.371.0] - 2026-12-07
 
 Motion boards, batch 4c of the third parts list.
 
