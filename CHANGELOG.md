@@ -18,6 +18,9 @@ RF design, phase R3a: RF passives.
 - AC and RF sweeps take an exact list of frequencies (opts.freqs).
 - Tests: RF inductor Q and self-resonance, Wheeler and AL·N², trimmer, crystal series/parallel resonance, capacitor self-resonance, coax loss and NF = loss, λ/4 short → open (tests/rf.test.mjs).
 
+### Fixed
+- After **Place** of a matching network the status line's "wire its left end to the port…" note was wiped at once by the live run; it is now held for 6 s (errors and warnings still show). This also shipped R2 (3.362.0), whose own release stopped on that check.
+
 ## [3.362.0] - 2026-12-07
 
 RF design, phase R2: Smith chart, matching networks and S-parameter blocks.
