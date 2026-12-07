@@ -348,10 +348,19 @@
     return Object.assign(f, { name, title: big ? "TO-220, pins MT1-MT2-G (tab at the top: MT2)" : "TO-92, pins MT1-G-MT2" });
   }
   // Omron G3MB: a 4-pin SIP, seen from the top (the sheet draws the bottom): 1 and 2 the load 7.62 mm apart, then
-  // + (3) 10.16 mm on and − (4) 2.54 mm beyond; holes 1.0 mm, the body 20.5 × 5.5 mm
+  // + (3) 10.16 mm on and − (4) 2.54 mm beyond; holes 1.0 mm, the body 24.5 × 5.5 mm (20.5 mm tall)
   function g3mbFp() {
     const xs = [0, 7.62, 17.78, 20.32], x0 = -10.16;
     return fp("SSR-G3MB", "Omron G3MB SIP-4 (1, 2 load; 3 +, 4 −)", xs.map((x, i) => pad(i + 1, +(x0 + x).toFixed(2), 0, 1.8, 1.0, i ? "circle" : "rect")), [{ t: "rect", x: -12.25, y: -2.75, w: 24.5, h: 5.5 }]);
+  }
+  // a radial resettable fuse (Bourns MF-R): PPTC-P<pitch>-W<width>-T<thickness>, holes for its lead
+  function pptcFp(name, p, w, e) {
+    const lead = p > 6 ? 0.81 : 0.51, drill = lead > 0.6 ? 1.2 : 0.9, d = drill > 1 ? 2.2 : 1.8;
+    return fp(name, `Radial PPTC, ${p} mm pitch, ${w} × ${e} mm`, [pad(1, -p / 2, 0, d, drill, "rect"), pad(2, p / 2, 0, d, drill, "circle")], [{ t: "rect", x: -w / 2, y: -e / 2, w, h: e }]);
+  }
+  // a gas discharge tube lying down: Bourns 2027-xx-B, 8 mm across, 6 mm long, 0.8 mm leads bent at 12.7 mm
+  function gdtFp() {
+    return fp("GDT-8x6", "GDT Ø8 × 6 mm, axial, 12.7 mm pitch", [pad(1, -6.35, 0, 2.0, 1.1, "rect"), pad(2, 6.35, 0, 2.0, 1.1, "circle")], [{ t: "rect", x: -3, y: -4, w: 6, h: 8 }]);
   }
   // a two-lead TO-220 (TO-220-2, a SiC diode) has its leads where a three-lead one has pins 1 and 3
   const to220 = order => inline("TO-220", order.length === 2 ? 5.08 : 2.54, order, 10.4, 4.6, true);
@@ -1146,6 +1155,11 @@
     return smdFp(`SOT-23-${order}`, `SOT-23, pins ${order.split("").join("-")}`, [smdPad(1, -0.95, 1.14, 0.6, 1.33, order[0]), smdPad(2, 0.95, 1.14, 0.6, 1.33, order[1]), smdPad(3, 0, -1.14, 0.6, 1.33, order[2])],
       [{ t: "line", x1: -1.6, y1: -0.7, x2: -1.6, y2: 0.7 }, { t: "line", x1: 1.6, y1: -0.7, x2: 1.6, y2: 0.7 }, { t: "line", x1: -1.6, y1: -0.7, x2: -0.6, y2: -0.7 }, { t: "line", x1: 0.6, y1: -0.7, x2: 1.6, y2: -0.7 }]);
   }
+  // SOT-23-6 (USBLC6-2SC6): 1 · 2 · 3 along one side, 6 · 5 · 4 along the other, 0.95 mm pitch
+  function sot236() {
+    return smdFp("SOT-23-6", "SOT-23-6, 0.95 mm pitch", [smdPad(1, -0.95, 1.14, 0.6, 1.33, "1"), smdPad(2, 0, 1.14, 0.6, 1.33, "2"), smdPad(3, 0.95, 1.14, 0.6, 1.33, "3"), smdPad(4, 0.95, -1.14, 0.6, 1.33, "4"), smdPad(5, 0, -1.14, 0.6, 1.33, "5"), smdPad(6, -0.95, -1.14, 0.6, 1.33, "6")],
+      [{ t: "line", x1: -1.6, y1: -0.45, x2: -1.6, y2: 0.45 }, { t: "line", x1: 1.6, y1: -0.45, x2: 1.6, y2: 0.45 }, { t: "line", x1: -1.6, y1: 0.45, x2: -1.6, y2: 1.9 }]);
+  }
   // SOT-23-5 (MCP73831, regulators, single gates): 1 · 2 · 3 along one side, 5 · 4 along the other, 0.95 mm pitch
   function sot235() {
     return smdFp("SOT-23-5", "SOT-23-5, 0.95 mm pitch", [smdPad(1, -0.95, 1.14, 0.6, 1.33, "1"), smdPad(2, 0, 1.14, 0.6, 1.33, "2"), smdPad(3, 0.95, 1.14, 0.6, 1.33, "3"), smdPad(4, 0.95, -1.14, 0.6, 1.33, "4"), smdPad(5, -0.95, -1.14, 0.6, 1.33, "5")],
@@ -1295,6 +1309,9 @@
     if ((m = /^TO-220-([A-Z]{2,3})$/.exec(name))) return to220(m[1]);
     if (name === "TO-220-TRIAC" || name === "TO-92-TRIAC") return triacFp(name);
     if (name === "SSR-G3MB") return g3mbFp();
+    if (name === "GDT-8x6") return gdtFp();
+    if (name === "SOT-23-6") return sot236();
+    if ((m = /^PPTC-P([\d.]+)-W([\d.]+)-T([\d.]+)$/.exec(name))) return pptcFp(name, +m[1], +m[2], +m[3]);
     if (name === "DO-201AD") return do201();
     if (name === "R-6") return r6();
     if ((m = /^BRIDGE-(DIP4|SIL4|GBU|KBU|WOB)$/.exec(name))) return bridgeFp(m[1]);
@@ -1875,6 +1892,9 @@
       case "triac": { const m = (L.THYRISTORS || {})[p.model] || {}; return [m.pkg === "TO-92" ? "TO-92-TRIAC" : "TO-220-TRIAC", "WIRE-3"]; }
       case "diac": return ["DIODE-7.62", "DIODE-10.16", "WIRE-2"];
       case "optotriac": return ["DIP-6", "WIRE-4"];
+      case "pptc": { const m = (L.PPTCS || {})[p.model] || {}; return [`PPTC-P${m.p}-W${m.w}-T${m.e}`, "WIRE-2"]; }
+      case "gdt": return ["GDT-8x6", "WIRE-2"];
+      case "esd": { const m = (L.ESDS || {})[p.model] || {}; return [m.pkg || "SOD-323"]; }
       case "ssr": { const m = (L.SSRS || {})[p.model] || {}; return m.pcb ? ["SSR-G3MB", "WIRE-4"] : ["WIRE-4"]; }
       case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["TO-92-RKA", "WIRE-2"] : ["TO-92-RAK", "WIRE-3"];
       case "npn": case "pnp": case "nmos": case "pmos": {

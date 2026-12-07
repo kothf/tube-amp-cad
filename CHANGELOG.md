@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.383.0] - 2026-12-07
+
+Resettable fuses, gas discharge tubes and ESD protection, batch 9a of the third parts list.
+
+### Added
+- Bourns MF-R resettable fuses (Passive › Protection), MF-R010 to MF-R500: a thermal model on its own temperature node fitted to Bourns' table (hold and trip current, tripped dissipation, half the maximum time to trip at the test current), resetting when it cools.
+- Bourns 2027 gas discharge tubes, 90 to 600 V: sparkover at the DC value either way, a 10 V arc until the current falls low.
+- ESD protection: ST USBLC6-2SC6 (SOT-23-6, two USB lines and VBUS, ST's PSpice values) and Nexperia PESD5V0S1BA (SOD-323, bidirectional 5 V).
+- Footprints PPTC-P…-W…-T… (radial), GDT-8x6 (axial), SOT-23-6; inspector readouts; Checks for a fuse over its voltage, tripped or above its hold, a GDT near the mains peak, a line above an ESD part's stand-off; BOM, ERC, EN/RU hints.
+
 ## [3.382.0] - 2026-12-07
 
 SCRs, triacs, DIAC, optotriacs and solid-state relays, batch 8 of the third parts list.
