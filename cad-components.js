@@ -1814,7 +1814,7 @@
       // a display module: its board, the glass with what the last run left on it (sim-lcd.js), the header's pins
       if (!root.TubeLcd) return;
       const G = lcdGeom(c), [x0, y0, x1, y1] = G.box, [sx, sy, sw, sh] = G.screen, m = G.m, p = c.params || {};
-      ctx.fillStyle = m.oled ? "#0b1220" : m.ctl === "max7219" ? "#123a7a" : m.ctl === "ht16k33" ? "#141416" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillStyle = m.oled ? "#0b1220" : m.ctl === "max7219" ? "#123a7a" : m.ctl === "ht16k33" ? "#141416" : m.ctl === "tm1637" ? "#1d2f6b" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
       ctx.save();
       ctx.fillStyle = "#11161d"; ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 6);
       root.TubeLcd.draw(ctx, c._lcd || null, sx, sy, sw, sh, { model: m.id, backlight: m.kind === "char" ? p.backlight || "blue" : m.oled ? "" : m.ctl === "pcd8544" ? "pcd" : m.ctl === "st7920" ? "blue" : "yg", time: c._lcdTime || 0 });
@@ -7829,6 +7829,11 @@
             (m.digits ? "The 4-digit backpack: the digits on RAM words 0, 1, 3 and 4 (segment a bit 0 … g bit 6, the point bit 7), the colon word 2's bit 1. Adafruit_7segment: print(), writeDigitNum(), drawColon(), then writeDisplay(). " : "The 8×8 backpack: row y in RAM word y, the column x on bit (x + 7) mod 8 (Adafruit_8x8matrix does that). ") +
             "Each row output sources about 25 mA for its COM's 1/9 of the frame, so a lit LED averages about 2.8 mA at full brightness; the HT16K33 itself 1 mA, 1 µA in standby." + run;
         }
+        if (m.ctl === "tm1637") return `${m.title}: ${m.use}. TM1637 (Titan Micro): VCC 3.3–5 V (its sheet: 5 V typical, 7 V absolute); CLK and DIO read high above 0.7 VCC, with the module's 10 kΩ pull-ups to VCC, so a 3.3 V board wants the module on 3.3 V. ` +
+          "Not I²C: no address. A start is DIO falling while CLK is high, a stop DIO rising while CLK is high; each byte goes LSB first, read as CLK rises, and the chip pulls DIO low after the 8th clock to acknowledge it. Commands: 0x40 (write the display, the address counting up), 0xC0–0xC5 the first digit's address followed by its segment bytes (a = bit 0 … g = bit 6), 0x88–0x8F display on with the pulse width 1/16 to 14/16 (0x80 off). After power-up the display is off. " +
+          (m.colon ? "On this module the colon is the second digit's bit 7 (the points are not wired). " : "On this module bit 7 of each digit is its decimal point. ") +
+          "TM1637Display (Avishay Orpaz): TM1637Display display(CLK, DIO); setBrightness(0–7), showNumberDec(), showNumberDecEx() (0x40 lights the colon), setSegments(), clear(). " +
+          "A digit's grid sources about 25 mA for its lit segments, for the pulse width of its 1/6 of the scan: up to about 15 mA for four lit digits at full brightness, plus up to 5 mA for the chip." + run;
         const addr = (p.addr || "3c") === "3d" ? "0x3D" : "0x3C";
         return `${m.title}: ${m.w}×${m.h} OLED on I²C at ${addr} (GND, VCC 3.3–5 V through the module's 3.3 V regulator, SCL, SDA with 4.7 kΩ pull-ups to 3.3 V). ${m.ctl === "sh1106" ? "The SH1106 keeps 132 columns of memory and shows columns 2–129; it has page addressing only, so a sketch written for the SSD1306 draws a garbled picture: use U8G2_SH1106_128X64_NONAME_F_HW_I2C or Adafruit_SH1106G. Its DC-DC converter is on from reset." : "The panel lights only once the charge pump is switched on (8D 14: begin(SSD1306_SWITCHCAPVCC, 0x3C)); 128×32 modules want COM pins 02, 128×64 ones 12, or every other line goes missing."} Current: about 11.5 mA for the panel plus 11.6 mA at all dots lit (17.3 mA at half, the UG-2864HSWEG01 figures).` + run;
       },
@@ -7862,6 +7867,8 @@
         if (m.ctl === "pcd8544") led("bl", net("BL"), g, sp);
         // Adafruit's backpacks: 10 kΩ pull-ups on SDA and SCL to VCC
         if (m.ctl === "ht16k33") { R("pus", net("SDA"), v, 10e3); R("puc", net("SCL"), v, 10e3); }
+        // the TM1637 modules: 10 kΩ pull-ups on CLK and DIO to VCC
+        if (m.ctl === "tm1637") { if (wired("CLK")) R("puc", net("CLK"), v, 10e3); if (wired("DIO")) R("pud", net("DIO"), v, 10e3); }
         if (m.oled) {
           // the module's 3.3 V regulator (662K) and the I²C pull-ups to its output
           const o = alloc();
@@ -10097,7 +10104,8 @@
       ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
       ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"],
       ["lcd", { model: "MAX7219-8x8" }, "LED matrix 8×8 (MAX7219)"], ["lcd", { model: "MAX7219-32x8" }, "LED matrix 32×8, 4 in 1 (MAX7219)"], ["lcd", { model: "MAX7219-7SEG8" }, "LED 7-segment, 8 digits (MAX7219)"],
-      ["lcd", { model: "HT16K33-8x8", addr: "70" }, "LED matrix 8×8 I²C backpack (HT16K33)"], ["lcd", { model: "HT16K33-7SEG4", addr: "70" }, "LED 7-segment, 4 digits I²C backpack (HT16K33)"]] },
+      ["lcd", { model: "HT16K33-8x8", addr: "70" }, "LED matrix 8×8 I²C backpack (HT16K33)"], ["lcd", { model: "HT16K33-7SEG4", addr: "70" }, "LED 7-segment, 4 digits I²C backpack (HT16K33)"],
+      ["lcd", { model: "TM1637-4" }, "LED 7-segment, 4 digits with colon (TM1637)"], ["lcd", { model: "TM1637-4DP" }, "LED 7-segment, 4 digits with points (TM1637)"]] },
     { group: "Microcontroller boards", items: (root.McuBoards ? root.McuBoards.list : []).map(b => ["mcu", b.id === "uno" ? null : { board: b.id }, b.name]) },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },

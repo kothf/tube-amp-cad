@@ -1,7 +1,7 @@
 /* =============================================================================
    Display libraries for the sketch interpreter (mcu-sketch.js): Wire, LiquidCrystal,
    LiquidCrystal_I2C, Adafruit_GFX with Adafruit_SSD1306 / Adafruit_SH1106G / Adafruit_PCD8544,
-   LedControl (MAX7219 modules), Adafruit LED Backpack (HT16K33: Adafruit_8x8matrix, Adafruit_7segment),
+   LedControl (MAX7219 modules), TM1637Display (TM1637 modules), Adafruit LED Backpack (HT16K33: Adafruit_8x8matrix, Adafruit_7segment),
    and the common part of U8g2.
 
    Each one drives the board's pins as the real library does, from its own source: the same
@@ -39,6 +39,8 @@
   });
   // LedControl (1.0.6, Eberhard Fahle's): MAX7219/MAX7221 chips bit-banged on three pins
   const LEDCTL = { getDeviceCount: "int/0", shutdown: "void/2", setScanLimit: "void/2", setIntensity: "void/2", clearDisplay: "void/1", setLed: "void/4", setRow: "void/3", setColumn: "void/3", setDigit: "void/4", setChar: "void/4" };
+  // TM1637Display (1.2.1, Avishay Orpaz's): the TM1637 modules on CLK and DIO
+  const TM1637 = { setBrightness: "void/1/2", setSegments: "void/1/3", clear: "void/0", showNumberDec: "void/1/4", showNumberDecEx: "void/1/5", showNumberHexEx: "void/1/5", encodeDigit: "uint8_t/1" };
   // Adafruit LED Backpack (1.5): the HT16K33 backpacks over Wire
   const BACKPACK = { begin: "bool/0/2", setDisplayState: "void/1", setBrightness: "void/1", blinkRate: "void/1", writeDisplay: "void/0", clear: "void/0" };
   const MATRIX8 = Object.assign({}, BACKPACK, Object.fromEntries(Object.entries(GFX).filter(([k]) => !/^(begin|display|clearDisplay|invertDisplay|dim|ssd1306_command|oled_command|startscroll\w+|stopscroll|setContrast|setBias|getContrast)$/.test(k))));
@@ -253,6 +255,7 @@
     "Adafruit_SH110X.h": { lib: "Adafruit SH110X", classes: { Adafruit_SH1106G: GFX }, consts: { SH110X_WHITE: 1, SH110X_BLACK: 0, SH110X_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2 }, uses: ["Wire.h"] },
     "Adafruit_PCD8544.h": { lib: "Adafruit PCD8544", classes: { Adafruit_PCD8544: GFX }, consts: { BLACK: 1, WHITE: 0, PCD8544_BLACK: 1, PCD8544_WHITE: 0 } },
     "LedControl.h": { lib: "LedControl", classes: { LedControl: LEDCTL }, consts: {} },
+    "TM1637Display.h": { lib: "TM1637", classes: { TM1637Display: TM1637 }, consts: { SEG_A: 0x01, SEG_B: 0x02, SEG_C: 0x04, SEG_D: 0x08, SEG_E: 0x10, SEG_F: 0x20, SEG_G: 0x40, SEG_DP: 0x80, DEFAULT_BIT_DELAY: 100 } },
     // Adafruit_7segment's print() takes the value itself (a number right-aligned, text from the left): rawPrint
     "Adafruit_LEDBackpack.h": { lib: "Adafruit LED Backpack", classes: { Adafruit_8x8matrix: MATRIX8, Adafruit_7segment: SEG7 }, rawPrint: ["Adafruit_7segment"], uses: ["Wire.h"],
       consts: { LED_ON: 1, LED_OFF: 0, LED_RED: 1, LED_YELLOW: 2, LED_GREEN: 3, HT16K33_BLINK_CMD: 0x80, HT16K33_BLINK_DISPLAYON: 1, HT16K33_BLINK_OFF: 0, HT16K33_BLINK_2HZ: 1, HT16K33_BLINK_1HZ: 2, HT16K33_BLINK_HALFHZ: 3, HT16K33_CMD_BRIGHTNESS: 0xe0, SEVENSEG_DIGITS: 5, RAW_BITS: 0 } },
@@ -859,6 +862,65 @@
       o.setColumn = function* (addr, col, v) { yield* init(); if (!ok(addr) || col < 0 || col > 7) return; for (let row = 0; row < 8; row++) yield* o.setLed(addr, row, col, (v >> (7 - row)) & 1); };
       o.setDigit = function* (addr, dig, v, dp) { yield* init(); v &= 255; if (!ok(addr) || dig < 0 || dig > 7 || v > 15) return; const b = LC_CHARS[v] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
       o.setChar = function* (addr, dig, ch, dp) { yield* init(); if (!ok(addr) || dig < 0 || dig > 7) return; let i = ch & 255; if (i > 127) i = 32; const b = LC_CHARS[i] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
+      return o;
+    }
+
+    // ---- TM1637Display (1.2.1): CLK and DIO as open-drain lines by pinMode (OUTPUT with the latch low pulls, INPUT lets
+    // go to the module's pull-ups; here as INPUT_PULLUP, so that a transfer's levels are known between the circuit's steps), each bit three steps of bitDelay µs, the ACK read at the 9th clock ----
+    const TM_DIGITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71];
+    function TM1637Display(a) {
+      if (a.length < 2 || a.length > 3) throw ctx.err(`TM1637Display(pinClk, pinDIO, bitDelay) takes 2 or 3 values, not ${a.length}`);
+      const clk = ctx.pin(a[0]), dio = ctx.pin(a[1]), bd = (a.length > 2 ? a[2] : 100) * 1e-6, o = {};
+      // m_brightness is not set by the constructor: 0 (the display off) until setBrightness()
+      let bright = 0, ready = false, said = false;
+      const init = function* () { if (ready) return; ready = true; wait(K.pinMode * 2); yield* od(clk, false); yield* od(dio, false); };
+      const delay = () => wait(bd + K.pinMode);
+      const start = function* () { yield* od(dio, true); delay(); };
+      const stop = function* () { yield* od(dio, true); delay(); yield* od(clk, false); delay(); yield* od(dio, false); delay(); };
+      const writeByte = function* (b) {
+        for (let i = 0; i < 8; i++) { yield* od(clk, true); delay(); yield* od(dio, !((b >> i) & 1)); delay(); yield* od(clk, false); delay(); }
+        yield* od(clk, true); yield* od(dio, false); delay();
+        yield* od(clk, false); delay();
+        const ack = yield* inp(dio);
+        if (ack === 0) yield* od(dio, true);
+        delay();
+        yield* od(clk, true); delay();
+        if (ack && !said) { said = true; warn(`no TM1637 acknowledged on CLK ${a[0]}, DIO ${a[1]}: check its wiring and supply`); }
+        return ack;
+      };
+      o.setBrightness = function* (b, on) { bright = (b & 7) | (on === undefined || on ? 0x08 : 0); };
+      o.setSegments = function* (segs, length, pos) {
+        yield* init();
+        const n = length === undefined ? 4 : length & 255, p = pos === undefined ? 0 : pos & 3;
+        yield* X((function* () {
+          yield* start(); yield* writeByte(0x40); yield* stop();
+          yield* start(); yield* writeByte(0xc0 + p);
+          for (let k = 0; k < n; k++) yield* writeByte(segs && k < segs.length ? segs[k] & 255 : 0);
+          yield* stop();
+          yield* start(); yield* writeByte(0x80 + (bright & 0x0f)); yield* stop();
+        })());
+      };
+      o.clear = function* () { yield* o.setSegments([0, 0, 0, 0]); };
+      o.encodeDigit = function* (d) { return TM_DIGITS[d & 15]; };
+      // showNumberBaseEx: the digits right to left, blank leading zeros, a minus in the first blank place
+      const base = function* (b, num, dots, lz, length, pos) {
+        let neg = false; if (b < 0) { b = -b; neg = true; }
+        dots = dots === undefined ? 0 : dots & 255; lz = !!lz; length = length === undefined ? 4 : length & 255; pos = pos === undefined ? 0 : pos & 255;
+        num &= 0xffff;
+        const dg = [0, 0, 0, 0];
+        if (num === 0 && !lz) { for (let i = 0; i < length - 1; i++) dg[i] = 0; dg[length - 1] = TM_DIGITS[0]; }
+        else for (let i = length - 1; i >= 0; --i) {
+          const d = num % b;
+          dg[i] = d === 0 && num === 0 && !lz ? 0 : TM_DIGITS[d];
+          if (d === 0 && num === 0 && neg) { dg[i] = 0x40; neg = false; }
+          num = Math.floor(num / b);
+        }
+        if (dots) for (let i = 0; i < 4; i++) { dg[i] |= dots & 0x80; dots = (dots << 1) & 255; }
+        yield* o.setSegments(dg.slice(0, Math.max(0, Math.min(4, length))), length, pos);
+      };
+      o.showNumberDec = function* (num, lz, length, pos) { yield* o.showNumberDecEx(num, 0, lz, length, pos); };
+      o.showNumberDecEx = function* (num, dots, lz, length, pos) { num |= 0; yield* base(num < 0 ? -10 : 10, num < 0 ? -num : num, dots, lz, length, pos); };
+      o.showNumberHexEx = function* (num, dots, lz, length, pos) { yield* base(16, num, dots, lz, length, pos); };
       return o;
     }
 
@@ -3249,7 +3311,7 @@
     }
     function Adafruit_BME280(a) { const o = bmpBase("Adafruit_BME280", true); if (a && a.length) o.wire(a[0]); return o; }
     function Adafruit_BMP280(a) { const o = bmpBase("Adafruit_BMP280", false); if (a && a.length) o.wire(a[0]); return o; }
-    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

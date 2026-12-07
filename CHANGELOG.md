@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.381.0] - 2026-12-07
+
+TM1637 display modules, batch 7a of the third parts list.
+
+### Added
+- TM1637 4-digit 7-segment LED modules (Displays), with a colon or with decimal points: the chip's two-wire protocol (start, stop, LSB first, its ACK on DIO), auto and fixed addressing, display on/off and the eight pulse widths, the supply current by the lit digits; Checks say when the display is left off or a byte is cut short.
+- TM1637Display library (Avishay Orpaz): setBrightness, setSegments, clear, showNumberDec, showNumberDecEx (the colon), showNumberHexEx, encodeDigit, SEG_A…SEG_DP; Make sketch writes it for a wired module.
+
 ## [3.380.0] - 2026-12-07
 
 Pressure, gas, soil and rain sensors, batch 6b of the third parts list.
