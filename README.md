@@ -1040,6 +1040,9 @@ the circuit that was on the sheet.
   - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
     the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
     loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
+  - TF-Luna lidar (`sim-chips.js` "TFLUNA": 9-byte frames, commands, Amp
+    threshold; in TOFS for the wheel) with the TFMPlus library; library methods
+    take reference arguments ("ret/lo/hi/&0,1,2" in HEADERS) (`tests/tfluna.test.mjs`);
   - DFPlayer Mini (`sim-chips.js` "DFPLAYER": frames, ACKs, card boot, tracks as
     tones on internal sine nodes "_t0"… picked by the chip's stamps; part footprint
     DFPLAYER-16) with the DFRobotDFPlayerMini library (`mcu-libs.js`, its source's

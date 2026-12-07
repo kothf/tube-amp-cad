@@ -225,6 +225,12 @@
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
   HEADERS["TinyGPSPlus.h"] = HEADERS["TinyGPS++.h"];
+  HEADERS["TFMPlus.h"] = { lib: "TFMPlus", classes: { TFMPlus: { begin: "bool/1", getData: "bool/1/3/&0,1,2", sendCommand: "bool/2", printFrame: "void/0", printReply: "void/0", printStatus: "void/0" } },
+    consts: { TFMP_FRAME_SIZE: 9, TFMP_REPLY_SIZE: 8, TFMP_COMMAND_MAX: 8, TFMP_READY: 0, TFMP_SERIAL: 1, TFMP_HEADER: 2, TFMP_CHECKSUM: 3, TFMP_TIMEOUT: 4, TFMP_PASS: 5, TFMP_FAIL: 6, TFMP_WEAK: 10, TFMP_STRONG: 11, TFMP_FLOOD: 12, TFMP_MEASURE: 13,
+      GET_FIRMWARE_VERSION: 0x00010407, TRIGGER_DETECTION: 0x00040400, SOFT_RESET: 0x00020405, HARD_RESET: 0x00100405, SAVE_SETTINGS: 0x00110405, SET_FRAME_RATE: 0x00030606, SET_BAUD_RATE: 0x00060808,
+      STANDARD_FORMAT_CM: 0x01050505, PIXHAWK_FORMAT: 0x02050505, STANDARD_FORMAT_MM: 0x06050505, ENABLE_OUTPUT: 0x01070505, DISABLE_OUTPUT: 0x00070505,
+      BAUD_9600: 0x002580, BAUD_14400: 0x003840, BAUD_19200: 0x004B00, BAUD_56000: 0x00DAC0, BAUD_115200: 0x01C200, BAUD_460800: 0x070800, BAUD_921600: 0x0E1000,
+      FRAME_0: 0, FRAME_1: 1, FRAME_2: 2, FRAME_5: 5, FRAME_10: 10, FRAME_20: 20, FRAME_25: 25, FRAME_50: 50, FRAME_100: 100, FRAME_125: 125, FRAME_200: 200, FRAME_250: 250, FRAME_500: 500, FRAME_1000: 1000 } };
   HEADERS["DFRobotDFPlayerMini.h"] = { lib: "DFRobotDFPlayerMini", classes: { DFRobotDFPlayerMini: { begin: "bool/1/3", setTimeOut: "void/1", available: "bool/0", waitAvailable: "bool/0/1", readType: "uint8_t/0", read: "uint16_t/0", readCommand: "uint8_t/0",
     next: "void/0", previous: "void/0", play: "void/0/1", volumeUp: "void/0", volumeDown: "void/0", volume: "void/1", EQ: "void/1", loop: "void/1", outputDevice: "void/1", sleep: "void/0", reset: "void/0", start: "void/0", pause: "void/0",
     playFolder: "void/2", outputSetting: "void/2", enableLoopAll: "void/0", disableLoopAll: "void/0", playMp3Folder: "void/1", advertise: "void/1", playLargeFolder: "void/2", stopAdvertise: "void/0", stop: "void/0", loopFolder: "void/1",
@@ -258,7 +264,8 @@
     if (out.u8g2) (ids || []).forEach(id => { const u = /^U8G2_/.test(id) && u8Info(id); if (u) out.classes.set(id, { methods: U8G2, u8: u, why: u.why }); });
     return out;
   }
-  const methodOf = (cls, name) => { const s = cls.methods[name]; if (!s) return null; const [ret, lo, hi] = s.split("/"); return { ret, lo: +lo, hi: hi === undefined ? +lo : +hi }; };
+  // "ret/least/most/&0,1": the arguments listed after & are references (int16_t &dist): the method gets { v } to set
+  const methodOf = (cls, name) => { const s = cls.methods[name]; if (!s) return null; const [ret, lo, hi, rf] = s.split("/"); return { ret, lo: +lo, hi: hi === undefined || hi === "" ? +lo : +hi, refs: rf ? rf.slice(1).split(",").map(Number) : [] }; };
   const isFont = id => /^u8g2_font_\w+$/.test(id) || /^u8x8_font_\w+$/.test(id);
 
   // ---------------------------------------------------------------------------
@@ -2006,6 +2013,65 @@
       o.charsProcessed = function* () { return chars; }; o.sentencesWithFix = function* () { return fixes; }; o.failedChecksum = function* () { return bad; }; o.passedChecksum = function* () { return good; };
       return o;
     }
+    // ---- TFMPlus 1.5.0 (Bud Ryerson), for the Benewake TFMini-Plus / TFMini-S / TF-Luna serial frames: getData() drops all
+    // but the last frame waiting, then looks for 59 59 up to a second; sendCommand() builds 5A Len ID … sum and waits up to a
+    // second for the reply of the length its code names. (The frame shifts in a byte at a time: the header reaches the
+    // front when the whole frame is in)
+    function TFMPlus() {
+      const o = {}; let S = null, status = 0; const frame = new Array(10).fill(0), reply = new Array(9).fill(0), version = [0, 0, 0];
+      const need = () => { if (!S) throw ctx.err("TFMPlus: call begin(&yourSerial) first"); };
+      o.begin = function* (stream) {
+        S = stream && stream.port && stream.port.p ? stream.port : stream;
+        if (!S || !S.p) throw ctx.err("TFMPlus.begin() takes the serial port the sensor is on: tfmP.begin(&Serial1)");
+        $.t += 0.01; yield* sync();
+        if (S.available()) { status = 0; return 1; } status = 1; return 0;
+      };
+      o.getData = function* (dist, flux, temp) {
+        need();
+        const t0 = $.t;
+        while (S.available() > 9) S.read();
+        frame.fill(0);
+        while (frame[0] !== 0x59 || frame[1] !== 0x59) {
+          if (S.available()) { frame[9] = S.read(); for (let i = 0; i < 9; i++) frame[i] = frame[i + 1]; }
+          else { if ($.t - t0 > 1) { status = 2; return 0; } $.t += 5e-5; yield* sync(); }
+        }
+        let sum = 0; for (let i = 0; i < 8; i++) sum += frame[i];
+        if ((sum & 255) !== frame[8]) { status = 3; return 0; }
+        const s16 = v => (v << 16) >> 16;
+        const d = s16(frame[2] + (frame[3] << 8)), f = s16(frame[4] + (frame[5] << 8)); let tp = s16(frame[6] + (frame[7] << 8)); tp = (tp >> 3) - 256;
+        if (dist) dist.v = d; if (flux) flux.v = f; if (temp) temp.v = tp;
+        status = d === -1 ? 10 : f === -1 ? 11 : d === -4 ? 12 : 0;
+        return status === 0 ? 1 : 0;
+      };
+      o.sendCommand = function* (cmnd, param) {
+        need();
+        cmnd >>>= 0; param >>>= 0;
+        const c = [0x5a, (cmnd >> 8) & 255, (cmnd >> 16) & 255, (cmnd >> 24) & 255, 0, 0, 0, 0], replyLen = cmnd & 255, cmndLen = (cmnd >> 8) & 255;
+        if (cmnd === 0x00030606) { c[3] = param & 255; c[4] = (param >> 8) & 255; }
+        else if (cmnd === 0x00060808) { c[3] = param & 255; c[4] = (param >> 8) & 255; c[5] = (param >> 16) & 255; c[6] = (param >> 24) & 255; }
+        let sum = 0; for (let i = 0; i < cmndLen - 1; i++) sum += c[i]; c[cmndLen - 1] = sum & 255;
+        while (S.available()) S.read();
+        yield* sync();
+        S.p(String.fromCharCode(...c.slice(0, cmndLen)));
+        if (replyLen === 0) return 1;
+        const t0 = $.t; reply.fill(0);
+        while (reply[0] !== 0x5a || reply[1] !== replyLen) {
+          if (S.available()) { reply[replyLen] = S.read(); for (let i = 0; i < 8; i++) reply[i] = reply[i + 1]; }
+          else { if ($.t - t0 > 1) { status = 4; return 0; } $.t += 5e-5; yield* sync(); }
+        }
+        sum = 0; for (let i = 0; i < replyLen - 1; i++) sum += reply[i];
+        if (reply[replyLen - 1] !== (sum & 255)) { status = 3; return 0; }
+        if (cmnd === 0x00010407) { version[0] = reply[5]; version[1] = reply[4]; version[2] = reply[3]; }
+        else if ((cmnd === 0x00020405 || cmnd === 0x00100405 || cmnd === 0x00110405) && reply[3] === 1) { status = 6; return 0; }
+        status = 0; return 1;
+      };
+      const NAMES = { 0: "READY", 1: "SERIAL", 2: "HEADER", 3: "CHECKSUM", 4: "TIMEOUT", 5: "PASS", 6: "FAIL", 10: "Signal weak", 11: "Signal saturation", 12: "Ambient light saturation" };
+      const hex = b => (b < 16 ? "0" : "") + b.toString(16).toUpperCase();
+      o.printStatus = function* () { $.ser.p("Status: " + (NAMES[status] || "OTHER") + "\r\n"); };
+      o.printFrame = function* () { yield* o.printStatus(); $.ser.p("Data:" + frame.slice(0, 9).map(b => " " + hex(b)).join("") + "\r\n"); };
+      o.printReply = function* () { yield* o.printStatus(); $.ser.p(reply.slice(0, 8).map(b => " " + hex(b)).join("") + "\r\n"); };
+      return o;
+    }
     // ---- DFRobotDFPlayerMini 1.0.6 (DFRobot): its frames, ACK handshake and waits as in its source. begin(stream) resets the
     // module and waits up to 2 s for "card online"; with ACK on (the default) each command first waits for the last one's ACK
     // (0x41), up to the 500 ms time-out; queries wait for their answer the same way
@@ -2058,16 +2124,16 @@
       }
       function* ask(cmd, par = 0, any) { yield* send(cmd, par); if (yield* waitAvail()) { if (any || hType === 11) { isAvail = false; return hPar; } isAvail = false; return -1; } return -1; }
       o.begin = function* (stream, isACK = 1, doReset = 1) {
-        S = stream && stream.port ? stream.port : stream;
+        S = stream && stream.port && stream.port.p ? stream.port : stream;
         if (!S || !S.p) throw ctx.err("DFRobotDFPlayerMini.begin() takes the serial port the module is on: player.begin(mySerial)");
         snd[4] = isACK ? 1 : 0;
         if (doReset) { yield* send(0x0c); yield* waitAvail(2000); $.t += 0.2; yield* sync(); } else hType = 4;
         isAvail = false;
-        return hType === 4 || hType === 9 || !isACK;
+        return hType === 4 || hType === 9 || !isACK ? 1 : 0;
       };
       o.setTimeOut = function* (ms) { tmo = ms / 1000; };
-      o.available = function* () { need(); const r = avail(); yield* sync(); return r; };
-      o.waitAvailable = function* (ms) { need(); return yield* waitAvail(ms || 0); };
+      o.available = function* () { need(); const r = avail(); yield* sync(); return r ? 1 : 0; };
+      o.waitAvailable = function* (ms) { need(); return (yield* waitAvail(ms || 0)) ? 1 : 0; };
       o.readType = function* () { isAvail = false; return hType; };
       o.read = function* () { isAvail = false; return hPar; };
       o.readCommand = function* () { isAvail = false; return hCmd; };
@@ -2628,7 +2694,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
