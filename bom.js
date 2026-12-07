@@ -14,7 +14,7 @@
   ];
   // parts without a designator (frame, note, ground, sheet connector) never appear;
   // sources and instruments only when asked for
-  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "rfport", "pickup", "phono", "mains", "scope", "biasprobe", "loadbox", "variac"]);
+  const BENCH = new Set(["vdc", "isrc", "vcvs", "vccs", "siggen", "rfport", "spblock", "pickup", "phono", "mains", "scope", "biasprobe", "loadbox", "variac"]);
 
   // A capacitor's voltage rating for the bill (when the part has none set): the first of its makers' standard ratings at or
   // above the simulated peak voltage across it plus a 25 % margin (the part runs at 80 % or less
@@ -110,6 +110,7 @@
       case "vdc": return ["DC supply (bench)", f(p.v, "V"), ""];
       case "siggen": return ["Signal generator (bench)", "", ""];
       case "rfport": return ["RF port (generator or analyser, bench)", "", ""];
+      case "spblock": return ["S-parameter block (Touchstone model)", p.file || "", ""];
       case "isrc": return ["Current source (ideal)", f(p.i, "A"), ""];
       case "bldcdrv": { const m = (L.BLDC_DRIVERS || {})[p.model] || (L.BLDC_DRIVERS || {}).DRV10983 || {}; return ["BLDC motor driver IC", p.model || "DRV10983", `${m.smd || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return ["Gate driver IC", p.model || "UCC27524", `${[m.pkg, m.smd].filter(Boolean).join(" or ")}, ${m.use || ""} (${m.maker || ""})`]; }

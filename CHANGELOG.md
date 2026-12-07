@@ -21,6 +21,17 @@ Distance, line and motion sensors, second batch of the third parts list (robotic
 - The sketch language takes compound literals such as `(const uint8_t[]){2, 3, 4}`.
 - `tests/range.test.mjs`.
 
+## [3.362.0] - 2026-12-07
+
+RF design, phase R2: Smith chart, matching networks and S-parameter blocks.
+
+### Added
+- **Smith chart** (RF tab, Show → Smith chart): each port's Sii over the sweep on the impedance grid, normalised to its Z0, with the marker's point.
+- **Matching network designer** (RF tab, under the tables): the L-networks (one series, one shunt L or C; Pozar's two-element match, up to four answers) that match the impedance into a port at the marker to a resistance (the port's Z0 by default). E24 rounding with the return loss the rounded parts still give; Show draws the network's path on the Smith chart; Place puts its parts on the sheet above the circuit, wired as a ladder with its ground, selected.
+- **S-parameter block** (Sources › RF): a 1- to 4-port network from a Touchstone 1.1 file (Open .sNp… in the inspector), in the RF analysis and every AC run: S between the data points by magnitude and unwrapped phase, held flat past the ends, as an admittance stamp; DC open. Noise from the file's 2-port noise parameters (NFmin, Γopt, Rn through the chain correlation matrix, Hillbrand–Russer) or, for passive data, Twiss's 2kT(Y + Yᴴ); active data without noise parameters is noiseless. A new block is a flat 3 dB pad. The SPICE export notes it and leaves its ports open.
+- Engine: element `SPAR` (sparPrep, sparY, sparNoise); `rf-math.js` lMatch, netZin, e24, smithGrid.
+- Tests: a lossy filter's own Touchstone in a block gives its S within 1e-8 and its NF within 0.001 dB; an amplifier block's NF equals Fmin + Rn/Gs·|Ys − Yopt|² for three sources; L-networks match 16 loads exactly; e2e part `10zm-rf-match`.
+
 ## [3.361.0] - 2026-12-07
 
 RF design, phase R1: ports, S-parameters, noise figure, Touchstone and the RF tab.

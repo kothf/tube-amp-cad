@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 import { variants } from "./library-parts.mjs";
-for (const f of ["tube-db.js", "sim-digital.js", "sim-chips.js", "sim-engine.js", "spice-model.js", "spice-net.js", "mcu-boards.js", "mcu-sketch.js", "sim-lcd.js", "cad-components.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-digital.js", "sim-chips.js", "sim-engine.js", "spice-model.js", "spice-net.js", "mcu-boards.js", "mcu-sketch.js", "sim-lcd.js", "rf-math.js", "cad-components.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const L = globalThis.CadLib, E = globalThis.TubeSimEngine;
 E.loadWasm(readFileSync(new URL("../sim-solver.wasm", import.meta.url)));
 const dflt = (type, params) => Object.assign({}, L.LIB[type].defaults, params);

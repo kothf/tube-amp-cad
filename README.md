@@ -1118,6 +1118,15 @@ the circuit that was on the sheet.
   a port that drives is a sine of its available power in dBm behind Z0.
   Checked against closed forms and against ngspice's `sp` and `noise` on six
   networks within 0.01 dB (`tests/rf.test.mjs`, `tests/rf-ngspice.mjs`).
+- **Smith chart, matching and S-parameter blocks (3.362.0).** *Show → Smith
+  chart* draws each port's Sii on the impedance grid with the marker. Under
+  the tables the *matching network* designer gives the L-networks (one series,
+  one shunt L or C) that match the impedance into a port at the marker to a
+  resistance, rounded to E24 with the return loss they still give; *Show*
+  draws the path on the chart, *Place* puts the parts on the sheet, wired.
+  The **S-parameter block** (*Sources › RF*) plays a Touchstone file (.s1p …
+  .s4p) in the RF analysis and AC runs, its noise from the file's noise
+  parameters or, for passive data, from its loss; open at DC.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

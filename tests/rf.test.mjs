@@ -27,6 +27,8 @@ function net() {
       LIB.rfport.build(comp, pin => (pin === "+" ? n(a) : 0), () => n("#p" + ids.size), els);
       return api;
     },
+    // a Touchstone block (SPAR) on the named port nodes and ground
+    spar: (id, names, data) => { els.push(Object.assign({ id, kind: "SPAR", nodes: names.map(n).concat(0) }, data)); return api; },
     nl: () => ({ nodeCount: ids.size, elements: els })
   };
   return api;
@@ -178,4 +180,61 @@ test("group delay of a lossless line is its delay; the series part of an impedan
   M.groupDelay(sp.freqs, sp.re[1][0], sp.im[1][0]).forEach(v => near(v, 3e-9, 1e-15, "τg"));
   const l = M.lcAt([10, 2 * Math.PI * 1e6 * 1e-6], 1e6); assert.equal(l.kind, "L"); near(l.value, 1e-6, 1e-15, "1 µH");
   const c = M.lcAt([10, -1 / (2 * Math.PI * 1e6 * 1e-9)], 1e6); assert.equal(c.kind, "C"); near(c.value, 1e-9, 1e-18, "1 nF");
+});
+
+// ---- R2: S-parameter blocks, matching networks ----
+test("an S-parameter block of a lossy filter's own Touchstone file is the filter: S within 1e-8, NF within 0.001 dB", () => {
+  const mk = () => net().port(1, "a").port(2, "b").C("C1", "a", "0", 47e-12).L("L1", "a", "0", 0.5e-6).R("Rs", "a", "m", 3).L("L2", "m", "n", 1e-6).C("C2", "n", "b", 10e-12).C("C3", "b", "0", 47e-12).L("L3", "b", "0", 0.5e-6);
+  const o = { fStart: 10e6, fStop: 100e6, points: 151 }, ref = mk().nl(), sp = E.sParams(ref, o), nf = E.noiseFigure(ref, o);
+  const d = M.parseTouchstone(M.touchstone(sp, { format: "RI" }), 2);
+  const nl = net().port(1, "a").port(2, "b").spar("X1", ["a", "b"], { freqs: d.freqs, re: d.re, im: d.im, z0: 50 }).nl();
+  const sp2 = E.sParams(nl, o), nf2 = E.noiseFigure(nl, o);
+  assert.ok(sp2.ok && nf2.ok, sp2.error || nf2.error);
+  for (let k = 0; k < 151; k++) {
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) near(Math.hypot(sp.re[i][j][k] - sp2.re[i][j][k], sp.im[i][j][k] - sp2.im[i][j][k]), 0, 1e-8, `S${i + 1}${j + 1} at ${k}`);
+    near(nf2.nf[k], nf.nf[k], 1e-3, `NF at ${k}`);
+  }
+  // between the points (magnitude and phase) and held past the ends
+  const coarse = M.parseTouchstone(M.touchstone(E.sParams(ref, { fStart: 10e6, fStop: 100e6, points: 2 }), {}), 2);
+  const b2 = net().port(1, "a").port(2, "b").spar("X1", ["a", "b"], { freqs: coarse.freqs, re: coarse.re, im: coarse.im, z0: 50 }).nl();
+  const edge = E.sParams(b2, { fStart: 1e6, fStop: 1e9, points: 2 });
+  near(edge.re[1][0][0], coarse.re[1][0][0], 1e-9, "held below the first point"); near(edge.im[1][0][1], coarse.im[1][0][1], 1e-9, "held above the last");
+  // DC: open ports, the operating point solves
+  const dc = E.simulate({ nodeCount: 3, elements: [{ id: "V1", kind: "V", nodes: [1, 0], v: 1 }, { id: "R1", kind: "R", nodes: [1, 2], r: 1e3 }, { id: "X1", kind: "SPAR", nodes: [2, 0], freqs: coarse.freqs, re: [[coarse.re[0][0]]], im: [[coarse.im[0][0]]], z0: 50 }] }, { budgetMs: 2000 });
+  assert.ok(dc.ok, dc.error); near(dc.dc.nodes[2], 1, 1e-5, "no DC through the block");
+});
+
+test("an amplifier block with noise parameters: NF = Fmin + Rn/Gs·|Ys − Yopt|² for any source Z0", () => {
+  for (const [gm, ga, rn, zs] of [[0.3, 45, 0.4, 50], [0.2, 0, 0.3, 75], [0.5, -120, 0.15, 25]]) {
+    const re = [[new Float64Array(2), new Float64Array(2)], [Float64Array.from([10, 10]), new Float64Array(2)]], im = [[new Float64Array(2), new Float64Array(2)], [new Float64Array(2), new Float64Array(2)]];
+    const g = [gm * Math.cos(ga * Math.PI / 180), gm * Math.sin(ga * Math.PI / 180)];
+    const nl = net().port(1, "a", zs).port(2, "b").spar("A1", ["a", "b"], { freqs: Float64Array.from([1e8, 1e9]), re, im, z0: 50, noise: { freqs: [1e8, 1e9], nfmin: [2, 2], gopt: [g, g], rn: [rn, rn] } }).nl();
+    const r = E.noiseFigure(nl, { fStart: 3e8, fStop: 3e8, points: 1 });
+    const ys = 1 / zs, yo = M.C.div(M.C.sub([1, 0], g), M.C.scale(M.C.add([1, 0], g), 50));
+    near(r.nf[0], 10 * Math.log10(Math.pow(10, 0.2) + rn * 50 / ys * ((ys - yo[0]) ** 2 + yo[1] ** 2)), 1e-6, `NF, Γopt ${gm}∠${ga}°, source ${zs} Ω`);
+  }
+});
+
+test("L-networks match any load with resistance to the source, both ways round; E24 rounding", () => {
+  const loads = [[200, -50], [10, 15], [25, 0], [100, 100], [50, 30], [400, 0], [5, -40], [49, 1]];
+  for (const zl of loads) for (const r0 of [50, 75]) {
+    const sols = M.lMatch(zl, r0, 100e6);
+    assert.ok(sols.length >= 1, `an answer for ${zl}`);
+    sols.forEach(o => { const z = M.netZin(o.parts, zl, 100e6); near(z[0], r0, 1e-6 * r0, `R in, ${zl} → ${r0} (${o.topo})`); near(z[1], 0, 1e-6 * r0, `X in, ${zl} → ${r0}`); });
+  }
+  assert.equal(M.lMatch([0, 30], 50, 1e8).length, 0, "no resistance, no L-network");
+  assert.deepEqual([M.e24(1.163e-11), M.e24(7.958e-9), M.e24(98e-12), M.e24(9.3)], [1.2e-11, 8.2e-9, 1e-10, 9.1]);
+  const G = M.smithGrid(); near(G.r.find(c => c.r === 1).rad, 0.5, 1e-12, "r = 1 circle"); near(G.x.find(c => c.x === -1).cy, -1, 1e-12, "x = −1 arc");
+});
+
+test("the S-parameter block part: its sample pad, its pins for 1 to 4 ports, a bad file left out", () => {
+  const d = LIB.spblock.defaults, els = [];
+  LIB.spblock.build({ id: "X1", type: "spblock", params: Object.assign({}, d) }, p => ({ P1: 5, P2: 6, G: 0 })[p], () => 9, els);
+  assert.equal(els.length, 1); assert.equal(els[0].kind, "SPAR"); assert.deepEqual(els[0].nodes, [5, 6, 0]);
+  const e0 = els[0], sp = E.sParams(net().port(1, "a").port(2, "b").spar("X1", ["a", "b"], { freqs: e0.freqs, re: e0.re, im: e0.im, z0: e0.z0 }).nl(), { fStart: 1e8, fStop: 1e8, points: 1 });
+  near(M.db([sp.re[1][0][0], sp.im[1][0][0]]), -3, 0.001, "the sample is a 3 dB pad");
+  for (const n of [1, 2, 3, 4]) assert.deepEqual(LIB.spblock.pins({ params: { ports: String(n) } }).map(p => p.id), Array.from({ length: n }, (_, i) => "P" + (i + 1)).concat("G"));
+  const bad = []; LIB.spblock.build({ id: "X2", type: "spblock", params: Object.assign({}, d, { text: "# GHZ Y MA R 50\n1 0 0\n" }) }, () => 1, () => 9, bad);
+  assert.equal(bad.length, 0); assert.match(LIB.spblock.info({ params: Object.assign({}, d, { text: "# GHZ Y MA R 50\n1 0 0\n" }) }), /cannot be read/);
+  assert.match(LIB.spblock.info({ params: Object.assign({}, d) }), /2-port from 3 dB pad \(sample\): 2 points.*noise is that of its own loss/);
 });
