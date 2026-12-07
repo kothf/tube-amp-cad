@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.379.0] - 2026-12-07
+
+### Added
+- CD74HC4067 16-channel analogue multiplexer breakout and MCP3008 8-channel 10-bit SPI ADC (single and differential), with the Adafruit_MCP3008 library and Make sketch support.
+
+### Changed
+- A chip symbol with two supply pins on top (MCP3008, PCA9685) puts its name above its top left corner, as tall modules do.
+
 ## [3.378.0] - 2026-12-07
 
 ### Added

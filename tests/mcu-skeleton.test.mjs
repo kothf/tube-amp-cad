@@ -208,3 +208,8 @@ test("real-time clocks: RTClib opened, the time set on a new clock, now() printe
   const q = go("uno", { A4: "SDA", A5: "SCL" }, [["DD1", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "DS1307" }]]);
   assert.ok(q.has(/RTC_DS1307 rtc;/) && q.has(/isrunning\(\)/), q.code);
 });
+
+test("an MCP3008 on the hardware SPI: begin(CS) and a reading of each wired input", () => {
+  const r = go("uno", { D13: "SCK", D11: "MOSI", D12: "MISO", D10: "CS" }, [["DD1", "chip", { VDD: "5V", VREF: "5V", DGND: "GND", AGND: "GND", CLK: "SCK", DIN: "MOSI", DOUT: "MISO", CS: "CS", CH0: "a0", CH5: "a5" }, { model: "MCP3008" }]]);
+  assert.ok(r.code.includes("#include <Adafruit_MCP3008.h>") && r.has(/adc\.begin\(ADC_CS\)/) && r.has(/readADC\(0\)/) && r.has(/readADC\(5\)/), r.code);
+});

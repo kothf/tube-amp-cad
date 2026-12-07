@@ -28,6 +28,9 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
+    // an analogue multiplexer and an SPI ADC (3.379.0)
+    CD74HC4067: { title: "CD74HC4067", use: "16-channel analogue multiplexer: SIG to one of C0–C15", pins: ["VCC", "GND", "SIG", "S0", "S1", "S2", "S3", "EN", ...Array.from({ length: 16 }, (_, k) => "C" + k)], gnd: "GND", vdd: "VCC", digital: ["S0", "S1", "S2", "S3", "EN"], vmin: 2, vmax: 6, vabs: 7, idd: 8e-6, vil: 0.3, vih: 0.7 },
+    MCP3008: { title: "MCP3008", use: "8-channel 10-bit ADC, SPI", pins: ["VDD", "VREF", "AGND", "DGND", "CLK", "DOUT", "DIN", "CS", ...Array.from({ length: 8 }, (_, k) => "CH" + k)], gnd: "DGND", vdd: "VDD", digital: ["CLK", "DOUT", "DIN", "CS"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 500e-6, vil: 0.3, vih: 0.7 },
     // real-time clocks (3.378.0)
     DS3231: { title: "DS3231", use: "real-time clock with a temperature-compensated crystal, I²C at 0x68", pins: ["VCC", "GND", "SCL", "SDA", "SQW", "32K"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQW", "32K"], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 200e-6, vil: 0.3, vih: 0.7 },
     DS1307: { title: "DS1307", use: "real-time clock, I²C at 0x68, 56 bytes of RAM", pins: ["VCC", "GND", "SCL", "SDA", "SQ", "DS", "BAT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQ"], vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vil: 0.16, vih: 0.44 },
@@ -1557,6 +1560,51 @@
       d.reset0 = rst;
       d.state = () => ({ addr: addr(), iodir: [r[0], r[1]], olat: [r[0x14], r[0x15]], gppu: [r[0x0c], r[0x0d]], gpio: [port(0), port(1)], int: st.int.slice(), intf: [r[0x0e], r[0x0f]], intcap: [r[0x10], r[0x11]], iocon: r[0x0a] });
       outs();
+    }
+    // ---- CD74HC4067 (TI SCHS209): S3–S0 pick the channel joined to SIG, EN high opens them all; the switch is about
+    // 70 Ω at 4.5 V (more at a lower supply); either way, analogue or digital
+    function mux4067() {
+      st = { ch: -1, n: 0 };
+      const ron = () => { const v = d.vddNow || 5; return v >= 4.5 ? 70 : v >= 3 ? 70 + (4.5 - v) * 40 : 160 + (3 - v) * 120; };
+      const pick = now => (now.EN && wiredK("EN") ? -1 : (now.S0 ? 1 : 0) | (now.S1 ? 2 : 0) | (now.S2 ? 4 : 0) | (now.S3 ? 8 : 0));
+      d.onSample = (t, now) => { const c = pick(now); if (c !== st.ch) { st.ch = c; st.n++; changed(); } };
+      d.stamps = () => (d.power && st.ch >= 0 && has("SIG") && has("C" + st.ch) ? [["g", "SIG", "C" + st.ch, 1 / ron()]] : []);
+      d.state = () => ({ channel: st.ch, ron: Math.round(ron()), switches: st.n });
+    }
+    // ---- MCP3008 (Microchip DS21295): CS low, a start bit (the first 1 on DIN), SGL/DIFF, D2–D0; the input is sampled
+    // from the 4th rising clock after the start; on the falling edge after the 5th a null bit, then B9…B0 MSB first on the
+    // falling edges (and B1…B9 again LSB first if the clock goes on). Code = 1024 × Vin / VREF, 0–1023
+    function mcp3008() {
+      st = { s: "idle", n: 0, cmd: 0, code: 0, out: [], k: 0, reads: 0, last: [] };
+      const vin = (pos, neg) => Math.max(0, (V(pos) || 0) - (neg ? (V(neg) || 0) : (V("AGND") || 0)));
+      const conv = () => {
+        const sgl = (st.cmd >> 3) & 1, c = st.cmd & 7, ref = Math.max(1e-3, (V("VREF") || 0) - (V("AGND") || 0));
+        const v = sgl ? vin("CH" + c) : vin("CH" + c, "CH" + (c ^ 1));
+        st.code = Math.max(0, Math.min(1023, Math.floor(1024 * v / ref)));
+        st.out = [0]; for (let i = 9; i >= 0; i--) st.out.push((st.code >> i) & 1); for (let i = 1; i <= 9; i++) st.out.push((st.code >> i) & 1);
+        st.k = 0; st.reads++; st.last = [sgl ? "CH" + c : `CH${c}−CH${c ^ 1}`, st.code];
+      };
+      const set = b => {
+        const want = b === null ? "z" : b ? "d" : "p", now = d.drives.has("DOUT") ? "d" : d.pulls.has("DOUT") ? "p" : "z";
+        if (want === now || !wiredK("DOUT")) return; d.drives.delete("DOUT"); d.pulls.delete("DOUT"); if (want === "d") d.drives.add("DOUT"); else if (want === "p") d.pulls.add("DOUT"); changed();
+      };
+      d.drives = new Set();
+      let clk = 0, cs = 1;
+      d.onSample = (t, now) => {
+        const c = now.CLK ? 1 : 0, sel = now.CS ? 1 : 0;
+        if (sel && !cs) { st.s = "idle"; set(null); }
+        if (!sel && cs) { st.s = "wait"; st.n = 0; st.cmd = 0; set(null); }
+        cs = sel;
+        if (!sel && c && !clk) {   // a rising edge: DIN in
+          if (st.s === "wait") { if (now.DIN) { st.s = "cmd"; st.n = 0; } }
+          else if (st.s === "cmd") { st.cmd = (st.cmd << 1) | (now.DIN ? 1 : 0); if (++st.n === 4) conv(); else if (st.n === 5) st.s = "dc"; }
+        } else if (!sel && !c && clk) {   // a falling edge: DOUT out
+          if (st.s === "dc") st.s = "out";
+          if (st.s === "out") set(st.k < st.out.length ? st.out[st.k++] : 0);
+        }
+        clk = c;
+      };
+      d.state = () => ({ reads: st.reads, last: st.last.length ? `${st.last[0]}: ${st.last[1]}` : "", code: st.code });
     }
     // ---- DS3231 (Maxim 19-5170) and DS1307 (Maxim 19-4497): the time runs from the part's start time with the run's
     // time; registers 0–6 are BCD seconds … year (hours in 12 or 24-hour form as last written), read as a snapshot taken
@@ -3225,7 +3273,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

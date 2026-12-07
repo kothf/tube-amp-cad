@@ -2117,7 +2117,7 @@
       ctx.textAlign = "left";
       return;
     }
-    if (c.type === "chip" && (c.rot & 3) === 0 && vertical && CadLib.busChip(c).left.length && CadLib.busChip(c).top.length === 1) {
+    if (c.type === "chip" && (c.rot & 3) === 0 && vertical && CadLib.busChip(c).left.length && CadLib.busChip(c).top.length >= 1) {
       // a tall module (DFPlayer, MPR121): above its top left corner beside the supply lead; at its left middle the
       // text would sit on the input leads
       const vp = compPins(c).find(p => p.id === CadLib.busChip(c).top[0]), tx = vp.x - 8;

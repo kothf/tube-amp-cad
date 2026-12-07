@@ -161,6 +161,7 @@
       getPWM: "uint16_t/1/2", setPWM: "uint8_t/3", setPin: "void/2/3", readPrescale: "uint8_t/0", writeMicroseconds: "void/2", setOscillatorFrequency: "void/1", getOscillatorFrequency: "uint32_t/0" } },
       consts: { PCA9685_MODE1: 0x00, PCA9685_MODE2: 0x01, PCA9685_LED0_ON_L: 0x06, PCA9685_ALLLED_ON_L: 0xfa, PCA9685_PRESCALE: 0xfe, MODE1_SLEEP: 0x10, MODE1_AI: 0x20, MODE1_RESTART: 0x80, MODE2_OUTDRV: 0x04, MODE2_INVRT: 0x10,
         PCA9685_I2C_ADDRESS: 0x40, FREQUENCY_OSCILLATOR: 25000000, PCA9685_PRESCALE_MIN: 3, PCA9685_PRESCALE_MAX: 255 } },
+    "Adafruit_MCP3008.h": { lib: "Adafruit MCP3008", uses: ["SPI.h"], classes: { Adafruit_MCP3008: { begin: "bool/0/4", readADC: "int/1", readADCDifference: "int/1" } } },
     "RTClib.h": { lib: "RTClib", uses: ["Wire.h"], classes: {
       RTC_DS3231: { begin: "bool/0/1", adjust: "void/1", now: "DateTime/0", lostPower: "bool/0", getTemperature: "float/0", setAlarm1: "bool/2", setAlarm2: "bool/2", getAlarm1: "DateTime/0", getAlarm2: "DateTime/0", getAlarm1Mode: "uint8_t/0", getAlarm2Mode: "uint8_t/0",
         alarmFired: "bool/1", clearAlarm: "void/1", disableAlarm: "void/1", writeSqwPinMode: "void/1", readSqwPinMode: "uint8_t/0", enable32K: "void/0", disable32K: "void/0", isEnabled32K: "bool/0" },
@@ -1338,6 +1339,33 @@
       o.writeMicroseconds = function* (n, us) { const pre = (yield* o.readPrescale()) + 1, len = 1e6 * pre / osc; yield* o.setPWM(n, 0, Math.trunc((us & 0xffff) / len) & 0xffff); };
       o.setOscillatorFrequency = function* (f) { osc = f >>> 0; };
       o.getOscillatorFrequency = function* () { return osc; };
+      return o;
+    }
+    // ---- Adafruit MCP3008 1.3: three bytes in one transfer, CS low around them: 1 SGL D2 D1 D0 then zeros; the reading
+    // is bit 0 of the first byte, the second byte and bit 7 of the third. begin(cs) uses the hardware SPI at 1 MHz;
+    // begin(sck, mosi, miso, cs) clocks the pins itself
+    function Adafruit_MCP3008() {
+      const o = {}; let P = null;
+      o.begin = function* (a, b, c, d) {
+        if (d !== undefined) P = { soft: true, sck: ctx.pin(a), mosi: ctx.pin(b), miso: ctx.pin(c), cs: ctx.pin(d) };
+        else { P = { cs: ctx.pin(a === undefined ? board.consts.SS : a) }; if (!SPI.began) yield* SPI.begin(); }
+        if (P.soft) { yield* out(P.sck, 0); yield* out(P.mosi, 0); host.mode(P.miso, 0); }
+        yield* out(P.cs, 1); return 1;
+      };
+      const xfer = function* (bytes) {
+        if (!P) throw ctx.err("Adafruit_MCP3008: call adc.begin() first");
+        const r = [];
+        yield* out(P.cs, 0);
+        if (!P.soft) { const hz = SPI.hz; SPI.hz = 1e6; for (const b of bytes) r.push(yield* SPI.transfer(b)); SPI.hz = hz; }
+        else yield* X((function* () {
+          for (const b of bytes) { let v = 0; for (let k = 7; k >= 0; k--) { yield* out(P.mosi, (b >> k) & 1); wait(2e-6); yield* out(P.sck, 1); if (host.read(P.miso, true)) v |= 1 << k; wait(2e-6); yield* out(P.sck, 0); } r.push(v); }
+        })());
+        yield* out(P.cs, 1);
+        return r;
+      };
+      const rd = function* (ch, diff) { const b = yield* xfer([0x80 | (diff ? 0 : 0x40) | ((ch & 7) << 3), 0, 0]); return (((b[0] & 1) << 9) | (b[1] << 1) | (b[2] >> 7)) & 0x3ff; };
+      o.readADC = function* (ch) { if (ch < 0 || ch > 7) return -1; return yield* rd(ch, false); };
+      o.readADCDifference = function* (ch) { if (ch < 0 || ch > 7) return -1; return yield* rd(ch, true); };
       return o;
     }
     // ---- RTClib 2.1 (Adafruit): DateTime keeps year (2000–2099) to second; dayOfTheWeek() 0 = Sunday; DateTime(F(__DATE__),
@@ -2924,7 +2952,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
