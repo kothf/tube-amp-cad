@@ -590,7 +590,9 @@
     sig: x => BX.div(BX.n(1), BX.add(BX.n(1), BX.exp(BX.mul(BX.n(-1), x)))),
     // tanh(x) = 1 − 2 / (1 + e^2x)
     tanh: x => BX.sub(BX.n(1), BX.div(BX.n(2), BX.add(BX.n(1), BX.exp(BX.mul(BX.n(2), x))))),
-    gt: (a, b) => BX.op(">", a, b)
+    gt: (a, b) => BX.op(">", a, b),
+    // a function of SpiceModel.FUNCS: min, max, limit (x, lo, hi) …
+    f: (s, ...args) => ({ k: "f", s, args })
   };
   // an expression's node indices moved up by k (the element's own two nodes come first)
   function shiftAst(t, k) {
@@ -1559,6 +1561,24 @@
       }
     },
     // a touch pad module: the round pad (filled while touched)
+    // a charger: its box, the pins in and out, a cell's plates with a + under its name
+    charger(ctx, c) {
+      const m = chargerModel(c);
+      lrBox(ctx, m.left, m.right, m.kind === "mcp" ? "MCP73831" : m.kind === "ip" ? "IP5306" : "TP4056");
+      const y = 0; ctx.save(); ctx.lineWidth = 1.2; ctx.strokeStyle = COL.value;
+      line(ctx, [-5, y - 3, -5, y + 3]); ctx.lineWidth = 2.4; line(ctx, [-1, y - 1.5, -1, y + 1.5]); ctx.lineWidth = 1.2; line(ctx, [3, y - 3, 3, y + 3]); ctx.lineWidth = 2.4; line(ctx, [7, y - 1.5, 7, y + 1.5]);
+      ctx.restore();
+    },
+    // a DC-DC module: its box and the converter's sign, a square with a diagonal, = in, = out
+    dcdc(ctx, c) {
+      const m = dcdcModel(c);
+      lrBox(ctx, ["IN+", "IN-"], ["OUT+", "OUT-"], c.params.model);
+      ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = COL.value; ctx.strokeRect(-7, -6, 14, 14); line(ctx, [-7, 8, 7, -6]);
+      line(ctx, [-5, -3, -1, -3]); line(ctx, [-5, -1.5, -1, -1.5]); line(ctx, [1, 4, 5, 4]); line(ctx, [1, 5.5, 5, 5.5]);
+      ctx.fillStyle = COL.value; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(m.kind === "buck" ? "BUCK" : m.kind === "boost" ? "BOOST" : "BUCK-BOOST", 0, 25);
+      ctx.restore();
+    },
     touch(ctx, c) {
       leftBox(ctx, ["VCC", "I/O", "GND"], 46);
       const p = (c && c.params) || {}, on = p.mode === "toggle" ? p.on === "yes" : p.pos === "on";
@@ -3042,6 +3062,45 @@
   const endstopModel = c => ENDSTOPS[c && c.params ? c.params.model : c] || ENDSTOPS.KW12;
   // the TTP223 touch pad module: I/O high while touched (pads A and B open), or one touch on, the next off (B shut)
   const TOUCHES = { TTP223: { vmin: 2.0, vmax: 5.5, i: 1.5e-3, use: "capacitive touch pad, one key" } };
+  // Battery chargers and power modules for robots (third parts list batch 4a). Chargers: CC/CV into one Li-ion
+  // cell, cv volts and ich amps (TP4056: set by R PROG, PROG_TP; MCP73831: 1000 V / R PROG from its PROG pin),
+  // a tenth below trickle volts; the TP4056 module's DW01A + FS8205A cut OUT− below uv or above ov. The IP5306
+  // power bank: a switching charger (ich at the cell) and a 5.1 V boost from the cell (eff)
+  const CHARGERS = {
+    TP4056: { use: "TP4056 charger module with DW01A protection (1 A, USB)", kind: "tp", left: ["IN+", "IN-"], right: ["B+", "B-", "OUT+", "OUT-"], prot: true, cv: 4.2, vin: [4.0, 8], abs: 8, trickle: 2.9, uv: 2.4, ov: 4.3, ocp: 3, iq: 0.3e-3, pkg: "module, 6 pads" },
+    "TP4056-bare": { use: "TP4056 charger module without protection (1 A)", kind: "tp", left: ["IN+", "IN-"], right: ["B+", "B-"], prot: false, cv: 4.2, vin: [4.0, 8], abs: 8, trickle: 2.9, iq: 0.3e-3, pkg: "module, 4 pads" },
+    MCP73831: { use: "MCP73831-2 Li-ion charger IC, 4.20 V (SOT-23-5)", kind: "mcp", left: ["VDD", "PROG", "VSS"], right: ["VBAT", "STAT"], cv: 4.2, vin: [3.75, 6], abs: 7, trickle: 2.8, iterm: 0.075, iq: 0.51e-3, num: { STAT: 1, VSS: 2, VBAT: 3, VDD: 4, PROG: 5 }, pkg: "SOT-23-5" },
+    IP5306: { use: "IP5306 power bank module: 2.1 A charger + 5 V 2.4 A boost", kind: "ip", left: ["IN+", "GND"], right: ["B+", "OUT+"], cv: 4.2, ich: 2.1, vin: [4.5, 5.5], abs: 7, trickle: 3.0, vout: 5.1, iout: 2.4, eff: 0.9, uv: 2.9, iq: 0.05e-3, pkg: "module, 4 pads" }
+  };
+  // the TP4056's charge current by R PROG (its datasheet's table), the module's 1.2 kΩ giving 1 A
+  const PROG_TP = { "1.2k": 1.0, "1.33k": 0.9, "1.5k": 0.78, "2k": 0.58, "3k": 0.4, "4k": 0.3, "5k": 0.25, "10k": 0.13 };
+  const chargerModel = c => CHARGERS[c && c.params ? c.params.model : c] || CHARGERS.TP4056;
+  // DC-DC converter modules, averaged: the output held at vout (min(vout, VIN − drop) for a buck, at least VIN − 0.4 V
+  // for a boost: its diode), the input drawing the output's power over eff plus iq; off below vin[0]
+  const DCDCS = {
+    LM2596: { use: "LM2596 buck module, 3 A, adjustable", kind: "buck", vin: [4.5, 40], abs: 45, vo: [1.25, 37], dflt: 5, imax: 3, drop: 1.5, eff: 0.85, iq: 5e-3, f: 150e3 },
+    MP1584: { use: "MP1584EN mini buck module, 3 A", kind: "buck", vin: [4.5, 28], abs: 30, vo: [0.8, 25], dflt: 5, imax: 3, drop: 1.0, eff: 0.9, iq: 1e-3, f: 1.5e6 },
+    XL4015: { use: "XL4015 buck module, 5 A", kind: "buck", vin: [8, 36], abs: 40, vo: [1.25, 32], dflt: 12, imax: 5, drop: 1.5, eff: 0.92, iq: 5e-3, f: 180e3 },
+    MT3608: { use: "MT3608 boost module, 2 A switch", kind: "boost", vin: [2, 24], abs: 24, vo: [2, 28], dflt: 12, imax: 1, eff: 0.88, iq: 1e-3, f: 1.2e6 },
+    XL6009: { use: "XL6009 buck-boost module (SEPIC), 4 A switch", kind: "bb", vin: [5, 32], abs: 35, vo: [1.25, 35], dflt: 12, imax: 2, eff: 0.85, iq: 10e-3, f: 400e3 }
+  };
+  const dcdcModel = c => DCDCS[c && c.params ? c.params.model : c] || DCDCS.LM2596;
+  const dcdcVout = c => { const m = dcdcModel(c), v = +c.params.vout; return Math.max(m.vo[0], Math.min(m.vo[1], isFinite(v) && v > 0 ? v : m.dflt)); };
+  // a module drawn as a box: pins down the left (x −40) and the right (x 40), 20 apart, names inside, a title
+  function lrPins(left, right, names) {
+    const col = (ids, x) => ids.map((id, k) => ({ id, x, y: -10 * (ids.length - 1) + 20 * k, name: names[id] || id }));
+    return col(left, -50).concat(col(right, 50));
+  }
+  function lrBox(ctx, left, right, title) {
+    const n = Math.max(left.length, right.length), top = -10 * n - 8, h = 20 * n + 8;
+    left.forEach((id, k) => line(ctx, [-50, -10 * (left.length - 1) + 20 * k, -38, -10 * (left.length - 1) + 20 * k]));
+    right.forEach((id, k) => line(ctx, [50, -10 * (right.length - 1) + 20 * k, 38, -10 * (right.length - 1) + 20 * k]));
+    ctx.fillStyle = COL.fill; ctx.fillRect(-38, top, 76, h); ctx.strokeRect(-38, top, 76, h);
+    ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "middle";
+    ctx.textAlign = "left"; left.forEach((id, k) => ctx.fillText(id, -36, -10 * (left.length - 1) + 20 * k));
+    ctx.textAlign = "right"; right.forEach((id, k) => ctx.fillText(id, 36, -10 * (right.length - 1) + 20 * k));
+    if (title) { ctx.font = "bold 7px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText(title, 0, top + 6); }
+  }
   // a module drawn as a box with its pins down the left side (from y −10(n−1), 20 apart), names inside
   function leftBox(ctx, ids, w) {
     const n = ids.length, top = -10 * n;
@@ -4449,6 +4508,9 @@
     "18650": { cells: 1, chem: "li", ri: 0.05, mah: 3000, use: "3.7 V Li-ion 18650" },
     "2S18650": { cells: 2, chem: "li", ri: 0.1, mah: 3000, use: "7.4 V, 2 × 18650" },
     "3S18650": { cells: 3, chem: "li", ri: 0.15, mah: 3000, use: "11.1 V, 3 × 18650" },
+    "LiPo2S2200": { cells: 2, chem: "li", ri: 0.02, mah: 2200, use: "7.4 V LiPo pack 2S 2200 mAh 25C (RC)" },
+    "LiPo3S2200": { cells: 3, chem: "li", ri: 0.03, mah: 2200, use: "11.1 V LiPo pack 3S 2200 mAh 25C (RC)" },
+    "LiPo4S1500": { cells: 4, chem: "li", ri: 0.04, mah: 1500, use: "14.8 V LiPo pack 4S 1500 mAh 75C (drone)" },
     "SLA12": { cells: 6, chem: "pb", ri: 0.025, mah: 7000, use: "12 V 7 Ah sealed lead-acid" }
   };
   function batteryState(m, charge) {
@@ -8814,6 +8876,86 @@
         R("rs", v, g, 5 / TOUCHES.TTP223.i); R("hi", v, o, on ? 100 : 1e9); R("lo", o, g, on ? 1e9 : 100);
       }
     },
+    // a Li-ion charger: a TP4056 module (with or without its protection), the MCP73831 IC, the IP5306 power bank
+    // module (CHARGERS): CC/CV into the cell as a behavioural current, a tenth of it below the trickle threshold
+    charger: {
+      name: "Li-ion charger", prefix: "A", prefixFor: c => (chargerModel(c).kind === "mcp" ? "DA" : "A"), group: "Sources",
+      bbox: c => { const m = chargerModel(c), n = Math.max(m.left.length, m.right.length); return [-50, -10 * n - 10, 50, 10 * n + 2]; },
+      defaults: { model: "TP4056", prog: "1.2k" },
+      pins: c => { const m = chargerModel(c); return lrPins(m.left, m.right, { "IN+": "input +: 5 V (USB)", "IN-": "input −: ground", "B+": "to the cell's +", "B-": "to the cell's −", "OUT+": "load +: the cell's + (protected)", "OUT-": "load −: through the protection switch", VDD: "input, 3.75–6 V", VSS: "ground", VBAT: "to the cell's +", PROG: "R PROG to VSS sets the current: 1000 V / R PROG", STAT: "status: low charging, high done, open with no input", GND: "ground (the cell's − too)" }); },
+      pinNumbers: c => { const m = chargerModel(c); return m.num ? Object.fromEntries(Object.entries(m.num).map(([k, v]) => [k, String(v)])) : null; },
+      value: c => { const m = chargerModel(c); return m.kind === "tp" ? `${c.params.model} ${fmtEng(PROG_TP[c.params.prog] || 1, "A")}` : c.params.model; },
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(CHARGERS).map(([k, m]) => [k, m.use]) },
+        { key: "prog", label: "R PROG", kind: "select", when: c => chargerModel(c).kind === "tp", options: () => Object.entries(PROG_TP).map(([k, a]) => [k, `${k}Ω: ${fmtEng(a, "A")}`]) }],
+      info: c => {
+        const m = chargerModel(c);
+        if (m.kind === "tp") return `TP4056 linear Li-ion charger on its usual module: constant current (${fmtEng(PROG_TP[c.params.prog] || 1, "A")} with its R PROG; the module's 1.2 kΩ gives 1 A), then constant voltage at 4.20 V until the current falls off; a tenth of the current below 2.9 V (a deeply flat cell). Input 4.5–8 V (5 V from USB). `
+          + (m.prot ? "Its DW01A and two FS8205A MOSFETs sit between B− and OUT−: the load goes on OUT+ and OUT−, and they cut it off below 2.4 V (over-discharge) or above 4.3 V (over-charge); the 3 A over-current cut-off is not simulated, the readout warns. " : "No protection: put the load straight on the cell (or use a protected cell). ")
+          + "Linear: the input current is the charge current, so the chip heats by (VIN − VBAT) × I (it then lowers the current; not simulated). Its LEDs (red charging, blue done) are not drawn.";
+        if (m.kind === "mcp") return "Microchip MCP73831-2: a linear Li-ion charger in SOT-23-5. R PROG from PROG to VSS sets the current, 1000 V / R PROG (2 kΩ: 500 mA; 15 mA to 500 mA), constant voltage 4.20 V, a tenth of it below 2.8 V (preconditioning), and it ends the charge under 7.5 % of the set current. STAT sinks while charging (an LED from VDD to STAT lights), drives high when done, and floats without input. VDD 3.75–6 V. 4.7 µF on VDD and on VBAT.";
+        return "IP5306 power bank module (as in most 18650 power banks): a 2.1 A switching charger into one Li-ion cell at 4.20 V (the input draws the cell's power over 90 %) and a 5.1 V boost from the cell, 2.4 A, 90 % efficient, off below 2.9 V on the cell. Its push-button, LEDs and its sleep under 50 mA after 32 s are not simulated.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = chargerModel(c), id = c.id, R = (k, a, b, r) => out.push({ id: id + "#" + k, kind: "R", nodes: [a, b], r, internal: true }), B = (k, nodes, o, ast, ctl) => out.push(Object.assign({ id: k ? id + "#" + k : id, kind: "B", nodes, out: o, ast }, ctl ? { ctl } : {})), N = BX.n, V = BX.v, L = (x, a) => BX.f("limit", BX.div(x, N(a)), N(0), N(1));
+        // the charge current's share: trickle below trickle volts, CV near cv, on with input above vin[0] and over the cell
+        const share = (vb, vin) => BX.mul(BX.add(N(0.1), BX.mul(N(0.9), L(BX.sub(vb, N(m.trickle)), 0.02))), L(BX.sub(N(m.cv), vb), 0.01), L(BX.sub(vin, N(m.vin[0])), 0.1), L(BX.sub(BX.sub(vin, vb), N(0.05)), 0.05));
+        if (m.kind === "tp") {
+          const ip = net("IN+"), im = net("IN-"), bp = net("B+"), bm = net("B-");
+          R("gnd", im, bm, 0.01); R("iq", ip, im, 5 / m.iq);
+          B("", [ip, bp, im, bm], "i", BX.mul(N(PROG_TP[c.params.prog] || 1), share(V(1, 3), V(0, 2))));
+          if (m.prot) {
+            const op = net("OUT+"), om = net("OUT-");
+            R("op", bp, op, 0.005); R("lk", om, bm, 1e9);
+            B("sw", [om, bm, bp], "i", BX.mul(BX.div(V(0, 1), N(0.06)), L(BX.sub(V(2, 1), N(m.uv)), 0.02), L(BX.sub(N(m.ov), V(2, 1)), 0.02)));
+          }
+        } else if (m.kind === "mcp") {
+          const vd = net("VDD"), vs = net("VSS"), vb = net("VBAT"), pg = net("PROG"), st = net("STAT");
+          R("iq", vd, vs, 5 / m.iq);
+          out.push({ id: id + "#pg", kind: "V", nodes: [pg, vs], v: 1, internal: true });
+          // 1000 × the current PROG gives out (the source's current runs into its + node)
+          B("", [vd, vb, vs], "i", BX.mul(N(-1000), BX.i(0), share(V(1, 2), V(0, 2))), [id + "#pg"]);
+          // STAT: sinks while charging over the end-of-charge current, drives high once done, open without input
+          const enS = BX.mul(L(BX.sub(V(2, 1), N(m.vin[0])), 0.1), L(BX.sub(BX.sub(V(2, 1), V(3, 1)), N(0.05)), 0.05)), cvS = L(BX.sub(N(m.cv), V(3, 1)), 0.01), chg = BX.mul(enS, L(BX.sub(cvS, N(m.iterm)), 0.01));
+          B("st", [st, vs, vd, vb], "i", BX.add(BX.mul(chg, BX.div(V(0, 1), N(50))), BX.mul(BX.sub(enS, chg), BX.div(BX.sub(V(0, 1), V(2, 1)), N(50)))));
+          R("stl", st, vs, 1e9);
+        } else {
+          const ip = net("IN+"), g = net("GND"), bp = net("B+"), op = net("OUT+"), o1 = alloc();
+          R("iq", bp, g, 4 / m.iq); R("iin", ip, g, 5 / 1e-3);
+          const ib = (vb, vin) => BX.mul(N(m.ich), share(vb, vin));
+          B("", [g, bp, ip], "i", ib(V(1, 0), V(2, 0)));
+          B("in", [ip, g, bp], "i", BX.div(BX.mul(ib(V(2, 1), V(0, 1)), V(2, 1)), BX.mul(N(0.9), BX.f("max", V(0, 1), N(1)))));
+          B("bo", [o1, g, bp], "v", BX.mul(N(m.vout), L(BX.sub(V(2, 1), N(m.uv)), 0.05)));
+          R("ro", o1, op, 0.05);
+          B("bd", [bp, g, op], "i", BX.div(BX.mul(BX.f("max", BX.mul(N(-1), BX.i(0)), N(0)), V(2, 1)), BX.mul(N(m.eff), BX.f("max", V(0, 1), N(1)))), [id + "#bo"]);
+        }
+      }
+    },
+    // a DC-DC converter module (DCDCS), averaged: its output a source held at the set voltage, its input the output's
+    // power over the efficiency
+    dcdc: {
+      name: "DC-DC converter module", prefix: "A", group: "Sources", bbox: [-50, -30, 50, 30],
+      defaults: { model: "LM2596", vout: "" },
+      pins: () => lrPins(["IN+", "IN-"], ["OUT+", "OUT-"], { "IN+": "input +", "IN-": "input − (joined to OUT− on the board)", "OUT+": "output +", "OUT-": "output − (ground)" }),
+      value: c => `${c.params.model} ${+dcdcVout(c).toFixed(2)}V`,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DCDCS).map(([k, m]) => [k, m.use]) },
+        { key: "vout", label: "Output set to", unit: "V", kind: "number", min: 0.8, max: 37, dflt: 5 }],
+      info: c => {
+        const m = dcdcModel(c), v = dcdcVout(c);
+        return `${m.use}: ${m.kind === "buck" ? "a step-down" : m.kind === "boost" ? "a step-up" : "a step-up/step-down"} switching converter at ${fmtEng(m.f, "Hz")}, input ${m.vin[0]}–${m.vin[1]} V, output ${m.vo[0]}–${m.vo[1]} V set by its trimmer (here ${+v.toFixed(2)} V), up to about ${m.imax} A out, ${Math.round(m.eff * 100)} % efficient. `
+          + (m.kind === "buck" ? `It needs ${m.drop} V more in than out; below that the output follows the input down. ` : m.kind === "boost" ? "Its output can't fall below the input (less the diode's 0.4 V): to turn it off, cut its input. " : "")
+          + "Averaged here: the output holds its voltage and the input draws the output's power over the efficiency, so a battery sees the real current. The switching ripple and the soft start are not simulated; the readout warns over its current.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = dcdcModel(c), id = c.id, vs = dcdcVout(c), ip = net("IN+"), im = net("IN-"), op = net("OUT+"), om = net("OUT-"), o1 = alloc(), N = BX.n, V = BX.v;
+        const L = (x, a) => BX.f("limit", BX.div(x, N(a)), N(0), N(1)), vin = V(2, 3), en = L(BX.sub(vin, N(m.vin[0])), 0.2);
+        const vo = m.kind === "buck" ? BX.f("max", BX.f("min", N(vs), BX.sub(vin, N(m.drop))), N(0)) : m.kind === "boost" ? BX.f("max", N(vs), BX.sub(vin, N(0.4))) : N(vs);
+        out.push({ id: id + "#gnd", kind: "R", nodes: [im, om], r: 0.01, internal: true });
+        out.push({ id: id + "#o", kind: "B", nodes: [o1, om, ip, im], out: "v", ast: BX.mul(vo, en) });
+        out.push({ id: id + "#ro", kind: "R", nodes: [o1, op], r: 0.02, internal: true });
+        out.push({ id, kind: "B", nodes: [ip, im, op, om], out: "i", ast: BX.add(BX.div(BX.mul(BX.f("max", BX.mul(N(-1), BX.i(0)), N(0)), V(2, 3)), BX.mul(N(m.eff), BX.f("max", V(0, 1), N(0.5)))), BX.mul(N(m.iq), L(BX.sub(V(0, 1), N(m.vin[0])), 0.2))), ctl: [id + "#o"] });
+        out.push({ id: id + "#lk", kind: "R", nodes: [ip, im], r: 1e7, internal: true });
+      }
+    },
     // a remote control handset, pointed at every receiver on the sheet. No pins: it is not part of the circuit
     // or of its board. One key can be set to be pressed in a run; in Run live its keys are clicked
     irremote: {
@@ -9255,7 +9397,8 @@
       ["htx", null, "Heater 6.3 V CT 2 A (266L6)"], ["htx", { model: "266L12" }, "Heater 12.6 V CT 2.5 A (266L12)"], ["sovtx", null, "Heater ТН46 (USSR), 4 × 6.3 V"], ["sovtx", { model: "TAN28" }, "Anode-heater ТАН28 (USSR)"], ["sovtx", { model: "TPP259" }, "Low-voltage ТПП259 (USSR)"]] },
     { group: "Sources", items: [
       { sub: "DC supplies" },
-      ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"],
+      ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"], ["battery", { model: "LiPo3S2200" }, "LiPo pack 3S 2200 mAh"],
+      { sub: "Chargers and DC-DC modules" }, ["charger", null, "Li-ion charger TP4056 module"], ["charger", { model: "MCP73831" }, "Li-ion charger MCP73831"], ["charger", { model: "IP5306" }, "Power bank module IP5306"], ["dcdc", null, "Buck module LM2596"], ["dcdc", { model: "MP1584" }, "Mini buck module MP1584"], ["dcdc", { model: "XL4015", vout: 12 }, "Buck module XL4015, 5 A"], ["dcdc", { model: "MT3608", vout: 12 }, "Boost module MT3608"], ["dcdc", { model: "XL6009", vout: 12 }, "Buck-boost module XL6009"],
       { sub: "AC sources" },
       ["siggen"], ["mains"],
       { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"], ["spblock", null, "S-parameter block (Touchstone)"],
@@ -9830,6 +9973,37 @@
         const m = endstopModel(c), hit = c.params.pos === "on";
         let h = R.kv("State", hit ? "hit" : "free");
         if (m.kind !== "micro") { const v = R.vAcross("VCC", "GND"), s = R.vAcross("SIG", "GND"); if (v !== null) h += R.kv("Supply", fmtEng(v, "V", 3)); if (s !== null) h += R.kv("SIG", fmtEng(s, "V", 3)); }
+        return h;
+      }
+    },
+    charger: {
+      readout: (c, R) => {
+        const m = chargerModel(c), mcp = m.kind === "mcp", ip = m.kind === "ip";
+        const vin = mcp ? R.vAcross("VDD", "VSS") : ip ? R.vAcross("IN+", "GND") : R.vAcross("IN+", "IN-"), vb = mcp ? R.vAcross("VBAT", "VSS") : ip ? R.vAcross("B+", "GND") : R.vAcross("B+", "B-");
+        let h = vin === null ? "" : R.kv("Input", fmtEng(vin, "V", 3), vin > m.abs ? "bad" : "");
+        if (vb !== null) h += R.kv("Cell", fmtEng(vb, "V", 3), vb > m.cv + 0.05 ? "warn" : "");
+        const ib = R.pinCurrent(mcp ? "VBAT" : "B+");
+        if (ib !== null && ib !== undefined) {
+          const a = Math.abs(ib), on = vin !== null && vin > m.vin[0] && vb !== null && vin > vb;
+          h += R.kv(ip && !on ? "Cell current" : "Charge current", fmtEng(a, "A", 3)) + R.kv("State", !on ? (ip ? "on the cell (boost running)" : "no input: not charging") : vb !== null && vb < m.trickle ? "trickle (cell below " + m.trickle + " V)" : vb !== null && vb > m.cv - 0.02 ? (a < 0.075 * (mcp ? 0.5 : 1) ? "done (charged)" : "constant voltage, current falling") : "constant current");
+        }
+        if (m.kind === "tp" && vin !== null && vb !== null && ib !== null && ib !== undefined) { const pw = Math.max(0, vin - vb) * Math.abs(ib); h += R.kv("Heat in the chip", fmtEng(pw, "W", 2), pw > 1 ? "warn" : ""); if (pw > 1) h += R.note("Over 1 W the TP4056 runs hot and lowers its current itself (not simulated).", "warn"); }
+        if (m.prot) { const il = R.pinCurrent("OUT+"); if (il !== null && il !== undefined && Math.abs(il) > m.ocp) h += R.note(`The load takes ${fmtEng(Math.abs(il), "A", 2)}: the DW01A cuts it off over about ${m.ocp} A.`, "warn"); if (vb !== null && (vb < m.uv || vb > m.ov)) h += R.note(`The cell is at ${fmtEng(vb, "V", 3)}: the protection has cut OUT− off.`, "warn"); }
+        if (ip) { const vo = R.vAcross("OUT+", "GND"), io = R.pinCurrent("OUT+"); if (vo !== null) h += R.kv("5 V out", fmtEng(vo, "V", 3)); if (io !== null && io !== undefined && Math.abs(io) > m.iout) h += R.note(`The load takes ${fmtEng(Math.abs(io), "A", 2)}: over its ${m.iout} A.`, "warn"); }
+        return h;
+      }
+    },
+    dcdc: {
+      readout: (c, R) => {
+        const m = dcdcModel(c), vin = R.vAcross("IN+", "IN-"), vo = R.vAcross("OUT+", "OUT-"), io = R.pinCurrent("OUT+"), ii = R.pinCurrent("IN+");
+        let h = vin === null ? "" : R.kv("Input", fmtEng(vin, "V", 3), vin > m.abs ? "bad" : vin < m.vin[0] ? "warn" : "");
+        if (vo !== null) h += R.kv("Output", `${fmtEng(vo, "V", 3)} (set to ${+dcdcVout(c).toFixed(2)} V)`);
+        if (io !== null && io !== undefined) h += R.kv("Output current", fmtEng(Math.abs(io), "A", 3), Math.abs(io) > m.imax ? "warn" : "");
+        if (ii !== null && ii !== undefined) h += R.kv("Input current", fmtEng(Math.abs(ii), "A", 3));
+        if (vin !== null && vin > m.abs) h += R.note(`Over its ${m.abs} V: the converter's chip fails.`, "bad");
+        else if (vin !== null && vin < m.vin[0]) h += R.note(`Under its ${m.vin[0]} V: it does not run.`, "warn");
+        if (io !== null && io !== undefined && Math.abs(io) > m.imax) h += R.note(`Over its ${m.imax} A: it overheats or limits (not simulated).`, "warn");
+        if (m.kind === "buck" && vin !== null && vo !== null && vin - vo < m.drop + 0.05 && vin > m.vin[0]) h += R.note(`Dropping out: it needs ${m.drop} V more in than out.`, "warn");
         return h;
       }
     },
@@ -10452,5 +10626,5 @@
     }
     return out;
   }
-  root.CadLib = { RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
