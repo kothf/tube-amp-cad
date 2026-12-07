@@ -1118,6 +1118,12 @@ the circuit that was on the sheet.
   The **S-parameter block** (*Sources › RF*) plays a Touchstone file (.s1p …
   .s4p) in the RF analysis and AC runs, its noise from the file's noise
   parameters or, for passive data, from its loss; open at DC.
+- **RF passives (3.363.0).** *Passive › RF*: RF inductors and chokes (L, Q,
+  self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
+  toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable
+  (RG-58/174/316/6 or ideal) as a lossy line whose loss and noise are exact in
+  AC and the RF analysis. Crystals are Butterworth–Van Dyke models; capacitors
+  take ESR and ESL.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

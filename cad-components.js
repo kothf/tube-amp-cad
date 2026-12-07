@@ -512,11 +512,18 @@
   const MCU_BLINK = "// Blink: the on-board LED, a second on, a second off\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(1000);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(1000);\n}\n";
   // quartz crystals: the frequency, the case, the capacitance between the leads and the load capacitors to use
   const CRYSTALS = {
-    "32k768": { name: "32.768 kHz", f: 32768, pkg: "watch crystal, 3 × 8 mm cylinder", c0: 1.5e-12, cl: "12 pF", fp: "XTAL-3X8" },
-    "4M": { name: "4 MHz", f: 4e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }, "8M": { name: "8 MHz", f: 8e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" },
-    "12M": { name: "12 MHz", f: 12e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }, "16M": { name: "16 MHz", f: 16e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" },
-    "20M": { name: "20 MHz", f: 20e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S" }
+    "32k768": { name: "32.768 kHz", f: 32768, pkg: "watch crystal, 3 × 8 mm cylinder", c0: 1.5e-12, cl: "12 pF", fp: "XTAL-3X8", rm: 35e3, cm: 3e-15 },
+    "4M": { name: "4 MHz", f: 4e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S", rm: 80, cm: 12e-15 }, "7M030": { name: "7.030 MHz", f: 7.03e6, pkg: "HC-49S", c0: 4e-12, cl: "20 pF", fp: "XTAL-HC49S", rm: 40, cm: 14e-15 },
+    "8M": { name: "8 MHz", f: 8e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S", rm: 40, cm: 15e-15 }, "10M": { name: "10 MHz", f: 10e6, pkg: "HC-49S", c0: 4e-12, cl: "20 pF", fp: "XTAL-HC49S", rm: 30, cm: 16e-15 },
+    "12M": { name: "12 MHz", f: 12e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S", rm: 30, cm: 16e-15 }, "16M": { name: "16 MHz", f: 16e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S", rm: 25, cm: 18e-15 },
+    "20M": { name: "20 MHz", f: 20e6, pkg: "HC-49S", c0: 4e-12, cl: "22 pF", fp: "XTAL-HC49S", rm: 25, cm: 18e-15 }, "27M": { name: "27 MHz, 3rd overtone", f: 27e6, pkg: "HC-49S", c0: 4e-12, cl: "20 pF", fp: "XTAL-HC49S", rm: 40, cm: 1.8e-15, ot: 3 }
   };
+  // a crystal's motional arm: Lm from the frequency and Cm, fs = 1/(2π√(LmCm)), fp = fs·√(1 + Cm/C0)
+  function xtalOf(c) {
+    const m = CRYSTALS[c.params.f] || CRYSTALS["16M"], rm = +c.params.rm > 0 ? +c.params.rm : m.rm, cm = +c.params.cm > 0 ? +c.params.cm : m.cm;
+    const lm = 1 / (Math.pow(2 * Math.PI * m.f, 2) * cm);
+    return { rm, cm, lm, fs: m.f, fp: m.f * Math.sqrt(1 + cm / m.c0), q: 2 * Math.PI * m.f * lm / rm };
+  }
   const mcuBoard = c => root.McuBoards.get(c && c.params ? c.params.board : c);
   const mcuGeomCache = new Map();
   function mcuGeom(B) {
@@ -1472,6 +1479,25 @@
       ctx.textBaseline = "alphabetic"; ctx.lineWidth = 2;
     },
     // IEC 60617 S01015 buzzer: the dome on its flat base, its leads; sounding (c._lit): the waves over it
+    rfind(ctx, c) {
+      // a coil (IEC 60617 S00583); on a toroid the core's line (S00585)
+      line(ctx, [-30, 0, -20, 0]); line(ctx, [20, 0, 30, 0]);
+      ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-15 + i * 10, 0, 5, Math.PI, 0); ctx.stroke();
+      if (c && c.params.kind === "toroid") { if (/^FT/.test(c.params.core || "")) { line(ctx, [-20, -9, 20, -9]); } else { ctx.save(); ctx.setLineDash([3, 2]); line(ctx, [-20, -9, 20, -9]); ctx.restore(); } }
+    },
+    trimcap(ctx) {
+      // a capacitor with the trimmer's mark (IEC 60617 S00575: preset adjustment, a line ending in a bar)
+      line(ctx, [-20, 0, -4, 0]); line(ctx, [4, 0, 20, 0]);
+      ctx.lineWidth = 2.5; line(ctx, [-4, -11, -4, 11]); line(ctx, [4, -11, 4, 11]);
+      ctx.lineWidth = 1.2; line(ctx, [-11, 11, 11, -11]); line(ctx, [7, -15, 15, -7]);
+    },
+    coax(ctx) {
+      // a coaxial line: the centre conductor through the shield, drawn as a tube, the shield's lead below
+      line(ctx, [-40, 0, 40, 0]);
+      ctx.beginPath(); ctx.ellipse(-22, 0, 4, 8, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(22, 0, 4, 8, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      line(ctx, [-22, -8, 22, -8]); line(ctx, [-22, 8, 22, 8]); line(ctx, [0, 8, 0, 20]);
+    },
     crystal(ctx) {
       // IEC 60617 piezoelectric crystal: a plate between two electrodes
       line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]); line(ctx, [-7, -8, -7, 8]); line(ctx, [7, -8, 7, 8]);
@@ -5039,6 +5065,54 @@
     return +p.freq || 0;
   }
 
+  // ---- RF passives (RF design R3a) ----
+  // Amidon cores: AL in nH/turn² (L = AL·N²), outside/inside diameter and height in mm; the mix sets the
+  // loss: iron powder 2 (0.25–10 MHz) and 6 (2–30 MHz) a high-Q tuned-circuit core, ferrite 43 a lossy
+  // choke and balun core, 61 a lower-loss ferrite to about 25 MHz. Q is the typical figure at fq, taken as
+  // the core's own loss (a resistance across the winding)
+  const RF_CORES = {
+    "T37-2": { al: 4.0, mix: "2", od: 9.5, id: 5.2, h: 3.25 }, "T37-6": { al: 3.0, mix: "6", od: 9.5, id: 5.2, h: 3.25 },
+    "T50-2": { al: 4.9, mix: "2", od: 12.7, id: 7.7, h: 4.83 }, "T50-6": { al: 4.0, mix: "6", od: 12.7, id: 7.7, h: 4.83 },
+    "FT37-43": { al: 350, mix: "43", od: 9.5, id: 4.75, h: 3.25 }, "FT50-43": { al: 523, mix: "43", od: 12.7, id: 7.15, h: 4.9 },
+    "FT37-61": { al: 55, mix: "61", od: 9.5, id: 4.75, h: 3.25 }, "FT50-61": { al: 68, mix: "61", od: 12.7, id: 7.15, h: 4.9 }
+  };
+  const RF_MIX = { 2: { q: 150, fq: 7e6, use: "iron powder, red, 0.25–10 MHz" }, 6: { q: 180, fq: 14e6, use: "iron powder, yellow, 2–30 MHz" }, 43: { q: 0.7, fq: 10e6, use: "ferrite µ 850, chokes and baluns, lossy above 1 MHz" }, 61: { q: 60, fq: 10e6, use: "ferrite µ 125, to about 25 MHz" } };
+  // RF chokes and small inductors (typical data of the makers' series)
+  const RF_CHOKES = {
+    "78F1R0": { name: "Bourns 78F1R0J (axial)", l: 1e-6, q: 45, fq: 25e6, srf: 210e6, dcr: 0.1 },
+    "78F100": { name: "Bourns 78F100J (axial)", l: 10e-6, q: 55, fq: 2.5e6, srf: 32e6, dcr: 0.5 },
+    "78F101": { name: "Bourns 78F101J (axial)", l: 100e-6, q: 50, fq: 0.79e6, srf: 9e6, dcr: 4.3 }
+  };
+  // what an RF inductor is made of: L, the series resistance (copper, at fq) or the core's parallel
+  // resistance, and the winding's capacitance (from its self-resonance)
+  function rfIndOf(c) {
+    const p = c.params, k = p.kind || "chip";
+    if (k === "toroid") {
+      const core = RF_CORES[p.core] || RF_CORES["T50-2"], mix = RF_MIX[core.mix], n = Math.max(1, +p.turns || 1), l = core.al * n * n * 1e-9;
+      const cp = 2e-12, srf = 1 / (2 * Math.PI * Math.sqrt(l * cp));
+      return { l, q: mix.q, fq: mix.fq, srf, cp, rs: 0.01 + 0.002 * n, rp: mix.q * 2 * Math.PI * mix.fq * l, core, mix };
+    }
+    if (k === "air") {
+      // Wheeler (inches): L[µH] = r²N² / (9r + 10ℓ); Medhurst's self-capacitance C[pF] = D[cm]·(0.1126ℓ/D + 0.08 + 0.27√(D/ℓ))
+      const n = Math.max(1, +p.turns || 1), D = Math.max(0.5, +p.dia || 6), len = Math.max(0.5, +p.len || 10), r = D / 2 / 25.4, li = len / 25.4;
+      const l = r * r * n * n / (9 * r + 10 * li) * 1e-6, cp = (D / 10) * (0.1126 * len / D + 0.08 + 0.27 * Math.sqrt(D / len)) * 1e-12;
+      const q = Math.max(1, +p.q || 150), fq = +p.fq || 30e6;
+      return { l, q, fq, srf: 1 / (2 * Math.PI * Math.sqrt(l * cp)), cp, rs: 2 * Math.PI * fq * l / q };
+    }
+    const l = Math.max(+p.l || 1e-6, 1e-12), q = Math.max(1, +p.q || 50), fq = +p.fq || 25e6, srf = +p.srf || 0;
+    return { l, q, fq, srf, cp: srf > 0 ? 1 / (Math.pow(2 * Math.PI * srf, 2) * l) : 0, rs: Math.max(2 * Math.PI * fq * l / q, +p.dcr || 0) };
+  }
+  // trimmer capacitors: the range and a maker's series of that range
+  const TRIMCAPS = { "2-6": { lo: 2e-12, hi: 6e-12, name: "2–6 pF (Murata TZC3 class)" }, "5-30": { lo: 5e-12, hi: 30e-12, name: "5–30 pF (Murata TZB4 class)" }, "10-60": { lo: 10e-12, hi: 60e-12, name: "10–60 pF (Murata TZB4 class)" } };
+  // coax cables (typical data): Z0, velocity factor, loss in dB per 100 ft as a·√f + b·f (f in MHz)
+  const COAX = {
+    "RG-58": { z0: 50, vf: 0.66, a: 0.42, b: 0.0069, name: "RG-58 (50 Ω, Ø5 mm, PE)" }, "RG-174": { z0: 50, vf: 0.66, a: 0.85, b: 0.004, name: "RG-174 (50 Ω, Ø2.8 mm)" },
+    "RG-316": { z0: 50, vf: 0.695, a: 0.8, b: 0.0035, name: "RG-316 (50 Ω, Ø2.5 mm, PTFE)" }, "RG-6": { z0: 75, vf: 0.82, a: 0.19, b: 0.001, name: "RG-6 (75 Ω, foam, TV and satellite)" },
+    ideal: { z0: 50, vf: 0.66, a: 0, b: 0, name: "Ideal line (no loss, your Z0 and velocity)" }
+  };
+  const coaxOf = c => { const p = c.params, m = COAX[p.type] || COAX["RG-58"]; return p.type === "ideal" ? Object.assign({}, m, { z0: +p.z0 || 50, vf: Math.min(1, Math.max(0.1, +p.vf || 0.66)) }) : m; };
+  const trimcapC = c => { const m = TRIMCAPS[c.params.range] || TRIMCAPS["5-30"], u = Math.min(1, Math.max(0, (+c.params.set || 0) / 100)); return m.lo + u * (m.hi - m.lo); };
+  const coaxLoss = (m, f) => (m.a * Math.sqrt(f / 1e6) + m.b * f / 1e6) / 30.48;   // dB per metre
   // S-parameter blocks (LIB.spblock): the sample, the port count and the file's data (parsed once per text)
   const SPAR_SAMPLE = "! a 50 ohm 3 dB attenuator, flat (sample data)\n# MHZ S MA R 50\n1 0 0 0.70795 0 0.70795 0 0 0\n20000 0 0 0.70795 0 0.70795 0 0 0\n";
   const sparPorts = c => Math.max(1, Math.min(4, Math.round(+(c && c.params && c.params.ports)) || 2));
@@ -5139,16 +5213,24 @@
           get: c => (FILMCAPS[c.params.model] ? c.params.model : ""),
           apply: (c, v) => { const m = FILMCAPS[v]; if (m) Object.assign(c.params, { model: v, c: m.c, v: m.vdc ? String(m.vdc) : "", vac: m.vac || "" }); else { c.params.model = ""; c.params.vac = ""; } } },
         { key: "c", label: "Capacitance", unit: "F", kind: "eng" }, capRatingField([50, 63, 100, 160, 250, 400, 630, 1000, 1600, 2000, 3000]),
-        { key: "vac", label: "AC rating, rms (X / Y safety class; empty: none)", unit: "V", kind: "eng" }],
+        { key: "vac", label: "AC rating, rms (X / Y safety class; empty: none)", unit: "V", kind: "eng" },
+        { key: "esr", label: "ESR, series resistance (empty: none)", unit: "Ω", kind: "eng" }, { key: "esl", label: "ESL, series inductance (empty: none)", unit: "H", kind: "eng" }],
       info: c => {
-        const m = FILMCAPS[c.params.model];
-        if (!m) return "";
+        const m = FILMCAPS[c.params.model], esl = +c.params.esl || 0, esr = +c.params.esr || 0;
+        const rf = esl > 0 ? `With its ESL of ${fmtEng(esl, "H")} it resonates by itself at ${fmtEng(1 / (2 * Math.PI * Math.sqrt(esl * Math.max(+c.params.c, 1e-15))), "Hz")} (its self-resonant frequency): above that it is an inductor.${esr > 0 ? ` ESR ${fmtEng(esr, "Ω")}.` : ""}` : esr > 0 ? `ESR ${fmtEng(esr, "Ω")} in series.` : "";
+        if (!m) return rf;
         if (m.kind === "x2") return `${c.params.model}: KEMET R46, class X2 metallised polypropylene, ${m.vac} V AC 50/60 Hz (up to ${m.vdc} V DC), ${m.l} × ${m.w} × ${m.h} mm on ${m.pitch} mm leads, tan δ ≤ ${m.tand} at 1 kHz. Across the mains line (live to neutral), after the fuse: when it fails it fails open, never as a short to earth. Checks compare the rms voltage across it with ${m.vac} V.`;
         if (m.kind === "y2") return `${c.params.model}: Vishay VY2 ceramic disc, class Y2 ${m.vac} V AC (X1 440 V AC), Ø${m.d} × ${m.w} mm on 7.5 mm leads. From a mains line to the protective earth (chassis): a Y capacitor is made never to fail short, so it cannot put the mains on the chassis; keep it small (a few nF), since its current flows into the earth. Checks compare the rms voltage across it with ${m.vac} V.`;
         return `${c.params.model}: Jensen aluminium foil, paper in oil, ${m.vdc} V DC, axial Ø${m.d} × ${m.l} mm in an aluminium tube, tan δ under ${m.tand} at 1 kHz. A coupling capacitor; the board gets the axial pattern it fits on, or wire pads when it is too long.`;
       },
       partNo: c => { const m = FILMCAPS[c.params.model]; return m && Math.abs(+c.params.c - m.c) < 1e-15 ? c.params.model : ""; },
-      build: (c, net, alloc, out) => out.push({ id: c.id, kind: "C", nodes: [net("1"), net("2")], c: Math.max(c.params.c, 1e-15) })
+      build: (c, net, alloc, out) => {
+        const esr = +c.params.esr || 0, esl = +c.params.esl || 0;
+        let a = net("1");
+        if (esr > 0) { const m = alloc(); out.push({ id: c.id + "#esr", kind: "R", nodes: [a, m], r: esr, internal: true }); a = m; }
+        if (esl > 0) { const m = alloc(); out.push({ id: c.id + "#esl", kind: "L", nodes: [a, m], l: esl, internal: true }); a = m; }
+        out.push({ id: c.id, kind: "C", nodes: [a, net("2")], c: Math.max(c.params.c, 1e-15) });
+      }
     },
     electrolytic: {
       name: "Electrolytic cap", prefix: "C", group: "Passive", bbox: [-20, -12, 20, 12],
@@ -8256,14 +8338,88 @@
       defaults: { f: "16M" },
       pins: () => [{ id: "1", x: -20, y: 0, name: "lead 1" }, { id: "2", x: 20, y: 0, name: "lead 2" }],
       value: c => (CRYSTALS[c.params.f] || CRYSTALS["16M"]).name,
-      fields: [{ key: "f", label: "Frequency", kind: "select", wide: true, options: () => Object.entries(CRYSTALS).map(([k, m]) => [k, `${m.name} · ${m.pkg}`]) }],
+      fields: [{ key: "f", label: "Frequency", kind: "select", wide: true, options: () => Object.entries(CRYSTALS).map(([k, m]) => [k, `${m.name} · ${m.pkg}`]) },
+        { key: "rm", label: "Motional resistance Rm (empty: typical)", unit: "Ω", kind: "eng" }, { key: "cm", label: "Motional capacitance Cm (empty: typical)", unit: "F", kind: "eng" }],
       info: c => {
-        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"];
-        return `Quartz crystal, ${m.name} (${m.pkg}): the clock of a bare microcontroller. Put it between the chip's XTAL1 and XTAL2 pins, close to them, with a capacitor of ${m.cl} from each pin to ground. The simulation does not run the oscillation itself: the chip takes this frequency as its clock, and the sketch's times follow it.`;
+        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"], x = xtalOf(c);
+        return `Quartz crystal, ${m.name} (${m.pkg}): the clock of a bare microcontroller. Put it between the chip's XTAL1 and XTAL2 pins, close to them, with a capacitor of ${m.cl} from each pin to ground. In a microcontroller circuit the chip takes this frequency as its clock, and the sketch's times follow it. `
+          + `As a component (Butterworth–Van Dyke): Rm ${fmtEng(x.rm, "Ω")}, Lm ${fmtEng(x.lm, "H")}, Cm ${fmtEng(x.cm, "F")} in series, C0 ${fmtEng(m.c0, "F")} across; series resonance ${fmtEng(x.fs, "Hz", 7)}, parallel ${fmtEng(x.fp, "Hz", 7)}, Q ${Math.round(x.q).toLocaleString("en")}${m.ot ? `, on its ${m.ot === 3 ? "third" : "fifth"} overtone (the fundamental near ${fmtEng(m.f / m.ot, "Hz")} is not modelled)` : ""}. Filters and oscillators use these in AC and the RF analysis; an oscillator takes many thousands of cycles to start in the transient.`;
       },
       build: (c, net, alloc, out) => {
-        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"];
+        const m = CRYSTALS[c.params.f] || CRYSTALS["16M"], x = xtalOf(c), a = alloc(), b = alloc();
         out.push({ id: c.id, kind: "C", nodes: [net("1"), net("2")], c: m.c0, xtal: m.f }, { id: c.id + "#rp", kind: "R", nodes: [net("1"), net("2")], r: 1e9, internal: true });
+        out.push({ id: c.id + "#rm", kind: "R", nodes: [net("1"), a], r: x.rm, internal: true }, { id: c.id + "#lm", kind: "L", nodes: [a, b], l: x.lm, internal: true }, { id: c.id + "#cm", kind: "C", nodes: [b, net("2")], c: x.cm, internal: true });
+      }
+    },
+    // An RF inductor: a chip or axial inductor (L, Q at a frequency, self-resonance), an air-core coil
+    // (turns, diameter, length: Wheeler's inductance, Medhurst's self-capacitance) or a coil on an Amidon
+    // toroid (L = AL·N²). Copper loss is a series resistance that gives the Q at fq, a core's loss a
+    // resistance across it; the winding's capacitance across it sets the self-resonance
+    rfind: {
+      name: "RF inductor", prefix: "L", group: "Passive", bbox: [-30, -12, 30, 6],
+      defaults: { kind: "chip", model: "", l: 1e-6, q: 50, fq: 25e6, srf: 200e6, dcr: 0.1, turns: 10, dia: 6, len: 10, core: "T50-2" },
+      pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
+      value: c => { const x = rfIndOf(c), p = c.params; return fmtEng(+x.l.toPrecision(3), "H") + (p.kind === "toroid" ? ` ${+p.turns}t ${p.core}` : p.kind === "air" ? ` ${+p.turns}t Ø${+p.dia}` : ""); },
+      fields: [
+        { key: "kind", label: "Made as", kind: "select", wide: true, options: [["chip", "RF inductor or choke (L, Q, self-resonance)"], ["air", "Air-core coil (turns, diameter, length)"], ["toroid", "Coil on a toroid (core, turns)"]] },
+        { key: "model", label: "Model", kind: "select", wide: true, when: c => (c.params.kind || "chip") === "chip",
+          options: () => [["", "Custom (your values)"]].concat(Object.entries(RF_CHOKES).map(([k, m]) => [k, `${m.name} · ${fmtEng(m.l, "H")}`])),
+          get: c => (RF_CHOKES[c.params.model] ? c.params.model : ""),
+          apply: (c, v) => { const m = RF_CHOKES[v]; if (m) Object.assign(c.params, { model: v, l: m.l, q: m.q, fq: m.fq, srf: m.srf, dcr: m.dcr }); else c.params.model = ""; } },
+        { key: "l", label: "Inductance", unit: "H", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
+        { key: "srf", label: "Self-resonant frequency (empty: none)", unit: "Hz", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
+        { key: "dcr", label: "DC resistance", unit: "Ω", kind: "eng", when: c => (c.params.kind || "chip") === "chip" },
+        { key: "turns", label: "Turns", kind: "number", min: 1, max: 500, dflt: 10, when: c => c.params.kind === "air" || c.params.kind === "toroid" },
+        { key: "dia", label: "Coil diameter (mm)", kind: "number", min: 0.5, max: 200, dflt: 6, when: c => c.params.kind === "air" },
+        { key: "len", label: "Coil length (mm)", kind: "number", min: 0.5, max: 500, dflt: 10, when: c => c.params.kind === "air" },
+        { key: "core", label: "Core", kind: "select", wide: true, when: c => c.params.kind === "toroid", options: () => Object.entries(RF_CORES).map(([k, m]) => [k, `${k} · AL ${m.al} nH/t² · ${RF_MIX[m.mix].use}`]) },
+        { key: "q", label: "Q", kind: "number", min: 1, max: 1000, dflt: 50, when: c => c.params.kind !== "toroid" },
+        { key: "fq", label: "Q measured at", unit: "Hz", kind: "eng", when: c => c.params.kind !== "toroid" }],
+      info: c => {
+        const x = rfIndOf(c), p = c.params, at = `Q ${+x.q.toPrecision(3)} at ${fmtEng(x.fq, "Hz")}`, sr = x.srf > 0 ? `, self-resonant at ${fmtEng(x.srf, "Hz")} (${x.cp < 1e-12 ? (x.cp * 1e12).toFixed(2) + " pF" : fmtEng(x.cp, "F")} across it; above that it is a capacitor)` : "";
+        if (p.kind === "toroid") return `${p.core}, ${+p.turns} turns: ${fmtEng(x.l, "H")} (AL ${x.core.al} nH/turn², Amidon), ${x.core.od} mm across; ${RF_MIX[x.core.mix].use}. Its core loss is ${fmtEng(x.rp, "Ω")} across the winding, about ${at}${sr}. Wire: about ${Math.round(Math.PI * (x.core.od - x.core.id + 2 * x.core.h) * +p.turns / 10 + 5)} cm for ${+p.turns} turns.`;
+        if (p.kind === "air") return `Air-core coil, ${+p.turns} turns, Ø${+p.dia} mm, ${+p.len} mm long: ${fmtEng(x.l, "H")} (Wheeler), ${at} (${fmtEng(x.rs, "Ω")} of copper in series)${sr} (Medhurst). Spread or squeeze the turns to tune it: a longer coil has less inductance.`;
+        return `${p.model && RF_CHOKES[p.model] ? RF_CHOKES[p.model].name + ": " : ""}${fmtEng(x.l, "H")}, ${at} (${fmtEng(x.rs, "Ω")} in series, at least the DC resistance)${sr}. The loss is taken as at fq at every frequency; in the RF analysis the self-resonance shows as the inductor turning into a capacitor.`;
+      },
+      build: (c, net, alloc, out) => {
+        const x = rfIndOf(c), mid = alloc();
+        out.push({ id: c.id + "#rs", kind: "R", nodes: [net("1"), mid], r: Math.max(x.rs, 1e-3), internal: true }, { id: c.id, kind: "L", nodes: [mid, net("2")], l: x.l });
+        if (x.cp > 0) out.push({ id: c.id + "#cp", kind: "C", nodes: [net("1"), net("2")], c: x.cp, internal: true });
+        if (x.rp > 0) out.push({ id: c.id + "#rp", kind: "R", nodes: [net("1"), net("2")], r: x.rp, internal: true });
+      }
+    },
+    // a trimmer capacitor: its range and how far it is turned
+    trimcap: {
+      name: "Trimmer capacitor", prefix: "C", group: "Passive", bbox: [-20, -14, 20, 14],
+      defaults: { range: "5-30", set: 50 },
+      pins: () => [{ id: "1", x: -20, y: 0 }, { id: "2", x: 20, y: 0 }],
+      value: c => { const m = TRIMCAPS[c.params.range] || TRIMCAPS["5-30"]; return `${fmtEng(trimcapC(c), "F", 3)} (${(m.lo * 1e12).toFixed(0)}–${(m.hi * 1e12).toFixed(0)}p)`; },
+      fields: [{ key: "range", label: "Range", kind: "select", wide: true, options: () => Object.entries(TRIMCAPS).map(([k, m]) => [k, m.name]) },
+        { key: "set", label: "Setting (%)", kind: "number", min: 0, max: 100, dflt: 50 }],
+      info: c => { const m = TRIMCAPS[c.params.range] || TRIMCAPS["5-30"]; return `Trimmer capacitor ${m.name}: ${fmtEng(trimcapC(c), "F", 3)} at ${+c.params.set || 0} % of its turn (linear from ${fmtEng(m.lo, "F")} to ${fmtEng(m.hi, "F")}). Tune it with a plastic tool: a metal screwdriver detunes the circuit while it touches.`; },
+      build: (c, net, alloc, out) => out.push({ id: c.id, kind: "C", nodes: [net("1"), net("2")], c: trimcapC(c) })
+    },
+    // a coaxial cable: a transmission line of its Z0, velocity factor and length, its loss rising with
+    // frequency (a·√f for the copper, b·f for the dielectric). The shield is one pin at both ends
+    coax: {
+      name: "Coax cable", prefix: "W", group: "Passive", bbox: [-40, -14, 40, 20],
+      defaults: { type: "RG-58", len: 1, z0: 50, vf: 0.66 },
+      pins: () => [{ id: "1", x: -40, y: 0, name: "centre, end 1" }, { id: "2", x: 40, y: 0, name: "centre, end 2" }, { id: "S", x: 0, y: 20, name: "shield (both ends)" }],
+      value: c => `${c.params.type === "ideal" ? fmtEng(coaxOf(c).z0, "Ω") : c.params.type} ${+c.params.len} m`,
+      fields: [{ key: "type", label: "Cable", kind: "select", wide: true, options: () => Object.entries(COAX).map(([k, m]) => [k, m.name]) },
+        { key: "len", label: "Length (m)", kind: "number", min: 0.001, max: 10000, dflt: 1 },
+        { key: "z0", label: "Characteristic impedance Z0", unit: "Ω", kind: "eng", when: c => c.params.type === "ideal" },
+        { key: "vf", label: "Velocity factor", kind: "number", min: 0.1, max: 1, dflt: 0.66, when: c => c.params.type === "ideal" }],
+      info: c => {
+        const m = coaxOf(c), len = Math.max(+c.params.len || 1, 1e-3), td = len / (m.vf * 299792458), q = 1 / (4 * td);
+        const loss = f => (coaxLoss(m, f) * len).toFixed(2);
+        return `${m.name}, ${len} m: Z0 ${fmtEng(m.z0, "Ω")}, velocity factor ${m.vf}, ${fmtEng(td, "s", 3)} delay; a quarter wave at ${fmtEng(q, "Hz", 3)}. `
+          + (m.a || m.b ? `Loss ${loss(10e6)} dB at 10 MHz, ${loss(100e6)} dB at 100 MHz, ${loss(1e9)} dB at 1 GHz (typical data), exact with frequency in AC and the RF analysis (its noise too); the transient has it without loss. ` : "No loss. ")
+          + "Both ends' shields are the S pin: ground it.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = coaxOf(c), len = Math.max(+c.params.len || 1, 1e-3);
+        out.push({ id: c.id, kind: "TLINE", nodes: [net("1"), net("S"), net("2"), net("S")], z0: m.z0, td: len / (m.vf * 299792458), len, loss: m.a || m.b ? { a: m.a, b: m.b } : null });
       }
     },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
@@ -8519,7 +8675,11 @@
       ...["c12n-8", "p12n-8", "g12m-8"].map(id => { const q = SPEAKER_PRESETS.find(p => p.id === id); return ["speaker", { model: "ts", r: q.r, re: q.re, le: q.le, fs: q.fs, qms: q.qms, qes: q.qes }, q.name.replace(/ \(.*/, "")]; }),
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
       { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["ntc", { model: "CL-60" }, "Inrush limiter CL-60 (10 Ω, 5 A)"], ["mov"], ["cmchoke"],
-      ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"]] },
+      ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"],
+      { sub: "RF" }, ["rfind", null, "RF inductor 1 µH (Q 50, SRF 200 MHz)"], ["rfind", { model: "78F100", l: 10e-6, q: 55, fq: 2.5e6, srf: 32e6, dcr: 0.5 }, "RF choke 10 µH (Bourns 78F)"],
+      ["rfind", { kind: "air", turns: 8, dia: 6, len: 8, q: 150, fq: 30e6 }, "Air-core coil 8 turns Ø6 mm"], ["rfind", { kind: "toroid", core: "T50-2", turns: 20 }, "Toroid T50-2, 20 turns"], ["rfind", { kind: "toroid", core: "FT37-43", turns: 10 }, "Ferrite toroid FT37-43, 10 turns"],
+      ["trimcap", null, "Trimmer capacitor 5–30 pF"], ["trimcap", { range: "2-6" }, "Trimmer capacitor 2–6 pF"], ["crystal", { f: "7M030" }, "Crystal 7.030 MHz"], ["crystal", { f: "10M" }, "Crystal 10 MHz"],
+      ["coax", null, "Coax RG-58, 1 m"], ["coax", { type: "RG-6", len: 10, z0: 75, vf: 0.82 }, "Coax RG-6 (75 Ω), 10 m"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
       ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"], ["relay", { model: "G6K-2", v: "5" }, "Relay G6K-2 (DPDT, small signal)"], ["relay", { model: "TQ2", v: "5" }, "Relay TQ2 (DPDT, small signal)"],
@@ -9613,5 +9773,5 @@
     }
     return out;
   }
-  root.CadLib = { IMUS, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, IMUS, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
