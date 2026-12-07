@@ -1,0 +1,86 @@
+{
+"app": "TubeAmpCAD",
+"version": 2,
+"comps": [
+{
+"id": "c1",
+"type": "rfport",
+"x": 100,
+"y": 330,
+"rot": 0,
+"params": {
+"n": "1",
+"z0": 50,
+"freq": 100000000.0,
+"dbm": -10,
+"drive": "on"
+},
+"label": "P1"
+},
+{
+"id": "c2",
+"type": "ground",
+"x": 100,
+"y": 360,
+"rot": 0,
+"params": {},
+"label": ""
+},
+{
+"id": "c3",
+"type": "resistor",
+"x": 200,
+"y": 330,
+"rot": 1,
+"params": {
+"r": 200
+},
+"label": "R1"
+},
+{
+"id": "c4",
+"type": "ground",
+"x": 200,
+"y": 360,
+"rot": 0,
+"params": {},
+"label": ""
+},
+{
+"id": "c5",
+"type": "capacitor",
+"x": 260,
+"y": 320,
+"rot": 1,
+"params": {
+"c": 1e-11
+},
+"label": "C1"
+},
+{
+"id": "c6",
+"type": "ground",
+"x": 260,
+"y": 340,
+"rot": 0,
+"params": {},
+"label": ""
+}
+],
+"wires": [
+{
+"id": "w1",
+"x1": 100,
+"y1": 300,
+"x2": 200,
+"y2": 300
+},
+{
+"id": "w2",
+"x1": 200,
+"y1": 300,
+"x2": 260,
+"y2": 300
+}
+]
+}

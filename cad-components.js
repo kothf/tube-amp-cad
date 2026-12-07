@@ -1656,6 +1656,17 @@
       ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 16; i++) { const x = -7 + i * 0.875, y = 4 - 3 * Math.sin(i / 16 * Math.PI * 2); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
       ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("P" + ((c && c.params.n) || 1), 0, -5);
     },
+    spblock(ctx, c) {
+      // a box with the ports' leads, "S" and how many ports, and the reference (ground) lead below
+      const pins = LIB.spblock.pins(c);
+      pins.forEach(p => { if (p.id === "G") line(ctx, [0, 20, 0, 30]); else if (p.x < 0) line(ctx, [p.x, p.y, -24, p.y]); else if (p.x > 0) line(ctx, [24, p.y, p.x, p.y]); else line(ctx, [0, p.y, 0, -20]); });
+      ctx.fillStyle = COL.fill; ctx.fillRect(-24, -20, 48, 40); ctx.strokeRect(-24, -20, 48, 40);
+      ctx.fillStyle = ctx.strokeStyle; ctx.textAlign = "center";
+      ctx.font = "bold 13px ui-monospace, monospace"; ctx.fillText("S", 0, 2);
+      ctx.font = "8px ui-monospace, monospace"; ctx.fillText(sparPorts(c) + "-port", 0, 13);
+      ctx.font = "7px ui-monospace, monospace";
+      pins.forEach(p => { if (p.id === "G") return; const n = p.id.slice(1); ctx.textAlign = p.x < 0 ? "left" : p.x > 0 ? "right" : "center"; ctx.fillText(n, p.x < 0 ? -21 : p.x > 0 ? 21 : 0, p.x ? p.y - 3 : -12); });
+    },
     siggen(ctx) {
       // IEC 60617 static generator (square with G), qualified with a sine for alternating output
       line(ctx, [0, -30, 0, -14]); line(ctx, [0, 14, 0, 30]);
@@ -5028,6 +5039,25 @@
     return +p.freq || 0;
   }
 
+  // S-parameter blocks (LIB.spblock): the sample, the port count and the file's data (parsed once per text)
+  const SPAR_SAMPLE = "! a 50 ohm 3 dB attenuator, flat (sample data)\n# MHZ S MA R 50\n1 0 0 0.70795 0 0.70795 0 0 0\n20000 0 0 0.70795 0 0.70795 0 0 0\n";
+  const sparPorts = c => Math.max(1, Math.min(4, Math.round(+(c && c.params && c.params.ports)) || 2));
+  const sparCache = new Map();
+  function sparData(c) {
+    const text = String(c.params.text || ""), N = sparPorts(c), key = N + "|" + text;
+    if (sparCache.has(key)) return sparCache.get(key);
+    let r;
+    if (!text.trim()) r = { error: "no file yet: open a Touchstone file (.s1p … .s4p)" };
+    else if (!root.RfMath) r = { error: "the RF maths (rf-math.js) is not loaded" };
+    else try {
+      const d = root.RfMath.parseTouchstone(text, N);
+      // passive: no point gives out more power than goes in (every column of S has |S|² summing to 1 or less)
+      const passive = Array.from(d.freqs).every((_, k) => Array.from({ length: N }, (__, j) => d.re.reduce((s, row, i) => s + row[j][k] * row[j][k] + d.im[i][j][k] * d.im[i][j][k], 0)).every(v => v <= 1 + 1e-6));
+      r = { d, N, passive };
+    } catch (e) { r = { error: e.message }; }
+    sparCache.set(key, r); if (sparCache.size > 50) sparCache.delete(sparCache.keys().next().value);
+    return r;
+  }
   const LIB = {
     resistor: {
       name: "Resistor", prefix: "R", group: "Passive", bbox: [-30, -10, 30, 10],
@@ -6688,6 +6718,36 @@
         const amp = on ? 2 * Math.sqrt(2 * Math.pow(10, ((+p.dbm || 0) - 30) / 10) * z0) : 0;
         out.push({ id: c.id, kind: "VSRC", nodes: [mid, net("-")], wave: "sine", freq: on && f > 0 ? f : 0, amp, offset: 0, phase: 0, port: Math.max(1, Math.round(+p.n) || 1), z0, pnodes: [net("+"), net("-")], zid: c.id + "#z0" });
         out.push({ id: c.id + "#z0", kind: "R", nodes: [net("+"), mid], r: z0 });
+      }
+    },
+    // An S-parameter block: a network known only by its measured or simulated S-parameters, read from a
+    // Touchstone file (.s1p … .s4p, version 1.1; rf-math.js parseTouchstone), with one pin per port and
+    // a common reference. In the RF analysis and AC runs it is the file's S between its points (magnitude
+    // and unwrapped phase, held flat past the ends), its noise from the file's noise parameters or, for a
+    // passive network, its own loss (Twiss). DC: every port open. The default is a flat 3 dB pad.
+    spblock: {
+      name: "S-parameter block", prefix: "X", group: "Sources", bbox: [-40, -30, 40, 30],
+      defaults: { file: "3 dB pad (sample)", ports: "2", text: SPAR_SAMPLE },
+      pins: c => {
+        const N = sparPorts(c), P = [{ id: "P1", x: -40, y: N === 4 ? -10 : 0, name: "port 1" }];
+        if (N >= 2) P.push({ id: "P2", x: 40, y: N === 4 ? -10 : 0, name: "port 2" });
+        if (N === 3) P.push({ id: "P3", x: 0, y: -30, name: "port 3" });
+        if (N === 4) P.push({ id: "P3", x: -40, y: 10, name: "port 3" }, { id: "P4", x: 40, y: 10, name: "port 4" });
+        return P.concat([{ id: "G", x: 0, y: 30, name: "reference (ground)" }]);
+      },
+      value: c => String(c.params.file || "").replace(/\.s\dp$/i, ""),
+      fields: [{ key: "text", label: "Touchstone file", kind: "touchstone", wide: true }],
+      info: c => {
+        const t = sparData(c);
+        if (t.error) return `The Touchstone data cannot be read: ${t.error}. The block is left out of the simulation.`;
+        const d = t.d, f = d.freqs, K = f.length, fe = v => fmtEng(v, "Hz");
+        return `${t.N}-port from ${c.params.file || "its file"}: ${K} point${K === 1 ? "" : "s"}, ${fe(f[0])} to ${fe(f[K - 1])}, Z0 ${fmtEng(d.z0, "Ω")}. In the RF analysis and AC runs it is these S-parameters, between the points by magnitude and phase, held flat past the ends; at DC every port is open. `
+          + (d.noise ? "Its noise comes from the file's noise parameters (NFmin, Γopt, Rn)." : t.passive ? "Its noise is that of its own loss." : "Active data without noise parameters: noiseless in the noise figure.");
+      },
+      build: (c, net, alloc, out) => {
+        const t = sparData(c); if (t.error) return;
+        const N = t.N, nodes = []; for (let i = 1; i <= N; i++) nodes.push(net("P" + i)); nodes.push(net("G"));
+        out.push({ id: c.id, kind: "SPAR", nodes, freqs: t.d.freqs, re: t.d.re, im: t.d.im, z0: t.d.z0, noise: t.d.noise || null });
       }
     },
     // a guitar pickup: the strings' EMF (a generator, the simulation follows its frequency) behind the
@@ -8477,7 +8537,7 @@
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"],
       { sub: "AC sources" },
       ["siggen"], ["mains"],
-      { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"],
+      { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"], ["spblock", null, "S-parameter block (Touchstone)"],
       { sub: "Logic" }, ["logicsrc", null, "Clock or bit pattern"],
       { sub: "Instruments and records" }, ["pickup", null, "Guitar pickup, single coil"], ["pickup", { preset: "paf", r: 8e3, l: 4.4, c: 150e-12, amp: 0.3 }, "Guitar pickup, humbucker"], ["phono", null, "Phono cartridge, moving magnet"], ["phono", { preset: "dl103", mv: 0.3e-3, r: 40, l: 30e-6 }, "Phono cartridge, moving coil"],
       { sub: "Controlled sources" }, ["vcvs", null, "Voltage-controlled voltage (E)"], ["vccs", null, "Voltage-controlled current (G)"]] },

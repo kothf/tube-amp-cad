@@ -2678,6 +2678,25 @@
         btn.onclick = () => { if (mcu) mcu.open(c); };
         el = document.createElement("div"); el.className = "tube-pick"; el.appendChild(name); el.appendChild(btn);
       }
+      else if (f.kind === "touchstone") {
+        // an S-parameter block's data: the file's name, and the button that opens another (.s1p … .s4p)
+        const name = document.createElement("span"); name.className = "spice-name"; name.textContent = c.params.file || "none yet";
+        const btn = document.createElement("button"); btn.className = "btn"; btn.id = "btn-touchstone"; btn.textContent = "Open .sNp…";
+        btn.title = "Open a Touchstone file (version 1.1: .s1p, .s2p, .s3p or .s4p) from a maker's site, a VNA or another simulator; the block takes its S-parameters and, for a 2-port, its noise parameters";
+        const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".s1p,.s2p,.s3p,.s4p,.snp,.txt"; inp.hidden = true; inp.id = "touchstone-file";
+        inp.onchange = () => {
+          const file = inp.files && inp.files[0]; if (!file) return;
+          file.text().then(text => {
+            const m = /\.s(\d)p$/i.exec(file.name);
+            let d; try { d = RfMath.parseTouchstone(text, m ? +m[1] : 0); } catch (e) { setStatus("warn", `${file.name}: ${e.message}`); return; }
+            if (d.ports > 4) { setStatus("warn", `${file.name}: ${d.ports} ports; the block takes up to 4`); return; }
+            c.params.text = text; c.params.file = file.name; c.params.ports = String(d.ports);
+            S.topo = null; commit(); updateInspector(); setStatus("ok", `${c.label}: ${file.name}, ${d.ports}-port, ${d.freqs.length} points`);
+          });
+        };
+        btn.onclick = () => inp.click();
+        el = document.createElement("div"); el.className = "tube-pick"; el.appendChild(name); el.appendChild(btn); el.appendChild(inp);
+      }
       else if (f.kind === "spice") {
         // a SPICE part's model: its name, and the dialog that takes one (spice-part.js)
         const name = document.createElement("span"); name.className = "spice-name"; name.textContent = c.params.text ? (c.type === "part" ? c.params.sub : c.params.name || c.params.sub) : "none yet";
@@ -3644,7 +3663,38 @@
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
   // RF analysis: the RF tab (cad-rf.js): S-parameters between the RF ports, noise figure, Touchstone
-  const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName });
+  // a matching network from the RF tab: its parts (from the port's side) on the sheet beside RF port n, as a
+  // ladder (series parts in line, shunt parts down to ground), selected, its two ends left for the user to wire
+  function placeLadder(parts, n) {
+    const port = S.comps.find(c => c.type === "rfport" && +c.params.n === n) || S.comps.find(c => c.type === "rfport");
+    if (!port) return;
+    // above the circuit, from the port's left edge: clear of every part on the sheet
+    const bb = compBBox(port), others = S.comps.filter(c => c.type !== "frame" && c.type !== "note");
+    // (a shunt part hangs about 100 below the ladder's line, its ground under it)
+    const top = Math.min(...others.map(c => compBBox(c).y1), ...S.wires.map(w => Math.min(w.y1, w.y2)));
+    let x = snap(bb.x1), y = snap(top - 140);
+    S.sel.comps.clear(); S.sel.wires.clear();
+    const wire = (x1, y1, x2, y2) => { if (x1 === x2 && y1 === y2) return; const id = newId("w"); S.wires.push({ id, x1, y1, x2, y2 }); S.sel.wires.add(id); };
+    const add = (type, params, cx, cy, rot) => { const c = makeComp(type, params, cx, cy, rot); S.comps.push(c); S.sel.comps.add(c.id); return c; };
+    wire(x, y, x + 20, y); x += 20;
+    parts.forEach(p => {
+      const params = p.type === "inductor" ? { l: p.value, dcr: 0.01 } : { c: p.value }, half = p.type === "inductor" ? 30 : 20;
+      if (p.at === "series") {
+        const c = add(p.type, params, x + half, y, 0), [a, b] = compPins(c);
+        wire(x, y, a.x, a.y); x = b.x; y = b.y;
+      } else {
+        const c = add(p.type, params, x + 20, y + 20 + half, 1), [a, b] = compPins(c);
+        wire(x, y, x + 20, y); wire(x + 20, y, a.x, a.y); add("ground", {}, b.x, b.y, 0); x += 20;
+      }
+    });
+    wire(x, y, x + 20, y);
+    commit();
+    // out of sight: the whole circuit in view
+    const sx = v => v * S.view.scale + S.view.ox, sy = v => v * S.view.scale + S.view.oy;
+    if (sx(snap(bb.x1)) < 0 || sy(snap(top - 140)) < 0 || sx(x + 20) > canvas.clientWidth) fitView(); else render();
+    setStatus("ok", `Matching network placed beside ${desig(port) || "the port"} (selected): wire its left end to the port and its right end to the circuit, in place of the wire between them`);
+  }
+  const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName, place: placeLadder });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
   const sweep = CadSweep({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, measurements, parseEng: CadLib.parseEng, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Listen: the Listen tab (cad-listen.js)
@@ -4090,6 +4140,13 @@
         }
         case "C": lines.push(`C${id} ${nd[0]} ${nd[1]} ${e.c}`); break;
         case "L": lines.push(`L${id} ${nd[0]} ${nd[1]} ${e.l}`); break;
+        // a Touchstone block: SPICE has no such element; its ports are left open (1 GΩ to the reference), as at DC here
+        case "SPAR": {
+          const xc = S.comps.find(c => c.id === e.id);
+          lines.push(`* ${id}: S-parameter block${xc && xc.params.file ? " (" + xc.params.file + ")" : ""}, not written: SPICE has no Touchstone element; its ports are left open`);
+          nd.slice(0, -1).forEach((n, i) => lines.push(`R${id}_open${i + 1} ${n} ${nd[nd.length - 1]} 1e9`));
+          break;
+        }
         case "V": lines.push(`V${id} ${nd[0]} ${nd[1]} DC ${e.v}${e.tw ? " " + twText(e.tw) : ""}`); break;
         case "I": lines.push(`I${id} ${nd[0]} ${nd[1]} DC ${e.i}${e.tw ? " " + twText(e.tw) : ""}`); break;
         case "E": lines.push(`E${id} ${nd.join(" ")} ${e.gain}`); break;
