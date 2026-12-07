@@ -173,3 +173,10 @@ test("force, magnetic and touch sensors: HX711, Hall switch and SS49E, end stop,
   assert.ok(r.has(/pinMode\(HALL_B1, INPUT_PULLUP\);/)); assert.ok(r.has(/int field = analogRead\(HALL_B2\);/));
   assert.ok(r.has(/bool hit = digitalRead\(ENDSTOP\) == LOW;/)); assert.ok(r.has(/bool touched = digitalRead\(TOUCH\) == HIGH;/));
 });
+
+test("angle and touch controllers: AS5048B and MPR121 on one I²C bus", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DA1", "chip", { VDD5V: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "AS5048B" }], ["DA2", "chip", { VIN: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "MPR121" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.unknown, []);
+  ["ams_as5048b.h", "Adafruit_MPR121.h", "Wire.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/float deg = enc\.angleR\(U_DEG, true\);/)); assert.ok(r.has(/uint16_t keys = cap\.touched\(\);/));
+});

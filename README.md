@@ -1034,6 +1034,11 @@ the circuit that was on the sheet.
     settling), FSRs on Interlink's curve, Hall switches and linear Hall
     sensors, reed switches, end stops and the TTP223; the HX711 library
     built in (`tests/force.test.mjs`);
+  - angle and touch controllers (`sim-chips.js` "AS5048B", "MPR121"):
+    the AS5048B's 14-bit angle, zero, diagnostics, address pins and PWM,
+    the MPR121's electrodes, baselines, thresholds and IRQ; the
+    AMS_AS5048B and Adafruit_MPR121 libraries built in
+    (`tests/angletouch.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the

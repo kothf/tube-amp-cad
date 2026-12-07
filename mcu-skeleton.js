@@ -468,6 +468,20 @@
         G.setup.push(`${o}.begin(${D}, ${K});`, pad(`${o}.set_scale(420.0);`, "the reading for one gram: put a known weight on and divide"), pad(`${o}.tare();`, "nothing on the scale at start-up"));
         G.slow.push(pad(`float ${x} = ${o}.get_units(5);`, `${m.ref}: five readings, half a second`)); G.prints.push([x, x, 1]); G.serial = true;
         [d, k].forEach(q => X.found(q, `load cell amplifier ${m.ref}: HX711 library`));
+      } else if (model === "AS5048B") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("enc"), x = X.v("deg");
+        X.include("ams_as5048b.h"); G.globals.push(`AMS_AS5048B ${o};`);
+        G.setup.push(pad(`${o}.begin();`, "0x40 with A1 and A2 low"));
+        G.reads.push(pad(`float ${x} = ${o}.angleR(U_DEG, true);`, `${m.ref}: the magnet's angle, degrees`, 44)); G.prints.push([x, x, 1]); G.serial = true;
+        X.found(null, `angle sensor ${m.ref} at 0x40: AMS_AS5048B library`);
+      } else if (model === "MPR121") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("cap"), x = X.v("keys");
+        X.include("Adafruit_MPR121.h"); G.globals.push(`Adafruit_MPR121 ${o};`);
+        G.setup.push(`if (!${o}.begin(0x5A)) {`);
+        if (X.serialOk) G.setup.push(`  Serial.println("${m.ref} (MPR121) did not answer");`);
+        G.setup.push("  while (1) {}", "}");
+        G.reads.push(pad(`uint16_t ${x} = ${o}.touched();`, `${m.ref}: bit n set = electrode n touched`, 44)); G.prints.push([x, x]); G.serial = true;
+        X.found(null, `touch sensor ${m.ref} at 0x5A: Adafruit_MPR121 library`);
       } else if (model === "VL53L0X" || model === "VL53L1X") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("tof"), x = X.v("mm"), l1 = model === "VL53L1X";
         X.include(model + ".h"); G.globals.push(`${model} ${o};`);
