@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.370.0] - 2026-12-07
+
+Motion boards, batch 4c of the third parts list.
+
+### Added
+- **PCA9685** 16-channel PWM / servo board (bus chip): PRE_SCALE from a 25 MHz oscillator, SLEEP at power-up, auto-increment, full on/off bits, ALL_LED, INVRT/OUTDRV, OE; each output drives its pin edge by edge; `Adafruit_PWMServoDriver` library and a code skeleton.
+- **Linear actuators** (part `linact`): 12 V 50 mm and 100 mm, Actuonix L16-P with a feedback pot; limit switches with diodes at both ends (MOTOR chip `opt.lim`), the rod drawn where it is.
+- **DC pumps** (part `pump`): 5 V submersible centrifugal (load ∝ speed²), R385 diaphragm and peristaltic (steady load); flow in the inspector.
+- Big servos DS3235, MG958, HS-805BB. Pin headers up to 40 pins. Protection boards, actuators and pumps report their warnings in Checks.
+
 ## [3.369.0] - 2026-12-07
 
 Power monitors and protection, batch 4b of the third parts list.

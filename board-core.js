@@ -1250,7 +1250,7 @@
     if ((m = /^BRIDGE-(DIP4|SIL4|GBU|KBU|WOB)$/.exec(name))) return bridgeFp(m[1]);
     if ((m = /^JACK-NMJ(4|6)HCD2$/.exec(name))) return neutrik(m[1] === "6");
     if ((m = /^JACK-NJ(2|3|5)FD-V$/.exec(name))) return njfd(+m[1]);
-    if ((m = /^HEADER-1x(\d+)$/.exec(name)) && +m[1] >= 1 && +m[1] <= 20) return header(+m[1]);
+    if ((m = /^HEADER-1x(\d+)$/.exec(name)) && +m[1] >= 1 && +m[1] <= 40) return header(+m[1]);
     if ((m = /^FASTON-(6\.3|4\.8)$/.exec(name))) return faston(m[1]);
     if ((m = /^AMASS-(.+)$/.exec(name)) && XT_FP[m[1]]) return xtFp(m[1]);
     if ((m = /^MOLEX-([A-Z0-9]+)-(V|RA)-(\d+)$/.exec(name))) { const f = molexFp(m[1], m[2], +m[3]); if (f) return f; }
@@ -1740,7 +1740,8 @@
       case "stepper": case "uln2003": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "stepdrv": return /^TMC/.test(p.model || "") ? ["STEPDRV-19", "WIRE-19"] : ["STEPDRV-16", "WIRE-16"];
       // a DC motor on a screw terminal; the L298N module and a motorised pot sit off the board, on wires
-      case "dcmotor": return [t2, "WIRE-2"];
+      case "dcmotor": case "pump": return [t2, "WIRE-2"];
+      case "linact": return wires > 2 ? [`HEADER-1x${wires}`, `WIRE-${wires}`] : [t2, "WIRE-2"];
       // a fan's lead on its 2.54 mm plug (the 3- and 4-pin fan header), or on wires
       case "acmotor": return [`TERM-7.5-${wires}`, `WIRE-${wires}`];
       case "solenoid": return [t2, "WIRE-2"];
@@ -1873,7 +1874,7 @@
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
     }
-    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc", "bms"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
+    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc", "bms", "linact"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
       // pin numbers from the part's pinout (a tube's, an op-amp's); the sections of a dual tube or
       // the amplifiers of a dual op-amp each bring their own

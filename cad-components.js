@@ -1329,6 +1329,28 @@
       ctx.lineWidth = 3; line(ctx, [14 + 13 * Math.cos(th), 13 * Math.sin(th), 14 + 19 * Math.cos(th), 19 * Math.sin(th)]); ctx.lineWidth = 2;
       ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
     },
+    // a linear actuator: the motor's circle, the body as a tube, the rod out by c._pos (or where it starts)
+    linact(ctx, c) {
+      const m = linactModel(c), f = c && c._pos !== undefined && c._pos !== null ? c._pos : +(c && c.params.pos) || 0;
+      line(ctx, [-30, -10, -18, -10]); line(ctx, [-30, 10, -18, 10]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(-6, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", -6, 1);
+      ctx.fillStyle = COL.fill; ctx.fillRect(6, -8, 44, 16); ctx.strokeRect(6, -8, 44, 16);
+      const tip = 55 + 21 * Math.max(0, Math.min(1, f));
+      ctx.lineWidth = 3; line(ctx, [30, 0, tip, 0]); ctx.lineWidth = 2; line(ctx, [tip, -5, tip, 5]);
+      if (m.fb) { line(ctx, [0, 40, 0, 22, 40, 22, 40, 40]); line(ctx, [20, 40, 20, 26]); line(ctx, [17, 29, 20, 26, 23, 29]); line(ctx, [20, 22, 20, 8]); ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; [["1", 0], ["W", 20], ["2", 40]].forEach(([t, x]) => ctx.fillText(t, x + 3, 35)); }
+      ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = COL.value; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
+    },
+    // a pump: the motor's circle with M and a drop of water
+    pump(ctx, c) {
+      const ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
+      line(ctx, [-30, -10, -8, -10, -4, -6]); line(ctx, [-30, 10, -8, 10, -4, 6]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(14, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = COL.value; ctx.font = "bold 11px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("M", 9, 1);
+      ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(22, -6); ctx.quadraticCurveTo(28, 2, 25, 5); ctx.arc(22, 4, 3.2, 0.3, Math.PI - 0.3); ctx.quadraticCurveTo(16, 2, 22, -6); ctx.stroke();
+      ctx.lineWidth = 3; line(ctx, [14 + 15 * Math.cos(th), 15 * Math.sin(th), 14 + 19 * Math.cos(th), 19 * Math.sin(th)]); ctx.lineWidth = 2;
+      ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
+    },
     // an AC motor: a circle with M and "~", its leads, a mark on its rim (c._ang)
     acmotor(ctx, c) {
       const three = acPins(c).length === 3, ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
@@ -2741,6 +2763,10 @@
     DS3218: { idle: 0.01, run: 0.6, stall: 1.8, speed: 375, vmin: 4.8, vmax: 6.8, usMin: 500, usMax: 2500, span: 180, use: "standard servo 60 g, 18–21 kg·cm, metal gears, 180°" },
     // continuous rotation: speed in °/s at full speed (FS90R: 110 turns a minute at 4.8 V), cont: the neutral pulse
     // (stopped), the dead band either side of it, and how far from neutral full speed is reached (µs)
+    // big ones (makers' figures at 6 V, speed at 4.8 V): DS3235SG 35 kg·cm, Tower Pro MG958 20 kg·cm, Hitec HS-805BB quarter-scale
+    DS3235: { idle: 0.012, run: 0.9, stall: 3.2, speed: 375, vmin: 5, vmax: 6.8, usMin: 500, usMax: 2500, span: 180, use: "big servo 35 kg·cm (DS3235SG), 5–6.8 V, metal gears, 180°" },
+    MG958: { idle: 0.01, run: 0.7, stall: 2.5, speed: 300, vmin: 4.8, vmax: 6.6, usMin: 500, usMax: 2500, span: 180, use: "big servo 20 kg·cm (Tower Pro MG958), metal gears" },
+    "HS-805BB": { idle: 0.01, run: 0.8, stall: 2.9, speed: 316, vmin: 4.8, vmax: 6, usMin: 600, usMax: 2400, span: 180, use: "giant servo 24.7 kg·cm (Hitec HS-805BB, quarter scale)" },
     FS90R: { idle: 0.006, run: 0.2, stall: 0.55, speed: 660, vmin: 4.8, vmax: 6, usMin: 700, usMax: 2300, span: 360, cont: { neutral: 1500, dead: 45, full: 800 }, use: "Feetech micro servo 9 g, continuous rotation, 110 turns a minute" },
     "SG90-360": { idle: 0.006, run: 0.22, stall: 0.65, speed: 720, vmin: 4.8, vmax: 6, usMin: 500, usMax: 2500, span: 360, cont: { neutral: 1500, dead: 30, full: 600 }, use: "micro servo 9 g, continuous rotation, about 120 turns a minute (typical figures)" }
   };
@@ -2832,6 +2858,24 @@
     "VIB-304-3V": { v: 3, r: 35, i0: 0.076, n: 11000, ratio: 1, tm: 0.01, use: "cylinder vibration motor 4 mm (PMD 304-10C), 3 V, 76 mA" }
   };
   const dcMotor = c => DCMOTORS[c && c.params ? c.params.model : c] || DCMOTORS["TT-6V"];
+  // linear actuators (third parts list batch 4c): a DC gear motor turning a lead screw, stroke (mm), speed (mm/s with
+  // no load at v), force (N, rated), the motor's figures as in DCMOTORS (r from the stalled current), its limit
+  // switches at both ends (each with a diode, so it runs back); fb: a feedback pot (Ω) on the rod
+  const LINACTS = {
+    "LA-12V-50": { v: 12, r: 2.4, i0: 0.35, n: 5000, ratio: 1, tm: 0.05, stroke: 50, speed: 10, force: 900, use: "12 V linear actuator, 50 mm, 10 mm/s, 900 N (the common cheap one)" },
+    "LA-12V-100": { v: 12, r: 2.0, i0: 0.45, n: 5000, ratio: 1, tm: 0.05, stroke: 100, speed: 5, force: 1500, use: "12 V linear actuator, 100 mm, 5 mm/s, 1500 N" },
+    "L16-50-63-12-P": { v: 12, r: 60, i0: 0.035, n: 12000, ratio: 63, tm: 0.03, stroke: 50, speed: 20, force: 50, fb: 10e3, use: "Actuonix L16-P, 12 V, 50 mm, 20 mm/s, 50 N, with a 10 kΩ feedback pot" }
+  };
+  const linactModel = c => LINACTS[c && c.params ? c.params.model : c] || LINACTS["LA-12V-50"];
+  // small DC pumps: the motor (as DCMOTORS), kind cent (centrifugal: its load grows with the square of the speed)
+  // or disp (diaphragm, peristaltic: a steady load), iload (A the pumping adds at rated speed), flow (L/min at v,
+  // nothing to lift), lift (m: where its flow falls to nothing)
+  const PUMPS = {
+    "PUMP-5V": { v: 5, r: 8, i0: 0.05, n: 9000, ratio: 1, tm: 0.05, kind: "cent", iload: 0.12, flow: 2, lift: 1.1, use: "mini submersible pump 3–5 V, 120 L/h, 0.2 A" },
+    "R385-12V": { v: 12, r: 2.4, i0: 0.2, n: 7000, ratio: 1, tm: 0.05, kind: "disp", iload: 0.4, flow: 1.8, lift: 3, use: "R385 diaphragm pump 12 V, 1.8 L/min, self-priming" },
+    "PERI-12V": { v: 12, r: 24, i0: 0.06, n: 9000, ratio: 90, tm: 0.03, kind: "disp", iload: 0.15, flow: 0.1, lift: 10, use: "peristaltic dosing pump 12 V, 100 mL/min" }
+  };
+  const pumpModel = c => PUMPS[c && c.params ? c.params.model : c] || PUMPS["PUMP-5V"];
   // small AC motors: kind (shaded: shaded-pole, one winding; psc: capacitor-run, main and auxiliary windings with
   // a run capacitor cap (F) between M and A; sync: permanent-magnet synchronous, two windings and a phase
   // capacitor, or sync1: one winding that starts by itself), v (rated V rms), f (Hz), i (A rms), p (W taken), rpm
@@ -3155,6 +3199,10 @@
       names: { ADDR: "address: to GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B", ALRT: "alert / ready (not simulated)", A0: "input 0", A1: "input 1", A2: "input 2", A3: "input 3", VDD: "supply, 2.0–5.5 V" } },
     INA219: { name: "INA219 current monitor module (I²C)", gnd: "GND", vdd: "VCC", left: ["VIN+", "VIN-"], right: ["SCL", "SDA"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, "VIN-": 5, "VIN+": 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true,
       names: { "VIN+": "from the supply (the shunt's high side)", "VIN-": "to the load; the bus voltage is read here", VCC: "supply, 3.0–5.5 V" } },
+    PCA9685: { name: "PCA9685 16-channel PWM / servo driver board (I²C)", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA", "OE"], right: ["PWM0", "PWM1", "PWM2", "PWM3", "PWM4", "PWM5", "PWM6", "PWM7", "PWM8", "PWM9", "PWM10", "PWM11", "PWM12", "PWM13", "PWM14", "PWM15"], top: ["VCC", "V+"], bottom: ["GND"], w: 40,
+      num: { GND: 1, OE: 2, SCL: 3, SDA: 4, VCC: 5, "V+": 6, PWM0: 7, PWM1: 8, PWM2: 9, PWM3: 10, PWM4: 11, PWM5: 12, PWM6: 13, PWM7: 14, PWM8: 15, PWM9: 16, PWM10: 17, PWM11: 18, PWM12: 19, PWM13: 20, PWM14: 21, PWM15: 22 }, fp: "HEADER-1x22", pkg: "board, 6-pin header + 16 servo headers", bus: "I²C", module: true, open: ["OE", "V+", "PWM0", "PWM1", "PWM2", "PWM3", "PWM4", "PWM5", "PWM6", "PWM7", "PWM8", "PWM9", "PWM10", "PWM11", "PWM12", "PWM13", "PWM14", "PWM15"], pulls: { OE: "gnd" },
+      t: { PWM0: "0", PWM1: "1", PWM2: "2", PWM3: "3", PWM4: "4", PWM5: "5", PWM6: "6", PWM7: "7", PWM8: "8", PWM9: "9", PWM10: "10", PWM11: "11", PWM12: "12", PWM13: "13", PWM14: "14", PWM15: "15" },
+      names: { VCC: "logic supply, 2.3–5.5 V (the outputs swing to it)", "V+": "the servos' supply, passed to the servo headers (5–6 V)", OE: "output enable, active low (pulled down on the board)", PWM0: "output 0: a servo's signal or an LED (220 Ω on the board)", PWM1: "output 1: a servo's signal or an LED (220 Ω on the board)", PWM2: "output 2: a servo's signal or an LED (220 Ω on the board)", PWM3: "output 3: a servo's signal or an LED (220 Ω on the board)", PWM4: "output 4: a servo's signal or an LED (220 Ω on the board)", PWM5: "output 5: a servo's signal or an LED (220 Ω on the board)", PWM6: "output 6: a servo's signal or an LED (220 Ω on the board)", PWM7: "output 7: a servo's signal or an LED (220 Ω on the board)", PWM8: "output 8: a servo's signal or an LED (220 Ω on the board)", PWM9: "output 9: a servo's signal or an LED (220 Ω on the board)", PWM10: "output 10: a servo's signal or an LED (220 Ω on the board)", PWM11: "output 11: a servo's signal or an LED (220 Ω on the board)", PWM12: "output 12: a servo's signal or an LED (220 Ω on the board)", PWM13: "output 13: a servo's signal or an LED (220 Ω on the board)", PWM14: "output 14: a servo's signal or an LED (220 Ω on the board)", PWM15: "output 15: a servo's signal or an LED (220 Ω on the board)" } },
     INA226: { name: "INA226 current and power monitor module, 36 V (I²C)", gnd: "GND", vdd: "VCC", left: ["IN+", "IN-", "VBS"], right: ["SCL", "SDA", "ALE"], top: ["VCC"], bottom: ["GND"], w: 40,
       num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, ALE: 5, VBS: 6, "IN-": 7, "IN+": 8 }, fp: "SIP-8", pkg: "module, 8-pin header", bus: "I²C", module: true, open: ["ALE"], pulls: { ALE: "vdd" },
       names: { "IN+": "from the supply (the shunt's high side)", "IN-": "to the load", VBS: "bus voltage sense: tie to IN− (or to any point 0–36 V)", ALE: "alert, open drain (pulled up): low on the function set in Mask/Enable", VCC: "supply, 2.7–5.5 V" } },
@@ -8113,6 +8161,59 @@
         out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v }, nodes: [0, 0, net("M+"), x, net("M-")], keys: ["M+", "X", "M-"], wired: [true, true, true] });
       }
     },
+    // a linear actuator (LINACTS): its gear motor as "dcmotor" with the rod's position kept by sim-chips.js MOTOR
+    // (opt.pot, opt.lim): end to end in stroke / speed seconds at its rated voltage; at each end its limit switch opens
+    // the motor's lead, a diode across each lets it run back; the feedback pot's wiper follows the rod
+    linact: {
+      name: "Linear actuator", prefix: "M", group: "Sensors & actuators",
+      bbox: c => (linactModel(c).fb ? [-30, -30, 80, 40] : [-30, -20, 80, 20]),
+      defaults: { model: "LA-12V-50", pos: 0, load: "0" },
+      pins: c => [{ id: "M+", x: -30, y: -10, name: "plus (red): with plus here the rod goes out" }, { id: "M-", x: -30, y: 10, name: "minus (black)" },
+        ...(linactModel(c).fb ? [{ id: "1", x: 0, y: 40, name: "feedback pot's end: rod in" }, { id: "W", x: 20, y: 40, name: "feedback pot's wiper: the rod's position" }, { id: "2", x: 40, y: 40, name: "feedback pot's end: rod out" }] : [])],
+      value: c => `${c.params.model} ${Math.round((c._pos !== undefined && c._pos !== null ? c._pos : +c.params.pos || 0) * linactModel(c).stroke)}mm`,
+      fields: [{ key: "model", label: "Actuator", kind: "select", wide: true, options: () => Object.entries(LINACTS).map(([k, m]) => [k, m.use]) },
+        { key: "pos", label: "Rod out at the start", kind: "range", min: 0, max: 1, step: 0.01, format: v => Math.round(v * 100) + "%" },
+        { key: "load", label: "Load on the rod", kind: "select", wide: true, options: [["0", "None"], ["0.25", "A quarter of its stall force"], ["0.5", "Half its stall force"]] }],
+      info: c => {
+        const m = linactModel(c);
+        return `${m.use}: a DC gear motor turning a lead screw. Plus on M+ pushes the rod out, plus on M− pulls it in: ${m.stroke} mm end to end in about ${(m.stroke / m.speed).toFixed(0)} s at ${m.v} V with no load, slower with load or on less. It takes about ${fmtEng(m.i0, "A", 2)} running free and up to ${fmtEng(m.v / m.r, "A", 2)} stalled. `
+          + "Limit switches inside stop it at each end, each with a diode so it runs back when the supply is turned round: drive it from a relay pair or an H-bridge (both directions) with its own supply. "
+          + (m.fb ? `Its ${fmtEng(m.fb, "Ω")} feedback pot (1, W, 2) gives the position: put 1 on ground and 2 on 5 V (or 3.3 V) and read W with analogRead. ` : "")
+          + "In a run the rod moves and the drawing and its millimetres follow; Rod out at the start is where a run begins.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = linactModel(c), q = dcMotorNet(m, c.params.load), x = alloc(), n1 = alloc(), n2 = alloc(), pin = net("M+");
+        out.push(...dcMotorEls(c.id, n2, x, net("M-"), m, q));
+        // the limit switches' diodes: out-end (N1 → M+) and in-end (N1 → winding)
+        out.push({ id: c.id + "#de", kind: "D", nodes: [n1, pin], is: 1e-9, n: 1.6, internal: true }, { id: c.id + "#dr", kind: "D", nodes: [n1, n2], is: 1e-9, n: 1.6, internal: true });
+        const keys = ["M+", "X", "M-", "PIN", "N1"], nodes = [n2, x, net("M-"), pin, n1];
+        if (m.fb) ["1", "W", "2"].forEach(k => { keys.push(k); nodes.push(net(k)); out.push({ id: c.id + "#l" + k, kind: "R", nodes: [net(k), 0], r: 1e10, internal: true }); });
+        out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v, lim: true, pot: { r: m.fb || 10e3, taper: "lin", gangs: 1, pos: Math.max(0, Math.min(1, +c.params.pos || 0)), e0: q.e0, travel: m.stroke / m.speed } },
+          nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
+      }
+    },
+    // a small DC pump (PUMPS): the motor of "dcmotor" with the water's load: a centrifugal pump's grows with the square
+    // of its speed, a diaphragm or peristaltic pump's is steady; its flow follows its speed
+    pump: {
+      name: "DC pump", prefix: "M", group: "Sensors & actuators", bbox: [-30, -24, 36, 24],
+      defaults: { model: "PUMP-5V" },
+      pins: () => [{ id: "M+", x: -30, y: -10, name: "plus (red)" }, { id: "M-", x: -30, y: 10, name: "minus (black)" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Pump", kind: "select", wide: true, options: () => Object.entries(PUMPS).map(([k, m]) => [k, m.use]) }],
+      info: c => {
+        const m = pumpModel(c);
+        return `${m.use}: ${m.flow >= 1 ? m.flow + " L/min" : Math.round(m.flow * 1000) + " mL/min"} at ${m.v} V with nothing to lift, none above ${m.lift} m; about ${fmtEng(m.i0 + m.iload, "A", 2)} while it pumps, up to ${fmtEng(m.v / m.r, "A", 2)} as it starts. `
+          + (m.kind === "cent" ? "A centrifugal pump: it must sit in the water (it does not prime itself) and must not run dry long; its load and current grow with its speed, so PWM sets its flow smoothly. " : "A positive-displacement pump (diaphragm or peristaltic): it primes itself and its flow follows its speed, a steady load. ")
+          + "Switch it with a logic-level MOSFET and a diode across it, never from a board's pin; give it its own supply. The flow shown is with nothing to lift.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = pumpModel(c), q = dcMotorNet(m, 0), x = alloc(), a = net("M+"), b = net("M-");
+        out.push(...dcMotorEls(c.id, a, x, b, m, q));
+        const e = BX.div(BX.v(0, 1), BX.n(q.e0)), load = m.kind === "cent" ? BX.mul(BX.n(m.iload), e, BX.f("abs", e)) : BX.mul(BX.n(m.iload), BX.tanh(BX.mul(BX.n(30), e)));
+        out.push({ id: c.id + "#pl", kind: "B", nodes: [x, b], out: "i", ast: load, internal: true });
+        out.push({ id: c.id, kind: "DISP", chip: "MOTOR", model: "MOTOR", opt: { k: q.k, ratio: m.ratio, r: m.r, v0: m.v }, nodes: [0, 0, a, x, b], keys: ["M+", "X", "M-"], wired: [true, true, true] });
+      }
+    },
     // a small AC motor on the mains (sim-chips.js ACMOTOR): one winding (shaded-pole, a self-starting synchronous
     // one) or two with a common (capacitor-run, a turntable's synchronous motor)
     acmotor: {
@@ -9195,8 +9296,8 @@
         { key: "roll", label: "Roll (right side down)", unit: "°", kind: "number", min: -180, max: 180, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "dist", label: "Object at", unit: "mm", kind: "number", min: 0, max: 5000, dflt: 500, zero: true, when: c => TOFS.has(c.params.model) },
         { key: "sps", label: "RATE", kind: "select", options: [["10", "low: 10 readings a second"], ["80", "high: 80 readings a second"]], when: c => c.params.model === "HX711" },
-        { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => ["MCP4725", "INA219", "INA226", "INA3221"].includes(c.params.model),
-          options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : c.params.model === "INA3221" ? [["", "0x40 (A0 to GND)"], ["41", "0x41 (A0 to VS)"], ["42", "0x42 (A0 to SDA)"], ["43", "0x43 (A0 to SCL)"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
+        { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => ["MCP4725", "INA219", "INA226", "INA3221", "PCA9685"].includes(c.params.model),
+          options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : c.params.model === "PCA9685" ? [["", "0x40 (A0–A5 open)"], ...[1, 2, 3, 4, 5, 6, 7].map(k => [(0x40 + k).toString(16), `0x${(0x40 + k).toString(16).toUpperCase()} (pads A0–A2 bridged: ${k})`])] : c.params.model === "INA3221" ? [["", "0x40 (A0 to GND)"], ["41", "0x41 (A0 to VS)"], ["42", "0x42 (A0 to SDA)"], ["43", "0x43 (A0 to SCL)"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
         { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => ["INA219", "INA226", "INA3221"].includes(c.params.model) },
         { key: "angle", label: "Magnet at", unit: "°", kind: "number", min: 0, max: 360, dflt: 0, zero: true, when: c => (c.params.model === "AS5600" || c.params.model === "AS5048B") },
@@ -9209,6 +9310,7 @@
         switch (id) {
           case "MCP4725": return "12-bit DAC on I²C, on its usual 6-pin module (with 10 kΩ pull-ups on SDA and SCL): the output is VDD × code / 4096, so the supply is its reference, behind about 1 Ω, settling in 6 µs. VDD 2.7–5.5 V, 0.2 mA. A0 high adds one to the address. In a sketch: #include <Adafruit_MCP4725.h>, dac.begin(0x60), dac.setVoltage(2048, false) for half the supply. The output is a real voltage in the circuit: load it, filter it, feed a bias from it." + run;
           case "ADS1115": return "16-bit ADC on I²C, on its usual 10-pin module (with 10 kΩ pull-ups): four inputs read against ground or in pairs (0−1, 0−3, 1−3, 2−3), through a gain amplifier with ranges from ±6.144 V to ±0.256 V (setGain: GAIN_TWOTHIRDS … GAIN_SIXTEEN), 8 to 860 readings a second. One count is the range / 32768 (0.1875 mV at ±6.144 V). VDD 2.0–5.5 V, 0.15 mA; an input must stay between ground and VDD whatever the range. The address follows where ADDR is wired: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. In a sketch: #include <Adafruit_ADS1X15.h>, Adafruit_ADS1115 ads; ads.begin(); ads.readADC_SingleEnded(0); ads.computeVolts(counts). ALRT is not simulated." + run;
+          case "PCA9685": return "16-channel PWM driver on I²C, on its usual servo board: each output a 12-bit duty (4096 steps) at one frequency for all, 24 Hz to 1.5 kHz (50 Hz for servos: 4.88 µs a step), set by PRE_SCALE from its 25 MHz oscillator. It powers up asleep with its outputs off. Plug servos on its headers: their supply is V+ (5–6 V, a separate supply for more than one or two), their signal an output. OE high turns every output off. VCC 2.3–5.5 V. In a sketch: #include <Adafruit_PWMServoDriver.h>, Adafruit_PWMServoDriver pwm; pwm.begin(); pwm.setPWMFreq(50); pwm.writeMicroseconds(0, 1500) or pwm.setPWM(0, 0, 307). Its real oscillator is within a few % of 25 MHz: calibrate with setOscillatorFrequency()." + run;
           case "INA226": return `Current, voltage and power monitor on I²C, on its usual 8-pin module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between IN+ and IN−: wire it into the positive lead (IN+ from the supply, IN− to the load) and tie VBS to IN− for the load's voltage. It reads the shunt's drop in 2.5 µV steps up to ±81.92 mV (±0.82 A with 0.1 Ω) and VBS in 1.25 mV steps up to 36 V, 16 bits; the readings come in at the end of each conversion (2.2 ms at power-up, longer with averaging). ALE is an open-drain alert (over/under limits or conversion ready). VCC 2.7–5.5 V, 0.33 mA. In a sketch (Rob Tillaart's INA226 library): #include <INA226.h>, INA226 ina(0x40); Wire.begin(); ina.begin(); ina.setMaxCurrentShunt(0.8, 0.1); ina.getBusVoltage(), ina.getCurrent_mA(), ina.getPower_mW().` + run;
           case "INA3221": return `Three-channel current and voltage monitor on I²C, on its usual module with ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunts (Adafruit's board has 0.05 Ω): each channel goes into a positive lead, IN+ from the supply, IN− to the load, with its bus voltage read at IN−. Shunt drops in 40 µV steps up to ±163.8 mV, bus voltages in 8 mV steps up to 26 V; the channels are converted in turn. CRI and WAR pull low while a shunt is over its critical or warning limit, PV goes high while every channel's bus is within the power-valid limits (9–10 V at reset). VCC 2.7–5.5 V. In a sketch: #include <Adafruit_INA3221.h>, Adafruit_INA3221 ina; ina.begin(0x40); ina.setShuntResistance(0, ${+c.params.shunt > 0 ? +c.params.shunt : 0.1}) for each channel (the library assumes 0.05 Ω); ina.getBusVoltage(0), ina.getCurrentAmps(0); channels are 0, 1, 2.` + run;
           case "MAX17048": return "Fuel gauge for one Li-ion or LiPo cell, on its usual breakout: it is fed by the cell it measures (CELL 2.5–4.5 V, 23 µA) and gives the cell's voltage (78 µV steps), its state of charge in % and the charge rate in %/hour, with no shunt (Maxim's ModelGauge: here the cell's open-circuit curve, followed with a 30 s time constant, so a load's sag moves it slowly). I²C address 0x36. ALRT pulls low on a low or high cell, low charge (under 4 % at reset) or each 1 % change if set. In a sketch: #include <Adafruit_MAX1704X.h>, Adafruit_MAX17048 lipo; lipo.begin(); lipo.cellVoltage(), lipo.cellPercent(), lipo.chargeRate()." + run;
@@ -9492,7 +9594,7 @@
       ["pnp", { model: "P13B" }, "PNP, small signal"], ["pnp", { model: "P14B" }, "PNP, 30 V"], ["pnp", { model: "P15A" }, "PNP, audio"], ["pnp", { model: "P16B" }, "PNP, switch, driver"],
       ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
-    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
+    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "PCA9685" }, "PCA9685 16-channel servo driver (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
       ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
@@ -9500,7 +9602,7 @@
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"], ["stepdrv", { model: "TMC2208" }, "Stepper driver TMC2208"], ["stepdrv", { model: "TMC2209" }, "Stepper driver TMC2209"],
-      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
+      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["linact", null, "Linear actuator 12 V, 50 mm"], ["linact", { model: "L16-50-63-12-P" }, "Linear actuator with feedback (Actuonix L16-P)"], ["pump", null, "Mini submersible pump 5 V"], ["pump", { model: "R385-12V" }, "Diaphragm pump 12 V (R385)"], ["pump", { model: "PERI-12V" }, "Peristaltic pump 12 V"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["sonar", null, "Ultrasonic distance sensor HC-SR04"], ["sonar", { model: "RCWL-1601" }, "Ultrasonic sensor RCWL-1601 (3.3 V)"], ["sonar", { model: "JSN-SR04T" }, "Waterproof ultrasonic sensor JSN-SR04T"], ["sonar", { model: "US-100" }, "Ultrasonic sensor US-100"],
       ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
@@ -9515,7 +9617,7 @@
       ["endstop", null, "Limit microswitch (lever)"], ["endstop", { model: "MECH" }, "End stop board, mechanical"], ["endstop", { model: "OPT" }, "End stop board, optical"],
       ["touch", null, "Touch sensor TTP223"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
-      ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"], ["servo", { model: "FS90R" }, "Servo FS90R (continuous rotation)"],
+      ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"], ["servo", { model: "DS3235" }, "Servo DS3235 35 kg·cm (big)"], ["servo", { model: "FS90R" }, "Servo FS90R (continuous rotation)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
       ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
@@ -9645,6 +9747,7 @@
           case "MCP4725": h += R.kv("Code", `${f.code} of 4095`) + R.kv("Output", f.pd ? "powered down" : fmtEng(f.out, "V", 4)); break;
           case "AS5600": h += R.kv("Magnet", `${f.deg.toFixed(2)}° · RAW ANGLE ${f.raw}${f.angle !== f.raw ? ` · ANGLE ${f.angle}` : ""}`) + R.kv("Status", f.md ? (f.ml ? "magnet too weak" : f.mh ? "magnet too strong" : "magnet detected") : "no magnet", f.md && !f.ml && !f.mh ? "" : "warn") + R.kv("OUT", fmtEng(f.out, "V", 4)) + R.kv("Read by the sketch", `${f.reads} times`); break;
           case "ADS1115": h += R.kv("Range", `±${f.range} V`) + R.kv("Last reading", f.reads ? `${f.counts} counts · ${fmtEng(f.volts, "V", 5)} (${["A0−A1", "A0−A3", "A1−A3", "A2−A3", "A0", "A1", "A2", "A3"][f.mux]})` : "none yet") + R.kv("Readings", String(f.reads)); break;
+          case "PCA9685": h += R.kv("Frequency", f.sleep ? "asleep (outputs off)" : `${fmtEng(f.hz, "Hz", 4)} (PRE_SCALE ${f.prescale})`, f.sleep ? "warn" : "") + f.ch.map((q, k) => (q.none ? "" : R.kv(`Output ${k}`, q.full ? "always on" : `${q.us.toFixed(0)} µs high (${q.on}–${q.off})`))).join("") + R.kv("Written by the sketch", `${f.writes} byte${f.writes === 1 ? "" : "s"}`); break;
           case "INA226": h += R.kv("Bus voltage (VBS)", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Calibration", f.cal ? String(f.cal) : "not set (current and power read 0)", f.cal ? "" : "warn") + R.kv("Alert", f.alert ? "active" : "no") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "INA3221": f.ch.forEach((q, k) => { if (q.wired) h += R.kv(`Channel ${k + 1}`, `${fmtEng(q.vbus, "V", 4)} · ${fmtEng(q.amps, "A", 3)}${q.on ? "" : " (off)"}`); }); h += R.kv("Shunts", fmtEng(f.shunt, "Ω")) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "MAX17048": h += R.kv("Cell", fmtEng(f.vcell, "V", 4)) + R.kv("State of charge", `${f.soc.toFixed(1)} %`, f.soc < 5 ? "warn" : "") + R.kv("Charge rate", `${f.crate.toFixed(1)} %/h`) + R.kv("Alert", f.alert ? "active (ALRT low)" : "no") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
@@ -9686,6 +9789,30 @@
         else h += R.note("No pulse reached its signal pin in the run.", "warn");
         if (q.period && q.period < 0.004) h += R.note("Pulses come more often than every 4 ms: an analogue servo overheats or jitters above about 50–100 Hz. analogWrite() is not a servo signal: use the Servo library.", "warn");
         q.notes.forEach(n => { h += R.note(`${n[0].toUpperCase()}${n.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    linact: {
+      readout: (c, R) => {
+        const m = linactModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its rod shows after Simulate, a Transient run or in Run live.");
+        const mm = f.pos * m.stroke, sp = f.w * m.speed / (dcMotorNet(m, 0).e0 / dcMotorNet(m, 0).k);
+        let h = R.kv("Rod out", `${mm.toFixed(1)} mm of ${m.stroke}${f.endE ? " (fully out: its limit switch is open)" : f.endR ? " (fully in: its limit switch is open)" : ""}`)
+          + R.kv("Moving", Math.abs(sp) < 0.05 ? "no" : `${Math.abs(sp).toFixed(1)} mm/s ${sp > 0 ? "out" : "in"}`)
+          + R.kv("Current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most`);
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    pump: {
+      readout: (c, R) => {
+        const m = pumpModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f) return R.note("Its flow shows after Simulate, a Transient run or in Run live.");
+        const rpm0 = m.n / m.ratio * (dcMotorNet(m, 0).e0 > 0 ? 1 : 0), share = Math.max(0, f.rpm) / (rpm0 || 1), flow = share * m.flow;
+        let h = R.kv("Flow (nothing to lift)", flow >= 1 ? `${flow.toFixed(2)} L/min` : `${Math.round(flow * 1000)} mL/min`) + R.kv("Speed", `${Math.round(Math.abs(f.rpm))} turns a minute`)
+          + R.kv("Voltage across it", fmtEng(f.v, "V", 3), Math.abs(f.v) > 1.5 * m.v + 0.2 ? "bad" : "") + R.kv("Current", `${fmtEng(Math.abs(f.i), "A", 2)} now · ${fmtEng(f.peak, "A", 2)} at most`);
+        if (f.rpm < -1) h += R.note("It turns backwards: a centrifugal pump then hardly pumps, a diaphragm pump pumps the other way.", "warn");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
     },
@@ -10699,5 +10826,5 @@
     }
     return out;
   }
-  root.CadLib = { BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

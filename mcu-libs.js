@@ -149,6 +149,10 @@
       setZeroReg: "void/0", zeroRegW: "void/1", zeroRegR: "uint16_t/0", angleRegR: "uint16_t/0", diagR: "uint8_t/0", magnitudeR: "uint16_t/0", angleR: "double/0/2", getAutoGain: "uint8_t/0", getDiagReg: "uint8_t/0", updateMovingAvgExp: "void/0", getMovingAvgExp: "double/0/1", resetMovingAvgExp: "void/0" } },
       consts: { AS5048_ADDRESS: 0x40, AS5048B_PROG_REG: 0x03, AS5048B_ADDR_REG: 0x15, AS5048B_ZEROMSB_REG: 0x16, AS5048B_ZEROLSB_REG: 0x17, AS5048B_GAIN_REG: 0xfa, AS5048B_DIAG_REG: 0xfb, AS5048B_MAGNMSB_REG: 0xfc, AS5048B_MAGNLSB_REG: 0xfd, AS5048B_ANGLMSB_REG: 0xfe, AS5048B_ANGLLSB_REG: 0xff,
         AS5048B_RESOLUTION: 16384.0, U_RAW: 1, U_TRN: 2, U_DEG: 3, U_RAD: 4, U_GRAD: 5, U_MOA: 6, U_SOA: 7, U_MILNATO: 8, U_MILSE: 9, U_MILRU: 10 } },
+    "Adafruit_PWMServoDriver.h": { lib: "Adafruit PWM Servo Driver Library", uses: ["Wire.h"], classes: { Adafruit_PWMServoDriver: { begin: "bool/0/1", reset: "void/0", sleep: "void/0", wakeup: "void/0", setExtClk: "void/1", setPWMFreq: "void/1", setOutputMode: "void/1",
+      getPWM: "uint16_t/1/2", setPWM: "uint8_t/3", setPin: "void/2/3", readPrescale: "uint8_t/0", writeMicroseconds: "void/2", setOscillatorFrequency: "void/1", getOscillatorFrequency: "uint32_t/0" } },
+      consts: { PCA9685_MODE1: 0x00, PCA9685_MODE2: 0x01, PCA9685_LED0_ON_L: 0x06, PCA9685_ALLLED_ON_L: 0xfa, PCA9685_PRESCALE: 0xfe, MODE1_SLEEP: 0x10, MODE1_AI: 0x20, MODE1_RESTART: 0x80, MODE2_OUTDRV: 0x04, MODE2_INVRT: 0x10,
+        PCA9685_I2C_ADDRESS: 0x40, FREQUENCY_OSCILLATOR: 25000000, PCA9685_PRESCALE_MIN: 3, PCA9685_PRESCALE_MAX: 255 } },
     "INA226.h": { lib: "INA226", uses: ["Wire.h"], classes: { INA226: { begin: "bool/0", isConnected: "bool/0", getAddress: "uint8_t/0", getBusVoltage: "float/0", getShuntVoltage: "float/0", getCurrent: "float/0", getPower: "float/0",
       getBusVoltage_mV: "float/0", getShuntVoltage_mV: "float/0", getCurrent_mA: "float/0", getPower_mW: "float/0", getBusVoltage_uV: "float/0", getShuntVoltage_uV: "float/0", getCurrent_uA: "float/0", getPower_uW: "float/0",
       isConversionReady: "bool/0", waitConversionReady: "bool/0/1", reset: "bool/0", setAverage: "bool/0/1", getAverage: "uint8_t/0", setBusVoltageConversionTime: "bool/0/1", getBusVoltageConversionTime: "uint8_t/0", setShuntVoltageConversionTime: "bool/0/1", getShuntVoltageConversionTime: "uint8_t/0",
@@ -1254,6 +1258,43 @@
       return o;
     }
 
+    // ---- Adafruit_PWMServoDriver 3.0: begin() restarts it and sets 1 kHz (or an external clock's prescale);
+    // setPWMFreq sleeps it, writes PRE_SCALE = round(osc / (4096 f)) − 1, wakes it and turns auto-increment on;
+    // writeMicroseconds turns µs into counts with the oscillator frequency it was told (25 MHz)
+    function Adafruit_PWMServoDriver(a) {
+      const o = {}, ad = (a.length && typeof a[0] === "number" ? a[0] : 0x40) & 127; let W = wireOf(a[1]), osc = 25e6;
+      const r8 = function* (r) { return yield* reg8(W, ad, r); };
+      const w8 = function* (r, v) { return yield* i2cWrite(W, ad, [r, v & 255]); };
+      o.begin = function* (pre) {
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no PCA9685 answers at 0x${ad.toString(16).toUpperCase()} (A0–A5 open: 0x40)`); return 0; }
+        yield* o.reset(); osc = 25e6;
+        if (pre) yield* o.setExtClk(pre); else yield* o.setPWMFreq(1000);
+        return 1;
+      };
+      o.reset = function* () { yield* w8(0, 0x80); yield* $.delay(10); };
+      o.sleep = function* () { yield* w8(0, (yield* r8(0)) | 0x10); yield* $.delay(5); };
+      o.wakeup = function* () { yield* w8(0, (yield* r8(0)) & ~0x10); };
+      o.setExtClk = function* (pre) { const m = ((yield* r8(0)) & ~0x80) | 0x10; yield* w8(0, m); yield* w8(0, m | 0x40); yield* w8(0xfe, pre); yield* $.delay(5); yield* w8(0, (m & ~0x10) | 0xa0); };
+      o.setPWMFreq = function* (f) {
+        f = Math.fround(f); if (f < 1) f = 1; if (f > 3500) f = 3500;
+        let pv = Math.fround(Math.fround(osc / (f * 4096)) + 0.5 - 1); if (pv < 3) pv = 3; if (pv > 255) pv = 255;
+        const pre = Math.trunc(pv) & 255, old = yield* r8(0), nm = (old & ~0x80) | 0x10;
+        yield* w8(0, nm); yield* w8(0xfe, pre); yield* w8(0, old); yield* $.delay(5); yield* w8(0, old | 0xa0);
+      };
+      o.setOutputMode = function* (tp) { const m = yield* r8(1); yield* w8(1, tp ? m | 4 : m & ~4); };
+      o.readPrescale = function* () { return yield* r8(0xfe); };
+      o.getPWM = function* (n, off) { const b = yield* regN(W, ad, 6 + 4 * n + (off ? 2 : 0), 2); return b[0] | (b[1] << 8); };
+      o.setPWM = function* (n, on, off) { return (yield* i2cWrite(W, ad, [6 + 4 * n, on & 255, (on >> 8) & 255, off & 255, (off >> 8) & 255])) === 0 ? 0 : 1; };
+      o.setPin = function* (n, v, inv) {
+        v = Math.min(v & 0xffff, 4095);
+        if (inv) { if (v === 0) yield* o.setPWM(n, 4096, 0); else if (v === 4095) yield* o.setPWM(n, 0, 4096); else yield* o.setPWM(n, 0, 4095 - v); }
+        else if (v === 4095) yield* o.setPWM(n, 4096, 0); else if (v === 0) yield* o.setPWM(n, 0, 4096); else yield* o.setPWM(n, 0, v);
+      };
+      o.writeMicroseconds = function* (n, us) { const pre = (yield* o.readPrescale()) + 1, len = 1e6 * pre / osc; yield* o.setPWM(n, 0, Math.trunc((us & 0xffff) / len) & 0xffff); };
+      o.setOscillatorFrequency = function* (f) { osc = f >>> 0; };
+      o.getOscillatorFrequency = function* () { return osc; };
+      return o;
+    }
     // ---- INA226 0.6.6 (Rob Tillaart): begin() only checks the address answers; setMaxCurrentShunt() picks the current
     // step (normalised up to 1, 2 or 5 × 10ⁿ µA) and writes the calibration; nothing is reset, so the chip keeps its
     // reset configuration (continuous, 1.1 ms + 1.1 ms, no averaging) unless the sketch changes it
@@ -2417,7 +2458,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

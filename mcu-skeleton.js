@@ -450,6 +450,12 @@
         X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 44: 0x44, 45: 0x45 }[par.addr] || 0x40;
         X.include("Adafruit_INA219.h"); G.globals.push(a === 0x40 ? `Adafruit_INA219 ${o};` : pad(`Adafruit_INA219 ${o}(${hex(a)});`, "its address, as set in the part"));
         G.setup.push(`${o}.begin();`); G.prints.push([`${o}_V`, `${o}.getBusVoltage_V()`, 2], [`${o}_mA`, `${o}.getCurrent_mA()`, 1]); X.found(null, `current monitor ${m.ref} at ${hex(a)}: Adafruit INA219 library`);
+      } else if (model === "PCA9685") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("pwm"), a = parseInt(par.addr || "40", 16) || 0x40;
+        X.include("Adafruit_PWMServoDriver.h"); G.globals.push(a === 0x40 ? `Adafruit_PWMServoDriver ${o};` : pad(`Adafruit_PWMServoDriver ${o}(${hex(a)});`, "its address, as set in the part"));
+        G.setup.push(`${o}.begin();`, pad(`${o}.setPWMFreq(50);`, "50 Hz for servos"));
+        Array.from({ length: 16 }, (_, k) => k).filter(k => X.netOf(m, "PWM" + k)).forEach(k => G.setup.push(pad(`${o}.writeMicroseconds(${k}, 1500);`, `output ${k}: a servo to its middle`)));
+        X.found(null, `servo driver ${m.ref} at ${hex(a)}: Adafruit PWM Servo Driver library`);
       } else if (model === "INA226") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 44: 0x44, 45: 0x45 }[par.addr] || 0x40, rs = +par.shunt > 0 ? +par.shunt : 0.1;
         X.include("INA226.h"); G.globals.push(pad(`INA226 ${o}(${hex(a)});`, "its address, as set in the part"));

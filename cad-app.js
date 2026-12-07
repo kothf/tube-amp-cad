@@ -570,7 +570,7 @@
   // a servo's horn (degrees): where Run live has it now; under Animate the last Transient run played back in
   // real time (then 1.5 s at its end, in a loop); otherwise where that run left it
   // the motors whose drawing turns with the shaft (c._ang, degrees)
-  const SPINNERS = ["dcmotor", "fan", "encmotor", "bldc", "acmotor"];
+  const SPINNERS = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "pump"];
   // a shaft's angle under Animate (not in Run live, which has its own): from where the run left it, on at its speed,
   // slowed for the eye (up to 1.5 turns a second; under that as it is)
   function spinAngle(ang, rpm) {
@@ -1890,6 +1890,7 @@
     if (SPINNERS.includes(c.type) && live) { const d = chipState(c); c._ang = d && d.final ? spinAngle(d.final.angle, d.final.rpm || 0) : null; }
     if ((c.type === "encoder" || c.type === "optenc") && live) { const a = encoderAnim(c); if (a !== null) c._encPos = a; }
     if (c.type === "solenoid" && live) { const d = chipState(c); c._pos = d && d.final ? d.final.pos : null; }
+    if (c.type === "linact" && live) { const d = chipState(c); c._pos = d && d.final && d.final.pos !== null ? d.final.pos : null; }
     if (c.type === "motorpot" && live) { const d = chipState(c); c._pos = d && d.final && d.final.pos !== null ? d.final.pos : null; }
     if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
@@ -3229,7 +3230,7 @@
     });
     // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
     S.comps.forEach(c => {
-      const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid"];
+      const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid", "linact", "pump", "bms"];
       if (!own.includes(c.type) && c.type !== "motorpot" && c.type !== "l298n" && c.type !== "mdrv" && c.type !== "bldcdrv") return;
       const d = chipState(c); if (!d) return;
       const name = `${c.label} (${own.includes(c.type) ? c.params.model || CadLib.LIB[c.type].defaults.model : c.type === "motorpot" ? "motorised pot" : c.type === "mdrv" ? c.params.model || "DRV8833" : c.type === "bldcdrv" ? c.params.model || "DRV10983" : "L298N"})`, f = d.final;
