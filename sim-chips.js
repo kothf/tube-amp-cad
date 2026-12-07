@@ -11,7 +11,8 @@
      DS18B20   1-Wire thermometer            MCP4725   12-bit DAC, I²C
      ADS1115   16-bit ADC, 4 inputs, I²C     PT2258    6-channel volume control, I²C
      PGA2311   stereo volume control, SPI    MCP4131   digital potentiometer (129 steps), SPI
-     INA219    current and power monitor, I²C
+     INA219    current and power monitor, I²C   INA226/INA3221 power monitors, I²C
+     MAX17048  Li-ion fuel gauge, I²C          BMS       Li-ion protection board (passive)
 
    Exposes TubeChips = { MODELS, make, crc8 }. */
 (function (root) {
@@ -23,6 +24,12 @@
     MCP4725: { title: "MCP4725", use: "12-bit DAC with I²C, output 0…VDD", pins: ["VDD", "GND", "SCL", "SDA", "A0", "OUT"], gnd: "GND", vdd: "VDD", digital: ["SCL", "SDA", "A0"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 210e-6, vil: 0.3, vih: 0.7 },
     ADS1115: { title: "ADS1115", use: "16-bit ADC with I²C, 4 inputs, gain amplifier", pins: ["VDD", "GND", "SCL", "SDA", "ADDR", "ALRT", "A0", "A1", "A2", "A3"], gnd: "GND", vdd: "VDD", digital: ["SCL", "SDA"], vmin: 2.0, vmax: 5.5, vabs: 7, idd: 150e-6, vil: 0.3, vih: 0.7 },
     INA219: { title: "INA219", use: "current, voltage and power monitor with I²C, 0…26 V bus", pins: ["VCC", "GND", "SCL", "SDA", "VIN+", "VIN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.7e-3, vil: 0.3, vih: 0.7 },
+    // power monitors and a fuel gauge (3.369.0): the INA226 and INA3221 modules, the MAX17048 on its breakout
+    INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
+    INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
+    MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
+    // a battery protection board (passive: its switches follow the cells, no bus)
+    BMS: { title: "BMS", use: "Li-ion battery protection board", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
     AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
@@ -1148,6 +1155,273 @@
       // the module's shunt between VIN+ and VIN−; each input takes about 20 µA
       d.stamps = () => { const o = []; if (has("VIN+") && has("VIN-")) o.push(["g", "VIN+", "VIN-", 1 / rsh]); if (d.power) ["VIN+", "VIN-"].filter(has).forEach(k => o.push(["g", k, "_gnd", 1 / 320e3])); return o; };
       d.state = () => { const vp = V("VIN+") || 0, vn = V("VIN-") || 0; return { vbus: vn, vshunt: vp - vn, amps: (vp - vn) / rsh, shunt: rsh, cal: st.cal, reads: st.reads }; };
+    }
+
+    // ---- INA226 (TI SBOS547B) ----
+    // The shunt's drop in 2.5 µV steps (±81.92 mV), the bus at VBS in 1.25 mV steps (to 36 V), and, once the
+    // calibration register is set, current = shunt × CAL / 2048 and power = |current| × bus / 20000. Readings come
+    // in at the end of each conversion: AVG × (bus time + shunt time) after the configuration is written (2.2 ms
+    // at its reset values), so a sketch reading at once after power-up gets zeros. Mask/Enable: CVRF (bit 3) is
+    // set by each conversion and cleared by reading the register; ALE pulls low on the function enabled there
+    // (shunt or bus over/under the alert limit, power over it, or conversion ready).
+    function ina226() {
+      const CT = [140e-6, 204e-6, 332e-6, 588e-6, 1.1e-3, 2.116e-3, 4.156e-3, 8.244e-3], AVG = [1, 4, 16, 64, 128, 256, 512, 1024];
+      const rsh = +opt.shunt > 0 ? +opt.shunt : 0.1;
+      const base = parseInt(opt.addr || "40", 16) || 0x40;
+      st = { cfg: 0x4127, cal: 0, me: 0, lim: 0, ptr: 0, reads: 0, t0: d.onAt || 0, seen: 0, held: null, alert: false };
+      let buf = [];
+      const period = () => { const c = st.cfg, m = c & 7; return AVG[(c >> 9) & 7] * ((m & 2 ? CT[(c >> 6) & 7] : 0) + (m & 1 ? CT[(c >> 3) & 7] : 0)); };
+      const convs = t => { const m = st.cfg & 7, T = period(); if (!(m & 3) || T <= 0) return 0; const k = Math.floor((t - st.t0) / T + 1e-9); return m & 4 ? k : Math.min(1, k); };
+      const meas = () => {
+        const vp = V("IN+") || 0, vn = V("IN-") || 0, vs = vp - vn, vb = V("VBS");
+        if (Math.abs(vs) > 0.08192) warn(`the shunt drops ${(vs * 1000).toFixed(0)} mV, over the ±81.92 mV it reads: the reading stops there (a smaller shunt)`);
+        if (Math.max(vp, vn, vb || 0) > 36.05) warn(`its inputs are at ${Math.max(vp, vn, vb || 0).toFixed(1)} V: the INA226 measures up to 36 V`);
+        const m = st.cfg & 7, h = st.held || { sh: 0, bus: 0 };
+        const sh = m & 1 ? Math.max(-32768, Math.min(32767, Math.round(vs / 2.5e-6))) : h.sh;
+        const bus = m & 2 ? Math.max(0, Math.min(32767, Math.round(Math.max(0, vb || 0) / 1.25e-3))) : h.bus;
+        st.last = { vs, vbus: vb || 0, i: vs / rsh };
+        return { sh, bus };
+      };
+      const regs = t => {
+        const n = convs(t), m = st.cfg & 7;
+        let r;
+        if (n < 1) r = st.held || { sh: 0, bus: 0 };
+        else if (!(m & 4)) { if (!st.held || st.held.done !== st.t0) { st.held = Object.assign(meas(), { done: st.t0 }); } r = st.held; }
+        else r = st.held = Object.assign(meas(), { done: st.t0 });
+        const cur = st.cal ? Math.max(-32768, Math.min(32767, Math.trunc(((r.sh << 16) >> 16) * st.cal / 2048))) : 0;
+        const pw = st.cal ? Math.min(65535, Math.trunc(Math.abs(cur) * r.bus / 20000)) : 0;
+        return { 0: st.cfg, 1: r.sh & 0xffff, 2: r.bus, 3: pw, 4: cur & 0xffff, 5: st.cal, 6: st.me | (n > st.seen ? 8 : 0), 7: st.lim, 0xfe: 0x5449, 0xff: 0x2260 };
+      };
+      // the alert: one function at a time (the highest set bit of 15…10), polarity and latch from bits 1 and 0
+      const alertNow = t => {
+        const f = st.me & 0xfc00; if (!f) return false;
+        const r = regs(t), s = (r[1] << 16) >> 16, L = (st.lim << 16) >> 16;
+        if (f & 0x8000) return s > L; if (f & 0x4000) return s < L; if (f & 0x2000) return r[2] > st.lim; if (f & 0x1000) return r[2] < st.lim;
+        if (f & 0x0800) return r[3] > st.lim; return convs(t) > st.seen;
+      };
+      let pend = null;
+      bus = i2c({
+        addr: () => base,
+        start(rd, t) { buf = []; if (rd) { pend = regs(t); st.reads++; } },
+        write(b, i, t) {
+          if (i === 0) { st.ptr = b; return; }
+          buf.push(b);
+          if (buf.length === 2) {
+            const v = (buf[0] << 8) | buf[1]; d.writes++;
+            if (st.ptr === 0) { if (v & 0x8000) { st.cfg = 0x4127; st.cal = 0; st.me = 0; st.lim = 0; } else st.cfg = (v & 0x0fff) | 0x4000; st.t0 = t; st.seen = 0; st.held = null; }
+            else if (st.ptr === 5) st.cal = v & 0x7fff;
+            else if (st.ptr === 6) st.me = v & 0xfc03;
+            else if (st.ptr === 7) st.lim = v;
+            changed();
+          }
+        },
+        read(i, t) { const r = pend || regs(t), v = r[st.ptr] || 0; if (st.ptr === 6 && i % 2) { st.seen = convs(t); st.alert = false; } return i % 2 ? v & 255 : (v >> 8) & 255; }
+      }, pullOf("SDA"));
+      // ALE: open drain, active low unless APOL; latched with LEN until Mask/Enable is read
+      d.drives = new Set();
+      d.onSample = t => {
+        st.tNow = t;
+        const a = alertNow(t); st.alert = (st.me & 1) ? st.alert || a : a;
+        const low = (st.me & 2) ? !st.alert : st.alert;
+        if (wiredK("ALE") && low !== d.pulls.has("ALE")) { if (low) d.pulls.add("ALE"); else d.pulls.delete("ALE"); changed(); }
+      };
+      d.wake = () => { if (st.tNow === undefined || !(st.me & 0x0400)) return Infinity; const T = period(); return T > 0 ? st.t0 + (convs(st.tNow) + 1) * T + 1e-9 : Infinity; };
+      d.check = () => { if (!wiredK("VBS")) warn("its VBS is open: it reads the bus voltage there (tie VBS to IN− for the load's voltage)"); };
+      // the module's shunt between IN+ and IN−; each input takes about 10 µA, VBS 830 kΩ
+      d.stamps = () => { const o = []; if (has("IN+") && has("IN-")) o.push(["g", "IN+", "IN-", 1 / rsh]); if (d.power) { ["IN+", "IN-"].filter(has).forEach(k => o.push(["g", k, "_gnd", 1 / 1e6])); if (has("VBS")) o.push(["g", "VBS", "_gnd", 1 / 830e3]); } return o; };
+      d.state = () => { const vp = V("IN+") || 0, vn = V("IN-") || 0; return { vbus: V("VBS") || 0, vshunt: vp - vn, amps: (vp - vn) / rsh, shunt: rsh, cal: st.cal, cfg: st.cfg, reads: st.reads, alert: !!st.alert }; };
+    }
+
+    // ---- INA3221 (TI SBOS576B) ----
+    // Three channels, each a shunt drop in 40 µV steps (±163.8 mV) and a bus voltage at its IN− in 8 mV steps
+    // (to 26 V), both left-justified by 3 bits. Channels enabled in the configuration (bits 14…12) are converted in
+    // turn; a reading stays 0 until its first conversion. CRI (each shunt against its critical limit) and WAR
+    // (against its warning limit) pull low while over, PV releases (goes high on its pull-up) while every enabled bus
+    // voltage is between the power-valid limits (9 and 10 V at reset). The module's shunts: 0.1 Ω (Adafruit's 0.05 Ω).
+    function ina3221() {
+      const CT = [140e-6, 204e-6, 332e-6, 588e-6, 1.1e-3, 2.116e-3, 4.156e-3, 8.244e-3], AVG = [1, 4, 16, 64, 128, 256, 512, 1024];
+      const rsh = +opt.shunt > 0 ? +opt.shunt : 0.1;
+      const base = parseInt(opt.addr || "40", 16) || 0x40;
+      const fresh = () => ({ cfg: 0x7127, crit: [0x7ff8, 0x7ff8, 0x7ff8], warn: [0x7ff8, 0x7ff8, 0x7ff8], sum: 0x7ffe, me: 0x0002, pvu: 0x2710, pvl: 0x2328, ptr: 0, t0: d.onAt || 0, seen: 0 });
+      st = Object.assign(fresh(), { reads: 0 });
+      const held = [{ sh: 0, bus: 0 }, { sh: 0, bus: 0 }, { sh: 0, bus: 0 }];
+      let buf = [];
+      const on = c => !!(st.cfg & (0x4000 >> c));
+      const period = () => { const c = st.cfg, m = c & 7, n = [0, 1, 2].filter(on).length; return n * AVG[(c >> 9) & 7] * ((m & 2 ? CT[(c >> 6) & 7] : 0) + (m & 1 ? CT[(c >> 3) & 7] : 0)); };
+      const convs = t => { const m = st.cfg & 7, T = period(); if (!(m & 3) || T <= 0) return 0; const k = Math.floor((t - st.t0) / T + 1e-9); return m & 4 ? k : Math.min(1, k); };
+      const meas = c => {
+        const vp = V(`IN${c + 1}+`), vn = V(`IN${c + 1}-`);
+        if (vp === undefined || vn === undefined) return { sh: 0, bus: Math.max(0, Math.round((vn || 0) / 8e-3)) };
+        const vs = vp - vn;
+        if (Math.abs(vs) > 0.1638) warn(`channel ${c + 1}'s shunt drops ${(vs * 1000).toFixed(0)} mV, over the ±163.8 mV it reads`);
+        if (Math.max(vp, vn) > 26.05) warn(`channel ${c + 1} is at ${Math.max(vp, vn).toFixed(1)} V: the INA3221 measures up to 26 V`);
+        return { sh: Math.max(-4096, Math.min(4095, Math.round(vs / 40e-6))), bus: Math.max(0, Math.min(4095, Math.round(Math.max(0, vn) / 8e-3))) };
+      };
+      const update = t => {
+        if (convs(t) < 1) return;
+        const m = st.cfg & 7;
+        if (!(m & 4) && st.doneAt === st.t0) return;
+        [0, 1, 2].filter(on).forEach(c => { const r = meas(c); if (m & 1) held[c].sh = r.sh; if (m & 2) held[c].bus = r.bus; });
+        st.doneAt = st.t0;
+      };
+      const flags = t => {
+        let f = 0;
+        [0, 1, 2].forEach(c => { if (!on(c)) return; const s = held[c].sh << 3; if (s > ((st.crit[c] << 16) >> 16)) f |= 0x200 >> c; if (s > ((st.warn[c] << 16) >> 16)) f |= 0x20 >> c; });
+        const ens = [0, 1, 2].filter(on);
+        if (ens.length && ens.every(c => held[c].bus * 8 >= st.pvl && held[c].bus * 8 <= st.pvu)) f |= 4;
+        if (convs(t) > st.seen) f |= 1;
+        return f;
+      };
+      const regs = t => {
+        update(t);
+        const r = { 0: st.cfg, 13: st.sum, 14: st.sum, 15: (st.me & 0x7c00) | flags(t), 16: st.pvu, 17: st.pvl, 0xfe: 0x5449, 0xff: 0x3220 };
+        [0, 1, 2].forEach(c => { r[1 + 2 * c] = (held[c].sh << 3) & 0xfff8; r[2 + 2 * c] = (held[c].bus << 3) & 0xfff8; r[7 + 2 * c] = st.crit[c]; r[8 + 2 * c] = st.warn[c]; });
+        return r;
+      };
+      let pend = null;
+      bus = i2c({
+        addr: () => base,
+        start(rd, t) { buf = []; if (rd) { pend = regs(t); st.reads++; } },
+        write(b, i, t) {
+          if (i === 0) { st.ptr = b; return; }
+          buf.push(b);
+          if (buf.length === 2) {
+            const v = (buf[0] << 8) | buf[1], p = st.ptr; d.writes++;
+            if (p === 0) { if (v & 0x8000) Object.assign(st, fresh(), { ptr: 0, t0: t }); else { st.cfg = v & 0x7fff; st.t0 = t; st.seen = 0; } }
+            else if (p >= 7 && p <= 12) { const c = (p - 7) >> 1; if ((p - 7) & 1) st.warn[c] = v & 0xfff8; else st.crit[c] = v & 0xfff8; }
+            else if (p === 14) st.sum = v & 0xfffe; else if (p === 15) st.me = v & 0x7c00; else if (p === 16) st.pvu = v & 0xfff8; else if (p === 17) st.pvl = v & 0xfff8;
+            changed();
+          }
+        },
+        read(i, t) { const r = pend || regs(t), v = r[st.ptr] || 0; if (st.ptr === 15 && i % 2) st.seen = convs(t); return i % 2 ? v & 255 : (v >> 8) & 255; }
+      }, pullOf("SDA"));
+      d.onSample = t => {
+        st.tNow = t; update(t);
+        const f = flags(t), want = { CRI: !!(f & 0x380), WAR: !!(f & 0x38), PV: !(f & 4) };
+        Object.entries(want).forEach(([k, low]) => { if (wiredK(k) && low !== d.pulls.has(k)) { if (low) d.pulls.add(k); else d.pulls.delete(k); changed(); } });
+      };
+      d.wake = () => { if (st.tNow === undefined) return Infinity; const T = period(); return T > 0 && convs(st.tNow) < 1 ? st.t0 + T + 1e-9 : Infinity; };
+      d.stamps = () => {
+        const o = [];
+        [1, 2, 3].forEach(c => { const a = `IN${c}+`, b = `IN${c}-`; if (has(a) && has(b) && wiredK(a) && wiredK(b)) o.push(["g", a, b, 1 / rsh]); if (d.power) [a, b].filter(k => has(k) && wiredK(k)).forEach(k => o.push(["g", k, "_gnd", 1 / 670e3])); });
+        return o;
+      };
+      d.state = () => ({ ch: [1, 2, 3].map(c => { const vp = V(`IN${c}+`), vn = V(`IN${c}-`); return { on: on(c - 1), wired: wiredK(`IN${c}+`) && wiredK(`IN${c}-`), vbus: vn || 0, vshunt: (vp || 0) - (vn || 0), amps: ((vp || 0) - (vn || 0)) / rsh }; }), shunt: rsh, cfg: st.cfg, reads: st.reads });
+    }
+
+    // ---- MAX17048 (Maxim 19-6171 rev 5) ----
+    // Fed by the cell it measures (CELL, 2.5–4.5 V): VCELL in 78.125 µV steps, SOC in 1/256 % from ModelGauge, here
+    // the cell's open-circuit curve (opt.ocv, the same as the app's Li-ion battery) read at VCELL and followed with a
+    // 30 s time constant after a quick-start at power-up (so a load's sag moves it slowly, as the real one's model
+    // does). CRATE in 0.208 %/h. Registers are 16 bits, read and written a byte at a time (a 1-byte read of an even
+    // address gets the high byte). ALRT pulls low while CONFIG's ALRT bit is set: cell over or under VALERT, SOC
+    // under 32 − ATHD % (4 % at reset), and with ALSC every 1 % change. CMD 0x5400 resets it (no ACK on the last
+    // byte, as the real one), QSTRT's rise or MODE's quick-start bit restarts the estimate from the cell's voltage now.
+    function max17048() {
+      const ocv = Array.isArray(opt.ocv) && opt.ocv.length > 1 ? opt.ocv : [[0, 3.0], [0.05, 3.4], [0.2, 3.6], [0.5, 3.7], [0.9, 4.05], [1, 4.2]];
+      const socOf = v => { if (v <= ocv[0][1]) return 0; for (let i = 1; i < ocv.length; i++) if (v <= ocv[i][1]) return 100 * (ocv[i - 1][0] + (v - ocv[i - 1][1]) / (ocv[i][1] - ocv[i - 1][1]) * (ocv[i][0] - ocv[i - 1][0])); return 100; };
+      const r = new Uint8Array(256);
+      const put = (a, v) => { r[a] = (v >> 8) & 255; r[a + 1] = v & 255; };
+      put(0x06, 0); put(0x08, 0x0012); put(0x0a, 0x8030); put(0x0c, 0x971c); put(0x14, 0x00ff); put(0x18, 0x9600); put(0x1a, 0x0100);
+      st = { r, ptr: 0, soc: null, tLast: null, crate: 0, reads: 0, qs: 0, lastPct: null, hist: [] };
+      const vcell = () => Math.max(0, d.vddNow || 0);
+      const quick = () => { st.soc = socOf(vcell()); st.qs++; };
+      const refresh = () => {
+        const v = vcell(), soc = Math.max(0, Math.min(255.996, st.soc === null ? socOf(v) : st.soc));
+        put(0x02, Math.min(65535, Math.round(v / 78.125e-6))); put(0x04, Math.round(soc * 256));
+        put(0x16, Math.max(-32768, Math.min(32767, Math.round(st.crate / 0.208))) & 0xffff);
+        const hb = r[0x0a] === 0xff && r[0x0b] === 0xff; r[0x06] = (r[0x06] & 0x60) | (hb ? 0x10 : 0);
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x36,
+        start(rd) { first = !rd; if (rd) refresh(); },
+        write(b) {
+          if (first) { st.ptr = b; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 255; d.writes++;
+          if (a === 0xfe) { r[0xfe] = b; return; }
+          if (a === 0xff) { if (r[0xfe] === 0x54 && b === 0x00) { init(); return false; } return; }
+          if (a === 0x06) { if (b & 0x40) { quick(); } r[0x06] = b & 0x20; return; }
+          if (a === 0x08 || a === 0x09 || a < 0x06 || a === 0x16 || a === 0x17) return;
+          if (a === 0x1a) { r[0x1a] = b & 0x7f; changed(); return; }
+          if (a === 0x0d) { r[0x0d] = (r[0x0d] & 0x20 & b) | (b & 0xdf); changed(); return; }
+          r[a] = b; changed();
+        },
+        read(i, t) { void t; const v = r[st.ptr]; st.ptr = (st.ptr + 1) & 255; st.reads++; return v; }
+      }, pullOf("SDA"));
+      const raise = flag => { r[0x1a] |= flag; r[0x0d] |= 0x20; changed(); };
+      d.onSample = (t, now) => {
+        const v = vcell(), dt = st.tLast === null ? 0 : t - st.tLast; st.tLast = t; st.tNow = t;
+        if (st.soc === null && t > (d.onAt || 0) + 10e-3) quick();
+        const sleeping = (r[0x06] & 0x20) && (r[0x0d] & 0x80);
+        if (st.soc !== null && dt > 0 && !sleeping) {
+          const was = st.soc; st.soc += (socOf(v) - st.soc) * (1 - Math.exp(-dt / 30));
+          st.crate = st.crate + ((st.soc - was) / dt * 3600 - st.crate) * Math.min(1, dt / 1);
+        }
+        if (now && now.QSTRT && !(d.prev && d.prev.QSTRT)) quick();
+        if (st.soc !== null && !sleeping) {
+          const lo = r[0x14] * 0.02, hi = r[0x15] * 0.02;
+          if (v > hi && hi > 0 && !(r[0x1a] & 0x02)) raise(0x02);
+          if (v < lo && !(r[0x1a] & 0x04)) raise(0x04);
+          const athd = 32 - (r[0x0d] & 31);
+          if (st.soc < athd && !(r[0x1a] & 0x10)) raise(0x10);
+          const pct = Math.floor(st.soc);
+          if ((r[0x0d] & 0x40) && st.lastPct !== null && pct !== st.lastPct) raise(0x20);
+          st.lastPct = pct;
+        }
+        const low = !!(r[0x0d] & 0x20);
+        if (wiredK("ALRT") && low !== d.pulls.has("ALRT")) { if (low) d.pulls.add("ALRT"); else d.pulls.delete("ALRT"); changed(); }
+      };
+      d.wake = () => (st.soc === null && st.tNow !== undefined ? (d.onAt || 0) + 10.001e-3 : Infinity);
+      d.check = () => { const v = vcell(); if (v > 4.5) warn(`its CELL is at ${v.toFixed(2)} V: it gauges one Li-ion cell (2.5–4.5 V); for a pack, the MAX17049 or one gauge a cell`); };
+      d.state = () => ({ vcell: vcell(), soc: st.soc === null ? socOf(vcell()) : st.soc, crate: st.crate, alert: !!(r[0x0d] & 0x20), status: r[0x1a], reads: st.reads, quick: st.qs });
+    }
+
+    // ---- a Li-ion protection board (BMS): cells in series on B−, B1…, B+; its MOSFETs between B− and P− ----
+    // Two switches in series through the node M (keys' last), each with its body diode: the discharge FET (B− to M)
+    // opens on any cell under uv (after tuv), on over-current (ocp after tocp, 3 × ocp after 200 µs); the charge
+    // FET (M to P−) opens on any cell over ov (after tov). The diodes (built by the part) still let a charge in past
+    // an open discharge FET, and a load draw past an open charge FET. Released: under-voltage once every cell is over
+    // uvr, over-voltage once every cell is under ovr, over-current once the load is gone (P− pulled back to B− by
+    // its 300 kΩ). Balancing (opt.bal): rbal across each cell over bal volts.
+    //   opt: cells, ov, ovr, uv, uvr, ocp, ron, tov, tuv, tocp, bal, rbal
+    function bms() {
+      const n = Math.max(1, Math.min(8, +opt.cells || 1)), ron = (+opt.ron || 0.02) / 2, ocp = +opt.ocp || 3;
+      const tov = opt.tov || 0.1, tuv = opt.tuv || 0.05, tocp = opt.tocp || 0.01;
+      const K = d.keep || (d.keep = { chg: true, dsg: true, bal: [] });
+      const fresh = () => ({ tLast: null, ovAt: null, uvAt: null, ocAt: null, scAt: null, why: "", trips: 0, i: 0, cells: [], said: {} });
+      st = K.st || (K.st = fresh());
+      const taps = ["B-", ...Array.from({ length: n - 1 }, (_, k) => "B" + (k + 1)), "B+"];
+      const v = k => { const u = V && has(k) ? V(k) : undefined; return u === undefined ? 0 : u; };
+      const set = (k, on, why) => { if (K[k] !== on) { K[k] = on; if (!on) { st.why = why; st.trips++; } changed(); } };
+      d.onSample = t => {
+        if (st.tLast !== null && t < st.tLast - 1e-12) { Object.assign(st, fresh()); K.chg = K.dsg = true; K.bal = []; changed(); }
+        st.tLast = t;
+        const cells = taps.slice(1).map((k, i) => v(k) - v(taps[i])); st.cells = cells;
+        const hi = Math.max(...cells), lo = Math.min(...cells);
+        const vds = v("P-") - v("B-"); st.i = K.chg && K.dsg ? vds / (2 * ron) : 0;
+        // over-charge
+        if (hi > opt.ov) { if (st.ovAt === null) st.ovAt = t; if (t - st.ovAt >= tov) set("chg", false, "ov"); } else st.ovAt = null;
+        if (!K.chg && hi < opt.ovr) set("chg", true);
+        // over-discharge
+        if (lo < opt.uv) { if (st.uvAt === null) st.uvAt = t; if (t - st.uvAt >= tuv) set("dsg", false, "uv"); } else st.uvAt = null;
+        // over-current while discharging, and a short
+        if (K.dsg && K.chg && st.i > ocp) { if (st.ocAt === null) st.ocAt = t; if (t - st.ocAt >= tocp) set("dsg", false, "oc"); } else st.ocAt = null;
+        if (K.dsg && K.chg && st.i > 3 * ocp) { if (st.scAt === null) st.scAt = t; if (t - st.scAt >= 200e-6) set("dsg", false, "sc"); } else st.scAt = null;
+        if (!K.dsg) { const back = st.why === "uv" ? lo > opt.uvr : vds < 0.1; if (back && (st.why !== "uv" || lo > opt.uvr)) set("dsg", true); }
+        if (opt.bal) { const b = cells.map((c, i) => (K.bal[i] ? c > opt.bal - 0.03 : c > opt.bal)); if (b.join() !== K.bal.join()) { K.bal = b; changed(); } }
+        const sayOnce = (k, w) => { if (!st.said[k]) { st.said[k] = true; warn(w); } };
+        if (!K.dsg && st.why === "uv") sayOnce("uv", `a cell fell under ${opt.uv} V: it cut the load off (back on once every cell is over ${opt.uvr} V, or on the charger)`);
+        if (!K.dsg && (st.why === "oc" || st.why === "sc")) sayOnce("oc", `the load took over ${st.why === "sc" ? 3 * ocp : ocp} A: it cut the load off (${st.why === "sc" ? "a short" : "over-current"}; back on once the load is gone)`);
+        if (!K.chg) sayOnce("ov", `a cell rose over ${opt.ov} V: it stopped the charge (back on under ${opt.ovr} V)`);
+      };
+      d.wake = () => { if (st.tLast === null) return Infinity; let w = Infinity; if (st.ovAt !== null && K.chg) w = Math.min(w, st.ovAt + tov); if (st.uvAt !== null && K.dsg) w = Math.min(w, st.uvAt + tuv); if (st.ocAt !== null && K.dsg) w = Math.min(w, st.ocAt + tocp); if (st.scAt !== null && K.dsg) w = Math.min(w, st.scAt + 200e-6); return w > st.tLast ? w + 1e-9 : Infinity; };
+      d.stamps = () => {
+        const o = [["g", "B-", "M", K.dsg ? 1 / ron : 1e-9], ["g", "M", "P-", K.chg ? 1 / ron : 1e-9]];
+        if (opt.bal) K.bal.forEach((b, i) => { if (b) o.push(["g", taps[i + 1], taps[i], 1 / (+opt.rbal || 68)]); });
+        return o;
+      };
+      d.state = () => ({ cells: st.cells.slice(), i: st.i, chg: K.chg, dsg: K.dsg, why: st.why, trips: st.trips, bal: K.bal.slice() });
     }
 
     // ---- PT2258 ----
@@ -2377,7 +2651,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

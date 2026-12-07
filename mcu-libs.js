@@ -149,6 +149,29 @@
       setZeroReg: "void/0", zeroRegW: "void/1", zeroRegR: "uint16_t/0", angleRegR: "uint16_t/0", diagR: "uint8_t/0", magnitudeR: "uint16_t/0", angleR: "double/0/2", getAutoGain: "uint8_t/0", getDiagReg: "uint8_t/0", updateMovingAvgExp: "void/0", getMovingAvgExp: "double/0/1", resetMovingAvgExp: "void/0" } },
       consts: { AS5048_ADDRESS: 0x40, AS5048B_PROG_REG: 0x03, AS5048B_ADDR_REG: 0x15, AS5048B_ZEROMSB_REG: 0x16, AS5048B_ZEROLSB_REG: 0x17, AS5048B_GAIN_REG: 0xfa, AS5048B_DIAG_REG: 0xfb, AS5048B_MAGNMSB_REG: 0xfc, AS5048B_MAGNLSB_REG: 0xfd, AS5048B_ANGLMSB_REG: 0xfe, AS5048B_ANGLLSB_REG: 0xff,
         AS5048B_RESOLUTION: 16384.0, U_RAW: 1, U_TRN: 2, U_DEG: 3, U_RAD: 4, U_GRAD: 5, U_MOA: 6, U_SOA: 7, U_MILNATO: 8, U_MILSE: 9, U_MILRU: 10 } },
+    "INA226.h": { lib: "INA226", uses: ["Wire.h"], classes: { INA226: { begin: "bool/0", isConnected: "bool/0", getAddress: "uint8_t/0", getBusVoltage: "float/0", getShuntVoltage: "float/0", getCurrent: "float/0", getPower: "float/0",
+      getBusVoltage_mV: "float/0", getShuntVoltage_mV: "float/0", getCurrent_mA: "float/0", getPower_mW: "float/0", getBusVoltage_uV: "float/0", getShuntVoltage_uV: "float/0", getCurrent_uA: "float/0", getPower_uW: "float/0",
+      isConversionReady: "bool/0", waitConversionReady: "bool/0/1", reset: "bool/0", setAverage: "bool/0/1", getAverage: "uint8_t/0", setBusVoltageConversionTime: "bool/0/1", getBusVoltageConversionTime: "uint8_t/0", setShuntVoltageConversionTime: "bool/0/1", getShuntVoltageConversionTime: "uint8_t/0",
+      setMaxCurrentShunt: "int/0/3", configure: "int/0/4", isCalibrated: "bool/0", getCurrentLSB: "float/0", getCurrentLSB_mA: "float/0", getCurrentLSB_uA: "float/0", getShunt: "float/0", getMaxCurrent: "float/0",
+      setMode: "bool/0/1", getMode: "uint8_t/0", shutDown: "bool/0", setModeShuntTrigger: "bool/0", setModeBusTrigger: "bool/0", setModeShuntBusTrigger: "bool/0", setModeShuntContinuous: "bool/0", setModeBusContinuous: "bool/0", setModeShuntBusContinuous: "bool/0",
+      setAlertRegister: "bool/1", getAlertRegister: "uint16_t/0", setAlertLatchEnable: "bool/0/1", getAlertLatchEnable: "bool/0", setAlertPolarity: "bool/0/1", getAlertPolarity: "bool/0", setAlertLimit: "bool/1", getAlertLimit: "uint16_t/0", getAlertFlag: "uint16_t/0",
+      getManufacturerID: "uint16_t/0", getDieID: "uint16_t/0", getRegister: "uint16_t/1", getLastError: "int/0" } },
+      consts: { INA226_SHUNT_OVER_VOLTAGE: 0x8000, INA226_SHUNT_UNDER_VOLTAGE: 0x4000, INA226_BUS_OVER_VOLTAGE: 0x2000, INA226_BUS_UNDER_VOLTAGE: 0x1000, INA226_POWER_OVER_LIMIT: 0x0800, INA226_CONVERSION_READY: 0x0400,
+        INA226_ALERT_FUNCTION_FLAG: 0x0010, INA226_CONVERSION_READY_FLAG: 0x0008, INA226_MATH_OVERFLOW_FLAG: 0x0004, INA226_ALERT_POLARITY_FLAG: 0x0002, INA226_ALERT_LATCH_ENABLE_FLAG: 0x0001,
+        INA226_ERR_NONE: 0, INA226_ERR_SHUNTVOLTAGE_HIGH: 0x8000, INA226_ERR_MAXCURRENT_LOW: 0x8001, INA226_ERR_SHUNT_LOW: 0x8002, INA226_ERR_NORMALIZE_FAILED: 0x8003, INA226_MINIMAL_SHUNT_OHM: 0.001, INA226_MAX_WAIT_MS: 600, INA226_MAX_SHUNT_VOLTAGE: 0.08192,
+        INA226_1_SAMPLE: 0, INA226_4_SAMPLES: 1, INA226_16_SAMPLES: 2, INA226_64_SAMPLES: 3, INA226_128_SAMPLES: 4, INA226_256_SAMPLES: 5, INA226_512_SAMPLES: 6, INA226_1024_SAMPLES: 7,
+        INA226_140_us: 0, INA226_204_us: 1, INA226_332_us: 2, INA226_588_us: 3, INA226_1100_us: 4, INA226_2100_us: 5, INA226_4200_us: 6, INA226_8300_us: 7, INA226_ACTIVE_LOW: 0, INA226_ACTIVE_HIGH: 1, INA226_LATCH_TRANSPARENT: 0, INA226_LATCH_ENABLED: 1 } },
+    "Adafruit_INA3221.h": { lib: "Adafruit INA3221 Library", uses: ["Wire.h"], classes: { Adafruit_INA3221: { begin: "bool/0/2", getShuntVoltage: "float/1", getBusVoltage: "float/1", setShuntResistance: "void/2", getShuntResistance: "float/1", getCurrentAmps: "float/1",
+      getDieID: "uint16_t/0", getManufacturerID: "uint16_t/0", reset: "bool/0", enableChannel: "bool/1", isChannelEnabled: "bool/1", setAveragingMode: "bool/1", getAveragingMode: "int/0", setShuntVoltageConvTime: "bool/1", getShuntVoltageConvTime: "int/0", setBusVoltageConvTime: "bool/1", getBusVoltageConvTime: "int/0",
+      setMode: "bool/1", getMode: "int/0", setCriticalAlertThreshold: "bool/2", getCriticalAlertThreshold: "float/1", setWarningAlertThreshold: "bool/2", getWarningAlertThreshold: "float/1", getFlags: "uint16_t/0", setSummationChannels: "bool/3", setPowerValidLimits: "bool/2" } },
+      consts: { INA3221_DEFAULT_ADDRESS: 0x40, INA3221_MANUFACTURER_ID: 0x5449, INA3221_DIE_ID: 0x3220, INA3221_CONV_READY: 1, INA3221_TIMECONT_ALERT: 2, INA3221_POWER_VALID: 4, INA3221_WARN_CH3: 8, INA3221_WARN_CH2: 16, INA3221_WARN_CH1: 32, INA3221_SUMMATION: 64, INA3221_CRITICAL_CH3: 128, INA3221_CRITICAL_CH2: 256, INA3221_CRITICAL_CH1: 512,
+        INA3221_AVG_1_SAMPLE: 0, INA3221_AVG_4_SAMPLES: 1, INA3221_AVG_16_SAMPLES: 2, INA3221_AVG_64_SAMPLES: 3, INA3221_AVG_128_SAMPLES: 4, INA3221_AVG_256_SAMPLES: 5, INA3221_AVG_512_SAMPLES: 6, INA3221_AVG_1024_SAMPLES: 7,
+        INA3221_CONVTIME_140US: 0, INA3221_CONVTIME_204US: 1, INA3221_CONVTIME_332US: 2, INA3221_CONVTIME_588US: 3, INA3221_CONVTIME_1MS: 4, INA3221_CONVTIME_2MS: 5, INA3221_CONVTIME_4MS: 6, INA3221_CONVTIME_8MS: 7,
+        INA3221_MODE_POWER_DOWN: 0, INA3221_MODE_SHUNT_TRIG: 1, INA3221_MODE_BUS_TRIG: 2, INA3221_MODE_SHUNT_BUS_TRIG: 3, INA3221_MODE_POWER_DOWN2: 4, INA3221_MODE_SHUNT_CONT: 5, INA3221_MODE_BUS_CONT: 6, INA3221_MODE_SHUNT_BUS_CONT: 7 } },
+    "Adafruit_MAX1704X.h": { lib: "Adafruit MAX1704X", uses: ["Wire.h"], classes: { Adafruit_MAX17048: { begin: "bool/0/1", getICversion: "uint16_t/0", getChipID: "uint8_t/0", reset: "bool/0", clearAlertFlag: "bool/1", cellVoltage: "float/0", cellPercent: "float/0", chargeRate: "float/0",
+      setResetVoltage: "void/1", getResetVoltage: "float/0", setAlertVoltages: "void/2", isActiveAlert: "bool/0", getAlertStatus: "uint8_t/0", getActivityThreshold: "float/0", setActivityThreshold: "void/1", getHibernationThreshold: "float/0", setHibernationThreshold: "void/1",
+      isHibernating: "bool/0", hibernate: "void/0", wake: "void/0", sleep: "void/1", enableSleep: "void/1", quickStart: "void/0", isDeviceReady: "bool/0" } },
+      consts: { MAX17048_I2CADDR_DEFAULT: 0x36, MAX1704X_ALERTFLAG_SOC_CHANGE: 0x20, MAX1704X_ALERTFLAG_SOC_LOW: 0x10, MAX1704X_ALERTFLAG_VOLTAGE_RESET: 0x08, MAX1704X_ALERTFLAG_VOLTAGE_LOW: 0x04, MAX1704X_ALERTFLAG_VOLTAGE_HIGH: 0x02, MAX1704X_ALERTFLAG_RESET_INDICATOR: 0x01 } },
     "Adafruit_MPR121.h": { lib: "Adafruit MPR121", uses: ["Wire.h"], classes: { Adafruit_MPR121: { begin: "bool/0/5", filteredData: "uint16_t/1", baselineData: "uint16_t/1", setAutoconfig: "void/1", readRegister8: "uint8_t/1", readRegister16: "uint16_t/1", writeRegister: "void/2", touched: "uint16_t/0", setThreshholds: "void/2", setThresholds: "void/2" } },
       consts: { MPR121_I2CADDR_DEFAULT: 0x5a, MPR121_TOUCH_THRESHOLD_DEFAULT: 12, MPR121_RELEASE_THRESHOLD_DEFAULT: 6, MPR121_TOUCHSTATUS_L: 0x00, MPR121_TOUCHSTATUS_H: 0x01, MPR121_FILTDATA_0L: 0x04, MPR121_FILTDATA_0H: 0x05, MPR121_BASELINE_0: 0x1e, MPR121_MHDR: 0x2b, MPR121_NHDR: 0x2c, MPR121_NCLR: 0x2d, MPR121_FDLR: 0x2e, MPR121_MHDF: 0x2f, MPR121_NHDF: 0x30, MPR121_NCLF: 0x31, MPR121_FDLF: 0x32, MPR121_NHDT: 0x33, MPR121_NCLT: 0x34, MPR121_FDLT: 0x35,
         MPR121_TOUCHTH_0: 0x41, MPR121_RELEASETH_0: 0x42, MPR121_DEBOUNCE: 0x5b, MPR121_CONFIG1: 0x5c, MPR121_CONFIG2: 0x5d, MPR121_CHARGECURR_0: 0x5f, MPR121_CHARGETIME_1: 0x6c, MPR121_ECR: 0x5e, MPR121_AUTOCONFIG0: 0x7b, MPR121_AUTOCONFIG1: 0x7c, MPR121_UPLIMIT: 0x7d, MPR121_LOWLIMIT: 0x7e, MPR121_TARGETLIMIT: 0x7f, MPR121_GPIODIR: 0x76, MPR121_GPIOEN: 0x77, MPR121_GPIOSET: 0x78, MPR121_GPIOCLR: 0x79, MPR121_GPIOTOGGLE: 0x7a, MPR121_SOFTRESET: 0x80 } },
@@ -1231,6 +1254,153 @@
       return o;
     }
 
+    // ---- INA226 0.6.6 (Rob Tillaart): begin() only checks the address answers; setMaxCurrentShunt() picks the current
+    // step (normalised up to 1, 2 or 5 × 10ⁿ µA) and writes the calibration; nothing is reset, so the chip keeps its
+    // reset configuration (continuous, 1.1 ms + 1.1 ms, no averaging) unless the sketch changes it
+    function INA226(a) {
+      const o = {}, ad = (a.length ? a[0] : 0x40) & 127; let W = wireOf(a[1]), lsb = 0, maxI = 0, shunt = 0, zero = 0, scale = 10000, err = 0;
+      const rd = function* (r) { err = 0; if ((yield* i2cWrite(W, ad, [r])) !== 0) { err = -1; return 0; } const b = yield* i2cRead(W, ad, 2); return (b[0] << 8) | b[1]; };
+      const wr = function* (r, v) { err = 0; const n = yield* i2cWrite(W, ad, [r, (v >> 8) & 255, v & 255]); if (n) err = -1; return n; };
+      const f = x => Math.fround(x);
+      o.begin = function* () { const ok = (yield* i2cWrite(W, ad, [])) === 0; if (!ok) warn(`no INA226 answers at 0x${ad.toString(16).toUpperCase()} (A0 and A1 to GND: 0x40)`); return ok ? 1 : 0; };
+      o.isConnected = function* () { return (yield* i2cWrite(W, ad, [])) === 0 ? 1 : 0; };
+      o.getAddress = function* () { return ad; };
+      o.getBusVoltage = function* () { const v = (yield* rd(2)) * 1.25e-3; return f(scale !== 10000 ? v * scale * 1e-4 : v); };
+      o.getShuntVoltage = function* () { return f(s16(yield* rd(1)) * 2.5e-6); };
+      o.getCurrent = function* () { return f(s16(yield* rd(4)) * lsb - zero); };
+      o.getPower = function* () { return f((yield* rd(3)) * lsb * 25); };
+      [["BusVoltage", "mV", 1e3], ["ShuntVoltage", "mV", 1e3], ["Current", "mA", 1e3], ["Power", "mW", 1e3], ["BusVoltage", "uV", 1e6], ["ShuntVoltage", "uV", 1e6], ["Current", "uA", 1e6], ["Power", "uW", 1e6]]
+        .forEach(([q, u, k]) => { o[`get${q}_${u}`] = function* () { return f((yield* o["get" + q]()) * k); }; });
+      o.isConversionReady = function* () { return ((yield* rd(6)) & 8) ? 1 : 0; };
+      o.waitConversionReady = function* (tmo) { const t0 = $.millis(), lim = tmo === undefined ? 600 : tmo; while ($.millis() - t0 <= lim) { if (yield* o.isConversionReady()) return 1; yield* $.delay(1); } return 0; };
+      o.reset = function* () { const m = (yield* rd(0)) | 0x8000; if ((yield* wr(0, m)) !== 0) return 0; lsb = 0; maxI = 0; shunt = 0; return 1; };
+      const field = (mask, sh) => [function* (v) { if (v === undefined) v = 0; if (v > 7) return 0; const m = ((yield* rd(0)) & ~mask) | (v << sh); yield* wr(0, m); return 1; }, function* () { return ((yield* rd(0)) & mask) >> sh; }];
+      [o.setAverage, o.getAverage] = field(0x0e00, 9); [o.setBusVoltageConversionTime, o.getBusVoltageConversionTime] = field(0x01c0, 6); [o.setShuntVoltageConversionTime, o.getShuntVoltageConversionTime] = field(0x0038, 3);
+      { const sa = o.setAverage, sb = o.setBusVoltageConversionTime, ss = o.setShuntVoltageConversionTime; o.setAverage = function* (v) { return yield* sa(v === undefined ? 0 : v); }; o.setBusVoltageConversionTime = function* (v) { return yield* sb(v === undefined ? 4 : v); }; o.setShuntVoltageConversionTime = function* (v) { return yield* ss(v === undefined ? 4 : v); }; }
+      o.setMaxCurrentShunt = function* (mx, sh, norm) {
+        if (mx === undefined) mx = 20; if (sh === undefined) sh = 0.002; if (norm === undefined) norm = 1;
+        mx = Math.fround(mx); sh = Math.fround(sh);
+        if (Math.fround(mx * sh) > Math.fround(0.0819)) return 0x8000; if (mx < 0.001) return 0x8001; if (sh < 0.001) return 0x8002;
+        lsb = Math.fround(mx * 3.0517578125e-5);
+        if (norm) {
+          if (Math.fround(1.5625e-7 / sh) > lsb) lsb = Math.fround(1.5625e-7 / sh);
+          const uA = (Math.trunc(Math.fround(lsb * 1e6)) & 0xffff) + 1;
+          let factor = 1, ok = false;
+          for (let i = 0; i < 4 && !ok; ) { if (factor >= uA) { lsb = Math.fround(factor * 1e-6); ok = true; } else if (2 * factor >= uA) { lsb = Math.fround(2 * factor * 1e-6); ok = true; } else if (5 * factor >= uA) { lsb = Math.fround(5 * factor * 1e-6); ok = true; } else { factor *= 10; i++; } }
+          if (!ok) { lsb = 0; return 0x8003; }
+        }
+        let cal = Math.round(0.00512 / (lsb * sh));
+        while (cal > 32767) { lsb = Math.fround(lsb * 2); cal >>= 1; }
+        yield* wr(5, cal); maxI = Math.fround(lsb * 32768); shunt = sh;
+        return 0;
+      };
+      o.configure = function* (sh, lsbmA, zmA, sc) {
+        if (sh === undefined) sh = 0.1; if (lsbmA === undefined) lsbmA = 0.1; if (zmA === undefined) zmA = 0; if (sc === undefined) sc = 10000;
+        if (sh < 0.001) return 0x8002; const mx = Math.min(0.08192 / sh, 32768 * lsbmA * 1e-3); if (mx < 0.001) return 0x8001;
+        shunt = sh; lsb = Math.fround(lsbmA * 1e-3); zero = zmA * 1e-3; scale = sc; maxI = mx;
+        yield* wr(5, Math.round(0.00512 / (lsb * shunt)) & 0xffff); return 0;
+      };
+      o.isCalibrated = function* () { return lsb !== 0 ? 1 : 0; };
+      o.getCurrentLSB = function* () { return lsb; }; o.getCurrentLSB_mA = function* () { return f(lsb * 1e3); }; o.getCurrentLSB_uA = function* () { return f(lsb * 1e6); };
+      o.getShunt = function* () { return f(shunt); }; o.getMaxCurrent = function* () { return f(maxI); };
+      o.setMode = function* (m) { if (m === undefined) m = 7; if (m > 7) return 0; yield* wr(0, ((yield* rd(0)) & ~7) | m); return 1; };
+      o.getMode = function* () { return (yield* rd(0)) & 7; };
+      [["shutDown", 0], ["setModeShuntTrigger", 1], ["setModeBusTrigger", 2], ["setModeShuntBusTrigger", 3], ["setModeShuntContinuous", 5], ["setModeBusContinuous", 6], ["setModeShuntBusContinuous", 7]].forEach(([k, m]) => { o[k] = function* () { return yield* o.setMode(m); }; });
+      o.setAlertRegister = function* (m) { return (yield* wr(6, m)) === 0 ? 1 : 0; };
+      o.getAlertRegister = function* () { return yield* rd(6); };
+      o.getAlertFlag = function* () { return (yield* rd(6)) & 0x1f; };
+      const bit = (b) => [function* (on) { let m = yield* rd(6); if (on) m |= b; else m &= ~b; return (yield* wr(6, m)) === 0 ? 1 : 0; }, function* () { return (yield* rd(6)) & b ? 1 : 0; }];
+      [o.setAlertLatchEnable, o.getAlertLatchEnable] = bit(1); [o.setAlertPolarity, o.getAlertPolarity] = bit(2);
+      o.setAlertLimit = function* (v) { return (yield* wr(7, v)) === 0 ? 1 : 0; };
+      o.getAlertLimit = function* () { return yield* rd(7); };
+      o.getManufacturerID = function* () { return yield* rd(0xfe); };
+      o.getDieID = function* () { return yield* rd(0xff); };
+      o.getRegister = function* (r) { return yield* rd(r); };
+      o.getLastError = function* () { const e = err; err = 0; return e; };
+      return o;
+    }
+    // ---- Adafruit_INA3221 1.0: begin() checks the IDs, resets it, turns all three channels on, 1.1 ms conversions,
+    // no averaging, continuous; currents are the shunt voltage over the shunt it was told (0.05 Ω unless set)
+    function Adafruit_INA3221() {
+      const o = {}; let W = wire0, ad = 0x40; const rs = [0.05, 0.05, 0.05];
+      const rd = function* (r) { const b = yield* regN(W, ad, r, 2); return (b[0] << 8) | b[1]; };
+      const wr = function* (r, v) { return (yield* i2cWrite(W, ad, [r, (v >> 8) & 255, v & 255])) === 0 ? 1 : 0; };
+      const bits = function* (r, n, sh, v) { const m = ((1 << n) - 1) << sh, old = yield* rd(r); return yield* wr(r, (old & ~m) | ((v << sh) & m)); };
+      const get = function* (r, n, sh) { return ((yield* rd(r)) >> sh) & ((1 << n) - 1); };
+      o.begin = function* (a, w) {
+        ad = a === undefined ? 0x40 : a & 127; W = wireOf(w);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no INA3221 answers at 0x${ad.toString(16).toUpperCase()} (A0 to GND 0x40, VS 0x41, SDA 0x42, SCL 0x43)`); return 0; }
+        if ((yield* rd(0xfe)) !== 0x5449 || (yield* rd(0xff)) !== 0x3220) return 0;
+        yield* bits(0, 1, 15, 1);
+        for (let c = 0; c < 3; c++) yield* bits(0, 1, 14 - c, 1);
+        yield* bits(0, 3, 6, 4); yield* bits(0, 3, 3, 4); yield* bits(0, 3, 9, 0); yield* bits(0, 3, 0, 7);
+        return 1;
+      };
+      o.getShuntVoltage = function* (c) { if (c > 2) return NaN; return Math.fround((s16(yield* rd(1 + 2 * c)) >> 3) * 40e-6); };
+      o.getBusVoltage = function* (c) { if (c > 2) return NaN; return Math.fround((s16(yield* rd(2 + 2 * c)) >> 3) * 8e-3); };
+      o.setShuntResistance = function* (c, r) { if (c < 3) rs[c] = Math.fround(r); };
+      o.getShuntResistance = function* (c) { return c < 3 ? rs[c] : NaN; };
+      o.getCurrentAmps = function* (c) { if (c >= 3) return NaN; return Math.fround((yield* o.getShuntVoltage(c)) / rs[c]); };
+      o.getDieID = function* () { return yield* rd(0xff); };
+      o.getManufacturerID = function* () { return yield* rd(0xfe); };
+      o.reset = function* () { return yield* bits(0, 1, 15, 1); };
+      o.enableChannel = function* (c) { return c > 2 ? 0 : yield* bits(0, 1, 14 - c, 1); };
+      o.isChannelEnabled = function* (c) { return c > 2 ? 0 : yield* get(0, 1, 14 - c); };
+      o.setAveragingMode = function* (m) { return yield* bits(0, 3, 9, m); }; o.getAveragingMode = function* () { return yield* get(0, 3, 9); };
+      o.setShuntVoltageConvTime = function* (m) { return yield* bits(0, 3, 3, m); }; o.getShuntVoltageConvTime = function* () { return yield* get(0, 3, 3); };
+      o.setBusVoltageConvTime = function* (m) { return yield* bits(0, 3, 6, m); }; o.getBusVoltageConvTime = function* () { return yield* get(0, 3, 6); };
+      o.setMode = function* (m) { return yield* bits(0, 3, 0, m); }; o.getMode = function* () { return yield* get(0, 3, 0); };
+      const lim = base => [function* (c, a) { if (c > 2) return 0; return yield* wr(base + 2 * c, Math.trunc(a * rs[c] / 40e-6 * 8) & 0xffff); }, function* (c) { if (c > 2) return NaN; return Math.fround((s16(yield* rd(base + 2 * c)) >> 3) * 40e-6 / rs[c]); }];
+      [o.setCriticalAlertThreshold, o.getCriticalAlertThreshold] = lim(7); [o.setWarningAlertThreshold, o.getWarningAlertThreshold] = lim(8);
+      o.getFlags = function* () { return (yield* rd(0x0f)) & 0x3ff; };
+      o.setSummationChannels = function* (a1, a2, a3) { return yield* bits(0x0f, 3, 12, (a3 ? 1 : 0) | (a2 ? 2 : 0) | (a1 ? 4 : 0)); };
+      o.setPowerValidLimits = function* (lo, hi) { const a = yield* wr(0x11, Math.trunc(lo * 1000) & 0xffff), b = yield* wr(0x10, Math.trunc(hi * 1000) & 0xffff); return a && b ? 1 : 0; };
+      return o;
+    }
+    // ---- Adafruit_MAX1704X 1.0 (Adafruit_MAX17048): begin() checks the version, resets the chip (its command is
+    // not ACKed: a write that fails means it took it), clears the reset flag and wakes it; its registers are read
+    // a byte (the high one at the even address) or two at a time, as Adafruit_BusIO_Register does
+    function Adafruit_MAX17048() {
+      const o = {}; let W = wire0; const ad = 0x36;
+      const rd16 = function* (r) { const b = yield* regN(W, ad, r, 2); return (b[0] << 8) | b[1]; };
+      const rd8 = function* (r) { return yield* reg8(W, ad, r); };
+      const wr8 = function* (r, v) { return (yield* i2cWrite(W, ad, [r, v & 255])) === 0 ? 1 : 0; };
+      const wr16 = function* (r, v) { return (yield* i2cWrite(W, ad, [r, (v >> 8) & 255, v & 255])) === 0 ? 1 : 0; };
+      const bits8 = function* (r, n, sh, v) { const m = ((1 << n) - 1) << sh; return yield* wr8(r, ((yield* rd8(r)) & ~m) | ((v << sh) & m)); };
+      o.getICversion = function* () { return yield* rd16(0x08); };
+      o.getChipID = function* () { return yield* rd8(0x19); };
+      o.isDeviceReady = function* () { return ((yield* o.getICversion()) & 0xfff0) === 0x0010 ? 1 : 0; };
+      o.clearAlertFlag = function* (f) { return yield* wr8(0x1a, (yield* rd8(0x1a)) & ~f); };
+      o.reset = function* () { if (yield* wr16(0xfe, 0x5400)) return 0; for (let i = 0; i < 3; i++) if (yield* o.clearAlertFlag(1)) return 1; return 0; };
+      o.begin = function* (w) {
+        W = wireOf(w);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn("no MAX17048 answers at 0x36: it is fed by the cell (CELL), so a gauge without a cell is silent"); return 0; }
+        if (!(yield* o.isDeviceReady())) return 0;
+        if (!(yield* o.reset())) return 0;
+        yield* o.enableSleep(0); yield* o.sleep(0);
+        return 1;
+      };
+      o.cellVoltage = function* () { if (!(yield* o.isDeviceReady())) return NaN; return Math.fround((yield* rd16(0x02)) * 78.125 / 1e6); };
+      o.cellPercent = function* () { if (!(yield* o.isDeviceReady())) return NaN; return Math.fround((yield* rd16(0x04)) / 256); };
+      o.chargeRate = function* () { if (!(yield* o.isDeviceReady())) return NaN; return Math.fround(s16(yield* rd16(0x16)) * 0.208); };
+      o.setResetVoltage = function* (v) { yield* bits8(0x18, 7, 0, Math.max(0, Math.min(127, Math.trunc(v / 0.04)))); };
+      o.getResetVoltage = function* () { return Math.fround(((yield* rd8(0x18)) & 127) * 0.04); };
+      o.setAlertVoltages = function* (lo, hi) { yield* wr8(0x14, Math.min(255, Math.max(0, Math.trunc(lo / 0.02)))); yield* wr8(0x15, Math.min(255, Math.max(0, Math.trunc(hi / 0.02)))); };
+      o.isActiveAlert = function* () { return ((yield* rd16(0x0c)) >> 5) & 1; };
+      o.getAlertStatus = function* () { return (yield* rd8(0x1a)) & 0x7f; };
+      o.getActivityThreshold = function* () { return Math.fround((yield* rd8(0x0b)) * 0.00125); };
+      o.setActivityThreshold = function* (v) { yield* wr8(0x0b, Math.min(255, Math.max(0, Math.trunc(v / 0.00125)))); };
+      o.getHibernationThreshold = function* () { return Math.fround((yield* rd8(0x0a)) * 0.208); };
+      o.setHibernationThreshold = function* (v) { yield* wr8(0x0a, Math.min(255, Math.max(0, Math.trunc(v / 0.208)))); };
+      o.isHibernating = function* () { return ((yield* rd8(0x06)) >> 4) & 1; };
+      o.hibernate = function* () { yield* wr8(0x0b, 0xff); yield* wr8(0x0a, 0xff); };
+      o.wake = function* () { yield* wr8(0x0b, 0); yield* wr8(0x0a, 0); };
+      o.sleep = function* (on) { const v = yield* rd16(0x0c); yield* wr16(0x0c, on ? v | 0x80 : v & ~0x80); };
+      o.enableSleep = function* (on) { yield* bits8(0x06, 1, 5, on ? 1 : 0); };
+      o.quickStart = function* () { yield* bits8(0x06, 1, 6, 1); };
+      return o;
+    }
+
     // ---- Adafruit Unified Sensor events, shared by the motion sensor libraries (3.360.0) ----
     // sensors_event_t's vectors are one union in the real header: every view of it gets the same three numbers
     const G0 = 9.80665, DPS2RAD = 0.017453293;
@@ -2247,7 +2417,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
