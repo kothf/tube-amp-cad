@@ -2361,7 +2361,13 @@
   // UI: palette, toolbar, inspector, status
   // ---------------------------------------------------------------------------
   // progress: readiness 0…1 of a running simulation (shown as a bar under the status text)
-  function setStatus(kind, text, progress) {
+  // a note the user must read (what to do next) is held a few seconds: a live run that ends meanwhile
+  // doesn't wipe it, only an error or a warning does
+  let statusHold = 0;
+  function setStatus(kind, text, progress, hold) {
+    if (hold) statusHold = Date.now() + hold;
+    else if (Date.now() < statusHold && kind !== "error" && kind !== "warn") return;
+    else statusHold = 0;
     const el = document.getElementById("status-sim");
     el.className = "sim-status " + kind;
     el.textContent = text;
@@ -3743,7 +3749,7 @@
     // out of sight: the whole circuit in view
     const sx = v => v * S.view.scale + S.view.ox, sy = v => v * S.view.scale + S.view.oy;
     if (sx(snap(bb.x1)) < 0 || sy(snap(top - 140)) < 0 || sx(x + 20) > canvas.clientWidth) fitView(); else render();
-    setStatus("ok", `Matching network placed beside ${desig(port) || "the port"} (selected): wire its left end to the port and its right end to the circuit, in place of the wire between them`);
+    setStatus("ok", `Matching network placed beside ${desig(port) || "the port"} (selected): wire its left end to the port and its right end to the circuit, in place of the wire between them`, undefined, 6000);
   }
   const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName, place: placeLadder });
   // Parameter sweep: the Sweep tab (cad-sweep.js)

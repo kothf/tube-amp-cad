@@ -3695,6 +3695,7 @@
   // ---------------------------------------------------------------------------
   // the number of points in a sweep: perDecade per decade from fStart to fStop, both ends included
   function acPoints(opts) {
+    if (opts.freqs) return opts.freqs.length;
     if (opts.points > 1) return Math.round(opts.points);   // a set number of points (RF sweeps)
     const fStart = opts.fStart || 10, fStop = opts.fStop || 100e3, per = opts.perDecade || 40;
     return Math.max(2, Math.round(Math.log10(fStop / fStart) * per) + 1);
@@ -3709,6 +3710,23 @@
   // between the data points by magnitude and unwrapped phase, linear in frequency, held flat past the
   // ends, and turned into the admittance Y = D(I − S)(I + S)⁻¹D, D = diag(1/√Z0) (an ideal short, where
   // I + S is singular, is taken as 1 nΩ)
+  // a lossy transmission line as a 2-port between (a1, b1) and (a2, b2): Y11 = Y22 = coth(γℓ)/Z0,
+  // Y12 = Y21 = −csch(γℓ)/Z0, γℓ = α(f)·ℓ + jω·td, α from the loss in dB per 100 ft
+  function lineAc(e) {
+    const nd = e.nodes, len = e.len || 1;
+    const y = f => {
+      const fm = f / 1e6, adb = (e.loss.a * Math.sqrt(Math.max(fm, 0)) + e.loss.b * fm) / 30.48;   // dB per metre
+      const ar = adb / 8.685889638 * len, ai = 2 * Math.PI * f * e.td;
+      // e^(−γℓ) and e^(−2γℓ)
+      const m1 = Math.exp(-ar), e1 = [m1 * Math.cos(ai), -m1 * Math.sin(ai)], m2 = m1 * m1, e2 = [m2 * Math.cos(2 * ai), -m2 * Math.sin(2 * ai)];
+      const den = [1 - e2[0], -e2[1]], dm = den[0] * den[0] + den[1] * den[1] || 1e-300;
+      const dv = (p) => [(p[0] * den[0] + p[1] * den[1]) / dm, (p[1] * den[0] - p[0] * den[1]) / dm];
+      const coth = dv([1 + e2[0], e2[1]]), csch = dv([2 * e1[0], 2 * e1[1]]);
+      const g = 1 / e.z0, a = [coth[0] * g, coth[1] * g], b = [-csch[0] * g, -csch[1] * g];
+      return [[a, b], [b, a]];
+    };
+    return { e, N: 2, pairs: [[nd[0], nd[1]], [nd[2], nd[3]]], y };
+  }
   function sparPrep(e) {
     const N = e.nodes.length - 1, K = e.freqs.length, mag = [], ph = [];
     for (let i = 0; i < N; i++) { mag.push([]); ph.push([]); for (let j = 0; j < N; j++) {
@@ -3721,8 +3739,10 @@
       mag[i].push(m); ph[i].push(a);
     } }
     const z0 = Array.isArray(e.z0) ? e.z0 : Array.from({ length: N }, () => +e.z0 || 50);
-    const nz = N === 2 && e.noise && e.noise.freqs && e.noise.freqs.length ? e.noise : null;
-    return { e, N, mag, ph, z0, noise: nz };
+    const nz = N === 2 && e.noise && e.noise.freqs && e.noise.freqs.length ? e.noise : null, ref = e.nodes[N];
+    const sp = { e, N, mag, ph, z0, noise: nz, pairs: e.nodes.slice(0, N).map(a => [a, ref]) };
+    sp.y = f => sparY(sp, f);
+    return sp;
   }
   // the block's noise as correlated currents into its port nodes (A²/Hz, one-sided): from the file's
   // noise parameters (a 2-port: NFmin in dB, Γopt, Rn/Z0) through the chain form, C_A = 2kT·[[2Rn,
@@ -3843,6 +3863,9 @@
           break;
         case "TLINE": {
           const [b1, b2] = e.branches;
+          // a lossy line (e.loss: dB per 100 ft = a·√f + b·f, f in MHz): its exact admittance at each
+          // frequency (acSolve); its branch currents are not used
+          if (e.loss && (e.loss.a > 0 || e.loss.b > 0)) { Gm[at(b1, b1)] = 1; Gm[at(b2, b2)] = 1; spar.push(lineAc(e)); break; }
           branch(nd[0], nd[1], b1); branch(nd[2], nd[3], b2); Gm[at(b1, b1)] -= e.z0; Gm[at(b2, b2)] -= e.z0;
           tl.push(e);
           break;
@@ -3944,11 +3967,11 @@
     });
     // a Touchstone block's admittance at this frequency, between each port node and the reference
     (sys.spar || []).forEach(sp => {
-      const Y = sparY(sp, w / (2 * Math.PI)), nd = sp.e.nodes, N = nd.length - 1, ref = nd[N];
+      const Y = sp.y(w / (2 * Math.PI)), P = sp.pairs, N = sp.N;
       const put = (r, c, yr, yi) => { if (r <= 0 || c <= 0) return; const q = transpose ? at(c - 1, r - 1) : at(r - 1, c - 1); Ar[q] += yr; Ai[q] += yi; };
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-        const [yr, yi] = Y[i][j];
-        put(nd[i], nd[j], yr, yi); put(nd[i], ref, -yr, -yi); put(ref, nd[j], -yr, -yi); put(ref, ref, yr, yi);
+        const [yr, yi] = Y[i][j], [ai, bi] = P[i], [aj, bj] = P[j];
+        put(ai, aj, yr, yi); put(ai, bj, -yr, -yi); put(bi, aj, -yr, -yi); put(bi, bj, yr, yi);
       }
     });
     const R = rhsList.length;
@@ -3988,6 +4011,8 @@
   // the sweep's frequencies, points kFrom … kTo − 1 of the whole (workers share a sweep this way;
   // each frequency is solved on its own, so the pieces are the whole sweep's values exactly)
   function acFreqs(opts) {
+    // opts.freqs: the exact frequencies (a spot list), else a sweep
+    if (opts.freqs) return Float64Array.from(opts.freqs).slice(opts.kFrom || 0, opts.kTo === undefined ? undefined : opts.kTo);
     const fStart = opts.fStart || 10, fStop = opts.fStop || 100e3, KA = acPoints(opts);
     const k0 = Math.max(0, Math.min(KA, opts.kFrom || 0)), K = Math.max(0, Math.min(KA, opts.kTo === undefined ? KA : opts.kTo) - k0);
     const freqs = new Float64Array(K);
@@ -4127,7 +4152,7 @@
       // a Touchstone block: its port currents' correlation 2kT(Y + Yᴴ) (Twiss; passive data), carried
       // by t_i = Z(p_i) − Z(ref): v² = Re Σ t_i C_ij t_j*
       (sys.spar || []).forEach((sp, q) => {
-        const Y = sparY(sp, freqs[k]), Cn = sparNoise(sp, freqs[k], Y, kT), nd = sp.e.nodes, N = sp.N, Rf = Z(nd[N]), t = nd.slice(0, N).map(a => { const A = Z(a); return [A[0] - Rf[0], A[1] - Rf[1]]; });
+        const Y = sp.y(freqs[k]), Cn = sparNoise(sp, freqs[k], Y, kT), N = sp.N, t = sp.pairs.map(([a, b]) => { const A = Z(a), B = Z(b); return [A[0] - B[0], A[1] - B[1]]; });
         let v = 0;
         if (Cn) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
           const cr = Cn[i][j][0], ci = Cn[i][j][1];

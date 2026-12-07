@@ -238,3 +238,92 @@ test("the S-parameter block part: its sample pad, its pins for 1 to 4 ports, a b
   assert.equal(bad.length, 0); assert.match(LIB.spblock.info({ params: Object.assign({}, d, { text: "# GHZ Y MA R 50\n1 0 0\n" }) }), /cannot be read/);
   assert.match(LIB.spblock.info({ params: Object.assign({}, d) }), /2-port from 3 dB pad \(sample\): 2 points.*noise is that of its own loss/);
 });
+
+// ---- R3a RF passives: each part built by the CAD as two ports see it ----
+const CL = globalThis.CadLib;
+// a netlist builder that also places LIB parts as the CAD builds them
+function rig() {
+  const ids = new Map([["0", 0]]), els = [];
+  const n = k => { if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); };
+  const api = {
+    port: (k, a) => { LIB.rfport.build({ id: "P" + k, type: "rfport", params: Object.assign({}, LIB.rfport.defaults, { n: String(k), z0: 50 }) }, pin => (pin === "+" ? n(a) : 0), () => n("#p" + ids.size), els); return api; },
+    R: (id, a, b, r) => { els.push({ id, kind: "R", nodes: [n(a), n(b)], r }); return api; },
+    C: (id, a, b, c) => { els.push({ id, kind: "C", nodes: [n(a), n(b)], c }); return api; },
+    part: (id, type, params, pins) => { LIB[type].build({ id, type, params: Object.assign({}, LIB[type].defaults, params) }, pin => n(pins[pin]), () => n("#" + id + ids.size), els); return api; },
+    nl: () => ({ nodeCount: ids.size, elements: els })
+  };
+  return api;
+}
+// impedance of a series element between ports 1 and 2 from S21: Z = 2·Z0·(1/S21 − 1)
+const zSeries = S => { const [r, i] = S[1][0], m = r * r + i * i; return [100 * (r / m - 1), 100 * (-i / m)]; };
+
+test("RF inductor (chip): series L with the Q at fq and self-resonance at srf", () => {
+  const p = { kind: "chip", l: 1e-6, q: 50, fq: 25e6, srf: 200e6, dcr: 0.1 };
+  const x = CL.rfIndOf({ params: Object.assign({}, LIB.rfind.defaults, p) });
+  near(x.rs, 2 * Math.PI * 25e6 * 1e-6 / 50, 1e-12, "Rs = ωL/Q");
+  near(1 / (2 * Math.PI * Math.sqrt(x.l * x.cp)), 200e6, 1, "SRF from Cp");
+  const sp = E.sParams(rig().port(1, "a").port(2, "b").part("L1", "rfind", p, { 1: "a", 2: "b" }).nl(), { freqs: [25e6, 200e6, 400e6] });
+  assert.ok(sp.ok, sp.error);
+  const z = zSeries(sAt(sp, 0));
+  near(z[1] / z[0], 50 * (1 - Math.pow(25 / 200, 2)), 0.05, "Q at fq, lowered by Cp to Q·(1 − (f/srf)²)");
+  const zr = zSeries(sAt(sp, 1));
+  assert.ok(zr[0] > 1000, `at self-resonance the coil is a high resistance: ${zr[0]}`);
+  assert.ok(zSeries(sAt(sp, 2))[1] < 0, "above self-resonance it is a capacitor");
+});
+
+test("RF inductor: Wheeler air coil and Amidon toroid AL·N²", () => {
+  // 10 turns, 10 mm diameter, 10 mm long: Wheeler r = 0.19685", ℓ = 0.3937" → L = r²N²/(9r+10ℓ) µH
+  const r = 5 / 25.4, l = 10 / 25.4, Lw = r * r * 100 / (9 * r + 10 * l) * 1e-6;
+  const air = CL.rfIndOf({ params: Object.assign({}, LIB.rfind.defaults, { kind: "air", turns: 10, dia: 10, len: 10 }) });
+  near(air.l, Lw, 1e-12, "Wheeler"); near(air.l, 0.679e-6, 0.001e-6, "about 0.68 µH");
+  const t = CL.rfIndOf({ params: Object.assign({}, LIB.rfind.defaults, { kind: "toroid", core: "T50-2", turns: 20 }) });
+  near(t.l, 4.9e-9 * 400, 1e-15, "T50-2: 4.9 nH/t² × 20² = 1.96 µH");
+  const f = CL.rfIndOf({ params: Object.assign({}, LIB.rfind.defaults, { kind: "toroid", core: "FT37-43", turns: 10 }) });
+  near(f.l, 350e-9 * 100, 1e-12, "FT37-43: 35 µH");
+  assert.ok(f.mix.q < 5 && t.mix.q > 100, "43 ferrite is lossy (a choke), mix 2 powder keeps its Q");
+});
+
+test("trimmer capacitor: linear across its range", () => {
+  for (const [range, set, c] of [["5-30", 0, 5e-12], ["5-30", 100, 30e-12], ["5-30", 50, 17.5e-12], ["2-6", 25, 3e-12], ["10-60", 80, 50e-12]]) {
+    const sp = E.sParams(rig().port(1, "a").port(2, "b").part("C1", "trimcap", { range, set }, { 1: "a", 2: "b" }).nl(), { freqs: [100e6] });
+    near(-1 / (2 * Math.PI * 100e6 * zSeries(sAt(sp, 0))[1]), c, c * 1e-6, `${range} at ${set} %`);
+  }
+});
+
+test("crystal: series resonance at fs (S21 ≈ 2Z0/(2Z0+Rm)), parallel at fp, Q = ωLm/Rm", () => {
+  const comp = { params: Object.assign({}, LIB.crystal.defaults, { f: "10M" }) }, x = CL.xtalOf(comp), m = CL.CRYSTALS["10M"];
+  near(x.q, 2 * Math.PI * x.fs * x.lm / x.rm, 1e-6, "Q");
+  near(x.fp, x.fs * Math.sqrt(1 + x.cm / m.c0), 1e-6, "fp");
+  const sp = E.sParams(rig().port(1, "a").port(2, "b").part("Y1", "crystal", { f: "10M" }, { 1: "a", 2: "b" }).nl(), { freqs: [x.fs, x.fp, x.fs * 0.99] });
+  const s21 = k => Math.hypot(...sAt(sp, k)[1][0]);
+  near(s21(0), 100 / (100 + x.rm), 0.01, "series resonance passes the signal");
+  assert.ok(s21(1) < 0.01, `parallel resonance blocks it: ${s21(1)}`);
+  assert.ok(s21(2) < 0.1, "1 % off the series resonance it is blocked");
+});
+
+test("capacitor ESR and ESL: a series resonance at 1/(2π√(L·C)) of R = ESR", () => {
+  const C = 100e-9, L = 1e-9, f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+  const sp = E.sParams(rig().port(1, "a").port(2, "0").part("C1", "capacitor", { c: C, esr: 0.05, esl: L }, { 1: "a", 2: "b" }).R("Rg", "b", "0", 1e-6).nl(), { freqs: [f0, f0 * 10] });
+  // a shunt element on port 1 (port 2 shorted): Γ = (Z−50)/(Z+50)
+  const zOf = S => { const [r, i] = S[0][0], d = (1 - r) * (1 - r) + i * i; return [50 * (1 - r * r - i * i) / d, 50 * 2 * i / d]; };
+  const z0 = zOf(sAt(sp, 0));
+  near(z0[0], 0.05, 1e-3, "ESR at resonance"); near(z0[1], 0, 1e-3, "no reactance at resonance");
+  near(zOf(sAt(sp, 1))[1], 2 * Math.PI * f0 * 10 * L - 1 / (2 * Math.PI * f0 * 10 * C), 1e-3, "inductive above");
+});
+
+test("coax: matched line loss is a·√f + b·f per 100 ft, NF = loss; λ/4 of RG-58 turns a short into an open", () => {
+  const m = CL.COAX["RG-58"], len = 10;
+  const sp = E.sParams(rig().port(1, "a").port(2, "b").part("W1", "coax", { type: "RG-58", len }, { 1: "a", 2: "b", S: "0" }).nl(), { freqs: [10e6, 100e6, 1e9] });
+  assert.ok(sp.ok, sp.error);
+  [10e6, 100e6, 1e9].forEach((f, k) => {
+    const want = (m.a * Math.sqrt(f / 1e6) + m.b * f / 1e6) / 30.48 * len;
+    near(-M.db(sAt(sp, k)[1][0]), want, 0.002, `loss at ${f / 1e6} MHz`);
+    assert.ok(M.db(sAt(sp, k)[0][0]) < -60, "matched");
+  });
+  const nf = E.noiseFigure(rig().port(1, "a").port(2, "b").part("W1", "coax", { type: "RG-58", len }, { 1: "a", 2: "b", S: "0" }).nl(), { freqs: [100e6], tempK: 290 });
+  near(nf.nf[0], (m.a * 10 + m.b * 100) / 30.48 * len, 0.01, "NF of a matched lossy line is its loss at 290 K");
+  // ideal λ/4 at 100 MHz, vf 0.66: 0.495 m; shorted at the far end → open at the near end
+  const q = 0.66 * 299792458 / 100e6 / 4;
+  const s = E.sParams(rig().port(1, "a").part("W1", "coax", { type: "ideal", len: q, z0: 50, vf: 0.66 }, { 1: "a", 2: "0", S: "0" }).nl(), { freqs: [100e6] });
+  near(sAt(s, 0)[0][0][0], 1, 1e-6, "Γ = +1 (open)");
+});

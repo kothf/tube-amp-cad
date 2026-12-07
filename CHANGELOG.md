@@ -15,6 +15,21 @@ Angle and touch controllers, batch 3b of the third parts list (robotics).
 - **MPR121** 12-key capacitive touch controller (Adafruit breakout, I²C): electrodes charged by CDC/CDT, filtered data and baselines (CL loading, tracking while not touched), touch/release thresholds, stop-mode write rule, soft reset, IRQ, ADDR 0x5A–0x5D; the finger's electrode and landing time set in the inspector, moved by the wheel in Run live.
 - **Sketch libraries**: AMS_AS5048B (ams_as5048b.h) and Adafruit_MPR121. AI ▾ Write code… starts from them.
 
+## [3.365.0] - 2026-12-07
+
+RF design, phase R3a: RF passives.
+
+### Added
+- **RF inductor** (Passive › RF): chip/axial inductor or choke (L, Q at fq, self-resonance, DCR; Bourns 78F1R0/78F100/78F101), air-core coil (Wheeler's inductance, Medhurst's self-capacitance) or Amidon toroid (T37/T50 mixes 2 and 6, FT37/FT50 ferrite 43 and 61, L = AL·N²). Series copper loss for the Q at fq, ferrite core loss across, winding capacitance across for the self-resonance. Toroid and trimmer footprints and 3D bodies; chip coils offer 0805/1210.
+- **Trimmer capacitor**: 2–6, 5–30, 10–60 pF, set in percent.
+- **Coax cable**: RG-58, RG-174, RG-316, RG-6 or ideal; a TLINE with Z0, delay from the velocity factor and loss a·√f + b·f (dB/100 ft, f in MHz). The engine's AC now solves a lossy line exactly (Y11 = coth(γℓ)/Z0, Y12 = −csch(γℓ)/Z0) with Twiss noise; the transient stays lossless.
+- **Crystal** Butterworth–Van Dyke motional arm (Rm, Lm, Cm; your own Rm/Cm optional) and presets 7.030 MHz, 10 MHz, 27 MHz third overtone. **Capacitor** ESR and ESL fields.
+- AC and RF sweeps take an exact list of frequencies (opts.freqs).
+- Tests: RF inductor Q and self-resonance, Wheeler and AL·N², trimmer, crystal series/parallel resonance, capacitor self-resonance, coax loss and NF = loss, λ/4 short → open (tests/rf.test.mjs).
+
+### Fixed
+- After **Place** of a matching network the status line's "wire its left end to the port…" note was wiped at once by the live run; it is now held for 6 s (errors and warnings still show). This also ships R2 (3.362.0), whose own release stopped on that check.
+
 ## [3.364.0] - 2026-12-07
 
 Force, magnetic and touch sensors, third batch of the third parts list (robotics).
