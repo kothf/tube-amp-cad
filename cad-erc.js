@@ -37,6 +37,8 @@
     // regulators' outputs; FG open drain
     bldcdrv: id => (id === "VCC" || id === "GND" || id === "PGND" || id === "SWGND" ? "pwr" : id === "SPEED" ? "def" : id === "DIR" ? "in" : id === "U" || id === "V" || id === "W" || id === "VREG" || id === "V3P3" ? "out" : "-"),
     // a brushless ESC: SIG driven from outside (a servo pulse), the battery, the phases and the BEC driven by it
+    micmod: id => (id === "OUT" ? "out" : id === "GAIN" || id === "AR" ? "-" : "pwr"),
+    ampmod: id => (id === "L" || id === "R" ? "in" : id === "L+" || id === "L-" || id === "R+" || id === "R-" ? "out" : "pwr"),
     esc: id => (id === "SIG" ? "in" : id === "A" || id === "B" || id === "C" || id === "+5V" ? "out" : "pwr"),
     // a Darlington array: inputs pulled down inside (open is off), the outputs (open collector: they may be joined or left open), COM a clamp return
     // a gate driver: its supplies power, the inputs pulled inside where the chip has pulls, the gate outputs; VB/VS the bootstrap

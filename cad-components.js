@@ -1341,6 +1341,19 @@
       if (m.fb) { line(ctx, [0, 40, 0, 22, 40, 22, 40, 40]); line(ctx, [20, 40, 20, 26]); line(ctx, [17, 29, 20, 26, 23, 29]); line(ctx, [20, 22, 20, 8]); ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; [["1", 0], ["W", 20], ["2", 40]].forEach(([t, x]) => ctx.fillText(t, x + 3, 35)); }
       ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = COL.value; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
     },
+    // a microphone module: its header on the left, the capsule (a circle with its flat face) and sound waves
+    micmod(ctx, c) {
+      const m = micModel(c);
+      lrBox(ctx, m.pins, [], c && c.params ? c.params.model : "MAX9814");
+      ctx.lineWidth = 1.5; ctx.fillStyle = COL.fill;
+      ctx.beginPath(); ctx.arc(14, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); line(ctx, [7, -8, 7, 8]);
+      ctx.lineWidth = 1; [5, 9].forEach(r => { ctx.beginPath(); ctx.arc(14, 0, 7 + r, -0.6, 0.6); ctx.stroke(); });
+    },
+    // an audio amplifier module: its pins and a speaker cone
+    ampmod(ctx, c) {
+      lrBox(ctx, ["5V", "GND", "L", "G", "R"], ["L+", "L-", "R+", "R-"], c && c.params ? c.params.model : "PAM8403");
+      ctx.lineWidth = 1; ctx.fillStyle = COL.fill; ctx.fillRect(-4, 34, 5, 8); ctx.strokeRect(-4, 34, 5, 8); line(ctx, [1, 34, 8, 28, 8, 48, 1, 42]);
+    },
     // a brushless ESC: its box with the pins, a throttle mark (a pulse) and the three phases' wires
     esc(ctx, c) {
       const L = escLeft(c), R = ["A", "B", "C"];
@@ -2915,6 +2928,24 @@
     const e = escModel(c), m = BLDCS[c.params.motor] || BLDCS["A2212-1000KV"];
     return { rm: m.rll / 2, kt: m.kt * 2 * Math.PI / m.pp, tadv: m.lll / m.rll, advMd: true, swi: e.a, hwi: e.burst, iol: Math.min(Math.max(0.3 * m.i, 0.2), 0.3 * e.a), vreg: 5, pwm: false, olOnly: false, ipd: false, align: 0.16, a1: 38, a2: 29 };
   };
+  // microphone modules: an electret capsule (CMA-4544PF class, −44 dBV/Pa) on a preamp board. MAX9814 (ADI 19-0764
+  // Rev 4): 12 dB preamp, 0–20 dB AGC VGA, 8/18/28 dB output stage by GAIN (VDD/GND/open), output biased at 1.23 V
+  // behind 50 Ω, AGC threshold from TH (the module's divider: 1 V peak out), attack 1.1 ms (470 nF), release 1:500/2000/4000
+  // by A/R (GND/VDD/open), 3.1 mA. MAX4466 (19-1950 Rev 2): gain 25–125 by its trimmer, output at VCC/2, rail to rail,
+  // 600 kHz gain-bandwidth, 24 µA. pins: the module's header, in order
+  const MICMODS = {
+    MAX9814: { pins: ["AR", "OUT", "GAIN", "VDD", "GND"], vdd: "VDD", vmin: 2.7, vmax: 5.5, iq: 3.1e-3, use: "MAX9814 microphone module with AGC (Adafruit 1713 class), 40/50/60 dB" },
+    MAX4466: { pins: ["OUT", "GND", "VCC"], vdd: "VCC", vmin: 2.4, vmax: 5.5, iq: 24e-6, gbw: 600e3, use: "MAX4466 microphone module, gain 25–125 by its trimmer (Adafruit 1063 class)" }
+  };
+  const micModel = c => MICMODS[c && c.params ? c.params.model : c] || MICMODS.MAX9814;
+  // the capsule's output, volts peak, at a sound level in dB SPL (94 dB = 1 Pa rms → 6.3 mV rms)
+  const micVolts = spl => Math.SQRT2 * 6.31e-3 * Math.pow(10, ((+spl || 0) - 94) / 20);
+  // audio amplifier modules: PAM8403 (Diodes DS36439 Rev 2): two filterless class-D BTL channels, 24 dB, RI 18 kΩ behind the
+  // module's 0.47 µF, 260 kHz, RDS(on) 140 + 180 mΩ, UVLO 2.0/2.2 V, 16 mA, 2.5–5.5 V; 3 W into 4 Ω at 5 V (10 % THD)
+  const AMPMODS = {
+    PAM8403: { gain: 24, ri: 18e3, cin: 0.47e-6, rds: 0.16, ilim: 2.5, uvlo: 2.1, iq: 16e-3, fsw: 260e3, vmin: 2.5, vmax: 5.5, use: "PAM8403 stereo class-D module, 2 × 3 W into 4 Ω at 5 V" }
+  };
+  const ampModel = c => AMPMODS[c && c.params ? c.params.model : c] || AMPMODS.PAM8403;
   const PUMPS = {
     "PUMP-5V": { v: 5, r: 8, i0: 0.05, n: 9000, ratio: 1, tm: 0.05, kind: "cent", iload: 0.12, flow: 2, lift: 1.1, use: "mini submersible pump 3–5 V, 120 L/h, 0.2 A" },
     "R385-12V": { v: 12, r: 2.4, i0: 0.2, n: 7000, ratio: 1, tm: 0.05, kind: "disp", iload: 0.4, flow: 1.8, lift: 3, use: "R385 diaphragm pump 12 V, 1.8 L/min, self-priming" },
@@ -8268,6 +8299,89 @@
           nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
       }
     },
+    // a microphone module (MICMODS): the sound is a tone (or a burst of it) at a level in dB SPL; the capsule's voltage
+    // through the module's amplifier, biased, to OUT (B sources). MAX9814's AGC: a peak detector on an internal node
+    // (attack, release) setting the VGA's gain feed-forward; GAIN and A/R read from what they are wired to
+    micmod: {
+      name: "Microphone module", prefix: "A", group: "Sensors & actuators",
+      bbox: c => { const n = micModel(c).pins.length; return [-50, -10 * n - 8, 50, 10 * n + 8]; },
+      defaults: { model: "MAX9814", spl: 70, freq: 1000, sound: "tone", gain: 60 },
+      pins: c => lrPins(micModel(c).pins, [], { AR: "A/R: attack/release ratio (GND 1:500, VDD 1:2000, open 1:4000)", OUT: "audio out (biased)", GAIN: "gain (VDD 40 dB, GND 50 dB, open 60 dB)", VDD: "supply 2.7–5.5 V", VCC: "supply 2.4–5.5 V", GND: "ground" }),
+      pinNumbers: c => Object.fromEntries(micModel(c).pins.map((id, k) => [id, String(k + 1)])),
+      value: c => `${MICMODS[c.params.model] ? c.params.model : "MAX9814"} ${c.params.sound === "off" ? "quiet" : `${Math.round(+c.params.spl || 0)} dB SPL`}`,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(MICMODS).map(([k, m]) => [k, m.use]) },
+        { key: "sound", label: "Sound", kind: "select", options: [["tone", "A steady tone"], ["burst", "Bursts (0.3 s loud, 20 dB quieter between)"], ["off", "Quiet"]] },
+        { key: "spl", label: "Sound level", unit: "dB SPL", kind: "number", min: 20, max: 130, dflt: 70, when: c => c.params.sound !== "off" },
+        { key: "freq", label: "Tone", unit: "Hz", kind: "number", min: 20, max: 20000, dflt: 1000, when: c => c.params.sound !== "off" },
+        { key: "gain", label: "Gain (its trimmer)", kind: "number", min: 25, max: 125, dflt: 60, when: c => c.params.model === "MAX4466" }],
+      info: c => {
+        const m = micModel(c), p = c.params, mv = micVolts(p.spl);
+        const head = `${m.use}. An electret capsule (−44 dBV/Pa: 6.3 mV rms at 94 dB SPL, 1 Pa) and its amplifier. The sound here: ${p.sound === "off" ? "none" : `${p.sound === "burst" ? "bursts of " : ""}a ${p.freq} Hz tone at ${p.spl} dB SPL (${fmtEng(mv / Math.SQRT2, "V", 2)} rms from the capsule)`}: 60 dB is a talk at a metre, 80 dB a shout, 100 dB a loud concert. `;
+        if (p.model === "MAX4466") return head + `Gain ${Math.round(+p.gain || 60)} (its trimmer, 25 to 125), the output at VCC/2 swings rail to rail; its gain-bandwidth is 600 kHz, so the top falls off above ${fmtEng(600e3 / (+p.gain || 60), "Hz", 2)}. Read it with analogRead() around 512 (at 5 V) and take the peak-to-peak over a window for the loudness.`;
+        return head + "Gain: 12 dB preamp, a 0–20 dB VGA and an 8/18/28 dB output stage set by GAIN (VDD 40 dB, GND 50 dB, open 60 dB). Its AGC turns the VGA down when the output would pass 1 V peak (2 V p-p, the module's TH divider): attack 1.1 ms, release by A/R (GND 1:500 = 0.55 s, VDD 1:2000 = 2.2 s, open 1:4000 = 4.4 s); the 30 ms hold is not simulated. OUT is biased at 1.23 V behind 50 Ω.";
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = micModel(c), p = c.params, g = net("GND"), vd = net(m.vdd), o = net("OUT"), id = c.id, N = BX.n, V = BX.v;
+        if (g === undefined || vd === undefined) return;
+        out.push({ id: id + "#iq", kind: "R", nodes: [vd, g], r: 5 / m.iq, internal: true });
+        if (o === undefined) return;
+        // the sound: a sine (1 V) times its envelope (1, or the bursts)
+        const sn = alloc(), en = alloc(), mic = micVolts(p.spl), f = Math.max(1, +p.freq || 1000);
+        out.push({ id: id + "#s", kind: "VSRC", nodes: [sn, g], wave: "sine", freq: f, amp: p.sound === "off" ? 0 : 1, offset: 0, phase: 0, internal: true });
+        const ev = { id: id + "#e", kind: "VSRC", nodes: [en, g], wave: "dc", freq: 0, amp: 0, offset: 1, internal: true };
+        if (p.sound === "burst") { ev.tw = { type: "pulse", v1: 0.1, v2: 1, td: 0.1, tr: 1e-3, tf: 1e-3, pw: 0.3, per: 1 }; ev.amp = 0.45; ev.offset = 0; ev.wave = "pulse"; ev.dcValue = 0.1; }
+        out.push(ev);
+        const o1 = alloc();
+        if (p.model === "MAX4466") {
+          const G = Math.min(125, Math.max(25, +p.gain || 60)), fc = m.gbw / G, rp = 1e3, pn = alloc();
+          // nodes: [pn, g, vd, g, sn, g, en, g]
+          out.push({ id: id + "#a", kind: "B", nodes: [pn, g, vd, g, sn, g, en, g], out: "v", ast: BX.f("limit", BX.add(BX.mul(N(0.5), V(2, 3)), BX.mul(N(G * mic), V(4, 5), V(6, 7))), N(0.01), BX.sub(V(2, 3), N(0.01))) });
+          out.push({ id: id + "#rp", kind: "R", nodes: [pn, o1], r: rp, internal: true }, { id: id + "#cp", kind: "C", nodes: [o1, g], c: 1 / (2 * Math.PI * rp * fc), internal: true });
+          const o2 = alloc();
+          out.push({ id: id + "#b", kind: "B", nodes: [o2, g, o1, g], out: "v", ast: V(2, 3) }, { id: id + "#ro", kind: "R", nodes: [o2, o], r: 2, internal: true });
+          return;
+        }
+        // MAX9814: GAIN and A/R by what they are tied to
+        const tri = k => { const n = net(k); return n === undefined || (ctx && ctx.wired && !ctx.wired(k)) ? "open" : n === vd ? "vdd" : n === g ? "gnd" : "open"; };
+        const outDb = { vdd: 8, gnd: 18, open: 28 }[tri("GAIN")], ratio = { gnd: 500, vdd: 2000, open: 4000 }[tri("AR")];
+        const gmax = Math.pow(10, (12 + 20 + outDb) / 20), vth = 1, ce = 1e-6, tAtt = 0.5e-3, tRel = 1.1e-3 * ratio / 2.3, env = alloc();
+        // the envelope: charged toward the uncompressed output's peak (attack), let down through its resistor (release)
+        out.push({ id: id + "#env", kind: "B", nodes: [g, env, sn, g, en, g, env, g], out: "i", ast: BX.mul(N(ce / tAtt), BX.f("max", BX.sub(BX.mul(N(gmax * mic), BX.f("abs", BX.mul(V(2, 3), V(4, 5)))), V(6, 7)), N(0))) });
+        out.push({ id: id + "#ce", kind: "C", nodes: [env, g], c: ce, internal: true }, { id: id + "#re", kind: "R", nodes: [env, g], r: tRel / ce, internal: true });
+        const gain = BX.mul(N(gmax), BX.f("limit", BX.div(N(vth), BX.f("max", V(6, 7), N(1e-6))), N(0.1), N(1)));
+        out.push({ id: id + "#a", kind: "B", nodes: [o1, g, vd, g, sn, g, env, g, en, g], out: "v", ast: BX.f("limit", BX.add(N(1.23), BX.mul(gain, N(mic), V(4, 5), V(8, 9))), N(0.03), BX.f("min", BX.sub(V(2, 3), N(0.2)), N(2.5))) });
+        out.push({ id: id + "#ro", kind: "R", nodes: [o1, o], r: 50, internal: true });
+      }
+    },
+    // an audio amplifier module (AMPMODS): each input through the module's capacitor into RI, each channel two CLASSD
+    // halves (as the "classd" part), the outputs filterless (a speaker straight across L+ L−)
+    ampmod: {
+      name: "Audio amplifier module", prefix: "A", group: "Sensors & actuators", bbox: [-50, -58, 50, 58],
+      defaults: { model: "PAM8403" },
+      pins: () => lrPins(["5V", "GND", "L", "G", "R"], ["L+", "L-", "R+", "R-"], { "5V": "supply 2.5–5.5 V", GND: "ground", L: "left input", G: "audio ground (joined to GND)", R: "right input", "L+": "left speaker +", "L-": "left speaker −", "R+": "right speaker +", "R-": "right speaker −" }),
+      pinNumbers: () => ({ "5V": "1", GND: "2", L: "3", G: "4", R: "5", "L+": "6", "L-": "7", "R+": "8", "R-": "9" }),
+      value: c => (AMPMODS[c.params.model] ? c.params.model : "PAM8403"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(AMPMODS).map(([k, m]) => [k, m.use]) }],
+      info: c => {
+        const m = ampModel(c);
+        return `${m.use}. Two class-D channels, each bridged (BTL): a speaker goes straight across L+ and L− (R+ and R−), never an output to ground. Gain ${m.gain} dB, each input through the module's ${fmtEng(m.cin, "F")} into ${fmtEng(m.ri, "Ω")} (a ${Math.round(1 / (2 * Math.PI * m.ri * m.cin))} Hz high-pass); about 0.25 V rms in gives full power, so a line or DAC output may need a divider or the module's volume pot. `
+          + `Supply ${m.vmin}–${m.vmax} V (5 V: 3 W into 4 Ω, 1.8 W into 8 Ω at 10 % THD), off under 2 V, ${Math.round(m.iq * 1e3)} mA idle. Modelled: the average of the switching everywhere and the real ${m.fsw / 1e3} kHz switching in the Transient tab, the clipping, the short-circuit limit. Not modelled: mute and shutdown (pulled up on the module), the thermal shutdown.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = ampModel(c), g = net("GND"), vd = net("5V"), id = c.id;
+        if (g === undefined || vd === undefined) return;
+        if (net("G") !== undefined) out.push({ id: id + "#jg", kind: "R", nodes: [net("G"), g], r: 1e-3, internal: true });
+        const G = Math.pow(10, m.gain / 20), model = s => ({ s, g: G, rds: m.rds, ilim: m.ilim, uvlo: m.uvlo, uvdd: 0, iq: m.iq / 4, idd: 0, fsw: m.fsw, dmin: 0.03, dmax: 0.97 });
+        [["L", "L+", "L-"], ["R", "R+", "R-"]].forEach(([inp, op, on]) => {
+          const n = alloc(), a = net(inp);
+          if (a !== undefined) out.push({ id: id + "#c" + inp, kind: "C", nodes: [a, n], c: m.cin, internal: true });
+          out.push({ id: id + "#r" + inp, kind: "R", nodes: [n, g], r: m.ri, internal: true });
+          if (net(op) !== undefined) out.push({ id: id + "#" + inp + "p", part: inp + "p", kind: "CLASSD", nodes: [n, g, net(op), vd, g], model: model(1) });
+          if (net(on) !== undefined) out.push({ id: id + "#" + inp + "n", part: inp + "n", kind: "CLASSD", nodes: [n, g, net(on), vd, g], model: model(-1) });
+        });
+        out.push({ id: id + "#lk", kind: "R", nodes: [vd, g], r: 1e7, internal: true });
+      }
+    },
     // a hobby brushless ESC (ESCS): the servo pulse on SIG is the throttle, BAT+/BAT− the battery, A/B/C to the motor,
     // +5V its BEC. Simulated with the DRV10983's sensorless sine drive (sim-chips.js, opt.esc) and its own limits
     esc: {
@@ -9759,7 +9873,7 @@
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"], ["stepdrv", { model: "TMC2208" }, "Stepper driver TMC2208"], ["stepdrv", { model: "TMC2209" }, "Stepper driver TMC2209"],
-      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["esc", null, "Brushless ESC 30 A"], ["esc", { model: "ESC-12A" }, "Brushless ESC 12 A"], ["esc", { model: "ESC-40A-OPTO" }, "Brushless opto ESC 40 A"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["linact", null, "Linear actuator 12 V, 50 mm"], ["linact", { model: "L16-50-63-12-P" }, "Linear actuator with feedback (Actuonix L16-P)"], ["pump", null, "Mini submersible pump 5 V"], ["pump", { model: "R385-12V" }, "Diaphragm pump 12 V (R385)"], ["pump", { model: "PERI-12V" }, "Peristaltic pump 12 V"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
+      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["micmod", null, "Microphone module MAX9814 (AGC)"], ["micmod", { model: "MAX4466" }, "Microphone module MAX4466"], ["ampmod", null, "Audio amplifier module PAM8403"], ["esc", null, "Brushless ESC 30 A"], ["esc", { model: "ESC-12A" }, "Brushless ESC 12 A"], ["esc", { model: "ESC-40A-OPTO" }, "Brushless opto ESC 40 A"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["linact", null, "Linear actuator 12 V, 50 mm"], ["linact", { model: "L16-50-63-12-P" }, "Linear actuator with feedback (Actuonix L16-P)"], ["pump", null, "Mini submersible pump 5 V"], ["pump", { model: "R385-12V" }, "Diaphragm pump 12 V (R385)"], ["pump", { model: "PERI-12V" }, "Peristaltic pump 12 V"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["sonar", null, "Ultrasonic distance sensor HC-SR04"], ["sonar", { model: "RCWL-1601" }, "Ultrasonic sensor RCWL-1601 (3.3 V)"], ["sonar", { model: "JSN-SR04T" }, "Waterproof ultrasonic sensor JSN-SR04T"], ["sonar", { model: "US-100" }, "Ultrasonic sensor US-100"],
       ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
@@ -10063,6 +10177,27 @@
         let h = R.kv("Knob", `${(pos * 100).toFixed(1)} % of its travel`) + R.kv("Pin 1 to wiper", `${fmtEng(r * law, "Ω", 3)} of ${fmtEng(r, "Ω", 3)}`)
           + R.kv("Motor", run ? `${f.slip ? "turning against the end stop: the clutch slips" : f.rpm > 0 ? "turning clockwise (up)" : "turning anticlockwise (down)"} · ${fmtEng(f.v, "V", 2)} · ${fmtEng(Math.abs(f.i), "A", 2)}` : "at rest", run && f.slip ? "warn" : "");
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    micmod: {
+      readout: (c, R) => {
+        const m = micModel(c), v = R.vAcross(m.vdd, "GND"), o = R.vAcross("OUT", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.05 ? "bad" : v < m.vmin ? "warn" : "");
+        if (o !== null) h += R.kv("OUT", fmtEng(o, "V", 3));
+        h += R.kv("Sound", c.params.sound === "off" ? "quiet" : `${c.params.freq} Hz at ${c.params.spl} dB SPL${c.params.sound === "burst" ? " (bursts)" : ""}`);
+        if (v !== null && v > m.vmax + 0.05) h += R.note(`Over its ${m.vmax} V.`, "bad");
+        return h;
+      }
+    },
+    ampmod: {
+      readout: (c, R) => {
+        const m = ampModel(c), v = R.vAcross("5V", "GND"), l = R.vAcross("L+", "L-"), r = R.vAcross("R+", "R-");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.05 ? "bad" : v < m.vmin ? "warn" : "");
+        if (l !== null) h += R.kv("Left out", fmtEng(l, "V", 3));
+        if (r !== null) h += R.kv("Right out", fmtEng(r, "V", 3));
+        if (v !== null && v > m.vmax + 0.05) h += R.note(`Over its ${m.vmax} V: the chip fails (6 V absolute).`, "bad");
+        else if (v !== null && v < 2.2) h += R.note("Under 2.2 V: its outputs are off (UVLO).", "warn");
         return h;
       }
     },
@@ -11001,5 +11136,5 @@
     }
     return out;
   }
-  root.CadLib = { ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
