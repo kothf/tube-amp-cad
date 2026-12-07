@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.365.0] - 2026-12-07
+
+Angle and touch controllers, batch 3b of the third parts list (robotics).
+
+### Added
+- **AS5048B** 14-bit magnetic angle sensor (ams adapter board, I²C): ANGLE less the zero position, DIAG (OCF, COMP high/low), AGC, MAGNITUDE, A1/A2 address pins, OTP address bits, 1 kHz PWM output; magnet set in the inspector, turned by the wheel in Run live; a check for 3.3 V supply without VDD3V tied to VDD5V.
+- **MPR121** 12-key capacitive touch controller (Adafruit breakout, I²C): electrodes charged by CDC/CDT, filtered data and baselines (CL loading, tracking while not touched), touch/release thresholds, stop-mode write rule, soft reset, IRQ, ADDR 0x5A–0x5D; the finger's electrode and landing time set in the inspector, moved by the wheel in Run live.
+- **Sketch libraries**: AMS_AS5048B (ams_as5048b.h) and Adafruit_MPR121. AI ▾ Write code… starts from them.
+
 ## [3.364.0] - 2026-12-07
 
 Force, magnetic and touch sensors, third batch of the third parts list (robotics).

@@ -145,6 +145,13 @@
       consts: { "VL53L1X::Short": 0, "VL53L1X::Medium": 1, "VL53L1X::Long": 2, "VL53L1X::Unknown": 3, "VL53L1X::RangeValid": 0, "VL53L1X::SigmaFail": 1, "VL53L1X::SignalFail": 2, "VL53L1X::RangeValidMinRangeClipped": 3, "VL53L1X::OutOfBoundsFail": 4, "VL53L1X::HardwareFail": 5, "VL53L1X::None": 255 } },
     "Adafruit_VL53L1X.h": { lib: "Adafruit_VL53L1X", uses: ["Wire.h"], classes: { Adafruit_VL53L1X: { begin: "bool/0/3", sensorID: "uint16_t/0", startRanging: "bool/0", stopRanging: "bool/0", setTimingBudget: "bool/1", getTimingBudget: "uint16_t/0", dataReady: "bool/0", distance: "int16_t/0", clearInterrupt: "bool/0", setIntPolarity: "bool/1", getIntPolarity: "bool/0", setDistanceMode: "bool/1" } },
       fields: { Adafruit_VL53L1X: { vl_status: "int" } }, consts: { VL53L1X_I2C_ADDR: 0x29 } },
+    "ams_as5048b.h": { lib: "AMS_AS5048B", uses: ["Wire.h"], classes: { AMS_AS5048B: { begin: "void/0", toggleDebug: "void/0", setClockWise: "void/0/1", progRegister: "void/1", doProg: "void/0", doProgZero: "void/0", addressRegW: "void/1", addressRegR: "uint8_t/0",
+      setZeroReg: "void/0", zeroRegW: "void/1", zeroRegR: "uint16_t/0", angleRegR: "uint16_t/0", diagR: "uint8_t/0", magnitudeR: "uint16_t/0", angleR: "double/0/2", getAutoGain: "uint8_t/0", getDiagReg: "uint8_t/0", updateMovingAvgExp: "void/0", getMovingAvgExp: "double/0/1", resetMovingAvgExp: "void/0" } },
+      consts: { AS5048_ADDRESS: 0x40, AS5048B_PROG_REG: 0x03, AS5048B_ADDR_REG: 0x15, AS5048B_ZEROMSB_REG: 0x16, AS5048B_ZEROLSB_REG: 0x17, AS5048B_GAIN_REG: 0xfa, AS5048B_DIAG_REG: 0xfb, AS5048B_MAGNMSB_REG: 0xfc, AS5048B_MAGNLSB_REG: 0xfd, AS5048B_ANGLMSB_REG: 0xfe, AS5048B_ANGLLSB_REG: 0xff,
+        AS5048B_RESOLUTION: 16384.0, U_RAW: 1, U_TRN: 2, U_DEG: 3, U_RAD: 4, U_GRAD: 5, U_MOA: 6, U_SOA: 7, U_MILNATO: 8, U_MILSE: 9, U_MILRU: 10 } },
+    "Adafruit_MPR121.h": { lib: "Adafruit MPR121", uses: ["Wire.h"], classes: { Adafruit_MPR121: { begin: "bool/0/5", filteredData: "uint16_t/1", baselineData: "uint16_t/1", setAutoconfig: "void/1", readRegister8: "uint8_t/1", readRegister16: "uint16_t/1", writeRegister: "void/2", touched: "uint16_t/0", setThreshholds: "void/2", setThresholds: "void/2" } },
+      consts: { MPR121_I2CADDR_DEFAULT: 0x5a, MPR121_TOUCH_THRESHOLD_DEFAULT: 12, MPR121_RELEASE_THRESHOLD_DEFAULT: 6, MPR121_TOUCHSTATUS_L: 0x00, MPR121_TOUCHSTATUS_H: 0x01, MPR121_FILTDATA_0L: 0x04, MPR121_FILTDATA_0H: 0x05, MPR121_BASELINE_0: 0x1e, MPR121_MHDR: 0x2b, MPR121_NHDR: 0x2c, MPR121_NCLR: 0x2d, MPR121_FDLR: 0x2e, MPR121_MHDF: 0x2f, MPR121_NHDF: 0x30, MPR121_NCLF: 0x31, MPR121_FDLF: 0x32, MPR121_NHDT: 0x33, MPR121_NCLT: 0x34, MPR121_FDLT: 0x35,
+        MPR121_TOUCHTH_0: 0x41, MPR121_RELEASETH_0: 0x42, MPR121_DEBOUNCE: 0x5b, MPR121_CONFIG1: 0x5c, MPR121_CONFIG2: 0x5d, MPR121_CHARGECURR_0: 0x5f, MPR121_CHARGETIME_1: 0x6c, MPR121_ECR: 0x5e, MPR121_AUTOCONFIG0: 0x7b, MPR121_AUTOCONFIG1: 0x7c, MPR121_UPLIMIT: 0x7d, MPR121_LOWLIMIT: 0x7e, MPR121_TARGETLIMIT: 0x7f, MPR121_GPIODIR: 0x76, MPR121_GPIOEN: 0x77, MPR121_GPIOSET: 0x78, MPR121_GPIOCLR: 0x79, MPR121_GPIOTOGGLE: 0x7a, MPR121_SOFTRESET: 0x80 } },
     "QTRSensors.h": { lib: "QTRSensors", classes: { QTRSensors: { setTypeRC: "void/0", setTypeAnalog: "void/0", getType: "int/0", setSensorPins: "void/2", setTimeout: "void/1", getTimeout: "uint16_t/0", setSamplesPerSensor: "void/1", getSamplesPerSensor: "uint8_t/0",
       setEmitterPin: "void/1", setEmitterPins: "void/2", releaseEmitterPins: "void/0", getEmitterPinCount: "uint8_t/0", getEmitterPin: "uint8_t/0", emittersOn: "void/0", emittersOff: "void/0", calibrate: "void/0/1", resetCalibration: "void/0",
       read: "void/1/2", readCalibrated: "void/1/2", readLineBlack: "uint16_t/1/2", readLineWhite: "uint16_t/1/2", getSensorCount: "uint8_t/0" } },
@@ -1734,6 +1741,74 @@
       o.ping_timer = o.check_timer = o.ping_result = function* () { throw ctx.err("NewPing's timer pings (ping_timer, check_timer) are not in the simulation: use sonar.ping_cm() in loop()"); };
       return o;
     }
+    // AMS_AS5048B 1.0.2 (sosandroid): 14-bit registers as (MSB << 6) + (LSB & 0x3F); the sensor counts one way,
+    // setClockWise(true) flips it (16383 less the reading); angleR(unit, newVal). Its debug prints on Serial are left out
+    function AMS_AS5048B(a) {
+      const o = {}, W = wire0; let ad = a && a.length ? a[0] & 127 : 0x40, cw = false, last = 0, avgS = 0, avgC = 0, avgA = 0, loops = 0;
+      const alpha = 2 / (5 + 1), RES = 16384;
+      const r8 = function* (r) { return yield* reg8(W, ad, r); };
+      const r16 = function* (r) { const b = yield* regN(W, ad, r, 2); return ((b[0] << 6) + (b[1] & 0x3f)) & 0xffff; };
+      const wr = function* (r, v) { yield* i2cWrite(W, ad, [r, v & 255]); };
+      const conv = (u, x) => { const f = x / RES; switch (u) { case 2: return f; case 3: return f * 360; case 4: return f * 2 * Math.PI; case 5: return f * 400; case 6: return f * 60 * 360; case 7: return f * 60 * 60 * 360; case 8: return f * 6400; case 9: return f * 6300; case 10: return f * 6000; default: return x; } };
+      o.begin = function* () { if (!W.began) yield* W.begin(); if ((yield* i2cWrite(W, ad, [])) !== 0) warn(`no AS5048B answers at 0x${ad.toString(16).toUpperCase()} (A1 and A2 low: 0x40)`); cw = false; last = 0; yield* r16(0x16); yield* r8(0x15); o.resetMovingAvgExp(); };
+      o.toggleDebug = function* () {};
+      o.setClockWise = function* (c) { cw = c === undefined ? true : !!c; last = 0; avgA = 0; loops = 0; };
+      o.progRegister = function* (v) { yield* wr(0x03, v); };
+      o.doProg = function* () { yield* wr(0x03, 0xfd); yield* $.delay(10); yield* wr(0x03, 0x08); yield* $.delay(10); yield* wr(0x03, 0x00); yield* $.delay(10); };
+      o.doProgZero = function* () { yield* wr(0x03, 0x01); yield* $.delay(10); yield* wr(0x03, 0x08); yield* $.delay(10); yield* r16(0xfe); yield* $.delay(10); yield* wr(0x03, 0x40); yield* $.delay(10); yield* r16(0xfe); yield* $.delay(10); };
+      o.addressRegW = function* (v) { yield* wr(0x15, v); ad = (((v << 2) | (ad & 3)) ^ 0x40) & 127; };
+      o.addressRegR = function* () { return yield* r8(0x15); };
+      o.zeroRegW = function* (v) { yield* wr(0x16, (v >> 6) & 255); yield* wr(0x17, v & 0x3f); };
+      o.setZeroReg = function* () { yield* o.zeroRegW(0); const z = yield* r16(0xfe); yield* o.zeroRegW(z); };
+      o.zeroRegR = function* () { return yield* r16(0x16); };
+      o.magnitudeR = function* () { return yield* r16(0xfc); };
+      o.angleRegR = function* () { return yield* r16(0xfe); };
+      o.getAutoGain = function* () { return yield* r8(0xfa); };
+      o.getDiagReg = function* () { return yield* r8(0xfb); };
+      o.diagR = o.getDiagReg;
+      o.angleR = function* (u, nv) { if (nv === undefined || nv) { const r = yield* r16(0xfe); last = cw ? 16383 - r : r; } return conv(u === undefined ? 1 : u, last); };
+      o.updateMovingAvgExp = function* () {
+        const an = yield* o.angleR(4, true);
+        if (loops < 1) { avgS += Math.sin(an); avgC += Math.cos(an); loops++; }
+        else { avgS += alpha * (Math.sin(an) - avgS); avgC += alpha * (Math.cos(an) - avgC); let x = Math.atan2(avgS, avgC); if (x < 0) x += 2 * Math.PI; avgA = x / (2 * Math.PI) * RES; }
+      };
+      o.getMovingAvgExp = function* (u) { return conv(u === undefined ? 1 : u, avgA); };
+      o.resetMovingAvgExp = function* () { avgA = 0; loops = 0; avgS = 0; avgC = 0; };
+      return o;
+    }
+    // Adafruit_MPR121 1.1: begin() resets the chip (0x80 = 0x63), checks CONFIG2 reads 0x24, sets thresholds and
+    // filters, 16 µA, 0.5 µs, 1 ms, and starts 12 electrodes (ECR 0x8C); writeRegister() stops it around a write
+    function Adafruit_MPR121() {
+      const o = {}; let W = wire0, ad = 0x5a;
+      const raw8 = function* (r) { return yield* reg8(W, ad, r); };
+      const raw16 = function* (r) { const b = yield* regN(W, ad, r, 2); return b[0] | (b[1] << 8); };
+      const put = function* (r, v) { yield* i2cWrite(W, ad, [r, v & 255]); };
+      o.writeRegister = function* (r, v) {
+        const stop = !(r === 0x5e || (r >= 0x73 && r <= 0x7a)), ecr = yield* raw8(0x5e);
+        if (stop) yield* put(0x5e, 0); yield* put(r, v); if (stop) yield* put(0x5e, ecr);
+      };
+      o.readRegister8 = function* (r) { return yield* raw8(r); };
+      o.readRegister16 = function* (r) { return yield* raw16(r); };
+      o.setThresholds = function* (t, rl) { for (let i = 0; i < 12; i++) { yield* o.writeRegister(0x41 + 2 * i, t); yield* o.writeRegister(0x42 + 2 * i, rl); } };
+      o.setThreshholds = o.setThresholds;
+      o.setAutoconfig = function* (on) { if (on) { yield* o.writeRegister(0x7b, 0x0b); yield* o.writeRegister(0x7d, 200); yield* o.writeRegister(0x7f, 180); yield* o.writeRegister(0x7e, 130); } else yield* o.writeRegister(0x7b, 0x0a); };
+      o.begin = function* (a, w, tt, rt, auto) {
+        ad = a === undefined ? 0x5a : a & 127; W = wireOf(w);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no MPR121 answers at 0x${ad.toString(16).toUpperCase()} (ADDR to ground 0x5A, 3.3 V 0x5B, SDA 0x5C, SCL 0x5D)`); return 0; }
+        yield* o.writeRegister(0x80, 0x63); yield* $.delay(1);
+        yield* o.writeRegister(0x5e, 0);
+        if ((yield* raw8(0x5d)) !== 0x24) return 0;
+        yield* o.setThresholds(tt === undefined ? 12 : tt, rt === undefined ? 6 : rt);
+        for (const [r, v] of [[0x2b, 1], [0x2c, 1], [0x2d, 0x0e], [0x2e, 0], [0x2f, 1], [0x30, 5], [0x31, 1], [0x32, 0], [0x33, 0], [0x34, 0], [0x35, 0], [0x5b, 0], [0x5c, 0x10], [0x5d, 0x20]]) yield* o.writeRegister(r, v);
+        yield* o.setAutoconfig(!!auto);
+        yield* o.writeRegister(0x5e, 0x80 + 12);
+        return 1;
+      };
+      o.filteredData = function* (t) { return t > 12 ? 0 : yield* raw16(0x04 + t * 2); };
+      o.baselineData = function* (t) { return t > 12 ? 0 : (yield* raw8(0x1e + t)) << 2; };
+      o.touched = function* () { return (yield* raw16(0x00)) & 0x0fff; };
+      return o;
+    }
     // HX711 0.7.5 (Bogdan Necula): read() waits for DOUT low, then shifts three bytes in (SCK high, 1 µs, the bit, SCK low,
     // 1 µs, MSB first) and gives GAIN more pulses (1: A 128, 3: A 64, 2: B 32) for the next reading; the 24 bits are
     // sign-extended. get_value() is the average less OFFSET, get_units() that over SCALE
@@ -2172,7 +2247,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
