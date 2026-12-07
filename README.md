@@ -1019,6 +1019,15 @@ the circuit that was on the sheet.
     the Earth's field, turned by the wheel in Run live; asleep or powered
     down at start as the real chips are; the Adafruit libraries and
     QMC5883LCompass built in (`tests/imu.test.mjs`);
+  - distance, line and motion sensors (`cad-components.js` SONARS,
+    IRDISTS, LINESENS, PRESENCE; `sim-digital.js` sonar and presence;
+    `sim-chips.js` "VL53L0X", "VL53L1X"): HC-SR04 family echo timing at
+    the speed of sound, Sharp IR curves, TCRT5000/FC-51/QTR-8 reflective
+    sensors over a chosen surface, PIR/microwave/radar motion modules with
+    their hold and blind times, ToF rangers at their registers; the object
+    moved by the wheel in Run live; NewPing, Ultrasonic, SharpIR,
+    QTRSensors and the Pololu/Adafruit VL53 libraries built in
+    (`tests/range.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
@@ -1118,7 +1127,7 @@ the circuit that was on the sheet.
   The **S-parameter block** (*Sources › RF*) plays a Touchstone file (.s1p …
   .s4p) in the RF analysis and AC runs, its noise from the file's noise
   parameters or, for passive data, from its loss; open at DC.
-- **RF passives (3.363.0).** *Passive › RF*: RF inductors and chokes (L, Q,
+- **RF passives (3.364.0).** *Passive › RF*: RF inductors and chokes (L, Q,
   self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
   toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable
   (RG-58/174/316/6 or ideal) as a lossy line whose loss and noise are exact in

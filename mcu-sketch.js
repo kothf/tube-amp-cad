@@ -559,7 +559,8 @@
         if (t.v === "*") { k++; return { kind: "Deref", a: unary(), tok: t }; }
         if (castAhead()) {
           k++; const spec = typeSpec(), d = declarator(spec, true); expect(")");
-          return { kind: "Cast", to: d, a: unary(), tok: t };
+          // (const uint8_t[]){3, 4, 5}: a compound literal, an array made on the spot
+          return { kind: "Cast", to: d, a: at("{") ? initList() : unary(), tok: t };
         }
       }
       if (t.t === "id" && t.v === "sizeof") {
@@ -868,6 +869,7 @@
         }
         case "Comma": { const a = ex(n.a), b = ex(n.b); return { c: `(${a.c},${b.c})`, t: b.t }; }
         case "Cast": {
+          if (n.a.kind === "List") { const to = declType(n.to); if (to.k !== "array" && to.k !== "struct") fail("a { } list can only make an array or a struct: (const uint8_t[]){1, 2, 3}", n.tok); const c = initOf(to, n.a, n.tok); return { c, t: to }; }
           const to = declType(n.to), a = ex(n.a);
           const c = conv(a, to, n.tok);
           return { c: isNum(to) && a.cv !== undefined ? num(wrapNum(a.cv, to)) : c, t: to, cv: isNum(to) && a.cv !== undefined ? wrapNum(a.cv, to) : undefined };

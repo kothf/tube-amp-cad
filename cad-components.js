@@ -1449,6 +1449,67 @@
       ctx.fillText("VCC", 16, -17.5); ctx.fillText("OUT", 16, 2.5); ctx.fillText("GND", 16, 22.5);
       ctx.textAlign = "left"; ctx.fillText("+", -6, -17.5); ctx.fillText("−", -6, 22.5);
     },
+    // an ultrasonic ranger: the board with its two transducers (T sends, R listens), the object's distance
+    // between them; the leads (ECHO's lead marked while it is high: c._lit)
+    sonar(ctx, c) {
+      [-30, -10, 10, 30].forEach(y => line(ctx, [-30, y, -18, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -37, 54, 74); ctx.strokeRect(-18, -37, 54, 74);
+      [-19, 19].forEach(y => { ctx.beginPath(); ctx.arc(20, y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(20, y, 8, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2; });
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillText("T", 20, -16.5); ctx.fillText("R", 20, 21.5);
+      const cm = c && c._cm !== undefined ? c._cm : c && c.params ? +c.params.dist || 0 : 50;
+      ctx.fillText(cm >= 100 ? `${(cm / 100).toFixed(2)}m` : `${Math.round(cm)}cm`, 20, 2.5);
+      ctx.textAlign = "left"; ctx.fillText("VCC", -16, -27.5); ctx.fillText("TRIG", -16, -7.5); ctx.fillText("ECHO", -16, 12.5); ctx.fillText("GND", -16, 32.5);
+      if (c && c._lit) { ctx.beginPath(); ctx.arc(4, 10, 2, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // Sharp's distance sensor: its case with the LED's and the detector's lenses, the distance under them
+    irdist(ctx, c) {
+      [-20, 0, 20].forEach(y => line(ctx, [-30, y, -18, y]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, -27, 48, 54); ctx.strokeRect(-18, -27, 48, 54);
+      [-12, 8].forEach(y => { ctx.beginPath(); ctx.arc(20, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      ctx.lineWidth = 1; line(ctx, [32, -12, 40, -12]); line(ctx, [40, 8, 33, 8]); arrowHead(ctx, 41, -12, 1, 0, 4, 2.5); arrowHead(ctx, 32, 8, -1, 0, 4, 2.5); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillText("VO", -16, -17.5); ctx.fillText("GND", -16, 2.5); ctx.fillText("VCC", -16, 22.5);
+      const cm = c && c._cm !== undefined ? c._cm : c && c.params ? +c.params.dist || 0 : 30;
+      ctx.textAlign = "center"; ctx.fillText(`${Math.round(cm)}cm`, 18, 24.5);
+    },
+    // a reflective sensor: a module's LED and phototransistor (a TCRT5000, an FC-51) looking right, or a QTR-8's
+    // eight sensors with the black line under them (darker where it covers a sensor)
+    linesens(ctx, c) {
+      const m = linesensModel(c), n = m.pins.length, top = -10 * n, p = (c && c.params) || {};
+      m.pins.forEach((id, k) => line(ctx, [-30, -10 * (n - 1) + 20 * k, -18, -10 * (n - 1) + 20 * k]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, top + 3, 48, 20 * n - 6); ctx.strokeRect(-18, top + 3, 48, 20 * n - 6);
+      ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "alphabetic";
+      if (m.n) {
+        const line0 = c && c._line !== undefined ? c._line : +p.line;
+        for (let k = 0; k < 8; k++) {
+          const y = -10 * (n - 1) + 20 * (k + 3), f = qtrCover(isFinite(line0) ? line0 : -2, k);
+          ctx.fillStyle = COL.fill; ctx.fillRect(16, y - 6, 12, 12); ctx.strokeRect(16, y - 6, 12, 12);
+          if (f > 0) { ctx.globalAlpha = Math.min(1, f); ctx.fillStyle = COL.value; ctx.fillRect(17, y - 5, 10, 10); ctx.globalAlpha = 1; }
+        }
+      } else {
+        const y0 = c && c.params && c.params.model === "FC-51" ? -8 : -10;
+        ctx.fillStyle = COL.fill; [y0, -y0].forEach(y => { ctx.beginPath(); ctx.arc(20, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+        ctx.lineWidth = 1; line(ctx, [32, y0, 39, y0]); arrowHead(ctx, 40, y0, 1, 0, 4, 2.5); line(ctx, [40, -y0, 33, -y0]); arrowHead(ctx, 32, -y0, -1, 0, 4, 2.5); ctx.lineWidth = 2;
+      }
+      ctx.fillStyle = COL.value; ctx.textAlign = "left";
+      m.pins.forEach((id, k) => ctx.fillText(id === "LEDON" ? "LED" : id, -16, -10 * (n - 1) + 20 * k + 2.5));
+    },
+    // a motion sensor: a PIR's dome, or a radar's waves; OUT's lead marked while it is high (c._lit)
+    presence(ctx, c) {
+      const q = presencePins(c), n = q.length, top = -10 * n, kind = presenceModel(c).kind;
+      q.forEach((id, k) => line(ctx, [-30, -10 * (n - 1) + 20 * k, -18, -10 * (n - 1) + 20 * k]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, top + 3, 50, 20 * n - 6); ctx.strokeRect(-18, top + 3, 50, 20 * n - 6);
+      if (kind === "pir") {
+        ctx.beginPath(); ctx.arc(32, 0, 12, Math.PI / 2, -Math.PI / 2, true); ctx.closePath(); ctx.fillStyle = c && c._lit ? COL.value : COL.fill; ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1; [-6, 0, 6].forEach(y => line(ctx, [32 + Math.sqrt(144 - y * y), y, 32 + Math.sqrt(144 - y * y) - 3, y])); ctx.lineWidth = 2;
+      } else {
+        ctx.lineWidth = 1; [5, 10, 15].forEach(r => { ctx.beginPath(); ctx.arc(16, 0, r, -Math.PI / 4, Math.PI / 4); ctx.stroke(); });
+        ctx.beginPath(); ctx.arc(16, 0, 2.5, 0, Math.PI * 2); ctx.fillStyle = c && c._lit ? COL.value : COL.fill; ctx.fill(); ctx.stroke(); ctx.lineWidth = 2;
+      }
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      q.forEach((id, k) => ctx.fillText(id, -16, -10 * (n - 1) + 20 * k + 2.5));
+    },
     // an infrared receiver module: the case with its lens toward the light (filled while a burst is seen),
     // the two arrows of the light coming in, the three leads
     irrecv(ctx, c) {
@@ -2788,6 +2849,82 @@
   };
   const solenoidModel = c => SOLENOIDS[c && c.params ? c.params.model : c] || SOLENOIDS["JF-0530B-12V"];
   const servoModel = c => SERVOS[c && c.params ? c.params.model : c] || SERVOS.SG90;
+  // Distance and presence sensors (third parts list, batch 2). Ultrasonic rangers: a 10 µs pulse on TRIG, then
+  // ECHO high for as long as the sound takes there and back (vmin–vmax supply, i: current, min–max: range in
+  // cm, none: ECHO's width when nothing answers, delay: TRIG's fall to ECHO's rise, comp: temperature
+  // compensated). Sellers' and makers' figures
+  const SONARS = {
+    "HC-SR04": { vmin: 4.5, vmax: 5.5, i: 15e-3, min: 2, max: 400, none: 38e-3, delay: 0.45e-3, beam: 15, use: "5 V, 2 to 400 cm, the classic module" },
+    "RCWL-1601": { vmin: 3, vmax: 5.5, i: 2.2e-3, min: 2, max: 450, none: 38e-3, delay: 0.45e-3, beam: 15, use: "3 to 5.5 V, the HC-SR04's 3.3 V twin (HC-SR04P)" },
+    "JSN-SR04T": { vmin: 3, vmax: 5.5, i: 8e-3, min: 25, max: 450, none: 38e-3, delay: 1.0e-3, beam: 75, use: "3 to 5.5 V, waterproof probe on a 2.5 m lead, 25 to 450 cm" },
+    "US-100": { vmin: 2.4, vmax: 5.5, i: 2e-3, min: 2, max: 450, none: 38e-3, delay: 0.3e-3, beam: 15, comp: true, use: "2.4 to 5.5 V, temperature compensated, 2 to 450 cm" }
+  };
+  const sonarModel = c => SONARS[c && c.params ? c.params.model : c] || SONARS["HC-SR04"];
+  // the speed of sound in air at T °C (m/s); a ranger's ECHO for an object d cm away (seconds high)
+  const soundSpeed = T => 331.3 + 0.606 * T;
+  function sonarEcho(m, cm, T) {
+    if (!(cm > 0) || cm > m.max * 1.05) return m.none;
+    return 2 * Math.max(cm, m.min) / 100 / soundSpeed(m.comp ? 20 : T);
+  }
+  // Sharp's analog distance sensors: the output (V) for an object at each distance (cm), white paper (90 %)
+  // as each datasheet's "Example of output distance characteristics" draws it; i: average supply current,
+  // per: how often the output is updated (s), range: the distances it is made for
+  const IRDISTS = {
+    GP2Y0A21YK0F: { range: [10, 80], i: 30e-3, per: 38.3e-3, curve: [[0, 0.03], [5, 3.08], [6, 3.14], [7, 2.98], [8, 2.74], [10, 2.3], [15, 1.64], [20, 1.3], [25, 1.08], [30, 0.92], [40, 0.74], [50, 0.6], [60, 0.5], [70, 0.43], [80, 0.38]], use: "10 to 80 cm" },
+    GP2Y0A02YK0F: { range: [20, 150], i: 33e-3, per: 38.3e-3, curve: [[0, 0.03], [10, 2.3], [15, 2.76], [20, 2.53], [30, 2.0], [40, 1.55], [50, 1.25], [60, 1.06], [70, 0.9], [80, 0.82], [90, 0.73], [100, 0.67], [110, 0.61], [120, 0.56], [130, 0.52], [140, 0.48], [150, 0.45]], use: "20 to 150 cm" },
+    GP2Y0A41SK0F: { range: [4, 30], i: 12e-3, per: 16.5e-3, curve: [[0, 0.03], [1, 1.38], [1.5, 1.85], [2, 2.22], [2.5, 2.74], [3, 3.04], [3.5, 3.0], [4, 2.72], [5, 2.34], [6, 2.02], [7, 1.76], [8, 1.56], [9, 1.4], [10, 1.27], [12, 1.06], [14, 0.93], [16, 0.82], [18, 0.74], [20, 0.66], [25, 0.53], [30, 0.43], [35, 0.37], [40, 0.31]], use: "4 to 30 cm" }
+  };
+  const irdistModel = c => IRDISTS[c && c.params ? c.params.model : c] || IRDISTS.GP2Y0A21YK0F;
+  // the output at d cm: the curve between its points; past its end it falls as 1/d (nothing at all: 0.25 V of
+  // the far wall's stray light is not counted, it reads its lowest)
+  function irdistVolts(m, cm) {
+    const q = m.curve, d = Math.max(0, +cm || 0);
+    if (d >= q[q.length - 1][0]) return q[q.length - 1][1] * q[q.length - 1][0] / d;
+    let k = 0; while (k < q.length - 2 && q[k + 1][0] <= d) k++;
+    const [x0, y0] = q[k], [x1, y1] = q[k + 1];
+    return y0 + (y1 - y0) * (d - x0) / (x1 - x0);
+  }
+  // Reflective sensors on a robot's underside: the TCRT5000 module (AO and an LM393's DO), the FC-51 obstacle
+  // module (DO only) and Pololu's QTR-8A / QTR-8RC arrays (eight QRE1113s, 9.525 mm apart). The TCRT5000's
+  // relative collector current against distance (mm) is Vishay's Fig. 9 (1 mA at 12 mm, IF 10 mA, white card)
+  const TCRT_REL = [[0, 0], [0.2, 0.45], [0.5, 0.62], [1, 0.8], [1.5, 0.93], [2, 0.99], [2.5, 1], [3, 0.97], [4, 0.88], [5, 0.78], [6, 0.67], [7, 0.58], [8, 0.5], [10, 0.37], [12, 0.28], [14, 0.22], [16, 0.19]];
+  const LINESENS = {
+    TCRT5000: { pins: ["VCC", "GND", "DO", "AO"], i: 22e-3, use: "line and edge sensor module: AO and a comparator's DO" },
+    "FC-51": { pins: ["OUT", "GND", "VCC"], i: 23e-3, use: "IR obstacle module, 2 to 30 cm by its trimmer" },
+    "QTR-8A": { pins: ["VCC", "GND", "LEDON", "1", "2", "3", "4", "5", "6", "7", "8"], n: 8, i: 100e-3, use: "Pololu line sensor array, 8 analog outputs" },
+    "QTR-8RC": { pins: ["VCC", "GND", "LEDON", "1", "2", "3", "4", "5", "6", "7", "8"], n: 8, rc: true, i: 100e-3, use: "Pololu line sensor array, 8 RC (timed) outputs" }
+  };
+  const linesensModel = c => LINESENS[c && c.params ? c.params.model : c] || LINESENS.TCRT5000;
+  const SURFACES = { white: 0.9, grey: 0.18, black: 0.02, none: 0 };
+  // a TCRT5000's collector current (A) over a surface (its reflectance) d mm away, LED at IF amperes
+  function tcrtIc(refl, mm, IF) {
+    const q = TCRT_REL, d = Math.max(0, +mm || 0); let rel;
+    if (d >= q[q.length - 1][0]) rel = q[q.length - 1][1] * Math.pow(q[q.length - 1][0] / d, 2);
+    else { let k = 0; while (k < q.length - 2 && q[k + 1][0] <= d) k++; const [x0, y0] = q[k], [x1, y1] = q[k + 1]; rel = y0 + (y1 - y0) * (d - x0) / (x1 - x0); }
+    return 1e-3 / 0.28 * rel * (refl / 0.9) * (IF / 10e-3);
+  }
+  // how much of each of a QTR-8's sensors (0 to 7, 9.525 mm apart) sees a black line 19 mm wide whose middle
+  // is at x (in sensor pitches, as readLineBlack() counts thousandths of them): 0 to 1
+  function qtrCover(x, k) {
+    if (!(x >= -1.5) || x > 8.5) return 0;
+    const half = 19 / 9.525 / 2, w = 0.33;   // a sensor's spot, a third of a pitch wide
+    const lo = Math.max(k - w, x - half), hi = Math.min(k + w, x + half);
+    return Math.max(0, hi - lo) / (2 * w);
+  }
+  // Motion and presence: passive infrared (HC-SR501, AM312), microwave Doppler (RCWL-0516) and 24 GHz radar
+  // (LD2410) modules. OUT goes high (vout) when something moves, and stays high for hold seconds after;
+  // retrig: each new movement starts the hold again (the HC-SR501's H jumper); block: after OUT falls it
+  // does not look for this long. vmin–vmax supply, i: current
+  const PRESENCE = {
+    "HC-SR501": { vmin: 4.5, vmax: 20, i: 65e-6, vout: 3.3, hold: 5, holdMin: 3, holdMax: 300, block: 2.5, retrig: true, range: 7, kind: "pir", use: "PIR, 4.5 to 20 V, hold 3 s to 5 min, up to 7 m" },
+    AM312: { vmin: 2.7, vmax: 12, i: 15e-6, vout: 3.3, hold: 2, holdMin: 2, holdMax: 2, block: 0, retrig: true, range: 5, kind: "pir", use: "mini PIR, 2.7 to 12 V, hold 2 s" },
+    "RCWL-0516": { vmin: 4, vmax: 28, i: 2.8e-3, vout: 3.3, hold: 2, holdMin: 2, holdMax: 2, block: 0, retrig: true, range: 7, kind: "radar", use: "microwave Doppler, 4 to 28 V, sees through plastic" },
+    LD2410: { vmin: 4.5, vmax: 5.5, i: 79e-3, vout: 3.3, hold: 5, holdMin: 0, holdMax: 65535, block: 0, retrig: true, range: 6, kind: "mmwave", still: true, use: "24 GHz radar, 5 V, also sees people sitting still" }
+  };
+  const presenceModel = c => PRESENCE[c && c.params ? c.params.model : c] || PRESENCE["HC-SR501"];
+  const presencePins = c => ({ "RCWL-0516": ["3V3", "GND", "OUT", "VIN", "CDS"], LD2410: ["TX", "RX", "OUT", "GND", "VCC"] })[c && c.params ? c.params.model : c] || ["VCC", "OUT", "GND"];
+  // its hold time (s): the trimmer's, within the module's range
+  const presenceHold = c => { const m = presenceModel(c), h = +c.params.hold; return m.holdMax > m.holdMin ? Math.min(m.holdMax, Math.max(m.holdMin, isFinite(h) ? h : m.hold)) : m.hold; };
   // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
   // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
   // the frequency they are driven with, loudest near f0
@@ -2838,11 +2975,18 @@
       names: { VCC: "supply, 3–5 V (the module's 3.3 V regulator)", DRDY: "data ready output (not simulated)" } },
     BNO055: { name: "BNO055 orientation sensor breakout, Adafruit (I²C)", gnd: "GND", vdd: "VIN", left: ["SCL", "SDA", "ADR", "RST", "PS0", "PS1"], right: ["INT", "3VO"], top: ["VIN"], bottom: ["GND"], w: 40, num: { VIN: 1, "3VO": 2, GND: 3, SDA: 4, SCL: 5, RST: 6, INT: 7, ADR: 8, PS0: 9, PS1: 10 }, fp: "SIP-10", pkg: "breakout, 10-pin header", bus: "I²C", module: true, open: ["INT", "3VO", "ADR", "RST", "PS0", "PS1"], pulls: { ADR: "gnd", RST: "vdd", PS0: "gnd", PS1: "gnd" },
       names: { VIN: "supply, 3–5 V (the breakout's 3.3 V regulator)", "3VO": "the breakout's 3.3 V out", ADR: "address: low (or open) 0x28, high 0x29", RST: "reset, low: the chip restarts (650 ms) when it goes high", PS0: "protocol select: low (or open) for I²C", PS1: "protocol select: low (or open) for I²C", INT: "interrupt output (not simulated)" } },
+    // time-of-flight distance sensors (3.361.0) on their usual modules (a regulator and pull-ups on board); the object's
+    // distance set in the inspector (TOFS)
+    VL53L0X: { name: "VL53L0X time-of-flight distance sensor module, GY-VL53L0XV2 (I²C)", gnd: "GND", vdd: "VIN", left: ["SCL", "SDA", "XSHUT"], right: ["GPIO1"], top: ["VIN"], bottom: ["GND"], w: 40, num: { VIN: 1, GND: 2, SCL: 3, SDA: 4, GPIO1: 5, XSHUT: 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true, open: ["GPIO1", "XSHUT"], pulls: { XSHUT: "vdd" },
+      names: { VIN: "supply, 2.6 to 5.5 V (its own 2.8 V regulator)", XSHUT: "shutdown: low holds it off (pulled up on the module); one pin a sensor gives each its own address", GPIO1: "interrupt output (not simulated)" } },
+    VL53L1X: { name: "VL53L1X time-of-flight distance sensor module, to 4 m (I²C)", gnd: "GND", vdd: "VIN", left: ["SCL", "SDA", "XSHUT"], right: ["GPIO1"], top: ["VIN"], bottom: ["GND"], w: 40, num: { VIN: 1, GND: 2, SCL: 3, SDA: 4, GPIO1: 5, XSHUT: 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true, open: ["GPIO1", "XSHUT"], pulls: { XSHUT: "vdd" },
+      names: { VIN: "supply, 2.6 to 5.5 V (its own 2.8 V regulator)", XSHUT: "shutdown: low holds it off (pulled up on the module); one pin a sensor gives each its own address", GPIO1: "interrupt output (not simulated)" } },
     MCP4131: { name: "MCP4131 digital potentiometer (SPI)", gnd: "VSS", vdd: "VDD", left: ["CS", "SCK", "SDI"], right: ["P0A", "P0W", "P0B"], top: ["VDD"], bottom: ["VSS"], w: 40, num: { CS: 1, SCK: 2, SDI: 3, VSS: 4, P0A: 5, P0W: 6, P0B: 7, VDD: 8 }, fp: "DIP-8", pkg: "DIP-8", bus: "SPI", open: ["P0A", "P0W", "P0B"],
       names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } }
   };
   const busChip = c => BUS_CHIPS[c && c.params ? c.params.model : c] || BUS_CHIPS.DS18B20;
   // the motion sensors, which read a pose set in the inspector and turned in Run live (3.360.0)
+  const TOFS = new Set(["VL53L0X", "VL53L1X"]);
   const IMUS = new Set(["MPU6050", "MPU9250", "ICM20948", "LSM6DSO", "ADXL345", "QMC5883L", "HMC5883L", "BNO055"]);
   // its pins on the drawing: left and right 20 apart, the supplies on top, the grounds below
   function busChipGeom(c) {
@@ -8278,6 +8422,140 @@
           { id: c.id + "#pu", kind: "R", nodes: [net("OUT"), net("VS")], r: 33e3, internal: true }, { id: c.id + "#q", kind: "R", nodes: [net("VS"), net("GND")], r: 12e3, internal: true });
       }
     },
+    // an ultrasonic ranger (HC-SR04 and its kin): a pulse on TRIG, then ECHO high for the sound's time there
+    // and back to the object set here (the logic simulator plays it; in Run live the mouse wheel moves the object)
+    sonar: {
+      name: "Ultrasonic distance sensor", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -40, 40, 40],
+      defaults: { model: "HC-SR04", dist: 50, temp: 20 },
+      pins: () => [{ id: "VCC", x: -30, y: -30, name: "supply" }, { id: "TRIG", x: -30, y: -10, name: "trigger input: a 10 µs high pulse starts a measurement" }, { id: "ECHO", x: -30, y: 10, name: "echo output: high for the sound's time there and back" }, { id: "GND", x: -30, y: 30, name: "ground" }],
+      value: c => `${c.params.model} · ${+c.params.dist || 0} cm`,
+      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: () => Object.entries(SONARS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "dist", label: "Object at", unit: "cm", kind: "number", min: 0, max: 1000, dflt: 50, zero: true },
+        { key: "temp", label: "Air temperature", unit: "°C", kind: "number", min: -20, max: 60, dflt: 20, zero: true }],
+      info: c => {
+        const m = sonarModel(c), cm = +c.params.dist || 0, T = isFinite(+c.params.temp) ? +c.params.temp : 20, w = sonarEcho(m, cm, T);
+        return `${c.params.model} ultrasonic distance module (${m.use}). A high pulse of 10 µs or more on TRIG makes it send eight 40 kHz cycles; ECHO then goes high and stays high until the echo comes back: about 58 µs a centimetre there and back (${fmtEng(soundSpeed(m.comp ? 20 : T), "m/s", 3)} at ${m.comp ? "20 °C, as its own thermometer corrects it" : `${T} °C`}). `
+          + `Here the object is ${cm} cm away: ECHO is high for ${fmtEng(w, "s", 3)}${cm > m.max * 1.05 || !(cm > 0) ? " (nothing in range: it gives up after that time)" : cm < m.min ? ` (closer than its ${m.min} cm: it reads about ${m.min} cm)` : ""}. Its beam is about ${m.beam}° wide. Supply ${m.vmin} to ${m.vmax} V, about ${fmtEng(m.i, "A")}; ECHO swings to its supply, so ${m.vmin < 4 ? "on a 3.3 V board power it from 3.3 V" : "on a 3.3 V board put a divider (1 k and 2 k) in ECHO, or use an RCWL-1601"}. `
+          + "In a sketch: digitalWrite(trig, HIGH); delayMicroseconds(10); digitalWrite(trig, LOW); long us = pulseIn(echo, HIGH, 30000); float cm = us / 58.0; or the NewPing library (NewPing sonar(trig, echo, 400); sonar.ping_cm()) or Ultrasonic (Ultrasonic u(trig, echo); u.read()). Wait 60 ms between measurements, or an old echo is taken for a new one. "
+          + "In Run live the mouse wheel over the module moves the object nearer or farther. Soft or slanted objects, the beam's spread and other modules' echoes are not simulated.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = sonarModel(c), g = net("GND"), v = net("VCC"), key = k => c.id + "#" + k, mid = alloc(), T = isFinite(+c.params.temp) ? +c.params.temp : 20;
+        out.push({ id: c.id + "#in", kind: "ADC", nodes: [net("TRIG"), g, v], out: key("t"), p: { lo: 0.25, hi: 0.4, hyst: true, rise: 0, fall: 0 }, internal: true },
+          { id: c.id + "#rt", kind: "R", nodes: [net("TRIG"), c.params.model === "HC-SR04" ? v : g], r: c.params.model === "HC-SR04" ? 10e3 : 100e3, internal: true }, { id: c.id + "#rs", kind: "R", nodes: [v, g], r: 5 / m.i, internal: true },
+          { id: c.id, kind: "DIG", type: "sonar", in: [key("t")], out: [key("e")], p: { min: m.min, max: m.max, none: m.none, delay: m.delay, c: soundSpeed(m.comp ? 20 : T), trig: 8e-6 }, live: { pos: +c.params.dist || 0 } },
+          { id: c.id + "#ke", kind: "DAC", nodes: [mid, g, v], in: key("e"), p: { trise: 1e-7, tfall: 1e-7 }, internal: true }, { id: c.id + "#re", kind: "R", nodes: [mid, net("ECHO")], r: 100, internal: true });
+      }
+    },
+    // Sharp's infrared distance sensors (GP2Y0A21 and kin): an analog voltage that falls as the object moves
+    // away, from each datasheet's curve. The object's distance is set here (Run live: the mouse wheel)
+    irdist: {
+      name: "IR distance sensor (Sharp)", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 40, 30],
+      defaults: { model: "GP2Y0A21YK0F", dist: 30 },
+      pins: () => [{ id: "VO", x: -30, y: -20, name: "output: an analog voltage, higher when nearer (connector pin 1)" }, { id: "GND", x: -30, y: 0, name: "ground (pin 2)" }, { id: "VCC", x: -30, y: 20, name: "supply, 4.5 to 5.5 V (pin 3)" }],
+      value: c => `${c.params.model} · ${+c.params.dist || 0} cm`,
+      fields: [{ key: "model", label: "Sensor", kind: "select", wide: true, options: () => Object.entries(IRDISTS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "dist", label: "Object at", unit: "cm", kind: "number", min: 0, max: 500, dflt: 30, zero: true }],
+      info: c => {
+        const m = irdistModel(c), cm = +c.params.dist || 0, v = irdistVolts(m, cm), peak = m.curve.reduce((a, q) => (q[1] > a[1] ? q : a));
+        return `Sharp ${c.params.model} infrared distance sensor, ${m.use}: an LED, a lens and a position-sensing detector measure the angle of the light coming back, so the colour of the object hardly matters. VO gives ${fmtEng(v, "V", 3)} for an object at ${cm} cm (the datasheet's curve for white paper). `
+          + `Nearer than about ${peak[0]} cm the output falls again: an object very close reads like a far one, so mount it at least ${m.range[0]} cm back from the robot's edge. Supply 4.5 to 5.5 V; it takes about ${fmtEng(m.i, "A")} on average in short pulses, so put 10 µF or more across VCC and GND at the sensor. `
+          + `The output is updated every ${fmtEng(m.per, "s", 3)}: read it once per period, or average several readings. In a sketch: int raw = analogRead(A0); float volts = raw * 5.0 / 1023; and a fit of the curve gives the distance, or the SharpIR library (SharpIR sensor(SharpIR::GP2Y0A21YK0F, A0); sensor.getDistance()). `
+          + "The leads (JST PH, 2 mm) are VO, GND, VCC. In Run live the mouse wheel moves the object. The 38 ms steps of its output, its noise and its pulsed current are not simulated: the output is a steady voltage that scales with VCC.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = irdistModel(c), g = net("GND"), v = net("VCC"), x = Math.min(0.98, Math.max(0.004, irdistVolts(m, +c.params.dist || 0) / 5)), RT = 1000;
+        out.push({ id: c.id + "#ru", kind: "R", nodes: [v, net("VO")], r: RT * (1 - x) / 1, internal: true }, { id: c.id + "#rd", kind: "R", nodes: [net("VO"), g], r: RT * x, internal: true },
+          { id: c.id + "#rs", kind: "R", nodes: [v, g], r: 5 / m.i, internal: true });
+      }
+    },
+    // reflective sensors under a robot: TCRT5000 and FC-51 modules (a comparator's output, the TCRT5000's AO
+    // too) and Pololu's QTR-8A / QTR-8RC arrays for line following; the surface and its distance set here
+    linesens: {
+      name: "Line / obstacle sensor (TCRT5000, QTR-8)", prefix: "DA", group: "Sensors & actuators",
+      bbox: c => { const n = linesensModel(c).pins.length; return [-30, -10 * n - 2, 40, 10 * n + 2]; },
+      defaults: { model: "TCRT5000", surface: "white", dist: 3, thresh: 50, range: 10, line: 3.5, height: 3 },
+      pins: c => { const m = linesensModel(c), n = m.pins.length; return m.pins.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: "supply", GND: "ground", DO: "digital output: low while it sees a reflection (LM393, 10 k pull-up)", OUT: "output: low while an obstacle is in range", AO: "analog output: lower as more light comes back", LEDON: "LEDs on (high or open); low switches them off" }[id] || `sensor ${id} output` })); },
+      value: c => { const m = linesensModel(c); return m.n ? `${c.params.model} · line at ${+c.params.line}` : `${c.params.model} · ${c.params.surface} at ${c.params.dist} ${c.params.model === "FC-51" ? "cm" : "mm"}`; },
+      fields: [{ key: "model", label: "Sensor", kind: "select", wide: true, options: () => Object.entries(LINESENS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "surface", label: "Surface in front", kind: "select", options: [["white", "White (90 %)"], ["grey", "Grey (18 %)"], ["black", "Black tape (2 %)"], ["none", "Nothing"]], when: c => !linesensModel(c).n },
+        { key: "dist", label: "Surface at", unit: "mm", kind: "number", min: 0, max: 100, dflt: 3, zero: true, when: c => c.params.model === "TCRT5000" },
+        { key: "dist", label: "Obstacle at", unit: "cm", kind: "number", min: 0, max: 200, dflt: 10, zero: true, when: c => c.params.model === "FC-51" },
+        { key: "thresh", label: "Trimmer (switches at)", unit: "% of VCC", kind: "number", min: 1, max: 99, dflt: 50, when: c => c.params.model === "TCRT5000" },
+        { key: "range", label: "Trimmer (range on white)", unit: "cm", kind: "number", min: 2, max: 30, dflt: 10, when: c => c.params.model === "FC-51" },
+        { key: "line", label: "Black line under sensor (1 = 0, 8 = 7; off the array: −2)", kind: "number", min: -2, max: 9, dflt: 3.5, zero: true, when: c => !!linesensModel(c).n },
+        { key: "height", label: "Height over the floor", unit: "mm", kind: "number", min: 0.5, max: 15, dflt: 3, when: c => !!linesensModel(c).n }],
+      info: c => {
+        const m = linesensModel(c), p = c.params;
+        if (c.params.model === "TCRT5000") return `TCRT5000 reflective sensor module (an infrared LED and a phototransistor side by side, Vishay, best at 2.5 mm, useful to about 15 mm) with an LM393 comparator. AO is the phototransistor across a 10 k load: low (to about 0.2 V) over a white surface close by, near VCC over black or nothing. DO goes low, and its LED lights, when AO falls below the trimmer's voltage (${p.thresh} % of VCC here). `
+          + `Supply 3.3 to 5 V, about ${fmtEng(m.i, "A")}. In a sketch: digitalRead(DO) for black or white (a line follower's single sensor, a wheel's mark counter), analogRead(AO) for how much comes back. The phototransistor's current follows Vishay's curve of current against distance; AO is worked out for a 5 V supply and scales with VCC. In Run live the mouse wheel moves the surface.`;
+        if (c.params.model === "FC-51") return `FC-51 infrared obstacle module: an IR LED and a photodiode looking forward, an LM393 comparator. OUT goes low, and its LED lights, while something is within the range its trimmer sets (${p.range} cm here for a white object; black ones are seen at about a sixth of that, glass and black felt hardly at all). Leads: OUT, GND, VCC; 3.3 to 5 V, about ${fmtEng(m.i, "A")}. `
+          + "In a sketch: if (digitalRead(pin) == LOW) — something ahead. Sunlight blinds it. In Run live the mouse wheel moves the obstacle.";
+        return `Pololu ${c.params.model}: eight QRE1113 reflectance sensors 9.525 mm (0.375″) apart, for line following; best 3 mm over the floor (up to about 6 mm). ` + (m.rc
+          ? "Each output is a 2.2 nF capacitor that the phototransistor discharges: the sketch drives the pin high for 10 µs, switches it to an input and times how long it stays high (tens of microseconds over white, a millisecond or more over black). "
+          : "Each output is a phototransistor across a 47 k load: near 0 V over white, near VCC over black; read them with analogRead(). ")
+          + `Here a black line 19 mm wide (electrical tape) lies under sensor position ${p.line} (0 is sensor 1, 7 is sensor 8) on a white floor. The QTRSensors library calibrates and gives the line's place as 0 to 7000: QTRSensors qtr; qtr.setType${m.rc ? "RC" : "Analog"}(); qtr.setSensorPins((const uint8_t[]){…}, 8); qtr.calibrate(); then qtr.readLineBlack(values). `
+          + "Supply 3.3 to 5 V, about 100 mA with all LEDs on. LEDON low switches the LEDs off; here they always shine. In Run live the mouse wheel moves the line across the array.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = linesensModel(c), p = c.params, g = net("GND"), v = net("VCC"), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("rs", v, g, 5 / m.i);
+        const ptR = (ic, load, V) => { const vo = Math.max(0.15, V - ic * load); return vo >= V * 0.999 ? 1e9 : vo * load / (V - vo); };
+        if (p.model === "TCRT5000") {
+          const refl = SURFACES[p.surface] !== undefined ? SURFACES[p.surface] : 0.9, ic = tcrtIc(refl, +p.dist, 17e-3), r = ptR(ic, 10e3, 5), vo = 5 * r / (r + 10e3), on = vo < 5 * (+p.thresh || 50) / 100;
+          R("rl", v, net("AO"), 10e3); R("rp", net("AO"), g, r); R("pu", v, net("DO"), 10e3); R("q", net("DO"), g, on ? 40 : 1e9);
+        } else if (p.model === "FC-51") {
+          const refl = SURFACES[p.surface] !== undefined ? SURFACES[p.surface] : 0.9, reach = (+p.range || 10) * Math.sqrt(refl / 0.9), on = refl > 0 && (+p.dist || 0) <= reach;
+          R("pu", v, net("OUT"), 10e3); R("q", net("OUT"), g, on ? 40 : 1e9);
+        } else {
+          const h = +p.height || 3, rel = q => { const T = TCRT_REL; let k = 0; while (k < T.length - 2 && T[k + 1][0] <= q) k++; const [x0, y0] = T[k], [x1, y1] = T[k + 1]; return Math.max(0, q >= T[T.length - 1][0] ? y1 * Math.pow(T[T.length - 1][0] / q, 2) : y0 + (y1 - y0) * (q - x0) / (x1 - x0)); };
+          R("pl", net("LEDON"), v, 47e3);
+          for (let k = 0; k < 8; k++) {
+            const f = qtrCover(+p.line, k), refl = 0.9 * (1 - f) + 0.02 * f, ic = 0.3e-3 * (refl / 0.9) * rel(h) / rel(3), o = net(String(k + 1));
+            if (m.rc) { out.push({ id: c.id + "#c" + k, kind: "C", nodes: [o, g], c: 2.2e-9, internal: true }); R("p" + k, o, g, Math.min(1e9, 2.5 / Math.LN2 / Math.max(ic, 1e-12))); }
+            else { R("l" + k, v, o, 47e3); R("p" + k, o, g, ptR(ic, 47e3, 5)); }
+          }
+        }
+      }
+    },
+    // motion and presence modules: OUT high while (and a while after) something moves in front; the movement
+    // is set here (a time and how long) or, in Run live, made by holding the mouse button on the module
+    presence: {
+      name: "Motion sensor (PIR, radar)", prefix: "DA", group: "Sensors & actuators",
+      bbox: c => { const n = presencePins(c).length; return [-30, -10 * n - 2, 46, 10 * n + 2]; },
+      defaults: { model: "HC-SR501", hold: 5, retrig: "H", at: 1, for: 1, down: "" },
+      pins: c => { const q = presencePins(c), n = q.length; return q.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: "supply", VIN: "supply, 4 to 28 V", OUT: "output: 3.3 V while it sees movement (and for the hold time after)", GND: "ground", "3V3": "its regulator's 3.3 V out (up to 100 mA)", CDS: "light sensor input: pulled low, it stops looking (a light-dependent resistor here makes it work only in the dark)", TX: "UART out, 256000 baud (reports and settings)", RX: "UART in" }[id] })); },
+      value: c => `${c.params.model} · hold ${presenceHold(c)} s`,
+      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: () => Object.entries(PRESENCE).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "hold", label: "Hold time (trimmer)", unit: "s", kind: "number", min: 0, max: 600, dflt: 5, when: c => presenceModel(c).holdMax > presenceModel(c).holdMin },
+        { key: "retrig", label: "Jumper", kind: "select", options: [["H", "H: each movement starts the hold again"], ["L", "L: one pulse, then 2.5 s blind"]], when: c => c.params.model === "HC-SR501" },
+        { key: "at", label: "Someone moves at", unit: "s", kind: "eng", zero: true },
+        { key: "for", label: "Moving for (0: nobody)", unit: "s", kind: "eng", zero: true }],
+      info: c => {
+        const m = presenceModel(c), h = presenceHold(c), p = c.params;
+        const what = m.kind === "pir" ? `a passive infrared sensor: a two-element pyroelectric detector behind a Fresnel lens sees warm bodies move across its zones (about 110°, up to ${m.range} m); it does not see a person who stands still, nor anything through glass`
+          : m.kind === "radar" ? `a microwave Doppler radar at about 3.2 GHz: it sees movement up to about ${m.range} m all round, through plastic, wood and thin walls, and is fooled by fans and moving curtains`
+            : `a 24 GHz FMCW radar: it sees people moving and also sitting still (breathing), up to about ${m.range} m`;
+        return `${c.params.model}: ${what}. OUT goes to ${m.vout} V when it sees someone and stays high for the hold time (${h} s here) after the last movement${m.kind === "pir" && p.model === "HC-SR501" ? (p.retrig === "L" ? "; with the jumper at L it gives one pulse of the hold time and then cannot see for 2.5 s" : "; jumper at H: each movement starts the hold again") : ""}. `
+          + `Supply ${m.vmin} to ${m.vmax} V, about ${fmtEng(m.i, "A")}. OUT drives a board's input pin straight (3.3 V is a high for a 5 V board too). In a sketch: if (digitalRead(pin) == HIGH) — someone is there; or an interrupt on RISING. `
+          + (m.kind === "pir" ? "A real PIR needs 30 to 60 s after power-up to settle and may trigger in that time; that is not simulated. " : "")
+          + (p.model === "RCWL-0516" ? "CDS held low stops it (its light-dependent resistor pad); 3V3 is its regulator's output. " : "")
+          + (p.model === "LD2410" ? "Its UART (TX, RX at 256000 baud) reports distance and energy and sets the gates; those reports are not simulated, only OUT. The hold time is its 'unmanned duration' (5 s from the factory). " : "")
+          + "Set when someone moves and for how long here, for a Transient run; in Run live hold the mouse button on the module: someone moves while it is held.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = presenceModel(c), p = c.params, g = net("GND"), sup = presencePins(c).includes("VIN") ? "VIN" : "VCC", v = net(sup), key = k => c.id + "#" + k, mid = alloc(), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("rs", v, g, 5 / m.i);
+        const at = Math.max(0, +p.at || 0), dur = Math.max(0, +p.for || 0), ins = [];
+        if (p.model === "RCWL-0516") {
+          const s = alloc(); out.push({ id: c.id + "#v3", kind: "V", nodes: [s, g], v: 3.3, internal: true }); R("r3", s, net("3V3"), 2);
+          R("pc", net("CDS"), net("3V3"), 1e6); out.push({ id: c.id + "#cds", kind: "ADC", nodes: [net("CDS"), g], out: key("cds"), p: { lo: 0.7, hi: 1.0, hyst: true, rise: 0, fall: 0 }, internal: true }); ins.push(key("cds"));
+        }
+        if (p.model === "LD2410") { const s = alloc(); out.push({ id: c.id + "#vt", kind: "V", nodes: [s, g], v: 3.3, internal: true }); R("rt", s, net("TX"), 1e3); R("rr", net("RX"), g, 1e6); }
+        out.push({ id: c.id, kind: "DIG", type: "presence", in: ins, out: [key("o")], p: { hold: presenceHold(c), block: p.model === "HC-SR501" && p.retrig === "L" ? 2.5 : m.block, retrig: !(p.model === "HC-SR501" && p.retrig === "L"), events: dur > 0 ? [[at, at + dur]] : [] }, live: { down: p.down === "yes" } },
+          { id: c.id + "#ko", kind: "DAC", nodes: [mid, g], in: key("o"), p: { lo: 0, hi: m.vout, trise: 1e-6, tfall: 1e-6 }, internal: true }, { id: c.id + "#ro", kind: "R", nodes: [mid, net("OUT")], r: 1e3, internal: true });
+      }
+    },
     // a remote control handset, pointed at every receiver on the sheet. No pins: it is not part of the circuit
     // or of its board. One key can be set to be pressed in a run; in Run live its keys are clicked
     irremote: {
@@ -8461,6 +8739,7 @@
         { key: "rate", label: "Turning (clockwise)", unit: "°/s", kind: "number", min: -2000, max: 2000, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "pitch", label: "Pitch (nose up)", unit: "°", kind: "number", min: -90, max: 90, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "roll", label: "Roll (right side down)", unit: "°", kind: "number", min: -180, max: 180, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
+        { key: "dist", label: "Object at", unit: "mm", kind: "number", min: 0, max: 5000, dflt: 500, zero: true, when: c => TOFS.has(c.params.model) },
         { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => c.params.model === "MCP4725" || c.params.model === "INA219",
           options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
@@ -8495,6 +8774,12 @@
             + "In a sketch: #include <Adafruit_HMC5883_U.h>, mag.begin(), mag.getEvent(&event) (µT; the library counts 1100 a gauss, as the real one does). If a module answers at 0x0D and not 0x1E it is a QMC5883L." + run;
           case "BNO055": return "Bosch BNO055 on Adafruit's breakout: accelerometer, gyroscope and compass with a processor that fuses them into heading, roll and pitch. I²C at 0x28 (0x29 with ADR high); it answers 650 ms after power-up or reset. It starts in CONFIGMODE with no readings: write a mode to OPR_MODE (0x3D), 0x0C (NDOF, all fused) or 0x08 (IMU, no compass: heading starts at 0). Euler angles from 0x1A (heading, roll, pitch, 16 counts a degree), quaternion from 0x20, accelerometer 0x08 (100 counts a m/s²), compass 0x0E (16 a µT), gyroscope 0x14 (16 a °/s). "
             + "In a sketch: #include <Adafruit_BNO055.h>, Adafruit_BNO055 bno(55, 0x28); bno.begin(); bno.getEvent(&event); event.orientation.x is the heading. PS0 and PS1 low (open) for I²C." + run;
+          case "VL53L0X": return `ST VL53L0X time-of-flight sensor on the GY-VL53L0XV2 module: a 940 nm laser (class 1) and a SPAD array time the light's trip to the object and back, so its colour hardly matters. Up to about 1.2 m (2 m in long-range mode, lower signal limit), from about 3 cm, in millimetres; a measurement takes 33 ms by default. I²C at 0x29; each sensor's own address is set at start-up (XSHUT low holds the others off meanwhile). `
+            + "In a sketch: #include <VL53L0X.h> (Pololu): VL53L0X s; s.init(); s.setTimeout(500); s.readRangeSingleMillimeters(); or #include <Adafruit_VL53L0X.h>: lox.begin(), lox.rangingTest(&measure, false), measure.RangeMilliMeter (RangeStatus 4: out of range). Out of range it reads 8190. "
+            + `Here the object is ${+c.params.dist || 0} mm away; in Run live the mouse wheel moves it by 10 mm. Its 25° cone, other light and the target's reflectance are not simulated: the reading is the distance itself.` + run;
+          case "VL53L1X": return `ST VL53L1X time-of-flight sensor on its usual module: like the VL53L0X but to 4 m (long mode; 2.9 m medium, 1.3 m short, which copes better with daylight), 16-bit register numbers, model ID 0xEACC. I²C at 0x29. Each measurement takes its timing budget (50 ms by default) or the inter-measurement period, whichever is longer. `
+            + "In a sketch: #include <VL53L1X.h> (Pololu): VL53L1X s; s.init(); s.setDistanceMode(VL53L1X::Long); s.setMeasurementTimingBudget(50000); s.startContinuous(50); s.read(); or #include <Adafruit_VL53L1X.h>: vl53.begin(0x29, &Wire), vl53.startRanging(), vl53.dataReady(), vl53.distance(), vl53.clearInterrupt(). Out of range it reads 0 with a signal-fail status. "
+            + `Here the object is ${+c.params.dist || 0} mm away; in Run live the mouse wheel moves it by 10 mm.` + run;
           case "MCP4131": return `Digital potentiometer on SPI: ${fmtEng({ 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[c.params.r || "103"] || 10e3, "Ω")} between P0A and P0B in 128 steps (129 wiper positions, 0 at B, 128 at A), the wiper's own resistance about 75 Ω; it starts at mid-scale (64). VDD 1.8–5.5 V. The resistor's pins must stay between VSS and VDD, so audio through it needs a bias of half the supply, and 2.5 mA is its limit. A write is 16 bits with CS low: 0x00, then the step (SPI.transfer(0); SPI.transfer(64)); 0x04 alone steps up, 0x08 down. It is a real resistor in the circuit: a divider, a gain setting, a bias trim. Reading back over SDO is not simulated.` + run;
           default: return `DS18B20 thermometer on the 1-Wire bus: −55 to +125 °C, ±0.5 °C from −10 to +85 °C, 9 to 12 bits (0.0625 °C at 12 bits, a conversion then takes 750 ms). VDD 3.0–5.5 V; the data line needs 4.7 kΩ to the supply, and several sensors share one pin (each has its own 64-bit code). It reads the temperature set here (${isFinite(+c.params.temp) ? +c.params.temp : 25} °C). In a sketch: #include <OneWire.h> and <DallasTemperature.h>, OneWire bus(2); DallasTemperature sensors(&bus); sensors.begin(); sensors.requestTemperatures(); sensors.getTempCByIndex(0). A reading of −127 means no sensor answered; 85 means it was read before a conversion finished. Parasite power (VDD to ground) is not simulated.` + run;
         }
@@ -8520,6 +8805,8 @@
         // the AS5600's magnet: where it stands, how fast it turns, turned by hand in Run live (live.pos: degrees)
         if (id === "AS5600") { Object.assign(el.opt, { angle: +p.angle || 0, spin: +p.spin || 0, magnet: p.magnet || "ok" }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         // a motion sensor's pose; turned by hand in Run live (live.pos: degrees of heading)
+        // a distance sensor's object (mm); moved by hand in Run live (live.pos: mm)
+        if (TOFS.has(id)) { el.opt.dist = +p.dist || 0; el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         if (IMUS.has(id)) { Object.assign(el.opt, { heading: +p.heading || 0, rate: +p.rate || 0, pitch: +p.pitch || 0, roll: +p.roll || 0, temp: isFinite(+p.temp) ? +p.temp : 25 }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         out.push(el);
       }
@@ -8731,6 +9018,7 @@
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
+      ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["encoder", null, "Rotary encoder with push switch"], ["optenc", null, "Optical encoder 600 P/R with index"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
@@ -8738,6 +9026,10 @@
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"], ["stepdrv", { model: "TMC2208" }, "Stepper driver TMC2208"], ["stepdrv", { model: "TMC2209" }, "Stepper driver TMC2209"],
       ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
+      ["sonar", null, "Ultrasonic distance sensor HC-SR04"], ["sonar", { model: "RCWL-1601" }, "Ultrasonic sensor RCWL-1601 (3.3 V)"], ["sonar", { model: "JSN-SR04T" }, "Waterproof ultrasonic sensor JSN-SR04T"], ["sonar", { model: "US-100" }, "Ultrasonic sensor US-100"],
+      ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
+      ["linesens", null, "Line sensor module TCRT5000"], ["linesens", { model: "FC-51", dist: 10 }, "IR obstacle sensor FC-51"], ["linesens", { model: "QTR-8A" }, "Line sensor array QTR-8A"], ["linesens", { model: "QTR-8RC" }, "Line sensor array QTR-8RC"],
+      ["presence", null, "PIR motion sensor HC-SR501"], ["presence", { model: "AM312", hold: 2 }, "Mini PIR motion sensor AM312"], ["presence", { model: "RCWL-0516", hold: 2 }, "Microwave motion sensor RCWL-0516"], ["presence", { model: "LD2410" }, "Presence radar LD2410 (24 GHz)"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"], ["servo", { model: "FS90R" }, "Servo FS90R (continuous rotation)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
@@ -8885,6 +9177,7 @@
             h += R.kv("Address", "0x" + f.addr.toString(16).toUpperCase()) + R.kv("Read by the sketch", `${f.reads} bytes${f.magReads ? ` · compass ${f.magReads}` : ""}`);
             break;
           }
+          case "VL53L0X": case "VL53L1X": h += R.kv("Object at", `${Math.round(f.mm)} mm`) + R.kv("Last range", f.measurements ? `${f.range} mm · ${f.status === 9 || f.status === 11 ? "valid" : "out of range (signal too weak)"}` : "none yet") + R.kv("Measurements", String(f.measurements)) + R.kv("Address", "0x" + f.addr.toString(16).toUpperCase()) + (f.off ? R.note("XSHUT is low: it is shut down.", "warn") : "") + (f.mm > f.reach ? R.note(`The object is past its ${f.reach / 1000} m reach in this mode.`, "warn") : ""); break;
           case "MCP4131": h += R.kv("Wiper", `step ${f.n} of 128`) + R.kv("W to B", fmtEng(f.rwb, "Ω", 3)) + R.kv("A to W", fmtEng(f.raw, "Ω", 3)) + R.kv("Writes", String(f.frames)); break;
         }
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
@@ -9160,6 +9453,52 @@
         if (vcc < 4.4) h += R.note("It needs 4.5 to 5.5 V: on a 3.3 V board feed it from the 5 V (VIN, VBUS) pin and divide its output down.", "warn");
         if (Math.abs(i) > m.range) h += R.note(`Over its ±${m.range} A range: the output has stopped at its limit and the reading is too low. Above ${m.range * 2} A for long the part overheats.`, "bad");
         return h;
+      }
+    },
+    sonar: {
+      readout: (c, R) => {
+        const m = sonarModel(c), q = R.part && R.part(), v = R.vAcross("VCC", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.1 ? "bad" : v < m.vmin - 0.05 ? "warn" : "");
+        if (v !== null && v < m.vmin - 0.05) h += R.note(`The ${c.params.model} wants ${m.vmin} to ${m.vmax} V: below that its echo is weak and it misses objects${m.vmin > 4 ? " (an RCWL-1601 or a US-100 works from 3.3 V)" : ""}.`, "warn");
+        const cm = q ? q.cm : +c.params.dist || 0;
+        h += R.kv("Object at", `${Math.round(cm * 10) / 10} cm`) + R.kv("ECHO for it", fmtEng(sonarEcho(m, cm, isFinite(+c.params.temp) ? +c.params.temp : 20), "s", 3));
+        if (!q) return h + R.note("Its measurements show after a Transient run or in Run live (Analyze ▾ → Code).");
+        h += R.kv("Measurements in the run", String(q.pings));
+        if (!q.pings) h += R.note("TRIG never had a pulse of 10 µs: nothing was measured.", "warn");
+        (q.notes || []).forEach(s => { h += R.note(s.charAt(0).toUpperCase() + s.slice(1) + ".", "warn"); });
+        return h;
+      }
+    },
+    irdist: {
+      readout: (c, R) => {
+        const m = irdistModel(c), v = R.vAcross("VCC", "GND"), vo = R.vAcross("VO", "GND"), cm = +c.params.dist || 0;
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > 5.6 ? "bad" : v < 4.45 ? "warn" : "");
+        if (vo !== null) h += R.kv("Output", fmtEng(vo, "V", 3));
+        if (v !== null && v < 4.45) h += R.note("It needs 4.5 to 5.5 V: on a 3.3 V board power it from the 5 V pin (its output stays under 3.2 V).", "warn");
+        const peak = m.curve.reduce((a, q) => (q[1] > a[1] ? q : a));
+        if (cm < peak[0]) h += R.note(`At ${cm} cm the object is closer than the curve's peak (${peak[0]} cm): the reading looks like a far object.`, "warn");
+        else if (cm > m.range[1]) h += R.note(`Past ${m.range[1]} cm the output hardly changes: the distance cannot be told.`, "warn");
+        return h;
+      }
+    },
+    linesens: {
+      readout: (c, R) => {
+        const m = linesensModel(c), v = R.vAcross("VCC", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > 5.6 ? "bad" : v < 3 ? "warn" : "");
+        if (m.n) { const vs = []; for (let k = 1; k <= 8; k++) { const x = R.vAcross(String(k), "GND"); vs.push(x === null ? "–" : x.toFixed(2)); } return h + R.kv(m.rc ? "Outputs now (V)" : "Outputs (V)", vs.join(" ")); }
+        const d = R.vAcross(c.params.model === "FC-51" ? "OUT" : "DO", "GND"), a = c.params.model === "TCRT5000" ? R.vAcross("AO", "GND") : null;
+        if (a !== null) h += R.kv("AO", fmtEng(a, "V", 3));
+        if (d !== null && v !== null) h += R.kv(c.params.model === "FC-51" ? "OUT" : "DO", d < 0.3 * v ? "low: it sees a reflection" : "high: nothing seen");
+        return h;
+      }
+    },
+    presence: {
+      readout: (c, R) => {
+        const m = presenceModel(c), q = R.part && R.part(), v = R.vAcross(presencePins(c).includes("VIN") ? "VIN" : "VCC", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.1 ? "bad" : v < m.vmin - 0.05 ? "warn" : "");
+        if (v !== null && v < m.vmin - 0.05) h += R.note(`It needs ${m.vmin} to ${m.vmax} V.`, "warn");
+        if (!q) return h + R.note("What it saw shows after a Transient run or in Run live (hold the mouse button on it: someone moves).");
+        return h + R.kv("OUT now", q.on ? "high: someone is there" : "low") + R.kv("Times it went high", String(q.triggers));
       }
     },
     irrecv: {
@@ -9773,5 +10112,5 @@
     }
     return out;
   }
-  root.CadLib = { RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, IMUS, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

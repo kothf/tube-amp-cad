@@ -143,3 +143,21 @@ test("on every board: an LED, a button and a potentiometer on its first pins com
     if (adc) assert.ok(r.has(/analogRead\(POT\)/), b.id);
   });
 });
+
+test("distance, line and motion sensors: NewPing, SharpIR, QTRSensors, a PIR and a VL53L0X", () => {
+  const r = go("uno", { D7: "t", D8: "e", A0: "vo", D2: "do", A1: "ao", D3: "pir", A4: "SDA", A5: "SCL", D4: "q1", D5: "q2", D6: "q3", D9: "le", "5V": "VCC", GND: "GND" }, [
+    ["DA1", "sonar", { VCC: "5V", TRIG: "t", ECHO: "e", GND: "GND" }, { model: "HC-SR04" }],
+    ["DA2", "irdist", { VO: "vo", GND: "GND", VCC: "5V" }, { model: "GP2Y0A21YK0F" }],
+    ["DA3", "linesens", { VCC: "5V", GND: "GND", DO: "do", AO: "ao" }, { model: "TCRT5000" }],
+    ["DA4", "presence", { VCC: "5V", OUT: "pir", GND: "GND" }, { model: "HC-SR501" }],
+    ["DA5", "linesens", { VCC: "5V", GND: "GND", LEDON: "le", 1: "q1", 2: "q2", 3: "q3" }, { model: "QTR-8RC" }],
+    ["DA6", "chip", { VIN: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "VL53L0X" }]
+  ]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.notes, []); assert.deepEqual(r.unknown, []);
+  ["NewPing.h", "SharpIR.h", "QTRSensors.h", "VL53L0X.h", "Wire.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/NewPing sonar\(TRIG, ECHO, 400\);/)); assert.ok(r.has(/SharpIR sharp\(SharpIR::GP2Y0A21YK0F, IR_DIST\);/));
+  assert.ok(r.has(/setSensorPins\(\(const uint8_t\[\]\)\{QTR1, QTR2, QTR3\}, 3\);/)); assert.ok(r.has(/readLineBlack\(values\)/));
+  assert.ok(r.has(/bool motion = digitalRead\(MOTION\) == HIGH;/)); assert.ok(r.has(/readRangeContinuousMillimeters\(\)/));
+  const e = go("esp32", { IO21: "SDA", IO22: "SCL", IO34: "vo" }, [["DA1", "chip", { VIN: "3V3", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "VL53L1X" }], ["DA2", "irdist", { VO: "vo", GND: "GND", VCC: "5V" }, {}]]);
+  assert.ok(e.has(/VL53L1X::Long/)); assert.ok(e.has(/int cm = analogRead\(IR_DIST\);/), "away from a 5 V AVR the raw reading");
+});

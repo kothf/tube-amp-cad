@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.363.0] - 2026-12-07
+## [3.364.0] - 2026-12-07
 
 RF design, phase R3a: RF passives.
 
@@ -19,7 +19,22 @@ RF design, phase R3a: RF passives.
 - Tests: RF inductor Q and self-resonance, Wheeler and AL·N², trimmer, crystal series/parallel resonance, capacitor self-resonance, coax loss and NF = loss, λ/4 short → open (tests/rf.test.mjs).
 
 ### Fixed
-- After **Place** of a matching network the status line's "wire its left end to the port…" note was wiped at once by the live run; it is now held for 6 s (errors and warnings still show). This also shipped R2 (3.362.0), whose own release stopped on that check.
+- After **Place** of a matching network the status line's "wire its left end to the port…" note was wiped at once by the live run; it is now held for 6 s (errors and warnings still show). This also ships R2 (3.362.0), whose own release stopped on that check.
+
+## [3.363.0] - 2026-12-07
+
+Distance, line and motion sensors, second batch of the third parts list (robotics).
+
+### Added
+- **Ultrasonic rangers** (part `sonar`): HC-SR04, RCWL-1601 (HC-SR04P), JSN-SR04T, US-100. ECHO lasts the sound's way there and back at the set temperature, 38 ms when nothing answers; the JSN-SR04T reads no closer than 25 cm.
+- **Sharp IR distance sensors** (part `irdist`): GP2Y0A21YK0F, GP2Y0A02YK0F, GP2Y0A41SK0F, VO from each datasheet's distance curve.
+- **Reflective sensors** (part `linesens`): TCRT5000 module (AO + LM393 DO), FC-51 obstacle module, Pololu QTR-8A and QTR-8RC arrays; the surface (white, grey, black tape, nothing), its distance and the line's place are set in the inspector. TCRT5000 current from Vishay's Fig. 9.
+- **Motion modules** (part `presence`): HC-SR501 and AM312 PIR, RCWL-0516 microwave (CDS input), LD2410 radar (OUT pin): hold, retrigger and blind times; movement times in the inspector, or hold the mouse button on the part in Run live.
+- **VL53L0X and VL53L1X** time-of-flight rangers as I²C bus chips (registers, XSHUT, new address, timing budget, distance modes).
+- The mouse wheel moves the object in front of a ranger, Sharp, line sensor or VL53 in Run live.
+- **Sketch libraries**: NewPing, Ultrasonic, SharpIR, QTRSensors 4.x, Pololu VL53L0X/VL53L1X, Adafruit_VL53L0X/Adafruit_VL53L1X. AI ▾ Write code… starts from them.
+- The sketch language takes compound literals such as `(const uint8_t[]){2, 3, 4}`.
+- `tests/range.test.mjs`.
 
 ## [3.362.0] - 2026-12-07
 

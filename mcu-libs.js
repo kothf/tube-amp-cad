@@ -122,6 +122,34 @@
         "Adafruit_BNO055::VECTOR_ACCELEROMETER": 0x08, "Adafruit_BNO055::VECTOR_MAGNETOMETER": 0x0e, "Adafruit_BNO055::VECTOR_GYROSCOPE": 0x14, "Adafruit_BNO055::VECTOR_EULER": 0x1a, "Adafruit_BNO055::VECTOR_LINEARACCEL": 0x28, "Adafruit_BNO055::VECTOR_GRAVITY": 0x2e,
         "Adafruit_BNO055::OPERATION_MODE_NDOF": 12, "Adafruit_BNO055::OPERATION_MODE_IMUPLUS": 8, "Adafruit_BNO055::OPERATION_MODE_CONFIG": 0 }, SENSOR_C) }
   };
+  // distance and line sensors (third parts list, batch 2): Tim Eckel's NewPing, Erick Simões' Ultrasonic,
+  // Giuseppe Masino's SharpIR, Pololu's QTRSensors (4.x)
+  const RANGE_HEADERS = {
+    "NewPing.h": { lib: "NewPing", classes: { NewPing: { ping: "unsigned int/0/1", ping_cm: "unsigned long/0/1", ping_in: "unsigned long/0/1", ping_median: "unsigned long/0/2", convert_cm: "unsigned int/1", convert_in: "unsigned int/1", ping_timer: "void/1/2", check_timer: "bool/0", ping_result: "unsigned long/0" } },
+      consts: { NO_ECHO: 0, MAX_SENSOR_DISTANCE: 500, US_ROUNDTRIP_CM: 57, US_ROUNDTRIP_IN: 146, PING_MEDIAN_DELAY: 29000 } },
+    "Ultrasonic.h": { lib: "Ultrasonic", classes: { Ultrasonic: { read: "unsigned int/0/1", distanceRead: "unsigned int/0/1", setTimeout: "void/1", setMaxDistance: "void/1" } }, consts: { CM: 28, INC: 71 } },
+    "SharpIR.h": { lib: "SharpIR", classes: { SharpIR: { getDistance: "uint8_t/0/1" } }, consts: { "SharpIR::GP2Y0A41SK0F": 0, "SharpIR::GP2Y0A21YK0F": 1, "SharpIR::GP2Y0A02YK0F": 3, "SharpIR::GP2Y0A710K0F": 4 } },
+    "VL53L0X.h": { lib: "VL53L0X", uses: ["Wire.h"], classes: { VL53L0X: { setAddress: "void/1", getAddress: "uint8_t/0", init: "bool/0/1", setTimeout: "void/1", getTimeout: "uint16_t/0", setSignalRateLimit: "bool/1", getSignalRateLimit: "float/0", setMeasurementTimingBudget: "bool/1", getMeasurementTimingBudget: "unsigned long/0",
+      setVcselPulsePeriod: "bool/2", getVcselPulsePeriod: "uint8_t/1", startContinuous: "void/0/1", stopContinuous: "void/0", readRangeContinuousMillimeters: "uint16_t/0", readRangeSingleMillimeters: "uint16_t/0", timeoutOccurred: "bool/0", setBus: "void/1" } },
+      fields: { VL53L0X: { last_status: "uint8_t" } }, consts: { "VL53L0X::VcselPeriodPreRange": 0, "VL53L0X::VcselPeriodFinalRange": 1 } },
+    "Adafruit_VL53L0X.h": { lib: "Adafruit_VL53L0X", uses: ["Wire.h"], pre: "struct VL53L0X_RangingMeasurementData_t { uint32_t TimeStamp; uint32_t MeasurementTimeUsec; uint16_t RangeMilliMeter; uint16_t RangeDMaxMilliMeter; uint32_t SignalRateRtnMegaCps; uint32_t AmbientRateRtnMegaCps; uint16_t EffectiveSpadRtnCount; uint8_t ZoneId; uint8_t RangeFractionalPart; uint8_t RangeStatus; };",
+      classes: { Adafruit_VL53L0X: { begin: "bool/0/4", setAddress: "bool/1", getProductId: "int/0", rangingTest: "int/1/2", getSingleRangingMeasurement: "int/1/2", readRange: "uint16_t/0", readRangeStatus: "uint8_t/0", timeoutOccurred: "bool/0", startRange: "bool/0", isRangeComplete: "bool/0", waitRangeComplete: "bool/0", readRangeResult: "uint16_t/0",
+        startRangeContinuous: "bool/0/1", stopRangeContinuous: "void/0", configSensor: "bool/1", setMeasurementTimingBudgetMicroSeconds: "bool/1", getMeasurementTimingBudgetMicroSeconds: "uint32_t/0" } },
+      consts: { VL53L0X_I2C_ADDR: 0x29, "Adafruit_VL53L0X::VL53L0X_SENSE_DEFAULT": 0, "Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE": 1, "Adafruit_VL53L0X::VL53L0X_SENSE_HIGH_SPEED": 2, "Adafruit_VL53L0X::VL53L0X_SENSE_HIGH_ACCURACY": 3, VL53L0X_ERROR_NONE: 0 } },
+    "VL53L1X.h": { lib: "VL53L1X", uses: ["Wire.h"], pre: "struct VL53L1X_RangingData { uint16_t range_mm; uint8_t range_status; float peak_signal_count_rate_MCPS; float ambient_count_rate_MCPS; };",
+      classes: { VL53L1X: { setAddress: "void/1", getAddress: "uint8_t/0", init: "bool/0/1", setTimeout: "void/1", getTimeout: "uint16_t/0", setDistanceMode: "bool/1", getDistanceMode: "int/0", setMeasurementTimingBudget: "bool/1", getMeasurementTimingBudget: "unsigned long/0",
+        startContinuous: "void/1", stopContinuous: "void/0", read: "uint16_t/0/1", readRangeContinuousMillimeters: "uint16_t/0/1", readSingle: "uint16_t/0/1", readRangeSingleMillimeters: "uint16_t/0/1", dataReady: "bool/0", timeoutOccurred: "bool/0", setBus: "void/1" } },
+      fields: { VL53L1X: { ranging_data: "VL53L1X_RangingData", last_status: "uint8_t" } },
+      consts: { "VL53L1X::Short": 0, "VL53L1X::Medium": 1, "VL53L1X::Long": 2, "VL53L1X::Unknown": 3, "VL53L1X::RangeValid": 0, "VL53L1X::SigmaFail": 1, "VL53L1X::SignalFail": 2, "VL53L1X::RangeValidMinRangeClipped": 3, "VL53L1X::OutOfBoundsFail": 4, "VL53L1X::HardwareFail": 5, "VL53L1X::None": 255 } },
+    "Adafruit_VL53L1X.h": { lib: "Adafruit_VL53L1X", uses: ["Wire.h"], classes: { Adafruit_VL53L1X: { begin: "bool/0/3", sensorID: "uint16_t/0", startRanging: "bool/0", stopRanging: "bool/0", setTimingBudget: "bool/1", getTimingBudget: "uint16_t/0", dataReady: "bool/0", distance: "int16_t/0", clearInterrupt: "bool/0", setIntPolarity: "bool/1", getIntPolarity: "bool/0", setDistanceMode: "bool/1" } },
+      fields: { Adafruit_VL53L1X: { vl_status: "int" } }, consts: { VL53L1X_I2C_ADDR: 0x29 } },
+    "QTRSensors.h": { lib: "QTRSensors", classes: { QTRSensors: { setTypeRC: "void/0", setTypeAnalog: "void/0", getType: "int/0", setSensorPins: "void/2", setTimeout: "void/1", getTimeout: "uint16_t/0", setSamplesPerSensor: "void/1", getSamplesPerSensor: "uint8_t/0",
+      setEmitterPin: "void/1", setEmitterPins: "void/2", releaseEmitterPins: "void/0", getEmitterPinCount: "uint8_t/0", getEmitterPin: "uint8_t/0", emittersOn: "void/0", emittersOff: "void/0", calibrate: "void/0/1", resetCalibration: "void/0",
+      read: "void/1/2", readCalibrated: "void/1/2", readLineBlack: "uint16_t/1/2", readLineWhite: "uint16_t/1/2", getSensorCount: "uint8_t/0" } },
+      fields: { QTRSensors: { calibrationOn: "CalibrationData", calibrationOff: "CalibrationData" } },
+      pre: "struct CalibrationData { bool initialized; uint16_t minimum[16]; uint16_t maximum[16]; };",
+      consts: { "QTRReadMode::Off": 0, "QTRReadMode::On": 1, "QTRReadMode::OnAndOff": 2, "QTRReadMode::OddEven": 3, "QTRReadMode::OddEvenAndOff": 4, "QTRReadMode::Manual": 5, "QTRType::Undefined": 0, "QTRType::RC": 1, "QTRType::Analog": 2, QTRNoEmitterPin: 255, QTRMaxSensors: 31 } }
+  };
   const HEADERS = {
     "WiFi.h": WIFI_H, "ESP8266WiFi.h": WIFI_H, "WiFiClient.h": WIFI_H, "WiFiServer.h": WIFI_H, "NetworkClient.h": WIFI_H, "NetworkServer.h": WIFI_H, "WiFiAP.h": WIFI_H, "NetworkAP.h": WIFI_H, "WiFiSTA.h": WIFI_H, "WebServer.h": WEB_H, "ESP8266WebServer.h": WEB_H, "ESPmDNS.h": MDNS_H, "ESP8266mDNS.h": MDNS_H,
     "Stepper.h": { lib: "Stepper", classes: { Stepper: { setSpeed: "void/1", step: "void/1", version: "int/0" } }, consts: {} },
@@ -149,7 +177,7 @@
     // Adafruit_7segment's print() takes the value itself (a number right-aligned, text from the left): rawPrint
     "Adafruit_LEDBackpack.h": { lib: "Adafruit LED Backpack", classes: { Adafruit_8x8matrix: MATRIX8, Adafruit_7segment: SEG7 }, rawPrint: ["Adafruit_7segment"], uses: ["Wire.h"],
       consts: { LED_ON: 1, LED_OFF: 0, LED_RED: 1, LED_YELLOW: 2, LED_GREEN: 3, HT16K33_BLINK_CMD: 0x80, HT16K33_BLINK_DISPLAYON: 1, HT16K33_BLINK_OFF: 0, HT16K33_BLINK_2HZ: 1, HT16K33_BLINK_1HZ: 2, HT16K33_BLINK_HALFHZ: 3, HT16K33_CMD_BRIGHTNESS: 0xe0, SEVENSEG_DIGITS: 5, RAW_BITS: 0 } },
-    ...IMU_HEADERS,
+    ...RANGE_HEADERS, ...IMU_HEADERS,
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
   // the U8g2 constructors this simulation runs: controller, size, buffer, bus
@@ -1673,6 +1701,250 @@
       o.getDirection = function* () { return dir; };
       return o;
     }
+    // ---- distance and line sensors ----
+    // NewPing 1.9: a trigger of 10 µs, then the echo's time (µs); 0 when nothing came back within max_cm, or the
+    // last echo had not ended (ping too soon). The timer-driven pings (ping_timer) are not in the simulation
+    function NewPing(a) {
+      if (a.length < 2) throw ctx.err("NewPing needs its pins: NewPing sonar(TRIGGER_PIN, ECHO_PIN, MAX_DISTANCE);");
+      const trig = a[0], echo = a[1], RT = 57, o = {};
+      let maxCm = Math.min(a.length > 2 ? a[2] | 0 : 500, 500), ready = false;
+      const maxEcho = cm => (Math.min(cm > 0 ? cm : maxCm, 500) + 1) * RT;
+      const conv = (us, f) => (us ? Math.max(Math.trunc((us + (f >> 1)) / f), 1) : 0);
+      o.ping = function* (cm) {
+        if (!ready) { ready = true; yield* $.pinMode(trig, 1); if (echo !== trig) yield* $.pinMode(echo, 0); }
+        if (echo === trig) yield* $.pinMode(trig, 1);
+        yield* $.digitalWrite(trig, 0); yield* $.delayMicroseconds(4); yield* $.digitalWrite(trig, 1); yield* $.delayMicroseconds(10); yield* $.digitalWrite(trig, 0);
+        if (echo === trig) yield* $.pinMode(echo, 0);
+        if ($.digitalRead(echo)) return 0;
+        const lim = maxEcho(cm), us = yield* $.pulseIn(echo, 1, lim + 5800 + lim);
+        return us && us <= lim ? us : 0;
+      };
+      o.ping_cm = function* (cm) { return conv(yield* o.ping(cm), RT); };
+      o.ping_in = function* (cm) { return conv(yield* o.ping(cm), 146); };
+      o.ping_median = function* (it, cm) {
+        let n = it === undefined ? 5 : Math.max(1, it | 0); const us = [];
+        for (let i = n; i > 0; i--) { const t0 = $.micros(), last = yield* o.ping(cm); if (last) us.push(last); else n--; if (i > 1) { const dt = $.micros() - t0; if (dt < 29000) yield* $.delay(Math.ceil((29000 - dt) / 1000)); } }
+        us.sort((x, y) => x - y);
+        return n ? us[n >> 1] : 0;
+      };
+      o.convert_cm = function* (us) { return conv(us, RT); };
+      o.convert_in = function* (us) { return conv(us, 146); };
+      o.ping_timer = o.check_timer = o.ping_result = function* () { throw ctx.err("NewPing's timer pings (ping_timer, check_timer) are not in the simulation: use sonar.ping_cm() in loop()"); };
+      return o;
+    }
+    // Ultrasonic 3.0 (Erick Simões): pulseIn on ECHO after a 10 µs trigger, the time ÷ 2 ÷ 28 µs (centimetres)
+    function Ultrasonic(a) {
+      if (a.length < 2) throw ctx.err("Ultrasonic needs its pins: Ultrasonic ultrasonic(TRIG_PIN, ECHO_PIN);");
+      const trig = a[0], echo = a[1], o = {};
+      let tmo = a.length > 2 ? +a[2] : 20000, ready = false;
+      const timing = function* () {
+        if (!ready) { ready = true; yield* $.pinMode(trig, 1); yield* $.pinMode(echo, 0); }
+        yield* $.digitalWrite(trig, 0); yield* $.delayMicroseconds(2); yield* $.digitalWrite(trig, 1); yield* $.delayMicroseconds(10); yield* $.digitalWrite(trig, 0);
+        return yield* $.pulseIn(echo, 1, tmo);
+      };
+      o.read = o.distanceRead = function* (und) { return Math.trunc((yield* timing()) / (und || 28) / 2); };
+      o.setTimeout = function* (t) { tmo = +t; };
+      o.setMaxDistance = function* (cm) { tmo = Math.ceil((+cm + 1) * 28 * 2); };
+      return o;
+    }
+    // SharpIR (Giuseppe Masino): one reading through each model's fit; outside its range one below or above it
+    function SharpIR(a) {
+      if (a.length < 2) throw ctx.err("SharpIR needs the model and the pin: SharpIR sensor(SharpIR::GP2Y0A21YK0F, A0);");
+      const model = a[0], pin = a[1], o = {}; let last = -1;
+      o.getDistance = function* (avoidBurst) {
+        if (avoidBurst === 0 || avoidBurst === false) while ($.millis() <= last + 20) yield* $.delay(1);
+        last = $.millis();
+        const raw = yield* $.analogRead(pin), d = (k, off) => (raw - off === 0 ? 255 : Math.trunc(k / (raw - off)));
+        if (model === 0) { const x = d(2076, 11); return x > 30 || x < 0 ? 31 : x < 4 ? 3 : x; }
+        if (model === 3) { const x = d(9462, 16.92); return x > 150 || x < 0 ? 151 : x < 20 ? 19 : x; }
+        if (model === 4) { const x = d(137500, 1125); return (x > 500 ? 501 : x < 100 ? 99 : x) & 255; }
+        const x = d(4800, 20); return x > 80 || x < 0 ? 81 : x < 10 ? 9 : x;
+      };
+      return o;
+    }
+    // QTRSensors 4.x (Pololu): RC sensors timed after a 10 µs charge, analog ones averaged; calibrate() keeps
+    // each sensor's darkest and brightest over 10 reads; readLineBlack() weighs the calibrated values (0 to 1000)
+    // into a place, 0 under the first sensor to (n − 1) · 1000 under the last
+    function QTRSensors() {
+      const o = {}, cal = () => ({ m_initialized: false, m_minimum: new Uint16Array(16), m_maximum: new Uint16Array(16) });
+      let type = 0, pins = [], timeout = 2500, samples = 4, emit = [], last = 0;
+      o.calibrationOn = cal(); o.calibrationOff = cal();
+      const maxV = () => (type === 1 ? timeout : 1023);
+      o.setTypeRC = function* () { type = 1; }; o.setTypeAnalog = function* () { type = 2; }; o.getType = function* () { return type; };
+      o.setSensorPins = function* (arr, n) { pins = Array.from(arr).slice(0, Math.min(n, 31)); o.calibrationOn = cal(); o.calibrationOff = cal(); };
+      o.getSensorCount = function* () { return pins.length; };
+      o.setTimeout = function* (t) { timeout = Math.min(t, 32767); }; o.getTimeout = function* () { return timeout; };
+      o.setSamplesPerSensor = function* (n) { samples = Math.max(1, Math.min(64, n | 0)); }; o.getSamplesPerSensor = function* () { return samples; };
+      o.setEmitterPin = function* (p) { emit = [p]; yield* $.pinMode(p, 1); }; o.setEmitterPins = function* (p1, p2) { emit = [p1, p2]; yield* $.pinMode(p1, 1); yield* $.pinMode(p2, 1); };
+      o.releaseEmitterPins = function* () { for (const p of emit) yield* $.pinMode(p, 0); emit = []; };
+      o.getEmitterPinCount = function* () { return emit.length; }; o.getEmitterPin = function* () { return emit.length ? emit[0] : 255; };
+      o.emittersOn = function* () { for (const p of emit) yield* $.digitalWrite(p, 1); if (emit.length) yield* $.delayMicroseconds(type === 1 ? 300 : 200); };
+      o.emittersOff = function* () { for (const p of emit) yield* $.digitalWrite(p, 0); if (emit.length) yield* $.delayMicroseconds(type === 1 ? 1200 : 200); };
+      const need = () => { if (!type) throw ctx.err("QTRSensors: call qtr.setTypeRC() or qtr.setTypeAnalog() first"); if (!pins.length) throw ctx.err("QTRSensors: call qtr.setSensorPins(pins, count) first"); };
+      const readPrivate = function* (v) {
+        need();
+        if (type === 1) {
+          for (let i = 0; i < pins.length; i++) { v[i] = timeout; yield* $.pinMode(pins[i], 1); yield* $.digitalWrite(pins[i], 1); }
+          yield* $.delayMicroseconds(10);
+          const t0 = $.micros(); let t = 0;
+          for (let i = 0; i < pins.length; i++) yield* $.pinMode(pins[i], 0);
+          while (t < timeout) {
+            t = $.micros() - t0;
+            for (let i = 0; i < pins.length; i++) if ($.digitalRead(pins[i]) === 0 && t < v[i]) v[i] = t;
+            if ($.t > $.simT) yield;
+          }
+        } else {
+          for (let i = 0; i < pins.length; i++) v[i] = 0;
+          for (let j = 0; j < samples; j++) for (let i = 0; i < pins.length; i++) v[i] += yield* $.analogRead(pins[i]);
+          for (let i = 0; i < pins.length; i++) v[i] = Math.trunc((v[i] + (samples >> 1)) / samples);
+        }
+      };
+      o.read = function* (v, mode) { const m = mode === undefined ? 1 : mode; if (m === 1) yield* o.emittersOn(); else if (m === 0) yield* o.emittersOff(); yield* readPrivate(v); if (m === 1) yield* o.emittersOff(); };
+      o.resetCalibration = function* () { o.calibrationOn = cal(); o.calibrationOff = cal(); };
+      o.calibrate = function* (mode) {
+        need();
+        const c = mode === 0 ? o.calibrationOff : o.calibrationOn, n = pins.length, v = new Uint16Array(n), mx = new Uint16Array(n), mn = new Uint16Array(n);
+        if (!c.m_initialized) { c.m_maximum.fill(0); c.m_minimum.fill(maxV()); c.m_initialized = true; }
+        for (let j = 0; j < 10; j++) { yield* o.read(v, mode === undefined ? 1 : mode); for (let i = 0; i < n; i++) { if (j === 0 || v[i] > mx[i]) mx[i] = v[i]; if (j === 0 || v[i] < mn[i]) mn[i] = v[i]; } }
+        for (let i = 0; i < n; i++) { if (mn[i] > c.m_maximum[i]) c.m_maximum[i] = mn[i]; if (mx[i] < c.m_minimum[i]) c.m_minimum[i] = mx[i]; }
+      };
+      o.readCalibrated = function* (v, mode) {
+        const c = mode === 0 ? o.calibrationOff : o.calibrationOn;
+        if (!c.m_initialized) return;
+        yield* o.read(v, mode);
+        for (let i = 0; i < pins.length; i++) { const lo = c.m_minimum[i], den = c.m_maximum[i] - lo; let x = den !== 0 ? Math.trunc((v[i] - lo) * 1000 / den) : 0; v[i] = Math.max(0, Math.min(1000, x)); }
+      };
+      const line = function* (v, mode, invert) {
+        yield* o.readCalibrated(v, mode);
+        let on = false, avg = 0, sum = 0;
+        for (let i = 0; i < pins.length; i++) { let x = v[i]; if (invert) x = 1000 - x; if (x > 200) on = true; if (x > 50) { avg += x * i * 1000; sum += x; } }
+        if (!on) return last < (pins.length - 1) * 1000 / 2 ? 0 : (pins.length - 1) * 1000;
+        last = Math.trunc(avg / sum); return last;
+      };
+      o.readLineBlack = function* (v, mode) { return yield* line(v, mode, false); };
+      o.readLineWhite = function* (v, mode) { return yield* line(v, mode, true); };
+      return o;
+    }
+    // ---- time-of-flight distance sensors: Pololu's VL53L0X and VL53L1X, Adafruit's VL53L0X (ST API) and VL53L1X ----
+    // They talk to the chips' result registers as those libraries do (sim-chips.js vl53): a measurement started,
+    // its interrupt status polled, the range read and the interrupt cleared. Their long register set-up tables
+    // (tuning, SPAD selection, calibration) are not replayed: the simulated chip does not need them
+    function* vlWait(W, ad, l1, ms, o) {
+      const t0 = $.millis();
+      for (;;) {
+        const s = l1 ? yield* vlR16(W, ad, 0x0031, 1) : yield* reg8(W, ad, 0x13);
+        if (l1 ? !(s & 1) : s & 7) return true;
+        if (ms && $.millis() - t0 > ms) { o.did_timeout = true; return false; }
+        yield* $.delayMicroseconds(500);
+      }
+    }
+    function* vlR16(W, ad, r, n) { yield* i2cWrite(W, ad, [r >> 8, r & 255]); const b = yield* i2cRead(W, ad, n); return n === 1 ? b[0] : (b[0] << 8) | b[1]; }
+    function* vlW16(W, ad, r, bytes) { return yield* i2cWrite(W, ad, [r >> 8, r & 255, ...bytes]); }
+    function VL53L0X() {
+      const o = { did_timeout: false, last_status: 0 }; let ad = 0x29, W = wire0, tmo = 0, budget = 33000, limit = 0.25, cont = false;
+      o.setBus = function* (w) { W = wireOf(w); };
+      o.setAddress = function* (a) { yield* i2cWrite(W, ad, [0x8a, a & 0x7f]); ad = a & 0x7f; };
+      o.getAddress = function* () { return ad; };
+      o.init = function* () { const id = yield* reg8(W, ad, 0xc0); if (id !== 0xee) { warn(`no VL53L0X answers at 0x${ad.toString(16).toUpperCase()} (it reads 0x${id.toString(16).toUpperCase()} for the model ID)`); return 0; } yield* o.setSignalRateLimit(0.25); return 1; };
+      o.setTimeout = function* (ms) { tmo = ms; }; o.getTimeout = function* () { return tmo; };
+      o.setSignalRateLimit = function* (x) { if (x < 0 || x > 511.99) return 0; limit = x; const v = Math.round(x * 128); yield* i2cWrite(W, ad, [0x44, v >> 8, v & 255]); return 1; };
+      o.getSignalRateLimit = function* () { return Math.fround(limit); };
+      o.setMeasurementTimingBudget = function* (us) { if (us < 20000) return 0; budget = us >>> 0; return 1; };
+      o.getMeasurementTimingBudget = function* () { return budget; };
+      o.setVcselPulsePeriod = function* () { return 1; }; o.getVcselPulsePeriod = function* (t) { return t === 0 ? 14 : 10; };
+      o.startContinuous = function* (ms) { cont = true; yield* i2cWrite(W, ad, [0x00, ms ? 0x04 : 0x02]); };
+      o.stopContinuous = function* () { cont = false; yield* i2cWrite(W, ad, [0x00, 0x01]); };
+      o.readRangeContinuousMillimeters = function* () {
+        if (!(yield* vlWait(W, ad, false, tmo, o))) return 65535;
+        o.last_status = 0; yield* i2cWrite(W, ad, [0x14 + 10]); const b = yield* i2cRead(W, ad, 2); yield* i2cWrite(W, ad, [0x0b, 0x01]);
+        return (b[0] << 8) | b[1];
+      };
+      o.readRangeSingleMillimeters = function* () { yield* i2cWrite(W, ad, [0x00, 0x01]); return yield* o.readRangeContinuousMillimeters(); };
+      o.timeoutOccurred = function* () { const t = o.did_timeout; o.did_timeout = false; return t ? 1 : 0; };
+      void cont;
+      return o;
+    }
+    function Adafruit_VL53L0X() {
+      const o = {}; let ad = 0x29, W = wire0, budget = 33000, contOn = false, status = 0;
+      o.begin = function* (a, dbg, w) { ad = a === undefined ? 0x29 : a & 127; W = wireOf(w); const id = yield* reg8(W, ad, 0xc0); if (id !== 0xee) { warn(`no VL53L0X answers at 0x${ad.toString(16).toUpperCase()}`); return 0; } if (ad !== 0x29) { /* the ST API moves it from 0x29 */ } return 1; };
+      o.setAddress = function* (a) { yield* i2cWrite(W, ad, [0x8a, a & 0x7f]); ad = a & 0x7f; return 1; };
+      o.getProductId = function* () { return yield* reg8(W, ad, 0xc0); };
+      o.configSensor = function* (mode) { if (mode === 1) { const v = Math.round(0.1 * 128); yield* i2cWrite(W, ad, [0x44, v >> 8, v & 255]); budget = 33000; } else if (mode === 2) budget = 20000; else if (mode === 3) budget = 200000; else { yield* i2cWrite(W, ad, [0x44, 0, 32]); budget = 33000; } return 1; };
+      o.setMeasurementTimingBudgetMicroSeconds = function* (us) { budget = us >>> 0; return 1; }; o.getMeasurementTimingBudgetMicroSeconds = function* () { return budget; };
+      const result = function* () { const st = yield* reg8(W, ad, 0x14); yield* i2cWrite(W, ad, [0x1e]); const b = yield* i2cRead(W, ad, 2); yield* i2cWrite(W, ad, [0x0b, 0x01]); status = ((st >> 3) & 15) === 11 ? 0 : 4; return (b[0] << 8) | b[1]; };
+      o.rangingTest = o.getSingleRangingMeasurement = function* (m) {
+        yield* i2cWrite(W, ad, [0x00, 0x01]); yield* vlWait(W, ad, false, 0, o);
+        const r = yield* result(); if (m) { m.m_RangeMilliMeter = r; m.m_RangeStatus = status; m.m_TimeStamp = Math.trunc($.millis()); m.m_MeasurementTimeUsec = budget; }
+        return 0;
+      };
+      o.readRange = function* () { const m = {}; yield* o.rangingTest(m); return status === 0 ? m.m_RangeMilliMeter : 0xffff; };
+      o.readRangeStatus = function* () { return status; };
+      o.timeoutOccurred = function* () { return 0; };
+      o.startRange = function* () { yield* i2cWrite(W, ad, [0x00, 0x01]); return 1; };
+      o.isRangeComplete = function* () { return ((yield* reg8(W, ad, 0x13)) & 7) ? 1 : 0; };
+      o.waitRangeComplete = function* () { yield* vlWait(W, ad, false, 0, o); return 1; };
+      o.readRangeResult = function* () { const r = yield* result(); return status === 0 ? r : 0xffff; };
+      o.startRangeContinuous = function* () { contOn = true; yield* i2cWrite(W, ad, [0x00, 0x02]); return 1; };
+      o.stopRangeContinuous = function* () { contOn = false; yield* i2cWrite(W, ad, [0x00, 0x01]); };
+      void contOn;
+      return o;
+    }
+    function VL53L1X() {
+      const o = { did_timeout: false, last_status: 0, ranging_data: { m_range_mm: 0, m_range_status: 255, m_peak_signal_count_rate_MCPS: 0, m_ambient_count_rate_MCPS: 0 } };
+      let ad = 0x29, W = wire0, tmo = 0, mode = 2, budget = 50000, osc = 1;
+      o.setBus = function* (w) { W = wireOf(w); };
+      o.setAddress = function* (a) { yield* vlW16(W, ad, 0x0001, [a & 0x7f]); ad = a & 0x7f; };
+      o.getAddress = function* () { return ad; };
+      o.init = function* () {
+        if ((yield* vlR16(W, ad, 0x010f, 2)) !== 0xeacc) { warn(`no VL53L1X answers at 0x${ad.toString(16).toUpperCase()}`); return 0; }
+        yield* vlW16(W, ad, 0x0000, [0x00]); yield* $.delayMicroseconds(100); yield* vlW16(W, ad, 0x0000, [0x01]); yield* $.delay(1);
+        const t0 = $.millis(); while (!((yield* vlR16(W, ad, 0x00e5, 1)) & 1)) { if (tmo && $.millis() - t0 > tmo) { o.did_timeout = true; return 0; } yield* $.delayMicroseconds(500); }
+        osc = (yield* vlR16(W, ad, 0x00de, 2)) || 1;
+        yield* o.setDistanceMode(2); yield* o.setMeasurementTimingBudget(50000);
+        return 1;
+      };
+      o.setTimeout = function* (ms) { tmo = ms; }; o.getTimeout = function* () { return tmo; };
+      o.setDistanceMode = function* (m) { if (m < 0 || m > 2) return 0; mode = m; yield* vlW16(W, ad, 0x0060, [[0x07, 0x0b, 0x0f][m]]); return 1; };
+      o.getDistanceMode = function* () { return mode; };
+      o.setMeasurementTimingBudget = function* (us) { if (us <= 4528 || us > 1100000) return 0; budget = us >>> 0; return 1; };
+      o.getMeasurementTimingBudget = function* () { return budget; };
+      o.startContinuous = function* (ms) { const v = Math.max(ms, budget / 1000) * osc >>> 0; yield* vlW16(W, ad, 0x006c, [(v >>> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255]); yield* vlW16(W, ad, 0x0086, [0x01]); yield* vlW16(W, ad, 0x0087, [0x40]); };
+      o.stopContinuous = function* () { yield* vlW16(W, ad, 0x0087, [0x80]); };
+      o.dataReady = function* () { return ((yield* vlR16(W, ad, 0x0031, 1)) & 1) === 0 ? 1 : 0; };
+      const fetch = function* () {
+        const s = yield* vlR16(W, ad, 0x0089, 1), r = yield* vlR16(W, ad, 0x0096, 2); yield* vlW16(W, ad, 0x0086, [0x01]);
+        const D = o.ranging_data; D.m_range_mm = r; D.m_range_status = s === 9 ? 0 : s === 4 ? 2 : 5; D.m_peak_signal_count_rate_MCPS = s === 9 ? Math.fround(10) : 0; D.m_ambient_count_rate_MCPS = Math.fround(0.3);
+        return r;
+      };
+      o.read = o.readRangeContinuousMillimeters = function* (blocking) {
+        if (blocking === undefined || blocking) { if (!(yield* vlWait(W, ad, true, tmo, o))) { o.ranging_data.m_range_status = 255; return 0; } }
+        else if (!(yield* o.dataReady())) return o.ranging_data.m_range_mm;
+        return yield* fetch();
+      };
+      o.readSingle = o.readRangeSingleMillimeters = function* (blocking) { const v = Math.max(1, budget / 1000) * osc >>> 0; yield* vlW16(W, ad, 0x006c, [(v >>> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255]); yield* vlW16(W, ad, 0x0086, [0x01]); yield* vlW16(W, ad, 0x0087, [0x10]); return blocking === undefined || blocking ? yield* o.read(true) : 0; };
+      o.timeoutOccurred = function* () { const t = o.did_timeout; o.did_timeout = false; return t ? 1 : 0; };
+      return o;
+    }
+    function Adafruit_VL53L1X() {
+      const o = { vl_status: 0 }; let ad = 0x29, W = wire0, budget = 50, osc = 1;
+      o.begin = function* (a, w) {
+        ad = a === undefined ? 0x29 : a & 127; W = wireOf(w);
+        if ((yield* vlR16(W, ad, 0x010f, 2)) !== 0xeacc) { warn(`no VL53L1X answers at 0x${ad.toString(16).toUpperCase()}`); o.vl_status = -1; return 0; }
+        while (!((yield* vlR16(W, ad, 0x00e5, 1)) & 1)) yield* $.delay(2);
+        osc = (yield* vlR16(W, ad, 0x00de, 2)) || 1; o.vl_status = 0; return 1;
+      };
+      o.sensorID = function* () { return yield* vlR16(W, ad, 0x010f, 2); };
+      o.setTimingBudget = function* (ms) { if (![15, 20, 33, 50, 100, 200, 500].includes(ms)) { o.vl_status = -1; return 0; } budget = ms; return 1; };
+      o.getTimingBudget = function* () { return budget; };
+      o.setDistanceMode = function* (m) { yield* vlW16(W, ad, 0x0060, [m === 1 ? 0x07 : 0x0f]); return 1; };
+      o.startRanging = function* () { const v = budget * osc >>> 0; yield* vlW16(W, ad, 0x006c, [(v >>> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255]); yield* vlW16(W, ad, 0x0086, [0x01]); yield* vlW16(W, ad, 0x0087, [0x40]); return 1; };
+      o.stopRanging = function* () { yield* vlW16(W, ad, 0x0087, [0x80]); return 1; };
+      o.dataReady = function* () { return ((yield* vlR16(W, ad, 0x0031, 1)) & 1) === 0 ? 1 : 0; };
+      o.distance = function* () { const r = yield* vlR16(W, ad, 0x0096, 2); return r > 32767 ? r - 65536 : r; };
+      o.clearInterrupt = function* () { yield* vlW16(W, ad, 0x0086, [0x01]); return 1; };
+      o.setIntPolarity = function* () { return 1; }; o.getIntPolarity = function* () { return 0; };
+      return o;
+    }
     // ---- WiFi and the web server ----
     // The network is made up: any name and password join it, the board gets 192.168.1.50 (its own access point
     // 192.168.4.1), and there is no Internet behind it. What a browser asks comes through net.request(); the
@@ -1866,7 +2138,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
