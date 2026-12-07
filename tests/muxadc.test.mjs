@@ -1,5 +1,5 @@
 /**
- * Analogue multiplexer CD74HC4067 and SPI ADC MCP3008 (3.379.0): the channel S3–S0 pick joins SIG; the ADC by
+ * Analogue multiplexer CD74HC4067 and SPI ADC MCP3008 (3.377.0): the channel S3–S0 pick joins SIG; the ADC by
  * hardware SPI, by its own pins (Adafruit_MCP3008) and by hand with SPI.transfer(); single and differential.
  */
 import { test } from "node:test";

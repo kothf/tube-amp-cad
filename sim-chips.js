@@ -28,10 +28,10 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
-    // an analogue multiplexer and an SPI ADC (3.379.0)
+    // an analogue multiplexer and an SPI ADC (3.377.0)
     CD74HC4067: { title: "CD74HC4067", use: "16-channel analogue multiplexer: SIG to one of C0–C15", pins: ["VCC", "GND", "SIG", "S0", "S1", "S2", "S3", "EN", ...Array.from({ length: 16 }, (_, k) => "C" + k)], gnd: "GND", vdd: "VCC", digital: ["S0", "S1", "S2", "S3", "EN"], vmin: 2, vmax: 6, vabs: 7, idd: 8e-6, vil: 0.3, vih: 0.7 },
     MCP3008: { title: "MCP3008", use: "8-channel 10-bit ADC, SPI", pins: ["VDD", "VREF", "AGND", "DGND", "CLK", "DOUT", "DIN", "CS", ...Array.from({ length: 8 }, (_, k) => "CH" + k)], gnd: "DGND", vdd: "VDD", digital: ["CLK", "DOUT", "DIN", "CS"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 500e-6, vil: 0.3, vih: 0.7 },
-    // real-time clocks (3.378.0)
+    // real-time clocks (3.377.0)
     DS3231: { title: "DS3231", use: "real-time clock with a temperature-compensated crystal, I²C at 0x68", pins: ["VCC", "GND", "SCL", "SDA", "SQW", "32K"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQW", "32K"], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 200e-6, vil: 0.3, vih: 0.7 },
     DS1307: { title: "DS1307", use: "real-time clock, I²C at 0x68, 56 bytes of RAM", pins: ["VCC", "GND", "SCL", "SDA", "SQ", "DS", "BAT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQ"], vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vil: 0.16, vih: 0.44 },
     // I/O expanders (3.377.0)

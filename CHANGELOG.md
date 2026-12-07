@@ -6,26 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.379.0] - 2026-12-07
-
-### Added
-- CD74HC4067 16-channel analogue multiplexer breakout and MCP3008 8-channel 10-bit SPI ADC (single and differential), with the Adafruit_MCP3008 library and Make sketch support.
-
-### Changed
-- A chip symbol with two supply pins on top (MCP3008, PCA9685) puts its name above its top left corner, as tall modules do.
-
-## [3.378.0] - 2026-12-07
-
-### Added
-- Real-time clocks: DS3231 (ZS-042 module: alarms on SQW, square waves, 32K, temperature, OSF after a lost battery) and DS1307 (Tiny RTC: halted until set after a lost battery, 56 bytes of RAM, square wave on SQ), with the time they start from set in the inspector.
-- RTClib in sketches: RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime and TimeSpan, with DateTime ± TimeSpan, DateTime − DateTime and comparisons.
-- Make sketch sets a new clock's time from the build time and prints now().
-
 ## [3.377.0] - 2026-12-07
 
 ### Added
 - I/O expanders: MCP23017 (16 pins in two ports, pull-ups, interrupt on change on INTA/INTB, DIP-28) and PCF8574 / PCF8574A (8 quasi-bidirectional pins, INT, DIP-16), in Sensors & actuators, with the Adafruit_MCP23X17 and PCF8574 (Rob Tillaart) libraries.
 - DIP-24 and DIP-28 footprints for bus chips.
+- Real-time clocks: DS3231 (ZS-042 module: alarms on SQW, square waves, 32K, temperature, OSF after a lost battery) and DS1307 (Tiny RTC: halted until set after a lost battery, 56 bytes of RAM, square wave on SQ), with the time they start from set in the inspector.
+- RTClib in sketches: RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime and TimeSpan, with DateTime ± TimeSpan, DateTime − DateTime and comparisons.
+- Make sketch sets a new clock's time from the build time and prints now().
+- CD74HC4067 16-channel analogue multiplexer breakout and MCP3008 8-channel 10-bit SPI ADC (single and differential), with the Adafruit_MCP3008 library and Make sketch support.
+
+### Changed
+- A chip symbol with two supply pins on top (MCP3008, PCA9685) puts its name above its top left corner, as tall modules do.
 
 ## [3.376.0] - 2026-12-07
 

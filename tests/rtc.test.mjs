@@ -1,5 +1,5 @@
 /**
- * Real-time clocks (3.378.0): DS3231 and DS1307 with RTClib: the time runs from the part's setting, rolls over
+ * Real-time clocks (3.377.0): DS3231 and DS1307 with RTClib: the time runs from the part's setting, rolls over
  * midnight, alarms pull SQW low, a lost battery stops the DS1307 and sets the DS3231's OSF; DateTime arithmetic.
  */
 import { test } from "node:test";
