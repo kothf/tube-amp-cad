@@ -1766,7 +1766,7 @@
       // distance and presence modules on their pin headers (2.54 mm), or wired; Sharp's sensors on their JST lead
       case "sonar": return ["HEADER-1x4", "WIRE-4"];
       case "irdist": return ["HEADER-1x3", "WIRE-3"];
-      case "linesens": case "presence": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
+      case "linesens": case "presence": case "envmod": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       // force, magnetic and touch sensors: a load cell's and an FSR's leads on a header; Hall sensors in TO-92 (VCC, GND, OUT);
       // a reed switch's glass body as an axial part; an end stop and a touch module on their pins
       case "loadcell": case "fsr": case "endstop": case "touch": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
@@ -1921,7 +1921,7 @@
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
     }
-    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc", "bms", "linact"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
+    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "envmod", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc", "bms", "linact"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
       // pin numbers from the part's pinout (a tube's, an op-amp's); the sections of a dual tube or
       // the amplifiers of a dual op-amp each bring their own

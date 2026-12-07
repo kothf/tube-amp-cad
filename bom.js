@@ -155,6 +155,7 @@
       case "esc": { const m = L.escModel({ params: p }); return ["Brushless ESC", p.model || "ESC-30A", `${m.use}, for ${p.motor || "A2212-1000KV"}`]; }
       case "bms": { const m = L.bmsModel({ params: p }); return ["Battery protection board", p.model || "1S-3A", m.use]; }
       case "dcdc": { const m = L.dcdcModel({ params: p }); return ["DC-DC converter module", p.model || "LM2596", `${m.use}, set to ${+L.dcdcVout({ params: p }).toFixed(2)} V`]; }
+      case "envmod": { const m = (L.ENVMODS || {})[p.model] || {}; return [m.kind === "gas" ? "Gas sensor module" : m.kind === "rain" ? "Rain sensor module" : "Soil moisture sensor", p.model || "MQ-2", `${m.use || ""}`]; }
       case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }

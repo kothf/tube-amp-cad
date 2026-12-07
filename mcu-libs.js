@@ -161,6 +161,10 @@
       getPWM: "uint16_t/1/2", setPWM: "uint8_t/3", setPin: "void/2/3", readPrescale: "uint8_t/0", writeMicroseconds: "void/2", setOscillatorFrequency: "void/1", getOscillatorFrequency: "uint32_t/0" } },
       consts: { PCA9685_MODE1: 0x00, PCA9685_MODE2: 0x01, PCA9685_LED0_ON_L: 0x06, PCA9685_ALLLED_ON_L: 0xfa, PCA9685_PRESCALE: 0xfe, MODE1_SLEEP: 0x10, MODE1_AI: 0x20, MODE1_RESTART: 0x80, MODE2_OUTDRV: 0x04, MODE2_INVRT: 0x10,
         PCA9685_I2C_ADDRESS: 0x40, FREQUENCY_OSCILLATOR: 25000000, PCA9685_PRESCALE_MIN: 3, PCA9685_PRESCALE_MAX: 255 } },
+    "Adafruit_BME280.h": { lib: "Adafruit BME280 Library", uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_BME280: { begin: "bool/0/2", readTemperature: "float/0", readPressure: "float/0", readAltitude: "float/0/1", seaLevelForAltitude: "float/2", sensorID: "uint32_t/0", takeForcedMeasurement: "bool/0", readHumidity: "float/0", setSampling: "void/0/6", getTemperatureCompensation: "float/0", setTemperatureCompensation: "void/1" } },
+      consts: { BME280_ADDRESS: 0x77, BME280_ADDRESS_ALTERNATE: 0x76, "Adafruit_BME280::MODE_SLEEP": 0, "Adafruit_BME280::MODE_FORCED": 1, "Adafruit_BME280::MODE_NORMAL": 3, "Adafruit_BME280::SAMPLING_NONE": 0, "Adafruit_BME280::SAMPLING_X1": 1, "Adafruit_BME280::SAMPLING_X2": 2, "Adafruit_BME280::SAMPLING_X4": 3, "Adafruit_BME280::SAMPLING_X8": 4, "Adafruit_BME280::SAMPLING_X16": 5, "Adafruit_BME280::FILTER_OFF": 0, "Adafruit_BME280::FILTER_X2": 1, "Adafruit_BME280::FILTER_X4": 2, "Adafruit_BME280::FILTER_X8": 3, "Adafruit_BME280::FILTER_X16": 4, "Adafruit_BME280::STANDBY_MS_0_5": 0, "Adafruit_BME280::STANDBY_MS_62_5": 1, "Adafruit_BME280::STANDBY_MS_125": 2, "Adafruit_BME280::STANDBY_MS_250": 3, "Adafruit_BME280::STANDBY_MS_500": 4, "Adafruit_BME280::STANDBY_MS_1000": 5, "Adafruit_BME280::STANDBY_MS_10": 6, "Adafruit_BME280::STANDBY_MS_20": 7 } },
+    "Adafruit_BMP280.h": { lib: "Adafruit BMP280 Library", uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_BMP280: { begin: "bool/0/2", readTemperature: "float/0", readPressure: "float/0", readAltitude: "float/0/1", seaLevelForAltitude: "float/2", sensorID: "uint32_t/0", takeForcedMeasurement: "bool/0", setSampling: "void/0/5", getStatus: "uint8_t/0" } },
+      consts: { BMP280_ADDRESS: 0x77, BMP280_ADDRESS_ALT: 0x76, BMP280_CHIPID: 0x58, "Adafruit_BMP280::MODE_SLEEP": 0, "Adafruit_BMP280::MODE_FORCED": 1, "Adafruit_BMP280::MODE_NORMAL": 3, "Adafruit_BMP280::SAMPLING_NONE": 0, "Adafruit_BMP280::SAMPLING_X1": 1, "Adafruit_BMP280::SAMPLING_X2": 2, "Adafruit_BMP280::SAMPLING_X4": 3, "Adafruit_BMP280::SAMPLING_X8": 4, "Adafruit_BMP280::SAMPLING_X16": 5, "Adafruit_BMP280::FILTER_OFF": 0, "Adafruit_BMP280::FILTER_X2": 1, "Adafruit_BMP280::FILTER_X4": 2, "Adafruit_BMP280::FILTER_X8": 3, "Adafruit_BMP280::FILTER_X16": 4, "Adafruit_BMP280::STANDBY_MS_1": 0, "Adafruit_BMP280::STANDBY_MS_63": 1, "Adafruit_BMP280::STANDBY_MS_125": 2, "Adafruit_BMP280::STANDBY_MS_250": 3, "Adafruit_BMP280::STANDBY_MS_500": 4, "Adafruit_BMP280::STANDBY_MS_1000": 5, "Adafruit_BMP280::STANDBY_MS_2000": 6, "Adafruit_BMP280::STANDBY_MS_4000": 7 } },
     "DHT.h": { lib: "DHT sensor library", classes: { DHT: { begin: "void/0/1", read: "bool/0/1", readTemperature: "float/0/2", readHumidity: "float/0/1", computeHeatIndex: "float/0/3", convertCtoF: "float/1", convertFtoC: "float/1" } },
       consts: { DHT11: 11, DHT12: 12, DHT21: 21, DHT22: 22, AM2301: 21 } },
     "BH1750.h": { lib: "BH1750", uses: ["Wire.h"], classes: { BH1750: { begin: "bool/0/3", configure: "bool/1", setMTreg: "bool/1", measurementReady: "bool/0/1", readLightLevel: "float/0" } },
@@ -3134,7 +3138,118 @@
       o.readBoth = function* (t, h) { if (!(yield* readTempHum())) { if (t) t.v = NaN; if (h) h.v = NaN; return 0; } if (t) t.v = o.temp; if (h) h.v = o.humidity; return 1; };
       return o;
     }
-    const CTORS = { DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // ---- Adafruit_BME280 (2.2) and Adafruit_BMP280 (2.6): begin(addr = 0x77) checks the chip id, (BME280) resets
+    // and waits for the trimming copy, reads the trimming, sets normal mode ×16 and waits 100 ms; the readings use
+    // the library's own integer compensation (64-bit for the pressure) ----
+    function bmpBase(name, bme) {
+      const o = {}; let W = wire0, ad = 0x77, id = 0, tf = 0, tfAdj = 0;
+      const c = {}; let meas = 0, hreg = 0;
+      const rd = function* (r, n) { return yield* regN(W, ad, r, n); };
+      const r8 = function* (r) { return (yield* rd(r, 1))[0]; };
+      const wr = function* (r, v) { return yield* i2cWrite(W, ad, [r, v & 255]); };
+      const u16le = b => b[0] | (b[1] << 8), s16le = b => (u16le(b) << 16) >> 16;
+      const coeffs = function* () {
+        c.T1 = u16le(yield* rd(0x88, 2)); c.T2 = s16le(yield* rd(0x8a, 2)); c.T3 = s16le(yield* rd(0x8c, 2));
+        c.P1 = u16le(yield* rd(0x8e, 2)); for (let i = 2; i <= 9; i++) c["P" + i] = s16le(yield* rd(0x8e + 2 * (i - 1), 2));
+        if (bme) {
+          c.H1 = yield* r8(0xa1); c.H2 = s16le(yield* rd(0xe1, 2)); c.H3 = yield* r8(0xe3);
+          const e4 = yield* r8(0xe4), e5 = yield* r8(0xe5), e6 = yield* r8(0xe6);
+          c.H4 = (((e4 << 24) >> 24) << 4) | (e5 & 15); c.H5 = (((e6 << 24) >> 24) << 4) | (e5 >> 4); c.H6 = ((yield* r8(0xe7)) << 24) >> 24;
+        }
+      };
+      const tdiv = (a, b) => Math.trunc(a / b);
+      o.setSampling = function* (mode, ot, op, a4, a5, a6) {
+        if (!bme && !id) return;
+        const md = mode === undefined ? 3 : mode, t = ot === undefined ? 5 : ot, p = op === undefined ? 5 : op;
+        if (bme) {
+          const h = a4 === undefined ? 5 : a4, f = a5 === undefined ? 0 : a5, sb = a6 === undefined ? 0 : a6;
+          meas = (t << 5) | (p << 2) | md; hreg = h;
+          yield* wr(0xf4, 0); yield* wr(0xf2, h); yield* wr(0xf5, (sb << 5) | (f << 2)); yield* wr(0xf4, meas);
+        } else {
+          const f = a4 === undefined ? 0 : a4, sb = a5 === undefined ? 0 : a5;
+          meas = (t << 5) | (p << 2) | md;
+          yield* wr(0xf5, (sb << 5) | (f << 2)); yield* wr(0xf4, meas);
+        }
+      };
+      o.begin = function* (addr, x) {
+        if (addr !== undefined) ad = addr & 127;
+        if (bme && x) W = wireOf(x);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no ${bme ? "BME280" : "BMP280"} answers at 0x${ad.toString(16).toUpperCase()}: the library's default is 0x77, most modules are 0x76 (SDO low): begin(0x76)`); return 0; }
+        id = yield* r8(0xd0);
+        if (bme) {
+          if (id !== 0x60) { warn(`the chip at 0x${ad.toString(16).toUpperCase()} says its id is 0x${id.toString(16).toUpperCase()}, not a BME280's 0x60${id === 0x58 ? ": it is a BMP280 (no humidity), use Adafruit_BMP280" : ""}`); return 0; }
+          yield* wr(0xe0, 0xb6); yield* pause(10e-3);
+          while ((yield* r8(0xf3)) & 1) yield* pause(10e-3);
+        } else {
+          const want = x === undefined ? 0x58 : x;
+          if (id !== want) { warn(`the chip at 0x${ad.toString(16).toUpperCase()} says its id is 0x${id.toString(16).toUpperCase()}, not 0x${want.toString(16).toUpperCase()}${id === 0x60 ? ": it is a BME280, use Adafruit_BME280 (or begin(addr, 0x60))" : ""}`); id = 0; return 0; }
+        }
+        yield* coeffs(); yield* o.setSampling(); yield* pause(100e-3);
+        return 1;
+      };
+      const r24 = function* (r) { const b = yield* rd(r, 3); return (b[0] << 16) | (b[1] << 8) | b[2]; };
+      o.readTemperature = function* () {
+        if (bme ? ((meas >> 5) & 7) === 0 : !id) return NaN;
+        const a = (yield* r24(0xfa)) >> 4;
+        if (bme) {
+          let v1 = tdiv(tdiv(a, 8) - c.T1 * 2, 1) * c.T2; v1 = tdiv(v1, 2048);
+          let v2 = tdiv(a, 16) - c.T1; v2 = tdiv(tdiv(v2 * v2, 4096) * c.T3, 16384);
+          tf = v1 + v2 + tfAdj; return Math.fround(tdiv(tf * 5 + 128, 256) / 100);
+        }
+        const v1 = ((((a >> 3) - (c.T1 << 1))) * c.T2) >> 11, q = (a >> 4) - c.T1, v2 = (((q * q) >> 12) * c.T3) >> 14;
+        tf = v1 + v2; return Math.fround(((tf * 5 + 128) >> 8) / 100);
+      };
+      o.readPressure = function* () {
+        if (bme ? ((meas >> 2) & 7) === 0 : !id) return NaN;
+        yield* o.readTemperature();
+        const a = (yield* r24(0xf7)) >> 4, B = BigInt, q = (x, y) => x / y;
+        let v1 = B(tf) - 128000n, v2 = v1 * v1 * B(c.P6);
+        v2 = v2 + v1 * B(c.P5) * 131072n; v2 = v2 + B(c.P4) * 34359738368n;
+        v1 = q(v1 * v1 * B(c.P3), 256n) + v1 * B(c.P2) * 4096n;
+        v1 = q((140737488355328n + v1) * B(c.P1), 8589934592n);
+        if (v1 === 0n) return 0;
+        let p = 1048576n - B(a); p = q((p * 2147483648n - v2) * 3125n, v1);
+        const a1 = q(B(c.P9) * q(p, 8192n) * q(p, 8192n), 33554432n), a2 = q(B(c.P8) * p, 524288n);
+        p = q(p + a1 + a2, 256n) + B(c.P7) * 16n;
+        return Math.fround(Number(p) / 256);
+      };
+      o.readAltitude = function* (sea) { const P = (yield* o.readPressure()) / 100; return Math.fround(44330 * (1 - Math.pow(P / (sea === undefined ? 1013.25 : sea), 0.1903))); };
+      o.seaLevelForAltitude = function* (alt, atm) { return Math.fround(atm / Math.pow(1 - alt / 44330, 5.255)); };
+      o.sensorID = function* () { return id; };
+      o.takeForcedMeasurement = function* () {
+        if ((meas & 3) !== 1) return 0;
+        yield* wr(0xf4, meas);
+        const t0 = $.t;
+        while ((yield* r8(0xf3)) & 8) { if (bme && $.t - t0 > 2) return 0; yield* pause(1e-3); }
+        return 1;
+      };
+      o.getStatus = function* () { return yield* r8(0xf3); };
+      if (bme) {
+        o.readHumidity = function* () {
+          if ((hreg & 7) === 0) return NaN;
+          yield* o.readTemperature();
+          const b = yield* rd(0xfd, 2), aH = (b[0] << 8) | b[1];
+          let v1 = tf - 76800, v2 = aH * 16384, v3 = c.H4 * 1048576, v4 = c.H5 * v1;
+          let v5 = tdiv(((v2 - v3) - v4) + 16384, 32768);
+          v2 = tdiv(v1 * c.H6, 1024); v3 = tdiv(v1 * c.H3, 2048);
+          v4 = tdiv(v2 * (v3 + 32768), 1024) + 2097152;
+          v2 = tdiv(v4 * c.H2 + 8192, 16384);
+          v3 = v5 * v2;
+          v4 = tdiv(tdiv(v3, 32768) * tdiv(v3, 32768), 128);
+          v5 = v3 - tdiv(v4 * c.H1, 16);
+          v5 = Math.max(0, Math.min(419430400, v5));
+          return Math.fround(Math.trunc(v5 / 4096) / 1024);
+        };
+        o.getTemperatureCompensation = function* () { return Math.fround(((tfAdj * 5) >> 8) / 100); };
+        o.setTemperatureCompensation = function* (x) { tfAdj = Math.trunc((Math.trunc(x * 100) << 8) / 5); };
+      }
+      o.wire = w => { W = wireOf(w); };
+      void name;
+      return o;
+    }
+    function Adafruit_BME280(a) { const o = bmpBase("Adafruit_BME280", true); if (a && a.length) o.wire(a[0]); return o; }
+    function Adafruit_BMP280(a) { const o = bmpBase("Adafruit_BMP280", false); if (a && a.length) o.wire(a[0]); return o; }
+    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

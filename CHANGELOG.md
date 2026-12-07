@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.380.0] - 2026-12-07
+
+Pressure, gas, soil and rain sensors, batch 6b of the third parts list.
+
+### Added
+- BME280 and BMP280 modules (0x76/0x77): chip id, trimming values, raw readings that the data sheet's compensation turns back into the part's temperature, pressure and humidity; normal and forced modes with their measurement times; with the Adafruit BME280 and BMP280 libraries (readTemperature, readPressure, readHumidity, readAltitude, setSampling, takeForcedMeasurement).
+- Gas, soil and rain sensor modules (new part, Sensors & actuators): MQ-2, MQ-3, MQ-7 and MQ-135 with each gas's Rs/R0 curve over the module's load resistor and the LM393's DO; the YL-69 soil fork, the capacitive soil sensor v1.2 and the FC-37 rain board. Make sketch reads them.
+- Air pressure field on the pressure sensors.
+
 ## [3.379.0] - 2026-12-07
 
 Environment sensors, batch 6a of the third parts list.

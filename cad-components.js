@@ -1539,6 +1539,19 @@
       ctx.fillStyle = COL.value; ctx.textAlign = "left";
       m.pins.forEach((id, k) => ctx.fillText(id === "LEDON" ? "LED" : id, -16, -10 * (n - 1) + 20 * k + 2.5));
     },
+    // a gas sensor's mesh can, a soil fork's two prongs, a rain board's comb
+    envmod(ctx, c) {
+      const m = envModel(c), q = envPins(c), n = q.length, top = -10 * n;
+      q.forEach((id, k) => line(ctx, [-30, -10 * (n - 1) + 20 * k, -18, -10 * (n - 1) + 20 * k]));
+      ctx.fillStyle = COL.fill; ctx.fillRect(-18, top + 3, 48, 20 * n - 6); ctx.strokeRect(-18, top + 3, 48, 20 * n - 6);
+      ctx.lineWidth = 1;
+      if (m.kind === "gas") { ctx.beginPath(); ctx.arc(19, 0, 8, 0, Math.PI * 2); ctx.stroke(); for (let k = -1; k <= 1; k++) { line(ctx, [13, 4 * k, 25, 4 * k]); line(ctx, [19 + 4 * k, -6, 19 + 4 * k, 6]); } }
+      else if (m.kind === "rain") { for (let k = 0; k < 4; k++) line(ctx, [12 + 4 * k, -8, 12 + 4 * k, 8]); line(ctx, [12, -8, 26, -8]); line(ctx, [14, 8, 28, 8]); }
+      else { ctx.beginPath(); ctx.moveTo(13, -9); ctx.lineTo(13, 6); ctx.lineTo(15, 10); ctx.lineTo(17, 6); ctx.lineTo(17, -9); ctx.moveTo(21, -9); ctx.lineTo(21, 6); ctx.lineTo(23, 10); ctx.lineTo(25, 6); ctx.lineTo(25, -9); ctx.stroke(); if (m.kind === "cap") line(ctx, [13, -9, 25, -9]); }
+      ctx.lineWidth = 2;
+      ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COL.value; ctx.textAlign = "left";
+      q.forEach((id, k) => ctx.fillText(id, -16, -10 * (n - 1) + 20 * k + 2.5));
+    },
     // a motion sensor: a PIR's dome, or a radar's waves; OUT's lead marked while it is high (c._lit)
     presence(ctx, c) {
       const q = presencePins(c), n = q.length, top = -10 * n, kind = presenceModel(c).kind;
@@ -3119,6 +3132,34 @@
   // (LD2410) modules. OUT goes high (vout) when something moves, and stays high for hold seconds after;
   // retrig: each new movement starts the hold again (the HC-SR501's H jumper); block: after OUT falls it
   // does not look for this long. vmin–vmax supply, i: current
+  // Gas, soil and rain modules (3.380.0): an MQ sensor's resistance Rs against its R0 follows the data sheet's curve for
+  // each gas, ppm = a·(Rs/R0)^b (the fits the MQUnifiedsensor library uses), never above its clean-air ratio; the module
+  // puts Rs over its load RL (AO across RL) and an LM393 pulls DO low past its trimmer. The resistive soil fork and the
+  // rain board sit under a 10 k pull-up on AO (dry: AO near VCC); the capacitive soil sensor's AO falls from about
+  // 2.95 V in air to 1.35 V in water (its own 3.3 V regulator and 555)
+  const ENVMODS = {
+    "MQ-2": { kind: "gas", use: "flammable gas and smoke (LPG, propane, hydrogen)", air: 9.83, r0: 10e3, rl: 1e3, i: 0.16, gases: { LPG: [574.25, -2.222], propane: [658.71, -2.168], H2: [987.99, -2.162], CO: [36974, -3.109], alcohol: [3616.1, -2.675] }, gas: "LPG", ppm: 1000 },
+    "MQ-3": { kind: "gas", use: "alcohol on the breath (mg/L)", air: 60, r0: 2e6, rl: 200e3, i: 0.16, unit: "mg/L", gases: { alcohol: [0.3934, -1.504], benzene: [4.8387, -2.68] }, gas: "alcohol", ppm: 0.4 },
+    "MQ-7": { kind: "gas", use: "carbon monoxide", air: 27.5, r0: 10e3, rl: 1e3, i: 0.16, gases: { CO: [99.042, -1.518], H2: [69.014, -1.374] }, gas: "CO", ppm: 100 },
+    "MQ-135": { kind: "gas", use: "air quality (CO₂, ammonia, alcohol, smoke)", air: 3.6, r0: 10e3, rl: 1e3, i: 0.16, gases: { CO2: [110.47, -2.862], NH3: [102.2, -2.473], alcohol: [77.255, -3.18], CO: [605.18, -3.937], toluene: [44.947, -3.445], acetone: [34.668, -3.369] }, gas: "CO2", ppm: 100 },
+    "SOIL": { kind: "soil", use: "soil moisture fork (YL-69) with its LM393 board", i: 5e-3 },
+    "SOIL-CAP": { kind: "cap", use: "capacitive soil moisture sensor v1.2 (AO only)", i: 5e-3 },
+    "RAIN": { kind: "rain", use: "rain board (FC-37 / YL-83) with its LM393 board", i: 5e-3 }
+  };
+  const envModel = c => ENVMODS[c && c.params ? c.params.model : c] || ENVMODS["MQ-2"];
+  const envPins = c => (envModel(c).kind === "cap" ? ["VCC", "GND", "AO"] : ["VCC", "GND", "DO", "AO"]);
+  // what the module puts out, worked out at a 5 V supply: AO's divider (top and bottom resistances) and whether DO is low
+  function envNet(c) {
+    const m = envModel(c), p = c.params || {}, thr = Math.max(1, Math.min(99, +p.thresh || 50)) / 100;
+    if (m.kind === "gas") {
+      const f = m.gases[p.gas] || m.gases[m.gas], ppm = Math.max(0, isFinite(+p.ppm) && p.ppm !== "" ? +p.ppm : 0);
+      const ratio = ppm > 0 ? Math.min(m.air, Math.pow(ppm / f[0], 1 / f[1])) : m.air, rs = m.r0 * ratio, rl = +p.rl > 0 ? +p.rl : m.rl, vo = rl / (rl + rs);
+      return { top: rs, bot: rl, vo, low: vo > thr, rs, ratio };
+    }
+    if (m.kind === "cap") { const moist = Math.max(0, Math.min(100, +p.moist || 0)), vo = (2.95 - 1.6 * moist / 100) / 5; return { vo, top: 10e3 / vo, bot: 10e3 / (1 - vo) }; }
+    const w = Math.max(0, Math.min(100, m.kind === "soil" ? +p.moist || 0 : +p.wet || 0)), r = m.kind === "soil" ? 3e3 * Math.pow(300, 1 - w / 100) : 2e3 * Math.pow(1000, 1 - w / 100), vo = r / (r + 10e3);
+    return { top: 10e3, bot: r, vo, low: vo < thr, r };
+  }
   const PRESENCE = {
     "HC-SR501": { vmin: 4.5, vmax: 20, i: 65e-6, vout: 3.3, hold: 5, holdMin: 3, holdMax: 300, block: 2.5, retrig: true, range: 7, kind: "pir", use: "PIR, 4.5 to 20 V, hold 3 s to 5 min, up to 7 m" },
     AM312: { vmin: 2.7, vmax: 12, i: 15e-6, vout: 3.3, hold: 2, holdMin: 2, holdMax: 2, block: 0, retrig: true, range: 5, kind: "pir", use: "mini PIR, 2.7 to 12 V, hold 2 s" },
@@ -3268,6 +3309,10 @@
   // open: pins that may stay unwired (an unused input or channel, a module's address pin with its own resistor)
   const BUS_CHIPS = {
     // environment sensors (3.379.0): on their usual modules
+    BME280: { name: "BME280 temperature, pressure and humidity module (I²C)", short: "BME280", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA", "CSB", "SDO"], right: [], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, CSB: 5, SDO: 6 }, fp: "HEADER-1x6", pkg: "module (GY-BME280), 6-pin header", bus: "I²C", module: true, open: ["CSB", "SDO"], pulls: { CSB: "vdd", SDO: "gnd" },
+      names: { VCC: "supply 3.3–5 V (a 3.3 V regulator and level shifters on the module)", SCL: "I²C clock (pulled up on the module)", SDA: "I²C data (pulled up on the module)", CSB: "chip select: high or open for I²C (low selects SPI, not simulated)", SDO: "address: low or open 0x76, high 0x77", GND: "ground" } },
+    BMP280: { name: "BMP280 temperature and pressure module (I²C)", short: "BMP280", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA", "CSB", "SDO"], right: [], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, CSB: 5, SDO: 6 }, fp: "HEADER-1x6", pkg: "module (GY-BMP280), 6-pin header", bus: "I²C", module: true, open: ["CSB", "SDO"], pulls: { CSB: "vdd", SDO: "gnd" },
+      names: { VCC: "supply 3.3–5 V (a 3.3 V regulator and level shifters on the module)", SCL: "I²C clock (pulled up on the module)", SDA: "I²C data (pulled up on the module)", CSB: "chip select: high or open for I²C (low selects SPI, not simulated)", SDO: "address: low or open 0x76, high 0x77", GND: "ground" } },
     DHT11: { name: "DHT11 temperature and humidity module", short: "DHT11", gnd: "GND", vdd: "VCC", left: ["DATA"], right: [], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, DATA: 2, GND: 3 }, fp: "HEADER-1x3", pkg: "module, 3-pin header (+ OUT −), 10 kΩ pull-up on DATA", bus: "one line", pulls: { DATA: "vdd" },
       names: { VCC: "supply 3.0–5.5 V", DATA: "data, one line: the host's start pulse, then 40 bits (pulled up on the module)", GND: "ground" } },
     DHT22: { name: "DHT22 (AM2302) temperature and humidity module", short: "DHT22", gnd: "GND", vdd: "VCC", left: ["DATA"], right: [], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, DATA: 2, GND: 3 }, fp: "HEADER-1x3", pkg: "module, 3-pin header (+ OUT −), 10 kΩ pull-up on DATA", bus: "one line", pulls: { DATA: "vdd" },
@@ -3393,7 +3438,7 @@
   const TOFS = new Set(["VL53L0X", "VL53L1X", "TFLUNA"]);
   const IMUS = new Set(["MPU6050", "MPU9250", "ICM20948", "LSM6DSO", "ADXL345", "QMC5883L", "HMC5883L", "BNO055"]);
   // the sensors that read the air's temperature and relative humidity (3.379.0)
-  const HUMID = new Set(["DHT11", "DHT22", "AHT20", "SHT31"]);
+  const HUMID = new Set(["DHT11", "DHT22", "AHT20", "SHT31", "BME280"]);
   // its pins on the drawing: left and right 20 apart, the supplies on top, the grounds below
   function busChipGeom(c) {
     const m = busChip(c), n = Math.max(m.left.length, m.right.length, 1), hh = n * 10 + 10, w = m.w, pins = [];
@@ -9131,6 +9176,37 @@
     },
     // motion and presence modules: OUT high while (and a while after) something moves in front; the movement
     // is set here (a time and how long) or, in Run live, made by holding the mouse button on the module
+    envmod: {
+      name: "Gas, soil or rain sensor module", prefix: "DA", group: "Sensors & actuators",
+      bbox: c => { const n = envPins(c).length; return [-30, -10 * n - 2, 40, 10 * n + 2]; },
+      defaults: { model: "MQ-2", gas: "LPG", ppm: 0, rl: "", moist: 50, wet: 0, thresh: 50 },
+      pins: c => { const q = envPins(c), n = q.length, m = envModel(c); return q.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: m.kind === "gas" ? "supply 5 V (the heater takes about 150 mA)" : "supply 3.3–5 V", GND: "ground", DO: m.kind === "gas" ? "digital output: low past the trimmer's level of gas (LM393)" : "digital output: low when wet past the trimmer (LM393)", AO: m.kind === "gas" ? "analog output: higher with more gas" : "analog output: lower when wetter" }[id] })); },
+      value: c => { const m = envModel(c), p = c.params; return m.kind === "gas" ? `${p.model} · ${+p.ppm > 0 ? `${p.ppm} ${m.unit || "ppm"} ${m.gases[p.gas] ? p.gas : m.gas}` : "clean air"}` : m.kind === "rain" ? `${p.model} · ${+p.wet || 0} % wet` : `${p.model} · ${+p.moist || 0} %`; },
+      fields: [{ key: "model", label: "Module", kind: "select", wide: true, options: () => Object.entries(ENVMODS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "gas", label: "Gas", kind: "select", when: c => envModel(c).kind === "gas", options: c => Object.keys(envModel(c).gases).map(k => [k, k]) },
+        { key: "ppm", label: "Concentration (0: clean air)", unit: "ppm", kind: "number", min: 0, max: 100000, dflt: 0, zero: true, when: c => envModel(c).kind === "gas" && !envModel(c).unit },
+        { key: "ppm", label: "Concentration (0: clean air)", unit: "mg/L", kind: "number", min: 0, max: 10, dflt: 0, zero: true, when: c => envModel(c).kind === "gas" && !!envModel(c).unit },
+        { key: "rl", label: "Load resistor on the module (empty: as sold)", unit: "Ω", kind: "eng", when: c => envModel(c).kind === "gas" },
+        { key: "moist", label: "Soil moisture (0 dry, 100 in water)", unit: "%", kind: "number", min: 0, max: 100, dflt: 50, zero: true, when: c => envModel(c).kind === "soil" || envModel(c).kind === "cap" },
+        { key: "wet", label: "Rain on the board (0 dry, 100 soaked)", unit: "%", kind: "number", min: 0, max: 100, dflt: 0, zero: true, when: c => envModel(c).kind === "rain" },
+        { key: "thresh", label: "Trimmer (DO switches at)", unit: "% of VCC", kind: "number", min: 1, max: 99, dflt: 50, when: c => envModel(c).kind !== "cap" }],
+      info: c => {
+        const m = envModel(c), p = c.params, q = envNet(c);
+        if (m.kind === "gas") return `${p.model} gas sensor module (${m.use}): a tin-dioxide film on a heated ceramic tube whose resistance Rs falls as the gas comes; here Rs = ${fmtEng(q.rs, "Ω", 3)} (Rs/R0 = ${q.ratio.toFixed(2)}, R0 = ${fmtEng(m.r0, "Ω")}, ${q.ratio >= m.air - 1e-9 ? "clean air" : `${p.ppm} ${m.unit || "ppm"} of ${m.gases[p.gas] ? p.gas : m.gas}`}). `
+          + `AO is Rs over the module's load resistor (${fmtEng(+p.rl > 0 ? +p.rl : m.rl, "Ω")}): ${(q.vo * 5).toFixed(2)} V at 5 V, higher with more gas. DO goes low, and its LED lights, past the trimmer (${p.thresh} % of VCC). The heater takes about 150 mA at 5 V: power it from the 5 V pin, not from a board's 3.3 V. `
+          + `Each gas has its own curve (the data sheet's Rs/R0 chart): ppm = a·(Rs/R0)^b. In a sketch: analogRead(AO), then Rs = RL·(1023 − value)/value and the curve; or digitalRead(DO) == LOW for an alarm. A real one needs 24–48 h of burn-in, a few minutes to warm up, and calibration of R0 in clean air; those are not simulated: the reading here is warm and calibrated.${p.model === "MQ-7" ? " The MQ-7's data sheet heats it at 5 V for 60 s and 1.4 V for 90 s and reads CO at the end of the low phase; the common module keeps it at 5 V, as here." : ""}`;
+        if (m.kind === "cap") return `Capacitive soil moisture sensor v1.2: a 555 drives the copper pads of the blade, which are coated, so they do not corrode; their capacitance grows with the water around them and the output falls: about 2.95 V in dry air, 1.35 V in water (here ${(q.vo * 5).toFixed(2)} V at ${p.moist} %). It has its own 3.3 V regulator: VCC 3.3–5.5 V, about 5 mA. In a sketch: analogRead(AO), calibrated in air and in a glass of water (map() between the two). The value here is worked out for a 5 V supply.`;
+        if (m.kind === "soil") return `Soil moisture fork (YL-69 / FC-28) on its LM393 board: the two prongs' resistance falls as the soil gets wetter (here ${fmtEng(q.r, "Ω", 2)} at ${p.moist} %), under a 10 k pull-up: AO is near VCC in dry soil and about 1.2 V in water (${(q.vo * 5).toFixed(2)} V here at 5 V). DO goes low, and its LED lights, when AO falls below the trimmer (${p.thresh} % of VCC): wet enough. `
+          + "Supply 3.3–5 V. In a sketch: analogRead(AO) (lower = wetter), or digitalRead(DO). The bare prongs corrode in a few weeks with the current on: real projects power the module from a pin only while they read it.";
+        return `Rain sensor board (FC-37 / YL-83) on its LM393 board: water drops bridge the comb of tracks and its resistance falls (here ${fmtEng(q.r, "Ω", 2)} at ${p.wet} % wet), under a 10 k pull-up: AO near VCC when dry, lower as it gets wetter (${(q.vo * 5).toFixed(2)} V here at 5 V). DO goes low, and its LED lights, when AO falls below the trimmer (${p.thresh} % of VCC). Supply 3.3–5 V. In a sketch: digitalRead(DO) == LOW means rain; analogRead(AO) says how much.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = envModel(c), g = net("GND"), v = net("VCC"), q = envNet(c), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("rs", v, g, 5 / (m.i + 3e-3));
+        R("top", v, net("AO"), q.top); R("bot", net("AO"), g, q.bot);
+        if (m.kind !== "cap") { R("pu", v, net("DO"), 10e3); R("q", net("DO"), g, q.low ? 40 : 1e9); }
+      }
+    },
     presence: {
       name: "Motion sensor (PIR, radar)", prefix: "DA", group: "Sensors & actuators",
       bbox: c => { const n = presencePins(c).length; return [-30, -10 * n - 2, 46, 10 * n + 2]; },
@@ -9612,7 +9688,8 @@
       pinNumbers: c => Object.fromEntries(Object.entries(busChip(c).num).map(([k, v]) => [k, String(v)])),
       value: c => (busChip(c) === BUS_CHIPS[c.params.model] ? busChip(c).short || c.params.model : "DS18B20") + (c.params.model === "MCP4131" ? "-" + (c.params.r || "103") : c.params.model === "PCF8574" && c.params.addr === "A" ? "A" : ""),
       fields: [{ key: "model", label: "Chip", kind: "select", wide: true, options: () => Object.entries(BUS_CHIPS).map(([k, m]) => [k, m.name]) },
-        { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -55, max: 125, dflt: 25, zero: true, when: c => c.params.model === "DS18B20" || c.params.model === "DS3231" || IMUS.has(c.params.model) || HUMID.has(c.params.model) },
+        { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -55, max: 125, dflt: 25, zero: true, when: c => c.params.model === "DS18B20" || c.params.model === "DS3231" || IMUS.has(c.params.model) || HUMID.has(c.params.model) || c.params.model === "BMP280" },
+        { key: "press", label: "Air pressure", unit: "hPa", kind: "number", min: 300, max: 1100, dflt: 1013.25, when: c => c.params.model === "BME280" || c.params.model === "BMP280" },
         { key: "hum", label: "Relative humidity", unit: "%", kind: "number", min: 0, max: 100, dflt: 50, zero: true, when: c => HUMID.has(c.params.model) },
         { key: "lux", label: "Light", unit: "lx", kind: "number", min: 0, max: 100000, dflt: 100, zero: true, when: c => c.params.model === "BH1750" },
         { key: "time", label: "Clock set to", kind: "text", wide: true, dflt: "2026-01-01 12:00:00", when: c => c.params.model === "DS3231" || c.params.model === "DS1307" },
@@ -9647,6 +9724,9 @@
       info: c => {
         const id = c.params.model, run = " What the sketch has set shows in the inspector after Simulate (the sketch run to its first wait in loop()) or a Transient run, and the Checks say what the chip noticed on its pins.";
         switch (id) {
+          case "BME280": case "BMP280": return `${id === "BME280" ? "Temperature, pressure and humidity" : "Temperature and pressure"} sensor ${id} (Bosch) on its usual 6-pin module (3.3 V regulator, level shifters, pull-ups): −40–85 °C (±1 °C), 300–1100 hPa (±1 hPa, 0.18 Pa steps, about 0.12 hPa per metre of height near the ground)${id === "BME280" ? ", 0–100 % RH (±3 %)" : ""}. I²C at 0x76 with SDO low or open (most modules), 0x77 with SDO high (the library's default: begin(0x76) for these modules). Chip id ${id === "BME280" ? "0x60" : "0x58"}. `
+            + "Its raw 20-bit readings come with trimming values in the chip, and the library's compensation turns them into °C, Pa and %. Normal mode measures again and again (oversampling ×1–×16 makes each one take up to about 112 ms), forced mode once when asked. "
+            + `In a sketch: #include <Adafruit_${id}.h>, Adafruit_${id} ${id === "BME280" ? "bme" : "bmp"}; ${id === "BME280" ? "bme" : "bmp"}.begin(0x76); readTemperature(), readPressure() (Pa), ${id === "BME280" ? "readHumidity(), " : ""}readAltitude(1013.25) (metres from the pressure at sea level). Set the temperature, pressure${id === "BME280" ? " and humidity" : ""} it reads in the part. Not simulated: the SPI interface.` + run;
           case "DHT11": return "Temperature and humidity sensor DHT11 on its usual 3-pin module (+ OUT −, 10 kΩ pull-up on DATA): 0–50 °C in whole degrees (±2 °C), 20–90 % RH (±5 %), at most one reading a second. "
             + "One data line: the board holds it low for at least 18 ms and lets go; 30 µs later the sensor answers 80 µs low, 80 µs high and 40 bits (50 µs low, then 26 µs high for 0 or 70 µs for 1): humidity, temperature and a checksum. It does not answer in the first second after power-up. "
             + "In a sketch: #include <DHT.h>, DHT dht(2, DHT11); dht.begin(); float h = dht.readHumidity(), t = dht.readTemperature(); (NAN when it did not answer; the library reads it at most every 2 s and repeats the last reading in between). Set the temperature and humidity it reads in the part." + run;
@@ -9759,6 +9839,7 @@
         // a distance sensor's object (mm); moved by hand in Run live (live.pos: mm)
         if (id === "HX711") el.opt.rate = p.sps === "80" ? "80" : "10";
         if (HUMID.has(id)) el.opt.hum = isFinite(+p.hum) && p.hum !== "" && p.hum !== undefined ? +p.hum : 50;
+        if (id === "BME280" || id === "BMP280") { el.opt.press = isFinite(+p.press) && p.press !== "" && p.press !== undefined ? +p.press : 1013.25; if (!isFinite(+p.temp) || p.temp === "" || p.temp === undefined) el.opt.temp = 25; }
         if (id === "BH1750") el.opt.lux = isFinite(+p.lux) && p.lux !== "" && p.lux !== undefined ? +p.lux : 100;
         if (id === "DS3231" || id === "DS1307") Object.assign(el.opt, { time: p.time || "2026-01-01 12:00:00", battery: p.battery || "" });
         // the serial modules: what the phone sends and when; where the GPS stands
@@ -9984,7 +10065,7 @@
       ["pnp", { model: "P13B" }, "PNP, small signal"], ["pnp", { model: "P14B" }, "PNP, 30 V"], ["pnp", { model: "P15A" }, "PNP, audio"], ["pnp", { model: "P16B" }, "PNP, switch, driver"],
       ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
-    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "DHT11" }, "DHT11 temperature + humidity"], ["chip", { model: "DHT22" }, "DHT22 (AM2302) temperature + humidity"], ["chip", { model: "AHT20" }, "AHT20 temperature + humidity (I²C)"], ["chip", { model: "SHT31" }, "SHT31 temperature + humidity (I²C)"], ["chip", { model: "BH1750" }, "BH1750 light sensor (I²C)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "PCA9685" }, "PCA9685 16-channel servo driver (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
+    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "DHT11" }, "DHT11 temperature + humidity"], ["chip", { model: "DHT22" }, "DHT22 (AM2302) temperature + humidity"], ["chip", { model: "AHT20" }, "AHT20 temperature + humidity (I²C)"], ["chip", { model: "SHT31" }, "SHT31 temperature + humidity (I²C)"], ["chip", { model: "BH1750" }, "BH1750 light sensor (I²C)"], ["chip", { model: "BME280" }, "BME280 temperature, pressure + humidity (I²C)"], ["chip", { model: "BMP280" }, "BMP280 temperature + pressure (I²C)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "PCA9685" }, "PCA9685 16-channel servo driver (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
       ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
@@ -9998,6 +10079,7 @@
       ["sonar", null, "Ultrasonic distance sensor HC-SR04"], ["sonar", { model: "RCWL-1601" }, "Ultrasonic sensor RCWL-1601 (3.3 V)"], ["sonar", { model: "JSN-SR04T" }, "Waterproof ultrasonic sensor JSN-SR04T"], ["sonar", { model: "US-100" }, "Ultrasonic sensor US-100"],
       ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
       ["linesens", null, "Line sensor module TCRT5000"], ["linesens", { model: "FC-51", dist: 10 }, "IR obstacle sensor FC-51"], ["linesens", { model: "QTR-8A" }, "Line sensor array QTR-8A"], ["linesens", { model: "QTR-8RC" }, "Line sensor array QTR-8RC"],
+      ["envmod", null, "Gas sensor MQ-2 (flammable gas, smoke)"], ["envmod", { model: "MQ-3", gas: "alcohol" }, "Gas sensor MQ-3 (alcohol)"], ["envmod", { model: "MQ-7", gas: "CO" }, "Gas sensor MQ-7 (carbon monoxide)"], ["envmod", { model: "MQ-135", gas: "CO2" }, "Gas sensor MQ-135 (air quality)"], ["envmod", { model: "SOIL" }, "Soil moisture sensor YL-69"], ["envmod", { model: "SOIL-CAP" }, "Capacitive soil moisture sensor v1.2"], ["envmod", { model: "RAIN", wet: 0 }, "Rain sensor FC-37"],
       ["presence", null, "PIR motion sensor HC-SR501"], ["presence", { model: "AM312", hold: 2 }, "Mini PIR motion sensor AM312"], ["presence", { model: "RCWL-0516", hold: 2 }, "Microwave motion sensor RCWL-0516"], ["presence", { model: "LD2410" }, "Presence radar LD2410 (24 GHz)"],
       ["loadcell", null, "Load cell 5 kg"], ["loadcell", { model: "BAR-1" }, "Load cell 1 kg"], ["loadcell", { model: "TAL220" }, "Load cell 10 kg (TAL220)"], ["loadcell", { model: "BAR-20" }, "Load cell 20 kg"], ["loadcell", { model: "S-50" }, "Load cell 50 kg, S-type"],
       ["chip", { model: "HX711" }, "HX711 load cell amplifier (24-bit ADC)"],
@@ -10135,6 +10217,7 @@
         const f = d.final || {}, db = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(Number.isInteger(x) ? 0 : 1)} dB`;
         if (!d.power) return h + R.note("Not powered in the run.", "warn");
         switch (d.chip) {
+          case "BME280": case "BMP280": h += R.kv("Reads", `${f.temp} °C, ${f.press} hPa${f.hum === null ? "" : `, ${f.hum} %`}`) + R.kv("Mode", f.mode) + R.kv("Measurements", String(f.measured), f.measured ? "" : "warn") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "DHT11": case "DHT22": h += R.kv("Reads", `${f.temp} °C, ${f.hum} %`) + R.kv("Readings sent", String(f.reads), f.reads ? "" : "warn") + (f.early ? R.kv("Asked too early", `${f.early} time${f.early === 1 ? "" : "s"} (it answers after 1 s)`, "warn") : "") + (f.short ? R.kv("Start pulses too short", String(f.short), "warn") : ""); break;
           case "BH1750": h += R.kv("Light", `${f.lux} lx`) + R.kv("Mode", f.mode) + R.kv("Count", `${f.count} (MTreg ${f.mt})`) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "AHT20": case "SHT31": h += R.kv("Reads", `${(+f.temp).toFixed(2)} °C, ${(+f.hum).toFixed(1)} %`) + R.kv("Measurements", String(f.measured), f.measured ? "" : "warn") + (d.chip === "SHT31" ? R.kv("Heater", f.heater ? "on (+3 °C)" : "off") : ""); break;
@@ -10540,6 +10623,16 @@
         const d = R.vAcross(c.params.model === "FC-51" ? "OUT" : "DO", "GND"), a = c.params.model === "TCRT5000" ? R.vAcross("AO", "GND") : null;
         if (a !== null) h += R.kv("AO", fmtEng(a, "V", 3));
         if (d !== null && v !== null) h += R.kv(c.params.model === "FC-51" ? "OUT" : "DO", d < 0.3 * v ? "low: it sees a reflection" : "high: nothing seen");
+        return h;
+      }
+    },
+    envmod: {
+      readout: (c, R) => {
+        const m = envModel(c), v = R.vAcross("VCC", "GND"), a = R.vAcross("AO", "GND"), d = m.kind === "cap" ? null : R.vAcross("DO", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > 5.6 ? "bad" : m.kind === "gas" && v < 4.7 ? "warn" : "");
+        if (m.kind === "gas" && v !== null && v < 4.7) h += R.note("Its heater is made for 5 V: at less it runs cold and reads wrong.", "warn");
+        if (a !== null) h += R.kv("AO", fmtEng(a, "V", 3));
+        if (d !== null && v !== null) h += R.kv("DO", d < 0.3 * v ? (m.kind === "gas" ? "low: gas past the trimmer" : "low: wet") : (m.kind === "gas" ? "high: below the trimmer" : "high: dry"));
         return h;
       }
     },
@@ -11260,5 +11353,5 @@
     }
     return out;
   }
-  root.CadLib = { MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

@@ -2087,7 +2087,7 @@
       ctx.textAlign = "left";
       return;
     }
-    if (["sonar", "irdist", "linesens", "presence", "loadcell", "hall", "endstop", "touch"].includes(c.type) && (c.rot & 1) === 0) {
+    if (["sonar", "irdist", "linesens", "presence", "envmod", "loadcell", "hall", "endstop", "touch"].includes(c.type) && (c.rot & 1) === 0) {
       // a sensor module with all its leads on one side: above it, however tall it is (at its left the text
       // would sit on the leads)
       ctx.textAlign = "center";
