@@ -18,6 +18,10 @@
      MAX7219   LED matrix and 8-digit 7-segment modules: 16-bit words on DIN at CLK rising, taken at CS
                (LOAD) rising, chained chips on the 4-in-1 matrix; MAX7221 the same registers
      HT16K33   Adafruit's I²C LED backpacks (8×8 matrix, 4 digits with a colon) at 0x70–0x77
+     WS2812B   addressable RGB LEDs (sticks, rings, a matrix, a strip): 24 bits a pixel (G, R, B, MSB first) as
+               high pulses of 0.22–0.38 µs (0) or 0.58–1 µs (1) on DIN, latched after 280 µs low
+     TM1637    4-digit LED modules on two wires: CLK, DIO (an I²C-like start/stop, LSB first, no address),
+               the chip acknowledging each byte by pulling DIO low
    I²C slaves acknowledge by pulling SDA low (pulls: the analogue side stamps it), so a sketch that
    checks the ACK finds the display, and one with the wrong address does not.
    The picture (snap) is the module's dots: character cells of 5×8 or a bitmap, packed 8 to a
@@ -61,9 +65,13 @@
   };
   // the pins' names on the modules where they differ from the graphic LCDs'
   const PIN_NAMES_OF = { max7219: { DIN: "DIN: serial data in, read as CLK rises (MSB first)", CLK: "CLK: serial clock, up to 10 MHz", VCC: "VCC: +5 V supply", GND: "GND: ground" },
-    ht16k33: { VCC: "+ (VCC): +5 V supply", GND: "− (GND): ground", SDA: "D (SDA): I²C data", SCL: "C (SCL): I²C clock" } };
+    ht16k33: { VCC: "+ (VCC): +5 V supply", GND: "− (GND): ground", SDA: "D (SDA): I²C data", SCL: "C (SCL): I²C clock" },
+    ws2812: { DIN: "DIN: data in, 800 kHz pulses (a short high 0, a long high 1)", VCC: "VCC: 3.3–5.3 V supply (5 V)", GND: "GND: ground" },
+    tm1637: { CLK: "CLK: clock, DIO read as it rises (LSB first)", DIO: "DIO: data, open drain; the TM1637 pulls it low to acknowledge each byte", VCC: "VCC: 3.3–5 V supply", GND: "GND: ground" } };
   for (let i = 0; i < 8; i++) PIN_NAMES["D" + i] = `DB${i}: data bit ${i}`;
   const ch = (cols, rows, o) => Object.assign({ kind: "char", ctl: "hd44780", cols, rows, vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vlcd: [3.3, 4.5, 4.9, 5.4], blYg: 0.1 }, o);
+  const ws = (n, shape, o) => Object.assign({ kind: "rgb", ctl: "ws2812", n, shape, w: n, h: 1, pins: ["VCC", "GND", "DIN"], vmin: 3.3, vmax: 5.3, vabs: 5.5, iq: 1e-6, ich: 0.016, holes: null,
+    vthOf: vdd => [0.7, 0.55 * vdd], t1: 0.48e-6, tres: 280e-6 }, o);
   const MODELS = {
     "1601": ch(16, 1, { title: "16×1", split: 8, use: "one line of 16, wired as two halves of 8 (addresses 00–07 and 40–47)", pcb: [80, 36], holes: [75, 31], pin1: [8, 2.5], va: [64.5, 13.8] }),
     "0802": ch(8, 2, { title: "8×2", use: "two lines of 8", pcb: [58, 32], holes: [52, 27], pin1: [7.4, 2.5], va: [38, 16] }),
@@ -104,9 +112,27 @@
     "HT16K33-8x8": { kind: "led", ctl: "ht16k33", short: "LED 8×8 (HT16K33)",  title: "8×8 LED matrix backpack (HT16K33)", use: "1.2\" red 8×8 dots on an I²C backpack (Adafruit's)", w: 8, h: 8, scr: [64, 64], addr: 0x70,
       pins: ["VCC", "GND", "SDA", "SCL"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 1e-3, ishut: 1e-6, irow: 0.025, pcb: [32, 40.8], holes: null, pin1: [12.19, 38.9], va: [31, 31], vih: 0.7, vil: 0.3 },
     "HT16K33-7SEG4": { kind: "led", ctl: "ht16k33", digits: 4, colon: true, short: "LED 4 digits (HT16K33)",  title: "4-digit 7-segment LED backpack (HT16K33)", use: "0.56\" red digits with a colon on an I²C backpack (Adafruit's)", w: 4, h: 1, scr: [120, 44], addr: 0x70,
-      pins: ["VCC", "GND", "SDA", "SCL"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 1e-3, ishut: 1e-6, irow: 0.025, pcb: [50, 26.7], holes: null, pin1: [21.19, 24.8], va: [50, 19], vih: 0.7, vil: 0.3 }
+      pins: ["VCC", "GND", "SDA", "SCL"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 1e-3, ishut: 1e-6, irow: 0.025, pcb: [50, 26.7], holes: null, pin1: [21.19, 24.8], va: [50, 19], vih: 0.7, vil: 0.3 },
+    // TM1637 (Titan Micro V2.1): VDD 5 V typ (−0.5…7 V absolute; the modules are sold for 3.3–5 V), VIH 0.7 VDD,
+    // VIL 0.3 VDD, clock up to 500 kHz (400 ns pulses), up to 5 mA with the display off; a GRID sources 20–40 mA
+    // (25 mA typ at VDD − 2 V) shared by its digit's lit segments, for 1/16…14/16 of its slot of a 6-grid scan.
+    // The modules (RobotDyn's and the like): CLK, DIO, VCC, GND, 10 kΩ pull-ups on CLK and DIO
+    "TM1637-4": { kind: "led", ctl: "tm1637", digits: 4, colon: true, nodp: true, short: "LED 4 digits (TM1637)", title: "4-digit 7-segment LED module (TM1637)", use: "0.36\" red digits with a colon on two wires, CLK and DIO", w: 4, h: 1, scr: [120, 44],
+      pins: ["CLK", "DIO", "VCC", "GND"], vmin: 3.3, vmax: 5.5, vabs: 7, idd: 5e-3, igrid: 0.025, pcb: [42, 24], holes: [38, 20], pin1: [2.2, 8.19], pinsLeft: true, va: [30, 14], vih: 0.7, vil: 0.3, maxClk: 500e3 },
+    "TM1637-4DP": { kind: "led", ctl: "tm1637", digits: 4, short: "LED 4 digits, points (TM1637)", title: "4-digit 7-segment LED module with decimal points (TM1637)", use: "0.36\" red digits with a point each on two wires, CLK and DIO", w: 4, h: 1, scr: [120, 44],
+      pins: ["CLK", "DIO", "VCC", "GND"], vmin: 3.3, vmax: 5.5, vabs: 7, idd: 5e-3, igrid: 0.025, pcb: [42, 24], holes: [38, 20], pin1: [2.2, 8.19], pinsLeft: true, va: [30, 14], vih: 0.7, vil: 0.3, maxClk: 500e3 },
+    // WS2812B (Worldsemi V7): VDD 3.3–5.3 V, VIH 0.55 VDD, VIL 0.7 V, 1 µA quiescent with the LEDs off, 16 mA a colour
+    // at full PWM; T0H 0.22–0.38 µs, T1H 0.58–1 µs, a reset (latch) of more than 280 µs low. Each pixel keeps the first
+    // 24 bits (G7…G0, R7…R0, B7…B0) and passes the rest on, so pixel 0 is the one next to DIN
+    "WS2812B-1": ws(1, "row", { title: "WS2812B single pixel (breakout)", short: "RGB LED ×1 (WS2812B)", use: "one addressable RGB LED on a small board", scr: [16, 16], pcb: [12, 12], pin1: [3.46, 10.5], va: [5, 5] }),
+    "WS2812B-8": ws(8, "row", { title: "WS2812B stick of 8", short: "RGB LEDs ×8, stick (WS2812B)", use: "8 addressable RGB LEDs in a row (NeoPixel Stick)", scr: [96, 14], pcb: [51.1, 10.2], pin1: [2.3, 2.5], pinsLeft: true, va: [48, 6] }),
+    "WS2812B-R12": ws(12, "ring", { title: "WS2812B ring of 12", short: "RGB LEDs ×12, ring (WS2812B)", use: "12 addressable RGB LEDs on a 37 mm ring", scr: [56, 56], pcb: [37, 37], pin1: [14.96, 33.5], va: [34, 34] }),
+    "WS2812B-R16": ws(16, "ring", { title: "WS2812B ring of 16", short: "RGB LEDs ×16, ring (WS2812B)", use: "16 addressable RGB LEDs on a 44.5 mm ring", scr: [64, 64], pcb: [44.5, 44.5], pin1: [18.71, 41], va: [41, 41] }),
+    "WS2812B-R24": ws(24, "ring", { title: "WS2812B ring of 24", short: "RGB LEDs ×24, ring (WS2812B)", use: "24 addressable RGB LEDs on a 66 mm ring", scr: [80, 80], pcb: [66, 66], pin1: [29.46, 62.5], va: [62, 62] }),
+    "WS2812B-8x8": ws(64, "grid", { cols: 8, title: "WS2812B matrix 8×8", short: "RGB LEDs 8×8 (WS2812B)", use: "64 addressable RGB LEDs, rows left to right from the top (CJMCU-64)", scr: [80, 80], pcb: [65, 65], pin1: [29.96, 62.5], va: [64, 64] }),
+    "WS2812B-30": ws(30, "row", { title: "WS2812B strip of 30 (0.5 m, 60/m)", short: "RGB LED strip ×30 (WS2812B)", use: "30 addressable RGB LEDs on half a metre of 60/m strip", scr: [240, 10], pcb: [500, 10], pin1: [2.5, 2.46], pinsLeft: true, va: [496, 6] })
   };
-  const ORDER = ["1601", "0802", "1602", "2002", "2402", "4002", "2004", "ST7920", "KS0108", "GDM12864H", "PCD8544", "SSD1306-64", "SSD1306-32", "SH1106", "MAX7219-8x8", "MAX7219-32x8", "MAX7219-7SEG8", "HT16K33-8x8", "HT16K33-7SEG4"];
+  const ORDER = ["1601", "0802", "1602", "2002", "2402", "4002", "2004", "ST7920", "KS0108", "GDM12864H", "PCD8544", "SSD1306-64", "SSD1306-32", "SH1106", "MAX7219-8x8", "MAX7219-32x8", "MAX7219-7SEG8", "HT16K33-8x8", "HT16K33-7SEG4", "TM1637-4", "TM1637-4DP", "WS2812B-1", "WS2812B-8", "WS2812B-R12", "WS2812B-R16", "WS2812B-R24", "WS2812B-8x8", "WS2812B-30"];
   Object.keys(MODELS).forEach(k => { const m = MODELS[k]; m.id = k; if (m.kind === "char") { m.w = m.cols * 6 - 1; m.h = m.rows * 9 - 1; } });
   // a character module's pins: the 16-pin header, or the backpack's four
   const pinsOf = (m, opt) => (m.kind === "char" ? (opt && opt.iface === "i2c" ? ["GND", "VCC", "SDA", "SCL"] : PAR) : m.pins);
@@ -497,6 +523,67 @@
     return s;
   }
 
+  // TM1637: after a start, the first byte a command: 0x40 data (bit 1 read keys, bit 2 fixed address), 0xC0 | n the
+  // display address (0–5; data after a higher one is ignored), then data bytes into the 6 display registers (the
+  // address counting up unless fixed); 0x80 display control (bit 3 on, bits 2–0 the pulse width). Power-up: the
+  // display off, address 0. The modules: the digits on grids 1–4, the colon on the second digit's point (bit 7)
+  const TM_PW = [1, 2, 4, 10, 11, 12, 13, 14];
+  function tm1637(m) {
+    const s = { ram: new Uint8Array(6), writes: 0, odd: 0, keys: 0 };
+    s.reset = () => { s.on = 0; s.pw = 0; s.ptr = 0; s.fixed = 0; s.read = 0; s.first = true; s.dirty = true; };
+    s.reset();
+    s.start = () => { s.first = true; };
+    s.byte = b => {
+      if (s.first) {
+        s.first = false;
+        const c = b & 0xc0;
+        if (c === 0x40) { s.fixed = (b >> 2) & 1; s.read = (b >> 1) & 1; if (s.read) s.keys++; }
+        else if (c === 0xc0) s.ptr = b & 0x0f;
+        else if (c === 0x80) { s.on = (b >> 3) & 1; s.pw = b & 7; s.writes++; s.dirty = true; }
+        return;
+      }
+      if (s.read) return;
+      if (s.ptr < 6) { s.ram[s.ptr] = b; s.writes++; s.dirty = true; }
+      if (!s.fixed) s.ptr++;
+    };
+    s.duty = () => TM_PW[s.pw] / 16;
+    s.digit = j => (s.on ? s.ram[j] : 0);
+    s.ledCurrent = () => {
+      if (!s.on) return 0;
+      let i = 0; for (let j = 0; j < m.digits; j++) if (s.ram[j]) i += m.igrid;
+      return i * s.duty() / 6;
+    };
+    return s;
+  }
+
+  // WS2812B pixels in a chain: the bits of a frame into a shift buffer (pixel k the bits 24k…24k + 23), the colours
+  // taken by each pixel that got all its 24 bits when DIN has stayed low for the reset time
+  function ws2812(m) {
+    const n = m.n, s = { rgb: new Uint8Array(3 * n), buf: new Uint8Array(3 * n), bits: 0, frames: 0, short: 0, extra: 0, most: 0, partial: 0, lowAt: 0, hiAt: -1, noLatch: false };
+    s.reset = () => { s.rgb.fill(0); s.buf.fill(0); s.bits = 0; s.hiAt = -1; s.lowAt = 0; s.dirty = true; };
+    s.pending = () => s.bits > 0;
+    s.latch = () => {
+      const full = Math.min(n, Math.floor(s.bits / 24));
+      if (s.bits % 24 && s.bits < 24 * n) s.partial++;
+      for (let k = 0; k < full; k++) { s.rgb[3 * k] = s.buf[3 * k + 1]; s.rgb[3 * k + 1] = s.buf[3 * k]; s.rgb[3 * k + 2] = s.buf[3 * k + 2]; }
+      s.most = Math.max(s.most, Math.ceil(s.bits / 24)); if (s.bits > 24 * n) s.extra++;
+      s.bits = 0; s.buf.fill(0); s.frames++; s.dirty = true;
+    };
+    s.idle = t => { if (s.bits && t - s.lowAt >= m.tres) s.latch(); };
+    s.rise = t => { s.idle(t); s.hiAt = t; };
+    s.fall = t => {
+      if (s.hiAt < 0) return;
+      const w = t - s.hiAt; s.hiAt = -1; s.lowAt = t;
+      if (w > 0.38e-6 && w < 0.58e-6) s.short++;
+      const b = w > m.t1 ? 1 : 0;
+      if (s.bits < 24 * n && b) s.buf[s.bits >> 3] |= 0x80 >> (s.bits & 7);
+      s.bits++;
+    };
+    // each colour 16 mA at full PWM
+    s.ledCurrent = () => { let a = 0; for (let i = 0; i < 3 * n; i++) a += s.rgb[i]; return a / 255 * m.ich; };
+    return s;
+  }
+
   // ---------------------------------------------------------------------------
   // The bus decoders: pin levels in, bytes out
   // ---------------------------------------------------------------------------
@@ -562,7 +649,7 @@
     const m = MODELS[e.model] || MODELS["1602"], opt = e.opt || {}, keys = e.keys || [];
     const d = { id: e.id, e, m, opt, keys, pulls: new Set(), lastPulls: "", warnings: [], frames: [], power: false, prev: {}, kick: false, gSupply: 0, blOn: 1, lastT: -1, fast: 0 };
     const i2c = m.kind === "char" ? opt.iface === "i2c" : m.ctl === "ssd1306" || m.ctl === "sh1106" || m.ctl === "ht16k33";
-    let hd = null, st = null, ks = null, pc = null, ol = null, mx = null, ht = null, bus = null, port = 0xff;
+    let hd = null, st = null, ks = null, pc = null, ol = null, mx = null, ht = null, tm = null, pix = null, bus = null, port = 0xff;
     const warn = w => { if (!d.warnings.includes(w)) d.warnings.push(w); };
     function build() {
       if (m.kind === "char") hd = hd44780(m);
@@ -571,6 +658,8 @@
       else if (m.ctl === "pcd8544") pc = pcd8544();
       else if (m.ctl === "max7219") mx = max7219(m);
       else if (m.ctl === "ht16k33") ht = ht16k33(m);
+      else if (m.ctl === "tm1637") tm = tm1637(m);
+      else if (m.ctl === "ws2812") pix = ws2812(m);
       else ol = oled(m);
       if (i2c) {
         const a = m.kind === "char" ? I2C_ADDR(opt.addr) : ht ? HT_ADDR(opt.addr) : (opt.addr === "3d" ? 0x3d : m.addr);
@@ -597,7 +686,8 @@
     build();
     d.reset = () => {
       if (hd) hd.reset(); if (st) st.reset(); if (ks) ks.forEach(k => k.reset()); if (pc) pc.reset(); if (ol) { ol.reset(); ol.ram.fill(0); ol.ctl = null; }
-      if (mx) mx.reset(); if (ht) { ht.reset(); ht.ram.fill(0); }
+      if (mx) mx.reset(); if (ht) { ht.reset(); ht.ram.fill(0); } if (tm) { tm.reset(); tm.ram.fill(0); } if (pix) pix.reset();
+      d.tw = { on: false, n: 0, sh: 0, ack: false };
       if (bus) bus.reset(); port = 0xff; d.blOn = 1; d.prev = {}; d.pulls.clear(); d.spi = { n: 0, sh: 0 }; d.ser = { n: 0, sh: 0, rs: 0, hi: -1 };
       if (pc) pc.everReset = false;
       d.lastClk = undefined;
@@ -607,6 +697,7 @@
     const vth = vdd => {
       if (m.kind === "char" && !i2c) return vdd >= 4.5 ? [0.6, 2.2] : [0.55, 0.7 * vdd];
       if (m.vthAbs) return m.vthAbs;
+      if (m.vthOf) return m.vthOf(vdd);
       const lv = m.logic && vdd > m.logic ? m.logic : vdd;
       return [(m.vil || 0.3) * lv, (m.vih || 0.7) * lv];
     };
@@ -673,6 +764,31 @@
           d.lastClk = t;
         }
         if (rise("CS")) mx.load();
+      } else if (pix) {
+        // DIN: each high pulse a bit by its width, a long low the latch
+        const v = g("DIN"); pix.tNow = t;
+        if (rise("DIN")) pix.rise(t);
+        else if (fall("DIN")) pix.fall(t);
+        else if (v === 0) pix.idle(t);
+        d.wakeAt = pix.pending() ? pix.lowAt + m.tres : Infinity;
+      } else if (tm) {
+        // start: DIO falls with CLK high; stop: DIO rises with CLK high; a bit as CLK rises (LSB first); after the
+        // 8th bit's falling clock the chip pulls DIO low (its ACK) until the 9th clock falls
+        // (the clock rises once more before a stop: one bit there is not a byte cut short)
+        const S = d.tw, c = g("CLK"), io = g("DIO");
+        if (c === 1 && P.CLK === 1 && P.DIO !== undefined && io !== P.DIO && !S.ack) {
+          if (io === 0) { S.on = true; S.n = 0; S.sh = 0; tm.start(); }
+          else { if (S.on && S.n > 1) tm.odd++; S.on = false; }
+        } else if (S.on && rise("CLK")) {
+          if (!S.ack && S.n < 8) { S.sh |= (io ? 1 : 0) << S.n; S.n++; }
+          if (d.lastClk !== undefined && t - d.lastClk < 1 / m.maxClk) warn(`its clock runs faster than its ${m.maxClk / 1e3} kHz maximum`);
+          d.lastClk = t;
+        } else if (S.on && fall("CLK")) {
+          if (S.ack) S.ack = false;
+          else if (S.n === 8) { tm.byte(S.sh); S.n = 0; S.sh = 0; S.ack = true; }
+        }
+        const pull = S.ack ? "DIO" : "";
+        if (pull !== d.lastPulls) { d.lastPulls = pull; d.pulls.clear(); if (pull) d.pulls.add(pull); d.kick = true; }
       } else if (pc) {
         if (g("RST") === 0) { pc.reset(); pc.everReset = true; d.spi = { n: 0, sh: 0 }; }
         else if (g("CE") === 1) d.spi = { n: 0, sh: 0 };
@@ -686,8 +802,8 @@
       keys.forEach(k => { if (lv[k] !== undefined) P[k] = lv[k]; });
     };
     const byteOf = g => { let b = 0; for (let i = 0; i < 8; i++) { const v = g("D" + i); if (v === 1 || (v === undefined && m.kind === "char")) b |= 1 << i; } return b; };
-    d.dirtyNow = () => (hd && hd.dirty) || (st && st.dirty) || (ks && (ks[0].dirty || ks[1].dirty)) || (pc && pc.dirty) || (ol && ol.dirty) || (mx && mx.dirty) || (ht && ht.dirty);
-    const clean = () => { [hd, st, pc, ol, mx, ht].forEach(x => { if (x) x.dirty = false; }); if (ks) ks.forEach(x => { x.dirty = false; }); };
+    d.dirtyNow = () => (hd && hd.dirty) || (st && st.dirty) || (ks && (ks[0].dirty || ks[1].dirty)) || (pc && pc.dirty) || (ol && ol.dirty) || (mx && mx.dirty) || (ht && ht.dirty) || (tm && tm.dirty) || (pix && pix.dirty);
+    const clean = () => { [hd, st, pc, ol, mx, ht, tm, pix].forEach(x => { if (x) x.dirty = false; }); if (ks) ks.forEach(x => { x.dirty = false; }); };
     // the controller's dots now (analogue extras: backlight, contrast, filled in by the caller)
     d.picture = () => {
       const out = { model: m.id, w: m.w, h: m.h, power: d.power };
@@ -696,19 +812,22 @@
         out.blOn = i2c ? d.blOn : 1;
         return out;
       }
+      if (m.kind === "rgb") { out.rgb = d.power ? pix.rgb.slice() : new Uint8Array(3 * m.n); return out; }
       if (m.kind === "led") {
         // an LED module: the dots (a matrix) or each digit's segments (a = bit 0 … g, dp = bit 7), left to right
-        const L = mx || ht;
+        const L = mx || ht || tm;
         if (m.digits) {
           out.segs = new Uint8Array(m.digits);
-          if (d.power) for (let i = 0; i < m.digits; i++) out.segs[i] = mx ? segOf72(mx.digit(0, m.digits - 1 - i)) : ht.digit(i);
-          if (m.colon) out.colon = d.power && ht ? ht.colon() : 0;
+          if (d.power) for (let i = 0; i < m.digits; i++) out.segs[i] = mx ? segOf72(mx.digit(0, m.digits - 1 - i)) : tm ? tm.digit(i) : ht.digit(i);
+          if (m.colon) out.colon = d.power && ht ? ht.colon() : d.power && tm ? (out.segs[1] >> 7) & 1 : 0;
+          // the TM1637 colon module wires no points: bit 7 of the second digit is the colon
+          if (tm && m.nodp) for (let i = 0; i < m.digits; i++) out.segs[i] &= 0x7f;
         } else {
           out.px = new Uint8Array(Math.ceil(m.w * m.h / 8));
           if (d.power) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (L.pixel(x, y)) { const k = y * m.w + x; out.px[k >> 3] |= 1 << (k & 7); }
         }
         // how bright a lit LED looks (its duty), and the whole display's blinking
-        out.bright = !d.power ? 0 : mx ? (mx.regs.some(r => r.test) ? 31 / 32 : (2 * mx.regs[0].intensity + 1) / 32) : (ht.dim + 1) / 16;
+        out.bright = !d.power ? 0 : tm ? tm.duty() : mx ? (mx.regs.some(r => r.test) ? 31 / 32 : (2 * mx.regs[0].intensity + 1) / 32) : (ht.dim + 1) / 16;
         if (mx && mx.n > 1) out.duty = mx.regs.map((r, k) => mx.duty(k)).reverse();
         out.blink = ht && d.power ? ht.blink : 0;
         return out;
@@ -743,6 +862,8 @@
       if (!d.power) return 0;
       if (mx) return (mx.regs.every(r => !r.on && !r.test) ? m.ishut : m.idd) + mx.ledCurrent();
       if (ht) return (ht.osc ? m.idd : m.ishut) + ht.ledCurrent();
+      if (tm) return m.idd + tm.ledCurrent();
+      if (pix) return m.n * m.iq + pix.ledCurrent();
       if (ol) {
         if (!ol.on || !ol.pump) return m.idd;
         // the lit share, counted again only after the controller was written to
@@ -766,6 +887,7 @@
     };
     // answered: the addresses other modules on the circuit answer at (their traffic is not a wrong address)
     d.report = (extra, answered) => {
+      if (pix && pix.pending()) { if ((pix.tNow || 0) - pix.lowAt >= m.tres) pix.latch(); else pix.noLatch = true; }
       const fin = Object.assign(d.picture(), extra ? extra() : {});
       if (hd && hd.lost) d.warnings.push(`${hd.lost} write${hd.lost > 1 ? "s" : ""} came while the controller was still busy and ${hd.lost > 1 ? "were" : "was"} lost (wait 37 µs after each, 1.52 ms after clear and home)`);
       if (st && st.lost) d.warnings.push(`${st.lost} write${st.lost > 1 ? "s" : ""} came while the ST7920 was still busy (72 µs each, 1.6 ms after clear) and ${st.lost > 1 ? "were" : "was"} lost`);
@@ -778,9 +900,16 @@
       if (mx && mx.regs.some((r, k) => r.on && r.limit < 7 && [...r.dig].some((v, j) => j > r.limit && v))) d.warnings.push("its scan limit (register 0x0B) leaves out digits that hold data: they stay dark (power-up scans digit 0 only; LedControl sets 7)");
       if (mx && mx.odd) d.warnings.push(`CS rose ${mx.odd} time${mx.odd > 1 ? "s" : ""} after a count of clocks that is not a multiple of 16: each chip took a word out of step`);
       if (ht && ht.lost) d.warnings.push(`${ht.lost} byte${ht.lost > 1 ? "s" : ""} came while the HT16K33 was in standby (its oscillator off, as after power-up) and ${ht.lost > 1 ? "were" : "was"} ignored: send 0x21 first (begin() does)`);
+      if (pix && pix.short) d.warnings.push(`${pix.short} high pulse${pix.short > 1 ? "s" : ""} on DIN between 0.38 and 0.58 µs: neither a 0 (0.22–0.38 µs) nor a 1 (0.58–1 µs), read as ${pix.short > 1 ? "whatever they are nearer" : "the nearer one"}`);
+      if (pix && pix.extra) d.warnings.push(`the sketch sends ${pix.most} pixels, but this ${m.title} has ${m.n}: the rest go out of DOUT to nothing`);
+      if (pix && pix.partial) d.warnings.push("a frame ended in the middle of a pixel's 24 bits: that pixel kept its old colour");
+      if (pix && pix.noLatch) d.warnings.push("the run ended before DIN had been low for 280 µs after the last frame: the pixels never took it");
+      if (tm && tm.writes && !tm.on) d.warnings.push("its display is off: send 0x88–0x8F (display control, on, with the brightness; TM1637Display: setBrightness(7, true) before the next write)");
+      if (tm && tm.odd) d.warnings.push(`a stop came ${tm.odd} time${tm.odd > 1 ? "s" : ""} in the middle of a byte: that byte was lost`);
+      if (tm && tm.keys) d.warnings.push("the sketch reads the TM1637's keys (command 0x42): no keys are wired on this module, so it reads 0xFF");
       if (ht && ht.writes && ht.osc && !ht.on) d.warnings.push("its display is off: send 0x81 to turn it on (blinkRate(0) or setDisplayState(true))");
       if (ol && ol.writes && !ol.pump) d.warnings.push(m.ctl === "sh1106" ? "its DC-DC converter is off (AD 8A): the panel stays dark" : "its charge pump is off (send 8D 14, or begin(SSD1306_SWITCHCAPVCC)): the panel stays dark");
-      return { final: fin, frames: d.frames, warnings: d.warnings, writes: hd ? hd.writes : st ? st.writes : ks ? ks[0].writes + ks[1].writes : pc ? pc.writes : mx ? mx.writes : ht ? ht.writes : ol.writes };
+      return { final: fin, frames: d.frames, warnings: d.warnings, writes: hd ? hd.writes : st ? st.writes : ks ? ks[0].writes + ks[1].writes : pc ? pc.writes : mx ? mx.writes : ht ? ht.writes : tm ? tm.writes : pix ? pix.frames : ol.writes };
     };
     d.i2cAddr = () => (bus ? bus.addr : null);
     return d;
@@ -801,6 +930,7 @@
     const time = o.time || 0;
     const blk = BACKLIGHTS[o.backlight] || BACKLIGHTS.blue;
     if (m.kind === "led") { drawLed(ctx, m, snap, x0, y0, W, H, time); return; }
+    if (m.kind === "rgb") { drawRgb(ctx, m, snap, x0, y0, W, H); return; }
     if (m.oled) {
       ctx.fillStyle = "#05070a"; ctx.fillRect(x0, y0, W, H);
       if (!snap || !snap.power) return;
@@ -871,6 +1001,7 @@
       const S = [[cx + th * 0.6, ty, wd - th * 1.2, th], [cx + wd - th, ty + th * 0.6, th, hh + th * 0.4], [cx + wd - th, ty + th * 1.5 + hh, th, hh + th * 0.4],
         [cx + th * 0.6, ty + ht - th, wd - th * 1.2, th], [cx, ty + th * 1.5 + hh, th, hh + th * 0.4], [cx, ty + th * 0.6, th, hh + th * 0.4], [cx + th * 0.6, ty + th + hh, wd - th * 1.2, th]];
       S.forEach((q, j) => { ctx.fillStyle = (b >> j) & 1 ? on : LED_OFF; seg(q[0], q[1], q[2], q[3]); });
+      if (m.nodp) continue;
       ctx.fillStyle = (b >> 7) & 1 ? on : LED_OFF; ctx.beginPath(); ctx.arc(cx + wd + th * 0.9, ty + ht - th / 2, th * 0.6, 0, 2 * Math.PI); ctx.fill();
     }
     if (m.colon) {
@@ -878,6 +1009,22 @@
       ctx.fillStyle = live && snap.colon ? on : LED_OFF;
       [0.32, 0.68].forEach(f => { ctx.beginPath(); ctx.arc(cx, ty + ht * f, th * 0.6, 0, 2 * Math.PI); ctx.fill(); });
     }
+  }
+  // RGB pixels: each a 5050 package (white, its die dark when off) lit by its colour, brightened as the eye sees PWM
+  function drawRgb(ctx, m, snap, x0, y0, W, H) {
+    ctx.fillStyle = "#101012"; ctx.fillRect(x0, y0, W, H);
+    const n = m.n, live = snap && snap.power && snap.rgb, pos = [];
+    let sz;
+    if (m.shape === "ring") { const r = Math.min(W, H) / 2, cx = x0 + W / 2, cy = y0 + H / 2; sz = Math.min(2 * Math.PI * r * 0.72 / n * 0.8, r * 0.36); for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + 2 * Math.PI * k / n; pos.push([cx + (r - sz * 0.75) * Math.cos(a), cy + (r - sz * 0.75) * Math.sin(a)]); } }
+    else if (m.shape === "grid") { const c = m.cols, rr = Math.ceil(n / c), sx = W / c, sy = H / rr; sz = Math.min(sx, sy) * 0.72; for (let k = 0; k < n; k++) pos.push([x0 + (k % c + 0.5) * sx, y0 + (Math.floor(k / c) + 0.5) * sy]); }
+    else { const sx = W / n; sz = Math.min(sx * 0.72, H * 0.8); for (let k = 0; k < n; k++) pos.push([x0 + (k + 0.5) * sx, y0 + H / 2]); }
+    const lum = v => Math.round(255 * Math.pow(v / 255, 0.45));
+    pos.forEach(([x, y], k) => {
+      ctx.fillStyle = "#e6e6e0"; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+      const r = live ? snap.rgb[3 * k] : 0, g = live ? snap.rgb[3 * k + 1] : 0, b = live ? snap.rgb[3 * k + 2] : 0;
+      ctx.fillStyle = r || g || b ? `rgb(${lum(r)},${lum(g)},${lum(b)})` : "#3a3a3a";
+      ctx.beginPath(); ctx.arc(x, y, sz * 0.36, 0, 2 * Math.PI); ctx.fill();
+    });
   }
   function paintBits(ctx, px, w, h, x0, y0, sx, sy) {
     for (let y = 0; y < h; y++) {
@@ -903,5 +1050,5 @@
     return rep.frames[lo];
   }
 
-  root.TubeLcd = { MODELS, ORDER, blSpec, backlight, BACKLIGHTS, PIN_NAMES, PIN_NAMES_OF, pinName: (m, id) => (PIN_NAMES_OF[m.ctl] && PIN_NAMES_OF[m.ctl][id]) || PIN_NAMES[id] || id, CODE_B, segOf72, max7219, ht16k33, HT_ADDR, FONT_A00, FONT_GFX, pinsOf, I2C_ADDR, make, draw, contrast, frameAt, hd44780, st7920, ks0108, pcd8544, oled, i2cSlave };
+  root.TubeLcd = { MODELS, ORDER, blSpec, backlight, BACKLIGHTS, PIN_NAMES, PIN_NAMES_OF, pinName: (m, id) => (PIN_NAMES_OF[m.ctl] && PIN_NAMES_OF[m.ctl][id]) || PIN_NAMES[id] || id, CODE_B, segOf72, max7219, ht16k33, tm1637, ws2812, HT_ADDR, FONT_A00, FONT_GFX, pinsOf, I2C_ADDR, make, draw, contrast, frameAt, hd44780, st7920, ks0108, pcd8544, oled, i2cSlave };
 })(typeof window !== "undefined" ? window : globalThis);

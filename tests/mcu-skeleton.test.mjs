@@ -228,3 +228,13 @@ test("an MCP3008 on the hardware SPI: begin(CS) and a reading of each wired inpu
   const r = go("uno", { D13: "SCK", D11: "MOSI", D12: "MISO", D10: "CS" }, [["DD1", "chip", { VDD: "5V", VREF: "5V", DGND: "GND", AGND: "GND", CLK: "SCK", DIN: "MOSI", DOUT: "MISO", CS: "CS", CH0: "a0", CH5: "a5" }, { model: "MCP3008" }]]);
   assert.ok(r.code.includes("#include <Adafruit_MCP3008.h>") && r.has(/adc\.begin\(ADC_CS\)/) && r.has(/readADC\(0\)/) && r.has(/readADC\(5\)/), r.code);
 });
+
+test("a TM1637 display: TM1637Display on its CLK and DIO, the brightness set, a number shown", () => {
+  const r = go("uno", { D2: "ck", D3: "io" }, [["HG1", "lcd", { VCC: "5V", GND: "GND", CLK: "ck", DIO: "io" }, { model: "TM1637-4" }, { kind: "led", ctl: "tm1637", w: 4, h: 1 }]]);
+  assert.ok(r.code.includes("#include <TM1637Display.h>") && r.has(/TM1637Display display\(TM_CLK, TM_DIO\);/) && r.has(/display\.setBrightness\(7\);/) && r.has(/showNumberDec\(0\)/), r.code);
+});
+
+test("WS2812B pixels: Adafruit_NeoPixel with the part's count on its DIN pin, begin and show", () => {
+  const r = go("uno", { D6: "din" }, [["HL1", "lcd", { VCC: "5V", GND: "GND", DIN: "din" }, { model: "WS2812B-R16" }, { kind: "rgb", ctl: "ws2812", n: 16, w: 16, h: 1 }]]);
+  assert.ok(r.code.includes("#include <Adafruit_NeoPixel.h>") && r.has(/Adafruit_NeoPixel strip\(16, LED_PIN, NEO_GRB \+ NEO_KHZ800\);/) && r.has(/strip\.begin\(\);/) && r.has(/strip\.show\(\);/), r.code);
+});

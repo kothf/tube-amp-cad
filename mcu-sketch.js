@@ -111,7 +111,7 @@
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "HTTPClient", "WiFiClientSecure.h": "HTTPClient", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFiUDP", "WiFiUDP.h": "WiFiUDP", "ESP8266HTTPClient.h": "HTTPClient" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences", "LowPower.h": "LowPower" };
-  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "FastLED.h": "FastLED", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
   // raw strings R"tag( … )tag" (a web page kept in the sketch) become ordinary one-line strings; the
   // lines they covered follow as empty ones, so the line numbers after them stay right
@@ -2543,7 +2543,7 @@
         if (name && stubNames.consts[name] !== undefined) { t.v = name; pp.toks.splice(i + 1, 2); }
         else if (name && stubNames.dlibs.has(t.v)) { const has = Object.keys(stubNames.consts).filter(k => k.startsWith(t.v + "::")).map(k => k.split("::")[1]); throw new SketchError(has.length ? `${name}: ${t.v} has no such name (it has ${has.join(", ")})` : `${name}: this part of ${t.v} is not in the simulation (it still works on the real board)`, t.line, t.col || 1); }
       }
-      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
+      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: [], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames, dry, debug);
       const factory = new Function("$", js);
