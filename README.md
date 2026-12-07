@@ -1040,6 +1040,10 @@ the circuit that was on the sheet.
   - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
     the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
     loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
+  - DFPlayer Mini (`sim-chips.js` "DFPLAYER": frames, ACKs, card boot, tracks as
+    tones on internal sine nodes "_t0"… picked by the chip's stamps; part footprint
+    DFPLAYER-16) with the DFRobotDFPlayerMini library (`mcu-libs.js`, its source's
+    waits and ACK quirk) (`tests/dfplayer.test.mjs`);
   - serial modules (`sim-chips.js` "HC05", "NEO6M" with a bit-level 8N1
     `serial()` helper): HC-05 data and AT mode, NEO-6M NMEA bursts; the
     SoftwareSerial and TinyGPS++ libraries (`mcu-libs.js`), software ports

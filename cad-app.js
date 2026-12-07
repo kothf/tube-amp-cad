@@ -2117,6 +2117,17 @@
       ctx.textAlign = "left";
       return;
     }
+    if (c.type === "chip" && (c.rot & 3) === 0 && vertical && CadLib.busChip(c).left.length && CadLib.busChip(c).top.length === 1) {
+      // a tall module (DFPlayer, MPR121): above its top left corner beside the supply lead; at its left middle the
+      // text would sit on the input leads
+      const vp = compPins(c).find(p => p.id === CadLib.busChip(c).top[0]), tx = vp.x - 8;
+      ctx.textAlign = "right";
+      ctx.fillText(desig(c), tx, vp.y - (val ? 10 : 0));
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, tx, vp.y + 3);
+      ctx.textAlign = "left";
+      return;
+    }
     if (c.type === "mcu" && (c.rot & 3) === 0) {
       // over the board's top left corner, beside its supply pins: the rows of pins on both sides
       // stay free for their wires and net labels

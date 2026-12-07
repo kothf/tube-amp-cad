@@ -225,6 +225,14 @@
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
   HEADERS["TinyGPSPlus.h"] = HEADERS["TinyGPS++.h"];
+  HEADERS["DFRobotDFPlayerMini.h"] = { lib: "DFRobotDFPlayerMini", classes: { DFRobotDFPlayerMini: { begin: "bool/1/3", setTimeOut: "void/1", available: "bool/0", waitAvailable: "bool/0/1", readType: "uint8_t/0", read: "uint16_t/0", readCommand: "uint8_t/0",
+    next: "void/0", previous: "void/0", play: "void/0/1", volumeUp: "void/0", volumeDown: "void/0", volume: "void/1", EQ: "void/1", loop: "void/1", outputDevice: "void/1", sleep: "void/0", reset: "void/0", start: "void/0", pause: "void/0",
+    playFolder: "void/2", outputSetting: "void/2", enableLoopAll: "void/0", disableLoopAll: "void/0", playMp3Folder: "void/1", advertise: "void/1", playLargeFolder: "void/2", stopAdvertise: "void/0", stop: "void/0", loopFolder: "void/1",
+    randomAll: "void/0", enableLoop: "void/0", disableLoop: "void/0", enableDAC: "void/0", disableDAC: "void/0", enableACK: "void/0", disableACK: "void/0", readState: "int/0", readVolume: "int/0", readEQ: "int/0",
+    readFileCounts: "int/0/1", readCurrentFileNumber: "int/0/1", readFileCountsInFolder: "int/1", readFolderCounts: "int/0" } },
+    consts: { DFPLAYER_EQ_NORMAL: 0, DFPLAYER_EQ_POP: 1, DFPLAYER_EQ_ROCK: 2, DFPLAYER_EQ_JAZZ: 3, DFPLAYER_EQ_CLASSIC: 4, DFPLAYER_EQ_BASS: 5, DFPLAYER_DEVICE_U_DISK: 1, DFPLAYER_DEVICE_SD: 2, DFPLAYER_DEVICE_AUX: 3, DFPLAYER_DEVICE_SLEEP: 4, DFPLAYER_DEVICE_FLASH: 5,
+      DFPLAYER_RECEIVED_LENGTH: 10, DFPLAYER_SEND_LENGTH: 10, TimeOut: 0, WrongStack: 1, DFPlayerCardInserted: 2, DFPlayerCardRemoved: 3, DFPlayerCardOnline: 4, DFPlayerPlayFinished: 5, DFPlayerError: 6, DFPlayerUSBInserted: 7, DFPlayerUSBRemoved: 8,
+      DFPlayerUSBOnline: 9, DFPlayerCardUSBOnline: 10, DFPlayerFeedBack: 11, Busy: 1, Sleeping: 2, SerialWrongStack: 3, CheckSumNotMatch: 4, FileIndexOut: 5, FileMismatch: 6, Advertise: 7 } };
   // the U8g2 constructors this simulation runs: controller, size, buffer, bus
   const U8RE = /^U8G2_(SSD1306|SH1106|ST7920|KS0108|PCD8544|[A-Z0-9]+)_(\d+)X(\d+)(?:_([A-Z0-9]+))?_([F12])(?:_(HW_I2C|SW_I2C|SW_SPI|HW_SPI|4W_SW_SPI|4W_HW_SPI|3W_SW_SPI|8080|6800))?$/;
   const U8OK = { "SSD1306 128x64": ["HW_I2C", "SW_I2C"], "SSD1306 128x32": ["HW_I2C", "SW_I2C"], "SH1106 128x64": ["HW_I2C", "SW_I2C"], "ST7920 128x64": ["SW_SPI", "HW_SPI", "8080"], "KS0108 128x64": [""], "PCD8544 84x48": ["4W_SW_SPI", "4W_HW_SPI"] };
@@ -1931,8 +1939,6 @@
       return o;
     }
     // ---- distance and line sensors ----
-    // NewPing 1.9: a trigger of 10 µs, then the echo's time (µs); 0 when nothing came back within max_cm, or the
-    // last echo had not ended (ping too soon). The timer-driven pings (ping_timer) are not in the simulation
     // ---- SoftwareSerial (the AVR core's): a serial port on any two pins, 8N1, at the rate begin() sets. Here a port of its own
     // (8 and up) that the circuit plays and reads on those pins as it does a hardware port (sim-digital.js uartSync)
     let swPorts = 0;
@@ -2000,6 +2006,94 @@
       o.charsProcessed = function* () { return chars; }; o.sentencesWithFix = function* () { return fixes; }; o.failedChecksum = function* () { return bad; }; o.passedChecksum = function* () { return good; };
       return o;
     }
+    // ---- DFRobotDFPlayerMini 1.0.6 (DFRobot): its frames, ACK handshake and waits as in its source. begin(stream) resets the
+    // module and waits up to 2 s for "card online"; with ACK on (the default) each command first waits for the last one's ACK
+    // (0x41), up to the 500 ms time-out; queries wait for their answer the same way
+    function DFRobotDFPlayerMini() {
+      const o = {}, snd = [0x7e, 0xff, 6, 0, 1, 0, 0, 0, 0, 0xef], rcv = new Array(10).fill(0);
+      let S = null, tmo = 0.5, isSending = false, isAvail = false, hType = 0, hCmd = 0, hPar = 0, ri = 0;
+      const sum = b => (-(b.slice(1, 7).reduce((x, y) => x + y, 0))) & 0xffff;
+      const msg = (ty, par) => { ri = 0; hType = ty; hPar = par; isAvail = true; return true; };
+      const err = (ty, par = 0) => { msg(ty, par); isSending = false; return false; };
+      const need = () => { if (!S) throw ctx.err("DFRobotDFPlayerMini: call begin(yourSerial) first"); };
+      const parse = () => {
+        const c = rcv[3];
+        if (c === 0x41) { isSending = false; return; }
+        hCmd = c; hPar = (rcv[5] << 8) | rcv[6];
+        if (c === 0x3c || c === 0x3d) msg(5, hPar);
+        else if (c === 0x3f) { if (hPar & 1) msg(9, hPar); else if (hPar & 2) msg(4, hPar); else if (hPar & 3) msg(10, hPar); }
+        else if (c === 0x3a) { if (hPar & 1) msg(7, hPar); else if (hPar & 2) msg(2, hPar); }
+        else if (c === 0x3b) { if (hPar & 1) msg(8, hPar); else if (hPar & 2) msg(3, hPar); }
+        else if (c === 0x40) msg(6, hPar);
+        else if ([0x3e, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f].includes(c)) msg(11, hPar);
+        else err(1);
+      };
+      function avail() {
+        while (S.available()) {
+          const b = S.read();
+          if (ri === 0) { rcv[0] = b; if (b === 0x7e) ri++; continue; }
+          rcv[ri] = b;
+          if (ri === 1 && b !== 0xff) return err(1);
+          if (ri === 2 && b !== 6) return err(1);
+          if (ri === 9) { if (b !== 0xef) return err(1); if (sum(rcv) !== ((rcv[7] << 8) | rcv[8])) return err(1); ri = 0; parse(); return isAvail; }
+          ri++;
+        }
+        return isAvail;
+      }
+      // (millis() goes on while it waits: the circuit runs, the bytes come in)
+      function* waitAvail(dur) {
+        const t0 = $.t; dur = dur ? dur / 1000 : tmo;
+        while (!avail()) { if ($.t - t0 > dur) return err(0); $.t += 1e-3; yield* sync(); }
+        return true;
+      }
+      function* send(cmd, par = 0) {
+        need();
+        snd[3] = cmd; snd[5] = (par >> 8) & 255; snd[6] = par & 255; const s = sum(snd); snd[7] = s >> 8; snd[8] = s & 255;
+        // (its loop spins on a message already waiting until the ACK comes: here each turn costs 20 µs)
+        if (snd[4]) while (isSending) { yield* waitAvail(); $.t += 2e-5; yield* sync(); }
+        yield* sync();
+        S.p(String.fromCharCode(...snd));
+        isSending = !!snd[4];
+        if (!snd[4]) { $.t += 0.01; yield* sync(); }
+      }
+      function* ask(cmd, par = 0, any) { yield* send(cmd, par); if (yield* waitAvail()) { if (any || hType === 11) { isAvail = false; return hPar; } isAvail = false; return -1; } return -1; }
+      o.begin = function* (stream, isACK = 1, doReset = 1) {
+        S = stream && stream.port ? stream.port : stream;
+        if (!S || !S.p) throw ctx.err("DFRobotDFPlayerMini.begin() takes the serial port the module is on: player.begin(mySerial)");
+        snd[4] = isACK ? 1 : 0;
+        if (doReset) { yield* send(0x0c); yield* waitAvail(2000); $.t += 0.2; yield* sync(); } else hType = 4;
+        isAvail = false;
+        return hType === 4 || hType === 9 || !isACK;
+      };
+      o.setTimeOut = function* (ms) { tmo = ms / 1000; };
+      o.available = function* () { need(); const r = avail(); yield* sync(); return r; };
+      o.waitAvailable = function* (ms) { need(); return yield* waitAvail(ms || 0); };
+      o.readType = function* () { isAvail = false; return hType; };
+      o.read = function* () { isAvail = false; return hPar; };
+      o.readCommand = function* () { isAvail = false; return hCmd; };
+      o.enableACK = function* () { snd[4] = 1; }; o.disableACK = function* () { snd[4] = 0; };
+      const cmds = { next: 0x01, previous: 0x02, volumeUp: 0x04, volumeDown: 0x05, sleep: 0x0a, reset: 0x0c, start: 0x0d, pause: 0x0e, stopAdvertise: 0x15, stop: 0x16, randomAll: 0x18 };
+      Object.entries(cmds).forEach(([k, c]) => { o[k] = function* () { yield* send(c); }; });
+      const one = { play: 0x03, volume: 0x06, EQ: 0x07, loop: 0x08, playMp3Folder: 0x12, advertise: 0x13, loopFolder: 0x17 };
+      Object.entries(one).forEach(([k, c]) => { o[k] = function* (x) { yield* send(c, k === "play" && x === undefined ? 1 : x | 0); }; });
+      o.outputDevice = function* (dev) { yield* send(0x09, dev); $.t += 0.2; yield* sync(); };
+      o.playFolder = function* (f, n) { yield* send(0x0f, ((f & 255) << 8) | (n & 255)); };
+      o.outputSetting = function* (en, gain) { yield* send(0x10, ((en ? 1 : 0) << 8) | (gain & 255)); };
+      o.playLargeFolder = function* (f, n) { yield* send(0x14, ((f & 15) << 12) | (n & 0xfff)); };
+      o.enableLoopAll = function* () { yield* send(0x11, 1); }; o.disableLoopAll = function* () { yield* send(0x11, 0); };
+      o.enableLoop = function* () { yield* send(0x19, 0); }; o.disableLoop = function* () { yield* send(0x19, 1); };
+      o.enableDAC = function* () { yield* send(0x1a, 0); }; o.disableDAC = function* () { yield* send(0x1a, 1); };
+      o.readState = function* () { return yield* ask(0x42); };
+      o.readVolume = function* () { return yield* ask(0x43, 0, true); };
+      o.readEQ = function* () { return yield* ask(0x44); };
+      o.readFileCounts = function* (dev = 2) { return yield* ask({ 1: 0x47, 2: 0x48, 5: 0x49 }[dev] || 0x48); };
+      o.readCurrentFileNumber = function* (dev = 2) { return yield* ask({ 1: 0x4b, 2: 0x4c, 5: 0x4d }[dev] || 0x4c); };
+      o.readFileCountsInFolder = function* (f) { return yield* ask(0x4e, f); };
+      o.readFolderCounts = function* () { return yield* ask(0x4f); };
+      return o;
+    }
+    // NewPing 1.9: a trigger of 10 µs, then the echo's time (µs); 0 when nothing came back within max_cm, or the
+    // last echo had not ended (ping too soon). The timer-driven pings (ping_timer) are not in the simulation
     function NewPing(a) {
       if (a.length < 2) throw ctx.err("NewPing needs its pins: NewPing sonar(TRIGGER_PIN, ECHO_PIN, MAX_DISTANCE);");
       const trig = a[0], echo = a[1], RT = 57, o = {};
@@ -2534,7 +2628,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { SoftwareSerial, TinyGPSPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

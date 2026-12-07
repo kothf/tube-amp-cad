@@ -1166,7 +1166,7 @@
     function libArg(e, tok) {
       if (e.t.k === "lib" || e.t.k === "fn") return e.c;
       if (e.t.k === "string" || e.t.k === "array" || e.t.k === "struct") return e.c;
-      if (e.t.k === "serial") return "null";
+      if (e.t.k === "serial") return `$.port(${e.t.port || 0})`;
       if (isText(e.t)) return `$.cs(${e.c})`;
       if (isNum(e.t)) return e.c;
       return fail(`a ${tname(e.t)} cannot be handed to a library`, tok);

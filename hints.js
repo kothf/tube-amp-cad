@@ -436,6 +436,8 @@
     "chip.lon": "The longitude the NEO-6M reports, in degrees (east +, west −).",
     "chip.alt": "The altitude above sea level in the NEO-6M's $GPGGA sentence, in metres.",
     "chip.kmh": "The ground speed the NEO-6M reports ($GPRMC in knots, $GPVTG in km/h).",
+    "chip.tracks": "The DFPlayer card's tracks, each a tone: Hz/seconds, comma between (\"440/3, 523/2.5\"), up to 8. Track 1 is the first.",
+    "chip.boot": "How long the DFPlayer reads its card after power-up or a reset before it sends \"card online\" (1.5–3 s on the real one).",
     "chip.ttff": "Seconds from power-up to the first fix. A real cold start takes half a minute or more; before the fix the sentences have empty fields.",
     "chip.touchAt": "When the finger lands in a run, in ms. The chip sets its baselines when the sketch starts it, so a finger already there then is not seen as a touch (as on the real one): 100 ms gives the sketch time to start it.",
     "chip.spin": "How fast the magnet turns by itself in a run, in turns a second (0: it stays put; negative: the other way).",
