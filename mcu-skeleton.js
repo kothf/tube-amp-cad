@@ -384,6 +384,33 @@
         else { const A = X.C(a, "LINE_A", m.ref, `${m.ref} AO`, X.aExpr(a)), x = X.v("reflect"); X.G.reads.push(pad(`int ${x} = analogRead(${A});`, `${m.ref}: lower over white, higher over black`, 44)); X.G.prints.push([x, x]); X.found(a, `${m.ref}: analogRead()`); }
       }
     },
+    hall(m, X) {
+      const k = X.keyOf(m, "OUT"); if (!k) return;
+      const lin = String(m.params.model || "A3144") !== "A3144";
+      if (!lin) {
+        const name = X.C(k, "HALL", m.ref, `Hall switch ${m.ref}'s OUT (LOW: a magnet is near)`), x = X.v("magnet");
+        X.G.setup.push(pad(`pinMode(${name}, INPUT_PULLUP);`, "its open collector needs a pull-up")); X.G.reads.push(pad(`bool ${x} = digitalRead(${name}) == LOW;`, `${m.ref}: a south pole is near`, 44)); X.G.prints.push([x, x]);
+        X.found(k, `Hall switch ${m.ref}: digitalRead()`); return;
+      }
+      const p = X.pinAt.get(k);
+      if (p.bp.adc === undefined) { X.G.notes.push(`${m.ref}'s OUT is on ${p.label}, which has no analogue input: move it.`); X.C(k, "HALL", m.ref, `Hall sensor ${m.ref}: move it to an analogue input`); return; }
+      const name = X.C(k, "HALL", m.ref, `Hall sensor ${m.ref}'s OUT`, X.aExpr(k)), x = X.v("field");
+      X.G.reads.push(pad(`int ${x} = analogRead(${name});`, `${m.ref}: ${/SS49E/.test(m.params.model) ? "the middle with no field" : "1 V with no field"} (0 to ${X.adcTop})`, 44)); X.G.prints.push([x, x]); X.found(k, `Hall sensor ${m.ref}: analogRead()`);
+    },
+    endstop(m, X) {
+      const micro = !m.params.model || m.params.model === "KW12";
+      const k = micro ? X.keyOf(m, "NO") || X.keyOf(m, "NC") : X.keyOf(m, "SIG"); if (!k) return;
+      const nc = micro && !X.keyOf(m, "NO"), name = X.C(k, "ENDSTOP", m.ref, `end stop ${m.ref}`), x = X.v("hit");
+      X.G.setup.push(micro ? pad(`pinMode(${name}, INPUT_PULLUP);`, "COM to ground") : `pinMode(${name}, INPUT);`);
+      X.G.reads.push(pad(`bool ${x} = digitalRead(${name}) == ${micro && !nc ? "LOW" : "HIGH"};`, `${m.ref} is hit`, 44)); X.G.prints.push([x, x]);
+      X.found(k, `end stop ${m.ref}: digitalRead()`);
+    },
+    touch(m, X) {
+      const k = X.keyOf(m, "I/O"); if (!k) return;
+      const name = X.C(k, "TOUCH", m.ref, `touch pad ${m.ref} (HIGH: touched)`), x = X.v("touched");
+      X.G.setup.push(`pinMode(${name}, INPUT);`); X.G.reads.push(pad(`bool ${x} = digitalRead(${name}) == HIGH;`, `${m.ref}: a finger on the pad`, 44)); X.G.prints.push([x, x]);
+      X.found(k, `touch pad ${m.ref}: digitalRead()`);
+    },
     presence(m, X) {
       const k = X.keyOf(m, "OUT"); if (!k) return;
       const name = X.C(k, "MOTION", m.ref, `motion sensor ${m.ref}'s OUT (HIGH: movement)`), x = X.v("motion");
@@ -433,6 +460,14 @@
         X.needWire(m, "SDA", "SCL"); const o = X.id("dac"), a = (par.addr === "62" ? 0x62 : 0x60) | (X.high(m, "A0") ? 1 : 0);
         X.include("Adafruit_MCP4725.h"); G.globals.push(`Adafruit_MCP4725 ${o};`); G.setup.push(`${o}.begin(${hex(a)});`, pad(`${o}.setVoltage(0, false);`, "0 V out"));
         G.hints.push(pad(`${o}.setVoltage(2048, false);`, `${m.ref}: 0 to 4095 is 0 V to its supply`, 40)); X.found(null, `DAC ${m.ref} at ${hex(a)}: Adafruit MCP4725 library`);
+      } else if (model === "HX711") {
+        const d = X.keyOf(m, "DT"), k = X.keyOf(m, "SCK");
+        if (!d || !k) { G.notes.push(`${m.ref}: DT and SCK must both be wired to pins of this board.`); return; }
+        const D = X.C(d, "HX_DT", m.ref, `${m.ref} DT (data)`), K = X.C(k, "HX_SCK", m.ref, `${m.ref} SCK (clock)`), o = X.id("scale"), x = X.v("grams");
+        X.include("HX711.h"); G.globals.push(`HX711 ${o};`);
+        G.setup.push(`${o}.begin(${D}, ${K});`, pad(`${o}.set_scale(420.0);`, "the reading for one gram: put a known weight on and divide"), pad(`${o}.tare();`, "nothing on the scale at start-up"));
+        G.slow.push(pad(`float ${x} = ${o}.get_units(5);`, `${m.ref}: five readings, half a second`)); G.prints.push([x, x, 1]); G.serial = true;
+        [d, k].forEach(q => X.found(q, `load cell amplifier ${m.ref}: HX711 library`));
       } else if (model === "VL53L0X" || model === "VL53L1X") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("tof"), x = X.v("mm"), l1 = model === "VL53L1X";
         X.include(model + ".h"); G.globals.push(`${model} ${o};`);

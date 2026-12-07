@@ -1028,6 +1028,12 @@ the circuit that was on the sheet.
     moved by the wheel in Run live; NewPing, Ultrasonic, SharpIR,
     QTRSensors and the Pololu/Adafruit VL53 libraries built in
     (`tests/range.test.mjs`);
+  - force, magnetic and touch sensors (`cad-components.js` LOADCELLS,
+    FSRS, HALLS, REEDS, ENDSTOPS, TOUCHES; `sim-chips.js` "HX711"): load
+    cell bridges read by the HX711 bit by bit (gains, power-down,
+    settling), FSRs on Interlink's curve, Hall switches and linear Hall
+    sensors, reed switches, end stops and the TTP223; the HX711 library
+    built in (`tests/force.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the

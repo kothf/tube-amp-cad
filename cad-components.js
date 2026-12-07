@@ -1503,6 +1503,61 @@
       ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       q.forEach((id, k) => ctx.fillText(id, -16, -10 * (n - 1) + 20 * k + 2.5));
     },
+    // a load cell: the bar on its block, the load's arrow pressing on its free end
+    loadcell(ctx, c) {
+      leftBox(ctx, ["E+", "E-", "A-", "A+"], 46);
+      const kg = c && c.params ? +c.params.load || 0 : 0;
+      ctx.fillStyle = COL.fill; ctx.fillRect(2, -4, 20, 8); ctx.strokeRect(2, -4, 20, 8); ctx.strokeRect(15, 4, 7, 7);
+      ctx.lineWidth = 1; line(ctx, [6, -22, 6, -8]); arrowHead(ctx, 6, -6, 0, 1, 4, 2.5); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText(`${kg}kg`, 12, 30.5);
+    },
+    // a force-sensing resistor: a resistor's body with the force pressing on it
+    fsr(ctx, c) {
+      line(ctx, [-30, 0, -12, 0]); line(ctx, [12, 0, 30, 0]);
+      const g = c && c.params ? +c.params.force || 0 : 0;
+      ctx.fillStyle = g >= 20 ? COL.value : COL.fill; ctx.fillRect(-12, -5, 24, 10); ctx.strokeRect(-12, -5, 24, 10);
+      ctx.lineWidth = 1; line(ctx, [0, -20, 0, -9]); arrowHead(ctx, 0, -7, 0, 1, 4, 2.5); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("F", 3, -14);
+    },
+    // a Hall sensor: its plate with the current across it and the field through it
+    hall(ctx, c) {
+      leftBox(ctx, ["VCC", "GND", "OUT"], 44);
+      const m = hallModel(c), b = c && c.params ? +c.params.field || 0 : 0;
+      ctx.fillStyle = m.kind === "switch" && c && b >= m.bop ? COL.value : COL.fill; ctx.fillRect(6, -10, 16, 16); ctx.strokeRect(6, -10, 16, 16);
+      ctx.lineWidth = 1; line(ctx, [14, -10, 14, 6]); line(ctx, [6, -2, 22, -2]); ctx.lineWidth = 2;
+      ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(`${b}mT`, 14, 22.5);
+    },
+    // a reed switch: the glass tube and its two blades, the magnet above when it is near enough to close it
+    reed(ctx, c) {
+      line(ctx, [-30, 0, -15, 0]); line(ctx, [15, 0, 30, 0]);
+      const closed = c && c.params ? reedClosed(c) : false;
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, 15, 6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2;
+      line(ctx, [-15, 0, 3, closed ? -1 : -4]); line(ctx, [15, 0, -3, closed ? 1 : 4]);
+      const p = (c && c.params) || {}, near = !c || (+p.dist >= 0 && +p.dist <= 2 * (+p.pull || 10));
+      if (!near) return;
+      ctx.fillStyle = COL.fill; ctx.fillRect(-10, -18, 20, 7); ctx.strokeRect(-10, -18, 20, 7);
+      ctx.fillStyle = COL.value; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("N", -5, -14.5); ctx.fillText("S", 5, -14.5); ctx.textBaseline = "alphabetic";
+    },
+    // an end stop: a microswitch's lever (down when hit), or an optical slot with its flag
+    endstop(ctx, c) {
+      const m = endstopModel(c), hit = c && c.params && c.params.pos === "on";
+      leftBox(ctx, m.pins, 46);
+      ctx.fillStyle = hit ? COL.value : COL.fill;
+      if (m.kind === "opt") {
+        ctx.strokeRect(6, -10, 6, 20); ctx.strokeRect(18, -10, 6, 20);
+        ctx.fillRect(13, hit ? -22 : -26, 4, hit ? 26 : 12); ctx.strokeRect(13, hit ? -22 : -26, 4, hit ? 26 : 12);
+      } else {
+        ctx.strokeRect(6, 4, 18, 10); line(ctx, [22, 4, 4, hit ? -2 : -14]);
+        ctx.beginPath(); ctx.arc(4, hit ? -4 : -16, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    },
+    // a touch pad module: the round pad (filled while touched)
+    touch(ctx, c) {
+      leftBox(ctx, ["VCC", "I/O", "GND"], 46);
+      const p = (c && c.params) || {}, on = p.mode === "toggle" ? p.on === "yes" : p.pos === "on";
+      ctx.beginPath(); ctx.arc(16, 0, 9, 0, Math.PI * 2); ctx.fillStyle = on ? COL.value : COL.fill; ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(16, 0, 5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2;
+    },
     // an infrared receiver module: the case with its lens toward the light (filled while a burst is seen),
     // the two arrows of the light coming in, the three leads
     irrecv(ctx, c) {
@@ -2899,6 +2954,77 @@
   const presencePins = c => ({ "RCWL-0516": ["3V3", "GND", "OUT", "VIN", "CDS"], LD2410: ["TX", "RX", "OUT", "GND", "VCC"] })[c && c.params ? c.params.model : c] || ["VCC", "OUT", "GND"];
   // its hold time (s): the trimmer's, within the module's range
   const presenceHold = c => { const m = presenceModel(c), h = +c.params.hold; return m.holdMax > m.holdMin ? Math.min(m.holdMax, Math.max(m.holdMin, isFinite(h) ? h : m.hold)) : m.hold; };
+  // Force, magnetic and touch sensors (third parts list, batch 3). Load cells: four strain gauges in a full bridge,
+  // s: rated output (V a volt of excitation at full load), r: each arm (Ω). The output A+ − A− is s × E × load / cap
+  const LOADCELLS = {
+    "BAR-1": { cap: 1, s: 1.0e-3, r: 1000, use: "straight bar, 1 kg, 1.0 mV/V (the kits' one)" },
+    "BAR-5": { cap: 5, s: 1.0e-3, r: 1000, use: "straight bar, 5 kg, 1.0 mV/V" },
+    TAL220: { cap: 10, s: 1.0e-3, r: 1000, use: "straight bar, 10 kg, 1.0 mV/V (SparkFun TAL220)" },
+    "BAR-20": { cap: 20, s: 1.0e-3, r: 1000, use: "straight bar, 20 kg, 1.0 mV/V" },
+    "S-50": { cap: 50, s: 2.0e-3, r: 350, use: "S-type, 50 kg, 2.0 mV/V, 350 Ω" }
+  };
+  const loadcellModel = c => LOADCELLS[c && c.params ? c.params.model : c] || LOADCELLS["BAR-5"];
+  // the bridge's imbalance: up to twice the rated load (past 1.5 × the cell is bent for good)
+  const loadcellX = c => { const m = loadcellModel(c), kg = +c.params.load || 0; return m.s * Math.max(-2 * m.cap, Math.min(2 * m.cap, kg)) / m.cap; };
+  // Interlink's FSR 400 series: resistance against force (g), the datasheet's typical curve (p. 3); under the
+  // actuation force (about 0.2 N) it is open, over 10 MΩ
+  const FSRS = {
+    "FSR 400": { size: "5.6 mm round", use: "5.6 mm round pad, 0.2 to 20 N" },
+    "FSR 402": { size: "14.7 mm round", use: "14.7 mm round pad, 0.2 to 20 N" },
+    "FSR 406": { size: "39.6 mm square", use: "39.6 mm square pad, 0.2 to 20 N" }
+  };
+  const FSR_CURVE = [[20, 2e5], [25, 1.2e5], [30, 8e4], [50, 3.5e4], [100, 1.5e4], [200, 8e3], [500, 4e3], [1000, 2.6e3], [2000, 1.6e3]];
+  function fsrOhms(g) {
+    const q = FSR_CURVE, f = +g || 0;
+    if (f < q[0][0]) return 1e7;
+    let k = 0; while (k < q.length - 2 && q[k + 1][0] <= f) k++;
+    const [x0, y0] = q[k], [x1, y1] = q[k + 1];
+    return Math.exp(Math.log(y0) + (Math.log(y1) - Math.log(y0)) * (Math.log(f) - Math.log(x0)) / (Math.log(x1) - Math.log(x0)));
+  }
+  // Hall-effect sensors, the field B in mT (positive: a south pole toward the marked face). A3144 (Allegro): a switch
+  // whose open collector turns on at BOP and off at BRP (the sheet gives 7 to 35 mT and 5 to 33 mT, no typical:
+  // the middle is used); SS49E (Honeywell): 1.4 mV/G at 5 V, half the supply at no field, in proportion to the
+  // supply, from 0.95 V to VS − 0.95 V; DRV5053 (TI): 1 V at no field, sens V/mT, 0.2 to 1.8 V
+  const HALLS = {
+    A3144: { kind: "switch", vmin: 4.5, vmax: 24, i: 4.4e-3, bop: 21, brp: 16, use: "switch, open collector: on near a south pole" },
+    SS49E: { kind: "ratio", vmin: 2.7, vmax: 6.5, i: 6e-3, sens: 14e-3, use: "linear, 1.4 mV/G, half the supply at no field" },
+    DRV5053OA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: -11e-3, use: "linear, −11 mV/mT around 1 V" },
+    DRV5053PA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: -23e-3, use: "linear, −23 mV/mT around 1 V" },
+    DRV5053RA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: -45e-3, use: "linear, −45 mV/mT around 1 V" },
+    DRV5053VA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: -90e-3, use: "linear, −90 mV/mT around 1 V" },
+    DRV5053CA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: 23e-3, use: "linear, +23 mV/mT around 1 V" },
+    DRV5053EA: { kind: "lin", vmin: 2.5, vmax: 38, i: 2.7e-3, sens: 45e-3, use: "linear, +45 mV/mT around 1 V" }
+  };
+  const hallModel = c => HALLS[c && c.params ? c.params.model : c] || HALLS.A3144;
+  // the output of a linear one: its share of the supply (ratio) or volts (lin), held inside its range
+  function hallOut(m, mT, vs) {
+    if (m.kind === "ratio") return Math.max(0.95, Math.min(vs - 0.95, vs / 2 + m.sens * (vs / 5) * mT));
+    return Math.max(0.2, Math.min(1.8, 1 + m.sens * mT));
+  }
+  // reed switches: closed while the magnet is nearer than pull (mm); it lets go at 1.3 × that (the hysteresis)
+  const REEDS = {
+    NO: { name: "Reed switch, normally open", use: "glass, 14 mm, closes near a magnet, 0.5 A 100 V" },
+    NC: { name: "Reed switch, normally closed", use: "glass, 15 mm, opens near a magnet, 0.25 A 100 V" }
+  };
+  const reedClosed = c => { const p = c.params, d = +p.dist, near = isFinite(d) && d >= 0 && d <= (+p.pull || 10) * (p.state === "held" ? 1.3 : 1); return (p.model === "NC") !== near; };
+  // end stops: a lever microswitch, and the 3D printers' boards (a microswitch or an optical slot; SIG high when hit)
+  const ENDSTOPS = {
+    KW12: { kind: "micro", pins: ["COM", "NO", "NC"], use: "lever microswitch (KW12-3), 5 A 250 V AC" },
+    MECH: { kind: "mech", pins: ["VCC", "GND", "SIG"], use: "end stop board with a microswitch: SIG high when hit" },
+    OPT: { kind: "opt", pins: ["VCC", "GND", "SIG"], i: 20e-3, use: "optical end stop (TCST2103 slot): SIG high when the flag is in the slot" }
+  };
+  const endstopModel = c => ENDSTOPS[c && c.params ? c.params.model : c] || ENDSTOPS.KW12;
+  // the TTP223 touch pad module: I/O high while touched (pads A and B open), or one touch on, the next off (B shut)
+  const TOUCHES = { TTP223: { vmin: 2.0, vmax: 5.5, i: 1.5e-3, use: "capacitive touch pad, one key" } };
+  // a module drawn as a box with its pins down the left side (from y −10(n−1), 20 apart), names inside
+  function leftBox(ctx, ids, w) {
+    const n = ids.length, top = -10 * n;
+    ids.forEach((id, k) => line(ctx, [-30, -10 * (n - 1) + 20 * k, -18, -10 * (n - 1) + 20 * k]));
+    ctx.fillStyle = COL.fill; ctx.fillRect(-18, top + 3, w, 20 * n - 6); ctx.strokeRect(-18, top + 3, w, 20 * n - 6);
+    ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ids.forEach((id, k) => ctx.fillText(id, -16, -10 * (n - 1) + 20 * k + 2.5));
+  }
+  const leftPins = (ids, names) => ids.map((id, k) => ({ id, x: -30, y: -10 * (ids.length - 1) + 20 * k, name: names[id] }));
   // Buzzers. Active ones hold their own oscillator: DC in, a tone out (v, i: rated voltage and current,
   // vmin: where it starts, f: its tone). Passive ones are a coil (r, l) or a piezo disc (c) and sound at
   // the frequency they are driven with, loudest near f0
@@ -2955,6 +3081,11 @@
       names: { VIN: "supply, 2.6 to 5.5 V (its own 2.8 V regulator)", XSHUT: "shutdown: low holds it off (pulled up on the module); one pin a sensor gives each its own address", GPIO1: "interrupt output (not simulated)" } },
     VL53L1X: { name: "VL53L1X time-of-flight distance sensor module, to 4 m (I²C)", gnd: "GND", vdd: "VIN", left: ["SCL", "SDA", "XSHUT"], right: ["GPIO1"], top: ["VIN"], bottom: ["GND"], w: 40, num: { VIN: 1, GND: 2, SCL: 3, SDA: 4, GPIO1: 5, XSHUT: 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true, open: ["GPIO1", "XSHUT"], pulls: { XSHUT: "vdd" },
       names: { VIN: "supply, 2.6 to 5.5 V (its own 2.8 V regulator)", XSHUT: "shutdown: low holds it off (pulled up on the module); one pin a sensor gives each its own address", GPIO1: "interrupt output (not simulated)" } },
+    // the HX711 bridge ADC on its usual green module (load cell, third parts list batch 3): E+ is its own 4.3 V
+    // excitation (an 8550 regulator from VCC), RATE tied low (10 readings a second)
+    HX711: { name: "HX711 load cell amplifier module (24-bit ADC)", gnd: "GND", vdd: "VCC", left: ["E+", "E-", "A-", "A+", "B-", "B+"], right: ["DT", "SCK"], top: ["VCC"], bottom: ["GND"], w: 40,
+      num: { "E+": 1, "E-": 2, "A-": 3, "A+": 4, "B-": 5, "B+": 6, GND: 7, DT: 8, SCK: 9, VCC: 10 }, fp: "SIP-10", pkg: "module, 4-pin header + 6 load cell pads", bus: "DT/SCK", module: true, open: ["B-", "B+", "E+", "E-", "A-", "A+"],
+      names: { "E+": "excitation + to the load cell (red): the module's 4.3 V", "E-": "excitation − (black): ground", "A-": "channel A − (white)", "A+": "channel A + (green)", "B-": "channel B − (gain 32)", "B+": "channel B +", DT: "data out (DOUT): low when a reading is ready", SCK: "clock in (PD_SCK); held high over 60 µs it powers down", VCC: "supply, 2.6 to 5.5 V" } },
     MCP4131: { name: "MCP4131 digital potentiometer (SPI)", gnd: "VSS", vdd: "VDD", left: ["CS", "SCK", "SDI"], right: ["P0A", "P0W", "P0B"], top: ["VDD"], bottom: ["VSS"], w: 40, num: { CS: 1, SCK: 2, SDI: 3, VSS: 4, P0A: 5, P0W: 6, P0B: 7, VDD: 8 }, fp: "DIP-8", pkg: "DIP-8", bus: "SPI", open: ["P0A", "P0W", "P0B"],
       names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } }
   };
@@ -8474,6 +8605,124 @@
           { id: c.id + "#ko", kind: "DAC", nodes: [mid, g], in: key("o"), p: { lo: 0, hi: m.vout, trise: 1e-6, tfall: 1e-6 }, internal: true }, { id: c.id + "#ro", kind: "R", nodes: [mid, net("OUT")], r: 1e3, internal: true });
       }
     },
+    // a load cell (a bar or an S-type): four strain gauges in a full bridge, the load set here
+    loadcell: {
+      name: "Load cell", prefix: "B", group: "Sensors & actuators", bbox: [-30, -40, 30, 40],
+      defaults: { model: "BAR-5", load: 0 },
+      pins: () => leftPins(["E+", "E-", "A-", "A+"], { "E+": "excitation + (red wire)", "E-": "excitation − (black wire)", "A-": "signal − (white wire)", "A+": "signal + (green wire)" }),
+      value: c => `${loadcellModel(c).cap} kg · ${+c.params.load || 0} kg`,
+      fields: [{ key: "model", label: "Cell", kind: "select", wide: true, options: () => Object.entries(LOADCELLS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "load", label: "Load", unit: "kg", kind: "number", min: -200, max: 200, dflt: 0, zero: true }],
+      info: c => {
+        const m = loadcellModel(c), kg = +c.params.load || 0;
+        return `Load cell, ${m.use}: four strain gauges glued to a metal bar that bends under the load, wired as a bridge of ${m.r} Ω arms. With ${fmtEng(m.s * 1000, "")} mV for each volt of excitation at its ${m.cap} kg, the output is tiny: ${fmtEng(m.s * 5, "V", 3)} at full load from 5 V. `
+          + `So it goes to an instrumentation amplifier or a bridge ADC such as the HX711 (E+ E− A− A+ to the module's same terminals; red, black, white, green on most cells). Here it carries ${kg} kg: ${fmtEng(m.s * kg / m.cap, "V", 3)} out for each volt across E+ and E−. `
+          + "Mount it with the arrow the way the load pushes, one end bolted to the base and the other to the pan, the middle free. Past 150 % of its load it bends for good. In Run live the mouse wheel changes the load. Creep, temperature drift and the cells' spread (±15 %) are not simulated: calibrate with a known weight.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = loadcellModel(c), x = loadcellX(c), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("r1", net("E+"), net("A+"), m.r * (1 - x)); R("r2", net("A+"), net("E-"), m.r * (1 + x)); R("r3", net("E+"), net("A-"), m.r * (1 + x)); R("r4", net("A-"), net("E-"), m.r * (1 - x));
+      }
+    },
+    // a force-sensing resistor (Interlink FSR 400 series): its resistance falls as it is pressed
+    fsr: {
+      name: "Force-sensing resistor", prefix: "R", group: "Sensors & actuators", bbox: [-30, -22, 30, 10],
+      defaults: { model: "FSR 402", force: 0 },
+      pins: () => [{ id: "1", x: -30, y: 0, name: "lead 1" }, { id: "2", x: 30, y: 0, name: "lead 2" }],
+      value: c => `${c.params.model} · ${+c.params.force || 0} g`,
+      fields: [{ key: "model", label: "Sensor", kind: "select", wide: true, options: () => Object.entries(FSRS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "force", label: "Pressed with", unit: "g", kind: "number", min: 0, max: 10000, dflt: 0, zero: true }],
+      info: c => {
+        const g = +c.params.force || 0, r = fsrOhms(g);
+        return `Interlink ${c.params.model}, a force-sensing resistor with a ${FSRS[c.params.model] ? FSRS[c.params.model].size : ""} pad: two printed layers that touch more as it is pressed, so its resistance falls from over 10 MΩ (untouched) to about 2.6 kΩ at 1 kg. It starts to conduct at about 20 g (0.2 N). Pressed with ${g} g it is ${fmtEng(r, "Ω", 3)} here (Interlink's typical curve). `
+          + "Read it as a divider: the FSR from the supply to an analogue input and a resistor RM from there to ground; 10 kΩ gives a useful swing from 20 g to 1 kg (47 kΩ for a light touch, 3 kΩ for heavy loads). It tells light from hard, not grams: the part-to-part spread is ±6 % at best and it creeps under a steady load. "
+          + "In Run live the mouse wheel presses it harder or lighter.";
+      },
+      build: (c, net, alloc, out) => { out.push({ id: c.id + "#r", kind: "R", nodes: [net("1"), net("2")], r: fsrOhms(+c.params.force || 0), internal: true }); }
+    },
+    // Hall-effect sensors: a switch (A3144) or a linear output (SS49E, DRV5053), the field set here
+    hall: {
+      name: "Hall sensor", prefix: "B", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      defaults: { model: "A3144", field: 0 },
+      pins: () => leftPins(["VCC", "GND", "OUT"], { VCC: "supply (TO-92 pin 1)", GND: "ground (pin 2)", OUT: "output (pin 3)" }),
+      pinNumbers: () => ({ VCC: 1, GND: 2, OUT: 3 }),
+      value: c => `${c.params.model} · ${+c.params.field || 0} mT`,
+      fields: [{ key: "model", label: "Sensor", kind: "select", wide: true, options: () => Object.entries(HALLS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "field", label: "Field", unit: "mT", kind: "number", min: -500, max: 500, dflt: 0, zero: true }],
+      info: c => {
+        const m = hallModel(c), b = +c.params.field || 0;
+        const what = m.kind === "switch" ? `Allegro A3144, a unipolar Hall switch: its open-collector output turns on (pulls OUT low, up to 25 mA) when a south pole brings the field to ${m.bop} mT, and off again under ${m.brp} mT; a north pole does nothing. OUT needs a pull-up (10 kΩ, or the board's INPUT_PULLUP). The A3144 is discontinued; the clones sold as A3144 behave the same`
+          : m.kind === "ratio" ? `Honeywell SS49E, a linear Hall sensor: OUT is half its supply with no field and moves 1.4 mV a gauss (14 mV/mT at 5 V, in proportion to the supply), up for a south pole and down for a north pole, from 0.95 V to the supply less 0.95 V (about ±100 mT)`
+            : `TI ${c.params.model}, a linear Hall sensor: OUT is 1 V with no field and moves ${fmtEng(m.sens * 1000, "")} mV a millitesla (${m.sens < 0 ? "down" : "up"} for a south pole), from 0.2 to 1.8 V whatever its 2.5 to 38 V supply`;
+        return `${what}. Supply ${m.vmin} to ${m.vmax} V, about ${fmtEng(m.i, "A")}. A small neodymium magnet gives 100 mT or more at its face and a few mT 1 cm away. The field here is ${b} mT (positive: a south pole toward the marked face). `
+          + (m.kind === "switch" ? "In a sketch: pinMode(pin, INPUT_PULLUP); digitalRead(pin) == LOW while the magnet is near." : "In a sketch: analogRead() and the sensitivity give the field.") + " In Run live the mouse wheel moves the magnet: 2 mT a step.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = hallModel(c), b = +c.params.field || 0, g = net("GND"), v = net("VCC"), o = net("OUT"), R = (k, a, z, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, z], r, internal: true });
+        R("rs", v, g, 5 / m.i);
+        if (m.kind === "switch") { R("ro", o, g, b >= m.bop ? 8.75 : 1e9); return; }
+        const x = alloc();
+        if (m.kind === "ratio") out.push({ id: c.id + "#e", kind: "E", nodes: [x, g, v, g], gain: hallOut(m, b, 5) / 5, internal: true });
+        else out.push({ id: c.id + "#b", kind: "B", nodes: [x, g, v, g], out: "v", ast: BX.mul(BX.n(hallOut(m, b)), BX.gt(BX.v(2, 3), BX.n(2.4))), internal: true });
+        R("ro", x, o, 50);
+      }
+    },
+    // a reed switch: two blades in a glass tube, pulled together by a magnet
+    reed: {
+      name: "Reed switch", prefix: "SQ", group: "Sensors & actuators", bbox: [-30, -20, 30, 10],
+      defaults: { model: "NO", dist: 50, pull: 10 },
+      pins: () => [{ id: "1", x: -30, y: 0, name: "lead 1" }, { id: "2", x: 30, y: 0, name: "lead 2" }],
+      value: c => `${c.params.model} · magnet at ${+c.params.dist || 0} mm`,
+      fields: [{ key: "model", label: "Switch", kind: "select", wide: true, options: () => Object.entries(REEDS).map(([k, m]) => [k, `${m.name} · ${m.use}`]) },
+        { key: "dist", label: "Magnet at", unit: "mm", kind: "number", min: 0, max: 1000, dflt: 50, zero: true },
+        { key: "pull", label: "Closes within", unit: "mm", kind: "number", min: 1, max: 50, dflt: 10 }],
+      info: c => {
+        const p = c.params, on = reedClosed(c);
+        return `${REEDS[p.model] ? REEDS[p.model].name : "Reed switch"} (${REEDS[p.model] ? REEDS[p.model].use : ""}): two iron blades sealed in glass, pulled together (or apart) by a magnet's field. With the usual 10 × 3 mm neodymium disc it ${p.model === "NC" ? "opens" : "closes"} within about ${+p.pull || 10} mm and lets go again past 1.3 times that. `
+          + `It is ${on ? "closed" : "open"} here, the magnet ${+p.dist || 0} mm away. Wire it like a button: one lead to ground, the other to a pin with INPUT_PULLUP (LOW: the magnet is there). Its contacts bounce for about 0.5 ms; bending the leads near the glass cracks it. In Run live the mouse wheel moves the magnet.`;
+      },
+      build: (c, net, alloc, out) => { out.push({ id: c.id + "#r", kind: "R", nodes: [net("1"), net("2")], r: reedClosed(c) ? 0.1 : 1e12, internal: true }); }
+    },
+    // an end stop: a lever microswitch, or a 3D printer's end stop board (mechanical or optical)
+    endstop: {
+      name: "End stop / limit switch", prefix: "SQ", group: "Sensors & actuators",
+      bbox: [-30, -30, 30, 30],
+      defaults: { model: "KW12", pos: "off" },
+      pins: c => leftPins(endstopModel(c).pins, { COM: "common", NO: "normally open: closed to COM while pressed", NC: "normally closed: open while pressed", VCC: "supply, 3.3 or 5 V", GND: "ground", SIG: "output: low, high when hit (10 kΩ pull-up on the board)" }),
+      value: c => `${c.params.model === "KW12" ? "KW12" : c.params.model === "OPT" ? "optical" : "mechanical"} · ${c.params.pos === "on" ? "hit" : "free"}`,
+      fields: [{ key: "model", label: "Kind", kind: "select", wide: true, options: () => Object.entries(ENDSTOPS).map(([k, m]) => [k, m.use]) },
+        { key: "pos", label: "State", kind: "select", options: [["off", "free"], ["on", "hit (pressed, or the flag in the slot)"]] }],
+      info: c => {
+        const m = endstopModel(c), hit = c.params.pos === "on";
+        return (m.kind === "micro" ? "A lever microswitch (KW12-3 size): pressed, COM moves from NC to NO with a snap; 5 A at 250 V AC. For a board pin use COM to ground and NO (or NC) to a pin with INPUT_PULLUP; NC fails safe, as a broken wire reads as hit. "
+          : m.kind === "mech" ? "A 3D printer's mechanical end stop board (RAMPS style): a microswitch whose NC contact holds SIG low, and a 10 kΩ pull-up that takes SIG high when it is hit (a broken wire also reads high). Its LED is not simulated. "
+            : "An optical end stop board: a TCST2103 slot (an infrared LED facing a phototransistor) and a comparator: SIG high while a flag interrupts the light. No contact to wear or bounce; it takes about 20 mA. ")
+          + `It is ${hit ? "hit" : "free"} here. In Run live hold the mouse button on it: it is hit while the button is held.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = endstopModel(c), hit = c.params.pos === "on", R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        if (m.kind === "micro") { R("no", net("COM"), net("NO"), hit ? 0.05 : 1e12); R("nc", net("COM"), net("NC"), hit ? 1e12 : 0.05); return; }
+        const v = net("VCC"), g = net("GND"), sig = net("SIG");
+        R("pu", v, sig, 10e3);
+        if (m.kind === "mech") { R("nc", sig, g, hit ? 1e12 : 0.1); return; }
+        R("rs", v, g, 5 / m.i); R("o", sig, g, hit ? 1e12 : 50);
+      }
+    },
+    // a touch pad module (TTP223): I/O high while a finger is on the pad (or toggled by each touch)
+    touch: {
+      name: "Touch sensor", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      defaults: { model: "TTP223", mode: "direct", pos: "off", on: "" },
+      pins: () => leftPins(["VCC", "I/O", "GND"], { VCC: "supply, 2.0 to 5.5 V", "I/O": "output: high while touched (CMOS, drives a pin)", GND: "ground" }),
+      value: c => `TTP223 · ${c.params.mode === "toggle" ? "toggle" : "direct"}`,
+      fields: [{ key: "mode", label: "Pad B", kind: "select", options: [["direct", "open: high while touched"], ["toggle", "shut: each touch turns it on or off"]] },
+        { key: "pos", label: "Finger", kind: "select", options: [["off", "away"], ["on", "on the pad"]] }],
+      info: c => "TTP223 touch module: a capacitive key under the pad (it also works through up to about 3 mm of plastic or glass). I/O goes high while a finger is on the pad; with pad B shut each touch turns it on or off instead; with pad A shut the levels are inverted (not drawn here). "
+        + "Supply 2.0 to 5.5 V; I/O drives a board's pin straight, no pull-up. It calibrates for about 0.5 s after power-up: do not touch it then. In Run live hold the mouse button on it: a finger on the pad.",
+      build: (c, net, alloc, out) => {
+        const p = c.params, on = p.mode === "toggle" ? p.on === "yes" : p.pos === "on", v = net("VCC"), g = net("GND"), o = net("I/O"), R = (k, a, b, r) => out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true });
+        R("rs", v, g, 5 / TOUCHES.TTP223.i); R("hi", v, o, on ? 100 : 1e9); R("lo", o, g, on ? 1e9 : 100);
+      }
+    },
     // a remote control handset, pointed at every receiver on the sheet. No pins: it is not part of the circuit
     // or of its board. One key can be set to be pressed in a run; in Run live its keys are clicked
     irremote: {
@@ -8584,6 +8833,7 @@
         { key: "pitch", label: "Pitch (nose up)", unit: "°", kind: "number", min: -90, max: 90, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "roll", label: "Roll (right side down)", unit: "°", kind: "number", min: -180, max: 180, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "dist", label: "Object at", unit: "mm", kind: "number", min: 0, max: 5000, dflt: 500, zero: true, when: c => TOFS.has(c.params.model) },
+        { key: "sps", label: "RATE", kind: "select", options: [["10", "low: 10 readings a second"], ["80", "high: 80 readings a second"]], when: c => c.params.model === "HX711" },
         { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => c.params.model === "MCP4725" || c.params.model === "INA219",
           options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
@@ -8624,6 +8874,10 @@
           case "VL53L1X": return `ST VL53L1X time-of-flight sensor on its usual module: like the VL53L0X but to 4 m (long mode; 2.9 m medium, 1.3 m short, which copes better with daylight), 16-bit register numbers, model ID 0xEACC. I²C at 0x29. Each measurement takes its timing budget (50 ms by default) or the inter-measurement period, whichever is longer. `
             + "In a sketch: #include <VL53L1X.h> (Pololu): VL53L1X s; s.init(); s.setDistanceMode(VL53L1X::Long); s.setMeasurementTimingBudget(50000); s.startContinuous(50); s.read(); or #include <Adafruit_VL53L1X.h>: vl53.begin(0x29, &Wire), vl53.startRanging(), vl53.dataReady(), vl53.distance(), vl53.clearInterrupt(). Out of range it reads 0 with a signal-fail status. "
             + `Here the object is ${+c.params.dist || 0} mm away; in Run live the mouse wheel moves it by 10 mm.` + run;
+          case "HX711": return "Avia HX711 on its usual module: a 24-bit ADC made for load cells. Channel A (A+ A−) has a gain of 128 (±20 mV full scale with its 4.3 V excitation, ±17 mV here) or 64; channel B (B+ B−) 32. "
+            + "It gives 10 readings a second (80 with RATE high, a bridge on some modules). DT stays high while it converts and goes low when a reading is ready; 24 pulses on SCK then shift it out, MSB first, and 1 to 3 more pick the next channel and gain (25: A 128, 26: B 32, 27: A 64). SCK held high over 60 µs powers it down; the first reading after waking or a change of gain takes 400 ms to settle. "
+            + "In a sketch: #include <HX711.h> (Bogdan Necula's library): HX711 scale; scale.begin(DT_PIN, SCK_PIN); scale.tare(); scale.set_scale(factor); scale.get_units(10). The factor is the reading for one gram (or kilogram): put a known weight on, read get_value() and divide. "
+            + "Its noise (about 50 nV) and drift are not simulated; readings are exact to the last count." + run;
           case "MCP4131": return `Digital potentiometer on SPI: ${fmtEng({ 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[c.params.r || "103"] || 10e3, "Ω")} between P0A and P0B in 128 steps (129 wiper positions, 0 at B, 128 at A), the wiper's own resistance about 75 Ω; it starts at mid-scale (64). VDD 1.8–5.5 V. The resistor's pins must stay between VSS and VDD, so audio through it needs a bias of half the supply, and 2.5 mA is its limit. A write is 16 bits with CS low: 0x00, then the step (SPI.transfer(0); SPI.transfer(64)); 0x04 alone steps up, 0x08 down. It is a real resistor in the circuit: a divider, a gain setting, a bias trim. Reading back over SDO is not simulated.` + run;
           default: return `DS18B20 thermometer on the 1-Wire bus: −55 to +125 °C, ±0.5 °C from −10 to +85 °C, 9 to 12 bits (0.0625 °C at 12 bits, a conversion then takes 750 ms). VDD 3.0–5.5 V; the data line needs 4.7 kΩ to the supply, and several sensors share one pin (each has its own 64-bit code). It reads the temperature set here (${isFinite(+c.params.temp) ? +c.params.temp : 25} °C). In a sketch: #include <OneWire.h> and <DallasTemperature.h>, OneWire bus(2); DallasTemperature sensors(&bus); sensors.begin(); sensors.requestTemperatures(); sensors.getTempCByIndex(0). A reading of −127 means no sensor answered; 85 means it was read before a conversion finished. Parasite power (VDD to ground) is not simulated.` + run;
         }
@@ -8650,6 +8904,7 @@
         if (id === "AS5600") { Object.assign(el.opt, { angle: +p.angle || 0, spin: +p.spin || 0, magnet: p.magnet || "ok" }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         // a motion sensor's pose; turned by hand in Run live (live.pos: degrees of heading)
         // a distance sensor's object (mm); moved by hand in Run live (live.pos: mm)
+        if (id === "HX711") el.opt.rate = p.sps === "80" ? "80" : "10";
         if (TOFS.has(id)) { el.opt.dist = +p.dist || 0; el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         if (IMUS.has(id)) { Object.assign(el.opt, { heading: +p.heading || 0, rate: +p.rate || 0, pitch: +p.pitch || 0, roll: +p.roll || 0, temp: isFinite(+p.temp) ? +p.temp : 25 }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         out.push(el);
@@ -8870,6 +9125,13 @@
       ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
       ["linesens", null, "Line sensor module TCRT5000"], ["linesens", { model: "FC-51", dist: 10 }, "IR obstacle sensor FC-51"], ["linesens", { model: "QTR-8A" }, "Line sensor array QTR-8A"], ["linesens", { model: "QTR-8RC" }, "Line sensor array QTR-8RC"],
       ["presence", null, "PIR motion sensor HC-SR501"], ["presence", { model: "AM312", hold: 2 }, "Mini PIR motion sensor AM312"], ["presence", { model: "RCWL-0516", hold: 2 }, "Microwave motion sensor RCWL-0516"], ["presence", { model: "LD2410" }, "Presence radar LD2410 (24 GHz)"],
+      ["loadcell", null, "Load cell 5 kg"], ["loadcell", { model: "BAR-1" }, "Load cell 1 kg"], ["loadcell", { model: "TAL220" }, "Load cell 10 kg (TAL220)"], ["loadcell", { model: "BAR-20" }, "Load cell 20 kg"], ["loadcell", { model: "S-50" }, "Load cell 50 kg, S-type"],
+      ["chip", { model: "HX711" }, "HX711 load cell amplifier (24-bit ADC)"],
+      ["fsr", null, "Force-sensing resistor FSR 402"], ["fsr", { model: "FSR 400" }, "Force-sensing resistor FSR 400 (small)"], ["fsr", { model: "FSR 406" }, "Force-sensing resistor FSR 406 (square)"],
+      ["hall", null, "Hall switch A3144"], ["hall", { model: "SS49E" }, "Linear Hall sensor SS49E"], ["hall", { model: "DRV5053VA" }, "Linear Hall sensor DRV5053 (−90 mV/mT)"], ["hall", { model: "DRV5053EA" }, "Linear Hall sensor DRV5053 (+45 mV/mT)"],
+      ["reed", null, "Reed switch (NO)"], ["reed", { model: "NC" }, "Reed switch (NC)"],
+      ["endstop", null, "Limit microswitch (lever)"], ["endstop", { model: "MECH" }, "End stop board, mechanical"], ["endstop", { model: "OPT" }, "End stop board, optical"],
+      ["touch", null, "Touch sensor TTP223"],
       ["irremote", { model: "samsung" }, "Remote control, Samsung TV"], ["irremote", { model: "sony" }, "Remote control, Sony TV"],
       ["servo", null, "Servo SG90 (micro)"], ["servo", { model: "MG996R" }, "Servo MG996R (standard)"], ["servo", { model: "FS90R" }, "Servo FS90R (continuous rotation)"],
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
@@ -9018,6 +9280,7 @@
             break;
           }
           case "VL53L0X": case "VL53L1X": h += R.kv("Object at", `${Math.round(f.mm)} mm`) + R.kv("Last range", f.measurements ? `${f.range} mm · ${f.status === 9 || f.status === 11 ? "valid" : "out of range (signal too weak)"}` : "none yet") + R.kv("Measurements", String(f.measurements)) + R.kv("Address", "0x" + f.addr.toString(16).toUpperCase()) + (f.off ? R.note("XSHUT is low: it is shut down.", "warn") : "") + (f.mm > f.reach ? R.note(`The object is past its ${f.reach / 1000} m reach in this mode.`, "warn") : ""); break;
+          case "HX711": h += R.kv("Input", f.ch === "B" ? `B, gain 32` : `A, gain ${f.gain}`) + R.kv("Last reading", f.reads ? `${f.code} (${fmtEng(f.mv / 1000, "V", 3)} in)` : "none yet") + R.kv("Readings", String(f.reads)) + R.kv("Excitation E+", fmtEng(f.avdd, "V", 3)) + (f.pd ? R.note("Powered down: SCK is high.", "warn") : "") + (f.over ? R.note("The input is past full scale: the reading stops at 8388607 or −8388608.", "warn") : ""); break;
           case "MCP4131": h += R.kv("Wiper", `step ${f.n} of 128`) + R.kv("W to B", fmtEng(f.rwb, "Ω", 3)) + R.kv("A to W", fmtEng(f.raw, "Ω", 3)) + R.kv("Writes", String(f.frames)); break;
         }
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
@@ -9339,6 +9602,61 @@
         if (v !== null && v < m.vmin - 0.05) h += R.note(`It needs ${m.vmin} to ${m.vmax} V.`, "warn");
         if (!q) return h + R.note("What it saw shows after a Transient run or in Run live (hold the mouse button on it: someone moves).");
         return h + R.kv("OUT now", q.on ? "high: someone is there" : "low") + R.kv("Times it went high", String(q.triggers));
+      }
+    },
+    loadcell: {
+      readout: (c, R) => {
+        const m = loadcellModel(c), e = R.vAcross("E+", "E-"), o = R.vAcross("A+", "A-"), kg = +c.params.load || 0;
+        let h = e === null ? "" : R.kv("Excitation", fmtEng(e, "V", 3), e > 15 ? "bad" : "");
+        if (o !== null) h += R.kv("Output", fmtEng(o, "V", 3));
+        if (e !== null && Math.abs(e) > 0.1) h += R.kv("Full scale", fmtEng(m.s * e, "V", 3) + ` at ${m.cap} kg`);
+        if (Math.abs(kg) > 1.5 * m.cap) h += R.note(`${kg} kg is past 150 % of its ${m.cap} kg: a real cell bends for good.`, "bad");
+        else if (Math.abs(kg) > m.cap) h += R.note(`Over its ${m.cap} kg rating.`, "warn");
+        return h;
+      }
+    },
+    fsr: {
+      readout: (c, R) => {
+        const g = +c.params.force || 0, r = fsrOhms(g), v = R.vAcross("1", "2");
+        let h = R.kv("Resistance", g < 20 ? "over 10 MΩ (not pressed)" : fmtEng(r, "Ω", 3));
+        if (v !== null) h += R.kv("Across it", fmtEng(v, "V", 3)) + R.kv("Current", fmtEng(Math.abs(v) / r, "A", 3), Math.abs(v) / r > 1e-3 ? "warn" : "");
+        if (v !== null && Math.abs(v) / r > 1e-3) h += R.note("Over about 1 mA a square centimetre the film wears: use a larger divider resistor.", "warn");
+        return h;
+      }
+    },
+    hall: {
+      readout: (c, R) => {
+        const m = hallModel(c), v = R.vAcross("VCC", "GND"), o = R.vAcross("OUT", "GND"), b = +c.params.field || 0;
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > m.vmax + 0.1 ? "bad" : v < m.vmin - 0.05 ? "warn" : "");
+        if (o !== null) h += R.kv("OUT", fmtEng(o, "V", 3));
+        if (m.kind === "switch") h += R.kv("Output", b >= m.bop ? "on (pulls OUT low)" : "off");
+        if (v !== null && v < m.vmin - 0.05) h += R.note(`It needs ${m.vmin} to ${m.vmax} V.`, "warn");
+        if (m.kind === "switch" && o !== null && b < m.bop && o < 0.5) h += R.note("OUT is low with the output off: it needs a pull-up (10 kΩ, or INPUT_PULLUP).", "warn");
+        return h;
+      }
+    },
+    reed: {
+      readout: (c, R) => {
+        const v = R.vAcross("1", "2");
+        let h = R.kv("Contacts", reedClosed(c) ? "closed" : "open");
+        if (v !== null && reedClosed(c) && Math.abs(v) / 0.1 > 0.5) h += R.note("Over 0.5 A through it: the blades weld. Switch a relay or a transistor with it.", "bad");
+        return h;
+      }
+    },
+    endstop: {
+      readout: (c, R) => {
+        const m = endstopModel(c), hit = c.params.pos === "on";
+        let h = R.kv("State", hit ? "hit" : "free");
+        if (m.kind !== "micro") { const v = R.vAcross("VCC", "GND"), s = R.vAcross("SIG", "GND"); if (v !== null) h += R.kv("Supply", fmtEng(v, "V", 3)); if (s !== null) h += R.kv("SIG", fmtEng(s, "V", 3)); }
+        return h;
+      }
+    },
+    touch: {
+      readout: (c, R) => {
+        const v = R.vAcross("VCC", "GND"), o = R.vAcross("I/O", "GND");
+        let h = v === null ? "" : R.kv("Supply", fmtEng(v, "V", 3), v > 5.6 ? "bad" : v < 1.95 ? "warn" : "");
+        if (o !== null) h += R.kv("I/O", fmtEng(o, "V", 3));
+        return h;
       }
     },
     irrecv: {
@@ -9952,5 +10270,5 @@
     }
     return out;
   }
-  root.CadLib = { TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

@@ -38,6 +38,8 @@
     BNO055: { title: "BNO055", use: "9-axis orientation sensor with its own fusion, I²C", pins: ["VIN", "3VO", "GND", "SDA", "SCL", "RST", "INT", "ADR", "PS0", "PS1"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "ADR", "RST", "PS0", "PS1"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 12.3e-3, vil: 0.3, vih: 0.7 },
     VL53L0X: { title: "VL53L0X", use: "time-of-flight distance sensor to 2 m, I²C", pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "XSHUT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 19e-3, vil: 0.3, vih: 0.7 },
     VL53L1X: { title: "VL53L1X", use: "time-of-flight distance sensor to 4 m, I²C", pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "XSHUT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 18e-3, vil: 0.3, vih: 0.7 },
+    // the HX711 bridge ADC on its module (third parts list batch 3): SCK in, DT out (push-pull), its excitation on E+
+    HX711: { title: "HX711", use: "24-bit ADC for load cells, gain 128/64/32", pins: ["VCC", "GND", "DT", "SCK", "E+", "E-", "A-", "A+", "B-", "B+"], gnd: "GND", vdd: "VCC", digital: ["SCK", "DT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 1.5e-3, vil: 0.3, vih: 0.7 },
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
@@ -822,6 +824,73 @@
     }
 
     // ---- ADS1115 ----
+    // ---- HX711 ----
+    // Avia HX711: DOUT (DT) high while a conversion runs, low when one is ready (10 or 80 a second, conversions run on
+    // whether read or not); each rise of PD_SCK (SCK) shifts a bit out, MSB first, and the 25th to 27th pick the next
+    // input and gain (A 128, B 32, A 64) and take DT high again. SCK high over 60 µs powers it down; when it falls, the
+    // chip resets to A, 128 and its first reading takes the settling time (400 ms at 10 a second, 50 ms at 80).
+    // E+ is the module's excitation, AVDD = 1.25 V × (1 + 20 k / 8.2 k) = 4.30 V, less when VCC cannot give it
+    function hx711() {
+      const rate = opt.rate === "80" ? 80 : 10, settle = rate === 80 ? 0.05 : 0.4, t0 = d.onAt || 0;
+      st = { n: 0, sck: 0, dout: 1, base: t0 + settle, readyAt: t0 + settle, word: 0, next: 25, gain: 128, ch: "A", pd: false, highAt: 0, reads: 0, mv: 0, code: 0, over: false, reading: false };
+      const avdd = () => { const v = d.vddNow || 0; return Math.max(0, Math.min(4.3, v - 0.15)); };
+      const inV = k => { const v = V(k); return v === undefined ? 0 : v; };
+      const conv = () => {
+        const v = st.ch === "B" ? inV("B+") - inV("B-") : inV("A+") - inV("A-"), fs = 0.5 * avdd() / st.gain;
+        const raw = fs > 0 ? Math.round(v / fs * 8388608) : 0, c = Math.max(-8388608, Math.min(8388607, raw));
+        st.over = raw !== c; st.mv = v * 1000; st.code = c;
+        return c & 0xffffff;
+      };
+      // DT is pushed both ways: low as a pull, high as a drive to the supply (both read at once inside a library's transfer)
+      d.drives = new Set(["DT"]);
+      const setDout = b => { if (b !== st.dout) { st.dout = b; if (b) { d.pulls.delete("DT"); d.drives.add("DT"); } else { d.drives.delete("DT"); d.pulls.add("DT"); } changed(); } };
+      // the next conversion's end after t (they keep their own rhythm)
+      const nextReady = t => { const per = 1 / rate; return st.base + Math.max(1, Math.ceil((t - st.base) / per + 1e-9)) * per; };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        const s = now ? now.SCK : st.sck;
+        if (st.sck && s && !st.pd && t - st.highAt > 60e-6) { st.pd = true; st.n = 0; st.reading = false; setDout(1); }
+        if (!st.pd && !st.reading && st.dout && t >= st.readyAt - 1e-12) setDout(0);
+        if (s && !st.sck) {
+          st.highAt = t;
+          if (!st.pd && (st.reading || !st.dout)) {
+            if (!st.reading) { st.reading = true; st.n = 0; st.word = conv(); }
+            st.n++;
+            if (st.n <= 24) setDout((st.word >> (24 - st.n)) & 1);
+            else { setDout(1); if (st.n === 25) st.reads++; }
+          }
+        } else if (!s && st.sck) {
+          if (st.pd) { st.pd = false; st.ch = "A"; st.gain = 128; st.base = t + settle; st.readyAt = st.base; d.writes++; }
+          else if (st.reading && st.n >= 25) st.lastFall = t;
+        }
+        // a reading ends 50 µs after its last pulse: 25 pulses pick A 128, 26 B 32, 27 A 64 for the next one
+        if (st.reading && st.n >= 25 && !s && st.lastFall !== undefined && t > st.lastFall + 5e-5) {
+          const at = st.lastFall, ch = st.n === 26 ? "B" : "A", gain = st.n === 26 ? 32 : st.n === 27 ? 64 : 128;
+          if (st.n > 27) warn(`it got ${st.n} clock pulses for a reading: 25 to 27 are allowed`);
+          if (ch !== st.ch || gain !== st.gain) { st.ch = ch; st.gain = gain; st.base = at + settle; st.readyAt = st.base; } else st.readyAt = nextReady(at);
+          st.reading = false; st.lastFall = undefined;
+          if (t >= st.readyAt - 1e-12) setDout(0);
+        }
+        st.sck = s;
+      };
+      d.wake = () => {
+        if (st.pd) return Infinity;
+        let w = Infinity;
+        if (!st.reading && st.dout && st.readyAt !== undefined) w = st.readyAt;
+        if (st.sck) w = Math.min(w, st.highAt + 61e-6);
+        if (st.reading && st.n >= 25 && !st.sck && st.lastFall !== undefined) w = Math.min(w, st.lastFall + 5.1e-5);
+        return w;
+      };
+      d.stamps = () => {
+        if (!d.power) return [];
+        const out = [];
+        const k = (d.vddNow || 0) > 0 ? avdd() / d.vddNow : 0;
+        if (has("E+")) out.push(["g", "E+", "_gnd", 10], ["gm", "E+", "_gnd", "_vdd", "_gnd", 10 * k]);
+        if (has("E-")) out.push(["g", "E-", "_gnd", 10]);
+        return out;
+      };
+      d.state = () => ({ code: st.code, mv: st.mv, gain: st.gain, ch: st.ch, pd: st.pd, reads: st.reads, ready: !st.dout, avdd: avdd(), over: st.over });
+    }
     function ads1115() {
       const FS = [6.144, 4.096, 2.048, 1.024, 0.512, 0.256, 0.256, 0.256], SPS = [8, 16, 32, 64, 128, 250, 475, 860];
       st = { cfg: 0x8583, conv: 0, ptr: 0, lo: 0x8000, hi: 0x7fff, doneAt: 0, reads: 0 };
@@ -2159,7 +2228,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

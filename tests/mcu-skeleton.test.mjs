@@ -161,3 +161,15 @@ test("distance, line and motion sensors: NewPing, SharpIR, QTRSensors, a PIR and
   const e = go("esp32", { IO21: "SDA", IO22: "SCL", IO34: "vo" }, [["DA1", "chip", { VIN: "3V3", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "VL53L1X" }], ["DA2", "irdist", { VO: "vo", GND: "GND", VCC: "5V" }, {}]]);
   assert.ok(e.has(/VL53L1X::Long/)); assert.ok(e.has(/int cm = analogRead\(IR_DIST\);/), "away from a 5 V AVR the raw reading");
 });
+
+test("force, magnetic and touch sensors: HX711, Hall switch and SS49E, end stop, touch pad", () => {
+  const r = go("uno", { D2: "sck", D3: "dt", D4: "hs", A0: "hl", D5: "es", D6: "tp", "5V": "VCC", GND: "GND" }, [
+    ["DA1", "chip", { VCC: "5V", GND: "GND", DT: "dt", SCK: "sck" }, { model: "HX711" }],
+    ["B1", "hall", { VCC: "5V", GND: "GND", OUT: "hs" }, { model: "A3144" }], ["B2", "hall", { VCC: "5V", GND: "GND", OUT: "hl" }, { model: "SS49E" }],
+    ["SQ1", "endstop", { COM: "GND", NO: "es" }, { model: "KW12" }], ["DA2", "touch", { VCC: "5V", "I/O": "tp", GND: "GND" }, { model: "TTP223" }]
+  ]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.notes, []); assert.deepEqual(r.unknown, []);
+  assert.ok(r.code.includes("#include <HX711.h>")); assert.ok(r.has(/scale\.begin\(HX_DT, HX_SCK\);/)); assert.ok(r.has(/get_units\(5\)/));
+  assert.ok(r.has(/pinMode\(HALL_B1, INPUT_PULLUP\);/)); assert.ok(r.has(/int field = analogRead\(HALL_B2\);/));
+  assert.ok(r.has(/bool hit = digitalRead\(ENDSTOP\) == LOW;/)); assert.ok(r.has(/bool touched = digitalRead\(TOUCH\) == HIGH;/));
+});
