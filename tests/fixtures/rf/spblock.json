@@ -1,0 +1,92 @@
+{
+"app": "TubeAmpCAD",
+"version": 2,
+"comps": [
+{
+"id": "c1",
+"type": "rfport",
+"x": 100,
+"y": 330,
+"rot": 0,
+"params": {
+"n": "1",
+"z0": 50,
+"freq": 100000000.0,
+"dbm": -10,
+"drive": "on"
+},
+"label": "P1"
+},
+{
+"id": "c2",
+"type": "ground",
+"x": 100,
+"y": 360,
+"rot": 0,
+"params": {},
+"label": ""
+},
+{
+"id": "c3",
+"type": "spblock",
+"x": 200,
+"y": 300,
+"rot": 0,
+"params": {
+"file": "3 dB pad (sample)",
+"ports": "2",
+"text": "! a 50 ohm 3 dB attenuator, flat (sample data)\n# MHZ S MA R 50\n1 0 0 0.70795 0 0.70795 0 0 0\n20000 0 0 0.70795 0 0.70795 0 0 0\n"
+},
+"label": "X1"
+},
+{
+"id": "c4",
+"type": "ground",
+"x": 200,
+"y": 330,
+"rot": 0,
+"params": {},
+"label": ""
+},
+{
+"id": "c5",
+"type": "rfport",
+"x": 300,
+"y": 330,
+"rot": 0,
+"params": {
+"n": "2",
+"z0": 50,
+"freq": 100000000.0,
+"dbm": -10,
+"drive": "off"
+},
+"label": "P2"
+},
+{
+"id": "c6",
+"type": "ground",
+"x": 300,
+"y": 360,
+"rot": 0,
+"params": {},
+"label": ""
+}
+],
+"wires": [
+{
+"id": "w1",
+"x1": 100,
+"y1": 300,
+"x2": 160,
+"y2": 300
+},
+{
+"id": "w2",
+"x1": 240,
+"y1": 300,
+"x2": 300,
+"y2": 300
+}
+]
+}

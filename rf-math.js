@@ -8,6 +8,9 @@
      gains(S) -> { gt, mag, msg } (dB; MAG only where K > 1)
      groupDelay(freqs, re, im) -> Float64Array (s)
      lcAt(z, f) -> { kind: "L" | "C", value }: the series part with that reactance
+     lMatch(zl, r0, f) -> the L-networks that turn the load zl into r0 at f (series and shunt parts, L or C)
+     netZin(parts, zl, f) -> the impedance into a ladder of series and shunt parts ending in zl
+     e24(v) -> the nearest E24 value   smithGrid() -> the impedance chart's r circles and x arcs
      touchstone(sp, opts) -> text (.sNp, version 1.1)   parseTouchstone(text, ports?) -> { freqs, z0, re, im, noise? }
    Complex numbers are [re, im].
    ============================================================================= */
@@ -188,5 +191,57 @@
     if (noise.freqs.length) out.noise = noise;
     return out;
   }
-  root.RfMath = { C, at, convert, toS, db, rl, vswr, zin, gamma, lcAt, stability, gains, groupDelay, touchstone, parseTouchstone, minv, mmul };
+  // ---- matching: L-networks (Pozar §5.1) between a real source r0 and a load zl = R + jX ----
+  // Each answer lists its parts from the source's side: { at: "series" | "shunt", kind: "L" | "C", value, x }
+  // (x: the series reactance in Ω, or the shunt susceptance in S). The series part next to the source
+  // and the shunt across the load (R > r0, or wherever it reaches), or the shunt part at the source and
+  // the series next to the load (R < r0).
+  function lMatch(zl, r0, f) {
+    const [R, X] = zl, w = 2 * Math.PI * f, out = [];
+    if (!(R > 0) || !(r0 > 0) || !(f > 0)) return out;
+    const part = (at, v) => (at === "series"
+      ? (v >= 0 ? { at, kind: "L", value: v / w, x: v } : { at, kind: "C", value: -1 / (w * v), x: v })
+      : (v >= 0 ? { at, kind: "C", value: v / w, x: v } : { at, kind: "L", value: -1 / (w * v), x: v }));
+    // the shunt part across the load, the series part toward the source
+    const m = R * R + X * X, q = R * (m - r0 * R);
+    if (q >= 0) for (const sg of [1, -1]) {
+      const B = (X + sg * Math.sqrt(R / r0) * Math.sqrt(m - r0 * R)) / m;
+      if (Math.abs(B) < 1e-15) { out.push({ topo: "series", parts: [part("series", -X)] }); continue; }   // R = r0: the reactance tuned out
+      const Xs = 1 / B + X * r0 / R - r0 / (B * R);
+      out.push({ topo: "series-shunt", parts: [part("series", Xs), part("shunt", B)] });
+    }
+    // the series part next to the load, the shunt part across the source
+    if (R < r0) for (const sg of [1, -1]) {
+      const Xs = sg * Math.sqrt(R * (r0 - R)) - X, B = sg * Math.sqrt((r0 - R) / R) / r0;
+      out.push({ topo: "shunt-series", parts: [part("shunt", B), part("series", Xs)] });
+    }
+    // a part of 0 Ω or 0 S is no part: drop it
+    out.forEach(o => { o.parts = o.parts.filter(p => Math.abs(p.x) > 1e-12 && isFinite(p.value) && p.value > 0); });
+    return out.filter(o => o.parts.length);
+  }
+  // the impedance into a ladder (parts from the source side) that ends in zl, at f
+  function netZin(parts, zl, f) {
+    const w = 2 * Math.PI * f;
+    let z = zl;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i], x = p.kind === "L" ? [0, w * p.value] : [0, -1 / (w * p.value)];
+      z = p.at === "series" ? C.add(z, x) : C.div(C.mul(z, x), C.add(z, x));
+    }
+    return z;
+  }
+  const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+  function e24(v) {
+    if (!(v > 0)) return v;
+    const d = Math.floor(Math.log10(v)), m = v / Math.pow(10, d);
+    let best = E24[0], bd = Infinity;
+    E24.concat([10]).forEach(e => { const q = Math.abs(Math.log(m / e)); if (q < bd) { bd = q; best = e; } });
+    return +(best * Math.pow(10, d)).toPrecision(3);
+  }
+  // the Smith chart's grid in the Γ plane: circles of constant r (centre r/(1+r), radius 1/(1+r)) and
+  // of constant x (centre (1, 1/x), radius 1/|x|), the latter cut by the unit circle when drawn
+  function smithGrid() {
+    const rs = [0.2, 0.5, 1, 2, 5], xs = [0.2, 0.5, 1, 2, 5];
+    return { r: rs.map(r => ({ r, cx: r / (1 + r), cy: 0, rad: 1 / (1 + r) })), x: xs.flatMap(x => [x, -x]).map(x => ({ x, cx: 1, cy: 1 / x, rad: 1 / Math.abs(x) })) };
+  }
+  root.RfMath = { lMatch, netZin, e24, smithGrid, C, at, convert, toS, db, rl, vswr, zin, gamma, lcAt, stability, gains, groupDelay, touchstone, parseTouchstone, minv, mmul };
 })(typeof window !== "undefined" ? window : globalThis);

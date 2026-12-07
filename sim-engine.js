@@ -1378,7 +1378,7 @@
     // nodes no nonlinear part is on (between resistors, capacitors and linear sources: the inside
     // of a maker's macromodel is full of them, some behind a gain of a million): Newton's step
     // there needs no limit, and must not hold the other nodes' steps back
-    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, DAC: 1, ADC: 1, DIG: 1, MCU: 1, DISP: 1 }, free = new Uint8Array(nNodes).fill(1);
+    const LINEAR = { R: 1, C: 1, L: 1, V: 1, VSRC: 1, I: 1, E: 1, G: 1, TLINE: 1, SPAR: 1, DAC: 1, ADC: 1, DIG: 1, MCU: 1, DISP: 1 }, free = new Uint8Array(nNodes).fill(1);
     let anyFree = false;
     // (a behavioural source counts as linear here: its expressions are smooth, and a gain node of a
     // macromodel may have to travel a megavolt, 25 V an iteration would never get it there)
@@ -1455,7 +1455,7 @@
   // ---------------------------------------------------------------------------
   // a circuit's elements split into those whose stamps do not depend on the iterate (lin) and
   // the rest (nl), for the DC operating point or a transient step
-  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "DAC", "ADC", "DIG", "MCU", "DISP"]);
+  const LINEAR_KINDS = new Set(["R", "C", "L", "V", "VSRC", "I", "E", "G", "RELAY", "TLINE", "SPAR", "DAC", "ADC", "DIG", "MCU", "DISP"]);
 
   // A lossless transmission line (TLINE: ports a1 b1 and a2 b2, impedance z0, delay td), by Branin's
   // method: each port is z0 in series with the wave that left the other port td before,
@@ -1614,6 +1614,8 @@
       const nd = e.nodes;
       switch (e.kind) {
         case "R": stampG(nd[0], nd[1], 1 / Math.max(e.r, 1e-6)); break;
+        // a Touchstone block has no DC model: each port is open (1 nS to the reference)
+        case "SPAR": for (let i = 0; i + 1 < nd.length; i++) stampG(nd[i], nd[nd.length - 1], 1e-9); break;
         case "C":
           if (mode.dc) break;
           if (e.junc || e.vdm) {
@@ -3703,6 +3705,84 @@
   }
   // The circuit linearized at an operating point: Y(ω) = G + jωB and the right-hand side of the driven
   // sources (opts.inputs), on the unknowns of buildCircuit (node i at i − 1, then the branches).
+  // A Touchstone block (SPAR: nodes p1 … pN, ref; freqs, re[i][j][k], im[i][j][k], z0 per port): its S
+  // between the data points by magnitude and unwrapped phase, linear in frequency, held flat past the
+  // ends, and turned into the admittance Y = D(I − S)(I + S)⁻¹D, D = diag(1/√Z0) (an ideal short, where
+  // I + S is singular, is taken as 1 nΩ)
+  function sparPrep(e) {
+    const N = e.nodes.length - 1, K = e.freqs.length, mag = [], ph = [];
+    for (let i = 0; i < N; i++) { mag.push([]); ph.push([]); for (let j = 0; j < N; j++) {
+      const m = new Float64Array(K), a = new Float64Array(K); let last = 0, off = 0;
+      for (let k = 0; k < K; k++) {
+        const r = e.re[i][j][k], q = e.im[i][j][k], t = Math.atan2(q, r);
+        if (k) { const d = t - last; if (d > Math.PI) off -= 2 * Math.PI; else if (d < -Math.PI) off += 2 * Math.PI; }
+        last = t; m[k] = Math.hypot(r, q); a[k] = t + off;
+      }
+      mag[i].push(m); ph[i].push(a);
+    } }
+    const z0 = Array.isArray(e.z0) ? e.z0 : Array.from({ length: N }, () => +e.z0 || 50);
+    const nz = N === 2 && e.noise && e.noise.freqs && e.noise.freqs.length ? e.noise : null;
+    return { e, N, mag, ph, z0, noise: nz };
+  }
+  // the block's noise as correlated currents into its port nodes (A²/Hz, one-sided): from the file's
+  // noise parameters (a 2-port: NFmin in dB, Γopt, Rn/Z0) through the chain form, C_A = 2kT·[[2Rn,
+  // Fmin − 1 − 2Rn·Yopt*], [Fmin − 1 − 2Rn·Yopt, 2Rn|Yopt|²]] (Hillbrand–Russer), C_Y = T·C_A·Tᴴ with
+  // T = [[−Y11, 1], [−Y21, 0]]; without them, Twiss's 2kT(Y + Yᴴ) for passive data. Active data without
+  // noise parameters: noiseless (null).
+  function sparNoise(sp, f, Y, kT) {
+    const N = sp.N, nz = sp.noise;
+    if (nz) {
+      const F = nz.freqs, K = F.length;
+      let k = 0, u = 0;
+      if (K > 1 && f > F[0]) { if (f >= F[K - 1]) { k = K - 2; u = 1; } else { while (k < K - 2 && F[k + 1] < f) k++; u = (f - F[k]) / (F[k + 1] - F[k]); } }
+      const lerp = a => (K === 1 ? a[0] : a[k] + u * (a[k + 1] - a[k]));
+      const fmin = Math.pow(10, lerp(nz.nfmin) / 10), z0 = sp.z0[0], rn = lerp(nz.rn) * z0;
+      const g = [lerp(nz.gopt.map(v => v[0])), lerp(nz.gopt.map(v => v[1]))];
+      // Yopt = (1 − Γ) / ((1 + Γ)·Z0)
+      const dr = 1 + g[0], di = g[1], m = (dr * dr + di * di) * z0, nr = 1 - g[0], ni = -g[1];
+      const yo = [(nr * dr + ni * di) / m, (ni * dr - nr * di) / m];
+      const a = 2 * kT, c11 = [a * 2 * rn, 0], c22 = [a * 2 * rn * (yo[0] * yo[0] + yo[1] * yo[1]), 0];
+      const c21 = [a * (fmin - 1 - 2 * rn * yo[0]), a * (-2 * rn * yo[1])], c12 = [c21[0], -c21[1]];
+      const CA = [[c11, c12], [c21, c22]], T = [[[-Y[0][0][0], -Y[0][0][1]], [1, 0]], [[-Y[1][0][0], -Y[1][0][1]], [0, 0]]];
+      const mul = (p, q) => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]], cj = p => [p[0], -p[1]];
+      const out = [[[0, 0], [0, 0]], [[0, 0], [0, 0]]];
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) {
+        const t = mul(mul(T[i][p], CA[p][q]), cj(T[j][q])); out[i][j][0] += t[0]; out[i][j][1] += t[1];
+      }
+      return out;
+    }
+    const C = Y.map((row, i) => row.map((y, j) => [2 * kT * (y[0] + Y[j][i][0]), 2 * kT * (y[1] - Y[j][i][1])]));
+    // passive: the Hermitian part has no negative diagonal (and, for a 2-port, no negative determinant)
+    if (C.some((row, i) => row[i][0] < -1e-30)) return null;
+    if (N === 2 && C[0][0][0] * C[1][1][0] - (C[0][1][0] * C[0][1][0] + C[0][1][1] * C[0][1][1]) < -1e-6 * Math.abs(C[0][0][0] * C[1][1][0])) return null;
+    return C;
+  }
+  function sparS(sp, f) {
+    const F = sp.e.freqs, K = F.length;
+    let k = 0, u = 0;
+    if (f <= F[0]) { k = 0; u = 0; } else if (f >= F[K - 1]) { k = K - 2; u = 1; }
+    else { let lo = 0, hi = K - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m] <= f) lo = m; else hi = m; } k = lo; u = (f - F[lo]) / (F[hi] - F[lo]); }
+    if (K === 1) { k = 0; u = 0; }
+    const val = (A, i, j) => (K === 1 ? A[i][j][0] : A[i][j][k] + u * (A[i][j][k + 1] - A[i][j][k]));
+    return sp.mag.map((row, i) => row.map((_, j) => { const m = val(sp.mag, i, j), a = val(sp.ph, i, j); return [m * Math.cos(a), m * Math.sin(a)]; }));
+  }
+  function sparY(sp, f) {
+    const N = sp.N, S = sparS(sp, f);
+    // (I + S)ᵀ Xᵀ = (I − S)ᵀ  →  X = (I − S)(I + S)⁻¹, by Gauss–Jordan on the transposes
+    const A = [], B = [];
+    for (let i = 0; i < N; i++) { A.push([]); B.push([]); for (let j = 0; j < N; j++) { const s = S[j][i], d = i === j ? 1 : 0; A[i].push([d + s[0], s[1]]); B[i].push([d - s[0], -s[1]]); } }
+    const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    for (let c = 0; c < N; c++) {
+      let p = c; for (let r = c + 1; r < N; r++) if (Math.hypot(...A[r][c]) > Math.hypot(...A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+      let pv = A[c][c]; if (Math.hypot(pv[0], pv[1]) < 1e-11) { pv = [1e-11, 0]; A[c][c] = pv; }
+      const m = pv[0] * pv[0] + pv[1] * pv[1], inv = [pv[0] / m, -pv[1] / m];
+      A[c] = A[c].map(v => cm(v, inv)); B[c] = B[c].map(v => cm(v, inv));
+      for (let r = 0; r < N; r++) if (r !== c) { const fct = A[r][c]; A[r] = A[r].map((v, j) => { const t = cm(fct, A[c][j]); return [v[0] - t[0], v[1] - t[1]]; }); B[r] = B[r].map((v, j) => { const t = cm(fct, B[c][j]); return [v[0] - t[0], v[1] - t[1]]; }); }
+    }
+    // B now holds Xᵀ
+    return Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => { const v = B[j][i], d = 1 / Math.sqrt(sp.z0[i] * sp.z0[j]); return [v[0] * d, v[1] * d]; }));
+  }
   function acLinearize(netlist, opts) {
     BT.t = 0;
     const circ = buildCircuit(withTemps(netlist, opts.tj)), n = circ.nUnk, nN = circ.nNodes;
@@ -3739,7 +3819,7 @@
     const inputs = new Map((opts.inputs || []).map(i => [i.id, i]));
     const drive = (e, k, sign) => { const inp = inputs.get(e.id); if (!inp) return; const ph = (inp.phase || 0) * Math.PI / 180, m = inp.mag === undefined ? 1 : inp.mag; rhs[k] += sign * m * Math.cos(ph); rhs[n + k] += sign * m * Math.sin(ph); };
     for (let i = 1; i < nN; i++) addG(i, i, 1e-12);
-    const tl = [];   // transmission lines: their delays go in at each frequency (acSolve)
+    const tl = [], spar = [];   // transmission lines and Touchstone blocks: they go in at each frequency (acSolve)
     for (const e of circ.els) {
       const nd = e.nodes;
       switch (e.kind) {
@@ -3767,6 +3847,7 @@
           tl.push(e);
           break;
         }
+        case "SPAR": spar.push(sparPrep(e)); break;
         case "G": addG(nd[0], nd[2], e.gm); addG(nd[0], nd[3], -e.gm); addG(nd[1], nd[2], -e.gm); addG(nd[1], nd[3], e.gm); break;
         case "B": {
           const xs = Float64Array.from(x), J = bSlopes(e, xs, 0, true);
@@ -3844,7 +3925,7 @@
         case "LDR": Gm[at(e.light, e.light)] = 1; stamp2(addG, nd[0], nd[1], ldrG(e.model, x[e.light])[0]); break;
       }
     }
-    return { ok: true, circ, n, nN, Gm, Bm, rhs, x, tl };
+    return { ok: true, circ, n, nN, Gm, Bm, rhs, x, tl, spar };
   }
   // Y(ω) solved for several right-hand sides at once (each [re, im] of length n, overwritten with
   // the solution), or with Yᵀ (transpose: the adjoint, for noise); complex Gaussian elimination
@@ -3860,6 +3941,15 @@
       const put = (r, c, s) => { const q = transpose ? at(c, r) : at(r, c); Ar[q] += s * kr; Ai[q] += s * ki; };
       const far = (row, p, m, br) => { if (p > 0) put(row, p - 1, 1); if (m > 0) put(row, m - 1, -1); put(row, br, e.z0); };
       far(b1, nd[2], nd[3], b2); far(b2, nd[0], nd[1], b1);
+    });
+    // a Touchstone block's admittance at this frequency, between each port node and the reference
+    (sys.spar || []).forEach(sp => {
+      const Y = sparY(sp, w / (2 * Math.PI)), nd = sp.e.nodes, N = nd.length - 1, ref = nd[N];
+      const put = (r, c, yr, yi) => { if (r <= 0 || c <= 0) return; const q = transpose ? at(c - 1, r - 1) : at(r - 1, c - 1); Ar[q] += yr; Ai[q] += yi; };
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const [yr, yi] = Y[i][j];
+        put(nd[i], nd[j], yr, yi); put(nd[i], ref, -yr, -yi); put(ref, nd[j], -yr, -yi); put(ref, ref, yr, yi);
+      }
     });
     const R = rhsList.length;
     for (let c = 0; c < n; c++) {
@@ -4021,6 +4111,7 @@
     const [oa, ob] = opts.out || [1, 0], inEl = opts.input ? sys.circ.els.find(e => e.id === opts.input) : null;
     const freqs = acFreqs(opts), K = freqs.length, total = new Float64Array(K), gRe = new Float64Array(K), gIm = new Float64Array(K);
     const psd = src.map(() => new Float64Array(K)), zr = new Float64Array(n), zi = new Float64Array(n);
+    const spN = (sys.spar || []).map(() => new Float64Array(K));
     for (let k = 0; k < K; k++) {
       zr.fill(0); zi.fill(0);
       if (oa > 0) zr[oa - 1] += 1; if (ob > 0) zr[ob - 1] -= 1;
@@ -4033,9 +4124,22 @@
         const v = p.S * (p.flick ? 1 + fc / freqs[k] : 1) * (tr * tr + ti * ti);
         psd[j][k] = v; s += v;
       });
+      // a Touchstone block: its port currents' correlation 2kT(Y + Yᴴ) (Twiss; passive data), carried
+      // by t_i = Z(p_i) − Z(ref): v² = Re Σ t_i C_ij t_j*
+      (sys.spar || []).forEach((sp, q) => {
+        const Y = sparY(sp, freqs[k]), Cn = sparNoise(sp, freqs[k], Y, kT), nd = sp.e.nodes, N = sp.N, Rf = Z(nd[N]), t = nd.slice(0, N).map(a => { const A = Z(a); return [A[0] - Rf[0], A[1] - Rf[1]]; });
+        let v = 0;
+        if (Cn) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+          const cr = Cn[i][j][0], ci = Cn[i][j][1];
+          // t_i · C_ij · conj(t_j)
+          const ar = t[i][0] * cr - t[i][1] * ci, ai = t[i][0] * ci + t[i][1] * cr;
+          v += ar * t[j][0] + ai * t[j][1];
+        }
+        v = Math.max(0, v); spN[q][k] = v; s += v;
+      });
       total[k] = s;
     }
-    return { ok: true, freqs, total, gain: { re: gRe, im: gIm }, sources: src.map((p, j) => ({ id: p.id, kind: p.kind, psd: psd[j] })), elapsedMs: Date.now() - t0 };
+    return { ok: true, freqs, total, gain: { re: gRe, im: gIm }, sources: src.map((p, j) => ({ id: p.id, kind: p.kind, psd: psd[j] })).concat((sys.spar || []).map((sp, q) => ({ id: sp.e.id, kind: "SPAR", psd: spN[q] }))), elapsedMs: Date.now() - t0 };
   }
 
   // ---------------------------------------------------------------------------

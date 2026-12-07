@@ -9,15 +9,15 @@
   const M = () => root.RfMath;
   // what the Show menu offers, and which need two ports
   const VIEWS = [
-    ["db", "S-parameters, magnitude (dB)"], ["phase", "S-parameters, phase (°)"], ["vswr", "Return loss and VSWR"],
+    ["smith", "Smith chart (S11, S22)"], ["db", "S-parameters, magnitude (dB)"], ["phase", "S-parameters, phase (°)"], ["vswr", "Return loss and VSWR"],
     ["z", "Impedance into each port (R + jX)"], ["delay", "Group delay (S21)"], ["stab", "Stability (K, µ) and gain"], ["nf", "Noise figure (port 1 → 2)"]
   ];
   const COLORS = ["#00e5ff", "#ffd54f", "#c792ea", "#3fb950", "#ff7b72", "#82aaff", "#f78c6c", "#89ddff"];
 
   function CadRf(cad) {
-    const { S, buildNetlist, cmds, desig, esc, fmtEng, parseEng, pool, setStatus, topo, baseName } = cad;
+    const { S, buildNetlist, cmds, desig, esc, fmtEng, parseEng, pool, setStatus, topo, baseName, place } = cad;
     const KEY = "tubecad_rf";
-    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA" };
+    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA", mport: 0, mr0: "", e24: true };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) {} };
     S.rf = { seq: 0, job: null, res: null, error: null, stale: false, marker: null, opts };
@@ -88,8 +88,53 @@
     }
     function changed() { if (S.rf.res && !S.rf.stale) { S.rf.stale = true; render(); } }
 
+    // ---- the Smith chart: each port's reflection Sii over the sweep on the impedance grid (Γ plane),
+    // normalised to that port's Z0; the marker's point on each, and a matching network's path when shown ----
+    function smith(res, extra) {
+      const W = 300, R = 130, cx = W / 2, cy = W / 2, P = (g) => [cx + g[0] * R, cy - g[1] * R], G = M().smithGrid();
+      let s = `<svg class="pw-chart rf-smith" viewBox="0 0 ${W} ${W}" role="img" aria-label="Smith chart of the ports' reflections"><defs><clipPath id="rf-uc"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>`;
+      s += `<circle class="g1" cx="${cx}" cy="${cy}" r="${R}" fill="none"/><line class="g1" x1="${cx - R}" x2="${cx + R}" y1="${cy}" y2="${cy}"/><g clip-path="url(#rf-uc)">`;
+      G.r.forEach(c => { s += `<circle class="${c.r === 1 ? "g1" : "g2"}" cx="${cx + c.cx * R}" cy="${cy}" r="${c.rad * R}" fill="none"/>`; });
+      G.x.forEach(c => { s += `<circle class="${Math.abs(c.x) === 1 ? "g1" : "g2"}" cx="${cx + c.cx * R}" cy="${cy - c.cy * R}" r="${c.rad * R}" fill="none"/>`; });
+      s += "</g>";
+      G.r.forEach(c => { s += `<text class="ax" x="${cx + (c.cx - c.rad) * R + 2}" y="${cy - 3}">${c.r}</text>`; });
+      [0.5, 1, 2].forEach(x => { [x, -x].forEach(v => { const g = M().gamma([0, v], 1), [px, py] = P(g); s += `<text class="ax" x="${px + (g[0] > 0 ? 3 : -3)}" y="${py + (v > 0 ? -3 : 10)}" text-anchor="${g[0] > 0 ? "start" : "end"}">${v > 0 ? "+" : "−"}j${x}</text>`; }); });
+      const m = markerData(res, S.rf.marker), key = [];
+      for (let i = 0; i < res.N; i++) {
+        const col = COLORS[i % COLORS.length], pts = res.f.map((_, k) => P(res.s(i, i, k)).map(v => v.toFixed(1)).join(",")).join(" ");
+        s += `<polyline style="stroke:${col}" points="${pts}"/>`;
+        if (m) { const [px, py] = P(m.s[i][i].v); s += `<circle class="rf-mk" cx="${px}" cy="${py}" r="3.5" style="fill:${col}"><title>S${i + 1}${i + 1} at ${esc(fmtEng(m.f, "Hz"))}</title></circle>`; }
+        key.push(`<span class="k" style="background:${col}"></span>S${i + 1}${i + 1}`);
+      }
+      // a matching network's path: from the load's point through each part to the centre
+      if (extra && extra.path) { s += `<polyline class="rf-match" points="${extra.path.map(g => P(g).map(v => v.toFixed(1)).join(",")).join(" ")}"/>`; key.push(`<span class="k rf-kmatch"></span>matched`); }
+      return s + "</svg>" + `<div class="pw-key">${key.join(" ")}</div>`;
+    }
+    // ---- matching: L-networks that turn the impedance into a port (at the marker) into a resistance ----
+    function matchData(res, m) {
+      if (!res || !m) return null;
+      const i = Math.min(Math.max(0, +opts.mport || 0), res.N - 1), z0 = m.z0[i], r0 = parseEng(opts.mr0) > 0 ? parseEng(opts.mr0) : z0;
+      const zl = m.zin[i], sols = M().lMatch(zl, r0, m.f);
+      return {
+        port: i, z0, r0, zl, f: m.f,
+        sols: sols.map(o => {
+          const parts = o.parts.map(p => Object.assign({}, p, { std: opts.e24 ? M().e24(p.value) : p.value }));
+          const zin = M().netZin(parts.map(p => Object.assign({}, p, { value: p.std })), zl, m.f), g = M().gamma(zin, r0);
+          // the path on the chart (normalised to the port's Z0): the load, then after each part from the load's side
+          const path = [M().gamma(zl, z0)];
+          for (let q = parts.length - 1; q >= 0; q--) path.push(M().gamma(M().netZin(parts.slice(q), zl, m.f), z0));
+          return Object.assign({}, o, { parts, rl: M().rl(g), path });
+        })
+      };
+    }
+    function placeMatch(k) {
+      const R = S.rf, m = markerData(R.res, R.marker), md = matchData(R.res, m), sol = md && md.sols[k];
+      if (!sol || !place) return;
+      place(sol.parts.map(p => ({ at: p.at, type: p.kind === "L" ? "inductor" : "capacitor", value: p.std })), md.port + 1);
+    }
     // ---- the chart: series against frequency, log or linear ----
     function chart(res, view) {
+      if (view === "smith") { const md = S.rf.matchSel !== undefined ? matchData(res, markerData(res, S.rf.marker)) : null, sol = md && md.sols[S.rf.matchSel]; return smith(res, sol && md.port < res.N ? { path: sol.path } : null); }
       const W = 520, H = 240, L = 50, Rm = 50, Tp = 10, B = 30, f = res.f, lin = opts.scale === "lin";
       const f0 = f[0], f1 = f[f.length - 1], lg = Math.log10;
       const X = v => L + (lin ? (v - f0) / (f1 - f0) : (lg(v) - lg(f0)) / (lg(f1) - lg(f0))) * (W - L - Rm);
@@ -148,6 +193,16 @@
       const key = series.concat(series2).map((sr, q) => `<span class="k" style="background:${COLORS[q % COLORS.length]}"></span>${esc(sr.name)}`).join(" ");
       return s + "</svg>" + `<div class="pw-key">${key}</div>`;
     }
+    function matchPanel(res, m) {
+      const md = matchData(res, m); if (!md) return "";
+      const portSel = `<select data-rf-m="mport" title="The port whose impedance (at the marker) the network matches">${res.sp.ports.map((p, i) => `<option value="${i}"${i === md.port ? " selected" : ""}>port ${p.n}</option>`).join("")}</select>`;
+      const pl = p => `${p.at === "series" ? "series" : "shunt"} ${p.kind} ${esc(fmtEng(p.std, p.kind === "L" ? "H" : "F", 3))}`;
+      const rows = md.sols.map((o, k) => `<tr${S.rf.matchSel === k ? ' class="sel"' : ""}><td>${o.parts.map(pl).join(", ")}</td><td class="n mono" title="Return loss with these values (${opts.e24 ? "E24" : "exact"})">${isFinite(o.rl) ? o.rl.toFixed(1) : "∞"} dB</td>`
+        + `<td><button class="btn" data-rf-show="${k}" title="Show its path on the Smith chart">Show</button> <button class="btn" data-rf-place="${k}" title="Put these parts on the sheet beside the port, wired as a ladder: connect its ends between the port and the circuit">Place</button></td></tr>`).join("");
+      return `<div class="rf-match-box"><div class="muted rf-at"><span>Matching network for</span> ${portSel} → <input data-rf-m="mr0" class="rf-r0" placeholder="${esc(fmtEng(md.z0, "Ω"))}" value="${esc(opts.mr0 || "")}" title="The resistance to match to: the port's Z0 when empty"> <span>Ω at ${esc(fmtEng(md.f, "Hz", 4))}</span> <label title="Round each part to the E24 series and show the return loss it gives"><input type="checkbox" data-rf-m="e24"${opts.e24 ? " checked" : ""}> E24</label></div>`
+        + (md.sols.length ? `<table class="nz-table"><thead><tr><th>Network (from the port's side)</th><th>Return loss</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+          : `<div class="bom-empty">${Math.hypot(md.zl[0] - md.r0, md.zl[1]) < 1e-9 * md.r0 ? "Already matched here." : "No L-network: the impedance has no resistance here."}</div>`) + `</div>`;
+    }
     const cplx = (z, u) => `${esc(fmtEng(z[0], u, 3))} ${z[1] < 0 ? "−" : "+"} j${esc(fmtEng(Math.abs(z[1]), u, 3))}`;
     function render() {
       const host = document.getElementById("rf-pane"), btn = document.getElementById("btn-rf-run");
@@ -178,7 +233,13 @@
       host.innerHTML = note + `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div>${chart(res, opts.view)}</div>`
         + `<div class="pw-right"><div class="muted rf-at">At the marker, ${esc(fmtEng(m.f, "Hz", 4))}${m.delay !== null ? ` · group delay ${esc(fmtEng(m.delay, "s", 3))}` : ""}</div>`
         + `<table class="nz-table"><thead><tr><th>S</th><th>Magnitude</th><th>Phase</th><th>Linear</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
-        + `<table class="nz-table"><thead><tr><th>Into port</th><th title="The impedance seen into the port, the others terminated in their Z0">Z in</th><th title="The series inductor or capacitor with that reactance at this frequency">As</th><th>Return loss</th></tr></thead><tbody>${zrows}</tbody></table></div></div>`;
+        + `<table class="nz-table"><thead><tr><th>Into port</th><th title="The impedance seen into the port, the others terminated in their Z0">Z in</th><th title="The series inductor or capacitor with that reactance at this frequency">As</th><th>Return loss</th></tr></thead><tbody>${zrows}</tbody></table>`
+        + matchPanel(res, m) + `</div></div>`;
+      host.querySelectorAll("[data-rf-m]").forEach(el => el.addEventListener("change", () => {
+        const k = el.dataset.rfM; opts[k] = el.type === "checkbox" ? el.checked : el.value; save(); render();
+      }));
+      host.querySelectorAll("[data-rf-show]").forEach(b => b.addEventListener("click", () => { const k = +b.dataset.rfShow; R.matchSel = R.matchSel === k ? undefined : k; if (R.matchSel !== undefined && opts.view !== "smith") { opts.view = "smith"; save(); const v = document.getElementById("rf-view"); if (v) v.value = "smith"; } render(); }));
+      host.querySelectorAll("[data-rf-place]").forEach(b => b.addEventListener("click", () => placeMatch(+b.dataset.rfPlace)));
       const hit = host.querySelector(".rf-hit");
       if (hit) hit.addEventListener("click", e => {
         const svg = hit.ownerSVGElement, r = svg.getBoundingClientRect(), vw = +hit.dataset.vw, x = (e.clientX - r.left) * vw / r.width;
@@ -230,7 +291,7 @@
       }
       render();
     }
-    return { changed, init, render, run, stop, exportAs, markerData: () => markerData(S.rf.res, S.rf.marker) };
+    return { changed, init, render, run, stop, exportAs, markerData: () => markerData(S.rf.res, S.rf.marker), matchData: () => matchData(S.rf.res, markerData(S.rf.res, S.rf.marker)), placeMatch };
   }
   CadRf.VIEWS = VIEWS;
   root.CadRf = CadRf;
