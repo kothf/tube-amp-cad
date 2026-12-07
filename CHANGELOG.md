@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.374.0] - 2026-12-07
+
+Serial modules, batch 5b of the third parts list.
+
+### Added
+- **HC-05 Bluetooth serial module** (bus chip): data mode at 9600 (or the AT+UART rate), a phone's message at a set time, STATE while linked; AT mode at 38400 with EN high at power-up (AT, NAME, PSWD, UART, VERSION, ROLE, ADDR).
+- **NEO-6M GPS module** (bus chip): NMEA RMC/VTG/GGA/GSA/GSV once a second with a set position, altitude and speed; empty fields before the fix.
+- **SoftwareSerial** in sketches (was "not in the simulation yet"): up to eight ports on any pins, played and read edge by edge.
+- **TinyGPS++** library (`TinyGPS++.h` / `TinyGPSPlus.h`). `tests/serialmods.test.mjs`.
+
 ## [3.373.0] - 2026-12-07
 
 Audio modules, batch 5a of the third parts list.

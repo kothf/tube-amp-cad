@@ -111,7 +111,7 @@
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "HTTPClient", "WiFiClientSecure.h": "HTTPClient", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFiUDP", "WiFiUDP.h": "WiFiUDP", "ESP8266HTTPClient.h": "HTTPClient" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences", "LowPower.h": "LowPower" };
-  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "SoftwareSerial.h": "SoftwareSerial", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
   // raw strings R"tag( … )tag" (a web page kept in the sketch) become ordinary one-line strings; the
   // lines they covered follow as empty ones, so the line numbers after them stay right
@@ -899,7 +899,7 @@
           }
           if (a.t.k === "stub") return { c: "0", t: INT };
           // a library object's own data (IrReceiver.decodedIRData): a struct its header declares
-          if (a.t.k === "lib") { const cls = stubNames.dlibs.get(a.t.name), st = cls && cls.fields && cls.fields[n.name]; if (st) return { c: `${a.c}.${n.name}`, t: structType(st, n.tok), lv: true }; }
+          if (a.t.k === "lib") { const cls = stubNames.dlibs.get(a.t.name), st = cls && cls.fields && cls.fields[n.name]; if (st) return stubNames.dlibs.has(st) ? { c: `${a.c}.${n.name}`, t: { k: "lib", name: st } } : { c: `${a.c}.${n.name}`, t: structType(st, n.tok), lv: true }; }
           return fail(`a ${tname(a.t)} has no member "${n.name}" (a method needs its brackets)`, n.tok);
         }
         case "Call": return call(n);
@@ -2528,7 +2528,7 @@
         if (name && stubNames.consts[name] !== undefined) { t.v = name; pp.toks.splice(i + 1, 2); }
         else if (name && stubNames.dlibs.has(t.v)) { const has = Object.keys(stubNames.consts).filter(k => k.startsWith(t.v + "::")).map(k => k.split("::")[1]); throw new SketchError(has.length ? `${name}: ${t.v} has no such name (it has ${has.join(", ")})` : `${name}: this part of ${t.v} is not in the simulation (it still works on the real board)`, t.line, t.col || 1); }
       }
-      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["SoftwareSerial", "Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
+      const ast = P.parse(pp.toks, { stubClasses: [...stubNames.classes, ...stubNames.dlibs.keys()], laterClasses: ["Adafruit_NeoPixel"], libClasses: [...stubNames.libs].filter(q => q !== "EEPROM"),
         needInclude: { Servo: esp ? "#include <ESP32Servo.h>" : "#include <Servo.h>", Preferences: "#include <Preferences.h>" } });
       const js = generate(ast, board, stubNames, dry, debug);
       const factory = new Function("$", js);

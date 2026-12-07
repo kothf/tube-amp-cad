@@ -127,6 +127,14 @@
   const RANGE_HEADERS = {
     "HX711.h": { lib: "HX711 Arduino Library", classes: { HX711: { begin: "void/2/3", is_ready: "bool/0", set_gain: "void/0/1", read: "long/0", wait_ready: "void/0/1", wait_ready_retry: "bool/0/2", wait_ready_timeout: "bool/0/2", read_average: "long/0/1",
       get_value: "float/0/1", get_units: "float/0/1", tare: "void/0/1", set_scale: "void/0/1", get_scale: "float/0", set_offset: "void/0/1", get_offset: "long/0", power_down: "void/0", power_up: "void/0" } } },
+    "SoftwareSerial.h": { lib: "SoftwareSerial", classes: { SoftwareSerial: { begin: "void/1", end: "void/0", listen: "bool/0", isListening: "bool/0", stopListening: "bool/0", overflow: "bool/0", available: "int/0", read: "int/0", peek: "int/0",
+      write: "size_t/1/2", print: "size_t/0/2", println: "size_t/0/2", flush: "void/0", setTimeout: "void/1", readString: "String/0", readStringUntil: "String/1", parseInt: "long/0", parseFloat: "float/0" } } },
+    "TinyGPS++.h": { lib: "TinyGPSPlus", classes: { TinyGPSPlus: { encode: "bool/1", charsProcessed: "uint32_t/0", sentencesWithFix: "uint32_t/0", failedChecksum: "uint32_t/0", passedChecksum: "uint32_t/0" },
+      TinyGPSLocation: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", lat: "double/0", lng: "double/0" }, TinyGPSDate: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "uint32_t/0", year: "uint16_t/0", month: "uint8_t/0", day: "uint8_t/0" },
+      TinyGPSTime: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "uint32_t/0", hour: "uint8_t/0", minute: "uint8_t/0", second: "uint8_t/0", centisecond: "uint8_t/0" },
+      TinyGPSSpeed: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "int32_t/0", knots: "double/0", mph: "double/0", mps: "double/0", kmph: "double/0" }, TinyGPSCourse: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "int32_t/0", deg: "double/0" },
+      TinyGPSAltitude: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "int32_t/0", meters: "double/0", miles: "double/0", kilometers: "double/0", feet: "double/0" }, TinyGPSInteger: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "uint32_t/0" }, TinyGPSHDOP: { isValid: "bool/0", isUpdated: "bool/0", age: "uint32_t/0", value: "int32_t/0", hdop: "double/0" } },
+      fields: { TinyGPSPlus: { location: "TinyGPSLocation", date: "TinyGPSDate", time: "TinyGPSTime", speed: "TinyGPSSpeed", course: "TinyGPSCourse", altitude: "TinyGPSAltitude", satellites: "TinyGPSInteger", hdop: "TinyGPSHDOP" } } },
     "NewPing.h": { lib: "NewPing", classes: { NewPing: { ping: "unsigned int/0/1", ping_cm: "unsigned long/0/1", ping_in: "unsigned long/0/1", ping_median: "unsigned long/0/2", convert_cm: "unsigned int/1", convert_in: "unsigned int/1", ping_timer: "void/1/2", check_timer: "bool/0", ping_result: "unsigned long/0" } },
       consts: { NO_ECHO: 0, MAX_SENSOR_DISTANCE: 500, US_ROUNDTRIP_CM: 57, US_ROUNDTRIP_IN: 146, PING_MEDIAN_DELAY: 29000 } },
     "Ultrasonic.h": { lib: "Ultrasonic", classes: { Ultrasonic: { read: "unsigned int/0/1", distanceRead: "unsigned int/0/1", setTimeout: "void/1", setMaxDistance: "void/1" } }, consts: { CM: 28, INC: 71 } },
@@ -216,6 +224,7 @@
     ...RANGE_HEADERS, ...IMU_HEADERS,
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
+  HEADERS["TinyGPSPlus.h"] = HEADERS["TinyGPS++.h"];
   // the U8g2 constructors this simulation runs: controller, size, buffer, bus
   const U8RE = /^U8G2_(SSD1306|SH1106|ST7920|KS0108|PCD8544|[A-Z0-9]+)_(\d+)X(\d+)(?:_([A-Z0-9]+))?_([F12])(?:_(HW_I2C|SW_I2C|SW_SPI|HW_SPI|4W_SW_SPI|4W_HW_SPI|3W_SW_SPI|8080|6800))?$/;
   const U8OK = { "SSD1306 128x64": ["HW_I2C", "SW_I2C"], "SSD1306 128x32": ["HW_I2C", "SW_I2C"], "SH1106 128x64": ["HW_I2C", "SW_I2C"], "ST7920 128x64": ["SW_SPI", "HW_SPI", "8080"], "KS0108 128x64": [""], "PCD8544 84x48": ["4W_SW_SPI", "4W_HW_SPI"] };
@@ -1924,6 +1933,73 @@
     // ---- distance and line sensors ----
     // NewPing 1.9: a trigger of 10 µs, then the echo's time (µs); 0 when nothing came back within max_cm, or the
     // last echo had not ended (ping too soon). The timer-driven pings (ping_timer) are not in the simulation
+    // ---- SoftwareSerial (the AVR core's): a serial port on any two pins, 8N1, at the rate begin() sets. Here a port of its own
+    // (8 and up) that the circuit plays and reads on those pins as it does a hardware port (sim-digital.js uartSync)
+    let swPorts = 0;
+    function SoftwareSerial(a) {
+      if (a.length < 2) throw ctx.err("SoftwareSerial needs its pins: SoftwareSerial mySerial(RX_PIN, TX_PIN);");
+      const n = 8 + swPorts++; if (n > 15) throw ctx.err("more than eight SoftwareSerial ports");
+      const sp = $.port(n), o = {};
+      sp.name = `SoftwareSerial(${a[0]}, ${a[1]})`; sp.sw = true; sp.rxPin = a[0]; sp.txPin = a[1];
+      o.begin = function* (baud) { sp.begin(baud, a[0], a[1]); sp.sw = true; if (avr && baud > 57600) warn(`SoftwareSerial at ${baud} baud: on a 16 MHz AVR it is unreliable over 57600`); };
+      o.end = function* () { sp.baud = 0; };
+      o.listen = function* () { return true; }; o.isListening = function* () { return true; }; o.stopListening = function* () { return true; }; o.overflow = function* () { return false; };
+      o.available = function* () { return sp.available(); }; o.read = function* () { return sp.read(); }; o.peek = function* () { return sp.peek(); };
+      o.write = function* (b, len) { return sp.p(typeof b === "string" ? (len !== undefined ? b.slice(0, len) : b) : String.fromCharCode(b & 255)); };
+      o.print = function* (x) { return sp.p(x === undefined ? "" : String(x)); }; o.println = function* (x) { return sp.p((x === undefined ? "" : String(x)) + "\r\n"); };
+      o.flush = function* () { }; o.setTimeout = function* (ms) { sp.setTimeout(ms); };
+      o.readString = function* () { return yield* sp.readString(); }; o.readStringUntil = function* (c) { return yield* sp.readString(c); };
+      o.parseInt = function* () { return yield* sp.parseInt(); }; o.parseFloat = function* () { return Math.fround(yield* sp.parseFloat()); };
+      o.port = sp;
+      return o;
+    }
+    // ---- TinyGPSPlus 1.0.3 (Mikal Hart): NMEA in a character at a time (encode), $GPRMC/$GNRMC and $GPGGA/$GNGGA taken
+    // when their checksum is right; each value valid once a sentence with a fix brought it, updated until read
+    function TinyGPSPlus() {
+      const o = {}, ms = () => $.t * 1000;
+      const item = (extra) => { const v = { valid: false, updated: false, at: 0 }; const it = Object.assign({ isValid: function* () { return v.valid; }, isUpdated: function* () { return v.updated; }, age: function* () { return v.valid ? Math.floor(ms() - v.at) : 0xffffffff; } }, extra(v)); it._v = v; return it; };
+      const take = (v, val) => { Object.assign(v, val, { valid: true, updated: true, at: ms() }); };
+      const read = (v, f) => { v.updated = false; return f(); };
+      o.location = item(v => ({ lat: function* () { return read(v, () => v.lat || 0); }, lng: function* () { return read(v, () => v.lng || 0); } }));
+      o.date = item(v => ({ value: function* () { return read(v, () => v.d || 0); }, year: function* () { return read(v, () => (v.d % 100) + 2000); }, month: function* () { return read(v, () => Math.floor(v.d / 100) % 100); }, day: function* () { return read(v, () => Math.floor(v.d / 10000)); } }));
+      o.time = item(v => ({ value: function* () { return read(v, () => v.tm || 0); }, hour: function* () { return read(v, () => Math.floor(v.tm / 1000000)); }, minute: function* () { return read(v, () => Math.floor(v.tm / 10000) % 100); }, second: function* () { return read(v, () => Math.floor(v.tm / 100) % 100); }, centisecond: function* () { return read(v, () => v.tm % 100); } }));
+      o.speed = item(v => ({ value: function* () { return read(v, () => Math.round((v.kn || 0) * 100)); }, knots: function* () { return read(v, () => v.kn || 0); }, mph: function* () { return read(v, () => (v.kn || 0) * 1.15077945); }, mps: function* () { return read(v, () => (v.kn || 0) * 0.51444444); }, kmph: function* () { return read(v, () => (v.kn || 0) * 1.852); } }));
+      o.course = item(v => ({ value: function* () { return read(v, () => Math.round((v.deg || 0) * 100)); }, deg: function* () { return read(v, () => v.deg || 0); } }));
+      o.altitude = item(v => ({ value: function* () { return read(v, () => Math.round((v.m || 0) * 100)); }, meters: function* () { return read(v, () => v.m || 0); }, miles: function* () { return read(v, () => (v.m || 0) / 1609.344); }, kilometers: function* () { return read(v, () => (v.m || 0) / 1000); }, feet: function* () { return read(v, () => (v.m || 0) * 3.2808399); } }));
+      o.satellites = item(v => ({ value: function* () { return read(v, () => v.n || 0); } }));
+      o.hdop = item(v => ({ value: function* () { return read(v, () => Math.round((v.h || 0) * 100)); }, hdop: function* () { return read(v, () => v.h || 0); } }));
+      let line = "", chars = 0, fixes = 0, good = 0, bad = 0;
+      const deg = (s, h) => { if (!s) return null; const x = parseFloat(s), dg = Math.floor(x / 100), r = dg + (x - dg * 100) / 60; return h === "S" || h === "W" ? -r : r; };
+      const sentence = body => {
+        const f = body.split(","), id = f[0].slice(2);
+        if (id === "RMC") {
+          const ok = f[2] === "A";
+          if (f[1]) take(o.time._v, { tm: Math.round(parseFloat(f[1]) * 100) });
+          if (f[9]) take(o.date._v, { d: +f[9] });
+          if (ok) { take(o.location._v, { lat: deg(f[3], f[4]), lng: deg(f[5], f[6]) }); if (f[7]) take(o.speed._v, { kn: parseFloat(f[7]) }); if (f[8]) take(o.course._v, { deg: parseFloat(f[8]) }); fixes++; }
+        } else if (id === "GGA") {
+          const q = +f[6] || 0;
+          if (f[1]) take(o.time._v, { tm: Math.round(parseFloat(f[1]) * 100) });
+          take(o.satellites._v, { n: +f[7] || 0 }); if (f[8]) take(o.hdop._v, { h: parseFloat(f[8]) });
+          if (q > 0) { take(o.location._v, { lat: deg(f[2], f[3]), lng: deg(f[4], f[5]) }); if (f[9]) take(o.altitude._v, { m: parseFloat(f[9]) }); fixes++; }
+        } else return false;
+        return true;
+      };
+      o.encode = function* (c) {
+        chars++; const ch = String.fromCharCode(c & 255);
+        if (ch === "$") { line = ""; return false; }
+        if (ch === "\r" || ch === "\n") {
+          const l = line; line = ""; const star = l.lastIndexOf("*"); if (star < 0) return false;
+          const body = l.slice(0, star); let x = 0; for (const q of body) x ^= q.charCodeAt(0);
+          if (parseInt(l.slice(star + 1, star + 3), 16) !== x) { bad++; return false; }
+          good++; return sentence(body);
+        }
+        if (line.length < 120) line += ch;
+        return false;
+      };
+      o.charsProcessed = function* () { return chars; }; o.sentencesWithFix = function* () { return fixes; }; o.failedChecksum = function* () { return bad; }; o.passedChecksum = function* () { return good; };
+      return o;
+    }
     function NewPing(a) {
       if (a.length < 2) throw ctx.err("NewPing needs its pins: NewPing sonar(TRIGGER_PIN, ECHO_PIN, MAX_DISTANCE);");
       const trig = a[0], echo = a[1], RT = 57, o = {};
@@ -2458,7 +2534,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { SoftwareSerial, TinyGPSPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
