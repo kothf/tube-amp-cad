@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.367.0] - 2026-12-07
+## [3.368.0] - 2026-12-07
 
 RF design, phase R3a (second part): RF transformers, ceramic filters, RF connectors.
 
