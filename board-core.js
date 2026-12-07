@@ -461,6 +461,31 @@
     return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
       [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
   }
+  // RF transformers in a 6-pin DIP-like case (Mini-Circuits X65 class, or a toroid on a header): primary 1–2 on
+  // the left, secondary 3–4 on the right, CT between them when it has one
+  function rfxFp(ct) {
+    const pads = [pad(1, -3.81, -2.54, 1.6, 0.8, "rect", "1"), pad(2, -3.81, 2.54, 1.6, 0.8, "circle", "2"), pad(3, 3.81, -2.54, 1.6, 0.8, "circle", "3"), pad(ct ? 5 : 4, 3.81, 2.54, 1.6, 0.8, "circle", "4")];
+    if (ct) pads.splice(3, 0, pad(4, 3.81, 0, 1.6, 0.8, "circle", "CT"));
+    return fp(ct ? "RFX-5" : "RFX-4", `RF transformer, ${ct ? 5 : 4} pins (Mini-Circuits X65 case class): primary 1–2 left, secondary 3–4 right${ct ? ", CT between them" : ""}`, pads,
+      [{ t: "rect", x: -5.3, y: -4.2, w: 10.6, h: 8.4 }, { t: "line", x1: -6.3, y1: -2.54, x2: -5.7, y2: -2.54 }]);
+  }
+  // a ceramic filter in its 3-pin SIP (Murata SFELF / CFULA class): IN, G, OUT 2.5 mm apart
+  function cerfilFp() {
+    return fp("CERFIL-SIP3", "Ceramic filter, 3-pin SIP 2.5 mm pitch (Murata SFELF / CFULA class): input, ground, output", [pad(1, -2.5, 0, 1.5, 0.8, "rect", "IN"), pad(2, 0, 0, 1.5, 0.8, "circle", "G"), pad(3, 2.5, 0, 1.5, 0.8, "circle", "OUT")],
+      [{ t: "rect", x: -3.6, y: -1.8, w: 7.2, h: 3.6 }]);
+  }
+  // RF connectors: centre + and shell −. An edge-launch SMA (its barrel past the board's edge at the bottom),
+  // a right-angle BNC and F jack (front at the bottom), and a U.FL socket
+  function rfConnFp(name) {
+    if (name === "SMA-EDGE") return smdFp("SMA-EDGE", "SMA jack, edge launch (50 Ω): the centre pad + between two ground pads −, the barrel past the board's edge at the bottom",
+      [smdPad(1, 0, 0, 1.2, 4, "+"), smdPad(2, -2.85, 0, 1.6, 4, "-"), smdPad(3, 2.85, 0, 1.6, 4, "-")], [{ t: "rect", x: -3.8, y: 2.6, w: 7.6, h: 7.4 }]);
+    if (name === "BNC-RA") return fp("BNC-RA", "BNC jack, right angle, board mount (50 Ω): centre +, two shell legs −, front at the bottom", [pad(1, 0, 0, 1.8, 1.0, "rect", "+"), pad(2, -5.08, 2.54, 3.4, 2.1, "circle", "-"), pad(3, 5.08, 2.54, 3.4, 2.1, "circle", "-")],
+      [{ t: "rect", x: -7.3, y: -3, w: 14.6, h: 24 }]);
+    if (name === "F-RA") return fp("F-RA", "F jack, right angle, board mount (75 Ω): centre +, two shell legs −, front at the bottom", [pad(1, 0, 0, 1.8, 1.0, "rect", "+"), pad(2, -4.5, 3, 3, 1.8, "circle", "-"), pad(3, 4.5, 3, 3, 1.8, "circle", "-")],
+      [{ t: "rect", x: -7, y: -3, w: 14, h: 21 }]);
+    return smdFp("UFL", "U.FL (IPEX MHF) socket, SMD, 3 × 3 mm: the centre pad + and two ground pads −", [smdPad(1, 0, 1.525, 1.0, 1.05, "+"), smdPad(2, -1.475, -0.5, 1.05, 2.2, "-"), smdPad(3, 1.475, -0.5, 1.05, 2.2, "-")],
+      [{ t: "line", x1: -0.8, y1: -1.9, x2: 0.8, y2: -1.9 }, { t: "line", x1: -1.6, y1: 2.4, x2: -0.7, y2: 2.4 }, { t: "line", x1: 0.7, y1: 2.4, x2: 1.6, y2: 2.4 }]);
+  }
   // SMA jack, vertical through-hole (Amphenol 132134 style): centre pin + in the middle, four
   // ground legs − on a 5.08 mm square, 6.35 mm square flange, the threaded barrel up top
   function smaVertical() {
@@ -1268,6 +1293,9 @@
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
     if (name === "SMA-V") return smaVertical();
+    if (name === "RFX-4" || name === "RFX-5") return rfxFp(name === "RFX-5");
+    if (name === "CERFIL-SIP3") return cerfilFp();
+    if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
@@ -1749,6 +1777,9 @@
         return [...first("AXIAL-10.16", axials), "WIRE-2"];
       }
       case "trimcap": return ["TRIMCAP-5MM", "WIRE-2"];
+      case "rfxfmr": return [(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? "RFX-5" : "RFX-4", `WIRE-${(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? 5 : 4}`];
+      case "cerfilter": return ["CERFIL-SIP3", "WIRE-3"];
+      case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
       // the ideal current source stands for a small current-source board: wired in by two terminals
