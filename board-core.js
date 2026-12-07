@@ -1761,6 +1761,8 @@
       case "charger": return L.chargerModel({ params: p }).kind === "mcp" ? ["SOT-23-5"] : [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "dcdc": return ["HEADER-1x4", "WIRE-4"];
       // an ESC sits off the board on its wires: the signal lead on a 2.54 mm header, the battery and the motor soldered
+      case "micmod": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
+      case "ampmod": return ["HEADER-1x9", "WIRE-9"];
       case "esc": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "bms": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "hall": return ["TO-92-VGO", "WIRE-3"];

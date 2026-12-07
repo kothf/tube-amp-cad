@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.373.0] - 2026-12-07
+
+Audio modules, batch 5a of the third parts list.
+
+### Added
+- **Microphone modules** (part `micmod`): MAX9814 (40/50/60 dB by GAIN, AGC with attack 1.1 ms and release by A/R, output at 1.23 V behind 50 Ω) and MAX4466 (gain 25–125, output at VCC/2, 600 kHz GBW). The sound is a tone, bursts or quiet at a level in dB SPL (−44 dBV/Pa capsule).
+- **Audio amplifier module** (part `ampmod`): PAM8403, two filterless class-D channels, 24 dB, 0.47 µF into 18 kΩ, 260 kHz, UVLO; on the CLASSD engine element.
+- `tests/audiomod.test.mjs`.
+
 ## [3.372.0] - 2026-12-07
 
 Brushless ESC, batch 4d of the third parts list.
