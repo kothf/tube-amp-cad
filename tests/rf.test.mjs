@@ -246,7 +246,7 @@ function rig() {
   const ids = new Map([["0", 0]]), els = [];
   const n = k => { if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); };
   const api = {
-    port: (k, a) => { LIB.rfport.build({ id: "P" + k, type: "rfport", params: Object.assign({}, LIB.rfport.defaults, { n: String(k), z0: 50 }) }, pin => (pin === "+" ? n(a) : 0), () => n("#p" + ids.size), els); return api; },
+    port: (k, a, z0) => { LIB.rfport.build({ id: "P" + k, type: "rfport", params: Object.assign({}, LIB.rfport.defaults, { n: String(k), z0: z0 || 50 }) }, pin => (pin === "+" ? n(a) : 0), () => n("#p" + ids.size), els); return api; },
     R: (id, a, b, r) => { els.push({ id, kind: "R", nodes: [n(a), n(b)], r }); return api; },
     C: (id, a, b, c) => { els.push({ id, kind: "C", nodes: [n(a), n(b)], c }); return api; },
     part: (id, type, params, pins) => { LIB[type].build({ id, type, params: Object.assign({}, LIB[type].defaults, params) }, pin => n(pins[pin]), () => n("#" + id + ids.size), els); return api; },
@@ -326,4 +326,37 @@ test("coax: matched line loss is a·√f + b·f per 100 ft, NF = loss; λ/4 of R
   const q = 0.66 * 299792458 / 100e6 / 4;
   const s = E.sParams(rig().port(1, "a").part("W1", "coax", { type: "ideal", len: q, z0: 50, vf: 0.66 }, { 1: "a", 2: "0", S: "0" }).nl(), { freqs: [100e6] });
   near(sAt(s, 0)[0][0][0], 1, 1e-6, "Γ = +1 (open)");
+});
+
+test("RF transformers: T1-1 passes 0 dB mid-band and −3 dB at its corners; T4-1 matches 50 Ω to 200 Ω", () => {
+  const m = CL.RF_XFMRS["T1-1"], fm = Math.sqrt(m.flo * m.fhi);
+  const sp = E.sParams(rig().port(1, "a").port(2, "b").part("T1", "rfxfmr", { model: "T1-1" }, { 1: "a", 2: "0", 3: "b", 4: "0" }).nl(), { freqs: [fm, m.flo, m.fhi] });
+  assert.ok(sp.ok, sp.error);
+  near(M.db(sAt(sp, 0)[1][0]), 0, 0.01, "mid-band");
+  near(M.db(sAt(sp, 1)[1][0]), -3.01, 0.05, "low corner"); near(M.db(sAt(sp, 2)[1][0]), -3.01, 0.05, "high corner");
+  const q = CL.RF_XFMRS["T4-1"], fq = Math.sqrt(q.flo * q.fhi);
+  const s4 = E.sParams(rig().port(1, "a").port(2, "b", 200).part("T1", "rfxfmr", { model: "T4-1" }, { 1: "a", 2: "0", 3: "b", 4: "0", CT: "ct" }).nl(), { freqs: [fq] });
+  assert.ok(s4.ok, s4.error);
+  near(M.db(sAt(s4, 0)[1][0]), 0, 0.01, "1:4 into 200 Ω: no loss"); assert.ok(M.db(sAt(s4, 0)[0][0]) < -25, `matched: ${M.db(sAt(s4, 0)[0][0]).toFixed(1)} dB`);
+  // as a balun: the centre tap grounded, the two ends swing equal and opposite
+  const r = E.sParams(rig().port(1, "a").port(2, "b", 100).port(3, "c", 100).part("T1", "rfxfmr", { model: "T4-1" }, { 1: "a", 2: "0", 3: "b", 4: "c", CT: "0" }).nl(), { freqs: [fq] });
+  const s21 = sAt(r, 0)[1][0], s31 = sAt(r, 0)[2][0];
+  near(Math.hypot(...s21), Math.hypot(...s31), 1e-6, "equal amplitude"); near(s21[0], -s31[0], 1e-6, "opposite phase");
+});
+
+test("ceramic filters: the loss at f0, 3 dB more at the band edges, steep skirts outside", () => {
+  for (const k of Object.keys(CL.CERFILS)) {
+    const m = CL.CERFILS[k];
+    const sp = E.sParams(rig().port(1, "a", m.z).port(2, "b", m.z).part("Z1", "cerfilter", { model: k }, { IN: "a", G: "0", OUT: "b" }).nl(), { freqs: [m.f0, m.f0 - m.bw / 2, m.f0 + m.bw / 2, m.f0 + 2 * m.bw] });
+    assert.ok(sp.ok, sp.error);
+    const db = i => M.db(sAt(sp, i)[1][0]);
+    near(db(0), -m.il, 0.01, `${k} at f0`);
+    // narrow-band: the band edges sit 3 dB under the centre within the arithmetic/geometric difference
+    near(db(1), -m.il - 3.01, 0.3, `${k} lower edge`); near(db(2), -m.il - 3.01, 0.3, `${k} upper edge`);
+    assert.ok(db(3) < -m.il - 25, `${k} two bandwidths off: ${db(3).toFixed(1)} dB`);
+  }
+});
+
+test("RF connectors build nothing in the circuit and offer every RF footprint", () => {
+  for (const t of Object.keys(CL.RF_CONNS)) { const out = []; LIB.rfconn.build({ id: "X1", params: { type: t } }, () => 1, () => 2, out); assert.equal(out.length, 0, t); }
 });
