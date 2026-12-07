@@ -218,6 +218,12 @@ test("environment sensors: DHT22 on D2, BH1750 at 0x5C, AHT20 and SHT31 read in 
   assert.ok(r.has(/DHT dht\(DHT_PIN, DHT22\);/) && r.has(/dht\.readHumidity\(\)/) && r.has(/BH1750::CONTINUOUS_HIGH_RES_MODE, 0x5C/) && r.has(/aht\.getEvent\(&humidity2?, &temp\);/) && r.has(/sht\.begin\(0x44\)/), r.code);
 });
 
+test("gas and soil modules: DO read as LOW = gas / wet, AO with analogRead()", () => {
+  const r = go("uno", { D4: "gd", A0: "ga", D5: "sd", A1: "sa" }, [["DA1", "envmod", { VCC: "5V", GND: "GND", DO: "gd", AO: "ga" }, { model: "MQ-2" }],
+    ["DA2", "envmod", { VCC: "5V", GND: "GND", DO: "sd", AO: "sa" }, { model: "SOIL" }]]);
+  assert.ok(r.has(/bool gas = digitalRead\(GAS_DO\) == LOW;/) && r.has(/int level = analogRead\(GAS_AO\);/) && r.has(/bool wet = digitalRead\(SOIL_DO\) == LOW;/) && r.has(/int moisture = analogRead\(SOIL_AO\);/), r.code);
+});
+
 test("an MCP3008 on the hardware SPI: begin(CS) and a reading of each wired input", () => {
   const r = go("uno", { D13: "SCK", D11: "MOSI", D12: "MISO", D10: "CS" }, [["DD1", "chip", { VDD: "5V", VREF: "5V", DGND: "GND", AGND: "GND", CLK: "SCK", DIN: "MOSI", DOUT: "MISO", CS: "CS", CH0: "a0", CH5: "a5" }, { model: "MCP3008" }]]);
   assert.ok(r.code.includes("#include <Adafruit_MCP3008.h>") && r.has(/adc\.begin\(ADC_CS\)/) && r.has(/readADC\(0\)/) && r.has(/readADC\(5\)/), r.code);

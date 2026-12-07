@@ -1043,6 +1043,9 @@ the circuit that was on the sheet.
   - CD74HC4067 mux (`sim-chips.js` mux4067(): a g stamp SIG–channel picked by S3–S0) and
     MCP3008 ADC (mcp3008(): bitwise SPI with DOUT on the falling edges) with
     Adafruit_MCP3008 (`tests/muxadc.test.mjs`);
+  - BME280/BMP280 (`sim-chips.js` bme280(): raw codes found by bisection through the data sheet's compensation,
+    BigInt for the pressure) with Adafruit_BME280/BMP280; gas, soil and rain modules (`cad-components.js`
+    "envmod", ENVMODS, envNet(): MQ curves ppm = a·(Rs/R0)^b as static resistors) (`tests/pressure.test.mjs`);
   - environment sensors (`sim-chips.js` dht(): the start pulse seen in onSample, the answer as timed pulls via
     tick/nextEvent read by the library's busy loop inside X(); bh1750(), aht20(), sht31() on I²C with the
     Sensirion CRC; the i2c helper's `busy(rd, t)` NACKs the address mid-measurement) with DHT, BH1750,

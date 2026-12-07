@@ -356,6 +356,20 @@
       }
       X.G.prints.push([x, x]);
     },
+    envmod(m, X) {
+      const model = String(m.params.model || "MQ-2"), gas = /^MQ/.test(model), tag = gas ? "GAS" : /RAIN/.test(model) ? "RAIN" : "SOIL";
+      const d = X.keyOf(m, "DO"), a = X.keyOf(m, "AO");
+      if (d) {
+        const D = X.C(d, tag + "_DO", m.ref, `${m.ref} DO (LOW: ${gas ? "gas past the trimmer" : "wet"})`), x = X.v(gas ? "gas" : /RAIN/.test(model) ? "raining" : "wet");
+        X.G.setup.push(`pinMode(${D}, INPUT);`); X.G.reads.push(pad(`bool ${x} = digitalRead(${D}) == LOW;`, `${m.ref}: ${gas ? "gas past the trimmer" : "wet past the trimmer"}`, 44)); X.G.prints.push([x, x]); X.found(d, `${m.ref}: digitalRead()`);
+      }
+      if (a) {
+        const p = X.pinAt.get(a);
+        if (p.bp.adc === undefined) { X.G.notes.push(`${m.ref}'s AO is on ${p.label}, which has no analogue input: move it.`); X.C(a, tag + "_AO", m.ref, `${m.ref} AO: move it to an analogue input`); }
+        else { const A = X.C(a, tag + "_AO", m.ref, `${m.ref} AO`, X.aExpr(a)), x = X.v(gas ? "level" : "moisture"); X.G.reads.push(pad(`int ${x} = analogRead(${A});`, `${m.ref}: ${gas ? "higher with more gas" : "lower when wetter"}`, 44)); X.G.prints.push([x, x]); X.found(a, `${m.ref}: analogRead()`); }
+      }
+      if (gas && X.netOf(m, "VCC") && !X.isSup(X.netOf(m, "VCC"))) X.G.notes.push(`${m.ref}'s heater needs 5 V and about 150 mA: feed VCC from the 5 V supply.`);
+    },
     linesens(m, X) {
       const model = String(m.params.model || "TCRT5000");
       if (/^QTR/.test(model)) {

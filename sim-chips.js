@@ -14,6 +14,7 @@
      INA219    current and power monitor, I²C   INA226/INA3221 power monitors, I²C
      MAX17048  Li-ion fuel gauge, I²C          BMS       Li-ion protection board (passive)
      DHT11/22  temperature + humidity, one line   BH1750 light, AHT20 + SHT31 temperature + humidity, I²C
+     BME280/BMP280 temperature, pressure (+ humidity), I²C
 
    Exposes TubeChips = { MODELS, make, crc8 }. */
 (function (root) {
@@ -34,6 +35,8 @@
     DHT22: { title: "DHT22", use: "temperature and humidity sensor (AM2302), one data line (−40–80 °C, 0–100 %)", pins: ["VCC", "GND", "DATA"], gnd: "GND", vdd: "VCC", digital: ["DATA"], vmin: 3.3, vmax: 6, vabs: 6.5, idd: 50e-6, vil: 0.3, vih: 0.7 },
     BH1750: { title: "BH1750", use: "ambient light sensor, 1–65535 lx, I²C at 0x23 or 0x5C", pins: ["VCC", "GND", "SCL", "SDA", "ADDR"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ADDR"], vmin: 2.4, vmax: 5.5, vabs: 6, idd: 120e-6, vil: 0.3, vih: 0.7 },
     AHT20: { title: "AHT20", use: "temperature and humidity sensor, I²C at 0x38", pins: ["VCC", "GND", "SCL", "SDA"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 2.0, vmax: 5.5, vabs: 6, idd: 25e-6, vil: 0.3, vih: 0.7 },
+    BME280: { title: "BME280", use: "temperature, pressure and humidity sensor, I²C at 0x76 or 0x77", pins: ["VCC", "GND", "SCL", "SDA", "CSB", "SDO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CSB", "SDO"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 3.6e-6, vil: 0.2, vih: 0.8 },
+    BMP280: { title: "BMP280", use: "temperature and pressure sensor, I²C at 0x76 or 0x77", pins: ["VCC", "GND", "SCL", "SDA", "CSB", "SDO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CSB", "SDO"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 2.8e-6, vil: 0.2, vih: 0.8 },
     SHT31: { title: "SHT31", use: "temperature and humidity sensor, ±0.3 °C, I²C at 0x44 or 0x45", pins: ["VCC", "GND", "SCL", "SDA", "ADDR", "ALERT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ADDR", "ALERT"], vmin: 2.15, vmax: 5.5, vabs: 6, idd: 50e-6, vil: 0.3, vih: 0.7 },
     // an analogue multiplexer and an SPI ADC (3.377.0)
     CD74HC4067: { title: "CD74HC4067", use: "16-channel analogue multiplexer: SIG to one of C0–C15", pins: ["VCC", "GND", "SIG", "S0", "S1", "S2", "S3", "EN", ...Array.from({ length: 16 }, (_, k) => "C" + k)], gnd: "GND", vdd: "VCC", digital: ["S0", "S1", "S2", "S3", "EN"], vmin: 2, vmax: 6, vabs: 7, idd: 8e-6, vil: 0.3, vih: 0.7 },
@@ -551,6 +554,106 @@
         read(i) { if (i === 0) st.reads++; const v = st.data && i < st.data.length ? st.data[i] : 0xff; if (st.data && i === st.data.length - 1) st.data = null; return v; }
       }, pullOf("SDA"));
       d.state = () => { const v = st.last || now(); return { temp: v.t, hum: v.h, heater: st.heater, measured: st.meas, reads: st.reads }; };
+    }
+
+    // ---- BME280 and BMP280 (Bosch BST-BME280-DS002, BST-BMP280-DS001) ----
+    // I²C at 0x76 (SDO low) or 0x77 (high); chip id 0x60 (BME280) or 0x58 (BMP280). Trimming values as a typical part
+    // (the data sheet's example for temperature and pressure); the raw readings are those that the data sheet's own
+    // compensation turns back into the part's Temperature, Pressure (and Humidity): found by bisection on the 20-bit
+    // (16-bit humidity) codes. A measurement takes 1 + 2·osrs_t + 2·osrs_p + 0.5 (+ 2·osrs_h + 0.5) ms; in normal mode
+    // one starts every measurement + standby; forced mode measures once and sleeps. Until the first one ends the data
+    // registers hold their reset values (0x80000, 0x8000). Soft reset 0xB6 at 0xE0; status bit 3 measuring, bit 0
+    // copying the trimming (2 ms after a reset). The IIR filter only smooths changes: with steady values it is not needed.
+    function bme280() {
+      const hum = m.title === "BME280";
+      const cal = { T1: 27504, T2: 26435, T3: -1000, P1: 36477, P2: -10685, P3: 3024, P4: 2855, P5: 140, P6: -7, P7: 15500, P8: -14600, P9: 6000, H1: 75, H2: 362, H3: 0, H4: 313, H5: 50, H6: 30 };
+      const r = new Uint8Array(256);
+      const le = (a, v) => { r[a] = v & 255; r[a + 1] = (v >> 8) & 255; };
+      le(0x88, cal.T1); le(0x8a, cal.T2); le(0x8c, cal.T3); ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"].forEach((k, i) => le(0x8e + 2 * i, cal[k]));
+      if (hum) { r[0xa1] = cal.H1; le(0xe1, cal.H2); r[0xe3] = cal.H3; r[0xe4] = (cal.H4 >> 4) & 255; r[0xe5] = (cal.H4 & 15) | ((cal.H5 & 15) << 4); r[0xe6] = (cal.H5 >> 4) & 255; r[0xe7] = cal.H6 & 255; }
+      const num = (v, dflt) => (isFinite(+v) && v !== "" && v !== undefined && v !== null ? +v : dflt);
+      // the data sheet's integer compensation (section 4.2.3 / 8.2)
+      const tFine = aT => { const v1 = (((aT >> 3) - (cal.T1 << 1)) * cal.T2) >> 11, q = (aT >> 4) - cal.T1, v2 = (((q * q) >> 12) * cal.T3) >> 14; return v1 + v2; };
+      const tOf = aT => ((tFine(aT) * 5 + 128) >> 8) / 100;
+      const pOf = (aP, tf) => {
+        const B = BigInt; let v1 = B(tf) - 128000n, v2 = v1 * v1 * B(cal.P6);
+        v2 += (v1 * B(cal.P5)) << 17n; v2 += B(cal.P4) << 35n;
+        v1 = ((v1 * v1 * B(cal.P3)) >> 8n) + ((v1 * B(cal.P2)) << 12n);
+        v1 = (((1n << 47n) + v1) * B(cal.P1)) >> 33n;
+        if (v1 === 0n) return 0;
+        let p = 1048576n - B(aP); p = (((p << 31n) - v2) * 3125n) / v1;
+        const a1 = (B(cal.P9) * (p >> 13n) * (p >> 13n)) >> 25n, a2 = (B(cal.P8) * p) >> 19n;
+        p = ((p + a1 + a2) >> 8n) + (B(cal.P7) << 4n);
+        return Number(p) / 256;
+      };
+      const hOf = (aH, tf) => {
+        let x = tf - 76800;
+        x = (((((aH << 14) - (cal.H4 << 20) - cal.H5 * x) + 16384) >> 15) * (((((((x * cal.H6) >> 10) * (((x * cal.H3) >> 11) + 32768)) >> 10) + 2097152) * cal.H2 + 8192) >> 14));
+        x = x - (((((x >> 15) * (x >> 15)) >> 7) * cal.H1) >> 4);
+        x = Math.max(0, Math.min(419430400, x));
+        return (x >> 12) / 1024;
+      };
+      // the smallest code whose value is at least the target (rising), or the largest whose value is at least it (falling)
+      const bisect = (f, lo, hi, want, rising) => { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if ((f(mid) >= want) === rising) hi = mid; else lo = mid; } return rising ? hi : lo; };
+      const codes = () => {
+        const T = Math.max(-40, Math.min(85, num(opt.temp, 25))), P = Math.max(300, Math.min(1100, num(opt.press, 1013.25))) * 100, H = Math.max(0, Math.min(100, num(opt.hum, 50)));
+        const aT = bisect(tOf, 0, 1 << 20, T - 0.005, true), tf = tFine(aT);
+        const aP = bisect(a => pOf(a, tf), 0, 1 << 20, P, false), aH = hum ? bisect(a => hOf(a, tf), 0, 65535, H - 0.0005, true) : 0x8000;
+        return { aT, aP, aH, T: tOf(aT), P: pOf(aP, tf), H: hum ? hOf(aH, tf) : null };
+      };
+      const os = v => [0, 1, 2, 4, 8, 16][Math.min(5, v)] || 0;
+      const sb = v => (hum ? [0.5, 62.5, 125, 250, 500, 1000, 10, 20] : [0.5, 62.5, 125, 250, 500, 1000, 2000, 4000])[v & 7] * 1e-3;
+      st = { ptr: 0, first: true, t0: null, mode: 0, end: -1, valid: false, reset: -1, meas: 0, reads: 0, last: null };
+      const tMeas = () => { const ot = os(r[0xf4] >> 5), op = os((r[0xf4] >> 2) & 7), oh = hum ? os(r[0xf2] & 7) : 0; return (1 + 2 * ot + (op ? 2 * op + 0.5 : 0) + (oh ? 2 * oh + 0.5 : 0)) * 1e-3; };
+      const latch = () => {
+        const c = codes(), ot = r[0xf4] >> 5, op = (r[0xf4] >> 2) & 7, oh = hum ? r[0xf2] & 7 : 0;
+        if (op) { r[0xf7] = c.aP >> 12; r[0xf8] = (c.aP >> 4) & 255; r[0xf9] = (c.aP & 15) << 4; } else { r[0xf7] = 0x80; r[0xf8] = 0; r[0xf9] = 0; }
+        if (ot) { r[0xfa] = c.aT >> 12; r[0xfb] = (c.aT >> 4) & 255; r[0xfc] = (c.aT & 15) << 4; } else { r[0xfa] = 0x80; r[0xfb] = 0; r[0xfc] = 0; }
+        if (hum) { if (oh) { r[0xfd] = c.aH >> 8; r[0xfe] = c.aH & 255; } else { r[0xfd] = 0x80; r[0xfe] = 0; } }
+        st.meas++; st.last = c;
+      };
+      const reset = t => { r[0xf2] = 0; r[0xf4] = 0; r[0xf5] = 0; r[0xf7] = 0x80; r[0xf8] = 0; r[0xf9] = 0; r[0xfa] = 0x80; r[0xfb] = 0; r[0xfc] = 0; r[0xfd] = 0x80; r[0xfe] = 0; st.mode = 0; st.t0 = null; st.end = -1; st.reset = t + 2e-3; };
+      reset(-1);
+      // measurements up to t: normal mode, one per period from t0; forced, the one that ends at st.end
+      const settle = t => {
+        if (st.mode === 3 && st.t0 !== null) { if (t >= st.t0 + tMeas()) latch(); }
+        else if (st.mode === 1 && st.end >= 0 && t >= st.end) { latch(); st.end = -1; st.mode = 0; r[0xf4] &= 0xfc; }
+      };
+      const measuring = t => {
+        if (st.mode === 3 && st.t0 !== null) { const per = tMeas() + sb(r[0xf5] >> 5), ph = (t - st.t0) % per; return ph < tMeas(); }
+        return st.mode === 1 && st.end >= 0 && t < st.end;
+      };
+      const status = t => (measuring(t) ? 0x08 : 0) | (t < st.reset ? 0x01 : 0);
+      bus = i2c({
+        addr: () => (d.prev.SDO ? 0x77 : 0x76),
+        start(rd) { if (!rd) st.first = true; },
+        write(b, i, t) {
+          settle(t);
+          if (st.first) { st.ptr = b; st.first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 255; d.writes++;
+          if (a === 0xe0) { if (b === 0xb6) reset(t); return; }
+          if (a === 0xf2 && hum) { r[0xf2] = b & 7; return; }
+          if (a === 0xf5) { r[0xf5] = b & 0xfd; return; }
+          if (a === 0xf4) {
+            r[0xf4] = b; const md = b & 3;
+            if (md === 3) { if (st.mode !== 3) st.t0 = t; st.mode = 3; }
+            else if (md === 1 || md === 2) { st.mode = 1; st.end = t + tMeas(); }
+            else { st.mode = 0; st.t0 = null; }
+            changed(); return;
+          }
+        },
+        read(i, t) {
+          settle(t);
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 255; if (a === 0xf7 || a === 0xfa) st.reads++;
+          if (a === 0xd0) return hum ? 0x60 : 0x58;
+          if (a === 0xf3) return status(t);
+          if (a === 0xe0) return 0;
+          if (!hum && (a === 0xf2 || a === 0xfd || a === 0xfe || a >= 0xe1 && a <= 0xe7 || a === 0xa1)) return 0;
+          return r[a];
+        }
+      }, pullOf("SDA"));
+      d.onSample = (t, now) => { st.tNow = t; if (wiredK("CSB") && now.CSB === 0 && !st.saidSpi) { st.saidSpi = true; warn("CSB is low: that selects its SPI interface, which is not simulated here (leave CSB high or open for I²C)"); } };
+      d.state = t => { if (t !== undefined) settle(t); const c = st.last || codes(); return { temp: +c.T.toFixed(2), press: +(c.P / 100).toFixed(2), hum: c.H === null ? null : +c.H.toFixed(2), mode: ["sleep", "forced", "forced", "normal"][r[0xf4] & 3], measured: st.meas, reads: st.reads }; };
     }
 
     // ---- MCP4725 ----
@@ -3459,7 +3562,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
