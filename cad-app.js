@@ -3219,6 +3219,29 @@
         if (t === "scr" || t === "triac") { const ig = worstPinCurrent(c, "G"); if (ig !== null && Math.abs(ig) > 2) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(Math.abs(ig), "A", 2)} in its gate, more than the 2 A peak it takes: put a resistor in series.`); }
       });
     }
+    // protection parts: a resettable fuse over its voltage or tripped at the operating point, a GDT straight across
+    // the mains (it fires each half cycle and shorts the line until the zero), an ESD part held above its stand-off
+    {
+      const mainsPk = Math.max(0, ...S.comps.filter(c => c.type === "mains").map(c => (+c.params.vrms || 0) * Math.SQRT2));
+      S.comps.forEach(c => {
+        const t = c.type; if (t !== "pptc" && t !== "gdt" && t !== "esd") return;
+        if (t === "gdt") { const m = CadLib.GDTS[c.params.model]; if (m && mainsPk > 0.85 * m.vs) issues.push(`${c.label} (${c.params.model}) sparks over at ${m.vs} V (±${m.tol} %), close to or under the mains' ${mainsPk.toFixed(0)} V peak: it may fire on the mains itself and hold an arc until the zero. Take one well above the peak (or put a varistor in series with it).`); }
+        if (!S.sim.result) return;
+        const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
+        if (t === "pptc") {
+          const m = CadLib.PPTCS[c.params.model]; if (!m) return;
+          const v = dv("1", "2"), i = pinCurrent(c, "1");
+          if (v !== null && Math.abs(v) > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${Math.abs(v).toFixed(1)} V across it, more than its ${m.vmax} V: tripped at this voltage it may fail. Take a higher-voltage type.`);
+          if (i !== null && v !== null && Math.abs(i) > 1e-9 && Math.abs(v / i) > 3 * CadLib.pptcModel(m).r0) issues.push(`${c.label} (${c.params.model}) is tripped at the operating point (${fmtEng(Math.abs(i), "A", 2)} through it): the load takes more than its ${m.ih} A hold current, or there is a fault.`);
+          else if (i !== null && Math.abs(i) > m.ih) issues.push(`${c.label} (${c.params.model}) carries ${fmtEng(Math.abs(i), "A", 2)}, more than its ${m.ih} A hold current: it may trip. Take a larger one.`);
+        }
+        if (t === "esd") {
+          const m = CadLib.ESDS[c.params.model]; if (!m) return;
+          const pairs = m.kind === "usb" ? [["IO1", "GND"], ["IO2", "GND"], ["VBUS", "GND"]] : [["1", "2"]];
+          pairs.forEach(([a, b]) => { const v = dv(a, b); if (v !== null && Math.abs(v) > m.vrwm + 0.05) issues.push(`${c.label} (${c.params.model}) has ${Math.abs(v).toFixed(2)} V on ${a === "1" ? "its line" : a}, above its ${m.vrwm} V stand-off: it leaks and may clamp the signal. Use a part for the line's voltage.`); });
+        }
+      });
+    }
     // LEDs: the average current, with the signal on too, within the maximum
     S.comps.forEach(c => {
       if (c.type !== "led" || !S.sim.result) return;

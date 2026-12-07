@@ -75,6 +75,9 @@
       Object.entries(L.BRIDGES).forEach(([k, b]) => X("Semiconductors", `Bridge rectifier · ${k}`, b.use, "bridge", { model: k }, `${k} bridge rectifier ${b.use}`));
       Object.entries(L.NTCS).forEach(([k, m]) => X("Passive", `Inrush limiter · ${k}`, m.use, "ntc", { model: k }, `${k} ntc thermistor inrush current limiter soft start ${m.use}`));
       Object.entries(L.MOVS).forEach(([k, m]) => X("Passive", `Varistor · ${k}`, m.use, "mov", { model: k }, `${k} mov varistor surge protection ${m.use}`));
+      Object.entries(L.PPTCS || {}).forEach(([k, m]) => X("Passive", `Resettable fuse · ${k}`, `hold ${m.ih} A, trip ${m.it} A`, "pptc", { model: k }, `${k} pptc polyfuse polyswitch resettable fuse multifuse ptc ${m.ih}a`));
+      Object.entries(L.GDTS || {}).forEach(([k, m]) => X("Passive", `Gas discharge tube · ${k}`, `${m.vs} V sparkover`, "gdt", { model: k }, `${k} gdt gas discharge tube arrester surge spark gap ${m.vs}v`));
+      Object.entries(L.ESDS || {}).forEach(([k, m]) => X("Semiconductors", `ESD protection · ${k}`, m.use, "esd", { model: k }, `${k} esd tvs protection diode usb ${m.use}`));
       Object.entries(L.GASREGS).forEach(([k, m]) => X("Gas-discharge tubes", `Voltage regulator · ${k}`, m.use, "gasreg", { model: k }, `${k} ${k.replace("0", "o")} vr gas regulator glow discharge stabilizer ${m.use}`));
       L.SPEAKER_PRESETS.forEach(p => X("Passive", p.name, `${p.r} Ω, fs ${p.fs} Hz`, "speaker", { model: "ts", r: p.r, re: p.re, le: p.le, fs: p.fs, qms: p.qms, qes: p.qes }, `${p.name} ${p.id.startsWith("hp") ? "headphones headphone phones earphones" : "speaker loudspeaker driver"}`));
       Object.entries(L.CHIPAMPS).forEach(([k, m]) => X("Integrated circuits", `Power amplifier · ${k}`, m.use, "chipamp", { model: k }, `${k} power amplifier chip amp gainclone ic ${m.pkg} ${m.use}`));

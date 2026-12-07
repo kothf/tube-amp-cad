@@ -1766,6 +1766,41 @@
       line(ctx, [-18, 10, -12, 10, 12, -10]);
       ctx.fillStyle = COL.value; ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("U", -2, 18);
     },
+    // a resettable fuse (PPTC): IEC 60617 S00566's resistor with the bent line of a non-linear one and "+t°"
+    pptc(ctx) {
+      DRAW.resistor(ctx, { params: {} });
+      line(ctx, [-18, 10, -12, 10, 12, -10]);
+      ctx.fillStyle = COL.value; ctx.font = "8px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillText("+t°", -6, 18);
+    },
+    // a gas discharge tube (IEC 60617 S00384-style): the envelope, two electrodes facing across the gap, the dot of gas
+    gdt(ctx) {
+      line(ctx, [-30, 0, -4, 0]); line(ctx, [4, 0, 30, 0]);
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.stroke();
+      line(ctx, [-4, -6, -4, 6]); line(ctx, [4, -6, 4, 6]);
+      ctx.fillStyle = COL.line || ctx.strokeStyle; ctx.beginPath(); ctx.arc(0, 7.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    },
+    // ESD protection: a bidirectional TVS (two diodes cathode to cathode, the breakdown bar bent both ways), or
+    // the USBLC6's box: the two lines straight through and the zener from GND to VBUS
+    esd(ctx, c) {
+      const m = ESDS[c && c.params.model] || ESDS["USBLC6-2SC6"];
+      ctx.save(); ctx.lineJoin = "round";
+      if (m.kind !== "usb") {
+        line(ctx, [-20, 0, 20, 0]);
+        ctx.fillStyle = COL.fill;
+        [[-1], [1]].forEach(([s]) => { ctx.beginPath(); ctx.moveTo(s * -13, -6); ctx.lineTo(0, 0); ctx.lineTo(s * -13, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+        line(ctx, [-3, -9, 0, -7, 0, 7, 3, 9]);
+        ctx.restore(); return;
+      }
+      ctx.fillStyle = COL.fill; ctx.fillRect(-28, -22, 56, 44); ctx.strokeRect(-28, -22, 56, 44);
+      line(ctx, [-40, -10, 40, -10]); line(ctx, [-40, 10, 40, 10]);
+      line(ctx, [0, -30, 0, -22]); line(ctx, [0, 22, 0, 30]);
+      // the zener from GND up to VBUS (cathode up), its leads crossing the lines (not joined)
+      line(ctx, [0, -22, 0, -4]); line(ctx, [0, 4, 0, 22]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.moveTo(-5, 4); ctx.lineTo(5, 4); ctx.lineTo(0, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      line(ctx, [-7, -6, -5, -4, 5, -4, 7, -2]);
+      ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ESD", -16, 0);
+      ctx.restore();
+    },
     // power rail (a one-pin supply, the usual VCC arrow): a stem with an arrowhead;
     // the rail's name and voltage are drawn upright by the app beyond the tip
     rail(ctx) {
@@ -3516,6 +3551,60 @@
   // voltage around it (the slope nVt = v1ma/35), and a series resistance that brings the clamp
   // voltage at ic to vc
   const movModel = m => { const nvt = m.v1ma / 35, n = nvt / 0.025852, is = 1e-3 * Math.exp(-m.v1ma / nvt); return { n, is, rs: Math.max((m.vc - m.v1ma - nvt * Math.log(m.ic / 1e-3)) / m.ic, 0.01) }; };
+  // Resettable fuses (PPTC), Bourns MF-R radial: Vmax, Imax (A, the largest fault current), Ihold and Itrip at
+  // 23 °C, initial resistance min/max and the largest 1 hour post-trip resistance r1 (Ω), the largest time to trip
+  // tt (s) at the test current ti (A), the tripped dissipation pd (W, typical); body width w, height h, thickness
+  // e, lead pitch p and lead diameter (mm) (Bourns MF-R Series datasheet, pages 1-2)
+  const PPTCS = {
+    "MF-R010": { vmax: 60, imax: 40, ih: 0.1, it: 0.2, rmin: 2.5, rmax: 4.5, r1: 7.5, ti: 0.5, tt: 4.0, pd: 0.38, w: 7.4, h: 12.7, e: 3.1, p: 5.1, lead: 0.51 },
+    "MF-R020": { vmax: 60, imax: 40, ih: 0.2, it: 0.4, rmin: 1.5, rmax: 2.84, r1: 4.4, ti: 1.0, tt: 2.2, pd: 0.4, w: 7.4, h: 12.7, e: 3.1, p: 5.1, lead: 0.51 },
+    "MF-R050": { vmax: 60, imax: 40, ih: 0.5, it: 1.0, rmin: 0.41, rmax: 0.77, r1: 1.17, ti: 2.5, tt: 4.0, pd: 0.75, w: 7.9, h: 13.7, e: 3.1, p: 5.1, lead: 0.51 },
+    "MF-R075": { vmax: 60, imax: 40, ih: 0.75, it: 1.5, rmin: 0.18, rmax: 0.4, r1: 0.6, ti: 3.75, tt: 6.3, pd: 0.9, w: 10.4, h: 16.0, e: 3.1, p: 5.1, lead: 0.51 },
+    "MF-R110": { vmax: 30, imax: 40, ih: 1.1, it: 2.2, rmin: 0.1, rmax: 0.18, r1: 0.27, ti: 5.5, tt: 6.6, pd: 0.7, w: 8.9, h: 14.0, e: 3.0, p: 5.1, lead: 0.51 },
+    "MF-R160": { vmax: 30, imax: 40, ih: 1.6, it: 3.2, rmin: 0.055, rmax: 0.105, r1: 0.15, ti: 8.0, tt: 8.0, pd: 0.9, w: 10.2, h: 16.8, e: 3.0, p: 5.1, lead: 0.51 },
+    "MF-R250": { vmax: 30, imax: 40, ih: 2.5, it: 5.0, rmin: 0.025, rmax: 0.048, r1: 0.07, ti: 12.5, tt: 10.3, pd: 1.2, w: 12.0, h: 18.3, e: 3.0, p: 5.1, lead: 0.81 },
+    "MF-R400": { vmax: 30, imax: 40, ih: 4.0, it: 8.0, rmin: 0.01, rmax: 0.03, r1: 0.05, ti: 20, tt: 12.7, pd: 2.5, w: 14.4, h: 24.8, e: 3.0, p: 5.1, lead: 0.81 },
+    "MF-R500": { vmax: 30, imax: 40, ih: 5.0, it: 10.0, rmin: 0.01, rmax: 0.03, r1: 0.05, ti: 25, tt: 14.5, pd: 3.0, w: 17.4, h: 24.9, e: 3.0, p: 10.2, lead: 0.81 }
+  };
+  // a PPTC's thermal model: the temperature rise T (K) over 23 °C on its own node, heated by I²R through rth and
+  // cth; R(T) = r0·e^(a·T)·(1 + e^((T − ts)/tw)): the polymer's rise as it warms, then the steep jump at the trip
+  // temperature (ts = 100 K, about 123 °C). rth makes the tripped part dissipate the sheet's pd, a puts the largest
+  // current it can hold for good at √(Ihold·Itrip), cth makes the trip at the sheet's test current take half its
+  // maximum time
+  const PPTC_TS = 100, PPTC_TW = 3;
+  const pptcR = (q, t) => q.r0 * Math.exp(q.a * t) * (1 + Math.exp((t - PPTC_TS) / PPTC_TW));
+  const pptcModel = m => {
+    if (m._q) return m._q;
+    const r0 = (m.rmin + m.rmax) / 2, rth = (PPTC_TS + PPTC_TW) / m.pd, q = { r0, a: 0, rth };
+    // the largest I² that has a steady state: max over T of T / (rth·R(T)), brought to Ihold·Itrip by a
+    const hold = () => { let best = 0; for (let t = 1; t < PPTC_TS + 30; t += 0.25) best = Math.max(best, t / (rth * pptcR(q, t))); return best; };
+    let lo = -0.02, hi = 0.2; for (let k = 0; k < 50; k++) { q.a = (lo + hi) / 2; if (hold() > m.ih * m.it) lo = q.a; else hi = q.a; }
+    // the time to trip (its current halved) with cth = 1 from a stiff source that starts ti through it:
+    // dT/dt = V²/R(T) − T/rth, small steps in T
+    const v = m.ti * r0; let s = 0, t = 0;
+    while (pptcR(q, t) < 2 * r0 && t < PPTC_TS + 40) { const p = v * v / pptcR(q, t) - t / rth; if (p <= 0) break; s += 0.05 / p; t += 0.05; }
+    q.cth = 0.5 * m.tt / s;
+    m._q = q; return q;
+  };
+  // gas discharge tubes, Bourns 2027 series (8 mm × 6 mm, axial 0.8 mm leads): DC sparkover vs (V at 100 V/s,
+  // tolerance tol), impulse sparkover at 100 and 1000 V/µs; glow about 70 V at 10 mA, arc about 10 V above 1 A,
+  // glow-to-arc under 0.5 A, under 1 pF, over 10 GΩ (Bourns 2027 Series datasheet)
+  const GDTS = {
+    "2027-09-B": { vs: 90, tol: 20, imp: [300, 500] },
+    "2027-15-B": { vs: 150, tol: 15, imp: [350, 575] },
+    "2027-23-B": { vs: 230, tol: 15, imp: [450, 675] },
+    "2027-35-B": { vs: 350, tol: 15, imp: [600, 875] },
+    "2027-60-B": { vs: 600, tol: 15, imp: [850, 1100] }
+  };
+  // the tube as a bridge and a switch: it fires at vs (the zener path) and then holds about 10 V (the arc) until its
+  // current falls under some tens of milliamps
+  const gdtCore = m => ({ rgk: 60, b2: 1, is: 1e-13, rs: 0.05, voff: 6.9, vz: m.vs - 6.9 - 3.4 });
+  // ESD protection: ST USBLC6-2SC6 (ST's own PSpice parameters, DS4260 figure 16) and Nexperia PESD5V0S1BA
+  // (bidirectional, SOD-323; the breakdown at 1 mA typical in its 5.5–9.5 V window, the clamp at 1 A and 12 A)
+  const ESDS = {
+    "USBLC6-2SC6": { kind: "usb", maker: "ST", pkg: "SOT-23-6", vrwm: 5.25, vbr: 6, vcl: [12, 17], cio: 2.5, use: "two USB data lines and VBUS" },
+    "PESD5V0S1BA": { kind: "bidir", maker: "Nexperia", pkg: "SOD-323", vrwm: 5, vbr: 7.5, vbrRange: [5.5, 9.5], vcl: [10, 14], cd: 35e-12, use: "one 5 V line, bidirectional" }
+  };
   // Mains common-mode chokes, Schaffner RN series (datasheet "Common-mode Chokes RN series"): rated
   // current ln (A, at 40 °C), inductance per winding (mH) and resistance per winding (mΩ), both
   // measured at 10 kHz; the leakage (stray) inductance is typically 1 % of L. 300 V AC, DC to 400 Hz.
@@ -10091,6 +10180,79 @@
         out.push({ id: c.id + "#c", kind: "C", nodes: [net("1"), net("2")], c: m.c });
       }
     },
+    // a resettable fuse (PPTC, PPTCS): R(T) on its own temperature node T, heated by I²R through rth and cth
+    pptc: {
+      name: "Resettable fuse (PPTC)", prefix: "FU", group: "Passive", bbox: [-30, -12, 30, 19],
+      defaults: { model: "MF-R050" },
+      pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(PPTCS).map(([k, m]) => [k, `${k} · hold ${fmtEng(m.ih, "A")}, trip ${fmtEng(m.it, "A")}, ${m.vmax} V`]) }],
+      info: c => { const m = PPTCS[c.params.model] || PPTCS["MF-R050"], q = pptcModel(m); return `Bourns ${c.params.model}, a resettable fuse (polymer PTC), radial, ${m.p} mm lead pitch: it holds ${fmtEng(m.ih, "A")} for good and trips at ${fmtEng(m.it, "A")} (at 23 °C), up to ${m.vmax} V and ${m.imax} A of fault current. ${fmtEng(m.rmin, "Ω")}–${fmtEng(m.rmax, "Ω")} new, up to ${fmtEng(m.r1, "Ω")} an hour after a trip. Simulated with its own temperature: the current heats it (about ${Math.round(q.rth)} K/W, ${fmtEng(q.cth, "J/K")}), its resistance creeps up as it warms and jumps at about 123 °C; tripped, it passes only what keeps it hot (about ${fmtEng(m.pd, "W")}) and resets when the fault goes and it cools. At ${fmtEng(m.ti, "A")} it trips in about ${fmtEng(m.tt / 2, "s")} (the sheet: ${m.tt} s at most). Watch the trip in a Transient run long enough for it (seconds); ambient temperature is 23 °C.`; },
+      build: (c, net, alloc, out) => {
+        const m = PPTCS[c.params.model] || PPTCS["MF-R050"], q = pptcModel(m), t = alloc(), a = net("1"), b = net("2");
+        // R(T), T limited to keep e^x finite
+        const T = BX.f("limit", BX.v(2, 3), BX.n(-50), BX.n(PPTC_TS + 60));
+        const R = BX.mul(BX.n(q.r0), BX.exp(BX.mul(BX.n(q.a), T)), BX.add(BX.n(1), BX.exp(BX.div(BX.sub(T, BX.n(PPTC_TS)), BX.n(PPTC_TW)))));
+        out.push({ id: c.id, kind: "B", nodes: [a, b, t, 0], out: "i", ast: BX.div(BX.v(0, 1), R) });
+        // its heat into T: V²/R
+        const T2 = BX.f("limit", BX.v(1, 0), BX.n(-50), BX.n(PPTC_TS + 60));
+        const R2 = BX.mul(BX.n(q.r0), BX.exp(BX.mul(BX.n(q.a), T2)), BX.add(BX.n(1), BX.exp(BX.div(BX.sub(T2, BX.n(PPTC_TS)), BX.n(PPTC_TW)))));
+        out.push({ id: c.id + "#heat", kind: "B", nodes: [0, t, a, b], out: "i", ast: BX.div(BX.mul(BX.v(2, 3), BX.v(2, 3)), R2), internal: true });
+        out.push({ id: c.id + "#rth", kind: "R", nodes: [t, 0], r: q.rth, internal: true }, { id: c.id + "#cth", kind: "C", nodes: [t, 0], c: q.cth, internal: true });
+        out.push({ id: c.id + "#leak", kind: "R", nodes: [a, b], r: 1e7, internal: true });
+      }
+    },
+    // a gas discharge tube (GDTS): a bridge and a switch that fires at its sparkover and holds the arc's 10 V
+    gdt: {
+      name: "Gas discharge tube (GDT)", prefix: "FV", group: "Passive", bbox: [-30, -14, 30, 14],
+      defaults: { model: "2027-23-B" },
+      pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(GDTS).map(([k, m]) => [k, `${k} · ${m.vs} V sparkover`]) }],
+      info: c => { const m = GDTS[c.params.model] || GDTS["2027-23-B"]; return `Bourns ${c.params.model}, a two-electrode gas discharge tube (8 mm × 6 mm, axial leads): it is an open circuit (over 10 GΩ, under 1 pF) until ${m.vs} V ±${m.tol} % is across it (slowly rising; a fast surge fires it later, about ${m.imp[0]} V at 100 V/µs and ${m.imp[1]} V at 1000 V/µs), then it conducts as an arc of about 10 V and takes up to 10 kA (8/20 µs). It goes out only when the current falls low (near a mains zero). Simulated: the sparkover at the DC value and the arc; the glow stage (about 70 V below 0.5 A) and the impulse delay are not. Put it line to earth ahead of the finer protection (a MOV or TVS behind a resistor); across the mains alone it would short it until the zero crossing.`; },
+      build: (c, net, alloc, out) => { const m = GDTS[c.params.model] || GDTS["2027-23-B"], k = out.length; thyrBridge(out, c.id, net("1"), net("2"), gdtCore(m), alloc); out[k].id = c.id; }
+    },
+    // ESD protection (ESDS): ST's USBLC6-2SC6 (steering diodes and a zener on VBUS, ST's PSpice values) or a
+    // bidirectional TVS (two opposed steep junctions behind its clamp resistance)
+    esd: {
+      name: "ESD protection", prefix: "VD", group: "Semiconductors",
+      bbox: c => ((ESDS[c && c.params.model] || {}).kind === "usb" ? [-40, -30, 40, 30] : [-20, -12, 20, 12]),
+      defaults: { model: "USBLC6-2SC6" },
+      pins: c => ((ESDS[c && c.params.model] || ESDS["USBLC6-2SC6"]).kind === "usb"
+        ? [{ id: "IO1", x: -40, y: -10, name: "I/O1 (pin 1)" }, { id: "IO2", x: -40, y: 10, name: "I/O2 (pin 3)" }, { id: "IO1b", x: 40, y: -10, name: "I/O1 (pin 6)" }, { id: "IO2b", x: 40, y: 10, name: "I/O2 (pin 4)" }, { id: "VBUS", x: 0, y: -30, name: "VBUS (pin 5)" }, { id: "GND", x: 0, y: 30, name: "GND (pin 2)" }]
+        : [{ id: "1", x: -20, y: 0, name: "pin 1" }, { id: "2", x: 20, y: 0, name: "pin 2" }]),
+      pinNumbers: c => ((ESDS[c && c.params.model] || ESDS["USBLC6-2SC6"]).kind === "usb" ? { IO1: "1", GND: "2", IO2: "3", IO2b: "4", VBUS: "5", IO1b: "6" } : { 1: "1", 2: "2" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(ESDS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const m = ESDS[c.params.model] || ESDS["USBLC6-2SC6"];
+        if (m.kind === "usb") return `${c.params.model} (ST), SOT-23-6: ESD protection for two USB data lines and VBUS. Each line has a diode to GND and one to VBUS, and a ${m.vbr} V (at least, at 1 mA) zener holds VBUS, so a zap on a line is steered into the zener: at most ${m.vcl[0]} V at 1 A and ${m.vcl[1]} V at 5 A (8/20 µs) line to GND, 15 kV contact discharge. ${m.cio} pF a line (3.5 pF at most), so full-speed and high-speed USB pass. Pins 1 and 6 are one line (I/O1), 3 and 4 the other (I/O2): route the line through them, connector side on one pin, the chip on the other. Simulated with ST's own PSpice parameters (diodes, capacitances, resistances); keep it right at the connector.`;
+        return `${c.params.model} (${m.maker}), ${m.pkg}, no polarity: a bidirectional ESD protection diode for a ${m.vrwm} V line (signals swinging either way). It leaks nanoamps up to ${m.vrwm} V, breaks down at ${m.vbr} V (1 mA; ${m.vbrRange[0]}–${m.vbrRange[1]} V) and clamps at most ${m.vcl[0]} V at 1 A, ${m.vcl[1]} V at 12 A (8/20 µs), 30 kV contact. ${fmtEng(m.cd, "F")}: fine for slow lines (buttons, sensors, audio), too much for fast data. Put it from the line to ground right at the connector.`;
+      },
+      build: (c, net, alloc, out) => {
+        const m = ESDS[c.params.model] || ESDS["USBLC6-2SC6"];
+        if (m.kind === "usb") {
+          const g = net("GND"), vb = net("VBUS");
+          [["IO1", "IO1b"], ["IO2", "IO2b"]].forEach(([p, q], i) => {
+            const io = net(p), lo = alloc(), hi = alloc();
+            out.push({ id: i ? `${c.id}#t${i}` : c.id, kind: "R", nodes: [io, net(q)], r: 0.01 });
+            out.push({ id: `${c.id}#dl${i}`, kind: "D", nodes: [lo, io], is: 1e-14, n: 1 }, { id: `${c.id}#rl${i}`, kind: "R", nodes: [g, lo], r: 0.2, internal: true }, { id: `${c.id}#cl${i}`, kind: "C", nodes: [g, io], c: 0.9e-12, internal: true });
+            out.push({ id: `${c.id}#dh${i}`, kind: "D", nodes: [io, hi], is: 1e-14, n: 1 }, { id: `${c.id}#rh${i}`, kind: "R", nodes: [hi, vb], r: 0.52, internal: true }, { id: `${c.id}#ch${i}`, kind: "C", nodes: [io, vb], c: 2e-12, internal: true });
+          });
+          // the zener GND -> VBUS: forward a junction, reverse 7.3 V at 1 mA (ST's BV, IBV), 0.84 Ω
+          const z1 = alloc(), z2 = alloc(), z3 = alloc(), vj = 0.025852 * Math.log(1e-3 / 1e-14);
+          out.push({ id: c.id + "#zf", kind: "D", nodes: [z1, vb], is: 1e-14, n: 1, internal: true }, { id: c.id + "#zr", kind: "R", nodes: [g, z1], r: 0.84, internal: true });
+          out.push({ id: c.id + "#zb", kind: "D", nodes: [z2, z1], is: 1e-14, n: 1, internal: true }, { id: c.id + "#zv", kind: "V", nodes: [vb, z3], v: 7.3 - vj - 1e-3 * 0.84, internal: true }, { id: c.id + "#zx", kind: "R", nodes: [z3, z2], r: 1e-3, internal: true });
+          out.push({ id: c.id + "#zc", kind: "C", nodes: [g, vb], c: 40e-12, internal: true });
+          return;
+        }
+        // bidirectional: I = 1 mA at vbr, nVt and rs fitted to the clamp at 1 A and 12 A (a little under the sheet's maxima)
+        const v1 = m.vcl[0] - 0.5, v12 = m.vcl[1] - 0.3, L1 = Math.log(1000), L12 = Math.log(12000), rs = (v12 - m.vbr - (v1 - m.vbr) * L12 / L1) / (12 - L12 / L1), nvt = (v1 - m.vbr - rs) / L1, is = 1e-3 * Math.exp(-m.vbr / nvt), n = nvt / 0.025852, mid = alloc();
+        out.push({ id: c.id + "#rs", kind: "R", nodes: [net("1"), mid], r: rs, internal: true });
+        out.push({ id: c.id, kind: "D", nodes: [mid, net("2")], is, n }, { id: c.id + "#r", kind: "D", nodes: [net("2"), mid], is, n, internal: true });
+        out.push({ id: c.id + "#c", kind: "C", nodes: [net("1"), net("2")], c: m.cd, internal: true });
+      }
+    },
     cmchoke: {
       name: "Mains common-mode choke", prefix: "L", group: "Passive", bbox: [-30, -20, 30, 20],
       defaults: { model: "RN122-2-02-6M8" },
@@ -10226,6 +10388,7 @@
       ...["c12n-8", "p12n-8", "g12m-8"].map(id => { const q = SPEAKER_PRESETS.find(p => p.id === id); return ["speaker", { model: "ts", r: q.r, re: q.re, le: q.le, fs: q.fs, qms: q.qms, qes: q.qes }, q.name.replace(/ \(.*/, "")]; }),
       { sub: "Capacitors: catalogue" }, ["capcan", null, "Can capacitor 50+50 µF 500 V (JJ)"], ["capacitor", { model: "Jensen PIO 0.1µF 630V", c: 0.1e-6, v: "630" }, "Oil capacitor 0.1 µF 630 V (Jensen)"], ["electrolytic", { model: "JJ TE 050 100µF 500V", c: 100e-6, v: "500", esr: 2.86, irip: 0.3, temp: 70, life: 1000 }, "Snap-in 100 µF 500 V (JJ TE)"],
       { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["ntc", { model: "CL-60" }, "Inrush limiter CL-60 (10 Ω, 5 A)"], ["mov"], ["cmchoke"],
+      ["pptc", { model: "MF-R050" }, "Resettable fuse MF-R050 (0.5 A hold)"], ["pptc", { model: "MF-R110" }, "Resettable fuse MF-R110 (1.1 A hold)"], ["pptc", { model: "MF-R250" }, "Resettable fuse MF-R250 (2.5 A hold)"], ["gdt", null, "Gas discharge tube 230 V (2027-23)"], ["gdt", { model: "2027-09-B" }, "Gas discharge tube 90 V (2027-09)"], ["esd", null, "USB ESD protection USBLC6-2SC6"], ["esd", { model: "PESD5V0S1BA" }, "ESD diode PESD5V0S1BA (5 V, bidirectional)"],
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"],
       { sub: "RF" }, ["rfind", null, "RF inductor 1 µH (Q 50, SRF 200 MHz)"], ["rfind", { model: "78F100", l: 10e-6, q: 55, fq: 2.5e6, srf: 32e6, dcr: 0.5 }, "RF choke 10 µH (Bourns 78F)"],
       ["rfind", { kind: "air", turns: 8, dia: 6, len: 8, q: 150, fq: 30e6 }, "Air-core coil 8 turns Ø6 mm"], ["rfind", { kind: "toroid", core: "T50-2", turns: 20 }, "Toroid T50-2, 20 turns"], ["rfind", { kind: "toroid", core: "FT37-43", turns: 10 }, "Ferrite toroid FT37-43, 10 turns"], ["rfxfmr", null, "RF transformer 1:1 (T1-1 class)"], ["rfxfmr", { model: "T4-1" }, "Balun 1:4 (T4-1 class)"], ["cerfilter", null, "Ceramic filter 10.7 MHz"], ["cerfilter", { model: "455-15" }, "Ceramic filter 455 kHz"],
@@ -10719,6 +10882,33 @@
         if (il !== null && il > 1e-4 && il < m.ift / 1000) h += R.note(`Below the ${m.ift} mA that is sure to fire every ${c.params.model}: this one may, another may not. Give it ${m.ift}–60 mA.`, "warn");
         if (v !== null) h += R.kv("Output (MT2 − MT1)", fmtEng(v, "V", 3)) + R.kv("Output current", fmtEng(it || 0, "A", 2), Math.abs(it || 0) > 0.1 ? "bad" : "");
         return h;
+      }
+    },
+    pptc: {
+      readout: (c, R) => {
+        const m = PPTCS[c.params.model], v = R.vAcross("1", "2"), i = R.pinCurrent("1");
+        if (!m || v === null || i === null) return R.note("No data.");
+        const r = Math.abs(i) > 1e-9 ? Math.abs(v / i) : null, q = pptcModel(m), trip = r !== null && r > 3 * q.r0;
+        return R.kv("Current", fmtEng(Math.abs(i), "A", 3) + ` · ${Math.round(Math.abs(i) / m.ih * 100)}% of hold`, trip || Math.abs(i) > m.it ? "bad" : Math.abs(i) > m.ih ? "warn" : "")
+          + R.kv("Voltage across", fmtEng(Math.abs(v), "V", 3), Math.abs(v) > m.vmax ? "bad" : "") + (r !== null ? R.kv("Resistance", fmtEng(r, "Ω", 3)) : "")
+          + R.kv("State", trip ? "tripped" : Math.abs(i) > m.ih ? "warm, may trip" : "carrying", trip ? "bad" : "")
+          + (trip ? R.note(`Tripped: it passes only what keeps it hot (about ${fmtEng(m.pd, "W")}). It resets when the load is removed and it cools.`, "warn") : "");
+      }
+    },
+    gdt: {
+      readout: (c, R) => {
+        const m = GDTS[c.params.model], v = R.vAcross("1", "2"), i = R.pinCurrent("1");
+        if (!m || v === null) return R.note("No data.");
+        const on = i !== null && Math.abs(i) > 1e-3;
+        return R.kv("Voltage across", fmtEng(Math.abs(v), "V", 3), Math.abs(v) > 0.8 * m.vs && !on ? "warn" : "") + R.kv("State", on ? "arcing" : "open", on ? "warn" : "") + (on ? R.kv("Current", fmtEng(Math.abs(i), "A", 3)) : "");
+      }
+    },
+    esd: {
+      readout: (c, R) => {
+        const m = ESDS[c.params.model]; if (!m) return R.note("No data.");
+        const pairs = m.kind === "usb" ? [["IO1", "GND"], ["IO2", "GND"], ["VBUS", "GND"]] : [["1", "2"]];
+        return pairs.map(([a, b]) => { const v = R.vAcross(a, b); return v === null ? "" : R.kv(`${a === "1" ? "Line" : a} voltage`, fmtEng(v, "V", 3), Math.abs(v) > m.vrwm ? "warn" : ""); }).join("")
+          + R.note(`Stand-off ${m.vrwm} V: a line held above it leaks and, past the breakdown, clamps.`);
       }
     },
     ssr: {
@@ -11612,5 +11802,5 @@
     }
     return out;
   }
-  root.CadLib = { THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

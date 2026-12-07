@@ -117,6 +117,9 @@
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return ["Gate driver IC", p.model || "UCC27524", `${[m.pkg, m.smd].filter(Boolean).join(" or ")}, ${m.use || ""} (${m.maker || ""})`]; }
       case "scr": case "triac": case "diac": { const m = (L.THYRISTORS || {})[p.model] || {}; return [{ scr: "Thyristor (SCR)", triac: "Triac", diac: "DIAC (trigger diode)" }[c.type], p.model, `${m.use || ""} (${m.maker || ""})`]; }
       case "optotriac": { const m = (L.OPTOTRIACS || {})[p.model] || {}; return ["Optotriac (triac driver)", p.model, `${m.use || ""}, DIP-6 (onsemi)`]; }
+      case "pptc": { const m = (L.PPTCS || {})[p.model] || {}; return ["Resettable fuse (PPTC)", `Bourns ${p.model}`, `hold ${m.ih} A, trip ${m.it} A, ${m.vmax} V`]; }
+      case "gdt": { const m = (L.GDTS || {})[p.model] || {}; return ["Gas discharge tube", `Bourns ${p.model}LF`, `${m.vs} V sparkover`]; }
+      case "esd": { const m = (L.ESDS || {})[p.model] || {}; return ["ESD protection", p.model, `${m.use || ""}, ${m.pkg || ""} (${m.maker || ""})`]; }
       case "ssr": { const m = (L.SSRS || {})[p.model] || {}; return ["Solid-state relay", p.model, `${m.use || ""} (${m.maker || ""})`]; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return ["Darlington driver array", p.model || "ULN2003A", `${m.pkg || ""}${m.smd ? ` or ${m.smd}` : ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return ["Motor driver IC", p.model || "DRV8833", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
