@@ -141,6 +141,12 @@
       case "sonar": { const m = (L.SONARS || {})[p.model] || {}; return ["Ultrasonic distance module", p.model || "HC-SR04", `${m.vmin}–${m.vmax} V, ${m.min}–${m.max} cm, leads VCC · TRIG · ECHO · GND`]; }
       case "irdist": { const m = (L.IRDISTS || {})[p.model] || {}; return ["IR distance sensor (Sharp)", p.model || "GP2Y0A21YK0F", `${m.use || ""}, 5 V, analog out, JST PH lead VO · GND · VCC`]; }
       case "linesens": { const m = (L.LINESENS || {})[p.model] || {}; return [p.model && /^QTR/.test(p.model) ? "Line sensor array (Pololu)" : "Reflective sensor module", p.model || "TCRT5000", `${m.use || ""}, leads ${(m.pins || []).join(" · ")}`]; }
+      case "loadcell": { const m = (L.LOADCELLS || {})[p.model] || {}; return ["Load cell", p.model || "BAR-5", `${m.use || ""}, wires red E+ · black E− · white A− · green A+`]; }
+      case "fsr": return ["Force-sensing resistor", `Interlink ${p.model || "FSR 402"}`, ((L.FSRS || {})[p.model] || {}).use || ""];
+      case "hall": { const m = (L.HALLS || {})[p.model] || {}; return ["Hall-effect sensor", p.model || "A3144", `${m.use || ""}, TO-92`]; }
+      case "reed": { const m = (L.REEDS || {})[p.model] || {}; return [m.name || "Reed switch", "reed switch", m.use || ""]; }
+      case "endstop": { const m = (L.ENDSTOPS || {})[p.model] || {}; return ["End stop", p.model === "KW12" || !p.model ? "KW12-3 microswitch" : p.model === "OPT" ? "optical end stop board (TCST2103)" : "mechanical end stop board", m.use || ""]; }
+      case "touch": return ["Touch sensor module", "TTP223", "capacitive touch pad, 2.0 to 5.5 V"];
       case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }

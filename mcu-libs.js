@@ -125,6 +125,8 @@
   // distance and line sensors (third parts list, batch 2): Tim Eckel's NewPing, Erick Simões' Ultrasonic,
   // Giuseppe Masino's SharpIR, Pololu's QTRSensors (4.x)
   const RANGE_HEADERS = {
+    "HX711.h": { lib: "HX711 Arduino Library", classes: { HX711: { begin: "void/2/3", is_ready: "bool/0", set_gain: "void/0/1", read: "long/0", wait_ready: "void/0/1", wait_ready_retry: "bool/0/2", wait_ready_timeout: "bool/0/2", read_average: "long/0/1",
+      get_value: "float/0/1", get_units: "float/0/1", tare: "void/0/1", set_scale: "void/0/1", get_scale: "float/0", set_offset: "void/0/1", get_offset: "long/0", power_down: "void/0", power_up: "void/0" } } },
     "NewPing.h": { lib: "NewPing", classes: { NewPing: { ping: "unsigned int/0/1", ping_cm: "unsigned long/0/1", ping_in: "unsigned long/0/1", ping_median: "unsigned long/0/2", convert_cm: "unsigned int/1", convert_in: "unsigned int/1", ping_timer: "void/1/2", check_timer: "bool/0", ping_result: "unsigned long/0" } },
       consts: { NO_ECHO: 0, MAX_SENSOR_DISTANCE: 500, US_ROUNDTRIP_CM: 57, US_ROUNDTRIP_IN: 146, PING_MEDIAN_DELAY: 29000 } },
     "Ultrasonic.h": { lib: "Ultrasonic", classes: { Ultrasonic: { read: "unsigned int/0/1", distanceRead: "unsigned int/0/1", setTimeout: "void/1", setMaxDistance: "void/1" } }, consts: { CM: 28, INC: 71 } },
@@ -1732,6 +1734,38 @@
       o.ping_timer = o.check_timer = o.ping_result = function* () { throw ctx.err("NewPing's timer pings (ping_timer, check_timer) are not in the simulation: use sonar.ping_cm() in loop()"); };
       return o;
     }
+    // HX711 0.7.5 (Bogdan Necula): read() waits for DOUT low, then shifts three bytes in (SCK high, 1 µs, the bit, SCK low,
+    // 1 µs, MSB first) and gives GAIN more pulses (1: A 128, 3: A 64, 2: B 32) for the next reading; the 24 bits are
+    // sign-extended. get_value() is the average less OFFSET, get_units() that over SCALE
+    function HX711() {
+      const o = {};
+      let dout = -1, sck = -1, GAIN = 1, OFFSET = 0, SCALE = 1;
+      const need = () => { if (dout < 0) throw ctx.err("HX711: call scale.begin(DOUT_PIN, SCK_PIN) first"); };
+      o.begin = function* (d, k, g) { dout = d; sck = k; yield* $.pinMode(sck, 1); yield* $.pinMode(dout, 2); yield* o.set_gain(g === undefined ? 128 : g); };
+      o.is_ready = function* () { need(); return $.digitalRead(dout) ? 0 : 1; };
+      o.set_gain = function* (g) { const v = g === undefined ? 128 : g | 0; GAIN = v === 64 ? 3 : v === 32 ? 2 : 1; };
+      o.wait_ready = function* (ms) { need(); while ($.digitalRead(dout)) { yield* $.delay(Math.max(1, ms | 0)); if ($.t > $.simT) yield; } };
+      o.wait_ready_retry = function* (retries, ms) { need(); let n = retries === undefined ? 3 : retries | 0; do { if (!$.digitalRead(dout)) return 1; yield* $.delay(Math.max(1, ms | 0)); n--; } while (n > 0); return $.digitalRead(dout) ? 0 : 1; };
+      o.wait_ready_timeout = function* (tmo, ms) { need(); const end = $.micros() + 1000 * (tmo === undefined ? 1000 : +tmo); while ($.micros() < end) { if (!$.digitalRead(dout)) return 1; yield* $.delay(Math.max(1, ms | 0)); } return 0; };
+      const bits = function* () {
+        let v = 0;
+        for (let i = 0; i < 24; i++) { yield* $.digitalWrite(sck, 1); yield* $.delayMicroseconds(1); v = (v << 1) | ($.digitalRead(dout) ? 1 : 0); yield* $.digitalWrite(sck, 0); yield* $.delayMicroseconds(1); }
+        for (let i = 0; i < GAIN; i++) { yield* $.digitalWrite(sck, 1); yield* $.delayMicroseconds(1); yield* $.digitalWrite(sck, 0); yield* $.delayMicroseconds(1); }
+        return (v << 8) >> 8;
+      };
+      o.read = function* () { yield* o.wait_ready(0); return yield* X(bits()); };
+      o.read_average = function* (times) { const n = times === undefined ? 10 : Math.max(1, times | 0); let sum = 0; for (let i = 0; i < n; i++) sum += yield* o.read(); return Math.trunc(sum / n); };
+      o.get_value = function* (times) { return (yield* o.read_average(times === undefined ? 1 : times)) - OFFSET; };
+      o.get_units = function* (times) { return (yield* o.get_value(times === undefined ? 1 : times)) / SCALE; };
+      o.tare = function* (times) { OFFSET = yield* o.read_average(times === undefined ? 10 : times); };
+      o.set_scale = function* (f) { SCALE = f === undefined ? 1 : +f; };
+      o.get_scale = function* () { return SCALE; };
+      o.set_offset = function* (f) { OFFSET = f === undefined ? 0 : f | 0; };
+      o.get_offset = function* () { return OFFSET; };
+      o.power_down = function* () { need(); yield* $.digitalWrite(sck, 0); yield* $.digitalWrite(sck, 1); };
+      o.power_up = function* () { need(); yield* $.digitalWrite(sck, 0); };
+      return o;
+    }
     // Ultrasonic 3.0 (Erick Simões): pulseIn on ECHO after a 10 µs trigger, the time ÷ 2 ÷ 28 µs (centimetres)
     function Ultrasonic(a) {
       if (a.length < 2) throw ctx.err("Ultrasonic needs its pins: Ultrasonic ultrasonic(TRIG_PIN, ECHO_PIN);");
@@ -2138,7 +2172,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

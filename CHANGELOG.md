@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.364.0] - 2026-12-07
+## [3.365.0] - 2026-12-07
 
 RF design, phase R3a: RF passives.
 
@@ -20,6 +20,19 @@ RF design, phase R3a: RF passives.
 
 ### Fixed
 - After **Place** of a matching network the status line's "wire its left end to the port…" note was wiped at once by the live run; it is now held for 6 s (errors and warnings still show). This also ships R2 (3.362.0), whose own release stopped on that check.
+
+## [3.364.0] - 2026-12-07
+
+Force, magnetic and touch sensors, third batch of the third parts list (robotics).
+
+### Added
+- **Load cells** (part `loadcell`): straight bars of 1, 5, 10 (TAL220) and 20 kg at 1.0 mV/V, an S-type 50 kg at 2.0 mV/V, as a four-arm bridge; the load set in the inspector.
+- **HX711** load cell amplifier module (bus chip): its 4.3 V excitation, DT/SCK protocol with 25 to 27 pulses for A 128 / B 32 / A 64, 10 or 80 readings a second, power-down past 60 µs of SCK high, 400 ms settling (Avia datasheet). The **HX711** sketch library (Bogdan Necula's).
+- **Force-sensing resistors** (part `fsr`): Interlink FSR 400, 402, 406 on the datasheet's typical curve.
+- **Hall sensors** (part `hall`): A3144 switch, SS49E, DRV5053 OA/PA/RA/VA/CA/EA; the field in mT.
+- **Reed switches** (part `reed`, NO and NC), **end stops** (part `endstop`: lever microswitch, mechanical and optical end stop boards) and the **TTP223** touch module (part `touch`, direct or toggle).
+- Run live: the mouse wheel changes the load, force, field or magnet distance; holding the mouse button hits an end stop or touches the pad. AI ▾ Write code… starts from the HX711, the Hall sensors, end stops and the touch pad.
+- `tests/force.test.mjs`.
 
 ## [3.363.0] - 2026-12-07
 

@@ -1317,14 +1317,21 @@
   }
   // a distance sensor's object (or a line sensor's surface or line) moved by the wheel: dir +1 farther (or to
   // the right along a QTR-8), −1 back. Run live takes it into the run; under Animate the circuit is solved again
+  const FSR_STEPS = [0, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000];
   function senseMove(c, dir) {
     const p = c.params, m = c.type === "irdist" ? CadLib.irdistModel(c) : null, qtr = c.type === "linesens" && /^QTR/.test(p.model);
-    const key = qtr ? "line" : "dist", step = c.type === "sonar" ? 5 : c.type === "irdist" ? (m.range[1] <= 30 ? 1 : 2) : qtr ? 0.25 : p.model === "FC-51" ? 1 : 0.5;
-    const lim = c.type === "sonar" ? [0, 1000] : c.type === "irdist" ? [0, 500] : qtr ? [-2, 9] : p.model === "FC-51" ? [0, 200] : [0, 100];
-    const now = isFinite(+p[key]) ? +p[key] : 0, to = Math.round(Math.min(lim[1], Math.max(lim[0], now + dir * step)) * 100) / 100;
+    const key = qtr ? "line" : { loadcell: "load", fsr: "force", hall: "field" }[c.type] || "dist";
+    const cap = c.type === "loadcell" ? CadLib.loadcellModel(c).cap : 0;
+    const step = c.type === "sonar" ? 5 : c.type === "irdist" ? (m.range[1] <= 30 ? 1 : 2) : qtr ? 0.25 : c.type === "loadcell" ? cap / 20 : c.type === "hall" ? 2 : c.type === "reed" ? 2 : p.model === "FC-51" ? 1 : 0.5;
+    const lim = c.type === "sonar" ? [0, 1000] : c.type === "irdist" ? [0, 500] : qtr ? [-2, 9] : c.type === "loadcell" ? [-2 * cap, 2 * cap] : c.type === "hall" ? [-500, 500] : c.type === "reed" ? [0, 200] : p.model === "FC-51" ? [0, 200] : [0, 100];
+    const now = isFinite(+p[key]) ? +p[key] : 0;
+    let to;
+    if (c.type === "fsr") { const up = FSR_STEPS.find(x => x > now + 1e-9), down = FSR_STEPS.filter(x => x < now - 1e-9).pop(); to = dir > 0 ? (up === undefined ? now : up) : (down === undefined ? now : down); }
+    else to = Math.round(Math.min(lim[1], Math.max(lim[0], now + dir * step)) * 100) / 100;
     if (to === now) return;
     p[key] = to;
-    setStatus("ok", qtr ? `${desig(c) || p.model}: the line is under sensor position ${to} (0 to 7)` : `${desig(c) || p.model}: ${c.type === "linesens" ? (p.model === "FC-51" ? "obstacle" : "surface") : "object"} at ${to} ${c.type === "linesens" && p.model !== "FC-51" ? "mm" : "cm"}`);
+    const what = qtr ? `the line is under sensor position ${to} (0 to 7)` : c.type === "loadcell" ? `load ${to} kg` : c.type === "fsr" ? `pressed with ${to} g` : c.type === "hall" ? `field ${to} mT` : c.type === "reed" ? `magnet at ${to} mm` : `${c.type === "linesens" ? (p.model === "FC-51" ? "obstacle" : "surface") : "object"} at ${to} ${c.type === "linesens" && p.model !== "FC-51" ? "mm" : "cm"}`;
+    setStatus("ok", `${desig(c) || p.model}: ${what}`);
     if (mcu && S.live && S.live.on) mcu.changed();
     else if (c.type !== "sonar") { clearTimeout(knobTimer); knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60); }
     clearTimeout(knobCommit); knobCommit = setTimeout(() => { commit(); updateInspector(); }, 500);
@@ -1357,6 +1364,11 @@
       return true;
     }
     // Run live: a push button is held while the mouse button is (it lets go on mouse-up)
+    // Run live: an end stop is hit, a touch pad touched, while the mouse button is held (a toggling pad flips on each touch)
+    if (S.live && S.live.on && (c.type === "endstop" || c.type === "touch") && c.params.pos !== "on") {
+      if (c.type === "touch" && c.params.mode === "toggle") c.params.on = c.params.on === "yes" ? "" : "yes";
+      setSwitch(c, "on"); S.drag = { kind: "push", c }; updateInspector(); return true;
+    }
     if (S.live && S.live.on && c.type === "spst" && (c.params.kind === "no" || c.params.kind === "nc") && c.params.pos !== "on") { setSwitch(c, "on"); S.drag = { kind: "push", c }; updateInspector(); return true; }
     if (playKnob(c)) { S.drag = { kind: "knob", c, pos0: c.params.pos, moved: false }; setKnob(c, knobAt(c, m)); return true; }
     if (LIB[c.type].flip) { setSwitch(c, LIB[c.type].flip(c)); updateInspector(); return true; }
@@ -1370,7 +1382,7 @@
     const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
     if (k && k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model))) { encTurn(k, e.deltaY < 0 ? 15 : -15); return; }
     if (k && k.type === "chip" && CadLib.TOFS.has(k.params.model)) { encTurn(k, e.deltaY < 0 ? 10 : -10); return; }
-    if (k && (k.type === "sonar" || k.type === "irdist" || k.type === "linesens")) { senseMove(k, e.deltaY < 0 ? 1 : -1); return; }
+    if (k && ["sonar", "irdist", "linesens", "loadcell", "fsr", "hall", "reed"].includes(k.type)) { senseMove(k, e.deltaY < 0 ? 1 : -1); return; }
     if (k && (k.type === "encoder" || k.type === "optenc")) { encTurn(k, (e.deltaY < 0 ? 1 : -1) * (k.type === "optenc" ? optStep(k) : 1)); return; }
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
@@ -1520,7 +1532,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model) || CadLib.TOFS.has(k.params.model))) || k.type === "irremote" || k.type === "presence" || k.type === "sonar" || k.type === "irdist" || k.type === "linesens" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model) || CadLib.TOFS.has(k.params.model))) || k.type === "irremote" || k.type === "presence" || k.type === "sonar" || k.type === "irdist" || k.type === "linesens" || ["loadcell", "fsr", "hall", "reed", "endstop", "touch"].includes(k.type) || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -2073,7 +2085,7 @@
       ctx.textAlign = "left";
       return;
     }
-    if (["sonar", "irdist", "linesens", "presence"].includes(c.type) && (c.rot & 1) === 0) {
+    if (["sonar", "irdist", "linesens", "presence", "loadcell", "hall", "endstop", "touch"].includes(c.type) && (c.rot & 1) === 0) {
       // a sensor module with all its leads on one side: above it, however tall it is (at its left the text
       // would sit on the leads)
       ctx.textAlign = "center";

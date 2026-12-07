@@ -1028,6 +1028,12 @@ the circuit that was on the sheet.
     moved by the wheel in Run live; NewPing, Ultrasonic, SharpIR,
     QTRSensors and the Pololu/Adafruit VL53 libraries built in
     (`tests/range.test.mjs`);
+  - force, magnetic and touch sensors (`cad-components.js` LOADCELLS,
+    FSRS, HALLS, REEDS, ENDSTOPS, TOUCHES; `sim-chips.js` "HX711"): load
+    cell bridges read by the HX711 bit by bit (gains, power-down,
+    settling), FSRs on Interlink's curve, Hall switches and linear Hall
+    sensors, reed switches, end stops and the TTP223; the HX711 library
+    built in (`tests/force.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
@@ -1127,7 +1133,7 @@ the circuit that was on the sheet.
   The **S-parameter block** (*Sources › RF*) plays a Touchstone file (.s1p …
   .s4p) in the RF analysis and AC runs, its noise from the file's noise
   parameters or, for passive data, from its loss; open at DC.
-- **RF passives (3.364.0).** *Passive › RF*: RF inductors and chokes (L, Q,
+- **RF passives (3.365.0).** *Passive › RF*: RF inductors and chokes (L, Q,
   self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
   toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable
   (RG-58/174/316/6 or ideal) as a lossy line whose loss and noise are exact in
