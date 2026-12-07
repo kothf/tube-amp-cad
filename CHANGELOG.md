@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.361.0] - 2026-12-07
+## [3.363.0] - 2026-12-07
 
 Distance, line and motion sensors, second batch of the third parts list (robotics).
 
@@ -20,6 +20,18 @@ Distance, line and motion sensors, second batch of the third parts list (robotic
 - **Sketch libraries**: NewPing, Ultrasonic, SharpIR, QTRSensors 4.x, Pololu VL53L0X/VL53L1X, Adafruit_VL53L0X/Adafruit_VL53L1X. AI ▾ Write code… starts from them.
 - The sketch language takes compound literals such as `(const uint8_t[]){2, 3, 4}`.
 - `tests/range.test.mjs`.
+
+## [3.361.0] - 2026-12-07
+
+RF design, phase R1: ports, S-parameters, noise figure, Touchstone and the RF tab.
+
+### Added
+- **RF port** (Sources › RF port): one end of an S-parameter measurement, numbered 1–8, with its own reference impedance Z0 (50 Ω by default). In the RF tab it is a matched termination driven in turn; in the transient and the scope it is a sine of its available power in dBm behind Z0, or only Z0 (Load only).
+- **RF analysis** (Analyze ▾ → RF analysis, the RF tab under the sheet): S-parameters between all the ports, linearised at the operating point, swept log or linear up to 100 GHz. Show: |Sij| in dB or degrees, return loss and VSWR, the impedance into each port, group delay, stability (Rollett K, Edwards–Sinsky µ) with MAG or MSG, and the noise figure from port 1 to port 2 at 290 K. A click on the chart moves the marker; cards and tables give every value there, with the series L or C of each port's reactance.
+- On the board the RF port is an SMA jack, vertical through-hole (footprint `SMA-V`: centre pin and four ground legs, 3D body), or wire pads.
+- **Export ▾**: Touchstone 1.1 (.s1p … .sNp; MA, DB or RI) and CSV. The SPICE export writes each port as an ngspice port source (`portnum`, `z0`).
+- Engine: `sParams` (every port driven in turn, one factorisation per frequency), `noiseFigure`, `acFreqs` with a set number of points and linear spacing. `rf-math.js`: S ↔ Z, Y, ABCD, H (ABCD straight from S, so series networks convert too), VSWR, return loss, K, µ, MAG/MSG, group delay, Touchstone writer and reader.
+- `tests/rf.test.mjs` (closed forms: series and π networks, λ/4 transformer, 7-pole Chebyshev, conversions, noise figure of pads and 1/G_A, Touchstone round trips) and `tests/rf-ngspice.mjs` (six networks against ngspice's `sp` and `noise`, BJT and JFET amplifiers among them, within 0.01 dB), e2e part `10zl-rf`.
 
 ## [3.360.0] - 2026-12-07
 

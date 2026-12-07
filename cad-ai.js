@@ -187,7 +187,7 @@
       transient: ["Transient", "Explain what this transient run shows: why the waveforms and measurements are as they are, and anything in them that looks wrong or worth checking."],
       listen: ["Listen", "Explain what this render says about how the circuit sounds: how hard it is driven, its distortion and compression, and what in the circuit causes them."]
     };
-    const WHY_PANE = { checks: "checks-pane", tolerance: "tol-pane", power: "pw-pane", noise: "nz-pane", sweep: "sw-pane", transient: "tr-pane", listen: "ls-pane" };
+    const WHY_PANE = { checks: "checks-pane", tolerance: "tol-pane", power: "pw-pane", noise: "nz-pane", rf: "rf-pane", sweep: "sw-pane", transient: "tr-pane", listen: "ls-pane" };
     function why(tab) {
       tab = tab || (document.querySelector(".dock-tab[aria-selected=true]") || { dataset: {} }).dataset.tab;
       const w = WHY[tab], pane = $(WHY_PANE[tab]);

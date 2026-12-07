@@ -450,6 +450,13 @@
     return fp("JACK-6.35", "6.35 mm (1/4\") jack, board mount (tip +, sleeve −, switch unused), front at the bottom", [pad(1, 5, -6, 2.6, 1.5, "rect", "+"), pad(2, -5, -6, 2.6, 1.5, "circle", "-"), pad(3, 5, 0, 2.6, 1.5, "circle", "SW")],
       [{ t: "rect", x: -8, y: -11, w: 16, h: 21 }, { t: "rect", x: -5, y: 10, w: 10, h: 3 }]);
   }
+  // SMA jack, vertical through-hole (Amphenol 132134 style): centre pin + in the middle, four
+  // ground legs − on a 5.08 mm square, 6.35 mm square flange, the threaded barrel up top
+  function smaVertical() {
+    const g = [[-2.54, -2.54], [2.54, -2.54], [-2.54, 2.54], [2.54, 2.54]];
+    return fp("SMA-V", "SMA jack (50 Ω), vertical through-hole, centre pin + and four ground legs −", [pad(1, 0, 0, 1.6, 1.0, "circle", "+"), ...g.map(([x, y], i) => pad(i + 2, x, y, 2.4, 1.4, "rect", "-"))],
+      [{ t: "rect", x: -4.3, y: -4.3, w: 8.6, h: 8.6 }]);
+  }
   // Neutrik NJ…FD-V 6.35 mm jacks, vertical (KiCad Jack_6.35mm_Neutrik_NJ2FD-V / NJ3FD-V /
   // NJ5FD-V): the plug goes in from above; two plastic pegs locate the body in unplated holes
   // (Ø 1.6 and Ø 2.1 mm). NJ2: tip, sleeve; NJ3: tip, ring, sleeve; NJ5: and the tip's and the
@@ -1249,6 +1256,7 @@
     if ((m = /^SNAPIN-D(\d+)$/.exec(name)) && SNAPIN.includes(+m[1])) return snapin(+m[1], body);
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
+    if (name === "SMA-V") return smaVertical();
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
     if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) return relayFp(m[1]);
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
@@ -1687,6 +1695,8 @@
       case "nixie": case "vfd": return [`WIRE-${wires}`];
       case "speaker": return [t2, "JACK-6.35", "WIRE-2"];
       case "siggen": return ["JACK-RCA", "JACK-6.35", "JACK-3.5", t2, "WIRE-2"];
+      // an RF port is where a coax meets the board: its wires (an RF connector part goes there for real)
+      case "rfport": return ["SMA-V", "WIRE-2", t2];
       // a logic source stands for the board or microcontroller pin that drives it: two terminals
       case "logicsrc": return [t2, "WIRE-2"];
       // an encoder on the board (or on the panel, wired); a servo's lead on its header; a buzzer; a sensor bead (or on its wires)

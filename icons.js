@@ -46,6 +46,8 @@
     tolerance: `<path d="M8 2v7.5M4.2 5.8h7.6M4.2 13.5h7.6"/>`,
     power: AXES + `<path d="M3.5 12.5C7.5 12 10.5 9 12.5 3"/>`,
     noise: `<path d="M1 8h2l1-4 1.5 8L7 4.5l1.5 6.5L10 6l1 4 1-2h3"/>`,
+    // RF: a Smith-chart-like circle with an arc of constant resistance
+    rf: `<circle cx="8" cy="8" r="6.5"/><circle cx="10.5" cy="8" r="4"/><path d="M1.5 8h13"/>`,
     sweep: `<path d="M1.5 13.5h3v-3h3v-3h3v-3h4"/>`,
     tr: `<path d="M1.5 12.5h3v-9h1.5c1 0 1.5 9 3.5 9s2.5-6 5-6"/>`,
     listen: `<path d="M2.5 11V8.5a5.5 5.5 0 0 1 11 0V11"/><rect x="1.5" y="10" width="3" height="4.5" rx="1"/><rect x="11.5" y="10" width="3" height="4.5" rx="1"/>`,
