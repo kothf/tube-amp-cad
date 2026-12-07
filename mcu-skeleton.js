@@ -456,6 +456,17 @@
         G.setup.push(`${o}.begin();`, pad(`${o}.setPWMFreq(50);`, "50 Hz for servos"));
         Array.from({ length: 16 }, (_, k) => k).filter(k => X.netOf(m, "PWM" + k)).forEach(k => G.setup.push(pad(`${o}.writeMicroseconds(${k}, 1500);`, `output ${k}: a servo to its middle`)));
         X.found(null, `servo driver ${m.ref} at ${hex(a)}: Adafruit PWM Servo Driver library`);
+      } else if (model === "MCP23017") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("mcp");
+        X.include("Adafruit_MCP23X17.h"); G.globals.push(`Adafruit_MCP23X17 ${o};`);
+        G.setup.push(pad(`${o}.begin_I2C(0x20);`, "A0–A2 to ground; each one to VDD adds 1, 2, 4"));
+        Array.from({ length: 16 }, (_, k) => k).filter(k => X.netOf(m, (k < 8 ? "GPA" : "GPB") + (k & 7))).forEach(k => G.setup.push(pad(`${o}.pinMode(${k}, INPUT_PULLUP);`, `${k < 8 ? "GPA" : "GPB"}${k & 7}: an input (OUTPUT to drive it)`)));
+        { const x = X.id("pins"); G.reads.push(pad(`uint16_t ${x} = ${o}.readGPIOAB();`, `${m.ref}: bit n = pin n (GPA0–7, then GPB0–7)`, 44)); G.prints.push([x, x]); G.serial = true; } X.found(null, `I/O expander ${m.ref}: Adafruit MCP23017 library`);
+      } else if (model === "PCF8574") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("pcf"), a = par.addr === "A" ? 0x38 : 0x20;
+        X.include("PCF8574.h"); G.globals.push(pad(`PCF8574 ${o}(${hex(a)});`, "A0–A2 to ground; each one to VDD adds 1, 2, 4"));
+        G.setup.push(pad(`${o}.begin();`, "all pins 1: weak highs that read buttons to ground"));
+        { const x = X.id("pins"); G.reads.push(pad(`uint8_t ${x} = ${o}.read8();`, `${m.ref}: bit n = P${"n"}`, 44)); G.prints.push([x, x]); G.serial = true; } X.found(null, `I/O expander ${m.ref} at ${hex(a)}: PCF8574 library (Rob Tillaart)`);
       } else if (model === "INA226") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("ina"), a = { 41: 0x41, 44: 0x44, 45: 0x45 }[par.addr] || 0x40, rs = +par.shunt > 0 ? +par.shunt : 0.1;
         X.include("INA226.h"); G.globals.push(pad(`INA226 ${o}(${hex(a)});`, "its address, as set in the part"));

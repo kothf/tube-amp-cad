@@ -1040,6 +1040,9 @@ the circuit that was on the sheet.
   - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
     the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
     loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
+  - I/O expanders MCP23017 and PCF8574/8574A (`sim-chips.js` mcp23017()/pcf8574():
+    BANK = 0 registers, pull-ups, interrupts; quasi-bidirectional pins as a 30 kΩ weak
+    high) with Adafruit_MCP23X17 and Rob Tillaart's PCF8574 (`tests/expanders.test.mjs`);
   - TF-Luna lidar (`sim-chips.js` "TFLUNA": 9-byte frames, commands, Amp
     threshold; in TOFS for the wheel) with the TFMPlus library; library methods
     take reference arguments ("ret/lo/hi/&0,1,2" in HEADERS) (`tests/tfluna.test.mjs`);

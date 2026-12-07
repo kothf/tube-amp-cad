@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.377.0] - 2026-12-07
+
+### Added
+- I/O expanders: MCP23017 (16 pins in two ports, pull-ups, interrupt on change on INTA/INTB, DIP-28) and PCF8574 / PCF8574A (8 quasi-bidirectional pins, INT, DIP-16), in Sensors & actuators, with the Adafruit_MCP23X17 and PCF8574 (Rob Tillaart) libraries.
+- DIP-24 and DIP-28 footprints for bus chips.
+
 ## [3.376.0] - 2026-12-07
 
 TF-Luna lidar, batch 5c of the third parts list.

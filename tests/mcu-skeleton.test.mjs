@@ -193,3 +193,11 @@ test("a PCA9685 servo board: begin, 50 Hz and each wired output to the middle", 
   assert.deepEqual(r.bad, []); assert.deepEqual(r.unknown, []);
   assert.ok(r.code.includes("#include <Adafruit_PWMServoDriver.h>")); assert.ok(r.has(/pwm\.setPWMFreq\(50\);/)); assert.ok(r.has(/pwm\.writeMicroseconds\(3, 1500\);/)); assert.ok(!r.has(/writeMicroseconds\(1,/));
 });
+
+test("I/O expanders: MCP23017 and PCF8574A opened, wired pins as inputs, all read", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DD1", "chip", { VDD: "5V", VSS: "GND", SCL: "SCL", SDA: "SDA", GPA0: "k0", GPB2: "k1" }, { model: "MCP23017" }],
+    ["DD2", "chip", { VDD: "5V", VSS: "GND", SCL: "SCL", SDA: "SDA", P0: "k2" }, { model: "PCF8574", addr: "A" }]]);
+  ["Adafruit_MCP23X17.h", "PCF8574.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/mcp\.begin_I2C\(0x20\)/) && r.has(/pinMode\(0, INPUT_PULLUP\)/) && r.has(/pinMode\(10, INPUT_PULLUP\)/), r.code);
+  assert.ok(r.has(/PCF8574 pcf\(0x38\)/) && r.has(/readGPIOAB\(\)/) && r.has(/read8\(\)/), r.code);
+});

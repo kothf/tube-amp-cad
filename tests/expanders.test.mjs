@@ -95,3 +95,4 @@ void loop() {}`;
   assert.equal(a.lines[0], "1", "the A variant answers at 0x38");
   assert.equal(L.LIB.chip.value({ params: { model: "PCF8574", addr: "A" } }), "PCF8574A");
 });
+
