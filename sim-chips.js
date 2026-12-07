@@ -73,6 +73,9 @@
     // a sensorless BLDC driver (TI SLVSCP6H): logic thresholds in volts (2.2 V / 0.6 V), its supply VCC 8–28 V
     // a hobby ESC (sim on the DRV10983 model, opt.esc): the servo pulse on SPEED is the throttle, VREG its 5 V BEC
     ESC: { title: "ESC", use: "brushless motor speed controller (ESC), servo-pulse throttle, 5 V BEC", pins: [], gnd: "GND", vdd: "VCC", digital: ["SPEED"], vmin: 5, vmax: 26, vabs: 30, idd: 0, vil: 0.8, vih: 2.0, volts: true },
+    // serial modules (3.374.0): the HC-05 Bluetooth bridge and the NEO-6M GPS, each a UART at its baud rate
+    HC05: { title: "HC-05", use: "Bluetooth serial module (SPP), 9600 baud, AT mode at 38400 with EN high", pins: ["VCC", "GND", "RXD", "TXD", "EN", "STATE"], gnd: "GND", vdd: "VCC", digital: ["RXD", "TXD", "EN", "STATE"], vmin: 3.6, vmax: 6, vabs: 7, idd: 30e-3, vil: 0.8, vih: 2.0, volts: true },
+    NEO6M: { title: "NEO-6M", use: "GPS module (u-blox NEO-6M), NMEA at 9600 baud, 1 Hz", pins: ["VCC", "GND", "RX", "TX"], gnd: "GND", vdd: "VCC", digital: ["RX", "TX"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 45e-3, vil: 0.8, vih: 2.0, volts: true },
     DRV10983: { title: "DRV10983", use: "sensorless three-phase BLDC motor driver, 8–28 V, 2 A, I²C", pins: [], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SPEED", "DIR"], vmin: 8, vmax: 28, vabs: 30, idd: 0, vil: 0.6, vih: 2.2, volts: true },
     // the TMC22xx modules (SilentStepStick, BIGTREETECH): Trinamic/ADI TMC220X Rev 1.14, TMC2209 Rev 1.09; RDSon high + low
     TMC2208: { title: "TMC2208", use: "silent stepper driver, STEP and DIR, to 1/16 step (1/256 inside), 5.5–36 V, 1.2 A RMS", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.25, vabs: 5.5, idd: 1e-3, vil: 0.3, vih: 0.7, vm: [5.5, 36], imax: 2.0, tStep: 100e-9, rs: 0.57 },
@@ -286,6 +289,43 @@
     const changed = () => { d.rev++; };
     let bus = null, st = {}, ow = null, sp = null;
     let V = () => undefined;   // the voltage on a pin against the chip's ground, as the circuit has it now
+    // A serial (UART) port on two pins, 8N1: its TX pin driven a bit at a time (push-pull, idle high) at the port's rate, its RX pin
+    // read as a UART does, from the start bit's fall, each bit in its middle (from the level before an edge at that time). A board's
+    // port on the other end reads and plays the same frames (sim-digital.js uartHear, uartPlay). baud: a number or a function
+    function serial(rxK, txK, baud, onByte) {
+      const rate = () => (typeof baud === "function" ? baud() : baud);
+      const u = { q: [], tx: null, rx: null, lvl: null, sent: 0, got: 0, bad: 0 };   // (lvl: null until the line is first seen: a line that comes up from low is no start bit)
+      d.drives = d.drives || new Set();
+      const level = b => { if (!txK) return; const hi = d.drives.has(txK); if (!!b === hi && (b || d.pulls.has(txK))) return; d.drives.delete(txK); d.pulls.delete(txK); (b ? d.drives : d.pulls).add(txK); changed(); };
+      level(1);
+      // bytes to send from time t (after what is still going out)
+      u.send = (bytes, t) => {
+        for (const b of bytes) u.q.push(typeof b === "string" ? b.charCodeAt(0) & 255 : b & 255);
+        if (!u.tx && u.q.length) u.tx = { next: t, k: 0, c: u.q.shift() };
+      };
+      u.say = (text, t) => u.send([...text].map(ch => ch.charCodeAt(0) & 255), t);
+      // the line up to time t: the TX bits due, the RX bits sampled; rx the RX pin's level now (after an edge at t)
+      u.step = (t, rx) => {
+        const bit = 1 / rate();
+        while (u.tx && t >= u.tx.next - 1e-12) {
+          const x = u.tx; level(x.k === 0 ? 0 : x.k <= 8 ? (x.c >> (x.k - 1)) & 1 : 1);
+          x.k++; x.next += bit;
+          if (x.k > 9) { u.sent++; u.tx = u.q.length ? { next: x.next, k: 0, c: u.q.shift() } : null; }
+        }
+        if (rxK && rx !== undefined) {
+          while (u.rx && u.rx.next <= t - 1e-12) {
+            const h = u.rx;
+            if (h.k < 8) { if (u.lvl) h.c |= 1 << h.k; h.k++; h.next += bit; }
+            else { u.rx = null; if (u.lvl) { u.got++; onByte(h.c, h.next); } else u.bad++; }
+          }
+          if (!u.rx && u.lvl === 1 && rx === 0) u.rx = { next: t + 1.5 * bit, k: 0, c: 0 };
+          u.lvl = rx;
+        }
+      };
+      u.next = () => Math.min(u.tx ? u.tx.next : Infinity, u.rx ? u.rx.next + 1e-9 : Infinity);
+      u.reset = () => { u.q = []; u.tx = null; u.rx = null; u.lvl = null; level(1); };
+      return u;
+    }
 
     // ---- DS18B20 ----
     function ds18b20() {
@@ -2736,7 +2776,78 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", armed: !!st.armed, throttle: st.thr || 0, pw: st.pw || 0, on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    // ---- HC-05 Bluetooth serial module: what comes in on RXD goes to the phone (its log); what the phone sends (opt.msgs:
+    // [{ t, text }]) comes out on TXD. STATE high while a phone is connected (opt.link). EN high at power-up: AT mode at 38400
+    // baud, answering the common commands; else data mode at opt.baud (9600 as it leaves the factory)
+    function hc05() {
+      const K = d.keep || (d.keep = {});
+      st = { at: false, log: "", sent: [], line: "", baud: +opt.baud || 9600, msgs: (opt.msgs || []).map(m => ({ t: +m.t || 0, text: String(m.text || "") })).sort((a, b) => a.t - b.t), mi: 0, name: K.name || "HC-05", pin: K.pin || "1234" };
+      const atReply = cmd => {
+        const c = cmd.trim().toUpperCase();
+        if (c === "AT") return "OK";
+        if (c === "AT+VERSION?") return "+VERSION:2.0-20100601\r\nOK";
+        if (c === "AT+NAME?") return `+NAME:${st.name}\r\nOK`;
+        if (c.startsWith("AT+NAME=")) { st.name = K.name = cmd.trim().slice(8); return "OK"; }
+        if (c === "AT+PSWD?" || c === "AT+PIN?") return `+PSWD:${st.pin}\r\nOK`;
+        if (c.startsWith("AT+PSWD=") || c.startsWith("AT+PIN=")) { st.pin = K.pin = cmd.trim().split("=")[1].replace(/"/g, ""); return "OK"; }
+        if (c === "AT+UART?") return `+UART:${st.baud},0,0\r\nOK`;
+        if (c.startsWith("AT+UART=")) { const b = parseInt(c.slice(8), 10); if ([4800, 9600, 19200, 38400, 57600, 115200].includes(b)) { st.baud = b; K.baud = b; return "OK"; } return "ERROR:(1D)"; }
+        if (c === "AT+ROLE?") return "+ROLE:0\r\nOK";
+        if (c === "AT+ADDR?") return "+ADDR:98d3:31:fb1234\r\nOK";
+        if (c === "AT+RESET" || c === "AT+ORGL") return "OK";
+        return "ERROR:(0)";
+      };
+      if (K.baud) st.baud = K.baud;
+      const u = serial("RXD", "TXD", () => (st.at ? 38400 : st.baud), (b, t) => {
+        if (st.at) { const ch = String.fromCharCode(b); st.line += ch; if (ch === "\n") { const r = atReply(st.line); st.line = ""; u.say(r + "\r\n", t); } return; }
+        if (!opt.link && opt.link !== undefined) return;
+        st.log += String.fromCharCode(b); if (st.log.length > 4000) st.log = st.log.slice(-4000);
+      });
+      st.u = u;
+      d.onPower = () => { st.at = d.prev.EN === 1 || V("EN") > 2; };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        if (t - (d.onAt || 0) < 1e-3) st.at = now.EN === 1 || (V("EN") || 0) > 2;
+        while (!st.at && opt.link !== false && st.mi < st.msgs.length && st.msgs[st.mi].t <= t + 1e-12) { const m = st.msgs[st.mi++]; st.sent.push(m.text); u.say(m.text, t); }
+        u.step(t, now.RXD);
+        const link = !st.at && opt.link !== false;
+        if (link !== st.linked) { st.linked = link; if (link) { d.pulls.delete("STATE"); d.drives.add("STATE"); } else { d.drives.delete("STATE"); d.pulls.add("STATE"); } changed(); }
+      };
+      d.wake = () => Math.min(u.next(), !st.at && opt.link !== false && st.mi < st.msgs.length ? st.msgs[st.mi].t : Infinity);
+      d.state = () => ({ at: st.at, baud: st.at ? 38400 : st.baud, heard: st.log, sent: st.sent.slice(), name: st.name, bytesIn: u.got, bytesOut: u.sent, linked: !!st.linked });
+    }
+    // ---- u-blox NEO-6M GPS module: NMEA sentences at 9600 baud once a second ($GPRMC, $GPGGA, $GPGSA, $GPGSV, $GPVTG),
+    // the fix from opt (lat, lon in degrees, alt m, speed km/h, course °) after opt.ttff seconds (a cold start's half
+    // minute is the default 1 s here, so a run sees it); before it, empty fields and status V. The time: opt.utc ("hh:mm:ss") + the run's
+    function neo6m() {
+      st = { n: 0, last: -1 };
+      const u = serial("RX", "TX", 9600, () => {});
+      const ck = body => { let x = 0; for (const ch of body) x ^= ch.charCodeAt(0); return "*" + x.toString(16).toUpperCase().padStart(2, "0"); };
+      const nmea = body => "$" + body + ck(body) + "\r\n";
+      const ll = (v, lat) => { const a = Math.abs(v), dg = Math.floor(a), mn = (a - dg) * 60; return [String(dg).padStart(lat ? 2 : 3, "0") + mn.toFixed(5).padStart(8, "0"), lat ? (v < 0 ? "S" : "N") : (v < 0 ? "W" : "E")]; };
+      const p2 = x => String(x).padStart(2, "0");
+      const fix = t => t - (d.onAt || 0) >= (opt.ttff === undefined ? 1 : +opt.ttff) && opt.fix !== false;
+      const burst = t => {
+        const [h0, m0, s0] = String(opt.utc || "12:00:00").split(":").map(x => +x || 0), sec = h0 * 3600 + m0 * 60 + s0 + Math.floor(t - (d.onAt || 0));
+        const hh = p2(Math.floor(sec / 3600) % 24), mm = p2(Math.floor(sec / 60) % 60), ss = p2(sec % 60), tm = `${hh}${mm}${ss}.00`, date = String(opt.date || "071226");
+        const ok = fix(t), [la, ns] = ll(+opt.lat || 0, true), [lo, ew] = ll(+opt.lon || 0, false), kn = (+opt.speed || 0) / 1.852, crs = (+opt.course || 0).toFixed(2), sats = ok ? Math.max(4, +opt.sats || 8) : 0;
+        const out = ok
+          ? [`GPRMC,${tm},A,${la},${ns},${lo},${ew},${kn.toFixed(3)},${crs},${date},,,A`, `GPVTG,${crs},T,,M,${kn.toFixed(3)},N,${(+opt.speed || 0).toFixed(3)},K,A`,
+             `GPGGA,${tm},${la},${ns},${lo},${ew},1,${p2(sats)},1.01,${(+opt.alt || 0).toFixed(1)},M,46.9,M,,`, `GPGSA,A,3,04,05,09,12,17,20,25,28,,,,,1.86,1.01,1.56`, `GPGSV,2,1,${p2(sats)},04,52,054,38,05,23,304,31,09,15,127,29,12,61,251,40`]
+          : [`GPRMC,${tm},V,,,,,,,${date},,,N`, "GPVTG,,,,,,,,,N", `GPGGA,${tm},,,,,0,00,99.99,,,,,,`, "GPGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99", "GPGSV,1,1,00"];
+        out.forEach(b => u.say(nmea(b), t));
+        st.n++;
+      };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        const k = Math.floor(t - (d.onAt || 0) + 1e-9);
+        if (k !== st.last && t - (d.onAt || 0) >= 0.05) { st.last = k; burst(t); }
+        u.step(t, now.RX);
+      };
+      d.wake = () => { const nx = (d.onAt || 0) + Math.max(0.05, st.last + 1); return Math.min(u.next(), nx); };
+      d.state = () => ({ fix: fix(st.tNow || 0), bursts: st.n, bytesOut: u.sent, lat: +opt.lat || 0, lon: +opt.lon || 0 });
+    }
+    const init = { "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

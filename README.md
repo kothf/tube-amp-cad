@@ -1040,6 +1040,11 @@ the circuit that was on the sheet.
   - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
     the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
     loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
+  - serial modules (`sim-chips.js` "HC05", "NEO6M" with a bit-level 8N1
+    `serial()` helper): HC-05 data and AT mode, NEO-6M NMEA bursts; the
+    SoftwareSerial and TinyGPS++ libraries (`mcu-libs.js`), software ports
+    8–15 played on their pins by `sim-digital.js` uartSync
+    (`tests/serialmods.test.mjs`);
   - microphone and amplifier modules (`cad-components.js` "micmod" MICMODS,
     "ampmod" AMPMODS): MAX9814 with its AGC as B sources and a peak-detector
     node, MAX4466 with its gain-bandwidth pole, PAM8403 as four CLASSD halves

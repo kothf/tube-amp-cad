@@ -905,7 +905,7 @@
     // rubbish, as on the bench, and its report says so.
     // a port's pin now: the board's own, or the one begin(baud, config, rx, tx) named on a chip that can move them
     function uartKey(m, u, k) {
-      const sp = m.run && m.run.port(u.port), n = sp && m.board.remapUart ? (k === "tx" ? sp.txPin : sp.rxPin) : undefined;
+      const sp = m.run && m.run.port(u.port), n = sp && (m.board.remapUart || sp.sw) ? (k === "tx" ? sp.txPin : sp.rxPin) : undefined;
       return n !== undefined ? m.board.pinOf(n) : u[k];
     }
     const uartNode = (m, u, k) => { const key = uartKey(m, u, k), p = key && m.pins.get(key); return p ? p.node : -1; };
@@ -920,6 +920,15 @@
       mcus.forEach(o => { if (o !== m) o.uarts.forEach(v => { const k = uartNode(o, v, "rx"); if (k !== o.e.nodes[0] && reach.has(k)) out.push({ m: o, u: v, direct: k === n }); }); });
       // a supply rail is one resistor from many pins (pull-ups): a link through a resistor counts only where nothing is wired straight
       return out.some(q => q.direct) ? out.filter(q => q.direct) : out;
+    }
+    // SoftwareSerial ports (mcu-libs.js, ports 8 to 15 on the pins the sketch named): taken in as the board's own once begun
+    function uartSync(m) {
+      if (!m.run) return;
+      for (let n = 8; n < 16; n++) {
+        const sp = m.run.port(n);
+        if (!sp || !sp.sw || !sp.baud || m.uarts.some(u => u.port === n)) continue;
+        m.uarts.push({ port: n, name: sp.name || "SoftwareSerial", rx: m.board.pinOf(sp.rxPin), tx: m.board.pinOf(sp.txPin), so: { k: 0, n: 0 }, heard: new Set(), idle: false, drove: false, busy: 0, sent: 0, next: null, wire: 0, q: null, qi: 0, rk: 0, real: false, h: null, hl: undefined, hn: 0 });
+      }
     }
     // a port that has begun holds its TX pin high between bytes
     function uartIdle(m, t) {
@@ -1115,7 +1124,7 @@
       if (!m.run) {
         if (m.boot === undefined) { m.boot = bootCheck(m); if (m.doubt === undefined) m.doubt = m.boot ? "" : bootDoubt(m); }
         if (m.boot) return;
-        m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.busy = 0; u.sent = 0; u.next = null; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; u.h = null; u.hl = undefined; u.hn = 0; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++;
+        m.run = m.comp.start(mcuHost(m)); m.uarts.forEach(u => { u.so = { k: 0, n: 0 }; u.idle = false; u.drove = false; u.busy = 0; u.sent = 0; u.next = null; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; u.h = null; u.hl = undefined; u.hn = 0; u.heard.clear(); }); m.off = t; m.soft = t; m.q = Q_MIN; m.resets++; m.uarts = m.uarts.filter(u => u.port < 8);
         if (m.bps && m.run.canDebug) { m.run.breakpoints(m.bps); if (m.dbgGo) m.run.go(m.dbgGo); }
         m.dbgGo = "";
       }
@@ -1145,6 +1154,7 @@
       if (m.rxq.length && m.rxq[0].due < m.soft) m.soft = Math.max(m.rxq[0].due, t * (1 + 1e-12) + 1e-12);
       if (m.webq.length && m.webq[0].due < m.soft) m.soft = Math.max(m.webq[0].due, t * (1 + 1e-12) + 1e-12);
       if (m.bus.length && !m.burst) busNote(m, t, false);
+      uartSync(m);
       uartIdle(m, t);
       if (!sim.steady) { uartSend(m, t); uartHear(m, t); }
     }
@@ -1445,7 +1455,7 @@
       outs.forEach(o => { o.st = ZERO; o.sg = UNDET; o.pend = []; });
       pending.clear();
       devs.forEach(d => { d.o = 3; d.os = -1; d.wake = Infinity; if (d.type === "adc") d.lvl = UNK; });
-      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.asked = false; m.webPast = []; m.webq = []; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = []; m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; }); });
+      mcus.forEach(m => { m.boot = undefined; m.dcBoot = undefined; m.doubt = undefined; m.powered = false; m.run = null; m.dcRun = null; m.soft = Infinity; m.alarm = Infinity; m.kept = {}; m.asked = false; m.webPast = []; m.webq = []; m.pw = null; m.log = []; m.past = []; m.resets = 0; m.floats.clear(); m.pins.forEach(p => { p.mode = Z; p.target = p.s0 = 0; p.pwm = null; p.lvl = 0; p.rd = 0; p.rt = [0]; p.rv = [UNK]; p.used = false; p.bus = false; p.full = undefined; }); m.bus = []; m.roles = new Map(); m.rxq = []; m.webq = []; m.uarts = m.uarts.filter(u => u.port < 8); m.uarts.forEach(u => { u.busy = 0; u.sent = 0; u.wire = 0; u.q = null; u.qi = 0; u.rk = 0; u.real = false; }); });
       devs.forEach(d => { if (d.type !== "adc") evalDev(d, 0, true); });
       settle(0, true);
       disps.forEach(d => { d.reset(); d.power = false; d.frames = []; d.warnings = []; d.overWarned = false; d.tMax = undefined; });
