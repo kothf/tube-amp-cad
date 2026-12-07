@@ -3285,10 +3285,17 @@
     INA3221: { name: "INA3221 three-channel current monitor module (I²C)", gnd: "GND", vdd: "VCC", left: ["IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], right: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], top: ["VCC"], bottom: ["GND"], w: 40,
       num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, PV: 5, CRI: 6, WAR: 7, TC: 8, "IN1+": 9, "IN1-": 10, "IN2+": 11, "IN2-": 12, "IN3+": 13, "IN3-": 14 }, fp: "HEADER-1x14", pkg: "module, 8-pin header + 6 channel pins", bus: "I²C", module: true, open: ["PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], pulls: { PV: "vdd", CRI: "vdd", WAR: "vdd", TC: "vdd" },
       names: { "IN1+": "channel 1 from the supply", "IN1-": "channel 1 to the load; its bus voltage is read here", "IN2+": "channel 2 from the supply", "IN2-": "channel 2 to the load", "IN3+": "channel 3 from the supply", "IN3-": "channel 3 to the load", PV: "power valid, open drain (pulled up): high while every channel's bus is within the limits", CRI: "critical alert, open drain: low while a shunt is over its critical limit", WAR: "warning alert, open drain: low while a shunt is over its warning limit", TC: "timing control alert (not simulated, stays high)", VCC: "supply, 2.7–5.5 V" } },
-    HC05: { name: "HC-05 Bluetooth serial module (UART)", gnd: "GND", vdd: "VCC", left: ["EN", "STATE"], right: ["RXD", "TXD"], top: ["VCC"], bottom: ["GND"], w: 40,
+    HC05: { name: "HC-05 Bluetooth serial module (UART)", short: "HC-05", gnd: "GND", vdd: "VCC", left: ["EN", "STATE"], right: ["RXD", "TXD"], top: ["VCC"], bottom: ["GND"], w: 40,
       num: { STATE: 1, RXD: 2, TXD: 3, GND: 4, VCC: 5, EN: 6 }, fp: "HEADER-1x6", pkg: "module, 6-pin header", bus: "UART", module: true, open: ["EN", "STATE"], pulls: { EN: "gnd" },
       names: { VCC: "supply 3.6–6 V (its own 3.3 V regulator)", RXD: "serial in (3.3 V: a divider from a 5 V board's TX)", TXD: "serial out, 3.3 V", EN: "KEY/EN: high at power-up for AT mode (38400 baud)", STATE: "high while a phone is connected" } },
-    NEO6M: { name: "NEO-6M GPS module (UART, NMEA)", gnd: "GND", vdd: "VCC", left: ["RX"], right: ["TX"], top: ["VCC"], bottom: ["GND"], w: 40,
+    DFPLAYER: { name: "DFPlayer Mini MP3 player module (UART)", short: "DFPlayer", gnd: "GND", vdd: "VCC", left: ["RX", "TX", "IO1", "IO2", "ADKEY1", "ADKEY2"], right: ["BUSY", "DAC_L", "DAC_R", "SPK1", "SPK2", "USB+", "USB-"], top: ["VCC"], bottom: ["GND"], w: 50,
+      num: { VCC: 1, RX: 2, TX: 3, DAC_R: 4, DAC_L: 5, SPK1: 6, GND: "7,10", SPK2: 8, IO1: 9, IO2: 11, ADKEY1: 12, ADKEY2: 13, "USB+": 14, "USB-": 15, BUSY: 16 }, fp: "DFPLAYER-16", pkg: "module 20 × 20 mm, 2 × 8 pins 17.78 mm apart", bus: "UART", module: true,
+      open: ["TX", "IO1", "IO2", "ADKEY1", "ADKEY2", "BUSY", "DAC_L", "DAC_R", "SPK1", "SPK2", "USB+", "USB-"], pulls: { IO1: "vdd", IO2: "vdd", ADKEY1: "vdd", ADKEY2: "vdd" },
+      t: { DAC_L: "DAC L", DAC_R: "DAC R", SPK1: "SPK+", SPK2: "SPK−" },
+      names: { VCC: "supply 3.2–5 V (4.2 V typical)", RX: "serial in, 9600 baud (3.3 V logic: 1 kΩ in series from a 5 V board)", TX: "serial out, 3.3 V", BUSY: "low while a track plays", DAC_L: "line out, left (to an amplifier or earphones)", DAC_R: "line out, right",
+        SPK1: "speaker + (bridge output, 3 W at most: never to ground)", SPK2: "speaker −", IO1: "button to ground: a short press the track before, held the volume down", IO2: "button to ground: a short press the next track, held the volume up",
+        ADKEY1: "to ground: play track 1 (the module's resistor keyboard input)", ADKEY2: "to ground: play track 5", "USB+": "USB D+ (a USB stick or a computer: not simulated)", "USB-": "USB D−", GND: "ground (pins 7 and 10)" } },
+    NEO6M: { name: "NEO-6M GPS module (UART, NMEA)", short: "NEO-6M", gnd: "GND", vdd: "VCC", left: ["RX"], right: ["TX"], top: ["VCC"], bottom: ["GND"], w: 40,
       num: { VCC: 1, RX: 2, TX: 3, GND: 4 }, fp: "HEADER-1x4", pkg: "module (GY-NEO6MV2), 4-pin header", bus: "UART", module: true, open: ["RX"],
       names: { VCC: "supply 3.3–5 V (its own regulator)", RX: "serial in (UBX commands; not needed for NMEA)", TX: "serial out: NMEA at 9600 baud", GND: "ground" } },
     MAX17048: { name: "MAX17048 Li-ion fuel gauge breakout (I²C)", gnd: "GND", vdd: "CELL", left: ["QSTRT"], right: ["SCL", "SDA", "ALRT"], top: ["CELL"], bottom: ["GND"], w: 40,
@@ -3344,6 +3351,12 @@
       names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } }
   };
   const busChip = c => BUS_CHIPS[c && c.params ? c.params.model : c] || BUS_CHIPS.DS18B20;
+  // the DFPlayer's card: "440/3, 523/2.5" = track 1 a 440 Hz tone for 3 s, track 2 523 Hz for 2.5 s (at most 8 tracks)
+  const dfTracks = text => {
+    const l = String(text === undefined || text === "" ? "440/3, 523/3, 659/3" : text).split(/[,;]/).map(x => x.trim()).filter(Boolean).slice(0, 8)
+      .map(x => { const [f, len] = x.split("/").map(Number); return { f: Math.max(20, Math.min(20000, f || 440)), len: Math.max(0.01, isFinite(len) && len > 0 ? len : 3) }; });
+    return l.length ? l : [{ f: 440, len: 3 }];
+  };
   // the motion sensors, which read a pose set in the inspector and turned in Run live (3.360.0)
   const TOFS = new Set(["VL53L0X", "VL53L1X"]);
   const IMUS = new Set(["MPU6050", "MPU9250", "ICM20948", "LSM6DSO", "ADXL345", "QMC5883L", "HMC5883L", "BNO055"]);
@@ -9563,7 +9576,7 @@
       bbox: c => busChipGeom(c).bbox,
       pins: c => busChipGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name, t: p.t })),
       pinNumbers: c => Object.fromEntries(Object.entries(busChip(c).num).map(([k, v]) => [k, String(v)])),
-      value: c => (busChip(c) === BUS_CHIPS[c.params.model] ? c.params.model : "DS18B20") + (c.params.model === "MCP4131" ? "-" + (c.params.r || "103") : ""),
+      value: c => (busChip(c) === BUS_CHIPS[c.params.model] ? busChip(c).short || c.params.model : "DS18B20") + (c.params.model === "MCP4131" ? "-" + (c.params.r || "103") : ""),
       fields: [{ key: "model", label: "Chip", kind: "select", wide: true, options: () => Object.entries(BUS_CHIPS).map(([k, m]) => [k, m.name]) },
         { key: "temp", label: "Temperature", unit: "°C", kind: "number", min: -55, max: 125, dflt: 25, zero: true, when: c => c.params.model === "DS18B20" || IMUS.has(c.params.model) },
         { key: "heading", label: "Heading (clockwise from north)", unit: "°", kind: "number", min: 0, max: 360, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
@@ -9583,6 +9596,8 @@
         { key: "phone", label: "Phone sends", kind: "text", wide: true, when: c => c.params.model === "HC05" },
         { key: "phoneAt", label: "Phone sends at", unit: "ms", kind: "number", min: 0, max: 100000, dflt: 500, zero: true, when: c => c.params.model === "HC05" && !!c.params.phone },
         { key: "baud", label: "Baud rate (data mode)", kind: "select", when: c => c.params.model === "HC05", options: () => [["9600", "9600 (as it leaves the factory)"], ["4800", "4800"], ["19200", "19200"], ["38400", "38400"], ["57600", "57600"], ["115200", "115200"]] },
+        { key: "tracks", label: "Tracks on the card (Hz/s)", kind: "text", wide: true, dflt: "440/3, 523/3, 659/3", when: c => c.params.model === "DFPLAYER" },
+        { key: "boot", label: "Card read in", unit: "ms", kind: "number", min: 0, max: 5000, dflt: 1500, zero: true, when: c => c.params.model === "DFPLAYER" },
         { key: "lat", label: "Latitude (north +)", unit: "°", kind: "number", min: -90, max: 90, dflt: 55.7558, zero: true, when: c => c.params.model === "NEO6M" },
         { key: "lon", label: "Longitude (east +)", unit: "°", kind: "number", min: -180, max: 180, dflt: 37.6173, zero: true, when: c => c.params.model === "NEO6M" },
         { key: "alt", label: "Altitude", unit: "m", kind: "number", min: -500, max: 20000, dflt: 156, zero: true, when: c => c.params.model === "NEO6M" },
@@ -9600,6 +9615,9 @@
           case "HC05": return "Bluetooth serial module (HC-05, classic Bluetooth SPP) on its usual board: what the board sends on its RXD goes to the phone, and what the phone sends comes out of TXD, at 9600 baud 8N1 as it leaves the factory (another rate set by AT+UART). Set what a phone sends, and when, here; what the board sent shows in the inspector after a run. "
             + "EN (KEY) high at power-up starts it in AT mode at 38400 baud: AT, AT+NAME?, AT+NAME=…, AT+PSWD?, AT+UART?, AT+UART=…, AT+VERSION?, AT+ROLE?, AT+ADDR? answer as the module does (each command ends with \\r\\n). STATE is high while the phone is connected. VCC 3.6–6 V; its pins are 3.3 V: feed RXD from a 5 V board through a divider (1 kΩ and 2 kΩ). "
             + "In a sketch: SoftwareSerial bt(10, 11); bt.begin(9600); then bt.available(), bt.read(), bt.print(). Not simulated: pairing, the master role, the radio's range." + run;
+          case "DFPLAYER": return "MP3 player module (DFPlayer Mini, YX5200 chip) with a micro SD card: commands come on RX as 10-byte frames at 9600 baud (7E FF 06 command, feedback, 2 parameter bytes, checksum, EF) and its answers go out on TX (track finished, card online, the answers to queries, errors). The card is read for 1.5 s after power-up (1.5–3 s on the real one), then it sends \"card online\". "
+            + "Each track on the card is a tone here: set them as Hz/seconds (\"440/3, 523/2\"). SPK+ SPK− drive a speaker of 4–8 Ω straight across (bridge outputs, 3 W at most, never to ground); DAC L/R are line outputs; volume 0–30 (30 at power-up, 1 dB a step). BUSY is low while a track plays. IO1 and IO2 to ground through buttons: a short press the track before or after, held the volume down or up; ADKEY1 / ADKEY2 to ground play track 1 / 5. "
+            + "In a sketch: #include <DFRobotDFPlayerMini.h>, SoftwareSerial mp3(10, 11); DFRobotDFPlayerMini player; mp3.begin(9600); player.begin(mp3); player.volume(20); player.play(1); player.available() and readType() for messages, readState(), readVolume(), readFileCounts(). VCC 3.2–5 V; RX wants 3.3 V logic: 1 kΩ in series from a 5 V board. Not simulated: real MP3 files, folders (folder numbers are ignored), the EQ's sound, USB." + run;
           case "NEO6M": return "GPS module with a u-blox NEO-6M (the GY-NEO6MV2 board): once it has a fix it sends NMEA sentences at 9600 baud, a burst a second ($GPRMC, $GPVTG, $GPGGA, $GPGSA, $GPGSV), with the position, altitude and speed set here and the time counting from 12:00:00 UTC. Before the fix (Fix after; half a minute or more from a real cold start) the sentences come with empty fields. "
             + "In a sketch: #include <TinyGPS++.h> and SoftwareSerial gpsSerial(4, 3); gpsSerial.begin(9600); feed gps.encode(gpsSerial.read()) while bytes are available, then gps.location.isValid(), gps.location.lat(), lng(), gps.altitude.meters(), gps.speed.kmph(), gps.satellites.value(), gps.time.hour() … VCC 3.3–5 V (its own regulator), 45 mA. Not simulated: UBX commands on RX, the backup battery, the PPS LED." + run;
           case "MAX17048": return "Fuel gauge for one Li-ion or LiPo cell, on its usual breakout: it is fed by the cell it measures (CELL 2.5–4.5 V, 23 µA) and gives the cell's voltage (78 µV steps), its state of charge in % and the charge rate in %/hour, with no shunt (Maxim's ModelGauge: here the cell's open-circuit curve, followed with a 30 s time constant, so a load's sag moves it slowly). I²C address 0x36. ALRT pulls low on a low or high cell, low charge (under 4 % at reset) or each 1 % change if set. In a sketch: #include <Adafruit_MAX1704X.h>, Adafruit_MAX17048 lipo; lipo.begin(); lipo.cellVoltage(), lipo.cellPercent(), lipo.chargeRate()." + run;
@@ -9672,6 +9690,11 @@
         if (id === "HX711") el.opt.rate = p.sps === "80" ? "80" : "10";
         // the serial modules: what the phone sends and when; where the GPS stands
         if (id === "HC05") Object.assign(el.opt, { baud: +p.baud || 9600, msgs: p.phone ? [{ t: (isFinite(+p.phoneAt) && p.phoneAt !== "" && p.phoneAt !== undefined ? +p.phoneAt : 500) / 1000, text: String(p.phone).replace(/\\n/g, "\n").replace(/\\r/g, "\r") }] : [] });
+        // the MP3 player: each track a tone (Hz/seconds), a sine source of 1 V per tone when the audio outputs are used
+        if (id === "DFPLAYER") {
+          el.opt.tracks = dfTracks(p.tracks); el.opt.boot = (isFinite(+p.boot) && p.boot !== "" && p.boot !== undefined ? +p.boot : 1500) / 1000;
+          if (["SPK1", "SPK2", "DAC_L", "DAC_R"].some(wired)) el.opt.tracks.forEach((tr, i) => { const nd = alloc(); keys.push("_t" + i); el.nodes.push(nd); wd.push(true); out.push({ id: c.id + "#t" + i, kind: "VSRC", nodes: [nd, g], wave: "sine", freq: tr.f, amp: 1, dcValue: 0 }); });
+        }
         if (id === "NEO6M") Object.assign(el.opt, { lat: isFinite(+p.lat) && p.lat !== "" && p.lat !== undefined ? +p.lat : 55.7558, lon: isFinite(+p.lon) && p.lon !== "" && p.lon !== undefined ? +p.lon : 37.6173, alt: isFinite(+p.alt) && p.alt !== undefined ? +p.alt : 156, speed: +p.kmh || 0, ttff: isFinite(+p.ttff) && p.ttff !== "" && p.ttff !== undefined ? +p.ttff : 1 });
         // the fuel gauge reads the cell on the same open-circuit curve as the app's Li-ion batteries
         if (id === "MAX17048") el.opt.ocv = CELL_OCV.li;
@@ -9904,7 +9927,7 @@
       ["loadcell", null, "Load cell 5 kg"], ["loadcell", { model: "BAR-1" }, "Load cell 1 kg"], ["loadcell", { model: "TAL220" }, "Load cell 10 kg (TAL220)"], ["loadcell", { model: "BAR-20" }, "Load cell 20 kg"], ["loadcell", { model: "S-50" }, "Load cell 50 kg, S-type"],
       ["chip", { model: "HX711" }, "HX711 load cell amplifier (24-bit ADC)"],
       ["chip", { model: "AS5048B" }, "AS5048B magnetic angle sensor, 14-bit (I²C)"], ["chip", { model: "MPR121" }, "MPR121 12-key touch sensor (I²C)"],
-      ["chip", { model: "HC05" }, "Bluetooth serial module HC-05 (UART)"], ["chip", { model: "NEO6M" }, "GPS module NEO-6M (UART, NMEA)"],
+      ["chip", { model: "HC05" }, "Bluetooth serial module HC-05 (UART)"], ["chip", { model: "NEO6M" }, "GPS module NEO-6M (UART, NMEA)"], ["chip", { model: "DFPLAYER" }, "MP3 player module DFPlayer Mini"],
       ["fsr", null, "Force-sensing resistor FSR 402"], ["fsr", { model: "FSR 400" }, "Force-sensing resistor FSR 400 (small)"], ["fsr", { model: "FSR 406" }, "Force-sensing resistor FSR 406 (square)"],
       ["hall", null, "Hall switch A3144"], ["hall", { model: "SS49E" }, "Linear Hall sensor SS49E"], ["hall", { model: "DRV5053VA" }, "Linear Hall sensor DRV5053 (−90 mV/mT)"], ["hall", { model: "DRV5053EA" }, "Linear Hall sensor DRV5053 (+45 mV/mT)"],
       ["reed", null, "Reed switch (NO)"], ["reed", { model: "NC" }, "Reed switch (NC)"],

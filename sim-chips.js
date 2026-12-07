@@ -75,6 +75,7 @@
     ESC: { title: "ESC", use: "brushless motor speed controller (ESC), servo-pulse throttle, 5 V BEC", pins: [], gnd: "GND", vdd: "VCC", digital: ["SPEED"], vmin: 5, vmax: 26, vabs: 30, idd: 0, vil: 0.8, vih: 2.0, volts: true },
     // serial modules (3.374.0): the HC-05 Bluetooth bridge and the NEO-6M GPS, each a UART at its baud rate
     HC05: { title: "HC-05", use: "Bluetooth serial module (SPP), 9600 baud, AT mode at 38400 with EN high", pins: ["VCC", "GND", "RXD", "TXD", "EN", "STATE"], gnd: "GND", vdd: "VCC", digital: ["RXD", "TXD", "EN", "STATE"], vmin: 3.6, vmax: 6, vabs: 7, idd: 30e-3, vil: 0.8, vih: 2.0, volts: true },
+    DFPLAYER: { title: "DFPlayer Mini", use: "MP3 player module (YX5200) on a serial line, 9600 baud, a 3 W speaker amplifier", pins: ["VCC", "GND", "RX", "TX", "DAC_R", "DAC_L", "SPK1", "SPK2", "IO1", "IO2", "ADKEY1", "ADKEY2", "USB+", "USB-", "BUSY"], gnd: "GND", vdd: "VCC", digital: ["RX", "TX", "BUSY", "IO1", "IO2"], vmin: 3.2, vmax: 5.0, vabs: 5.5, idd: 20e-3, vil: 0.8, vih: 2.0, volts: true },
     NEO6M: { title: "NEO-6M", use: "GPS module (u-blox NEO-6M), NMEA at 9600 baud, 1 Hz", pins: ["VCC", "GND", "RX", "TX"], gnd: "GND", vdd: "VCC", digital: ["RX", "TX"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 45e-3, vil: 0.8, vih: 2.0, volts: true },
     DRV10983: { title: "DRV10983", use: "sensorless three-phase BLDC motor driver, 8–28 V, 2 A, I²C", pins: [], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SPEED", "DIR"], vmin: 8, vmax: 28, vabs: 30, idd: 0, vil: 0.6, vih: 2.2, volts: true },
     // the TMC22xx modules (SilentStepStick, BIGTREETECH): Trinamic/ADI TMC220X Rev 1.14, TMC2209 Rev 1.09; RDSon high + low
@@ -2847,7 +2848,119 @@
       d.wake = () => { const nx = (d.onAt || 0) + Math.max(0.05, st.last + 1); return Math.min(u.next(), nx); };
       d.state = () => ({ fix: fix(st.tNow || 0), bursts: st.n, bytesOut: u.sent, lat: +opt.lat || 0, lon: +opt.lon || 0 });
     }
-    const init = { "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    // ---- DFPlayer Mini (YX5200 + the 8002 speaker amplifier): 10-byte frames at 9600 baud, 7E FF 06 CMD ACK PH PL CSH CSL EF
+    // (checksum: minus the sum of VER…PL). The card's tracks are tones (opt.tracks: [{ f Hz, len s }]); the speaker outputs
+    // (bridge-tied, each side at VCC/2) and the DAC outputs follow the tone node of the track playing ("_t0", "_t1", … built
+    // as sine sources by the part), scaled by the volume (0–30, 1 dB a step, 0 silent). BUSY low while a track plays.
+    // At power-up and after a reset (0x0C) the card is read for opt.boot s (1.5 by default; 1.5–3 on the real one), then 7E FF 06 3F 00 00 02 … EF
+    function dfplayer() {
+      const tracks = (opt.tracks && opt.tracks.length ? opt.tracks : [{ f: 440, len: 3 }]).slice(0, 8), n = tracks.length, card = opt.card !== false;
+      const boot = opt.boot === undefined ? 1.5 : +opt.boot;
+      st = { ready: false, readyAt: (d.onAt || 0) + boot, vol: 30, eq: 0, track: 1, play: 0, pos: 0, from: 0, endAt: Infinity, loop1: false, loopAll: false, sleep: false, dac: true, heard: [], frames: 0, bad: 0,
+        keys: { IO1: { down: null, steps: 0 }, IO2: { down: null, steps: 0 } }, adk: {} };
+      const rx = [];
+      const frame = (cmd, par) => { const b = [0xff, 6, cmd, 0, (par >> 8) & 255, par & 255]; const sum = (-(b.reduce((x, y) => x + y, 0))) & 0xffff; return [0x7e, ...b, sum >> 8, sum & 255, 0xef]; };
+      const u = serial("RX", "TX", 9600, (b, t) => {
+        if (!rx.length && b !== 0x7e) return;
+        rx.push(b);
+        if (rx.length === 2 && b !== 0xff || rx.length === 3 && b !== 6) { rx.length = 0; st.bad++; return; }
+        if (rx.length < 10) return;
+        const f = rx.splice(0, 10);
+        if (f[9] !== 0xef) { st.bad++; return; }
+        const sum = (-(f.slice(1, 7).reduce((x, y) => x + y, 0))) & 0xffff;
+        if (((f[7] << 8) | f[8]) !== sum) { st.bad++; reply(0x40, 4, t); return; }
+        st.frames++;
+        command(f[3], (f[5] << 8) | f[6], !!f[4], t);
+      });
+      const reply = (cmd, par, t) => u.send(frame(cmd, par), t);
+      const changedOut = () => { if (d.power) changed(); };
+      const busy = on => { if (on) { d.drives.delete("BUSY"); d.pulls.add("BUSY"); } else { d.pulls.delete("BUSY"); d.drives.add("BUSY"); } changedOut(); };
+      // playing: from the start of a track (or where it was paused)
+      const start = (k, t, at = 0) => { st.track = k; st.play = 1; st.pos = at; st.from = t; st.endAt = t + tracks[k - 1].len - at; busy(true); };
+      const halt = (t, paused) => { if (st.play === 1) st.pos += t - st.from; st.play = paused ? 2 : 0; if (!paused) st.pos = 0; st.endAt = Infinity; busy(false); };
+      const pick = (k, t, ack) => { if (!card) { reply(0x40, 6, t); return; } if (k < 1 || k > n) { reply(0x40, 5, t); return; } void ack; start(k, t); };
+      const setVol = v => { st.vol = Math.max(0, Math.min(30, v)); changedOut(); };
+      function command(c, par, ack, t) {
+        st.heard.push({ t, cmd: c, par }); if (st.heard.length > 200) st.heard.shift();
+        if (ack) reply(0x41, 0, t);
+        if (c === 0x0c) { st.ready = false; st.readyAt = t + boot; halt(t); st.vol = 30; st.eq = 0; st.loop1 = st.loopAll = false; st.sleep = false; changedOut(); return; }
+        if (!st.ready) return;
+        if (st.sleep && c !== 0x0b && c !== 0x09 && c < 0x3c) { reply(0x40, 2, t); return; }
+        switch (c) {
+          case 0x01: pick(st.track % n + 1, t); break;
+          case 0x02: pick((st.track + n - 2) % n + 1, t); break;
+          case 0x03: case 0x12: case 0x13: pick(par, t); break;
+          case 0x0f: pick(par & 255, t); break;
+          case 0x14: pick(par & 0xfff, t); break;
+          case 0x08: st.loop1 = true; pick(par, t); break;
+          case 0x04: setVol(st.vol + 1); break;
+          case 0x05: setVol(st.vol - 1); break;
+          case 0x06: setVol(par & 255); break;
+          case 0x07: st.eq = par % 6; break;
+          case 0x09: st.sleep = (par & 255) === 4; if (st.sleep) halt(t); changedOut(); break;
+          case 0x0a: st.sleep = true; halt(t); changedOut(); break;
+          case 0x0b: st.sleep = false; changedOut(); break;
+          case 0x0d: if (st.play === 2) start(st.track, t, st.pos); else if (st.play === 0) pick(st.track, t); break;
+          case 0x0e: if (st.play === 1) halt(t, true); break;
+          case 0x10: break;
+          case 0x11: st.loopAll = !!(par & 255); if (st.loopAll && st.play !== 1) pick(st.track, t); break;
+          case 0x15: break;
+          case 0x16: halt(t); break;
+          case 0x17: st.loopAll = true; pick(1, t); break;
+          case 0x18: st.loopAll = true; pick(1 + Math.floor((t * 7919) % n), t); break;
+          case 0x19: st.loop1 = (par & 255) === 0; break;
+          case 0x1a: st.dac = (par & 255) === 0; changedOut(); break;
+          case 0x42: reply(0x42, (card ? 0x0200 : 0) | (st.sleep ? 0 : st.play), t); break;
+          case 0x43: reply(0x43, st.vol, t); break;
+          case 0x44: reply(0x44, st.eq, t); break;
+          case 0x45: reply(0x45, st.loop1 ? 2 : st.loopAll ? 0 : 4, t); break;
+          case 0x46: reply(0x46, 8, t); break;
+          case 0x47: case 0x49: case 0x4b: case 0x4d: reply(0x40, 6, t); break;
+          case 0x48: reply(0x48, card ? n : 0, t); break;
+          case 0x4c: reply(0x4c, st.track, t); break;
+          case 0x4e: reply(0x4e, card ? n : 0, t); break;
+          case 0x4f: reply(0x4f, card ? 1 : 0, t); break;
+          default: reply(0x40, 3, t);
+        }
+      }
+      busy(false);
+      // IO1 / IO2 (to ground through a button; pulled up on the module): a short press the track before / after, held
+      // the volume down / up a step every 0.25 s from 0.8 s. ADKEY1 / ADKEY2 to ground: track 1 / track 5 (when there is one)
+      const keyStep = (k, lv, t) => {
+        const q = st.keys[k];
+        if (!has(k)) return;
+        if (lv === 0 && q.down === null) { q.down = t; q.steps = 0; }
+        else if (lv === 0 && q.down !== null) { const due = Math.floor((t - q.down - 0.8) / 0.25 + 1e-9) + 1; while (due > q.steps && t - q.down >= 0.8) { q.steps++; setVol(st.vol + (k === "IO2" ? 1 : -1)); } }
+        else if (lv === 1 && q.down !== null) { if (t - q.down < 0.8 && st.ready) command(k === "IO2" ? 0x01 : 0x02, 0, false, t); q.down = null; }
+      };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        if (!st.ready && t >= st.readyAt - 1e-12) { st.ready = true; reply(0x3f, card ? 2 : 0, t); }
+        while (st.play === 1 && t >= st.endAt - 1e-12) {
+          const k = st.track, at = st.endAt;
+          reply(0x3d, k, at);
+          if (st.loop1) start(k, at); else if (st.loopAll) start(k % n + 1, at); else { st.play = 0; st.pos = 0; st.endAt = Infinity; busy(false); }
+        }
+        if (st.ready) { keyStep("IO1", now.IO1, t); keyStep("IO2", now.IO2, t); }
+        ["ADKEY1", "ADKEY2"].forEach((k, i) => { if (!has(k)) return; const low = (V(k) || 0) < 0.3; if (low && !st.adk[k] && st.ready) pick(i ? 5 : 1, t); st.adk[k] = low; });
+        u.step(t, now.RX);
+      };
+      d.wake = () => {
+        const ks = Object.values(st.keys).filter(q => q.down !== null).map(q => q.down + 0.8 + q.steps * 0.25);
+        return Math.min(u.next(), st.ready ? Infinity : st.readyAt, st.play === 1 ? st.endAt : Infinity, ...ks);
+      };
+      // the outputs: each speaker side behind 0.3 Ω at VCC/2 ± the tone (up to 0.45·VCC at volume 30), the DACs behind 100 Ω
+      // with up to 0.5 V peak; asleep or unpowered: nothing
+      d.stamps = () => {
+        if (!d.power || st.sleep) return [];
+        const o = [], tk = "_t" + (st.track - 1), on = st.play === 1 && st.vol > 0 && has(tk), a = on ? Math.pow(10, (st.vol - 30) / 20) : 0, G = 1 / 0.3, vdd = d.vddNow || 5;
+        [["SPK1", 1], ["SPK2", -1]].forEach(([k, sg]) => { if (!has(k)) return; o.push(["g", k, "_gnd", G], ["gm", k, "_gnd", "_vdd", "_gnd", G / 2]); if (on) o.push(["gm", k, "_gnd", tk, "_gnd", sg * G * 0.45 * vdd * a]); });
+        ["DAC_L", "DAC_R"].forEach(k => { if (!has(k) || !st.dac) return; o.push(["g", k, "_gnd", 0.01]); if (on) o.push(["gm", k, "_gnd", tk, "_gnd", 0.01 * 0.5 * a]); });
+        return o;
+      };
+      d.state = () => ({ ready: st.ready, playing: st.play === 1, paused: st.play === 2, track: st.track, vol: st.vol, eq: st.eq, sleep: st.sleep, loop: st.loop1 ? "track" : st.loopAll ? "all" : "", tracks: n, frames: st.frames, bad: st.bad, heard: st.heard.slice(-40), at: st.play === 1 ? st.pos + (st.tNow - st.from) : st.pos });
+    }
+    const init = { "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

@@ -180,7 +180,7 @@ test("the chips' ROM code and CRC, footprints and pin numbers", () => {
     const c = { type: "chip", params: { model: id } }, pins = L.LIB.chip.pins(c).map(p => p.id), nums = L.LIB.chip.pinNumbers(c), f = B.footprint(m.fp);
     assert.ok(f, `${id}: the footprint ${m.fp} exists`);
     assert.deepEqual(pins.slice().sort(), Object.keys(nums).sort(), `${id}: every pin has its number`);
-    assert.equal(new Set(Object.values(nums)).size, f.pads.length, `${id}: as many numbers as ${m.fp} has pads`);
+    assert.equal(new Set(Object.values(nums).flatMap(v => String(v).split(","))).size, f.pads.length, `${id}: as many numbers as ${m.fp} has pads`);
     assert.deepEqual(pins.slice().sort(), CH.MODELS[id].pins.slice().sort(), `${id}: the drawing and the model have the same pins`);
     pins.forEach(p => { const q = L.LIB.chip.pins(c).find(x => x.id === p); assert.ok(q.x % 10 === 0 && q.y % 10 === 0, `${id}.${p} sits on the grid`); });
   }

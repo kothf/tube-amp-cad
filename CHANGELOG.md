@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.375.0] - 2026-12-07
+
+DFPlayer Mini, batch 5c of the third parts list.
+
+### Added
+- **DFPlayer Mini MP3 player** (bus chip): serial command frames with checksum and ACK, card online after the card is read (1.5 s), play/next/previous/pause/resume/stop/loop/volume/EQ/sleep/reset and the queries, track finished messages, BUSY, IO1/IO2 buttons, ADKEY1/2; tracks as tones driving the bridge speaker outputs and the DAC outputs by volume. Footprint DFPLAYER-16.
+- **DFRobotDFPlayerMini** library, with the original's waits (including its ACK time-outs). `tests/dfplayer.test.mjs`.
+
+### Changed
+- A serial port handed to a library (`begin(Serial1)`, `begin(mySerial)`) reaches it.
+- Tall bus modules (DFPlayer, MPR121, HX711) show their name over the top left corner instead of across the left leads; HC-05, NEO-6M and DFPlayer show their usual names as the value.
+
 ## [3.374.0] - 2026-12-07
 
 Serial modules, batch 5b of the third parts list.

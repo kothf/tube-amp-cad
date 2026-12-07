@@ -793,6 +793,12 @@
     [...["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"].map((n, i) => pad(i + 1, -6.35, -8.89 + 2.54 * i, 1.7, 1.0, i ? "circle" : "rect", n)),
       ...["VMOT", "GNDM", "2B", "2A", "1A", "1B", "VDD", "GND"].map((n, i) => pad(i + 9, 6.35, -8.89 + 2.54 * i, 1.7, 1.0, "circle", n))],
     [{ t: "rect", x: -7.62, y: -10.16, w: 15.24, h: 20.32 }]);
+  // the DFPlayer Mini (DFRobot DFR0299, 20.3 × 20.3 mm): two rows of eight pins 17.78 mm (700 mil) apart; pin 1 VCC top left,
+  // 9 IO1 bottom right, 16 BUSY top right (its sheet, figure 5.1)
+  const dfplayerFp = () => fp("DFPLAYER-16", "DFPlayer Mini MP3 module, 2 × 8 pins, rows 17.78 mm apart (VCC … SPK2; IO1 … BUSY)",
+    [...["VCC", "RX", "TX", "DAC_R", "DAC_L", "SPK1", "GND", "SPK2"].map((n, i) => pad(i + 1, -8.89, -8.89 + 2.54 * i, 1.7, 1.0, i ? "circle" : "rect", n)),
+      ...["IO1", "GND", "IO2", "ADKEY1", "ADKEY2", "USB+", "USB-", "BUSY"].map((n, i) => pad(i + 9, 8.89, 8.89 - 2.54 * i, 1.7, 1.0, "circle", n))],
+    [{ t: "rect", x: -10.16, y: -10.16, w: 20.32, h: 20.32 }]);
   // the TMC2208/TMC2209 SilentStepStick (Watterott v2): the same 16 pins, and on its top edge DIAG and INDEX 2.54 and 5.08 mm
   // in from EN, with the VREF trimmer's test pad between them a little lower
   const stepDrvTmc = () => {
@@ -1315,6 +1321,7 @@
     if (name === "IR-RX") return irRx();
     if (name === "ACS712-MOD") return acsMod();
     if (name === "STEPDRV-16") return stepDrv();
+    if (name === "DFPLAYER-16") return dfplayerFp();
     if (name === "STEPDRV-19") return stepDrvTmc();
     if (name === "BUZZER-12MM") return buzzer12();
     if (name === "XTAL-HC49S" || name === "XTAL-3X8") return xtalFp(name);
