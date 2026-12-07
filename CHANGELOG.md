@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.360.0] - 2026-12-07
+## [3.361.0] - 2026-12-07
 
 RF design, phase R1: ports, S-parameters, noise figure, Touchstone and the RF tab.
 
@@ -17,6 +17,19 @@ RF design, phase R1: ports, S-parameters, noise figure, Touchstone and the RF ta
 - **Export ▾**: Touchstone 1.1 (.s1p … .sNp; MA, DB or RI) and CSV. The SPICE export writes each port as an ngspice port source (`portnum`, `z0`).
 - Engine: `sParams` (every port driven in turn, one factorisation per frequency), `noiseFigure`, `acFreqs` with a set number of points and linear spacing. `rf-math.js`: S ↔ Z, Y, ABCD, H (ABCD straight from S, so series networks convert too), VSWR, return loss, K, µ, MAG/MSG, group delay, Touchstone writer and reader.
 - `tests/rf.test.mjs` (closed forms: series and π networks, λ/4 transformer, 7-pole Chebyshev, conversions, noise figure of pads and 1/G_A, Touchstone round trips) and `tests/rf-ngspice.mjs` (six networks against ngspice's `sp` and `noise`, BJT and JFET amplifiers among them, within 0.01 dB), e2e part `10zl-rf`.
+
+## [3.360.0] - 2026-12-07
+
+Motion sensors, first batch of the third parts list (robotics).
+
+### Added
+- **Motion sensors** (Sensors & actuators, bus chips on their usual modules): MPU-6050 (GY-521), MPU-9250 with its AK8963 compass, ICM-20948 with its AK09916 (SparkFun), LSM6DSO (Pololu), ADXL345 (GY-291), QMC5883L and HMC5883L (GY-271), BNO055 (Adafruit). Registers, addresses, ranges, power-up states and units from the datasheets (InvenSense RM-MPU-6000A, RM-MPU-9250A, TDK DS-000189, ST DS12814, ADI ADXL345 rev G, QST QMC5883L, Honeywell HMC5883L, Bosch BST-BNO055-DS000).
+- Inspector fields **Heading**, **Turning**, **Pitch**, **Roll** (and temperature): the accelerometer reads 1 g up, the gyroscope the turning, the compass the Earth's field (25 µT north, 43 µT down); the mouse wheel turns the part 15° in Run live. The symbol shows the board's X, Y, Z axes.
+- **Sketch libraries**: Adafruit_MPU6050, Adafruit_ADXL345_U, Adafruit_HMC5883_U, Adafruit_LSM6DSOX, Adafruit_BNO055 (Adafruit Unified Sensor's `sensors_event_t`), QMC5883LCompass.
+- `tests/imu.test.mjs`.
+
+### Fixed
+- A bus-chip module with VCC left open but fed through its I²C pull-ups no longer stalls the run (its supply draw no longer switches on and off with the supply).
 
 ## [3.359.0] - 2026-12-07
 
