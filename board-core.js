@@ -1123,6 +1123,11 @@
     return smdFp(`SOT-23-${order}`, `SOT-23, pins ${order.split("").join("-")}`, [smdPad(1, -0.95, 1.14, 0.6, 1.33, order[0]), smdPad(2, 0.95, 1.14, 0.6, 1.33, order[1]), smdPad(3, 0, -1.14, 0.6, 1.33, order[2])],
       [{ t: "line", x1: -1.6, y1: -0.7, x2: -1.6, y2: 0.7 }, { t: "line", x1: 1.6, y1: -0.7, x2: 1.6, y2: 0.7 }, { t: "line", x1: -1.6, y1: -0.7, x2: -0.6, y2: -0.7 }, { t: "line", x1: 0.6, y1: -0.7, x2: 1.6, y2: -0.7 }]);
   }
+  // SOT-23-5 (MCP73831, regulators, single gates): 1 · 2 · 3 along one side, 5 · 4 along the other, 0.95 mm pitch
+  function sot235() {
+    return smdFp("SOT-23-5", "SOT-23-5, 0.95 mm pitch", [smdPad(1, -0.95, 1.14, 0.6, 1.33, "1"), smdPad(2, 0, 1.14, 0.6, 1.33, "2"), smdPad(3, 0.95, 1.14, 0.6, 1.33, "3"), smdPad(4, 0.95, -1.14, 0.6, 1.33, "4"), smdPad(5, -0.95, -1.14, 0.6, 1.33, "5")],
+      [{ t: "line", x1: -1.6, y1: -0.45, x2: -1.6, y2: 0.45 }, { t: "line", x1: 1.6, y1: -0.45, x2: 1.6, y2: 0.45 }, { t: "line", x1: -1.6, y1: 0.45, x2: -1.6, y2: 1.9 }]);
+  }
   // packages with a tab: pins 1 · 2 · 3 in a row at the bottom, the tab (pin 2's electrode: the
   // collector or drain) a large pad above them. SOT-89 (LND150N8, DN2540N8), SOT-223 (BCP56),
   // DPAK / TO-252 and D²PAK / TO-263 (the middle lead cut off: the tab is pin 2)
@@ -1333,6 +1338,7 @@
     if (SMD_DIODES[name]) return smdDiode(name);
     if ((m = /^CP-SMD-D([\d.]+)$/.exec(name)) && SMD_ECAP[m[1]]) return smdEcap(+m[1]);
     if ((m = /^SOT-23-([A-Z]{3})$/.exec(name))) return sot23(m[1]);
+    if (name === "SOT-23-5") return sot235();
     if ((m = /^(SOT-89|SOT-223|DPAK|D2PAK)-([A-Z]{3})$/.exec(name))) return tabbed(m[1], m[2]);
     if ((m = /^SOIC-(\d+)$/.exec(name)) && [8, 14, 16].includes(+m[1])) return soic(+m[1]);
     if (name === "SOIC-18W") return soicw(18);
@@ -1752,6 +1758,8 @@
       // force, magnetic and touch sensors: a load cell's and an FSR's leads on a header; Hall sensors in TO-92 (VCC, GND, OUT);
       // a reed switch's glass body as an axial part; an end stop and a touch module on their pins
       case "loadcell": case "fsr": case "endstop": case "touch": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
+      case "charger": return L.chargerModel({ params: p }).kind === "mcp" ? ["SOT-23-5"] : [`HEADER-1x${wires}`, `WIRE-${wires}`];
+      case "dcdc": return ["HEADER-1x4", "WIRE-4"];
       case "hall": return ["TO-92-VGO", "WIRE-3"];
       case "reed": return ["AXIAL-20.32", "AXIAL-15.24", "AXIAL-25.4", "WIRE-2"];
       case "acs712": return ["ACS712-MOD", "WIRE-5"];
@@ -1895,7 +1903,7 @@
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
     }
-    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "loadcell", "fsr", "endstop", "touch"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
+    if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
       // pin numbers from the part's pinout (a tube's, an op-amp's); the sections of a dual tube or
       // the amplifiers of a dual op-amp each bring their own

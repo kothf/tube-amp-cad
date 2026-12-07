@@ -1028,6 +1028,10 @@ the circuit that was on the sheet.
     moved by the wheel in Run live; NewPing, Ultrasonic, SharpIR,
     QTRSensors and the Pololu/Adafruit VL53 libraries built in
     (`tests/range.test.mjs`);
+  - robot power (`cad-components.js` CHARGERS, DCDCS): Li-ion chargers
+    (TP4056 with DW01A protection, MCP73831, IP5306) as CC/CV behavioural
+    sources, averaged DC-DC modules (LM2596, MP1584, XL4015, MT3608,
+    XL6009), LiPo packs (`tests/robotpower.test.mjs`);
   - force, magnetic and touch sensors (`cad-components.js` LOADCELLS,
     FSRS, HALLS, REEDS, ENDSTOPS, TOUCHES; `sim-chips.js` "HX711"): load
     cell bridges read by the HX711 bit by bit (gains, power-down,

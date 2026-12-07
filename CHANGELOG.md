@@ -17,6 +17,16 @@ RF design, phase R3a (second part): RF transformers, ceramic filters, RF connect
 - BOM lines, EN+RU hints and labels, help/help-ru, README.
 - Tests: T1-1 0 dB mid-band and −3 dB at both corners, T4-1 matched 50 → 200 Ω and balanced as a balun, each ceramic filter's loss at f0, −3 dB band edges and skirts, connectors build nothing (tests/rf.test.mjs).
 
+## [3.367.0] - 2026-12-07
+
+Robot power, batch 4a of the third parts list.
+
+### Added
+- **Li-ion chargers** (part `charger`, Sources): TP4056 module with DW01A protection (and without), R PROG sets 0.13–1 A; MCP73831 (SOT-23-5, PROG sets 1000 V / R, STAT); IP5306 power bank module (2.1 A charger + 5.1 V boost). CC/CV at 4.20 V with trickle charge; protection cut-off below 2.4 V / above 4.3 V; readout with stage, current and heat.
+- **DC-DC converter modules** (part `dcdc`): LM2596, MP1584, XL4015 (buck), MT3608 (boost), XL6009 (buck-boost), averaged with dropout, efficiency and quiescent current; readout warnings for current, input range and dropout.
+- **LiPo packs** 2S 2200, 3S 2200 and 4S 1500 mAh among the batteries.
+- SOT-23-5 footprint.
+
 ## [3.366.0] - 2026-12-07
 
 Angle and touch controllers, batch 3b of the third parts list (robotics).
