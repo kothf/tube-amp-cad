@@ -1814,7 +1814,7 @@
       // a display module: its board, the glass with what the last run left on it (sim-lcd.js), the header's pins
       if (!root.TubeLcd) return;
       const G = lcdGeom(c), [x0, y0, x1, y1] = G.box, [sx, sy, sw, sh] = G.screen, m = G.m, p = c.params || {};
-      ctx.fillStyle = m.oled ? "#0b1220" : m.ctl === "max7219" ? "#123a7a" : m.ctl === "ht16k33" ? "#141416" : m.ctl === "tm1637" ? "#1d2f6b" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillStyle = m.oled ? "#0b1220" : m.ctl === "max7219" ? "#123a7a" : m.ctl === "ht16k33" ? "#141416" : m.ctl === "tm1637" ? "#1d2f6b" : m.ctl === "ws2812" ? "#16161a" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
       ctx.save();
       ctx.fillStyle = "#11161d"; ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 6);
       root.TubeLcd.draw(ctx, c._lcd || null, sx, sy, sw, sh, { model: m.id, backlight: m.kind === "char" ? p.backlight || "blue" : m.oled ? "" : m.ctl === "pcd8544" ? "pcd" : m.ctl === "st7920" ? "blue" : "yg", time: c._lcdTime || 0 });
@@ -7806,7 +7806,7 @@
         { key: "backlight", label: "Backlight", kind: "select", wide: true, options: () => [["blue", "Blue, white letters (white LED, own 100 Ω)"], ["yg", "Yellow-green (LED 4.2 V, needs a series resistor)"], ["none", "None (reflective)"]], when: c => lcdModel(c).kind === "char" }],
       info: c => {
         const m = lcdModel(c), p = c.params, i2c = m.kind === "char" && p.iface === "i2c";
-        const run = " What it shows is drawn on its glass: after Simulate, the picture the sketch has made when it first waits in loop(); after a Transient run, the last picture, and under Animate the run played back in real time. Its controller is read from its pins as the real one reads them, so it works from a sketch (LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_PCD8544, U8g2, LedControl, Adafruit_LEDBackpack) or from logic.";
+        const run = " What it shows is drawn on its glass: after Simulate, the picture the sketch has made when it first waits in loop(); after a Transient run, the last picture, and under Animate the run played back in real time. Its controller is read from its pins as the real one reads them, so it works from a sketch (LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_PCD8544, U8g2, LedControl, Adafruit_LEDBackpack, TM1637Display, Adafruit_NeoPixel) or from logic.";
         if (m.kind === "char") {
           const bl = (p.backlight || "blue") === "blue" ? "The blue module's white backlight has its own 100 Ω: A to +5 V and K to ground light it (about 18 mA)." : p.backlight === "yg" ? `The yellow-green backlight is LEDs of about 4.2 V and ${Math.round(m.blYg * 1000)} mA with no resistor of their own: feed A from 5 V through ${Math.round(0.8 / m.blYg)} Ω or more.` : "No backlight: A and K are left open.";
           const addr = { 27: "0x27", 20: "0x20", "3f": "0x3F", 38: "0x38" }[p.addr || "27"] || "0x27";
@@ -7829,6 +7829,10 @@
             (m.digits ? "The 4-digit backpack: the digits on RAM words 0, 1, 3 and 4 (segment a bit 0 … g bit 6, the point bit 7), the colon word 2's bit 1. Adafruit_7segment: print(), writeDigitNum(), drawColon(), then writeDisplay(). " : "The 8×8 backpack: row y in RAM word y, the column x on bit (x + 7) mod 8 (Adafruit_8x8matrix does that). ") +
             "Each row output sources about 25 mA for its COM's 1/9 of the frame, so a lit LED averages about 2.8 mA at full brightness; the HT16K33 itself 1 mA, 1 µA in standby." + run;
         }
+        if (m.ctl === "ws2812") return `${m.title}: ${m.use}. WS2812B (Worldsemi): VCC 3.3–5.3 V (5 V); DIN reads high above 0.55 VCC (2.75 V at 5 V, so a 3.3 V board's 3.3 V works but has little margin; a 74AHCT125 makes it sure) and low below 0.7 V. ` +
+          "Each pixel takes 24 bits (green, red, blue, MSB first) as 800 kHz pulses: high 0.22–0.38 µs a 0, 0.58–1 µs a 1; it keeps the first 24 it gets and passes the rest on, so pixel 0 is next to DIN. They show the new colours once DIN has stayed low for 280 µs. " +
+          "Adafruit_NeoPixel strip(count, pin, NEO_GRB + NEO_KHZ800): begin(), setPixelColor(i, r, g, b) or (i, strip.Color(r, g, b)), fill(), ColorHSV(), gamma32(), setBrightness(), clear(), then show(). " +
+          `Current: 16 mA a colour at full, so up to 48 mA a pixel lit white (${m.n > 1 ? `about ${Math.round(m.n * 48)} mA for all ${m.n}; ` : ""}feed it from a supply that can give that, with 300–500 Ω in series with DIN and 1000 µF across VCC near the first pixel). Its symbol shows each pixel's colour.` + run;
         if (m.ctl === "tm1637") return `${m.title}: ${m.use}. TM1637 (Titan Micro): VCC 3.3–5 V (its sheet: 5 V typical, 7 V absolute); CLK and DIO read high above 0.7 VCC, with the module's 10 kΩ pull-ups to VCC, so a 3.3 V board wants the module on 3.3 V. ` +
           "Not I²C: no address. A start is DIO falling while CLK is high, a stop DIO rising while CLK is high; each byte goes LSB first, read as CLK rises, and the chip pulls DIO low after the 8th clock to acknowledge it. Commands: 0x40 (write the display, the address counting up), 0xC0–0xC5 the first digit's address followed by its segment bytes (a = bit 0 … g = bit 6), 0x88–0x8F display on with the pulse width 1/16 to 14/16 (0x80 off). After power-up the display is off. " +
           (m.colon ? "On this module the colon is the second digit's bit 7 (the points are not wired). " : "On this module bit 7 of each digit is its decimal point. ") +
@@ -10105,7 +10109,10 @@
       ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"],
       ["lcd", { model: "MAX7219-8x8" }, "LED matrix 8×8 (MAX7219)"], ["lcd", { model: "MAX7219-32x8" }, "LED matrix 32×8, 4 in 1 (MAX7219)"], ["lcd", { model: "MAX7219-7SEG8" }, "LED 7-segment, 8 digits (MAX7219)"],
       ["lcd", { model: "HT16K33-8x8", addr: "70" }, "LED matrix 8×8 I²C backpack (HT16K33)"], ["lcd", { model: "HT16K33-7SEG4", addr: "70" }, "LED 7-segment, 4 digits I²C backpack (HT16K33)"],
-      ["lcd", { model: "TM1637-4" }, "LED 7-segment, 4 digits with colon (TM1637)"], ["lcd", { model: "TM1637-4DP" }, "LED 7-segment, 4 digits with points (TM1637)"]] },
+      ["lcd", { model: "TM1637-4" }, "LED 7-segment, 4 digits with colon (TM1637)"], ["lcd", { model: "TM1637-4DP" }, "LED 7-segment, 4 digits with points (TM1637)"],
+      ["lcd", { model: "WS2812B-1" }, "RGB LED WS2812B, single (NeoPixel)"], ["lcd", { model: "WS2812B-8" }, "RGB LED stick ×8, WS2812B (NeoPixel)"], ["lcd", { model: "WS2812B-R12" }, "RGB LED ring ×12, WS2812B (NeoPixel)"],
+      ["lcd", { model: "WS2812B-R16" }, "RGB LED ring ×16, WS2812B (NeoPixel)"], ["lcd", { model: "WS2812B-R24" }, "RGB LED ring ×24, WS2812B (NeoPixel)"], ["lcd", { model: "WS2812B-8x8" }, "RGB LED matrix 8×8, WS2812B (NeoPixel)"],
+      ["lcd", { model: "WS2812B-30" }, "RGB LED strip ×30, WS2812B (NeoPixel)"]] },
     { group: "Microcontroller boards", items: (root.McuBoards ? root.McuBoards.list : []).map(b => ["mcu", b.id === "uno" ? null : { board: b.id }, b.name]) },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },

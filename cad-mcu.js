@@ -3134,7 +3134,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function circuitOf(c) {
       const data = aiParts(), byId = new Map(S.comps.map(k => [k.id, k]));
       const info = k => (k.type === "resistor" ? { r: parseEng(k.params.r) } : k.type === "thermistor" ? (m => ({ r25: m.r25, b: m.b }))(CadLib.ntcSensor(k)) : k.type === "acs712" ? { sens: CadLib.acsModel(k).sens }
-        : k.type === "stepper" ? { per: CadLib.stepperModel(k).per } : k.type === "buzzer" ? { active: !!CadLib.buzzerModel(k).active } : k.type === "lcd" ? (m => (m ? { kind: m.kind, ctl: m.ctl, cols: m.cols, rows: m.rows, w: m.w, h: m.h, title: m.title } : undefined))(CadLib.lcdModel(k)) : undefined);
+        : k.type === "stepper" ? { per: CadLib.stepperModel(k).per } : k.type === "buzzer" ? { active: !!CadLib.buzzerModel(k).active } : k.type === "lcd" ? (m => (m ? { kind: m.kind, ctl: m.ctl, cols: m.cols, rows: m.rows, w: m.w, h: m.h, n: m.n, title: m.title } : undefined))(CadLib.lcdModel(k)) : undefined);
       return { own: c.id, ref: desig(c), rails: supplyNets(), named: netsOf(c), parts: data.parts.filter(p => byId.has(p.id)).map(p => { const k = byId.get(p.id); return { id: p.id, ref: p.ref, type: k.type, params: k.params, info: info(k), pins: p.pins }; }) };
     }
     const skeletonOf = c => McuSkeleton.make(boardOf(c), circuitOf(c));

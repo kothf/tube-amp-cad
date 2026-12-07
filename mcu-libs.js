@@ -1,7 +1,7 @@
 /* =============================================================================
    Display libraries for the sketch interpreter (mcu-sketch.js): Wire, LiquidCrystal,
    LiquidCrystal_I2C, Adafruit_GFX with Adafruit_SSD1306 / Adafruit_SH1106G / Adafruit_PCD8544,
-   LedControl (MAX7219 modules), TM1637Display (TM1637 modules), Adafruit LED Backpack (HT16K33: Adafruit_8x8matrix, Adafruit_7segment),
+   LedControl (MAX7219 modules), TM1637Display (TM1637 modules), Adafruit NeoPixel (WS2812B), Adafruit LED Backpack (HT16K33: Adafruit_8x8matrix, Adafruit_7segment),
    and the common part of U8g2.
 
    Each one drives the board's pins as the real library does, from its own source: the same
@@ -39,6 +39,9 @@
   });
   // LedControl (1.0.6, Eberhard Fahle's): MAX7219/MAX7221 chips bit-banged on three pins
   const LEDCTL = { getDeviceCount: "int/0", shutdown: "void/2", setScanLimit: "void/2", setIntensity: "void/2", clearDisplay: "void/1", setLed: "void/4", setRow: "void/3", setColumn: "void/3", setDigit: "void/4", setChar: "void/4" };
+  // Adafruit NeoPixel (1.12): WS2812B pixels bit by bit on one pin
+  const NEOPIXEL = { begin: "void/0", show: "void/0", setPin: "void/1", setPixelColor: "void/2/5", fill: "void/0/3", setBrightness: "void/1", clear: "void/0", updateLength: "void/1", updateType: "void/1",
+    canShow: "bool/0", getBrightness: "uint8_t/0", getPin: "int16_t/0", numPixels: "uint16_t/0", getPixelColor: "uint32_t/1", Color: "uint32_t/3/4", ColorHSV: "uint32_t/1/3", gamma32: "uint32_t/1", gamma8: "uint8_t/1" };
   // TM1637Display (1.2.1, Avishay Orpaz's): the TM1637 modules on CLK and DIO
   const TM1637 = { setBrightness: "void/1/2", setSegments: "void/1/3", clear: "void/0", showNumberDec: "void/1/4", showNumberDecEx: "void/1/5", showNumberHexEx: "void/1/5", encodeDigit: "uint8_t/1" };
   // Adafruit LED Backpack (1.5): the HT16K33 backpacks over Wire
@@ -255,6 +258,8 @@
     "Adafruit_SH110X.h": { lib: "Adafruit SH110X", classes: { Adafruit_SH1106G: GFX }, consts: { SH110X_WHITE: 1, SH110X_BLACK: 0, SH110X_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2 }, uses: ["Wire.h"] },
     "Adafruit_PCD8544.h": { lib: "Adafruit PCD8544", classes: { Adafruit_PCD8544: GFX }, consts: { BLACK: 1, WHITE: 0, PCD8544_BLACK: 1, PCD8544_WHITE: 0 } },
     "LedControl.h": { lib: "LedControl", classes: { LedControl: LEDCTL }, consts: {} },
+    "Adafruit_NeoPixel.h": { lib: "Adafruit NeoPixel", classes: { Adafruit_NeoPixel: NEOPIXEL }, consts: { NEO_RGB: 0x06, NEO_RBG: 0x09, NEO_GRB: 0x52, NEO_GBR: 0xa1, NEO_BRG: 0x58, NEO_BGR: 0xa4,
+      NEO_RGBW: 0xc6, NEO_GRBW: 0xd2, NEO_KHZ800: 0x0000, NEO_KHZ400: 0x0100 } },
     "TM1637Display.h": { lib: "TM1637", classes: { TM1637Display: TM1637 }, consts: { SEG_A: 0x01, SEG_B: 0x02, SEG_C: 0x04, SEG_D: 0x08, SEG_E: 0x10, SEG_F: 0x20, SEG_G: 0x40, SEG_DP: 0x80, DEFAULT_BIT_DELAY: 100 } },
     // Adafruit_7segment's print() takes the value itself (a number right-aligned, text from the left): rawPrint
     "Adafruit_LEDBackpack.h": { lib: "Adafruit LED Backpack", classes: { Adafruit_8x8matrix: MATRIX8, Adafruit_7segment: SEG7 }, rawPrint: ["Adafruit_7segment"], uses: ["Wire.h"],
@@ -862,6 +867,81 @@
       o.setColumn = function* (addr, col, v) { yield* init(); if (!ok(addr) || col < 0 || col > 7) return; for (let row = 0; row < 8; row++) yield* o.setLed(addr, row, col, (v >> (7 - row)) & 1); };
       o.setDigit = function* (addr, dig, v, dp) { yield* init(); v &= 255; if (!ok(addr) || dig < 0 || dig > 7 || v > 15) return; const b = LC_CHARS[v] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
       o.setChar = function* (addr, dig, ch, dp) { yield* init(); if (!ok(addr) || dig < 0 || dig > 7) return; let i = ch & 255; if (i > 127) i = 32; const b = LC_CHARS[i] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
+      return o;
+    }
+
+    // ---- Adafruit NeoPixel (1.12): the pixels' bytes in the strip's colour order, scaled by the brightness as they are
+    // set; show() sends each byte MSB first as high pulses (0.4 µs a 0, 0.8 µs a 1, 1.25 µs a bit; 0.375 and 0.8125 µs on
+    // a 16 MHz AVR), at least 300 µs after the last one ended (canShow) ----
+    const NEO_GAMMA = Uint8Array.from({ length: 256 }, (_, i) => Math.floor(Math.pow(i / 255, 2.6) * 255 + 0.5));
+    function Adafruit_NeoPixel(a) {
+      const o = {};
+      let n = 0, pin = -1, type = 0x52, rO = 1, gO = 0, bO = 2, wO = 1, px = new Uint8Array(0), bright = 0, begun = false, endT = -1, said = false;
+      const setType = t => { type = t & 0xffff; wO = (t >> 6) & 3; rO = (t >> 4) & 3; gO = (t >> 2) & 3; bO = t & 3; o._len(n); };
+      o._len = l => { n = l & 0xffff; px = new Uint8Array(n * (wO === rO ? 3 : 4)); };
+      if (a.length) { o._len(a[0]); pin = a.length > 1 ? a[1] | 0 : 6; setType(a.length > 2 ? a[2] : 0x52); }
+      const T = () => (type & 0x100 ? [0.5e-6, 1.2e-6, 2.5e-6] : avr ? [0.375e-6, 0.8125e-6, 1.25e-6] : [0.4e-6, 0.8e-6, 1.25e-6]);
+      o.begin = function* () { if (pin >= 0) { const k = ctx.pin(pin); wait(K.pinMode); yield* out(k, 0); } begun = true; };
+      o.setPin = function* (p) { pin = p | 0; if (begun && pin >= 0) yield* out(ctx.pin(pin), 0); };
+      o.updateLength = function* (l) { o._len(l); };
+      o.updateType = function* (t) { setType(t); };
+      o.numPixels = function* () { return n; };
+      o.getPin = function* () { return pin; };
+      o.canShow = function* () { return endT < 0 || $.t - endT >= 300e-6 ? 1 : 0; };
+      o.show = function* () {
+        if (!begun || pin < 0) { if (!said) { said = true; warn("strip.show() before strip.begin(): the pin is not an output, so the pixels get nothing"); } return; }
+        if (endT >= 0 && $.t - endT < 300e-6) $.t = endT + 300e-6;
+        const k = ctx.pin(pin), [t0, t1, tb] = T();
+        yield* X((function* () {
+          for (let i = 0; i < px.length; i++) for (let j = 7; j >= 0; j--) { const h = (px[i] >> j) & 1 ? t1 : t0; yield* out(k, 1); wait(h); yield* out(k, 0); wait(tb - h); }
+        })());
+        endT = $.t;
+      };
+      const set = (i, r, g, b, w) => {
+        if (i < 0 || i >= n) return;
+        if (bright) { r = (r * bright) >> 8; g = (g * bright) >> 8; b = (b * bright) >> 8; w = (w * bright) >> 8; }
+        const q = wO === rO ? i * 3 : i * 4;
+        if (wO !== rO) px[q + wO] = w;
+        px[q + rO] = r; px[q + gO] = g; px[q + bO] = b;
+      };
+      o.setPixelColor = function* (i, r, g, b, w) {
+        if (g === undefined) { const c = r >>> 0; set(i, (c >> 16) & 255, (c >> 8) & 255, c & 255, (c >>> 24) & 255); }
+        else set(i, r & 255, g & 255, (b || 0) & 255, (w || 0) & 255);
+      };
+      o.fill = function* (c, first, count) {
+        c = c === undefined ? 0 : c >>> 0; first = first === undefined ? 0 : first & 0xffff; count = count === undefined ? 0 : count & 0xffff;
+        if (first >= n) return;
+        const end = count === 0 ? n : Math.min(n, first + count);
+        for (let i = first; i < end; i++) set(i, (c >> 16) & 255, (c >> 8) & 255, c & 255, (c >>> 24) & 255);
+      };
+      o.clear = function* () { px.fill(0); };
+      o.setBrightness = function* (b) {
+        const nb = ((b & 255) + 1) & 255;
+        if (nb === bright) return;
+        const old = (bright - 1) & 255, scale = old === 0 ? 0 : (b & 255) === 255 ? Math.floor(65535 / old) : Math.floor((((nb << 8) - 1) & 0xffff) / old);
+        for (let i = 0; i < px.length; i++) px[i] = ((px[i] * scale) >> 8) & 255;
+        bright = nb;
+      };
+      o.getBrightness = function* () { return (bright - 1) & 255; };
+      o.getPixelColor = function* (i) {
+        if (i < 0 || i >= n) return 0;
+        const q = wO === rO ? i * 3 : i * 4, un = v => (bright ? Math.floor((v << 8) / bright) & 255 : v);
+        const c = (un(px[q + rO]) << 16) | (un(px[q + gO]) << 8) | un(px[q + bO]);
+        return (wO === rO ? c : c | (un(px[q + wO]) << 24)) >>> 0;
+      };
+      o.Color = function* (r, g, b, w) { return (((w || 0) & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | (b & 255)) >>> 0; };
+      o.ColorHSV = function* (hue, sat, val) {
+        hue = hue === undefined ? 0 : hue & 0xffff; sat = sat === undefined ? 255 : sat & 255; val = val === undefined ? 255 : val & 255;
+        let r, g, b; const h = Math.floor((hue * 1530 + 32768) / 65536);
+        if (h < 510) { b = 0; if (h < 255) { r = 255; g = h; } else { r = 510 - h; g = 255; } }
+        else if (h < 1020) { r = 0; if (h < 765) { g = 255; b = h - 510; } else { g = 1020 - h; b = 255; } }
+        else if (h < 1530) { g = 0; if (h < 1275) { r = h - 1020; b = 255; } else { r = 255; b = 1530 - h; } }
+        else { r = 255; g = b = 0; }
+        const v1 = 1 + val, s1 = 1 + sat, s2 = 255 - sat;
+        return ((((((r * s1) >> 8) + s2) * v1) & 0xff00) << 8 | ((((g * s1) >> 8) + s2) * v1) & 0xff00 | (((((b * s1) >> 8) + s2) * v1) >> 8)) >>> 0;
+      };
+      o.gamma8 = function* (x) { return NEO_GAMMA[x & 255]; };
+      o.gamma32 = function* (c) { c >>>= 0; return ((NEO_GAMMA[(c >>> 24) & 255] << 24) | (NEO_GAMMA[(c >> 16) & 255] << 16) | (NEO_GAMMA[(c >> 8) & 255] << 8) | NEO_GAMMA[c & 255]) >>> 0; };
       return o;
     }
 
@@ -3311,7 +3391,7 @@
     }
     function Adafruit_BME280(a) { const o = bmpBase("Adafruit_BME280", true); if (a && a.length) o.wire(a[0]); return o; }
     function Adafruit_BMP280(a) { const o = bmpBase("Adafruit_BMP280", false); if (a && a.length) o.wire(a[0]); return o; }
-    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_NeoPixel, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

@@ -8,10 +8,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [3.381.0] - 2026-12-07
 
-TM1637 display modules, batch 7a of the third parts list.
+TM1637 display modules and WS2812B pixels, batch 7 of the third parts list.
 
 ### Added
 - TM1637 4-digit 7-segment LED modules (Displays), with a colon or with decimal points: the chip's two-wire protocol (start, stop, LSB first, its ACK on DIO), auto and fixed addressing, display on/off and the eight pulse widths, the supply current by the lit digits; Checks say when the display is left off or a byte is cut short.
+- WS2812B addressable RGB pixels (Displays): single, stick of 8, rings of 12, 16 and 24, an 8×8 matrix and a strip of 30. Each high pulse on DIN read as a 0 or a 1 by its width, 24 bits a pixel in G R B order, latched after 280 µs low; the symbol shows each pixel's colour and the supply current follows the colours; Checks for pulse widths, too many pixels, a cut frame and a run that ends before the latch.
+- Adafruit NeoPixel library: begin, show (300 µs apart), setPixelColor, fill, clear, Color, ColorHSV, gamma32/gamma8, setBrightness (scaling as the library does), getPixelColor, numPixels, NEO_ colour orders and 400 kHz; Make sketch writes it for wired pixels.
 - TM1637Display library (Avishay Orpaz): setBrightness, setSegments, clear, showNumberDec, showNumberDecEx (the colon), showNumberHexEx, encodeDigit, SEG_A…SEG_DP; Make sketch writes it for a wired module.
 
 ## [3.380.0] - 2026-12-07

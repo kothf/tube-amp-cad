@@ -233,3 +233,8 @@ test("a TM1637 display: TM1637Display on its CLK and DIO, the brightness set, a 
   const r = go("uno", { D2: "ck", D3: "io" }, [["HG1", "lcd", { VCC: "5V", GND: "GND", CLK: "ck", DIO: "io" }, { model: "TM1637-4" }, { kind: "led", ctl: "tm1637", w: 4, h: 1 }]]);
   assert.ok(r.code.includes("#include <TM1637Display.h>") && r.has(/TM1637Display display\(TM_CLK, TM_DIO\);/) && r.has(/display\.setBrightness\(7\);/) && r.has(/showNumberDec\(0\)/), r.code);
 });
+
+test("WS2812B pixels: Adafruit_NeoPixel with the part's count on its DIN pin, begin and show", () => {
+  const r = go("uno", { D6: "din" }, [["HL1", "lcd", { VCC: "5V", GND: "GND", DIN: "din" }, { model: "WS2812B-R16" }, { kind: "rgb", ctl: "ws2812", n: 16, w: 16, h: 1 }]]);
+  assert.ok(r.code.includes("#include <Adafruit_NeoPixel.h>") && r.has(/Adafruit_NeoPixel strip\(16, LED_PIN, NEO_GRB \+ NEO_KHZ800\);/) && r.has(/strip\.begin\(\);/) && r.has(/strip\.show\(\);/), r.code);
+});

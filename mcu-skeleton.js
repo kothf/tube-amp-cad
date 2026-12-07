@@ -621,6 +621,12 @@
         X.include("Adafruit_GFX.h"); X.include("Adafruit_PCD8544.h"); G.globals.push(`Adafruit_PCD8544 ${o}(${n.join(", ")});`);
         G.setup.push(`${o}.begin();`, `${o}.setContrast(55);`, `${o}.clearDisplay();`, `${o}.print("Ready");`, pad(`${o}.display();`, "nothing shows before this"));
         G.hints.push(pad(`${o}.clearDisplay();  ${o}.print("text");  ${o}.display();`, m.ref, 40)); k.forEach(x => X.found(x, `display ${m.ref}: Adafruit PCD8544 library`));
+      } else if (I.ctl === "ws2812") {
+        const k = X.keyOf(m, "DIN"); if (!k) return;
+        const pin = X.C(k, "LED_PIN", m.ref, `${m.ref} DIN`), o = X.id("strip");
+        X.include("Adafruit_NeoPixel.h"); G.globals.push(`Adafruit_NeoPixel ${o}(${I.n || 1}, ${pin}, NEO_GRB + NEO_KHZ800);`);
+        G.setup.push(`${o}.begin();`, pad(`${o}.setBrightness(50);`, "0–255: keeps the current down"), pad(`${o}.show();`, "all pixels off"));
+        G.hints.push(pad(`${o}.setPixelColor(0, ${o}.Color(255, 0, 0));  ${o}.show();`, `${m.ref}: pixel 0 red`, 40)); X.found(k, `pixels ${m.ref}: Adafruit NeoPixel library`);
       } else if (I.ctl === "tm1637") {
         const ids = ["CLK", "DIO"], k = ids.map(i => X.keyOf(m, i)), miss = ids.filter((i, n) => !k[n]);
         if (miss.length) { if (miss.length < ids.length) G.notes.push(`${m.ref}: CLK and DIO must both be wired to pins of this board (missing: ${miss.join(", ")}).`); return; }
