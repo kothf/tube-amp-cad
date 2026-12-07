@@ -2131,7 +2131,7 @@
     if (c.type === "mcu" && (c.rot & 3) === 0) {
       // over the board's top left corner, beside its supply pins: the rows of pins on both sides
       // stay free for their wires and net labels
-      const ps = compPins(c), ty = Math.min(...ps.map(p => p.y)), tx = Math.min(...ps.filter(p => p.y === ty).map(p => p.x)) - 20;
+      const ps = compPins(c), ty = Math.min(...ps.map(p => p.y)), tx = Math.min(Math.min(...ps.filter(p => p.y === ty).map(p => p.x)) - 20, c.x - 44);   // (and clear of the box's left edge)
       ctx.textAlign = "right";
       ctx.fillText(desig(c), tx, ty + 3);
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;

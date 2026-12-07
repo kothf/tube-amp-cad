@@ -39,7 +39,7 @@ const lines = r => r.out.trim().split("\n");
 const sketch = body => `void setup() { Serial.begin(9600);\n${body}\n}\nvoid loop() {}`;
 
 test("the boards: widths, pins and constants", () => {
-  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "mega", "leonardo", "micro", "promini5", "promini3", "unor4", "esp32", "esp32s3", "esp32c3", "wroom32e", "nodemcu", "d1mini", "pico", "atmega328p", "atmega328p8", "attiny85", "attiny85_1"]);
+  assert.deepEqual(B.list.map(b => b.id), ["uno", "nano", "mega", "leonardo", "micro", "promini5", "promini3", "unor4", "esp32", "esp32s3", "esp32c3", "wroom32e", "xiaoc3", "nodemcu", "d1mini", "pico", "xiaorp2040", "atmega328p", "atmega328p8", "attiny85", "attiny85_1"]);
   const uno = B.get("uno"), nano = B.get("nano"), esp = B.get("esp32");
   assert.equal(uno.chip, "ATmega328P"); assert.equal(uno.int, 16); assert.equal(esp.int, 32);
   assert.equal(uno.pinOf(13), "D13"); assert.equal(uno.pinOf(14), "A0"); assert.equal(uno.adcPin(0), "A0"); assert.equal(uno.adcPin(15), "A1");
@@ -283,6 +283,8 @@ test("every board: its pins and constants agree, its drawing has every pin once,
     if (Array.isArray(b.irq)) b.irq.forEach(k => assert.ok(b.pin(k), `${b.id}: interrupt pin ${k}`));
     b.power.rails.forEach(r => assert.ok(!b.pin(r), `${b.id}: supply ${r} is no I/O pin`));
     assert.ok(b.power.rails.includes(b.power.vcc), `${b.id}: the chip's supply is one of its pins`);
+    // (the XIAO ESP32-C3 has no LED of its own: its core names none)
+    if (b.consts.LED_BUILTIN === undefined) { assert.equal(b.id, "xiaoc3"); continue; }
     const led = b.pinOf(b.consts.LED_BUILTIN);
     assert.ok(led, `${b.id}: LED_BUILTIN is a pin`);
     const r = run("void setup() { pinMode(LED_BUILTIN, OUTPUT); }\nvoid loop() { digitalWrite(LED_BUILTIN, HIGH); delay(100); digitalWrite(LED_BUILTIN, LOW); delay(100); }", { board: b.id, tStop: 0.55 });
@@ -339,6 +341,18 @@ test("the UNO R4: 14-bit analogRead, the DAC on A0, PWM pins, interrupts on 2 an
   assert.match(run("#include <EEPROM.h>\n" + sketch("EEPROM.commit();"), { board: "unor4" }).errors[0].msg, /keeps every write at once/);
   assert.match(run(sketch("ledcAttach(9, 1000, 8);"), { board: "unor4" }).error.msg, /ESP32 function: this board has analogWrite/);
   assert.match(run(sketch("dacWrite(14, 1);"), { board: "unor4" }).error.msg, /analogWrite\(DAC, value\)/);
+});
+
+test("the Seeed XIAO boards: D0–D10 by their GPIO, analogue inputs, the RP2040's red LED lit by LOW", () => {
+  const c3 = B.get("xiaoc3"), rp = B.get("xiaorp2040");
+  assert.equal(c3.pinOf(c3.consts.D6), "D6"); assert.equal(c3.consts.D6, 21); assert.equal(c3.pinName("D6"), "D6/TX"); assert.equal(c3.adcPin(c3.consts.A2), "D2"); assert.equal(c3.adcPin(6), null); assert.deepEqual(c3.adc2, ["D3"]);
+  assert.equal(rp.consts.D0, 26); assert.equal(rp.adcPin(rp.consts.A3), "D3"); assert.equal(rp.consts.SDA, 6); assert.equal(rp.pinOf(rp.consts.SDA), "D4"); assert.equal(rp.led, "LED_R"); assert.ok(rp.ledLow);
+  let r = run(sketch("Serial.println(analogRead(A0)); pinMode(D10, OUTPUT); digitalWrite(D10, HIGH);"), { board: "xiaoc3", volts: { D0: 1.25 } });
+  assert.deepEqual(lines(r), ["2048"]);
+  assert.deepEqual(r.ev.filter(e => e[1] === "write").pop().slice(2), ["D10", 1]);
+  r = run(sketch("Serial.println(analogRead(A1)); pinMode(LED_BUILTIN, OUTPUT); digitalWrite(LED_BUILTIN, LOW);"), { board: "xiaorp2040", volts: { D1: 1.65 } });
+  assert.deepEqual(lines(r), ["512"]);
+  assert.deepEqual(r.ev.filter(e => e[1] === "write").pop().slice(2), ["LED_R", 0]);
 });
 
 test("the ESP32-S3 and C3: their pins, analogue ranges, no DAC, the RGB LED as LED_BUILTIN", () => {

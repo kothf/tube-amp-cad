@@ -123,7 +123,7 @@ import { cad, check } from "./harness.mjs";
     }
     return { bad: out, few, n: McuBoards.list.length, runs: McuBoards.list.reduce((q, b) => q + TubeCAD.mcu().examples.filter(x => CadMcu.exampleFits(x, b)).length, 0) };
   });
-  check(exs.n === 19 && exs.runs >= 100 && !exs.bad.length && !exs.few.length, `every example runs on every board it is offered for (${exs.runs} runs on ${exs.n} boards)${exs.bad.slice(0, 4).map(q => `; ${q}`).join("")}${exs.few.length ? `; only Blink for ${exs.few}` : ""}`);
+  check(exs.n === 21 && exs.runs >= 100 && !exs.bad.length && !exs.few.length, `every example runs on every board it is offered for (${exs.runs} runs on ${exs.n} boards)${exs.bad.slice(0, 4).map(q => `; ${q}`).join("")}${exs.few.length ? `; only Blink for ${exs.few}` : ""}`);
   // each board on the sheet: its drawing, its supply at the operating point, its footprint on the board
   const each = await cad.evaluate(async ({ id }) => {
     const C = TubeCAD, c = C.state.comps.find(k => k.id === id), out = [];
@@ -139,6 +139,6 @@ import { cad, check } from "./harness.mjs";
     return out;
   }, built);
   const badEach = each.filter(q => q.dup || !q.grid || !q.info || (q.usb ? /no supply/.test(q.note) : !/no supply/.test(q.note)));
-  check(each.length === 19 && !badEach.length, `each of the ${each.length} boards draws its pins on the grid and has its supply from USB, the two Pro Minis, the module and the bare chips say they have none${badEach.map(q => `; ${q.id}: ${JSON.stringify(q)}`).join("")}`);
+  check(each.length === 21 && !badEach.length, `each of the ${each.length} boards draws its pins on the grid and has its supply from USB, the two Pro Minis, the module and the bare chips say they have none${badEach.map(q => `; ${q.id}: ${JSON.stringify(q)}`).join("")}`);
   await cad.evaluate(() => { TubeCAD.toggleBom(false); });
 }

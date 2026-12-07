@@ -750,7 +750,7 @@ void loop() {
   sleep_disable();
 }
 ` },
-    { id: "ledc", name: "ESP32: fade an LED (LEDC PWM)", arch: "esp32", code: `// ESP32: an LED on GPIO 18 (through 220 ohm to ground) fades,
+    { id: "ledc", name: "ESP32: fade an LED (LEDC PWM)", arch: "esp32", not: ["xiaoc3"], code: `// ESP32: an LED on GPIO 18 (through 220 ohm to ground) fades,
 // with 5 kHz, 10 bit PWM
 const int LED = 18;
 
@@ -959,7 +959,7 @@ void loop() {
   }
 }
 ` },
-    { id: "picofade", name: "Pico: fade an LED, read a voltage", arch: "rp2040", code: `// Raspberry Pi Pico: an LED on GP15 (through 330 ohm to ground) fades,
+    { id: "picofade", name: "Pico: fade an LED, read a voltage", arch: "rp2040", not: ["xiaorp2040"], code: `// Raspberry Pi Pico: an LED on GP15 (through 330 ohm to ground) fades,
 // 20 kHz PWM in 1000 steps; GP26 (A0) reads a voltage of 0 to 3.3 V
 const int LED = 15;
 
@@ -1140,7 +1140,7 @@ void loop() {
     TINY_RUNS.set(key, ok);
     return ok;
   }
-  const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.v5 || B.elec.vcc > 4) && (!x.spi || B.pinOf(B.consts.SCK) !== null)
+  const exampleFits = (x, B) => (x.arch === "any" || x.arch === B.arch || (x.arch === "avr" && B.arch === "renesas")) && (!x.only || x.only.includes(B.id)) && (!x.not || !x.not.includes(B.id)) && (x.code !== null || B.consts.LED_BUILTIN !== undefined) && (!x.v5 || B.elec.vcc > 4) && (!x.spi || B.pinOf(B.consts.SCK) !== null)
     && (x.code === null || root.McuSketch.compile(x.code, B).ok) && (!B.tiny || x.code === null || tinyRuns(x, B));
 
   // ---- colours: one pass over the text, a span per token ----

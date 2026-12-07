@@ -200,6 +200,30 @@
   // a development board of Espressif: USB through a Schottky diode to the 5V pin, 3.3 V from a low-drop regulator
   const ESP_POWER = drop => ({ usb: 4.7, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: ["5V", "3V3"], leak: ["5V"], regs: [{ id: "reg33", in: "5V", out: "3V3", v: 3.3, drop, max: 0.8 }] });
 
+  // ---- Seeed Studio XIAO boards: 21 × 17.8 mm, seven pins down each side, D0–D10 printed on the board
+  // (the cores' variants/XIAO_ESP32C3 and seeed_xiao_rp2040 pins_arduino.h); no reset pin on the headers (a button)
+  const XIAO_C3_IO = [2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10];
+  function xiaoC3Pins() {
+    const NOTE = { 0: "Strapping pin; analogue input A0", 1: "Analogue input A1", 2: "Analogue input A2", 3: "ADC2: its readings are not reliable", 4: "SDA (I2C)", 5: "SCL (I2C)", 6: "Serial transmit (Serial1 here; Serial is the USB port)", 7: "Serial receive; SS (SPI)", 8: "SCK (SPI); strapping pin", 9: "MISO (SPI); strapping pin: low at reset starts the bootloader (the BOOT button)", 10: "MOSI (SPI)" };
+    return XIAO_C3_IO.map((n, d) => ({ key: `D${d}`, n, adc: n <= 5 ? n : undefined, label: d === 6 ? "D6/TX" : d === 7 ? "D7/RX" : `D${d}`, out: true, pull: true, strap: [2, 8, 9].includes(n), boot: C3_BOOT[n], note: NOTE[d] }));
+  }
+  function xiaoC3Consts() {
+    const k = Object.assign({}, COMMON, ESP_K, { SS: 20, MOSI: 10, MISO: 9, SCK: 8, SDA: 6, SCL: 7, RX: 20, TX: 21, A0: 2, A1: 3, A2: 4, F_CPU: 160000000 });
+    XIAO_C3_IO.forEach((n, d) => { k[`D${d}`] = n; });
+    return k;
+  }
+  const XIAO_RP_IO = [26, 27, 28, 29, 6, 7, 0, 1, 2, 4, 3];
+  function xiaoRpPins() {
+    const NOTE = { 0: "Analogue input A0", 1: "Analogue input A1", 2: "Analogue input A2", 3: "Analogue input A3", 4: "SDA (I2C)", 5: "SCL (I2C)", 6: "Serial1 transmit", 7: "Serial1 receive", 8: "SCK (SPI)", 9: "MISO (SPI)", 10: "MOSI (SPI)" };
+    const pins = XIAO_RP_IO.map((n, d) => ({ key: `D${d}`, n, adc: n >= 26 ? n - 26 : undefined, label: d === 6 ? "D6/TX" : d === 7 ? "D7/RX" : `D${d}`, out: true, pull: true, note: NOTE[d] }));
+    [["LED_R", 17, "red"], ["LED_G", 16, "green"], ["LED_B", 25, "blue"]].forEach(([key, n, c]) => pins.push({ key, n, label: key, out: true, pull: true, onboard: true, note: `The board's ${c} LED (lit by LOW)` }));
+    return pins;
+  }
+  function xiaoRpConsts() {
+    const k = Object.assign({}, COMMON, API_CONSTS, { LED_BUILTIN: 17, PIN_LED: 17, LED_RED: 17, LED_GREEN: 16, LED_BLUE: 25, PIN_LED_R: 17, PIN_LED_G: 16, PIN_LED_B: 25, A0: 26, A1: 27, A2: 28, A3: 29, SS: 31, MOSI: 3, MISO: 4, SCK: 2, SDA: 6, SCL: 7, F_CPU: 133000000 });
+    XIAO_RP_IO.forEach((n, d) => { k[`D${d}`] = n; });
+    return k;
+  }
   // ---- Raspberry Pi Pico (RP2040, 3.3 V), with the Arduino core of Earle Philhower ----
   const PICO_COST = { stmt: 0.06e-6, call: 0.2e-6, loop: 1e-6, pinMode: 2e-6, digitalWrite: 0.4e-6, digitalRead: 0.4e-6, analogRead: 10e-6, analogWrite: 5e-6, serChar: 1e-6 };
   // RP2040 data sheet: 12 mA the strongest drive of a pin, 50 mA for all pins together, pulls 50 to 80 k,
@@ -424,6 +448,22 @@
       regs: [{ id: "reg33", in: "VSYS", out: "3V3", v: 3.3, drop: 0.1, max: 0.3 }] },
     mpn: "SC0915", maker: "Raspberry Pi", desc: "Raspberry Pi Pico board (RP2040, 3.3 V, dual Cortex-M0+)"
   });
+  const XIAO_POWER = { usb: 4.7, usbTo: "5V", usbR: 0.5, usbMax: 0.5, vcc: "3V3", rails: ["5V", "3V3"], leak: ["5V"], regs: [{ id: "reg33", in: "5V", out: "3V3", v: 3.3, drop: 0.25, max: 0.5 }] };
+  const XIAOC3 = make({
+    id: "xiaoc3", name: "Seeed XIAO ESP32-C3", short: "XIAO C3", chip: "ESP32-C3", ...ESP_BASE,
+    defines: { ...ESP_DEFS, CONFIG_IDF_TARGET_ESP32C3: 1, ARDUINO_XIAO_ESP32C3: 1 },
+    consts: xiaoC3Consts(), cost: scale(ESP_COST, 1.5), adc: { att: C3_ATT }, dac: [], pins: xiaoC3Pins(), flash: [11, 12, 13, 14, 15, 16, 17],
+    power: XIAO_POWER,
+    mpn: "113991054", maker: "Seeed Studio", desc: "Seeed Studio XIAO ESP32-C3 board (3.3 V, Wi-Fi + Bluetooth LE, RISC-V, 21 × 17.8 mm)"
+  });
+  const XIAORP = make({
+    id: "xiaorp2040", name: "Seeed XIAO RP2040", short: "XIAO RP2040", chip: "RP2040", arch: "rp2040", int: 32, dbl: 64, group: "Raspberry Pi",
+    defines: { ARDUINO: 10819, ARDUINO_ARCH_RP2040: 1, ARDUINO_SEEED_XIAO_RP2040: 1 },
+    consts: xiaoRpConsts(), irq: "any", irqModes: API_IRQ, irqNames: "RISING, FALLING, CHANGE, LOW or HIGH", eeprom: 4096, eeBegin: true,
+    cost: PICO_COST, adcBits: 10, adc: { native: 12, refs: { 0: "vcc" }, ref: 0, res: [1, 16] }, pwm: {}, pwmFreq: 1000, aw: { range: 255, res: [2, 16], freq: [100, 1e6], rangeLim: [16, 65535] }, dac: [], pins: xiaoRpPins(), elec: PICO_ELEC, led: "LED_R", ledLow: true,
+    power: XIAO_POWER,
+    mpn: "102010428", maker: "Seeed Studio", desc: "Seeed Studio XIAO RP2040 board (RP2040, 3.3 V, dual Cortex-M0+, 21 × 17.8 mm)"
+  });
   const NODEMCU = make({ id: "nodemcu", name: "NodeMCU (ESP8266)", short: "NodeMCU", ...e82(12e3, "VIN"), mpn: "NodeMCU V2 (ESP-12E)", maker: "Ai-Thinker / Amica", desc: "NodeMCU V2 board (ESP8266 ESP-12E, 3.3 V, Wi-Fi)" });
   const D1MINI = make({ id: "d1mini", name: "Wemos D1 mini (ESP8266)", short: "D1 mini", ...e82(10e3, "5V"), mpn: "D1 mini V4", maker: "Wemos (Lolin)", desc: "Wemos D1 mini board (ESP8266, 3.3 V, Wi-Fi)" });
 
@@ -440,19 +480,20 @@
     esp32s3: { rst: "RST", left: io("IO", [4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14]), right: io("IO", [43, 44, 1, 2, 42, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19]) },
     esp32c3: { rst: "RST", left: io("IO", [2, 3, 0, 1, 10]), right: io("IO", [21, 20, 9, 8, 7, 6, 5, 4, 18, 19]) },
     pico: { rst: "RUN", left: io("GP", [26, 27, 28, null, 16, 17, 18, 19, 20, 21, 22]), right: io("GP", seq(0, 15)) },
+    xiaoc3: { rst: null, left: io("D", seq(0, 6)), right: io("D", [10, 9, 8, 7]) }, xiaorp2040: { rst: null, left: io("D", seq(0, 6)), right: io("D", [10, 9, 8, 7]) },
     nodemcu: E82_SYM, d1mini: E82_SYM,
     atmega328p: Object.assign(unoSym(6), { more: ["XTAL1", "XTAL2"] }), atmega328p8: unoSym(6),
     attiny85: { rst: "RESET", gap: true, left: [], right: io("D", seq(0, 4)) }, attiny85_1: { rst: "RESET", gap: true, left: [], right: io("D", seq(0, 4)) }
   };
   const LIST = [UNO, NANO, MEGA, u4("leonardo", "Arduino Leonardo", "Leonardo", "A000057", false), u4("micro", "Arduino Micro", "Micro", "A000053", true), proMini(false), proMini(true), R4,
-    ESP32, S3, C3, WROOM, NODEMCU, D1MINI, PICO,
+    ESP32, S3, C3, WROOM, XIAOC3, NODEMCU, D1MINI, PICO, XIAORP,
     atmega("atmega328p", 16e6, 5, true), atmega("atmega328p8", 8e6, 3.3, false), attiny("attiny85", 8e6, 5), attiny("attiny85_1", 1e6, 3)];
   LIST.forEach(b => { b.sym = SYM[b.id]; });
   // The hardware serial ports: [RX pin, TX pin] of Serial (0, absent where Serial is the USB port itself), Serial1…
   // null: the port is there but has no pin until begin(baud, config, rx, tx) names one (the ESP32 family)
-  const USB_SERIAL = new Set(["leonardo", "micro", "unor4", "pico"]);
+  const USB_SERIAL = new Set(["leonardo", "micro", "unor4", "pico", "xiaorp2040", "xiaoc3"]);
   const UARTS = { mega: { 1: ["D19", "D18"], 2: ["D17", "D16"], 3: ["D15", "D14"] }, leonardo: { 1: ["D0", "D1"] }, micro: { 1: ["D0", "D1"] }, unor4: { 1: ["D0", "D1"] },
-    pico: { 1: ["GP1", "GP0"], 2: ["GP9", "GP8"] }, esp32: { 1: [null, null], 2: ["IO16", "IO17"] }, wroom32e: { 1: [null, null], 2: ["IO16", "IO17"] }, esp32s3: { 1: [null, null], 2: [null, null] }, esp32c3: { 1: [null, null] },
+    pico: { 1: ["GP1", "GP0"], 2: ["GP9", "GP8"] }, esp32: { 1: [null, null], 2: ["IO16", "IO17"] }, wroom32e: { 1: [null, null], 2: ["IO16", "IO17"] }, esp32s3: { 1: [null, null], 2: [null, null] }, esp32c3: { 1: [null, null] }, xiaoc3: { 1: [null, null] }, xiaorp2040: { 1: ["D7", "D6"] },
     nodemcu: { 1: [null, "D4"] }, d1mini: { 1: [null, "D4"] } };
   LIST.forEach(b => {
     const u = {}, lab = k => b.pins.find(p => new RegExp(`(^|/)${k}$`).test(p.label));
@@ -471,7 +512,7 @@
     mega: { pins: { D4: 0, D13: 0, D11: 1, D12: 1, D9: 2, D10: 2, D2: 3, D3: 3, D5: 3, D6: 4, D7: 4, D8: 4, D44: 5, D45: 5, D46: 5 }, servo: 5, tone: 2, ir: 2, clock: 0 },
     leonardo: { pins: { D3: 0, D11: 0, D9: 1, D10: 1, D5: 3, D6: 4, D13: 4 }, servo: 1, tone: 3, clock: 0 } };
   TIMERS.micro = TIMERS.leonardo;
-  const ADC2 = { esp32: p => p.adc >= 10, wroom32e: p => p.adc >= 10, esp32s3: p => p.adc >= 10, esp32c3: p => p.adc === 5 };
+  const ADC2 = { esp32: p => p.adc >= 10, wroom32e: p => p.adc >= 10, esp32s3: p => p.adc >= 10, esp32c3: p => p.adc === 5, xiaoc3: p => p.adc === 5 };
   LIST.forEach(b => { b.timers = TIMERS[b.id] || null; b.adc2 = ADC2[b.id] ? b.pins.filter(p => p.adc !== undefined && ADC2[b.id](p)).map(p => p.key) : []; });
   // Sleep (typical figures, at the board's own voltage). run: the chip awake; idle, adc, standby, save, down: the
   // chip in each of the AVR's sleep modes with the watchdog, the brown-out detector and the converter off; wdt,
@@ -491,7 +532,7 @@
   const M32U4 = { run: 0.027, idle: 0.006, adc: 0.002, standby: 0.001, save: 5e-6, down: 5e-6, wdt: 6e-6, bod: 20e-6, adcOn: 0.31e-3 };
   const LOW = { uno: [M328_5, 0.034], nano: [M328_5, 0.006], promini5: [M328_5, 0.0032], promini3: [M328_3, 0.0009], atmega328p: [M328_5, 0], atmega328p8: [M328_3, 0], attiny85: [T85_5, 0], attiny85_1: [T85_3, 0],
     mega: [M2560, 0.026], leonardo: [M32U4, 0.012], micro: [M32U4, 0.012],
-    esp32: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0.005], wroom32e: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0], esp32s3: [{ light: 0.24e-3, deep: 8e-6, radio: 0.045 }, 0.005], esp32c3: [{ light: 0.13e-3, deep: 5e-6, radio: 0.055 }, 0.003],
+    esp32: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0.005], wroom32e: [{ light: 0.8e-3, deep: 10e-6, radio: 0.05 }, 0], esp32s3: [{ light: 0.24e-3, deep: 8e-6, radio: 0.045 }, 0.005], esp32c3: [{ light: 0.13e-3, deep: 5e-6, radio: 0.055 }, 0.003], xiaoc3: [{ light: 0.13e-3, deep: 5e-6, radio: 0.055 }, 0.00004],
     nodemcu: [{ deep: 20e-6 }, 0.004], d1mini: [{ deep: 20e-6 }, 0.0002] };
   // radio: what the chip takes more with its WiFi on and listening (the ESP32's about 100 mA in all; the ESP8266's
   // figure has its radio in it, which is on from the start there). The bursts of sending (to 240 mA) are not drawn

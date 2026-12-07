@@ -533,7 +533,7 @@
     const no = id => (B.pinNo && B.pinNo[id] !== undefined ? B.pinNo[id] : null), nos = (id, t) => (no(id) === null ? t : `${t} (${B.portOf && B.portOf[id] ? B.portOf[id] + ", " : ""}pin${/,/.test(no(id)) ? "s" : ""} ${String(no(id)).replace(", ", " and ")} of the case)`);
     const by = k => B.pin(k), P = (id, x, y, side, label, name) => ({ id, x, y, side, label, name: nos(id, name), no: no(id) });
     const io = k => { const q = by(k); return [k, q.label, q.note ? `${q.label.replace(/^~/, "")}: ${q.note.charAt(0).toLowerCase()}${q.note.slice(1)}` : q.label.replace(/^~/, "") + (pwm(k) ? " (PWM)" : q.adc !== undefined ? " (analogue input)" : "")]; };
-    const left = [[rst, rst, B.bare ? `RESET: low restarts the sketch (the chip pulls it up with about ${Math.round(B.bare.rst / 1000)} kΩ; 10 kΩ to VCC keeps noise off it)` : rst === "RESET" ? "RESET: low restarts the sketch (pulled up on the board)" : `${rst}: low holds the chip in reset (pulled up on the board)`]];
+    const left = !rst ? [] : [[rst, rst, B.bare ? `RESET: low restarts the sketch (the chip pulls it up with about ${Math.round(B.bare.rst / 1000)} kΩ; 10 kΩ to VCC keeps noise off it)` : rst === "RESET" ? "RESET: low restarts the sketch (pulled up on the board)" : `${rst}: low holds the chip in reset (pulled up on the board)`]];   // (no reset pin: a button only)
     if (S.aref) left.push(["AREF", "AREF", B.arch === "avr" ? "AREF: the analogue reference, for analogReference(EXTERNAL)" : "AREF: the analogue reference, for analogReference(AR_EXTERNAL)"]);
     if (S.rst === "RESET" || S.gap) left.push(null);
     S.left.forEach(k => left.push(k ? io(k) : null));
@@ -7856,15 +7856,15 @@
         } else if (A === "esp32") {
           adc = `analogRead() gives 0 to 4095 over about ${B.adc.att[3][0] || 0} to ${B.adc.att[3][1]} V (11 dB attenuation)`;
           pwm = "PWM is ledcAttach() and ledcWrite()" + (B.dac.length ? `, GPIO ${list(names(B.dac))} have a DAC (dacWrite)` : "");
-          more = (inOnly.length ? `GPIO ${list(names(inOnly))} are inputs only; ` : "") + `GPIO ${list(names(strap))} set the chip's start-up mode, so keep loads off them at reset. Wi-Fi joins a made-up network: the page of a web-server sketch shows in the Code tab (Web page). Bluetooth calls answer but send nothing. `;
+          more = (inOnly.length ? `GPIO ${list(names(inOnly))} are inputs only; ` : "") + `${B.id === "xiaoc3" ? `${list(strap.map(k => B.pinName(k)))} (GPIO ${list(strap.map(k => B.pin(k).n))})` : `GPIO ${list(names(strap))}`} set the chip's start-up mode, so keep loads off them at reset. Wi-Fi joins a made-up network: the page of a web-server sketch shows in the Code tab (Web page). Bluetooth calls answer but send nothing. `;
         } else if (A === "esp8266") {
           adc = "analogRead(A0) gives 0 to 1023 over 0 to 3.2 V, the board's only analogue input";
           pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";
           more = "D3, D4 and D8 set the chip's start-up mode (the board holds them with its own resistors): keep loads off them at reset. Wi-Fi joins a made-up network: the page of a web-server sketch shows in the Code tab (Web page). ";
         } else if (A === "rp2040") {
-          adc = "analogRead() gives 0 to 1023 over 0 to 3.3 V on GP26 to GP28 (analogReadResolution(12) for 0 to 4095)";
+          adc = `analogRead() gives 0 to 1023 over 0 to 3.3 V on ${B.id === "pico" ? "GP26 to GP28" : "D0 to D3 (A0 to A3)"} (analogReadResolution(12) for 0 to 4095)`;
           pwm = "analogWrite() is 1 kHz PWM on any pin, 0 to 255 (analogWriteRange, analogWriteFreq)";
-          more = "The sketch is the one of the Arduino core for the Pico (Earle Philhower's). ";
+          more = "The sketch is the one of the Arduino core for the Pico (Earle Philhower's). " + (B.id === "xiaorp2040" ? "LED_BUILTIN is the red of the board's RGB LED, lit by LOW (LED_GREEN, LED_BLUE the others); the NeoPixel on GP12 is not simulated. " : "");
         } else {
           adc = "analogRead() gives 0 to 1023 over 0 to 5 V (analogReadResolution(14) for 0 to 16383)";
           pwm = `analogWrite() is 490 Hz PWM on pins ${list(names(B.aw.pins))}, and a true analogue voltage on A0, its DAC`;
@@ -7895,7 +7895,7 @@
         P.regs.forEach(r => { if (!r.ext || (net(r.in) !== undefined && wired(r.in))) { reg(r.id, net(r.in), net(r.out), r); out.push(Object.assign(in_(r.id + "c"), { kind: "C", nodes: [net(r.out), g], c: 1e-6 })); } });
         // the chip's own current, the reset pull-up
         out.push(Object.assign(in_("iq"), { kind: "R", nodes: [vcc, g], r: E.vcc / E.idle }));
-        const rst = net(G.rst), aref = net("AREF");
+        const rst = G.rst ? net(G.rst) : alloc(), aref = net("AREF");
         out.push(Object.assign(in_("rst"), { kind: "R", nodes: [vcc, rst], r: B.bare ? B.bare.rst : 10e3 }));
         // a bare chip: AVCC and VCC meet inside through a few ohms; the crystal's pins have only their own picofarads
         (P.aux || []).forEach(id => out.push(Object.assign(in_("a" + id), { kind: "R", nodes: [vcc, net(id)], r: 10 })));
