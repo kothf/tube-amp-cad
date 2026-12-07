@@ -11,6 +11,8 @@
                                                                  kTo for a piece of the sweep, so several workers share it)
                 { seq, netlist, options, kind: "loop" }         loop gain (loopGain; options.at, options.op)
                 { seq, netlist, options, kind: "noise" }        noise at an output (noiseSweep; options.out, options.op)
+                { seq, netlist, options, kind: "sparams" }      S-parameters between the RF ports (sParams), with options.nf: { from, to }
+                                                                 the noise figure too ({ ok, sp, nf })
                 { seq, kind: "live", op, … }                    Run live (transientLive), a session this worker keeps:
                                                                  op "start" (netlist, options), "run" (until, wallMs: runs on and
                                                                  answers with the piece's record and time), "patch" (list:
@@ -67,6 +69,10 @@ self.onmessage = async (e) => {
       result = ac.ok ? { ok: true, freqs: ac.freqs, probes: ac.probes, elapsedMs: ac.elapsedMs } : ac;
     } else if (kind === "loop") result = TubeSimEngine.loopGain(netlist, options);
     else if (kind === "noise") result = TubeSimEngine.noiseSweep(netlist, options);
+    else if (kind === "sparams") {
+      const sp = TubeSimEngine.sParams(netlist, options);
+      result = !sp.ok ? sp : { ok: true, sp, nf: options.nf ? TubeSimEngine.noiseFigure(netlist, Object.assign({}, options, options.nf)) : null };
+    }
     else if (kind === "audio") result = TubeSimEngine.audio(netlist, Object.assign({}, options, { onProgress }));
     else if (kind === "tran") result = TubeSimEngine.transient(netlist, Object.assign({}, options, { onProgress }));
     else if (kind === "dcsweep") result = TubeSimEngine.dcSweep(options.netlists, Object.assign({}, options, { netlists: undefined, onProgress }));

@@ -1636,6 +1636,13 @@
     },
     vcvs(ctx) { drawControlled(ctx, false); },
     vccs(ctx) { drawControlled(ctx, true); },
+    rfport(ctx, c) {
+      // an RF port (as in RF simulators' "Term"): a source in a circle with its port number, terminated in its Z0
+      line(ctx, [0, -30, 0, -14]); line(ctx, [0, 14, 0, 30]);
+      ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 16; i++) { const x = -7 + i * 0.875, y = 4 - 3 * Math.sin(i / 16 * Math.PI * 2); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle; ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText("P" + ((c && c.params.n) || 1), 0, -5);
+    },
     siggen(ctx) {
       // IEC 60617 static generator (square with G), qualified with a sine for alternating output
       line(ctx, [0, -30, 0, -14]); line(ctx, [0, 14, 0, 30]);
@@ -6622,6 +6629,34 @@
         out.push({ id: c.id + "#rs", kind: "R", nodes: [net("+"), mid], r: Math.max(p.rs, 1e-3) });
       }
     },
+    // an RF port: one end of an S-parameter measurement. In the RF tab every port is a matched
+    // termination of its Z0 and is driven in turn; elsewhere (transient, the scope) it is a sine source of
+    // the set available power behind Z0 (EMF 2·√(2·P·Z0) peak), or only the Z0 load when it does not drive
+    rfport: {
+      name: "RF port", prefix: "P", group: "Sources", bbox: [-16, -30, 16, 30],
+      defaults: { n: "1", z0: 50, freq: 100e6, dbm: -30, drive: "on" },
+      pins: () => [{ id: "+", x: 0, y: -30, name: "RF" }, { id: "-", x: 0, y: 30, name: "ground (reference)" }],
+      value: c => `${fmtEng(+c.params.z0 || 50, "Ω")}` + (c.params.drive === "off" ? " load" : ` ${fmtEng(+c.params.freq, "Hz")} ${(+c.params.dbm).toFixed(+c.params.dbm % 1 ? 1 : 0)} dBm`),
+      fields: [
+        { key: "n", label: "Port number", kind: "select", options: [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), "Port " + n]) },
+        { key: "z0", label: "Reference impedance Z0", unit: "Ω", kind: "eng" },
+        { key: "drive", label: "Signal", kind: "select", options: [["on", "Drives the circuit (a sine of this power)"], ["off", "Load only (Z0, no signal)"]], wide: true },
+        { key: "freq", label: "Frequency", unit: "Hz", kind: "eng", when: c => c.params.drive !== "off" },
+        { key: "dbm", label: "Available power", unit: "dBm", kind: "number", min: -200, max: 60, dflt: -30, when: c => c.params.drive !== "off" }
+      ],
+      info: c => {
+        const p = c.params, z0 = +p.z0 || 50, pw = Math.pow(10, (+p.dbm - 30) / 10), e = 2 * Math.sqrt(2 * pw * z0);
+        return `RF port ${p.n}, ${fmtEng(z0, "Ω")}: Analyze ▾ → RF analysis measures the S-parameters between the ports, each a matched ${fmtEng(z0, "Ω")} termination driven in turn, and the noise figure from port 1 to port 2. `
+          + (p.drive === "off" ? "In the transient and the scope it is only its Z0 to ground." : `In the transient and the scope it drives ${fmtEng(+p.freq, "Hz")} at ${p.dbm} dBm available (${fmtEng(e / 2, "V")} peak into a matched load, EMF ${fmtEng(e, "V")} peak behind Z0).`);
+      },
+      freqOf: c => (c.params.drive === "off" ? 0 : +c.params.freq || 0),
+      build: (c, net, alloc, out) => {
+        const p = c.params, mid = alloc(), z0 = Math.max(+p.z0 || 50, 1e-3), on = p.drive !== "off", f = +p.freq || 0;
+        const amp = on ? 2 * Math.sqrt(2 * Math.pow(10, ((+p.dbm || 0) - 30) / 10) * z0) : 0;
+        out.push({ id: c.id, kind: "VSRC", nodes: [mid, net("-")], wave: "sine", freq: on && f > 0 ? f : 0, amp, offset: 0, phase: 0, port: Math.max(1, Math.round(+p.n) || 1), z0, pnodes: [net("+"), net("-")], zid: c.id + "#z0" });
+        out.push({ id: c.id + "#z0", kind: "R", nodes: [net("+"), mid], r: z0 });
+      }
+    },
     // a guitar pickup: the strings' EMF (a generator, the simulation follows its frequency) behind the
     // coil's resistance and inductance, its own capacitance across it, and the cable's
     pickup: {
@@ -8385,6 +8420,7 @@
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"],
       { sub: "AC sources" },
       ["siggen"], ["mains"],
+      { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"],
       { sub: "Logic" }, ["logicsrc", null, "Clock or bit pattern"],
       { sub: "Instruments and records" }, ["pickup", null, "Guitar pickup, single coil"], ["pickup", { preset: "paf", r: 8e3, l: 4.4, c: 150e-12, amp: 0.3 }, "Guitar pickup, humbucker"], ["phono", null, "Phono cartridge, moving magnet"], ["phono", { preset: "dl103", mv: 0.3e-3, r: 40, l: 30e-6 }, "Phono cartridge, moving coil"],
       { sub: "Controlled sources" }, ["vcvs", null, "Voltage-controlled voltage (E)"], ["vccs", null, "Voltage-controlled current (G)"]] },

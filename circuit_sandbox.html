@@ -285,6 +285,9 @@
     .pw-chart .pt { fill: var(--accent); cursor: pointer; } .pw-chart .pt.on { fill: #fff; }
     .pw-chart .cross { fill: none; stroke: var(--warn); stroke-width: 1.5; }
     .pw-key { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 11px; margin-top: 4px; flex-wrap: wrap; }
+    .rf-export-wrap { position: relative; display: inline-block; }
+    .rf-export-menu { position: absolute; top: 100%; left: 0; z-index: 30; min-width: 190px; }
+    .rf-at { margin: 2px 0 6px; font-size: 12px; }
     .pw-key .k { display: inline-block; width: 14px; height: 2px; margin-left: 6px; background: var(--accent); }
     .pw-key .k.h2 { background: var(--amber); } .pw-key .k.h3 { background: #c792ea; } .pw-key .k.now { background: #3fb950; }
     #pw-table, .nz-table { border-collapse: collapse; width: 100%; font-size: 12px; }
@@ -1082,6 +1085,7 @@
         <button class="menu-item check" data-ico="tolerance" role="menuitemcheckbox" aria-checked="false" id="btn-tolerance" title="The circuit simulated many times with its parts spread within their tolerances: each value's spread">Tolerance runs<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="power" role="menuitemcheckbox" aria-checked="false" id="btn-power" title="The circuit simulated at a row of input levels: the output power against its distortion, and the power at 1 %, 5 % and 10 % THD">Power sweep<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="noise" role="menuitemcheckbox" aria-checked="false" id="btn-noise" title="Noise and hum at the output with no signal: the signal-to-noise ratio in dB(A), the input noise and the parts it comes from, the supply's ripple and AC heater hum">Noise and hum<kbd>under the schematic</kbd></button>
+        <button class="menu-item check" data-ico="rf" role="menuitemcheckbox" aria-checked="false" id="btn-rf" title="RF analysis between the circuit's RF ports: S-parameters, return loss and VSWR, impedances, group delay, stability (K, µ) and gain, noise figure; Touchstone export">RF analysis<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="sweep" role="menuitemcheckbox" aria-checked="false" id="btn-sweep" title="One part's value stepped over a range, the circuit simulated at each step: how every tube, transistor, speaker and scope channel follows">Parameter sweep<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="tr" role="menuitemcheckbox" aria-checked="false" id="btn-transient" title="The circuit run from its operating point (or from zero) for as long as you set, at the steps it needs: start-up, pulses and steps, oscillators, switching supplies; or a DC sweep of a supply, a part's value or the temperature. Any net, current or expression plotted, with measurements">Transient<kbd>under the schematic</kbd></button>
         <button class="menu-item check" data-ico="chip" role="menuitemcheckbox" aria-checked="false" id="btn-code" title="The sketch of an Arduino or ESP32 board on the sheet: written and checked here, run with the circuit, with a serial monitor for what it prints">Code (Arduino, ESP32)<kbd>under the schematic</kbd></button>
@@ -1123,6 +1127,7 @@
             <button class="dock-tab" role="tab" data-tab="tolerance" aria-controls="tol-pane" title="The circuit simulated many times with its parts spread within their tolerances">Tolerance</button>
             <button class="dock-tab" role="tab" data-tab="power" aria-controls="pw-pane" title="Output power against distortion over a row of input levels">Power</button>
             <button class="dock-tab" role="tab" data-tab="noise" aria-controls="nz-pane" title="Noise and hum at the output with no signal: S/N in dB(A), input noise, supply ripple, AC heaters">Noise</button>
+            <button class="dock-tab" role="tab" data-tab="rf" aria-controls="rf-pane" title="RF analysis: S-parameters between the RF ports, VSWR, impedances, stability and gain, noise figure">RF</button>
             <button class="dock-tab" role="tab" data-tab="sweep" aria-controls="sw-pane" title="One part's value stepped over a range">Sweep</button>
             <button class="dock-tab" role="tab" data-tab="transient" aria-controls="tr-pane" title="The circuit run from its operating point (or from zero) for as long as you set: start-up, pulses, oscillators, switching supplies">Transient</button>
             <button class="dock-tab" role="tab" data-tab="code" aria-controls="cd-pane" title="The sketch of an Arduino or ESP32 board on the sheet: write it, check it, run it with the circuit and read what it prints">Code</button>
@@ -1158,6 +1163,19 @@
             <label title="Below this frequency a tube's noise rises as 1/f (flicker). Real tubes vary widely, from about 100 Hz to a few kHz; 0 leaves it out">Tube 1/f corner <input type="number" id="nz-flicker" class="tol-num" min="0" max="100000" step="100"> Hz</label>
             <label title="The mains frequency for the heater hum when the circuit has no mains part (with one, its frequency is used)">Mains <select id="nz-mains" class="tol-sel"><option value="50">50 Hz</option><option value="60">60 Hz</option></select></label>
             <button class="btn" id="btn-nz-run" title="Work out the noise and hum; press again to stop">▶ Run</button>
+          </span>
+          <span class="bom-tools" data-for="rf">
+            <label title="The sweep's first and last frequency (100k, 10M, 2.4G…)">From <input type="text" id="rf-from" class="tol-num sw-num"> to <input type="text" id="rf-to" class="tol-num sw-num"> Hz</label>
+            <label title="How many frequencies in the sweep">Points <input type="number" id="rf-points" class="tol-num" min="2" max="4001" step="1"></label>
+            <label title="Frequencies evenly in ratio (log) or evenly spaced (linear, for a band)"><select id="rf-scale" class="tol-sel"><option value="log">Log</option><option value="lin">Linear</option></select></label>
+            <label title="What the chart shows">Show <select id="rf-view" class="tol-sel"></select></label>
+            <button class="btn" id="btn-rf-run" title="Work out the S-parameters (and the noise figure from port 1 to port 2); press again to stop">▶ Run</button>
+            <span class="rf-export-wrap"><button class="btn" id="btn-rf-export" aria-haspopup="true" title="Save the last run: a Touchstone file (.s1p, .s2p…) for other RF tools, or a CSV">Export ▾</button>
+              <span class="menu-list rf-export-menu" id="rf-export-menu" role="menu" hidden>
+                <button class="menu-item" role="menuitem" data-rf-export="snp" title="Touchstone 1.1 S-parameters, in the format chosen beside">Touchstone (.sNp)</button>
+                <button class="menu-item" role="menuitem" data-rf-export="csv" title="Every S-parameter in dB and degrees, and the noise figure, one row per frequency">CSV</button>
+              </span></span>
+            <label title="How the Touchstone file writes each S-parameter: magnitude and angle, dB and angle, or real and imaginary">Format <select id="rf-fmt" class="tol-sel"><option value="MA">MA</option><option value="DB">DB</option><option value="RI">RI</option></select></label>
           </span>
           <span class="bom-tools" data-for="sweep">
             <label title="The part whose value is stepped">Part <select id="sw-part" class="tol-sel"></select></label>
@@ -1289,6 +1307,7 @@
         <div class="bom-scroll" id="ls-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="sw-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="nz-pane" role="tabpanel" hidden></div>
+        <div class="bom-scroll" id="rf-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="tr-pane" role="tabpanel" hidden></div>
         <div class="cd-pane" id="cd-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="tune-pane" role="tabpanel" hidden></div>
@@ -1794,6 +1813,8 @@
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>
+  <script src="rf-math.js?v=dev"></script>
+  <script src="cad-rf.js?v=dev"></script>
   <script src="cad-listen.js?v=dev"></script>
   <script src="cad-sweep.js?v=dev"></script>
   <script src="cad-settings.js?v=dev"></script>

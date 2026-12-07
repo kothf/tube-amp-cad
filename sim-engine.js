@@ -3693,6 +3693,7 @@
   // ---------------------------------------------------------------------------
   // the number of points in a sweep: perDecade per decade from fStart to fStop, both ends included
   function acPoints(opts) {
+    if (opts.points > 1) return Math.round(opts.points);   // a set number of points (RF sweeps)
     const fStart = opts.fStart || 10, fStop = opts.fStop || 100e3, per = opts.perDecade || 40;
     return Math.max(2, Math.round(Math.log10(fStop / fStart) * per) + 1);
   }
@@ -3900,7 +3901,8 @@
     const fStart = opts.fStart || 10, fStop = opts.fStop || 100e3, KA = acPoints(opts);
     const k0 = Math.max(0, Math.min(KA, opts.kFrom || 0)), K = Math.max(0, Math.min(KA, opts.kTo === undefined ? KA : opts.kTo) - k0);
     const freqs = new Float64Array(K);
-    for (let k = 0; k < K; k++) freqs[k] = fStart * Math.pow(fStop / fStart, (k0 + k) / (KA - 1));
+    // opts.linear: evenly spaced (an RF band), else log-spaced
+    for (let k = 0; k < K; k++) freqs[k] = opts.linear ? fStart + (fStop - fStart) * (k0 + k) / (KA - 1) : fStart * Math.pow(fStop / fStart, (k0 + k) / (KA - 1));
     return freqs;
   }
   function acSweep(netlist, opts) {
@@ -4036,7 +4038,63 @@
     return { ok: true, freqs, total, gain: { re: gRe, im: gIm }, sources: src.map((p, j) => ({ id: p.id, kind: p.kind, psd: psd[j] })), elapsedMs: Date.now() - t0 };
   }
 
-  const Engine = { Tube, Koren, Semi, NE555, tubeCurrents, tubeJacobian, capAt, chargeAt, dcPseudoTransient, transientLive, stuckOf, cathodeWarm, CATHODE, timerCurrents, terminalCurrents, Spice, RECTIFIER_PERVEANCE, simulate, startup, transient, dcSweep, srcAt, srcBreak, audio, acSweep, acPoints, loopGain, noiseSweep, opMagnetising, coreFlux, buildCircuit, dcOperatingPoint, solveLinear, invertMatrix, SparseMatrix,
+  // ---------------------------------------------------------------------------
+  // S-parameters. The RF ports of the circuit are V sources (VSRC/V) marked port: n, z0: Ω, each
+  // behind its own Z0 resistor, with pnodes: [terminal, reference] (the CAD's RF port part). The
+  // circuit is linearised once; at each frequency every port is driven in turn with 1 V behind its
+  // Z0 while the others sit at 0 V (terminated in their Z0), one factorisation for all of them:
+  //   a_j = 1 / (2√Z0j), b_i = V_i / √Z0i (i ≠ j), b_j = (2V_j − 1) / (2√Z0j)
+  //   S_ij = 2·V_i·√(Z0j / Z0i) − δij
+  //   opts: as acSweep's (fStart, fStop, perDecade or points, linear, op, kFrom, kTo)
+  //   returns { ok, freqs, ports: [{ id, n, z0 }], re[i][j], im[i][j] (Float64Array per frequency) }
+  // ---------------------------------------------------------------------------
+  function portsOf(els) {
+    return els.filter(e => (e.kind === "V" || e.kind === "VSRC") && e.port > 0 && e.branch !== undefined).sort((a, b) => a.port - b.port);
+  }
+  function sParams(netlist, opts) {
+    opts = opts || {};
+    const t0 = Date.now(), sys = acLinearize(netlist, Object.assign({}, opts, { inputs: [] }));
+    if (!sys.ok) return sys;
+    const P = portsOf(sys.circ.els);
+    if (!P.length) return { ok: false, error: "No RF ports: place an RF port (Sources › RF) on each input and output" };
+    const seen = new Set(); for (const p of P) { if (seen.has(p.port)) return { ok: false, error: "Two RF ports have the number " + p.port }; seen.add(p.port); }
+    const n = sys.n, N = P.length, freqs = acFreqs(opts), K = freqs.length;
+    const re = P.map(() => P.map(() => new Float64Array(K))), im = P.map(() => P.map(() => new Float64Array(K)));
+    const rhs = P.map(() => [new Float64Array(n), new Float64Array(n)]);
+    const vOf = (x, p) => { const [a, b] = p.pnodes || p.nodes; return (a > 0 ? x[a - 1] : 0) - (b > 0 ? x[b - 1] : 0); };
+    for (let k = 0; k < K; k++) {
+      rhs.forEach(([r, i], j) => { r.fill(0); i.fill(0); r[P[j].branch] = 1; });
+      if (!acSolve(sys, 2 * Math.PI * freqs[k], rhs)) return { ok: false, error: "singular matrix at " + freqs[k].toPrecision(3) + " Hz" };
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const s = 2 * Math.sqrt(P[j].z0 / P[i].z0);
+        re[i][j][k] = s * vOf(rhs[j][0], P[i]) - (i === j ? 1 : 0); im[i][j][k] = s * vOf(rhs[j][1], P[i]);
+      }
+    }
+    return { ok: true, freqs, ports: P.map(p => ({ id: p.id, n: p.port, z0: p.z0 })), re, im, elapsedMs: Date.now() - t0 };
+  }
+  // Noise figure from one RF port (the source) to another (the output), at the standard 290 K: the
+  // output noise of everything but the output port's own load, over the output noise of the source
+  // port's Z0 alone. opts: as acSweep's, plus from (port number, 1), to (2), tempK (the resistors'
+  // temperature, 290 K: the standard's T0)
+  //   returns { ok, freqs, nf (dB), f (ratio), sources: [{ id, kind, psd }] (output V²/Hz), gain }
+  function noiseFigure(netlist, opts) {
+    opts = opts || {};
+    const t0 = Date.now(), circ = buildCircuit(netlist), P = portsOf(circ.els);
+    const pin = P.find(p => p.port === (opts.from || 1)), pout = P.find(p => p.port === (opts.to || 2));
+    if (!pin || !pout) return { ok: false, error: "Noise figure needs RF ports " + (opts.from || 1) + " and " + (opts.to || 2) };
+    const out = pout.pnodes || pout.nodes, zid = p => p.zid || p.id + "#z0";
+    const r = noiseSweep(netlist, Object.assign({}, opts, { out: [out[0], out[1]], input: pin.id, tempK: opts.tempK || 290 }));
+    if (!r.ok) return r;
+    const K = r.freqs.length, nf = new Float64Array(K), F = new Float64Array(K);
+    const src = r.sources.filter(s => s.id === zid(pin)), load = r.sources.filter(s => s.id === zid(pout));
+    for (let k = 0; k < K; k++) {
+      const ns = src.reduce((a, s) => a + s.psd[k], 0), nl = load.reduce((a, s) => a + s.psd[k], 0);
+      F[k] = ns > 0 ? (r.total[k] - nl) / ns : Infinity; nf[k] = 10 * Math.log10(F[k]);
+    }
+    return { ok: true, freqs: r.freqs, nf, f: F, sources: r.sources.filter(s => s.id !== zid(pout)), gain: r.gain, elapsedMs: Date.now() - t0 };
+  }
+
+  const Engine = { Tube, Koren, Semi, NE555, tubeCurrents, tubeJacobian, capAt, chargeAt, dcPseudoTransient, transientLive, stuckOf, cathodeWarm, CATHODE, timerCurrents, terminalCurrents, Spice, RECTIFIER_PERVEANCE, simulate, startup, transient, dcSweep, srcAt, srcBreak, audio, acSweep, acPoints, acFreqs, sParams, noiseFigure, loopGain, noiseSweep, opMagnetising, coreFlux, buildCircuit, dcOperatingPoint, solveLinear, invertMatrix, SparseMatrix,
     loadWasm, useWasm, solver: () => (wasm ? "wasm" : "js") };
   root.TubeSimEngine = Engine;
 })(globalThis);

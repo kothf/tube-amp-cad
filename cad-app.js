@@ -321,6 +321,7 @@
     transient.changed();
     if (mcu) mcu.changed();
     noise.changed();
+    rf.changed();
     listen.changed();
     sweep.changed();
     tune.changed();
@@ -1414,6 +1415,7 @@
     .add({ id: "listen", label: "Listen", run: () => toggleBom(undefined, "listen"), check: () => bomOpts.open && bomOpts.tab === "listen" })
     .add({ id: "power", label: "Power sweep", run: () => toggleBom(undefined, "power"), check: () => bomOpts.open && bomOpts.tab === "power" })
     .add({ id: "noise", label: "Noise and hum", run: () => toggleBom(undefined, "noise"), check: () => bomOpts.open && bomOpts.tab === "noise" })
+    .add({ id: "rf", label: "RF analysis", run: () => toggleBom(undefined, "rf"), check: () => bomOpts.open && bomOpts.tab === "rf" })
     .add({ id: "code", label: "Code (Arduino, ESP32)", run: () => toggleBom(undefined, "code"), check: () => bomOpts.open && bomOpts.tab === "code" })
     .add({ id: "transient", label: "Transient", run: () => toggleBom(undefined, "transient"), check: () => bomOpts.open && bomOpts.tab === "transient" })
     .add({ id: "zoom-in", keys: ["+", "=", "NumpadAdd", "Equal"], anyCtrl: true, run: () => zoomBy(1.2), help: "zoom in · wheel zooms at the pointer", helpKeys: ["+"] })
@@ -1824,7 +1826,7 @@
         prevFill.call(this, t, 0, 0, mw); this.restore();
       };
     }
-    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "sovtx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
+    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "sovtx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "rfport" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
     ctx.lineWidth = 2;
     c._sel = sel;
     // the parts' animations, unless Settings turned them off (CadSettings): drawn plain then
@@ -2912,7 +2914,7 @@
     });
     if (open.length) issues.push("Unconnected pins: " + open.slice(0, 8).join(", ") + (open.length > 8 ? ` (+${open.length - 8})` : ""));
     // parts whose terminals are wired together
-    const shortPairs = { resistor: [["1", "2"]], capacitor: [["1", "2"]], electrolytic: [["+", "-"]], inductor: [["1", "2"]], speaker: [["+", "-"]], fuse: [["1", "2"]], ntc: [["1", "2"]], mov: [["1", "2"]], gasreg: [["A", "K"]], neon: [["A", "K"]], eye: [["T", "K"]], itx: [["P1", "P2"], ["S1", "S2"]], htx: [["P1", "P2"], ["S1", "S2"]], diode: [["A", "K"]], bridge: [["+", "-"], ["AC1", "AC2"]], zener: [["A", "K"]], led: [["A", "K"]], npn: [["C", "E"]], pnp: [["C", "E"]], nmos: [["D", "S"]], pmos: [["D", "S"]], njf: [["D", "S"]], pjf: [["D", "S"]], reg: [["I", "O"]], tl431: [["K", "A"]], vdc: [["+", "-"]], pickup: [["+", "-"]], phono: [["+", "-"]], relay: [["A1", "A2"]], vactrol: [["A", "K"]], isrc: [["+", "-"]], opamp: [["V+", "V-"]], chipamp: [["V+", "V-"]], siggen: [["+", "-"]],
+    const shortPairs = { resistor: [["1", "2"]], capacitor: [["1", "2"]], electrolytic: [["+", "-"]], inductor: [["1", "2"]], speaker: [["+", "-"]], fuse: [["1", "2"]], ntc: [["1", "2"]], mov: [["1", "2"]], gasreg: [["A", "K"]], neon: [["A", "K"]], eye: [["T", "K"]], itx: [["P1", "P2"], ["S1", "S2"]], htx: [["P1", "P2"], ["S1", "S2"]], diode: [["A", "K"]], bridge: [["+", "-"], ["AC1", "AC2"]], zener: [["A", "K"]], led: [["A", "K"]], npn: [["C", "E"]], pnp: [["C", "E"]], nmos: [["D", "S"]], pmos: [["D", "S"]], njf: [["D", "S"]], pjf: [["D", "S"]], reg: [["I", "O"]], tl431: [["K", "A"]], vdc: [["+", "-"]], pickup: [["+", "-"]], phono: [["+", "-"]], relay: [["A1", "A2"]], vactrol: [["A", "K"]], isrc: [["+", "-"]], opamp: [["V+", "V-"]], chipamp: [["V+", "V-"]], siggen: [["+", "-"]], rfport: [["+", "-"]],
       opt_se: [["P1", "P2"], ["S1", "S2"]], opt_cat: [["P1", "P2"], ["S1", "S2"]], opt_pp: [["P1", "CT"], ["CT", "P2"], ["S1", "S2"]], ptx: [["HT1", "CT"], ["CT", "HT2"]] };
     const shorted = [];
     S.comps.forEach(c => (shortPairs[c.type] || []).forEach(([a, b]) => {
@@ -3641,11 +3643,13 @@
   const transient = CadTransient({ S, buildNetlist, cmds, compPins, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, onTran: (r, err) => { S.lcdTran = r && r.ok && r.disp ? { disp: r.disp, topo: topo() } : null; S.partsTran = r && r.ok && r.parts ? { parts: r.parts, topo: topo(), supply: servoSupply(r) } : null; if (mcu) mcu.onTransient(r, err); }, stopLive: () => { if (mcu) mcu.stopLive(); }, onTranProgress: () => { if (mcu) mcu.progress(); } });
   // Noise and hum: the Noise tab (cad-noise.js)
   const noise = CadNoise({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, harmonics, pool, scopeChannels, setStatus, speakerWave, topo, tubeByName, withResult });
+  // RF analysis: the RF tab (cad-rf.js): S-parameters between the RF ports, noise figure, Touchstone
+  const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
   const sweep = CadSweep({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, measurements, parseEng: CadLib.parseEng, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Listen: the Listen tab (cad-listen.js)
   const listen = CadListen({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, pool, setStatus, topo });
-  const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); if (mcu) mcu.render(); noise.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
+  const { bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, openKeyDialog, partStress, renderBom, toggleBom } = CadBom({ S, baseName, bind, cmds, renderChecks, renderTolerance: () => { tolerance.render(); power.render(); transient.render(); if (mcu) mcu.render(); noise.render(); rf.render(); sweep.render(); listen.render(); tune.render(); }, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf });
   // the circuit as the AI code helper is told it: each part with its value and the net on each pin; the supplies
   function aiParts() {
     const T = topo(), names = ai.netNames(), rails = new Set(), volts = [];
@@ -4051,6 +4055,7 @@
     let edgeStep = Infinity;   // the largest step a board's pin edges let ngspice take (McuBoards.spice)
     // the boards: their pins as in the last transient run (unless the circuit changed since), else as after setup()
     const boards = new Set(nl.elements.filter(e => e.kind === "MCU").map(e => e.id));
+    const portZ = new Set(nl.elements.filter(e => e.port > 0 && e.zid).map(e => e.zid));
     const TRN = S.tran && S.tran.result && S.tran.result.ok && !S.tran.stale && !S.tran.result.live && S.tran.result.mcu && boards.size ? S.tran : null;
     nl.elements.forEach(e => {
       if (e.xref) {
@@ -4071,6 +4076,8 @@
       // inside a part that goes out as a subcircuit (a 555's divider); a board's own parts (its USB supply,
       // regulators, pull-ups, protection diodes) go out as they are, beside its pins
       if (e.internal && !boards.has(String(e.id).split("#")[0])) return;
+      // an RF port's Z0 is inside ngspice's port source (below)
+      if (portZ.has(e.id)) return;
       const id = (e.id || "X").replace(/[^A-Za-z0-9_]/g, "_");
       const nd = (e.nodes || []).map(nn);
       switch (e.kind) {
@@ -4119,6 +4126,8 @@
         // a sine as SPICE's SIN with its phase (the mains start at the peak); a square or a triangle
         // as the simulator makes it (a triangle, the square clipped from it with 1 % edges), phase too
         case "VSRC": {
+          // an RF port: ngspice's port source (its Z0 inside it, for .sp; LTspice: drop portnum … z0 … and put a Z0 resistor in series)
+          if (e.port > 0 && e.pnodes) { lines.push(`V${id} ${nn(e.pnodes[0])} ${nn(e.pnodes[1])} DC 0 SIN(0 ${e.amp} ${e.freq || 0}) AC 1 portnum ${e.port} z0 ${e.z0}`); break; }
           // a pulse, PWL, exponential or FM generator: SPICE's own source, from its value at 0
           if (e.tw) { lines.push(`V${id} ${nd[0]} ${nd[1]} DC ${+(+e.dcValue || 0).toPrecision(6)} ${twText(e.tw)}`); break; }
           const ph = +e.phase || 0, w = `(2*pi*${e.freq}*time+${+(ph * Math.PI / 180).toPrecision(9)})`, tri = `(2/pi)*asin(sin(${w}))`;
@@ -4435,6 +4444,7 @@
     cmds.bind("btn-listen", "listen");
     cmds.bind("btn-sweep", "sweep");
     cmds.bind("btn-noise", "noise");
+    cmds.bind("btn-rf", "rf");
     cmds.bind("btn-transient", "transient");
     cmds.bind("btn-code", "code");
     bind("btn-sim", () => { if (S.sim.busy && S.sim.mode === "full") { cancelRun(); setStatus("idle", "Stopped"); } else runSim("full"); });
@@ -4461,6 +4471,7 @@
     if (window.CadModules && window.McuModules) { modules = CadModules({ S, LIB, addSegment, blocks, commit, compBBox, compPins, desig, drawParts, esc: escH, makeComp, mcu: () => mcu, normalizeWires, render, setStatus, topo }); modules.init(); }
     listen.init();
     noise.init();
+    rf.init();
     sweep.init();
     initBom();
     ai.init();
@@ -4524,6 +4535,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
+  window.TubeCAD = { mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
