@@ -820,6 +820,35 @@
       ctx.fillText("V+", 4, -20); ctx.fillText("V−", 4, 20); ctx.fillText("R", -26, 4);
     },
     optocoupler(ctx, c) { drawOpto(ctx, c, false); },
+    // IEC 60617 S00662 reverse-blocking triode thyristor, the gate taken from the cathode side
+    scr(ctx) {
+      DRAW.diode(ctx);
+      line(ctx, [7, 4, 10, 7, 10, 20]);
+    },
+    // IEC 60617 S00666 bidirectional triode thyristor (triac): two triangles head to tail between the bars, the
+    // gate by MT1; S00664 the bidirectional diode (DIAC) without it
+    triac(ctx) { drawTriac(ctx, true); },
+    diac(ctx) { drawTriac(ctx, false); },
+    // an optotriac: the LED on the left, the light-fired triac on the right (ZC: it switches at zero crossings)
+    optotriac(ctx, c) {
+      ctx.save(); ctx.lineWidth = 1; ctx.strokeRect(-24, -22, 48, 44); ctx.restore();
+      line(ctx, [-30, -10, -14, -10, -14, -6]); line(ctx, [-30, 10, -14, 10, -14, 6]);
+      ctx.beginPath(); ctx.moveTo(-20, -6); ctx.lineTo(-8, -6); ctx.lineTo(-14, 5); ctx.closePath(); ctx.stroke(); line(ctx, [-20, 5, -8, 5]);
+      smallTriac(ctx, 12, 30);
+      ctx.lineWidth = 1.2;
+      [-4, 3].forEach(y => { line(ctx, [-5, y, 2, y]); arrowHead(ctx, 4, y, 1, 0, 4, 2); });
+      if (optoTriacOf(c).zc) { ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ZC", 0, -16); }
+    },
+    // a solid-state relay: its box, the input LED, the output triac; + and − at the input, ~ at the load
+    ssr(ctx) {
+      ctx.fillStyle = COL.fill; ctx.fillRect(-30, -22, 60, 44); ctx.strokeRect(-30, -22, 60, 44);
+      line(ctx, [-40, -10, -16, -10, -16, -6]); line(ctx, [-40, 10, -16, 10, -16, 6]);
+      ctx.beginPath(); ctx.moveTo(-22, -6); ctx.lineTo(-10, -6); ctx.lineTo(-16, 5); ctx.closePath(); ctx.stroke(); line(ctx, [-22, 5, -10, 5]);
+      smallTriac(ctx, 16, 40);
+      ctx.save(); ctx.lineWidth = 1.2; [-4, 3].forEach(y => { line(ctx, [-6, y, 1, y]); arrowHead(ctx, 3, y, 1, 0, 4, 2); }); ctx.restore();
+      ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("+", -26, -15); ctx.fillText("−", -26, 15); ctx.fillText("~", 26, -15); ctx.fillText("~", 26, 15); ctx.fillText("SSR", 0, -15); ctx.fillText("ZC", 0, 15);
+    },
     // the audio ICs of 3.280.0: a box with each pin's name inside by its lead (the LM13700's OTA a triangle)
     ota(ctx, c) {
       ctx.fillStyle = COL.fill; ctx.beginPath(); ctx.moveTo(-30, -35); ctx.lineTo(30, 0); ctx.lineTo(-30, 35); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4262,6 +4291,90 @@
     PC817D: { vf: 1.2, ctr: [3, 6], vceo: 35, ic: 0.05, p: 0.15, tr: 4e-6, tf: 3e-6, viso: 5000, use: "rank D, CTR 300–600 %" }
   };
   const optoCtr = m => Math.sqrt(m.ctr[0] * m.ctr[1]);
+  // Thyristors: SCRs and triacs (TO-220, TO-92) and the DB3 trigger diode. From the makers' sheets: VDRM, IT(RMS),
+  // ITSM (one 50 Hz cycle), the typical gate trigger current per quadrant in mA (an SCR has one; a triac's
+  // Q1 T2+ G+, Q2 T2+ G−, Q3 T2− G−, Q4 T2− G+) and the guaranteed maximum, the typical holding current in mA
+  // and its maximum, the on-state voltage vt [V, at A], the gate trigger voltage, Rth junction to mounting base
+  // (or lead) and to air. ST's BTA16 and Z0103 sheets give maxima only: the model takes about 40 % of them.
+  // core: the two-transistor SCR (thyrCore) fitted to those typical figures (ig0: its own trigger current)
+  const THYRISTORS = {
+    "BT151-500R": { kind: "scr", maker: "WeEn", pkg: "TO-220", order: "KAG", vdrm: 500, it: 12, itsm: 132, igt: [2], igtMax: [15], ih: 7, ihMax: 20, vt: [1.4, 23], vgt: 0.6, rthc: 1.3, rtha: 60,
+      core: { rgk: 247, b2: 0.231, is: 1.02e-12, rs: 0.0248, ig0: 2.0e-3 }, use: "SCR 500 V 12 A, TO-220" },
+    "MCR100-6": { kind: "scr", maker: "onsemi", pkg: "TO-92", order: "KGA", vdrm: 400, it: 0.8, itsm: 10, igt: [0.04], igtMax: [0.2], ih: 0.5, ihMax: 5, vt: [1.2, 1], vgt: 0.62, rthc: 75, rtha: 200,
+      core: { rgk: 15300, b2: 0.0657, is: 2.52e-15, rs: 0.295, ig0: 39e-6 }, use: "sensitive-gate SCR 400 V 0.8 A, TO-92" },
+    "BT136-600": { kind: "triac", maker: "WeEn", pkg: "TO-220", vdrm: 600, it: 4, itsm: 25, igt: [5, 8, 11, 30], igtMax: [35, 35, 35, 70], ih: 5, ihMax: 15, vt: [1.4, 5], vgt: 0.7, rthc: 3, rtha: 60,
+      core: { rgk: 79.4, b2: 11.8, is: 1.89e-13, rs: 0.113, ig0: 5.8e-3 }, use: "triac 600 V 4 A, TO-220" },
+    "BT137-600": { kind: "triac", maker: "WeEn", pkg: "TO-220", vdrm: 600, it: 8, itsm: 65, igt: [5, 8, 11, 30], igtMax: [35, 35, 35, 70], ih: 5, ihMax: 20, vt: [1.3, 10], vgt: 0.7, rthc: 2, rtha: 60,
+      core: { rgk: 73.1, b2: 13.2, is: 3.8e-13, rs: 0.0522, ig0: 6.06e-3 }, use: "triac 600 V 8 A, TO-220" },
+    "BTA16-600B": { kind: "triac", maker: "ST", pkg: "TO-220", ins: true, vdrm: 600, it: 16, itsm: 160, igt: [20, 20, 20, 40], igtMax: [50, 50, 50, 100], ih: 20, ihMax: 50, vt: [1.35, 22.5], vgt: 0.8, rthc: 2.1, rtha: 60,
+      core: { rgk: 17.9, b2: 9.61, is: 1.34e-12, rs: 0.0234, ig0: 25.4e-3 }, use: "triac 600 V 16 A, insulated TO-220" },
+    "Z0103MA": { kind: "triac", maker: "ST", pkg: "TO-92", vdrm: 600, it: 1, itsm: 8, igt: [1.2, 1.2, 1.2, 2], igtMax: [3, 3, 3, 5], ih: 3, ihMax: 7, vt: [1.26, 1.4], vgt: 0.8, rthc: 60, rtha: 150,
+      core: { rgk: 445, b2: 0.35, is: 5.93e-14, rs: 0.317, ig0: 1.21e-3 }, use: "sensitive triac 600 V 1 A, TO-92" },
+    // the trigger diode: breaks over at vbo (28–36 V), then falls back by dv (more than 5 V at 10 mA)
+    DB3: { kind: "diac", maker: "Diotec", pkg: "DO-35", vbo: 32, vboRange: [28, 36], ibo: 0.1, iboMax: 0.2, dv: 8, ipm: 2, p: 0.15,
+      core: { rgk: 12000, b2: 1, is: 1e-14, rs: 2, vz: 8.1, voff: 21 }, use: "DIAC 32 V, DO-35" }
+  };
+  const thyrOf = c => THYRISTORS[c && c.params && c.params.model] || THYRISTORS[{ scr: "BT151-500R", triac: "BT136-600", diac: "DB3" }[c && c.type] || "BT136-600"];
+  // Optotriacs (onsemi, DIP-6: 1 LED anode, 2 cathode, 4 MT1, 6 MT2; 3 and 5 not connected). ift: the LED current
+  // that is sure to trigger (mA), iftTyp what the model triggers at (about half), ih holding current (mA),
+  // vinh: a zero-crossing type fires only while less than this is across it (typ 12, max 20 V)
+  const OPTOTRIACS = {
+    "MOC3021M": { zc: false, vdrm: 400, ift: 15, iftTyp: 8, ih: 0.1, vtm: 1.8, vf: 1.15, itsm: 1, core: { rgk: 12000, b2: 0.4, is: 1e-14, rs: 1, isb: 1e-9, kc: 0.73 }, use: "random-phase triac driver, 400 V, 15 mA" },
+    "MOC3041M": { zc: true, vinh: 12, vdrm: 400, ift: 15, iftTyp: 8, ih: 0.4, vtm: 1.8, vf: 1.15, itsm: 1, core: { rgk: 3000, b2: 0.4, is: 1e-14, rs: 1, isb: 1e-9, kc: 0.69 }, use: "zero-cross triac driver, 400 V, 15 mA" },
+    "MOC3063M": { zc: true, vinh: 12, vdrm: 600, ift: 5, iftTyp: 2.5, ih: 0.5, vtm: 1.8, vf: 1.15, itsm: 1, core: { rgk: 3000, b2: 0.4, is: 1e-14, rs: 1, isb: 1e-9, kc: 0.69 }, use: "zero-cross triac driver, 600 V, 5 mA" }
+  };
+  const optoTriacOf = c => OPTOTRIACS[c && c.params && c.params.model] || OPTOTRIACS.MOC3021M;
+  // Solid-state relays: an input LED behind a resistor (rin, ohms: Omron's 440 Ω input impedance at 5 V less the LED),
+  // a zero-cross triac driver (ift: the model's trigger current, mA) and the output triac (core). leak: the off-state
+  // leakage (A at V rms), taken as a capacitance across the output. The Fotek's figures are the sellers' (no maker sheet)
+  const SSRS = {
+    "G3MB-202P": { maker: "Omron", vin: [4, 6], vnom: 5, voff: 1, rin: 338, ift: 4, vac: [100, 240], it: 2, itsm: 30, vdrop: 1.6, leak: [1.5e-3, 200], vdrm: 600, pcb: true,
+      core: { rgk: 82.6, b2: 13.4, is: 2.97e-14, rs: 0.234, ig0: 6.1e-3 }, use: "PCB SSR, 5 V in, 2 A 240 V AC out, zero-cross" },
+    "SSR-25DA": { maker: "Fotek", vin: [3, 32], vnom: 12, voff: 1.5, rin: 1440, ift: 1.2, vac: [24, 380], it: 25, itsm: 250, vdrop: 1.5, leak: [2e-3, 230], vdrm: 600,
+      core: { rgk: 18.5, b2: 10.7, is: 1.41e-12, rs: 0.0189, ig0: 24.3e-3 }, use: "panel SSR, 3–32 V DC in, 25 A 380 V AC out, zero-cross" }
+  };
+  const ssrOf = c => SSRS[c && c.params && c.params.model] || SSRS["G3MB-202P"];
+  // the two-transistor SCR, anode A, cathode K, its internal gate g (an NPN under a PNP, RGK from gate to cathode,
+  // RS the bulk; the transistors' transit time makes the turn-on and turn-off take microseconds, as a real one does,
+  // and keeps the solver from jumping between the two states)
+  function thyrCore(out, id, A, K, g, q, alloc) {
+    const n2 = alloc(), a1 = alloc(), vt = 0.025852;
+    out.push({ id: id + "rs", kind: "R", nodes: [A, a1], r: q.rs });
+    out.push({ id: id + "q1", kind: "BJT", nodes: [n2, g, K], tf: 1e-6, model: { pol: 1, is: q.is, bf: 50, br: 1, vaf: 100, nf: 1, rb: 0, re: 0, ikf: 0, vt } });
+    out.push({ id: id + "q2", kind: "BJT", nodes: [g, n2, a1], tf: 1e-6, model: { pol: -1, is: q.is, bf: q.b2, br: 1, vaf: 100, nf: 1, rb: 0, re: 0, ikf: 0, vt } });
+    out.push({ id: id + "rgk", kind: "R", nodes: [g, K], r: q.rgk }, { id: id + "lk", kind: "R", nodes: [a1, K], r: 1e8 });
+    // the middle node held by a gigohm, so that it never floats while the part blocks
+    out.push({ id: id + "rm", kind: "R", nodes: [n2, a1], r: 1e9 });
+  }
+  // x for x > 0, else 0, smoothly (a plain max() has a corner the solver trips on)
+  const bxPos = x => BX.mul(x, BX.sig(BX.div(x, BX.n(2e-5))));
+  // a triac: two SCRs back to back (MT2 → MT1 and MT1 → MT2), the gate pin G → 1 Ω → two junctions to MT1; the gate
+  // current drives each SCR's internal gate, scaled per quadrant (k ≥ 1 for the easy ones); zc (optional): a factor
+  // node-voltage expression that enables the drive. Returns the gate's sense node
+  function thyrTriac(out, id, T1, T2, G, q, kq, alloc) {
+    const g1 = alloc(), g2 = alloc();
+    thyrCore(out, id + "#a", T2, T1, g1, q, alloc); thyrCore(out, id + "#b", T1, T2, g2, q, alloc);
+    if (G === null) return { g1, g2 };
+    const gn = alloc(), isg = q.ig0 / Math.exp(q.vgt / 0.025852);
+    out.push({ id: id + "#rg", kind: "R", nodes: [G, gn], r: 1 }, { id: id + "#dg1", kind: "D", nodes: [gn, T1], is: isg, n: 1 }, { id: id + "#dg2", kind: "D", nodes: [T1, gn], is: isg, n: 1 });
+    const ip = bxPos(BX.v(2, 3)), ineg = bxPos(BX.mul(BX.n(-1), BX.v(2, 3)));
+    out.push({ id: id + "#k1", kind: "B", nodes: [T1, g1, G, gn], out: "i", ast: BX.add(BX.mul(BX.n(kq[0]), ip), BX.mul(BX.n(kq[1]), ineg)), internal: true });
+    out.push({ id: id + "#k2", kind: "B", nodes: [T2, g2, G, gn], out: "i", ast: BX.add(BX.mul(BX.n(kq[3]), ip), BX.mul(BX.n(kq[2]), ineg)), internal: true });
+    return { g1, g2 };
+  }
+  // a small bidirectional switch: a diode bridge from T1/T2 to p, n and one SCR across it (with voff in series: the
+  // DIAC's fall-back voltage; vz from p to the gate: its break-over)
+  function thyrBridge(out, id, T1, T2, q, alloc) {
+    const p = alloc(), n = alloc(), x = q.voff ? alloc() : n, g = alloc(), isb = q.isb || 1e-14;
+    out.push({ id: id + "#d1", kind: "D", nodes: [T1, p], is: isb, n: 1 }, { id: id + "#d2", kind: "D", nodes: [T2, p], is: isb, n: 1 },
+      { id: id + "#d3", kind: "D", nodes: [n, T1], is: isb, n: 1 }, { id: id + "#d4", kind: "D", nodes: [n, T2], is: isb, n: 1 });
+    // the bridge's junction capacitances (and a gigohm each): its inner nodes never float
+    [[T1, p], [T2, p], [n, T1], [n, T2]].forEach(([a, b], i) => out.push({ id: `${id}#cb${i}`, kind: "C", nodes: [a, b], c: 2e-12 }, { id: `${id}#rb${i}`, kind: "R", nodes: [a, b], r: 1e9 }));
+    thyrCore(out, id + "#s", p, x, g, q, alloc);
+    if (q.voff) { const y = alloc(); out.push({ id: id + "#od", kind: "D", nodes: [x, y], is: 1e-14, n: 1 }, { id: id + "#ov", kind: "V", nodes: [y, n], v: q.voff }); }
+    if (q.vz) { const z = alloc(); out.push({ id: id + "#zv", kind: "V", nodes: [p, z], v: q.vz }, { id: id + "#zd", kind: "D", nodes: [z, g], is: 1e-14, n: 1 }); }
+    return { p, n, g };
+  }
   // LEDs, as used for cathode bias: forward voltage vf at 10 mA (emission coefficient 2), max current i (A)
   const LEDS = { red: { vf: 1.8, i: 0.02 }, yellow: { vf: 2.0, i: 0.02 }, green: { vf: 2.1, i: 0.02 }, blue: { vf: 3.0, i: 0.02 } };
   // the junction's share: the part's 5 Ω series resistance drops the other 50 mV at 10 mA
@@ -5414,6 +5527,23 @@
   }
   // an optocoupler (IEC 60617 S00691): the LED on the left, the phototransistor on the right, light
   // arrows between them, in one case; base: the transistor's base on a pin of its own (a 4N25)
+  // a triac or a DIAC lying from T2 / 1 (left) to T1 / 2 (right): two bars, the upper triangle pointing right,
+  // the lower one left; a triac's gate from the right bar
+  function drawTriac(ctx, gate) {
+    line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]); line(ctx, [-7, -10, -7, 10]); line(ctx, [7, -10, 7, 10]);
+    ctx.save(); ctx.lineJoin = "round"; ctx.fillStyle = COL.fill;
+    [[-7, -10, -7, 0, 7, -5], [7, 0, 7, 10, -7, 5]].forEach(t => { ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(t[2], t[3]); ctx.lineTo(t[4], t[5]); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+    if (gate) line(ctx, [7, 9, 10, 12, 10, 20]);
+  }
+  // a small triac standing at x (its bars across, MT2 up), its leads out to the pins at (px, ±10)
+  function smallTriac(ctx, x, px) {
+    line(ctx, [px, -10, x, -10, x, -6]); line(ctx, [px, 10, x, 10, x, 6]);
+    ctx.save(); ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+    line(ctx, [x - 8, -6, x + 8, -6]); line(ctx, [x - 8, 6, x + 8, 6]);
+    [[x - 8, -6, x - 1, -6, x - 4.5, 5.3], [x + 1, 6, x + 8, 6, x + 4.5, -5.3]].forEach(t => { ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(t[2], t[3]); ctx.lineTo(t[4], t[5]); ctx.closePath(); ctx.stroke(); });
+    ctx.restore();
+  }
   function drawOpto(ctx, c, base) {
     ctx.save(); ctx.lineWidth = 1; ctx.strokeRect(-24, -22, 48, 44); ctx.restore();
     line(ctx, [-30, -10, -14, -10, -14, -6]); line(ctx, [-30, 10, -14, 10, -14, 6]);
@@ -6163,6 +6293,25 @@
     },
     // a relay: the coil (A1–A2: its resistance, then its inductance) and the contacts of each pole,
     // COM 11 to NC 12 at rest and to NO 14 pulled in (21, 22, 24 the second pole), as EN 50005 numbers them
+    // a solid-state relay (SSRS): the input LED behind its resistor, a zero-cross driver and the output triac
+    ssr: {
+      name: "Solid-state relay", prefix: "K", group: "Switches & relays", bbox: [-40, -26, 40, 26],
+      defaults: { model: "G3MB-202P" },
+      pins: () => [{ id: "+", x: -40, y: -10, name: "input +" }, { id: "-", x: -40, y: 10, name: "input −" }, { id: "L1", x: 40, y: -10, name: "load terminal 1" }, { id: "L2", x: 40, y: 10, name: "load terminal 2" }],
+      pinNumbers: () => ({ L1: "1", L2: "2", "+": "3", "-": "4" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(SSRS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = ssrOf(c), fot = m.maker === "Fotek"; return `${c.params.model} (${m.maker}${fot ? "; no maker's sheet: the sellers' figures" : ""}), ${m.pcb ? "a 4-pin SIP for the board (1, 2 the load; 3 +, 4 −)" : "a panel module with screw terminals (1, 2 the load; 3 +, 4 −), mounted off the board on a heat sink"}: an optically isolated AC switch. Its input takes ${m.vin[0]}–${m.vin[1]} V DC (${fmtEng((m.vnom - 1.15) / m.rin, "A")} at ${m.vnom} V), turns on above about ${(1.15 + m.ift / 1000 * m.rin).toFixed(1)} V and is sure off below ${m.voff} V, so a microcontroller's pin drives it directly. The output switches ${m.vac[0]}–${m.vac[1]} V AC, ${m.it} A, at the zero crossing (on within half a cycle; off at the current's next zero), dropping about ${m.vdrop} V; ${fmtEng(m.leak[0], "A")} leaks at ${m.leak[1]} V while off (modelled as a capacitance across the output), enough to light a small LED bulb dimly. It cannot switch DC: once on, it would stay on. ${m.itsm} A surge for one cycle.`; },
+      build: (c, net, alloc, out) => {
+        const m = ssrOf(c), a = alloc(), b = alloc(), L1 = net("L1"), L2 = net("L2");
+        out.push({ id: c.id + "#rin", kind: "R", nodes: [net("+"), a], r: m.rin }, { id: c.id, kind: "D", nodes: [a, b], is: 0.01 / Math.exp(1.15 / (2 * 0.025852)), n: 2 }, { id: c.id + "#sense", kind: "R", nodes: [b, net("-")], r: 1 });
+        const g = thyrTriac(out, c.id + "#t", L1, L2, null, m.core, null, alloc), k = 1.2 * m.core.ig0 / (m.ift / 1000);
+        // the drive: the LED's current, only while less than about 12 V is across the output (zero cross)
+        const ast = BX.mul(BX.mul(BX.n(k), bxPos(BX.v(2, 3))), BX.sig(BX.div(BX.sub(BX.n(12), BX.f("abs", BX.v(4, 5))), BX.n(0.7))));
+        out.push({ id: c.id + "#d1", kind: "B", nodes: [L1, g.g1, b, net("-"), L2, L1], out: "i", ast, internal: true }, { id: c.id + "#d2", kind: "B", nodes: [L2, g.g2, b, net("-"), L2, L1], out: "i", ast, internal: true });
+        out.push({ id: c.id + "#leak", kind: "C", nodes: [L1, L2], c: m.leak[0] / (2 * Math.PI * 50 * m.leak[1]) });
+      }
+    },
     relay: {
       name: "Relay", prefix: "K", group: "Switches & relays",
       bbox: c => [-30, -30, (RELAYS[c.params.model] || RELAYS["G5LE-1"]).poles > 1 ? 60 : 30, 30],
@@ -7184,6 +7333,63 @@
     // a phototransistor optocoupler: the LED's current, sensed in a 1 Ω resistor, drives the
     // output transistor's base (a current from its collector, the photodiode), so IC = CTR·IF
     // until the transistor saturates
+    // thyristors (THYRISTORS): an SCR, a triac, the DB3 trigger diode; each a two-transistor SCR core (thyrCore)
+    // fitted to the sheet's typical gate trigger current, holding current and on-state voltage
+    scr: {
+      name: "Thyristor (SCR)", prefix: "VS", group: "Semiconductors", bbox: [-20, -12, 20, 20],
+      defaults: { model: "BT151-500R" },
+      pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }, { id: "G", x: 10, y: 20, name: "gate" }],
+      pinNumbers: c => { const o = thyrOf(c).order || "KAG"; return Object.fromEntries([...o].map((p, i) => [p, String(i + 1)])); },
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(THYRISTORS).filter(([, m]) => m.kind === "scr").map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = thyrOf(c); return `${c.params.model} (${m.maker}), ${m.pkg} (${[...m.order].map((p, i) => `${i + 1} ${{ K: "cathode", A: "anode", G: "gate" }[p]}`).join(", ")}${m.pkg === "TO-220" ? ", the tab the anode" : ""}): a silicon controlled rectifier. It blocks both ways (${m.vdrm} V) until a current into the gate, about ${fmtEng(m.igt[0] / 1000, "A")} (sure to at ${fmtEng(m.igtMax[0] / 1000, "A")}), turns it on from anode to cathode; then it stays on without the gate until its current falls below the holding current, about ${fmtEng(m.ih / 1000, "A")} (up to ${fmtEng(m.ihMax / 1000, "A")}). On it drops about ${m.vt[0]} V at ${m.vt[1]} A. ${m.it} A rms, ${m.itsm} A for one mains cycle. On AC it switches off at each zero crossing, so a phase-control circuit fires it again every half cycle; on DC it latches (a crowbar, a latch). Modelled as two transistors with their real turn-on and turn-off times; break-over above ${m.vdrm} V and dV/dt firing are not modelled (Checks warns).`; },
+      build: (c, net, alloc, out) => {
+        const m = thyrOf(c), k = out.length; thyrCore(out, c.id + "#", net("A"), net("K"), net("G"), m.core, alloc); out[k].id = c.id;
+      }
+    },
+    triac: {
+      name: "Triac", prefix: "VS", group: "Semiconductors", bbox: [-20, -12, 20, 20],
+      defaults: { model: "BT136-600" },
+      pins: () => [{ id: "T2", x: -20, y: 0, name: "MT2 (A2)" }, { id: "T1", x: 20, y: 0, name: "MT1 (A1), the gate's reference" }, { id: "G", x: 10, y: 20, name: "gate" }],
+      // TO-220: 1 MT1, 2 MT2 (and the tab), 3 gate; ST's TO-92: 1 A1, 2 G, 3 A2
+      pinNumbers: c => (thyrOf(c).pkg === "TO-92" ? { T1: "1", G: "2", T2: "3" } : { T1: "1", T2: "2", G: "3" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(THYRISTORS).filter(([, m]) => m.kind === "triac").map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = thyrOf(c), q = m.igt.map(x => fmtEng(x / 1000, "A")); return `${c.params.model} (${m.maker}), ${m.ins ? "insulated " : ""}${m.pkg} (${m.pkg === "TO-92" ? "1 MT1, 2 gate, 3 MT2" : `1 MT1, 2 MT2${m.ins ? "" : " and the tab"}, 3 gate`}): a triac, an AC switch. It blocks both ways (${m.vdrm} V) until a gate current, either way, measured from MT1, turns it on; then it conducts in that direction until the current falls below the holding current, about ${fmtEng(m.ih / 1000, "A")} (up to ${fmtEng(m.ihMax / 1000, "A")}), at the next zero crossing. Gate current to fire it, typical: ${q[0]} in Q1 (MT2 +, gate +), ${q[1]} in Q2 (MT2 +, gate −), ${q[2]} in Q3 (MT2 −, gate −), ${q[3]} in Q4 (MT2 −, gate +; the slow one, avoid it)${m.maker === "ST" ? " (about 40 % of ST's maxima, the sheet gives no typical)" : ""}; sure to at ${m.igtMax.map(x => fmtEng(x / 1000, "A")).join(" / ")}. On it drops about ${m.vt[0]} V at ${m.vt[1]} A; ${m.it} A rms, ${m.itsm} A for one cycle. Driven from a microcontroller through an optotriac (MOC3021, or MOC3041/MOC3063 to switch at zero crossings) or from a DB3 in a dimmer. Break-over above ${m.vdrm} V and dV/dt firing are not modelled (Checks warns).`; },
+      build: (c, net, alloc, out) => {
+        const m = thyrOf(c), q = Object.assign({ vgt: m.vgt }, m.core), k = out.length;
+        thyrTriac(out, c.id, net("T1"), net("T2"), net("G"), q, m.igt.map(x => m.core.ig0 / (x / 1000)), alloc); out[k].id = c.id;
+      }
+    },
+    diac: {
+      name: "DIAC (trigger diode)", prefix: "VD", group: "Semiconductors", bbox: [-20, -12, 20, 12],
+      defaults: { model: "DB3" },
+      pins: () => [{ id: "1", x: -20, y: 0, name: "terminal 1" }, { id: "2", x: 20, y: 0, name: "terminal 2" }],
+      pinNumbers: () => ({ 1: "1", 2: "2" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(THYRISTORS).filter(([, m]) => m.kind === "diac").map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = thyrOf(c); return `${c.params.model} (${m.maker}), glass ${m.pkg}, no polarity: a trigger diode. It passes only about ${fmtEng(m.ibo / 1000, "A")} until ${m.vbo} V (${m.vboRange[0]}–${m.vboRange[1]} V) is across it either way, then breaks over and falls back about ${m.dv} V (the sheet: more than 5 V at 10 mA), dumping a capacitor into a triac's gate. In a lamp dimmer: a pot and a capacitor delay the voltage on the DB3 within each half cycle, so it fires the triac later or earlier. ${m.ipm} A pulses (20 µs), ${m.p * 1000} mW.`; },
+      build: (c, net, alloc, out) => { const m = thyrOf(c), k = out.length; thyrBridge(out, c.id, net("1"), net("2"), m.core, alloc); out[k].id = c.id; }
+    },
+    // an optotriac (OPTOTRIACS): the LED's current, sensed in 1 Ω, fires a small triac (a bridge and an SCR); a
+    // zero-crossing type only while less than vinh is across it
+    optotriac: {
+      name: "Optotriac (triac driver)", prefix: "U", group: "Semiconductors", bbox: [-30, -24, 30, 24],
+      defaults: { model: "MOC3021M" },
+      pins: () => [{ id: "A", x: -30, y: -10, name: "LED anode" }, { id: "K", x: -30, y: 10, name: "LED cathode" }, { id: "T2", x: 30, y: -10, name: "MT2 (pin 6)" }, { id: "T1", x: 30, y: 10, name: "MT1 (pin 4)" }],
+      pinNumbers: () => ({ A: "1", K: "2", T1: "4", T2: "6" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(OPTOTRIACS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
+      info: c => { const m = optoTriacOf(c); return `${c.params.model} (onsemi), DIP-6 (1 LED anode, 2 cathode, 4 MT1, 6 MT2; 3 and 5 left open): an infrared LED and a light-fired triac, ${m.vdrm} V, isolated 4170 V rms. ${fmtEng(m.ift / 1000, "A")} in the LED is sure to fire it (run it at that or more, up to 60 mA; the model fires at about ${fmtEng(m.iftTyp / 1000, "A")}), and it holds while more than about ${fmtEng(m.ih / 1000, "A")} flows (${m.vtm} V at 100 mA). ${m.zc ? `Zero-crossing: it fires only while less than about ${m.vinh} V (up to 20 V) is across it, so a lit LED switches the load on at the next zero crossing: no inrush, no interference, but no phase control either.` : "Random phase: it fires whenever the LED lights, so it can do phase control (a dimmer from a microcontroller timed off a zero-cross detector)."} It drives a power triac's gate through a resistor (about 360 Ω on 230 V, so that 1 A peak is never exceeded) or a small load directly, up to 100 mA.`; },
+      build: (c, net, alloc, out) => {
+        const m = optoTriacOf(c), q = m.core, a = alloc();
+        out.push({ id: c.id, kind: "D", nodes: [net("A"), a], is: 0.01 / Math.exp(m.vf / (2 * 0.025852)), n: 2 }, { id: c.id + "#sense", kind: "R", nodes: [a, net("K")], r: 1 });
+        const b = thyrBridge(out, c.id + "#o", net("T1"), net("T2"), q, alloc), k = q.kc * (0.6 / q.rgk) / (m.iftTyp / 1000);
+        let ast = BX.mul(BX.n(k), bxPos(BX.v(2, 3)));
+        if (m.zc) ast = BX.mul(ast, BX.sig(BX.div(BX.sub(BX.n(m.vinh), BX.v(4, 5)), BX.n(0.7))));
+        out.push({ id: c.id + "#drv", kind: "B", nodes: [b.n, b.g, a, net("K"), b.p, b.n], out: "i", ast, internal: true });
+      }
+    },
     optocoupler: {
       name: "Optocoupler (phototransistor)", prefix: "U", group: "Semiconductors", bbox: [-30, -24, 30, 24],
       defaults: { model: "PC817B" },
@@ -10029,7 +10235,8 @@
       ["footsw", null, "Footswitch 3PDT (pedal true bypass)"], ["mainssw", null, "Mains rocker, lit (DPST)"], ["spst", { kind: "standby", pos: "on" }, "Standby switch"],
       { sub: "Relays" }, ["relay", null, "Relay G5LE-1 (SPDT, power)"], ["relay", { model: "G5V-2" }, "Relay G5V-2 (DPDT, signal)"], ["relay", { model: "G6K-2", v: "5" }, "Relay G6K-2 (DPDT, small signal)"], ["relay", { model: "TQ2", v: "5" }, "Relay TQ2 (DPDT, small signal)"],
       ["delayrelay", null, "Delay relay 115NO30 (thermal, B+ delay)"],
-      { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"], ["optocoupler", null, "Optocoupler PC817"], ["vactrol", { model: "H11F1" }, "Photo-FET H11F1"]] },
+      { sub: "Optocouplers" }, ["vactrol", null, "Vactrol VTL5C3 (LED + LDR)"], ["vactrol", { model: "VTL5C1" }, "Vactrol VTL5C1"], ["optocoupler", null, "Optocoupler PC817"], ["vactrol", { model: "H11F1" }, "Photo-FET H11F1"],
+      { sub: "Solid-state relays" }, ["ssr", null, "SSR Omron G3MB-202P (2 A, PCB)"], ["ssr", { model: "SSR-25DA" }, "SSR Fotek SSR-25DA (25 A, panel)"]] },
     { group: "Transformers", items: [
       { sub: "Generic: set the values yourself" },
       ["opt_se", null, "Output, single-ended"], ["opt_pp", null, "Output, push-pull / UL"], ["ptx", null, "Power, with mains"],
@@ -10063,6 +10270,9 @@
       ["npn", { model: "2N5551" }, "NPN, 160 V"], ["npn", { model: "KSC3503" }, "NPN, 300 V, low Cob"],
       ["nmos", null, "N-MOSFET"], ["nmos", { model: "DN2540" }, "N-MOSFET, depletion"], ["nmos", { model: "IXTP01N100D" }, "N-MOSFET, depletion, 1000 V"], ["nmos", { model: "IXCP10M45S" }, "Current regulator IXCP10M45S"], ["pmos", null, "P-MOSFET"], ["nmos", { model: "2SK1530" }, "N-MOSFET, audio output"], ["pmos", { model: "2SJ201" }, "P-MOSFET, audio output"],
       ["njf", null, "N-JFET"], ["njf", { model: "2SK170" }, "N-JFET, low noise"], ["njf", { model: "2SK369-BL" }, "N-JFET, MC input"], ["pjf", null, "P-JFET"],
+      { sub: "Thyristors & triacs" }, ["scr", null, "Thyristor BT151 (SCR 12 A)"], ["scr", { model: "MCR100-6" }, "Thyristor MCR100-6 (sensitive gate)"], ["triac", null, "Triac BT136 (4 A)"], ["triac", { model: "BT137-600" }, "Triac BT137 (8 A)"],
+      ["triac", { model: "BTA16-600B" }, "Triac BTA16 (16 A, insulated)"], ["triac", { model: "Z0103MA" }, "Triac Z0103MA (1 A, TO-92)"], ["diac", null, "DIAC DB3 (32 V trigger diode)"],
+      ["optotriac", null, "Optotriac MOC3021 (random phase)"], ["optotriac", { model: "MOC3041M" }, "Optotriac MOC3041 (zero cross)"], ["optotriac", { model: "MOC3063M" }, "Optotriac MOC3063 (zero cross, 600 V)"],
       // every germanium transistor of BJTS, under its own heading at the bottom of the transistors
       { sub: "Germanium transistors" },
       ["pnp", { model: "AC128" }, "PNP, Fuzz Face"], ["npn", { model: "AC127" }, "NPN, AC128 pair"],
@@ -10495,6 +10705,28 @@
         m.outs.forEach(o => { const v = R.vAcross(o.id, o.lo), s = R.vAcross(o.hi, o.lo); if (v !== null && s !== null) h += R.kv(o.id, `${fmtEng(v, "V", 3)} over ${o.lo} (${s > 1 && v > s / 2 ? "high" : "low"})`); });
         const i = R.pinCurrent(m.vdd), pd = i === null ? 0 : Math.max(0, i * vd), tj = 25 + pd * m.rth;
         h += R.kv("Losses", `${fmtEng(pd, "W", 2)} from ${m.vdd} · junction about ${Math.round(tj)} °C`, tj > 150 ? "bad" : tj > 125 ? "warn" : "");
+        return h;
+      }
+    },
+    // thyristors: the voltage across, the current, whether it conducts, the gate current and the loss
+    scr: { readout: (c, R) => thyrReadout(c, R, "A", "K") },
+    triac: { readout: (c, R) => thyrReadout(c, R, "T2", "T1") },
+    diac: { readout: (c, R) => thyrReadout(c, R, "1", "2") },
+    optotriac: {
+      readout: (c, R) => {
+        const m = optoTriacOf(c), il = R.pinCurrent("A"), v = R.vAcross("T2", "T1"), it = R.pinCurrent("T2");
+        let h = il === null ? "" : R.kv("LED current", fmtEng(il, "A", 2), il > 0.06 ? "bad" : il > 0 && il < m.ift / 1000 ? "warn" : "");
+        if (il !== null && il > 1e-4 && il < m.ift / 1000) h += R.note(`Below the ${m.ift} mA that is sure to fire every ${c.params.model}: this one may, another may not. Give it ${m.ift}–60 mA.`, "warn");
+        if (v !== null) h += R.kv("Output (MT2 − MT1)", fmtEng(v, "V", 3)) + R.kv("Output current", fmtEng(it || 0, "A", 2), Math.abs(it || 0) > 0.1 ? "bad" : "");
+        return h;
+      }
+    },
+    ssr: {
+      readout: (c, R) => {
+        const m = ssrOf(c), vi = R.vAcross("+", "-"), ii = R.pinCurrent("+"), v = R.vAcross("L1", "L2"), il = R.pinCurrent("L1");
+        let h = vi === null ? "" : R.kv("Input", `${fmtEng(vi, "V", 3)} · ${fmtEng(ii || 0, "A", 2)}`, vi > m.vin[1] ? "bad" : "");
+        if (vi !== null && vi > m.voff && vi < m.vin[0]) h += R.note(`Between ${m.voff} V (sure off) and ${m.vin[0]} V (sure on): it may or may not switch. Drive it with ${m.vin[0]}–${m.vin[1]} V.`, "warn");
+        if (v !== null) h += R.kv("Load terminals", `${fmtEng(v, "V", 3)} · ${fmtEng(il || 0, "A", 2)}`, Math.abs(il || 0) > m.it * Math.SQRT2 ? "bad" : "");
         return h;
       }
     },
@@ -11260,6 +11492,18 @@
       return h;
     }
   };
+  // a thyristor's readout: across it, through it (into pa), on or off, the gate, the loss
+  function thyrReadout(c, R, pa, pb) {
+    const m = thyrOf(c), v = R.vAcross(pa, pb), i = R.pinCurrent(pa);
+    if (v === null || i === null) return R.note("No data.");
+    const on = Math.abs(i) > 1e-3 && Math.abs(v) < 3 + (m.dv ? m.vbo : 0);
+    let h = R.kv(`Voltage (${pa}–${pb})`, fmtEng(v, "V", 3), m.vdrm && Math.abs(v) > m.vdrm ? "bad" : "") + R.kv("Current", fmtEng(i, "A", 2), m.it && Math.abs(i) > m.it * Math.SQRT2 ? "bad" : "");
+    h += R.kv("State", on ? "conducting" : "blocking");
+    if (c.type !== "diac") { const ig = R.pinCurrent("G"); if (ig !== null) h += R.kv("Gate current", fmtEng(ig, "A", 2)); }
+    const pd = Math.abs(v * i); if (pd > 1e-3) h += R.kv("Loss", `${fmtEng(pd, "W", 2)}${m.rthc ? ` · junction about ${Math.round(25 + pd * m.rtha)} °C without a heat sink` : ""}`, m.rtha && 25 + pd * m.rtha > 125 ? "warn" : "");
+    if (c.type !== "diac" && !on) h += R.note(c.type === "scr" ? "A gate current from G to K turns it on; it stays on until its current falls below the holding current." : "A gate current either way (measured from MT1) turns it on; it stays on until the current's next zero crossing.");
+    return h;
+  }
   // the power all of a part's elements take in, from an element-state lookup (dev(id) → { main, … }):
   // a zener's diodes, its dynamic resistance and its breakdown source together
   function partPower(c, dev) {
@@ -11368,5 +11612,5 @@
     }
     return out;
   }
-  root.CadLib = { ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

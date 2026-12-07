@@ -341,6 +341,18 @@
     return fp(`${pkg}-${order}`, `${pkg}, pins ${order.split("").join("-")} (tab at the top)`, [...order].map((c, i) => pad(i + 1, x0 + i * pitch, 0, d || 2, dr || 1.05, i ? "circle" : "rect", c)), silk);
   }
   const to126 = order => inline("TO-126", 2.29, order, 8, 3.2, false);
+  // a triac's TO-220 (1 MT1, 2 MT2 and the tab, 3 gate) or ST's TO-92 (1 A1, 2 G, 3 A2), the pads named as its pins
+  function triacFp(name) {
+    const big = name === "TO-220-TRIAC", names = big ? ["T1", "T2", "G"] : ["T1", "G", "T2"], f = big ? inline("TO-220", 2.54, "XYZ", 10.4, 4.6, true) : to92("XYZ");
+    f.pads.forEach((q, i) => { q.name = names[i]; });
+    return Object.assign(f, { name, title: big ? "TO-220, pins MT1-MT2-G (tab at the top: MT2)" : "TO-92, pins MT1-G-MT2" });
+  }
+  // Omron G3MB: a 4-pin SIP, seen from the top (the sheet draws the bottom): 1 and 2 the load 7.62 mm apart, then
+  // + (3) 10.16 mm on and − (4) 2.54 mm beyond; holes 1.0 mm, the body 20.5 × 5.5 mm
+  function g3mbFp() {
+    const xs = [0, 7.62, 17.78, 20.32], x0 = -10.16;
+    return fp("SSR-G3MB", "Omron G3MB SIP-4 (1, 2 load; 3 +, 4 −)", xs.map((x, i) => pad(i + 1, +(x0 + x).toFixed(2), 0, 1.8, 1.0, i ? "circle" : "rect")), [{ t: "rect", x: -12.25, y: -2.75, w: 24.5, h: 5.5 }]);
+  }
   // a two-lead TO-220 (TO-220-2, a SiC diode) has its leads where a three-lead one has pins 1 and 3
   const to220 = order => inline("TO-220", order.length === 2 ? 5.08 : 2.54, order, 10.4, 4.6, true);
   // multiwatt TO-220s with staggered leads, standing (KiCad TO-220-5_P3.4x3.7mm_StaggerOdd, the
@@ -1281,6 +1293,8 @@
     if ((m = /^(TO-1|TO-5|MP)-([A-Z]{3})$/.exec(name))) return bigCan(m[1], m[2]);
     if ((m = /^TO-126-([A-Z]{3})$/.exec(name))) return to126(m[1]);
     if ((m = /^TO-220-([A-Z]{2,3})$/.exec(name))) return to220(m[1]);
+    if (name === "TO-220-TRIAC" || name === "TO-92-TRIAC") return triacFp(name);
+    if (name === "SSR-G3MB") return g3mbFp();
     if (name === "DO-201AD") return do201();
     if (name === "R-6") return r6();
     if ((m = /^BRIDGE-(DIP4|SIL4|GBU|KBU|WOB)$/.exec(name))) return bridgeFp(m[1]);
@@ -1855,6 +1869,13 @@
       case "bargraph": return ["DIP-18", `WIRE-${wires}`];
       case "crd": return [...first("DIODE-7.62", diodes), "WIRE-2"];
       case "optocoupler": return ["DIP-4", "WIRE-4"];
+      // thyristors: an SCR on its own pin order, a triac as MT1-MT2-G (TO-220) or MT1-G-MT2 (ST's TO-92), the DB3 a
+      // glass diode's body; optotriacs in their DIP-6; Omron's G3MB on its SIP pattern, a panel SSR wired
+      case "scr": { const m = (L.THYRISTORS || {})[p.model] || {}; return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${m.order || "KAG"}`, "WIRE-3"]; }
+      case "triac": { const m = (L.THYRISTORS || {})[p.model] || {}; return [m.pkg === "TO-92" ? "TO-92-TRIAC" : "TO-220-TRIAC", "WIRE-3"]; }
+      case "diac": return ["DIODE-7.62", "DIODE-10.16", "WIRE-2"];
+      case "optotriac": return ["DIP-6", "WIRE-4"];
+      case "ssr": { const m = (L.SSRS || {})[p.model] || {}; return m.pcb ? ["SSR-G3MB", "WIRE-4"] : ["WIRE-4"]; }
       case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["TO-92-RKA", "WIRE-2"] : ["TO-92-RAK", "WIRE-3"];
       case "npn": case "pnp": case "nmos": case "pmos": {
         const m = (t === "npn" || t === "pnp" ? L.BJTS : L.MOSFETS)[p.model] || {}, order = (PINOUT[p.model] || [t[1] === "m" ? "GDS" : "EBC"])[0];

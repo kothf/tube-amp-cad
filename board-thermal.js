@@ -60,6 +60,7 @@
     else if (g.type === "bldcdrv") { m = (L.BLDC_DRIVERS || {})[p.model]; pt = m && 125 / m.rth; }
     else if (g.type === "gdrv") { m = (L.GATE_DRIVERS || {})[p.model]; pt = m && 125 / m.rth; }
     else if (g.type === "darl") { m = (L.DARLINGTONS || {})[p.model]; pt = m && 125 / m.rth; }
+    else if (g.type === "scr" || g.type === "triac") { m = (L.THYRISTORS || {})[p.model]; pt = m && 100 / m.rtha; }
     else if (g.type === "mdrv") { m = (L.MOTOR_DRIVERS || {})[p.model]; pt = m && 125 / (m.rthc ? m.rthc + 3 : m.rth); }
     else if (g.type === "zener") { m = (L.ZENERS || {})[p.model]; pt = m && m.p; }
     if (!m || !(pt > 0)) return null;

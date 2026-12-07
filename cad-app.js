@@ -3201,6 +3201,24 @@
         if (ic !== null && Math.abs(ic) > m.ic) issues.push(`${c.label} (${c.params.model}) passes ${fmtEng(Math.abs(ic), "A", 2)} in its transistor, more than ${fmtEng(m.ic, "A")}.`);
       }
     });
+    // thyristors, optotriacs and SSRs: the mains' peak against their blocking voltage (above it they break over, not
+    // modelled), the voltage across them at the operating point, an optotriac's LED current, an SSR's input voltage
+    {
+      const mainsPk = Math.max(0, ...S.comps.filter(c => c.type === "mains").map(c => (+c.params.vrms || 0) * Math.SQRT2));
+      S.comps.forEach(c => {
+        const t = c.type; if (t !== "scr" && t !== "triac" && t !== "optotriac" && t !== "ssr") return;
+        const m = t === "optotriac" ? CadLib.OPTOTRIACS[c.params.model] : t === "ssr" ? CadLib.SSRS[c.params.model] : CadLib.THYRISTORS[c.params.model];
+        if (!m) return;
+        if (mainsPk > m.vdrm) issues.push(`${c.label} (${c.params.model}) blocks only ${m.vdrm} V, but the mains on the sheet peaks at ${mainsPk.toFixed(0)} V: it would break over and conduct on its own. Take a higher-voltage type (a 600 V or 800 V one).`);
+        if (!S.sim.result) return;
+        const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
+        const v = t === "scr" ? dv("A", "K") : t === "ssr" ? dv("L1", "L2") : dv("T2", "T1");
+        if (v !== null && Math.abs(v) > m.vdrm) issues.push(`${c.label} (${c.params.model}) has ${Math.abs(v).toFixed(0)} V across it, more than its ${m.vdrm} V.`);
+        if (t === "optotriac") { const i = worstPinCurrent(c, "A"); if (i !== null && i > 0.06) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(i, "A", 2)} in its LED, more than 60 mA: raise its series resistor.`); }
+        if (t === "ssr") { const vi = dv("+", "-"); if (vi !== null && vi > m.vin[1]) issues.push(`${c.label} (${c.params.model}) has ${vi.toFixed(1)} V on its input, more than its ${m.vin[1]} V.`); else if (vi !== null && vi < -0.5) issues.push(`${c.label} (${c.params.model}) has its input reversed: + must be positive.`); }
+        if (t === "scr" || t === "triac") { const ig = worstPinCurrent(c, "G"); if (ig !== null && Math.abs(ig) > 2) issues.push(`${c.label} (${c.params.model}) has ${fmtEng(Math.abs(ig), "A", 2)} in its gate, more than the 2 A peak it takes: put a resistor in series.`); }
+      });
+    }
     // LEDs: the average current, with the signal on too, within the maximum
     S.comps.forEach(c => {
       if (c.type !== "led" || !S.sim.result) return;
