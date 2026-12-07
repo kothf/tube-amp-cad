@@ -202,6 +202,17 @@
     //                                            on), QS the last stage, QSN (Q'S) the last stage taken on the falling clock
     //   299  DSR DSL CP S0 S1 MR OE1 OE2 IO0…IO7 | IO0…IO7 Q0 Q7   universal: S1 S0 = 00 hold, 01 shift
     //                                            right, 10 shift left, 11 load from the I/O pins (their outputs off)
+    // and, also by p.chip, the 3-state buffers and the TPIC power shift registers:
+    //   125  OE A | Y                               Y follows A while OE is low, else 3-state
+    //   244  1OE 1A1…1A4 2OE 2A1…2A4 | 1Y1…1Y4 2Y1…2Y4   two groups of four, each with its OE
+    //   541  OE1 OE2 A1…A8 | Y1…Y8                  both OE low: on
+    //   245  DIR OE A1…A8 B1…B8 | A1…A8 B1…B8        OE low: DIR high drives B from A, low A from B
+    //   6B595, 6C595  SERIN SRCK CLR RCK G | DRAIN0…DRAIN7 SEROUT   a 595 with open-drain outputs: a drain is on
+    //                                            (low, strong) while its register bit is 1 and G low, else open
+    //                                            (high impedance); RCK copies the stages as they were before a
+    //                                            simultaneous SRCK edge
+    // p.delay: clock to output (a buffer's data to output); p.edelay: a buffer's or a TPIC's enable to its outputs;
+    // p.pdelay: RCK to a TPIC's drains;
     // p.delay: clock to output; p.pdelay: clock to the 4094's parallel outputs, p.sdelay: strobe to them, p.edelay: OE to them,
     // p.ndelay: the falling clock to Q'S
     function shreg(d, t, dc) {
@@ -255,6 +266,12 @@
           if (dc) pdl = 0;
           break;
         }
+        case "6B595": case "6C595":
+          // (the register first: RCK takes the stages as they were before this SRCK edge)
+          if (up(3)) { d.lat = d.c; d.rck = true; } else d.rck = false;
+          if (v[2] === ZERO) d.c = 0;
+          else if (up(1)) d.c = ((d.c << 1) | one(0)) & 255;
+          break;
         case "299": {
           const s0 = v[3], s1 = v[4];
           if (v[5] === ZERO) d.c = 0;
@@ -276,6 +293,26 @@
         case "4021": o.push([bit(d.c, 5), STRONG], [bit(d.c, 6), STRONG], [bit(d.c, 7), STRONG]); break;
         case "4015": for (let i = 0; i < 4; i++) o.push([bit(d.c, i), STRONG]); break;
         case "4094": { const en = sg3(v[3] === ONE ? true : v[3] === ZERO ? false : null); for (let i = 0; i < 8; i++) o.push([bit(d.lat, i), en]); o.push([bit(d.c, 7), STRONG]); break; }
+        case "125": o.push([v[1], sg3(v[0] === ZERO ? true : v[0] === ONE ? false : null)]); break;
+        case "244": {
+          const e1 = sg3(v[0] === ZERO ? true : v[0] === ONE ? false : null), e2 = sg3(v[5] === ZERO ? true : v[5] === ONE ? false : null);
+          for (let i = 0; i < 4; i++) o.push([v[1 + i], e1]);
+          for (let i = 0; i < 4; i++) o.push([v[6 + i], e2]);
+          break;
+        }
+        case "541": { const en = sg3(v[0] === ZERO && v[1] === ZERO ? true : v[0] === ONE || v[1] === ONE ? false : null); for (let i = 0; i < 8; i++) o.push([v[2 + i], en]); break; }
+        case "245": {
+          const oe = v[1], dir = v[0], ab = sg3(oe === ONE || dir === ZERO ? false : oe === ZERO && dir === ONE ? true : null), ba = sg3(oe === ONE || dir === ONE ? false : oe === ZERO && dir === ZERO ? true : null);
+          for (let i = 0; i < 8; i++) o.push([v[10 + i], ba]);
+          for (let i = 0; i < 8; i++) o.push([v[2 + i], ab]);
+          break;
+        }
+        case "6B595": case "6C595": {
+          const g = v[4];
+          for (let i = 0; i < 8; i++) o.push([0, (d.lat >> i) & 1 ? sg3(g === ZERO ? true : g === ONE ? false : null) : HIZ]);
+          o.push([bit(d.c, 7), STRONG]);
+          break;
+        }
         case "299": {
           const off = v[6] === ONE || v[7] === ONE || (v[3] === ONE && v[4] === ONE), on = v[6] === ZERO && v[7] === ZERO && !(v[3] === ONE && v[4] === ONE);
           const en = sg3(on ? true : off ? false : null);
@@ -288,7 +325,9 @@
         const was = d.ob[k];
         if (!dc && was && was[0] === b && was[1] === sg) return;
         // an enable changing alone: the enable's delay
-        const own = ch === "4094" && k < 8 ? (was && was[0] === b ? (p.edelay !== undefined ? p.edelay : dl) : pdl) : dl;
+        const ed = p.edelay !== undefined ? p.edelay : dl;
+        const own = ch === "4094" && k < 8 ? (was && was[0] === b ? ed : pdl) : /^(125|244|541|245)$/.test(ch) ? (was && was[0] === b ? ed : dl)
+          : (ch === "6B595" || ch === "6C595") && k < 8 ? (d.rck ? (p.pdelay !== undefined ? p.pdelay : dl) : ed) : dl;
         d.ob[k] = [b, sg];
         post(d.outs[k], b, sg, t + (dc ? 0 : own));
       });

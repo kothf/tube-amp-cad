@@ -826,6 +826,11 @@
       icBox(ctx, c, mdrvGeom(m).box, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    darl(ctx, c) {
+      const k = DARLINGTONS[c.params.model] ? c.params.model : "ULN2003A";
+      icBox(ctx, c, mdrvGeom(darlOf(c)).box, "");
+      ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
+    },
     bldcdrv(ctx, c) {
       const k = BLDC_DRIVERS[c.params.model] ? c.params.model : "DRV10983";
       icBox(ctx, c, mdrvGeom(bldcDrvOf(c)).box, "");
@@ -1518,18 +1523,18 @@
         if (m.schmitt) { ctx.lineWidth = 1; line(ctx, [-6, 9, 2, 9, 2, 3, 6, 3]); line(ctx, [-2, 9, -2, 3, 6, 3]); }
       } else {
         ctx.font = "7px ui-monospace, monospace";
-        const lab = m.kind === "shreg" ? { Q7N: "Q̄7", QSN: "Q'S", STR: "STB" } : { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: m.kind === "sr595" ? "R" : "CT=0", CE: "EN", RST: "R", CO: "CO", DS: "1D", SHCP: "C1/→", STCP: "C2", OE: "EN3", Q7S: "Q7S" };
+        const lab = m.kind === "shreg" ? { Q7N: "Q̄7", QSN: "Q'S", STR: "STB", SERIN: "SER", SEROUT: "SO", SRCLR: "CLR", ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ["DRAIN" + i, "D" + i + "◇"])) } : { D: "D", CLK: "C1", S: "S", R: "R", PRE: "S", CLR: "R", Q: "Q", QN: "Q̄", CP: "+", MR: m.kind === "sr595" ? "R" : "CT=0", CE: "EN", RST: "R", CO: "CO", DS: "1D", SHCP: "C1/→", STCP: "C2", OE: "EN3", Q7S: "Q7S" };
         G.pins.forEach(p => {
           if (p.id === "VCC" || p.id === "GND") return;
           const t = lab[p.id] || p.id;
-          if (p.side === "l") { ctx.textAlign = "left"; ctx.fillText(t, x0 + 3 + (p.id === "CLK" || p.id === "CP" || p.id === "SHCP" || p.id === "STCP" ? 6 : 0), p.y); }
+          if (p.side === "l") { ctx.textAlign = "left"; ctx.fillText(t, x0 + 3 + (/^(CLK|CP|SHCP|STCP|SRCK|RCK)$/.test(p.id) ? 6 : 0), p.y); }
           else if (p.side === "r") { ctx.textAlign = "right"; ctx.fillText(t, x1 - 3, p.y); }
           else { ctx.textAlign = "center"; ctx.fillText(t, p.x, p.side === "t" ? y0 + 6 : y1 - 6); }
           // a clock input: the dynamic-input triangle
-          if (p.id === "CLK" || p.id === "CP" || p.id === "SHCP" || p.id === "STCP") { ctx.lineWidth = 1; line(ctx, [x0, p.y - 3, x0 + 5, p.y, x0, p.y + 3]); }
+          if (/^(CLK|CP|SHCP|STCP|SRCK|RCK)$/.test(p.id)) { ctx.lineWidth = 1; line(ctx, [x0, p.y - 3, x0 + 5, p.y, x0, p.y + 3]); }
         });
         ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center";
-        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : m.kind === "sr595" ? "SRG8" : m.kind === "shreg" ? (m.chip === "4015" ? "SRG4" : "SRG8") : `CTR${m.bits}`;
+        const head = m.kind === "dff" ? "" : m.kind === "johnson" ? "CTR DIV10" : m.kind === "sr595" ? "SRG8" : m.kind === "shreg" ? (m.head || (m.chip === "4015" ? "SRG4" : "SRG8")) : `CTR${m.bits}`;
         if (head) ctx.fillText(head, 0, y0 + 7);
       }
       // the supplies' names left of their leads (the pin numbers go on the right)
@@ -3280,6 +3285,30 @@
         ["GND", "GND", "b", "8,25", "ground and the thermal pad"], ["PGND", "PGND", "b", "15,16", "power ground"], ["SWGND", "SWGND", "b", "5", "regulator ground"]] }
   };
   const bldcDrvOf = c => BLDC_DRIVERS[c && c.params && c.params.model] || BLDC_DRIVERS.DRV10983;
+  // Darlington driver arrays: each channel built from its transistors as the makers' schematics draw them, the
+  // transistors fitted to the typical curves. ULN2003A (TI SLRS027T) and ULN2803A (TI SLRS049E): 2.7 kΩ input,
+  // 7.2 kΩ and 3 kΩ base–emitter resistors, VCE(sat) 0.9 / 1.0 / 1.2 V (2803A 1.3 V) at 100 / 200 / 350 mA, a clamp
+  // diode to COM (VF 1.7 V at 350 mA). UDN2981A (Allegro 29310 rev T): a source driver, the output drop 1.6 / 1.7 /
+  // 1.8 V at 100 / 225 / 350 mA, input current 140 µA at 2.4 V and 310 µA at 3.85 V, the clamp diode from ground.
+  // pins [id, label, side, package pins, hint]
+  const darlCh = (n, inP, outP) => Array.from({ length: n }, (_, i) => [[`IN${i + 1}`, `IN${i + 1}`, "l", String(inP(i)), `input ${i + 1}: high turns output ${i + 1} on`], [`OUT${i + 1}`, `OUT${i + 1}`, "r", String(outP(i)), ""]]);
+  const darlPins = (n, inP, outP, extra, src) => {
+    const ch = darlCh(n, inP, outP);
+    ch.forEach(([, o], i) => { o[4] = src ? `output ${i + 1}: switches the load to VS while IN${i + 1} is high` : `output ${i + 1}: an open collector that sinks the load's current to ground while IN${i + 1} is high`; });
+    return [...ch.map(c => c[0]), ...ch.map(c => c[1]), ...extra];
+  };
+  const DARLINGTONS = {
+    ULN2003A: { maker: "Texas Instruments", sheet: "SLRS027T (2024)", use: "7 Darlington sinks, 50 V, 500 mA, clamp diodes", n: 7, pkg: "DIP-16", smd: "SOIC-16",
+      pins: darlPins(7, i => i + 1, i => 16 - i, [["COM", "COM", "t", "9", "the clamp diodes' common cathode: to the load's supply when it is inductive (relay, motor, solenoid)"], ["GND", "E", "b", "8", "the emitters: ground"]]),
+      rin: 2700, rbe1: 7200, rbe2: 3000, is1: 1e-14, is2: 3e-14, bf: 100, re: 1.0, vmax: 50, imax: 0.5, itot: 2.5, rth: 67, vsat: [0.9, 1.0, 1.2], ton: 0.25e-6, toff: 0.25e-6 },
+    ULN2803A: { maker: "Texas Instruments", sheet: "SLRS049E (2017)", use: "8 Darlington sinks, 50 V, 500 mA, clamp diodes", n: 8, pkg: "DIP-18", smd: "SOIC-18W",
+      pins: darlPins(8, i => i + 1, i => 18 - i, [["COM", "COM", "t", "10", "the clamp diodes' common cathode: to the load's supply when it is inductive"], ["GND", "GND", "b", "9", "the emitters: ground"]]),
+      rin: 2700, rbe1: 7200, rbe2: 3000, is1: 1e-14, is2: 3e-14, bf: 100, re: 1.3, vmax: 50, imax: 0.5, itot: 2.5, rth: 63, vsat: [0.9, 1.0, 1.3], ton: 0.25e-6, toff: 0.25e-6 },
+    UDN2981A: { maker: "Allegro MicroSystems", sheet: "29310 rev T (last time buy)", use: "8 source drivers, 50 V, −500 mA, clamp diodes", n: 8, pkg: "DIP-18", smd: "SOIC-18W", src: true,
+      pins: darlPins(8, i => i + 1, i => 18 - i, [["VS", "VS", "t", "9", "the supply the outputs switch to, 5 to 50 V"], ["GND", "GND", "b", "10", "ground; the clamp diodes' anodes"]], true),
+      rin: 7700, vmax: 50, imax: 0.5, itot: 2.5, rth: 65, drop: [1.6, 1.7, 1.8], ton: 0.3e-6, toff: 2e-6 }
+  };
+  const darlOf = c => DARLINGTONS[c && c.params && c.params.model] || DARLINGTONS.ULN2003A;
   // its EEPROM bytes for a motor: Rm (phase to centre, LSB 9.67 mΩ) and Kt (line-to-line V per electrical Hz, × 1090)
   // as value[3:0] << shift[6:4]; the speed input (SpdCtrlMd) and the regulator's voltage (VregSel)
   const drvCode = x => { let n = Math.max(0, Math.round(x)), sh = 0; while (n > 15 && sh < 7) { sh++; n = Math.round(x / (1 << sh)); } return (sh << 4) | Math.min(15, n); };
@@ -4005,7 +4034,9 @@
   // ---------------------------------------------------------------------------
   const LOGIC_FAMS = {
     hc: { name: "74HC", vmin: 2, vmax: 6, th: [0.47, 0.53], st: [0.31, 0.53], rout: 50, tt: 7e-9, cin: 3.5e-12 },
-    cd: { name: "CD4000B", vmin: 3, vmax: 18, th: [0.47, 0.53], st: [0.39, 0.59], rout: 300, tt: 50e-9, cin: 5e-12 }
+    cd: { name: "CD4000B", vmin: 3, vmax: 18, th: [0.47, 0.53], st: [0.39, 0.59], rout: 300, tt: 50e-9, cin: 5e-12 },
+    // the TPIC power shift registers' 5 V CMOS logic (TI: SER OUT 0.3 V at 4 mA, so about 75 Ω)
+    tpic: { name: "TPIC power logic", vmin: 4.5, vmax: 5.5, th: [0.47, 0.53], st: [0.47, 0.53], rout: 75, tt: 20e-9, cin: 5e-12 }
   };
   const LG2 = [[1, 2, 3], [4, 5, 6], [9, 10, 8], [12, 13, 11]], LG2N = [[2, 3, 1], [5, 6, 4], [8, 9, 10], [11, 12, 13]], LG2C = [[1, 2, 3], [5, 6, 4], [8, 9, 10], [12, 13, 11]], LINV = [[1, 2], [3, 4], [5, 6], [9, 8], [11, 10], [13, 12]];
   const LCTR12 = [[10, 11, 9, 7, 6, 5, 3, 2, 4, 13, 12, 14, 15, 1]];
@@ -4031,6 +4062,21 @@
     "74HC165": { fam: "hc", kind: "shreg", chip: "165", units: [[10, 2, 15, 1, 11, 12, 13, 14, 3, 4, 5, 6, 9, 7]], pkg: 16, tpd: 19e-9, low: ["CE", "PL", "Q7N"], use: "8-bit parallel-in, serial-out shift register (reads buttons)" },
     "74HC166": { fam: "hc", kind: "shreg", chip: "166", units: [[1, 7, 6, 15, 9, 2, 3, 4, 5, 10, 11, 12, 14, 13]], pkg: 16, tpd: 18e-9, low: ["CE", "PE", "MR"], use: "8-bit parallel-in, serial-out shift register, synchronous load" },
     "74HC299": { fam: "hc", kind: "shreg", chip: "299", units: [[11, 18, 12, 1, 19, 9, 2, 3, 7, 13, 6, 14, 5, 15, 4, 16, 8, 17]], pkg: 20, tpd: 24e-9, low: ["MR", "OE1", "OE2"], use: "8-bit universal shift register, both ways, 3-state I/O" },
+    // 3-state buffers and the bus transceiver (kind "shreg" for their table-driven pins and logic: sim-digital.js shreg by
+    // chip). TI data sheets, typical at 4.5 V and 50 pF: SN74HC125 (SCLS104F) tpd 14 ns, ten 16, tdis 17; SN74HC244
+    // (SCLS130I) 13, 15, 15; SN74HC541 (SCLS305E) 12, 17, 18; SN74HC245 (SCLS131) 15, 23, 25. edelay: the mean of ten and tdis
+    "74HC125": { fam: "hc", kind: "shreg", chip: "125", units: [[1, 2, 3], [4, 5, 6], [10, 9, 8], [13, 12, 11]], pkg: 14, tpd: 14e-9, edelay: 16.5e-9, low: ["OE"], head: "EN", what: "3-state buffer", use: "quad 3-state buffer, each with its own OE (low: on)" },
+    "74HC244": { fam: "hc", kind: "shreg", chip: "244", units: [[1, 2, 4, 6, 8, 19, 11, 13, 15, 17, 18, 16, 14, 12, 9, 7, 5, 3]], pkg: 20, tpd: 13e-9, edelay: 15e-9, low: ["1OE", "2OE"], head: "BUF", what: "octal buffer", use: "octal 3-state buffer, two groups of four (1OE, 2OE)" },
+    "74HC541": { fam: "hc", kind: "shreg", chip: "541", units: [[1, 19, 2, 3, 4, 5, 6, 7, 8, 9, 18, 17, 16, 15, 14, 13, 12, 11]], pkg: 20, tpd: 12e-9, edelay: 17.5e-9, low: ["OE1", "OE2"], head: "BUF", what: "octal buffer", use: "octal 3-state buffer, inputs and outputs on opposite sides" },
+    "74HC245": { fam: "hc", kind: "shreg", chip: "245", units: [[1, 19, 2, 3, 4, 5, 6, 7, 8, 9, 18, 17, 16, 15, 14, 13, 12, 11]], pkg: 20, tpd: 15e-9, edelay: 24e-9, low: ["OE"], head: "BUS", what: "bus transceiver", use: "octal bus transceiver, both ways (DIR), 3-state" },
+    // power shift registers: a 74HC595's logic with open-drain DMOS outputs (TI TPIC6B595 SLIS032D, TPIC6C595
+    // SLIS061D): rDS(on) typical at 100 mA (6B: 4.2 Ω at 100 mA, 5.5 Ω at 350 mA; 6C: 6.5 Ω at 50 mA, 6.8 Ω at 100 mA),
+    // the clamp V(BR)DSX (6B 50 V min; 6C 37 V typ), G to the drains (6B tPLH 150 / tPHL 90 ns, 6C 80 / 50 ns: edelay
+    // their mean), the drains' rise time (6B 200 ns, 6C 100 ns), SRCK to SER OUT 15 ns (6C; taken for both)
+    "TPIC6B595": { fam: "tpic", kind: "shreg", chip: "6B595", units: [[3, 13, 8, 12, 9, 4, 5, 6, 7, 14, 15, 16, 17, 18]], pkg: 20, vccPin: "2", gndPin: "10,11,19", tpd: 15e-9, pdelay: 150e-9, edelay: 120e-9, ttd: 200e-9,
+      rds: 4.5, vclamp: 50, imax: 0.15, ipk: 0.5, low: ["SRCLR", "G"], head: "SRG8", what: "power shift register", use: "8-bit power shift register, open-drain 50 V 150 mA outputs" },
+    "TPIC6C595": { fam: "tpic", kind: "shreg", chip: "6C595", units: [[2, 15, 7, 10, 8, 3, 4, 5, 6, 11, 12, 13, 14, 9]], pkg: 16, vccPin: "1", gndPin: "16", tpd: 15e-9, pdelay: 80e-9, edelay: 65e-9, ttd: 100e-9,
+      rds: 6.6, vclamp: 37, imax: 0.1, ipk: 0.25, low: ["CLR", "G"], head: "SRG8", what: "power shift register", use: "8-bit power shift register, open-drain 33 V 100 mA outputs" },
     "CD4001": { fam: "cd", kind: "nor", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NOR" },
     "CD4011": { fam: "cd", kind: "nand", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NAND" },
     "CD4013": { fam: "cd", kind: "dff", units: [[5, 3, 6, 4, 1, 2], [9, 11, 8, 10, 13, 12]], pkg: 14, tpd: 65e-9, use: "dual D flip-flop, set and reset" },
@@ -4069,7 +4115,15 @@
     4021: { ins: ["SER", "CLK", "PS", ...seq("PI", 8, 1)], outs: ["Q6", "Q7", "Q8"] },
     4015: { ins: ["DATA", "CLK", "RST"], outs: seq("Q", 4, 1) },
     4094: { ins: ["DATA", "CLK", "STR", "OE"], outs: [...seq("Q", 8, 1), "QS", "QSN"] },
-    299: { ins: ["DSR", "DSL", "CP", "S0", "S1", "MR", "OE1", "OE2", ...seq("IO", 8)], outs: [...seq("IO", 8), "Q0", "Q7"], io: seq("IO", 8) }
+    299: { ins: ["DSR", "DSL", "CP", "S0", "S1", "MR", "OE1", "OE2", ...seq("IO", 8)], outs: [...seq("IO", 8), "Q0", "Q7"], io: seq("IO", 8) },
+    125: { ins: ["OE", "A"], outs: ["Y"] },
+    244: { ins: ["1OE", ...seq("1A", 4, 1), "2OE", ...seq("2A", 4, 1)], outs: [...seq("1Y", 4, 1), ...seq("2Y", 4, 1)] },
+    541: { ins: ["OE1", "OE2", ...seq("A", 8, 1)], outs: seq("Y", 8, 1) },
+    // the A port down the left, the B port down the right (right: the pins drawn on the right)
+    245: { ins: ["DIR", "OE", ...seq("A", 8, 1), ...seq("B", 8, 1)], outs: [...seq("A", 8, 1), ...seq("B", 8, 1)], io: [...seq("A", 8, 1), ...seq("B", 8, 1)], right: seq("B", 8, 1) },
+    // od: the open-drain outputs
+    "6B595": { ins: ["SERIN", "SRCK", "SRCLR", "RCK", "G"], outs: [...seq("DRAIN", 8), "SEROUT"], od: seq("DRAIN", 8) },
+    "6C595": { ins: ["SERIN", "SRCK", "CLR", "RCK", "G"], outs: [...seq("DRAIN", 8), "SEROUT"], od: seq("DRAIN", 8) }
   };
   // what each shift register does and how a sketch drives it (the inspector's info)
   const SHREG_INFO = {
@@ -4079,6 +4133,12 @@
     299: "S1 and S0 choose what a rising edge of CP does: 00 hold, 01 shift right (DSR into Q0, toward Q7), 10 shift left (DSL into Q7, toward Q0), 11 load the levels on the I/O pins. The I/O pins drive the stages' outputs while OE1 and OE2 are low and the mode is not 11; MR low clears it. Q0 and Q7 always drive, for chaining both ways.",
     4015: "Two 4-stage registers in one package (DD1.1 is register A, DD1.2 register B): each rising clock edge shifts its stages up one with DATA into Q1; RST high clears them. Q4 into the next register's DATA makes an 8-stage one.",
     4021: "PS high copies PI-1…PI-8 into the stages at once; with PS low each rising edge of CLOCK shifts them toward stage 8 with SERIAL IN into stage 1. Only stages 6, 7 and 8 come out. Reading buttons: pulse PS high, then shiftIn(data, clock, MSBFIRST) gets PI-8 first.",
+    125: "Y follows A while OE is low; OE high lets Y go (3-state), so several outputs can share one wire: enable one at a time. Each of the four buffers has its own OE: DD1.1 … DD1.4 share the DIP-14.",
+    244: "1Y1–1Y4 follow 1A1–1A4 while 1OE is low, 2Y1–2Y4 follow 2A1–2A4 while 2OE is low; an OE high lets its four outputs go (3-state). It buffers a bus, or drives LEDs and long wires from a sketch board's pins (about 25 mA each at most).",
+    541: "Y1–Y8 follow A1–A8 while both OE1 and OE2 are low; either high lets all eight go (3-state). The inputs sit on one side and the outputs on the other, which makes it easy to lay out on a board.",
+    245: "DIR high sends A1–A8 out on B1–B8, DIR low sends B1–B8 out on A1–A8; OE high turns both ports off (3-state, the A and B pins then only read). Change DIR while OE is high, so the two ports never drive each other.",
+    "6B595": "A 74HC595 with power outputs: each rising edge of SRCK shifts SER IN into stage 0 and the stages up one (SRCLR low clears them); a rising edge of RCK copies them into the output register. While G is low, a 1 in the register switches its DRAIN on: an open-drain DMOS transistor that sinks the load's current to ground (a lamp, relay, solenoid or LED string on its own supply up to 50 V, 150 mA each continuous, 500 mA pulsed); G high turns all eight off. A clamp at 50 V inside takes an inductive load's kick. SER OUT (the last stage) feeds the next chip's SER IN. shiftOut(data, clock, MSBFIRST, value) between two edges of RCK fills it; the first bit sent ends on DRAIN7.",
+    "6C595": "A 74HC595 with power outputs: each rising edge of SRCK shifts SER IN into stage 0 and the stages up one (CLR low clears them); a rising edge of RCK copies them into the output register. While G is low, a 1 in the register switches its DRAIN on: an open-drain DMOS transistor that sinks the load's current to ground (up to 33 V, 100 mA each continuous, 250 mA pulsed); G high turns all eight off. A clamp at 37 V inside takes an inductive load's kick. SER OUT feeds the next chip's SER IN. shiftOut(data, clock, MSBFIRST, value) between two edges of RCK fills it; the first bit sent ends on DRAIN7.",
     4094: "Each rising clock edge shifts DATA into stage 1 and the stages up one; while STROBE is high the outputs Q1–Q8 follow the stages, while it is low they hold, so a sketch shifts a byte in with STROBE low and pulses it high. OE high turns Q1–Q8 on, low lets them go. QS (the last stage, changing on the rising edge) feeds the next chip's DATA; Q'S changes on the falling edge, for chips clocked slowly."
   };
   // a pin's name where a shift register's differs from the common one (an active-low MR, a CD4000's CLK)
@@ -4091,12 +4151,21 @@
     DSR: "serial data in, shifting right (into Q0)", DSL: "serial data in, shifting left (into Q7)", S0: "mode select S0", S1: "mode select S1 (S1 S0: 00 hold, 01 right, 10 left, 11 load)",
     OE1: "output enable 1 (low: I/O pins drive)", OE2: "output enable 2 (low: I/O pins drive)"
   };
+  // pin names of the buffers and the TPIC chips (by chip)
+  const BUF_NAMES = {
+    OE: "output enable (low: on, high: 3-state)", "1OE": "output enable of 1Y1–1Y4 (low: on)", "2OE": "output enable of 2Y1–2Y4 (low: on)", OE1: "output enable 1 (both low: outputs on)", OE2: "output enable 2 (both low: outputs on)",
+    DIR: "direction (high: A to B, low: B to A)", SERIN: "serial data in", SRCK: "shift register clock (shifts on its rising edge)", SRCLR: "shift register clear (low clears)", CLR: "shift register clear (low clears)",
+    RCK: "register clock (the outputs change on its rising edge)", G: "output enable (low: the drains follow the register; high: all off)", SEROUT: "serial data out, to the next chip's SER IN"
+  };
+  const bufPinName = (m, id) => BUF_NAMES[id] || (/^DRAIN\d$/.test(id) ? `open-drain output ${id.slice(5)}: sinks up to ${Math.round(m.imax * 1000)} mA to ground` : /^\d?A\d$/.test(id) ? (m.chip === "245" ? `port A${id.slice(-1)}: in, or out when DIR is low` : `input ${id}`)
+    : /^B\d$/.test(id) ? `port B${id.slice(1)}: in, or out when DIR is high` : /^\d?Y\d?$/.test(id) ? `output ${id} (3-state)` : /^A$/.test(id) ? "input A" : "");
+  const isBufChip = m => m.kind === "shreg" && /^(125|244|541|245|6B595|6C595)$/.test(m.chip);
   const LOGIC_PIN_NAMES = { A: "input A", B: "input B", Y: "output", D: "data", CLK: "clock", S: "set (high)", R: "reset (high)", PRE: "preset (low)", CLR: "clear (low)", Q: "output Q", QN: "output Q̄",
     CP: "clock (counts on its falling edge)", MR: "master reset (high)", CE: "clock enable (low)", RST: "reset (high)", CO: "carry out (high for counts 0–4)",
     DS: "serial data in", SHCP: "shift clock (shifts on its rising edge)", STCP: "storage clock, the latch (outputs change on its rising edge)", OE: "output enable (low: outputs on)", Q7S: "serial data out, to the next chip's DS" };
   // a unit's symbol: its box and its pins ({ id, x, y, name, side })
   function logicGeom(m) {
-    const ids = logicPinIds(m), P = (id, x, y, side) => ({ id, x, y, side, name: (m.kind === "shreg" && (SHREG_NAMES[id] || (/^(Q0|Q7)$/.test(id) && /^(165|166|299)$/.test(m.chip) ? "serial out " + id : ""))) || LOGIC_PIN_NAMES[id] || (/^Q\d+$/.test(id) ? "output " + id : /^IO\d+$/.test(id) ? "parallel data in or 3-state out " + id.slice(2) : /^(D|PI)\d+$/.test(id) ? "parallel data in " + id : id) });
+    const ids = logicPinIds(m), P = (id, x, y, side) => ({ id, x, y, side, name: (isBufChip(m) && bufPinName(m, id)) || (m.kind === "shreg" && (SHREG_NAMES[id] || (/^(Q0|Q7)$/.test(id) && /^(165|166|299)$/.test(m.chip) ? "serial out " + id : ""))) || LOGIC_PIN_NAMES[id] || (/^Q\d+$/.test(id) ? "output " + id : /^IO\d+$/.test(id) ? "parallel data in or 3-state out " + id.slice(2) : /^(D|PI)\d+$/.test(id) ? "parallel data in " + id : id) });
     const vdd = m.fam === "cd" ? "VDD" : "VCC", vss = m.fam === "cd" ? "VSS" : "GND";
     const sup = (y0, y1, x) => [Object.assign(P("VCC", x || 0, y0, "t"), { name: `supply (${vdd})` }), Object.assign(P("GND", x || 0, y1, "b"), { name: `ground (${vss})` })];
     switch (m.kind) {
@@ -4110,8 +4179,10 @@
       }
       case "shreg": {
         // the inputs down the left, the outputs (with the 299's I/O pins) down the right, a row each, under the SRG heading
-        const io = ids.io || [], left = ids.ins.filter(id => !io.includes(id)), rows = Math.max(left.length, ids.outs.length), top = -10 * Math.floor(rows / 2) - 20, bot = top + 10 * (rows + 2);
-        return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left.map((id, i) => P(id, -40, top + 10 * (i + 2), "l")), ...ids.outs.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
+        // (the 74HC245: its A port on the left with DIR and OE, its B port on the right)
+        const io = ids.io || [], rt = ids.right || ids.outs, left = ids.ins.filter(id => !io.includes(id)).concat(ids.right ? ids.outs.filter(id => !rt.includes(id)) : []);
+        const rows = Math.max(left.length, rt.length), top = -10 * Math.floor(rows / 2) - 20, bot = top + 10 * (rows + 2);
+        return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left.map((id, i) => P(id, -40, top + 10 * (i + 2), "l")), ...rt.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
       }
       default: return { box: [-15, -20, 15, 20], bbox: [-30, -30, 30, 30], pins: [P("A", -30, -10, "l"), P("B", -30, 10, "l"), P("Y", 30, 0, "r"), ...sup(-30, 30)] };
     }
@@ -4122,7 +4193,7 @@
   function logicPinNumbers(m, k) {
     const u = m.units[k - 1] || m.units[0], out = {};
     logicPinOrder(m).forEach((id, i) => { out[id] = String(u[i]); });
-    out.VCC = String(m.pkg); out.GND = String(m.pkg / 2);
+    out.VCC = m.vccPin || String(m.pkg); out.GND = m.gndPin || String(m.pkg / 2);
     return out;
   }
 
@@ -4189,6 +4260,34 @@
         A("ld", [dl("S0"), dl("S1")], "ld", "and"); A("en0", ["~" + dl("OE1"), "~" + dl("OE2"), "~ld"], "en0", "and"); L.push(`Ab_en en0 en ${name}_en`);
         L.push(`.model ${name}_en d_buffer(rise_delay=${d} fall_delay=${d})`);
         break;
+      case "125": case "244": case "541": case "245": {
+        // a buffer's data path in tpd (bd), each enable in the mean of ten and tdis (ed)
+        const bd = (from, id) => L.push(`Ab_${id} ${from} ${q(id)} ${name}_bd`), en = (net, ins) => { A("e" + net, ins, net + "0", "and"); L.push(`Ax_${net} ${net}0 ${net} ${name}_ed`); };
+        if (m.chip === "125") { bd(dl("A"), "Y"); L.push(`Ax_en ~${dl("OE")} en ${name}_ed`); tri.Y = "en"; }
+        if (m.chip === "244") for (const gq of [1, 2]) { L.push(`Ax_en${gq} ~${dl(gq + "OE")} en${gq} ${name}_ed`); for (let i = 1; i <= 4; i++) { bd(dl(`${gq}A${i}`), `${gq}Y${i}`); tri[`${gq}Y${i}`] = "en" + gq; } }
+        if (m.chip === "541") { en("en", ["~" + dl("OE1"), "~" + dl("OE2")]); for (let i = 1; i <= 8; i++) { bd(dl("A" + i), "Y" + i); tri["Y" + i] = "en"; } }
+        if (m.chip === "245") {
+          en("eb", ["~" + dl("OE"), dl("DIR")]); en("ea", ["~" + dl("OE"), "~" + dl("DIR")]);
+          for (let i = 1; i <= 8; i++) { bd(dl("A" + i), "B" + i); tri["B" + i] = "eb"; bd(dl("B" + i), "A" + i); tri["A" + i] = "ea"; }
+        }
+        L.push(`.model ${name}_bd d_buffer(rise_delay=${d} fall_delay=${d})`, `.model ${name}_ed d_buffer(rise_delay=${g(m.edelay)} fall_delay=${g(m.edelay)})`);
+        break;
+      }
+      case "6B595": case "6C595": {
+        // the stages (SRCK, cleared by CLR low), the output register (RCK: the rest of RCK's delay after the enable's),
+        // each drain's enable = its bit AND NOT G in the enable's delay; the drains' level is always low (zero)
+        const clr = dl(m.chip === "6B595" ? "SRCLR" : "CLR");
+        L.push(`Ag_zero zero ${name}_zero`, `.model ${name}_zero d_pulldown`);
+        for (let i = 0; i < 8; i++) {
+          stage(i, prev(i, dl("SERIN")), dl("SRCK"), null, "~" + clr);
+          L.push(`Ag_r${i} sg${i} ${dl("RCK")} NULL NULL rg${i} NULL ${name}_rg`);
+          A("e" + i, ["rg" + i, "~" + dl("G")], "e" + i + "0", "and"); L.push(`Ax_${i} e${i}0 en${i} ${name}_ed`, `Ab_DRAIN${i} zero ${q("DRAIN" + i)} ${name}_buf`);
+          tri["DRAIN" + i] = "en" + i;
+        }
+        buf("sg7", "SEROUT");
+        L.push(`.model ${name}_rg d_dff(clk_delay=${g(Math.max(m.pdelay - m.edelay, 1e-12))} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_ed d_buffer(rise_delay=${g(m.edelay)} fall_delay=${g(m.edelay)})`);
+        break;
+      }
     }
     L.push(`.model ${ff} d_dff(clk_delay=${d} set_delay=${d} reset_delay=${d} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_buf d_buffer(rise_delay=${z} fall_delay=${z})`,
       `.model ${name}_inv d_inverter(rise_delay=${z} fall_delay=${z})`, `.model ${name}_and d_and(rise_delay=${z} fall_delay=${z})`, `.model ${name}_or d_or(rise_delay=${z} fall_delay=${z})`);
@@ -4234,7 +4333,11 @@
       case "inverter": L.push(`Ag ${dl("A")} ${q("Y")} ${name}_g`, `.model ${name}_g d_inverter(rise_delay=${d} fall_delay=${d})`); break;
       default: L.push(`Ag [${dl("A")} ${dl("B")}] ${q("Y")} ${name}_g`, `.model ${name}_g d_${m.kind}(rise_delay=${d} fall_delay=${d})`);
     }
-    outs.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${tri[id] ? "x_" + id : id} ${F.rout}`));
+    const od = logicPinIds(m).od || [];
+    outs.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${tri[id] ? "x_" + id : id} ${od.includes(id) ? m.rds : F.rout}`));
+    // an open-drain output's body diode and clamp
+    od.forEach(id => L.push(`Db_${id} GND ${id} ${name}_bd1`));
+    if (od.length) L.push(`.model ${name}_bd1 D(IS=1e-12 N=1.2 BV=${m.vclamp} IBV=1e-3)`);
     // a 3-state output: a switch after its resistance, closed while its enable is high
     const ens = [...new Set(Object.values(tri))];
     ens.forEach(e => L.push(`Ae_${e} [${e}] [v_${e}] ${name}_de`));
@@ -6479,7 +6582,7 @@
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGIC_ICS).map(([k, m]) => [k, `${k} · ${m.use}`, LOGIC_FAMS[m.fam].name]) }],
       info: c => {
         const m = logicIc(c), F = LOGIC_FAMS[m.fam], u = logicUnit(c), n = m.units.length, nums = logicPinNumbers(m, u), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DD1";
-        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register", shreg: "shift register" }[m.kind];
+        const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register", shreg: m.what || "shift register" }[m.kind];
         return `${c.params.model} (${m.use}), ${F.name}, DIP-${m.pkg}: supply ${F.vmin}–${F.vmax} V on pins ${nums.VCC} and ${nums.GND}. `
           + (n > 1 ? `This is ${what} ${u} of ${n}: name the others ${base}.1 … .${n} to put them in one package, and wire the supply on each. ` : "")
           + `Its logic runs in Analyze ▾ Transient (logic simulator, delays ${fmtEng(m.tpd, "s")}${m.stage ? `, ${fmtEng(m.stage, "s")} more per stage` : ""}); the other analyses hold the state it starts in. `
@@ -6503,9 +6606,21 @@
           out.push({ id: c.id + "#ci" + id, kind: "C", nodes: [n, g], c: F.cin, internal: true });
           out.push({ id: c.id + "#dl" + id, kind: "D", nodes: [g, n], is: 1e-15, n: 1, internal: true }, { id: c.id + "#dh" + id, kind: "D", nodes: [n, v], is: 1e-15, n: 1, internal: true });
         });
+        const od = logicPinIds(m).od || [];
         outs.forEach(id => {
           const mid = alloc();
-          const tri = (m.kind === "sr595" && id !== "Q7S") || (m.chip === "4094" && /^Q\d$/.test(id)) || /^IO\d$/.test(id);
+          if (od.includes(id)) {
+            // an open-drain DMOS output: on, its rDS(on) to ground; off, open; the body diode from ground and the
+            // clamp (an avalanche at V(BR)DSX) that takes an inductive load's kick
+            const k = net(id), m1 = alloc(), m2 = alloc();
+            out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: okey(id), p: { trise: m.ttd, tfall: m.ttd, tri: true }, internal: true },
+              { id: c.id + "#ro" + id, kind: "R", nodes: [mid, k], r: m.rds, internal: true },
+              { id: c.id + "#bd" + id, kind: "D", nodes: [g, k], is: 1e-12, n: 1.2, internal: true },
+              { id: c.id + "#cz" + id, kind: "R", nodes: [k, m1], r: 2, internal: true }, { id: c.id + "#cd" + id, kind: "D", nodes: [m1, m2], is: 1e-14, n: 1, internal: true },
+              { id: c.id + "#cv" + id, kind: "V", nodes: [m2, g], v: m.vclamp - 0.6, internal: true }, { id: c.id + "#lk" + id, kind: "R", nodes: [k, g], r: 50e6, internal: true });
+            return;
+          }
+          const tri = (m.kind === "sr595" && id !== "Q7S") || (m.chip === "4094" && /^Q\d$/.test(id)) || /^IO\d$/.test(id) || (isBufChip(m) && !od.length);
           out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: okey(id), p: tri ? { trise: F.tt, tfall: F.tt, tri: true } : { trise: F.tt, tfall: F.tt }, internal: true });
           out.push({ id: c.id + "#ro" + id, kind: "R", nodes: [mid, net(id)], r: F.rout, internal: true });
         });
@@ -7354,6 +7469,61 @@
         out.push({ id: c.id, kind: "DISP", chip: "MDRV", model: "MDRV", opt: { s, open: ids.filter(k => side(k) === "l" && !wired(k)) }, nodes: [g, g, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(k)) });
       }
     },
+    // a Darlington driver array (ULN2003A, ULN2803A, UDN2981A): each wired channel built from its transistors and
+    // resistors as the maker draws it (the values fitted to the typical saturation and input curves), its clamp diode
+    // and the output's leak; a channel whose output is not wired is left out
+    darl: {
+      name: "Darlington driver array", prefix: "DA", group: "Integrated circuits",
+      defaults: { model: "ULN2003A" },
+      bbox: c => mdrvGeom(darlOf(c)).bbox,
+      pins: c => mdrvGeom(darlOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(darlOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (DARLINGTONS[c.params.model] ? c.params.model : "ULN2003A"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DARLINGTONS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const k = DARLINGTONS[c.params.model] ? c.params.model : "ULN2003A", m = darlOf(c);
+        const how = m.src ? `Each input taken high (2.4 V or more; it draws about 140 µA at 2.4 V and 310 µA at 3.85 V) switches its output to VS through a PNP and a Darlington: the load goes from the output to ground, and about ${m.drop[0]} V is lost at 100 mA, ${m.drop[2]} V at 350 mA. A diode from ground to each output takes an inductive load's kick.`
+          : `Each input taken high (from 5 V or 3.3 V logic: it draws about 1 mA at 3.85 V through its ${fmtEng(m.rin, "Ω")} resistor) turns its Darlington on and the output sinks the load's current to ground with about ${m.vsat[0]} V left at 100 mA, ${m.vsat[1]} V at 200 mA and ${m.vsat[2]} V at 350 mA. Each output has a diode to COM: wire COM to the supply of a relay, solenoid or motor and the diode takes the coil's kick.`;
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}. ${how} ` +
+          `Outputs may be joined for more current. Up to ${m.imax * 1000} mA an output, ${m.vmax} V off; the package's limit is its losses: ${m.rth} K/W in still air (${m.pkg}${m.smd ? `, also ${m.smd}` : ""}). ` +
+          `Modelled: each channel's transistors (saturation, input current, gain), the clamp diodes, leakage. The readout adds the losses and the junction temperature. Not modelled: switching times (on ${fmtEng(m.ton, "s")}, off ${fmtEng(m.toff, "s")}), the thermal limit itself.`;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = darlOf(c), g = net("GND");
+        if (g === undefined) return;
+        const id = c.id, wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k));
+        const R = (k, a, b, r) => out.push({ id: `${id}#${k}`, kind: "R", nodes: [a, b], r, internal: true });
+        const Q = (k, n, mdl) => out.push({ id: `${id}#${k}`, kind: "BJT", nodes: n, model: Object.assign({ br: 1, vaf: 100, nf: 1, rb: 0, re: 0 }, mdl), internal: true });
+        const D = (k, a, b, is, n) => out.push({ id: `${id}#${k}`, kind: "D", nodes: [a, b], is, n, internal: true });
+        R("lg", g, 0, 1e9);
+        const top = m.src ? net("VS") : net("COM");
+        if (top !== undefined) R("lt", top, g, 10e6);
+        for (let i = 1; i <= m.n; i++) {
+          const o = net("OUT" + i); let inn = net("IN" + i);
+          if (inn !== undefined) R("li" + i, inn, g, 10e6);
+          if (o === undefined || !wired("OUT" + i)) continue;
+          if (inn === undefined) inn = alloc();
+          R("lo" + i, o, g, 10e6);
+          if (!m.src) {
+            // ULN: input resistor, Q1 driving Q2, the base–emitter resistors, Q2's emitter resistance to E
+            const b1 = alloc(), b2 = alloc(), e2 = alloc();
+            R("ri" + i, inn, b1, m.rin); R("rb" + i, b1, b2, m.rbe1); R("rc" + i, b2, e2, m.rbe2); R("re" + i, e2, g, m.re);
+            Q("qa" + i, [o, b1, b2], { pol: 1, is: m.is1, bf: m.bf, ikf: 0.3 }); Q("qb" + i, [o, b2, e2], { pol: 1, is: m.is2, bf: m.bf, ikf: 1.5 });
+            // the clamp diode to COM (1.7 V at 350 mA) and the substrate diode from E
+            if (top !== undefined) { const d = alloc(); D("dc" + i, o, d, 1e-11, 1.5); R("rd" + i, d, top, 2.2); }
+            D("ds" + i, g, o, 1e-14, 1);
+          } else if (top !== undefined) {
+            // UDN: input stage (limited by its second transistor), the PNP level shift, the Darlington to the output
+            const b0 = alloc(), e0 = alloc(), pb = alloc(), db = alloc(), b2 = alloc(), e2 = alloc();
+            R("ri" + i, inn, b0, m.rin); R("r0" + i, e0, g, 1500); R("rp" + i, top, pb, 20000); R("rb" + i, db, b2, 7200); R("re" + i, e2, o, 0.7); R("rc" + i, b2, o, 3000);
+            Q("qa" + i, [pb, b0, e0], { pol: 1, is: 1e-15, bf: 100, ikf: 0.05 }); Q("ql" + i, [b0, e0, g], { pol: 1, is: 1e-15, bf: 100, ikf: 0.05 });
+            Q("qp" + i, [db, pb, top], { pol: -1, is: 1e-14, bf: 50, ikf: 0.1 });
+            Q("q1" + i, [top, db, b2], { pol: 1, is: 1e-14, bf: 100, ikf: 0.3 }); Q("q2" + i, [top, b2, e2], { pol: 1, is: 3e-15, bf: 100, ikf: 1.5 });
+            const d = alloc(); D("dc" + i, g, d, 1e-11, 1.5); R("rd" + i, d, o, 2.2);
+          }
+        }
+      }
+    },
     // a sensorless BLDC driver IC (DRV10983): the model in sim-chips.js drives U, V, W from its start sequence and its
     // back-EMF estimate; here the pins, leaks and the 1 V reference node its regulators are stamped from
     bldcdrv: {
@@ -7909,10 +8079,13 @@
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
       ["bldcdrv", { model: "DRV10983" }, "DRV10983 sensorless BLDC driver"],
+      { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
+      ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],
       ["logic", { model: "CD4011" }, "CD4011 quad NAND"], ["logic", { model: "CD4013" }, "CD4013 dual D flip-flop"], ["logic", { model: "CD4017" }, "CD4017 decade counter"], ["logic", { model: "CD40106" }, "CD40106 Schmitt inverter"], ["logic", { model: "CD4015" }, "CD4015 dual 4-stage shift register"], ["logic", { model: "CD4021" }, "CD4021 shift register, parallel in"], ["logic", { model: "CD4094" }, "CD4094 shift-and-store register"],
+      ["logic", { model: "74HC125" }, "74HC125 quad 3-state buffer"], ["logic", { model: "74HC244" }, "74HC244 octal buffer"], ["logic", { model: "74HC541" }, "74HC541 octal buffer"], ["logic", { model: "74HC245" }, "74HC245 bus transceiver"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
       ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["reg", { model: "REF5025" }, "REF5025 precision reference 2.5 V"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
@@ -8141,6 +8314,30 @@
         h += R.kv("EEPROM", `Rm ${fmtEng(f.rm, "Ω", 3)}, Kt ${Math.round(f.kt * 1000)} mV/Hz, hand-off ${fmtEng(f.thr, "Hz", 2)}`) + R.kv("Junction", `${Math.round(f.tj)} °C (${f.pd.toFixed(2)} W)`, f.tj > 125 ? "warn" : "");
         if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, f.phase === "lock" ? "warn" : "");
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    darl: {
+      readout: (c, R) => {
+        const m = darlOf(c), top = m.src ? "VS" : "COM", vt = R.vAcross(top, "GND");
+        let h = vt === null ? "" : R.kv(m.src ? "Supply VS" : "COM", fmtEng(vt, "V", 3), vt > m.vmax ? "bad" : "");
+        let pd = 0, any = false, rows = "";
+        for (let i = 1; i <= m.n; i++) {
+          const ip = R.pinCurrent("OUT" + i), vin = R.vAcross("IN" + i, "GND"), iin = R.pinCurrent("IN" + i);
+          if (vin !== null && iin !== null) pd += Math.max(0, vin * iin);
+          if (ip === null) continue;
+          const io = m.src ? -ip : ip, v = m.src ? R.vAcross("VS", "OUT" + i) : R.vAcross("OUT" + i, "GND");
+          if (v === null) continue;
+          any = true;
+          if (io > 1e-3) { pd += io * v; rows += R.kv(`OUT${i}`, `on · ${fmtEng(io, "A", 3)} · ${fmtEng(v, "V", 3)} ${m.src ? "dropped" : "left across it"}`, io > m.imax ? "bad" : ""); }
+          else if (io < -1e-3) rows += R.kv(`OUT${i}`, `clamp diode carrying ${fmtEng(-io, "A", 2)}`);
+          if (!m.src && v > m.vmax) rows += R.kv(`OUT${i}`, `${fmtEng(v, "V", 3)}: over ${m.vmax} V`, "bad");
+        }
+        if (!any) return h + R.note("Its outputs' currents show after Simulate, a Transient run or in Run live.");
+        h += rows || R.kv("Outputs", "all off");
+        const tj = 25 + pd * m.rth;
+        h += R.kv("Losses", `${fmtEng(pd, "W", 2)} · junction about ${Math.round(tj)} °C in still air`, tj > 150 ? "bad" : tj > 125 ? "warn" : "");
+        if (tj > 125) h += R.note(`Too warm: ${m.rth} K/W allows about ${((125 - 25) / m.rth).toFixed(1)} W for all outputs together. Use fewer outputs on at once, lower duty, or split the load.`, "warn");
         return h;
       }
     },
@@ -8837,5 +9034,5 @@
     }
     return out;
   }
-  root.CadLib = { MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

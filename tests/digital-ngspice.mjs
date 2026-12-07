@@ -217,10 +217,11 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
   const low = m.low || [];
   ins.forEach((id, k) => {
     const per = [1, 2.7, 3.9][Math.min(k, 2)] * T, at = io.includes(id) ? nSrc(k) : node(id);
-    const held = (m.kind === "sr595" && (id === "MR" || id === "OE")) || (low.includes(id) && /^(CE|OE\d?)$/.test(id));   // active-low enables held on
-    const resetLike = /^(S|R|MR|RST)$/.test(id) && !(m.kind === "sr595" && id === "MR");
+    // (a 74HC245's DIR held high, A to B: with sources on both ports a direction change is a fight between them)
+    const held = id === "DIR" || (m.kind === "sr595" && (id === "MR" || id === "OE")) || (low.includes(id) && /^(CE|OE\d?|\dOE|G)$/.test(id));   // active-low enables held on
+    const resetLike = /^(S|R|MR|RST|SRCLR)$/.test(id) && !(m.kind === "sr595" && id === "MR");
     const w = /^(PRE|CLR)$/.test(id) || id === "CE" || held ? null : resetLike ? (low.includes(id) ? [vcc, 0, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3] : [0, vcc, 23.3 * T, F.tt, F.tt, 1.1 * T, 1e3]) : [0, vcc, 0.3 * T + k * 0.17 * T, F.tt, F.tt, per / 2 - F.tt, per];
-    const dc = id === "CE" || /^OE\d?$/.test(id) && (m.kind === "sr595" || low.includes(id)) ? 0 : vcc;
+    const dc = id === "CE" || /^(OE\d?|\dOE|G)$/.test(id) && (m.kind === "sr595" || low.includes(id)) ? 0 : vcc;
     if (!w) { net.push(`VI${k} ${at} 0 ${dc}`); els.push({ id: "VI" + k, kind: "V", nodes: [at, 0], v: dc }); }
     else {
       net.push(`VI${k} ${at} 0 PULSE(${w.join(" ")})`);
@@ -229,7 +230,9 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
     if (at !== node(id)) { net.push(`RS${k} ${at} ${node(id)} 10k`); els.push({ id: "RS" + k, kind: "R", nodes: [at, node(id)], r: 1e4 }); }
   });
   const nOut = k => node(outs[k]);
-  outs.forEach((o, k) => { net.push(`RL${k} ${nOut(k)} 0 100k`); els.push({ id: "RL" + k, kind: "R", nodes: [nOut(k), 0], r: 1e5 }); });
+  // (an open-drain output: 1 kΩ up to the supply)
+  const od = L.logicPinIds(m).od || [];
+  outs.forEach((o, k) => { const up = od.includes(o); net.push(`RL${k} ${nOut(k)} ${up ? 1 : 0} ${up ? "1k" : "100k"}`); els.push({ id: "RL" + k, kind: "R", nodes: [nOut(k), up ? 1 : 0], r: up ? 1e3 : 1e5 }); });
   const file = join(work, `cad-${model}.cir`), out = join(work, `cad-${model}.txt`);
   net.push(`XU ${order.map(node).join(" ")} 1 0 LG`, `.tran ${T / 2000} ${tStop}`, ".control", "run", `wrdata ${out} ${outs.map((_, k) => `v(${nOut(k)})`).join(" ")}`, ".endc", ".end");
   writeFileSync(file, net.join("\n"));
@@ -251,7 +254,9 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
     a.forEach((x, i) => { if (i < b.length) { if (process.env.KEEP && Math.abs(x - b[i]) > 0.1 * m.tpd) console.log(`  ${model} ${o} edge ${i}: ${(x * 1e6).toFixed(4)} µs here, ${(b[i] * 1e6).toFixed(4)} µs in ngspice`); worst = Math.max(worst, Math.abs(x - b[i])); } }); count += a.length;
     if (process.env.KEEP && a.length !== b.length) console.log(`  ${model} ${o}: here ${a.map(x => (x * 1e6).toFixed(3)).join(" ")}\n    ngspice ${b.map(x => (x * 1e6).toFixed(3)).join(" ")}`);
   });
-  check(same && count > 0 && worst <= 0.1 * m.tpd, `cad-logic ${model}: ${count} output edges as in ngspice, within ${(worst * 1e9).toFixed(2)} ns (≤ ${(0.1 * m.tpd * 1e9).toFixed(1)} ns)`);
+  // (a tenth of the IC's delay; 1.5 % of a long register-to-output delay where that is more: a TPIC's 150 ns)
+  const tol = Math.max(0.1 * m.tpd, 0.015 * (m.pdelay || 0));
+  check(same && count > 0 && worst <= tol, `cad-logic ${model}: ${count} output edges as in ngspice, within ${(worst * 1e9).toFixed(2)} ns (≤ ${(tol * 1e9).toFixed(1)} ns)`);
 }
 console.log(failed ? `${failed} FAILED` : "all logic benches match ngspice");
 process.exit(failed ? 1 : 0);
