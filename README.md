@@ -1160,6 +1160,10 @@ the circuit that was on the sheet.
   (RG-58/174/316/6 or ideal) as a lossy line whose loss and noise are exact in
   AC and the RF analysis. Crystals are Butterworth–Van Dyke models; capacitors
   take ESR and ESL.
+- **RF transformers, ceramic filters, RF connectors (3.370.0).** 1:1 and 1:4
+  RF transformers and baluns (T1-1/T4-1 class, FT37-43 hand-wound) with their
+  band from magnetising and leakage inductance; 10.7 MHz and 455 kHz ceramic IF
+  filters; SMA, BNC, F and U.FL connectors with board footprints and 3D bodies.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

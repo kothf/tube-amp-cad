@@ -937,6 +937,21 @@
       const big = name === "TOROID-T50", ro = big ? 6.35 : 4.75, ri = big ? 3.85 : 2.6, h = big ? 4.83 : 3.25;
       out.push(tubeZ(0, 0, ro, ri, 0.5, 0.5 + h, [0.62, 0.16, 0.14], to));
       pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "RFX-4" || name === "RFX-5") {
+      // the small case with its leads
+      out.push(box(-4.6, -4, 4.6, 4, 0.4, 5.2, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.4));
+    } else if (name === "CERFIL-SIP3") {
+      // the flat moulded body standing on its three leads
+      out.push(box(-3.5, -1.7, 3.5, 1.7, 0.5, 7, [0.2, 0.3, 0.55], to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "SMA-EDGE") {
+      // the flange at the board's edge, the barrel out past it, the centre pin on its pad
+      out.push(box(-3.15, 2.6, 3.15, 3.6, 0, 6.35, C.metal, to), cylY(0, 3.2, 3.15, 3.6, 9.9, C.metal, to), box(-0.4, -1.8, 0.4, 2.6, 0, 0.4, C.metal, to));
+    } else if (name === "BNC-RA" || name === "F-RA") {
+      // the square housing on the board and the round barrel to the front
+      const bnc = name === "BNC-RA", r = fp.silk.find(s => s.t === "rect"), hb = bnc ? 12 : 10.5, front = r.y + (bnc ? 12 : 10);
+      out.push(box(r.x, r.y, r.x + r.w, front, 0, hb, bnc ? C.metal : C.black, to), cylY(0, hb / 2, bnc ? 4.8 : 4.75, front, r.y + r.h, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "UFL") {
+      out.push(box(-1.5, -1.5, 1.5, 1.5, 0, 0.3, C.black, to), cylZ(0, 0, 1.0, 0.3, 1.25, C.metal, to));
     } else if (name === "TRIMCAP-5MM") {
       // the small square body with the round rotor and its slot on top
       out.push(box(-2.5, -2.4, 2.5, 2.4, 0.3, 2.6, C.black, to), cylZ(0, 0, 1.8, 2.6, 3.0, C.ceramic, to), box(-1.4, -0.25, 1.4, 0.25, 3.0, 3.05, C.black, to));

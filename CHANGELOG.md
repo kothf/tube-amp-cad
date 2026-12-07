@@ -16,6 +16,17 @@ Motion boards, batch 4c of the third parts list.
 - **DC pumps** (part `pump`): 5 V submersible centrifugal (load ∝ speed²), R385 diaphragm and peristaltic (steady load); flow in the inspector.
 - Big servos DS3235, MG958, HS-805BB. Pin headers up to 40 pins. Protection boards, actuators and pumps report their warnings in Checks.
 
+## [3.370.0] - 2026-12-07
+
+RF design, phase R3a (second part): RF transformers, ceramic filters, RF connectors.
+
+### Added
+- **RF transformer** (Passive › RF): T1-1 class 1:1, T4-1 class 1:4 with centre-tapped secondary, FT37-43 bifilar 1:1 and 1:4. An XFMR with k = 1, Lp = 25 Ω/(2π·f_lo) and leakage 100 Ω/(2π·f_hi) split over the windings, so the maker's band edges are its 3 dB points in a 50 Ω system. Footprints RFX-4 / RFX-5 and 3D.
+- **Ceramic filter** (Passive › RF): 10.7 MHz 280/180 kHz 330 Ω, 455 kHz ±7.5/±3 kHz 1.5/2 kΩ; a 3-pole Butterworth band-pass (g = 1, 2, 1) designed for z + r between series losses r that give the stated insertion loss. Footprint CERFIL-SIP3 and 3D.
+- **RF connector** (Ground & connectors › RF connectors): SMA edge-launch and vertical, BNC and F right angle, U.FL; footprints SMA-EDGE, BNC-RA, F-RA, UFL (SMA-V reused) with 3D bodies; no circuit elements.
+- BOM lines, EN+RU hints and labels, help/help-ru, README.
+- Tests: T1-1 0 dB mid-band and −3 dB at both corners, T4-1 matched 50 → 200 Ω and balanced as a balun, each ceramic filter's loss at f0, −3 dB band edges and skirts, connectors build nothing (tests/rf.test.mjs).
+
 ## [3.369.0] - 2026-12-07
 
 Power monitors and protection, batch 4b of the third parts list.

@@ -1665,6 +1665,29 @@
       ctx.beginPath(); ctx.ellipse(22, 0, 4, 8, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
       line(ctx, [-22, -8, 22, -8]); line(ctx, [-22, 8, 22, 8]); line(ctx, [0, 8, 0, 20]);
     },
+    rfxfmr(ctx, c) {
+      // two coils facing each other on one core (IEC 60617 S00841), the start dots, a centre tap when it has one
+      const m = RF_XFMRS[(c && c.params.model) || "T1-1"] || RF_XFMRS["T1-1"];
+      line(ctx, [-30, -20, -8, -20]); line(ctx, [-30, 20, -8, 20]); line(ctx, [8, -20, 30, -20]); line(ctx, [8, 20, 30, 20]);
+      ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(-8, -15 + i * 10, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.arc(8, -15 + i * 10, 5, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+      line(ctx, [-1.5, -22, -1.5, 22]); line(ctx, [1.5, -22, 1.5, 22]);
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(-16, -24, 1.8, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(16, -24, 1.8, 0, Math.PI * 2); ctx.fill();
+      if (m.ct) line(ctx, [13, 0, 30, 0]);
+    },
+    cerfilter(ctx) {
+      // a band-pass filter box (IEC 60617 S01248: three waves, the middle one passed) with a ground lead
+      line(ctx, [-30, 0, -16, 0]); line(ctx, [16, 0, 30, 0]); line(ctx, [0, 12, 0, 20]);
+      ctx.fillStyle = COL.fill; ctx.fillRect(-16, -12, 32, 24); ctx.strokeRect(-16, -12, 32, 24);
+      [-6, 0, 6].forEach((y, i) => { ctx.beginPath(); for (let x = -9; x <= 9; x++) { const yy = y + 2 * Math.sin(x * Math.PI / 4.5); x === -9 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.stroke(); if (i !== 1) line(ctx, [-3, y + 3, 3, y - 3]); });
+    },
+    rfconn(ctx) {
+      // a coaxial socket (IEC 60617 S00366): the centre contact inside the shell's arc, the shell's lead below
+      line(ctx, [-30, 0, -6, 0]);
+      ctx.beginPath(); ctx.arc(-2, 0, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-2, 0, 10, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+      line(ctx, [0, 10, 0, 20]);
+    },
     crystal(ctx) {
       // IEC 60617 piezoelectric crystal: a plate between two electrodes
       line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]); line(ctx, [-7, -8, -7, 8]); line(ctx, [7, -8, 7, 8]);
@@ -5537,6 +5560,37 @@
   const coaxOf = c => { const p = c.params, m = COAX[p.type] || COAX["RG-58"]; return p.type === "ideal" ? Object.assign({}, m, { z0: +p.z0 || 50, vf: Math.min(1, Math.max(0.1, +p.vf || 0.66)) }) : m; };
   const trimcapC = c => { const m = TRIMCAPS[c.params.range] || TRIMCAPS["5-30"], u = Math.min(1, Math.max(0, (+c.params.set || 0) / 100)); return m.lo + u * (m.hi - m.lo); };
   const coaxLoss = (m, f) => (m.a * Math.sqrt(f / 1e6) + m.b * f / 1e6) / 30.48;   // dB per metre
+  // RF transformers and baluns: turns ratio n (secondary/primary), magnetising inductance lp (sets the low
+  // corner: ωLp = 25 Ω, the 50 Ω source and load in parallel) and the leakage referred to the primary
+  // ll (the high corner: ωLl = 100 Ω, the loop through both), from the maker's 3 dB band
+  const rfxOf = (n, flo, fhi) => ({ n, lp: 25 / (2 * Math.PI * flo), ll: 100 / (2 * Math.PI * fhi), flo, fhi });
+  const RF_XFMRS = {
+    "T1-1": Object.assign(rfxOf(1, 0.15e6, 400e6), { name: "1:1, 0.15–400 MHz (Mini-Circuits T1-1 class)", ct: false }),
+    "T4-1": Object.assign(rfxOf(2, 0.2e6, 350e6), { name: "1:4 impedance, 0.2–350 MHz (Mini-Circuits T4-1 class), centre-tapped secondary", ct: true }),
+    "FT37-43-1": Object.assign(rfxOf(1, 0.12e6, 60e6), { name: "Bifilar 1:1 on FT37-43, 10 turns (hand wound, about 0.12–60 MHz)", ct: true }),
+    "FT37-43-4": Object.assign(rfxOf(2, 0.3e6, 50e6), { name: "1:4 on FT37-43, 5 : 10 turns (hand wound, about 0.3–50 MHz)", ct: true })
+  };
+  // ceramic IF filters (typical class data): centre f0, 3 dB bandwidth bw, insertion loss il (dB), the
+  // terminating resistance z; built as a 3-pole Butterworth band-pass (g = 1, 2, 1) between losses
+  const CERFILS = {
+    "10M7-280": { f0: 10.7e6, bw: 280e3, il: 4, z: 330, name: "10.7 MHz, 280 kHz (Murata SFELF10M7GA class), 330 Ω", pkg: "3-pin SIP" },
+    "10M7-180": { f0: 10.7e6, bw: 180e3, il: 6, z: 330, name: "10.7 MHz, 180 kHz (Murata SFELF10M7JA class), 330 Ω", pkg: "3-pin SIP" },
+    "455-15": { f0: 455e3, bw: 15e3, il: 6, z: 1500, name: "455 kHz, ±7.5 kHz (Murata CFULA455KE class), 1.5 kΩ", pkg: "3-pin" },
+    "455-6": { f0: 455e3, bw: 6e3, il: 6, z: 2000, name: "455 kHz, ±3 kHz (Murata CFULA455KG class), 2 kΩ", pkg: "3-pin" }
+  };
+  function cerfilNet(m) {
+    // series loss r on each side so a matched filter shows il at f0: 2z/(2z + 2r) = 10^(−il/20); the
+    // band-pass itself is designed for z + r, what it sees through them
+    const r = m.z * (Math.pow(10, m.il / 20) - 1), w0 = 2 * Math.PI * m.f0, dw = 2 * Math.PI * m.bw, R = m.z + r;
+    const sh = g => ({ c: g / (R * dw), l: R * dw / (w0 * w0 * g) }), se = g => ({ l: g * R / dw, c: dw / (w0 * w0 * g * R) });
+    return { r, a: sh(1), b: se(2), c: sh(1) };
+  }
+  // RF connectors on the board: the centre (C) and the shell (G)
+  const RF_CONNS = {
+    "sma-edge": { name: "SMA jack, edge launch (50 Ω)", fp: "SMA-EDGE" }, "sma-v": { name: "SMA jack, vertical (50 Ω)", fp: "SMA-V" },
+    bnc: { name: "BNC jack, right angle, board mount (50 Ω)", fp: "BNC-RA" }, f: { name: "F jack, board mount (75 Ω, TV and satellite)", fp: "F-RA" },
+    ufl: { name: "U.FL (IPEX MHF) socket, SMD (50 Ω)", fp: "UFL" }
+  };
   // S-parameter blocks (LIB.spblock): the sample, the port count and the file's data (parsed once per text)
   const SPAR_SAMPLE = "! a 50 ohm 3 dB attenuator, flat (sample data)\n# MHZ S MA R 50\n1 0 0 0.70795 0 0.70795 0 0 0\n20000 0 0 0.70795 0 0.70795 0 0 0\n";
   const sparPorts = c => Math.max(1, Math.min(4, Math.round(+(c && c.params && c.params.ports)) || 2));
@@ -9255,6 +9309,51 @@
         out.push({ id: c.id, kind: "TLINE", nodes: [net("1"), net("S"), net("2"), net("S")], z0: m.z0, td: len / (m.vf * 299792458), len, loss: m.a || m.b ? { a: m.a, b: m.b } : null });
       }
     },
+    // An RF transformer or balun: two windings on one core (k = 1, the leakage as its own inductance), the
+    // magnetising inductance and leakage set from the maker's 3 dB band. Pins 1–2 primary, 3–4 secondary,
+    // CT the secondary's centre tap (where the model has one)
+    rfxfmr: {
+      name: "RF transformer", prefix: "T", group: "Passive", bbox: [-30, -26, 30, 26],
+      defaults: { model: "T1-1" },
+      pins: c => { const m = RF_XFMRS[c.params.model] || RF_XFMRS["T1-1"]; return [{ id: "1", x: -30, y: -20, name: "primary, dot" }, { id: "2", x: -30, y: 20, name: "primary" }, { id: "3", x: 30, y: -20, name: "secondary, dot" }, { id: "4", x: 30, y: 20, name: "secondary" }].concat(m.ct ? [{ id: "CT", x: 30, y: 0, name: "secondary centre tap" }] : []); },
+      value: c => (c.params.model || "T1-1").replace(/^FT37-43-(\d)$/, "FT37-43 1:$1"),
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(RF_XFMRS).map(([k, m]) => [k, m.name]) }],
+      info: c => { const m = RF_XFMRS[c.params.model] || RF_XFMRS["T1-1"]; return `RF transformer, ${m.name}: turns 1 : ${m.n}, impedance 1 : ${m.n * m.n}. As a component: ${fmtEng(m.lp, "H")} magnetising inductance (the low corner at ${fmtEng(m.flo, "Hz")}) and ${fmtEng(m.ll, "H")} of leakage (the high corner at ${fmtEng(m.fhi, "Hz")}), both in a 50 Ω system. The dots mark the windings' starts: a balun feeds a balanced load across 3–4${m.ct ? ", its centre tap CT to ground" : ""}.`; },
+      build: (c, net, alloc, out) => {
+        const m = RF_XFMRS[c.params.model] || RF_XFMRS["T1-1"], half = m.ll / 2;
+        const w = [{ a: net("1"), b: net("2"), turns: 1, leak: half }];
+        if (m.ct) { const ct = net("CT"); w.push({ a: net("3"), b: ct, turns: m.n / 2, leak: half * m.n * m.n / 2 }, { a: ct, b: net("4"), turns: m.n / 2, leak: half * m.n * m.n / 2 }); }
+        else w.push({ a: net("3"), b: net("4"), turns: m.n, leak: half * m.n * m.n });
+        out.push({ id: c.id, kind: "XFMR", nodes: [], lp: m.lp, k: 1, primaryTurns: 1, windings: w });
+      }
+    },
+    // a ceramic IF filter (10.7 MHz, 455 kHz): input, ground, output; terminate both ends in its z
+    cerfilter: {
+      name: "Ceramic filter", prefix: "Z", group: "Passive", bbox: [-30, -16, 30, 20],
+      defaults: { model: "10M7-280" },
+      pins: () => [{ id: "IN", x: -30, y: 0, name: "input" }, { id: "G", x: 0, y: 20, name: "ground" }, { id: "OUT", x: 30, y: 0, name: "output" }],
+      value: c => { const m = CERFILS[c.params.model] || CERFILS["10M7-280"]; return `${fmtEng(m.f0, "Hz", 4)} ${fmtEng(m.bw, "Hz")}`; },
+      fields: [{ key: "model", label: "Model", kind: "select", wide: true, options: () => Object.entries(CERFILS).map(([k, m]) => [k, m.name]) }],
+      info: c => { const m = CERFILS[c.params.model] || CERFILS["10M7-280"]; return `Ceramic filter, ${m.name}: passes ${fmtEng(m.f0, "Hz", 4)} ± ${fmtEng(m.bw / 2, "Hz")} (3 dB) with ${m.il} dB of loss when both ends see ${fmtEng(m.z, "Ω")}; a mismatch ripples the passband. As a component: a three-pole band-pass of that width (typical class data, without the spurious responses a real one has far off). Ground the middle pin.`; },
+      build: (c, net, alloc, out) => {
+        const m = CERFILS[c.params.model] || CERFILS["10M7-280"], q = cerfilNet(m), g = net("G"), a = alloc(), b = alloc(), mid = alloc(), id = c.id;
+        out.push({ id: id + "#ri", kind: "R", nodes: [net("IN"), a], r: q.r, internal: true }, { id: id + "#ro", kind: "R", nodes: [b, net("OUT")], r: q.r, internal: true });
+        out.push({ id: id + "#ca", kind: "C", nodes: [a, g], c: q.a.c, internal: true }, { id: id + "#la", kind: "L", nodes: [a, g], l: q.a.l, internal: true });
+        out.push({ id: id + "#lb", kind: "L", nodes: [a, mid], l: q.b.l, internal: true }, { id, kind: "C", nodes: [mid, b], c: q.b.c });
+        out.push({ id: id + "#cc", kind: "C", nodes: [b, g], c: q.c.c, internal: true }, { id: id + "#lc", kind: "L", nodes: [b, g], l: q.c.l, internal: true });
+      }
+    },
+    // an RF connector on the board: SMA, BNC, F, U.FL; a pass-through for the board and the BOM (place an
+    // RF port on its centre to drive or load it in the RF analysis)
+    rfconn: {
+      name: "RF connector", prefix: "XW", group: "Ground & connectors", bbox: [-30, -12, 6, 20],
+      defaults: { type: "sma-edge" },
+      pins: () => [{ id: "+", x: -30, y: 0, name: "centre" }, { id: "-", x: 0, y: 20, name: "shell (ground)" }],
+      value: c => ({ "sma-edge": "SMA edge", "sma-v": "SMA vertical", bnc: "BNC", f: "F 75 Ω", ufl: "U.FL" })[c.params.type] || "SMA edge",
+      fields: [{ key: "type", label: "Type", kind: "select", wide: true, options: () => Object.entries(RF_CONNS).map(([k, m]) => [k, m.name]) }],
+      info: c => `${(RF_CONNS[c.params.type] || RF_CONNS["sma-edge"]).name}: the centre pin + and the shell −. It is a connector only: to drive or load it in the RF analysis, put an RF port on its centre. On the board its shell pads are ground; keep the track to the centre short, or route it as a 50 Ω line.`,
+      build: () => {}
+    },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
@@ -9541,7 +9640,7 @@
       { sub: "Protection" }, ["fuse"], ["fuse", { speed: "TF", a: 2, tc: 130 }, "Thermal fuse (transformer)"], ["ntc"], ["ntc", { model: "CL-60" }, "Inrush limiter CL-60 (10 Ω, 5 A)"], ["mov"], ["cmchoke"],
       ["capacitor", { model: "KEMET R46 X2 0.1µF S15", c: 0.1e-6, v: "630", vac: 310 }, "X2 capacitor 0.1 µF (across the mains)"], ["capacitor", { model: "Vishay VY2 Y2 2.2nF", c: 2.2e-9, v: "", vac: 300 }, "Y2 capacitor 2.2 nF (mains to earth)"], ["crystal", null, "Crystal 16 MHz"], ["crystal", { f: "8M" }, "Crystal 8 MHz"], ["crystal", { f: "32k768" }, "Watch crystal 32.768 kHz"],
       { sub: "RF" }, ["rfind", null, "RF inductor 1 µH (Q 50, SRF 200 MHz)"], ["rfind", { model: "78F100", l: 10e-6, q: 55, fq: 2.5e6, srf: 32e6, dcr: 0.5 }, "RF choke 10 µH (Bourns 78F)"],
-      ["rfind", { kind: "air", turns: 8, dia: 6, len: 8, q: 150, fq: 30e6 }, "Air-core coil 8 turns Ø6 mm"], ["rfind", { kind: "toroid", core: "T50-2", turns: 20 }, "Toroid T50-2, 20 turns"], ["rfind", { kind: "toroid", core: "FT37-43", turns: 10 }, "Ferrite toroid FT37-43, 10 turns"],
+      ["rfind", { kind: "air", turns: 8, dia: 6, len: 8, q: 150, fq: 30e6 }, "Air-core coil 8 turns Ø6 mm"], ["rfind", { kind: "toroid", core: "T50-2", turns: 20 }, "Toroid T50-2, 20 turns"], ["rfind", { kind: "toroid", core: "FT37-43", turns: 10 }, "Ferrite toroid FT37-43, 10 turns"], ["rfxfmr", null, "RF transformer 1:1 (T1-1 class)"], ["rfxfmr", { model: "T4-1" }, "Balun 1:4 (T4-1 class)"], ["cerfilter", null, "Ceramic filter 10.7 MHz"], ["cerfilter", { model: "455-15" }, "Ceramic filter 455 kHz"],
       ["trimcap", null, "Trimmer capacitor 5–30 pF"], ["trimcap", { range: "2-6" }, "Trimmer capacitor 2–6 pF"], ["crystal", { f: "7M030" }, "Crystal 7.030 MHz"], ["crystal", { f: "10M" }, "Crystal 10 MHz"],
       ["coax", null, "Coax RG-58, 1 m"], ["coax", { type: "RG-6", len: 10, z0: 75, vf: 0.82 }, "Coax RG-6 (75 Ω), 10 m"]] },
     { group: "Switches & relays", items: [["switch"], ["spst", null, "Toggle switch (on–off)"], ["spst", { kind: "no" }, "Push button (normally open)"], ["spst", { kind: "nc" }, "Push button (normally closed)"], ["rotary", null, "Rotary selector, 1 pole"],
@@ -9570,6 +9669,7 @@
       { sub: "Connectors" }, ["jack", null, "Jack, 6.35 mm switched"], ["jack", { kind: "RCA" }, "RCA socket"], ["jack", { kind: "XLR-F" }, "XLR female (input)"], ["jack", { kind: "XLR-M" }, "XLR male (output)"],
       ["jack", { kind: "NL4" }, "speakON NL4"], ["jack", { kind: "POSTS" }, "Binding posts (speaker)"], ["jack", { kind: "BANANA" }, "Banana sockets 4 mm"], ["jack", { kind: "DC21" }, "DC socket 2.1 mm (pedal)"],
       ["iec"], ["terminal"], ["header"], ["faston"],
+      { sub: "RF connectors" }, ["rfconn", null, "SMA jack, edge launch"], ["rfconn", { type: "sma-v" }, "SMA jack, vertical"], ["rfconn", { type: "bnc" }, "BNC jack, right angle"], ["rfconn", { type: "f" }, "F jack (75 Ω)"], ["rfconn", { type: "ufl" }, "U.FL socket (SMD)"],
       { sub: "Power connectors (XT)" }, ["xt", { model: "XT30PW-M" }, "XT30 male, PCB"], ["xt", { model: "XT30PW-F" }, "XT30 female, PCB"], ["xt", null, "XT60 male, PCB"], ["xt", { model: "XT60PW-F" }, "XT60 female, PCB"],
       ["xt", { model: "XT90PW-M" }, "XT90 male, PCB"], ["xt", { model: "XT90PW-F" }, "XT90 female, PCB"], ["xt", { model: "XT90S-F" }, "XT90-S female, anti-spark"],
       { sub: "Molex connectors" }, ["molex", null, "Molex KK 254 (2.54 mm)"], ["molex", { family: "minifit" }, "Molex Mini-Fit Jr. (4.2 mm)"], ["molex", { family: "microfit" }, "Molex Micro-Fit 3.0 (3 mm)"],
@@ -10826,5 +10926,5 @@
     }
     return out;
   }
-  root.CadLib = { LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
