@@ -96,6 +96,32 @@
   const WIFI_H = { lib: "WiFi", arch: NET_ARCH, classes: { WiFiClass: WIFI_M, WiFiServer: TCP_M, WiFiClient: CLIENT_M, NetworkServer: TCP_M, NetworkClient: CLIENT_M, IPAddress: { toString: "String/0" } }, alias: { NetworkServer: "WiFiServer", NetworkClient: "WiFiClient" }, objects: { WiFi: "WiFiClass" }, consts: NET_CONSTS };
   const WEB_H = { lib: "WebServer", arch: NET_ARCH, classes: { WebServer: WEB_M, ESP8266WebServer: WEB_M }, consts: {}, uses: ["WiFi.h"] };
   const MDNS_H = { lib: "mDNS", arch: NET_ARCH, classes: { MDNSResponder: { begin: "bool/1/2", addService: "void/3", update: "void/0", end: "void/0" } }, objects: { MDNS: "MDNSResponder" }, consts: {}, uses: ["WiFi.h"] };
+  // Adafruit Unified Sensor (1.1): the event the motion sensor libraries fill (its union written as separate vectors)
+  const SENSOR_PRE = "struct sensors_vec_t { float x; float y; float z; float roll; float pitch; float heading; int8_t status; }; struct sensors_event_t { int32_t version; int32_t sensor_id; int32_t type; int32_t timestamp; sensors_vec_t acceleration; sensors_vec_t gyro; sensors_vec_t magnetic; sensors_vec_t orientation; float temperature; float distance; float light; float pressure; float relative_humidity; float current; float voltage; };";
+  const SENSOR_C = { SENSORS_GRAVITY_STANDARD: 9.80665, SENSORS_GRAVITY_EARTH: 9.80665, SENSORS_DPS_TO_RADS: 0.017453293, SENSORS_RADS_TO_DPS: 57.29577793, SENSORS_GAUSS_TO_MICROTESLA: 100, SENSOR_TYPE_ACCELEROMETER: 1, SENSOR_TYPE_MAGNETIC_FIELD: 2, SENSOR_TYPE_ORIENTATION: 3, SENSOR_TYPE_GYROSCOPE: 4, SENSOR_TYPE_AMBIENT_TEMPERATURE: 13, SENSOR_TYPE_GRAVITY: 9, SENSOR_TYPE_LINEAR_ACCELERATION: 10 };
+  const SENSOR_H = { lib: "Adafruit Unified Sensor", classes: {}, consts: SENSOR_C, pre: SENSOR_PRE };
+  const IMU_HEADERS = {
+    "Adafruit_Sensor.h": SENSOR_H,
+    "Adafruit_MPU6050.h": { lib: "Adafruit MPU6050", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_MPU6050: { begin: "bool/0/3", reset: "void/0", getEvent: "bool/3", setAccelerometerRange: "void/1", getAccelerometerRange: "int/0", setGyroRange: "void/1", getGyroRange: "int/0", setFilterBandwidth: "void/1", getFilterBandwidth: "int/0",
+      setSampleRateDivisor: "void/1", getSampleRateDivisor: "uint8_t/0", enableSleep: "void/1", enableCycle: "void/1", setTemperatureStandby: "void/1", setClock: "void/1", getClock: "int/0", setHighPassFilter: "void/1", setInterruptPinPolarity: "void/1", setInterruptPinLatch: "void/1", setFsyncSampleOutput: "void/1", setI2CBypass: "void/1",
+      setMotionInterrupt: "void/1", setMotionDetectionThreshold: "void/1", setMotionDetectionDuration: "void/1", getMotionInterruptStatus: "bool/0" } },
+      consts: Object.assign({ MPU6050_I2CADDR_DEFAULT: 0x68, MPU6050_RANGE_2_G: 0, MPU6050_RANGE_4_G: 1, MPU6050_RANGE_8_G: 2, MPU6050_RANGE_16_G: 3, MPU6050_RANGE_250_DEG: 0, MPU6050_RANGE_500_DEG: 1, MPU6050_RANGE_1000_DEG: 2, MPU6050_RANGE_2000_DEG: 3,
+        MPU6050_BAND_260_HZ: 0, MPU6050_BAND_184_HZ: 1, MPU6050_BAND_94_HZ: 2, MPU6050_BAND_44_HZ: 3, MPU6050_BAND_21_HZ: 4, MPU6050_BAND_10_HZ: 5, MPU6050_BAND_5_HZ: 6, MPU6050_HIGHPASS_DISABLE: 0, MPU6050_HIGHPASS_5_HZ: 1, MPU6050_HIGHPASS_2_5_HZ: 2, MPU6050_HIGHPASS_1_25_HZ: 3, MPU6050_HIGHPASS_0_63_HZ: 4, MPU6050_HIGHPASS_HOLD: 7,
+        MPU6050_INTR_8MHz: 0, MPU6050_PLL_GYROX: 1, MPU6050_PLL_GYROY: 2, MPU6050_PLL_GYROZ: 3, MPU6050_STOP: 7 }, SENSOR_C) },
+    "Adafruit_ADXL345_U.h": { lib: "Adafruit ADXL345", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_ADXL345_Unified: { begin: "bool/0/1", setRange: "void/1", getRange: "int/0", setDataRate: "void/1", getDataRate: "int/0", getEvent: "bool/1", getX: "int16_t/0", getY: "int16_t/0", getZ: "int16_t/0", writeRegister: "void/2", readRegister: "uint8_t/1", getDeviceID: "uint8_t/0" } },
+      consts: Object.assign({ ADXL345_DEFAULT_ADDRESS: 0x53, ADXL345_RANGE_2_G: 0, ADXL345_RANGE_4_G: 1, ADXL345_RANGE_8_G: 2, ADXL345_RANGE_16_G: 3, ADXL345_MG2G_MULTIPLIER: 0.004, ADXL345_DATARATE_3200_HZ: 15, ADXL345_DATARATE_1600_HZ: 14, ADXL345_DATARATE_800_HZ: 13, ADXL345_DATARATE_400_HZ: 12, ADXL345_DATARATE_200_HZ: 11, ADXL345_DATARATE_100_HZ: 10, ADXL345_DATARATE_50_HZ: 9, ADXL345_DATARATE_25_HZ: 8, ADXL345_DATARATE_12_5_HZ: 7, ADXL345_DATARATE_6_25HZ: 6 }, SENSOR_C) },
+    "Adafruit_HMC5883_U.h": { lib: "Adafruit HMC5883 Unified", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_HMC5883_Unified: { begin: "bool/0", setMagGain: "void/1", getEvent: "bool/1" } },
+      consts: Object.assign({ HMC5883_ADDRESS_MAG: 0x1e, HMC5883_MAGGAIN_1_3: 0x20, HMC5883_MAGGAIN_1_9: 0x40, HMC5883_MAGGAIN_2_5: 0x60, HMC5883_MAGGAIN_4_0: 0x80, HMC5883_MAGGAIN_4_7: 0xa0, HMC5883_MAGGAIN_5_6: 0xc0, HMC5883_MAGGAIN_8_1: 0xe0 }, SENSOR_C) },
+    "QMC5883LCompass.h": { lib: "QMC5883LCompass", uses: ["Wire.h"], classes: { QMC5883LCompass: { init: "void/0", setADDR: "void/1", setMode: "void/4", setReset: "void/0", setMagneticDeclination: "void/2", setSmoothing: "void/2", setCalibration: "void/6", setCalibrationOffsets: "void/3", setCalibrationScales: "void/3", clearCalibration: "void/0",
+      read: "void/0", getX: "int/0", getY: "int/0", getZ: "int/0", getAzimuth: "int/0", getBearing: "uint8_t/1", getDirection: "void/2" } }, consts: {} },
+    "Adafruit_LSM6DSOX.h": { lib: "Adafruit LSM6DS", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_LSM6DSOX: { begin_I2C: "bool/0/3", getEvent: "bool/3", setAccelRange: "void/1", getAccelRange: "int/0", setGyroRange: "void/1", getGyroRange: "int/0", setAccelDataRate: "void/1", getAccelDataRate: "int/0", setGyroDataRate: "void/1", getGyroDataRate: "int/0" } },
+      consts: Object.assign({ LSM6DS_I2CADDR_DEFAULT: 0x6a, LSM6DS_ACCEL_RANGE_2_G: 0, LSM6DS_ACCEL_RANGE_16_G: 1, LSM6DS_ACCEL_RANGE_4_G: 2, LSM6DS_ACCEL_RANGE_8_G: 3, LSM6DS_GYRO_RANGE_125_DPS: 2, LSM6DS_GYRO_RANGE_250_DPS: 0, LSM6DS_GYRO_RANGE_500_DPS: 4, LSM6DS_GYRO_RANGE_1000_DPS: 8, LSM6DS_GYRO_RANGE_2000_DPS: 12,
+        LSM6DS_RATE_SHUTDOWN: 0, LSM6DS_RATE_12_5_HZ: 1, LSM6DS_RATE_26_HZ: 2, LSM6DS_RATE_52_HZ: 3, LSM6DS_RATE_104_HZ: 4, LSM6DS_RATE_208_HZ: 5, LSM6DS_RATE_416_HZ: 6, LSM6DS_RATE_833_HZ: 7, LSM6DS_RATE_1_66K_HZ: 8, LSM6DS_RATE_3_33K_HZ: 9, LSM6DS_RATE_6_66K_HZ: 10 }, SENSOR_C) },
+    "Adafruit_BNO055.h": { lib: "Adafruit BNO055", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_BNO055: { begin: "bool/0/1", setMode: "void/1", getMode: "int/0", setExtCrystalUse: "void/1", getTemp: "int/0", getEvent: "bool/1/2", isFullyCalibrated: "bool/0", enterSuspendMode: "void/0", enterNormalMode: "void/0" } },
+      consts: Object.assign({ BNO055_ADDRESS_A: 0x28, BNO055_ADDRESS_B: 0x29, BNO055_ID: 0xa0, OPERATION_MODE_CONFIG: 0, OPERATION_MODE_ACCONLY: 1, OPERATION_MODE_MAGONLY: 2, OPERATION_MODE_GYRONLY: 3, OPERATION_MODE_ACCMAG: 4, OPERATION_MODE_ACCGYRO: 5, OPERATION_MODE_MAGGYRO: 6, OPERATION_MODE_AMG: 7, OPERATION_MODE_IMUPLUS: 8, OPERATION_MODE_COMPASS: 9, OPERATION_MODE_M4G: 10, OPERATION_MODE_NDOF_FMC_OFF: 11, OPERATION_MODE_NDOF: 12,
+        "Adafruit_BNO055::VECTOR_ACCELEROMETER": 0x08, "Adafruit_BNO055::VECTOR_MAGNETOMETER": 0x0e, "Adafruit_BNO055::VECTOR_GYROSCOPE": 0x14, "Adafruit_BNO055::VECTOR_EULER": 0x1a, "Adafruit_BNO055::VECTOR_LINEARACCEL": 0x28, "Adafruit_BNO055::VECTOR_GRAVITY": 0x2e,
+        "Adafruit_BNO055::OPERATION_MODE_NDOF": 12, "Adafruit_BNO055::OPERATION_MODE_IMUPLUS": 8, "Adafruit_BNO055::OPERATION_MODE_CONFIG": 0 }, SENSOR_C) }
+  };
   const HEADERS = {
     "WiFi.h": WIFI_H, "ESP8266WiFi.h": WIFI_H, "WiFiClient.h": WIFI_H, "WiFiServer.h": WIFI_H, "NetworkClient.h": WIFI_H, "NetworkServer.h": WIFI_H, "WiFiAP.h": WIFI_H, "NetworkAP.h": WIFI_H, "WiFiSTA.h": WIFI_H, "WebServer.h": WEB_H, "ESP8266WebServer.h": WEB_H, "ESPmDNS.h": MDNS_H, "ESP8266mDNS.h": MDNS_H,
     "Stepper.h": { lib: "Stepper", classes: { Stepper: { setSpeed: "void/1", step: "void/1", version: "int/0" } }, consts: {} },
@@ -123,6 +149,7 @@
     // Adafruit_7segment's print() takes the value itself (a number right-aligned, text from the left): rawPrint
     "Adafruit_LEDBackpack.h": { lib: "Adafruit LED Backpack", classes: { Adafruit_8x8matrix: MATRIX8, Adafruit_7segment: SEG7 }, rawPrint: ["Adafruit_7segment"], uses: ["Wire.h"],
       consts: { LED_ON: 1, LED_OFF: 0, LED_RED: 1, LED_YELLOW: 2, LED_GREEN: 3, HT16K33_BLINK_CMD: 0x80, HT16K33_BLINK_DISPLAYON: 1, HT16K33_BLINK_OFF: 0, HT16K33_BLINK_2HZ: 1, HT16K33_BLINK_1HZ: 2, HT16K33_BLINK_HALFHZ: 3, HT16K33_CMD_BRIGHTNESS: 0xe0, SEVENSEG_DIGITS: 5, RAW_BITS: 0 } },
+    ...IMU_HEADERS,
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
   // the U8g2 constructors this simulation runs: controller, size, buffer, bus
@@ -1167,6 +1194,188 @@
       return o;
     }
 
+    // ---- Adafruit Unified Sensor events, shared by the motion sensor libraries (3.360.0) ----
+    // sensors_event_t's vectors are one union in the real header: every view of it gets the same three numbers
+    const G0 = 9.80665, DPS2RAD = 0.017453293;
+    function fillEvent(ev, type, x, y, z) {
+      if (!ev) return;
+      const v = { m_x: Math.fround(x), m_y: Math.fround(y), m_z: Math.fround(z), m_roll: Math.fround(x), m_pitch: Math.fround(y), m_heading: Math.fround(z), m_status: 0 };
+      ["m_acceleration", "m_gyro", "m_magnetic", "m_orientation"].forEach(k => { if (ev[k]) Object.assign(ev[k], v); else ev[k] = Object.assign({}, v); });
+      Object.assign(ev, { m_version: 36, m_sensor_id: 0, m_type: type, m_timestamp: Math.floor($.t * 1000), m_temperature: Math.fround(x), m_distance: Math.fround(x), m_light: Math.fround(x), m_pressure: Math.fround(x), m_relative_humidity: Math.fround(x), m_current: Math.fround(x), m_voltage: Math.fround(x) });
+    }
+    const reg8 = function* (W, ad, r) { yield* i2cWrite(W, ad, [r]); return (yield* i2cRead(W, ad, 1))[0]; };
+    const regN = function* (W, ad, r, n) { yield* i2cWrite(W, ad, [r]); return yield* i2cRead(W, ad, n); };
+    const pause = function* (s) { wait(s); yield* sync(); };
+    const s16 = v => (v << 16) >> 16;
+    // ---- Adafruit_MPU6050 (2.2): its begin() resets the chip, then ±2 g, ±500 °/s, 260 Hz, clock from the gyroscope ----
+    function Adafruit_MPU6050() {
+      const o = {}; let W = wire0, ad = 0x68, ar = 0, gr = 1;
+      const wr = function* (r, v) { return yield* i2cWrite(W, ad, [r, v]); };
+      const rmw = function* (r, mask, sh, v) { const b = yield* reg8(W, ad, r); yield* wr(r, (b & ~(mask << sh)) | ((v & mask) << sh)); };
+      o.begin = function* (a, w) {
+        ad = a === undefined ? 0x68 : a & 127; W = wireOf(w);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no MPU-6050 answers at 0x${ad.toString(16).toUpperCase()} (AD0 low or open 0x68, high 0x69)`); return 0; }
+        const id = yield* reg8(W, ad, 0x75);
+        if (id !== 0x68) { warn(`the chip at 0x${ad.toString(16).toUpperCase()} says WHO_AM_I = 0x${id.toString(16).toUpperCase()}, not 0x68: Adafruit_MPU6050's begin() gives up (an MPU-9250 reads 0x71, an MPU-6500 0x70; read those with Wire)`); return 0; }
+        yield* wr(0x6b, 0x80); yield* pause(0.1); yield* wr(0x68, 0x07); yield* pause(0.1);
+        yield* wr(0x19, 0); yield* wr(0x1a, 0); yield* rmw(0x1b, 3, 3, 1); gr = 1; yield* rmw(0x1c, 3, 3, 0); ar = 0;
+        yield* wr(0x6b, 0x01); yield* pause(0.1);
+        return 1;
+      };
+      o.reset = function* () { yield* wr(0x6b, 0x80); yield* pause(0.1); yield* wr(0x68, 0x07); yield* pause(0.1); };
+      o.setAccelerometerRange = function* (r) { ar = r & 3; yield* rmw(0x1c, 3, 3, ar); };
+      o.getAccelerometerRange = function* () { return ((yield* reg8(W, ad, 0x1c)) >> 3) & 3; };
+      o.setGyroRange = function* (r) { gr = r & 3; yield* rmw(0x1b, 3, 3, gr); };
+      o.getGyroRange = function* () { return ((yield* reg8(W, ad, 0x1b)) >> 3) & 3; };
+      o.setFilterBandwidth = function* (b) { yield* rmw(0x1a, 7, 0, b); };
+      o.getFilterBandwidth = function* () { return (yield* reg8(W, ad, 0x1a)) & 7; };
+      o.setSampleRateDivisor = function* (v) { yield* wr(0x19, v & 255); };
+      o.getSampleRateDivisor = function* () { return yield* reg8(W, ad, 0x19); };
+      o.enableSleep = function* (on) { yield* rmw(0x6b, 1, 6, on ? 1 : 0); };
+      o.enableCycle = function* (on) { yield* rmw(0x6b, 1, 5, on ? 1 : 0); };
+      o.setTemperatureStandby = function* (on) { yield* rmw(0x6b, 1, 3, on ? 1 : 0); };
+      o.setClock = function* (c) { yield* rmw(0x6b, 7, 0, c); };
+      o.getClock = function* () { return (yield* reg8(W, ad, 0x6b)) & 7; };
+      o.setHighPassFilter = function* (b) { yield* rmw(0x1c, 7, 0, b); };
+      o.setInterruptPinPolarity = o.setInterruptPinLatch = o.setFsyncSampleOutput = o.setI2CBypass = function* () {};
+      o.setMotionInterrupt = o.setMotionDetectionThreshold = o.setMotionDetectionDuration = function* () {};
+      o.getMotionInterruptStatus = function* () { warn("getMotionInterruptStatus(): motion interrupts are not simulated (it reads false)"); return 0; };
+      o.getEvent = function* (a, g, t) {
+        const b = yield* regN(W, ad, 0x3b, 14), w = k => s16((b[2 * k] << 8) | b[2 * k + 1]), as = 16384 >> ar, gs = [131, 65.5, 32.8, 16.4][gr];
+        fillEvent(a, 1, w(0) / as * G0, w(1) / as * G0, w(2) / as * G0);
+        fillEvent(g, 4, w(4) / gs * DPS2RAD, w(5) / gs * DPS2RAD, w(6) / gs * DPS2RAD);
+        fillEvent(t, 13, w(3) / 340 + 36.53, 0, 0);
+        return 1;
+      };
+      return o;
+    }
+    // ---- Adafruit_ADXL345_U (1.3): begin() checks DEVID and sets Measure; getEvent() counts 4 mg a count ----
+    function Adafruit_ADXL345_Unified() {
+      const o = {}; let W = wire0, ad = 0x53;
+      o.begin = function* (a) {
+        ad = a === undefined ? 0x53 : a & 127; W = wire0;
+        const id = (yield* i2cWrite(W, ad, [])) === 0 ? yield* reg8(W, ad, 0x00) : -1;
+        if (id !== 0xe5) { warn(id < 0 ? `no ADXL345 answers at 0x${ad.toString(16).toUpperCase()} (SDO low or open 0x53, high 0x1D)` : `the chip at 0x${ad.toString(16).toUpperCase()} says DEVID 0x${id.toString(16).toUpperCase()}, not 0xE5`); return 0; }
+        yield* i2cWrite(W, ad, [0x2d, 0x08]);
+        return 1;
+      };
+      o.setRange = function* (r) { let f = yield* reg8(W, ad, 0x31); f = (f & ~0x0f) | (r & 3) | 0x08; yield* i2cWrite(W, ad, [0x31, f]); };
+      o.getRange = function* () { return (yield* reg8(W, ad, 0x31)) & 3; };
+      o.setDataRate = function* (r) { yield* i2cWrite(W, ad, [0x2c, r & 15]); };
+      o.getDataRate = function* () { return (yield* reg8(W, ad, 0x2c)) & 15; };
+      const ax = function* (k) { const b = yield* regN(W, ad, 0x32 + 2 * k, 2); return s16(b[0] | (b[1] << 8)); };
+      o.getX = function* () { return yield* ax(0); }; o.getY = function* () { return yield* ax(1); }; o.getZ = function* () { return yield* ax(2); };
+      o.getEvent = function* (e) { const x = yield* ax(0), y = yield* ax(1), z = yield* ax(2); fillEvent(e, 1, x * 0.004 * G0, y * 0.004 * G0, z * 0.004 * G0); return 1; };
+      o.writeRegister = function* (r, v) { yield* i2cWrite(W, ad, [r, v]); };
+      o.readRegister = function* (r) { return yield* reg8(W, ad, r); };
+      o.getDeviceID = function* () { return yield* reg8(W, ad, 0); };
+      return o;
+    }
+    // ---- Adafruit_HMC5883_U (1.2): continuous mode, gain ±1.3 G; µT from its own counts a gauss (1100 xy, 980 z) ----
+    function Adafruit_HMC5883_Unified() {
+      const o = {}, W = wire0, ad = 0x1e, LSB = { 0x20: [1100, 980], 0x40: [855, 760], 0x60: [670, 600], 0x80: [450, 400], 0xa0: [400, 255], 0xc0: [330, 295], 0xe0: [230, 205] };
+      let gain = 0x20;
+      o.begin = function* () { if ((yield* i2cWrite(W, ad, [0x02, 0x00])) !== 0) warn("no HMC5883L answers at 0x1E (a GY-271 module that answers at 0x0D carries a QMC5883L: use QMC5883LCompass)"); yield* i2cWrite(W, ad, [0x01, gain]); return 1; };
+      o.setMagGain = function* (g) { gain = LSB[g] ? g : 0x20; yield* i2cWrite(W, ad, [0x01, gain]); };
+      o.getEvent = function* (e) {
+        const b = yield* regN(W, ad, 0x03, 6), x = s16((b[0] << 8) | b[1]), z = s16((b[2] << 8) | b[3]), y = s16((b[4] << 8) | b[5]), L = LSB[gain];
+        fillEvent(e, 2, x / L[0] * 100, y / L[0] * 100, z / L[1] * 100);
+        return 1;
+      };
+      return o;
+    }
+    // ---- QMC5883LCompass (MPrograms, 1.2): init() sets continuous, 200 Hz, ±8 G, 512 samples; azimuth from atan2(Y, X) ----
+    function QMC5883LCompass() {
+      const o = {}, W = wire0; let ad = 0x0d, raw = [0, 0, 0], decl = 0, ofs = [0, 0, 0], sc = [1, 1, 1];
+      const cal = () => raw.map((v, k) => (v - ofs[k]) * sc[k]);
+      o.setADDR = function* (a) { ad = a & 127; };
+      o.init = function* () { if ((yield* i2cWrite(W, ad, [0x0b, 0x01])) !== 0) warn(`no QMC5883L answers at 0x${ad.toString(16).toUpperCase()} (an old GY-271 with an HMC5883L answers at 0x1E: use Adafruit_HMC5883_U)`); yield* i2cWrite(W, ad, [0x09, 0x1d]); };
+      o.setMode = function* (m, odr, rng, osr) { yield* i2cWrite(W, ad, [0x09, (m | odr | rng | osr) & 255]); };
+      o.setReset = function* () { yield* i2cWrite(W, ad, [0x0a, 0x80]); };
+      o.setMagneticDeclination = function* (deg, min) { decl = deg + (min || 0) / 60; };
+      o.setCalibrationOffsets = function* (x, y, z) { ofs = [x, y, z]; };
+      o.setCalibrationScales = function* (x, y, z) { sc = [x, y, z]; };
+      o.setCalibration = function* (x0, x1, y0, y1, z0, z1) { ofs = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]; const d = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], avg = (d[0] + d[1] + d[2]) / 3; sc = d.map(v => (v ? avg / v : 1)); };
+      o.clearCalibration = function* () { ofs = [0, 0, 0]; sc = [1, 1, 1]; };
+      o.setSmoothing = function* () {};
+      o.read = function* () { const b = yield* regN(W, ad, 0x00, 6); raw = [0, 1, 2].map(k => s16(b[2 * k] | (b[2 * k + 1] << 8))); };
+      o.getX = function* () { return Math.trunc(cal()[0]); }; o.getY = function* () { return Math.trunc(cal()[1]); }; o.getZ = function* () { return Math.trunc(cal()[2]); };
+      o.getAzimuth = function* () { const c = cal(); let a = Math.atan2(c[1], c[0]) * 180 / Math.PI + decl; a = Math.trunc(a); return a < 0 ? 360 + a : a; };
+      o.getBearing = function* (az) { return Math.trunc(((az + 11.25) / 22.5)) % 16; };
+      o.getDirection = function* (arr, az) { const b = Math.trunc(((az + 11.25) / 22.5)) % 16, N = ["  N", "NNE", " NE", "ENE", "  E", "ESE", " SE", "SSE", "  S", "SSW", " SW", "WSW", "  W", "WNW", " NW", "NNW"][b]; for (let i = 0; i < 3; i++) arr[i] = N.charCodeAt(i); };
+      return o;
+    }
+    // ---- Adafruit_LSM6DSOX (Adafruit_LSM6DS 4.7): begin_I2C() checks WHO_AM_I, resets, then 104 Hz, ±4 g, ±2000 °/s ----
+    function Adafruit_LSM6DSOX() {
+      const o = {}; let W = wire0, ad = 0x6a;
+      const XS = [0.061, 0.488, 0.122, 0.244];
+      const rmw = function* (r, mask, sh, v) { const b = yield* reg8(W, ad, r); yield* i2cWrite(W, ad, [r, (b & ~(mask << sh)) | ((v & mask) << sh)]); };
+      o.begin_I2C = function* (a, w) {
+        ad = a === undefined ? 0x6a : a & 127; W = wireOf(w);
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no LSM6DSO answers at 0x${ad.toString(16).toUpperCase()} (Pololu's carrier is 0x6B: begin_I2C(0x6B); 0x6A with SA0 low)`); return 0; }
+        const id = yield* reg8(W, ad, 0x0f);
+        if (id !== 0x6c) { warn(`the chip at 0x${ad.toString(16).toUpperCase()} says WHO_AM_I = 0x${id.toString(16).toUpperCase()}, not 0x6C`); return 0; }
+        yield* i2cWrite(W, ad, [0x12, 0x01]); yield* pause(0.01);
+        yield* i2cWrite(W, ad, [0x12, 0x44]);
+        yield* i2cWrite(W, ad, [0x10, 0x48]); yield* i2cWrite(W, ad, [0x11, 0x4c]);
+        yield* pause(0.01);
+        return 1;
+      };
+      o.setAccelRange = function* (r) { yield* rmw(0x10, 3, 2, r); };
+      o.getAccelRange = function* () { return ((yield* reg8(W, ad, 0x10)) >> 2) & 3; };
+      o.setGyroRange = function* (r) { yield* rmw(0x11, 15, 0, r); };
+      o.getGyroRange = function* () { return (yield* reg8(W, ad, 0x11)) & 0x0e; };
+      o.setAccelDataRate = function* (r) { yield* rmw(0x10, 15, 4, r); };
+      o.getAccelDataRate = function* () { return (yield* reg8(W, ad, 0x10)) >> 4; };
+      o.setGyroDataRate = function* (r) { yield* rmw(0x11, 15, 4, r); };
+      o.getGyroDataRate = function* () { return (yield* reg8(W, ad, 0x11)) >> 4; };
+      o.getEvent = function* (a, g, t) {
+        const c1 = yield* reg8(W, ad, 0x10), c2 = yield* reg8(W, ad, 0x11), b = yield* regN(W, ad, 0x20, 14), w = k => s16(b[2 * k] | (b[2 * k + 1] << 8));
+        const xs = XS[(c1 >> 2) & 3] / 1000 * G0, gs = (c2 & 2 ? 4.375 : [8.75, 17.5, 35, 70][(c2 >> 2) & 3]) / 1000 * DPS2RAD;
+        fillEvent(a, 1, w(4) * xs, w(5) * xs, w(6) * xs);
+        fillEvent(g, 4, w(1) * gs, w(2) * gs, w(3) * gs);
+        fillEvent(t, 13, w(0) / 256 + 25, 0, 0);
+        return 1;
+      };
+      return o;
+    }
+    // ---- Adafruit_BNO055 (1.6): begin() waits for the chip (a second if it is not up yet), resets it and sets the mode ----
+    function Adafruit_BNO055(a) {
+      const o = {}; let W = wireOf(a && a[2]), ad = a && a.length > 1 ? a[1] & 127 : 0x28, md = 0x0c;
+      const wr = function* (r, v) { return yield* i2cWrite(W, ad, [r, v]); };
+      const id = function* () { return (yield* i2cWrite(W, ad, [0x00])) === 0 ? (yield* i2cRead(W, ad, 1))[0] : -1; };
+      o.begin = function* (mode) {
+        md = mode === undefined ? 0x0c : mode & 15;
+        if ((yield* id()) !== 0xa0) { yield* pause(1); if ((yield* id()) !== 0xa0) { warn(`no BNO055 answers at 0x${ad.toString(16).toUpperCase()} (ADR low or open 0x28, high 0x29; PS0 and PS1 low)`); return 0; } }
+        yield* wr(0x3d, 0); yield* pause(0.03);
+        yield* wr(0x3f, 0x20); yield* pause(0.03);
+        for (let n = 0; n < 200 && (yield* id()) !== 0xa0; n++) yield* pause(0.01);
+        yield* pause(0.05);
+        yield* wr(0x3e, 0); yield* pause(0.01); yield* wr(0x07, 0); yield* wr(0x3f, 0); yield* pause(0.01);
+        yield* wr(0x3d, md); yield* pause(0.02);
+        return 1;
+      };
+      o.setMode = function* (m) { md = m & 15; yield* wr(0x3d, md); yield* pause(0.03); };
+      o.getMode = function* () { return (yield* reg8(W, ad, 0x3d)) & 15; };
+      o.setExtCrystalUse = function* (on) { const was = md; yield* wr(0x3d, 0); yield* pause(0.025); yield* wr(0x07, 0); yield* wr(0x3f, on ? 0x80 : 0); yield* pause(0.01); yield* wr(0x3d, was); yield* pause(0.02); };
+      o.getTemp = function* () { return (yield* reg8(W, ad, 0x34)) << 24 >> 24; };
+      o.isFullyCalibrated = function* () { const c = yield* reg8(W, ad, 0x35); return md === 0x08 ? ((c & 0x3c) === 0x3c ? 1 : 0) : c === 0xff ? 1 : 0; };
+      o.enterSuspendMode = function* () { const was = md; yield* wr(0x3d, 0); yield* pause(0.025); yield* wr(0x3e, 2); yield* wr(0x3d, was); };
+      o.enterNormalMode = function* () { const was = md; yield* wr(0x3d, 0); yield* pause(0.025); yield* wr(0x3e, 0); yield* wr(0x3d, was); };
+      const vec = function* (r) { const b = yield* regN(W, ad, r, 6); return [0, 1, 2].map(k => s16(b[2 * k] | (b[2 * k + 1] << 8))); };
+      // getEvent(&e): the Euler angles; getEvent(&e, Adafruit_BNO055::VECTOR_…): that vector (gyroscope in rad/s)
+      o.getEvent = function* (e, type) {
+        if (type === undefined || type === 0x1a) { const v = yield* vec(0x1a); fillEvent(e, 3, v[0] / 16, v[1] / 16, v[2] / 16); return 1; }
+        const v = yield* vec(type);
+        if (type === 0x08 || type === 0x28 || type === 0x2e) fillEvent(e, type === 0x08 ? 1 : type === 0x28 ? 10 : 9, v[0] / 100, v[1] / 100, v[2] / 100);
+        else if (type === 0x0e) fillEvent(e, 2, v[0] / 16, v[1] / 16, v[2] / 16);
+        else if (type === 0x14) fillEvent(e, 4, v[0] / 16 * DPS2RAD, v[1] / 16 * DPS2RAD, v[2] / 16 * DPS2RAD);
+        else fillEvent(e, 3, v[0] / 16, v[1] / 16, v[2] / 16);
+        return 1;
+      };
+      return o;
+    }
+
     // ---- IRremote (4.4): the receiver, on a pin an infrared receiver's output is wired to ----
     // The real library samples the pin every 50 µs from a timer and decodes when a gap of 8 ms ends a frame;
     // here the pin's edges are timed as they come. A frame stays until resume(), as the real one's does
@@ -1657,7 +1866,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

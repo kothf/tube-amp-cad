@@ -27,6 +27,15 @@
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
     AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
+    // motion sensors on their usual modules (3.360.0): the module's own regulator lets VCC be 3–5 V where it has one
+    MPU6050: { title: "MPU-6050", use: "6-axis accelerometer and gyroscope, I²C (GY-521)", pins: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "AD0"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 3.9e-3, vil: 0.3, vih: 0.7 },
+    MPU9250: { title: "MPU-9250", use: "9-axis accelerometer, gyroscope and compass (AK8963), I²C", pins: ["VCC", "GND", "SCL", "SDA", "EDA", "ECL", "AD0", "INT", "NCS", "FSYNC"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "AD0", "NCS"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 3.7e-3, vil: 0.3, vih: 0.7 },
+    ICM20948: { title: "ICM-20948", use: "9-axis accelerometer, gyroscope and compass (AK09916), I²C", pins: ["VIN", "GND", "SDA", "SCL", "INT", "FSYNC", "AD0"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "AD0"], vmin: 1.95, vmax: 3.6, vabs: 4.0, idd: 3.1e-3, vil: 0.3, vih: 0.7 },
+    LSM6DSO: { title: "LSM6DSO", use: "6-axis accelerometer and gyroscope, I²C", pins: ["VDD", "VIN", "GND", "SDA", "SCL", "SA0", "CS", "INT2", "INT1"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "SA0", "CS"], vmin: 1.8, vmax: 5.5, vabs: 6, idd: 0.55e-3, vil: 0.3, vih: 0.7 },
+    ADXL345: { title: "ADXL345", use: "3-axis accelerometer, ±2…±16 g, I²C (GY-291)", pins: ["GND", "VCC", "CS", "INT1", "INT2", "SDO", "SDA", "SCL"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SDO", "CS"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.14e-3, vil: 0.3, vih: 0.7 },
+    QMC5883L: { title: "QMC5883L", use: "3-axis compass, I²C (GY-271)", pins: ["VCC", "GND", "SCL", "SDA", "DRDY"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 2.6e-3, vil: 0.3, vih: 0.7 },
+    HMC5883L: { title: "HMC5883L", use: "3-axis compass, I²C (GY-271)", pins: ["VCC", "GND", "SCL", "SDA", "DRDY"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.1e-3, vil: 0.3, vih: 0.7 },
+    BNO055: { title: "BNO055", use: "9-axis orientation sensor with its own fusion, I²C", pins: ["VIN", "3VO", "GND", "SDA", "SCL", "RST", "INT", "ADR", "PS0", "PS1"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "ADR", "RST", "PS0", "PS1"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 12.3e-3, vil: 0.3, vih: 0.7 },
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
@@ -206,6 +215,43 @@
     return q;
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Where a motion sensor's board points at t (3.360.0). The board's axes: X forward (its arrow), Y to its left,
+  // Z up out of its face. The world's: X north, Y west, Z up. roll: right side down (°), pitch: nose up (°),
+  // heading: clockwise from north (°), turning at rate (° a second, clockwise seen from above) and by hand in
+  // Run live (hand). An accelerometer at rest reads 1 g up; the Earth's field here is 25 µT north and 43 µT
+  // down (a dip of 60°, as in central Europe)
+  // ---------------------------------------------------------------------------
+  const D2R = Math.PI / 180, EARTH = [25, 0, -43];
+  function pose(opt, hand, t) {
+    const h = (+opt.heading || 0) + (hand || 0) + (+opt.rate || 0) * Math.max(0, t || 0);
+    return { h: ((h % 360) + 360) % 360, r: +opt.roll || 0, p: +opt.pitch || 0, rate: +opt.rate || 0, temp: isFinite(+opt.temp) ? +opt.temp : 25 };
+  }
+  // a vector given in the world's axes, in the board's: Rᵀ·w with R = Rz(ψ)·Ry(θ)·Rx(φ), ψ = −heading,
+  // θ = −pitch (a turn about +Y, to the left, tips the nose down), φ = roll
+  function toBoard(P, w) {
+    const ps = -P.h * D2R, th = -P.p * D2R, ph = P.r * D2R;
+    const x = Math.cos(ps) * w[0] + Math.sin(ps) * w[1], y = -Math.sin(ps) * w[0] + Math.cos(ps) * w[1], z = w[2];
+    const x2 = Math.cos(th) * x - Math.sin(th) * z, z2 = Math.sin(th) * x + Math.cos(th) * z;
+    return [x2, Math.cos(ph) * y + Math.sin(ph) * z2, -Math.sin(ph) * y + Math.cos(ph) * z2];
+  }
+  // what the three sensors read: acc in g, gyro in ° a second, mag in µT; the board's turning is about the world's Z
+  function motionAt(P) { return { acc: toBoard(P, [0, 0, 1]), gyro: toBoard(P, [0, 0, -P.rate]), mag: toBoard(P, EARTH), temp: P.temp }; }
+  // the board's orientation as a unit quaternion (w, x, y, z), body to world
+  function quatOf(P) {
+    const c = a => Math.cos(a / 2), s = a => Math.sin(a / 2), ps = -P.h * D2R, th = -P.p * D2R, ph = P.r * D2R;
+    return [c(ph) * c(th) * c(ps) + s(ph) * s(th) * s(ps), s(ph) * c(th) * c(ps) - c(ph) * s(th) * s(ps), c(ph) * s(th) * c(ps) + s(ph) * c(th) * s(ps), c(ph) * c(th) * s(ps) - s(ph) * s(th) * c(ps)];
+  }
+  const c16 = v => (Math.max(-32768, Math.min(32767, Math.round(v))) & 0xffff);
+  // two I²C slaves in one chip (an IMU and the compass behind it): one bus to the circuit, either may pull SDA
+  function i2cPair(a, b) {
+    const q = { h: a.h, get nacks() { return a.nacks; }, get acked() { return a.acked + b.acked; }, get seen() { return a.seen; } };
+    q.sample = (scl, sda, t) => { a.sample(scl, sda, t); b.sample(scl, sda, t); };
+    q.reset = () => { a.reset(); b.reset(); };
+    return q;
+  }
+
   // ---------------------------------------------------------------------------
   // A chip
   // ---------------------------------------------------------------------------
@@ -215,6 +261,8 @@
     const d = { id: e.id, e, m, opt, keys, chip: m.title, digital: m.digital, pulls: new Set(), lastPulls: "", warnings: [], frames: [], power: false, gSupply: 0, rev: 0, writes: 0, prev: {} };
     const warn = w => { if (!d.warnings.includes(w)) d.warnings.push(w); };
     const has = k => keys.includes(k);
+    // a pin the circuit wires to something (not one left open)
+    const wiredK = k => { const i = keys.indexOf(k); return i >= 0 && (!e.wired || !!e.wired[i]); };
     const pullOf = k => on => { if (on) d.pulls.add(k); else d.pulls.delete(k); };
     const changed = () => { d.rev++; };
     let bus = null, st = {}, ow = null, sp = null;
@@ -327,6 +375,370 @@
         return [["g", "OUT", "_gnd", 1 / 50], ["gm", "OUT", "_gnd", "_vdd", "_gnd", Math.max(0, st.q) * 4 / 4096 / 50]];
       };
       d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, r = raw(tt), a = scaled(r); return { deg: ((deg(tt) % 360) + 360) % 360, raw: r, angle: a, md: mag !== "none", ml: mag === "weak", mh: mag === "strong", out: (d.vddNow || 0) * Math.max(0, st.q) * 4 / 4096, reads: st.reads, hand: K.hand }; };
+    }
+
+    // ---- motion sensors (3.360.0) ----
+    // What they read comes from where the board points (pose, motionAt): set in the inspector, turned by
+    // the mouse wheel in Run live (d.turn: degrees of heading). Each answers at its datasheet's registers; a
+    // sensor asleep or powered down keeps what it read last (nothing, after power-up)
+    const motionKeep = () => d.keep || (d.keep = { hand: 0 });
+    const poseAt = t => pose(opt, motionKeep().hand, t);
+    const motionTurn = () => { d.turn = n => { motionKeep().hand += n; changed(); }; };
+    const motionNote = t => { st.tNow = t; };
+    // SDA pulled by either of two slaves in one chip
+    const pullPair = () => { const own = pullOf("SDA"), on = [false, false]; return [v => { on[0] = v; own(on[0] || on[1]); }, v => { on[1] = v; own(on[0] || on[1]); }]; };
+    const le16 = (v, i) => (i & 1 ? (v >> 8) & 255 : v & 255), be16 = (v, i) => (i & 1 ? v & 255 : (v >> 8) & 255);
+    // MPU-6050 (InvenSense RM-MPU-6000A rev 4.2) and MPU-9250 (RM-MPU-9250A-00 rev 1.6, its AK8963 compass behind
+    // the bypass: INT_PIN_CFG bit 1). 0x68, 0x69 with AD0 high (a 4.7 kΩ pull-down on the modules). Starts asleep
+    // (PWR_MGMT_1 = 0x40): the sketch must write 0 (or 1) to 0x6B first
+    function mpu() {
+      const nine = m.title === "MPU-9250";
+      motionTurn();
+      st = { reg: new Uint8Array(128), ptr: 0, reads: 0, frozen: null, ak: { reg: new Uint8Array(32), ptr: 0, mode: 0, data: null, drdy: 0, reads: 0 } };
+      const rst = () => { st.reg.fill(0); st.reg[0x6b] = 0x40; st.reg[0x75] = nine ? 0x71 : 0x68; st.frozen = null; };
+      rst();
+      const asleep = () => !!(st.reg[0x6b] & 0x40);
+      const words = t => {
+        const tt = asleep() ? st.frozen : t; if (tt === null) return [0, 0, 0, 0, 0, 0, 0];
+        const M = motionAt(poseAt(tt)), afs = 16384 >> ((st.reg[0x1c] >> 3) & 3), gfs = [131, 65.5, 32.8, 16.4][(st.reg[0x1b] >> 3) & 3];
+        const T = nine ? (M.temp - 21) * 333.87 : (M.temp - 36.53) * 340;
+        return [M.acc[0] * afs, M.acc[1] * afs, M.acc[2] * afs, T, M.gyro[0] * gfs, M.gyro[1] * gfs, M.gyro[2] * gfs].map(c16);
+      };
+      const regAt = (i, t) => {
+        if (i >= 0x3b && i <= 0x48) { const k = i - 0x3b; st.reads++; return be16(words(t)[k >> 1], k); }
+        if (i === 0x3a) return asleep() ? 0 : 1;
+        return st.reg[i] || 0;
+      };
+      let first = true;
+      const pp = pullPair();
+      const main = i2c({
+        addr: () => 0x68 | (d.prev.AD0 ? 1 : 0),
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 127; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 127;
+          if (a === 0x75) return;
+          if (a === 0x6b) {
+            if (b & 0x80) { rst(); changed(); return; }
+            const was = asleep(); st.reg[a] = b;
+            if (!was && asleep()) st.frozen = t; else if (was && !asleep()) st.frozen = null;
+            changed(); return;
+          }
+          st.reg[a] = b; changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 127; return v; }
+      }, pp[0]);
+      bus = main;
+      if (nine) {
+        // AK8963 (AKM, datasheet MS1356-E-02): 0.15 µT a count at 16 bits (0.6 µT at 14), its axes X = the IMU's Y,
+        // Y = the IMU's X, Z = −Z; the factory sensitivity adjustment (ASA) scales each axis by (ASA − 128)/256 + 1
+        const A = st.ak, ASA = [176, 177, 165], adj = k => (ASA[k] - 128) / 256 + 1;
+        A.reg[0x00] = 0x48; A.reg[0x01] = 0x9a;
+        const meas = t => { const g = motionAt(poseAt(t)).mag, sens = A.reg[0x0a] & 0x10 ? 0.15 : 0.6, b = [g[1], g[0], -g[2]]; A.data = b.map((v, k) => c16(v / sens / adj(k))); A.drdy = 1; };
+        const akAt = (i, t) => {
+          const mode = A.reg[0x0a] & 15;
+          if ((mode === 2 || mode === 6) && i >= 0x02 && i <= 0x08) meas(t);
+          if (i === 0x02) return A.drdy;
+          if (i >= 0x03 && i <= 0x08) { A.reads++; const k = i - 3; return le16(A.data ? A.data[k >> 1] : 0, k); }
+          if (i === 0x09) { A.drdy = 0; if (mode === 1) A.reg[0x0a] &= 0xf0; return A.reg[0x0a] & 0x10; }
+          if (i >= 0x10 && i <= 0x12) return mode === 15 ? ASA[i - 0x10] : 0;
+          return A.reg[i];
+        };
+        let f2 = true;
+        const mag = i2c({
+          addr: () => (st.reg[0x37] & 2) && !(st.reg[0x6a] & 0x20) && !asleep() ? 0x0c : -1,
+          start(rd) { f2 = !rd; },
+          write(b, i, t) {
+            if (f2) { A.ptr = b & 31; f2 = false; return; }
+            const a = A.ptr; A.ptr = (A.ptr + 1) & 31;
+            if (a === 0x0b && (b & 1)) { A.reg.fill(0); A.reg[0x00] = 0x48; A.reg[0x01] = 0x9a; A.data = null; A.drdy = 0; changed(); return; }
+            if (a === 0x0a) { A.reg[a] = b; if ((b & 15) === 1) meas(t); changed(); }
+            else if (a === 0x0c) A.reg[a] = b;
+          },
+          read(i, t) { const v = akAt(A.ptr, t); A.ptr = (A.ptr + 1) & 31; return v; }
+        }, pp[1]);
+        bus = i2cPair(main, mag);
+      }
+      d.onSample = (t) => motionNote(t);
+      d.check = () => { if (nine && d.prev.NCS === 0 && wiredK("NCS")) warn("NCS is held low: the chip then talks SPI, not I²C (the simulation runs I²C only); leave NCS high or open"); };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P), w = words(tt); return { pose: P, acc: M.acc, gyro: M.gyro, mag: M.mag, raw: w, asleep: asleep(), arange: 2 << ((st.reg[0x1c] >> 3) & 3), grange: 250 << ((st.reg[0x1b] >> 3) & 3), reads: st.reads, addr: 0x68 | (d.prev.AD0 ? 1 : 0), magOn: nine ? !!(st.reg[0x37] & 2) : null, magReads: st.ak.reads }; };
+    }
+    // ICM-20948 (TDK DS-000189 rev 1.3): four register banks (REG_BANK_SEL 0x7F), WHO_AM_I 0xEA; asleep at
+    // power-up (PWR_MGMT_1 0x06 = 0x41). Its AK09916 compass (0x0C) is reached through the bypass (INT_PIN_CFG 0x0F
+    // bit 1, the I²C master off): 0.15 µT a count, its axes X = X, Y = −Y, Z = −Z. 0x68, 0x69 with AD0 high (SparkFun's default)
+    function icm20948() {
+      motionTurn();
+      st = { bank: 0, b: [new Uint8Array(128), new Uint8Array(128), new Uint8Array(128), new Uint8Array(128)], ptr: 0, reads: 0, frozen: null, ak: { reg: new Uint8Array(64), ptr: 0, data: null, drdy: 0, reads: 0 } };
+      const rst = () => { st.b.forEach(r => r.fill(0)); st.bank = 0; st.b[0][0x00] = 0xea; st.b[0][0x06] = 0x41; st.b[2][0x01] = 0x01; st.b[2][0x14] = 0x01; st.frozen = null; };
+      rst();
+      const asleep = () => !!(st.b[0][0x06] & 0x40);
+      const words = t => {
+        const tt = asleep() ? st.frozen : t; if (tt === null) return [0, 0, 0, 0, 0, 0, 0];
+        const M = motionAt(poseAt(tt)), afs = 16384 >> ((st.b[2][0x14] >> 1) & 3), gfs = [131, 65.5, 32.8, 16.4][(st.b[2][0x01] >> 1) & 3];
+        return [M.acc[0] * afs, M.acc[1] * afs, M.acc[2] * afs, M.gyro[0] * gfs, M.gyro[1] * gfs, M.gyro[2] * gfs, (M.temp - 21) * 333.87].map(c16);
+      };
+      const regAt = (i, t) => {
+        if (i === 0x7f) return st.bank << 4;
+        if (st.bank === 0 && i >= 0x2d && i <= 0x3a) { const k = i - 0x2d; st.reads++; return be16(words(t)[k >> 1], k); }
+        if (st.bank === 0 && i === 0x1a) return asleep() ? 0 : 1;
+        return st.b[st.bank][i];
+      };
+      let first = true;
+      const pp = pullPair();
+      const main = i2c({
+        addr: () => 0x68 | (wiredK("AD0") ? (d.prev.AD0 ? 1 : 0) : 1),
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 127; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 127;
+          if (a === 0x7f) { st.bank = (b >> 4) & 3; return; }
+          if (st.bank === 0 && a === 0x00) return;
+          if (st.bank === 0 && a === 0x06) {
+            if (b & 0x80) { rst(); changed(); return; }
+            const was = asleep(); st.b[0][a] = b;
+            if (!was && asleep()) st.frozen = t; else if (was && !asleep()) st.frozen = null;
+            changed(); return;
+          }
+          st.b[st.bank][a] = b; changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 127; return v; }
+      }, pp[0]);
+      const A = st.ak;
+      const meas = t => { const g = motionAt(poseAt(t)).mag; A.data = [g[0], -g[1], -g[2]].map(v => c16(v / 0.15)); A.drdy = 1; };
+      const akAt = (i, t) => {
+        const mode = A.reg[0x31] & 31;
+        if (mode >= 2 && i >= 0x10 && i <= 0x16) meas(t);
+        if (i === 0x00) return 0x48; if (i === 0x01) return 0x09;
+        if (i === 0x10) return A.drdy;
+        if (i >= 0x11 && i <= 0x16) { A.reads++; const k = i - 0x11; return le16(A.data ? A.data[k >> 1] : 0, k); }
+        if (i === 0x18) { A.drdy = 0; if (mode === 1) A.reg[0x31] = 0; return 0; }
+        return A.reg[i];
+      };
+      let f2 = true;
+      const mag = i2c({
+        addr: () => (st.b[0][0x0f] & 2) && !(st.b[0][0x03] & 0x20) && !asleep() ? 0x0c : -1,
+        start(rd) { f2 = !rd; },
+        write(b, i, t) {
+          if (f2) { A.ptr = b & 63; f2 = false; return; }
+          const a = A.ptr; A.ptr = (A.ptr + 1) & 63;
+          if (a === 0x32 && (b & 1)) { A.reg.fill(0); A.data = null; A.drdy = 0; changed(); return; }
+          if (a === 0x31) { A.reg[a] = b; if ((b & 31) === 1) meas(t); changed(); }
+        },
+        read(i, t) { const v = akAt(A.ptr, t); A.ptr = (A.ptr + 1) & 63; return v; }
+      }, pp[1]);
+      bus = i2cPair(main, mag);
+      d.onSample = (t) => motionNote(t);
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P); return { pose: P, acc: M.acc, gyro: M.gyro, mag: M.mag, raw: words(tt), asleep: asleep(), arange: 2 << ((st.b[2][0x14] >> 1) & 3), grange: 250 << ((st.b[2][0x01] >> 1) & 3), reads: st.reads, addr: 0x68 | (wiredK("AD0") ? (d.prev.AD0 ? 1 : 0) : 1), magOn: !!(st.b[0][0x0f] & 2), magReads: A.reads }; };
+    }
+    // LSM6DSO (ST DS12814 rev 6): WHO_AM_I 0x0F = 0x6C; powered down until an ODR is set (CTRL1_XL 0x10, CTRL2_G
+    // 0x11); 0x6A, 0x6B with SA0 high (Pololu's carrier pulls it up: 0x6B). Little-endian, the pointer moves on
+    // (IF_INC, CTRL3_C bit 2, set at reset)
+    function lsm6dso() {
+      motionTurn();
+      st = { reg: new Uint8Array(128), ptr: 0, reads: 0, fx: null, fg: null };
+      const rst = () => { st.reg.fill(0); st.reg[0x0f] = 0x6c; st.reg[0x12] = 0x04; st.fx = null; st.fg = null; };
+      rst();
+      const XL = [0.061, 0.488, 0.122, 0.244], XLR = [2, 16, 4, 8];
+      const gsens = () => (st.reg[0x11] & 2 ? 4.375 : [8.75, 17.5, 35, 70][(st.reg[0x11] >> 2) & 3]);
+      const grange = () => (st.reg[0x11] & 2 ? 125 : [250, 500, 1000, 2000][(st.reg[0x11] >> 2) & 3]);
+      const xlOn = () => (st.reg[0x10] >> 4) > 0, gOn = () => (st.reg[0x11] >> 4) > 0;
+      const words = t => {
+        const tx = xlOn() ? t : st.fx, tg = gOn() ? t : st.fg;
+        const Mx = tx === null ? null : motionAt(poseAt(tx)), Mg = tg === null ? null : motionAt(poseAt(tg));
+        const xs = XL[(st.reg[0x10] >> 2) & 3] / 1000, gs = gsens() / 1000;
+        const T = Mx || Mg ? ((Mx || Mg).temp - 25) * 256 : 0;
+        return [T, ...(Mg ? Mg.gyro.map(v => v / gs) : [0, 0, 0]), ...(Mx ? Mx.acc.map(v => v / xs) : [0, 0, 0])].map(c16);
+      };
+      const regAt = (i, t) => {
+        if (i >= 0x20 && i <= 0x2d) { const k = i - 0x20; st.reads++; return le16(words(t)[k >> 1], k); }
+        if (i === 0x1e) return (xlOn() ? 1 : 0) | (gOn() ? 2 : 0) | (xlOn() || gOn() ? 4 : 0);
+        return st.reg[i];
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => (d.prev.CS === 0 && wiredK("CS") ? -1 : 0x6a | (wiredK("SA0") ? (d.prev.SA0 ? 1 : 0) : 1)),
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 127; first = false; return; }
+          const a = st.ptr; if (st.reg[0x12] & 4) st.ptr = (st.ptr + 1) & 127;
+          if (a === 0x0f || (a >= 0x1e && a <= 0x2d)) return;
+          if (a === 0x12 && (b & 1)) { rst(); changed(); return; }
+          if (a === 0x10) { const was = xlOn(); st.reg[a] = b; if (was && !xlOn()) st.fx = t; if (xlOn()) st.fx = null; }
+          else if (a === 0x11) { const was = gOn(); st.reg[a] = b; if (was && !gOn()) st.fg = t; if (gOn()) st.fg = null; }
+          else st.reg[a] = b;
+          changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); if (st.reg[0x12] & 4) st.ptr = (st.ptr + 1) & 127; return v; }
+      }, pullOf("SDA"));
+      d.onSample = (t) => motionNote(t);
+      d.check = () => { if (wiredK("CS") && d.prev.CS === 0) warn("CS is held low: the chip then talks SPI, not I²C (the simulation runs I²C only); leave CS high or open (the carrier pulls it up)"); };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P); return { pose: P, acc: M.acc, gyro: M.gyro, mag: null, raw: words(tt), asleep: !xlOn() && !gOn(), xlOn: xlOn(), gOn: gOn(), arange: XLR[(st.reg[0x10] >> 2) & 3], grange: grange(), reads: st.reads, addr: 0x6a | (wiredK("SA0") ? (d.prev.SA0 ? 1 : 0) : 1) }; };
+    }
+    // ADXL345 (Analog Devices, rev G): DEVID 0xE5, standby until POWER_CTL (0x2D) sets Measure (bit 3); 10 bits a
+    // range (256 counts a g at ±2 g, 128 at ±4 g…) or 4 mg a count in full resolution (DATA_FORMAT 0x31 bit 3);
+    // offsets OFSX–Z (0x1E–0x20) 15.6 mg a count. 0x53 with SDO low, 0x1D high; CS high (the module pulls it up) for I²C
+    function adxl345() {
+      motionTurn();
+      st = { reg: new Uint8Array(64), ptr: 0, reads: 0, frozen: null };
+      st.reg[0x00] = 0xe5; st.reg[0x2c] = 0x0a;
+      const on = () => !!(st.reg[0x2d] & 8);
+      const s8 = v => (v << 24) >> 24;
+      const words = t => {
+        const tt = on() ? t : st.frozen; if (tt === null) return [0, 0, 0];
+        const a = motionAt(poseAt(tt)).acc, rg = st.reg[0x31] & 3, full = !!(st.reg[0x31] & 8), lsb = full ? 256 : 256 >> rg, lim = full ? (512 << rg) - 1 : 511;
+        return a.map((v, k) => { const g = v + s8(st.reg[0x1e + k]) * 0.0156; return Math.max(-lim - 1, Math.min(lim, Math.round(g * lsb))) & 0xffff; });
+      };
+      const regAt = (i, t) => {
+        if (i >= 0x32 && i <= 0x37) { const k = i - 0x32; st.reads++; return le16(words(t)[k >> 1], k); }
+        if (i === 0x30) return on() ? 0x82 : 0x02;
+        return st.reg[i];
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => (wiredK("CS") && d.prev.CS === 0 ? -1 : d.prev.SDO ? 0x1d : 0x53),
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 63; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 63;
+          if (a < 0x1d || (a >= 0x30 && a <= 0x37) || a === 0x2b) return;
+          if (a === 0x2d) { const was = on(); st.reg[a] = b; if (was && !on()) st.frozen = t; if (on()) st.frozen = null; }
+          else st.reg[a] = b;
+          changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 63; return v; }
+      }, pullOf("SDA"));
+      d.onSample = (t) => motionNote(t);
+      d.check = () => { if (wiredK("CS") && d.prev.CS === 0) warn("CS is held low: the chip then talks SPI, not I²C (the simulation runs I²C only); leave CS high or open (the module pulls it up)"); };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P); return { pose: P, acc: M.acc, gyro: null, mag: null, raw: words(tt), asleep: !on(), arange: 2 << (st.reg[0x31] & 3), full: !!(st.reg[0x31] & 8), reads: st.reads, addr: d.prev.SDO ? 0x1d : 0x53 }; };
+    }
+    // QMC5883L (QST, rev C): 0x0D; X Y Z little-endian at 0x00–0x05, STATUS 0x06, control 0x09 (mode bits 1:0, 01
+    // continuous; range bits 5:4, 2 G: 12000 counts a gauss, 8 G: 3000), 0x0A bit 7 soft reset, 0x0B the SET/RESET
+    // period (1 by the datasheet), chip ID 0x0D = 0xFF. 1 gauss = 100 µT
+    function qmc5883l() {
+      motionTurn();
+      st = { reg: new Uint8Array(16), ptr: 0, reads: 0, frozen: null };
+      st.reg[0x0d] = 0xff;
+      const cont = () => (st.reg[0x09] & 3) === 1;
+      const words = t => {
+        const tt = cont() ? t : st.frozen; if (tt === null) return [0, 0, 0];
+        const lsb = (st.reg[0x09] & 0x30) === 0x10 ? 3000 : 12000, g = motionAt(poseAt(tt)).mag;
+        return g.map(v => c16(v / 100 * lsb));
+      };
+      const regAt = (i, t) => {
+        if (i <= 0x05) { st.reads++; return le16(words(t)[i >> 1], i); }
+        if (i === 0x06) return cont() ? 1 : 0;
+        if (i === 0x07 || i === 0x08) return le16(c16(motionAt(poseAt(t)).temp * 100), i - 7);
+        return st.reg[i];
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x0d,
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 15; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 15;
+          if (a === 0x0a && (b & 0x80)) { st.reg.fill(0); st.reg[0x0d] = 0xff; st.frozen = null; changed(); return; }
+          if (a === 0x09) { const was = cont(); st.reg[a] = b; if (was && !cont()) st.frozen = t; if (cont()) st.frozen = null; changed(); return; }
+          if (a >= 0x09 && a <= 0x0b) { st.reg[a] = b; changed(); }
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = st.ptr === 0x06 ? 0x00 : (st.ptr + 1) & 15; return v; }
+      }, pullOf("SDA"));
+      d.onSample = (t) => motionNote(t);
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P); return { pose: P, acc: null, gyro: null, mag: M.mag, raw: words(tt), asleep: !cont(), mrange: (st.reg[0x09] & 0x30) === 0x10 ? 8 : 2, setReset: st.reg[0x0b], reads: st.reads, addr: 0x0d }; };
+    }
+    // HMC5883L (Honeywell, rev E): 0x1E; X, Z, Y big-endian at 0x03–0x08 (that order), gain by CRB bits 7:5 (1370,
+    // 1090, 820, 660, 440, 390, 330, 230 counts a gauss), −4096 on overflow (±2047 counts); mode 0x02: 00 continuous,
+    // 01 a single reading then idle; ID 'H' '4' '3' at 0x0A–0x0C. The pointer rolls from 0x08 back to 0x03
+    function hmc5883l() {
+      motionTurn();
+      st = { reg: new Uint8Array(16), ptr: 0, reads: 0, at: null };
+      st.reg[0x00] = 0x10; st.reg[0x01] = 0x20; st.reg[0x02] = 0x03; st.reg[0x0a] = 0x48; st.reg[0x0b] = 0x34; st.reg[0x0c] = 0x33;
+      const GAIN = [1370, 1090, 820, 660, 440, 390, 330, 230];
+      const cont = () => (st.reg[0x02] & 3) === 0;
+      const words = t => {
+        const tt = cont() ? t : st.at; if (tt === null) return [0, 0, 0];
+        const g = motionAt(poseAt(tt)).mag, lsb = GAIN[st.reg[0x01] >> 5], c = v => { const n = Math.round(v / 100 * lsb); return (n > 2047 || n < -2048 ? -4096 : n) & 0xffff; };
+        return [c(g[0]), c(g[2]), c(g[1])];
+      };
+      const regAt = (i, t) => {
+        if (i >= 0x03 && i <= 0x08) { st.reads++; const k = i - 3; return be16(words(t)[k >> 1], k); }
+        if (i === 0x09) return st.at !== null || cont() ? 1 : 0;
+        return st.reg[i];
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x1e,
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 15; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 15;
+          if (a > 0x02) return;
+          if (a === 0x02) { const was = cont(); st.reg[a] = b; if ((b & 3) === 1) { st.at = t; st.reg[a] = (b & 0xfc) | 3; } else if (was && !cont()) st.at = t; }
+          else st.reg[a] = b;
+          changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = st.ptr === 0x08 ? 0x03 : st.ptr === 0x0c ? 0x00 : (st.ptr + 1) & 15; return v; }
+      }, pullOf("SDA"));
+      d.onSample = (t) => motionNote(t);
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P); return { pose: P, acc: null, gyro: null, mag: M.mag, raw: words(tt), asleep: !cont() && st.at === null, gain: GAIN[st.reg[0x01] >> 5], reads: st.reads, addr: 0x1e }; };
+    }
+    // BNO055 (Bosch BST-BNO055-DS000 rev 1.4): its own processor fuses the three sensors. 0x28, 0x29 with ADR high;
+    // 650 ms after power-up or a reset (SYS_TRIGGER bit 5, or RST low) before it answers. CONFIGMODE (OPR_MODE 0x3D = 0)
+    // at start: no readings until a mode is set; fusion (Euler 0x1A, quaternion 0x20, linear 0x28, gravity 0x2E) only
+    // in modes 8–12. Units by UNIT_SEL (0x3B): m/s² (100 counts) or mg, ° a second or rad a second (16 or 900), ° or rad
+    // (16 or 900), °C or °F. In IMU mode (8, no compass) the heading starts at 0 where the mode was set
+    function bno055() {
+      motionTurn();
+      const K = motionKeep();
+      st = { reg: new Uint8Array(128), ptr: 0, reads: 0, frozen: null, upAt: 0.65, modeAt: 0, h0: 0, tNow: d.onAt || 0 };
+      const rst = t => { st.reg.fill(0); Object.assign(st.reg, { 0: 0xa0, 1: 0xfb, 2: 0x32, 3: 0x0f, 4: 0x11, 5: 0x03, 6: 0x15, 0x36: 0x0f, 0x41: 0x24, 0x3e: 0 }); st.upAt = (t || 0) + 0.65; st.frozen = null; };
+      rst(d.onAt || 0);
+      const mode = () => st.reg[0x3d] & 15;
+      const words = (base, t) => {
+        const md = mode(); if (!md) return [0, 0, 0, 0];
+        const P = poseAt(t), M = motionAt(P), u = st.reg[0x3b], acc = u & 1 ? 1000 : 100 * 9.80665, gyr = u & 2 ? 900 / D2R : 16, eul = u & 4 ? 900 * D2R : 16;
+        const fusion = md >= 8, hasAcc = [1, 4, 5, 7].includes(md) || fusion, hasMag = [2, 4, 6, 7, 9, 10, 11, 12].includes(md), hasGyr = [3, 5, 6, 7, 8, 10, 11, 12].includes(md);
+        switch (base) {
+          case 0x08: return hasAcc ? M.acc.map(v => c16(v * acc)) : [0, 0, 0];
+          case 0x0e: return hasMag ? M.mag.map(v => c16(v * 16)) : [0, 0, 0];
+          case 0x14: return hasGyr ? M.gyro.map(v => c16(v * gyr)) : [0, 0, 0];
+          case 0x1a: { if (!fusion) return [0, 0, 0]; const h = md === 8 ? ((P.h - st.h0) % 360 + 360) % 360 : P.h; return [h, P.r, P.p].map(v => c16(v * eul)); }
+          case 0x20: return fusion ? quatOf(md === 8 ? Object.assign({}, P, { h: P.h - st.h0 }) : P).map(v => c16(v * 16384)) : [0, 0, 0, 0];
+          case 0x28: return fusion ? [0, 0, 0] : [0, 0, 0];
+          case 0x2e: return fusion ? M.acc.map(v => c16(v * acc)) : [0, 0, 0];
+        }
+        return [0, 0, 0];
+      };
+      const regAt = (i, t) => {
+        const blocks = [[0x08, 6], [0x0e, 6], [0x14, 6], [0x1a, 6], [0x20, 8], [0x28, 6], [0x2e, 6]];
+        for (const [b, n] of blocks) if (i >= b && i < b + n) { st.reads++; const k = i - b; return le16(words(b, t)[k >> 1], k); }
+        const md = mode(), up = t - st.modeAt;
+        if (i === 0x34) return mode() ? (st.reg[0x3b] & 0x10 ? Math.round(motionAt(poseAt(t)).temp * 1.8 + 32) * 2 : Math.round(motionAt(poseAt(t)).temp)) & 255 : 0;
+        if (i === 0x35) return md >= 8 && up >= 1 ? (md === 8 ? 0xfc : 0xff) : md >= 8 ? 0x30 : 0;
+        if (i === 0x39) return md >= 8 ? 5 : md ? 6 : 0;
+        if (i === 0x38) return 0;
+        return st.reg[i];
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => (st.tNow !== undefined && st.tNow < st.upAt) || (wiredK("RST") && d.prev.RST === 0) ? -1 : 0x28 | (d.prev.ADR ? 1 : 0),
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b & 127; first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 127;
+          if (a === 0x3f && (b & 0x20)) { rst(t); changed(); return; }
+          if (a === 0x3d) { st.reg[a] = b & 15; st.modeAt = t; st.h0 = poseAt(t).h; changed(); return; }
+          if (a < 0x07 || (a >= 0x08 && a <= 0x3a)) return;
+          if (a >= 0x3b && a <= 0x42 && mode() && a !== 0x3e && a !== 0x3f) { warn(`it got a write to 0x${a.toString(16).toUpperCase()} outside CONFIGMODE: the BNO055 takes its settings only in CONFIGMODE (OPR_MODE 0)`); return; }
+          st.reg[a] = b; changed();
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & 127; return v; }
+      }, pullOf("SDA"));
+      let rstWas = 1;
+      d.onSample = (t, now) => { motionNote(t); const r = now && now.RST !== undefined ? now.RST : 1; if (wiredK("RST") && rstWas === 0 && r) rst(t); rstWas = r; };
+      d.check = () => { if ((wiredK("PS0") && d.prev.PS0) || (wiredK("PS1") && d.prev.PS1)) warn("PS0 or PS1 is high: the BNO055 then talks HID-I²C or UART (the simulation runs plain I²C only); leave both low or open"); };
+      d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P), md = mode(); return { pose: P, acc: M.acc, gyro: M.gyro, mag: M.mag, mode: md, booting: tt < st.upAt, eul: md >= 8 ? [md === 8 ? ((P.h - st.h0) % 360 + 360) % 360 : P.h, P.r, P.p] : null, reads: st.reads, addr: 0x28 | (d.prev.ADR ? 1 : 0), calib: regAt(0x35, tt) }; };
+      void K;
     }
 
     // ---- ADS1115 ----
@@ -1667,7 +2079,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
@@ -1693,7 +2105,9 @@
       if (d.check && !d.virtual && t > d.onAt + 1e-3) d.check();
     };
     // the supply current: a DS18B20 takes 1 mA while it converts
-    d.current = () => (!d.power ? 0 : m.title === "DS18B20" && d.busyNow && d.tNow !== undefined && d.busyNow(d.tNow) ? 1e-3 : m.idd);
+    // (drawn whether or not it counts as powered: a load that switched on and off with the supply would make a module
+    // fed only through its pull-ups, with VCC left open, flick on and off for ever; as a conductance it settles)
+    d.current = () => (m.passive ? 0 : m.title === "DS18B20" && d.power && d.busyNow && d.tNow !== undefined && d.busyNow(d.tNow) ? 1e-3 : m.idd);
     d.note = t => { d.tNow = t; };
     d.extras = () => ({});
     d.stamps = d.stamps || (() => []);

@@ -1012,6 +1012,13 @@ the circuit that was on the sheet.
     all from the makers' datasheets; shafts turn under Animate and the
     encoders turn by hand in Run live (`tests/motors2.test.mjs`,
     `tests/e2e/10zk-motors.mjs`);
+  - motion sensors (`sim-chips.js` "MPU-6050", "MPU-9250", "ICM-20948",
+    "LSM6DSO", "ADXL345", "QMC5883L", "HMC5883L", "BNO055"): accelerometers,
+    gyroscopes and compasses on I²C at their datasheets' registers, reading
+    a pose set on the part (heading, turning, pitch, roll) against 1 g and
+    the Earth's field, turned by the wheel in Run live; asleep or powered
+    down at start as the real chips are; the Adafruit libraries and
+    QMC5883LCompass built in (`tests/imu.test.mjs`);
   - ready examples (Blink, Fade, Button, analogue input, fan control,
     soft-start relay, bias monitor, DC protection, frequency meter, timer
     tick, servo sweep, stepper motor, A4988 with AccelStepper, L298N with a DC motor, motorised pot, 74HC595, rotary encoder, IR remote control, NTC thermometer, ACS712 current, buzzer tune, DS18B20, PGA2311 volume, PT2258, MCP4131, INA219, MCP4725 with ADS1115, EEPROM start counter, ESP32 LEDC, DAC and timer, the
