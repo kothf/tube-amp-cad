@@ -161,6 +161,15 @@
       getPWM: "uint16_t/1/2", setPWM: "uint8_t/3", setPin: "void/2/3", readPrescale: "uint8_t/0", writeMicroseconds: "void/2", setOscillatorFrequency: "void/1", getOscillatorFrequency: "uint32_t/0" } },
       consts: { PCA9685_MODE1: 0x00, PCA9685_MODE2: 0x01, PCA9685_LED0_ON_L: 0x06, PCA9685_ALLLED_ON_L: 0xfa, PCA9685_PRESCALE: 0xfe, MODE1_SLEEP: 0x10, MODE1_AI: 0x20, MODE1_RESTART: 0x80, MODE2_OUTDRV: 0x04, MODE2_INVRT: 0x10,
         PCA9685_I2C_ADDRESS: 0x40, FREQUENCY_OSCILLATOR: 25000000, PCA9685_PRESCALE_MIN: 3, PCA9685_PRESCALE_MAX: 255 } },
+    "DHT.h": { lib: "DHT sensor library", classes: { DHT: { begin: "void/0/1", read: "bool/0/1", readTemperature: "float/0/2", readHumidity: "float/0/1", computeHeatIndex: "float/0/3", convertCtoF: "float/1", convertFtoC: "float/1" } },
+      consts: { DHT11: 11, DHT12: 12, DHT21: 21, DHT22: 22, AM2301: 21 } },
+    "BH1750.h": { lib: "BH1750", uses: ["Wire.h"], classes: { BH1750: { begin: "bool/0/3", configure: "bool/1", setMTreg: "bool/1", measurementReady: "bool/0/1", readLightLevel: "float/0" } },
+      consts: { "BH1750::UNCONFIGURED": 0, "BH1750::CONTINUOUS_HIGH_RES_MODE": 0x10, "BH1750::CONTINUOUS_HIGH_RES_MODE_2": 0x11, "BH1750::CONTINUOUS_LOW_RES_MODE": 0x13, "BH1750::ONE_TIME_HIGH_RES_MODE": 0x20, "BH1750::ONE_TIME_HIGH_RES_MODE_2": 0x21, "BH1750::ONE_TIME_LOW_RES_MODE": 0x23,
+        BH1750_DEFAULT_MTREG: 69, BH1750_MTREG_MIN: 31, BH1750_MTREG_MAX: 254 } },
+    "Adafruit_AHTX0.h": { lib: "Adafruit AHTX0", pre: SENSOR_PRE, uses: ["Wire.h", "Adafruit_Sensor.h"], classes: { Adafruit_AHTX0: { begin: "bool/0/3", getEvent: "bool/2", getStatus: "uint8_t/0" } },
+      consts: { AHTX0_I2CADDR_DEFAULT: 0x38, AHTX0_I2CADDR_ALTERNATE: 0x39, AHTX0_CMD_CALIBRATE: 0xe1, AHTX0_CMD_TRIGGER: 0xac, AHTX0_CMD_SOFTRESET: 0xba, AHTX0_STATUS_BUSY: 0x80, AHTX0_STATUS_CALIBRATED: 0x08 } },
+    "Adafruit_SHT31.h": { lib: "Adafruit SHT31 Library", uses: ["Wire.h"], classes: { Adafruit_SHT31: { begin: "bool/0/1", readTemperature: "float/0", readHumidity: "float/0", readBoth: "bool/2/2/&0,1", readStatus: "uint16_t/0", reset: "void/0", heater: "void/1", isHeaterEnabled: "bool/0" } },
+      consts: { SHT31_DEFAULT_ADDR: 0x44, SHT31_MEAS_HIGHREP: 0x2400, SHT31_MEAS_MEDREP: 0x240b, SHT31_MEAS_LOWREP: 0x2416, SHT31_READSTATUS: 0xf32d, SHT31_CLEARSTATUS: 0x3041, SHT31_SOFTRESET: 0x30a2, SHT31_HEATEREN: 0x306d, SHT31_HEATERDIS: 0x3066, SHT31_REG_HEATER_BIT: 0x0d } },
     "Adafruit_MCP3008.h": { lib: "Adafruit MCP3008", uses: ["SPI.h"], classes: { Adafruit_MCP3008: { begin: "bool/0/4", readADC: "int/1", readADCDifference: "int/1" } } },
     "RTClib.h": { lib: "RTClib", uses: ["Wire.h"], classes: {
       RTC_DS3231: { begin: "bool/0/1", adjust: "void/1", now: "DateTime/0", lostPower: "bool/0", getTemperature: "float/0", setAlarm1: "bool/2", setAlarm2: "bool/2", getAlarm1: "DateTime/0", getAlarm2: "DateTime/0", getAlarm1Mode: "uint8_t/0", getAlarm2Mode: "uint8_t/0",
@@ -2952,7 +2961,180 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    // ---- DHT sensor library (Adafruit 1.4): read() at most every 2 s (in between: the last result), the start
+    // pulse (1.1 ms for a DHT22/21, 20 ms for a DHT11), then the pulses counted in a busy loop (here 2 µs a turn,
+    // 1 ms with no edge is a timeout): a bit is 1 when its high is longer than its low; the sum is checked ----
+    function DHT(a) {
+      if (a.length < 2) throw ctx.err("DHT needs its pin and type: DHT dht(2, DHT22);");
+      const k = ctx.pin(a[0]), type = a[1] | 0, o = {}, data = [0, 0, 0, 0, 0], STEP = 2e-6, MAX = 500;
+      if (![11, 12, 21, 22].includes(type)) warn(`DHT type ${type} is not one the library knows (DHT11, DHT12, DHT21, DHT22): it is read as a DHT11`);
+      const d22 = type === 22 || type === 21;
+      let last = 0, lastRes = 0, pullUs = 55, said = false;
+      const ms = () => Math.floor($.t * 1000);
+      o.begin = function* (us) { if (us !== undefined) pullUs = us & 255; yield* od(k, false); last = ms() - 2000; };
+      o.read = function* (force) {
+        const now = ms();
+        if (!force && ((now - last) >>> 0) < 2000) return lastRes;
+        last = now; data.fill(0);
+        yield* od(k, false); yield* pause(1e-3);
+        yield* od(k, true); yield* pause(d22 ? 1.1e-3 : 20e-3);
+        const cyc = yield* X((function* () {
+          yield* od(k, false); wait(pullUs * 1e-6);
+          const pulse = function* (lvl) { let n = 0; while ((yield* inp(k)) === lvl) { wait(STEP); if (++n >= MAX) return -1; } return n; };
+          if ((yield* pulse(0)) < 0 || (yield* pulse(1)) < 0) return null;
+          const c = []; for (let i = 0; i < 40; i++) { c.push(yield* pulse(0)); c.push(yield* pulse(1)); }
+          return c;
+        })());
+        if (!cyc) { if (!said) { said = true; warn(`no DHT answered on pin ${a[0]}: it needs its supply, a pull-up on DATA, and 1 s after power-up before the first reading`); } return (lastRes = 0); }
+        for (let i = 0; i < 40; i++) { const lo = cyc[2 * i], hi = cyc[2 * i + 1]; if (lo < 0 || hi < 0) return (lastRes = 0); data[i >> 3] = ((data[i >> 3] << 1) | (hi > lo ? 1 : 0)) & 255; }
+        lastRes = data[4] === ((data[0] + data[1] + data[2] + data[3]) & 255) ? 1 : 0;
+        if (!lastRes) warn("a DHT reading failed its checksum");
+        return lastRes;
+      };
+      o.convertCtoF = function* (c) { return Math.fround(c * 1.8 + 32); };
+      o.convertFtoC = function* (f) { return Math.fround((f - 32) * 0.55555); };
+      o.readTemperature = function* (S, force) {
+        if (!(yield* o.read(force))) return NaN;
+        let f;
+        if (type === 22 || type === 21) { f = (((data[2] & 0x7f) << 8) | data[3]) * 0.1; if (data[2] & 0x80) f = -f; }
+        else if (type === 12) { f = data[2] + (data[3] & 15) * 0.1; if (data[2] & 0x80) f = -f; }
+        else { f = data[2]; if (data[3] & 0x80) f = -1 - f; f += (data[3] & 15) * 0.1; }
+        f = Math.fround(f);
+        return S ? Math.fround(f * 1.8 + 32) : f;
+      };
+      o.readHumidity = function* (force) {
+        if (!(yield* o.read(force))) return NaN;
+        return Math.fround(type === 22 || type === 21 ? ((data[0] << 8) | data[1]) * 0.1 : data[0] + data[1] * 0.1);
+      };
+      // computeHeatIndex(isFahrenheit = true) reads the sensor; computeHeatIndex(t, h, isFahrenheit = true) does not
+      o.computeHeatIndex = function* (x, y, z) {
+        let T, H, F;
+        if (y === undefined) { F = x === undefined ? 1 : x; T = yield* o.readTemperature(F); H = yield* o.readHumidity(); }
+        else { T = x; H = y; F = z === undefined ? 1 : z; }
+        if (!F) T = T * 1.8 + 32;
+        let hi = 0.5 * (T + 61.0 + (T - 68.0) * 1.2 + H * 0.094);
+        if (hi > 79) {
+          hi = -42.379 + 2.04901523 * T + 10.14333127 * H - 0.22475541 * T * H - 0.00683783 * T * T - 0.05481717 * H * H + 0.00122874 * T * T * H + 0.00085282 * T * H * H - 0.00000199 * T * T * H * H;
+          if (H < 13 && T >= 80 && T <= 112) hi -= (13 - H) * 0.25 * Math.sqrt((17 - Math.abs(T - 95)) * 0.05882);
+          else if (H > 85 && T >= 80 && T <= 87) hi += (H - 85) * 0.1 * ((87 - T) * 0.2);
+        }
+        return Math.fround(F ? hi : (hi - 32) * 0.55555);
+      };
+      return o;
+    }
+    // ---- BH1750 (Christopher Laws, 1.3): begin(mode, addr = 0x23) sets the mode and MTreg 69 (its address
+    // argument wins over the constructor's, as in the library); readLightLevel() reads two bytes, scales by
+    // 69/MTreg, halves in H-resolution mode 2 and divides by 1.2; −2 when not configured, −1 when it did not answer ----
+    function BH1750(a) {
+      const o = {}, MODES = [0x10, 0x11, 0x13, 0x20, 0x21, 0x23];
+      let ad = a && a.length ? a[0] & 127 : 0x23, W = wire0, mode = 0, mt = 69, lastTs = 0;
+      const ms = () => Math.floor($.t * 1000);
+      o.configure = function* (md) {
+        let ack = 5;
+        if (MODES.includes(md)) { ack = yield* i2cWrite(W, ad, [md]); yield* pause(10e-3); }
+        if (ack === 0) { mode = md; lastTs = ms(); return 1; }
+        if (ack === 2) warn(`no BH1750 answers at 0x${ad.toString(16).toUpperCase()} (ADDR low or open: 0x23, high: 0x5C)`);
+        return 0;
+      };
+      o.setMTreg = function* (v) {
+        if (v < 31 || v > 254) return 0;
+        let ack = yield* i2cWrite(W, ad, [0x40 | (v >> 5)]);
+        ack |= yield* i2cWrite(W, ad, [0x60 | (v & 31)]);
+        ack |= yield* i2cWrite(W, ad, [mode]);
+        yield* pause(10e-3);
+        if (ack === 0) { mt = v; return 1; }
+        return 0;
+      };
+      o.begin = function* (md, addr, w) {
+        if (w) W = wireOf(w);
+        if (addr === undefined) addr = 0x23;
+        if (addr) ad = addr & 127;
+        if (!(yield* o.configure(md === undefined ? 0x10 : md))) return 0;
+        return yield* o.setMTreg(69);
+      };
+      o.measurementReady = function* (maxWait) {
+        const hi = mode === 0x10 || mode === 0x11 || mode === 0x20 || mode === 0x21, lo = mode === 0x13 || mode === 0x23;
+        const dt = hi ? Math.trunc((maxWait ? 180 : 120) * mt / 69) : lo ? Math.trunc((maxWait ? 24 : 16) * mt / 69) : 0;
+        return ((ms() - lastTs) >>> 0) >= dt ? 1 : 0;
+      };
+      o.readLightLevel = function* () {
+        if (mode === 0) return -2;
+        let level = -1;
+        if ((yield* W.requestFrom(ad, 2)) === 2) { const h = yield* W.read(), l = yield* W.read(); level = (h << 8) | l; }
+        lastTs = ms();
+        if (level !== -1) {
+          if (mt !== 69) level *= Math.fround(69 / mt);
+          if (mode === 0x11 || mode === 0x21) level /= 2;
+          level /= 1.2;
+        }
+        return Math.fround(level);
+      };
+      return o;
+    }
+    // ---- Adafruit_AHTX0 (2.0): begin() waits 20 ms, resets (0xBA), sends the calibrate command 0xE1 0x08 0x00 and
+    // wants the calibrated bit; getEvent() starts a measurement, polls the busy bit every 10 ms and reads 6 bytes ----
+    function Adafruit_AHTX0() {
+      const o = {}; let W = wire0, ad = 0x38, T = NaN, H = NaN;
+      const status = function* () { if ((yield* W.requestFrom(ad, 1)) !== 1) return 0xff; return (yield* W.read()) & 255; };
+      const waitIdle = function* () { for (let n = 0; (yield* status()) & 0x80; n++) { if (n === 200) { warn(`the AHT20 at 0x${ad.toString(16).toUpperCase()} stays busy (or does not answer): the library waits for ever`); } yield* pause(10e-3); } };
+      o.getStatus = status;
+      o.begin = function* (w, id, addr) {
+        yield* pause(20e-3);
+        W = wireOf(w); if (addr !== undefined) ad = addr & 127;
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no AHT20 answers at 0x${ad.toString(16).toUpperCase()}`); return 0; }
+        if ((yield* i2cWrite(W, ad, [0xba])) !== 0) return 0;
+        yield* pause(20e-3);
+        yield* waitIdle();
+        yield* i2cWrite(W, ad, [0xe1, 0x08, 0x00]);
+        yield* waitIdle();
+        return (yield* status()) & 0x08 ? 1 : 0;
+      };
+      o.getEvent = function* (hum, temp) {
+        if ((yield* i2cWrite(W, ad, [0xac, 0x33, 0x00])) !== 0) return 0;
+        yield* waitIdle();
+        if ((yield* W.requestFrom(ad, 6)) !== 6) return 0;
+        const b = []; for (let i = 0; i < 6; i++) b.push((yield* W.read()) & 255);
+        const h = (b[1] << 12) | (b[2] << 4) | (b[3] >> 4), t = ((b[3] & 15) << 16) | (b[4] << 8) | b[5];
+        H = Math.fround(h * 100 / 0x100000); T = Math.fround(t * 200 / 0x100000 - 50);
+        if (temp) fillEvent(temp, 13, T, 0, 0);
+        if (hum) fillEvent(hum, 13, H, 0, 0);
+        return 1;
+      };
+      return o;
+    }
+    // ---- Adafruit_SHT31 (2.2): single shots of high repeatability (0x2400) read 20 ms later, both CRCs checked;
+    // begin() soft-resets and reads the status; heater(on/off) ----
+    function Adafruit_SHT31(a) {
+      const o = { temp: NaN, humidity: NaN }; let W = a && a.length ? wireOf(a[0]) : wire0, ad = 0x44;
+      const crc = bs => { let c = 0xff; bs.forEach(x => { c ^= x; for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x31) & 255 : (c << 1) & 255; }); return c; };
+      const cmd = function* (c) { return (yield* i2cWrite(W, ad, [(c >> 8) & 255, c & 255])) === 0 ? 1 : 0; };
+      const rd = function* (n) { const got = yield* W.requestFrom(ad, n), b = []; for (let i = 0; i < n; i++) { const v = yield* W.read(); b.push(v < 0 ? 0xff : v); } return got === n ? b : null; };
+      o.readStatus = function* () { yield* cmd(0xf32d); const b = (yield* rd(3)) || [0xff, 0xff]; return (b[0] << 8) | b[1]; };
+      o.reset = function* () { yield* cmd(0x30a2); yield* pause(10e-3); };
+      o.heater = function* (h) { yield* cmd(h ? 0x306d : 0x3066); yield* pause(1e-3); };
+      o.isHeaterEnabled = function* () { return ((yield* o.readStatus()) >> 13) & 1; };
+      o.begin = function* (addr) {
+        ad = addr === undefined ? 0x44 : addr & 127;
+        if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no SHT31 answers at 0x${ad.toString(16).toUpperCase()} (ADDR low or open: 0x44, high: 0x45)`); return 0; }
+        yield* o.reset();
+        return (yield* o.readStatus()) !== 0xffff ? 1 : 0;
+      };
+      const readTempHum = function* () {
+        if (!(yield* cmd(0x2400))) return 0;
+        yield* pause(20e-3);
+        const b = yield* rd(6);
+        if (!b || b[2] !== crc([b[0], b[1]]) || b[5] !== crc([b[3], b[4]])) return 0;
+        const st = (((4375 * ((b[0] << 8) | b[1])) >> 14) - 4500) | 0;
+        o.temp = Math.fround(st / 100);
+        o.humidity = Math.fround(((625 * ((b[3] << 8) | b[4])) >>> 12) / 100);
+        return 1;
+      };
+      o.readTemperature = function* () { return (yield* readTempHum()) ? o.temp : NaN; };
+      o.readHumidity = function* () { return (yield* readTempHum()) ? o.humidity : NaN; };
+      o.readBoth = function* (t, h) { if (!(yield* readTempHum())) { if (t) t.v = NaN; if (h) h.v = NaN; return 0; } if (t) t.v = o.temp; if (h) h.v = o.humidity; return 1; };
+      return o;
+    }
+    const CTORS = { DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

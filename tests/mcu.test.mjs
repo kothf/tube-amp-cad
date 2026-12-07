@@ -101,7 +101,7 @@ test("mistakes are reported with their line, in plain words", () => {
   assert.equal(err("void setup() {\n  int x = 5\n  Serial.println(x);\n}\nvoid loop() {}").line, 3);
   assert.match(err("void setup() { foo(3); } void loop() {}").msg, /foo\(\) is not declared/);
   assert.match(err("void setup() {}").msg, /needs a loop\(\)/);
-  assert.match(err("#include <DHT.h>\nvoid setup() {} void loop() {}").msg, /DHT is not in the simulation yet/);
+  assert.match(err("#include <Keypad.h>\nvoid setup() {} void loop() {}").msg, /Keypad is not in the simulation yet/);
   assert.match(err("Servo s;\nvoid setup() {} void loop() {}").msg, /Servo needs #include <Servo\.h>/);
   assert.match(err("void setup() { EEPROM.write(0, 1); } void loop() {}").msg, /EEPROM needs #include <EEPROM\.h>/);
   assert.match(err("class Foo { }; void setup() {} void loop() {}").msg, /class is not supported/);

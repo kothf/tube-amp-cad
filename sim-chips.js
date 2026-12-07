@@ -13,6 +13,7 @@
      PGA2311   stereo volume control, SPI    MCP4131   digital potentiometer (129 steps), SPI
      INA219    current and power monitor, I²C   INA226/INA3221 power monitors, I²C
      MAX17048  Li-ion fuel gauge, I²C          BMS       Li-ion protection board (passive)
+     DHT11/22  temperature + humidity, one line   BH1750 light, AHT20 + SHT31 temperature + humidity, I²C
 
    Exposes TubeChips = { MODELS, make, crc8 }. */
 (function (root) {
@@ -28,6 +29,12 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
+    // environment sensors (3.379.0)
+    DHT11: { title: "DHT11", use: "temperature and humidity sensor, one data line (0–50 °C, 20–90 %)", pins: ["VCC", "GND", "DATA"], gnd: "GND", vdd: "VCC", digital: ["DATA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 150e-6, vil: 0.3, vih: 0.7 },
+    DHT22: { title: "DHT22", use: "temperature and humidity sensor (AM2302), one data line (−40–80 °C, 0–100 %)", pins: ["VCC", "GND", "DATA"], gnd: "GND", vdd: "VCC", digital: ["DATA"], vmin: 3.3, vmax: 6, vabs: 6.5, idd: 50e-6, vil: 0.3, vih: 0.7 },
+    BH1750: { title: "BH1750", use: "ambient light sensor, 1–65535 lx, I²C at 0x23 or 0x5C", pins: ["VCC", "GND", "SCL", "SDA", "ADDR"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ADDR"], vmin: 2.4, vmax: 5.5, vabs: 6, idd: 120e-6, vil: 0.3, vih: 0.7 },
+    AHT20: { title: "AHT20", use: "temperature and humidity sensor, I²C at 0x38", pins: ["VCC", "GND", "SCL", "SDA"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 2.0, vmax: 5.5, vabs: 6, idd: 25e-6, vil: 0.3, vih: 0.7 },
+    SHT31: { title: "SHT31", use: "temperature and humidity sensor, ±0.3 °C, I²C at 0x44 or 0x45", pins: ["VCC", "GND", "SCL", "SDA", "ADDR", "ALERT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ADDR", "ALERT"], vmin: 2.15, vmax: 5.5, vabs: 6, idd: 50e-6, vil: 0.3, vih: 0.7 },
     // an analogue multiplexer and an SPI ADC (3.377.0)
     CD74HC4067: { title: "CD74HC4067", use: "16-channel analogue multiplexer: SIG to one of C0–C15", pins: ["VCC", "GND", "SIG", "S0", "S1", "S2", "S3", "EN", ...Array.from({ length: 16 }, (_, k) => "C" + k)], gnd: "GND", vdd: "VCC", digital: ["S0", "S1", "S2", "S3", "EN"], vmin: 2, vmax: 6, vabs: 7, idd: 8e-6, vil: 0.3, vih: 0.7 },
     MCP3008: { title: "MCP3008", use: "8-channel 10-bit ADC, SPI", pins: ["VDD", "VREF", "AGND", "DGND", "CLK", "DOUT", "DIN", "CS", ...Array.from({ length: 8 }, (_, k) => "CH" + k)], gnd: "DGND", vdd: "VDD", digital: ["CLK", "DOUT", "DIN", "CS"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 500e-6, vil: 0.3, vih: 0.7 },
@@ -131,7 +138,8 @@
           if (q.first) {
             q.first = false; const a = b >> 1; q.seen.add(a);
             q.gc = false;
-            if (a === h.addr()) { q.sel = true; q.rd = !!(b & 1); q.idx = 0; ack = true; q.acked++; if (h.start) h.start(q.rd, t); }
+            // (a chip that is busy may refuse its address: busy(rd, t) true, as the SHT31 mid-measurement)
+            if (a === h.addr() && !(h.busy && h.busy(!!(b & 1), t))) { q.sel = true; q.rd = !!(b & 1); q.idx = 0; ack = true; q.acked++; if (h.start) h.start(q.rd, t); }
             // the general call (address 0, a write): a chip that knows it takes the bytes
             else if (a === 0 && !(b & 1) && h.general) { q.seen.delete(0); q.sel = true; q.gc = true; q.rd = false; q.idx = 0; ack = true; }
             else q.nacks++;
@@ -365,6 +373,184 @@
       d.tick = t => ow.tick(t); d.nextEvent = () => ow.nextEvent();
       d.state = t => { settle(t === undefined ? Infinity : t); return { alarm: st.alarm, temp: (st.t << 16 >> 16) / 16, bits: 9 + ((st.cfg >> 5) & 3), set: +opt.temp === +opt.temp ? +opt.temp : 25, converted: st.convs, resets: ow.resets }; };
       d.busyNow = t => st.convEnd !== undefined && t < st.convEnd;
+    }
+
+    // ---- DHT11 and DHT22 (AM2302) (Aosong/ASAIR data sheets) ----
+    // One data line, pulled up on the module. The host holds it low (DHT22 at least 0.8 ms, DHT11 at least 18 ms)
+    // and lets it go: 30 µs later the sensor answers 80 µs low, 80 µs high, then 40 bits, each 50 µs low and a high
+    // of 26 µs (0) or 70 µs (1), the last one followed by 50 µs low. The bytes: humidity, temperature (DHT22 in tenths,
+    // sign in bit 15; DHT11 whole numbers with the tenths of the temperature in the 4th byte) and their sum.
+    // Silent in the first second after power-up. The values are the part's Temperature and Humidity, clamped to
+    // the sensor's range (DHT11: 0–50 °C, 20–90 %; DHT22: −40–80 °C, 0–99.9 %).
+    function dht() {
+      const d22 = m.title === "DHT22";
+      st = { lvl: 1, tFall: -1, seq: null, i: 0, reads: 0, short: 0, early: 0, last: null };
+      const num = (v, dflt) => (isFinite(+v) && v !== "" && v !== undefined && v !== null ? +v : dflt);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const values = () => {
+        const T = num(opt.temp, 25), H = num(opt.hum, 50);
+        const t = d22 ? clamp(T, -40, 80) : clamp(T, 0, 50), h = d22 ? clamp(H, 0, 99.9) : clamp(H, 20, 90);
+        if (t !== T || h !== H) warn(`${m.title} reads ${d22 ? "−40…80 °C and 0…99.9 %" : "0…50 °C and 20…90 %"}: the reading stops at ${t} °C, ${h} %`);
+        return { t, h };
+      };
+      const frame = () => {
+        const { t, h } = values(); let b;
+        if (d22) { const H = Math.round(h * 10), T = Math.round(Math.abs(t) * 10); b = [H >> 8, H & 255, ((T >> 8) & 0x7f) | (t < 0 ? 0x80 : 0), T & 255]; }
+        else { const T10 = Math.round(t * 10); b = [Math.round(h), 0, Math.floor(T10 / 10), T10 % 10]; }
+        b.push((b[0] + b[1] + b[2] + b[3]) & 255);
+        st.last = { t, h, bytes: b.slice() };
+        return b;
+      };
+      const pull = pullOf("DATA");
+      const answer = t => {
+        const b = frame(), seq = []; let tt = t + 30e-6;
+        const lo = dur => { seq.push([tt, true]); tt += dur; }, hi = dur => { seq.push([tt, false]); tt += dur; };
+        lo(80e-6); hi(80e-6);
+        b.forEach(by => { for (let i = 7; i >= 0; i--) { lo(50e-6); hi((by >> i) & 1 ? 70e-6 : 26e-6); } });
+        lo(50e-6); seq.push([tt, false]);
+        st.seq = seq; st.i = 0; st.reads++; changed();
+      };
+      d.tick = t => {
+        while (st.seq && st.i < st.seq.length && st.seq[st.i][0] <= t + 1e-12) { pull(st.seq[st.i][1]); st.i++; }
+        if (st.seq && st.i >= st.seq.length) { st.seq = null; st.lvl = 1; st.tFall = -1; }
+      };
+      d.nextEvent = () => (st.seq ? st.seq[st.i][0] : Infinity);
+      d.wake = () => (st.seq ? st.seq[st.i][0] : Infinity);
+      d.onSample = (t, now) => {
+        if (st.seq) return;
+        const v = now.DATA;
+        if (v === 0 && st.lvl === 1) st.tFall = t;
+        else if (v === 1 && st.lvl === 0 && st.tFall >= 0) {
+          const low = t - st.tFall, need = d22 ? 0.8e-3 : 18e-3;
+          if (t < (d.onAt || 0) + 1) { st.early++; warn(`the host asked for a reading ${Math.round((t - (d.onAt || 0)) * 1000)} ms after power-up: a ${m.title} answers only after 1 s`); }
+          else if (low >= need * 0.9) answer(t);
+          else if (low > 20e-6) { st.short++; warn(`the start signal was ${(low * 1000).toFixed(2)} ms low: a ${m.title} needs ${d22 ? "at least 1 ms" : "at least 18 ms"}`); }
+        }
+        if (v !== undefined) st.lvl = v;
+      };
+      d.state = () => ({ temp: st.last ? st.last.t : values().t, hum: st.last ? st.last.h : values().h, reads: st.reads, bytes: st.last ? st.last.bytes : null, busy: !!st.seq, early: st.early, short: st.short });
+    }
+
+    // the Sensirion CRC-8 (polynomial 0x31, start 0xFF), also the AHT20's
+    const crc31 = bytes => { let c = 0xff; bytes.forEach(b => { c ^= b; for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x31) & 255 : (c << 1) & 255; }); return c; };
+
+    // ---- BH1750 (ROHM BH1750FVI) ----
+    // Light in lux to a 16-bit count: lux × 1.2 × MTreg/69 (H-resolution mode 2: twice that, in half counts).
+    // Commands: power down 0x00, on 0x01, reset 0x07 (clears the count, only when on), continuous H 0x10 (120 ms),
+    // H2 0x11, L 0x13 (16 ms, 4-lx steps), one-time 0x20/0x21/0x23 (then it powers down), MTreg 0x40|hi3, 0x60|lo5.
+    // Times scale with MTreg. ADDR low: 0x23, high: 0x5C. The count read is the last finished measurement.
+    function bh1750() {
+      st = { on: false, mode: 0, mt: 69, count: 0, end: Infinity, reads: 0, meas: 0, mtHi: null };
+      const lux = () => Math.max(0, isFinite(+opt.lux) && opt.lux !== "" ? +opt.lux : 100);
+      const dur = md => ((md & 3) === 3 ? 16e-3 : 120e-3) * st.mt / 69;
+      const counts = md => {
+        let c = lux() * 1.2 * st.mt / 69 * ((md & 3) === 1 ? 2 : 1);
+        if ((md & 3) === 3) c = Math.floor(c / 4) * 4;
+        return Math.min(65535, Math.max(0, Math.round(c)));
+      };
+      const settle = t => {
+        while (st.end <= t + 1e-12) {
+          st.count = counts(st.mode); st.meas++;
+          if (st.mode & 0x20) { st.end = Infinity; st.on = false; st.mode = 0; }
+          else st.end += dur(st.mode);
+        }
+      };
+      const start = (md, t) => { st.mode = md; st.on = true; st.end = t + dur(md); };
+      bus = i2c({
+        addr: () => (d.prev.ADDR ? 0x5c : 0x23),
+        start(rd, t) { settle(t); },
+        write(b, i, t) {
+          settle(t); d.writes++;
+          if (b === 0x00) { st.on = false; st.end = Infinity; st.mode = 0; }
+          else if (b === 0x01) st.on = true;
+          else if (b === 0x07) { if (st.on) st.count = 0; }
+          else if ([0x10, 0x11, 0x13, 0x20, 0x21, 0x23].includes(b)) start(b, t);
+          else if ((b & 0xf8) === 0x40) { st.mt = ((b & 7) << 5) | (st.mt & 31); if (st.mode) st.end = Math.max(st.end, t + dur(st.mode)); }
+          else if ((b & 0xe0) === 0x60) { st.mt = (st.mt & 0xe0) | (b & 31); if (st.mt < 31) warn(`MTreg ${st.mt} is under the BH1750's 31`); }
+          else warn(`it got 0x${b.toString(16).toUpperCase().padStart(2, "0")}, which a BH1750 does not know`);
+          changed();
+        },
+        read(i, t) { settle(t); if (i === 0) st.reads++; return i === 0 ? st.count >> 8 : i === 1 ? st.count & 255 : 0xff; }
+      }, pullOf("SDA"));
+      d.state = t => { if (t !== undefined) settle(t); const md = { 0x10: "continuous H", 0x11: "continuous H2", 0x13: "continuous L", 0x20: "one-time H", 0x21: "one-time H2", 0x23: "one-time L" }[st.mode] || (st.on ? "on, idle" : "powered down"); return { lux: lux(), count: st.count, mode: md, mt: st.mt, measured: st.meas, reads: st.reads }; };
+    }
+
+    // ---- AHT20 (ASAIR) ----
+    // I²C at 0x38. Status byte: bit 7 busy, bit 3 calibrated (set from the factory). 0xAC 0x33 0x00 starts a
+    // measurement (80 ms); then 7 bytes: status, 20 bits of humidity (RH = S/2²⁰ × 100 %), 20 bits of temperature
+    // (T = S/2²⁰ × 200 − 50 °C), CRC-8. 0xBA resets (20 ms), 0xBE/0xE1 0x08 0x00 initialise (both taken).
+    // A status read in the first 40 ms after power-up reads busy.
+    function aht20() {
+      st = { end: -1, data: null, cmd: [], meas: 0, reads: 0 };
+      const num = (v, dflt) => (isFinite(+v) && v !== "" && v !== undefined && v !== null ? +v : dflt);
+      const status = t => ((t < (d.onAt || 0) + 40e-3 || t < st.end) ? 0x80 : 0) | 0x18;
+      const measure = () => {
+        const h = Math.max(0, Math.min(100, num(opt.hum, 50))), T = Math.max(-40, Math.min(85, num(opt.temp, 25)));
+        const H = Math.min(0xfffff, Math.round(h / 100 * 0x100000)), TT = Math.min(0xfffff, Math.round((T + 50) / 200 * 0x100000));
+        st.data = [H >> 12 & 255, H >> 4 & 255, ((H & 15) << 4) | (TT >> 16 & 15), TT >> 8 & 255, TT & 255]; st.meas++;
+      };
+      bus = i2c({
+        addr: () => 0x38,
+        start(rd) { if (!rd) st.cmd = []; },
+        write(b, i, t) {
+          st.cmd.push(b); d.writes++;
+          if (st.cmd.length === 1 && b === 0xba) { st.end = t + 20e-3; st.data = null; }
+          if (st.cmd.length === 3 && st.cmd[0] === 0xac) { if (st.cmd[1] !== 0x33) warn("its measure command is 0xAC 0x33 0x00"); st.end = t + 80e-3; measure(); }
+        },
+        read(i, t) {
+          const s = status(t);
+          if (i === 0) { st.reads++; return s; }
+          const b = (s & 0x80) || !st.data ? null : st.data;
+          if (!b) return i < 6 ? 0 : 0xff;
+          if (i <= 5) return b[i - 1];
+          if (i === 6) return crc31([s, ...b]);
+          return 0xff;
+        }
+      }, pullOf("SDA"));
+      d.state = t => ({ temp: num(opt.temp, 25), hum: num(opt.hum, 50), busy: t !== undefined && status(t) >= 0x80, measured: st.meas, reads: st.reads });
+    }
+
+    // ---- SHT31 (Sensirion SHT3x-DIS) ----
+    // I²C at 0x44 (ADDR high: 0x45). 16-bit commands: single shot 0x2400/0x240B/0x2416 (high/medium/low
+    // repeatability, 15/6/4 ms; while it measures it NACKs a read) and with clock stretching 0x2C06/0x2C0D/0x2C10
+    // (here the data are ready at once), status 0xF32D, clear 0x3041, soft reset 0x30A2, heater 0x306D/0x3066.
+    // Data: T = −45 + 175·S/65535 °C, RH = 100·S/65535 %, each word with its CRC-8. The heater warms it by about
+    // 3 °C here (its few milliwatts; the real rise depends on the board), and the humidity read drops to match.
+    function sht31() {
+      st = { cmd: [], end: -1, data: null, heater: false, status: 0x0010, meas: 0, reads: 0, last: null };
+      const num = (v, dflt) => (isFinite(+v) && v !== "" && v !== undefined && v !== null ? +v : dflt);
+      const psat = T => 6.112 * Math.exp(17.62 * T / (243.12 + T));
+      const now = () => {
+        const T0 = num(opt.temp, 25), H0 = Math.max(0, Math.min(100, num(opt.hum, 50)));
+        if (!st.heater) return { t: T0, h: H0 };
+        const T = T0 + 3; return { t: T, h: Math.min(100, H0 * psat(T0) / psat(T)) };
+      };
+      const word = v => { const w = [v >> 8 & 255, v & 255]; w.push(crc31(w)); return w; };
+      const measure = (t, dur) => {
+        const { t: T, h } = now(), sT = Math.max(0, Math.min(65535, Math.round((T + 45) / 175 * 65535))), sH = Math.max(0, Math.min(65535, Math.round(h / 100 * 65535)));
+        st.data = [...word(sT), ...word(sH)]; st.end = t + dur; st.meas++; st.last = { t: T, h };
+      };
+      const command = (c, t) => {
+        d.writes++;
+        const single = { 0x2400: 15e-3, 0x240b: 6e-3, 0x2416: 4e-3 }, stretch = { 0x2c06: 0, 0x2c0d: 0, 0x2c10: 0 };
+        if (c in single) measure(t, single[c]);
+        else if (c in stretch) measure(t, 0);
+        else if (c === 0xf32d) st.data = word(st.status | (st.heater ? 0x2000 : 0));
+        else if (c === 0x3041) st.status &= ~0x8013;
+        else if (c === 0x30a2) { st.heater = false; st.status = 0x0010; st.data = null; st.end = t + 1.5e-3; }
+        else if (c === 0x306d) st.heater = true;
+        else if (c === 0x3066) st.heater = false;
+        else { st.status |= 0x0002; warn(`it got the command 0x${c.toString(16).toUpperCase().padStart(4, "0")}, which this simulation of the SHT31 does not take (periodic modes are not simulated)`); }
+        changed();
+      };
+      bus = i2c({
+        addr: () => (d.prev.ADDR ? 0x45 : 0x44),
+        busy: (rd, t) => t < st.end,
+        start(rd) { if (!rd) st.cmd = []; },
+        write(b, i, t) { st.cmd.push(b); if (st.cmd.length === 2) command((st.cmd[0] << 8) | st.cmd[1], t); },
+        read(i) { if (i === 0) st.reads++; const v = st.data && i < st.data.length ? st.data[i] : 0xff; if (st.data && i === st.data.length - 1) st.data = null; return v; }
+      }, pullOf("SDA"));
+      d.state = () => { const v = st.last || now(); return { temp: v.t, hum: v.h, heater: st.heater, measured: st.meas, reads: st.reads }; };
     }
 
     // ---- MCP4725 ----
@@ -3273,7 +3459,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

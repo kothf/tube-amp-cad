@@ -111,7 +111,7 @@
   const STUB_HEADERS = { "WiFi.h": "WiFi", "WiFiClient.h": "WiFi", "WebServer.h": "WiFi", "ESPmDNS.h": "WiFi", "HTTPClient.h": "HTTPClient", "WiFiClientSecure.h": "HTTPClient", "BluetoothSerial.h": "Bluetooth", "BLEDevice.h": "Bluetooth", "SPI.h": "SPI", "ESP8266WiFi.h": "WiFi", "PubSubClient.h": "MQTT", "WiFiUdp.h": "WiFiUDP", "WiFiUDP.h": "WiFiUDP", "ESP8266HTTPClient.h": "HTTPClient" };
   // libraries the simulation runs itself (the class or object each header brings)
   const LIB_HEADERS = { "Servo.h": "Servo", "ESP32Servo.h": "Servo", "EEPROM.h": "EEPROM", "Preferences.h": "Preferences", "LowPower.h": "LowPower" };
-  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "DHT.h": "DHT", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
+  const LATER_HEADERS = { "Adafruit_NeoPixel.h": "NeoPixel", "FastLED.h": "FastLED", "Keypad.h": "Keypad", "MultiStepper.h": "MultiStepper", "TimerOne.h": "TimerOne" };
 
   // raw strings R"tag( … )tag" (a web page kept in the sketch) become ordinary one-line strings; the
   // lines they covered follow as empty ones, so the line numbers after them stay right
@@ -1184,7 +1184,8 @@
       const o = ex(n.f.a), m = n.f.name;
       // a library's method takes a function of the sketch by its name (server.on("/", handleRoot)) or as a lambda
       const fnArg = q => { const id = q.kind === "Addr" ? q.a : q; if (o.t.k !== "lib" || id.kind !== "Id" || lookup(id.name) || !funcs.has(id.name)) return null; const fd = funcs.get(id.name).find(f => f.params.length === 0); if (!fd) fail(`${id.name}() takes arguments: a function handed to ${tname(o.t)}.${m}() takes none`, q.tok); return { c: fd.js, t: { k: "fn" } }; };
-      const a = n.args.map(q => fnArg(q) || ex(q)), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
+      // (a library's out-parameter given as &x, readBoth(&t, &h): the variable itself, checked against the method's references below)
+        const a = n.args.map(q => fnArg(q) || (o.t && o.t.k === "lib" && q.kind === "Addr" && q.a.kind === "Id" && (() => { const y = lookup(q.a.name); return y && isNum(y.type); })() ? Object.assign(ex(q.a), { addr: true }) : ex(q))), nm = `${o.t && o.t.k === "serial" ? "Serial" + (o.t.port || "") : tname(o.t)}.${m}`;
       const need = (lo, hi) => { if (a.length < lo || a.length > (hi === undefined ? lo : hi)) fail(`${nm}() takes ${lo === (hi === undefined ? lo : hi) ? lo : `${lo} to ${hi}`} argument${lo === 1 && (hi === undefined || hi === 1) ? "" : "s"}, not ${a.length}`, n.tok); };
       if (o.t.k === "serial") {
         const SP = o.t.port ? `$.port(${o.t.port})` : "$.ser";
@@ -1246,7 +1247,7 @@
         // (a text written: a display prints it; Wire sends its bytes with its own write())
         if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* (${o.c}.print?${o.c}.print($.cs(${a[0].c})):${o.c}.write($.cs(${a[0].c}))))`, t: rt };
         const refArg = (e, i) => {
-          if (!spec.refs.includes(i)) return libArg(e, n.args[i].tok);
+          if (!spec.refs.includes(i)) { if (e.addr) fail("& (the address of a variable) is not supported in the simulation here: pass the variable itself", n.args[i].tok); return libArg(e, n.args[i].tok); }
           if (e.sym && e.sym.ref) return e.sym.js;
           if (!e.lv || e.reg || !isNum(e.t)) fail(`${on}.${m}(): argument ${i + 1} is a reference: it needs a number variable`, n.args[i].tok);
           return `{get v(){return ${e.c}},set v(_x){${e.c}=_x}}`;
