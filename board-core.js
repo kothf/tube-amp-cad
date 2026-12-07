@@ -960,7 +960,7 @@
   // Microcontroller boards (mcu-boards.js), as the header sockets they plug into: the pads named by the
   // board's pins (a pin on two pads, as GND, joins both), the board's outline and its USB end in silk
   const MCU_FP = { uno: "ARDUINO-UNO", nano: "ARDUINO-NANO", mega: "ARDUINO-MEGA", leonardo: "ARDUINO-LEONARDO", micro: "ARDUINO-MICRO", promini5: "ARDUINO-PRO-MINI", promini3: "ARDUINO-PRO-MINI", unor4: "ARDUINO-UNO-R4",
-    esp32: "ESP32-DEVKITC", esp32s3: "ESP32-S3-DEVKITC", esp32c3: "ESP32-C3-DEVKITM", wroom32e: "ESP32-WROOM-32E", nodemcu: "NODEMCU-ESP8266", d1mini: "WEMOS-D1-MINI", pico: "RPI-PICO",
+    esp32: "ESP32-DEVKITC", esp32s3: "ESP32-S3-DEVKITC", esp32c3: "ESP32-C3-DEVKITM", wroom32e: "ESP32-WROOM-32E", xiaoc3: "SEEED-XIAO", xiaorp2040: "SEEED-XIAO", nodemcu: "NODEMCU-ESP8266", d1mini: "WEMOS-D1-MINI", pico: "RPI-PICO",
     atmega328p: "ATMEGA328P-DIP28", atmega328p8: "ATMEGA328P-DIP28", attiny85: "ATTINY85-DIP8", attiny85_1: "ATTINY85-DIP8" };
   // the bare chips in their DIP cases: each pad named by the chip's pin, counted as a DIP's (the crystal's pads stay free with the internal clock)
   const MCU_DIP = {
@@ -1032,6 +1032,11 @@
       ["GND", "3V3", "3V3", "IO2", "IO3", "GND", "RST", "GND", "IO0", "IO1", "IO10", "GND", "5V", "5V", "GND"],
       ["GND", "IO21", "IO20", "GND", "IO9", "IO8", "GND", "IO7", "IO6", "IO5", "IO4", "GND", "IO18", "IO19", "GND"], 22.86, 25.4, 38.9, { dy: 0.35, usb: "bottom", ant: 5.7 }), "esp32c3",
       [{ k: "can", box: [-5.6, -15.5, 5.6, -5.5], h: 2.2, base: [-6.6, -24.8, 6.6, -4.9] }, { k: "usb", box: [-3.8, 13.6, 3.8, 20], h: 2.6 }, { k: "btn", box: [-11, 9, -7.5, 12.5], h: 1.6 }, { k: "btn", box: [7.5, 9, 11, 12.5], h: 1.6 }]);
+    // Seeed Studio XIAO (ESP32-C3, RP2040): 21 × 17.8 mm, two rows of seven 15.24 mm apart, USB-C at the top;
+    // D0–D6 down the left, 5V GND 3V3 D10 D9 D8 D7 down the right
+    if (kind === "SEEED-XIAO") return mark(two("Seeed Studio XIAO on two 7-pin sockets (rows 15.24 mm apart), USB-C at the top",
+      ["D0", "D1", "D2", "D3", "D4", "D5", "D6"], ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"], 15.24, 17.8, 21, { usb: "top" }), "xiao",
+      [{ k: "can", box: [-6, -4.5, 6, 6.5], h: 2.2, base: [-6.5, -5, 6.5, 7] }, { k: "usb", box: [-4.5, -11.9, 4.5, -4.6], h: 3.2 }, { k: "btn", box: [-8, -9.5, -5.5, -7], h: 1.4 }, { k: "btn", box: [5.5, -9.5, 8, -7], h: 1.4 }]);
     // Raspberry Pi Pico: 51 × 21 mm, rows 17.78 mm apart, USB at the top; pin 1 top left, pin 40 top right
     if (kind === "RPI-PICO") return mark(two("Raspberry Pi Pico on two 20-pin sockets (rows 17.78 mm apart), USB at the top",
       ["GP0", "GP1", "GND", "GP2", "GP3", "GP4", "GP5", "GND", "GP6", "GP7", "GP8", "GP9", "GND", "GP10", "GP11", "GP12", "GP13", "GND", "GP14", "GP15"],

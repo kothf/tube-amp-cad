@@ -150,7 +150,7 @@ test("ESP8266 deep sleep: GPIO16 goes low at the end, and a board not reset by i
 
 test("every board with sleep has its currents; the sleep examples' boards differ by their rest", () => {
   B.list.forEach(b => {
-    if (!b.low) { assert.ok(["unor4", "pico"].includes(b.id), `${b.id} has no sleep figures`); return; }
+    if (!b.low) { assert.ok(["unor4", "pico", "xiaorp2040"].includes(b.id), `${b.id} has no sleep figures`); return; }
     near(b.low.run + b.low.rest, b.elec.idle, 1e-9, `${b.id}: awake is the board's current`);
     assert.ok(b.low.rest >= 0 && b.low.run > 0, b.id);
     if (b.arch === "avr") assert.ok(b.low.down < 1e-5 && b.low.idle < b.low.run && b.low.wdt > 0 && b.low.adcOn > 1e-4, `${b.id}: the modes in order`);

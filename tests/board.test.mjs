@@ -1294,10 +1294,10 @@ test("a track joining two pads of one footprint may pass a third as close as the
 test("microcontroller boards: each on its header sockets, every pin on a pad, the pads where the board's pins are, closed 3D bodies", () => {
   const D3 = globalThis.Board3D, def = L.LIB.mcu;
   const want = { uno: ["ARDUINO-UNO", 32], nano: ["ARDUINO-NANO", 30], esp32: ["ESP32-DEVKITC", 38], mega: ["ARDUINO-MEGA", 86], leonardo: ["ARDUINO-LEONARDO", 32], unor4: ["ARDUINO-UNO-R4", 32], micro: ["ARDUINO-MICRO", 34],
-    promini5: ["ARDUINO-PRO-MINI", 34], promini3: ["ARDUINO-PRO-MINI", 34], esp32s3: ["ESP32-S3-DEVKITC", 44], esp32c3: ["ESP32-C3-DEVKITM", 30], wroom32e: ["ESP32-WROOM-32E", 39], nodemcu: ["NODEMCU-ESP8266", 30], d1mini: ["WEMOS-D1-MINI", 16], pico: ["RPI-PICO", 40],
+    promini5: ["ARDUINO-PRO-MINI", 34], promini3: ["ARDUINO-PRO-MINI", 34], esp32s3: ["ESP32-S3-DEVKITC", 44], esp32c3: ["ESP32-C3-DEVKITM", 30], wroom32e: ["ESP32-WROOM-32E", 39], nodemcu: ["NODEMCU-ESP8266", 30], d1mini: ["WEMOS-D1-MINI", 16], pico: ["RPI-PICO", 40], xiaoc3: ["SEEED-XIAO", 14], xiaorp2040: ["SEEED-XIAO", 14],
     atmega328p: ["ATMEGA328P-DIP28", 28], atmega328p8: ["ATMEGA328P-DIP28", 28], attiny85: ["ATTINY85-DIP8", 8], attiny85_1: ["ATTINY85-DIP8", 8] };
   assert.deepEqual(Object.keys(want).sort(), globalThis.McuBoards.list.map(b => b.id).sort(), "every board has its footprint");
-  const ROW = { nano: 15.24, micro: 15.24, promini5: 15.24, promini3: 15.24, esp32: 25.4, esp32s3: 22.86, esp32c3: 22.86, nodemcu: 22.86, d1mini: 22.86, pico: 17.78 };
+  const ROW = { nano: 15.24, micro: 15.24, promini5: 15.24, promini3: 15.24, esp32: 25.4, esp32s3: 22.86, esp32c3: 22.86, nodemcu: 22.86, d1mini: 22.86, pico: 17.78, xiaoc3: 15.24, xiaorp2040: 15.24 };
   for (const [board, [name, n]] of Object.entries(want)) {
     const params = { ...def.defaults, board }, pins = def.pins({ params });
     const [g] = B.physicalParts({ parts: [{ id: "c0", type: "mcu", label: "A1", params, pins: pins.map((p, i) => ({ id: p.id, net: i + 1 })) }] });
