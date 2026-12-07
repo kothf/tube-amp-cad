@@ -456,6 +456,12 @@
         G.setup.push(`${o}.begin();`, pad(`${o}.setPWMFreq(50);`, "50 Hz for servos"));
         Array.from({ length: 16 }, (_, k) => k).filter(k => X.netOf(m, "PWM" + k)).forEach(k => G.setup.push(pad(`${o}.writeMicroseconds(${k}, 1500);`, `output ${k}: a servo to its middle`)));
         X.found(null, `servo driver ${m.ref} at ${hex(a)}: Adafruit PWM Servo Driver library`);
+      } else if (model === "DS3231" || model === "DS1307") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("rtc"), x = X.id("now");
+        X.include("RTClib.h"); G.globals.push(`RTC_${model} ${o};`); G.setup.push(`${o}.begin();`);
+        G.setup.push(pad(model === "DS3231" ? `if (${o}.lostPower()) ${o}.adjust(DateTime(F(__DATE__), F(__TIME__)));` : `if (!${o}.isrunning()) ${o}.adjust(DateTime(F(__DATE__), F(__TIME__)));`, "a new clock gets the time the sketch was built"));
+        G.reads.push(pad(`DateTime ${x} = ${o}.now();`, `${m.ref}: the date and time`, 44)); G.prints.push([x, `${x}.timestamp()`]); G.serial = true;
+        X.found(null, `real-time clock ${m.ref} at 0x68: RTClib`);
       } else if (model === "MCP23017") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("mcp");
         X.include("Adafruit_MCP23X17.h"); G.globals.push(`Adafruit_MCP23X17 ${o};`);

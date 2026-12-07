@@ -161,6 +161,19 @@
       getPWM: "uint16_t/1/2", setPWM: "uint8_t/3", setPin: "void/2/3", readPrescale: "uint8_t/0", writeMicroseconds: "void/2", setOscillatorFrequency: "void/1", getOscillatorFrequency: "uint32_t/0" } },
       consts: { PCA9685_MODE1: 0x00, PCA9685_MODE2: 0x01, PCA9685_LED0_ON_L: 0x06, PCA9685_ALLLED_ON_L: 0xfa, PCA9685_PRESCALE: 0xfe, MODE1_SLEEP: 0x10, MODE1_AI: 0x20, MODE1_RESTART: 0x80, MODE2_OUTDRV: 0x04, MODE2_INVRT: 0x10,
         PCA9685_I2C_ADDRESS: 0x40, FREQUENCY_OSCILLATOR: 25000000, PCA9685_PRESCALE_MIN: 3, PCA9685_PRESCALE_MAX: 255 } },
+    "RTClib.h": { lib: "RTClib", uses: ["Wire.h"], classes: {
+      RTC_DS3231: { begin: "bool/0/1", adjust: "void/1", now: "DateTime/0", lostPower: "bool/0", getTemperature: "float/0", setAlarm1: "bool/2", setAlarm2: "bool/2", getAlarm1: "DateTime/0", getAlarm2: "DateTime/0", getAlarm1Mode: "uint8_t/0", getAlarm2Mode: "uint8_t/0",
+        alarmFired: "bool/1", clearAlarm: "void/1", disableAlarm: "void/1", writeSqwPinMode: "void/1", readSqwPinMode: "uint8_t/0", enable32K: "void/0", disable32K: "void/0", isEnabled32K: "bool/0" },
+      RTC_DS1307: { begin: "bool/0/1", adjust: "void/1", now: "DateTime/0", isrunning: "uint8_t/0", writeSqwPinMode: "void/1", readSqwPinMode: "uint8_t/0", readnvram: "uint8_t/1", writenvram: "void/2" },
+      RTC_Millis: { begin: "void/1", adjust: "void/1", now: "DateTime/0" },
+      DateTime: { year: "uint16_t/0", month: "uint8_t/0", day: "uint8_t/0", hour: "uint8_t/0", minute: "uint8_t/0", second: "uint8_t/0", dayOfTheWeek: "uint8_t/0", twelveHour: "uint8_t/0", isPM: "uint8_t/0",
+        unixtime: "uint32_t/0", secondstime: "uint32_t/0", timestamp: "String/0/1", isValid: "bool/0" },
+      TimeSpan: { days: "int16_t/0", hours: "int8_t/0", minutes: "int8_t/0", seconds: "int8_t/0", totalseconds: "int32_t/0" } },
+      consts: { DS3231_A1_PerSecond: 0x0f, DS3231_A1_Second: 0x0e, DS3231_A1_Minute: 0x0c, DS3231_A1_Hour: 0x08, DS3231_A1_Date: 0x00, DS3231_A1_Day: 0x10,
+        DS3231_A2_PerMinute: 0x07, DS3231_A2_Minute: 0x06, DS3231_A2_Hour: 0x04, DS3231_A2_Date: 0x00, DS3231_A2_Day: 0x08,
+        DS3231_OFF: 0x1c, DS3231_SquareWave1Hz: 0x00, DS3231_SquareWave1kHz: 0x08, DS3231_SquareWave4kHz: 0x10, DS3231_SquareWave8kHz: 0x18,
+        DS1307_OFF: 0x00, DS1307_ON: 0x80, DS1307_SquareWave1HZ: 0x10, DS1307_SquareWave4kHz: 0x11, DS1307_SquareWave8kHz: 0x12, DS1307_SquareWave32kHz: 0x13,
+        SECONDS_PER_DAY: 86400, SECONDS_FROM_1970_TO_2000: 946684800, TIMESTAMP_FULL: 0, TIMESTAMP_TIME: 1, TIMESTAMP_DATE: 2 } },
     "Adafruit_MCP23X17.h": { lib: "Adafruit MCP23017 Arduino Library", uses: ["Wire.h"], classes: { Adafruit_MCP23X17: { begin_I2C: "bool/0/2", pinMode: "void/2", digitalRead: "uint8_t/1", digitalWrite: "void/2",
       readGPIOA: "uint8_t/0", readGPIOB: "uint8_t/0", readGPIOAB: "uint16_t/0", readGPIO: "uint8_t/0/1", writeGPIOA: "void/1", writeGPIOB: "void/1", writeGPIOAB: "void/1", writeGPIO: "void/1/2",
       setupInterrupts: "void/3", setupInterruptPin: "void/1/2", disableInterruptPin: "void/1", clearInterrupts: "void/0", getLastInterruptPin: "uint8_t/0", getCapturedInterrupt: "uint16_t/0" } },
@@ -1325,6 +1338,138 @@
       o.writeMicroseconds = function* (n, us) { const pre = (yield* o.readPrescale()) + 1, len = 1e6 * pre / osc; yield* o.setPWM(n, 0, Math.trunc((us & 0xffff) / len) & 0xffff); };
       o.setOscillatorFrequency = function* (f) { osc = f >>> 0; };
       o.getOscillatorFrequency = function* () { return osc; };
+      return o;
+    }
+    // ---- RTClib 2.1 (Adafruit): DateTime keeps year (2000–2099) to second; dayOfTheWeek() 0 = Sunday; DateTime(F(__DATE__),
+    // F(__TIME__)) reads "Dec  7 2026" "12:00:00"; DateTime ± TimeSpan, DateTime − DateTime and comparisons (the sketch's
+    // operators call .op()). RTC_DS3231 reads hours as 24-hour (as the library does), adjust() clears OSF; setAlarm1/2
+    // refuse while INTCN is clear (writeSqwPinMode left a square wave on); RTC_DS1307 nvram is 0x08 + address
+    const E2K = 946684800, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function TimeSpan(a) {
+      const secs = a.length >= 4 ? ((a[0] * 24 + a[1]) * 60 + a[2]) * 60 + a[3] : a.length && typeof a[0] === "object" && a[0] && a[0].ts !== undefined ? a[0].ts : (+a[0] || 0);
+      const o = { ts: secs | 0 };
+      o.days = function* () { return Math.trunc(o.ts / 86400); };
+      o.hours = function* () { return Math.trunc(o.ts / 3600) % 24; };
+      o.minutes = function* () { return Math.trunc(o.ts / 60) % 60; };
+      o.seconds = function* () { return o.ts % 60; };
+      o.totalseconds = function* () { return o.ts; };
+      o.op = (op, b) => { const v = b && b.ts !== undefined ? b.ts : +b; if (op === "+") return TimeSpan([o.ts + v]); if (op === "-") return TimeSpan([o.ts - v]); return cmp(op, o.ts, v); };
+      return o;
+    }
+    const cmp = (op, a, b) => +({ "==": a === b, "!=": a !== b, "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b }[op] || false);
+    function DateTime(a) {
+      let u;   // seconds since 1970, as an unsigned 32-bit number
+      const fromFields = (y, mo, d, h, mi, s) => { if (y < 2000) y += 2000; return Date.UTC(y, mo - 1, d, h || 0, mi || 0, s || 0) / 1000; };
+      let ok = true;
+      if (!a.length) u = E2K;
+      else if (a[0] && typeof a[0] === "object" && a[0].ut !== undefined) u = a[0].ut;
+      else if (typeof a[0] === "string" && typeof a[1] === "string") {
+        const q = /^([A-Za-z]{3})\s+(\d+)\s+(\d{4})/.exec(a[0].trim()), t = /(\d+):(\d+):(\d+)/.exec(a[1]);
+        u = q && t ? fromFields(+q[3], MON.indexOf(q[1]) + 1, +q[2], +t[1], +t[2], +t[3]) : E2K;
+      } else if (typeof a[0] === "string") {
+        const q = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d):(\d\d))?/.exec(a[0].trim());
+        if (q) u = fromFields(+q[1], +q[2], +q[3], +(q[4] || 0), +(q[5] || 0), +(q[6] || 0)); else { u = E2K; ok = false; }
+      } else if (a.length === 1) u = (a[0] >>> 0);
+      else {
+        const [y, mo, d, h, mi, s] = [a[0], a[1], a[2], a[3] || 0, a[4] || 0, a[5] || 0];
+        ok = mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y < 2000 ? y + 2000 : y, mo, 0)).getUTCDate() && h < 24 && mi < 60 && s < 60;
+        u = fromFields(y, mo, d, h, mi, s);
+      }
+      const D = new Date(u * 1000), o = { ut: u >>> 0 };
+      o.year = function* () { return D.getUTCFullYear(); };
+      o.month = function* () { return D.getUTCMonth() + 1; };
+      o.day = function* () { return D.getUTCDate(); };
+      o.hour = function* () { return D.getUTCHours(); };
+      o.minute = function* () { return D.getUTCMinutes(); };
+      o.second = function* () { return D.getUTCSeconds(); };
+      o.dayOfTheWeek = function* () { return D.getUTCDay(); };
+      o.twelveHour = function* () { const h = D.getUTCHours(); return h === 0 || h === 12 ? 12 : h % 12; };
+      o.isPM = function* () { return D.getUTCHours() >= 12 ? 1 : 0; };
+      o.unixtime = function* () { return o.ut; };
+      o.secondstime = function* () { return (o.ut - E2K) >>> 0; };
+      o.isValid = function* () { return ok && D.getUTCFullYear() >= 2000 && D.getUTCFullYear() <= 2099 ? 1 : 0; };
+      o.timestamp = function* (k) { const p2 = x => String(x).padStart(2, "0"), dt = `${D.getUTCFullYear()}-${p2(D.getUTCMonth() + 1)}-${p2(D.getUTCDate())}`, tm = `${p2(D.getUTCHours())}:${p2(D.getUTCMinutes())}:${p2(D.getUTCSeconds())}`; return k === 1 ? tm : k === 2 ? dt : dt + "T" + tm; };
+      o.fields = () => ({ y: D.getUTCFullYear(), mo: D.getUTCMonth() + 1, d: D.getUTCDate(), h: D.getUTCHours(), mi: D.getUTCMinutes(), s: D.getUTCSeconds(), dow: D.getUTCDay() });
+      o.op = (op, b) => {
+        if (b && b.ut !== undefined) return op === "-" ? TimeSpan([o.ut - b.ut]) : cmp(op, o.ut, b.ut);
+        const v = b && b.ts !== undefined ? b.ts : +b;
+        if (op === "+") return DateTime([(o.ut + v) >>> 0]); if (op === "-") return DateTime([(o.ut - v) >>> 0]);
+        throw ctx.err(`DateTime ${op} TimeSpan does not work: only + and −`);
+      };
+      return o;
+    }
+    const bcd = v => ((v / 10) | 0) * 16 + (v % 10), unbcd = b => (b >> 4) * 10 + (b & 15);
+    function rtcBase(name) {
+      const o = {}; let W = null; const ad = 0x68;
+      const need = () => { if (!W) throw ctx.err(`${name}: call rtc.begin() first`); };
+      o.r8 = function* (r) { need(); return yield* reg8(W, ad, r); };
+      o.rN = function* (r, n) { need(); return yield* regN(W, ad, r, n); };
+      o.w8 = function* (r, v) { need(); return yield* i2cWrite(W, ad, [r, v & 255]); };
+      o.begin = function* (w) { W = wireOf(w); if ((yield* i2cWrite(W, ad, [])) !== 0) { warn(`no ${name.replace("RTC_", "")} answers at 0x68`); return 0; } return 1; };
+      o.read7 = function* () { need(); return yield* regN(W, ad, 0, 7); };
+      o.write = function* (bytes) { need(); return yield* i2cWrite(W, ad, bytes); };
+      return o;
+    }
+    function RTC_DS3231() {
+      const o = rtcBase("RTC_DS3231");
+      o.adjust = function* (dt) {
+        const f = dt.fields();
+        yield* o.write([0, bcd(f.s), bcd(f.mi), bcd(f.h), f.dow === 0 ? 7 : f.dow, bcd(f.d), bcd(f.mo), bcd(f.y - 2000)]);
+        yield* o.w8(0x0f, (yield* o.r8(0x0f)) & ~0x80);
+      };
+      o.now = function* () { const b = yield* o.read7(); return DateTime([unbcd(b[6]) + 2000, unbcd(b[5] & 0x7f), unbcd(b[4]), unbcd(b[2]), unbcd(b[1]), unbcd(b[0] & 0x7f)]); };
+      o.lostPower = function* () { return (yield* o.r8(0x0f)) >> 7; };
+      o.getTemperature = function* () { const [hi, lo] = yield* o.rN(0x11, 2); return Math.fround((hi << 24 >> 24) + (lo >> 6) * 0.25); };
+      const dayByte = (dt, dy) => { const f = dt.fields(); return dy ? (f.dow === 0 ? 7 : f.dow) : bcd(f.d); };
+      o.setAlarm1 = function* (dt, mode) {
+        const ctrl = yield* o.r8(0x0e); if (!(ctrl & 0x04)) return 0;
+        const f = dt.fields(), A1 = (mode & 1) << 7, A2 = (mode & 2) << 6, A3 = (mode & 4) << 5, A4 = (mode & 8) << 4, DY = (mode & 0x10) << 2;
+        yield* o.write([0x07, bcd(f.s) | A1, bcd(f.mi) | A2, bcd(f.h) | A3, dayByte(dt, DY) | A4 | DY]);
+        yield* o.w8(0x0e, ctrl | 0x01); return 1;
+      };
+      o.setAlarm2 = function* (dt, mode) {
+        const ctrl = yield* o.r8(0x0e); if (!(ctrl & 0x04)) return 0;
+        const f = dt.fields(), A2 = (mode & 1) << 7, A3 = (mode & 2) << 6, A4 = (mode & 4) << 5, DY = (mode & 8) << 3;
+        yield* o.write([0x0b, bcd(f.mi) | A2, bcd(f.h) | A3, dayByte(dt, DY) | A4 | DY]);
+        yield* o.w8(0x0e, ctrl | 0x02); return 1;
+      };
+      const getAlarm = function* (n) {
+        const b = [], base = n === 1 ? 7 : 0x0b; for (let i = 0; i < (n === 1 ? 4 : 3); i++) b.push(yield* o.r8(base + i));
+        const k = n === 1 ? 1 : 0, s = n === 1 ? unbcd(b[0] & 0x7f) : 0, mi = unbcd(b[k] & 0x7f), h = unbcd(b[k + 1] & 0x3f), dd = b[k + 2];
+        const day = dd & 0x40 ? 1 + ((dd & 7) % 7) : unbcd(dd & 0x3f) || 1;
+        return DateTime([2000, 1, dd & 0x40 ? day : day, h, mi, s]);
+      };
+      o.getAlarm1 = function* () { return yield* getAlarm(1); };
+      o.getAlarm2 = function* () { return yield* getAlarm(2); };
+      o.getAlarm1Mode = function* () { const b = []; for (let i = 0; i < 4; i++) b.push(yield* o.r8(7 + i)); return (b[0] >> 7) | ((b[1] >> 7) << 1) | ((b[2] >> 7) << 2) | ((b[3] >> 7) << 3) | (b[3] & 0x40 ? 0x10 : 0); };
+      o.getAlarm2Mode = function* () { const b = []; for (let i = 0; i < 3; i++) b.push(yield* o.r8(0x0b + i)); return (b[0] >> 7) | ((b[1] >> 7) << 1) | ((b[2] >> 7) << 2) | (b[2] & 0x40 ? 0x08 : 0); };
+      o.alarmFired = function* (n) { return ((yield* o.r8(0x0f)) >> (n - 1)) & 1; };
+      o.clearAlarm = function* (n) { yield* o.w8(0x0f, (yield* o.r8(0x0f)) & ~(1 << (n - 1))); };
+      o.disableAlarm = function* (n) { yield* o.w8(0x0e, (yield* o.r8(0x0e)) & ~(1 << (n - 1))); };
+      o.writeSqwPinMode = function* (mode) { let c = (yield* o.r8(0x0e)) & ~0x1c; c |= mode === 0x1c ? 0x04 : mode; yield* o.w8(0x0e, c); };
+      o.readSqwPinMode = function* () { const m = (yield* o.r8(0x0e)) & 0x1c; return m & 0x04 ? 0x1c : m; };
+      o.enable32K = function* () { yield* o.w8(0x0f, (yield* o.r8(0x0f)) | 0x08); };
+      o.disable32K = function* () { yield* o.w8(0x0f, (yield* o.r8(0x0f)) & ~0x08); };
+      o.isEnabled32K = function* () { return ((yield* o.r8(0x0f)) >> 3) & 1; };
+      return o;
+    }
+    function RTC_DS1307() {
+      const o = rtcBase("RTC_DS1307");
+      o.isrunning = function* () { return (yield* o.r8(0)) >> 7 ? 0 : 1; };
+      o.adjust = function* (dt) { const f = dt.fields(); yield* o.write([0, bcd(f.s), bcd(f.mi), bcd(f.h), 0, bcd(f.d), bcd(f.mo), bcd(f.y - 2000)]); };
+      o.now = function* () { const b = yield* o.read7(); return DateTime([unbcd(b[6]) + 2000, unbcd(b[5]), unbcd(b[4]), unbcd(b[2]), unbcd(b[1]), unbcd(b[0] & 0x7f)]); };
+      o.readSqwPinMode = function* () { return (yield* o.r8(7)) & 0x93; };
+      o.writeSqwPinMode = function* (m) { yield* o.w8(7, m); };
+      o.readnvram = function* (a) { return yield* o.r8((a & 63) + 8); };
+      o.writenvram = function* (a, v) { yield* o.w8((a & 63) + 8, v); };
+      return o;
+    }
+    // RTC_Millis: a clock kept by millis() alone, no chip
+    function RTC_Millis() {
+      const o = {}; let base = E2K, t0 = 0;
+      o.begin = function* (dt) { base = dt.ut; t0 = $.millis(); };
+      o.adjust = function* (dt) { base = dt.ut; t0 = $.millis(); };
+      o.now = function* () { return DateTime([(base + Math.floor(($.millis() - t0) / 1000)) >>> 0]); };
       return o;
     }
     // ---- Adafruit MCP23017 Arduino Library 2.3 (Adafruit_MCP23XXX): begin_I2C() only checks the address answers; registers
@@ -2779,10 +2924,12 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,
+      // a library type's operators (RTClib's DateTime and TimeSpan)
+      op(a, op, b) { if (!a || !a.op) throw ctx.err(`"${op}" does not work on this value`); return a.op(op, b); },
       make(name, args) {
         if (CTORS[name]) return CTORS[name](args);
         if (NETC[name]) return NETC[name](args);

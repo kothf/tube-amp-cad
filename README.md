@@ -1040,6 +1040,9 @@ the circuit that was on the sheet.
   - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
     the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
     loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
+  - real-time clocks DS3231/DS1307 (`sim-chips.js` rtc(): time from the part's
+    `time` field plus run time, BCD registers, alarms, square waves, lost battery)
+    with RTClib; DateTime/TimeSpan operators compile to `$.L.op()` (`tests/rtc.test.mjs`);
   - I/O expanders MCP23017 and PCF8574/8574A (`sim-chips.js` mcp23017()/pcf8574():
     BANK = 0 registers, pull-ups, interrupts; quasi-bidirectional pins as a 30 kΩ weak
     high) with Adafruit_MCP23X17 and Rob Tillaart's PCF8574 (`tests/expanders.test.mjs`);

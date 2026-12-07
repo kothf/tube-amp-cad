@@ -28,9 +28,13 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
-    // a 16-channel PWM and servo driver (3.371.0)
+    // real-time clocks (3.378.0)
+    DS3231: { title: "DS3231", use: "real-time clock with a temperature-compensated crystal, I²C at 0x68", pins: ["VCC", "GND", "SCL", "SDA", "SQW", "32K"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQW", "32K"], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 200e-6, vil: 0.3, vih: 0.7 },
+    DS1307: { title: "DS1307", use: "real-time clock, I²C at 0x68, 56 bytes of RAM", pins: ["VCC", "GND", "SCL", "SDA", "SQ", "DS", "BAT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQ"], vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vil: 0.16, vih: 0.44 },
+    // I/O expanders (3.377.0)
     MCP23017: { title: "MCP23017", use: "16-bit I/O expander, I²C at 0x20–0x27", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], vmin: 1.8, vmax: 5.5, vabs: 6.5, idd: 1e-3, vil: 0.2, vih: 0.8 },
     PCF8574: { title: "PCF8574", use: "8-bit quasi-bidirectional I/O expander, I²C at 0x20–0x27 (PCF8574A: 0x38–0x3F)", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], vmin: 2.5, vmax: 6, vabs: 7, idd: 100e-6, vil: 0.3, vih: 0.7 },
+    // a 16-channel PWM and servo driver (3.371.0)
     PCA9685: { title: "PCA9685", use: "16-channel 12-bit PWM / servo driver, I²C", pins: ["VCC", "GND", "SCL", "SDA", "OE", "V+", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "OE", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 6e-3, vil: 0.3, vih: 0.7 },
     // a battery protection board (passive: its switches follow the cells, no bus)
     BMS: { title: "BMS", use: "Li-ion battery protection board", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
@@ -1553,6 +1557,108 @@
       d.reset0 = rst;
       d.state = () => ({ addr: addr(), iodir: [r[0], r[1]], olat: [r[0x14], r[0x15]], gppu: [r[0x0c], r[0x0d]], gpio: [port(0), port(1)], int: st.int.slice(), intf: [r[0x0e], r[0x0f]], intcap: [r[0x10], r[0x11]], iocon: r[0x0a] });
       outs();
+    }
+    // ---- DS3231 (Maxim 19-5170) and DS1307 (Maxim 19-4497): the time runs from the part's start time with the run's
+    // time; registers 0–6 are BCD seconds … year (hours in 12 or 24-hour form as last written), read as a snapshot taken
+    // at the START, a write to any of them restarts the second. DS3231: two alarms (masks A1M1–4, A2M2–4, day or date),
+    // INTCN picks the alarm interrupt or a square wave on SQW (1 Hz, 1.024/4.096/8.192 kHz), 32K at 32.768 kHz while
+    // EN32kHz, OSF set if its battery was lost, the temperature in 0.25 °C. DS1307: CH (seconds bit 7) halts it, set at
+    // first power without a battery; SQ is OUT or 1 Hz/4.096/8.192/32.768 kHz; 56 bytes of RAM at 0x08–0x3F
+    function rtc() {
+      const ds31 = m.title === "DS3231", n = ds31 ? 0x13 : 0x40, r = new Uint8Array(n);
+      const bcd = v => ((v / 10) | 0) * 16 + (v % 10), unbcd = b => (b >> 4) * 10 + (b & 15);
+      // the start time: seconds since 2000-01-01 00:00:00 (as a Date in UTC); a lost battery starts from 2000-01-01
+      const parse = x => { const q = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(x || "").trim()); return q ? Date.UTC(+q[1], +q[2] - 1, +q[3], +q[4], +q[5], +(q[6] || 0)) / 1000 : Date.UTC(2026, 0, 1, 12, 0, 0) / 1000; };
+      const lost = opt.battery === "lost", E0 = Date.UTC(2000, 0, 1) / 1000;
+      st = { base: lost ? E0 : parse(opt.time), tb: d.onAt || 0, run: !(lost && !ds31), h12: false, dowOff: 0, ptr: 0, snap: null, tNow: d.onAt || 0, sec: -1, alarms: [0, 0], sqw: null, k32: null };
+      if (ds31) { r[0x0e] = 0x1c; r[0x0f] = lost ? 0x88 : 0x08; } else r[7] = 0x03;
+      const secs = t => st.run ? st.base + Math.floor(t - st.tb + 1e-9) : st.base;
+      const fields = t => {
+        const S = secs(t), D = new Date(S * 1000), days = Math.floor((S - E0) / 86400);
+        return { s: D.getUTCSeconds(), mi: D.getUTCMinutes(), h: D.getUTCHours(), dow: ((days + 5 + st.dowOff) % 7 + 7) % 7 + 1, dd: D.getUTCDate(), mo: D.getUTCMonth() + 1, y: D.getUTCFullYear() };
+      };
+      const hourByte = h => st.h12 ? 0x40 | (h >= 12 ? 0x20 : 0) | bcd(h % 12 === 0 ? 12 : h % 12) : bcd(h);
+      const timeRegs = t => { const f = fields(t); return [bcd(f.s) | (!ds31 && !st.run ? 0x80 : 0), bcd(f.mi), hourByte(f.h), f.dow, bcd(f.dd), bcd(f.mo) | (ds31 && f.y >= 2100 ? 0x80 : 0), bcd(f.y % 100)]; };
+      // a write to a time register: the time is set again from all seven, the second starts over
+      const setTime = (a, b, t) => {
+        const R = timeRegs(t); R[a] = b;
+        if (a === 2) st.h12 = !!(b & 0x40);
+        let h = R[2] & 0x40 ? unbcd(R[2] & 0x1f) % 12 + (R[2] & 0x20 ? 12 : 0) : unbcd(R[2] & 0x3f);
+        const y = 2000 + unbcd(R[6]), mo = Math.max(1, Math.min(12, unbcd(R[5] & 0x1f))), dd = Math.max(1, unbcd(R[4] & 0x3f));
+        st.base = Date.UTC(y, mo - 1, dd, Math.min(23, h), Math.min(59, unbcd(R[1] & 0x7f)), Math.min(59, unbcd(R[0] & 0x7f))) / 1000; st.tb = t;
+        if (!ds31) st.run = !(R[0] & 0x80);
+        const days = Math.floor((st.base - E0) / 86400); st.dowOff = ((R[3] & 7) - 1) - ((days + 5) % 7);
+        st.sec = -1; sched(t);
+      };
+      // the square waves: SQW (DS3231 INTCN = 0) or SQ (DS1307 SQWE), and 32K
+      const sqHz = () => ds31 ? (r[0x0e] & 4 ? 0 : [1, 1024, 4096, 8192][(r[0x0e] >> 3) & 3]) : (r[7] & 0x10 ? [1, 4096, 8192, 32768][r[7] & 3] : 0);
+      const sqPin = ds31 ? "SQW" : "SQ";
+      const k32 = () => ds31 && (r[0x0f] & 8) && wiredK("32K");
+      const sched = t => { st.sqw = sqHz() && wiredK(sqPin) ? { hz: sqHz(), t0: st.run ? st.tb : t } : null; outs(t); };
+      const level = (w, t) => { const ph = ((t - w.t0) * w.hz) % 1; return ph < 0.5 - 1e-9; };
+      const pin = (k, low) => { if (!wiredK(k) || low === d.pulls.has(k)) return false; if (low) d.pulls.add(k); else d.pulls.delete(k); return true; };
+      const outs = t => {
+        let ch = false;
+        if (ds31) {
+          const intLow = (r[0x0e] & 4) && (((r[0x0f] & 1) && (r[0x0e] & 1)) || ((r[0x0f] & 2) && (r[0x0e] & 2)));
+          ch = pin("SQW", st.sqw ? !level(st.sqw, t) : !!intLow) || ch;
+          ch = pin("32K", k32() ? !level({ hz: 32768, t0: d.onAt || 0 }, t) : false) || ch;
+        } else ch = pin("SQ", st.sqw && st.run ? !level(st.sqw, t) : !(r[7] & 0x80)) || ch;
+        if (ch) changed();
+      };
+      // the alarms, looked at as each second starts (alarm 2 has no seconds: it matches at second 0)
+      const alarmsAt = t => {
+        const f = fields(t), A = [r[7], r[8], r[9], r[10]], B = [0, r[11], r[12], r[13]];
+        const hr = b => b & 0x40 ? unbcd(b & 0x1f) % 12 + (b & 0x20 ? 12 : 0) : unbcd(b & 0x3f);
+        const dayOk = b => (b & 0x40 ? (b & 15) === f.dow : unbcd(b & 0x3f) === f.dd);
+        const m1 = (A[0] >> 7) | ((A[1] >> 7) << 1) | ((A[2] >> 7) << 2) | ((A[3] >> 7) << 3);
+        const s = unbcd(A[0] & 0x7f) === f.s, mi = unbcd(A[1] & 0x7f) === f.mi, h = hr(A[2]) === f.h;
+        const a1 = m1 === 15 || (m1 === 14 && s) || (m1 === 12 && s && mi) || (m1 === 8 && s && mi && h) || (m1 === 0 && s && mi && h && dayOk(A[3]));
+        const m2 = (B[1] >> 7) | ((B[2] >> 7) << 1) | ((B[3] >> 7) << 2);
+        const mi2 = unbcd(B[1] & 0x7f) === f.mi, h2 = hr(B[2]) === f.h;
+        const a2 = f.s === 0 && (m2 === 7 || (m2 === 6 && mi2) || (m2 === 4 && mi2 && h2) || (m2 === 0 && mi2 && h2 && dayOk(B[3])));
+        if (a1) { r[0x0f] |= 1; st.alarms[0]++; } if (a2) { r[0x0f] |= 2; st.alarms[1]++; }
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x68,
+        start(rd, t) { first = !rd; if (rd) st.snap = timeRegs(t === undefined ? st.tNow : t); },
+        write(b, i, t) {
+          if (first) { st.ptr = b % n; first = false; st.snap = timeRegs(t); return; }
+          const a = st.ptr; d.writes++;
+          if (a < 7) setTime(a, b, t);
+          else if (ds31 && a === 0x0f) r[a] = (r[a] & ~0x8b) | (r[a] & b & 0x83) | (b & 0x08);   // (OSF, A2F, A1F: only cleared)
+          else if (ds31 && (a === 0x11 || a === 0x12)) { /* read-only */ }
+          else r[a] = b;
+          if (ds31 && a === 0x0e) r[a] &= ~0x20;   // (CONV: the conversion is done at once)
+          st.ptr = (a + 1) % n; sched(t);
+        },
+        read(i, t) {
+          const a = st.ptr; let v;
+          if (a < 7) v = (st.snap || timeRegs(t))[a];
+          else if (ds31 && a === 0x11) v = Math.round((isFinite(+opt.temp) ? +opt.temp : 25) * 4) >> 2 & 255;
+          else if (ds31 && a === 0x12) v = (Math.round((isFinite(+opt.temp) ? +opt.temp : 25) * 4) & 3) << 6;
+          else v = r[a];
+          st.ptr = (a + 1) % n;
+          return v;
+        }
+      }, pullOf("SDA"));
+      d.onSample = t => {
+        st.tNow = t;
+        const S = secs(t);
+        if (ds31 && S !== st.sec) { if (st.sec >= 0) alarmsAt(t); st.sec = S; }
+        outs(t);
+      };
+      d.wake = () => {
+        const t = st.tNow; let w = Infinity;
+        if (ds31 && st.run) w = st.tb + Math.floor(t - st.tb + 1e-9) + 1;
+        const ed = (hz, t0) => t0 + (Math.floor((t - t0) * 2 * hz + 1e-9) + 1) / (2 * hz);
+        if (st.sqw && st.run) w = Math.min(w, ed(st.sqw.hz, st.sqw.t0));
+        if (k32()) w = Math.min(w, ed(32768, d.onAt || 0));
+        return w;
+      };
+      d.state = () => { const f = fields(st.tNow), p2 = x => String(x).padStart(2, "0"); return { time: `${f.y}-${p2(f.mo)}-${p2(f.dd)} ${p2(f.h)}:${p2(f.mi)}:${p2(f.s)}`, running: st.run, lost: ds31 ? !!(r[0x0f] & 0x80) : !st.run, sqw: st.sqw ? st.sqw.hz : 0, alarms: st.alarms.slice(), flags: ds31 ? r[0x0f] & 3 : 0, ram: ds31 ? undefined : Array.from(r.slice(8, 16)), writes: d.writes }; };
+      sched(st.tNow);
     }
     // ---- PCF8574 / PCF8574A (TI SCPS068): quasi-bidirectional pins. A byte written sets each pin: 0 a strong low, 1 a weak
     // high (100 µA, about 30 kΩ here) that an outside switch can pull down; a read returns the pins as they are. INT (open drain)
@@ -3119,7 +3225,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

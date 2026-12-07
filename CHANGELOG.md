@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.378.0] - 2026-12-07
+
+### Added
+- Real-time clocks: DS3231 (ZS-042 module: alarms on SQW, square waves, 32K, temperature, OSF after a lost battery) and DS1307 (Tiny RTC: halted until set after a lost battery, 56 bytes of RAM, square wave on SQ), with the time they start from set in the inspector.
+- RTClib in sketches: RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime and TimeSpan, with DateTime ± TimeSpan, DateTime − DateTime and comparisons.
+- Make sketch sets a new clock's time from the build time and prints now().
+
 ## [3.377.0] - 2026-12-07
 
 ### Added
