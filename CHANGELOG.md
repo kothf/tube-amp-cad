@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.365.0] - 2026-12-07
+## [3.366.0] - 2026-12-07
 
 Angle and touch controllers, batch 3b of the third parts list (robotics).
 

@@ -1,5 +1,5 @@
 /**
- * Angle and touch controllers (3.365.0): the AS5048B 14-bit magnetic angle sensor (registers, zero, PWM) with
+ * Angle and touch controllers (3.366.0): the AS5048B 14-bit magnetic angle sensor (registers, zero, PWM) with
  * the AMS_AS5048B library and the MPR121 touch controller (filtered data, baseline, thresholds, IRQ) with
  * Adafruit_MPR121 (node --test).
  */
