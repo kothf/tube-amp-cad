@@ -1160,6 +1160,14 @@
     return smdFp("SOT-23-6", "SOT-23-6, 0.95 mm pitch", [smdPad(1, -0.95, 1.14, 0.6, 1.33, "1"), smdPad(2, 0, 1.14, 0.6, 1.33, "2"), smdPad(3, 0.95, 1.14, 0.6, 1.33, "3"), smdPad(4, 0.95, -1.14, 0.6, 1.33, "4"), smdPad(5, 0, -1.14, 0.6, 1.33, "5"), smdPad(6, -0.95, -1.14, 0.6, 1.33, "6")],
       [{ t: "line", x1: -1.6, y1: -0.45, x2: -1.6, y2: 0.45 }, { t: "line", x1: 1.6, y1: -0.45, x2: 1.6, y2: 0.45 }, { t: "line", x1: -1.6, y1: 0.45, x2: -1.6, y2: 1.9 }]);
   }
+  // WSON-8 (TI DSG0008A, TPS2595): 2 × 2 mm, 0.5 mm pitch; TI's land 0.5 × 0.25 mm pads on rows 1.9 mm apart (centres),
+  // the exposed pad 0.9 × 1.6 mm (pad 9, ground)
+  function wson8ep() {
+    const pads = Array.from({ length: 8 }, (_, i) => (i < 4 ? smdPad(i + 1, -0.95, -0.75 + i * 0.5, 0.5, 0.25) : smdPad(i + 1, 0.95, 0.75 - (i - 4) * 0.5, 0.5, 0.25)));
+    pads.push(smdPad(9, 0, 0, 0.9, 1.6, "EP"));
+    return smdFp("WSON-8-EP", "WSON-8 (TI DSG), 2 × 2 mm, 0.5 mm pitch, exposed pad down: solder it to ground copper", pads,
+      [{ t: "line", x1: -0.5, y1: -1.15, x2: 0.5, y2: -1.15 }, { t: "line", x1: -0.5, y1: 1.15, x2: 0.5, y2: 1.15 }, { t: "line", x1: -1.45, y1: -1.25, x2: -1.0, y2: -1.25 }]);
+  }
   // SOT-23-5 (MCP73831, regulators, single gates): 1 · 2 · 3 along one side, 5 · 4 along the other, 0.95 mm pitch
   function sot235() {
     return smdFp("SOT-23-5", "SOT-23-5, 0.95 mm pitch", [smdPad(1, -0.95, 1.14, 0.6, 1.33, "1"), smdPad(2, 0, 1.14, 0.6, 1.33, "2"), smdPad(3, 0.95, 1.14, 0.6, 1.33, "3"), smdPad(4, 0.95, -1.14, 0.6, 1.33, "4"), smdPad(5, -0.95, -1.14, 0.6, 1.33, "5")],
@@ -1311,6 +1319,7 @@
     if (name === "SSR-G3MB") return g3mbFp();
     if (name === "GDT-8x6") return gdtFp();
     if (name === "SOT-23-6") return sot236();
+    if (name === "WSON-8-EP") return wson8ep();
     if ((m = /^PPTC-P([\d.]+)-W([\d.]+)-T([\d.]+)$/.exec(name))) return pptcFp(name, +m[1], +m[2], +m[3]);
     if (name === "DO-201AD") return do201();
     if (name === "R-6") return r6();
@@ -1630,6 +1639,7 @@
       case "bldcdrv": { const m = (L.BLDC_DRIVERS || {})[p.model] || (L.BLDC_DRIVERS || {}).DRV10983 || {}; return m.smd ? [m.smd] : []; }
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.smd ? [m.smd] : []; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.smd ? [m.smd] : []; }
+      case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
@@ -1856,6 +1866,8 @@
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.pkg ? [m.pkg] : []; }
       // Darlington arrays in their DIP-16 or DIP-18
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.pkg ? [m.pkg] : []; }
+      // the TPS2595 comes in WSON-8 only; the uPC1237 in SIP-8
+      case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];

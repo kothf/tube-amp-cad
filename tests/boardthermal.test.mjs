@@ -142,9 +142,10 @@ test("every part of the library that goes on a board solves with 1 W in it: fini
     const r = T.solve(board, B.model(board, netlist), netlist), p = r.parts[0];
     assert.ok(r.ok && p, `${type} solves`); n++;
     assert.ok(Math.abs(r.balance) < 0.01, `${type}: balance ${r.balance}`);
-    assert.ok(Number.isFinite(r.boardMax) && r.boardMax >= 40 - 1e-6 && r.boardMax < 400, `${type}: board ${r.boardMax}`);
+    // (450 °C: a 2 × 2 mm WSON eFuse puts its 1 W into bare laminate through its exposed pad: it and the laminate under it pass 400 °C)
+    assert.ok(Number.isFinite(r.boardMax) && r.boardMax >= 40 - 1e-6 && r.boardMax < 450, `${type}: board ${r.boardMax}`);
     if (p.off) { assert.equal(p.t, null); near(p.toSink, p.p + p.heater, 1e-9, `${type}: off the board`); }
-    else assert.ok(p.t > 41 && p.t < 400 && p.toBoard > 0 && p.toAir > 0, `${type}: ${p.t} °C, ${p.toBoard} W into the board`);
+    else assert.ok(p.t > 41 && p.t < 450 && p.toBoard > 0 && p.toAir > 0, `${type}: ${p.t} °C, ${p.toBoard} W into the board`);
   }
   assert.ok(n > 50, `${n} part types`);
 });

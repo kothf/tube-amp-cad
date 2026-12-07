@@ -35,6 +35,7 @@
   const MAT = () => (root.Board3D && root.Board3D.MATERIALS) || null;
   const kLead = () => { const M = MAT(); return M && M.lead ? M.lead.k : 385; };
   const emisOf = (s, type) => { const M = MAT(), B3 = root.Board3D; if (!M) return EPS; const key = s.mat && M[s.mat] ? s.mat : B3.matKey ? B3.matKey(s.color, type) : null; return key && M[key] && M[key].emis > 0 ? M[key].emis : EPS; };
+  const SMD_EP = 0.05;          // W/K per mm² of a soldered exposed pad (a 0.9 × 1.6 mm WSON pad: about 14 K/W)
   const SMD_G = 0.004;          // W/K per mm² of soldered SMD pad (a 2512's pads: about 26 K/W; a D2PAK's tab: 3 K/W)
   const ENCLOSURE = { open: 1, vented: 0.8, closed: 0.55 };   // how much of free convection is left inside a chassis (MöbiusCAD's factors)
   const LIMITS = { resistor: 155 };   // °C at the body (a metal film or wirewound resistor's full-derating point)
@@ -59,6 +60,7 @@
     else if (g.type === "classd") { m = (L.CLASSD_AMPS || {})[p.model]; pt = m && 2 * m.pdmax; }
     else if (g.type === "bldcdrv") { m = (L.BLDC_DRIVERS || {})[p.model]; pt = m && 125 / m.rth; }
     else if (g.type === "gdrv") { m = (L.GATE_DRIVERS || {})[p.model]; pt = m && 125 / m.rth; }
+    else if (g.type === "protic") { m = (L.PROT_ICS || {})[p.model]; pt = m && m.rth && 125 / (m.rth[0] + m.rth[1]); }
     else if (g.type === "darl") { m = (L.DARLINGTONS || {})[p.model]; pt = m && 125 / m.rth; }
     else if (g.type === "scr" || g.type === "triac") { m = (L.THYRISTORS || {})[p.model]; pt = m && 100 / m.rtha; }
     else if (g.type === "mdrv") { m = (L.MOTOR_DRIVERS || {})[p.model]; pt = m && 125 / (m.rthc ? m.rthc + 3 : m.rth); }
@@ -369,7 +371,9 @@
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
       pads.forEach(p => {
         const cell = cellNear(p.x, p.y); let G, lw;
-        if (p.smd) G = Math.min(1, (p.w || 1) * (p.h || p.w || 1) * SMD_G);
+        // an exposed (thermal) pad: the die's paddle soldered flat to the copper, a thin solder layer (about 0.05 W/K per mm²)
+        if (p.smd && p.name === "EP") G = Math.min(1, (p.w || 1) * (p.h || p.w || 1) * SMD_EP);
+        else if (p.smd) G = Math.min(1, (p.w || 1) * (p.h || p.w || 1) * SMD_G);
         else if (bulb) G = K_PIN * 0.8e-6 / 12e-3;     // a valve's pin through its socket: thin, long, a poor conductor
         else if ((lw = leadOf(sol, p, t, back))) G = kLead() * Math.PI * lw.r * lw.r * 1e-6 / (Math.max(0.5, lw.len) * 1e-3);
         else {

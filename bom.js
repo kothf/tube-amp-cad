@@ -121,6 +121,7 @@
       case "gdt": { const m = (L.GDTS || {})[p.model] || {}; return ["Gas discharge tube", `Bourns ${p.model}LF`, `${m.vs} V sparkover`]; }
       case "esd": { const m = (L.ESDS || {})[p.model] || {}; return ["ESD protection", p.model, `${m.use || ""}, ${m.pkg || ""} (${m.maker || ""})`]; }
       case "ssr": { const m = (L.SSRS || {})[p.model] || {}; return ["Solid-state relay", p.model, `${m.use || ""} (${m.maker || ""})`]; }
+      case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return [m.kind === "spk" ? "Speaker protector IC" : "eFuse IC", p.model || "TPS259531", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return ["Darlington driver array", p.model || "ULN2003A", `${m.pkg || ""}${m.smd ? ` or ${m.smd}` : ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return ["Motor driver IC", p.model || "DRV8833", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "classd": { const m = (L.CLASSD_AMPS || {})[p.model] || {}; return ["Class-D amplifier IC", p.model || "TPA3116D2", m.pkg ? `${m.pkg}, ${m.use}` : ""]; }
