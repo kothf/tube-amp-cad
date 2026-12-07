@@ -77,7 +77,7 @@
     "Adafruit_SPIDevice.h": "Adafruit BusIO", "Adafruit_BusIO_Register.h": "Adafruit BusIO", "DS3231.h": "DS3231", "DS1307RTC.h": "DS1307RTC", "BH1750.h": "BH1750", "SevSeg.h": "SevSeg",
     "Adafruit_LEDBackpack.h": "Adafruit LED Backpack Library", "LowPower.h": "Low-Power", "SdFat.h": "SdFat", "Adafruit_AHTX0.h": "Adafruit AHTX0", "Adafruit_SHT31.h": "Adafruit SHT31 Library",
     "OneButton.h": "OneButton", "Button2.h": "Button2", "RotaryEncoder.h": "RotaryEncoder", "TaskScheduler.h": "TaskScheduler", "arduinoFFT.h": "arduinoFFT", "VL53L0X.h": "VL53L0X",
-    "Adafruit_VL53L0X.h": "Adafruit_VL53L0X", "LiquidCrystal_PCF8574.h": "LiquidCrystal_PCF8574", "hd44780.h": "hd44780", "Adafruit_MAX31855.h": "Adafruit MAX31855 library", "Adafruit_MAX31865.h": "Adafruit MAX31865 library",
+    "Adafruit_VL53L0X.h": "Adafruit_VL53L0X", "VL53L1X.h": "VL53L1X", "Adafruit_VL53L1X.h": "Adafruit_VL53L1X", "SharpIR.h": "SharpIR", "QTRSensors.h": "QTRSensors", "LiquidCrystal_PCF8574.h": "LiquidCrystal_PCF8574", "hd44780.h": "hd44780", "Adafruit_MAX31855.h": "Adafruit MAX31855 library", "Adafruit_MAX31865.h": "Adafruit MAX31865 library",
     "Adafruit_TCS34725.h": "Adafruit TCS34725", "Adafruit_ADXL345_U.h": "Adafruit ADXL345", "Adafruit_HMC5883_U.h": "Adafruit HMC5883 Unified", "MPU6050.h": "MPU6050",
     "QMC5883LCompass.h": "QMC5883LCompass", "Ultrasonic.h": "Ultrasonic", "Adafruit_MLX90614.h": "Adafruit MLX90614 Library", "SoftPWM.h": "SoftPWM", "TimerThree.h": "TimerThree",
     "Adafruit_TFTLCD.h": "Adafruit TFTLCD Library", "MCUFRIEND_kbv.h": "MCUFRIEND_kbv", "TouchScreen.h": "Adafruit TouchScreen", "Adafruit_Fingerprint.h": "Adafruit Fingerprint Sensor Library",

@@ -36,6 +36,8 @@
     QMC5883L: { title: "QMC5883L", use: "3-axis compass, I²C (GY-271)", pins: ["VCC", "GND", "SCL", "SDA", "DRDY"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 2.6e-3, vil: 0.3, vih: 0.7 },
     HMC5883L: { title: "HMC5883L", use: "3-axis compass, I²C (GY-271)", pins: ["VCC", "GND", "SCL", "SDA", "DRDY"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 0.1e-3, vil: 0.3, vih: 0.7 },
     BNO055: { title: "BNO055", use: "9-axis orientation sensor with its own fusion, I²C", pins: ["VIN", "3VO", "GND", "SDA", "SCL", "RST", "INT", "ADR", "PS0", "PS1"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "ADR", "RST", "PS0", "PS1"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 12.3e-3, vil: 0.3, vih: 0.7 },
+    VL53L0X: { title: "VL53L0X", use: "time-of-flight distance sensor to 2 m, I²C", pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "XSHUT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 19e-3, vil: 0.3, vih: 0.7 },
+    VL53L1X: { title: "VL53L1X", use: "time-of-flight distance sensor to 4 m, I²C", pins: ["VIN", "GND", "SCL", "SDA", "GPIO1", "XSHUT"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA", "XSHUT"], vmin: 2.6, vmax: 5.5, vabs: 6, idd: 18e-3, vil: 0.3, vih: 0.7 },
     // a stepper motor (no supply of its own: it reads its coils) and the STEP/DIR driver modules
     STEPPER: { title: "STEPPER", use: "stepper motor", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     A4988: { title: "A4988", use: "stepper driver, STEP and DIR, to sixteenth steps, 8–35 V, 1 A (2 A cooled)", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 7, idd: 8e-3, vil: 0.3, vih: 0.7, vm: [8, 35], imax: 2, tStep: 1e-6, rs: 0.64 },
@@ -739,6 +741,84 @@
       d.check = () => { if ((wiredK("PS0") && d.prev.PS0) || (wiredK("PS1") && d.prev.PS1)) warn("PS0 or PS1 is high: the BNO055 then talks HID-I²C or UART (the simulation runs plain I²C only); leave both low or open"); };
       d.state = t => { const tt = t === undefined ? st.tNow || 0 : t, P = poseAt(tt), M = motionAt(P), md = mode(); return { pose: P, acc: M.acc, gyro: M.gyro, mag: M.mag, mode: md, booting: tt < st.upAt, eul: md >= 8 ? [md === 8 ? ((P.h - st.h0) % 360 + 360) % 360 : P.h, P.r, P.p] : null, reads: st.reads, addr: 0x28 | (d.prev.ADR ? 1 : 0), calib: regAt(0x35, tt) }; };
       void K;
+    }
+
+    // ---- VL53L0X / VL53L1X time-of-flight distance sensors (ST) ----
+    // The VL53L0X at 0x29 (I2C_SLAVE_DEVICE_ADDRESS 0x8A moves it): IDENTIFICATION_MODEL_ID 0xC0 = 0xEE; SYSRANGE_START
+    // (0x00) 0x01 one measurement (the bit clears as it starts), 0x02 back to back; RESULT_INTERRUPT_STATUS (0x13)
+    // bits 2:0 = 4 once a range is in, RESULT_RANGE_STATUS 0x14 (bits 6:3: 11 valid, 4 phase fail), the range in mm at
+    // 0x1E high byte first, SYSTEM_INTERRUPT_CLEAR (0x0B). A measurement takes its 33 ms default budget; past
+    // about 1.2 m (2 m once the signal limit is lowered for long range) it reads 8190 with phase fail.
+    // The VL53L1X with 16-bit register numbers: MODEL_ID 0x010F = 0xEA 0xCC, FIRMWARE__SYSTEM_STATUS 0x00E5 bit 0
+    // once booted (1.2 ms), SYSTEM__MODE_START 0x0087 (0x40 start, 0x80 stop), GPIO__TIO_HV_STATUS 0x0031 bit 0 low
+    // when a range is ready (active-low interrupt), SYSTEM__INTERRUPT_CLEAR 0x0086, RESULT__RANGE_STATUS 0x0089 (9
+    // valid, 4 signal fail), the range at 0x0096; distance mode by RANGE_CONFIG__VCSEL_PERIOD_A 0x0060 (7 short
+    // 1.3 m, 11 medium 2.9 m, 15 long 4 m), the period by SYSTEM__INTERMEASUREMENT_PERIOD 0x006C over the oscillator
+    // count at 0x00DE. XSHUT low holds either in shutdown (no answer; back at 0x29 after it)
+    function vl53() {
+      const l1 = m.title === "VL53L1X", K = { hand: 0 };
+      st = { reg: new Uint8Array(l1 ? 0x100 : 256), ptr: 0, addr: 0x29, run: 0, at: Infinity, ready: false, range: 0, status: 0, n: 0, reads: 0, tNow: d.onAt || 0, bootAt: (d.onAt || 0) + 1.2e-3, off: false };
+      const rst = t => { st.reg.fill(0); st.addr = 0x29; st.run = 0; st.at = Infinity; st.ready = false; st.bootAt = (t || 0) + 1.2e-3; if (l1) { st.reg[0x60] = 0x0f; st.reg[0xde] = 0x01; st.reg[0xdf] = 0x00; } else { st.reg[0x44] = 0x00; st.reg[0x45] = 0x20; } };
+      // (from power-up the board's own start takes longer than the chip's 1.2 ms boot)
+      rst(d.onAt || 0); st.bootAt = -1;
+      const mm = () => Math.max(0, (+opt.dist || 0) + K.hand);
+      const reach = () => (l1 ? (st.reg[0x60] <= 0x07 ? 1300 : st.reg[0x60] <= 0x0b ? 2900 : 4000) : ((st.reg[0x44] << 8) | st.reg[0x45]) <= 0x0d ? 2000 : 1200);
+      const budget = () => { if (!l1) return 33e-3; const per = ((st.reg[0x6c] << 24) | (st.reg[0x6d] << 16) | (st.reg[0x6e] << 8) | st.reg[0x6f]) >>> 0, osc = ((st.reg[0xde] << 8) | st.reg[0xdf]) || 1; return Math.max(20e-3, per ? per / osc * 1e-3 : 50e-3); };
+      const finish = t => {
+        if (st.at > t) return;
+        const d0 = mm(), r = reach(), far = d0 > r, near = d0 < (l1 ? 40 : 30);
+        st.range = far ? (l1 ? 0 : 8190) : Math.round(near ? (l1 ? 40 : 30) : d0); st.status = far ? 4 : l1 ? 9 : 11; st.ready = true; st.n++;
+        st.at = st.run === 2 ? st.at + budget() : Infinity; if (st.run === 1) st.run = 0;
+        changed();
+      };
+      const regAt = (a, t) => {
+        finish(t);
+        if (!l1) {
+          if (a === 0xc0) return 0xee; if (a === 0xc1) return 0xaa; if (a === 0xc2) return 0x10;
+          if (a === 0x13) return st.ready ? 0x04 : 0x00;
+          if (a === 0x14) return st.status << 3;
+          if (a === 0x1e) { st.reads++; return st.range >> 8; } if (a === 0x1f) return st.range & 255;
+          if (a === 0x00) return st.run === 1 && st.at > t + 1e-3 ? 0 : 0;
+          if (a === 0x8a) return st.addr;
+          return st.reg[a];
+        }
+        if (a === 0x010f) return 0xea; if (a === 0x0110) return 0xcc; if (a === 0x0111) return 0x10;
+        if (a === 0x00e5) return t >= st.bootAt ? 0x01 : 0x00;
+        if (a === 0x0031) return st.ready ? 0x00 : 0x01;
+        if (a === 0x0089) return st.status;
+        if (a === 0x0096) { st.reads++; return st.range >> 8; } if (a === 0x0097) return st.range & 255;
+        if (a === 0x0001) return st.addr;
+        return a < st.reg.length ? st.reg[a] : 0;
+      };
+      const put = (a, b, t) => {
+        finish(t);
+        if (!l1) {
+          if (a === 0x8a) { st.addr = b & 0x7f; changed(); return; }
+          if (a === 0x00) { if (b & 0x01) { st.run = 1; st.at = t + budget(); } else if (b & 0x06) { st.run = 2; st.at = t + budget(); } else { st.run = 0; st.at = Infinity; } changed(); return; }
+          if (a === 0x0b) { if (b & 1) st.ready = false; changed(); return; }
+          st.reg[a] = b; return;
+        }
+        if (a === 0x0000) { if (!(b & 1)) { rst(t); st.addr = 0x29; } changed(); return; }
+        if (a === 0x0001) { st.addr = b & 0x7f; changed(); return; }
+        if (a === 0x0087) { if (b & 0x40 || b & 0x10) { st.run = b & 0x10 ? 1 : 2; st.at = t + budget(); } else if (b & 0x80) { st.run = 0; st.at = Infinity; } changed(); return; }
+        if (a === 0x0086) { if (b & 1) st.ready = false; changed(); return; }
+        if (a < st.reg.length) st.reg[a] = b;
+      };
+      let first = 0, hi = 0;
+      bus = i2c({
+        addr: () => (st.off || (st.tNow !== undefined && st.tNow < st.bootAt && !l1) ? -1 : st.addr),
+        start(rd) { if (!rd) first = l1 ? 2 : 1; },
+        write(b, i, t) {
+          if (first === 2) { hi = b; first = 1; return; }
+          if (first === 1) { st.ptr = l1 ? (hi << 8) | b : b; first = 0; return; }
+          put(st.ptr, b, t); st.ptr = (st.ptr + 1) & (l1 ? 0xffff : 255);
+        },
+        read(i, t) { const v = regAt(st.ptr, t); st.ptr = (st.ptr + 1) & (l1 ? 0xffff : 255); return v; }
+      }, pullOf("SDA"));
+      d.turn = n => { K.hand += n; changed(); };
+      let xs = 1;
+      d.onSample = (t, now) => { st.tNow = t; const x = now && now.XSHUT !== undefined ? now.XSHUT : 1; if (wiredK("XSHUT")) { if (xs && !x) { st.off = true; changed(); } else if (!xs && x) { st.off = false; rst(t); changed(); } } xs = x; finish(t); };
+      d.state = t => ({ mm: mm(), range: st.range, status: st.status, measuring: st.run, ready: st.ready, measurements: st.n, reads: st.reads, addr: st.addr, off: st.off, reach: reach() });
     }
 
     // ---- ADS1115 ----
@@ -2079,7 +2159,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
