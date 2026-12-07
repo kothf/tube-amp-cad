@@ -450,6 +450,17 @@
     return fp("JACK-6.35", "6.35 mm (1/4\") jack, board mount (tip +, sleeve −, switch unused), front at the bottom", [pad(1, 5, -6, 2.6, 1.5, "rect", "+"), pad(2, -5, -6, 2.6, 1.5, "circle", "-"), pad(3, 5, 0, 2.6, 1.5, "circle", "SW")],
       [{ t: "rect", x: -8, y: -11, w: 16, h: 21 }, { t: "rect", x: -5, y: 10, w: 10, h: 3 }]);
   }
+  // an Amidon toroid lying on the board, its two leads side by side under it (T37: 9.5 mm, T50: 12.7 mm)
+  function toroidFp(size) {
+    const od = size === "T50" ? 12.7 : 9.5, sp = size === "T50" ? 5.08 : 3.81;
+    return fp(`TOROID-${size}`, `Toroid ${size === "T50" ? "T50 / FT50" : "T37 / FT37"} (Ø${od} mm) lying flat, its two leads ${sp} mm apart`, [pad(1, -sp / 2, 0, 1.8, 0.9, "rect", "1"), pad(2, sp / 2, 0, 1.8, 0.9, "circle", "2")],
+      [{ t: "circle", x: 0, y: 0, r: od / 2 + 0.3 }]);
+  }
+  // a trimmer capacitor, 5 mm class (Murata TZB4 style): two pads 5 mm apart, the round body
+  function trimcapFp() {
+    return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
+      [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
+  }
   // SMA jack, vertical through-hole (Amphenol 132134 style): centre pin + in the middle, four
   // ground legs − on a 5.08 mm square, 6.35 mm square flange, the threaded barrel up top
   function smaVertical() {
@@ -1257,6 +1268,8 @@
     if ((m = /^TERM-([\d.]+)-(\d+)$/.exec(name)) && ["5.08", "7.5"].includes(m[1])) return terminal(+m[1], pinNames && pinNames.length === +m[2] ? pinNames : Array.from({ length: +m[2] }, (_, i) => String(i + 1)));
     if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) return jack(m[1]);
     if (name === "SMA-V") return smaVertical();
+    if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
+    if (name === "TRIMCAP-5MM") return trimcapFp();
     if ((m = /^TOGGLE-(SPDT|DPDT)$/.exec(name))) return toggle(m[1] === "DPDT" ? 2 : 1);
     if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) return relayFp(m[1]);
     if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name)) && root.CadLib && root.CadLib.CMC_HOUSINGS[m[1]]) return cmcFp(m[1]);
@@ -1427,7 +1440,7 @@
   // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
-  const SKIP = new Set(["frame", "note", "irremote", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "spblock", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
+  const SKIP = new Set(["frame", "note", "irremote", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "spblock", "coax", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
     // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
@@ -1529,6 +1542,7 @@
       case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "R-6") return []; return z.pkg === "SMB" ? ["SMB", "SMC"] : z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
+      case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
@@ -1729,6 +1743,12 @@
       case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "crystal": return [(L.CRYSTALS[p.f] || L.CRYSTALS["16M"]).fp, "WIRE-2"];
+      case "rfind": {
+        if (p.kind === "toroid") return [/50/.test(p.core || "") ? "TOROID-T50" : "TOROID-T37", "TOROID-T50", "WIRE-2"].filter((v, i, a) => a.indexOf(v) === i);
+        if (p.kind === "air") { const len = +p.len || 10, k = Object.keys(AXIAL).map(Number).sort((a, b) => a - b).find(x => x >= len + 4); return k ? [...first(`AXIAL-${k}`, axials), "WIRE-2"] : ["WIRE-2"]; }
+        return [...first("AXIAL-10.16", axials), "WIRE-2"];
+      }
+      case "trimcap": return ["TRIMCAP-5MM", "WIRE-2"];
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
       // the ideal current source stands for a small current-source board: wired in by two terminals

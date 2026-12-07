@@ -932,6 +932,15 @@
           else out.push(box(x1, y1, x2, y2, zt, zt + q.h, q.k === "chip" ? C.black : C.metal, to));
         });
       }
+    } else if (name === "TOROID-T37" || name === "TOROID-T50") {
+      // the ring lying flat (iron powder red, ferrite grey), its leads down at the pads
+      const big = name === "TOROID-T50", ro = big ? 6.35 : 4.75, ri = big ? 3.85 : 2.6, h = big ? 4.83 : 3.25;
+      out.push(tubeZ(0, 0, ro, ri, 0.5, 0.5 + h, [0.62, 0.16, 0.14], to));
+      pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "TRIMCAP-5MM") {
+      // the small square body with the round rotor and its slot on top
+      out.push(box(-2.5, -2.4, 2.5, 2.4, 0.3, 2.6, C.black, to), cylZ(0, 0, 1.8, 2.6, 3.0, C.ceramic, to), box(-1.4, -0.25, 1.4, 0.25, 3.0, 3.05, C.black, to));
+      pads.forEach(p => lead(p.x, p.y, 0.3));
     } else if (name === "XTAL-HC49S") {
       // the low can: a metal box with round ends, 3.5 mm tall, on its two leads
       out.push(box(-3.2, -2.3, 3.2, 2.3, 0.3, 3.8, C.metal, to), cylZ(-3.2, 0, 2.3, 0.3, 3.8, C.metal, to), cylZ(3.2, 0, 2.3, 0.3, 3.8, C.metal, to));

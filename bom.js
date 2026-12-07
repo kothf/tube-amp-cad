@@ -150,6 +150,9 @@
       case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }
+      case "rfind": { const x = L.rfIndOf(c), k = p.kind || "chip"; if (k === "toroid") return ["RF coil on a toroid", `${p.core}, ${+p.turns} turns`, `Amidon ${p.core} core (${L.RF_CORES[p.core] ? L.RF_CORES[p.core].od + " mm" : ""}), enamelled wire; ${f(x.l, "H")}`]; if (k === "air") return ["Air-core coil", `${+p.turns} turns Ø${+p.dia} mm × ${+p.len} mm`, `wound from enamelled or silvered wire; ${f(x.l, "H")}`]; return ["RF inductor", L.RF_CHOKES[p.model] ? L.RF_CHOKES[p.model].name : f(x.l, "H"), `Q ${+x.q} at ${f(x.fq, "Hz")}${x.srf ? ", self-resonant at " + f(x.srf, "Hz") : ""}`]; }
+      case "trimcap": { const m = L.TRIMCAPS[p.range] || L.TRIMCAPS["5-30"]; return ["Trimmer capacitor", m.name, "set to tune, with a plastic trimming tool"]; }
+      case "coax": { const m = L.COAX[p.type] || L.COAX["RG-58"]; return ["Coax cable", p.type === "ideal" ? `${f(+p.z0 || 50, "Ω")} coax` : p.type, `${+p.len} m; ${m.name}`]; }
       case "crystal": { const m = L.CRYSTALS[p.f] || L.CRYSTALS["16M"]; return ["Quartz crystal", m.name, `${m.pkg}, load capacitors ${m.cl}`]; }
       case "buzzer": { const m = L.buzzerModel(p.kind); return [m.active ? "Buzzer, active" : m.c ? "Piezo element" : "Buzzer, passive (magnetic)", m.pn, m.active ? `${m.v} V, ${f(m.i, "A")}, ${f(m.f, "Hz")}` : m.c ? `${f(m.c, "F")}` : `${m.r} Ω, ${f(m.f0, "Hz")}`]; }
       case "lamp": { const m = L.LAMPS[p.model] || {}; return ["Incandescent lamp", /^\d+$/.test(p.model) ? "#" + p.model : p.model, m.use ? `${m.v} V ${f(m.i, "A")}, ${m.base}` : ""]; }
