@@ -462,6 +462,27 @@
         X.include("SPI.h"); X.include("Adafruit_MCP3008.h"); G.globals.push(`Adafruit_MCP3008 ${o};`); G.setup.push(pad(`${o}.begin(${csn});`, "hardware SPI: CLK to SCK, DIN to MOSI, DOUT to MISO"));
         Array.from({ length: 8 }, (_, k) => k).filter(k => X.netOf(m, "CH" + k)).forEach(k => { const x = X.id(`ch${k}`); G.reads.push(pad(`int ${x} = ${o}.readADC(${k});`, `${m.ref} CH${k}: 0–1023 of VREF`, 44)); G.prints.push([x, x]); });
         G.serial = true; X.found(cs, `ADC ${m.ref}: Adafruit MCP3008 library`);
+      } else if (model === "DHT11" || model === "DHT22") {
+        const k = X.keyOf(m, "DATA"); if (!k) return;
+        const o = X.id("dht"), pin = X.C(k, "DHT_PIN", m.ref, `${m.ref} DATA`), h = X.id("humidity"), t = X.id("celsius");
+        X.include("DHT.h"); G.globals.push(`DHT ${o}(${pin}, ${model});`); G.setup.push(`${o}.begin();`);
+        G.reads.push(pad(`float ${h} = ${o}.readHumidity();`, `${m.ref}: % (NAN when it did not answer; at most every 2 s)`, 44), pad(`float ${t} = ${o}.readTemperature();`, `${m.ref}: °C`, 44));
+        G.prints.push([h, h, 1], [t, t, 1]); G.serial = true; X.found(k, `${model} ${m.ref}: DHT sensor library (Adafruit)`);
+      } else if (model === "BH1750") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("light"), an = X.netOf(m, "ADDR"), a = an && X.isSup(an) ? 0x5c : 0x23, x = X.id("lux");
+        X.include("BH1750.h"); G.globals.push(`BH1750 ${o};`); G.setup.push(pad(`${o}.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, ${hex(a)});`, "ADDR low or open: 0x23, high: 0x5C"));
+        G.reads.push(pad(`float ${x} = ${o}.readLightLevel();`, `${m.ref}: lux (a new value every 120 ms)`, 44)); G.prints.push([x, x, 1]); G.serial = true;
+        X.found(null, `light sensor ${m.ref} at ${hex(a)}: BH1750 library (Christopher Laws)`);
+      } else if (model === "AHT20") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("aht"), h = X.id("humidity"), t = X.id("temp");
+        X.include("Adafruit_AHTX0.h"); G.globals.push(`Adafruit_AHTX0 ${o};`); G.setup.push(`${o}.begin();`);
+        G.reads.push(pad(`sensors_event_t ${h}, ${t};`, `${m.ref}: one measurement fills both`, 44), `${o}.getEvent(&${h}, &${t});`);
+        G.prints.push([h, `${h}.relative_humidity`, 1], [t, `${t}.temperature`, 2]); G.serial = true; X.found(null, `temperature and humidity sensor ${m.ref} at 0x38: Adafruit AHTX0 library`);
+      } else if (model === "SHT31") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("sht"), an = X.netOf(m, "ADDR"), a = an && X.isSup(an) ? 0x45 : 0x44, t = X.id("celsius"), h = X.id("humidity");
+        X.include("Adafruit_SHT31.h"); G.globals.push(`Adafruit_SHT31 ${o};`); G.setup.push(pad(`${o}.begin(${hex(a)});`, "ADDR low or open: 0x44, high: 0x45"));
+        G.reads.push(pad(`float ${t} = ${o}.readTemperature();`, `${m.ref}: °C`, 44), pad(`float ${h} = ${o}.readHumidity();`, `${m.ref}: %`, 44));
+        G.prints.push([t, t, 2], [h, h, 1]); G.serial = true; X.found(null, `temperature and humidity sensor ${m.ref} at ${hex(a)}: Adafruit SHT31 library`);
       } else if (model === "DS3231" || model === "DS1307") {
         X.needWire(m, "SDA", "SCL"); const o = X.id("rtc"), x = X.id("now");
         X.include("RTClib.h"); G.globals.push(`RTC_${model} ${o};`); G.setup.push(`${o}.begin();`);

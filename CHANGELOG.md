@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.379.0] - 2026-12-07
+
+Environment sensors, batch 6a of the third parts list.
+
+### Added
+- Temperature and humidity sensors DHT11 and DHT22 (AM2302) on their 3-pin modules: the start pulse, the 80 µs answer and 40 timed bits on the one data line, silent in the first second, with the Adafruit DHT sensor library (read, readTemperature, readHumidity, computeHeatIndex).
+- BH1750 light sensor (GY-302, 0x23/0x5C): continuous and one-time modes at high, high-2 and low resolution, MTreg, with the BH1750 library (Christopher Laws).
+- AHT20 (0x38) and SHT31 (GY-SHT31-D, 0x44/0x45) temperature and humidity sensors with CRCs, measurement times and the SHT31's heater, with the Adafruit AHTX0 and Adafruit SHT31 libraries.
+- Temperature, Relative humidity and Light fields on these parts; Make sketch reads each of them.
+- A library's out-parameters can be given as &x (sht31.readBoth(&t, &h)).
+
 ## [3.377.0] - 2026-12-07
 
 ### Added

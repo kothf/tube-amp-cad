@@ -1043,6 +1043,10 @@ the circuit that was on the sheet.
   - CD74HC4067 mux (`sim-chips.js` mux4067(): a g stamp SIG–channel picked by S3–S0) and
     MCP3008 ADC (mcp3008(): bitwise SPI with DOUT on the falling edges) with
     Adafruit_MCP3008 (`tests/muxadc.test.mjs`);
+  - environment sensors (`sim-chips.js` dht(): the start pulse seen in onSample, the answer as timed pulls via
+    tick/nextEvent read by the library's busy loop inside X(); bh1750(), aht20(), sht31() on I²C with the
+    Sensirion CRC; the i2c helper's `busy(rd, t)` NACKs the address mid-measurement) with DHT, BH1750,
+    Adafruit_AHTX0 and Adafruit_SHT31 (`tests/envsense.test.mjs`);
   - real-time clocks DS3231/DS1307 (`sim-chips.js` rtc(): time from the part's
     `time` field plus run time, BCD registers, alarms, square waves, lost battery)
     with RTClib; DateTime/TimeSpan operators compile to `$.L.op()` (`tests/rtc.test.mjs`);

@@ -209,6 +209,15 @@ test("real-time clocks: RTClib opened, the time set on a new clock, now() printe
   assert.ok(q.has(/RTC_DS1307 rtc;/) && q.has(/isrunning\(\)/), q.code);
 });
 
+test("environment sensors: DHT22 on D2, BH1750 at 0x5C, AHT20 and SHT31 read in loop()", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL", D2: "dq" }, [["DA1", "chip", { VCC: "5V", GND: "GND", DATA: "dq" }, { model: "DHT22" }],
+    ["DA2", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA", ADDR: "5V" }, { model: "BH1750" }],
+    ["DA3", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "AHT20" }],
+    ["DA4", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "SHT31" }]]);
+  ["DHT.h", "BH1750.h", "Adafruit_AHTX0.h", "Adafruit_SHT31.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/DHT dht\(DHT_PIN, DHT22\);/) && r.has(/dht\.readHumidity\(\)/) && r.has(/BH1750::CONTINUOUS_HIGH_RES_MODE, 0x5C/) && r.has(/aht\.getEvent\(&humidity2?, &temp\);/) && r.has(/sht\.begin\(0x44\)/), r.code);
+});
+
 test("an MCP3008 on the hardware SPI: begin(CS) and a reading of each wired input", () => {
   const r = go("uno", { D13: "SCK", D11: "MOSI", D12: "MISO", D10: "CS" }, [["DD1", "chip", { VDD: "5V", VREF: "5V", DGND: "GND", AGND: "GND", CLK: "SCK", DIN: "MOSI", DOUT: "MISO", CS: "CS", CH0: "a0", CH5: "a5" }, { model: "MCP3008" }]]);
   assert.ok(r.code.includes("#include <Adafruit_MCP3008.h>") && r.has(/adc\.begin\(ADC_CS\)/) && r.has(/readADC\(0\)/) && r.has(/readADC\(5\)/), r.code);
