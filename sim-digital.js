@@ -59,7 +59,7 @@
     dlatch: [["data", "enable", "set", "reset"], ["out", "Nout"]], srlatch: [["s", "r", "enable", "set", "reset"], ["out", "Nout"]],
     fdiv: [["freq_in"], ["freq_out"]],
     sr595: [["ds", "shcp", "stcp", "reset", "enable"], ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q7s"]],
-    encoder: [[], ["a", "b", "s"]], servo: [["sig"], ["move"]], irrecv: [[], ["o"]]
+    encoder: [[], ["a", "b", "s"]], servo: [["sig"], ["move"]], irrecv: [[], ["o"]], sonar: [["trig"], ["echo"]], presence: [["enable*"], ["o"]]
   };
   const GATES = new Set(["and", "nand", "or", "nor", "xor", "xnor", "buffer", "inverter", "open_c", "open_e"]);
 
@@ -79,6 +79,8 @@
     els.forEach(e => {
       if (e.kind === "DIG") {
         const d = { id: e.id, type: e.type, p: Object.assign({}, e.p), ins: [], outs: [], wake: Infinity };
+        // (what a live run moves by hand starts where the sheet has it: a ranger's object, cm)
+        if (e.live && typeof e.live.pos === "number") d.p.live0 = e.live.pos;
         (e.in || []).forEach((key, k) => { const net = netOf(key); d.ins.push(net ? { net, inv: !!(e.inv && e.inv.in && e.inv.in[k]) } : null); if (net) net.fan.push(d); });
         (e.out || []).forEach((key, k) => d.outs.push(mkOut(d, k, key, e.inv && e.inv.out && e.inv.out[k])));
         devs.push(d);
@@ -465,6 +467,44 @@
             while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); d.st = ev[1]; if (ev[2]) { d.n++; d.last = ev[2]; } post(d.outs[0], ev[1] ? ONE : ZERO, STRONG, t); }
           }
           d.wake = !dc && d.q.length ? d.q[0][0] : !dc && d.held ? d.held.next - 0.02 : Infinity;
+          return;
+        }
+        case "sonar": {
+          // an ultrasonic ranger: a pulse on TRIG (p.trig or longer) starts a measurement; after p.delay ECHO goes
+          // high for the sound's time there and back to the object (d.cm away, at p.c m/s), or p.none when
+          // nothing is in range. A trigger while it is still measuring is not seen
+          const tg = inp(d, 0);
+          if (dc || d.cm === undefined) { d.cm = p.live0 !== undefined ? p.live0 : 50; d.ot = tg; d.up = null; d.busy = -Infinity; d.q = []; d.n = 0; d.w = 0; d.st = 0; d.notes = []; d.said = new Set(); post(d.outs[0], ZERO, STRONG, t); if (dc) return; }
+          if (tg !== d.ot) {
+            if (tg === ONE) d.up = t;
+            else if (tg === ZERO && d.ot === ONE && d.up !== null) {
+              const w = t - d.up;
+              if (w < p.trig) { if (!d.said.has("short")) { d.said.add("short"); d.notes.push(`a pulse of ${(w * 1e6).toFixed(1)} µs on TRIG is too short to start it (10 µs or more)`); } }
+              else if (t < d.busy) { if (!d.said.has("busy")) { d.said.add("busy"); d.notes.push("TRIG pulsed while it was still measuring: not seen. Wait for ECHO to fall (60 ms between measurements is safe)"); } }
+              else {
+                const cm = d.cm, echo = !(cm > 0) || cm > p.max * 1.05 ? p.none : 2 * Math.max(cm, p.min) / 100 / p.c;
+                d.q = [[t + p.delay, 1], [t + p.delay + echo, 0]]; d.busy = t + p.delay + echo; d.n++; d.w = echo;
+              }
+            }
+            d.ot = tg;
+          }
+          while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); d.st = ev[1]; post(d.outs[0], ev[1] ? ONE : ZERO, STRONG, t); }
+          d.wake = d.q.length ? d.q[0][0] : Infinity;
+          return;
+        }
+        case "presence": {
+          // a motion sensor: OUT high once something moves (the plan's [t, 1] … [t, 0], or a hand in Run live),
+          // for p.hold after the movement ends (p.retrig: a movement while high starts the hold again; else one
+          // pulse, then p.block blind); a low on its enable input (CDS) stops it looking
+          const en = d.ins.length && d.ins[0] ? inp(d, 0) !== ZERO : true;
+          if (dc || d.q === undefined) { d.q = []; (p.events || []).forEach(([a, b]) => d.q.push([a, 1], [b, 0])); d.q.sort((a, b) => a[0] - b[0]); d.mv = 0; d.st = 0; d.until = -Infinity; d.blockTo = -Infinity; d.n = 0; post(d.outs[0], ZERO, STRONG, t); if (dc) return; }
+          while (d.q.length && d.q[0][0] <= t + eps(t)) { const ev = d.q.shift(); if (d.mv && !ev[1] && d.st && p.retrig && en) d.until = Math.max(d.until, ev[0] + p.hold); d.mv = ev[1]; }
+          if (d.mv && en) {
+            if (!d.st) { if (t >= d.blockTo - eps(t)) { d.st = 1; d.n++; d.until = t + p.hold; post(d.outs[0], ONE, STRONG, t); } }
+            else if (p.retrig) d.until = Math.max(d.until, t + p.hold);
+          }
+          if (d.st && t >= d.until - eps(t)) { d.st = 0; d.blockTo = t + (p.block || 0); post(d.outs[0], ZERO, STRONG, t); if (d.mv && en && !p.block) { d.st = 1; d.n++; d.until = t + p.hold; post(d.outs[0], ONE, STRONG, t); } }
+          d.wake = Math.min(d.q.length ? d.q[0][0] : Infinity, d.st ? d.until : d.mv && en && d.blockTo > t ? d.blockTo : Infinity);
           return;
         }
         case "servo": {
@@ -1430,7 +1470,7 @@
     };
     sim.start = () => {
       devs.forEach(d => {
-        if (d.type === "clock" || d.type === "pattern" || d.type === "encoder" || d.type === "servo" || d.type === "irrecv") evalDev(d, 0, false);
+        if (d.type === "clock" || d.type === "pattern" || d.type === "encoder" || d.type === "servo" || d.type === "irrecv" || d.type === "sonar" || d.type === "presence") evalDev(d, 0, false);
         if (d.type === "dac") { d.t0 = 0; d.v0 = dacLevel(d, d.drive); }
       });
       settle(0, false);
@@ -1565,6 +1605,13 @@
         r.wake = r.q.length ? Math.min(r.q[0][0], r.held ? r.held.next - 0.02 : Infinity) : r.held ? r.held.next - 0.02 : Infinity;
         return true;
       }
+      // a ranger's object moved (turn: cm); someone moving in front of a motion sensor (press) or not
+      const sv = devs.find(k => k.id === id && (k.type === "sonar" || k.type === "presence"));
+      if (sv) {
+        if (sv.type === "sonar" && q.turn && sv.cm !== undefined) { sv.cm = Math.max(0, sv.cm + q.turn); return true; }
+        if (sv.type === "presence" && q.press !== undefined && sv.q) { sv.q.push([t, q.press ? 1 : 0]); sv.q.sort((a, b) => a[0] - b[0]); sv.wake = Math.min(sv.wake, t); return true; }
+        return false;
+      }
       const d = devs.find(k => k.id === id && k.type === "encoder"); if (!d || !d.q) return false;
       const tau = 1 / (d.p.liveRate || 50);
       if (q.turn) { let t0 = Math.max(t, d.end || 0); for (let k = 0; k < Math.abs(q.turn); k++, t0 += tau) encDetent(d.q, t0, tau, q.turn > 0, d.p.bounce); d.end = t0; }
@@ -1573,13 +1620,15 @@
       return true;
     };
     // what the parts with a state of their own did: a servo's place and pulses, an encoder's count
-    sim.hasParts = devs.some(d => d.type === "servo" || d.type === "encoder" || d.type === "irrecv");
+    sim.hasParts = devs.some(d => d.type === "servo" || d.type === "encoder" || d.type === "irrecv" || d.type === "sonar" || d.type === "presence");
     sim.partReport = t => {
       const out = {};
       devs.forEach(d => {
         if (d.type === "servo" && d.track) { const a = servoAt(d, t); out[d.id] = { angle: a, to: d.to, us: d.us, period: d.per, on: !!d.on, pulses: d.n, moving: !!d.mv, track: d.track.concat([[t, a]]), notes: (d.notes || []).slice() }; }
         else if (d.type === "encoder" && d.st) { out[d.id] = { pos: d.pos, a: d.st[0], b: d.st[1], s: d.st[2] }; if (d.p.ppr) out[d.id].index = d.turns || 0; }
         else if (d.type === "irrecv" && d.q) out[d.id] = { frames: d.n, last: d.last, low: !!d.st, held: !!d.held };
+        else if (d.type === "sonar" && d.q) out[d.id] = { cm: d.cm, pings: d.n, echo: d.w, high: !!d.st, notes: d.notes.slice() };
+        else if (d.type === "presence" && d.q) out[d.id] = { on: !!d.st, moving: !!d.mv, triggers: d.n };
       });
       return out;
     };

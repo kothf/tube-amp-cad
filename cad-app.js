@@ -1178,6 +1178,7 @@
     if (d.kind === "push") { setSwitch(d.c, "off"); updateInspector(); return; }
     if (d.kind === "encpush") { encPush(d.c, false); return; }
     if (d.kind === "irkey") { irPress(d.c, ""); return; }
+    if (d.kind === "motion") { motionHold(d.c, false); return; }
     if (d.kind === "comps" && d.copied && d.comps0.every(o => { const c = S.comps.find(k => k.id === o.id); return c && c.x === o.x && c.y === o.y; }) && S.wires.every(w => !S.sel.wires.has(w.id) || d.wires0.some(o => o.id === w.id && o.x1 === w.x1 && o.y1 === w.y1))) {
       // a copy dropped back onto the originals is no copy: it goes away
       undoDrag(); setStatus("ok", "Copy dropped where it started: nothing copied"); render(); return;
@@ -1294,7 +1295,7 @@
   const optStep = c => Math.max(1, Math.round((+c.params.ppr || 600) / 24));
   function encTurn(c, n) {
     c.params.pos = (+c.params.pos || 0) + n;
-    setStatus("ok", c.type === "chip" && CadLib.IMUS.has(c.params.model) ? `${desig(c) || c.params.model}: turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}, heading ${(((+c.params.heading || 0) + c.params.pos) % 360 + 360) % 360}°` : c.type === "chip" ? `${desig(c) || "AS5600"}: magnet turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}` : c.type === "optenc" ? `${desig(c) || LIB[c.type].name} turned ${Math.abs(n)} cycles ${n > 0 ? "clockwise" : "anticlockwise"}` : `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
+    setStatus("ok", c.type === "chip" && CadLib.TOFS.has(c.params.model) ? `${desig(c) || c.params.model}: object at ${Math.max(0, (+c.params.dist || 0) + c.params.pos)} mm` : c.type === "chip" && CadLib.IMUS.has(c.params.model) ? `${desig(c) || c.params.model}: turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}, heading ${(((+c.params.heading || 0) + c.params.pos) % 360 + 360) % 360}°` : c.type === "chip" ? `${desig(c) || "AS5600"}: magnet turned ${Math.abs(n)}° ${n > 0 ? "clockwise" : "anticlockwise"}` : c.type === "optenc" ? `${desig(c) || LIB[c.type].name} turned ${Math.abs(n)} cycles ${n > 0 ? "clockwise" : "anticlockwise"}` : `${desig(c) || LIB[c.type].name} turned a detent ${n > 0 ? "clockwise" : "anticlockwise"}`);
     if (mcu && S.live && S.live.on) mcu.changed();
     render();
   }
@@ -1313,7 +1314,31 @@
     if (live) mcu.changed();
     render();
   }
+  // a distance sensor's object (or a line sensor's surface or line) moved by the wheel: dir +1 farther (or to
+  // the right along a QTR-8), −1 back. Run live takes it into the run; under Animate the circuit is solved again
+  function senseMove(c, dir) {
+    const p = c.params, m = c.type === "irdist" ? CadLib.irdistModel(c) : null, qtr = c.type === "linesens" && /^QTR/.test(p.model);
+    const key = qtr ? "line" : "dist", step = c.type === "sonar" ? 5 : c.type === "irdist" ? (m.range[1] <= 30 ? 1 : 2) : qtr ? 0.25 : p.model === "FC-51" ? 1 : 0.5;
+    const lim = c.type === "sonar" ? [0, 1000] : c.type === "irdist" ? [0, 500] : qtr ? [-2, 9] : p.model === "FC-51" ? [0, 200] : [0, 100];
+    const now = isFinite(+p[key]) ? +p[key] : 0, to = Math.round(Math.min(lim[1], Math.max(lim[0], now + dir * step)) * 100) / 100;
+    if (to === now) return;
+    p[key] = to;
+    setStatus("ok", qtr ? `${desig(c) || p.model}: the line is under sensor position ${to} (0 to 7)` : `${desig(c) || p.model}: ${c.type === "linesens" ? (p.model === "FC-51" ? "obstacle" : "surface") : "object"} at ${to} ${c.type === "linesens" && p.model !== "FC-51" ? "mm" : "cm"}`);
+    if (mcu && S.live && S.live.on) mcu.changed();
+    else if (c.type !== "sonar") { clearTimeout(knobTimer); knobTimer = setTimeout(() => { knobTimer = null; clearTimeout(simTimer); simTimer = null; runSim("live"); }, 60); }
+    clearTimeout(knobCommit); knobCommit = setTimeout(() => { commit(); updateInspector(); }, 500);
+    render();
+  }
+  // someone moving in front of a motion sensor while the mouse button is held on it (Run live)
+  function motionHold(c, on) {
+    c.params.down = on ? "yes" : "";
+    const live = mcu && S.live && S.live.on;
+    if (on) setStatus(live ? "ok" : "warn", live ? `${desig(c) || c.params.model}: someone moves in front of it` : "A motion sensor is played in Run live (Analyze ▾ → Code → ▶ Run live). For a Transient run set when someone moves in its fields");
+    if (live) mcu.changed();
+    render();
+  }
   function playPress(c, m) {
+    if (c.type === "presence") { motionHold(c, true); S.drag = { kind: "motion", c }; return true; }
     if (c.type === "irremote") {
       const k = CadLib.irKeys(c).find(q => m.wx - c.x >= q.x && m.wx - c.x <= q.x + q.w && m.wy - c.y >= q.y && m.wy - c.y <= q.y + q.h);
       if (!k) return false;
@@ -1343,6 +1368,8 @@
     // Animate: the wheel over a pot turns it, 2 % a notch (Ctrl+wheel still zooms)
     const k = playing() && !e.ctrlKey && !e.shiftKey && hitComp(m.wx, m.wy);
     if (k && k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model))) { encTurn(k, e.deltaY < 0 ? 15 : -15); return; }
+    if (k && k.type === "chip" && CadLib.TOFS.has(k.params.model)) { encTurn(k, e.deltaY < 0 ? 10 : -10); return; }
+    if (k && (k.type === "sonar" || k.type === "irdist" || k.type === "linesens")) { senseMove(k, e.deltaY < 0 ? 1 : -1); return; }
     if (k && (k.type === "encoder" || k.type === "optenc")) { encTurn(k, (e.deltaY < 0 ? 1 : -1) * (k.type === "optenc" ? optStep(k) : 1)); return; }
     if (k && playKnob(k)) {
       const p0 = k.params.pos !== undefined ? k.params.pos : 0.5;
@@ -1491,7 +1518,7 @@
     if (S.spaceDown) cursor = "grab";
     else if (S.tool === "probe") cursor = "crosshair";
     else if (S.placing || S.placingBlock || S.wiring || S.busing || S.unfold || S.tool === "wire" || S.tool === "bus" || pin) cursor = "crosshair";
-    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model))) || k.type === "irremote" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
+    else if (playing() && S.tool === "select" && hitComp(m.wx, m.wy) && (() => { const k = hitComp(m.wx, m.wy); return playKnob(k) || k.type === "encoder" || k.type === "optenc" || (k.type === "chip" && (k.params.model === "AS5600" || CadLib.IMUS.has(k.params.model) || CadLib.TOFS.has(k.params.model))) || k.type === "irremote" || k.type === "presence" || k.type === "sonar" || k.type === "irdist" || k.type === "linesens" || LIB[k.type].flip || (k.type === "jack" && !!(CadLib.JACKS[k.params.kind] || {}).sw); })()) { const k = hitComp(m.wx, m.wy); cursor = playKnob(k) ? (k.rot & 1 ? "ns-resize" : "ew-resize") : "pointer"; }
     else if (!pin) { const w = hitWire(m.wx, m.wy); if (w) cursor = isH(w) ? "ns-resize" : "ew-resize"; else if (hitComp(m.wx, m.wy)) cursor = "move"; }
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     const el = document.getElementById("status-hover");
@@ -1851,6 +1878,7 @@
     if (c.type === "motorpot" && live) { const d = chipState(c); c._pos = d && d.final && d.final.pos !== null ? d.final.pos : null; }
     if (c.type === "irrecv" && live) { const q = S.live && S.live.on ? partState(c) : null, was = irSeen.get(c.id), now = Date.now(); if (q && (!was || was.n !== q.frames)) irSeen.set(c.id, { n: q.frames, t: was ? now : 0 }); c._lit = !!(q && (q.low || q.held || now - irSeen.get(c.id).t < 250)); }
     if (c.type === "buzzer" && live) c._lit = buzzerOn(c);
+    if ((c.type === "sonar" || c.type === "presence") && live) { const q = S.live && S.live.on ? partState(c) : null; c._lit = !!(q && (c.type === "sonar" ? q.high : q.on)); }
     DRAW[c.type](ctx, c);
     delete c._sel; delete c._ang; delete c._encPos; delete c._pos; delete c._lit; delete c._on; delete c._eye; delete c._hot; delete c._heat; delete c._digit; delete c._dl; delete c._dr; delete c._vfd; delete c._needle; delete c._lcd; delete c._lcdTime;
     if (mirrored) { if (ownFill) ctx.fillText = prevFill; else delete ctx.fillText; }
@@ -2040,6 +2068,16 @@
       ctx.fillText(desig(c), tx, ty - 15);
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
       if (val) ctx.fillText(val, tx, ty - 3);
+      ctx.textAlign = "left";
+      return;
+    }
+    if (["sonar", "irdist", "linesens", "presence"].includes(c.type) && (c.rot & 1) === 0) {
+      // a sensor module with all its leads on one side: above it, however tall it is (at its left the text
+      // would sit on the leads)
+      ctx.textAlign = "center";
+      ctx.fillText(desig(c), c.x + 5, b.y1 - (val ? 17 : 5));
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+      if (val) ctx.fillText(val, c.x + 5, b.y1 - 5);
       ctx.textAlign = "left";
       return;
     }

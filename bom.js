@@ -136,6 +136,10 @@
       case "stepper": { const m = L.stepperModel({ params: p }); return ["Stepper motor", p.model || "28BYJ-48", m.use]; }
       case "uln2003": return ["Stepper driver board", "ULN2003", "4 Darlington switches, 5–12 V, with the 28BYJ-48's socket"];
       case "stepdrv": { const m = L.stepdrvModel({ params: p }); return ["Stepper driver module", m.name, `STEP/DIR, ${m.vm[0]}–${m.vm[1]} V, to 1/${m.micro} step, limit set to ${f(Math.max(0.02, +p.ilim || 1), "A")}`]; }
+      case "sonar": { const m = (L.SONARS || {})[p.model] || {}; return ["Ultrasonic distance module", p.model || "HC-SR04", `${m.vmin}–${m.vmax} V, ${m.min}–${m.max} cm, leads VCC · TRIG · ECHO · GND`]; }
+      case "irdist": { const m = (L.IRDISTS || {})[p.model] || {}; return ["IR distance sensor (Sharp)", p.model || "GP2Y0A21YK0F", `${m.use || ""}, 5 V, analog out, JST PH lead VO · GND · VCC`]; }
+      case "linesens": { const m = (L.LINESENS || {})[p.model] || {}; return [p.model && /^QTR/.test(p.model) ? "Line sensor array (Pololu)" : "Reflective sensor module", p.model || "TCRT5000", `${m.use || ""}, leads ${(m.pins || []).join(" · ")}`]; }
+      case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
       case "servo": { const m = L.servoModel(p.model); return ["Servo", p.model || "SG90", `${m.vmin}–${m.vmax} V, ${m.use}`]; }
       case "crystal": { const m = L.CRYSTALS[p.f] || L.CRYSTALS["16M"]; return ["Quartz crystal", m.name, `${m.pkg}, load capacitors ${m.cl}`]; }

@@ -335,6 +335,61 @@
       X.G.setup.push(pad(`${o}.setSpeed(10);`, "turns a minute"));
       X.G.hints.push(pad(`${o}.step(${S} / 4);`, "a quarter turn; a minus sign turns it back", 40)); k.forEach(x => X.found(x, `stepper driver ${m.ref}: Stepper library`));
     },
+    sonar(m, X) {
+      const t = X.keyOf(m, "TRIG"), e = X.keyOf(m, "ECHO");
+      if (!t || !e) { if (t || e) X.G.notes.push(`${m.ref}: TRIG and ECHO must both be wired to pins of this board.`); return; }
+      const T = X.C(t, "TRIG", m.ref, `ranger ${m.ref} TRIG`), E = X.C(e, "ECHO", m.ref, `ranger ${m.ref} ECHO`), o = X.id("sonar"), x = X.v("cm");
+      X.include("NewPing.h"); X.G.globals.push(pad(`NewPing ${o}(${T}, ${E}, 400);`, "the farthest it waits for, cm"));
+      X.G.slow.push(pad(`unsigned int ${x} = ${o}.ping_cm();`, `${m.ref}: 0 when nothing came back`)); X.G.prints.push([x, x]); X.G.serial = true;
+      [t, e].forEach(k => X.found(k, `ultrasonic ranger ${m.ref}: NewPing library`));
+    },
+    irdist(m, X) {
+      const k = X.keyOf(m, "VO"); if (!k) return;
+      const p = X.pinAt.get(k), model = String(m.params.model || "GP2Y0A21YK0F");
+      if (p.bp.adc === undefined) { X.G.notes.push(`${m.ref}'s VO is on ${p.label}, which has no analogue input: move it.`); X.C(k, "IR_DIST", m.ref, `distance sensor ${m.ref}: move it to an analogue input`); return; }
+      const name = X.C(k, "IR_DIST", m.ref, `distance sensor ${m.ref}'s VO`, X.aExpr(k)), o = X.id("sharp"), x = X.v("cm");
+      if (X.board.arch === "avr") {
+        X.include("SharpIR.h"); X.G.globals.push(`SharpIR ${o}(SharpIR::${model}, ${name});`);
+        X.G.reads.push(pad(`int ${x} = ${o}.getDistance();`, `${m.ref}: cm, from its curve (5 V boards)`, 44)); X.found(k, `distance sensor ${m.ref}: SharpIR library`);
+      } else {
+        X.G.reads.push(pad(`int ${x} = analogRead(${name});`, `${m.ref}: higher when nearer (0 to ${X.adcTop})`, 44)); X.found(k, `distance sensor ${m.ref}: analogRead()`);
+      }
+      X.G.prints.push([x, x]);
+    },
+    linesens(m, X) {
+      const model = String(m.params.model || "TCRT5000");
+      if (/^QTR/.test(model)) {
+        const ks = ["1", "2", "3", "4", "5", "6", "7", "8"].map(i => X.keyOf(m, i)), w = ks.map((k, i) => [k, i]).filter(q => q[0]);
+        if (!w.length) return;
+        const rc = /RC/.test(model), o = X.id("qtr"), arr = X.id("values"), pos = X.v("line");
+        const names = w.map(([k, i]) => X.C(k, "QTR" + (i + 1), m.ref, `${m.ref} sensor ${i + 1}`, rc ? undefined : X.aExpr(k)));
+        if (!rc) w.forEach(([k, i]) => { if (X.pinAt.get(k).bp.adc === undefined) X.G.notes.push(`${m.ref}'s sensor ${i + 1} is on ${X.pinAt.get(k).label}, which has no analogue input: a QTR-8A needs analogue pins.`); });
+        const le = X.keyOf(m, "LEDON");
+        X.include("QTRSensors.h"); X.G.globals.push(`QTRSensors ${o};`, `uint16_t ${arr}[${w.length}];`);
+        X.G.setup.push(`${o}.setType${rc ? "RC" : "Analog"}();`, `${o}.setSensorPins((const uint8_t[]){${names.join(", ")}}, ${w.length});`);
+        if (le) { const L = X.C(le, "QTR_LEDON", m.ref, `${m.ref} LEDON`); X.G.setup.push(`${o}.setEmitterPin(${L});`); X.found(le, `line sensor ${m.ref}, LEDs`); }
+        X.G.setup.push(pad(`for (int i = 0; i < 400; i++) ${o}.calibrate();`, "move it over the line and the floor now"));
+        X.G.reads.push(pad(`uint16_t ${pos} = ${o}.readLineBlack(${arr});`, `${m.ref}: 0 to ${(w.length - 1) * 1000}, the line's place`, 44)); X.G.prints.push([pos, pos]);
+        w.forEach(([k]) => X.found(k, `line sensor ${m.ref}: QTRSensors library`));
+        return;
+      }
+      const d = X.keyOf(m, model === "FC-51" ? "OUT" : "DO"), a = X.keyOf(m, "AO");
+      if (d) {
+        const D = X.C(d, model === "FC-51" ? "OBSTACLE" : "LINE", m.ref, `${m.ref} ${model === "FC-51" ? "OUT" : "DO"} (LOW: it sees something)`), x = X.v(model === "FC-51" ? "obstacle" : "white");
+        X.G.setup.push(`pinMode(${D}, INPUT);`); X.G.reads.push(pad(`bool ${x} = digitalRead(${D}) == LOW;`, `${m.ref}: ${model === "FC-51" ? "something in front" : "light floor under it (black: HIGH)"}`, 44)); X.G.prints.push([x, x]); X.found(d, `${m.ref}: digitalRead()`);
+      }
+      if (a) {
+        const p = X.pinAt.get(a);
+        if (p.bp.adc === undefined) { X.G.notes.push(`${m.ref}'s AO is on ${p.label}, which has no analogue input: move it.`); X.C(a, "LINE_A", m.ref, `${m.ref} AO: move it to an analogue input`); }
+        else { const A = X.C(a, "LINE_A", m.ref, `${m.ref} AO`, X.aExpr(a)), x = X.v("reflect"); X.G.reads.push(pad(`int ${x} = analogRead(${A});`, `${m.ref}: lower over white, higher over black`, 44)); X.G.prints.push([x, x]); X.found(a, `${m.ref}: analogRead()`); }
+      }
+    },
+    presence(m, X) {
+      const k = X.keyOf(m, "OUT"); if (!k) return;
+      const name = X.C(k, "MOTION", m.ref, `motion sensor ${m.ref}'s OUT (HIGH: movement)`), x = X.v("motion");
+      X.G.setup.push(`pinMode(${name}, INPUT);`); X.G.reads.push(pad(`bool ${x} = digitalRead(${name}) == HIGH;`, `${m.ref}: something moved (stays HIGH for its hold time)`, 44)); X.G.prints.push([x, x]);
+      X.found(k, `motion sensor ${m.ref}: digitalRead()`);
+    },
     stepdrv(m, X) {
       const s = X.keyOf(m, "STEP"), d = X.keyOf(m, "DIR"), e = X.keyOf(m, "EN");
       if (!s || !d) { if (s || d || e) X.G.notes.push(`${m.ref}: STEP and DIR must both be wired to pins of this board.`); return; }
@@ -378,6 +433,16 @@
         X.needWire(m, "SDA", "SCL"); const o = X.id("dac"), a = (par.addr === "62" ? 0x62 : 0x60) | (X.high(m, "A0") ? 1 : 0);
         X.include("Adafruit_MCP4725.h"); G.globals.push(`Adafruit_MCP4725 ${o};`); G.setup.push(`${o}.begin(${hex(a)});`, pad(`${o}.setVoltage(0, false);`, "0 V out"));
         G.hints.push(pad(`${o}.setVoltage(2048, false);`, `${m.ref}: 0 to 4095 is 0 V to its supply`, 40)); X.found(null, `DAC ${m.ref} at ${hex(a)}: Adafruit MCP4725 library`);
+      } else if (model === "VL53L0X" || model === "VL53L1X") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("tof"), x = X.v("mm"), l1 = model === "VL53L1X";
+        X.include(model + ".h"); G.globals.push(`${model} ${o};`);
+        G.setup.push(pad(`${o}.setTimeout(500);`, "ms"), `if (!${o}.init()) {`);
+        if (X.serialOk) G.setup.push(`  Serial.println("${m.ref} (${model}) did not answer");`);
+        G.setup.push("  while (1) {}", "}");
+        if (l1) G.setup.push(pad(`${o}.setDistanceMode(VL53L1X::Long);`, "up to 4 m"), pad(`${o}.startContinuous(50);`, "a reading every 50 ms"));
+        else G.setup.push(pad(`${o}.startContinuous();`, "back to back, about 33 ms each"));
+        G.reads.push(pad(`int ${x} = ${o}.read${l1 ? "" : "RangeContinuousMillimeters"}();`, `${m.ref}: distance, mm`, 44)); G.prints.push([x, x]); G.serial = true;
+        X.found(null, `distance sensor ${m.ref} at 0x29: Pololu ${model} library`);
       } else if (model === "PT2258") {
         X.needWire(m, "SDA", "SCL"); const a = 0x40 | (X.high(m, "CODE2") ? 2 : 0) | (X.high(m, "CODE1") ? 4 : 0), A = X.id("PT2258"), fn = X.id("setVolume");
         G.consts.push({ key: null, line: pad(`const byte ${A} = ${hex(a)};`, `${m.ref}'s I2C address, from CODE1 and CODE2`) });
