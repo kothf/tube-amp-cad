@@ -1172,10 +1172,12 @@
   // PowerPAD HTSSOP (TI DAD/DAP-32, 0.65 mm pitch; DDV-44, 0.635 mm), 6.1 mm body, the pins numbered as a SOIC's;
   // TI's land pattern: 1.5 × 0.45 mm pads on rows 6 mm apart. "-EP": the thermal pad down (DAP), soldered to a
   // 3.04 × 3.74 mm land (pin n + 1, ground); without it the pad is up, for a heatsink on top (DAD, DDV)
+  // HTSSOP-56 (TI DCA, DRV8301): 0.5 mm pitch, 6.1 × 14 mm body, 0.3 mm pads; the sheet has no land drawing, so the
+  // thermal land is the common 3.61 × 6.35 mm of this package (KiCad's HTSSOP-56 EP3.61x6.35), pin 57
   function htssop(n, ep) {
-    const h = n / 2, pitch = n === 44 ? 0.635 : 0.65, y0 = -(h - 1) / 2 * pitch, L = n === 44 ? 14 : 11;
-    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.0, y0 + i * pitch, 1.5, pitch * 0.68) : smdPad(i + 1, 3.0, y0 + (n - 1 - i) * pitch, 1.5, pitch * 0.68)));
-    if (ep) pads.push(smdPad(n + 1, 0, 0, 3.04, 3.74, "EP"));
+    const h = n / 2, pitch = n === 56 ? 0.5 : n === 44 ? 0.635 : 0.65, y0 = -(h - 1) / 2 * pitch, L = n === 32 ? 11 : 14, w = n === 56 ? 0.3 : pitch * 0.68;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.0, y0 + i * pitch, 1.5, w) : smdPad(i + 1, 3.0, y0 + (n - 1 - i) * pitch, 1.5, w)));
+    if (ep) pads.push(n === 56 ? smdPad(n + 1, 0, 0, 3.61, 6.35, "EP") : smdPad(n + 1, 0, 0, 3.04, 3.74, "EP"));
     return smdFp(`HTSSOP-${n}${ep ? "-EP" : ""}`, `HTSSOP-${n} PowerPAD, ${pitch} mm pitch, 6.1 × ${L} mm body (pin 1 at the top left)${ep ? ", thermal pad down: solder it to ground copper with vias" : ", thermal pad up: a heatsink on top"}`, pads,
       [{ t: "line", x1: -2.0, y1: -L / 2, x2: 2.0, y2: -L / 2 }, { t: "line", x1: -2.0, y1: L / 2, x2: 2.0, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.5, x2: -3.9, y2: y0 + 0.5 }]);
   }
@@ -1292,7 +1294,7 @@
     if (name === "HSOP-8-EP") return hsop8ep();
     if (name === "TO-263-7") return to263_7();
     if (name === "MPSO-30") return mpso30();
-    if ((m = /^HTSSOP-(32|44)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
+    if ((m = /^HTSSOP-(32|44|56)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
     if (name === "TRIM-TC33") return trimTc33();
     if ((m = /^WIRE-(\d+)$/.exec(name))) return wirePads(pinNames && pinNames.length === +m[1] ? pinNames : Array.from({ length: +m[1] }, (_, i) => String(i + 1)));
     return null;

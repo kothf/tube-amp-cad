@@ -3358,7 +3358,191 @@
     uv: [{ id: "uv", p: "VCC", n: "COM", on: 8.5, off: 8.2 }, { id: "uvb", p: "VB", n: "VS", on: 8.6, off: 8.2 }],
     outs: [{ id: "HO", hi: "VB", lo: "VS", roh: 6, rol: 6, ins: ["HIN", "SD", "uv", "uvb"], f: (a, s, u, b) => a && !s && u && b, ton: 120e-9, toff: 94e-9 },
       { id: "LO", hi: "VCC", lo: "COM", roh: 6, rol: 6, ins: ["LIN", "SD", "uv"], f: (a, s, u) => a && !s && u, ton: 120e-9, toff: 94e-9 }] };
-  const gdrvOf = c => GATE_DRIVERS[c && c.params && c.params.model] || GATE_DRIVERS.UCC27524;
+  // DRV8301 (TI SLOS719F 2016): three half bridges' gate drivers (bootstrap highs with trickle charge, GVDD 11 V from
+  // its charge pump: Fig. 4/5), two shunt amplifiers VO = VREF/2 − G·(SN − SP) (100 Ω out, settling 300 ns at G 10),
+  // VDS overcurrent sensing (OC_ADJ_SET table, Toc 1.5 µs), PVDD 6.0/5.9 V and GVDD 8 V lockouts, nFAULT/nOCTW open
+  // drain, and the TPS54160-type 1.5 A buck (0.8 V reference, 2 µA soft start, 2.7 A limit, 0.3 Ω switch, PWRGD at
+  // 92/94 % and 107/109 %; RT 200 kΩ = 581 kHz). Its SPI registers are the inspector's fields (the values the firmware
+  // writes at start-up). Dead time: 50 ns with DTC to ground to 500 ns at 150 kΩ, linear; propagation 45 ns
+  const DRV_OC = [0.060, 0.068, 0.076, 0.086, 0.097, 0.109, 0.123, 0.138, 0.155, 0.175, 0.197, 0.222, 0.250, 0.282, 0.317, 0.358,
+    0.403, 0.454, 0.511, 0.576, 0.648, 0.730, 0.822, 0.926, 1.043, 1.175, 1.324, 1.491, 1.679, 1.892, 2.131, 2.400];
+  const DRV_IGATE = { "1.7": [1.7, 2.3], "0.7": [0.7, 1.0], "0.25": [0.25, 0.5] };
+  const DRV_DTC = [0, 10, 22, 33, 47, 68, 100, 150];
+  const drvDead = k => 50e-9 + 3e-12 * 1000 * Math.min(150, Math.max(0, +k || 0));
+  const drvSettle = { 10: 300e-9, 20: 600e-9, 40: 1.2e-6, 80: 2.4e-6 };
+  const DRV8301_PH = ["A", "B", "C"];
+  GATE_DRIVERS.DRV8301 = { maker: "Texas Instruments", sheet: "SLOS719F (2016)", use: "three-phase gate driver, 6–60 V, 1.7 A / 2.3 A, two shunt amplifiers, 1.5 A buck", pkg: null, smd: "HTSSOP-56-EP", rth: 30.3, vmax: 60, three: true,
+    pins: [
+      ...DRV8301_PH.flatMap((x, i) => [[`INH_${x}`, `INH_${x}`, "l", String(17 + 2 * i), `PWM input, high side of half bridge ${x} (pulled down)`], [`INL_${x}`, `INL_${x}`, "l", String(18 + 2 * i), `PWM input, low side of half bridge ${x} (pulled down; unused in 3-PWM mode)`]]),
+      ["EN_GATE", "EN_GATE", "l", "16", "high enables the gate drivers, charge pump and amplifiers (pulled down); a pulse low under 10 µs resets latched faults"],
+      ["DC_CAL", "DC_CAL", "l", "12", "high shorts both amplifiers' inputs: the outputs sit at REF/2 for offset calibration"],
+      ["nSCS", "nSCS", "l", "8", "SPI chip select (the registers are set in the inspector here)"], ["SCLK", "SCLK", "l", "11", "SPI clock"], ["SDI", "SDI", "l", "9", "SPI data in"], ["SDO", "SDO", "l", "10", "SPI data out"],
+      ["nFAULT", "nFAULT", "l", "6", "fault, open drain (10 kΩ or more to the MCU supply): low on a lockout or a latched overcurrent"],
+      ["nOCTW", "nOCTW", "l", "5", "overcurrent / overtemperature warning, open drain"],
+      ["DTC", "DTC", "l", "7", "dead time: a resistor to ground, 0 Ω = 50 ns to 150 kΩ = 500 ns"],
+      ["REF", "REF", "l", "24", "amplifiers' reference 2–6 V (the ADC's reference): outputs sit at REF/2"],
+      ["SO1", "SO1", "l", "25", "shunt amplifier 1 output"], ["SO2", "SO2", "l", "26", "shunt amplifier 2 output"],
+      ["EN_BUCK", "EN_BUCK", "l", "55", "buck enable: floats high (pull-up current), below 1.25 V off"],
+      ["SS_TR", "SS_TR", "l", "56", "buck soft start: a capacitor to ground, 2 µA charges it (the output follows up to 0.8 V on VSENSE)"],
+      ["RT_CLK", "RT_CLK", "l", "1", "buck frequency: a resistor to ground (200 kΩ = 581 kHz)"], ["COMP", "COMP", "l", "2", "buck error amplifier output: its compensation network to ground"],
+      ["VSENSE", "VSENSE", "l", "3", "buck feedback: a divider from the output, 0.8 V"], ["PWRGD", "PWRGD", "l", "4", "buck power good, open drain"],
+      ...DRV8301_PH.flatMap((x, i) => [[`GH_${x}`, `GH_${x}`, "r", String(47 - 5 * i), `high-side gate, half bridge ${x} (a few ohms to the gate)`], [`SH_${x}`, `SH_${x}`, "r", String(46 - 5 * i), `high-side source = phase ${x} (and its VDS sense)`],
+        [`GL_${x}`, `GL_${x}`, "r", String(45 - 5 * i), `low-side gate, half bridge ${x}`], [`SL_${x}`, `SL_${x}`, "r", String(44 - 5 * i), `low-side source sense, half bridge ${x}`]]),
+      ["SP1", "SP1", "r", "32", "amplifier 1 + input: the ground side of the shunt"], ["SN1", "SN1", "r", "33", "amplifier 1 − input"],
+      ["SP2", "SP2", "r", "30", "amplifier 2 + input"], ["SN2", "SN2", "r", "31", "amplifier 2 − input"],
+      ["PH", "PH", "r", "50,51", "buck switch node: the inductor, and a Schottky diode to ground"], ["BST_BK", "BST_BK", "r", "52", "buck bootstrap: 0.1 µF to PH"],
+      ["PVDD1", "PVDD1", "t", "29", "supply 6–60 V for the gate drivers and amplifiers (4.7 µF)"], ["PVDD2", "PVDD2", "t", "53,54", "buck supply 3.5–60 V"],
+      ["GVDD", "GVDD", "t", "13", "gate supply 11 V out: 2.2 µF to ground"], ["CP1", "CP1", "t", "14", "charge pump: 22 nF CP1–CP2"], ["CP2", "CP2", "t", "15", "charge pump"],
+      ...DRV8301_PH.map((x, i) => [`BST_${x}`, `BST_${x}`, "t", String(48 - 5 * i), `bootstrap, half bridge ${x}: 0.1 µF to SH_${x}`]),
+      ["AVDD", "AVDD", "t", "27", "6.5 V internal: 1 µF to AGND"], ["DVDD", "DVDD", "t", "23", "3.3 V internal: 1 µF to AGND"], ["VDD_SPI", "VDD_SPI", "t", "49", "SPI supply: the MCU's 3.3 or 5 V"],
+      ["GND", "GND", "b", "57", "ground: the thermal pad"], ["AGND", "AGND", "b", "28", "analogue ground: join it to GND at the pad"]],
+    vdd: "PVDD1", gnd: "GND", iq: 20e-6,
+    // inputs: thresholds inside the guaranteed 0.8 / 2 V; 100 kΩ pull-downs
+    ins: Object.fromEntries([...DRV8301_PH.flatMap(x => [`INH_${x}`, `INL_${x}`]), "EN_GATE", "DC_CAL"].map(k => [k, { vih: 1.6, vil: 1.2, pd: 100e3 }])),
+    uv: [{ id: "uvp", p: "PVDD1", n: "GND", on: 6.0, off: 5.9 }, { id: "uvg", p: "GVDD", n: "GND", on: 8.3, off: 8.0 }],
+    outs: [],
+    // the model for its register settings (the inspector's fields): dead time, gate current, PWM mode, overcurrent mode and level, gain
+    at(p) {
+      const set = { dtc: DRV_DTC.includes(+p.dtc) ? +p.dtc : 0, igate: DRV_IGATE[p.igate] ? p.igate : "1.7", pwm: p.pwm === "3" ? "3" : "6",
+        ocm: ["cbc", "latch", "report", "off"].includes(p.ocm) ? p.ocm : "cbc", oc: Math.min(31, Math.max(0, Math.round(+p.oc) || 0)), gain: [10, 20, 40, 80].includes(+p.gain) ? +p.gain : 10 };
+      const key = JSON.stringify(set), cache = this._at || (this._at = new Map());
+      if (cache.has(key)) return cache.get(key);
+      const [iso, isi] = DRV_IGATE[set.igate], dead = drvDead(set.dtc), p3 = set.pwm === "3";
+      const outs = [];
+      DRV8301_PH.forEach(x => {
+        const base = [`INH_${x}`, `INL_${x}`, "EN_GATE", "uvp", "uvg"];
+        const ocH = set.ocm === "cbc" ? `ocGH_${x}` : set.ocm === "latch" ? `ocP_${x}` : null, ocL = set.ocm === "cbc" ? `ocGL_${x}` : ocH;
+        const fH = (h, l, e, u, g, o) => (p3 ? h : h && !l) && e && u && g && !o, fL = (h, l, e, u, g, o) => (p3 ? !h : l && !h) && e && u && g && !o;
+        outs.push({ id: `GH_${x}`, hi: `BST_${x}`, lo: `SH_${x}`, roh: 9 / iso, rol: 8 / isi, ins: ocH ? [...base, ocH] : base, base, f: fH, ton: 45e-9 + dead, toff: 45e-9, ph: x },
+          { id: `GL_${x}`, hi: "GVDD", lo: "GND", roh: 9 / iso, rol: 8 / isi, ins: ocL ? [...base, ocL] : base, base, f: fL, ton: 45e-9 + dead, toff: 45e-9, ph: x });
+      });
+      const m = Object.assign({}, this, { outs, set, dead, vth: DRV_OC[set.oc], extra: drv8301Extra });
+      delete m.at; delete m._at;
+      cache.set(key, m);
+      return m;
+    } };
+  function drv8301Info(m) {
+    const st = m.set, ocTxt = { cbc: "current limit, cycle by cycle: the MOSFET whose VDS passes the level turns off until its input next goes off, nOCTW low meanwhile", latch: "latch shut down: both MOSFETs of that half bridge off and nFAULT low until EN_GATE is taken low", report: "report only: nOCTW low while a VDS is over the level", off: "disabled" }[st.ocm];
+    return `DRV8301 (${m.maker}, ${m.sheet}): ${m.use}. Three half bridges of N-channel MOSFETs: GH_x to the upper gate (from a 0.1 µF bootstrap capacitor BST_x–SH_x, kept up at 100 % duty by a trickle pump), GL_x to the lower one, from GVDD (11 V from its charge pump: 2.2 µF on GVDD, 22 nF CP1–CP2). ` +
+      `${st.pwm === "3" ? "3-PWM mode: INH_x high turns the upper MOSFET on, low the lower one" : "6-PWM mode: INH_x and INL_x each turn their MOSFET on, both high turns both off"}; the dead time ${Math.round(m.dead * 1e9)} ns (the DTC resistor, ${st.dtc ? st.dtc + " kΩ" : "0 Ω"}) is added after a gate goes off, the propagation delay 45 ns. EN_GATE low turns everything off; PVDD1 under 5.9 V or GVDD under 8 V turns the gates off and pulls nFAULT low. ` +
+      `Gate current ${DRV_IGATE[st.igate][0]} A up / ${DRV_IGATE[st.igate][1]} A down (${fmtEng(m.outs[0].roh, "Ω")} / ${fmtEng(m.outs[0].rol, "Ω")}). Overcurrent at VDS ${m.vth.toFixed(3)} V (OC_ADJ_SET ${st.oc}; trip current = that / RDS(on)), held 1.5 µs: ${ocTxt}. ` +
+      `Shunt amplifiers: SOx = REF/2 − ${st.gain} × (SNx − SPx), the shunt's ground side on SPx; DC_CAL high shorts the inputs (REF/2 out). ` +
+      `Buck (PVDD2, PH, BST_BK, VSENSE): a diode buck, VOUT = 0.8 V × (1 + Rtop/Rbottom), soft start from SS_TR (2 µA), 2.7 A limit, PWRGD; RT_CLK sets the frequency (200 kΩ = 581 kHz). ` +
+      `The SPI registers are the fields above: set them to what your firmware writes after EN_GATE (the chip starts at gain 10, 1.7 A, 6-PWM, cycle by cycle, OC_ADJ_SET 0). ` +
+      `Modelled: thresholds and pulls, lockouts, the gate stages and delays, bootstrap and trickle charge, VDS overcurrent in each mode, nFAULT/nOCTW, the amplifiers' gain, clipping and settling, the regulators (GVDD, AVDD 6.5 V, DVDD 3.3 V), the buck averaged (its ripple and the COMP network are not: its own loop crosses about 200 Hz), the supply currents. ` +
+      `Not modelled: SPI traffic, the 5–10 ms start-up, overtemperature, the GVDD overvoltage stop. Junction ${m.rth} K/W with the pad soldered to ground copper.`;
+  }
+  // the rest of the DRV8301 beyond the drivers themselves: regulators, bootstrap trickle, overcurrent logic, flags, amplifiers, buck
+  function drv8301Extra(c, X) {
+    const m = this, { net, alloc, out, key, R, g } = X, id = c.id, push = (...es) => es.forEach(e => out.push(Object.assign({ internal: true }, e)));
+    const mn = (a, b) => BX.q(BX.gt(a, b), b, a), mx = (a, b) => BX.q(BX.gt(a, b), a, b), V = (i) => BX.v(i, i + 1);
+    const B = (k, nodes, outKind, ast, ctl) => push(Object.assign({ id: `${id}#${k}`, kind: "B", nodes, out: outKind, ast }, ctl ? { ctl } : {}));
+    const one = alloc(); push({ id: `${id}#one`, kind: "V", nodes: [one, g], v: 1 });
+    const ana = (k, kk) => { const n = alloc(); push({ id: `${id}#a${k}`, kind: "DAC", nodes: [n, g, one], in: kk, p: { trise: 1e-9, tfall: 1e-9 } }); return n; };
+    const lut = (k, ins, f, rise = 1e-9, fall = 1e-9) => push({ id: `${id}#l${k}`, kind: "DIG", type: "lut", in: ins.map(key), out: [key(k)], p: { table_values: Array.from({ length: 1 << ins.length }, (_, ix) => (f(...ins.map((_, b) => !!((ix >> b) & 1))) ? "1" : "0")).join(""), rise_delay: rise, fall_delay: fall } });
+    const adc = (k, n, lo, hi) => push({ id: `${id}#c${k}`, kind: "ADC", nodes: [n], out: key(k), p: { lo, hi, hyst: true, rise: 0, fall: 0 } });
+    const copy = (k, a, b) => { const e = alloc(); push({ id: `${id}#e${k}`, kind: "E", nodes: [e, 0, a, b], gain: 1 }); R("re" + k, e, 0, 1e6); return e; };
+    // an open-drain flag: low while its level key is 0
+    const od = (pin, lv, ron) => {
+      const n = net(pin); if (n === undefined) return;
+      const mid = alloc();
+      push({ id: `${id}#o${pin}`, kind: "DIG", type: "open_c", in: [key(lv)], out: [key(lv + "_od")], p: { rise_delay: 1e-9, fall_delay: 1e-9, open_delay: 1e-9 } },
+        { id: `${id}#d${pin}`, kind: "DAC", nodes: [mid, g, one], in: key(lv + "_od"), p: { trise: 5e-9, tfall: 5e-9, tri: true } });
+      R("od" + pin, mid, n, ron);
+    };
+    const pv = net("PVDD1"), gv = net("GVDD");
+    // the regulators: on with EN_GATE above the PVDD lockout; GVDD 11 V behind 10 Ω (from the charge pump: down to 1.6 × PVDD
+    // at its low end), AVDD 6.5 V and DVDD 3.3 V behind 20 Ω; PVDD1 carries 5 mA while on and twice GVDD's load (the pump)
+    lut("enr", ["EN_GATE", "uvp"], (e, u) => e && u);
+    const enA = ana("enr", key("enr"));
+    if (pv !== undefined && gv !== undefined) {
+      const gi = alloc();
+      B("gvb", [gi, g, enA, g, pv, g], "v", BX.mul(V(2), mn(BX.n(11), BX.mul(BX.n(1.6), V(4)))));
+      R("gvr", gi, gv, 10);
+      B("gvi", [pv, g], "i", BX.mul(BX.n(2), mx(BX.n(0), BX.mul(BX.n(-1), BX.i(0)))), [`${id}#gvb`]);
+      B("ion", [pv, g, enA, g], "i", BX.mul(BX.n(5e-3), V(2)));
+      const av = net("AVDD"), dv = net("DVDD");
+      if (av !== undefined) { const ai = alloc(); B("avb", [ai, g, enA, g, pv, g], "v", BX.mul(V(2), mn(BX.n(6.5), mx(BX.n(0), BX.sub(V(4), BX.n(0.5)))))); R("avr", ai, av, 20); }
+      if (dv !== undefined) { const di = alloc(); B("dvb", [di, g, pv, g], "v", mn(BX.n(3.3), mx(BX.n(0), BX.sub(V(2), BX.n(0.3))))); R("dvr", di, dv, 20); }
+    }
+    // bootstraps: a diode from GVDD to each BST (5 Ω), and the trickle pump that keeps BST about 10.5 V over SH at 100 % duty
+    DRV8301_PH.forEach(x => {
+      const bx = net(`BST_${x}`), sx = net(`SH_${x}`);
+      if (bx === undefined || sx === undefined || gv === undefined) return;
+      const dm = alloc();
+      push({ id: `${id}#db${x}`, kind: "D", nodes: [gv, dm], is: 1e-12, n: 1 }); R("rb" + x, dm, bx, 5);
+      R("qb" + x, bx, sx, 1e6);
+      B("tk" + x, [sx, bx, bx, sx], "i", BX.mul(BX.n(50e-6), BX.sig(BX.mul(BX.n(5), BX.sub(BX.n(10.5), V(2))))));
+    });
+    // overcurrent: each MOSFET's VDS while its gate is meant to be on (PVDD1 − SH high, SH − SL low), held 1.5 µs (Toc: shorter
+    // spikes, such as the switching edge itself, are ignored)
+    const raws = [], lat = [];
+    if (m.set.ocm !== "off" && pv !== undefined) DRV8301_PH.forEach(x => {
+      const sx = net(`SH_${x}`), lx = net(`SL_${x}`); if (sx === undefined) return;
+      const pairs = [[`GH_${x}`, pv, sx], [`GL_${x}`, sx, lx === undefined ? g : lx]];
+      pairs.forEach(([gid, a, b]) => {
+        const o = m.outs.find(q => q.id === gid);
+        lut("c" + gid, o.base, (...a2) => o.f(...a2, false));
+        adc("v" + gid, copy(gid, a, b), m.vth * 0.97, m.vth);
+        lut("r" + gid, ["v" + gid, "c" + gid], (v, cmd) => v && cmd, 1.5e-6, 1e-9);
+        raws.push("r" + gid);
+        // cycle by cycle: that MOSFET off until its own command goes off (the next PWM cycle)
+        if (m.set.ocm === "cbc") { lut("oc" + gid, ["r" + gid, "c" + gid, "oc" + gid], (s, hold, q) => s || (q && hold)); lat.push("oc" + gid); }
+      });
+      // latch shut down: both of that half bridge's MOSFETs off and nFAULT low until EN_GATE is taken low
+      if (m.set.ocm === "latch") { lut(`ocP_${x}`, [`rGH_${x}`, `rGL_${x}`, "EN_GATE", `ocP_${x}`], (a, b, e, q) => a || b || (q && e)); lat.push(`ocP_${x}`); }
+    });
+    if (raws.length + lat.length) lut("octw", [...raws, ...lat], (...a) => !a.some(Boolean)); else lut("octw", ["EN_GATE"], () => true);
+    od("nOCTW", "octw", 200);
+    const fl = m.set.ocm === "latch" ? lat : [];
+    lut("flt", ["EN_GATE", "uvp", "uvg", ...fl], (e, u, gg, ...q) => !((e && (!u || !gg)) || q.some(Boolean)));
+    od("nFAULT", "flt", 200);
+    // shunt amplifiers: REF/2 − G·(SN − SP) inside 0.05 V … AVDD − 0.3 V, settling as the datasheet's (one pole), 100 Ω out
+    const ref = net("REF"), avn = net("AVDD");
+    if (ref !== undefined) R("rref", ref, g, 100e3);
+    const calA = ana("cal", key("DC_CAL")), G = m.set.gain, tau = drvSettle[G] / 4.6;
+    [1, 2].forEach(k => {
+      const sn = net("SN" + k), sp = net("SP" + k), so = net("SO" + k);
+      if (sn === undefined || sp === undefined || so === undefined || ref === undefined || avn === undefined) return;
+      const xi = alloc(), xf = alloc(), xo = alloc();
+      const raw = BX.sub(BX.mul(BX.n(0.5), V(6)), BX.mul(BX.n(G), BX.sub(BX.n(1), V(4)), V(8)));
+      B("sa" + k, [xi, g, enA, g, calA, g, ref, g, sn, sp, avn, g], "v", BX.mul(V(2), mn(BX.sub(V(10), BX.n(0.3)), mx(BX.n(0.05), raw))));
+      R("sr" + k, xi, xf, 1e3); push({ id: `${id}#sc${k}`, kind: "C", nodes: [xf, g], c: tau / 1e3 });
+      push({ id: `${id}#sb${k}`, kind: "E", nodes: [xo, g, xf, g], gain: 1 }); R("so" + k, xo, so, 100);
+    });
+    // DTC and RT_CLK: 1 V and 0.5 V behind 10 kΩ (the readout reads the resistors on them)
+    [["DTC", 1], ["RT_CLK", 0.5]].forEach(([pin, v]) => { const n = net(pin); if (n === undefined) return; const s = alloc(); push({ id: `${id}#v${pin}`, kind: "V", nodes: [s, g], v }); R("r" + pin, s, n, 10e3); });
+    ["nSCS", "SCLK", "SDI"].forEach(pin => { const n = net(pin); if (n !== undefined) R("pd" + pin, n, g, 100e3); });
+    // the buck, averaged as the current-mode converter it is: on with EN_BUCK over 1.25 V (1.2 µA pull-up) and PVDD2 over
+    // 2.5 V; the reference the lower of 0.8 V and SS_TR (2 µA in); the error, proportional (12 A/V) plus integral (a zero
+    // at 500 Hz), sets the inductor's average current, 0 … 2.7 A (the limit), fed into PH while PH is under PVDD2 (the
+    // 0.3 Ω switch); PVDD2 carries that power at 90 %. Its own loop: the COMP network and the ripple are not simulated
+    const p2 = net("PVDD2"), ph = net("PH"), ss = net("SS_TR"), vs = net("VSENSE"), eb = net("EN_BUCK");
+    if (p2 === undefined || ph === undefined || vs === undefined || !X.wired("PH") || !X.wired("VSENSE")) return;
+    R("iqb", p2, g, 100e3);
+    if (eb !== undefined) { B("ebp", [g, eb, eb, g], "i", BX.mul(BX.n(1.2e-6), BX.sig(BX.mul(BX.n(10), BX.sub(BX.n(3), V(2)))))); adc("enb", eb, 1.2, 1.25); }
+    adc("uvb", copy("uvb", p2, g), 2.4, 2.5);
+    if (eb !== undefined) lut("bk", ["enb", "uvb"], (e, u) => e && u); else lut("bk", ["uvb"], u => u);
+    const bA = ana("bk", key("bk"));
+    let ssn = ss;
+    if (ssn === undefined) { ssn = alloc(); R("ssl", ssn, g, 1e9); }
+    B("ssi", [g, ssn, bA, g, ssn, g], "i", BX.sub(BX.mul(V(2), BX.n(2e-6), BX.sig(BX.mul(BX.n(10), BX.sub(BX.n(2.5), V(4))))), BX.mul(BX.sub(BX.n(1), V(2)), V(4), BX.n(1e-3))));
+    // the integral part on a 1 µF node (volts = amperes), held to −0.2 … 3 A, emptied while off
+    const xn = alloc(), err = BX.sub(mn(BX.n(0.8), V(4)), V(6));
+    push({ id: `${id}#cx`, kind: "C", nodes: [xn, g], c: 1e-6 });
+    R("rx", xn, g, 100e6);
+    B("int", [g, xn, bA, g, ssn, g, vs, g, xn, g], "i", BX.add(BX.sub(BX.mul(V(2), BX.n(12 * 2 * Math.PI * 500 * 1e-6), err), BX.mul(BX.n(1e-1), mx(BX.n(0), BX.sub(V(8), BX.n(3))))),
+      BX.sub(BX.mul(BX.n(1e-1), mx(BX.n(0), BX.sub(BX.n(-0.2), V(8)))), BX.mul(BX.sub(BX.n(1), V(2)), V(8), BX.n(1e-2)))));
+    const ic = mn(BX.n(2.7), mx(BX.n(0), BX.add(V(8), BX.mul(BX.n(12), err))));
+    const iph = BX.mul(V(2), mn(ic, mx(BX.n(0), BX.div(BX.sub(V(10), V(12)), BX.n(0.3)))));
+    B("ph", [g, ph, bA, g, ssn, g, vs, g, xn, g, p2, g, ph, g], "i", iph);
+    B("pin", [p2, g, bA, g, ssn, g, vs, g, xn, g, p2, g, ph, g], "i", BX.div(BX.mul(iph, mx(BX.n(0), V(12))), BX.mul(BX.n(0.9), mx(BX.n(1), V(10)))));
+    // PWRGD: VSENSE within 92/94 % … 107/109 % of 0.8 V while the buck runs
+    adc("pgu", vs, 0.736, 0.752); adc("pgo", vs, 0.856, 0.872);
+    lut("pg", ["pgu", "pgo", "bk"], (u, o, e) => u && !o && e);
+    od("PWRGD", "pg", 50);
+  }
+  const gdrvOf = c => { const m = GATE_DRIVERS[c && c.params && c.params.model] || GATE_DRIVERS.UCC27524; return m.at ? m.at(c.params || {}) : m; };
   // its EEPROM bytes for a motor: Rm (phase to centre, LSB 9.67 mΩ) and Kt (line-to-line V per electrical Hz, × 1090)
   // as value[3:0] << shift[6:4]; the speed input (SpdCtrlMd) and the regulator's voltage (VregSel)
   const drvCode = x => { let n = Math.max(0, Math.round(x)), sh = 0; while (n > 15 && sh < 7) { sh++; n = Math.round(x / (1 << sh)); } return (sh << 4) | Math.min(15, n); };
@@ -7588,14 +7772,22 @@
     // and turn-off delays, and its output stage as a pull-up and a pull-down switch behind their resistances
     gdrv: {
       name: "Gate driver IC", prefix: "DA", group: "Integrated circuits",
-      defaults: { model: "UCC27524" },
+      defaults: { model: "UCC27524", dtc: "0", igate: "1.7", pwm: "6", ocm: "cbc", oc: "0", gain: "10" },
       bbox: c => mdrvGeom(gdrvOf(c)).bbox,
       pins: c => mdrvGeom(gdrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
       pinNumbers: c => Object.fromEntries(gdrvOf(c).pins.map(p => [p[0], p[3]])),
       value: c => (GATE_DRIVERS[c.params.model] ? c.params.model : "UCC27524"),
-      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(GATE_DRIVERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(GATE_DRIVERS).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        // the DRV8301's SPI registers (what the firmware writes at start-up) and its DTC resistor
+        { key: "dtc", label: "DTC resistor", kind: "select", options: DRV_DTC.map(k => [String(k), `${k ? k + " kΩ" : "0 Ω (to ground)"} · ${Math.round(drvDead(k) * 1e9)} ns dead time`]), when: c => c.params.model === "DRV8301" },
+        { key: "igate", label: "Gate current", kind: "select", options: Object.entries(DRV_IGATE).map(([k, v]) => [k, `${v[0]} A source / ${v[1]} A sink`]), when: c => c.params.model === "DRV8301" },
+        { key: "pwm", label: "PWM mode", kind: "select", options: [["6", "6 inputs (INH and INL each)"], ["3", "3 inputs (INH only, complementary)"]], when: c => c.params.model === "DRV8301" },
+        { key: "ocm", label: "Overcurrent", kind: "select", options: [["cbc", "Current limit, cycle by cycle"], ["latch", "Latch shut down"], ["report", "Report only"], ["off", "Disabled"]], when: c => c.params.model === "DRV8301" },
+        { key: "oc", label: "OC_ADJ_SET", kind: "select", options: DRV_OC.map((v, i) => [String(i), `${i}: VDS ${v.toFixed(3)} V`]), when: c => c.params.model === "DRV8301" },
+        { key: "gain", label: "Amplifier gain", kind: "select", options: [["10", "10 V/V"], ["20", "20 V/V"], ["40", "40 V/V"], ["80", "80 V/V"]], when: c => c.params.model === "DRV8301" }],
       info: c => {
         const k = GATE_DRIVERS[c.params.model] ? c.params.model : "UCC27524", m = gdrvOf(c), o0 = m.outs[0];
+        if (k === "DRV8301") return drv8301Info(m);
         const how = { TC4427: "Each output follows its input: high puts VDD on the gate, low pulls it to ground.",
           UCC27524: "Each output follows its input while its enable is high (the enables float high); both outputs stay low until VDD passes the lockout.",
           IR2104: "One input runs a half bridge: IN high turns HO on (the upper MOSFET), low turns LO on, with a dead time between the two (the turn-on delay is longer than the turn-off). SD low turns both off. HO swings between VB and VS: a bootstrap capacitor from VB to VS, charged through a diode from VCC while LO is on, feeds it.",
@@ -7641,6 +7833,7 @@
           R("rh" + o.id, m1, on, o.roh); R("rl" + o.id, m2, on, o.rol);
           D("ch" + o.id, on, hi); D("cl" + o.id, lo, on);
         });
+        if (m.extra) m.extra.call(m, c, { net, alloc, out, key, R, wired, g });
       }
     },
     // a Darlington driver array (ULN2003A, ULN2803A, UDN2981A): each wired channel built from its transistors and
@@ -8255,7 +8448,7 @@
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
       ["bldcdrv", { model: "DRV10983" }, "DRV10983 sensorless BLDC driver"],
-      { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"],
+      { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"], ["gdrv", { model: "DRV8301" }, "DRV8301 three-phase gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
@@ -8497,6 +8690,34 @@
     gdrv: {
       readout: (c, R) => {
         const m = gdrvOf(c), vd = R.vAcross(m.vdd, m.gnd);
+        if (m.three) {
+          if (vd === null) return R.note("Its outputs show after Simulate, a Transient run or in Run live.");
+          const gv = R.vAcross("GVDD", "GND");
+          let h = R.kv("PVDD1", fmtEng(vd, "V", 3), vd > 60 ? "bad" : vd < 6 ? "warn" : "");
+          if (gv !== null) h += R.kv("GVDD", fmtEng(gv, "V", 3), gv < 8 ? "warn" : "");
+          DRV8301_PH.forEach(x => {
+            const b = R.vAcross(`BST_${x}`, `SH_${x}`), gh = R.vAcross(`GH_${x}`, `SH_${x}`), gl = R.vAcross(`GL_${x}`, "GND");
+            if (gh !== null && gl !== null) h += R.kv(`Half bridge ${x}`, `GH ${fmtEng(gh, "V", 2)} · GL ${fmtEng(gl, "V", 2)}${b !== null ? ` · bootstrap ${fmtEng(b, "V", 2)}` : ""}`, b !== null && b < 7 ? "warn" : "");
+          });
+          const dtc = R.vAcross("DTC", "GND");
+          if (dtc !== null) {
+            if (dtc > 0.95) h += R.note("DTC is open: tie it to ground (50 ns) or through up to 150 kΩ.", "warn");
+            else { const rk = 10 * dtc / (1 - dtc), want = m.set.dtc; h += R.kv("Dead time", `${Math.round(drvDead(rk) * 1e9)} ns from ${fmtEng(rk * 1e3, "Ω", 2)} on DTC`, Math.abs(rk - want) > 0.1 * Math.max(want, 5) ? "warn" : ""); if (Math.abs(rk - want) > 0.1 * Math.max(want, 5)) h += R.note(`The DTC resistor field says ${want} kΩ: set it to the resistor you placed, the simulation takes the field's dead time.`, "warn"); }
+          }
+          const ref = R.vAcross("REF", "GND");
+          [1, 2].forEach(k => { const so = R.vAcross("SO" + k, "GND"); if (so !== null && ref !== null) h += R.kv("SO" + k, `${fmtEng(so, "V", 3)} · SN−SP ${fmtEng((ref / 2 - so) / m.set.gain, "V", 3)}`); });
+          const fl = R.vAcross("nFAULT", "GND"), ow = R.vAcross("nOCTW", "GND");
+          if (fl !== null && fl < 0.8) h += R.note("nFAULT is low: a lockout or a latched overcurrent (take EN_GATE low to reset).", "warn");
+          if (ow !== null && ow < 0.8) h += R.note("nOCTW is low: an overcurrent.", "warn");
+          const vs = R.vAcross("VSENSE", "GND"), rt = R.vAcross("RT_CLK", "GND");
+          if (vs !== null) h += R.kv("Buck VSENSE", `${fmtEng(vs, "V", 3)} (0.8 V when in regulation)`, vs < 0.736 && R.vAcross("PVDD2", "GND") > 3.5 ? "warn" : "");
+          if (rt !== null && rt > 1e-3 && rt < 0.49) { const rk = 10 * rt / (0.5 - rt); h += R.kv("Buck frequency", `${fmtEng(1e3 * Math.pow(206033 / rk, 1 / 1.0888), "Hz", 3)} from ${fmtEng(rk * 1e3, "Ω", 2)} on RT_CLK`); }
+          const i1 = R.pinCurrent("PVDD1"), i2 = R.pinCurrent("PVDD2"), v2 = R.vAcross("PVDD2", "GND"), iph = R.pinCurrent("PH"), vph = R.vAcross("PH", "GND");
+          const pd = (i1 || 0) * vd + (i2 !== null && v2 !== null ? Math.max(0, i2 * v2 + (iph !== null && vph !== null ? iph * vph : 0)) : 0);
+          const tj = 25 + pd * m.rth;
+          h += R.kv("Losses", `${fmtEng(pd, "W", 2)} · junction about ${Math.round(tj)} °C`, tj > 150 ? "bad" : tj > 130 ? "warn" : "");
+          return h;
+        }
         let h = vd === null ? "" : R.kv(`Supply ${m.vdd}`, fmtEng(vd, "V", 3), vd > m.vmax ? "bad" : m.uv[0] && vd < m.uv[0].on ? "warn" : "");
         if (m.vb) { const vb = R.vAcross(m.vb, m.vs); if (vb !== null) h += R.kv("Bootstrap VB–VS", fmtEng(vb, "V", 3), vb > m.vmax ? "bad" : m.uv[1] && vb < m.uv[1].on ? "warn" : ""); }
         if (m.vlog) { const vl = R.vAcross(m.vlog, m.vss); if (vl !== null) h += R.kv(`Logic ${m.vlog}`, fmtEng(vl, "V", 3), vl < 3 ? "warn" : ""); }

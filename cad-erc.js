@@ -39,9 +39,11 @@
     // a Darlington array: inputs pulled down inside (open is off), the outputs (open collector: they may be joined or left open), COM a clamp return
     // a gate driver: its supplies power, the inputs pulled inside where the chip has pulls, the gate outputs; VB/VS the bootstrap
     gdrv: (id, p) => {
-      const D = (root.CadLib && root.CadLib.GATE_DRIVERS) || {}, m = D[p.model] || D.UCC27524;
+      const L = root.CadLib || {}, D = L.GATE_DRIVERS || {}, m = L.gdrvOf ? L.gdrvOf({ params: p }) : D[p.model] || D.UCC27524;
       if (!m) return "-";
       if ([m.vdd, m.gnd, m.vlog, m.vss].includes(id)) return "pwr";
+      // the DRV8301: its buck supply and analogue ground; its regulators' and amplifiers' outputs
+      if (m.three) { if (id === "PVDD2" || id === "AGND") return "pwr"; if (["SO1", "SO2", "PH"].includes(id)) return "out"; }
       const q = m.ins[id]; if (q) return q.pd || q.pu ? "def" : "in";
       return m.outs.some(o => o.id === id) ? "out" : "-";
     },
