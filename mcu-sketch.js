@@ -949,6 +949,14 @@
         if (cmp && isText(a.t) && isText(b.t)) return { c: `+(${str(a, tok)}${op === "==" ? "===" : op === "!=" ? "!==" : op}${str(b, tok)})`, t: BOOL };
         fail(`"${op}" does not work between a ${tname(a.t)} and a ${tname(b.t)}`, tok);
       }
+      // a library type's operators: RTClib's DateTime ± TimeSpan, DateTime − DateTime, TimeSpan ± TimeSpan, comparisons
+      if (a.t.k === "lib" && (a.t.name === "DateTime" || a.t.name === "TimeSpan")) {
+        const bn = b.t.k === "lib" ? b.t.name : isNum(b.t) ? "num" : "";
+        const r = cmp && bn === a.t.name ? BOOL : op === "-" && a.t.name === "DateTime" && bn === "DateTime" ? { k: "lib", name: "TimeSpan" }
+          : (op === "+" || op === "-") && (bn === "TimeSpan" || bn === "num") ? { k: "lib", name: a.t.name } : null;
+        if (!r) fail(`"${op}" does not work between a ${a.t.name} and a ${bn === "num" ? "number" : bn || tname(b.t)}`, tok);
+        return { c: `$.L.op(${a.c},${JSON.stringify(op)},${b.c})`, t: r };
+      }
       if (a.t.k === "obj" || b.t.k === "obj") {
         const o = a.t.k === "obj" ? a.t : b.t;
         if (op !== "==" && op !== "!=") fail(`"${op}" does not work on a ${o.name}`, tok);

@@ -28,6 +28,15 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
+    // an analogue multiplexer and an SPI ADC (3.377.0)
+    CD74HC4067: { title: "CD74HC4067", use: "16-channel analogue multiplexer: SIG to one of C0–C15", pins: ["VCC", "GND", "SIG", "S0", "S1", "S2", "S3", "EN", ...Array.from({ length: 16 }, (_, k) => "C" + k)], gnd: "GND", vdd: "VCC", digital: ["S0", "S1", "S2", "S3", "EN"], vmin: 2, vmax: 6, vabs: 7, idd: 8e-6, vil: 0.3, vih: 0.7 },
+    MCP3008: { title: "MCP3008", use: "8-channel 10-bit ADC, SPI", pins: ["VDD", "VREF", "AGND", "DGND", "CLK", "DOUT", "DIN", "CS", ...Array.from({ length: 8 }, (_, k) => "CH" + k)], gnd: "DGND", vdd: "VDD", digital: ["CLK", "DOUT", "DIN", "CS"], vmin: 2.7, vmax: 5.5, vabs: 6.5, idd: 500e-6, vil: 0.3, vih: 0.7 },
+    // real-time clocks (3.377.0)
+    DS3231: { title: "DS3231", use: "real-time clock with a temperature-compensated crystal, I²C at 0x68", pins: ["VCC", "GND", "SCL", "SDA", "SQW", "32K"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQW", "32K"], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 200e-6, vil: 0.3, vih: 0.7 },
+    DS1307: { title: "DS1307", use: "real-time clock, I²C at 0x68, 56 bytes of RAM", pins: ["VCC", "GND", "SCL", "SDA", "SQ", "DS", "BAT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SQ"], vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vil: 0.16, vih: 0.44 },
+    // I/O expanders (3.377.0)
+    MCP23017: { title: "MCP23017", use: "16-bit I/O expander, I²C at 0x20–0x27", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "RESET", "INTA", "INTB", ...Array.from({ length: 8 }, (_, k) => "GPA" + k), ...Array.from({ length: 8 }, (_, k) => "GPB" + k)], vmin: 1.8, vmax: 5.5, vabs: 6.5, idd: 1e-3, vil: 0.2, vih: 0.8 },
+    PCF8574: { title: "PCF8574", use: "8-bit quasi-bidirectional I/O expander, I²C at 0x20–0x27 (PCF8574A: 0x38–0x3F)", pins: ["VDD", "VSS", "SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], gnd: "VSS", vdd: "VDD", digital: ["SCL", "SDA", "A0", "A1", "A2", "INT", ...Array.from({ length: 8 }, (_, k) => "P" + k)], vmin: 2.5, vmax: 6, vabs: 7, idd: 100e-6, vil: 0.3, vih: 0.7 },
     // a 16-channel PWM and servo driver (3.371.0)
     PCA9685: { title: "PCA9685", use: "16-channel 12-bit PWM / servo driver, I²C", pins: ["VCC", "GND", "SCL", "SDA", "OE", "V+", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "OE", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 6e-3, vil: 0.3, vih: 0.7 },
     // a battery protection board (passive: its switches follow the cells, no bus)
@@ -1477,6 +1486,257 @@
     // of a write lands in the same register), RESTART read as set after a wake with outputs that were running.
     // MODE2: INVRT, OUTDRV (totem pole, else open drain). OE high turns the outputs off (the board pulls it low).
     // The breakout's 220 Ω in each output line is in the stamps' drive, not drawn.
+    // ---- MCP23017 (Microchip DS20001952C), IOCON.BANK = 0 register map: IODIR A/B 0x00/0x01 (all inputs at reset), IPOL,
+    // GPINTEN, DEFVAL, INTCON, IOCON (0x0A = 0x0B), GPPU (100 kΩ pull-ups), INTF, INTCAP, GPIO 0x12/0x13, OLAT 0x14/0x15.
+    // The address pointer steps on after each byte (SEQOP = 0), round the 22 registers. Interrupt on change (or against
+    // DEFVAL): INTF and INTCAP latch, INTA/INTB go active (low, push-pull, unless IOCON says ODR/INTPOL; MIRROR ties them)
+    // until INTCAP or GPIO of that port is read. RESET low: all registers back to their reset values
+    function mcp23017() {
+      const r = new Uint8Array(0x16); r[0] = 0xff; r[1] = 0xff;
+      st = { r, ptr: 0, last: [0, 0], int: [false, false], tNow: d.onAt || 0 };
+      const pins = p => Array.from({ length: 8 }, (_, k) => (p ? "GPB" : "GPA") + k);
+      const addr = () => 0x20 | (d.prev.A0 ? 1 : 0) | (d.prev.A1 ? 2 : 0) | (d.prev.A2 ? 4 : 0);
+      const iocon = () => r[0x0a];
+      // the pins' levels now, as the port reads them (an output reads back its latch's level)
+      const port = p => pins(p).reduce((v, k, i) => ((r[p] >> i) & 1 ? ((wiredK(k) ? d.prev[k] : (r[0x0c + p] >> i) & 1) ? v | (1 << i) : v) : ((r[0x14 + p] >> i) & 1 ? v | (1 << i) : v)), 0);
+      const outs = () => {
+        let ch = false;
+        [0, 1].forEach(p => pins(p).forEach((k, i) => {
+          if (!wiredK(k)) return;
+          const out = !((r[p] >> i) & 1), hi = (r[0x14 + p] >> i) & 1, want = out ? (hi ? "d" : "p") : "z";
+          const now = d.drives.has(k) ? "d" : d.pulls.has(k) ? "p" : "z";
+          if (want !== now) { d.drives.delete(k); d.pulls.delete(k); if (want === "d") d.drives.add(k); else if (want === "p") d.pulls.add(k); ch = true; }
+        }));
+        // INTA / INTB: active while a flag is up (MIRROR: either port's flag on both)
+        const c = iocon(), mir = !!(c & 0x40), odr = !!(c & 0x04), pol = !!(c & 0x02);
+        [0, 1].forEach(p => {
+          const k = p ? "INTB" : "INTA"; if (!wiredK(k)) return;
+          const act = mir ? st.int[0] || st.int[1] : st.int[p], hi = odr ? !act ? null : false : act === pol;
+          const want = hi === null ? "z" : hi ? "d" : "p", now = d.drives.has(k) ? "d" : d.pulls.has(k) ? "p" : "z";
+          if (want !== now) { d.drives.delete(k); d.pulls.delete(k); if (want === "d") d.drives.add(k); else if (want === "p") d.pulls.add(k); ch = true; }
+        });
+        if (ch) changed();
+      };
+      const rst = () => { r.fill(0); r[0] = 0xff; r[1] = 0xff; st.int = [false, false]; st.ptr = 0; outs(); };
+      let first = true;
+      bus = i2c({
+        addr, start(rd) { first = !rd; },
+        write(b) {
+          if (first) { st.ptr = b % 0x16; first = false; return; }
+          const a = st.ptr; d.writes++;
+          if (a === 0x0a || a === 0x0b) r[0x0a] = r[0x0b] = b & 0xfe;
+          else if (a === 0x0e || a === 0x0f || a === 0x10 || a === 0x11) { /* read-only */ }
+          else if (a === 0x12 || a === 0x13) r[a + 2] = b;          // (a write to GPIO writes OLAT)
+          else r[a] = b;
+          if (!(iocon() & 0x20)) st.ptr = (a + 1) % 0x16;
+          outs();
+        },
+        read() {
+          const a = st.ptr; let v;
+          if (a === 0x12 || a === 0x13) { const p = a - 0x12; v = port(p) ^ r[2 + p]; st.int[p] = false; r[0x0e + p] = 0; }
+          else if (a === 0x10 || a === 0x11) { const p = a - 0x10; v = r[a]; st.int[p] = false; r[0x0e + p] = 0; }
+          else v = r[a];
+          if (!(iocon() & 0x20)) st.ptr = (a + 1) % 0x16;
+          outs();
+          return v;
+        }
+      }, pullOf("SDA"));
+      d.drives = new Set();
+      // the inputs' pull-ups (GPPU, 100 kΩ)
+      d.stamps = () => { const o = []; if (!d.power) return o; [0, 1].forEach(p => pins(p).forEach((k, i) => { if (has(k) && ((r[p] >> i) & 1) && ((r[0x0c + p] >> i) & 1)) o.push(["g", k, "_vdd", 1 / 100e3]); })); return o; };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        if (wiredK("RESET") && now.RESET === 0) { if (!st.inReset) { st.inReset = true; rst(); changed(); } return; }
+        st.inReset = false;
+        [0, 1].forEach(p => {
+          const v = pins(p).reduce((x, k, i) => ((wiredK(k) ? now[k] : (r[0x0c + p] >> i) & 1) ? x | (1 << i) : x), 0), en = r[0x04 + p] & r[p];
+          const ref = pins(p).reduce((x, k, i) => ((r[0x08 + p] >> i) & 1 ? x | (((r[0x06 + p] >> i) & 1) << i) : x | (((st.last[p] >> i) & 1) << i)), 0);
+          const hit = (v ^ ref) & en;
+          if (hit && !st.int[p]) { r[0x0e + p] = hit; r[0x10 + p] = v; st.int[p] = true; }
+          st.last[p] = v;
+        });
+        outs();
+      };
+      d.reset0 = rst;
+      d.state = () => ({ addr: addr(), iodir: [r[0], r[1]], olat: [r[0x14], r[0x15]], gppu: [r[0x0c], r[0x0d]], gpio: [port(0), port(1)], int: st.int.slice(), intf: [r[0x0e], r[0x0f]], intcap: [r[0x10], r[0x11]], iocon: r[0x0a] });
+      outs();
+    }
+    // ---- CD74HC4067 (TI SCHS209): S3–S0 pick the channel joined to SIG, EN high opens them all; the switch is about
+    // 70 Ω at 4.5 V (more at a lower supply); either way, analogue or digital
+    function mux4067() {
+      st = { ch: -1, n: 0 };
+      const ron = () => { const v = d.vddNow || 5; return v >= 4.5 ? 70 : v >= 3 ? 70 + (4.5 - v) * 40 : 160 + (3 - v) * 120; };
+      const pick = now => (now.EN && wiredK("EN") ? -1 : (now.S0 ? 1 : 0) | (now.S1 ? 2 : 0) | (now.S2 ? 4 : 0) | (now.S3 ? 8 : 0));
+      d.onSample = (t, now) => { const c = pick(now); if (c !== st.ch) { st.ch = c; st.n++; changed(); } };
+      d.stamps = () => (d.power && st.ch >= 0 && has("SIG") && has("C" + st.ch) ? [["g", "SIG", "C" + st.ch, 1 / ron()]] : []);
+      d.state = () => ({ channel: st.ch, ron: Math.round(ron()), switches: st.n });
+    }
+    // ---- MCP3008 (Microchip DS21295): CS low, a start bit (the first 1 on DIN), SGL/DIFF, D2–D0; the input is sampled
+    // from the 4th rising clock after the start; on the falling edge after the 5th a null bit, then B9…B0 MSB first on the
+    // falling edges (and B1…B9 again LSB first if the clock goes on). Code = 1024 × Vin / VREF, 0–1023
+    function mcp3008() {
+      st = { s: "idle", n: 0, cmd: 0, code: 0, out: [], k: 0, reads: 0, last: [] };
+      const vin = (pos, neg) => Math.max(0, (V(pos) || 0) - (neg ? (V(neg) || 0) : (V("AGND") || 0)));
+      const conv = () => {
+        const sgl = (st.cmd >> 3) & 1, c = st.cmd & 7, ref = Math.max(1e-3, (V("VREF") || 0) - (V("AGND") || 0));
+        const v = sgl ? vin("CH" + c) : vin("CH" + c, "CH" + (c ^ 1));
+        st.code = Math.max(0, Math.min(1023, Math.floor(1024 * v / ref)));
+        st.out = [0]; for (let i = 9; i >= 0; i--) st.out.push((st.code >> i) & 1); for (let i = 1; i <= 9; i++) st.out.push((st.code >> i) & 1);
+        st.k = 0; st.reads++; st.last = [sgl ? "CH" + c : `CH${c}−CH${c ^ 1}`, st.code];
+      };
+      const set = b => {
+        const want = b === null ? "z" : b ? "d" : "p", now = d.drives.has("DOUT") ? "d" : d.pulls.has("DOUT") ? "p" : "z";
+        if (want === now || !wiredK("DOUT")) return; d.drives.delete("DOUT"); d.pulls.delete("DOUT"); if (want === "d") d.drives.add("DOUT"); else if (want === "p") d.pulls.add("DOUT"); changed();
+      };
+      d.drives = new Set();
+      let clk = 0, cs = 1;
+      d.onSample = (t, now) => {
+        const c = now.CLK ? 1 : 0, sel = now.CS ? 1 : 0;
+        if (sel && !cs) { st.s = "idle"; set(null); }
+        if (!sel && cs) { st.s = "wait"; st.n = 0; st.cmd = 0; set(null); }
+        cs = sel;
+        if (!sel && c && !clk) {   // a rising edge: DIN in
+          if (st.s === "wait") { if (now.DIN) { st.s = "cmd"; st.n = 0; } }
+          else if (st.s === "cmd") { st.cmd = (st.cmd << 1) | (now.DIN ? 1 : 0); if (++st.n === 4) conv(); else if (st.n === 5) st.s = "dc"; }
+        } else if (!sel && !c && clk) {   // a falling edge: DOUT out
+          if (st.s === "dc") st.s = "out";
+          if (st.s === "out") set(st.k < st.out.length ? st.out[st.k++] : 0);
+        }
+        clk = c;
+      };
+      d.state = () => ({ reads: st.reads, last: st.last.length ? `${st.last[0]}: ${st.last[1]}` : "", code: st.code });
+    }
+    // ---- DS3231 (Maxim 19-5170) and DS1307 (Maxim 19-4497): the time runs from the part's start time with the run's
+    // time; registers 0–6 are BCD seconds … year (hours in 12 or 24-hour form as last written), read as a snapshot taken
+    // at the START, a write to any of them restarts the second. DS3231: two alarms (masks A1M1–4, A2M2–4, day or date),
+    // INTCN picks the alarm interrupt or a square wave on SQW (1 Hz, 1.024/4.096/8.192 kHz), 32K at 32.768 kHz while
+    // EN32kHz, OSF set if its battery was lost, the temperature in 0.25 °C. DS1307: CH (seconds bit 7) halts it, set at
+    // first power without a battery; SQ is OUT or 1 Hz/4.096/8.192/32.768 kHz; 56 bytes of RAM at 0x08–0x3F
+    function rtc() {
+      const ds31 = m.title === "DS3231", n = ds31 ? 0x13 : 0x40, r = new Uint8Array(n);
+      const bcd = v => ((v / 10) | 0) * 16 + (v % 10), unbcd = b => (b >> 4) * 10 + (b & 15);
+      // the start time: seconds since 2000-01-01 00:00:00 (as a Date in UTC); a lost battery starts from 2000-01-01
+      const parse = x => { const q = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(x || "").trim()); return q ? Date.UTC(+q[1], +q[2] - 1, +q[3], +q[4], +q[5], +(q[6] || 0)) / 1000 : Date.UTC(2026, 0, 1, 12, 0, 0) / 1000; };
+      const lost = opt.battery === "lost", E0 = Date.UTC(2000, 0, 1) / 1000;
+      st = { base: lost ? E0 : parse(opt.time), tb: d.onAt || 0, run: !(lost && !ds31), h12: false, dowOff: 0, ptr: 0, snap: null, tNow: d.onAt || 0, sec: -1, alarms: [0, 0], sqw: null, k32: null };
+      if (ds31) { r[0x0e] = 0x1c; r[0x0f] = lost ? 0x88 : 0x08; } else r[7] = 0x03;
+      const secs = t => st.run ? st.base + Math.floor(t - st.tb + 1e-9) : st.base;
+      const fields = t => {
+        const S = secs(t), D = new Date(S * 1000), days = Math.floor((S - E0) / 86400);
+        return { s: D.getUTCSeconds(), mi: D.getUTCMinutes(), h: D.getUTCHours(), dow: ((days + 5 + st.dowOff) % 7 + 7) % 7 + 1, dd: D.getUTCDate(), mo: D.getUTCMonth() + 1, y: D.getUTCFullYear() };
+      };
+      const hourByte = h => st.h12 ? 0x40 | (h >= 12 ? 0x20 : 0) | bcd(h % 12 === 0 ? 12 : h % 12) : bcd(h);
+      const timeRegs = t => { const f = fields(t); return [bcd(f.s) | (!ds31 && !st.run ? 0x80 : 0), bcd(f.mi), hourByte(f.h), f.dow, bcd(f.dd), bcd(f.mo) | (ds31 && f.y >= 2100 ? 0x80 : 0), bcd(f.y % 100)]; };
+      // a write to a time register: the time is set again from all seven, the second starts over
+      const setTime = (a, b, t) => {
+        const R = timeRegs(t); R[a] = b;
+        if (a === 2) st.h12 = !!(b & 0x40);
+        let h = R[2] & 0x40 ? unbcd(R[2] & 0x1f) % 12 + (R[2] & 0x20 ? 12 : 0) : unbcd(R[2] & 0x3f);
+        const y = 2000 + unbcd(R[6]), mo = Math.max(1, Math.min(12, unbcd(R[5] & 0x1f))), dd = Math.max(1, unbcd(R[4] & 0x3f));
+        st.base = Date.UTC(y, mo - 1, dd, Math.min(23, h), Math.min(59, unbcd(R[1] & 0x7f)), Math.min(59, unbcd(R[0] & 0x7f))) / 1000; st.tb = t;
+        if (!ds31) st.run = !(R[0] & 0x80);
+        const days = Math.floor((st.base - E0) / 86400); st.dowOff = ((R[3] & 7) - 1) - ((days + 5) % 7);
+        st.sec = -1; sched(t);
+      };
+      // the square waves: SQW (DS3231 INTCN = 0) or SQ (DS1307 SQWE), and 32K
+      const sqHz = () => ds31 ? (r[0x0e] & 4 ? 0 : [1, 1024, 4096, 8192][(r[0x0e] >> 3) & 3]) : (r[7] & 0x10 ? [1, 4096, 8192, 32768][r[7] & 3] : 0);
+      const sqPin = ds31 ? "SQW" : "SQ";
+      const k32 = () => ds31 && (r[0x0f] & 8) && wiredK("32K");
+      const sched = t => { st.sqw = sqHz() && wiredK(sqPin) ? { hz: sqHz(), t0: st.run ? st.tb : t } : null; outs(t); };
+      const level = (w, t) => { const ph = ((t - w.t0) * w.hz) % 1; return ph < 0.5 - 1e-9; };
+      const pin = (k, low) => { if (!wiredK(k) || low === d.pulls.has(k)) return false; if (low) d.pulls.add(k); else d.pulls.delete(k); return true; };
+      const outs = t => {
+        let ch = false;
+        if (ds31) {
+          const intLow = (r[0x0e] & 4) && (((r[0x0f] & 1) && (r[0x0e] & 1)) || ((r[0x0f] & 2) && (r[0x0e] & 2)));
+          ch = pin("SQW", st.sqw ? !level(st.sqw, t) : !!intLow) || ch;
+          ch = pin("32K", k32() ? !level({ hz: 32768, t0: d.onAt || 0 }, t) : false) || ch;
+        } else ch = pin("SQ", st.sqw && st.run ? !level(st.sqw, t) : !(r[7] & 0x80)) || ch;
+        if (ch) changed();
+      };
+      // the alarms, looked at as each second starts (alarm 2 has no seconds: it matches at second 0)
+      const alarmsAt = t => {
+        const f = fields(t), A = [r[7], r[8], r[9], r[10]], B = [0, r[11], r[12], r[13]];
+        const hr = b => b & 0x40 ? unbcd(b & 0x1f) % 12 + (b & 0x20 ? 12 : 0) : unbcd(b & 0x3f);
+        const dayOk = b => (b & 0x40 ? (b & 15) === f.dow : unbcd(b & 0x3f) === f.dd);
+        const m1 = (A[0] >> 7) | ((A[1] >> 7) << 1) | ((A[2] >> 7) << 2) | ((A[3] >> 7) << 3);
+        const s = unbcd(A[0] & 0x7f) === f.s, mi = unbcd(A[1] & 0x7f) === f.mi, h = hr(A[2]) === f.h;
+        const a1 = m1 === 15 || (m1 === 14 && s) || (m1 === 12 && s && mi) || (m1 === 8 && s && mi && h) || (m1 === 0 && s && mi && h && dayOk(A[3]));
+        const m2 = (B[1] >> 7) | ((B[2] >> 7) << 1) | ((B[3] >> 7) << 2);
+        const mi2 = unbcd(B[1] & 0x7f) === f.mi, h2 = hr(B[2]) === f.h;
+        const a2 = f.s === 0 && (m2 === 7 || (m2 === 6 && mi2) || (m2 === 4 && mi2 && h2) || (m2 === 0 && mi2 && h2 && dayOk(B[3])));
+        if (a1) { r[0x0f] |= 1; st.alarms[0]++; } if (a2) { r[0x0f] |= 2; st.alarms[1]++; }
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => 0x68,
+        start(rd, t) { first = !rd; if (rd) st.snap = timeRegs(t === undefined ? st.tNow : t); },
+        write(b, i, t) {
+          if (first) { st.ptr = b % n; first = false; st.snap = timeRegs(t); return; }
+          const a = st.ptr; d.writes++;
+          if (a < 7) setTime(a, b, t);
+          else if (ds31 && a === 0x0f) r[a] = (r[a] & ~0x8b) | (r[a] & b & 0x83) | (b & 0x08);   // (OSF, A2F, A1F: only cleared)
+          else if (ds31 && (a === 0x11 || a === 0x12)) { /* read-only */ }
+          else r[a] = b;
+          if (ds31 && a === 0x0e) r[a] &= ~0x20;   // (CONV: the conversion is done at once)
+          st.ptr = (a + 1) % n; sched(t);
+        },
+        read(i, t) {
+          const a = st.ptr; let v;
+          if (a < 7) v = (st.snap || timeRegs(t))[a];
+          else if (ds31 && a === 0x11) v = Math.round((isFinite(+opt.temp) ? +opt.temp : 25) * 4) >> 2 & 255;
+          else if (ds31 && a === 0x12) v = (Math.round((isFinite(+opt.temp) ? +opt.temp : 25) * 4) & 3) << 6;
+          else v = r[a];
+          st.ptr = (a + 1) % n;
+          return v;
+        }
+      }, pullOf("SDA"));
+      d.onSample = t => {
+        st.tNow = t;
+        const S = secs(t);
+        if (ds31 && S !== st.sec) { if (st.sec >= 0) alarmsAt(t); st.sec = S; }
+        outs(t);
+      };
+      d.wake = () => {
+        const t = st.tNow; let w = Infinity;
+        if (ds31 && st.run) w = st.tb + Math.floor(t - st.tb + 1e-9) + 1;
+        const ed = (hz, t0) => t0 + (Math.floor((t - t0) * 2 * hz + 1e-9) + 1) / (2 * hz);
+        if (st.sqw && st.run) w = Math.min(w, ed(st.sqw.hz, st.sqw.t0));
+        if (k32()) w = Math.min(w, ed(32768, d.onAt || 0));
+        return w;
+      };
+      d.state = () => { const f = fields(st.tNow), p2 = x => String(x).padStart(2, "0"); return { time: `${f.y}-${p2(f.mo)}-${p2(f.dd)} ${p2(f.h)}:${p2(f.mi)}:${p2(f.s)}`, running: st.run, lost: ds31 ? !!(r[0x0f] & 0x80) : !st.run, sqw: st.sqw ? st.sqw.hz : 0, alarms: st.alarms.slice(), flags: ds31 ? r[0x0f] & 3 : 0, ram: ds31 ? undefined : Array.from(r.slice(8, 16)), writes: d.writes }; };
+      sched(st.tNow);
+    }
+    // ---- PCF8574 / PCF8574A (TI SCPS068): quasi-bidirectional pins. A byte written sets each pin: 0 a strong low, 1 a weak
+    // high (100 µA, about 30 kΩ here) that an outside switch can pull down; a read returns the pins as they are. INT (open drain)
+    // goes low when an input changes from what was last read or written, and lets go at the next read or write
+    function pcf8574() {
+      const a8 = (opt.addr || "").toUpperCase() === "A";
+      st = { out: 0xff, int: false, seen: 0xff, tNow: d.onAt || 0 };
+      const pins = Array.from({ length: 8 }, (_, k) => "P" + k);
+      const addr = () => (a8 ? 0x38 : 0x20) | (d.prev.A0 ? 1 : 0) | (d.prev.A1 ? 2 : 0) | (d.prev.A2 ? 4 : 0);
+      const level = () => pins.reduce((v, k, i) => ((wiredK(k) ? d.prev[k] : (st.out >> i) & 1) ? v | (1 << i) : v), 0);   // (an open pin: its own weak high)
+      const outs = () => {
+        let ch = false;
+        pins.forEach((k, i) => { if (!wiredK(k)) return; const low = !((st.out >> i) & 1); if (low !== d.pulls.has(k)) { if (low) d.pulls.add(k); else d.pulls.delete(k); ch = true; } });
+        if (wiredK("INT") && st.int !== d.pulls.has("INT")) { if (st.int) d.pulls.add("INT"); else d.pulls.delete("INT"); ch = true; }
+        if (ch) changed();
+      };
+      bus = i2c({
+        addr, start() {},
+        write(b) { d.writes++; st.out = b; st.int = false; st.seen = b; outs(); },
+        read() { const v = level(); st.int = false; st.seen = v; outs(); return v; }
+      }, pullOf("SDA"));
+      d.stamps = () => (d.power ? pins.filter((k, i) => has(k) && (st.out >> i) & 1).map(k => ["g", k, "_vdd", 1 / 30e3]) : []);
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        const v = pins.reduce((x, k, i) => ((wiredK(k) ? now[k] : (st.out >> i) & 1) ? x | (1 << i) : x), 0);
+        if (((v ^ st.seen) & st.out) && !st.int) { st.int = true; outs(); }
+      };
+      d.state = () => ({ addr: addr(), out: st.out, pins: level(), int: st.int });
+      outs();
+    }
     function pca9685() {
       const r = new Uint8Array(256); r[0] = 0x11; r[1] = 0x04; r[0xfe] = 0x1e; r[2] = 0xe2; r[3] = 0xe4; r[4] = 0xe8; r[5] = 0xe0;
       for (let k = 0; k < 16; k++) r[0x09 + 4 * k] = 0x10;
@@ -3013,7 +3273,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

@@ -193,3 +193,23 @@ test("a PCA9685 servo board: begin, 50 Hz and each wired output to the middle", 
   assert.deepEqual(r.bad, []); assert.deepEqual(r.unknown, []);
   assert.ok(r.code.includes("#include <Adafruit_PWMServoDriver.h>")); assert.ok(r.has(/pwm\.setPWMFreq\(50\);/)); assert.ok(r.has(/pwm\.writeMicroseconds\(3, 1500\);/)); assert.ok(!r.has(/writeMicroseconds\(1,/));
 });
+
+test("I/O expanders: MCP23017 and PCF8574A opened, wired pins as inputs, all read", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DD1", "chip", { VDD: "5V", VSS: "GND", SCL: "SCL", SDA: "SDA", GPA0: "k0", GPB2: "k1" }, { model: "MCP23017" }],
+    ["DD2", "chip", { VDD: "5V", VSS: "GND", SCL: "SCL", SDA: "SDA", P0: "k2" }, { model: "PCF8574", addr: "A" }]]);
+  ["Adafruit_MCP23X17.h", "PCF8574.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/mcp\.begin_I2C\(0x20\)/) && r.has(/pinMode\(0, INPUT_PULLUP\)/) && r.has(/pinMode\(10, INPUT_PULLUP\)/), r.code);
+  assert.ok(r.has(/PCF8574 pcf\(0x38\)/) && r.has(/readGPIOAB\(\)/) && r.has(/read8\(\)/), r.code);
+});
+
+test("real-time clocks: RTClib opened, the time set on a new clock, now() printed", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DD1", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "DS3231" }]]);
+  assert.ok(r.code.includes("#include <RTClib.h>") && r.has(/RTC_DS3231 rtc;/) && r.has(/lostPower\(\)/) && r.has(/DateTime now = rtc\.now\(\);/) && r.has(/now\.timestamp\(\)/), r.code);
+  const q = go("uno", { A4: "SDA", A5: "SCL" }, [["DD1", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "DS1307" }]]);
+  assert.ok(q.has(/RTC_DS1307 rtc;/) && q.has(/isrunning\(\)/), q.code);
+});
+
+test("an MCP3008 on the hardware SPI: begin(CS) and a reading of each wired input", () => {
+  const r = go("uno", { D13: "SCK", D11: "MOSI", D12: "MISO", D10: "CS" }, [["DD1", "chip", { VDD: "5V", VREF: "5V", DGND: "GND", AGND: "GND", CLK: "SCK", DIN: "MOSI", DOUT: "MISO", CS: "CS", CH0: "a0", CH5: "a5" }, { model: "MCP3008" }]]);
+  assert.ok(r.code.includes("#include <Adafruit_MCP3008.h>") && r.has(/adc\.begin\(ADC_CS\)/) && r.has(/readADC\(0\)/) && r.has(/readADC\(5\)/), r.code);
+});

@@ -426,6 +426,8 @@
     "chip.rate": "How fast the board turns about the vertical in a run, degrees a second, clockwise seen from above (negative: anticlockwise). The gyroscope reads it.",
     "chip.pitch": "How far the board's nose (its X arrow) is tipped up, −90 to 90°. The accelerometer then reads sin(pitch) g on X.",
     "chip.dist": "How far the object in front of the time-of-flight sensor is, in mm (VL53L0X up to 2 m, VL53L1X up to 4 m in its long mode, TF-Luna 0.2–8 m; 0: nothing there). In Run live the mouse wheel over the part moves it 10 mm.",
+    "chip.time": "The date and time the clock holds when the run starts, as YYYY-MM-DD hh:mm:ss. From there it runs with the run's own time (a 3 s run moves it 3 s).",
+    "chip.battery": "Whether the module's coin cell kept the clock going while the board was off. Without it the time is lost: the DS3231 starts at 2000-01-01 with OSF set (rtc.lostPower() is true), the DS1307 stands still at 2000-01-01 until the sketch sets the time.",
     "chip.refl": "What the TF-Luna sees: a white target (90 %) is read to 8 m, grey to about 5 m, black (10 %) to 2.5 m; farther the signal is under its threshold and the distance reads 0.",
     "chip.roll": "How far the board leans over, its right side down, −180 to 180°. The accelerometer then reads sin(roll) g on Y.",
     "chip.angle": "Where the magnet above the AS5600 or AS5048B points at the start of the run, 0–360°. In Run live turn the wheel over the chip to turn it.",
