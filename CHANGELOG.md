@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.378.0] - 2026-12-07
+
+### Added
+- Seeed Studio XIAO ESP32-C3 and XIAO RP2040 boards: D0–D10 as printed on the board, their analogue inputs, the RP2040's red LED as LED_BUILTIN (lit by LOW), USB serial, a 2 × 7 socket footprint (15.24 mm rows) with a 3D body.
+
+### Fixed
+- A board's chip name no longer runs into the top-left corner of its symbol.
+
 ## [3.377.0] - 2026-12-07
 
 ### Added
