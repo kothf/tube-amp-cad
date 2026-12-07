@@ -1695,7 +1695,7 @@
       case "irrecv": return ["IR-RX", "WIRE-3"];
       // distance and presence modules on their pin headers (2.54 mm), or wired; Sharp's sensors on their JST lead
       case "sonar": return ["HEADER-1x4", "WIRE-4"];
-      case "irdist": return ["WIRE-3", "HEADER-1x3"];
+      case "irdist": return ["HEADER-1x3", "WIRE-3"];
       case "linesens": case "presence": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "acs712": return ["ACS712-MOD", "WIRE-5"];
       // a stepper motor's lead and the ULN2003 board's wires on a pin header (the 28BYJ-48's plug is 2.54 mm); a driver module in its two socket strips
