@@ -1237,7 +1237,13 @@
         if (m === "printf") return { c: `(yield* ${o.c}.print($.fmt(${text({ f: { name: on + ".printf" }, args: n.args }, a, 0)},${fmtArgs(n, a, 1)})))`, t: rt };
         // (a text written: a display prints it; Wire sends its bytes with its own write())
         if (m === "write" && a.length === 1 && isText(a[0].t)) return { c: `(yield* (${o.c}.print?${o.c}.print($.cs(${a[0].c})):${o.c}.write($.cs(${a[0].c}))))`, t: rt };
-        return { c: `(yield* ${o.c}.${m}(${a.map((e, i) => libArg(e, n.args[i].tok)).join(",")}))`, t: rt };
+        const refArg = (e, i) => {
+          if (!spec.refs.includes(i)) return libArg(e, n.args[i].tok);
+          if (e.sym && e.sym.ref) return e.sym.js;
+          if (!e.lv || e.reg || !isNum(e.t)) fail(`${on}.${m}(): argument ${i + 1} is a reference: it needs a number variable`, n.args[i].tok);
+          return `{get v(){return ${e.c}},set v(_x){${e.c}=_x}}`;
+        };
+        return { c: `(yield* ${o.c}.${m}(${a.map(refArg).join(",")}))`, t: rt };
       }
       if (o.t.k === "stub" && o.t.name === "ESP" && (m === "deepSleep" || m === "restart" || m === "reset")) {
         if (m === "deepSleep") { need(1, 2); return { c: `(yield* $.espDeepSleep(${conv(a[0], F64, n.tok)}))`, t: VOID }; }

@@ -76,6 +76,7 @@
     // serial modules (3.374.0): the HC-05 Bluetooth bridge and the NEO-6M GPS, each a UART at its baud rate
     HC05: { title: "HC-05", use: "Bluetooth serial module (SPP), 9600 baud, AT mode at 38400 with EN high", pins: ["VCC", "GND", "RXD", "TXD", "EN", "STATE"], gnd: "GND", vdd: "VCC", digital: ["RXD", "TXD", "EN", "STATE"], vmin: 3.6, vmax: 6, vabs: 7, idd: 30e-3, vil: 0.8, vih: 2.0, volts: true },
     DFPLAYER: { title: "DFPlayer Mini", use: "MP3 player module (YX5200) on a serial line, 9600 baud, a 3 W speaker amplifier", pins: ["VCC", "GND", "RX", "TX", "DAC_R", "DAC_L", "SPK1", "SPK2", "IO1", "IO2", "ADKEY1", "ADKEY2", "USB+", "USB-", "BUSY"], gnd: "GND", vdd: "VCC", digital: ["RX", "TX", "BUSY", "IO1", "IO2"], vmin: 3.2, vmax: 5.0, vabs: 5.5, idd: 20e-3, vil: 0.8, vih: 2.0, volts: true },
+    TFLUNA: { title: "TF-Luna", use: "lidar distance sensor 0.2–8 m, serial at 115200 baud (100 frames a second) or I²C", pins: ["VCC", "GND", "RXD", "TXD", "CFG", "MUX"], gnd: "GND", vdd: "VCC", digital: ["RXD", "TXD", "CFG", "MUX"], vmin: 3.7, vmax: 5.2, vabs: 5.5, idd: 70e-3, vil: 0.8, vih: 2.0, volts: true },
     NEO6M: { title: "NEO-6M", use: "GPS module (u-blox NEO-6M), NMEA at 9600 baud, 1 Hz", pins: ["VCC", "GND", "RX", "TX"], gnd: "GND", vdd: "VCC", digital: ["RX", "TX"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 45e-3, vil: 0.8, vih: 2.0, volts: true },
     DRV10983: { title: "DRV10983", use: "sensorless three-phase BLDC motor driver, 8–28 V, 2 A, I²C", pins: [], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SPEED", "DIR"], vmin: 8, vmax: 28, vabs: 30, idd: 0, vil: 0.6, vih: 2.2, volts: true },
     // the TMC22xx modules (SilentStepStick, BIGTREETECH): Trinamic/ADI TMC220X Rev 1.14, TMC2209 Rev 1.09; RDSon high + low
@@ -2960,7 +2961,59 @@
       };
       d.state = () => ({ ready: st.ready, playing: st.play === 1, paused: st.play === 2, track: st.track, vol: st.vol, eq: st.eq, sleep: st.sleep, loop: st.loop1 ? "track" : st.loopAll ? "all" : "", tracks: n, frames: st.frames, bad: st.bad, heard: st.heard.slice(-40), at: st.play === 1 ? st.pos + (st.tNow - st.from) : st.pos });
     }
-    const init = { "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    // ---- Benewake TF-Luna lidar: with CFG open or high a serial port (RXD in, TXD out) at 115200 baud sending a 9-byte frame
+    // 59 59 DistL DistH AmpL AmpH TempL TempH sum 100 times a second (Dist cm, Amp the strength, Temp/8 − 256 °C); Dist
+    // is 0 under the Amp threshold (100). Commands 5A Len ID … (its manual's appendix II): version, soft reset, frame rate
+    // (0 = on trigger), trigger, format (cm / mm), baud rate, output on/off, save, factory reset. CFG to ground (its I²C
+    // mode) is not simulated. The object: opt.dist (mm) + the mouse wheel
+    function tfluna() {
+      const K = d.keep || (d.keep = { hand: 0, baud: 115200, fps: 100, mm: false, on: true });
+      st = { n: 0, last: (d.onAt || 0) - 1 / K.fps, cmds: [], rx: [], ptr: 0, i2c: false };
+      const amp = cm => (cm <= 0 ? 30000 : Math.min(30000, Math.round(100 * Math.pow(800 / cm, 2) * ((+opt.refl || 90) / 90))));
+      const reading = () => {
+        const cm = Math.max(0, (+opt.dist || 0) + K.hand) / 10, a = amp(cm), ok = a >= 100 && cm <= 900;
+        const dist = ok ? (K.mm ? Math.round(cm * 10) : Math.round(cm)) : 0, temp = Math.round(((+opt.temp || 30) + 256) * 8);
+        return { dist, a, temp };
+      };
+      const frame = () => { const r = reading(), f = [0x59, 0x59, r.dist & 255, (r.dist >> 8) & 255, r.a & 255, (r.a >> 8) & 255, r.temp & 255, (r.temp >> 8) & 255]; f.push(f.reduce((x, y) => x + y, 0) & 255); return f; };
+      const sum = b => b.reduce((x, y) => x + y, 0) & 255;
+      const reply = (bytes, t) => { const b = [0x5a, bytes.length + 3, ...bytes]; b.push(sum(b)); u.send(b, t); };
+      const command = (c, t) => {
+        const id = c[2], le16 = c[3] | (c[4] << 8);
+        st.cmds.push({ t, id }); if (st.cmds.length > 50) st.cmds.shift();
+        switch (id) {
+          case 0x01: reply([0x01, 0x70, 0x32, 0x03], t); break;
+          case 0x02: K.fps = 100; reply([0x02, 0], t); break;
+          case 0x03: K.fps = Math.min(250, le16); st.last = t; reply([0x03, c[3], c[4]], t); break;
+          case 0x04: u.send(frame(), t); st.n++; break;
+          case 0x05: K.mm = c[3] === 0x06; reply([0x05, c[3]], t); break;
+          case 0x06: { const b = (c[3] | (c[4] << 8) | (c[5] << 16) | (c[6] << 24)) >>> 0; reply([0x06, c[3], c[4], c[5], c[6]], t); if (b >= 9600 && b <= 921600) K.next = b; break; }
+          case 0x07: K.on = !!c[3]; reply([0x07, c[3]], t); break;
+          case 0x10: Object.assign(K, { baud: 115200, fps: 100, mm: false, on: true }); reply([0x10, 0], t); break;
+          case 0x11: reply([0x11, 0], t); break;
+          default: warn(`command 0x${id.toString(16).toUpperCase().padStart(2, "0")} is not simulated: it is ignored`);
+        }
+      };
+      const u = serial("RXD", "TXD", () => K.baud, (b, t) => {
+        const r = st.rx;
+        if (!r.length && b !== 0x5a) return;
+        r.push(b);
+        if (r.length >= 2 && (r[1] < 4 || r[1] > 12)) { r.length = 0; return; }
+        if (r.length >= 2 && r.length === r[1]) { const c = r.splice(0); command(c, t); }
+      });
+      d.turn = n => { K.hand += n; changed(); };
+      d.onSample = (t, now) => {
+        st.tNow = t;
+        st.i2c = wiredK("CFG") && now.CFG === 0;
+        if (st.i2c) { if (!st.saidI2c) { st.saidI2c = true; warn("CFG is grounded: that is its I²C mode, which is not simulated (leave CFG open for the serial port)"); } return; }
+        if (K.next && !u.tx) { K.baud = K.next; K.next = 0; }
+        if (K.on && K.fps > 0 && t - st.last >= 1 / K.fps - 1e-9 && !u.tx) { st.last += 1 / K.fps; if (t - st.last > 1 / K.fps) st.last = t; u.send(frame(), t); st.n++; }
+        u.step(t, now.RXD);
+      };
+      d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
+      d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
+    }
+    const init = { "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.376.0] - 2026-12-07
+
+TF-Luna lidar, batch 5c of the third parts list.
+
+### Added
+- **TF-Luna lidar** (bus chip): 9-byte frames at 115200 baud, 100 a second; distance, strength and temperature; the strength threshold (white / grey / black target); commands for the frame rate, trigger, cm/mm, baud rate, output on/off, save and reset; the object moved by the wheel in Run live.
+- **TFMPlus** library (Bud Ryerson), and reference arguments for library methods. `tests/tfluna.test.mjs`.
+
 ## [3.375.0] - 2026-12-07
 
 DFPlayer Mini, batch 5c of the third parts list.
