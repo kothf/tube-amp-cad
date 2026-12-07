@@ -1,6 +1,7 @@
 /* =============================================================================
    Display libraries for the sketch interpreter (mcu-sketch.js): Wire, LiquidCrystal,
    LiquidCrystal_I2C, Adafruit_GFX with Adafruit_SSD1306 / Adafruit_SH1106G / Adafruit_PCD8544,
+   LedControl (MAX7219 modules), Adafruit LED Backpack (HT16K33: Adafruit_8x8matrix, Adafruit_7segment),
    and the common part of U8g2.
 
    Each one drives the board's pins as the real library does, from its own source: the same
@@ -36,6 +37,12 @@
     leftToRight: "void/0", rightToLeft: "void/0", autoscroll: "void/0", noAutoscroll: "void/0", createChar: "void/2", command: "void/1",
     setRowOffsets: "void/4"
   });
+  // LedControl (1.0.6, Eberhard Fahle's): MAX7219/MAX7221 chips bit-banged on three pins
+  const LEDCTL = { getDeviceCount: "int/0", shutdown: "void/2", setScanLimit: "void/2", setIntensity: "void/2", clearDisplay: "void/1", setLed: "void/4", setRow: "void/3", setColumn: "void/3", setDigit: "void/4", setChar: "void/4" };
+  // Adafruit LED Backpack (1.5): the HT16K33 backpacks over Wire
+  const BACKPACK = { begin: "bool/0/2", setDisplayState: "void/1", setBrightness: "void/1", blinkRate: "void/1", writeDisplay: "void/0", clear: "void/0" };
+  const MATRIX8 = Object.assign({}, BACKPACK, Object.fromEntries(Object.entries(GFX).filter(([k]) => !/^(begin|display|clearDisplay|invertDisplay|dim|ssd1306_command|oled_command|startscroll\w+|stopscroll|setContrast|setBias|getContrast)$/.test(k))));
+  const SEG7 = Object.assign({}, BACKPACK, { print: "void/0/2", println: "void/0/2", write: "size_t/1/2", writeDigitRaw: "void/2", writeDigitNum: "void/2/3", writeDigitAscii: "void/2/3", drawColon: "void/1", writeColon: "void/0", printNumber: "void/1/2", printFloat: "void/1/3", printError: "void/0" });
   const LCD_I2C = Object.assign({}, LCD, { init: "void/0", backlight: "void/0", noBacklight: "void/0", setBacklight: "void/1", printstr: "void/1", load_custom_character: "void/2", on: "void/0", off: "void/0" });
   const U8G2 = Object.assign({}, PRINT, {
     begin: "bool/0", initDisplay: "void/0", clearBuffer: "void/0", sendBuffer: "void/0", clearDisplay: "void/0", clear: "void/0",
@@ -112,6 +119,10 @@
     "Adafruit_SSD1306.h": { lib: "Adafruit SSD1306", classes: { Adafruit_SSD1306: GFX }, consts: COLORS_OLED, uses: ["Wire.h"] },
     "Adafruit_SH110X.h": { lib: "Adafruit SH110X", classes: { Adafruit_SH1106G: GFX }, consts: { SH110X_WHITE: 1, SH110X_BLACK: 0, SH110X_INVERSE: 2, WHITE: 1, BLACK: 0, INVERSE: 2 }, uses: ["Wire.h"] },
     "Adafruit_PCD8544.h": { lib: "Adafruit PCD8544", classes: { Adafruit_PCD8544: GFX }, consts: { BLACK: 1, WHITE: 0, PCD8544_BLACK: 1, PCD8544_WHITE: 0 } },
+    "LedControl.h": { lib: "LedControl", classes: { LedControl: LEDCTL }, consts: {} },
+    // Adafruit_7segment's print() takes the value itself (a number right-aligned, text from the left): rawPrint
+    "Adafruit_LEDBackpack.h": { lib: "Adafruit LED Backpack", classes: { Adafruit_8x8matrix: MATRIX8, Adafruit_7segment: SEG7 }, rawPrint: ["Adafruit_7segment"], uses: ["Wire.h"],
+      consts: { LED_ON: 1, LED_OFF: 0, LED_RED: 1, LED_YELLOW: 2, LED_GREEN: 3, HT16K33_BLINK_CMD: 0x80, HT16K33_BLINK_DISPLAYON: 1, HT16K33_BLINK_OFF: 0, HT16K33_BLINK_2HZ: 1, HT16K33_BLINK_1HZ: 2, HT16K33_BLINK_HALFHZ: 3, HT16K33_CMD_BRIGHTNESS: 0xe0, SEVENSEG_DIGITS: 5, RAW_BITS: 0 } },
     "U8g2lib.h": { lib: "U8g2", classes: {}, u8g2: true, consts: { U8G2_R0: 0, U8G2_R1: 1, U8G2_R2: 2, U8G2_R3: 3, U8G2_MIRROR: 4, U8X8_PIN_NONE: 255, U8G2_DRAW_ALL: 15, U8G2_DRAW_UPPER_RIGHT: 1, U8G2_DRAW_UPPER_LEFT: 2, U8G2_DRAW_LOWER_LEFT: 4, U8G2_DRAW_LOWER_RIGHT: 8, U8G2_BTN_BW1: 1 }, uses: ["Wire.h"] }
   };
   // the U8g2 constructors this simulation runs: controller, size, buffer, bus
@@ -130,7 +141,7 @@
       const H = HEADERS[h]; if (!H || out.libs.includes(H.lib)) return;
       out.libs.push(H.lib);
       (H.uses || []).forEach(add);
-      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c], fields: (H.fields || {})[c], as: (H.alias || {})[c] }));
+      Object.keys(H.classes).forEach(c => out.classes.set(c, { methods: H.classes[c], fields: (H.fields || {})[c], as: (H.alias || {})[c], rawPrint: (H.rawPrint || []).includes(c) }));
       Object.entries(H.objects || {}).forEach(([o, c]) => out.objects.set(o, c));
       Object.assign(out.consts, H.consts);
       if (H.u8g2) out.u8g2 = true;
@@ -654,6 +665,126 @@
       o.clearDisplay = function* () { cv.clear(); };
       o.dim = o.startscrollright = o.startscrollleft = o.startscrolldiagright = o.startscrolldiagleft = o.stopscroll = function* () {};
       o.ssd1306_command = o.oled_command = o.command;
+      return o;
+    }
+
+    // ---- LedControl (1.0.6): MAX7219s chained on DIN, CLK, CS (LOAD), shiftOut MSB first, a word per chip ----
+    // its charTable: the no-decode segment bytes (DP A B C D E F G) of characters 0–127 (digits and hex at 0–15 too)
+    const LC_CHARS = (() => { const t = new Uint8Array(128), set = (i, v) => v.forEach((b, k) => { t[i + k] = b; });
+      set(0, [0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b, 0x77, 0x1f, 0x0d, 0x3d, 0x4f, 0x47]); set(44, [0x80, 0x01, 0x80]); set(48, [0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b]);
+      set(65, [0x77, 0x1f, 0x0d, 0x3d, 0x4f, 0x47, 0x00, 0x37]); t[76] = 0x0e; t[80] = 0x67; t[95] = 0x08;
+      set(97, [0x77, 0x1f, 0x0d, 0x3d, 0x4f, 0x47, 0x00, 0x37]); t[108] = 0x0e; t[110] = 0x15; t[111] = 0x1d; t[112] = 0x67; return t; })();
+    function LedControl(a) {
+      if (a.length !== 3 && a.length !== 4) throw ctx.err(`LedControl(dataPin, clkPin, csPin, numDevices) takes 3 or 4 values, not ${a.length}`);
+      const P = { din: ctx.pin(a[0]), clk: ctx.pin(a[1]), cs: ctx.pin(a[2]) }, req = a.length > 3 ? a[3] | 0 : 1, n = req <= 0 || req > 8 ? 8 : req;
+      const o = {}, status = new Uint8Array(64);
+      let ready = false;
+      // shiftOut(): each bit three digitalWrite()s
+      const spi = function* (addr, op, data) {
+        const sd = new Uint8Array(2 * n); sd[addr * 2 + 1] = op & 255; sd[addr * 2] = data & 255;
+        yield* X((function* () {
+          yield* out(P.cs, 0); wait(dw);
+          for (let i = 2 * n; i > 0; i--) for (let j = 7; j >= 0; j--) { yield* out(P.din, (sd[i - 1] >> j) & 1); wait(dw); yield* out(P.clk, 1); wait(dw); yield* out(P.clk, 0); wait(dw); }
+          yield* out(P.cs, 1); wait(dw);
+        })());
+      };
+      // what the constructor does (here at the first call): CS high, then each chip out of test, all 8 digits
+      // scanned, no decode, cleared and shut down
+      const init = function* () {
+        if (ready) return; ready = true;
+        wait(K.pinMode * 3); yield* out(P.clk, 0); yield* out(P.cs, 1);
+        for (let i = 0; i < n; i++) { yield* spi(i, 15, 0); yield* spi(i, 11, 7); yield* spi(i, 9, 0); for (let r = 0; r < 8; r++) { status[i * 8 + r] = 0; yield* spi(i, r + 1, 0); } yield* spi(i, 12, 0); }
+      };
+      const ok = addr => addr >= 0 && addr < n;
+      o.getDeviceCount = function* () { yield* init(); return n; };
+      o.shutdown = function* (addr, b) { yield* init(); if (ok(addr)) yield* spi(addr, 12, b ? 0 : 1); };
+      o.setScanLimit = function* (addr, l) { yield* init(); if (ok(addr) && l >= 0 && l < 8) yield* spi(addr, 11, l); };
+      o.setIntensity = function* (addr, v) { yield* init(); if (ok(addr) && v >= 0 && v < 16) yield* spi(addr, 10, v); };
+      o.clearDisplay = function* (addr) { yield* init(); if (!ok(addr)) return; for (let r = 0; r < 8; r++) { status[addr * 8 + r] = 0; yield* spi(addr, r + 1, 0); } };
+      o.setLed = function* (addr, row, col, st) {
+        yield* init(); if (!ok(addr) || row < 0 || row > 7 || col < 0 || col > 7) return;
+        const k = addr * 8 + row, v = 0x80 >> col; status[k] = st ? status[k] | v : status[k] & ~v; yield* spi(addr, row + 1, status[k]);
+      };
+      o.setRow = function* (addr, row, v) { yield* init(); if (!ok(addr) || row < 0 || row > 7) return; status[addr * 8 + row] = v & 255; yield* spi(addr, row + 1, v); };
+      o.setColumn = function* (addr, col, v) { yield* init(); if (!ok(addr) || col < 0 || col > 7) return; for (let row = 0; row < 8; row++) yield* o.setLed(addr, row, col, (v >> (7 - row)) & 1); };
+      o.setDigit = function* (addr, dig, v, dp) { yield* init(); v &= 255; if (!ok(addr) || dig < 0 || dig > 7 || v > 15) return; const b = LC_CHARS[v] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
+      o.setChar = function* (addr, dig, ch, dp) { yield* init(); if (!ok(addr) || dig < 0 || dig > 7) return; let i = ch & 255; if (i > 127) i = 32; const b = LC_CHARS[i] | (dp ? 0x80 : 0); status[addr * 8 + dig] = b; yield* spi(addr, dig + 1, b); };
+      return o;
+    }
+
+    // ---- Adafruit LED Backpack (1.5): the HT16K33 over Wire through Adafruit_I2CDevice ----
+    // its 7-segment font, characters 32–127 (a = bit 0 … g = bit 6, the point bit 7)
+    const SEVSEG = [0x00, 0x86, 0x22, 0x7e, 0x6d, 0xd2, 0x46, 0x20, 0x29, 0x0b, 0x21, 0x70, 0x10, 0x40, 0x80, 0x52, 0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f, 0x09, 0x0d, 0x61, 0x48, 0x43, 0xd3,
+      0x5f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71, 0x3d, 0x76, 0x30, 0x1e, 0x75, 0x38, 0x15, 0x37, 0x3f, 0x73, 0x6b, 0x33, 0x6d, 0x78, 0x3e, 0x3e, 0x2a, 0x76, 0x6e, 0x5b, 0x39, 0x64, 0x0f, 0x23, 0x08,
+      0x02, 0x5f, 0x7c, 0x58, 0x5e, 0x7b, 0x71, 0x6f, 0x74, 0x10, 0x0c, 0x75, 0x30, 0x14, 0x54, 0x5c, 0x73, 0x67, 0x50, 0x6d, 0x78, 0x1c, 0x1c, 0x14, 0x76, 0x6e, 0x5b, 0x46, 0x30, 0x70, 0x01, 0x00];
+    function backpack(o, name, sync) {
+      let addr = 0x70, W = wire0, warned = false;
+      o.buf = new Uint16Array(8);
+      const tx = function* (bytes) { yield* W.beginTransmission(addr); for (const b of bytes) yield* W.write(b); const r = yield* W.endTransmission(); if (r && !warned) { warned = true; warn(`${name}: nothing answers at 0x${addr.toString(16).toUpperCase()} (check the address jumpers and the SDA/SCL wires)`); } return r; };
+      o.begin = function* (ad, wire) {
+        addr = ad === undefined ? 0x70 : ad & 127; if (wire && wire.beginTransmission) W = wire;
+        if (!W.began) yield* W.begin();
+        // Adafruit_I2CDevice::begin() looks for it first (the address alone); none there: false, and nothing more is sent
+        if (yield* tx([])) return 0;
+        yield* tx([0x21]); yield* o.clear(); yield* o.writeDisplay(); yield* o.blinkRate(0); yield* o.setBrightness(15);
+        return 1;
+      };
+      o.setDisplayState = function* (st) { yield* tx([st ? 0x81 : 0x80]); };
+      o.setBrightness = function* (b) { b &= 255; yield* tx([0xe0 | Math.min(b, 15)]); };
+      o.blinkRate = function* (b) { b &= 255; if (b > 3) b = 0; yield* tx([0x81 | (b << 1)]); };
+      o.writeDisplay = function* () { if (sync) sync(); const b = [0]; for (let i = 0; i < 8; i++) b.push(o.buf[i] & 255, o.buf[i] >> 8); yield* tx(b); };
+      o.clearBuf = () => o.buf.fill(0);
+      o.clear = function* () { o.clearBuf(); };
+      o.tx = tx;
+    }
+    // Adafruit_8x8matrix: GFX on 8×8; the column x on bit (x + 7) mod 8 of row y's word
+    function Adafruit_8x8matrix() {
+      const o = {}, cv = Canvas(8, 8, (b, i, m, c) => { if (c) b[i] |= m; else b[i] &= ~m; });
+      gfx(o, cv);
+      backpack(o, "Adafruit_8x8matrix", () => { o.buf.fill(0); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (cv.get(x, y)) o.buf[y] |= 1 << ((x + 7) % 8); });
+      o.clear = function* () { cv.clear(); o.clearBuf(); };
+      return o;
+    }
+    // Adafruit_7segment: digits at 0, 1, 3, 4 of its buffer, the colon at 2
+    function Adafruit_7segment() {
+      const o = {};
+      backpack(o, "Adafruit_7segment");
+      let pos = 0;
+      const raw = (d, m) => { if (d <= 4) o.buf[d] = m & 255; };
+      const ascii = (d, c, dot) => { if (d > 4) return; const i = (c & 255) - 32; raw(d, (i >= 0 && i < 96 ? SEVSEG[i] : 0) | (dot ? 0x80 : 0)); };
+      const num = (d, v, dot) => { if (d > 4 || v > 15 || v < 0) return; ascii(d, v >= 10 ? "aBCdEF".charCodeAt(v - 10) : v + 48, dot); };
+      const put = c => { c &= 255; let r = 0; if (c === 10 || c === 13) pos = 0; if (c >= 32 && c <= 127) { ascii(pos, c); r = 1; } pos++; if (pos === 2) pos++; return r; };
+      const printFloat = (n, frac, base) => {
+        let digits = 4, neg = false;
+        if (n < 0) { neg = true; digits--; n = -n; }
+        let f = 1; for (let i = 0; i < frac; i++) f *= base;
+        let v = Math.trunc(n * f + 0.5) >>> 0, big = 1;
+        for (let i = 0; i < digits; i++) big *= base;
+        while (v >= big) { frac = (frac - 1) & 255; f /= base; v = Math.trunc(n * f + 0.5) >>> 0; }
+        if (f < 1) { for (let i = 0; i < 5; i++) raw(i, i === 2 ? 0 : 0x40); return; }
+        let p = 4;
+        for (let i = 0; v || i <= frac; i++) { num(p--, v % base, frac !== 0 && i === frac); if (p === 2) raw(p--, 0); v = Math.trunc(v / base); }
+        if (neg) raw(p--, 0x40);
+        while (p >= 0) raw(p--, 0);
+      };
+      const text = s => { let n = 0; for (let i = 0; i < s.length; i++) { put(s.charCodeAt(i)); n++; } for (let i = pos; i < 5; i++) raw(i, 0); return n; };
+      // print(value, kind, base or digits): kind "s" text, "c" a char, "u8" an unsigned char (raw bits by default), "f" a float, "i" a whole number
+      o.print = function* (v, kind, arg) {
+        if (kind === "c") { put(v); return; }
+        if (kind === "f") { printFloat(v, arg === undefined ? 2 : arg & 255, 10); return; }
+        if (kind === "i" || kind === "u8") { const base = arg === undefined ? (kind === "u8" ? 0 : 10) : arg; if (base === 0) put(v); else printFloat(v, 0, base & 255); return; }
+        text(String(v === undefined ? "" : v));
+      };
+      o.println = function* (v, kind, arg) { if (v !== undefined) yield* o.print(v, kind, arg); pos = 0; };
+      o.write = function* (c, size) { if (typeof c === "string") { const s = size === undefined ? c : c.slice(0, size); return text(s); } return put(c); };
+      o.writeDigitRaw = function* (d, m) { raw(d, m); };
+      o.writeDigitNum = function* (d, v, dot) { num(d, v, dot); };
+      o.writeDigitAscii = function* (d, c, dot) { ascii(d, c, dot); };
+      o.drawColon = function* (st) { o.buf[2] = st ? 2 : 0; };
+      o.writeColon = function* () { yield* o.tx([0x04, o.buf[2] & 255, o.buf[2] >> 8]); };
+      o.printNumber = function* (n, base) { printFloat(n, 0, base === undefined ? 2 : base & 255); };
+      o.printFloat = function* (n, frac, base) { printFloat(n, frac === undefined ? 2 : frac & 255, base === undefined ? 10 : base & 255); };
+      o.printError = function* () { for (let i = 0; i < 5; i++) raw(i, i === 2 ? 0 : 0x40); };
       return o;
     }
 
@@ -1526,7 +1657,7 @@
       };
     })();
     const NETC = { WebServer: net.WebServer, ESP8266WebServer: net.WebServer, WiFiServer: net.WiFiServer, WiFiClient: () => net.Client(null), NetworkServer: net.WiFiServer, NetworkClient: () => net.Client(null), IPAddress: a => net.IP(a.length === 4 ? a.map(v => v & 255) : [0, 0, 0, 0]) };
-    const CTORS = { L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
       WiFi: net.wifi, MDNS: net.mdns, net,

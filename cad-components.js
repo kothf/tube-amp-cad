@@ -563,10 +563,10 @@
   const lcdPinIds = c => root.TubeLcd.pinsOf(lcdModel(c), c.params || {});
   function lcdGeom(c) {
     const m = lcdModel(c), ids = lcdPinIds(c), n = ids.length, x0 = -Math.floor((n - 1) / 2) * 10;
-    const sw = m.kind === "char" ? m.cols * 7 : m.w, sh = m.kind === "char" ? m.rows * 12 : m.h;
+    const sw = m.scr ? m.scr[0] : m.kind === "char" ? m.cols * 7 : m.w, sh = m.scr ? m.scr[1] : m.kind === "char" ? m.rows * 12 : m.h;
     const span = [x0, x0 + (n - 1) * 10], hw = Math.ceil(Math.max(sw / 2 + 10, -span[0] + 10, span[1] + 10) / 10) * 10, h = Math.ceil((sh + 40) / 20) * 20;
     const top = -h / 2, bot = h / 2;
-    const pins = ids.map((id, k) => ({ id, x: x0 + 10 * k, y: bot + 10, name: `${k + 1} ${root.TubeLcd.PIN_NAMES[id] || id}` }));
+    const pins = ids.map((id, k) => ({ id, x: x0 + 10 * k, y: bot + 10, name: `${k + 1} ${root.TubeLcd.pinName ? root.TubeLcd.pinName(m, id) : root.TubeLcd.PIN_NAMES[id] || id}` }));
     return { box: [-hw, top, hw, bot], bbox: [-hw, top, hw, bot + 10], screen: [-sw / 2, top + 9, sw, sh], pins, m };
   }
   function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
@@ -1552,7 +1552,7 @@
       // a display module: its board, the glass with what the last run left on it (sim-lcd.js), the header's pins
       if (!root.TubeLcd) return;
       const G = lcdGeom(c), [x0, y0, x1, y1] = G.box, [sx, sy, sw, sh] = G.screen, m = G.m, p = c.params || {};
-      ctx.fillStyle = m.oled ? "#0b1220" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillStyle = m.oled ? "#0b1220" : m.ctl === "max7219" ? "#123a7a" : m.ctl === "ht16k33" ? "#141416" : "#0f3d24"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
       ctx.save();
       ctx.fillStyle = "#11161d"; ctx.fillRect(sx - 3, sy - 3, sw + 6, sh + 6);
       root.TubeLcd.draw(ctx, c._lcd || null, sx, sy, sw, sh, { model: m.id, backlight: m.kind === "char" ? p.backlight || "blue" : m.oled ? "" : m.ctl === "pcd8544" ? "pcd" : m.ctl === "st7920" ? "blue" : "yg", time: c._lcdTime || 0 });
@@ -4086,7 +4086,9 @@
     hc: { name: "74HC", vmin: 2, vmax: 6, th: [0.47, 0.53], st: [0.31, 0.53], rout: 50, tt: 7e-9, cin: 3.5e-12 },
     cd: { name: "CD4000B", vmin: 3, vmax: 18, th: [0.47, 0.53], st: [0.39, 0.59], rout: 300, tt: 50e-9, cin: 5e-12 },
     // the TPIC power shift registers' 5 V CMOS logic (TI: SER OUT 0.3 V at 4 mA, so about 75 Ω)
-    tpic: { name: "TPIC power logic", vmin: 4.5, vmax: 5.5, th: [0.47, 0.53], st: [0.47, 0.53], rout: 75, tt: 20e-9, cin: 5e-12 }
+    tpic: { name: "TPIC power logic", vmin: 4.5, vmax: 5.5, th: [0.47, 0.53], st: [0.47, 0.53], rout: 75, tt: 20e-9, cin: 5e-12 },
+    // the TLC591x LED drivers' CMOS logic, 3–5.5 V (TI SLVS695: VIH 0.7 VDD, VIL 0.3 VDD; SDO VDD − 0.4 V at 1 mA: about 400 Ω)
+    tlc: { name: "TLC591x logic", vmin: 3, vmax: 5.5, th: [0.47, 0.53], st: [0.47, 0.53], rout: 400, tt: 10e-9, cin: 5e-12 }
   };
   const LG2 = [[1, 2, 3], [4, 5, 6], [9, 10, 8], [12, 13, 11]], LG2N = [[2, 3, 1], [5, 6, 4], [8, 9, 10], [11, 12, 13]], LG2C = [[1, 2, 3], [5, 6, 4], [8, 9, 10], [12, 13, 11]], LINV = [[1, 2], [3, 4], [5, 6], [9, 8], [11, 10], [13, 12]];
   const LCTR12 = [[10, 11, 9, 7, 6, 5, 3, 2, 4, 13, 12, 14, 15, 1]];
@@ -4127,6 +4129,12 @@
       rds: 4.5, vclamp: 50, imax: 0.15, ipk: 0.5, low: ["SRCLR", "G"], head: "SRG8", what: "power shift register", use: "8-bit power shift register, open-drain 50 V 150 mA outputs" },
     "TPIC6C595": { fam: "tpic", kind: "shreg", chip: "6C595", units: [[2, 15, 7, 10, 8, 3, 4, 5, 6, 11, 12, 13, 14, 9]], pkg: 16, vccPin: "1", gndPin: "16", tpd: 15e-9, pdelay: 80e-9, edelay: 65e-9, ttd: 100e-9,
       rds: 6.6, vclamp: 37, imax: 0.1, ipk: 0.25, low: ["CLR", "G"], head: "SRG8", what: "power shift register", use: "8-bit power shift register, open-drain 33 V 100 mA outputs" },
+    // constant-current LED sink driver (TI TLC5916 SLVS695): normal mode; R-EXT held at 1.25 V, each output sinks 15 × the
+    // current out of it (IOUT = 18.75 V / Rext, 3–120 mA) once its voltage is past the knee (26 mA at 0.6 V, 52 mA at 0.8 V:
+    // vk0 + rk·I); CLK to SDO 20 ns, to the outputs (LE high, or LE and OE) 300 ns turning on and 65 ns off (tPHL, tPLH);
+    // IDD 5 mA with R-EXT open, 8 mA at 720 Ω (idd0 + kdd × the reference current); LE pulled down, OE up (500 kΩ)
+    "TLC5916": { fam: "tlc", kind: "shreg", chip: "5916", units: [[2, 3, 4, 13, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15]], pkg: 16, vccPin: "16", gndPin: "1", tpd: 20e-9, ondelay: 300e-9, offdelay: 65e-9,
+      vref: 1.25, gain: 15, imax: 0.12, vk0: 0.4, rk: 7.7, vomax: 20, idd0: 5e-3, kdd: 1.7, low: ["OE"], head: "SRG8", what: "LED driver", use: "8-bit constant-current LED sink driver, 3–120 mA set by one resistor" },
     "CD4001": { fam: "cd", kind: "nor", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NOR" },
     "CD4011": { fam: "cd", kind: "nand", units: LG2C, pkg: 14, tpd: 60e-9, use: "quad 2-input NAND" },
     "CD4013": { fam: "cd", kind: "dff", units: [[5, 3, 6, 4, 1, 2], [9, 11, 8, 10, 13, 12]], pkg: 14, tpd: 65e-9, use: "dual D flip-flop, set and reset" },
@@ -4173,7 +4181,9 @@
     245: { ins: ["DIR", "OE", ...seq("A", 8, 1), ...seq("B", 8, 1)], outs: [...seq("A", 8, 1), ...seq("B", 8, 1)], io: [...seq("A", 8, 1), ...seq("B", 8, 1)], right: seq("B", 8, 1) },
     // od: the open-drain outputs
     "6B595": { ins: ["SERIN", "SRCK", "SRCLR", "RCK", "G"], outs: [...seq("DRAIN", 8), "SEROUT"], od: seq("DRAIN", 8) },
-    "6C595": { ins: ["SERIN", "SRCK", "CLR", "RCK", "G"], outs: [...seq("DRAIN", 8), "SEROUT"], od: seq("DRAIN", 8) }
+    "6C595": { ins: ["SERIN", "SRCK", "CLR", "RCK", "G"], outs: [...seq("DRAIN", 8), "SEROUT"], od: seq("DRAIN", 8) },
+    // cc: constant-current outputs; an: analogue pins (drawn on the left after the inputs, numbered after the outputs)
+    5916: { ins: ["SDI", "CLK", "LE", "OE"], outs: [...seq("OUT", 8), "SDO"], cc: seq("OUT", 8), an: ["REXT"] }
   };
   // what each shift register does and how a sketch drives it (the inspector's info)
   const SHREG_INFO = {
@@ -4187,6 +4197,7 @@
     244: "1Y1–1Y4 follow 1A1–1A4 while 1OE is low, 2Y1–2Y4 follow 2A1–2A4 while 2OE is low; an OE high lets its four outputs go (3-state). It buffers a bus, or drives LEDs and long wires from a sketch board's pins (about 25 mA each at most).",
     541: "Y1–Y8 follow A1–A8 while both OE1 and OE2 are low; either high lets all eight go (3-state). The inputs sit on one side and the outputs on the other, which makes it easy to lay out on a board.",
     245: "DIR high sends A1–A8 out on B1–B8, DIR low sends B1–B8 out on A1–A8; OE high turns both ports off (3-state, the A and B pins then only read). Change DIR while OE is high, so the two ports never drive each other.",
+    5916: "Each rising edge of CLK shifts SDI into stage 0 and the stages up one; SDO gives the last stage, for the next chip's SDI. While LE is high the outputs follow the stages, when it falls they hold (pulse LE high after the byte). While OE is low, a 1 makes its OUT sink a constant current: 15 times what flows out of R-EXT, held at 1.25 V, so IOUT = 18.75 V / Rext (720 Ω: 26 mA, 360 Ω: 52 mA, up to 120 mA) whatever the LED's voltage, once the output is above about 0.4 V + 7.7 Ω × IOUT. Wire each LED from the LED supply (up to 20 V) to an OUT, no resistor; the chip burns the difference: keep the outputs' voltage low. OE high blanks all (PWM it for dimming). A sketch: shiftOut(SDI, CLK, MSBFIRST, value), then LE high and low; the first bit sent ends on OUT7. Modelled in normal mode (the error-detection and current-adjust modes are not).",
     "6B595": "A 74HC595 with power outputs: each rising edge of SRCK shifts SER IN into stage 0 and the stages up one (SRCLR low clears them); a rising edge of RCK copies them into the output register. While G is low, a 1 in the register switches its DRAIN on: an open-drain DMOS transistor that sinks the load's current to ground (a lamp, relay, solenoid or LED string on its own supply up to 50 V, 150 mA each continuous, 500 mA pulsed); G high turns all eight off. A clamp at 50 V inside takes an inductive load's kick. SER OUT (the last stage) feeds the next chip's SER IN. shiftOut(data, clock, MSBFIRST, value) between two edges of RCK fills it; the first bit sent ends on DRAIN7.",
     "6C595": "A 74HC595 with power outputs: each rising edge of SRCK shifts SER IN into stage 0 and the stages up one (CLR low clears them); a rising edge of RCK copies them into the output register. While G is low, a 1 in the register switches its DRAIN on: an open-drain DMOS transistor that sinks the load's current to ground (up to 33 V, 100 mA each continuous, 250 mA pulsed); G high turns all eight off. A clamp at 37 V inside takes an inductive load's kick. SER OUT feeds the next chip's SER IN. shiftOut(data, clock, MSBFIRST, value) between two edges of RCK fills it; the first bit sent ends on DRAIN7.",
     4094: "Each rising clock edge shifts DATA into stage 1 and the stages up one; while STROBE is high the outputs Q1–Q8 follow the stages, while it is low they hold, so a sketch shifts a byte in with STROBE low and pulses it high. OE high turns Q1–Q8 on, low lets them go. QS (the last stage, changing on the rising edge) feeds the next chip's DATA; Q'S changes on the falling edge, for chips clocked slowly."
@@ -4207,9 +4218,11 @@
     DIR: "direction (high: A to B, low: B to A)", SERIN: "serial data in", SRCK: "shift register clock (shifts on its rising edge)", SRCLR: "shift register clear (low clears)", CLR: "shift register clear (low clears)",
     RCK: "register clock (the outputs change on its rising edge)", G: "output enable (low: the drains follow the register; high: all off)", SEROUT: "serial data out, to the next chip's SER IN"
   };
-  const bufPinName = (m, id) => BUF_NAMES[id] || (/^DRAIN\d$/.test(id) ? `open-drain output ${id.slice(5)}: sinks up to ${Math.round(m.imax * 1000)} mA to ground` : /^\d?A\d$/.test(id) ? (m.chip === "245" ? `port A${id.slice(-1)}: in, or out when DIR is low` : `input ${id}`)
+  const bufPinName = (m, id) => (m.chip === "5916" ? TLC_NAMES[id] || (/^OUT\d$/.test(id) ? `constant-current output ${id.slice(3)}: sinks 18.75 V / Rext (up to 120 mA, 20 V)` : "") : "") || BUF_NAMES[id] || (/^DRAIN\d$/.test(id) ? `open-drain output ${id.slice(5)}: sinks up to ${Math.round(m.imax * 1000)} mA to ground` : /^\d?A\d$/.test(id) ? (m.chip === "245" ? `port A${id.slice(-1)}: in, or out when DIR is low` : `input ${id}`)
     : /^B\d$/.test(id) ? `port B${id.slice(1)}: in, or out when DIR is high` : /^\d?Y\d?$/.test(id) ? `output ${id} (3-state)` : /^A$/.test(id) ? "input A" : "");
-  const isBufChip = m => m.kind === "shreg" && /^(125|244|541|245|6B595|6C595)$/.test(m.chip);
+  const isBufChip = m => m.kind === "shreg" && /^(125|244|541|245|6B595|6C595|5916)$/.test(m.chip);
+  const TLC_NAMES = { SDI: "serial data in", CLK: "clock (shifts on its rising edge)", LE: "latch enable (high: the outputs follow the stages; low: they hold; pulled down)", OE: "output enable (low: the outputs on, high: all off; pulled up)",
+    SDO: "serial data out, to the next chip's SDI", REXT: "R-EXT: a resistor to ground sets the outputs' current, 18.75 V / Rext" };
   const LOGIC_PIN_NAMES = { A: "input A", B: "input B", Y: "output", D: "data", CLK: "clock", S: "set (high)", R: "reset (high)", PRE: "preset (low)", CLR: "clear (low)", Q: "output Q", QN: "output Q̄",
     CP: "clock (counts on its falling edge)", MR: "master reset (high)", CE: "clock enable (low)", RST: "reset (high)", CO: "carry out (high for counts 0–4)",
     DS: "serial data in", SHCP: "shift clock (shifts on its rising edge)", STCP: "storage clock, the latch (outputs change on its rising edge)", OE: "output enable (low: outputs on)", Q7S: "serial data out, to the next chip's DS" };
@@ -4230,7 +4243,7 @@
       case "shreg": {
         // the inputs down the left, the outputs (with the 299's I/O pins) down the right, a row each, under the SRG heading
         // (the 74HC245: its A port on the left with DIR and OE, its B port on the right)
-        const io = ids.io || [], rt = ids.right || ids.outs, left = ids.ins.filter(id => !io.includes(id)).concat(ids.right ? ids.outs.filter(id => !rt.includes(id)) : []);
+        const io = ids.io || [], rt = ids.right || ids.outs, left = ids.ins.filter(id => !io.includes(id)).concat(ids.right ? ids.outs.filter(id => !rt.includes(id)) : [], ids.an || []);
         const rows = Math.max(left.length, rt.length), top = -10 * Math.floor(rows / 2) - 20, bot = top + 10 * (rows + 2);
         return { box: [-25, top, 25, bot], bbox: [-40, top - 10, 40, bot + 10], pins: [...left.map((id, i) => P(id, -40, top + 10 * (i + 2), "l")), ...rt.map((id, i) => P(id, 40, top + 10 * (i + 2), "r")), ...sup(top - 10, bot + 10)] };
       }
@@ -4238,7 +4251,7 @@
     }
   }
   // a unit's symbol pins in package order (the units' lists): inputs, then the outputs not also inputs
-  const logicPinOrder = m => { const ids = logicPinIds(m), io = ids.io || []; return ids.ins.filter(id => !io.includes(id)).concat(ids.outs); };
+  const logicPinOrder = m => { const ids = logicPinIds(m), io = ids.io || []; return ids.ins.filter(id => !io.includes(id)).concat(ids.outs, ids.an || []); };
   // the package pin of each symbol pin of unit k (1…), supplies included
   function logicPinNumbers(m, k) {
     const u = m.units[k - 1] || m.units[0], out = {};
@@ -4323,6 +4336,16 @@
         L.push(`.model ${name}_bd d_buffer(rise_delay=${d} fall_delay=${d})`, `.model ${name}_ed d_buffer(rise_delay=${g(m.edelay)} fall_delay=${g(m.edelay)})`);
         break;
       }
+      case "5916":
+        // the stages (CLK), the latch open while LE is high, each output's enable = its bit AND NOT OE, on in ondelay and off in offdelay
+        for (let i = 0; i < 8; i++) {
+          stage(i, prev(i, dl("SDI")), dl("CLK"));
+          L.push(`Ag_l${i} sg${i} ${dl("LE")} NULL NULL rg${i} NULL ${name}_lat`);
+          A("e" + i, ["rg" + i, "~" + dl("OE")], "e" + i + "0", "and"); L.push(`Ab_OUT${i} e${i}0 ${q("OUT" + i)} ${name}_cc`);
+        }
+        buf("sg7", "SDO");
+        L.push(`.model ${name}_lat d_dlatch(data_delay=${z} enable_delay=${d} set_delay=${z} reset_delay=${z} ic=0 rise_delay=${z} fall_delay=${z})`, `.model ${name}_cc d_buffer(rise_delay=${g(m.ondelay - m.tpd)} fall_delay=${g(m.offdelay - m.tpd)})`);
+        break;
       case "6B595": case "6C595": {
         // the stages (SRCK, cleared by CLR low), the output register (RCK: the rest of RCK's delay after the enable's),
         // each drain's enable = its bit AND NOT G in the enable's delay; the drains' level is always low (zero)
@@ -4383,8 +4406,15 @@
       case "inverter": L.push(`Ag ${dl("A")} ${q("Y")} ${name}_g`, `.model ${name}_g d_inverter(rise_delay=${d} fall_delay=${d})`); break;
       default: L.push(`Ag [${dl("A")} ${dl("B")}] ${q("Y")} ${name}_g`, `.model ${name}_g d_${m.kind}(rise_delay=${d} fall_delay=${d})`);
     }
-    const od = logicPinIds(m).od || [];
-    outs.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${tri[id] ? "x_" + id : id} ${od.includes(id) ? m.rds : F.rout}`));
+    const od = logicPinIds(m).od || [], cc = logicPinIds(m).cc || [];
+    outs.filter(id => !cc.includes(id)).forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bo_${id} m_${id} GND V=V(s_${id})*(V(VCC)-V(GND))`, `Ro_${id} m_${id} ${tri[id] ? "x_" + id : id} ${od.includes(id) ? m.rds : F.rout}`));
+    // constant-current outputs: R-EXT held at vref, each output sinking gain × its current (under imax), rounded off below the knee
+    if (cc.length) {
+      const iset = `min(${m.gain}*max(-i(Vrx),0),${m.imax})`;
+      L.push(`Vrx rx GND ${m.vref}`, `Rrx rx REXT 1`, `Rdd VCC GND ${g(5 / m.idd0)}`, `Bdd VCC GND I=${m.kdd}*max(-i(Vrx),0)`, `Rle LE GND 500k`, `Roe OE VCC 500k`);
+      cc.forEach(id => L.push(`Ao_${id} [${q(id)}] [s_${id}] ${name}_da`, `Bc_${id} ${id} GND I=(V(VCC)-V(GND)>2 ? V(s_${id}) : 0)*${iset}*tanh(max(V(${id})-V(GND),0)/((${m.vk0}+${m.rk}*${iset})/2.6))`,
+        `Dc_${id} GND ${id} ${name}_cl`, `Rc_${id} ${id} GND 50Meg`));
+    }
     // an open-drain output's body diode and clamp
     od.forEach(id => L.push(`Db_${id} GND ${id} ${name}_bd1`));
     if (od.length) L.push(`.model ${name}_bd1 D(IS=1e-12 N=1.2 BV=${m.vclamp} IBV=1e-3)`);
@@ -6656,9 +6686,29 @@
           out.push({ id: c.id + "#ci" + id, kind: "C", nodes: [n, g], c: F.cin, internal: true });
           out.push({ id: c.id + "#dl" + id, kind: "D", nodes: [g, n], is: 1e-15, n: 1, internal: true }, { id: c.id + "#dh" + id, kind: "D", nodes: [n, v], is: 1e-15, n: 1, internal: true });
         });
-        const od = logicPinIds(m).od || [];
+        const od = logicPinIds(m).od || [], cc = logicPinIds(m).cc || [];
+        // a constant-current driver's reference: R-EXT held at vref, the current out of it read by the outputs; its
+        // supply current; LE's pull-down and OE's pull-up
+        if (cc.length) {
+          const x = alloc();
+          out.push({ id: c.id + "#rx", kind: "V", nodes: [x, g], v: m.vref, internal: true }, { id: c.id + "#rxr", kind: "R", nodes: [x, net("REXT")], r: 1, internal: true },
+            { id: c.id + "#idd", kind: "R", nodes: [v, g], r: 5 / m.idd0, internal: true },
+            { id: c.id + "#iddx", kind: "B", nodes: [v, g], out: "i", ast: BX.mul(BX.n(-m.kdd), BX.i(0)), ctl: [c.id + "#rx"], internal: true },
+            { id: c.id + "#ple", kind: "R", nodes: [net("LE"), g], r: 500e3, internal: true }, { id: c.id + "#poe", kind: "R", nodes: [net("OE"), v], r: 500e3, internal: true });
+        }
         outs.forEach(id => {
           const mid = alloc();
+          if (cc.includes(id)) {
+            // a constant-current sink: on (the logic's 1, scaled to the supply) it takes gain × the reference current, held
+            // under imax, rounded off below the knee (vk0 + rk·I) by tanh; off, its leakage; the ESD diode from ground
+            const k = net(id), on = BX.q(BX.gt(BX.v(3, 1), BX.n(2)), BX.div(BX.v(2, 1), BX.v(3, 1)), BX.n(0));
+            const want = BX.mul(BX.n(-m.gain), BX.i(0)), iset = BX.q(BX.gt(want, BX.n(m.imax)), BX.n(m.imax), BX.q(BX.gt(want, BX.n(0)), want, BX.n(0)));
+            const knee = BX.div(BX.add(BX.n(m.vk0), BX.mul(BX.n(m.rk), iset)), BX.n(2.6));
+            out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: okey(id), p: { trise: F.tt, tfall: F.tt }, internal: true },
+              { id: c.id + "#cc" + id, kind: "B", nodes: [k, g, mid, v], out: "i", ast: BX.mul(on, iset, BX.tanh(BX.div(BX.q(BX.gt(BX.v(0, 1), BX.n(0)), BX.v(0, 1), BX.n(0)), knee))), ctl: [c.id + "#rx"], internal: true },
+              { id: c.id + "#bd" + id, kind: "D", nodes: [g, k], is: 1e-14, n: 1, internal: true }, { id: c.id + "#lk" + id, kind: "R", nodes: [k, g], r: 50e6, internal: true });
+            return;
+          }
           if (od.includes(id)) {
             // an open-drain DMOS output: on, its rDS(on) to ground; off, open; the body diode from ground and the
             // clamp (an avalanche at V(BR)DSX) that takes an inductive load's kick
@@ -6670,7 +6720,7 @@
               { id: c.id + "#cv" + id, kind: "V", nodes: [m2, g], v: m.vclamp - 0.6, internal: true }, { id: c.id + "#lk" + id, kind: "R", nodes: [k, g], r: 50e6, internal: true });
             return;
           }
-          const tri = (m.kind === "sr595" && id !== "Q7S") || (m.chip === "4094" && /^Q\d$/.test(id)) || /^IO\d$/.test(id) || (isBufChip(m) && !od.length);
+          const tri = (m.kind === "sr595" && id !== "Q7S") || (m.chip === "4094" && /^Q\d$/.test(id)) || /^IO\d$/.test(id) || (isBufChip(m) && !od.length && !cc.length);
           out.push({ id: c.id + "#o" + id, kind: "DAC", nodes: [mid, g, v], in: okey(id), p: tri ? { trise: F.tt, tfall: F.tt, tri: true } : { trise: F.tt, tfall: F.tt }, internal: true });
           out.push({ id: c.id + "#ro" + id, kind: "R", nodes: [mid, net(id)], r: F.rout, internal: true });
         });
@@ -6678,7 +6728,7 @@
         if (m.kind === "dff") out.push({ id: c.id, kind: "DIG", type: "dff", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, !!m.lowSR, !!m.lowSR], out: [false, false] }, p: { clk_delay: d, set_delay: d, reset_delay: d, rise_delay: 0, fall_delay: 0, ic: 0 } });
         else if (m.kind === "counter") out.push({ id: c.id, kind: "DIG", type: "counter", in: ins.map(key), out: outs.map(key), p: { delay: d, stage: m.stage, reset_delay: d, edge: "fall" } });
         else if (m.kind === "johnson") out.push({ id: c.id, kind: "DIG", type: "johnson", in: ins.map(key), out: outs.map(key), p: { delay: d } });
-        else if (m.kind === "shreg") out.push({ id: c.id, kind: "DIG", type: "shreg", in: ins.map(key), out: outs.map(okey), p: { chip: m.chip, delay: d, pdelay: m.pdelay, sdelay: m.sdelay, edelay: m.edelay, ndelay: m.ndelay } });
+        else if (m.kind === "shreg") out.push({ id: c.id, kind: "DIG", type: "shreg", in: ins.map(key), out: outs.map(okey), p: { chip: m.chip, delay: d, pdelay: m.pdelay, sdelay: m.sdelay, edelay: m.edelay, ndelay: m.ndelay, ondelay: m.ondelay, offdelay: m.offdelay } });
         else if (m.kind === "sr595") out.push({ id: c.id, kind: "DIG", type: "sr595", in: ins.map(key), out: outs.map(key), inv: { in: [false, false, false, true, true], out: outs.map(() => false) }, p: { delay: d } });
         else out.push({ id: c.id, kind: "DIG", type: m.kind, in: ins.map(key), out: outs.map(key), p: { rise_delay: d, fall_delay: d } });
         // a gigohm from each supply pin to ground: a unit left unwired does not float
@@ -6723,16 +6773,17 @@
       defaults: { model: "1602", iface: "par", backlight: "blue", addr: "27" },
       bbox: c => lcdGeom(c).bbox,
       pins: c => lcdGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
-      value: c => { const m = lcdModel(c); return m.kind === "char" ? `LCD ${m.title}${c.params.iface === "i2c" ? " I²C" : ""}` : m.title; },
+      value: c => { const m = lcdModel(c); return m.kind === "char" ? `LCD ${m.title}${c.params.iface === "i2c" ? " I²C" : ""}` : m.short || m.title; },
       fields: [
         { key: "model", label: "Model", kind: "select", wide: true, options: () => root.TubeLcd.ORDER.map(k => { const m = root.TubeLcd.MODELS[k]; return [k, m.kind === "char" ? `Character LCD ${m.title} · ${m.use}` : `${m.title} · ${m.use}`]; }) },
         { key: "iface", label: "Interface", kind: "select", wide: true, options: [["par", "16-pin header (4-bit or 8-bit bus)"], ["i2c", "I²C backpack (PCF8574): SDA, SCL"]], when: c => lcdModel(c).kind === "char" },
-        { key: "addr", label: "I²C address", kind: "select", wide: true, options: c => (lcdModel(c).kind === "char" ? [["27", "0x27 (PCF8574, A0–A2 open)"], ["20", "0x20 (PCF8574, A0–A2 bridged)"], ["3f", "0x3F (PCF8574A, A0–A2 open)"], ["38", "0x38 (PCF8574A, A0–A2 bridged)"]] : [["3c", "0x3C (SA0 low, as sold)"], ["3d", "0x3D (SA0 high)"]]),
-          when: c => (lcdModel(c).kind === "char" && c.params.iface === "i2c") || !!lcdModel(c).oled },
+        { key: "addr", label: "I²C address", kind: "select", wide: true, options: c => (lcdModel(c).kind === "char" ? [["27", "0x27 (PCF8574, A0–A2 open)"], ["20", "0x20 (PCF8574, A0–A2 bridged)"], ["3f", "0x3F (PCF8574A, A0–A2 open)"], ["38", "0x38 (PCF8574A, A0–A2 bridged)"]]
+          : lcdModel(c).ctl === "ht16k33" ? [0, 1, 2, 3, 4, 5, 6, 7].map(k => [(0x70 + k).toString(16), `0x${(0x70 + k).toString(16).toUpperCase()} (${k ? `${[1, 2, 4].map((b, i) => (k & b ? "A" + i : "")).filter(Boolean).join(", ")} bridged` : "no jumper bridged, as sold"})`]) : [["3c", "0x3C (SA0 low, as sold)"], ["3d", "0x3D (SA0 high)"]]),
+          when: c => (lcdModel(c).kind === "char" && c.params.iface === "i2c") || !!lcdModel(c).oled || lcdModel(c).ctl === "ht16k33" },
         { key: "backlight", label: "Backlight", kind: "select", wide: true, options: () => [["blue", "Blue, white letters (white LED, own 100 Ω)"], ["yg", "Yellow-green (LED 4.2 V, needs a series resistor)"], ["none", "None (reflective)"]], when: c => lcdModel(c).kind === "char" }],
       info: c => {
         const m = lcdModel(c), p = c.params, i2c = m.kind === "char" && p.iface === "i2c";
-        const run = " What it shows is drawn on its glass: after Simulate, the picture the sketch has made when it first waits in loop(); after a Transient run, the last picture, and under Animate the run played back in real time. Its controller is read from its pins as the real one reads them, so it works from a sketch (LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_PCD8544, U8g2) or from logic.";
+        const run = " What it shows is drawn on its glass: after Simulate, the picture the sketch has made when it first waits in loop(); after a Transient run, the last picture, and under Animate the run played back in real time. Its controller is read from its pins as the real one reads them, so it works from a sketch (LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_PCD8544, U8g2, LedControl, Adafruit_LEDBackpack) or from logic.";
         if (m.kind === "char") {
           const bl = (p.backlight || "blue") === "blue" ? "The blue module's white backlight has its own 100 Ω: A to +5 V and K to ground light it (about 18 mA)." : p.backlight === "yg" ? `The yellow-green backlight is LEDs of about 4.2 V and ${Math.round(m.blYg * 1000)} mA with no resistor of their own: feed A from 5 V through ${Math.round(0.8 / m.blYg)} Ω or more.` : "No backlight: A and K are left open.";
           const addr = { 27: "0x27", 20: "0x20", "3f": "0x3F", 38: "0x38" }[p.addr || "27"] || "0x27";
@@ -6744,6 +6795,17 @@
         if (m.ctl === "st7920") return `128×64 graphic LCD with an ST7920 (2.7–5.5 V, about 2 mA): a text mode of 4 lines of 16 characters and a graphic RAM shown over it. PSB high (left open: the module's pull-up) takes the parallel bus RS, R/W, E, DB0–DB7; PSB low the 3-wire serial bus: CS on RS (high while sending), SID on R/W, SCLK on E (U8g2's ST7920 SW_SPI). RST low resets it. V0 open leaves the module's own contrast trimmer; wired, V0 sets the LCD voltage (best about 4.6 V). The blue backlight on BLA and BLK has its own resistor (about 30 mA from 5 V). Each instruction takes 72 µs, clear 1.6 ms. VOUT (the voltage doubler) is not modelled.` + run;
         if (m.ctl === "ks0108") return `128×64 graphic LCD with two KS0108 controllers, each driving a 64×64 half: CS1 the left one, CS2 the right one (both select on ${m.csHigh ? "high" : "low"} on this module). D/I 0 instruction, 1 data; E latches the bus as it falls; RST low resets. VDD 4.75–5.25 V, about 2.5 mA. Contrast: VDD − V0 about 9.5 V, from the module's own −10 V on VEE: a 10–20 kΩ pot from VEE to ground (or VDD) with its wiper on V0; left open, nothing shows. Backlight A, K: LEDs of 4.2 V, ${m.csHigh ? "its own resistor from 5 V" : "about 160 mA: feed A through a resistor"}.` + run;
         if (m.ctl === "pcd8544") return "84×48 graphic LCD (Nokia 5110 module) with a PCD8544: VCC 2.7–3.3 V (7 V the absolute maximum), 240 µA, logic at its own supply (5 V on its pins needs a level shifter or 10 kΩ series resistors). SPI: CE low while a byte is sent, D/C 0 command 1 data, DIN read as CLK rises, up to 4 MHz. RST must pulse low after power-up, or it ignores everything. Contrast by command: VLCD = 3.06 V + 0.06 V × Vop (setContrast). BL high lights its four white LEDs through the module's resistors." + run;
+        if (m.ctl === "max7219") return `${m.title}: ${m.use}. MAX7219 (Maxim): VCC 4.0–5.5 V (6 V absolute); DIN, CS and CLK read high above 3.5 V and low below 0.8 V at any supply, so a 3.3 V board needs a level shifter. ` +
+          "Each 16 bits clocked in on DIN as CLK rises (MSB first: D11–D8 the register, D7–D0 the data) are taken as CS rises; registers 1–8 the digits (on a matrix the rows, bit 7 the left column), 9 code B decode, 10 intensity (2n + 1)/32, 11 the scan limit, 12 shutdown (1 runs), 15 display test. After power-up it is shut down and scans digit 0 only. " +
+          (m.chips > 1 ? `Four chips in a chain: DIN feeds the right-hand matrix (device 0 in LedControl), each chip passes on what it shifts out, so a word for the left-hand one goes first, followed by three no-ops (LedControl lc(DIN, CLK, CS, 4)). ` : m.digits ? "Digit 0 is the right-hand one (LedControl setDigit(0, 0, …)). " : "") +
+          `The LED current is set by the module's 10 kΩ RSET: about 38 mA a segment in the digit being scanned, so the supply draws 8 mA plus that times the lit LEDs and the duty over the scanned digits (up to about ${Math.round((8e-3 + m.iseg * 8 * (m.chips || 1)) * 1000)} mA all lit at full intensity); 150 µA shut down. The MAX7221 has the same registers (it needs CS low while clocking, and its digits float when off).` + run;
+        if (m.ctl === "ht16k33") {
+          const a = `0x${root.TubeLcd.HT_ADDR(p.addr).toString(16).toUpperCase()}`;
+          return `${m.title}: ${m.use}, at ${a} (A0–A2 jumpers: 0x70–0x77). HT16K33 (Holtek): VDD 4.5–5.5 V; SDA and SCL read high above 0.7 VDD, with the backpack's 10 kΩ pull-ups to VCC. ` +
+            "After power-up its oscillator is off and it ignores everything but the system setup: send 0x21 first, then 0x81 to turn the display on (0x83, 0x85, 0x87 blink at 2, 1, 0.5 Hz) and 0xE0–0xEF for the brightness (n + 1)/16; a byte 0x00–0x0F sets the RAM address and the bytes after it fill the display RAM. " +
+            (m.digits ? "The 4-digit backpack: the digits on RAM words 0, 1, 3 and 4 (segment a bit 0 … g bit 6, the point bit 7), the colon word 2's bit 1. Adafruit_7segment: print(), writeDigitNum(), drawColon(), then writeDisplay(). " : "The 8×8 backpack: row y in RAM word y, the column x on bit (x + 7) mod 8 (Adafruit_8x8matrix does that). ") +
+            "Each row output sources about 25 mA for its COM's 1/9 of the frame, so a lit LED averages about 2.8 mA at full brightness; the HT16K33 itself 1 mA, 1 µA in standby." + run;
+        }
         const addr = (p.addr || "3c") === "3d" ? "0x3D" : "0x3C";
         return `${m.title}: ${m.w}×${m.h} OLED on I²C at ${addr} (GND, VCC 3.3–5 V through the module's 3.3 V regulator, SCL, SDA with 4.7 kΩ pull-ups to 3.3 V). ${m.ctl === "sh1106" ? "The SH1106 keeps 132 columns of memory and shows columns 2–129; it has page addressing only, so a sketch written for the SSD1306 draws a garbled picture: use U8G2_SH1106_128X64_NONAME_F_HW_I2C or Adafruit_SH1106G. Its DC-DC converter is on from reset." : "The panel lights only once the charge pump is switched on (8D 14: begin(SSD1306_SWITCHCAPVCC, 0x3C)); 128×32 modules want COM pins 02, 128×64 ones 12, or every other line goes missing."} Current: about 11.5 mA for the panel plus 11.6 mA at all dots lit (17.3 mA at half, the UG-2864HSWEG01 figures).` + run;
       },
@@ -6775,6 +6837,8 @@
           led("bl", net("A"), net("K"), sp);
         }
         if (m.ctl === "pcd8544") led("bl", net("BL"), g, sp);
+        // Adafruit's backpacks: 10 kΩ pull-ups on SDA and SCL to VCC
+        if (m.ctl === "ht16k33") { R("pus", net("SDA"), v, 10e3); R("puc", net("SCL"), v, 10e3); }
         if (m.oled) {
           // the module's 3.3 V regulator (662K) and the I²C pull-ups to its output
           const o = alloc();
@@ -8172,7 +8236,9 @@
       ["buzzer", null, "Active buzzer 5 V"], ["buzzer", { kind: "passive16" }, "Passive buzzer 16 Ω"], ["buzzer", { kind: "piezo" }, "Piezo disc"]] },
     { group: "Displays", items: [["lcd", null, "LCD 16×2 (HD44780)"], ["lcd", { iface: "i2c" }, "LCD 16×2 with I²C backpack"], ["lcd", { model: "1601" }, "LCD 16×1"], ["lcd", { model: "0802" }, "LCD 8×2"], ["lcd", { model: "2002" }, "LCD 20×2"], ["lcd", { model: "2402" }, "LCD 24×2"], ["lcd", { model: "4002" }, "LCD 40×2"], ["lcd", { model: "2004" }, "LCD 20×4"], ["lcd", { model: "2004", iface: "i2c" }, "LCD 20×4 with I²C backpack"],
       ["lcd", { model: "ST7920" }, "Graphic LCD 128×64 (ST7920)"], ["lcd", { model: "KS0108" }, "Graphic LCD 128×64 (KS0108)"], ["lcd", { model: "GDM12864H" }, "Graphic LCD 128×64 (KS0108, GDM12864H)"], ["lcd", { model: "PCD8544" }, "Nokia 5110 LCD 84×48 (PCD8544)"],
-      ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"]] },
+      ["lcd", { model: "SSD1306-64" }, "OLED 0.96\" 128×64 (SSD1306)"], ["lcd", { model: "SSD1306-32" }, "OLED 0.91\" 128×32 (SSD1306)"], ["lcd", { model: "SH1106" }, "OLED 1.3\" 128×64 (SH1106)"],
+      ["lcd", { model: "MAX7219-8x8" }, "LED matrix 8×8 (MAX7219)"], ["lcd", { model: "MAX7219-32x8" }, "LED matrix 32×8, 4 in 1 (MAX7219)"], ["lcd", { model: "MAX7219-7SEG8" }, "LED 7-segment, 8 digits (MAX7219)"],
+      ["lcd", { model: "HT16K33-8x8", addr: "70" }, "LED matrix 8×8 I²C backpack (HT16K33)"], ["lcd", { model: "HT16K33-7SEG4", addr: "70" }, "LED 7-segment, 4 digits I²C backpack (HT16K33)"]] },
     { group: "Microcontroller boards", items: (root.McuBoards ? root.McuBoards.list : []).map(b => ["mcu", b.id === "uno" ? null : { board: b.id }, b.name]) },
     { group: "Integrated circuits", items: [
       { sub: "Op-amps" },
@@ -8191,7 +8257,7 @@
       ["bldcdrv", { model: "DRV10983" }, "DRV10983 sensorless BLDC driver"],
       { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
-      ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"],
+      ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],

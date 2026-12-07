@@ -15,6 +15,9 @@
      KS0108    128×64 graphic LCD, two controllers of 64×64 chosen by CS1 and CS2
      PCD8544   84×48 graphic LCD (Nokia 5110), SPI: SCE, D/C, SDIN, SCLK, RES
      SSD1306   128×64 and 128×32 OLED, I²C; SH1106 the 132-column RAM of the 1.3" OLED
+     MAX7219   LED matrix and 8-digit 7-segment modules: 16-bit words on DIN at CLK rising, taken at CS
+               (LOAD) rising, chained chips on the 4-in-1 matrix; MAX7221 the same registers
+     HT16K33   Adafruit's I²C LED backpacks (8×8 matrix, 4 digits with a colon) at 0x70–0x77
    I²C slaves acknowledge by pulling SDA low (pulls: the analogue side stamps it), so a sketch that
    checks the ACK finds the display, and one with the wrong address does not.
    The picture (snap) is the module's dots: character cells of 5×8 or a bitmap, packed 8 to a
@@ -53,8 +56,12 @@
     GND: "GND: ground", VCC: "VCC: supply", SDA: "SDA: I²C data", SCL: "SCL: I²C clock", PSB: "PSB: 1 parallel bus, 0 serial (CS on RS, SID on R/W, SCLK on E)",
     NC: "not connected", RST: "RST: low resets the controller", VOUT: "VOUT: the voltage doubler's output, for a contrast pot to V0", BLA: "BLA: backlight anode", BLK: "BLK: backlight cathode",
     DI: "D/I: 0 instruction, 1 data", CS1: "CS1: selects the left half (columns 0–63)", CS2: "CS2: selects the right half (columns 64–127)", VEE: "VEE: about −10 V out, for the contrast pot to V0",
-    CE: "CE (SCE): chip enable, low while a byte is sent", DC: "D/C: 0 command, 1 data", DIN: "DIN: SPI data in (MOSI)", CLK: "CLK: SPI clock (SCK), up to 4 MHz", BL: "BL: backlight, high lights it"
+    CE: "CE (SCE): chip enable, low while a byte is sent", DC: "D/C: 0 command, 1 data", DIN: "DIN: SPI data in (MOSI)", CLK: "CLK: SPI clock (SCK), up to 4 MHz", BL: "BL: backlight, high lights it",
+    CS: "CS (LOAD): the last 16 bits clocked in are taken as it rises"
   };
+  // the pins' names on the modules where they differ from the graphic LCDs'
+  const PIN_NAMES_OF = { max7219: { DIN: "DIN: serial data in, read as CLK rises (MSB first)", CLK: "CLK: serial clock, up to 10 MHz", VCC: "VCC: +5 V supply", GND: "GND: ground" },
+    ht16k33: { VCC: "+ (VCC): +5 V supply", GND: "− (GND): ground", SDA: "D (SDA): I²C data", SCL: "C (SCL): I²C clock" } };
   for (let i = 0; i < 8; i++) PIN_NAMES["D" + i] = `DB${i}: data bit ${i}`;
   const ch = (cols, rows, o) => Object.assign({ kind: "char", ctl: "hd44780", cols, rows, vmin: 4.5, vmax: 5.5, vabs: 7, idd: 1.5e-3, vlcd: [3.3, 4.5, 4.9, 5.4], blYg: 0.1 }, o);
   const MODELS = {
@@ -80,9 +87,26 @@
     "SSD1306-32": { kind: "gfx", ctl: "ssd1306", oled: true, title: "0.91\" OLED 128×32 (SSD1306)", use: "OLED, I²C", w: 128, h: 32, pins: ["GND", "VCC", "SCL", "SDA"], addr: 0x3c, comPins: 0x02,
       vmin: 3, vmax: 5.5, vabs: 6, idd: 0.18e-3, pcb: [38, 12], holes: null, pin1: [1.6, 2.2], va: [22.4, 5.6], vih: 0.8, vil: 0.2, logic: 3.3, pinsLeft: true },
     SH1106: { kind: "gfx", ctl: "sh1106", oled: true, title: "1.3\" OLED 128×64 (SH1106)", use: "OLED, I²C, 132-column memory", w: 128, h: 64, pins: ["GND", "VCC", "SCL", "SDA"], addr: 0x3c, comPins: 0x12,
-      vmin: 3, vmax: 5.5, vabs: 6, idd: 0.18e-3, pcb: [35.4, 33.5], holes: [30.4, 28.5], pin1: [13.9, 1.5], va: [29.4, 14.7], vih: 0.8, vil: 0.2, logic: 3.3 }
+      vmin: 3, vmax: 5.5, vabs: 6, idd: 0.18e-3, pcb: [35.4, 33.5], holes: [30.4, 28.5], pin1: [13.9, 1.5], va: [29.4, 14.7], vih: 0.8, vil: 0.2, logic: 3.3 },
+    // LED display modules: the driver chip scans the LEDs; what they show is the chip's registers.
+    // MAX7219 (Maxim 19-4452 rev 4): 4.0–5.5 V (6 V absolute), VIH 3.5 V, VIL 0.8 V at any supply, 150 µA shut down,
+    // 8 mA with the LEDs off, the segment current 40 mA at RSET 9.53 kΩ (the modules' 10 kΩ: about 38 mA) in each
+    // digit for (2·intensity + 1)/32 of its 1/N share of the scan. The modules: DIN, CS (LOAD), CLK in, DOUT out.
+    "MAX7219-8x8": { kind: "led", ctl: "max7219", chips: 1, short: "LED 8×8 (MAX7219)",  title: "8×8 LED matrix module (MAX7219)", use: "red 8×8 dots (1088AS), serial DIN, CS, CLK", w: 8, h: 8, scr: [64, 64],
+      pins: ["VCC", "GND", "DIN", "CS", "CLK"], vmin: 4, vmax: 5.5, vabs: 6, idd: 8e-3, ishut: 150e-6, iseg: 0.038, vthAbs: [0.8, 3.5], pcb: [32, 50], holes: null, pin1: [10.92, 47.5], va: [32, 32], maxClk: 10e6 },
+    "MAX7219-32x8": { kind: "led", ctl: "max7219", chips: 4, short: "LED 32×8 (MAX7219 ×4)",  title: "32×8 LED matrix, 4 in 1 (MAX7219 ×4, FC-16)", use: "four 8×8 matrices on four chained MAX7219s, serial DIN, CS, CLK", w: 32, h: 8, scr: [192, 48],
+      pins: ["VCC", "GND", "DIN", "CS", "CLK"], vmin: 4, vmax: 5.5, vabs: 6, idd: 8e-3, ishut: 150e-6, iseg: 0.038, vthAbs: [0.8, 3.5], pcb: [128, 32], holes: null, pin1: [126.6, 10.92], pinsLeft: true, va: [128, 32], maxClk: 10e6 },
+    "MAX7219-7SEG8": { kind: "led", ctl: "max7219", chips: 1, digits: 8, short: "LED 8 digits (MAX7219)",  title: "8-digit 7-segment LED module (MAX7219)", use: "two red 4-digit 0.36\" displays, serial DIN, CS, CLK", w: 8, h: 1, scr: [176, 40],
+      pins: ["VCC", "GND", "DIN", "CS", "CLK"], vmin: 4, vmax: 5.5, vabs: 6, idd: 8e-3, ishut: 150e-6, iseg: 0.038, vthAbs: [0.8, 3.5], pcb: [82, 15], holes: null, pin1: [1.6, 2.42], pinsLeft: true, va: [61, 14], maxClk: 10e6 },
+    // HT16K33 (Holtek V1.10): 4.5–5.5 V (6.5 V absolute), I²C at 0x70–0x77 (A0–A2), VIH 0.7 VDD, VIL 0.3 VDD, 1 µA in standby
+    // (the oscillator off after power-up), 1 mA running; a row sources about 25 mA (VDD − 2 V) for (dim + 1)/16 of
+    // its COM's 1/9 of a 9.5 ms frame. Adafruit's backpacks: + (VCC), − (GND), D (SDA), C (SCL), 10 kΩ pull-ups.
+    "HT16K33-8x8": { kind: "led", ctl: "ht16k33", short: "LED 8×8 (HT16K33)",  title: "8×8 LED matrix backpack (HT16K33)", use: "1.2\" red 8×8 dots on an I²C backpack (Adafruit's)", w: 8, h: 8, scr: [64, 64], addr: 0x70,
+      pins: ["VCC", "GND", "SDA", "SCL"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 1e-3, ishut: 1e-6, irow: 0.025, pcb: [32, 40.8], holes: null, pin1: [12.19, 38.9], va: [31, 31], vih: 0.7, vil: 0.3 },
+    "HT16K33-7SEG4": { kind: "led", ctl: "ht16k33", digits: 4, colon: true, short: "LED 4 digits (HT16K33)",  title: "4-digit 7-segment LED backpack (HT16K33)", use: "0.56\" red digits with a colon on an I²C backpack (Adafruit's)", w: 4, h: 1, scr: [120, 44], addr: 0x70,
+      pins: ["VCC", "GND", "SDA", "SCL"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 1e-3, ishut: 1e-6, irow: 0.025, pcb: [50, 26.7], holes: null, pin1: [21.19, 24.8], va: [50, 19], vih: 0.7, vil: 0.3 }
   };
-  const ORDER = ["1601", "0802", "1602", "2002", "2402", "4002", "2004", "ST7920", "KS0108", "GDM12864H", "PCD8544", "SSD1306-64", "SSD1306-32", "SH1106"];
+  const ORDER = ["1601", "0802", "1602", "2002", "2402", "4002", "2004", "ST7920", "KS0108", "GDM12864H", "PCD8544", "SSD1306-64", "SSD1306-32", "SH1106", "MAX7219-8x8", "MAX7219-32x8", "MAX7219-7SEG8", "HT16K33-8x8", "HT16K33-7SEG4"];
   Object.keys(MODELS).forEach(k => { const m = MODELS[k]; m.id = k; if (m.kind === "char") { m.w = m.cols * 6 - 1; m.h = m.rows * 9 - 1; } });
   // a character module's pins: the 16-pin header, or the backpack's four
   const pinsOf = (m, opt) => (m.kind === "char" ? (opt && opt.iface === "i2c" ? ["GND", "VCC", "SDA", "SCL"] : PAR) : m.pins);
@@ -93,6 +117,8 @@
     none: { name: "none (reflective grey)", bg: "#b9bfae", dark: "#b9bfae", on: "#1a1d14" },
     pcd: { name: "white LEDs behind grey glass", bg: "#d4e2dc", dark: "#9ba59e", on: "#142019" }
   };
+  // the HT16K33 backpacks' address: 0x70 and A0–A2 bridged
+  const HT_ADDR = a => { const v = parseInt(a, 16); return v >= 0x70 && v <= 0x77 ? v : 0x70; };
   const I2C_ADDR = a => (a === "3f" ? 0x3f : a === "20" ? 0x20 : a === "38" ? 0x38 : 0x27);
 
   // ---------------------------------------------------------------------------
@@ -380,6 +406,98 @@
   }
 
   // ---------------------------------------------------------------------------
+  // LED drivers. Segments are kept as a = bit 0 … g = bit 6, dp = bit 7 (the HT16K33 backpack's own order).
+  // ---------------------------------------------------------------------------
+  // the MAX7219's no-decode byte (DP A B C D E F G from bit 7 down) in that order
+  const segOf72 = b => ((b >> 6) & 1) | (((b >> 5) & 1) << 1) | (((b >> 4) & 1) << 2) | (((b >> 3) & 1) << 3) | (((b >> 2) & 1) << 4) | (((b >> 1) & 1) << 5) | ((b & 1) << 6) | (b & 0x80);
+  // its code B font (0–9, −, E, H, L, P, blank) as no-decode bytes
+  const CODE_B = [0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b, 0x01, 0x4f, 0x37, 0x0e, 0x67, 0x00];
+  // MAX7219 chips in a chain: each one's 16-bit shift register passes its top bit to the next; LOAD (CS) rising makes
+  // each take its word: D11–D8 the register (0 no-op, 1–8 digits, 9 decode, A intensity, B scan limit, C shutdown,
+  // F display test), D7–D0 the data. Power-up: shut down, no decode, intensity 1/32, one digit scanned, test off
+  function max7219(m) {
+    const n = m.chips || 1;
+    const s = { n, words: new Uint16Array(n), regs: [], writes: 0, bits: 0, odd: 0 };
+    s.reset = () => {
+      s.regs = []; for (let k = 0; k < n; k++) s.regs.push({ dig: new Uint8Array(8), decode: 0, intensity: 0, limit: 0, on: 0, test: 0 });
+      s.words.fill(0); s.bits = 0; s.dirty = true;
+    };
+    s.reset();
+    // a bit on CLK rising, into chip 0 (the one next to DIN)
+    s.clock = bit => { for (let k = n - 1; k >= 0; k--) s.words[k] = ((s.words[k] << 1) | (k ? (s.words[k - 1] >> 15) & 1 : bit)) & 0xffff; s.bits++; };
+    s.load = () => {
+      if (s.bits % 16) s.odd++;
+      s.bits = 0;
+      for (let k = 0; k < n; k++) {
+        const w = s.words[k], a = (w >> 8) & 15, d = w & 255, r = s.regs[k];
+        if (a === 0) continue;
+        s.writes++; s.dirty = true;
+        if (a <= 8) r.dig[a - 1] = d;
+        else if (a === 9) r.decode = d;
+        else if (a === 10) r.intensity = d & 15;
+        else if (a === 11) r.limit = d & 7;
+        else if (a === 12) r.on = d & 1;
+        else if (a === 15) r.test = d & 1;
+      }
+    };
+    // what digit j of chip k shows (its segment byte, no-decode order), 0 when not scanned or shut down
+    s.digit = (k, j) => {
+      const r = s.regs[k];
+      if (r.test) return 0xff;
+      if (!r.on || j > r.limit) return 0;
+      const d = r.dig[j];
+      return (r.decode >> j) & 1 ? CODE_B[d & 15] | (d & 0x80) : d;
+    };
+    s.duty = k => (s.regs[k].test ? 31 : 2 * s.regs[k].intensity + 1) / 32;
+    // the matrices: chip 0 at the right end, its digit y the row y, bit 7 − x the column x
+    s.pixel = (x, y) => { const k = n - 1 - (x >> 3); return (s.digit(k, y) >> (7 - (x & 7))) & 1; };
+    // the LEDs' share of the supply: each lit segment takes the segment current for the duty, in 1/N of the scan
+    s.ledCurrent = () => {
+      let i = 0;
+      for (let k = 0; k < n; k++) {
+        const r = s.regs[k], N = r.test ? 8 : r.limit + 1;
+        let lit = 0; for (let j = 0; j < 8; j++) { let b = s.digit(k, j); while (b) { lit += b & 1; b >>= 1; } }
+        i += lit * m.iseg * s.duty(k) / N;
+      }
+      return i;
+    };
+    return s;
+  }
+  // HT16K33: an I²C command byte, then (for a RAM address 0x00–0x0F) data into its 16 bytes of display RAM, the
+  // address counting up and wrapping. 0x2X system setup (bit 0 the oscillator), 0x8X display setup (bit 0 on, bits
+  // 2–1 blink 2, 1, 0.5 Hz), 0xEX dimming (n + 1)/16. In standby (the oscillator off) it takes only the system setup
+  function ht16k33(m) {
+    const s = { ram: new Uint8Array(16), writes: 0, lost: 0 };
+    s.reset = () => { s.osc = 0; s.on = 0; s.blink = 0; s.dim = 15; s.ptr = null; s.first = true; s.dirty = true; };
+    s.reset();
+    s.stop = () => { s.first = true; s.ptr = null; };
+    s.byte = b => {
+      if (!s.first) { if (s.ptr === null) return; if (!s.osc) { s.lost++; return; } s.ram[s.ptr] = b; s.ptr = (s.ptr + 1) & 15; s.writes++; s.dirty = true; return; }
+      s.first = false;
+      const c = b & 0xf0;
+      if (c === 0x20) { s.osc = b & 1; s.dirty = true; return; }
+      if (!s.osc) { s.lost++; return; }
+      s.writes++; s.dirty = true;
+      if (c === 0x00) s.ptr = b & 15;
+      else if (c === 0x80) { s.on = b & 1; s.blink = [0, 2, 1, 0.5][(b >> 1) & 3]; }
+      else if (c === 0xe0) s.dim = b & 15;
+    };
+    s.word = i => s.ram[2 * i] | (s.ram[2 * i + 1] << 8);
+    s.lit = () => s.osc && s.on;
+    // Adafruit's 8×8 backpack: row y on COM y, the column x on ROW (x + 7) mod 8
+    s.pixel = (x, y) => (s.lit() ? (s.ram[2 * y] >> ((x + 7) & 7)) & 1 : 0);
+    // its 4-digit backpack: the digits on COM 0, 1, 3, 4, the colon COM 2's ROW 1
+    s.digit = j => (s.lit() ? s.ram[2 * [0, 1, 3, 4][j]] : 0);
+    s.colon = () => (s.lit() ? (s.ram[4] >> 1) & 1 : 0);
+    s.ledCurrent = () => {
+      if (!s.lit()) return 0;
+      let lit = 0; for (let i = 0; i < 8; i++) { let b = s.word(i); while (b) { lit += b & 1; b >>= 1; } }
+      return lit * m.irow * (s.dim + 1) / 16 / 9 * (s.blink ? 0.5 : 1);
+    };
+    return s;
+  }
+
+  // ---------------------------------------------------------------------------
   // The bus decoders: pin levels in, bytes out
   // ---------------------------------------------------------------------------
   // I²C slave: START, STOP, eight bits on SCL rising, the ACK pulled low from the 8th SCL fall to the 9th
@@ -443,18 +561,21 @@
   function make(e) {
     const m = MODELS[e.model] || MODELS["1602"], opt = e.opt || {}, keys = e.keys || [];
     const d = { id: e.id, e, m, opt, keys, pulls: new Set(), lastPulls: "", warnings: [], frames: [], power: false, prev: {}, kick: false, gSupply: 0, blOn: 1, lastT: -1, fast: 0 };
-    const i2c = m.kind === "char" ? opt.iface === "i2c" : m.ctl === "ssd1306" || m.ctl === "sh1106";
-    let hd = null, st = null, ks = null, pc = null, ol = null, bus = null, port = 0xff;
+    const i2c = m.kind === "char" ? opt.iface === "i2c" : m.ctl === "ssd1306" || m.ctl === "sh1106" || m.ctl === "ht16k33";
+    let hd = null, st = null, ks = null, pc = null, ol = null, mx = null, ht = null, bus = null, port = 0xff;
     const warn = w => { if (!d.warnings.includes(w)) d.warnings.push(w); };
     function build() {
       if (m.kind === "char") hd = hd44780(m);
       else if (m.ctl === "st7920") st = st7920();
       else if (m.ctl === "ks0108") ks = [ks0108(), ks0108()];
       else if (m.ctl === "pcd8544") pc = pcd8544();
+      else if (m.ctl === "max7219") mx = max7219(m);
+      else if (m.ctl === "ht16k33") ht = ht16k33(m);
       else ol = oled(m);
       if (i2c) {
-        const a = m.kind === "char" ? I2C_ADDR(opt.addr) : (opt.addr === "3d" ? 0x3d : m.addr);
+        const a = m.kind === "char" ? I2C_ADDR(opt.addr) : ht ? HT_ADDR(opt.addr) : (opt.addr === "3d" ? 0x3d : m.addr);
         bus = i2cSlave(a, (b, t, what) => {
+          if (ht) { if (what !== "data") ht.stop(); else ht.byte(b); return; }
           if (what !== "data") { if (ol) ol.ctl = null; return; }
           if (hd) {
             // the PCF8574's port: P0 RS, P1 R/W, P2 E, P3 backlight, P4–P7 DB4–DB7 (DB0–DB3 left open: the pull-ups read 1)
@@ -476,6 +597,7 @@
     build();
     d.reset = () => {
       if (hd) hd.reset(); if (st) st.reset(); if (ks) ks.forEach(k => k.reset()); if (pc) pc.reset(); if (ol) { ol.reset(); ol.ram.fill(0); ol.ctl = null; }
+      if (mx) mx.reset(); if (ht) { ht.reset(); ht.ram.fill(0); }
       if (bus) bus.reset(); port = 0xff; d.blOn = 1; d.prev = {}; d.pulls.clear(); d.spi = { n: 0, sh: 0 }; d.ser = { n: 0, sh: 0, rs: 0, hi: -1 };
       if (pc) pc.everReset = false;
       d.lastClk = undefined;
@@ -484,6 +606,7 @@
     d.reset();
     const vth = vdd => {
       if (m.kind === "char" && !i2c) return vdd >= 4.5 ? [0.6, 2.2] : [0.55, 0.7 * vdd];
+      if (m.vthAbs) return m.vthAbs;
       const lv = m.logic && vdd > m.logic ? m.logic : vdd;
       return [(m.vil || 0.3) * lv, (m.vih || 0.7) * lv];
     };
@@ -542,6 +665,14 @@
           if (sel("CS1")) ks[0].bus(di, rw, b);
           if (sel("CS2")) ks[1].bus(di, rw, b);
         }
+      } else if (mx) {
+        // DIN is read as CLK rises whatever CS is (the MAX7219's; the MAX7221 needs CS low), CS rising loads
+        if (rise("CLK")) {
+          mx.clock(g("DIN") ? 1 : 0);
+          if (d.lastClk !== undefined && t - d.lastClk < 1 / m.maxClk) warn(`its serial clock runs faster than its ${m.maxClk / 1e6} MHz maximum`);
+          d.lastClk = t;
+        }
+        if (rise("CS")) mx.load();
       } else if (pc) {
         if (g("RST") === 0) { pc.reset(); pc.everReset = true; d.spi = { n: 0, sh: 0 }; }
         else if (g("CE") === 1) d.spi = { n: 0, sh: 0 };
@@ -555,14 +686,31 @@
       keys.forEach(k => { if (lv[k] !== undefined) P[k] = lv[k]; });
     };
     const byteOf = g => { let b = 0; for (let i = 0; i < 8; i++) { const v = g("D" + i); if (v === 1 || (v === undefined && m.kind === "char")) b |= 1 << i; } return b; };
-    d.dirtyNow = () => (hd && hd.dirty) || (st && st.dirty) || (ks && (ks[0].dirty || ks[1].dirty)) || (pc && pc.dirty) || (ol && ol.dirty);
-    const clean = () => { [hd, st, pc, ol].forEach(x => { if (x) x.dirty = false; }); if (ks) ks.forEach(x => { x.dirty = false; }); };
+    d.dirtyNow = () => (hd && hd.dirty) || (st && st.dirty) || (ks && (ks[0].dirty || ks[1].dirty)) || (pc && pc.dirty) || (ol && ol.dirty) || (mx && mx.dirty) || (ht && ht.dirty);
+    const clean = () => { [hd, st, pc, ol, mx, ht].forEach(x => { if (x) x.dirty = false; }); if (ks) ks.forEach(x => { x.dirty = false; }); };
     // the controller's dots now (analogue extras: backlight, contrast, filled in by the caller)
     d.picture = () => {
       const out = { model: m.id, w: m.w, h: m.h, power: d.power };
       if (m.kind === "char") {
         Object.assign(out, { cols: m.cols, rows: m.rows }, d.power ? hd.picture() : { px: new Uint8Array(Math.ceil(m.cols * m.rows * 5)), cursor: null, blocks: -1, on: false });
         out.blOn = i2c ? d.blOn : 1;
+        return out;
+      }
+      if (m.kind === "led") {
+        // an LED module: the dots (a matrix) or each digit's segments (a = bit 0 … g, dp = bit 7), left to right
+        const L = mx || ht;
+        if (m.digits) {
+          out.segs = new Uint8Array(m.digits);
+          if (d.power) for (let i = 0; i < m.digits; i++) out.segs[i] = mx ? segOf72(mx.digit(0, m.digits - 1 - i)) : ht.digit(i);
+          if (m.colon) out.colon = d.power && ht ? ht.colon() : 0;
+        } else {
+          out.px = new Uint8Array(Math.ceil(m.w * m.h / 8));
+          if (d.power) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (L.pixel(x, y)) { const k = y * m.w + x; out.px[k >> 3] |= 1 << (k & 7); }
+        }
+        // how bright a lit LED looks (its duty), and the whole display's blinking
+        out.bright = !d.power ? 0 : mx ? (mx.regs.some(r => r.test) ? 31 / 32 : (2 * mx.regs[0].intensity + 1) / 32) : (ht.dim + 1) / 16;
+        if (mx && mx.n > 1) out.duty = mx.regs.map((r, k) => mx.duty(k)).reverse();
+        out.blink = ht && d.power ? ht.blink : 0;
         return out;
       }
       const px = new Uint8Array(Math.ceil(m.w * m.h / 8));
@@ -593,6 +741,8 @@
     // the supply current: the controller (and an OLED's panel by its lit dots)
     d.current = () => {
       if (!d.power) return 0;
+      if (mx) return (mx.regs.every(r => !r.on && !r.test) ? m.ishut : m.idd) + mx.ledCurrent();
+      if (ht) return (ht.osc ? m.idd : m.ishut) + ht.ledCurrent();
       if (ol) {
         if (!ol.on || !ol.pump) return m.idd;
         // the lit share, counted again only after the controller was written to
@@ -620,12 +770,17 @@
       if (hd && hd.lost) d.warnings.push(`${hd.lost} write${hd.lost > 1 ? "s" : ""} came while the controller was still busy and ${hd.lost > 1 ? "were" : "was"} lost (wait 37 µs after each, 1.52 ms after clear and home)`);
       if (st && st.lost) d.warnings.push(`${st.lost} write${st.lost > 1 ? "s" : ""} came while the ST7920 was still busy (72 µs each, 1.6 ms after clear) and ${st.lost > 1 ? "were" : "was"} lost`);
       if (pc && d.noReset) d.warnings.push("bytes came before RES was ever pulsed low: the PCD8544 needs a reset after power-up, and ignores them");
-      if (bus && bus.nacks && !(hd ? hd.writes : ol.writes)) {
+      if (bus && bus.nacks && !(hd ? hd.writes : ht ? ht.writes : ol.writes)) {
         const seen = [...bus.seen].filter(a => a !== bus.addr && !(answered && answered.has(a))).map(a => "0x" + a.toString(16).toUpperCase());
         if (seen.length) d.warnings.push(`the sketch talks to ${seen.join(", ")}, but this module answers at 0x${bus.addr.toString(16).toUpperCase()}`);
       }
+      if (mx && mx.writes && mx.regs.every(r => !r.on && !r.test)) d.warnings.push(`${mx.n > 1 ? "its MAX7219s are" : "the MAX7219 is"} still shut down, as after power-up: write 1 to register 0x0C (LedControl: lc.shutdown(0, false))`);
+      if (mx && mx.regs.some((r, k) => r.on && r.limit < 7 && [...r.dig].some((v, j) => j > r.limit && v))) d.warnings.push("its scan limit (register 0x0B) leaves out digits that hold data: they stay dark (power-up scans digit 0 only; LedControl sets 7)");
+      if (mx && mx.odd) d.warnings.push(`CS rose ${mx.odd} time${mx.odd > 1 ? "s" : ""} after a count of clocks that is not a multiple of 16: each chip took a word out of step`);
+      if (ht && ht.lost) d.warnings.push(`${ht.lost} byte${ht.lost > 1 ? "s" : ""} came while the HT16K33 was in standby (its oscillator off, as after power-up) and ${ht.lost > 1 ? "were" : "was"} ignored: send 0x21 first (begin() does)`);
+      if (ht && ht.writes && ht.osc && !ht.on) d.warnings.push("its display is off: send 0x81 to turn it on (blinkRate(0) or setDisplayState(true))");
       if (ol && ol.writes && !ol.pump) d.warnings.push(m.ctl === "sh1106" ? "its DC-DC converter is off (AD 8A): the panel stays dark" : "its charge pump is off (send 8D 14, or begin(SSD1306_SWITCHCAPVCC)): the panel stays dark");
-      return { final: fin, frames: d.frames, warnings: d.warnings, writes: hd ? hd.writes : st ? st.writes : ks ? ks[0].writes + ks[1].writes : pc ? pc.writes : ol.writes };
+      return { final: fin, frames: d.frames, warnings: d.warnings, writes: hd ? hd.writes : st ? st.writes : ks ? ks[0].writes + ks[1].writes : pc ? pc.writes : mx ? mx.writes : ht ? ht.writes : ol.writes };
     };
     d.i2cAddr = () => (bus ? bus.addr : null);
     return d;
@@ -645,6 +800,7 @@
     const m = MODELS[snap && snap.model] || MODELS[o.model] || MODELS["1602"];
     const time = o.time || 0;
     const blk = BACKLIGHTS[o.backlight] || BACKLIGHTS.blue;
+    if (m.kind === "led") { drawLed(ctx, m, snap, x0, y0, W, H, time); return; }
     if (m.oled) {
       ctx.fillStyle = "#05070a"; ctx.fillRect(x0, y0, W, H);
       if (!snap || !snap.power) return;
@@ -689,6 +845,40 @@
     ctx.fillStyle = dot;
     paintBits(ctx, snap.px, m.w, m.h, x0, y0, sx, sy);
   }
+  // an LED module: black face, the LEDs dark red when off and lit by their duty; a matrix as round dots, digits as
+  // slanted segments with their decimal points (and the backpack's colon)
+  const LED_OFF = "#2b0d0b";
+  const ledOn = f => mix("#5a120c", "#ff3b24", 0.25 + 0.75 * Math.max(0, Math.min(1, f)));
+  function drawLed(ctx, m, snap, x0, y0, W, H, time) {
+    ctx.fillStyle = "#0c0c0d"; ctx.fillRect(x0, y0, W, H);
+    const live = snap && snap.power && !(snap.blink && Math.floor(time * snap.blink * 2) % 2 === 1);
+    const bright = snap ? snap.bright || 0 : 0;
+    if (!m.digits) {
+      const sx = W / m.w, sy = H / m.h, r = Math.min(sx, sy) * 0.36;
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+        const k = y * m.w + x, on = live && snap.px && (snap.px[k >> 3] >> (k & 7)) & 1;
+        ctx.fillStyle = on ? ledOn(snap.duty ? snap.duty[x >> 3] : bright) : LED_OFF;
+        ctx.beginPath(); ctx.arc(x0 + (x + 0.5) * sx, y0 + (y + 0.5) * sy, r, 0, 2 * Math.PI); ctx.fill();
+      }
+      return;
+    }
+    // the digits: each in a cell of width cw, the segments a 7-segment's, slanted 8 %
+    const n = m.digits, gap = m.colon ? 0.6 : 0, cw = W / (n + gap), ht = H * 0.8, wd = Math.min(cw * 0.62, ht * 0.55), th = Math.max(1, wd * 0.16), on = ledOn(bright);
+    const ty = y0 + (H - ht) / 2, sl = 0.08;
+    const seg = (x, y, w, h) => { ctx.beginPath(); ctx.moveTo(x + sl * (ht - (y - ty)), y); ctx.lineTo(x + w + sl * (ht - (y - ty)), y); ctx.lineTo(x + w + sl * (ht - (y + h - ty)), y + h); ctx.lineTo(x + sl * (ht - (y + h - ty)), y + h); ctx.closePath(); ctx.fill(); };
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + (i + (m.colon && i >= n / 2 ? gap : 0)) * cw + (cw - wd) / 2, b = live && snap.segs ? snap.segs[i] : 0, hh = (ht - 3 * th) / 2;
+      const S = [[cx + th * 0.6, ty, wd - th * 1.2, th], [cx + wd - th, ty + th * 0.6, th, hh + th * 0.4], [cx + wd - th, ty + th * 1.5 + hh, th, hh + th * 0.4],
+        [cx + th * 0.6, ty + ht - th, wd - th * 1.2, th], [cx, ty + th * 1.5 + hh, th, hh + th * 0.4], [cx, ty + th * 0.6, th, hh + th * 0.4], [cx + th * 0.6, ty + th + hh, wd - th * 1.2, th]];
+      S.forEach((q, j) => { ctx.fillStyle = (b >> j) & 1 ? on : LED_OFF; seg(q[0], q[1], q[2], q[3]); });
+      ctx.fillStyle = (b >> 7) & 1 ? on : LED_OFF; ctx.beginPath(); ctx.arc(cx + wd + th * 0.9, ty + ht - th / 2, th * 0.6, 0, 2 * Math.PI); ctx.fill();
+    }
+    if (m.colon) {
+      const cx = x0 + (n / 2 + gap / 2) * cw + sl * ht / 2;
+      ctx.fillStyle = live && snap.colon ? on : LED_OFF;
+      [0.32, 0.68].forEach(f => { ctx.beginPath(); ctx.arc(cx, ty + ht * f, th * 0.6, 0, 2 * Math.PI); ctx.fill(); });
+    }
+  }
   function paintBits(ctx, px, w, h, x0, y0, sx, sy) {
     for (let y = 0; y < h; y++) {
       let run = -1;
@@ -713,5 +903,5 @@
     return rep.frames[lo];
   }
 
-  root.TubeLcd = { MODELS, ORDER, blSpec, backlight, BACKLIGHTS, PIN_NAMES, FONT_A00, FONT_GFX, pinsOf, I2C_ADDR, make, draw, contrast, frameAt, hd44780, st7920, ks0108, pcd8544, oled, i2cSlave };
+  root.TubeLcd = { MODELS, ORDER, blSpec, backlight, BACKLIGHTS, PIN_NAMES, PIN_NAMES_OF, pinName: (m, id) => (PIN_NAMES_OF[m.ctl] && PIN_NAMES_OF[m.ctl][id]) || PIN_NAMES[id] || id, CODE_B, segOf72, max7219, ht16k33, HT_ADDR, FONT_A00, FONT_GFX, pinsOf, I2C_ADDR, make, draw, contrast, frameAt, hd44780, st7920, ks0108, pcd8544, oled, i2cSlave };
 })(typeof window !== "undefined" ? window : globalThis);

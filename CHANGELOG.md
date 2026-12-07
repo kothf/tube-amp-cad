@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.358.0] - 2026-12-07
+
+LED drivers, sixth batch of the shift-register and driver-IC list.
+
+### Added
+- **MAX7219 LED modules** (Displays): the 8×8 matrix module, the 4-in-1 32×8 matrix (FC-16, four chained chips) and the 8-digit 7-segment module. The chip's 16-bit words are clocked in on DIN and taken as CS rises; digits, code B decode, intensity (2n + 1)/32, scan limit, shutdown and display test as Maxim's datasheet. Power-up is shut down with one digit scanned; Checks say so when a sketch forgets. VIH 3.5 V at any supply. The supply current follows the lit LEDs and the duty (8 mA + 38 mA a segment from the modules' 10 kΩ RSET).
+- **HT16K33 LED backpacks** (Displays): Adafruit's 8×8 matrix and 4-digit 7-segment with colon on I²C at 0x70–0x77. Standby after power-up (only 0x21 is taken), display on and blink at 2, 1 or 0.5 Hz, dimming (n + 1)/16, the display RAM. 10 kΩ pull-ups on SDA and SCL.
+- **Sketch libraries**: `LedControl` (MAX7219, bit-banged as the library does) and Adafruit LED Backpack (`Adafruit_8x8matrix` with Adafruit GFX, `Adafruit_7segment` with its print(), writeDigitNum(), drawColon()), ported from their sources.
+- **TLC5916** constant-current LED sink driver (Integrated circuits › Driver arrays and Logic): eight outputs sinking 18.75 V / Rext (3–120 mA) past their knee, LE latch, OE blanking, SDO to chain, 300 ns on and 65 ns off. Its SPICE export matches ngspice edge for edge.
+- `tests/leddrv.test.mjs`; a field test drives every module from an Arduino sketch and LEDs from the TLC5916.
+
+
 ## [3.357.0] - 2026-12-07
 
 Gate drivers, fifth batch of the shift-register and driver-IC list.

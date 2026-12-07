@@ -207,6 +207,8 @@
     //   244  1OE 1A1…1A4 2OE 2A1…2A4 | 1Y1…1Y4 2Y1…2Y4   two groups of four, each with its OE
     //   541  OE1 OE2 A1…A8 | Y1…Y8                  both OE low: on
     //   245  DIR OE A1…A8 B1…B8 | A1…A8 B1…B8        OE low: DIR high drives B from A, low A from B
+    //   5916 SDI CLK LE OE | OUT0…OUT7 SDO      the TLC5916: shift on CLK, latch open while LE is high, an OUT's
+    //                                            net 1 (its current sink on) while its bit is 1 and OE low; p.ondelay, p.offdelay
     //   6B595, 6C595  SERIN SRCK CLR RCK G | DRAIN0…DRAIN7 SEROUT   a 595 with open-drain outputs: a drain is on
     //                                            (low, strong) while its register bit is 1 and G low, else open
     //                                            (high impedance); RCK copies the stages as they were before a
@@ -266,6 +268,11 @@
           if (dc) pdl = 0;
           break;
         }
+        case "5916":
+          // the stages on CLK rising; the latch open while LE is high
+          if (up(1)) d.c = ((d.c << 1) | one(0)) & 255;
+          if (v[2] === ONE) d.lat = d.c;
+          break;
         case "6B595": case "6C595":
           // (the register first: RCK takes the stages as they were before this SRCK edge)
           if (up(3)) { d.lat = d.c; d.rck = true; } else d.rck = false;
@@ -307,6 +314,12 @@
           for (let i = 0; i < 8; i++) o.push([v[2 + i], ab]);
           break;
         }
+        case "5916": {
+          // an output's logic net turns its current sink on (1) or off
+          for (let i = 0; i < 8; i++) o.push([(d.lat >> i) & 1 && v[3] === ZERO ? 1 : 0, STRONG]);
+          o.push([bit(d.c, 7), STRONG]);
+          break;
+        }
         case "6B595": case "6C595": {
           const g = v[4];
           for (let i = 0; i < 8; i++) o.push([0, (d.lat >> i) & 1 ? sg3(g === ZERO ? true : g === ONE ? false : null) : HIZ]);
@@ -327,7 +340,8 @@
         // an enable changing alone: the enable's delay
         const ed = p.edelay !== undefined ? p.edelay : dl;
         const own = ch === "4094" && k < 8 ? (was && was[0] === b ? ed : pdl) : /^(125|244|541|245)$/.test(ch) ? (was && was[0] === b ? ed : dl)
-          : (ch === "6B595" || ch === "6C595") && k < 8 ? (d.rck ? (p.pdelay !== undefined ? p.pdelay : dl) : ed) : dl;
+          : (ch === "6B595" || ch === "6C595") && k < 8 ? (d.rck ? (p.pdelay !== undefined ? p.pdelay : dl) : ed)
+            : ch === "5916" && k < 8 ? (b ? p.ondelay : p.offdelay) : dl;
         d.ob[k] = [b, sg];
         post(d.outs[k], b, sg, t + (dc ? 0 : own));
       });

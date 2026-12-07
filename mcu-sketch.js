@@ -1221,6 +1221,13 @@
         if (!spec) fail(`${on}.${m}() is not in the simulation`, n.tok);
         if (a.length < spec.lo || a.length > spec.hi) fail(`${on}.${m}() takes ${spec.lo === spec.hi ? spec.lo : `${spec.lo} to ${spec.hi}`} argument${spec.hi === 1 ? "" : "s"}, not ${a.length}`, n.tok);
         const rt = spec.ret === "void" ? VOID : spec.ret === "bool" ? BOOL : spec.ret === "String" ? STR : stubNames.dlibs.has(spec.ret) ? { k: "lib", name: spec.ret } : BT[spec.ret] || INT;
+        // a library that prints the value itself (Adafruit_7segment: a number right-aligned): the value, its kind, the base or digits
+        if ((m === "print" || m === "println") && cls.rawPrint) {
+          if (!a.length) return { c: `(yield* ${o.c}.${m}())`, t: rt };
+          const t0 = a[0].t, kind = isText(t0) ? "s" : t0.k === "float" ? "f" : t0.k === "int" && t0.bits === 8 ? (t0.sgn ? "c" : "u8") : "i";
+          if (kind !== "s" && !isNum(t0)) fail(`a ${tname(t0)} cannot be printed`, n.args[0].tok);
+          return { c: `(yield* ${o.c}.${m}(${kind === "s" ? str(a[0], n.args[0].tok) : a[0].c},"${kind}"${a.length > 1 ? "," + conv(a[1], INT, n.tok) : ""}))`, t: rt };
+        }
         if (m === "print" || m === "println") {
           const s = a.length ? str(a[0], n.args[0].tok, a.length > 1 ? conv(a[1], INT, n.tok) : undefined) : '""';
           return { c: `(yield* ${o.c}.${m}(${s}))`, t: rt };
