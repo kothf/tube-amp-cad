@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.360.0] - 2026-12-07
+
+Motion sensors, first batch of the third parts list (robotics).
+
+### Added
+- **Motion sensors** (Sensors & actuators, bus chips on their usual modules): MPU-6050 (GY-521), MPU-9250 with its AK8963 compass, ICM-20948 with its AK09916 (SparkFun), LSM6DSO (Pololu), ADXL345 (GY-291), QMC5883L and HMC5883L (GY-271), BNO055 (Adafruit). Registers, addresses, ranges, power-up states and units from the datasheets (InvenSense RM-MPU-6000A, RM-MPU-9250A, TDK DS-000189, ST DS12814, ADI ADXL345 rev G, QST QMC5883L, Honeywell HMC5883L, Bosch BST-BNO055-DS000).
+- Inspector fields **Heading**, **Turning**, **Pitch**, **Roll** (and temperature): the accelerometer reads 1 g up, the gyroscope the turning, the compass the Earth's field (25 µT north, 43 µT down); the mouse wheel turns the part 15° in Run live. The symbol shows the board's X, Y, Z axes.
+- **Sketch libraries**: Adafruit_MPU6050, Adafruit_ADXL345_U, Adafruit_HMC5883_U, Adafruit_LSM6DSOX, Adafruit_BNO055 (Adafruit Unified Sensor's `sensors_event_t`), QMC5883LCompass.
+- `tests/imu.test.mjs`.
+
+### Fixed
+- A bus-chip module with VCC left open but fed through its I²C pull-ups no longer stalls the run (its supply draw no longer switches on and off with the supply).
+
 ## [3.359.0] - 2026-12-07
 
 DRV8301, the last part of the shift-register and driver-IC list.

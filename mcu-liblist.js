@@ -68,7 +68,7 @@
     "U8g2lib.h": "U8g2", "U8x8lib.h": "U8g2", "LiquidCrystal_I2C.h": "LiquidCrystal I2C", "IRremote.h": "IRremote", "IRremote.hpp": "IRremote", "AccelStepper.h": "AccelStepper", "MultiStepper.h": "AccelStepper",
     "Keypad.h": "Keypad", "RTClib.h": "RTClib", "TM1637Display.h": "TM1637", "MFRC522.h": "MFRC522", "PubSubClient.h": "PubSubClient", "ArduinoJson.h": "ArduinoJson", "Bounce2.h": "Bounce2",
     "Encoder.h": "Encoder", "TimerOne.h": "TimerOne", "Adafruit_BMP280.h": "Adafruit BMP280 Library", "Adafruit_BME280.h": "Adafruit BME280 Library", "Adafruit_BMP085.h": "Adafruit BMP085 Library",
-    "NewPing.h": "NewPing", "max6675.h": "MAX6675 library", "TinyGPS++.h": "TinyGPSPlus", "TinyGPSPlus.h": "TinyGPSPlus", "Adafruit_MPU6050.h": "Adafruit MPU6050",
+    "NewPing.h": "NewPing", "max6675.h": "MAX6675 library", "TinyGPS++.h": "TinyGPSPlus", "TinyGPSPlus.h": "TinyGPSPlus", "Adafruit_MPU6050.h": "Adafruit MPU6050", "Adafruit_LSM6DSOX.h": "Adafruit LSM6DS", "Adafruit_BNO055.h": "Adafruit BNO055",
     "MD_MAX72xx.h": "MD_MAX72XX", "MD_Parola.h": "MD_Parola", "LedControl.h": "LedControl", "RF24.h": "RF24", "nRF24L01.h": "RF24", "SD.h": "SD", "Ethernet.h": "Ethernet",
     "Adafruit_PWMServoDriver.h": "Adafruit PWM Servo Driver Library", "Adafruit_INA219.h": "Adafruit INA219", "Adafruit_ADS1X15.h": "Adafruit ADS1X15", "Adafruit_MCP23X17.h": "Adafruit MCP23017 Arduino Library",
     "Adafruit_MCP23X08.h": "Adafruit MCP23017 Arduino Library", "PID_v1.h": "PID", "TimeLib.h": "Time", "CapacitiveSensor.h": "CapacitiveSensor", "Adafruit_ST7735.h": "Adafruit ST7735 and ST7789 Library",
