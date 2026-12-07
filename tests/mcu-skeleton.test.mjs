@@ -187,3 +187,9 @@ test("power monitors and a fuel gauge: INA226, INA3221 and MAX17048 on one I²C 
   ["INA226.h", "Adafruit_INA3221.h", "Adafruit_MAX1704X.h", "Wire.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
   assert.ok(r.has(/INA226 ina\(0x41\);/)); assert.ok(r.has(/setMaxCurrentShunt\(0\.8, 0\.1\)/)); assert.ok(r.has(/getBusVoltage\(0\)/)); assert.ok(r.has(/cellPercent\(\)/));
 });
+
+test("a PCA9685 servo board: begin, 50 Hz and each wired output to the middle", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DA1", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA", PWM0: "S0", PWM3: "S3" }, { model: "PCA9685" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.unknown, []);
+  assert.ok(r.code.includes("#include <Adafruit_PWMServoDriver.h>")); assert.ok(r.has(/pwm\.setPWMFreq\(50\);/)); assert.ok(r.has(/pwm\.writeMicroseconds\(3, 1500\);/)); assert.ok(!r.has(/writeMicroseconds\(1,/));
+});

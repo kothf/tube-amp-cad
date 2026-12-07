@@ -1032,6 +1032,11 @@ the circuit that was on the sheet.
     (TP4056 with DW01A protection, MCP73831, IP5306) as CC/CV behavioural
     sources, averaged DC-DC modules (LM2596, MP1584, XL4015, MT3608,
     XL6009), LiPo packs (`tests/robotpower.test.mjs`);
+  - motion boards (`sim-chips.js` "PCA9685", MOTOR opt.lim; `cad-components.js`
+    LINACTS, PUMPS): the PCA9685 16-channel PWM/servo driver (prescale,
+    auto-increment, sleep, full on/off, OE) with Adafruit_PWMServoDriver,
+    linear actuators with limit switches and a feedback pot, centrifugal,
+    diaphragm and peristaltic pumps, big servos (`tests/motion.test.mjs`);
   - power monitors, a fuel gauge and protection boards (`sim-chips.js`
     "INA226", "INA3221", "MAX17048", "BMS"; `cad-components.js` BMS_BOARDS):
     INA226 and INA3221 with conversion timing, alerts and power-valid,

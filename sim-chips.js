@@ -28,6 +28,8 @@
     INA226: { title: "INA226", use: "current, voltage and power monitor with I²C, 0…36 V bus, 16 bits", pins: ["VCC", "GND", "SCL", "SDA", "ALE", "VBS", "IN+", "IN-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "ALE"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.33e-3, vil: 0.3, vih: 0.7 },
     INA3221: { title: "INA3221", use: "three-channel current and voltage monitor with I²C, 0…26 V", pins: ["VCC", "GND", "SCL", "SDA", "PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], vmin: 2.7, vmax: 5.5, vabs: 6, idd: 0.35e-3, vil: 0.3, vih: 0.7 },
     MAX17048: { title: "MAX17048", use: "Li-ion fuel gauge (ModelGauge), I²C, fed by the cell", pins: ["CELL", "GND", "SCL", "SDA", "ALRT", "QSTRT"], gnd: "GND", vdd: "CELL", digital: ["SCL", "SDA", "ALRT", "QSTRT"], vmin: 2.5, vmax: 4.5, vabs: 6, idd: 23e-6, vil: 0.5, vih: 1.4, volts: true },
+    // a 16-channel PWM and servo driver (3.371.0)
+    PCA9685: { title: "PCA9685", use: "16-channel 12-bit PWM / servo driver, I²C", pins: ["VCC", "GND", "SCL", "SDA", "OE", "V+", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "OE", ...Array.from({ length: 16 }, (_, k) => "PWM" + k)], vmin: 2.3, vmax: 5.5, vabs: 6, idd: 6e-3, vil: 0.3, vih: 0.7 },
     // a battery protection board (passive: its switches follow the cells, no bus)
     BMS: { title: "BMS", use: "Li-ion battery protection board", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
@@ -1424,6 +1426,67 @@
       d.state = () => ({ cells: st.cells.slice(), i: st.i, chg: K.chg, dsg: K.dsg, why: st.why, trips: st.trips, bal: K.bal.slice() });
     }
 
+    // ---- PCA9685 (NXP rev 4): 16 PWM outputs, 12 bits, on I²C ----
+    // Its oscillator (25 MHz) over PRE_SCALE + 1 clocks a 4096-step counter; each output goes high at its ON count and
+    // low at its OFF count (bit 4 of ON_H: always on, of OFF_H: always off, which wins). MODE1: SLEEP (set at reset:
+    // the outputs stay off and PRE_SCALE can only be written while asleep), AI (auto-increment; without it every byte
+    // of a write lands in the same register), RESTART read as set after a wake with outputs that were running.
+    // MODE2: INVRT, OUTDRV (totem pole, else open drain). OE high turns the outputs off (the board pulls it low).
+    // The breakout's 220 Ω in each output line is in the stamps' drive, not drawn.
+    function pca9685() {
+      const r = new Uint8Array(256); r[0] = 0x11; r[1] = 0x04; r[0xfe] = 0x1e; r[2] = 0xe2; r[3] = 0xe4; r[4] = 0xe8; r[5] = 0xe0;
+      for (let k = 0; k < 16; k++) r[0x09 + 4 * k] = 0x10;
+      st = { r, ptr: 0, t0: d.onAt || 0, writes: 0 };
+      const base = 0x40 | ((parseInt(opt.addr || "40", 16) || 0x40) & 0x3f);
+      const per = () => (r[0xfe] + 1) * 4096 / 25e6;
+      const reg16 = a => r[a] | (r[a + 1] << 8);
+      // a channel's level at time t (true: high before inversion)
+      const chan = k => { const on = reg16(6 + 4 * k), off = reg16(8 + 4 * k); return { on: on & 4095, off: off & 4095, full: !!(on & 0x1000), none: !!(off & 0x1000) }; };
+      const levelAt = (k, t) => {
+        if (r[0] & 0x10) return false;
+        const c = chan(k); if (c.none) return false; if (c.full) return true;
+        const T = per(), n = ((t - st.t0) / T % 1 + 1) % 1 * 4096;
+        return c.on <= c.off ? n >= c.on && n < c.off : n >= c.on || n < c.off;
+      };
+      let first = true;
+      bus = i2c({
+        addr: () => base,
+        start(rd) { first = !rd; },
+        write(b, i, t) {
+          if (first) { st.ptr = b; first = false; return; }
+          const a = st.ptr; d.writes++;
+          if (a === 0xfe) { if (r[0] & 0x10) r[0xfe] = Math.max(3, b); else warn("PRE_SCALE was written while it was awake: the PCA9685 only takes it with SLEEP set (MODE1 bit 4)"); }
+          else if (a === 0) { const was = r[0]; r[0] = b & 0x7f; if ((was & 0x10) && !(b & 0x10)) st.t0 = t + 500e-6; }
+          else if (a >= 0xfa && a <= 0xfd) { for (let k = 0; k < 16; k++) r[6 + 4 * k + (a - 0xfa)] = b; }
+          else if (a !== 0xff) r[a] = b;
+          if (r[0] & 0x20) st.ptr = a === 0x45 ? 0 : (a + 1) & 255;
+          changed();
+        },
+        read() { const v = r[st.ptr]; if (r[0] & 0x20) st.ptr = st.ptr === 0x45 ? 0 : (st.ptr + 1) & 255; return v; }
+      }, pullOf("SDA"));
+      const outs = Array.from({ length: 16 }, (_, k) => "PWM" + k).filter(k => wiredK(k));
+      d.drives = new Set();
+      const apply = t => {
+        const oe = !!d.prev.OE, inv = !!(r[1] & 0x10), tp = !!(r[1] & 0x04);
+        outs.forEach(k => {
+          const n = +k.slice(3); let hi = !oe && levelAt(n, t); if (inv && !oe) hi = !hi;
+          const want = hi ? (tp ? "d" : "z") : "p";
+          const now = d.drives.has(k) ? "d" : d.pulls.has(k) ? "p" : "z";
+          if (want !== now) { d.drives.delete(k); d.pulls.delete(k); if (want === "d") d.drives.add(k); else if (want === "p") d.pulls.add(k); changed(); }
+        });
+      };
+      d.onSample = t => { st.tNow = t; apply(t); };
+      // the next edge of any running output
+      d.wake = () => {
+        if (st.tNow === undefined || (r[0] & 0x10) || !outs.length) return Infinity;
+        const T = per(), t = st.tNow, n = ((t - st.t0) / T % 1 + 1) % 1 * 4096, start = t - n / 4096 * T;
+        let w = Infinity;
+        outs.forEach(k => { const c = chan(+k.slice(3)); if (c.full || c.none) return; [c.on, c.off].forEach(e => { let tt = start + e / 4096 * T; if (tt <= t + 1e-12) tt += T; if (tt < w) w = tt; }); });
+        return w === Infinity ? Infinity : w + 1e-9;
+      };
+      d.state = () => ({ hz: 25e6 / ((r[0xfe] + 1) * 4096), prescale: r[0xfe], sleep: !!(r[0] & 0x10), ai: !!(r[0] & 0x20), ch: Array.from({ length: 16 }, (_, k) => { const c = chan(k); return { on: c.on, off: c.off, full: c.full, none: c.none, us: c.none ? 0 : c.full ? per() * 1e6 : ((c.off - c.on + 4096) % 4096) * per() / 4096 * 1e6 }; }), writes: d.writes });
+    }
+
     // ---- PT2258 ----
     function pt2258() {
       const fresh = () => ({ master: [0, 0], ch: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], mute: false, cleared: false });
@@ -1776,6 +1839,7 @@
       const k = +opt.k || 0.01, ratio = +opt.ratio || 1, R = +opt.r || 10, v0 = +opt.v0 || 6, pot = opt.pot || null;
       const K = d.keep || (d.keep = {});
       if (pot && K.pos === undefined) { K.pos = Math.max(0, Math.min(1, +pot.pos || 0)); K.q = Math.round(K.pos * 500) / 500; }
+      if (pot && opt.lim && K.endE === undefined) { K.endE = K.pos >= 1 - 1e-6; K.endR = K.pos <= 1e-6; }
       // (kept through the rounds a moving wiper asks for: the average, the peak and the angle go on)
       const fresh = () => ({ ang: 0, w: 0, tLast: null, i: 0, peak: 0, v: 0, va: 0, slip: false, moved: 0, first: undefined, over: null, said: false });
       st = K.st || (K.st = fresh());
@@ -1793,8 +1857,9 @@
           if (pot) {
             const was = K.pos, to = was + mid * k / pot.e0 * dt / pot.travel;
             K.pos = Math.max(0, Math.min(1, to));
-            // (at an end the clutch slips: the motor turns on, the wiper stays)
+            // (at an end the clutch slips: the motor turns on, the wiper stays; a linear actuator's limit switch opens)
             if (to !== K.pos && Math.abs(mid * k) > 0.05 * pot.e0) st.slip = true; else if (Math.abs(K.pos - was) > 0) st.slip = false;
+            if (opt.lim) { const e = K.pos >= 1 - 1e-6, r = K.pos <= 1e-6; if (e !== !!K.endE || r !== !!K.endR) { K.endE = e; K.endR = r; changed(); } }
             st.moved += Math.abs(K.pos - was);
             const q = Math.round(K.pos * 500) / 500;
             if (q !== K.q) { K.q = q; changed(); }
@@ -1842,13 +1907,16 @@
           return o;
         }
         if (!pot) return [];
-        const o = [], f = law(K.q), ra = Math.max(pot.r * f, 0.1), rb = Math.max(pot.r * (1 - f), 0.1);
+        const o = [];
+        // a linear actuator's two limit switches in series in its motor's lead: PIN–N1 opens fully out, N1–M+ fully in
+        if (opt.lim) { if (has("PIN") && has("N1")) o.push(["g", "PIN", "N1", K.endE ? 1e-9 : 1e3]); if (has("N1") && has("M+")) o.push(["g", "N1", "M+", K.endR ? 1e-9 : 1e3]); }
+        const f = law(K.q), ra = Math.max(pot.r * f, 0.1), rb = Math.max(pot.r * (1 - f), 0.1);
         [["1", "W", "2"], ["1b", "Wb", "2b"]].slice(0, pot.gangs === 2 ? 2 : 1).forEach(([a, w, b]) => {
           if (has(a) && has(w)) o.push(["g", a, w, 1 / ra]); if (has(w) && has(b)) o.push(["g", w, b, 1 / rb]);
         });
         return o;
       };
-      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, turns: st.ang / (2 * Math.PI), angle: st.ang * 180 / Math.PI, i: st.i, peak: st.peak, v: st.v, va: st.va, pos: pot ? K.pos : null, slip: st.slip, moved: st.moved, v0,
+      d.state = () => ({ rpm: st.w / ratio * 30 / Math.PI, turns: st.ang / (2 * Math.PI), angle: st.ang * 180 / Math.PI, i: st.i, peak: st.peak, v: st.v, va: st.va, pos: pot ? K.pos : null, slip: st.slip, moved: st.moved, v0, endE: !!K.endE, endR: !!K.endR, w: st.w,
         enc: enc ? { ppr: enc.ppr, ratio, edges: st.edges || 0, count: Math.floor(st.ang * ratio / (2 * Math.PI) * enc.ppr * 4 + 1e-9), on: !!K.on, hz: Math.abs(st.w) / (2 * Math.PI) * enc.ppr } : null });
     }
 
@@ -2651,7 +2719,7 @@
       d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

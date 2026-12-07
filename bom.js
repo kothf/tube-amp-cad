@@ -126,6 +126,8 @@
       case "thermistor": { const m = L.ntcSensor(p.model); return ["NTC thermistor", `${f(m.r25, "Ω")} B${m.b}`, "temperature sensor"]; }
       case "chip": { const m = L.busChip({ params: p }); return ["Integrated circuit", (p.model || "DS18B20") + (p.model === "MCP4131" ? "-" + (p.r || "103") : ""), `${m.name.replace(/^\S+ /, "")}, ${m.pkg}`]; }
       case "acs712": { const m = L.acsModel({ params: p }); return ["Current sensor module", `ACS712-${p.model || "05B"}`, `Hall effect, ±${m.range} A, ${m.sens * 1000} mV/A, 5 V`]; }
+      case "linact": { const m = L.linactModel({ params: p }); return ["Linear actuator", p.model || "LA-12V-50", m.use]; }
+      case "pump": { const m = L.pumpModel({ params: p }); return ["DC pump", p.model || "PUMP-5V", m.use]; }
       case "dcmotor": { const m = L.dcMotor({ params: p }); return ["DC motor", p.model || "TT-6V", m.use]; }
       case "acmotor": { const m = L.acMotor({ params: p }); return ["AC motor", p.model || "A2123-HBT", m.use]; }
       case "solenoid": { const m = L.solenoidModel({ params: p }); return ["Solenoid", p.model || "JF-0530B-12V", m.use]; }
