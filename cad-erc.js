@@ -51,6 +51,8 @@
       const q = m.ins[id]; if (q) return q.pd || q.pu ? "def" : "in";
       return m.outs.some(o => o.id === id) ? "out" : "-";
     },
+    // an eFuse's EN/UVLO must be driven (tied to IN or a divider); the uPC1237's detector inputs may stay open
+    protic: id => (id === "GND" || id === "VCC" || id === "IN" ? "pwr" : id === "EN" ? "in" : "-"),
     darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),
     // a thyristor's gate needs something to drive it (a resistor, a DIAC, an optotriac)
     scr: id => (id === "G" ? "in" : "def"), triac: id => (id === "G" ? "in" : "def"),

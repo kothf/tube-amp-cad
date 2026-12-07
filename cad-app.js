@@ -2076,7 +2076,7 @@
       if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
       return;
     }
-    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv") && (c.rot & 3) === 0) {
+    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv" || (c.type === "protic" && compPins(c).some(p => p.side === "t"))) && (c.rot & 3) === 0) {
       // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
       const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
       const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
@@ -3242,6 +3242,23 @@
         }
       });
     }
+    // protection ICs: an eFuse over 18 V or so hot at the operating point that it shuts down (the operating point is
+    // taken cold: its steady temperature worked out here), a uPC1237 with its pin 8 fed straight from a rail or its
+    // relay driver over 80 mA
+    S.comps.forEach(c => {
+      if (c.type !== "protic" || !S.sim.result) return;
+      const m = CadLib.PROT_ICS[c.params.model]; if (!m) return;
+      const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
+      if (m.kind === "efuse") {
+        const vi = dv("IN", "GND"), drop = dv("IN", "OUT"), io = pinCurrent(c, "OUT");
+        if (vi !== null && vi > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${vi.toFixed(1)} V at IN, more than its ${m.vmax} V (20 V absolute): take a part for a higher voltage.`);
+        if (drop !== null && io !== null) { const tj = 25 + Math.max(0, -io * drop) * (m.rth[0] + m.rth[1]); if (tj > m.tsd) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(Math.max(0, -io * drop), "W", 2)} (${fmtEng(-io, "A", 2)} with ${drop.toFixed(2)} V across it): its die would reach about ${Math.round(tj)} °C, so it shuts down ${m.auto ? "and retries every 93 ms" : "and stays off"}. Check the load and the current limit (RILM); a Transient run shows it.`); }
+      } else {
+        const v8 = dv("VCC", "GND"), i6 = pinCurrent(c, "RLY");
+        if (v8 !== null && v8 > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${v8.toFixed(1)} V on pin 8, more than its ${m.vmax} V: feed it through a resistor from the rail (15 kΩ from 45 V).`);
+        if (i6 !== null && i6 > m.imax) issues.push(`${c.label} (${c.params.model}) sinks ${fmtEng(i6, "A", 2)} at pin 6, more than its 80 mA: use a relay with a higher coil resistance or a series resistor.`);
+      }
+    });
     // LEDs: the average current, with the signal on too, within the maximum
     S.comps.forEach(c => {
       if (c.type !== "led" || !S.sim.result) return;

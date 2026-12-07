@@ -874,6 +874,13 @@
       icBox(ctx, c, mdrvGeom(darlOf(c)).box, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    protic(ctx, c) {
+      const k = PROT_ICS[c.params.model] ? c.params.model : "TPS259531", m = protOf(c), b = mdrvGeom(m).box;
+      // the type over the pins' names: along the top when no pin leaves there, else right of the bare rows below the outputs
+      icBox(ctx, c, b, "");
+      ctx.save(); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (m.pins.some(p => p[2] === "t")) { ctx.textAlign = "right"; ctx.fillText(k, b[2] - 5, b[1] + 70); } else ctx.fillText(k, 0, b[1] + 6);
+      ctx.restore();
+    },
     bldcdrv(ctx, c) {
       const k = BLDC_DRIVERS[c.params.model] ? c.params.model : "DRV10983";
       icBox(ctx, c, mdrvGeom(bldcDrvOf(c)).box, "");
@@ -4104,6 +4111,34 @@
       rin: 7700, vmax: 50, imax: 0.5, itot: 2.5, rth: 65, drop: [1.6, 1.7, 1.8], ton: 0.3e-6, toff: 2e-6 }
   };
   const darlOf = c => DARLINGTONS[c && c.params && c.params.model] || DARLINGTONS.ULN2003A;
+  // protection ICs (PROT_ICS): pins [id, label, side, package pins, hint] as the driver ICs
+  // TPS2595 (TI SLVSE57C): an 18 V, 4 A eFuse in a 2 × 2 mm WSON-8 (DSG; pad 9 ground). RON 34 mΩ (25 °C), the
+  //   current limit 2000 / RILM + 0.04 A (ILM pin current 276 µA/A), output slew 81.4 × the dVdt pin, that pin charged
+  //   by 1 µA into 3716 pF inside (21.9 V/ms open, 11.6 V/ms with 3300 pF at 5 V), EN/UVLO 1.2 / 1.1 V, UVP 2.54 / 2.43 V,
+  //   IQ 175 µA, FLT 12 Ω, TSD 157 °C (5 °C back), auto-retry 93 ms (x1) or latch (x0), RθJA 65.6 split 25 + 40.6 K/W
+  //   with 0.8 mJ/K and 20 mJ/K fitted to Figure 26 (thermal shutdown time vs power, 25 °C); output clamp (x2/x3/x4) 3.6 / 5.45 / 13.55 V
+  // uPC1237 (UTC QW-R107-065.a after NEC's µPC1237): stereo speaker protector, SIP-8. Thresholds pin 1 0.67 V, pin 2
+  //   +0.62 / −0.17 V, pin 4 0.74 V, pin 8 3.4 V; pin 7's switching level (about 2 V) and the latch current are estimates
+  const efusePins = [["IN", "IN", "l", "3,4", "supply in, 2.7–18 V (0.1 µF at the pins)"], ["EN", "EN/UVLO", "l", "2", "enable: above 1.2 V on, below 1.1 V off; a divider from IN sets an undervoltage lockout. Do not leave it open"],
+    ["OUT", "OUT", "r", "5", "switched output to the load"], ["FLT", "FLT", "r", "6", "fault, open drain (12 Ω): low after a thermal shutdown; pull it up to the logic supply"],
+    ["DVDT", "dVdt", "b", "1", "a capacitor to GND slows the output's rise (open: 21.9 V/ms at 5 V; 3300 pF: 11.6 V/ms)"], ["GND", "GND", "b", "8,9", "ground and the exposed pad"], ["ILM", "ILM", "b", "7", "current limit: RILM to GND, ILIM = 2000 / RILM + 0.04 A (487 Ω–5 kΩ); its voltage is 276 µA/A × IOUT × RILM"]];
+  const tps2595 = (vcl, auto, use) => ({ maker: "Texas Instruments", sheet: "SLVSE57C (2018)", kind: "efuse", use, smd: "WSON-8-EP", pins: efusePins, vcl, auto,
+    ron: 0.034, tcr: 0.0035, gain: 276e-6, k: 81.4, idv: 1e-6, cdv: 3716e-12, en: [1.2, 1.1], uv: [2.54, 2.43], iq: 175e-6, rflt: 12, tsd: 157, tsdh: 5, retry: 0.093,
+    rth: [25, 40.6], cth: [8e-4, 0.02], vmax: 18, imax: 4 });
+  const PROT_ICS = {
+    TPS259521: tps2595(3.6, true, "eFuse 2.7–18 V, 4 A, output clamp 3.6 V (3.3 V rail), auto-retry"),
+    TPS259531: tps2595(5.45, true, "eFuse 2.7–18 V, 4 A, output clamp 5.45 V (5 V rail), auto-retry"),
+    TPS259541: tps2595(13.55, true, "eFuse 2.7–18 V, 4 A, output clamp 13.55 V (12 V rail), auto-retry"),
+    TPS259540: tps2595(13.55, false, "eFuse 2.7–18 V, 4 A, output clamp 13.55 V (12 V rail), latch-off"),
+    TPS259571: tps2595(0, true, "eFuse 2.7–18 V, 4 A, no output clamp, auto-retry"),
+    UPC1237: { maker: "UTC (NEC µPC1237)", sheet: "QW-R107-065.a", kind: "spk", use: "stereo speaker protector: power-on delay, DC offset, overload, AC-off; relay driver", pkg: "SIP-8",
+      pins: [["OL", "OVLD", "l", "1", "overload detector: trips above 0.67 V (from the output transistors' emitter resistors through a divider)"], ["OFS", "DC", "l", "2", "offset detector: trips above +0.62 V or below −0.17 V; 56 kΩ from each amplifier output and 330 µF (two in series, back to back) to GND"],
+        ["AC", "AC", "l", "4", "AC-off detector: a rectified, filtered sample of the transformer's AC; below 0.74 V the relay drops at once. Leave it open to skip it"], ["LT", "LATCH", "l", "3", "0.022 µF to GND: a fault latches until the power goes; tied to GND: it resets by itself"],
+        ["RLY", "RELAY", "r", "6", "relay driver, open collector, 80 mA at most: relay coil (with a diode across it) from its own supply"], ["DLY", "DELAY", "r", "7", "power-on delay: R from pin 8, C to GND (56 kΩ and 33 µF: about 1.5 s)"],
+        ["VCC", "VCC", "t", "8", "supply: a resistor from the amplifier's rail (15 kΩ from 45 V); the chip holds 3.4 V here"], ["GND", "GND", "b", "5", "ground"]],
+      vz: 3.4, vol: 0.67, vofs: [0.62, -0.17], vac: 0.74, vdly: 2.0, ilt: 50e-6, vlt: 0.7, imax: 0.08, vmax: 8 }
+  };
+  const protOf = c => PROT_ICS[c && c.params && c.params.model] || PROT_ICS.TPS259531;
   // MOSFET/IGBT gate drivers, from the makers' datasheets (typical values): pins [id, label, side, package pins, hint];
   // ins: each input's thresholds (vih/vil in volts, or rel: shares of VDD over VSS), its pull (pd/pu ohms to GND/VDD);
   // uv: the undervoltage lockouts (the supply pair, rising and falling thresholds); outs: each output's rails, its
@@ -9207,6 +9242,126 @@
         }
       }
     },
+    // a protection IC (PROT_ICS): the TPS2595 eFuse (its pass FET as a conductance set by a gate node that the
+    // soft start, current limit, output clamp, enable and thermal shutdown steer; the die's temperature from its
+    // losses) or the uPC1237 speaker protector (shunt supply, detectors, latch, delay and relay driver)
+    protic: {
+      name: "Protection IC", prefix: "U", group: "Integrated circuits",
+      defaults: { model: "TPS259531" },
+      bbox: c => mdrvGeom(protOf(c)).bbox,
+      pins: c => mdrvGeom(protOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(protOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (PROT_ICS[c.params.model] ? c.params.model : "TPS259531"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(PROT_ICS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const k = PROT_ICS[c.params.model] ? c.params.model : "TPS259531", m = protOf(c);
+        if (m.kind === "spk") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. It holds the speaker relay off for a delay after power-on (pin 7's capacitor charging from pin 8), drops it at once when the amplifier's output carries DC (pin 2 above +0.62 V or below −0.17 V), when the overload input passes 0.67 V (pin 1) or when the mains goes (pin 4 below 0.74 V), so no thump reaches the speakers. With 0.022 µF on pin 3 a fault latches until the power is cycled; pin 3 to GND and it reconnects after the delay. ` +
+          `Pin 8 is a 3.4 V shunt fed by a resistor from the amplifier's supply (25–60 V). The relay hangs from pin 6 (up to 80 mA) with a diode across its coil. Modelled: the shunt, the thresholds, the latch, the delay and the relay driver (about 0.6 V left at 40 mA). Estimated (not in the sheet): pin 7 switches near 2 V, pin 4 loads its source with about 22 kΩ.`;
+        const clamp = m.vcl ? ` The output is clamped at ${m.vcl} V when the input rises past it (an overvoltage spike passes as ${m.vcl} V).` : " There is no output clamp in this one.";
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}, in a 2 × 2 mm WSON-8. A ${m.ron * 1000} mΩ switch from IN to OUT that turns on slowly (the dVdt capacitor sets the slope: inrush into the output capacitors stays small), limits the current to 2000 / RILM + 0.04 A (RILM on ILM: 487 Ω gives 4.15 A, 1.78 kΩ 1.16 A) and shuts down at 157 °C, ` +
+          `${m.auto ? "trying again 93 ms after it has cooled 5 °C" : "staying off (FLT low) until EN or the supply is cycled"}.${clamp} EN/UVLO above 1.2 V turns it on (below 1.1 V off); below 2.43 V at IN it is off. ILM also reports the current (276 µA/A). ` +
+          `Modelled: all of that, with the die's temperature from its losses (65.6 K/W to the air with a fast and a slow part, fitted to the sheet's shutdown times), the switch's resistance rising with it, and the body diode from OUT back to IN. Not modelled: the 5 µs short-circuit comparator (the limit loop answers in about 5 µs anyway), the circuit breaker when ILM is shorted.`;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = protOf(c), g = net("GND");
+        if (g === undefined) return;
+        const id = c.id, wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k));
+        const R = (k, a, b, r) => out.push({ id: `${id}#${k}`, kind: "R", nodes: [a, b], r, internal: true });
+        const C = (k, a, b, cap) => out.push({ id: `${id}#${k}`, kind: "C", nodes: [a, b], c: cap, internal: true });
+        // a B source from a to b; f gets V(x, y) over the named nodes (Z is the true ground)
+        const B = (k, a, b, N, f, own) => { const names = Object.keys(N), list = [a, b, ...names.map(n => N[n])], V = (x, y = "Z") => BX.v(2 + names.indexOf(x), 2 + names.indexOf(y)); out.push({ id: own ? id : `${id}#${k}`, kind: "B", nodes: list, out: "i", ast: f(V), internal: !own }); };
+        const n = BX.n, mul = BX.mul, add = BX.add, sub = BX.sub, sig = BX.sig, not = x => sub(n(1), x), T = { k: "t" };
+        R("lg", g, 0, 1e9);
+        if (m.kind === "efuse") {
+          const IN = net("IN"), OUT = net("OUT");
+          if (IN === undefined || OUT === undefined) return;
+          const G = alloc(), Q = alloc(), TM = alloc(), T1 = alloc(), T2 = alloc(), ON = alloc();
+          const DV = wired("DVDT") ? net("DVDT") : alloc(), hasIlm = wired("ILM"), ILM = hasIlm ? net("ILM") : alloc();
+          const N = { IN, OUT, G, Q, TM, T1, ON, DV, ILM, GND: g, Z: 0 }, hasEn = wired("EN");
+          if (hasEn) N.EN = net("EN");
+          [G, Q, TM, ON, T1, T2].forEach((x, i) => R("l" + i, x, 0, 1e9));
+          R("li", ILM, g, 1e9); R("ld", DV, g, 1e9); R("lo", OUT, g, 10e6);
+          // the switch: VDS / RON(T) scaled by the gate node G (0 to 1)
+          const ron = V => mul(n(m.ron), add(n(1), mul(n(m.tcr), BX.f("limit", V("T1"), n(-75), n(175)))));
+          // (G sets the conductance over five decades, G·e^(12(G − 1)), so the regulating loops need no steep gain)
+          const gf = V => { const x = BX.f("limit", V("G"), n(0), n(1.02)); return mul(x, BX.exp(mul(n(12), sub(x, n(1))))); };
+          // and by the output's follower: the output may rise only to Vt (81.4 × dVdt, under the clamp), a 200 S source
+          // follower in series with the switch (explicit in the node voltages, so the DC point solves like a transistor)
+          const hyp = (d, e) => mul(n(0.5), add(d, BX.f("sqrt", add(mul(d, d), n(e * e)))));
+          const vt = V => { const a = mul(n(m.k), V("DV", "GND")); return m.vcl ? sub(a, hyp(sub(a, n(m.vcl)), 0.01)) : a; };
+          const ifol = V => mul(n(200), hyp(sub(vt(V), V("OUT", "GND")), 0.002));
+          // and by the current limit: the switch passes at most Ilim = 0.04 + 0.04·0.552 / (V(ILM) − 0.552), which with the pin's
+          // 276 µA/A into RILM settles at 2000 / RILM + 0.04 A (the pole smoothed: far below the limit Ilim is huge)
+          const ilim = V => add(n(0.04), BX.div(n(0.04 * 0.552), hyp(sub(V("ILM", "GND"), n(0.552)), 0.005)));
+          const smin = (a, b) => BX.div(mul(a, b), add(BX.f("abs", a), b, n(1e-12)));
+          const isw = V => smin(smin(BX.div(mul(gf(V), V("IN", "OUT")), ron(V)), ifol(V)), ilim(V));
+          B("sw", IN, OUT, N, isw, true);
+          out.push({ id: `${id}#bd`, kind: "D", nodes: [OUT, IN], is: 1e-12, n: 1, internal: true });
+          // its heat into the die (T1, °C above 25), through the package to the board and the air; not at DC: the operating
+          // point is the moment of power-on, the die still at 25 °C (the readout works out the steady temperature)
+          B("heat", 0, T1, N, V => mul(BX.gt(T, n(0)), isw(V), V("IN", "OUT")));
+          R("r1", T1, T2, m.rth[0]); C("c1", T1, 0, m.cth[0]); R("r2", T2, 0, m.rth[1]); C("c2", T2, 0, m.cth[1]);
+          // enabled: EN/UVLO and the supply's undervoltage, each with its hysteresis (ON fed back into the thresholds)
+          B("on", 0, ON, N, V => {
+            let tgt = sig(BX.div(add(sub(V("IN", "GND"), n(m.uv[0])), mul(n(m.uv[0] - m.uv[1]), V("ON"))), n(0.01)));
+            if (hasEn) tgt = mul(tgt, sig(BX.div(add(sub(V("EN", "GND"), n(m.en[0])), mul(n(m.en[0] - m.en[1]), V("ON"))), n(0.004))));
+            return mul(n(1e-3), sub(tgt, V("ON")));
+          });
+          C("con", ON, 0, 1e-9);
+          // thermal shutdown latch Q: set at 157 °C, held (not at DC: the operating point never starts latched) until EN/UVLO drops or (auto-retry) the 93 ms timer runs out
+          const tsd = m.tsd - 25, cool = V => sig(BX.div(sub(n(tsd - m.tsdh), V("T1")), n(0.3)));
+          B("q", 0, Q, N, V => {
+            const set = mul(BX.gt(T, n(0)), sig(BX.div(sub(V("T1"), n(tsd)), n(0.3)))), hold = mul(BX.gt(T, n(0)), sig(BX.div(sub(V("Q"), n(0.5)), n(0.05))));
+            const keep = m.auto ? mul(V("ON"), not(sig(BX.div(sub(V("TM"), n(1)), n(0.02))))) : V("ON");
+            return mul(n(1e-3), sub(not(mul(not(set), not(mul(hold, keep)))), V("Q")));
+          });
+          C("cq", Q, 0, 1e-9);
+          // the retry timer: 1 µF charged to 1 V in 93 ms while Q is set and the die has cooled (never at DC); emptied once Q clears
+          B("tm", 0, TM, N, V => {
+            const run = mul(V("Q"), cool(V));
+            return sub(mul(run, BX.gt(T, n(0)), n(1e-6 / m.retry), sig(BX.div(sub(n(1.5), V("TM")), n(0.02)))), mul(sig(BX.div(sub(n(0.3), V("Q")), n(0.02))), V("TM"), n(0.1)));
+          });
+          C("ctm", TM, 0, 1e-6);
+          // dVdt: 1 µA into 3716 pF (and the user's capacitor) while enabled, emptied when off (at DC simply charged: the
+          // gate alone turns the switch off there)
+          const go = V => mul(V("ON"), not(V("Q")));
+          B("dv", g, DV, N, V => sub(mul(not(mul(BX.gt(T, n(0)), not(go(V)))), n(m.idv)), mul(BX.gt(T, n(0)), not(go(V)), V("DV", "GND"), n(1e-3))));
+          { const z = alloc(); out.push({ id: `${id}#dvc`, kind: "D", nodes: [DV, z], is: 1e-14, n: 1, internal: true }, { id: `${id}#dvv`, kind: "V", nodes: [z, g], v: 2.4, internal: true }); }
+          C("cdv", DV, g, m.cdv);
+          // ILM: 276 µA/A of the forward current
+          B("ilm", g, ILM, N, V => mul(n(m.gain), BX.f("max", isw(V), n(0))));
+          // the pin's clamp (about 1.5 V: an open ILM pin stays there)
+          { const z = alloc(); out.push({ id: `${id}#ilc`, kind: "D", nodes: [ILM, z], is: 1e-14, n: 1, internal: true }, { id: `${id}#ilv`, kind: "V", nodes: [z, g], v: 0.9, internal: true }); }
+          // the gate: on while enabled (and RILM fitted: an open ILM pin keeps it off, as the sheet's single-fault test)
+          B("g", 0, G, N, V => mul(n(1e-3), sub(hasIlm ? go(V) : n(0), V("G"))));
+          C("cg", G, 0, 5e-9);
+          // supply current, FLT
+          B("iq", IN, g, N, V => mul(add(n(20e-6), mul(n(m.iq - 20e-6), V("ON"))), BX.tanh(BX.div(V("IN", "GND"), n(0.3)))));
+          if (wired("FLT")) { N.FLT = net("FLT"); B("flt", N.FLT, g, N, V => BX.div(mul(V("Q"), V("FLT", "GND")), n(m.rflt))); R("lf", N.FLT, g, 1e8); }
+          return;
+        }
+        // uPC1237: pin 8 a 3.4 V shunt (a junction behind a voltage), the detectors, the latch on pin 3, the delay and the relay driver
+        const P = k => (wired(k) ? net(k) : undefined), VCC = P("VCC");
+        if (VCC === undefined) return;
+        const z1 = alloc(), z2 = alloc(), vj = 0.025852 * Math.log(2e-3 / 1e-14);
+        out.push({ id: `${id}#zv`, kind: "V", nodes: [VCC, z1], v: m.vz - vj - 0.02, internal: true }, { id: `${id}#zd`, kind: "D", nodes: [z1, z2], is: 1e-14, n: 1, internal: true });
+        R("zr", z2, g, 10); out.push({ id: `${id}#zf`, kind: "D", nodes: [g, VCC], is: 1e-14, n: 1, internal: true });
+        const N = { VCC, GND: g, Z: 0 }, has = {};
+        ["OL", "OFS", "AC", "LT", "RLY", "DLY"].forEach(k => { const x = P(k); has[k] = x !== undefined; N[k] = has[k] ? x : alloc(); });
+        R("l1", N.OL, g, 1e6); R("l2", N.OFS, g, 1e6); R("l4", N.AC, g, 22e3); R("l7", N.DLY, g, 1e7); R("l6", N.RLY, g, 1e7); R("l3", N.LT, g, 1e7);
+        if (!has.LT) C("clt", N.LT, g, 1e-12);
+        const s = (x, w) => sig(BX.div(x, n(w)));
+        const vok = V => s(sub(V("VCC", "GND"), n(2.8)), 0.05);
+        const fault = V => not(mul(not(s(sub(V("OL", "GND"), n(m.vol)), 0.01)), not(s(sub(V("OFS", "GND"), n(m.vofs[0])), 0.01)), not(s(sub(n(m.vofs[1]), V("OFS", "GND")), 0.01))));
+        const latch = V => s(sub(V("LT", "GND"), n(m.vlt)), 0.02);
+        const block = V => { let ok = mul(vok(V), not(fault(V)), not(latch(V))); if (has.AC) ok = mul(ok, s(sub(V("AC", "GND"), n(m.vac)), 0.01)); return not(ok); };
+        // pin 3: a fault charges it; past 0.7 V it holds itself (not at DC), up to 1.4 V; emptied when VCC fails
+        B("lt", g, N.LT, N, V => sub(mul(n(m.ilt), vok(V), not(mul(not(fault(V)), not(mul(BX.gt(T, n(0)), latch(V))))), s(sub(n(1.4), V("LT", "GND")), 0.02)), mul(not(vok(V)), V("LT", "GND"), n(1e-3))));
+        // pin 7 emptied while blocked; the relay driver on above the delay's threshold
+        B("dl", N.DLY, g, N, V => mul(block(V), BX.div(V("DLY", "GND"), n(100))));
+        B("rl", N.RLY, g, N, V => mul(s(sub(V("DLY", "GND"), n(m.vdly)), 0.03), not(block(V)), n(0.12), BX.tanh(BX.div(V("RLY", "GND"), n(1.8)))), true);
+      }
+    },
     // a sensorless BLDC driver IC (DRV10983): the model in sim-chips.js drives U, V, W from its start sequence and its
     // back-EMF estimate; here the pins, leaks and the 1 V reference node its regulators are stamped from
     bldcdrv: {
@@ -10505,6 +10660,7 @@
       { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"], ["gdrv", { model: "DRV8301" }, "DRV8301 three-phase gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
+      { sub: "Protection ICs" }, ["protic", { model: "TPS259531" }, "TPS259531 eFuse, 5 V rail"], ["protic", { model: "TPS259541" }, "TPS259541 eFuse, 12 V rail"], ["protic", { model: "TPS259521" }, "TPS259521 eFuse, 3.3 V rail"], ["protic", { model: "UPC1237" }, "uPC1237 speaker protector"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
       ["logic", { model: "74HC74" }, "74HC74 dual D flip-flop"], ["logic", { model: "74HC393" }, "74HC393 dual 4-bit counter"], ["logic", { model: "74HC4040" }, "74HC4040 12-bit counter"], ["logic", { model: "74HC595" }, "74HC595 shift register"], ["logic", { model: "74HC164" }, "74HC164 shift register, serial in"], ["logic", { model: "74HC165" }, "74HC165 shift register, parallel in"], ["logic", { model: "74HC166" }, "74HC166 shift register, parallel in"], ["logic", { model: "74HC299" }, "74HC299 universal shift register"],
@@ -10917,6 +11073,32 @@
         let h = vi === null ? "" : R.kv("Input", `${fmtEng(vi, "V", 3)} · ${fmtEng(ii || 0, "A", 2)}`, vi > m.vin[1] ? "bad" : "");
         if (vi !== null && vi > m.voff && vi < m.vin[0]) h += R.note(`Between ${m.voff} V (sure off) and ${m.vin[0]} V (sure on): it may or may not switch. Drive it with ${m.vin[0]}–${m.vin[1]} V.`, "warn");
         if (v !== null) h += R.kv("Load terminals", `${fmtEng(v, "V", 3)} · ${fmtEng(il || 0, "A", 2)}`, Math.abs(il || 0) > m.it * Math.SQRT2 ? "bad" : "");
+        return h;
+      }
+    },
+    protic: {
+      readout: (c, R) => {
+        const m = protOf(c);
+        if (m.kind === "spk") {
+          const v8 = R.vAcross("VCC", "GND"), v7 = R.vAcross("DLY", "GND"), v6 = R.vAcross("RLY", "GND"), i6 = R.pinCurrent("RLY"), v2 = R.vAcross("OFS", "GND"), v1 = R.vAcross("OL", "GND"), v3 = R.vAcross("LT", "GND");
+          if (v8 === null) return R.note("Wire VCC (through a resistor from the supply) and GND.");
+          const on = i6 !== null && i6 > 2e-3;
+          let h = R.kv("VCC (pin 8)", fmtEng(v8, "V", 3), v8 < 2.8 ? "warn" : v8 > m.vmax ? "bad" : "") + R.kv("Relay", on ? `on · ${fmtEng(i6, "A", 2)}` : "off", i6 !== null && i6 > m.imax ? "bad" : on ? "" : "warn");
+          if (v7 !== null) h += R.kv("Delay (pin 7)", `${fmtEng(v7, "V", 3)} (switches near ${m.vdly} V)`);
+          if (v2 !== null) h += R.kv("Offset in (pin 2)", fmtEng(v2, "V", 3), v2 > m.vofs[0] || v2 < m.vofs[1] ? "bad" : "");
+          if (v1 !== null && v1 > m.vol) h += R.kv("Overload in (pin 1)", fmtEng(v1, "V", 3), "bad");
+          if (v3 !== null && v3 > m.vlt) h += R.note("Latched off by a fault: it stays off until the power is cycled.", "warn");
+          if (v6 !== null && on) h += R.kv("Driver left (pin 6)", fmtEng(v6, "V", 3));
+          return h;
+        }
+        const vi = R.vAcross("IN", "GND"), vo = R.vAcross("OUT", "GND"), io = R.pinCurrent("OUT"), vf = R.vAcross("FLT", "GND");
+        if (vi === null || vo === null) return R.note("Wire IN, OUT and GND.");
+        const i = io === null ? 0 : -io, drop = vi - vo, pd = Math.max(0, drop * i), tj = 25 + pd * (m.rth[0] + m.rth[1]);
+        let h = R.kv("IN → OUT", `${fmtEng(vi, "V", 3)} → ${fmtEng(vo, "V", 3)}`, vi > m.vmax ? "bad" : "") + R.kv("Load current", fmtEng(i, "A", 3), i > m.imax ? "bad" : "");
+        const state = vi < m.uv[1] ? "off: supply under 2.43 V" : vo < 0.05 * vi && i < 1e-3 ? "off (EN low, starting or thermal shutdown)" : drop > 0.2 && i > 0.01 ? "limiting the current" : m.vcl && vo > m.vcl - 0.1 && drop > 0.2 ? "clamping the output" : "on";
+        h += R.kv("State", state, /limit|shutdown|clamp/.test(state) ? "warn" : "");
+        h += R.kv("Losses", `${fmtEng(pd, "W", 2)} · die about ${Math.round(tj)} °C`, tj > m.tsd ? "bad" : tj > 125 ? "warn" : "");
+        if (vf !== null && vf < 0.4) h += R.note("FLT is low: it shut down hot." + (m.auto ? " It retries 93 ms after cooling." : " Cycle EN or the supply to restart."), "warn");
         return h;
       }
     },
@@ -11802,5 +11984,5 @@
     }
     return out;
   }
-  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

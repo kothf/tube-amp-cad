@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.384.0] - 2026-12-07
+
+Protection ICs, batch 9b of the third parts list.
+
+### Added
+- Integrated circuits › Protection ICs, new part `protic`: TI **TPS2595** eFuses (SLVSE57C) in five versions: TPS259521, TPS259531 and TPS259541 clamp the output at 3.6, 5.45 and 13.55 V and retry 93 ms after a thermal shutdown, TPS259540 clamps at 13.55 V and latches off, TPS259571 has no clamp. Modelled: the 34 mΩ switch (rising with temperature) and its body diode, the soft start set by the dVdt capacitor (21.9 V/ms open, 11.6 V/ms with 3300 pF at 5 V), the current limit 2000 / RILM + 0.04 A, the ILM current monitor (276 µA/A), EN/UVLO (1.2 / 1.1 V) and the supply's undervoltage (2.54 / 2.43 V), the die's temperature from its losses (65.6 K/W, fitted to the sheet's shutdown times) with the 157 °C shutdown, FLT, the auto-retry timer or the latch. New footprint WSON-8-EP (TI DSG land pattern).
+- **uPC1237** stereo speaker protector (UTC after NEC's µPC1237), SIP-8: the 3.4 V shunt on pin 8, the power-on delay on pin 7, the DC-offset detector (+0.62 / −0.17 V), the overload input (0.67 V), the AC-off input (0.74 V), latch (0.022 µF on pin 3) or automatic reset (pin 3 to GND), the relay driver (80 mA).
+- Inspector readouts (state, losses and die temperature, relay and delay), Checks (an eFuse over 18 V or hot enough to shut down at the operating point, a uPC1237 fed straight from a rail or over 80 mA at pin 6), BOM lines, ERC roles (EN must be driven), board thermal data, hints in English and Russian. `tests/protics.test.mjs`.
+
+### Changed
+- Board thermal: a soldered exposed pad (a pad named EP: WSON, HTSSOP and HSOP PowerPAD parts) passes heat into the board at 0.05 W/K per mm² (a die paddle on a thin solder layer) instead of the 0.004 W/K per mm² of a lead's pad.
+
+### Notes
+- The operating point is the moment of power-on: the eFuse's die is still at 25 °C there and the thermal latch is clear; the readout and Checks work out the steady temperature, and a Transient run shows the shutdown and the retries.
+
 ## [3.383.0] - 2026-12-07
 
 Resettable fuses, gas discharge tubes and ESD protection, batch 9a of the third parts list.
