@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.357.0] - 2026-12-07
+
+Gate drivers, fifth batch of the shift-register and driver-IC list.
+
+### Added
+- **Gate driver ICs** (new part `gdrv`, Integrated circuits › Gate drivers): **TC4427**, **UCC27524** (dual low-side), **IR2104** (half bridge from one input, dead time built in) and **IR2110** (high and low side, separate 3.3–20 V logic supply with thresholds as shares of VDD). Inputs with the datasheets' thresholds, hysteresis and pulls, undervoltage lockouts (VCC; VB–VS on the IR2110), typical delays, output pull-up/pull-down resistances from the rated peak currents, supply currents; the inspector shows the supplies, outputs, losses and junction temperature.
+- `tests/gdrv.test.mjs`; a field test switches IRFZ44 MOSFETs with each driver (low-side switch, bootstrapped half bridge at 20 kHz).
+
 ## [3.356.0] - 2026-12-06
 
 Buffers, power shift registers and Darlington arrays, fourth batch of the shift-register and driver-IC list.

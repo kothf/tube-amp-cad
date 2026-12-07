@@ -1527,6 +1527,7 @@
       case "classd": return [((L.CLASSD_AMPS || {})[p.model] || (L.CLASSD_AMPS || {}).TPA3116D2 || { pkg: "HTSSOP-32" }).pkg];
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.smd ? [m.smd] : []; }
       case "bldcdrv": { const m = (L.BLDC_DRIVERS || {})[p.model] || (L.BLDC_DRIVERS || {}).DRV10983 || {}; return m.smd ? [m.smd] : []; }
+      case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.smd ? [m.smd] : []; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.smd ? [m.smd] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
@@ -1723,6 +1724,7 @@
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return m.pkg ? [m.pkg] : []; }
       // the DRV10983 comes in HTSSOP-24 only: no through-hole footprint
       case "bldcdrv": return [];
+      case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.pkg ? [m.pkg] : []; }
       // Darlington arrays in their DIP-16 or DIP-18
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.pkg ? [m.pkg] : []; }
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
