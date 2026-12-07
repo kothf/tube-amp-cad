@@ -1037,6 +1037,9 @@ the circuit that was on the sheet.
     auto-increment, sleep, full on/off, OE) with Adafruit_PWMServoDriver,
     linear actuators with limit switches and a feedback pot, centrifugal,
     diaphragm and peristaltic pumps, big servos (`tests/motion.test.mjs`);
+  - brushless ESCs (`cad-components.js` "esc", ESCS; `sim-chips.js` "ESC" =
+    the DRV10983 model with `opt.esc`): servo-pulse throttle, arming, signal
+    loss, the 5 V BEC, burst-current and stall stops (`tests/esc.test.mjs`);
   - power monitors, a fuel gauge and protection boards (`sim-chips.js`
     "INA226", "INA3221", "MAX17048", "BMS"; `cad-components.js` BMS_BOARDS):
     INA226 and INA3221 with conversion timing, alerts and power-valid,

@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.372.0] - 2026-12-07
+
+Brushless ESC, batch 4d of the third parts list.
+
+### Added
+- **Brushless ESC** (part `esc`): 12 A 2–3S, 30 A 2–4S with a 5 V BEC, 40 A opto. Throttle from the servo pulse on SIG (1.06–1.86 ms), arming after 0.3 s at zero throttle, stop and disarm on signal loss; sensorless start and closed loop on the DRV10983 model (`opt.esc`: its own switches, limits, lockout and heating); the inspector shows the state, throttle, speed and phase current. `tests/esc.test.mjs`.
+
 ## [3.371.0] - 2026-12-07
 
 Motion boards, batch 4c of the third parts list.

@@ -1341,6 +1341,13 @@
       if (m.fb) { line(ctx, [0, 40, 0, 22, 40, 22, 40, 40]); line(ctx, [20, 40, 20, 26]); line(ctx, [17, 29, 20, 26, 23, 29]); line(ctx, [20, 22, 20, 8]); ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "left"; [["1", 0], ["W", 20], ["2", 40]].forEach(([t, x]) => ctx.fillText(t, x + 3, 35)); }
       ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = COL.value; ctx.fillText("+", -28, -16); ctx.fillText("−", -28, 16);
     },
+    // a brushless ESC: its box with the pins, a throttle mark (a pulse) and the three phases' wires
+    esc(ctx, c) {
+      const L = escLeft(c), R = ["A", "B", "C"];
+      lrBox(ctx, L, R, "ESC");
+      const n = Math.max(L.length, R.length), y = 10 * n - 6;
+      ctx.lineWidth = 1; line(ctx, [2, y, 8, y, 8, y - 6, 14, y - 6, 14, y, 20, y, 20, y - 6, 26, y - 6, 26, y, 32, y]);
+    },
     // a pump: the motor's circle with M and a drop of water
     pump(ctx, c) {
       const ang = c && c._ang !== undefined && c._ang !== null ? c._ang : 0, th = (ang - 90) * Math.PI / 180;
@@ -2893,6 +2900,21 @@
   // small DC pumps: the motor (as DCMOTORS), kind cent (centrifugal: its load grows with the square of the speed)
   // or disp (diaphragm, peristaltic: a steady load), iload (A the pumping adds at rated speed), flow (L/min at v,
   // nothing to lift), lift (m: where its flow falls to nothing)
+  // hobby brushless ESCs (generic: BLHeli/SimonK class): rated and burst current, cells, the BEC, each switch's RDS(on),
+  // the board's thermal resistance (°C/W, in still air). Simulated on the DRV10983 model (sim-chips.js, opt.esc)
+  const ESCS = {
+    "ESC-12A": { a: 12, burst: 15, cells: "2–3S", vmax: 12.6, bec: 1, rds: 0.012, rth: 15, use: "12 A brushless ESC, 2–3S LiPo, 5 V 1 A BEC" },
+    "ESC-30A": { a: 30, burst: 40, cells: "2–4S", vmax: 16.8, bec: 2, rds: 0.006, rth: 6, use: "30 A brushless ESC, 2–4S LiPo, 5 V 2 A BEC" },
+    "ESC-40A-OPTO": { a: 40, burst: 50, cells: "2–6S", vmax: 25.2, bec: 0, rds: 0.004, rth: 5, use: "40 A opto ESC, 2–6S LiPo, no BEC" }
+  };
+  const escModel = c => ESCS[c && c.params ? c.params.model : c] || ESCS["ESC-30A"];
+  const escLeft = c => (escModel(c).bec ? ["SIG", "+5V", "GND", "BAT+", "BAT-"] : ["SIG", "GND", "BAT+", "BAT-"]);
+  // the model's settings: the motor's resistance and back-EMF constant (what a real ESC finds by itself from the
+  // zero crossings), the advance from its L/R, the limits from the ESC's rating, the start current from the motor's
+  const escParams = c => {
+    const e = escModel(c), m = BLDCS[c.params.motor] || BLDCS["A2212-1000KV"];
+    return { rm: m.rll / 2, kt: m.kt * 2 * Math.PI / m.pp, tadv: m.lll / m.rll, advMd: true, swi: e.a, hwi: e.burst, iol: Math.min(Math.max(0.3 * m.i, 0.2), 0.3 * e.a), vreg: 5, pwm: false, olOnly: false, ipd: false, align: 0.16, a1: 38, a2: 29 };
+  };
   const PUMPS = {
     "PUMP-5V": { v: 5, r: 8, i0: 0.05, n: 9000, ratio: 1, tm: 0.05, kind: "cent", iload: 0.12, flow: 2, lift: 1.1, use: "mini submersible pump 3–5 V, 120 L/h, 0.2 A" },
     "R385-12V": { v: 12, r: 2.4, i0: 0.2, n: 7000, ratio: 1, tm: 0.05, kind: "disp", iload: 0.4, flow: 1.8, lift: 3, use: "R385 diaphragm pump 12 V, 1.8 L/min, self-priming" },
@@ -8246,6 +8268,41 @@
           nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
       }
     },
+    // a hobby brushless ESC (ESCS): the servo pulse on SIG is the throttle, BAT+/BAT− the battery, A/B/C to the motor,
+    // +5V its BEC. Simulated with the DRV10983's sensorless sine drive (sim-chips.js, opt.esc) and its own limits
+    esc: {
+      name: "Brushless ESC", prefix: "A", group: "Sensors & actuators",
+      bbox: c => { const n = escLeft(c).length; return [-50, -10 * n - 8, 50, 10 * n + 8]; },
+      defaults: { model: "ESC-30A", motor: "A2212-1000KV" },
+      pins: c => lrPins(escLeft(c), ["A", "B", "C"], { SIG: "throttle: a servo pulse, 1–2 ms", "+5V": "BEC output, 5 V", GND: "signal ground (joined to BAT−)", "BAT+": "battery +", "BAT-": "battery −", A: "motor phase A", B: "motor phase B", C: "motor phase C" }),
+      pinNumbers: c => Object.fromEntries(escLeft(c).concat(["A", "B", "C"]).map((id, k) => [id, String(k + 1)])),
+      value: c => (ESCS[c.params.model] ? c.params.model : "ESC-30A"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(ESCS).map(([k, m]) => [k, m.use]) },
+        { key: "motor", label: "Motor", kind: "select", wide: true, options: () => Object.entries(BLDCS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const e = escModel(c), p = escParams(c);
+        return `${e.use}. An ESC (electronic speed controller) runs a three-phase brushless motor from a battery: it finds the rotor from the back-EMF, so the motor needs no sensors. `
+          + `Throttle: a servo pulse on SIG, 50 to 490 times a second; 1.06 ms is none, 1.86 ms full (the drive goes from 0 to the battery's voltage, so the speed follows the throttle). It arms after 0.3 s at zero throttle (1 ms pulses), as a real ESC does after its beeps; with no pulses for 0.25 s it stops the motor and wants zero throttle again. `
+          + `Rated ${e.a} A (${e.burst} A for a few seconds), ${e.cells} LiPo (up to ${e.vmax} V). ${e.bec ? `Its BEC gives 5 V up to ${e.bec} A on +5V for the receiver, the servos or an Arduino.` : "Opto: no BEC, the receiver or the board needs its own 5 V; GND is still the signal's ground."} `
+          + `The motor (the field above) sets what the model knows about it: Rm ${fmtEng(p.rm, "Ω", 3)} a phase, Kt ${Math.round(p.kt * 1000)} mV/Hz. Wire A, B and C to the motor's three wires; swapping two turns it the other way. `
+          + "Simulated: arming, the throttle, the sensorless start and the closed loop (DRV10983's sine drive as an average of the PWM), the burst current limit, the stall and lost-motor detects, the BEC, the MOSFETs' heating. Not simulated: the beeps, the 6-step (trapezoidal) drive and its PWM, the timing settings, reverse (3D mode), braking, low-voltage cut-off and calibration.";
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const e = escModel(c), g = net("BAT-"), vcc = net("BAT+");
+        if (g === undefined || vcc === undefined) return;
+        const wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), R = (k, a, b, r) => { if (a !== undefined && b !== undefined) out.push({ id: c.id + "#" + k, kind: "R", nodes: [a, b], r, internal: true }); };
+        R("lv", vcc, g, 1e6);
+        if (wired("GND")) R("jg", net("GND"), g, 1e-3);
+        if (net("SIG") !== undefined) R("ps", net("SIG"), g, 100e3);
+        ["A", "B", "C"].forEach(k => R("p" + k, net(k), g, 10e6));
+        if (e.bec && net("+5V") !== undefined) R("pb", net("+5V"), g, 10e6);
+        const ref = alloc(); out.push({ id: c.id + "#ref", kind: "V", nodes: [ref, g], v: 1, internal: true });
+        const map = { SPEED: "SIG", U: "A", V: "B", W: "C", VREG: "+5V" }, keys = ["SPEED", "U", "V", "W", ...(e.bec ? ["VREG"] : []), "REF"];
+        const nodes = keys.map(k => (k === "REF" ? ref : net(map[k])));
+        const esc = { rds: e.rds, rth: e.rth, oc: e.burst * 1.3, uv: 5.5, vmax: e.vmax, cells: e.cells, p: escParams(c) };
+        out.push({ id: c.id, kind: "DISP", chip: "ESC", model: "ESC", opt: { esc, serial: c.label || c.id }, nodes: [g, vcc, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(map[k])) });
+      }
+    },
     // a small DC pump (PUMPS): the motor of "dcmotor" with the water's load: a centrifugal pump's grows with the square
     // of its speed, a diaphragm or peristaltic pump's is steady; its flow follows its speed
     pump: {
@@ -9702,7 +9759,7 @@
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
       ["stepper", null, "Stepper motor 28BYJ-48 (5 V, geared)"], ["uln2003", null, "ULN2003 driver board"], ["stepper", { model: "17HS4401" }, "Stepper motor NEMA 17, 1.7 A"], ["stepper", { model: "42BYGHW208" }, "Stepper motor NEMA 17, 12 V"],
       ["stepdrv", null, "Stepper driver A4988"], ["stepdrv", { model: "DRV8825" }, "Stepper driver DRV8825"], ["stepdrv", { model: "TMC2208" }, "Stepper driver TMC2208"], ["stepdrv", { model: "TMC2209" }, "Stepper driver TMC2209"],
-      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["linact", null, "Linear actuator 12 V, 50 mm"], ["linact", { model: "L16-50-63-12-P" }, "Linear actuator with feedback (Actuonix L16-P)"], ["pump", null, "Mini submersible pump 5 V"], ["pump", { model: "R385-12V" }, "Diaphragm pump 12 V (R385)"], ["pump", { model: "PERI-12V" }, "Peristaltic pump 12 V"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
+      ["dcmotor", null, "DC gear motor TT, 3–6 V"], ["dcmotor", { model: "JGA25-12V" }, "DC gear motor 12 V"], ["encmotor", null, "Gear motor with encoder 12 V"], ["bldc", null, "Brushless motor 24 V with Hall sensors"], ["bldc", { model: "A2212-1000KV" }, "Brushless outrunner A2212"], ["esc", null, "Brushless ESC 30 A"], ["esc", { model: "ESC-12A" }, "Brushless ESC 12 A"], ["esc", { model: "ESC-40A-OPTO" }, "Brushless opto ESC 40 A"], ["acmotor", null, "AC motor, shaded-pole 230 V"], ["acmotor", { model: "PSC-230V-25W" }, "AC motor, capacitor-run 230 V"], ["acmotor", { model: "9904-111-31813" }, "Synchronous turntable motor"], ["solenoid", null, "Solenoid 12 V, push-pull"], ["linact", null, "Linear actuator 12 V, 50 mm"], ["linact", { model: "L16-50-63-12-P" }, "Linear actuator with feedback (Actuonix L16-P)"], ["pump", null, "Mini submersible pump 5 V"], ["pump", { model: "R385-12V" }, "Diaphragm pump 12 V (R385)"], ["pump", { model: "PERI-12V" }, "Peristaltic pump 12 V"], ["fan", null, "Fan 40 mm, 12 V, tach"], ["fan", { model: "NF-A12x25-PWM" }, "Fan 120 mm, 4-wire PWM"], ["l298n", null, "L298N motor driver"], ["motorpot", null, "Motorised potentiometer (stereo)"],
       ["irrecv", null, "IR receiver VS1838B"], ["irrecv", { model: "TSOP38238" }, "IR receiver TSOP38238"], ["irremote", null, "Remote control, 21 keys (NEC)"], ["irremote", { model: "k17" }, "Remote control, 17 keys (NEC)"],
       ["sonar", null, "Ultrasonic distance sensor HC-SR04"], ["sonar", { model: "RCWL-1601" }, "Ultrasonic sensor RCWL-1601 (3.3 V)"], ["sonar", { model: "JSN-SR04T" }, "Waterproof ultrasonic sensor JSN-SR04T"], ["sonar", { model: "US-100" }, "Ultrasonic sensor US-100"],
       ["irdist", null, "IR distance sensor GP2Y0A21 (10–80 cm)"], ["irdist", { model: "GP2Y0A02YK0F", dist: 60 }, "IR distance sensor GP2Y0A02 (20–150 cm)"], ["irdist", { model: "GP2Y0A41SK0F", dist: 10 }, "IR distance sensor GP2Y0A41 (4–30 cm)"],
@@ -10005,6 +10062,24 @@
         const pos = f.pos === null ? +c.params.pos || 0 : f.pos, law = c.params.taper === "lin" ? pos : (Math.pow(10, 2 * pos) - 1) / 99, r = Math.max(+c.params.r || 100e3, 1), run = Math.abs(f.rpm) > 60;
         let h = R.kv("Knob", `${(pos * 100).toFixed(1)} % of its travel`) + R.kv("Pin 1 to wiper", `${fmtEng(r * law, "Ω", 3)} of ${fmtEng(r, "Ω", 3)}`)
           + R.kv("Motor", run ? `${f.slip ? "turning against the end stop: the clutch slips" : f.rpm > 0 ? "turning clockwise (up)" : "turning anticlockwise (down)"} · ${fmtEng(f.v, "V", 2)} · ${fmtEng(Math.abs(f.i), "A", 2)}` : "at rest", run && f.slip ? "warn" : "");
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    esc: {
+      readout: (c, R) => {
+        const e = escModel(c), d = R.chip && R.chip(), f = d && d.final, vb = R.vAcross("BAT+", "BAT-");
+        let h = vb === null ? "" : R.kv("Battery", fmtEng(vb, "V", 3), vb > e.vmax + 0.05 ? "bad" : vb < 5.5 ? "warn" : "");
+        if (!f) return h + R.note("What it does shows after Simulate, a Transient run or in Run live.");
+        const ph = { wait: f.armed ? "armed, stopped" : "not armed", brake: "braking", align: "finding the rotor", open: "starting (open loop)", closed: "running", lock: "stopped by a fault" }[f.phase] || f.phase;
+        h += R.kv("State", ph, f.phase === "lock" ? "bad" : "") + R.kv("Throttle", f.pw ? `${(f.pw * 1e3).toFixed(2)} ms · ${Math.round(f.throttle * 100)} % · drive ${Math.round(f.duty * 100)} %` : "no signal", f.pw ? "" : "warn");
+        if (f.phase === "open" || f.phase === "closed") {
+          const m = BLDCS[c.params.motor] || BLDCS["A2212-1000KV"];
+          h += R.kv("Speed", `${Math.round(Math.abs(f.f) * 60 / m.pp)} turns a minute (${fmtEng(Math.abs(f.f), "Hz", 3)} electrical)`) + R.kv("Phase current", fmtEng(Math.max(...f.i.map(Math.abs)), "A", 2), Math.max(...f.i.map(Math.abs)) > e.a ? "warn" : "");
+        }
+        if (f.phase === "lock") h += R.kv("Restart in", fmtEng(f.lockFor, "s", 2));
+        h += R.kv("MOSFETs", `${Math.round(f.tj)} °C (${f.pd.toFixed(1)} W)`, f.tj > 125 ? "warn" : "");
+        if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, f.phase === "lock" ? "warn" : "");
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
@@ -10926,5 +11001,5 @@
     }
     return out;
   }
-  root.CadLib = { RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

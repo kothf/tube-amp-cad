@@ -3230,7 +3230,7 @@
     });
     // DC motors, the motorised pot and the L298N bridge module (sim-chips.js)
     S.comps.forEach(c => {
-      const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid", "linact", "pump", "bms"];
+      const own = ["dcmotor", "fan", "encmotor", "bldc", "acmotor", "solenoid", "linact", "pump", "bms", "esc"];
       if (!own.includes(c.type) && c.type !== "motorpot" && c.type !== "l298n" && c.type !== "mdrv" && c.type !== "bldcdrv") return;
       const d = chipState(c); if (!d) return;
       const name = `${c.label} (${own.includes(c.type) ? c.params.model || CadLib.LIB[c.type].defaults.model : c.type === "motorpot" ? "motorised pot" : c.type === "mdrv" ? c.params.model || "DRV8833" : c.type === "bldcdrv" ? c.params.model || "DRV10983" : "L298N"})`, f = d.final;
