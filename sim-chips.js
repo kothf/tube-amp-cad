@@ -71,6 +71,8 @@
     L298N: { title: "L298N", use: "dual H-bridge, 5–35 V, 2 A a bridge", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     DRV8825: { title: "DRV8825", use: "stepper driver, STEP and DIR, to 1/32 steps, 8.2–45 V, 1.5 A (2.2 A cooled)", pins: [], gnd: "GND", vdd: "VMOT", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 8.2, vmax: 45, vabs: 47, idd: 5e-3, vil: 0.7, vih: 2.2, volts: true, vm: [8.2, 45], imax: 2.5, tStep: 1.9e-6, rs: 0.4 },
     // a sensorless BLDC driver (TI SLVSCP6H): logic thresholds in volts (2.2 V / 0.6 V), its supply VCC 8–28 V
+    // a hobby ESC (sim on the DRV10983 model, opt.esc): the servo pulse on SPEED is the throttle, VREG its 5 V BEC
+    ESC: { title: "ESC", use: "brushless motor speed controller (ESC), servo-pulse throttle, 5 V BEC", pins: [], gnd: "GND", vdd: "VCC", digital: ["SPEED"], vmin: 5, vmax: 26, vabs: 30, idd: 0, vil: 0.8, vih: 2.0, volts: true },
     DRV10983: { title: "DRV10983", use: "sensorless three-phase BLDC motor driver, 8–28 V, 2 A, I²C", pins: [], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "SPEED", "DIR"], vmin: 8, vmax: 28, vabs: 30, idd: 0, vil: 0.6, vih: 2.2, volts: true },
     // the TMC22xx modules (SilentStepStick, BIGTREETECH): Trinamic/ADI TMC220X Rev 1.14, TMC2209 Rev 1.09; RDSon high + low
     TMC2208: { title: "TMC2208", use: "silent stepper driver, STEP and DIR, to 1/16 step (1/256 inside), 5.5–36 V, 1.2 A RMS", pins: [], gnd: "GND", vdd: "VDD", digital: ["EN", "MS1", "MS2", "MS3", "RST", "SLP", "STEP", "DIR"], vmin: 3.0, vmax: 5.25, vabs: 5.5, idd: 1e-3, vil: 0.3, vih: 0.7, vm: [5.5, 36], imax: 2.0, tStep: 100e-9, rs: 0.57 },
@@ -2469,7 +2471,7 @@
     // the I²C registers 0x00–0x03, 0x10–0x1E and the EEPROM image 0x20–0x2B.
     //   opt.ee: the 12 EEPROM bytes 0x20…0x2B; opt.linear: the regulator in linear mode (a resistor on SW)
     function drv10983() {
-      const RDS = 0.125, G = 1 / RDS, EE0 = [0x4a, 0x4e, 0x2a, 0x00, 0x98, 0xe4, 0x7a, 0xf4, 0x69, 0xb9, 0xad, 0x0c];
+      const ESC = opt.esc || null, RDS = ESC ? ESC.rds : 0.125, G = 1 / RDS, RTH = ESC ? ESC.rth : 36.1, OC = ESC ? ESC.oc : 3.5, GREG = ESC ? 20 : 2, EE0 = [0x4a, 0x4e, 0x2a, 0x00, 0x98, 0xe4, 0x7a, 0xf4, 0x69, 0xb9, 0xad, 0x0c];
       const ee = (Array.isArray(opt.ee) && opt.ee.length === 12 ? opt.ee : EE0).map(x => x & 255);
       const K = d.keep || (d.keep = { v: [0, 0, 0], on: false, fg: 1, g: 0, vreg: 0, v33: 0, v18: 0 });
       const OUT = ["U", "V", "W"], TW = 2 * Math.PI / 3, S3 = Math.sqrt(3);
@@ -2481,7 +2483,8 @@
       const eeprom = ee.slice();
       let ptr = 0, prog = 0, spd8 = 0;
       // the EEPROM image, decoded
-      const P = () => {
+      const P = () => (ESC ? Object.assign(P0(), ESC.p) : P0());
+      const P0 = () => {
         const r = k => reg[0x20 + k], code = (b, w) => (b & 15) << ((b >> 4) & 7) ;
         return {
           rm: code(r(0) & 0x7f) * 0.00967, kt: code(r(1) & 0x7f) / 1090, tadv: 2.5e-6 * code(r(2) & 0x7f), advMd: !!(r(2) & 0x80),
@@ -2515,12 +2518,26 @@
         if (!d.virtual) OUT.forEach((k, j) => { st.i[j] = K.onS && has(k) ? (vs0[j] - v(k)) * G : 0; });
         const ipk = Math.max(...st.i.map(Math.abs)); if (ipk > st.ipk) st.ipk = ipk;
         // supply: UVLO 7.1 / 7.4 V
-        if (st.uvlo && vcc >= 7.4) { st.uvlo = false; st.phase = "wait"; st.tPh = t; }
-        else if (!st.uvlo && vcc < 7.1) { st.uvlo = true; }
+        const UV = ESC ? ESC.uv : 7.1;
+        if (st.uvlo && vcc >= UV + 0.3) { st.uvlo = false; st.phase = "wait"; st.tPh = t; }
+        else if (!st.uvlo && vcc < UV) { st.uvlo = true; }
         // the speed command: I²C (OverRide), SPEED as a voltage, or as a PWM duty
         const ov = !!(reg[1] & 0x80);
         let cmd;
-        if (ov) cmd = (((reg[1] & 1) << 8) | reg[0]) / 511;
+        if (ESC) {
+          // the throttle: the servo pulse's width, 1.06 ms (none) to 1.86 ms (full), 50–490 Hz; armed after 0.3 s at zero
+          // throttle; no pulse for 0.25 s stops the motor and disarms it (it wants zero throttle again)
+          const lvl = now.SPEED ? 1 : 0;
+          if (d.prev.SPEED !== undefined && lvl !== (d.prev.SPEED ? 1 : 0)) {
+            if (lvl) st.tHigh = t;
+            else if (st.tHigh !== null) { const w = t - st.tHigh; if (w > 0.5e-3 && w < 2.6e-3) { st.pw = w; st.tPulse = t; } }
+          }
+          if (st.tPulse === undefined || st.tPulse === null || t - st.tPulse > 0.25) { st.pw = null; st.armed = false; st.armT = null; }
+          const thr = st.pw == null ? 0 : Math.min(1, Math.max(0, (st.pw - 1.06e-3) / 0.8e-3));
+          if (!st.armed) { if (st.pw != null && thr <= 0) { if (st.armT == null) st.armT = t; else if (t - st.armT >= 0.3) st.armed = true; } else st.armT = null; }
+          if (st.pw != null && st.pw > 2.1e-3 && !st.said.pw) { st.said.pw = true; warn(`its throttle pulse is ${(st.pw * 1e3).toFixed(2)} ms: it wants 1 to 2 ms (1.06 ms none, 1.86 ms full)`); }
+          st.thr = thr; cmd = st.armed ? thr : 0;
+        } else if (ov) cmd = (((reg[1] & 1) << 8) | reg[0]) / 511;
         else if (p.pwm) {
           const lvl = now.SPEED ? 1 : 0;
           if (d.prev.SPEED !== undefined && lvl !== (d.prev.SPEED ? 1 : 0)) { if (lvl) { if (st.tHigh !== null && st.tLow !== null && st.tLow > st.tHigh) { st.duty = (st.tLow - st.tHigh) / (t - st.tHigh); st.pwmSeen = true; } st.tHigh = t; } else st.tLow = t; }
@@ -2535,14 +2552,14 @@
         }
         st.cmd = cmd;
         // standby: no command for 5 ms (analogue) or 60 ms (PWM, I²C); out of it after 700 ms (analogue) or 55 ms
-        if (cmd <= 0) { if (st.tZero === null) st.tZero = t; if (!st.stby && t - st.tZero >= (p.pwm || ov ? 0.06 : 0.005)) { st.stby = true; st.status |= 0x40; } }
+        if (cmd <= 0) { if (st.tZero === null) st.tZero = t; if (!st.stby && t - st.tZero >= (p.pwm || ov || ESC ? 0.06 : 0.005)) { st.stby = true; st.status |= 0x40; } }
         else { st.tZero = null; }
         const dir = now.DIR ? -1 : 1;
         if (st.dirWas !== undefined && dir !== st.dirWas && st.phase !== "wait") start(t);
         st.dirWas = dir; st.dir = dir;
         // the junction: its switches' losses and its own supply, 36.1 °C/W
         const pd = st.i.reduce((s, i) => s + i * i * RDS, 0) + vcc * (opt.linear ? 11e-3 : 3.5e-3);
-        st.pd += (pd - st.pd) * Math.min(1, dt / 0.5); st.tj = 25 + st.pd * 36.1;
+        st.pd += (pd - st.pd) * Math.min(1, dt / 0.5); st.tj = 25 + st.pd * RTH;
         if (!st.hot && st.tj > 150) { st.hot = true; st.status |= 0x80; } else if (st.hot && st.tj < 140) { st.hot = false; st.status &= ~0x80; }
         // the start sequence and the drive
         let U = 0, th = st.th, run = false;
@@ -2569,9 +2586,9 @@
           }
           st.thE = thE;
         } else { st.thE = null; st.e = 0; st.fe = 0; }
-        if (st.uvlo || st.hot) { st.why = st.uvlo ? `VCC is ${vcc.toFixed(1)} V: under its 7.1 V lockout` : "it is too hot (150 °C): it waits to cool to 140 °C"; }
-        else if (cmd <= 0 && st.phase !== "lock") { st.phase = "wait"; st.tPh = t; st.why = st.stby ? "standby: SPEED is at zero" : "no speed command"; }
-        else if (st.phase === "wait") { const d0 = st.stby ? (p.pwm || ov ? 0.055 : 0.7) : 0; if (elapsed >= d0) { st.stby = false; st.status &= ~0x40; start(t); } else st.why = "waking from standby"; }
+        if (st.uvlo || st.hot) { st.why = st.uvlo ? `VCC is ${vcc.toFixed(1)} V: under its ${UV} V lockout` : "it is too hot (150 °C): it waits to cool to 140 °C"; }
+        else if (cmd <= 0 && st.phase !== "lock") { st.phase = "wait"; st.tPh = t; st.why = ESC ? (st.pw == null ? "no throttle signal (servo pulses on SIG)" : !st.armed ? "not armed: it arms after 0.3 s at zero throttle (1 ms pulses)" : "throttle at zero") : st.stby ? "standby: SPEED is at zero" : "no speed command"; }
+        else if (st.phase === "wait") { const d0 = st.stby ? (p.pwm || ov || ESC ? 0.055 : 0.7) : 0; if (elapsed >= d0) { st.stby = false; st.status &= ~0x40; start(t); } else st.why = "waking from standby"; }
         if (!st.uvlo && !st.hot) {
           if (st.phase === "lock" && t >= st.lockUntil) start(t);
           const el = t - st.tPh;
@@ -2613,8 +2630,8 @@
           }
           // lock detection current limit (Lock0) and the phase-to-phase overcurrent (3–4 A: off while it lasts)
           if (run && st.phase !== "lock") {
-            if (ipk > p.hwi) lock(0, t, `a phase took ${ipk.toFixed(2)} A, over the lock detection current limit HWiLimitThr (${p.hwi.toFixed(1)} A)`);
-            if (ipk > 3.5) { st.status |= 0x20; st.ocT = t; }
+            if (ipk > p.hwi) lock(0, t, ESC ? `a phase took ${ipk.toFixed(1)} A, over its ${p.hwi.toFixed(0)} A burst limit` : `a phase took ${ipk.toFixed(2)} A, over the lock detection current limit HWiLimitThr (${p.hwi.toFixed(1)} A)`);
+            if (ipk > OC) { st.status |= 0x20; st.ocT = t; }
           }
           if (st.ocT !== null && t - st.ocT < 1e-3) run = false; else st.ocT = null;
           if (st.phase === "lock") { run = false; st.why = st.why || "locked"; }
@@ -2634,7 +2651,7 @@
         const on = !st.uvlo, vr = on ? Math.min(p.vreg, Math.max(0, vcc - 0.6)) : 0, v33 = on ? Math.min(3.3, Math.max(0, vr - 0.1)) : 0, v18 = on ? Math.min(1.78, v33) : 0;
         // what VCC gives: the motor's power through the switches, the regulator's load, its own current
         const pm = run ? OUT.reduce((s, k, j) => s + Math.max(0, v(k) * st.i[j]) + st.i[j] * st.i[j] * RDS, 0) : 0;
-        const ireg = has("VREG") ? Math.max(0, (vr - v("VREG")) * 2) : 0, preg = opt.linear ? ireg * vcc : ireg * vr / 0.85;
+        const ireg = has("VREG") ? Math.max(0, (vr - v("VREG")) * GREG) : 0, preg = opt.linear ? ireg * vcc : ireg * vr / 0.85;
         const g = vcc > 1 ? (pm + preg + vcc * (st.stby ? (opt.linear ? 9e-3 : 3e-3) : opt.linear ? 11e-3 : 3.5e-3)) / (vcc * vcc) : 0;
         let ch = false;
         vv.forEach((x, j) => { if (Math.abs(x - K.v[j]) > 1e-6) { K.v[j] = x; ch = true; } });
@@ -2647,8 +2664,8 @@
         const fr = Math.abs(st.phase === "open" ? st.fol : st.f), toNext = fr > 0.5 ? (QA - Math.abs(th - thq + (th >= thq ? -QA / 2 : QA / 2)) + QA / 2) / (2 * Math.PI * fr) : 2e-3;
         st.next = !run && st.phase !== "wait" && st.phase !== "lock" ? Infinity : st.phase === "lock" ? st.lockUntil : st.phase === "wait" ? (st.stby ? st.tPh + 0.7 : Infinity) : t + Math.max(1e-6, Math.min(2e-3, toNext));
         if (st.phase === "wait" && cmd > 0 && st.stby) st.next = t + 5e-3;
-        if (vcc > 28.05 && !st.said.vcc) { st.said.vcc = true; warn(`VCC is ${vcc.toFixed(1)} V, over its 28 V rating (30 V absolute)`); }
-        if (st.tj > 125 && !st.said.tj) { st.said.tj = true; warn(`its junction would reach ${Math.round(st.tj)} °C (${st.pd.toFixed(2)} W at 36 °C/W): it shuts down at 150 °C`); }
+        if (vcc > (ESC ? ESC.vmax : 28) + 0.05 && !st.said.vcc) { st.said.vcc = true; warn(ESC ? `the battery is ${vcc.toFixed(1)} V, over its ${ESC.vmax} V rating (${ESC.cells})` : `VCC is ${vcc.toFixed(1)} V, over its 28 V rating (30 V absolute)`); }
+        if (st.tj > 125 && !st.said.tj) { st.said.tj = true; warn(ESC ? `its MOSFETs would reach ${Math.round(st.tj)} °C (${st.pd.toFixed(1)} W): it wants air over it, or a bigger ESC` : `its junction would reach ${Math.round(st.tj)} °C (${st.pd.toFixed(2)} W at 36 °C/W): it shuts down at 150 °C`); }
         if (opt.unwired && !st.said.w) { st.said.w = true; opt.unwired.forEach(w => warn(w)); }
       };
       d.wake = () => st.next;
@@ -2663,7 +2680,7 @@
         if (K.g > 0) o.push(["g", "_vdd", "_gnd", K.g]);
         // the regulators from its 1 V reference node: VREG behind 0.5 Ω, V3P3 and V1P8 behind 1 Ω, VCP behind 1 kΩ over VCC
         if (has("REF")) {
-          if (has("VREG")) o.push(["g", "VREG", "_gnd", 2], ["gm", "VREG", "_gnd", "REF", "_gnd", 2 * K.vreg]);
+          if (has("VREG")) o.push(["g", "VREG", "_gnd", GREG], ["gm", "VREG", "_gnd", "REF", "_gnd", GREG * K.vreg]);
           if (has("V3P3")) o.push(["g", "V3P3", "_gnd", 1], ["gm", "V3P3", "_gnd", "REF", "_gnd", K.v33]);
           if (has("V1P8")) o.push(["g", "V1P8", "_gnd", 1], ["gm", "V1P8", "_gnd", "REF", "_gnd", K.v18]);
           if (has("VCP") && K.vreg > 0) o.push(["g", "VCP", "_vdd", 1e-3], ["gm", "VCP", "_vdd", "REF", "_gnd", 5e-3]);
@@ -2716,10 +2733,10 @@
         },
         read(i) { const a = ptr; ptr = (ptr + 1) & 0x3f; return rd(a); }
       }, pullOf("SDA"));
-      d.state = () => ({ phase: st.phase, why: st.why || "", on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
+      d.state = () => ({ phase: st.phase, why: st.why || "", armed: !!st.armed, throttle: st.thr || 0, pw: st.pw || 0, on: K.on, U: st.U, duty: st.vcc ? st.U / st.vcc : 0, cmd: st.cmd, f: st.phase === "open" ? st.fol : st.f, rpmE: (st.phase === "open" ? st.fol : st.f) * 60, i: st.i.slice(), ipk: st.ipk, e: st.e,
         fault: st.fault, status: st.status, lockFor: st.phase === "lock" ? Math.max(0, st.lockUntil - (st.tLast || 0)) : 0, tj: st.tj, pd: st.pd, stby: st.stby, vreg: K.vreg, fg: K.fg, fgEdges: st.fgEdges, rm: p.rm, kt: p.kt, thr: p.thr, pwm: p.pwm, reg: reg.slice(0x20, 0x2c), dir: st.dir });
     }
-    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

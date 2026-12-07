@@ -36,6 +36,8 @@
     // a BLDC driver: VCC and ground; SPEED pulled down inside; DIR, SCL, SDA driven from outside; U, V, W and the
     // regulators' outputs; FG open drain
     bldcdrv: id => (id === "VCC" || id === "GND" || id === "PGND" || id === "SWGND" ? "pwr" : id === "SPEED" ? "def" : id === "DIR" ? "in" : id === "U" || id === "V" || id === "W" || id === "VREG" || id === "V3P3" ? "out" : "-"),
+    // a brushless ESC: SIG driven from outside (a servo pulse), the battery, the phases and the BEC driven by it
+    esc: id => (id === "SIG" ? "in" : id === "A" || id === "B" || id === "C" || id === "+5V" ? "out" : "pwr"),
     // a Darlington array: inputs pulled down inside (open is off), the outputs (open collector: they may be joined or left open), COM a clamp return
     // a gate driver: its supplies power, the inputs pulled inside where the chip has pulls, the gate outputs; VB/VS the bootstrap
     gdrv: (id, p) => {
