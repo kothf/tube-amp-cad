@@ -180,3 +180,10 @@ test("angle and touch controllers: AS5048B and MPR121 on one I²C bus", () => {
   ["ams_as5048b.h", "Adafruit_MPR121.h", "Wire.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
   assert.ok(r.has(/float deg = enc\.angleR\(U_DEG, true\);/)); assert.ok(r.has(/uint16_t keys = cap\.touched\(\);/));
 });
+
+test("power monitors and a fuel gauge: INA226, INA3221 and MAX17048 on one I²C bus", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [["DA1", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "INA226", addr: "41" }], ["DA2", "chip", { VCC: "5V", GND: "GND", SCL: "SCL", SDA: "SDA", "IN1-": "LOAD" }, { model: "INA3221" }], ["DA3", "chip", { CELL: "5V", GND: "GND", SCL: "SCL", SDA: "SDA" }, { model: "MAX17048" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.unknown, []);
+  ["INA226.h", "Adafruit_INA3221.h", "Adafruit_MAX1704X.h", "Wire.h"].forEach(h => assert.ok(r.code.includes(`#include <${h}>`), h));
+  assert.ok(r.has(/INA226 ina\(0x41\);/)); assert.ok(r.has(/setMaxCurrentShunt\(0\.8, 0\.1\)/)); assert.ok(r.has(/getBusVoltage\(0\)/)); assert.ok(r.has(/cellPercent\(\)/));
+});

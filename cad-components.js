@@ -1579,6 +1579,15 @@
       ctx.fillText(m.kind === "buck" ? "BUCK" : m.kind === "boost" ? "BOOST" : "BUCK-BOOST", 0, 25);
       ctx.restore();
     },
+    // a protection board: its box and a shield with a tick
+    bms(ctx, c) {
+      const m = bmsModel(c);
+      lrBox(ctx, bmsLeft(m), ["P+", "P-"], `BMS ${m.cells}S`);
+      ctx.save(); ctx.lineWidth = 1.2; ctx.strokeStyle = COL.value;
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, -5); ctx.lineTo(6, 3); ctx.quadraticCurveTo(4, 7, 0, 10); ctx.quadraticCurveTo(-4, 7, -6, 3); ctx.lineTo(-7, -5); ctx.closePath(); ctx.stroke();
+      line(ctx, [-3, 1, -0.5, 4, 3.5, -3]);
+      ctx.restore();
+    },
     touch(ctx, c) {
       leftBox(ctx, ["VCC", "I/O", "GND"], 46);
       const p = (c && c.params) || {}, on = p.mode === "toggle" ? p.on === "yes" : p.pos === "on";
@@ -3075,6 +3084,18 @@
   // the TP4056's charge current by R PROG (its datasheet's table), the module's 1.2 kΩ giving 1 A
   const PROG_TP = { "1.2k": 1.0, "1.33k": 0.9, "1.5k": 0.78, "2k": 0.58, "3k": 0.4, "4k": 0.3, "5k": 0.25, "10k": 0.13 };
   const chargerModel = c => CHARGERS[c && c.params ? c.params.model : c] || CHARGERS.TP4056;
+  // Li-ion protection boards (BMS), third parts list batch 4b (sim-chips.js BMS): ov/ovr over-charge cut-off and
+  // release per cell, uv/uvr over-discharge, ocp the over-current trip (a short at 3 ×), ron both MOSFETs together,
+  // icont the board's rating; bal: the balance boards bleed a cell over bal volts through rbal
+  const BMS_BOARDS = {
+    "1S-3A": { cells: 1, ov: 4.30, ovr: 4.10, uv: 2.40, uvr: 3.0, ocp: 3, icont: 2, ron: 0.05, use: "1S protection board, DW01A + FS8205A, 3 A (as on TP4056 modules)" },
+    "2S-10A": { cells: 2, ov: 4.25, ovr: 4.15, uv: 2.75, uvr: 3.0, ocp: 15, icont: 10, ron: 0.012, use: "2S protection board, 10 A (7.4 V packs)" },
+    "3S-20A-BAL": { cells: 3, ov: 4.25, ovr: 4.15, uv: 2.8, uvr: 3.0, ocp: 30, icont: 20, ron: 0.008, bal: 4.18, rbal: 68, use: "3S protection board with balancing, 20 A (11.1 V packs)" },
+    "4S-40A-BAL": { cells: 4, ov: 4.25, ovr: 4.15, uv: 2.7, uvr: 3.0, ocp: 60, icont: 40, ron: 0.004, bal: 4.18, rbal: 68, use: "4S protection board with balancing, 40 A (14.8 V packs)" }
+  };
+  const bmsModel = c => BMS_BOARDS[c && c.params ? c.params.model : c] || BMS_BOARDS["1S-3A"];
+  // the board's pads down the left: B+, the taps from the top cell down, B−; P+ and P− on the right
+  const bmsLeft = m => ["B+", ...Array.from({ length: m.cells - 1 }, (_, k) => "B" + (m.cells - 1 - k)), "B-"];
   // DC-DC converter modules, averaged: the output held at vout (min(vout, VIN − drop) for a buck, at least VIN − 0.4 V
   // for a boost: its diode), the input drawing the output's power over eff plus iq; off below vin[0]
   const DCDCS = {
@@ -3097,8 +3118,8 @@
     right.forEach((id, k) => line(ctx, [50, -10 * (right.length - 1) + 20 * k, 38, -10 * (right.length - 1) + 20 * k]));
     ctx.fillStyle = COL.fill; ctx.fillRect(-38, top, 76, h); ctx.strokeRect(-38, top, 76, h);
     ctx.fillStyle = COL.value; ctx.font = "7px ui-monospace, monospace"; ctx.textBaseline = "middle";
-    ctx.textAlign = "left"; left.forEach((id, k) => ctx.fillText(id, -36, -10 * (left.length - 1) + 20 * k));
-    ctx.textAlign = "right"; right.forEach((id, k) => ctx.fillText(id, 36, -10 * (right.length - 1) + 20 * k));
+    ctx.textAlign = "left"; left.forEach((id, k) => ctx.fillText(id.replace(/-$/, "−"), -36, -10 * (left.length - 1) + 20 * k));
+    ctx.textAlign = "right"; right.forEach((id, k) => ctx.fillText(id.replace(/-$/, "−"), 36, -10 * (right.length - 1) + 20 * k));
     if (title) { ctx.font = "bold 7px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.fillText(title, 0, top + 6); }
   }
   // a module drawn as a box with its pins down the left side (from y −10(n−1), 20 apart), names inside
@@ -3134,6 +3155,15 @@
       names: { ADDR: "address: to GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B", ALRT: "alert / ready (not simulated)", A0: "input 0", A1: "input 1", A2: "input 2", A3: "input 3", VDD: "supply, 2.0–5.5 V" } },
     INA219: { name: "INA219 current monitor module (I²C)", gnd: "GND", vdd: "VCC", left: ["VIN+", "VIN-"], right: ["SCL", "SDA"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, "VIN-": 5, "VIN+": 6 }, fp: "SIP-6", pkg: "module, 6-pin header", bus: "I²C", module: true,
       names: { "VIN+": "from the supply (the shunt's high side)", "VIN-": "to the load; the bus voltage is read here", VCC: "supply, 3.0–5.5 V" } },
+    INA226: { name: "INA226 current and power monitor module, 36 V (I²C)", gnd: "GND", vdd: "VCC", left: ["IN+", "IN-", "VBS"], right: ["SCL", "SDA", "ALE"], top: ["VCC"], bottom: ["GND"], w: 40,
+      num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, ALE: 5, VBS: 6, "IN-": 7, "IN+": 8 }, fp: "SIP-8", pkg: "module, 8-pin header", bus: "I²C", module: true, open: ["ALE"], pulls: { ALE: "vdd" },
+      names: { "IN+": "from the supply (the shunt's high side)", "IN-": "to the load", VBS: "bus voltage sense: tie to IN− (or to any point 0–36 V)", ALE: "alert, open drain (pulled up): low on the function set in Mask/Enable", VCC: "supply, 2.7–5.5 V" } },
+    INA3221: { name: "INA3221 three-channel current monitor module (I²C)", gnd: "GND", vdd: "VCC", left: ["IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], right: ["SCL", "SDA", "PV", "CRI", "WAR", "TC"], top: ["VCC"], bottom: ["GND"], w: 40,
+      num: { VCC: 1, GND: 2, SCL: 3, SDA: 4, PV: 5, CRI: 6, WAR: 7, TC: 8, "IN1+": 9, "IN1-": 10, "IN2+": 11, "IN2-": 12, "IN3+": 13, "IN3-": 14 }, fp: "HEADER-1x14", pkg: "module, 8-pin header + 6 channel pins", bus: "I²C", module: true, open: ["PV", "CRI", "WAR", "TC", "IN1+", "IN1-", "IN2+", "IN2-", "IN3+", "IN3-"], pulls: { PV: "vdd", CRI: "vdd", WAR: "vdd", TC: "vdd" },
+      names: { "IN1+": "channel 1 from the supply", "IN1-": "channel 1 to the load; its bus voltage is read here", "IN2+": "channel 2 from the supply", "IN2-": "channel 2 to the load", "IN3+": "channel 3 from the supply", "IN3-": "channel 3 to the load", PV: "power valid, open drain (pulled up): high while every channel's bus is within the limits", CRI: "critical alert, open drain: low while a shunt is over its critical limit", WAR: "warning alert, open drain: low while a shunt is over its warning limit", TC: "timing control alert (not simulated, stays high)", VCC: "supply, 2.7–5.5 V" } },
+    MAX17048: { name: "MAX17048 Li-ion fuel gauge breakout (I²C)", gnd: "GND", vdd: "CELL", left: ["QSTRT"], right: ["SCL", "SDA", "ALRT"], top: ["CELL"], bottom: ["GND"], w: 40,
+      num: { CELL: 1, GND: 2, SCL: 3, SDA: 4, ALRT: 5, QSTRT: 6 }, fp: "SIP-6", pkg: "breakout, 6-pin header", bus: "I²C", module: true, open: ["ALRT", "QSTRT"], pulls: { ALRT: "vdd", QSTRT: "gnd" },
+      names: { CELL: "the cell's + (2.5–4.5 V): it gauges and feeds from it", GND: "the cell's − and ground", ALRT: "alert, open drain (pulled up): low while CONFIG's ALRT bit is set", QSTRT: "quick-start: a rise restarts the estimate (pulled down)" } },
     PT2258: { name: "PT2258 6-channel volume control (I²C)", gnd: "GND", vdd: "VCC", left: ["IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "SCL", "SDA"], right: ["OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6", "CODE1", "CODE2"], top: ["VCC", "REF"], bottom: ["GND", "DGND"], w: 40,
       num: { IN1: 1, IN2: 2, IN3: 3, CODE2: 4, DGND: 5, SCL: 6, SDA: 7, IN4: 8, IN5: 9, IN6: 10, OUT6: 11, OUT5: 12, OUT4: 13, GND: 14, REF: 15, VCC: 16, CODE1: 17, OUT3: 18, OUT2: 19, OUT1: 20 }, fp: "DIP-20", pkg: "DIP-20", bus: "I²C", open: ["IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"],
       names: { REF: "half the supply: 10 µF to ground", CODE1: "address bit (to VCC: 1)", CODE2: "address bit (to VCC: 1)", VCC: "supply, 5–10 V (9 V typical)", DGND: "digital ground" } },
@@ -8930,6 +8960,30 @@
         }
       }
     },
+    // a Li-ion protection board (BMS_BOARDS): the cells in series on B−, B1…, B+; two MOSFETs with their body diodes
+    // between B− and P− that the board's chip (sim-chips.js BMS) opens on a cell over- or under-voltage or an
+    // over-current, and closes again as the real board does; balance boards bleed the highest cells near full
+    bms: {
+      name: "Battery protection board (BMS)", prefix: "A", group: "Sources",
+      bbox: c => { const n = Math.max(bmsLeft(bmsModel(c)).length, 2); return [-50, -10 * n - 10, 50, 10 * n + 2]; },
+      defaults: { model: "1S-3A" },
+      pins: c => { const m = bmsModel(c), L = bmsLeft(m); return lrPins(L, ["P+", "P-"], Object.assign({ "B+": "to the top cell's +", "B-": "to the bottom cell's −", "P+": "pack + to the load and charger (the same as B+)", "P-": "pack − to the load and charger (through the MOSFETs)" }, ...L.slice(1, -1).map(k => ({ [k]: `tap between cell ${k.slice(1)} and cell ${+k.slice(1) + 1}` })))); },
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Board", kind: "select", wide: true, options: () => Object.entries(BMS_BOARDS).map(([k, m]) => [k, m.use]) }],
+      info: c => {
+        const m = bmsModel(c);
+        return `${m.use}. Wire the cells in series to ${bmsLeft(m).join(", ")}, the load and the charger to P+ and P−. It cuts P− off: the charge above ${m.ov} V on any cell (until all are under ${m.ovr} V), the load below ${m.uv} V on any cell (until all are over ${m.uvr} V), and over ${m.ocp} A (a short over ${3 * m.ocp} A at once) until the load is taken away; its MOSFETs' body diodes still let a charge in or a load draw past the one that is open. ${fmtEng(m.ron, "Ω")} in the MOSFETs, ${m.icont} A continuous.` + (m.bal ? ` It balances: a cell over ${m.bal} V is bled through ${m.rbal} Ω (about ${Math.round(m.bal / m.rbal * 1000)} mA) so the others catch up.` : "") + " The cut-off waits as the real one does: 100 ms over-charge, 50 ms over-discharge, 10 ms over-current, 0.2 ms a short.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = bmsModel(c), id = c.id, L = bmsLeft(m), mid = alloc(), bm = net("B-"), pm = net("P-");
+        if (bm === undefined || pm === undefined) return;
+        out.push({ id: id + "#pp", kind: "R", nodes: [net("B+"), net("P+")], r: 1e-3, internal: true }, { id: id + "#pd", kind: "R", nodes: [pm, bm], r: 300e3, internal: true });
+        // the discharge FET's body diode lets a charge in; the charge FET's lets a load draw
+        out.push({ id: id + "#dd", kind: "D", nodes: [bm, mid], is: 1e-9, n: 1.5, internal: true }, { id: id + "#dc", kind: "D", nodes: [pm, mid], is: 1e-9, n: 1.5, internal: true });
+        const keys = [...L, "P-", "M"], nodes = [...L.map(k => net(k)), pm, mid];
+        out.push({ id, kind: "DISP", chip: "BMS", model: "BMS", opt: { cells: m.cells, ov: m.ov, ovr: m.ovr, uv: m.uv, uvr: m.uvr, ocp: m.ocp, ron: m.ron, bal: m.bal || 0, rbal: m.rbal || 68 }, nodes: [0, 0, ...nodes], keys, wired: keys.map(() => true) });
+      }
+    },
     // a DC-DC converter module (DCDCS), averaged: its output a source held at the set voltage, its input the output's
     // power over the efficiency
     dcdc: {
@@ -9141,10 +9195,10 @@
         { key: "roll", label: "Roll (right side down)", unit: "°", kind: "number", min: -180, max: 180, dflt: 0, zero: true, when: c => IMUS.has(c.params.model) },
         { key: "dist", label: "Object at", unit: "mm", kind: "number", min: 0, max: 5000, dflt: 500, zero: true, when: c => TOFS.has(c.params.model) },
         { key: "sps", label: "RATE", kind: "select", options: [["10", "low: 10 readings a second"], ["80", "high: 80 readings a second"]], when: c => c.params.model === "HX711" },
-        { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => c.params.model === "MCP4725" || c.params.model === "INA219",
-          options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
+        { key: "addr", label: "I²C address", kind: "select", wide: true, when: c => ["MCP4725", "INA219", "INA226", "INA3221"].includes(c.params.model),
+          options: c => (c.params.model === "MCP4725" ? [["", "0x60 (0x61 with A0 high): most modules"], ["62", "0x62 (0x63 with A0 high): Adafruit's, the library's default"]] : c.params.model === "INA3221" ? [["", "0x40 (A0 to GND)"], ["41", "0x41 (A0 to VS)"], ["42", "0x42 (A0 to SDA)"], ["43", "0x43 (A0 to SCL)"]] : [["", "0x40 (A0, A1 open)"], ["41", "0x41 (A0 bridged)"], ["44", "0x44 (A1 bridged)"], ["45", "0x45 (both bridged)"]]) },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
-        { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => c.params.model === "INA219" },
+        { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => ["INA219", "INA226", "INA3221"].includes(c.params.model) },
         { key: "angle", label: "Magnet at", unit: "°", kind: "number", min: 0, max: 360, dflt: 0, zero: true, when: c => (c.params.model === "AS5600" || c.params.model === "AS5048B") },
         { key: "spin", label: "Magnet turns (turns a second)", kind: "number", min: -50, max: 50, dflt: 0, zero: true, when: c => (c.params.model === "AS5600" || c.params.model === "AS5048B") },
         { key: "magnet", label: "Magnet", kind: "select", wide: true, when: c => (c.params.model === "AS5600" || c.params.model === "AS5048B"), options: [["ok", "In place (6 mm disc, 1–3 mm away)"], ["weak", "Too far (too weak)"], ["strong", "Too close (too strong)"], ["none", "No magnet"]] },
@@ -9155,6 +9209,9 @@
         switch (id) {
           case "MCP4725": return "12-bit DAC on I²C, on its usual 6-pin module (with 10 kΩ pull-ups on SDA and SCL): the output is VDD × code / 4096, so the supply is its reference, behind about 1 Ω, settling in 6 µs. VDD 2.7–5.5 V, 0.2 mA. A0 high adds one to the address. In a sketch: #include <Adafruit_MCP4725.h>, dac.begin(0x60), dac.setVoltage(2048, false) for half the supply. The output is a real voltage in the circuit: load it, filter it, feed a bias from it." + run;
           case "ADS1115": return "16-bit ADC on I²C, on its usual 10-pin module (with 10 kΩ pull-ups): four inputs read against ground or in pairs (0−1, 0−3, 1−3, 2−3), through a gain amplifier with ranges from ±6.144 V to ±0.256 V (setGain: GAIN_TWOTHIRDS … GAIN_SIXTEEN), 8 to 860 readings a second. One count is the range / 32768 (0.1875 mV at ±6.144 V). VDD 2.0–5.5 V, 0.15 mA; an input must stay between ground and VDD whatever the range. The address follows where ADDR is wired: GND 0x48, VDD 0x49, SDA 0x4A, SCL 0x4B. In a sketch: #include <Adafruit_ADS1X15.h>, Adafruit_ADS1115 ads; ads.begin(); ads.readADC_SingleEnded(0); ads.computeVolts(counts). ALRT is not simulated." + run;
+          case "INA226": return `Current, voltage and power monitor on I²C, on its usual 8-pin module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between IN+ and IN−: wire it into the positive lead (IN+ from the supply, IN− to the load) and tie VBS to IN− for the load's voltage. It reads the shunt's drop in 2.5 µV steps up to ±81.92 mV (±0.82 A with 0.1 Ω) and VBS in 1.25 mV steps up to 36 V, 16 bits; the readings come in at the end of each conversion (2.2 ms at power-up, longer with averaging). ALE is an open-drain alert (over/under limits or conversion ready). VCC 2.7–5.5 V, 0.33 mA. In a sketch (Rob Tillaart's INA226 library): #include <INA226.h>, INA226 ina(0x40); Wire.begin(); ina.begin(); ina.setMaxCurrentShunt(0.8, 0.1); ina.getBusVoltage(), ina.getCurrent_mA(), ina.getPower_mW().` + run;
+          case "INA3221": return `Three-channel current and voltage monitor on I²C, on its usual module with ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunts (Adafruit's board has 0.05 Ω): each channel goes into a positive lead, IN+ from the supply, IN− to the load, with its bus voltage read at IN−. Shunt drops in 40 µV steps up to ±163.8 mV, bus voltages in 8 mV steps up to 26 V; the channels are converted in turn. CRI and WAR pull low while a shunt is over its critical or warning limit, PV goes high while every channel's bus is within the power-valid limits (9–10 V at reset). VCC 2.7–5.5 V. In a sketch: #include <Adafruit_INA3221.h>, Adafruit_INA3221 ina; ina.begin(0x40); ina.setShuntResistance(0, ${+c.params.shunt > 0 ? +c.params.shunt : 0.1}) for each channel (the library assumes 0.05 Ω); ina.getBusVoltage(0), ina.getCurrentAmps(0); channels are 0, 1, 2.` + run;
+          case "MAX17048": return "Fuel gauge for one Li-ion or LiPo cell, on its usual breakout: it is fed by the cell it measures (CELL 2.5–4.5 V, 23 µA) and gives the cell's voltage (78 µV steps), its state of charge in % and the charge rate in %/hour, with no shunt (Maxim's ModelGauge: here the cell's open-circuit curve, followed with a 30 s time constant, so a load's sag moves it slowly). I²C address 0x36. ALRT pulls low on a low or high cell, low charge (under 4 % at reset) or each 1 % change if set. In a sketch: #include <Adafruit_MAX1704X.h>, Adafruit_MAX17048 lipo; lipo.begin(); lipo.cellVoltage(), lipo.cellPercent(), lipo.chargeRate()." + run;
           case "INA219": return `Current and power monitor on I²C, on its usual module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between VIN+ and VIN−: wire it into the positive lead (VIN+ from the supply, VIN− to the load, the grounds joined). It reads the shunt's drop in 10 µV steps up to ±320 mV (±3.2 A with 0.1 Ω) and the bus voltage at VIN− in 4 mV steps up to 26 V. VCC 3.0–5.5 V, 0.7 mA. In a sketch: #include <Adafruit_INA219.h>, Adafruit_INA219 ina; ina.begin(); ina.getBusVoltage_V(), ina.getCurrent_mA(), ina.getPower_mW(). The library's calibrations assume the 0.1 Ω shunt: with another one, scale the current yourself.` + run;
           case "PT2258": return "Six-channel electronic volume control on I²C: each channel 0 to −79 dB in 1 dB steps (a master setting for all six plus one for each), and a mute of about 95 dB. Supply 5–10 V (9 V typical), 10 mA. The signals ride on REF, half the supply (10 µF from REF to ground): couple every input and output through a capacitor. Inputs are 33 kΩ, outputs 600 Ω, at most 2.5 V rms on 9 V. Address by CODE1 and CODE2 (to VCC: 1): 0x40 with both low, 0x44 with CODE1, 0x42 with CODE2, 0x46 with both (in Wire's 7-bit form; the datasheet's 0x80, 0x88, 0x84, 0x8C). Its bus pins read low under 2.4 V and high over 3.0 V. In a sketch, with Wire: wait 200 ms after power-up, send 0xC0 to clear it, then a volume as two bytes in one transmission: 0xD0 + tens and 0xE0 + units of the attenuation for all channels (0x80/0x90 channel 1, 0x40/0x50 channel 2, 0x00/0x10 channel 3, 0x20/0x30 channel 4, 0x60/0x70 channel 5, 0xA0/0xB0 channel 6); 0xF9 mutes, 0xF8 unmutes. The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike." + run;
           case "PGA2311": return "Stereo audio volume control on SPI: gain from +31.5 dB down to −95.5 dB in 0.5 dB steps, and mute. Each write is 16 bits while CS is low, the right channel's byte first, then the left's: N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, so 192 is 0 dB. Analogue supplies +5 V and −5 V (VA+, VA−), digital +5 V (VD+); inputs 10 kΩ, outputs swing to within 1.25 V of the analogue supplies (about 2.6 V rms). MUTE low mutes (the outputs then 10 kΩ to ground); it comes up muted until written. In a sketch: SPI.begin(); digitalWrite(CS, LOW); SPI.transfer(right); SPI.transfer(left); digitalWrite(CS, HIGH). The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) is not simulated." + run;
@@ -9222,6 +9279,8 @@
         // a motion sensor's pose; turned by hand in Run live (live.pos: degrees of heading)
         // a distance sensor's object (mm); moved by hand in Run live (live.pos: mm)
         if (id === "HX711") el.opt.rate = p.sps === "80" ? "80" : "10";
+        // the fuel gauge reads the cell on the same open-circuit curve as the app's Li-ion batteries
+        if (id === "MAX17048") el.opt.ocv = CELL_OCV.li;
         if (TOFS.has(id)) { el.opt.dist = +p.dist || 0; el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         if (IMUS.has(id)) { Object.assign(el.opt, { heading: +p.heading || 0, rate: +p.rate || 0, pitch: +p.pitch || 0, roll: +p.roll || 0, temp: isFinite(+p.temp) ? +p.temp : 25 }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         out.push(el);
@@ -9398,7 +9457,7 @@
     { group: "Sources", items: [
       { sub: "DC supplies" },
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"], ["battery", { model: "LiPo3S2200" }, "LiPo pack 3S 2200 mAh"],
-      { sub: "Chargers and DC-DC modules" }, ["charger", null, "Li-ion charger TP4056 module"], ["charger", { model: "MCP73831" }, "Li-ion charger MCP73831"], ["charger", { model: "IP5306" }, "Power bank module IP5306"], ["dcdc", null, "Buck module LM2596"], ["dcdc", { model: "MP1584" }, "Mini buck module MP1584"], ["dcdc", { model: "XL4015", vout: 12 }, "Buck module XL4015, 5 A"], ["dcdc", { model: "MT3608", vout: 12 }, "Boost module MT3608"], ["dcdc", { model: "XL6009", vout: 12 }, "Buck-boost module XL6009"],
+      { sub: "Chargers, protection and DC-DC modules" }, ["charger", null, "Li-ion charger TP4056 module"], ["bms", null, "Protection board 1S (DW01A)"], ["bms", { model: "2S-10A" }, "Protection board 2S 10 A"], ["bms", { model: "3S-20A-BAL" }, "Protection board 3S 20 A, balancing"], ["bms", { model: "4S-40A-BAL" }, "Protection board 4S 40 A, balancing"], ["charger", { model: "MCP73831" }, "Li-ion charger MCP73831"], ["charger", { model: "IP5306" }, "Power bank module IP5306"], ["dcdc", null, "Buck module LM2596"], ["dcdc", { model: "MP1584" }, "Mini buck module MP1584"], ["dcdc", { model: "XL4015", vout: 12 }, "Buck module XL4015, 5 A"], ["dcdc", { model: "MT3608", vout: 12 }, "Boost module MT3608"], ["dcdc", { model: "XL6009", vout: 12 }, "Buck-boost module XL6009"],
       { sub: "AC sources" },
       ["siggen"], ["mains"],
       { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"], ["spblock", null, "S-parameter block (Touchstone)"],
@@ -9433,7 +9492,7 @@
       ["pnp", { model: "P13B" }, "PNP, small signal"], ["pnp", { model: "P14B" }, "PNP, 30 V"], ["pnp", { model: "P15A" }, "PNP, audio"], ["pnp", { model: "P16B" }, "PNP, switch, driver"],
       ["pnp", { model: "GT403B" }, "PNP, driver, output"], ["pnp", { model: "GT703G" }, "PNP, power"], ["pnp", { model: "GT806V" }, "PNP, fast power, 120 V"], ["pnp", { model: "GT905A" }, "PNP, fast power"],
       ["pnp", { model: "P201AE" }, "PNP, power"], ["pnp", { model: "P210A" }, "PNP, power, 12 A"], ["pnp", { model: "P214A" }, "PNP, power"], ["pnp", { model: "P215" }, "PNP, power, 80 V"], ["pnp", { model: "P217A" }, "PNP, power, 7.5 A"]] },
-    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
+    { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
       ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
       ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
@@ -9586,6 +9645,9 @@
           case "MCP4725": h += R.kv("Code", `${f.code} of 4095`) + R.kv("Output", f.pd ? "powered down" : fmtEng(f.out, "V", 4)); break;
           case "AS5600": h += R.kv("Magnet", `${f.deg.toFixed(2)}° · RAW ANGLE ${f.raw}${f.angle !== f.raw ? ` · ANGLE ${f.angle}` : ""}`) + R.kv("Status", f.md ? (f.ml ? "magnet too weak" : f.mh ? "magnet too strong" : "magnet detected") : "no magnet", f.md && !f.ml && !f.mh ? "" : "warn") + R.kv("OUT", fmtEng(f.out, "V", 4)) + R.kv("Read by the sketch", `${f.reads} times`); break;
           case "ADS1115": h += R.kv("Range", `±${f.range} V`) + R.kv("Last reading", f.reads ? `${f.counts} counts · ${fmtEng(f.volts, "V", 5)} (${["A0−A1", "A0−A3", "A1−A3", "A2−A3", "A0", "A1", "A2", "A3"][f.mux]})` : "none yet") + R.kv("Readings", String(f.reads)); break;
+          case "INA226": h += R.kv("Bus voltage (VBS)", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Calibration", f.cal ? String(f.cal) : "not set (current and power read 0)", f.cal ? "" : "warn") + R.kv("Alert", f.alert ? "active" : "no") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
+          case "INA3221": f.ch.forEach((q, k) => { if (q.wired) h += R.kv(`Channel ${k + 1}`, `${fmtEng(q.vbus, "V", 4)} · ${fmtEng(q.amps, "A", 3)}${q.on ? "" : " (off)"}`); }); h += R.kv("Shunts", fmtEng(f.shunt, "Ω")) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
+          case "MAX17048": h += R.kv("Cell", fmtEng(f.vcell, "V", 4)) + R.kv("State of charge", `${f.soc.toFixed(1)} %`, f.soc < 5 ? "warn" : "") + R.kv("Charge rate", `${f.crate.toFixed(1)} %/h`) + R.kv("Alert", f.alert ? "active (ALRT low)" : "no") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "INA219": h += R.kv("Bus voltage", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "PT2258": h += R.kv("All channels", f.mute ? "muted" : db(-f.master)) + R.kv("Each channel", f.att.map(a => db(-a)).join(" · ")) + (f.cleared ? "" : R.note("Not cleared yet (0xC0): it has no settings of its own after power-up.", "warn")); break;
           case "PGA2311": h += R.kv("Left", f.mute ? "muted (MUTE low)" : f.dB[1] === null ? "muted (0)" : `${db(f.dB[1])} (N = ${f.n[1]})`) + R.kv("Right", f.mute ? "muted (MUTE low)" : f.dB[0] === null ? "muted (0)" : `${db(f.dB[0])} (N = ${f.n[0]})`) + R.kv("Writes", String(f.frames)); break;
@@ -9990,6 +10052,17 @@
         if (m.kind === "tp" && vin !== null && vb !== null && ib !== null && ib !== undefined) { const pw = Math.max(0, vin - vb) * Math.abs(ib); h += R.kv("Heat in the chip", fmtEng(pw, "W", 2), pw > 1 ? "warn" : ""); if (pw > 1) h += R.note("Over 1 W the TP4056 runs hot and lowers its current itself (not simulated).", "warn"); }
         if (m.prot) { const il = R.pinCurrent("OUT+"); if (il !== null && il !== undefined && Math.abs(il) > m.ocp) h += R.note(`The load takes ${fmtEng(Math.abs(il), "A", 2)}: the DW01A cuts it off over about ${m.ocp} A.`, "warn"); if (vb !== null && (vb < m.uv || vb > m.ov)) h += R.note(`The cell is at ${fmtEng(vb, "V", 3)}: the protection has cut OUT− off.`, "warn"); }
         if (ip) { const vo = R.vAcross("OUT+", "GND"), io = R.pinCurrent("OUT+"); if (vo !== null) h += R.kv("5 V out", fmtEng(vo, "V", 3)); if (io !== null && io !== undefined && Math.abs(io) > m.iout) h += R.note(`The load takes ${fmtEng(Math.abs(io), "A", 2)}: over its ${m.iout} A.`, "warn"); }
+        return h;
+      }
+    },
+    bms: {
+      readout: (c, R) => {
+        const m = bmsModel(c), d = R.chip && R.chip(), f = d && d.final;
+        if (!f || !f.cells) return R.note("Its cells and switches show after Simulate, a Transient run or in Run live.");
+        let h = f.cells.map((v, k) => R.kv(`Cell ${k + 1}`, fmtEng(v, "V", 3) + (f.bal && f.bal[k] ? " (balancing)" : ""), v > m.ov || v < m.uv ? "warn" : "")).join("");
+        h += R.kv("Load current", fmtEng(f.i, "A", 3), f.i > m.icont ? "warn" : "") + R.kv("Discharge", f.dsg ? "on" : "cut off", f.dsg ? "" : "warn") + R.kv("Charge", f.chg ? "on" : "cut off", f.chg ? "" : "warn");
+        if (f.trips) h += R.kv("Cut-offs in the run", String(f.trips));
+        d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
         return h;
       }
     },
@@ -10626,5 +10699,5 @@
     }
     return out;
   }
-  root.CadLib = { CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

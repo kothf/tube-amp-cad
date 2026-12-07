@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.369.0] - 2026-12-07
+
+Power monitors and protection, batch 4b of the third parts list.
+
+### Added
+- **INA226** module (bus chip): 2.5 µV shunt / 1.25 mV bus steps to 36 V, calibration, current and power registers, conversion timing (readings 0 until the first conversion), Mask/Enable with CVRF and the ALE alert (limits, polarity, latch); Rob Tillaart's `INA226` library (setMaxCurrentShunt normalisation as in 0.6.6, configure, modes, averaging, alerts).
+- **INA3221** three-channel module: shunt and bus per channel, channels converted in turn, critical/warning limits on CRI/WAR, power-valid on PV; `Adafruit_INA3221` library.
+- **MAX17048** fuel gauge breakout: fed by the cell, VCELL, SOC from the Li-ion open-circuit curve (30 s tracking, quick-start), CRATE, VALERT/low-SOC/1 % alerts on ALRT, reset command without ACK; `Adafruit_MAX1704X` library.
+- **Protection boards** (part `bms`): 1S DW01A, 2S 10 A, 3S 20 A and 4S 40 A with balancing; charge and discharge MOSFETs with body diodes that latch off on over-charge, over-discharge, over-current and a short with the real delays and release as the real ones do; inspector shows cells, current and cut-offs.
+- Code skeletons for the three chips; Sources sub-group renamed "Chargers, protection and DC-DC modules".
+- Box symbols show a trailing − in pin names (B−, P−, OUT−).
+
 ## [3.367.0] - 2026-12-07
 
 Robot power, batch 4a of the third parts list.
