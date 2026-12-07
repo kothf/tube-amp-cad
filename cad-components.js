@@ -826,6 +826,11 @@
       icBox(ctx, c, mdrvGeom(m).box, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    gdrv(ctx, c) {
+      const k = GATE_DRIVERS[c.params.model] ? c.params.model : "UCC27524";
+      icBox(ctx, c, mdrvGeom(gdrvOf(c)).box, "");
+      ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
+    },
     darl(ctx, c) {
       const k = DARLINGTONS[c.params.model] ? c.params.model : "ULN2003A";
       icBox(ctx, c, mdrvGeom(darlOf(c)).box, "");
@@ -3309,6 +3314,51 @@
       rin: 7700, vmax: 50, imax: 0.5, itot: 2.5, rth: 65, drop: [1.6, 1.7, 1.8], ton: 0.3e-6, toff: 2e-6 }
   };
   const darlOf = c => DARLINGTONS[c && c.params && c.params.model] || DARLINGTONS.ULN2003A;
+  // MOSFET/IGBT gate drivers, from the makers' datasheets (typical values): pins [id, label, side, package pins, hint];
+  // ins: each input's thresholds (vih/vil in volts, or rel: shares of VDD over VSS), its pull (pd/pu ohms to GND/VDD);
+  // uv: the undervoltage lockouts (the supply pair, rising and falling thresholds); outs: each output's rails, its
+  // pull-up and pull-down resistances, its logic (f over its inputs and lockouts) and the turn-on/turn-off delays
+  // TC4427 (Microchip DS20001422G): RO 7 Ω at 18 V, tD1 20 ns, tD2 40 ns, VIH 2.4 / VIL 0.8 V, IQ 1 mA (inputs high), RθJA 125 (PDIP) / 155 (SOIC)
+  // UCC27524 (TI SLUSFA9, D/DGN die): ROL 0.6 Ω, the hybrid pull-up 5 Ω with its N-channel boost giving 5 A peak (1.5 Ω here),
+  //   tD 17 ns, VIN 2.0 / 1.0 V, EN 2.0 / 1.0 V (pulled up), UVLO 4.1 / 3.8 V, RθJA 126.4 (SOIC-8)
+  // IR2104 (IR PD60046): IO+ 210 mA / IO− 360 mA short-circuit at 15 V (71 Ω / 42 Ω), ton 680 / toff 150 ns (dead time
+  //   520 ns falls out of the two), VIH 3 / VIL 0.8 V, VCCUV 8.9 / 8.2 V, IQCC 150 µA, IQBS 30 µA, RθJA 125 (PDIP) / 200 (SOIC)
+  const GATE_DRIVERS = {
+    TC4427: { maker: "Microchip", sheet: "DS20001422G", use: "dual low-side driver, non-inverting, 4.5–18 V, 1.5 A", pkg: "DIP-8", smd: "SOIC-8", rth: 125, vmax: 18,
+      pins: [["INA", "INA", "l", "2", "input A: high drives OUTA to VDD (TTL/CMOS levels)"], ["INB", "INB", "l", "4", "input B"], ["OUTA", "OUTA", "r", "7", "output A: to the gate (through a few ohms)"], ["OUTB", "OUTB", "r", "5", "output B"],
+        ["VDD", "VDD", "t", "6", "supply 4.5–18 V (1 µF + 0.1 µF at the pins)"], ["GND", "GND", "b", "3", "ground"]],
+      vdd: "VDD", gnd: "GND", iq: 1e-3, ins: { INA: { vih: 1.7, vil: 1.3 }, INB: { vih: 1.7, vil: 1.3 } }, uv: [],
+      outs: [{ id: "OUTA", hi: "VDD", lo: "GND", roh: 7, rol: 7, ins: ["INA"], f: a => a, ton: 20e-9, toff: 40e-9 }, { id: "OUTB", hi: "VDD", lo: "GND", roh: 7, rol: 7, ins: ["INB"], f: a => a, ton: 20e-9, toff: 40e-9 }] },
+    UCC27524: { maker: "Texas Instruments", sheet: "SLUSFA9 (2024)", use: "dual low-side driver, 5 A, enables, 4.5–18 V", pkg: null, smd: "SOIC-8", rth: 126.4, vmax: 18,
+      pins: [["INA", "INA", "l", "2", "input A: high drives OUTA (pulled low inside)"], ["ENA", "ENA", "l", "1", "enable A: low holds OUTA low (pulled high inside: may float)"], ["INB", "INB", "l", "4", "input B"], ["ENB", "ENB", "l", "8", "enable B"],
+        ["OUTA", "OUTA", "r", "7", "output A"], ["OUTB", "OUTB", "r", "5", "output B"], ["VDD", "VDD", "t", "6", "supply 4.5–18 V"], ["GND", "GND", "b", "3", "ground"]],
+      vdd: "VDD", gnd: "GND", iq: 0.6e-3, ins: { INA: { vih: 2.0, vil: 1.0, pd: 200e3 }, INB: { vih: 2.0, vil: 1.0, pd: 200e3 }, ENA: { vih: 2.0, vil: 1.0, pu: 200e3 }, ENB: { vih: 2.0, vil: 1.0, pu: 200e3 } },
+      uv: [{ id: "uv", p: "VDD", n: "GND", on: 4.1, off: 3.8 }],
+      outs: [{ id: "OUTA", hi: "VDD", lo: "GND", roh: 1.5, rol: 0.6, ins: ["INA", "ENA", "uv"], f: (a, e, u) => a && e && u, ton: 17e-9, toff: 17e-9 },
+        { id: "OUTB", hi: "VDD", lo: "GND", roh: 1.5, rol: 0.6, ins: ["INB", "ENB", "uv"], f: (a, e, u) => a && e && u, ton: 17e-9, toff: 17e-9 }] },
+    IR2104: { maker: "International Rectifier (Infineon)", sheet: "PD60046", use: "half-bridge driver, 600 V, one input, fixed dead time", pkg: "DIP-8", smd: "SOIC-8", rth: 125, vmax: 20,
+      pins: [["IN", "IN", "l", "2", "input: high turns HO on, low turns LO on (in phase with HO; pulled down)"], ["SD", "SD", "l", "3", "shutdown, active low: low turns both outputs off (pulled down: tie it high to run)"],
+        ["HO", "HO", "r", "7", "high-side gate output (between VB and VS)"], ["VS", "VS", "r", "6", "high-side return: the half bridge's midpoint"], ["LO", "LO", "r", "5", "low-side gate output"],
+        ["VCC", "VCC", "t", "1", "supply 10–20 V"], ["VB", "VB", "t", "8", "high-side floating supply: bootstrap capacitor to VS, diode from VCC"], ["COM", "COM", "b", "4", "ground (logic and low side)"]],
+      vdd: "VCC", gnd: "COM", iq: 150e-6, iqbs: 30e-6, vb: "VB", vs: "VS", ins: { IN: { vih: 3, vil: 0.8, pd: 1.7e6 }, SD: { vih: 3, vil: 0.8, pd: 1.7e6 } },
+      uv: [{ id: "uv", p: "VCC", n: "COM", on: 8.9, off: 8.2 }],
+      outs: [{ id: "HO", hi: "VB", lo: "VS", roh: 71, rol: 42, ins: ["IN", "SD", "uv"], f: (a, s, u) => a && s && u, ton: 680e-9, toff: 150e-9 },
+        { id: "LO", hi: "VCC", lo: "COM", roh: 71, rol: 42, ins: ["IN", "SD", "uv"], f: (a, s, u) => !a && s && u, ton: 680e-9, toff: 150e-9 }] }
+  };
+  // IR2110 (Infineon PD60147 rev V): IO± 2.5 A short-circuit at 15 V (6 Ω), ton 120 / toff 94 ns, CMOS Schmitt inputs
+  // at about 0.63 / 0.4 of VDD over VSS (Fig. 12B/13B), pulled down (IIN+ 20 µA at 15 V), SD high turns both off,
+  // VCCUV 8.5 / 8.2 V, VBSUV 8.6 / 8.2 V, IQCC 180 µA, IQBS 125 µA, IQDD 15 µA, RθJA 75 (PDIP-14). The SOIC-16's pins differ: DIP only here
+  GATE_DRIVERS.IR2110 = { maker: "International Rectifier (Infineon)", sheet: "PD60147 rev V", use: "high- and low-side driver, 500 V, 2.5 A, separate logic supply", pkg: "DIP-14", smd: null, rth: 75, vmax: 20,
+    pins: [["HIN", "HIN", "l", "10", "high-side input: high turns HO on (pulled down; thresholds 0.63 / 0.4 of VDD)"], ["LIN", "LIN", "l", "12", "low-side input: high turns LO on"], ["SD", "SD", "l", "11", "shutdown: high turns both outputs off (pulled down)"],
+      ["HO", "HO", "r", "7", "high-side gate output (between VB and VS)"], ["VS", "VS", "r", "5", "high-side return: the half bridge's midpoint"], ["LO", "LO", "r", "1", "low-side gate output"],
+      ["VDD", "VDD", "t", "9", "logic supply 3.3–20 V over VSS: the logic's own supply"], ["VCC", "VCC", "t", "3", "low-side supply 10–20 V"], ["VB", "VB", "t", "6", "high-side floating supply: bootstrap capacitor to VS"],
+      ["VSS", "VSS", "b", "13", "logic ground"], ["COM", "COM", "b", "2", "low-side return (power ground)"]],
+    vdd: "VCC", gnd: "COM", vlog: "VDD", vss: "VSS", iq: 180e-6, iqbs: 125e-6, iqdd: 15e-6, vb: "VB", vs: "VS",
+    ins: { HIN: { rel: [0.63, 0.4], pd: 750e3 }, LIN: { rel: [0.63, 0.4], pd: 750e3 }, SD: { rel: [0.63, 0.4], pd: 750e3 } },
+    uv: [{ id: "uv", p: "VCC", n: "COM", on: 8.5, off: 8.2 }, { id: "uvb", p: "VB", n: "VS", on: 8.6, off: 8.2 }],
+    outs: [{ id: "HO", hi: "VB", lo: "VS", roh: 6, rol: 6, ins: ["HIN", "SD", "uv", "uvb"], f: (a, s, u, b) => a && !s && u && b, ton: 120e-9, toff: 94e-9 },
+      { id: "LO", hi: "VCC", lo: "COM", roh: 6, rol: 6, ins: ["LIN", "SD", "uv"], f: (a, s, u) => a && !s && u, ton: 120e-9, toff: 94e-9 }] };
+  const gdrvOf = c => GATE_DRIVERS[c && c.params && c.params.model] || GATE_DRIVERS.UCC27524;
   // its EEPROM bytes for a motor: Rm (phase to centre, LSB 9.67 mΩ) and Kt (line-to-line V per electrical Hz, × 1090)
   // as value[3:0] << shift[6:4]; the speed input (SpdCtrlMd) and the regulator's voltage (VregSel)
   const drvCode = x => { let n = Math.max(0, Math.round(x)), sh = 0; while (n > 15 && sh < 7) { sh++; n = Math.round(x / (1 << sh)); } return (sh << 4) | Math.min(15, n); };
@@ -7469,6 +7519,66 @@
         out.push({ id: c.id, kind: "DISP", chip: "MDRV", model: "MDRV", opt: { s, open: ids.filter(k => side(k) === "l" && !wired(k)) }, nodes: [g, g, ...nodes], keys, wired: keys.map(k => k === "REF" || wired(k)) });
       }
     },
+    // a MOSFET/IGBT gate driver (TC4427, UCC27524, IR2104, IR2110): each input read with its thresholds (CMOS
+    // Schmitt inputs as shares of the logic supply), the undervoltage lockouts, each output's logic with its turn-on
+    // and turn-off delays, and its output stage as a pull-up and a pull-down switch behind their resistances
+    gdrv: {
+      name: "Gate driver IC", prefix: "DA", group: "Integrated circuits",
+      defaults: { model: "UCC27524" },
+      bbox: c => mdrvGeom(gdrvOf(c)).bbox,
+      pins: c => mdrvGeom(gdrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(gdrvOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (GATE_DRIVERS[c.params.model] ? c.params.model : "UCC27524"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(GATE_DRIVERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const k = GATE_DRIVERS[c.params.model] ? c.params.model : "UCC27524", m = gdrvOf(c), o0 = m.outs[0];
+        const how = { TC4427: "Each output follows its input: high puts VDD on the gate, low pulls it to ground.",
+          UCC27524: "Each output follows its input while its enable is high (the enables float high); both outputs stay low until VDD passes the lockout.",
+          IR2104: "One input runs a half bridge: IN high turns HO on (the upper MOSFET), low turns LO on, with a dead time between the two (the turn-on delay is longer than the turn-off). SD low turns both off. HO swings between VB and VS: a bootstrap capacitor from VB to VS, charged through a diode from VCC while LO is on, feeds it.",
+          IR2110: "Two inputs, HIN for HO and LIN for LO (no dead time of its own: the controller gives it); SD high turns both off. Its logic runs from its own supply VDD over VSS (3.3–20 V), so drive it from the controller's supply: the inputs switch at about 0.63 and 0.4 of VDD. HO swings between VB and VS from a bootstrap capacitor." }[k];
+        const uv = m.uv.length ? ` Undervoltage lockout: ${m.uv.map(u => `${u.p}–${u.n} on at ${u.on} V, off below ${u.off} V`).join("; ")} (outputs low).` : "";
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}. ${how}${uv} ` +
+          `Output stage: ${fmtEng(o0.roh, "Ω")} up, ${fmtEng(o0.rol, "Ω")} down (from the datasheet's peak currents), delays ${fmtEng(o0.ton, "s")} on, ${fmtEng(o0.toff, "s")} off. ` +
+          `Modelled: the thresholds, pulls, lockouts, delays and output resistances, the supply currents. The gate's charging current and the driver's losses come from the circuit; the readout gives the junction temperature (${m.rth} K/W). Not modelled: input filters, the IR parts' dV/dt limits.`;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = gdrvOf(c), g = net(m.gnd);
+        if (g === undefined) return;
+        const id = c.id, wired = k => net(k) !== undefined && (!ctx || !ctx.wired || ctx.wired(k)), key = k => `${id}#k${k}`;
+        const R = (k, a, b, r) => { if (a !== undefined && b !== undefined && a !== b) out.push({ id: `${id}#${k}`, kind: "R", nodes: [a, b], r, internal: true }); };
+        const D = (k, a, b) => out.push({ id: `${id}#${k}`, kind: "D", nodes: [a, b], is: 1e-14, n: 1, internal: true });
+        R("lg", g, 0, 1e9);
+        m.pins.forEach(p => { if (p[0] !== m.gnd) R("lk" + p[0], net(p[0]), g, 10e6); });
+        const vdd = net(m.vdd), vlog = net(m.vlog || m.vdd), vss = net(m.vss || m.gnd);
+        R("iq", vdd, g, 12 / m.iq); if (m.vb) R("iqb", net(m.vb), net(m.vs), 12 / m.iqbs); if (m.vlog) R("iqd", vlog, vss, 5 / m.iqdd);
+        Object.entries(m.ins).forEach(([k, q]) => {
+          const n = net(k); if (n === undefined) return;
+          if (q.pd) R("pd" + k, n, vss, q.pd); if (q.pu) R("pu" + k, n, vlog, q.pu);
+          if (q.rel) { if (vlog !== undefined) out.push({ id: `${id}#in${k}`, kind: "ADC", nodes: [n, vss, vlog], out: key(k), p: { lo: q.rel[1], hi: q.rel[0], hyst: true, rise: 0, fall: 0 }, internal: true }); }
+          else out.push({ id: `${id}#in${k}`, kind: "ADC", nodes: [n], out: key(k), p: { lo: q.vil, hi: q.vih, hyst: true, rise: 0, fall: 0 }, internal: true });
+        });
+        // each lockout reads its supply pair through a unity-gain copy to ground
+        m.uv.forEach(u => {
+          const a = net(u.p), b = net(u.n); if (a === undefined || b === undefined) return;
+          const e = alloc();
+          out.push({ id: `${id}#e${u.id}`, kind: "E", nodes: [e, 0, a, b], gain: 1, internal: true }, { id: `${id}#r${u.id}`, kind: "R", nodes: [e, 0], r: 1e6, internal: true },
+            { id: `${id}#in${u.id}`, kind: "ADC", nodes: [e], out: key(u.id), p: { lo: u.off, hi: u.on, hyst: true, rise: 0, fall: 0 }, internal: true });
+        });
+        m.outs.forEach(o => {
+          const on = net(o.id), hi = net(o.hi), lo = net(o.lo);
+          if (on === undefined || hi === undefined || lo === undefined || !wired(o.id)) return;
+          const n = o.ins.length, table = Array.from({ length: 1 << n }, (_, ix) => (o.f(...o.ins.map((_, b) => !!((ix >> b) & 1))) ? "1" : "0")).join("");
+          const m1 = alloc(), m2 = alloc();
+          out.push({ id: `${id}#f${o.id}`, kind: "DIG", type: "lut", in: o.ins.map(key), out: [key(o.id)], p: { table_values: table, rise_delay: o.ton, fall_delay: o.toff }, internal: true },
+            { id: `${id}#u${o.id}`, kind: "DIG", type: "open_e", in: [key(o.id)], out: [key(o.id + "u")], p: { rise_delay: 1e-12, fall_delay: 1e-12, open_delay: 1e-12 }, internal: true },
+            { id: `${id}#d${o.id}`, kind: "DIG", type: "open_c", in: [key(o.id)], out: [key(o.id + "d")], p: { rise_delay: 1e-12, fall_delay: 1e-12, open_delay: 1e-12 }, internal: true },
+            { id: `${id}#pu${o.id}`, kind: "DAC", nodes: [m1, lo, hi], in: key(o.id + "u"), p: { trise: 5e-9, tfall: 5e-9, tri: true }, internal: true },
+            { id: `${id}#pd${o.id}`, kind: "DAC", nodes: [m2, lo, hi], in: key(o.id + "d"), p: { trise: 5e-9, tfall: 5e-9, tri: true }, internal: true });
+          R("rh" + o.id, m1, on, o.roh); R("rl" + o.id, m2, on, o.rol);
+          D("ch" + o.id, on, hi); D("cl" + o.id, lo, on);
+        });
+      }
+    },
     // a Darlington driver array (ULN2003A, ULN2803A, UDN2981A): each wired channel built from its transistors and
     // resistors as the maker draws it (the values fitted to the typical saturation and input curves), its clamp diode
     // and the output's leak; a channel whose output is not wired is left out
@@ -8079,6 +8189,7 @@
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
       ["bldcdrv", { model: "DRV10983" }, "DRV10983 sensorless BLDC driver"],
+      { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
@@ -8314,6 +8425,20 @@
         h += R.kv("EEPROM", `Rm ${fmtEng(f.rm, "Ω", 3)}, Kt ${Math.round(f.kt * 1000)} mV/Hz, hand-off ${fmtEng(f.thr, "Hz", 2)}`) + R.kv("Junction", `${Math.round(f.tj)} °C (${f.pd.toFixed(2)} W)`, f.tj > 125 ? "warn" : "");
         if (f.why) h += R.note(`${f.why[0].toUpperCase()}${f.why.slice(1)}.`, f.phase === "lock" ? "warn" : "");
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });
+        return h;
+      }
+    },
+    gdrv: {
+      readout: (c, R) => {
+        const m = gdrvOf(c), vd = R.vAcross(m.vdd, m.gnd);
+        let h = vd === null ? "" : R.kv(`Supply ${m.vdd}`, fmtEng(vd, "V", 3), vd > m.vmax ? "bad" : m.uv[0] && vd < m.uv[0].on ? "warn" : "");
+        if (m.vb) { const vb = R.vAcross(m.vb, m.vs); if (vb !== null) h += R.kv("Bootstrap VB–VS", fmtEng(vb, "V", 3), vb > m.vmax ? "bad" : m.uv[1] && vb < m.uv[1].on ? "warn" : ""); }
+        if (m.vlog) { const vl = R.vAcross(m.vlog, m.vss); if (vl !== null) h += R.kv(`Logic ${m.vlog}`, fmtEng(vl, "V", 3), vl < 3 ? "warn" : ""); }
+        if (vd === null) return h + R.note("Its outputs show after Simulate, a Transient run or in Run live.");
+        if (m.uv[0] && vd < m.uv[0].off) h += R.note(`${m.vdd} is under its ${m.uv[0].on} V lockout: the outputs stay low.`, "warn");
+        m.outs.forEach(o => { const v = R.vAcross(o.id, o.lo), s = R.vAcross(o.hi, o.lo); if (v !== null && s !== null) h += R.kv(o.id, `${fmtEng(v, "V", 3)} over ${o.lo} (${s > 1 && v > s / 2 ? "high" : "low"})`); });
+        const i = R.pinCurrent(m.vdd), pd = i === null ? 0 : Math.max(0, i * vd), tj = 25 + pd * m.rth;
+        h += R.kv("Losses", `${fmtEng(pd, "W", 2)} from ${m.vdd} · junction about ${Math.round(tj)} °C`, tj > 150 ? "bad" : tj > 125 ? "warn" : "");
         return h;
       }
     },
@@ -9034,5 +9159,5 @@
     }
     return out;
   }
-  root.CadLib = { DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { GATE_DRIVERS, gdrvOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

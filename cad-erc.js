@@ -37,6 +37,14 @@
     // regulators' outputs; FG open drain
     bldcdrv: id => (id === "VCC" || id === "GND" || id === "PGND" || id === "SWGND" ? "pwr" : id === "SPEED" ? "def" : id === "DIR" ? "in" : id === "U" || id === "V" || id === "W" || id === "VREG" || id === "V3P3" ? "out" : "-"),
     // a Darlington array: inputs pulled down inside (open is off), the outputs (open collector: they may be joined or left open), COM a clamp return
+    // a gate driver: its supplies power, the inputs pulled inside where the chip has pulls, the gate outputs; VB/VS the bootstrap
+    gdrv: (id, p) => {
+      const D = (root.CadLib && root.CadLib.GATE_DRIVERS) || {}, m = D[p.model] || D.UCC27524;
+      if (!m) return "-";
+      if ([m.vdd, m.gnd, m.vlog, m.vss].includes(id)) return "pwr";
+      const q = m.ins[id]; if (q) return q.pd || q.pu ? "def" : "in";
+      return m.outs.some(o => o.id === id) ? "out" : "-";
+    },
     darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),
     mdrv: (id, p) => {
       const D = (root.CadLib && root.CadLib.MOTOR_DRIVERS) || {}, m = D[p.model] || D.DRV8833, pin = m && m.pins.find(q => q[0] === id);
