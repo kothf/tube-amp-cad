@@ -1276,7 +1276,7 @@
     if ((m = /^SIP-(\d+)$/.exec(name)) && +m[1] >= 3 && +m[1] <= 12) return sip(+m[1]);
     if (name === "NUTUBE-6P1") return nutube();
     if ((m = /^STAR-(M3|M4)$/.exec(name))) return starPoint(m[1]);
-    if ((m = /^LCD-([A-Z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
+    if ((m = /^LCD-([A-Za-z0-9-]+?)(-I2C)?$/.exec(name))) return lcdFp(m[1], !!m[2]);
     if (Object.values(MCU_FP).includes(name) && !MCU_DIP[name]) return mcuBoardFp(name);
     if ((m = /^(CHIP|LED)-(\d{4})$/.exec(name)) && CHIPS[m[2]] && (m[1] === "CHIP" || ["0805", "1206"].includes(m[2]))) return chip(m[2], m[1] === "LED");
     if (SMD_DIODES[name]) return smdDiode(name);

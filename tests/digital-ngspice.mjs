@@ -230,9 +230,10 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
     if (at !== node(id)) { net.push(`RS${k} ${at} ${node(id)} 10k`); els.push({ id: "RS" + k, kind: "R", nodes: [at, node(id)], r: 1e4 }); }
   });
   const nOut = k => node(outs[k]);
-  // (an open-drain output: 1 kΩ up to the supply)
-  const od = L.logicPinIds(m).od || [];
+  // (an open-drain or constant-current output: 1 kΩ up to the supply; a current driver's R-EXT 1.2 kΩ to ground, about 15 mA)
+  const od = (L.logicPinIds(m).od || []).concat(L.logicPinIds(m).cc || []);
   outs.forEach((o, k) => { const up = od.includes(o); net.push(`RL${k} ${nOut(k)} ${up ? 1 : 0} ${up ? "1k" : "100k"}`); els.push({ id: "RL" + k, kind: "R", nodes: [nOut(k), up ? 1 : 0], r: up ? 1e3 : 1e5 }); });
+  (L.logicPinIds(m).an || []).forEach(id => { net.push(`RX_${id} ${node(id)} 0 1.2k`); els.push({ id: "RX_" + id, kind: "R", nodes: [node(id), 0], r: 1200 }); });
   const file = join(work, `cad-${model}.cir`), out = join(work, `cad-${model}.txt`);
   net.push(`XU ${order.map(node).join(" ")} 1 0 LG`, `.tran ${T / 2000} ${tStop}`, ".control", "run", `wrdata ${out} ${outs.map((_, k) => `v(${nOut(k)})`).join(" ")}`, ".endc", ".end");
   writeFileSync(file, net.join("\n"));
@@ -255,7 +256,7 @@ if (!ONLY || "cad-logic".includes(ONLY)) for (const [model, m] of Object.entries
     if (process.env.KEEP && a.length !== b.length) console.log(`  ${model} ${o}: here ${a.map(x => (x * 1e6).toFixed(3)).join(" ")}\n    ngspice ${b.map(x => (x * 1e6).toFixed(3)).join(" ")}`);
   });
   // (a tenth of the IC's delay; 1.5 % of a long register-to-output delay where that is more: a TPIC's 150 ns)
-  const tol = Math.max(0.1 * m.tpd, 0.015 * (m.pdelay || 0));
+  const tol = Math.max(0.1 * m.tpd, 0.015 * (m.pdelay || 0), 0.015 * (m.ondelay || 0));
   check(same && count > 0 && worst <= tol, `cad-logic ${model}: ${count} output edges as in ngspice, within ${(worst * 1e9).toFixed(2)} ns (≤ ${(tol * 1e9).toFixed(1)} ns)`);
 }
 console.log(failed ? `${failed} FAILED` : "all logic benches match ngspice");
