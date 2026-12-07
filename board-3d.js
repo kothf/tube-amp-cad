@@ -774,6 +774,10 @@
     } else if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) {
       const r = fp.silk.find(s => s.t === "rect"), front = r.y + r.h, [H, sr, sl] = { RCA: [12, 4.2, 8], "3.5": [5.5, 2.5, 2.5], "6.35": [15, 4.6, 5] }[m[1]];
       out.push(box(r.x, r.y, r.x + r.w, front, 0.3, H, C.jack, to), cylY(0, H / 2, sr, front, front + sl, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "SMA-V") {
+      // the square flange on the board, the threaded barrel and its PTFE insulator up top
+      out.push(box(-3.175, -3.175, 3.175, 3.175, 0, 1.6, C.metal, to), cylZ(0, 0, 3.15, 1.6, 9.5, C.metal, to), cylZ(0, 0, 2.1, 9.5, 9.55, C.ceramic, to));
+      pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if ((m = /^TOGGLE-/.exec(name))) {
       const r = fp.silk.find(s => s.t === "rect");
       out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, 0.5, 10, C.black, to), cylZ(0, 0, 3, 10, 19, C.metal, to), cylZ(0, 0, 1.1, 19, 30, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));

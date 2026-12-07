@@ -65,7 +65,7 @@ await pop.click('.dock-tab[data-tab="transient"]');
 await cad.evaluate(async () => { TubeCAD.transient.runFor("0.2"); const t0 = performance.now(); await new Promise(r => setTimeout(r, 300)); while (TubeCAD.state.tran.job && performance.now() - t0 < 60000) await new Promise(r => setTimeout(r, 100)); });
 await pop.waitForTimeout(500);
 check(/200ms/.test(await pop.innerText("#tr-pane")) && await pop.locator("#tr-pane svg").count() > 0, "a Transient run shows its chart in the window");
-check(await cad.evaluate(() => !!document.getElementById("tr-pane") && document.querySelectorAll(".dock-tab").length === 11), "the CAD finds the panel's elements by id and selector while it is out");
+check(await cad.evaluate(() => !!document.getElementById("tr-pane") && document.querySelectorAll(".dock-tab").length === 12), "the CAD finds the panel's elements by id and selector while it is out");
 // a hint shows in the window
 await pop.hover('.dock-tab[data-tab="bom"]'); await pop.waitForTimeout(150);
 // the CAD's keys work in the window: B on a tab already showing shuts it (back home, shut)
