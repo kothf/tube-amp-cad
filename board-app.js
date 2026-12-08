@@ -1035,6 +1035,7 @@
         if (pr) it(`Route ${pr.partner} alongside (pair)`, "", () => routePartner(seg.i));
         if (lt) it(`Add a meander (${lt.why})`, "", () => addMeander(seg.i, seg.k));
         it("Via fence along it", "", () => viaFence(seg.i));
+        if (t.pts.length > 2) it("Mitre its corners (RF)", "", () => { if (t.locked) return lockedNote(); const p = BoardHs.mitre(t.pts, t.w), n0 = t.pts.length; t.pts = p; commit(`Corners mitred: ${(p.length - n0)} cut back by 0.57 × the width at 90°`); });
       }
       it(t.locked ? "Unlock" : "Lock", "L", lockSel); sep(); it("Delete", "Del", deleteSel);
     } else if (g) {

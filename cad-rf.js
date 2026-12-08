@@ -34,7 +34,7 @@
   function CadRf(cad) {
     const { S, buildNetlist, cmds, desig, esc, fmtEng, parseEng, pool, setStatus, topo, baseName, place, netNames } = cad;
     const KEY = "tubecad_rf";
-    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA", mport: 0, mr0: "", e24: true, test: "sp", ls: {} };
+    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA", mport: 0, mr0: "", e24: true, test: "sp", ls: {}, boardLines: false };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) {} };
     if (!TESTS.some(t => t[0] === opts.test)) opts.test = "sp";
@@ -235,6 +235,15 @@
         + tbl(["Offset", "L(fm)"], r.leeson.points.map(p => [esc(fmtEng(p.fm, "Hz")), `${dB(p.l, 1)} dBc/Hz`])) : `<div class="muted rf-at">Type the loaded Q to get Leeson's phase-noise estimate.</div>`;
       return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div><div class="muted rf-at">Read at ${esc(r.o.outName)} · ${r.cycles} cycles measured</div>${harm}</div><div class="pw-right">${lee}</div></div>`;
     }
+    // which routed RF tracks the runs take as lines (Board lines on)
+    function boardNote() {
+      if (!opts.boardLines) return "";
+      const b = S.rf.boardLines;
+      if (!S.board) return `<div class="bom-empty tol-note">Board lines is on, but the circuit has no board yet.</div>`;
+      if (!b) return "";
+      const ls = b.lines.map(l => `${esc(l.name)} ${l.len.toFixed(1)} mm, ${l.z0.toFixed(1)} Ω, ${(l.td * 1e12).toFixed(1)} ps`), sk = b.skipped.map(q => `${esc(q.name)} (${esc(q.why)})`);
+      return `<div class="muted rf-at rf-board">${ls.length ? `Board lines: ${ls.join("; ")}` : "Board lines: no routed net of an RF class (Design rules: a class with Z₀) between two pads"}${sk.length ? ` · not as lines: ${sk.join(", ")}` : ""}</div>`;
+    }
     function renderLarge(host) {
       const R = S.rf, test = opts.test, r = R.ls && R.lsTest === test && R.ls.test === test ? R.ls : null;
       let body;
@@ -245,7 +254,7 @@
         twotone: "Press ▶ Run: two equal tones f1 and f1 + Δf drive the input port at two levels; you get IM3 and IM5 below the tones and the third-order intercept from the slopes.",
         mixer: "Press ▶ Run: the RF and LO ports are driven together, and the IF port's load is read at |fRF − fLO|; you get the conversion gain and the LO and RF leakage.",
         osc: "Press ▶ Run: the circuit runs from power-on with no drive; you get the start-up time, the settled frequency, amplitude and harmonics, the pulling with the supply, and (with the loaded Q) Leeson's phase noise." }[test])}</div>`;
-      host.innerHTML = lsForm(test) + body;
+      host.innerHTML = lsForm(test) + boardNote() + body;
       host.querySelectorAll("[data-rf-ls]").forEach(el => el.addEventListener("change", () => { opts.ls[test][el.dataset.rfLs] = el.value.trim(); save(); }));
     }
     function changed() {
@@ -398,7 +407,7 @@
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) rows.push(`<tr><td>S${i + 1}${j + 1}</td><td class="n mono">${m.s[i][j].db.toFixed(3)} dB</td><td class="n mono">${m.s[i][j].ph.toFixed(2)}°</td><td class="n mono">${Math.hypot(...m.s[i][j].v).toFixed(4)}</td></tr>`);
       const zrows = m.zin.map((z, i) => { const lc = M().lcAt(z, m.f); return `<tr><td>${esc(res.names[i])} (port ${res.sp.ports[i].n}, ${esc(fmtEng(m.z0[i], "Ω"))})</td><td class="n mono">${cplx(z, "Ω")}</td><td class="n mono">${lc.kind === "L" ? "L " : "C "}${esc(fmtEng(lc.value, lc.kind === "L" ? "H" : "F", 3))}</td><td class="n mono">${M().rl(m.s[i][i].v).toFixed(2)} dB</td></tr>`; }).join("");
       const note = R.stale ? `<div class="bom-empty tol-note">The circuit changed since this run: press ▶ Run again.</div>` : "";
-      host.innerHTML = note + `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div>${chart(res, opts.view)}</div>`
+      host.innerHTML = note + boardNote() + `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div>${chart(res, opts.view)}</div>`
         + `<div class="pw-right"><div class="muted rf-at">At the marker, ${esc(fmtEng(m.f, "Hz", 4))}${m.delay !== null ? ` · group delay ${esc(fmtEng(m.delay, "s", 3))}` : ""}</div>`
         + `<table class="nz-table"><thead><tr><th>S</th><th>Magnitude</th><th>Phase</th><th>Linear</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
         + `<table class="nz-table"><thead><tr><th>Into port</th><th title="The impedance seen into the port, the others terminated in their Z0">Z in</th><th title="The series inductor or capacitor with that reactance at this frequency">As</th><th>Return loss</th></tr></thead><tbody>${zrows}</tbody></table>`
@@ -447,6 +456,8 @@
       };
       bindIn("rf-from", "from", v => parseEng(v) > 0); bindIn("rf-to", "to", v => parseEng(v) > 0);
       bindIn("rf-points", "points", v => +v >= 2 && +v <= 4001); bindIn("rf-scale", "scale"); bindIn("rf-fmt", "fmt");
+      const bl = document.getElementById("rf-board");
+      if (bl) { bl.checked = !!opts.boardLines; bl.addEventListener("change", () => { opts.boardLines = bl.checked; save(); S.rf.boardLines = null; changed(); if (cad.onBoardLines) cad.onBoardLines(); render(); }); }
       const tsel = document.getElementById("rf-test");
       if (tsel) { tsel.innerHTML = TESTS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""); tsel.value = opts.test; tsel.addEventListener("change", () => { opts.test = tsel.value; save(); render(); }); }
       const view = document.getElementById("rf-view");

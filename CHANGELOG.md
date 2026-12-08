@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.397.0] - 2026-12-08
+
+RF circuit design, phase R5 part 2: the routed board back in the simulation.
+
+### Added
+- RF tab *Board lines*: every net of an RF class (a class with Z₀) routed between two pads is simulated as a lossless transmission line of its routed length, with the Z₀ and effective permittivity of its width, layer and stack-up (length-weighted where the width changes); the far pad's parts move to the line's far end. Used by S-parameters, AC, transient and the large-signal tests; the tab names the lines it used and the RF nets it skipped, with the reason (`BoardHs.rfLines`).
+- Track menu *Mitre its corners (RF)*: bends of 20° or more cut back by 0.57 × width × tan(θ/2), never more than half a leg (`BoardHs.mitre`).
+- Tests: `tests/rfboard.test.mjs` (rfLines on a 4-layer board, mitre geometry), e2e `10zo-rf-board` (a routed quarter-wave 50 Ω track turns a 100 Ω load into 25 Ω only with Board lines on).
+
 ## [3.396.0] - 2026-12-08
 
 RF circuit design, phase R5 part 1: RF lines on the board.

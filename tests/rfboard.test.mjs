@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "board-core.js", "board-hs.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
-const B = globalThis.BoardCore, H = globalThis.BoardHs;
+const B = globalThis.BoardCore, H = globalThis.BoardHs, L = globalThis.CadLib;
+const part = (id, type, label, params, pins) => ({ id, type, label, params: Object.assign({}, L.LIB[type].defaults, params), pins: Object.entries(pins).map(([pid, net]) => ({ id: pid, net })) });
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b} ± ${tol}`);
 const rel = (a, b, tol, what) => assert.ok(Math.abs(a / b - 1) <= tol, `${what}: ${a} vs ${b} (±${tol * 100} %)`);
 
@@ -75,4 +76,33 @@ test("via fence: the count and pitch along a track, both sides at the offset, no
   const L = H.fence([[0, 0], [10, 0], [10, 10]], { w: 1, s: 0.2, viaPad: 0.6, pitch: 1.5 });
   const dist = v => Math.min(Math.hypot(Math.max(0, v.x - 10, -v.x), v.y), Math.hypot(v.x - 10, Math.max(0, v.y - 10, -v.y)));
   assert.ok(L.vias.every(v => dist(v) >= L.off - 1e-3), "every via at least the offset from the centre line");
+});
+
+test("routed RF tracks as lines: the routed length, the calculator's Z0 and the delay from εeff (T5.3)", () => {
+  // an RF port's SMA (centre pad at 12.7, 123.19) to a 50 Ω resistor (pad at 25.4, 119.38), the track bent once
+  const nl = { names: { 0: "GND", 1: "ANT" }, parts: [part("p1", "rfport", "P1", { n: "1" }, { "+": 1, "-": 0 }), part("r1", "resistor", "R1", { r: 50 }, { 1: 1, 2: 0 }), part("gnd", "ground", "", {}, { G: 0 })] };
+  const board = B.newBoard(); B.sync(board, nl);
+  // a 4-layer board with 0.21 mm prepreg: 50 Ω is a 0.36 mm track, which clears the SMA's ground pads
+  Object.assign(board.stackup, { layers: 4, inner: [{ type: "plane", net: "GND" }, { type: "signal" }], diel: [0.2104, 1.065, 0.2104], er: 4.4 });
+  const w = H.widthFor(board, "F.Cu", 50);
+  board.tracks.push({ layer: "F.Cu", w, pts: [[12.7, 123.19], [25.4, 123.19], [25.4, 119.38]] });
+  assert.equal(H.rfLines(board, nl).lines.length, 0, "no RF class: no lines");
+  board.rules = B.normaliseRules({ ...board.rules, classes: [{ name: "RF", track: w, clearance: 0.3, z0: 50, line: "microstrip" }], netClass: { ANT: "RF" } });
+  const r = H.rfLines(board, nl);
+  assert.equal(r.lines.length, 1, JSON.stringify(r.skipped));
+  const l = r.lines[0], g = H.line(board, "F.Cu", w, { type: "microstrip" });
+  rel(l.len, 12.7 + 3.81, 0.001, "routed length"); rel(l.z0, g.z0, 0.001, "Z0 = the calculator's"); near(l.z0, 50, 0.01, "50 Ω track");
+  rel(l.td, (12.7 + 3.81) * 1e-3 * Math.sqrt(g.eeff) / 299792458, 0.001, "delay");
+  assert.deepEqual([l.a, l.b].map(x => x[0].comp).sort(), ["p1", "r1"]);
+  // unrouted: skipped with the reason
+  board.tracks = [];
+  assert.deepEqual(H.rfLines(board, nl).skipped, [{ name: "ANT", why: "not routed" }]);
+});
+
+test("mitred RF bends: a 90° corner cut back 0.57·w along both legs; gentle bends kept", () => {
+  const m = H.mitre([[0, 0], [10, 0], [10, 10]], 1);
+  assert.deepEqual(m, [[0, 0], [9.43, 0], [10, 0.57], [10, 10]]);
+  assert.deepEqual(H.mitre([[0, 0], [10, 0], [20, 1]], 1), [[0, 0], [10, 0], [20, 1]], "a 6° bend stays");
+  const k = H.mitre([[0, 0], [10, 0], [15, 5]], 2);   // 45°: d = 0.57·2·tan(22.5°)
+  near(k[1][0], 10 - 1.14 * Math.tan(Math.PI / 8), 1e-4, "45° cut back");
 });
