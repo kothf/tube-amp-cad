@@ -3909,6 +3909,9 @@
         case "I": if (nd[0] > 0) drive(e, nd[0] - 1, -1); if (nd[1] > 0) drive(e, nd[1] - 1, 1); break;
         case "D": {
           const Is = e.is || 2.5e-9, nVt = (e.n || 1.75) * 0.025852, vd = vn(x, nd[0]) - vn(x, nd[1]), gd = Is * Math.exp(Math.min(vd / nVt, 80)) / nVt;
+          // a PIN diode (pin: { k, b }): at RF its stored charge holds it at the resistance its DC current sets,
+          // rf = k·(I / 1 mA)^−b, with no diffusion capacitance; with no current it is open but for its own C
+          if (e.pin) { const id = Is * (Math.exp(Math.min(vd / nVt, 80)) - 1); stamp2(addG, nd[0], nd[1], id > 1e-9 ? 1 / (e.pin.k * Math.pow(id * 1e3, -e.pin.b)) : 1e-9); break; }
           stamp2(addG, nd[0], nd[1], gd + 1e-12);
           if (e.tt) stamp2(addB, nd[0], nd[1], e.tt * gd);   // diffusion capacitance
           break;
@@ -4129,7 +4132,10 @@
           add(e, nd[sl[0]], nd[sl[2]], 4 * kT * (2 / 3) * gm);
           break;
         }
-        case "D": { const Is = e.is || 2.5e-9, nVt = (e.n || 1.75) * 0.025852, id = Is * (Math.exp(Math.min((V[0] - V[1]) / nVt, 80)) - 1); add(e, nd[0], nd[1], 2 * q * Math.abs(id)); break; }
+        case "D": { const Is = e.is || 2.5e-9, nVt = (e.n || 1.75) * 0.025852, id = Is * (Math.exp(Math.min((V[0] - V[1]) / nVt, 80)) - 1);
+          // a PIN diode at RF is a resistor of rf: its thermal noise, not the shot noise of a junction
+          if (e.pin) { if (id > 1e-9) add(e, nd[0], nd[1], 4 * kT / (e.pin.k * Math.pow(id * 1e3, -e.pin.b))); break; }
+          add(e, nd[0], nd[1], 2 * q * Math.abs(id)); break; }
         case "VDIODE": { const v = V[0] - V[1]; if (v > 0) add(e, nd[0], nd[1], 2 * q * e.perveance * Math.pow(v, 1.5)); break; }
       }
     }

@@ -327,7 +327,8 @@
   // ---- a built-in part copied into the library (Copy to My library) ----
   // the built-in tables a copy can be made from, the SPICE device each becomes and its pins in the model's order
   const COPYABLE = { npn: ["BJTS", ["C", "B", "E"]], pnp: ["BJTS", ["C", "B", "E"]], nmos: ["MOSFETS", ["D", "G", "S"]], pmos: ["MOSFETS", ["D", "G", "S"]], njf: ["JFETS", ["D", "G", "S"]], pjf: ["JFETS", ["D", "G", "S"]], diode: ["DIODES", ["A", "K"]] };
-  const canCopy = (type, model) => !!(COPYABLE[type] && root.CadLib && root.CadLib[COPYABLE[type][0]] && root.CadLib[COPYABLE[type][0]][model]);
+  // (a PIN diode's RF resistance law, rf = k·(I/1 mA)^−b, has no SPICE form: it is not copied)
+  const canCopy = (type, model) => !!(COPYABLE[type] && root.CadLib && root.CadLib[COPYABLE[type][0]] && root.CadLib[COPYABLE[type][0]][model] && !root.CadLib[COPYABLE[type][0]][model].pin);
   // a number as a SPICE model line has it: six figures, small and large ones with an exponent
   const g6 = v => { const x = +v; return !x ? "0" : Math.abs(x) < 1e-3 || Math.abs(x) >= 1e6 ? x.toExponential(5).replace(/\.?0+e/, "e").replace("e+", "e") : String(+x.toPrecision(6)); };
   /** The SPICE model a built-in part is simulated by, as a .MODEL line of its own name: the same law and
@@ -338,7 +339,7 @@
     const L = root.CadLib, m = L[COPYABLE[type][0]][model], name = String(model).replace(/[^A-Za-z0-9_.-]/g, "_");
     let line;
     if (type === "npn" || type === "pnp") {
-      line = `.MODEL ${name} ${type.toUpperCase()}(IS=${g6(m.is)} BF=${g6(m.bf)} BR=${g6(m.br || 1)} NF=${g6(m.nf || 1)} VAF=${g6(m.vaf || 1e9)}${m.ikf ? ` IKF=${g6(m.ikf)}` : ""}${m.rb ? ` RB=${g6(m.rb)}` : ""}${m.re ? ` RE=${g6(m.re)}` : ""}`
+      line = `.MODEL ${name} ${type.toUpperCase()}(IS=${g6(m.is)} BF=${g6(m.bf)} BR=${g6(m.br || 1)} NF=${g6(m.nf || 1)} VAF=${g6(m.vaf || 1e9)}${m.ikf ? ` IKF=${g6(m.ikf)}` : ""}${m.rb ? ` RB=${g6(m.rb)}` : ""}${m.re ? ` RE=${g6(m.re)}` : ""}${m.tf ? ` TF=${g6(m.tf)}` : ""}`
         + ` CJE=${g6(m.cbe || 0)} MJE=0 CJC=${g6(m.cbc || 0)} MJC=0 XTI=3 EG=${m.ge ? 0.67 : 1.11} XTB=1.5 TNOM=27${m.icbo ? ` ICBO=${g6(m.icbo)}` : ""})`;
     } else if (type === "nmos" || type === "pmos") {
       // the app's power MOSFET: the square law, a body diode (IS 1e-12, N 1.5), Cgs and Cgd constant: LTspice's VDMOS
@@ -346,7 +347,7 @@
     } else if (type === "njf" || type === "pjf") {
       line = `.MODEL ${name} ${type.toUpperCase()}(VTO=${g6(-Math.abs(m.vto))} BETA=${g6(m.beta)} LAMBDA=${g6(m.lambda || 0)} IS=${g6(m.is)} CGS=${g6(m.cgs || 0)} CGD=${g6(m.cgd || 0)} M=0)`;
     } else {
-      line = `.MODEL ${name} D(IS=${g6(m.is)} N=${g6(m.n || 1)} RS=${g6(m.rs || 0)}${m.tt ? ` TT=${g6(m.tt)}` : ""} CJO=${g6(m.cj || 0)} M=0)`;
+      line = `.MODEL ${name} D(IS=${g6(m.is)} N=${g6(m.n || 1)} RS=${g6(m.rs || 0)}${m.tt ? ` TT=${g6(m.tt)}` : ""} CJO=${g6(m.cj || 0)}${m.vj ? ` VJ=${g6(m.vj)} M=${g6(m.m)} FC=0.5` : " M=0"})`;
     }
     const note = `* ${model}: Tube Amp CAD's built-in part as a SPICE model (${m.use || ""})${m.icbo ? "; ICBO is the app's germanium leakage" : ""}`;
     return { text: note + "\n" + line + "\n", sub: name };
