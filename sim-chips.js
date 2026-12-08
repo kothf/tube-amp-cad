@@ -2480,7 +2480,7 @@
         stop(t) { if (st.got) { st.n++; st.writes++; d.writes++; st.got = 0; apply(t); } },
         read(i, t) {
           st.reads++;
-          const { ok, f, h } = rx(t), p = pll();
+          const { ok, h } = rx(t), p = pll();
           if (i === 0) return (ok ? 0x80 : 0) | (ok && st.blf ? 0x40 : 0) | ((p >> 8) & 0x3f);
           if (i === 1) return p & 255;
           // the IF counter: 0x37 (55) on a station, 0x31–0x3E being the sheet's "tuned" window; nothing off one
@@ -2564,7 +2564,7 @@
         addr: () => 0x10,
         start(rd) { st.sq = { a: rd ? 0x0a : 2, hi: -1 }; },
         write(b, i, t) { const q = st.sq; if (q.hi < 0) { q.hi = b; return; } reg(q.a, (q.hi << 8) | b, t); q.a = (q.a + 1) & 63; q.hi = -1; },
-        read(i, t) { st.reads++; const q = st.sq, a = (0x0a + (i >> 1)) & 63; return word(a, i, t); }
+        read(i, t) { st.reads++; const a = (0x0a + (i >> 1)) & 63; return word(a, i, t); }
       }, pp[0]);
       // 0x11: random access (a register number, then words; a read goes on from the last number written)
       const ra = i2c({
