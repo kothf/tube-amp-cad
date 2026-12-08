@@ -139,6 +139,22 @@ test("PGA2311: the gain written over SPI on each channel, in the transient and i
   assert.match(bad.disp.D.warnings.join(" "), /after 8 bits: the PGA2311 takes 16/);
 });
 
+test("PGA2320: the PGA2311's writes on ±15 V; inputs 12 kΩ; it swings to within 0.86 V of its supplies", () => {
+  const sk = (r, l) => `#include <SPI.h>\nvoid setup() { pinMode(10, OUTPUT); digitalWrite(10, HIGH); SPI.begin(); digitalWrite(10, LOW); SPI.transfer(${r}); SPI.transfer(${l}); digitalWrite(10, HIGH); }\nvoid loop() {}`;
+  const parts = (r, l, amp) => ({ U: uno(sk(r, l)), D: ["chip", { model: "PGA2320" }], G: ["siggen", { freq: 1000, amp, rs: 1200 }], VP: ["vdc", { v: 15 }], VN: ["vdc", { v: 15 }], RL: res(100000), RR: res(100000) });
+  const nets = { "0": ["U.GND", "D.DGND", "D.AGNDL", "D.AGNDR", "G.-", "VP.-", "VN.+", "RL.2", "RR.2"], V5: ["U.5V", "D.VD+", "D.MUTE"], AP: ["VP.+", "D.VA+"], AN: ["VN.-", "D.VA-"], CS: ["U.D10", "D.CS"], CK: ["U.D13", "D.SCLK"], DI: ["U.D11", "D.SDI"], IN: ["G.+", "D.VINL"], OL: ["D.VOUTL", "RL.1"], OR: ["D.VOUTR", "RR.1"] };
+  const r = run(parts(192, 202, 1), nets, 0.01);
+  const t2 = run({ U: uno("void setup(){}\nvoid loop(){}"), G: ["siggen", { freq: 1000, amp: 1, rs: 1200 }], RX: res(12000) }, { "0": ["U.GND", "G.-", "RX.2"], IN: ["G.+", "RX.1"] }, 0.01);
+  // the generator (1200 Ω) loaded by the input as by a 12 kΩ resistor
+  near(r.rms("D.VINL", 0.004) / t2.rms("G.+", 0.004), 1, 0.015, "input resistance 12 kΩ");
+  near(r.rms("D.VOUTL", 0.004) / r.rms("D.VINL", 0.004), Math.pow(10, 5 / 20), 0.02, "N = 202 is +5 dB");
+  assert.deepEqual(r.disp.D.final.dB, [0, 5]);
+  assert.deepEqual(r.disp.D.warnings, []);
+  // about 6 V peak in, +11 dB: past 15 − 0.86 V it says so
+  const big = run(parts(192, 214, 7.4), nets, 0.01);
+  assert.match(big.disp.D.warnings.join(" "), /PGA2320 swings to within 0.86 V/);
+});
+
 test("PT2258: master and channel attenuation over I²C, the clear command and the pair rule", () => {
   const sk = body => `#include <Wire.h>\nvoid pt(byte a, byte b) { Wire.beginTransmission(0x44); Wire.write(a); Wire.write(b); Wire.endTransmission(); }\nvoid setup() { Wire.begin(); delay(250); ${body} }\nvoid loop() {}`;
   const parts = body => ({ U: uno(sk(body)), D: ["chip", { model: "PT2258" }], G: ["siggen", { freq: 1000, amp: 1, rs: 50 }], V9: ["vdc", { v: 9 }], C1: cap(10e-6), C2: cap(10e-6), C3: cap(1e-6), C4: cap(1e-6), CR: cap(10e-6), RL: res(47000), R2: res(47000), P1: res(4700), P2: res(4700) });

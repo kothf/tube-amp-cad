@@ -961,6 +961,10 @@
       // the small square body with the round rotor and its slot on top
       out.push(box(-2.5, -2.4, 2.5, 2.4, 0.3, 2.6, C.black, to), cylZ(0, 0, 1.8, 2.6, 3.0, C.ceramic, to), box(-1.4, -0.25, 1.4, 0.25, 3.0, 3.05, C.black, to));
       pads.forEach(p => lead(p.x, p.y, 0.3));
+    } else if (name === "OPT-T10") {
+      // the black socket housing, 10 mm tall, its square fibre opening on the far face (a dark recess), on its leads
+      out.push(box(-4.85, -11.8, 4.85, 1.7, 0, 10, C.black, to), box(-1.8, -11.85, 1.8, -10.8, 3.2, 6.8, C.generic, to));
+      pads.forEach(p => lead(p.x, p.y, 0));
     } else if (name === "XTAL-HC49S") {
       // the low can: a metal box with round ends, 3.5 mm tall, on its two leads
       out.push(box(-3.2, -2.3, 3.2, 2.3, 0.3, 3.8, C.metal, to), cylZ(-3.2, 0, 2.3, 0.3, 3.8, C.metal, to), cylZ(3.2, 0, 2.3, 0.3, 3.8, C.metal, to));
@@ -1047,9 +1051,9 @@
       out.push(box(-3.05, -L / 2, 3.05, L / 2, 0.1, 1.1, C.black, to));
       if (!/-EP$/.test(name)) out.push(box(-1.8, -L / 2 + 1.5, 1.8, L / 2 - 1.5, 1.1, 1.13, C.metal, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * 3.05), p.y - 0.12, Math.max(p.x, sg * 3.05), p.y + 0.12, 0, 0.12, C.lead, to)); });
-    } else if ((m = /^(SSOP-24|HTSSOP-16-EP|HTSSOP-24-EP|HSOP-8-EP|MPSO-30)$/.exec(name))) {
+    } else if ((m = /^(SSOP-24|SSOP-28|HTSSOP-16-EP|HTSSOP-24-EP|HSOP-8-EP|MPSO-30)$/.exec(name))) {
       // the motor drivers' small-outline packages: body half-width, half-length and height (mm), gull-wing leads out to the pads
-      const [hw, hl, H] = { "SSOP-24": [2.8, 3.9, 1.5], "HTSSOP-16-EP": [2.2, 2.5, 1.1], "HTSSOP-24-EP": [2.2, 3.9, 1.1], "HSOP-8-EP": [1.95, 2.45, 1.6], "MPSO-30": [8.0, 8.6, 2.35] }[m[1]];
+      const [hw, hl, H] = { "SSOP-24": [2.8, 3.9, 1.5], "SSOP-28": [2.65, 5.1, 1.75], "HTSSOP-16-EP": [2.2, 2.5, 1.1], "HTSSOP-24-EP": [2.2, 3.9, 1.1], "HSOP-8-EP": [1.95, 2.45, 1.6], "MPSO-30": [8.0, 8.6, 2.35] }[m[1]];
       const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
       out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });

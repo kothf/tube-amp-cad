@@ -1278,6 +1278,22 @@
     return smdFp(`TSSOP-${n}`, `TSSOP-${n}, 0.65 mm pitch, 4.4 × ${L} mm body (pin 1 at the top left)`, pads,
       [{ t: "line", x1: -1.4, y1: -L / 2, x2: 1.4, y2: -L / 2 }, { t: "line", x1: -1.4, y1: L / 2, x2: 1.4, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.4, x2: -3.9, y2: y0 + 0.4 }]);
   }
+  // SSOP-28 (TI DB0028A: PCM1794A, PCM2704; Wolfson DS 28-pin, WM8805): 5.3 × 10.2 mm body, leads over 7.8 mm,
+  // 0.65 mm pitch; TI's land: 1.85 × 0.45 mm pads on rows 7 mm apart
+  function ssop28() {
+    const n = 28, h = n / 2, y0 = -(h - 1) / 2 * 0.65;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.5, y0 + i * 0.65, 1.85, 0.45) : smdPad(i + 1, 3.5, y0 + (n - 1 - i) * 0.65, 1.85, 0.45)));
+    return smdFp("SSOP-28", "SSOP-28, 0.65 mm pitch, 5.3 × 10.2 mm body (TI DB0028A; pin 1 at the top left)", pads,
+      [{ t: "line", x1: -1.9, y1: -5.25, x2: 1.9, y2: -5.25 }, { t: "line", x1: -1.9, y1: 5.25, x2: 1.9, y2: 5.25 }, { t: "line", x1: -4.75, y1: y0 - 0.4, x2: -4.75, y2: y0 + 0.4 }]);
+  }
+  // an optical (TOSLINK-type) socket on the board's edge, Everlight PLT133/T10W: pins 1 2 3 (0.8 mm holes) 2.54 mm
+  // apart, the two mounting pins (4, 5; 1.1 mm holes) 5.08 mm apart, 2.62 mm behind them; a 9.7 × 13.5 mm body whose
+  // fibre opening faces away from the pins (put that edge on the board's edge)
+  function optT10() {
+    const pads = [pad(1, -2.54, 0, 1.6, 0.8, "rect"), pad(2, 0, 0, 1.6, 0.8, "circle"), pad(3, 2.54, 0, 1.6, 0.8, "circle"), pad(4, -2.54, -2.62, 2.0, 1.1, "circle"), pad(5, 2.54, -2.62, 2.0, 1.1, "circle")];
+    return fp("OPT-T10", "optical S/PDIF socket (Everlight Photolink T10 housing): 3 pins on 2.54 mm and 2 mounting pins; the fibre opening at the far edge", pads,
+      [{ t: "rect", x: -4.85, y: -11.8, w: 9.7, h: 13.5 }, { t: "line", x1: -2, y1: -11.8, x2: 2, y2: -11.8 }]);
+  }
   // SSOP-32 (Nisshinbo PI-SSOP32-E-B, MUSES72320): 5.6 × 11.0 mm body, leads over 7.6 mm, 0.65 mm pitch; the maker's
   // land: 0.35 × 1.0 mm pads on rows 7.1 mm apart
   function ssop32() {
@@ -1454,10 +1470,13 @@
     if (name === "SOT-23-5") return sot235();
     if ((m = /^(SOT-89|SOT-223|DPAK|D2PAK)-([A-Z]{3})$/.exec(name))) return tabbed(m[1], m[2]);
     if ((m = /^SOIC-(\d+)$/.exec(name)) && [8, 14, 16].includes(+m[1])) return soic(+m[1]);
+    if (name === "SOIC-16W") return soicw(16);
     if (name === "SOIC-18W") return soicw(18);
     if (name === "SOIC-20W") return soicw(20);
     if (name === "SSOP-24") return ssop24();
     if ((m = /^TSSOP-(14|16|20|24|28)$/.exec(name))) return tssop(+m[1]);
+    if (name === "SSOP-28") return ssop28();
+    if (name === "OPT-T10") return optT10();
     if (name === "SSOP-32") return ssop32();
     if (name === "QFN-30-EP") return qfn30ep();
     if (name === "LQFP-48") return lqfp48();
