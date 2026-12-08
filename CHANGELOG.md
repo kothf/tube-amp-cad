@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.390.0] - 2026-12-08
+## [3.391.0] - 2026-12-08
 
 RF circuit design, phase R3c part 2a: RF synthesisers.
 
@@ -16,6 +16,11 @@ RF circuit design, phase R3c part 2a: RF synthesisers.
 - Arduino libraries: Etherkit's **si5351.h** (`Si5351`: init, reset, set_freq, set_freq_manual, set_pll, output_enable, drive_strength, set_phase, set_correction and the rest) and F4GOJ's **AD9850.h** (`DDS.begin`, `setfreq`, `down`, `up`, `calibrate`).
 - Sketch skeletons for the three chips; inspector readouts (each output's frequency, VCO and divider, tuning word, lock).
 - tests/rfsynth.test.mjs: each chip programmed from an Arduino Uno sketch, its output's period and level measured; skeleton test.
+
+## [3.390.0] - 2026-12-08
+
+### Added
+- Buck regulator chips (new part `buckic`, Integrated circuits › Buck regulators): TI LM2576 (52 kHz) and LM2596 (150 kHz), 3 A, fixed 3.3 / 5 / 12 V and ADJ (TO-220-5 staggered or TO-263-5, new footprint with its 3D body), and the MPS MP1584 (current mode, 0.8 V, EN, your COMP network, SOIC-8 with the exposed pad). Averaged in current mode: the switch feeds the external inductor and catch diode what the control asks for, up to the current limit and as far as the switch's saturation allows; VIN draws it times the duty plus the switching losses, so the efficiency lands near the datasheets' figures (LM2576 77 %, LM2596 80 % at 12 V → 5 V 3 A). ON/OFF and EN, UVLO, soft start (MP1584 1.5 ms), standby current. No switching ripple.
 
 ## [3.389.0] - 2026-12-08
 

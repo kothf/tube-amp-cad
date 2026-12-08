@@ -883,6 +883,11 @@
       icBox(ctx, c, b, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    buckic(ctx, c) {
+      const k = BUCK_ICS[c.params.model] ? c.params.model : "LM2596-ADJ", b = mdrvGeom(buckOf(c)).box;
+      icBox(ctx, c, b, "");
+      ctx.save(); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, b[1] + 6); ctx.restore();
+    },
     protic(ctx, c) {
       const k = PROT_ICS[c.params.model] ? c.params.model : "TPS259531", m = protOf(c), b = mdrvGeom(m).box;
       // the type over the pins' names: along the top when no pin leaves there, else right of the bare rows below the outputs
@@ -3598,7 +3603,7 @@
       names: { VIN: "supply, 3–5 V (the breakout's 3.3 V regulator)", "3VO": "the breakout's 3.3 V out", IRQ: "interrupt, open drain (pulled up): low when a key is touched or let go, until the status is read", ADDR: "address: to GND (or open) 0x5A, 3.3 V 0x5B, SDA 0x5C, SCL 0x5D", ELE0: "electrode 0: a pad, wire or fruit", ELE1: "electrode 1: a pad, wire or fruit", ELE2: "electrode 2: a pad, wire or fruit", ELE3: "electrode 3: a pad, wire or fruit", ELE4: "electrode 4: a pad, wire or fruit", ELE5: "electrode 5: a pad, wire or fruit", ELE6: "electrode 6: a pad, wire or fruit", ELE7: "electrode 7: a pad, wire or fruit", ELE8: "electrode 8: a pad, wire or fruit", ELE9: "electrode 9: a pad, wire or fruit", ELE10: "electrode 10: a pad, wire or fruit", ELE11: "electrode 11: a pad, wire or fruit" } },
     MCP4131: { name: "MCP4131 digital potentiometer (SPI)", gnd: "VSS", vdd: "VDD", left: ["CS", "SCK", "SDI"], right: ["P0A", "P0W", "P0B"], top: ["VDD"], bottom: ["VSS"], w: 40, num: { CS: 1, SCK: 2, SDI: 3, VSS: 4, P0A: 5, P0W: 6, P0B: 7, VDD: 8 }, fp: "DIP-8", pkg: "DIP-8", bus: "SPI", open: ["P0A", "P0W", "P0B"],
       names: { SDI: "data in (SDI/SDO: reading back is not simulated)", P0A: "terminal A (step 128)", P0W: "wiper", P0B: "terminal B (step 0)", VDD: "supply, 1.8–5.5 V", CS: "chip select, active low" } },
-    // RF synthesisers on their usual modules (3.390.0): what a sketch sets, they put out
+    // RF synthesisers on their usual modules (3.391.0): what a sketch sets, they put out
     SI5351: { name: "Si5351A clock generator module (I²C)", short: "Si5351A", gnd: "GND", vdd: "VIN", left: ["SCL", "SDA"], right: ["CLK0", "CLK1", "CLK2"], top: ["VIN"], bottom: ["GND"], w: 40, num: { VIN: 1, GND: 2, SCL: 3, SDA: 4, CLK0: 5, CLK1: 6, CLK2: 7 }, fp: "HEADER-1x7", pkg: "module (25 MHz crystal, 3.3 V regulator), 7-pin header", bus: "I²C", module: true, open: ["CLK0", "CLK1", "CLK2"],
       names: { CLK0: "clock output 0 (3.3 V square, 50 Ω at 8 mA)", CLK1: "clock output 1", CLK2: "clock output 2", VIN: "supply, 3–5 V (its own 3.3 V regulator)" } },
     AD9850: { name: "AD9850 DDS signal generator module", short: "AD9850", gnd: "GND", vdd: "VCC", left: ["W_CLK", "FQ_UD", "DATA", "RESET"], right: ["ZOUT1", "ZOUT2", "QOUT1", "QOUT2"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, W_CLK: 2, FQ_UD: 3, DATA: 4, RESET: 5, GND: 6, QOUT1: 7, QOUT2: 8, ZOUT1: 9, ZOUT2: 10 }, fp: "HEADER-1x10", pkg: "module (125 MHz oscillator, 70 MHz low-pass), 10 pins of its header", bus: "serial", open: ["ZOUT1", "ZOUT2", "QOUT1", "QOUT2"],
@@ -4267,6 +4272,33 @@
       vz: 3.4, vol: 0.67, vofs: [0.62, -0.17], vac: 0.74, vdly: 2.0, ilt: 50e-6, vlt: 0.7, imax: 0.08, vmax: 8 }
   };
   const protOf = c => PROT_ICS[c && c.params && c.params.model] || PROT_ICS.TPS259531;
+  // Buck regulator chips (third parts list batch 11b), averaged in current mode: the switch feeds SW the current
+  // gcs·(COMP − voff) (to ilim, the peak limit less half the ripple), as far as VIN − (vs0 + I/gc) lets it; VIN draws that
+  // current times the duty (SW + vf)/(VIN − vsat + vf), plus esw·VIN·I (switching losses) and iq. The external inductor
+  // and catch diode carry it to the output. Error amplifier gm into COMP (inside for the LM25xx: Ro, Rc + Cc), the
+  // reference vref on FB (a fixed one's FB the output, scaled by vref/vout). TI LM2576 (SNVS107G: 52 kHz, 1.4 V at 3 A,
+  // 5.8 A peak, 5 mA, 50 µA off, 77 % 12 V→5 V 3 A), LM2596 (SNVS124: 150 kHz, 1.16 V at 3 A, 4.5 A, 80 %), MPS MP1584
+  // (Rev 1.0: 0.8 V, 150 mΩ, 4.7 A, gcs 9 A/V, EA 60 µA/V × 200, EN 1.5 V, 100 µA, 3 V UVLO)
+  const lm25 = (v, f, vs0, gc, ilim, esw, use) => ({ maker: "TI", sheet: f === 52e3 ? "SNVS107G" : "SNVS124", kind: "lm", use, vout: v, vref: 1.23, f, vs0, gc, ilim, esw, gcs: 2, voff: 1, gm: 1e-3, ro: 1e6, rc: 3e4, cc: 53e-9,
+    iq: 5e-3, istb: f === 52e3 ? 50e-6 : 80e-6, tss: 2e-3, vmin: 4.5, vmax: 40, vf: 0.4, pkg: "TO-220-5S", smd: "TO-263-5",
+    pins: [["VIN", "VIN", "l", "1", "input, 4.5–40 V: 100 µF or more right at the pin"], ["ON", "ON/OFF", "l", "5", "low (under 1.3 V) or open: on; high: off, 50–80 µA"], ["OUT", "OUT", "r", "2", "the switch: to the inductor and a Schottky catch diode's cathode (anode to GND)"],
+      ["FB", "FB", "r", "4", v ? `feedback: to the output (internal divider for ${v} V)` : "feedback: the divider's tap, 1.23 V (R2 from the output, R1 1–5 kΩ to GND: Vout = 1.23 × (1 + R2/R1))"], ["GND", "GND", "b", "3,6", "ground (the TO-263's tab too)"]] });
+  const BUCK_ICS = {
+    "LM2576-ADJ": lm25(0, 52e3, 0.8, 5, 5.0, 0.042, "3 A step-down regulator, 52 kHz, adjustable 1.23–37 V"),
+    "LM2576-5.0": lm25(5, 52e3, 0.8, 5, 5.0, 0.042, "3 A step-down regulator, 52 kHz, fixed 5 V"),
+    "LM2576-3.3": lm25(3.3, 52e3, 0.8, 5, 5.0, 0.042, "3 A step-down regulator, 52 kHz, fixed 3.3 V"),
+    "LM2576-12": lm25(12, 52e3, 0.8, 5, 5.0, 0.042, "3 A step-down regulator, 52 kHz, fixed 12 V"),
+    "LM2596-ADJ": lm25(0, 150e3, 0.7, 6.5, 4.0, 0.032, "3 A step-down regulator, 150 kHz, adjustable 1.23–37 V"),
+    "LM2596-5.0": lm25(5, 150e3, 0.7, 6.5, 4.0, 0.032, "3 A step-down regulator, 150 kHz, fixed 5 V"),
+    "LM2596-3.3": lm25(3.3, 150e3, 0.7, 6.5, 4.0, 0.032, "3 A step-down regulator, 150 kHz, fixed 3.3 V"),
+    "LM2596-12": lm25(12, 150e3, 0.7, 6.5, 4.0, 0.032, "3 A step-down regulator, 150 kHz, fixed 12 V"),
+    MP1584: { maker: "MPS", sheet: "MP1584 Rev 1.0", kind: "mp", use: "3 A step-down converter, 100 kHz–1.5 MHz, 4.5–28 V, current mode", vout: 0, vref: 0.8, f: 0.9e6, vs0: 0, gc: 6.67, ilim: 4.2, esw: 0.012, gcs: 9, voff: 0.4, gm: 60e-6, ro: 3.33e6,
+      iq: 100e-6, istb: 12e-6, tss: 1.5e-3, vmin: 4.5, vmax: 28, vf: 0.45, smd: "HSOP-8-EP",
+      pins: [["VIN", "VIN", "l", "7", "input, 4.5–28 V: 10 µF ceramic right at the pin"], ["EN", "EN", "l", "2", "on above 1.5 V or open (pulled up inside); under 1.2 V off, 12 µA"], ["FREQ", "FREQ", "l", "6", "a resistor to GND sets the frequency (100 kΩ: 900 kHz)"],
+        ["SW", "SW", "r", "1", "the switch: to the inductor and a Schottky catch diode's cathode"], ["BST", "BST", "r", "8", "bootstrap: 100 nF to SW"], ["FB", "FB", "r", "4", "feedback: the divider's tap, 0.8 V"],
+        ["COMP", "COMP", "b", "3", "the error amplifier's output: R3 + C3 in series to GND (with C6 across them), as the sheet works out"], ["GND", "GND", "b", "5,9", "ground and the exposed pad"]] }
+  };
+  const buckOf = c => BUCK_ICS[c && c.params && c.params.model] || BUCK_ICS["LM2596-ADJ"];
   // digital audio chips (DAUDIO, 3.386.0): pins [id, label, side, package pins, hint] as the driver ICs. The I²S link
   // between them is carried as the waveform itself, not bit by bit: each chip that sends I²S (an ADC, a receiver) puts
   // its two channels on two hidden nodes of the data net (1 V = full scale), and each chip that takes I²S (a DAC) plays
@@ -9595,6 +9627,63 @@
     // a protection IC (PROT_ICS): the TPS2595 eFuse (its pass FET as a conductance set by a gate node that the
     // soft start, current limit, output clamp, enable and thermal shutdown steer; the die's temperature from its
     // losses) or the uPC1237 speaker protector (shunt supply, detectors, latch, delay and relay driver)
+    buckic: {
+      name: "Buck regulator IC", prefix: "U", group: "Integrated circuits",
+      defaults: { model: "LM2596-ADJ" },
+      bbox: c => mdrvGeom(buckOf(c)).bbox,
+      pins: c => mdrvGeom(buckOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(buckOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (BUCK_ICS[c.params.model] ? c.params.model : "LM2596-ADJ"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(BUCK_ICS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => {
+        const k = BUCK_ICS[c.params.model] ? c.params.model : "LM2596-ADJ", m = buckOf(c);
+        const parts = m.kind === "lm"
+          ? `Around it: 100 µF or more on VIN, a Schottky diode from GND to OUT (1N5822 / SS34), an inductor from OUT to the output (${m.f < 1e5 ? "100" : "33"} µH for 3 A at 5 V, per the sheet's charts), 220–680 µF low-ESR on the output${m.vout ? ", FB to the output" : ", and the divider: R1 1–5 kΩ from FB to GND, R2 from the output to FB, Vout = 1.23 V × (1 + R2/R1)"}. ON/OFF to GND (or open) runs it. `
+            + `TO-220-5 (staggered, as the T/LB03 leads) or TO-263-5: VIN 1, OUT 2, GND 3 and the tab, FB 4, ON/OFF 5. `
+          : "Around it: 10 µF ceramic on VIN, 100 nF from BST to SW, a Schottky diode from GND to SW (B340A), an inductor from SW to the output (4.7–10 µH), 22 µF+ ceramic out, the divider (R1 from the output to FB, R2 from FB to GND: Vout = 0.8 V × (1 + R1/R2)), R3 + C3 from COMP to GND (the sheet: 1 Hz–2 kHz design), a resistor from FREQ to GND. SOIC-8 with the pad: SW 1, EN 2, COMP 3, FB 4, GND 5 and the pad, FREQ 6, VIN 7, BST 8. ";
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}. ` + parts
+          + `Averaged here (no switching ripple): the switch feeds the inductor the current its control asks for (current-mode, ${m.kind === "lm" ? "compensated inside" : "your COMP network"}), up to about ${m.ilim} A, as far as VIN less the switch's drop allows (${m.vs0 ? m.vs0 + " V + " : ""}${fmtEng(1 / m.gc, "Ω")} × I); VIN draws that times the duty plus switching losses, so the efficiency comes out near the sheet's. `
+          + `The catch diode and inductor are yours and carry the current. Start-up: ${m.kind === "lm" ? "the output rises in about 2 ms (the chip's own start, approximated; the sheet's soft-start circuit on ON/OFF slows it more)" : "the internal 1.5 ms soft start"}. Not modelled: the ripple, the frequency (and its foldback in an overload), discontinuous mode's small differences, thermal shutdown.`;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = buckOf(c), g = net("GND"), id = c.id;
+        if (g === undefined) return;
+        const lm = m.kind === "lm", VIN = net("VIN"), SW = net(lm ? "OUT" : "SW"), FB = net("FB"), EN = net(lm ? "ON" : "EN");
+        if (VIN === undefined || SW === undefined || FB === undefined) return;
+        const R = (k, a, b, r) => out.push({ id: `${id}#${k}`, kind: "R", nodes: [a, b], r, internal: true });
+        const C = (k, a, b, cap) => out.push({ id: `${id}#${k}`, kind: "C", nodes: [a, b], c: cap, internal: true });
+        const COMP = lm ? alloc() : net("COMP"), SS = alloc();
+        const N = { VIN, SW, FB, EN, COMP, SS, GND: g, Z: 0 }, names = Object.keys(N);
+        const B = (k, a, b, f, own) => { const list = [a, b, ...names.map(x => N[x])], V = (x, y = "GND") => BX.v(2 + names.indexOf(x), 2 + names.indexOf(y)); out.push({ id: own ? id : `${id}#${k}`, kind: "B", nodes: list, out: "i", ast: f(V), internal: !own }); };
+        const n = BX.n, mul = BX.mul, add = BX.add, sub = BX.sub, div = BX.div;
+        const hyp = (d, e) => mul(n(0.5), add(d, BX.f("sqrt", add(mul(d, d), n(e * e)))));
+        const smin = (a, b) => sub(a, hyp(sub(a, b), 0.2));
+        R("lg", g, 0, 1e9);
+        // ON/OFF pulled low inside (on when open); EN pulled up (on when open); the FB pin's divider (fixed) or bias
+        if (lm) R("pon", EN, g, 5e5); else { R("pen", EN, VIN, 1e6); R("bst", net("BST"), SW, 1e7); R("frq", net("FREQ"), g, 1e7); }
+        R("fb", FB, g, m.vout ? 1e4 : 1e8);
+        // on: ON/OFF under 1.3 V (LM) or EN over 1.5 V (MP), VIN over its lockout
+        const run = V => mul(lm ? BX.sig(div(sub(n(1.3), V("EN")), n(0.05))) : BX.sig(div(sub(V("EN"), n(1.5)), n(0.05))), BX.sig(div(sub(V("VIN"), n(lm ? 3.5 : 3.0)), n(0.1))));
+        // soft start: SS (1 µF inside) charges to the reference in tss once running, never more than 0.1 V over FB (so a
+        // dropout or an overload winds nothing up), and drops while off; the amplifier compares FB with the lower of the two
+        C("ss", SS, g, 1e-6);
+        B("ssi", g, SS, V => sub(mul(run(V), n(1e-6 * m.vref / m.tss)), add(mul(sub(n(1), run(V)), n(1e-3), V("SS")), mul(n(1e-2), hyp(sub(V("SS"), n(m.vref + 0.1)), 0.01)), mul(n(1e-2), hyp(sub(V("SS"), add(mul(n(m.vout ? m.vref / m.vout : 1), V("FB")), n(0.1))), 0.01)))));
+        // the error amplifier: gm × (ref − FB × k) into COMP, Ro to GND; inside for the LM25xx with Rc + Cc; held between 0 and the limit
+        const k = m.vout ? m.vref / m.vout : 1, top = m.voff + 2.5 * m.ilim / m.gcs;
+        B("ea", g, COMP, V => mul(n(m.gm), sub(sub(n(m.vref), hyp(sub(n(m.vref), V("SS")), 0.005)), mul(n(k), V("FB")))));
+        R("ro", COMP, g, m.ro);
+        if (lm) { const mid = alloc(); R("rc", COMP, mid, m.rc); C("cc", mid, g, m.cc); }
+        B("clamp", COMP, g, V => sub(mul(n(1e-3), hyp(sub(V("COMP"), n(top)), 0.01)), mul(n(1e-3), hyp(sub(n(-0.05), V("COMP")), 0.01))));
+        // the switch's current into SW: the control's (to ilim), as far as the headroom lets it
+        const ictl = V => mul(run(V), n(m.ilim), BX.f("tanh", div(mul(n(m.gcs), hyp(sub(V("COMP"), n(m.voff)), 0.01)), n(m.ilim))));
+        const icmp = V => mul(n(m.gc), hyp(sub(V("VIN", "SW"), n(m.vs0)), 0.02));
+        const isw = V => smin(ictl(V), icmp(V));
+        B("sw", g, SW, isw);
+        // VIN draws the switch current times the duty, the switching losses and its own supply current
+        const duty = V => BX.f("limit", div(add(V("SW"), n(m.vf)), BX.f("max", add(sub(V("VIN"), add(n(m.vs0), div(isw(V), n(m.gc)))), n(m.vf)), n(0.5))), n(0), n(1));
+        B("in", VIN, g, V => add(mul(isw(V), add(duty(V), n(m.esw))), mul(n(m.iq), run(V)), mul(n(m.istb), sub(n(1), run(V)))), true);
+      }
+    },
     protic: {
       name: "Protection IC", prefix: "U", group: "Integrated circuits",
       defaults: { model: "TPS259531" },
@@ -11394,6 +11483,7 @@
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
       { sub: "Digital audio" }, ["daudio", { model: "PCM5102A" }, "PCM5102A I²S DAC"], ["daudio", { model: "TDA1543" }, "TDA1543 I²S DAC (current out)"], ["daudio", { model: "PCM1808" }, "PCM1808 I²S ADC"], ["daudio", { model: "CS8416" }, "CS8416 S/PDIF receiver"], ["daudio", { model: "ES9038Q2M" }, "ES9038Q2M I²S DAC (differential)"], ["daudio", { model: "AK4493" }, "AK4493 I²S DAC (differential)"], ["daudio", { model: "ADAU1701" }, "ADAU1701 SigmaDSP"],
+      { sub: "Buck regulators" }, ["buckic", { model: "LM2596-ADJ" }, "LM2596 buck regulator, adjustable"], ["buckic", { model: "LM2596-5.0" }, "LM2596 buck regulator, 5 V"], ["buckic", { model: "LM2576-ADJ" }, "LM2576 buck regulator, adjustable"], ["buckic", { model: "LM2576-5.0" }, "LM2576 buck regulator, 5 V"], ["buckic", { model: "MP1584" }, "MP1584 buck converter, 1.5 MHz"],
       { sub: "Protection ICs" }, ["protic", { model: "TPS259531" }, "TPS259531 eFuse, 5 V rail"], ["protic", { model: "TPS259541" }, "TPS259541 eFuse, 12 V rail"], ["protic", { model: "TPS259521" }, "TPS259521 eFuse, 3.3 V rail"], ["protic", { model: "UPC1237" }, "uPC1237 speaker protector"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
@@ -12765,5 +12855,5 @@
     }
     return out;
   }
-  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel };
+  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
 })(globalThis);
