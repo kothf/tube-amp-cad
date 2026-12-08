@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.389.0] - 2026-12-08
+
+### Added
+- More regulators (part `reg`): AMS1117-3.3, -5.0 and -ADJ (SOT-223, 1.1 V dropout at 0.8 A, 1.1 A limit), TI LP5907-3.3 (250 mA low-noise LDO on its SOT-23-5, EN on IN's pads, 14 µA), TI TPS7A4700 5 V, 12 V and 15 V (36 V, 1 A low-noise LDO, ANY-OUT pins named for each output, VQFN wired as on a module), TI LM2990-5, -12 and -15 negative low-dropout regulators (TO-220 GND-IN-OUT, 0.6 V at 1 A) and the ADI LT3042 (200 mA SET-pin LDO, Vout = 100 µA × Rset).
+- AC-DC power modules (new part `acdc`, Sources › Chargers, protection and DC-DC modules): Hi-Link HLK-PM01 (5 V 600 mA) and Mean Well IRM-05-5, IRM-05-12, IRM-10-5 and IRM-10-12. Mains in on L and N, an isolated output; the input resistor, bridge and bulk capacitor are simulated, so the module draws its real peaky current, rides through dips and drops out when the bulk runs down. Load regulation and full-load efficiency as in the datasheets; footprints ACDC-HLK and ACDC-IRM (Mean Well case 222A) with 3D bodies.
+- Isolated DC-DC module B0505S (part `dcdc`): Mornsun 1 W, 5 V to 5 V unregulated (about 5.6 V at 10 % load, 5 V at 200 mA, follows its input), 80 % at full load, 1 GΩ between the sides; SIP-4 footprint and body; the inspector warns under 10 % load.
+
+### Fixed
+- Adjustable low-dropout regulators (LT3045, now LT3042) kept their SET/ADJ current down near dropout: the turn-on gate now sits within half the part's dropout, so the output holds until the pass device runs out (also in the SPICE export).
+
 ## [3.388.0] - 2026-12-08
 
 RF circuit design, phase R3c part 1: analog RF ICs.

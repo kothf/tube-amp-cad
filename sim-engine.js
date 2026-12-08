@@ -629,7 +629,10 @@
     // limit, whose flat top gives Newton's method no slope far from the solution
     reg(V, m, gain, lin) {
       const p = m.pol, vio = p * (V[0] - V[1]), vo = p * (V[1] - V[2]), sp = (x, w) => w * softplus(x / w);
-      const on = 1 / (1 + Math.exp(-((m.adj ? vio : p * (V[0] - V[2])) - 0.5) / 0.1));
+      // (an adjustable low-dropout one, LT3045/LT3042 with vdo 0.1–0.2 V, turns on within half its dropout, or its
+      // ADJ/SET current would fade while it still regulates)
+      const ton = m.adj ? Math.min(0.5, 0.5 * m.vdo) : 0.5, won = m.adj ? Math.min(0.1, 0.2 * m.vdo) : 0.1;
+      const on = 1 / (1 + Math.exp(-((m.adj ? vio : p * (V[0] - V[2])) - ton) / won));
       const ie = sp(m.g * (gain === undefined ? 1 : gain) * (m.vref + (m.line || 0) * (vio - 3) - vo), 1e-4), ictl = (lin ? ie : m.ilim * Math.tanh(ie / m.ilim)) * on;
       const ipass = ictl * Math.tanh(sp(vio - m.vdo, 0.05) / m.vsat), iq = m.iq * on;
       if (m.adj) { const ia = m.iadj * on; return [p * (ipass + iq + ia), -p * (ipass + iq), -p * ia]; }
@@ -3054,7 +3057,7 @@
     reg: (m, name) => {
       // the voltages as the positive type sees them: V(IN,OUT) for an LM317, V(OUT,IN) for an LM337
       const sp = (x, w) => `${w}*(max((${x})/${w},0)+ln(1+exp(-abs((${x})/${w}))))`, p = m.pol, vv = (a, b) => (p > 0 ? `V(${a},${b})` : `V(${b},${a})`);
-      const L = [`.subckt ${name} IN OUT REF`, `BON ON 0 V=1/(1+exp(-(${m.adj ? vv("IN", "OUT") : vv("IN", "REF")}-0.5)/0.1))`,
+      const L = [`.subckt ${name} IN OUT REF`, `BON ON 0 V=1/(1+exp(-(${m.adj ? vv("IN", "OUT") : vv("IN", "REF")}-${g(m.adj ? Math.min(0.5, 0.5 * m.vdo) : 0.5)})/${g(m.adj ? Math.min(0.1, 0.2 * m.vdo) : 0.1)}))`,
         `BIP IP 0 V=${g(m.ilim)}*tanh(${sp(`${g(m.g)}*(${g(m.vref)}+${g(m.line || 0)}*(${vv("IN", "OUT")}-3)-${vv("OUT", "REF")})`, 1e-4)}/${g(m.ilim)})*V(ON)*tanh(${sp(`${vv("IN", "OUT")}-${g(m.vdo)}`, 0.05)}/${g(m.vsat)})`];
       const B = (k, a, b, i) => L.push(`B${k} ${a} ${b} I=${p > 0 ? "" : "-("}${i}${p > 0 ? "" : ")"}`);
       if (m.adj) { B("P", "IN", "OUT", `V(IP)+${g(m.iq)}*V(ON)`); B("A", "IN", "REF", `${g(m.iadj)}*V(ON)`); }
