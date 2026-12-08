@@ -23,6 +23,7 @@ RF circuit design, phase R6 part 1: RF examples and crystal oscillators.
 
 ### Fixed
 - SPICE export of a crystal wrote only C0; it now writes the motional arm (Rm, Lm, Cm) too.
+- SPICE export of a BJT left out its transit time: TF (and TR) now go into the .model, so an RF transistor keeps its fT in ngspice (the 145 MHz LNA's S-parameters, NF and K now match ngspice within 0.005 dB to 3 GHz).
 
 ### Tests
 - `tests/rflarge.test.mjs`: crystal between two capacitors at the exact series-loaded frequency; low-Q Pierce frequency within 10 ppm of the small-signal loop and of a run at h/8, τ as predicted.

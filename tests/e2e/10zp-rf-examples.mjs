@@ -19,6 +19,9 @@ await open("28-");
 const lna = await spAt(145e6);
 check(lna && Math.abs(lna.s21 - 19.0) < 0.3 && lna.s11 < -12 && lna.s22 < -12 && Math.abs(lna.nf - 2.1) < 0.2 && lna.k > 1, `145 MHz LNA: S21 ${lna && lna.s21.toFixed(2)} dB, S11 ${lna && lna.s11.toFixed(1)}, S22 ${lna && lna.s22.toFixed(1)}, NF ${lna && lna.nf.toFixed(2)} dB, K ${lna && lna.k.toFixed(2)} at ${lna && (lna.f / 1e6).toFixed(1)} MHz, as its sheet says`);
 
+const lsp = await cad.evaluate(() => TubeCAD.spiceNetlist());
+check(/^\.model QN_BFR92A NPN\(.* TF=2\.97e-11/m.test(lsp), "the SPICE export gives the BFR92A its transit time (TF), so ngspice sees its fT");
+
 await open("30-");
 const lp = await spAt(29.7e6), h2 = await cad.evaluate(() => { TubeCAD.state.rf.marker = 56e6; return TubeCAD.rf.markerData().s[1][0].db; });
 check(lp && lp.s21 > -1.2 && h2 < -50, `30 MHz low-pass: ${lp && lp.s21.toFixed(2)} dB at ${lp && (lp.f / 1e6).toFixed(1)} MHz, ${h2.toFixed(1)} dB at 56 MHz`);

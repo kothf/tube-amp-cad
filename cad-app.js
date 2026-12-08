@@ -4414,7 +4414,7 @@
           const tjSim = e.therm && S.sim.result && S.sim.result.tj ? S.sim.result.tj[e.id] : undefined, tE = tjSim !== undefined ? tjSim : m.t;
           if (tjSim !== undefined) lines.splice(lines.length - 1, 0, `* ${id}: self-heated, at the ${+tjSim.toFixed(1)} C junction temperature it was simulated at`);
           if (tE !== undefined && Math.abs(tE - 25) > 1e-9) lines[lines.length - 1] += ` temp=${+((tE + 273.15) * 300.15 / 298.15 - 273.15).toFixed(2)}`;
-          if (!models.has(mn)) { models.add(mn); lines.push(`.model ${mn} ${m.pol > 0 ? "NPN" : "PNP"}(IS=${m0.is} BF=${m0.bf} BR=${m0.br || 1} NF=${m.nf || 1} VAF=${m.vaf} IKF=${m.ikf} EG=${m.ge ? 0.67 : 1.11} XTI=3 XTB=1.5 TNOM=27)`); }
+          if (!models.has(mn)) { models.add(mn); lines.push(`.model ${mn} ${m.pol > 0 ? "NPN" : "PNP"}(IS=${m0.is} BF=${m0.bf} BR=${m0.br || 1} NF=${m.nf || 1} VAF=${m.vaf} IKF=${m.ikf}${e.tf > 0 ? ` TF=${e.tf}` : ""}${e.tr > 0 ? ` TR=${e.tr}` : ""} EG=${m.ge ? 0.67 : 1.11} XTI=3 XTB=1.5 TNOM=27)`); }
           // germanium leakage, collector to base: ICBO at this temperature, saturating as in the simulator
           if (m.icbo) {
             const [hi, lo] = m.pol > 0 ? [nd[0], nd[1]] : [nd[1], nd[0]], vbc = `V(${lo},${hi})`, vt = +m.vt.toPrecision(5);   // junction voltage, B–C for NPN, C–B for PNP
