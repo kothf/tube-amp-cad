@@ -607,8 +607,8 @@
         const N = 3200 / ref, INT = Math.floor(N), FRAC = Math.round((N - INT) * 25), regs = [(1 << 22) | (3 << 19) | 5, (1 << 23) | (5 << 20) | (200 << 12) | (1 << 5) | (3 << 3) | 4, 0x4b3, (6 << 26) | (1 << 14) | (7 << 9) | (1 << 6) | 2, (1 << 27) | (1 << 15) | (25 << 3) | 1, (INT << 15) | (FRAC << 3)];
         G.setup.push(...regs.map((v, i) => pad(`${fn}(0x${(v >>> 0).toString(16).toUpperCase()}UL);`, i ? ["", "R4: fundamental feedback, ÷32, output on, +5 dBm", "R3", "R2: MUXOUT lock detect, R = 1", "R1: prescaler 8/9, MOD 25", `R0: INT ${INT}, FRAC ${FRAC}: 100 MHz from ${ref} MHz`][i] : "R5: LD pin = digital lock detect")));
         X.found(k, `synthesiser ${m.ref}: SPI, LE as chip select`);
-      } else if (model === "PGA2311" || model === "MCP4131") {
-        const pga = model === "PGA2311"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
+      } else if (model === "PGA2311" || model === "PGA2320" || model === "MCP4131") {
+        const pga = model !== "MCP4131"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
         const k = X.keyOf(m, "CS"); if (!k) { G.notes.push(`${m.ref}: its CS must be wired to a pin of this board.`); return; }
         const CS = X.C(k, "CS", m.ref, `${m.ref} chip select (LOW while it is written)`), fn = X.id(pga ? "setVolume" : "setWiper");
         G.setup.unshift(`pinMode(${CS}, OUTPUT);`, pad(`digitalWrite(${CS}, HIGH);`, "not selected"));

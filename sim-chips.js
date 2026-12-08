@@ -10,7 +10,7 @@
 
      DS18B20   1-Wire thermometer            MCP4725   12-bit DAC, I²C
      ADS1115   16-bit ADC, 4 inputs, I²C     PT2258    6-channel volume control, I²C
-     PGA2311   stereo volume control, SPI    MCP4131   digital potentiometer (129 steps), SPI
+     PGA2311 / PGA2320 volume controls, SPI  MCP4131   digital potentiometer (129 steps), SPI
      MUSES72320 stereo volume control (resistor ladders, external op-amps), 3-wire serial
      INA219    current and power monitor, I²C   INA226/INA3221 power monitors, I²C
      MAX17048  Li-ion fuel gauge, I²C          BMS       Li-ion protection board (passive)
@@ -55,8 +55,9 @@
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
     MUSES72320: { title: "MUSES72320", use: "stereo volume control, 0…−111.5 dB and +31.5 dB gain, 3-wire serial", pins: ["DVDD", "DREF", "LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC", "V+", "V-", "INL", "INR", "LP", "LM", "OUTL", "RP", "RM", "OUTR", "LREF", "RREF", "DCCAPL", "DCCAPR", "DCAP", "ZCREFL", "ZCREFR"], gnd: "DREF", vdd: "DVDD", digital: ["LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC"], vmin: 3.0, vmax: 6.0, vabs: 6.5, idd: 5e-6, vil: 0.3, vih: 0.7 },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
+    PGA2320: { title: "PGA2320", use: "stereo audio volume control for ±15 V, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.6e-3, vil: 0.8, vih: 2.0, volts: true },
     AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
-    // RF synthesisers (3.391.0): an Si5351A clock generator on its module (25 MHz crystal, 3.3 V regulator), an AD9850 DDS
+    // RF synthesisers (3.392.0): an Si5351A clock generator on its module (25 MHz crystal, 3.3 V regulator), an AD9850 DDS
     // module (125 MHz clock, 70 MHz low-pass), an ADF4351 PLL synthesiser module (25 MHz reference, SMA outputs)
     SI5351: { title: "Si5351", use: "3-output clock generator, 8 kHz–160 MHz, I²C at 0x60", pins: ["VIN", "GND", "SCL", "SDA", "CLK0", "CLK1", "CLK2"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 22e-3, vil: 0.3, vih: 0.7 },
     AD9850: { title: "AD9850", use: "DDS sine generator to 40 MHz, 125 MHz clock, serial load", pins: ["VCC", "GND", "W_CLK", "FQ_UD", "DATA", "RESET", "ZOUT1", "ZOUT2", "QOUT1", "QOUT2"], gnd: "GND", vdd: "VCC", digital: ["W_CLK", "FQ_UD", "DATA", "RESET"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 76e-3, vil: 0.3, vih: 0.7 },
@@ -2138,11 +2139,13 @@
     }
 
     // ---- PGA2311 ----
+    // PGA2320 (TI SBOS312B): the same chip for ±15 V: inputs 12 kΩ, swing to within 0.86 V of VA±, IA 11 mA
     function pga2311() {
+      const big = m.title === "PGA2320", PG = big ? { rin: 12e3, head: 0.86, vlo: 4.5, ia: 11e-3, sup: "±15 V" } : { rin: 10e3, head: 1.25, vlo: 3.2, ia: 8e-3, sup: "±5 V" };
       st = { n: [0, 0], frames: 0 };   // right, left
       sp = spi((n, v, t) => {
         void t;
-        if (n !== 16) { warn(`CS rose after ${n} bits: the PGA2311 takes 16 (the right channel's byte, then the left's) and ignores a frame of another length`); return; }
+        if (n !== 16) { warn(`CS rose after ${n} bits: the ${m.title} takes 16 (the right channel's byte, then the left's) and ignores a frame of another length`); return; }
         st.n = [(v >> 8) & 255, v & 255]; st.frames++; d.writes++; changed();
       });
       const gain = k => (st.n[k] === 0 || d.prev.MUTE === 0 ? 0 : dB(31.5 - 0.5 * (255 - st.n[k])));
@@ -2150,25 +2153,25 @@
         const o = [];
         [["VINR", "VOUTR", "AGNDR", 0], ["VINL", "VOUTL", "AGNDL", 1]].forEach(([i, u, a, k]) => {
           const ag = has(a) ? a : "_gnd";
-          if (has(i)) o.push(["g", i, ag, 1 / 10e3]);
+          if (has(i)) o.push(["g", i, ag, 1 / PG.rin]);
           if (!has(u)) return;
           const on = d.power && d.analogOk !== false, g = on ? gain(k) : 0;
           // muted by the pin or unpowered: the output is 10 kΩ to ground; else a buffer of about 1 Ω
           if (!on || d.prev.MUTE === 0) { o.push(["g", u, ag, 1 / 10e3]); return; }
           o.push(["g", u, ag, 1]); if (has(i) && g) o.push(["gm", u, ag, i, ag, g]);
         });
-        if (d.power && has("VA+") && has("VA-")) o.push(["g", "VA+", "VA-", 8e-3 / 10]);
+        if (d.power && has("VA+") && has("VA-")) o.push(["g", "VA+", "VA-", PG.ia / (big ? 30 : 10)]);
         return o;
       };
       d.state = () => ({ n: st.n.slice(), dB: st.n.map(n => (n ? 31.5 - 0.5 * (255 - n) : null)), mute: d.prev.MUTE === 0, frames: st.frames });
       d.check = () => {
         const vp = V("VA+"), vn = V("VA-");
-        const ok = vp !== undefined && vn !== undefined && vp >= 3.2 && vn <= -3.2;
-        if (d.power && (vp === undefined || vn === undefined)) warn("VA+ and VA− are not both wired: the analogue side needs +5 V and −5 V");
-        else if (d.power && !ok) warn(`its analogue supplies are ${vp.toFixed(1)} V and ${vn.toFixed(1)} V: below ±3.2 V the PGA2311 mutes itself (it wants +5 V and −5 V)`);
+        const ok = vp !== undefined && vn !== undefined && vp >= PG.vlo && vn <= -PG.vlo;
+        if (d.power && (vp === undefined || vn === undefined)) warn(`VA+ and VA− are not both wired: the analogue side needs ${PG.sup}`);
+        else if (d.power && !ok) warn(`its analogue supplies are ${vp.toFixed(1)} V and ${vn.toFixed(1)} V: below ±${PG.vlo} V the ${m.title} mutes itself (it wants ${PG.sup})`);
         if (ok !== d.analogOk) { d.analogOk = ok; changed(); }
         if (!ok) return;
-        ["VOUTL", "VOUTR", "VINL", "VINR"].forEach(k => { const v = V(k); if (v !== undefined && has(k) && (v > vp - 1.25 + 0.05 || v < vn + 1.25 - 0.05)) warn(`${k} reaches ${v.toFixed(2)} V: the PGA2311 swings to within 1.25 V of its analogue supplies (±${(Math.min(vp, -vn) - 1.25).toFixed(2)} V here) and clips beyond`); });
+        ["VOUTL", "VOUTR", "VINL", "VINR"].forEach(k => { const v = V(k); if (v !== undefined && has(k) && (v > vp - PG.head + 0.05 || v < vn + PG.head - 0.05)) warn(`${k} reaches ${v.toFixed(2)} V: the ${m.title} swings to within ${PG.head} V of its analogue supplies (±${(Math.min(vp, -vn) - PG.head).toFixed(2)} V here) and clips beyond`); });
       };
     }
 
@@ -3797,7 +3800,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, PGA2320: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
@@ -3816,7 +3819,7 @@
       if (bus) bus.sample(now.SCL, now.SDA, t);
       if (sp) sp.sample(now.CS !== undefined ? now.CS : now.LATCH, now.SCLK !== undefined ? now.SCLK : now.SCK !== undefined ? now.SCK : now.CLOCK, now.SDI !== undefined ? now.SDI : now.DATA, t);
       if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t, !d.virtual);
-      if (now.MUTE !== P.MUTE && m.title === "PGA2311") changed();
+      if (now.MUTE !== P.MUTE && /^PGA23[12]/.test(m.title)) changed();
       if (d.onSample) d.onSample(t, now);
       d.prev = now;
       // (not in the first millisecond after power-up: the circuit has not yet been solved with the chip on)

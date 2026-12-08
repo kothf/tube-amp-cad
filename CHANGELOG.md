@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.391.0] - 2026-12-08
+## [3.392.0] - 2026-12-08
 
 RF circuit design, phase R3c part 2a: RF synthesisers.
 
@@ -16,6 +16,17 @@ RF circuit design, phase R3c part 2a: RF synthesisers.
 - Arduino libraries: Etherkit's **si5351.h** (`Si5351`: init, reset, set_freq, set_freq_manual, set_pll, output_enable, drive_strength, set_phase, set_correction and the rest) and F4GOJ's **AD9850.h** (`DDS.begin`, `setfreq`, `down`, `up`, `calibrate`).
 - Sketch skeletons for the three chips; inspector readouts (each output's frequency, VCO and divider, tuning word, lock).
 - tests/rfsynth.test.mjs: each chip programmed from an Arduino Uno sketch, its output's period and level measured; skeleton test.
+
+## [3.391.0] - 2026-12-08
+
+### Added
+- More digital audio parts (part `daudio`): the TI **PCM1794A** DAC (SSOP-28; balanced current outputs, each sourcing 6.2 mA at silence and ∓3.9 mA at full scale into I/V op-amps; MONO, CHSL, FMT1, FMT0 pick I²S, left- or right-justified, mono and the slow filter; MUTE and RST hold bipolar zero; needs SCK and 10 kΩ on IREF; ZERO flag), the Wolfson **WM8805** S/PDIF transceiver in hardware mode (SSOP-28; RX0, straps for master/slave and the four AIF formats, UNLOCK on CSB, 12 MHz crystal; software mode waits for a controller), the TI **PCM2704** USB DAC (SSOP-28; bus-powered 3.35 V rails from VBUS or self-powered, 0.55 × VCCL p-p around VCCP / 2 into headphones, the computer's stream a tone, silent and suspended when unplugged, TEST pins checked, HID0 mute) and the Everlight **PLR135** / **PLT133** optical S/PDIF receiver and transmitter (TOSLINK-type; "On the fibre" setting: a receiver chip after a dark PLR135 does not lock).
+- **PGA2320** (TI) stereo volume control as a bus chip: the PGA2311's 16-bit SPI writes on ±15 V supplies, 12 kΩ inputs, swing to within 0.86 V of VA±, SOIC-16 wide; the sketch skeleton writes it as the PGA2311.
+- Footprints SSOP-28 (TI DB0028A land), SOIC-16W and the optical socket OPT-T10 (Everlight T10 housing, two mounting pins), with 3D bodies.
+- Hints, labels and choices in English and Russian; tests in `tests/daudio10c.test.mjs` and `tests/chips.test.mjs`.
+
+### Fixed
+- The digital audio links no longer fail on a part that neither sends nor takes I²S.
 
 ## [3.390.0] - 2026-12-08
 
