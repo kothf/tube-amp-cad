@@ -3,7 +3,10 @@
    in dB and phase, return loss and VSWR, the impedance seen into each port, group delay, stability
    (K, µ) with the maximum available or stable gain, and the noise figure from port 1 to port 2
    (engine noiseFigure, 290 K). A click on the chart puts the marker there; Export writes a Touchstone
-   .sNp or a CSV. The run goes to the engine's pool. */
+   .sNp or a CSV. The run goes to the engine's pool.
+   The Test menu also offers the large-signal tests (rf-large.js, run on the transient): a power sweep (P1dB and
+   harmonics), a two-tone test (IM3, IM5, OIP3/IIP3), a mixer test (conversion gain, leakage) and an oscillator test
+   (start-up, frequency, amplitude, harmonics, pulling, and Leeson's phase noise). */
 (function (root) {
   "use strict";
   const M = () => root.RfMath;
@@ -12,15 +15,31 @@
     ["smith", "Smith chart (S11, S22)"], ["db", "S-parameters, magnitude (dB)"], ["phase", "S-parameters, phase (°)"], ["vswr", "Return loss and VSWR"],
     ["z", "Impedance into each port (R + jX)"], ["delay", "Group delay (S21)"], ["stab", "Stability (K, µ) and gain"], ["nf", "Noise figure (port 1 → 2)"]
   ];
+  // the Test menu: the small-signal S-parameter run, then the large-signal tests
+  const TESTS = [["sp", "S-parameters (small signal)"], ["sweep", "Power sweep (P1dB)"], ["twotone", "Two-tone (IM3, IP3)"], ["mixer", "Mixer (conversion gain)"], ["osc", "Oscillator (start-up, f, phase noise)"]];
+  // each large-signal test's fields: [key, label, default, hint, kind] (kind: port, freq, num, time, out)
+  const LS_FIELDS = {
+    sweep: [["in", "In port", 1, "The RF port driven by the sine", "port"], ["out", "Out port", 2, "The RF port whose load takes the output power", "port"], ["f", "f", "100M", "The test frequency (Hz)", "freq"],
+      ["from", "Pin from", -30, "The first available input power (dBm): low enough to be in the small-signal range", "num"], ["to", "to", 10, "The last input power (dBm)", "num"], ["step", "step", 1, "The power step (dB)", "num"]],
+    twotone: [["in", "In port", 1, "The RF port driven by the two tones", "port"], ["out", "Out port", 2, "The RF port whose load the products are read at", "port"], ["f", "f1", "100M", "The first tone (Hz); the second is f1 + Δf", "freq"],
+      ["df", "Δf", "1M", "The tone spacing (Hz): the window is a whole period of it", "freq"], ["dbm", "Pin", -20, "Each tone's available power (dBm), well below P1dB", "num"], ["back", "back-off", 10, "The second level, this many dB lower: the slopes between the two correct the intercept", "num"]],
+    mixer: [["rf", "RF port", 1, "The RF port of the signal", "port"], ["lo", "LO port", 3, "The RF port of the local oscillator", "port"], ["out", "IF port", 2, "The RF port whose load the IF (|fRF − fLO|) is read at", "port"],
+      ["frf", "fRF", "100M", "The signal frequency (Hz)", "freq"], ["flo", "fLO", "89.3M", "The local oscillator frequency (Hz)", "freq"], ["prf", "PRF", -30, "The signal's available power (dBm)", "num"], ["plo", "PLO", 7, "The local oscillator's available power (dBm)", "num"]],
+    osc: [["out", "Output", "", "Where the oscillation is read: an RF port (its Z0 is the load) or a named net (put a net label on it)", "out"], ["tStop", "Run", "20u", "The run's length from power-on (s): long enough to start and settle, many cycles", "time"],
+      ["pull", "Supply step", 5, "Pulling: a second run with the largest supply this many % higher (0: none)", "num"],
+      ["q", "Loaded Q", "", "For Leeson's phase noise: the resonator's loaded Q (empty: no phase noise)", "num"], ["nf", "NF", 6, "For Leeson: the active part's noise figure (dB)", "num"], ["fc", "1/f corner", "10k", "For Leeson: the active part's flicker corner (Hz)", "freq"]]
+  };
   const COLORS = ["#00e5ff", "#ffd54f", "#c792ea", "#3fb950", "#ff7b72", "#82aaff", "#f78c6c", "#89ddff"];
 
   function CadRf(cad) {
-    const { S, buildNetlist, cmds, desig, esc, fmtEng, parseEng, pool, setStatus, topo, baseName, place } = cad;
+    const { S, buildNetlist, cmds, desig, esc, fmtEng, parseEng, pool, setStatus, topo, baseName, place, netNames } = cad;
     const KEY = "tubecad_rf";
-    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA", mport: 0, mr0: "", e24: true };
+    const opts = { from: "1M", to: "1G", points: 201, scale: "log", view: "db", fmt: "MA", mport: 0, mr0: "", e24: true, test: "sp", ls: {} };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) {} };
-    S.rf = { seq: 0, job: null, res: null, error: null, stale: false, marker: null, opts };
+    if (!TESTS.some(t => t[0] === opts.test)) opts.test = "sp";
+    Object.keys(LS_FIELDS).forEach(k => { opts.ls[k] = Object.assign(Object.fromEntries(LS_FIELDS[k].map(f => [f[0], f[2]])), opts.ls[k] || {}); });
+    S.rf = { seq: 0, job: null, res: null, error: null, stale: false, marker: null, opts, ls: null, lsTest: null };
     let job = null;
 
     const ports = () => S.comps.filter(c => c.type === "rfport").sort((a, b) => +a.params.n - +b.params.n);
@@ -35,6 +54,7 @@
       if (S.rf.job) { S.rf.job = null; S.rf.seq++; setStatus("idle", "RF run stopped"); render(); cmds.sync(); }
     }
     function run() {
+      if (opts.test !== "sp") { runLarge(); return; }
       stop();
       const R = S.rf, T = topo(), P = ports(), rg = range();
       const nums = P.map(c => +c.params.n), dup = nums.find((n, i) => nums.indexOf(n) !== i);
@@ -86,7 +106,152 @@
       const zin = s.map((row, i) => M().zin(row[i].v, z0[i]));
       return { k, f: res.f[k], s, zin, z0, stab: res.stab ? res.stab[k] : null, delay: res.delay ? res.delay[k] : null, nf: res.nf ? res.nf[k] : null };
     }
-    function changed() { if (S.rf.res && !S.rf.stale) { S.rf.stale = true; render(); } }
+    // ---- large-signal tests (rf-large.js) ----
+    // the oscillator's output choices: the RF ports, then the nets with a name (labels, rails, connectors)
+    function outChoices() {
+      const out = ports().map(c => ({ v: "p" + c.params.n, l: `RF port ${c.params.n}` }));
+      const names = netNames ? netNames() : new Map();
+      names.forEach((name, n) => { if (n > 0 && !/^N\d+$/.test(name)) out.push({ v: "n" + n, l: `net ${name}` }); });
+      return out;
+    }
+    // the options the test gets, or an error
+    function lsOptions(test) {
+      const o = opts.ls[test], fs = LS_FIELDS[test], P = ports(), nums = P.map(c => +c.params.n), x = { test };
+      for (const [k, label, , , kind] of fs) {
+        const raw = String(o[k] === undefined ? "" : o[k]).trim();
+        if (kind === "port") { if (!nums.includes(+raw)) return { error: `${label}: no RF port ${raw || "?"} on the sheet (Sources › RF port, its number)` }; x[k] = +raw; }
+        else if (kind === "freq" || kind === "time") { if (raw === "" && k === "fc") { x[k] = 0; continue; } const v = parseEng(raw); if (!(v > 0)) return { error: `${label}: type a value above 0 (100M, 2.4G, 20u…)` }; x[k] = v; }
+        else if (kind === "num") { if (raw === "" && k === "q") { x[k] = null; continue; } const v = +raw; if (!isFinite(v)) return { error: `${label}: type a number` }; x[k] = v; }
+        else if (kind === "out") {
+          const ch = outChoices(), pick = ch.find(c => c.v === raw) || ch[0];
+          if (!pick) return { error: "Output: put an RF port (its Z0 the load) or a net label on the oscillator's output" };
+          if (pick.v[0] === "p") x.port = +pick.v.slice(1); else x.node = +pick.v.slice(1);
+          x.outName = pick.l;
+        }
+      }
+      if (test === "sweep" && !(x.to > x.from)) return { error: "Pin: the last level must be above the first" };
+      if (test === "sweep" && (x.to - x.from) / Math.max(0.1, x.step) > 200) return { error: "At most 200 steps: widen the step" };
+      if (test === "mixer" && x.frf === x.flo) return { error: "fRF and fLO must differ" };
+      if (test === "osc") { x.maxStep = x.tStop / 20000; x.pull = x.pull / 100; }
+      return x;
+    }
+    function runLarge() {
+      stop();
+      const R = S.rf, T = topo(), test = opts.test, o = !S.comps.length ? { error: "Empty sheet" } : !T.hasGround ? { error: "Add a ground symbol to simulate" } : lsOptions(test);
+      R.lsTest = test;
+      if (o.error) { R.lsError = o.error; R.ls = null; render(); return; }
+      const nl = buildNetlist(), seq = ++R.seq;
+      R.job = { seq, large: true, progress: 0 }; R.lsError = null; R.lsStale = false;
+      const label = TESTS.find(t => t[0] === test)[1];
+      setStatus("busy", `RF: ${label}…`, 0); render(); cmds.sync();
+      const done = r => {
+        if (R.seq !== seq) return;
+        job = null; R.job = null;
+        if (!r.ok) { R.lsError = r.error; R.ls = null; setStatus("warn", "RF: " + r.error); render(); cmds.sync(); return; }
+        if (test === "osc" && o.q > 0) {
+          // Leeson: the power is the output port's, or 0 dBm read at a net
+          const l = root.RfLarge.leeson({ f0: r.f, q: o.q, nf: o.nf, ps: r.pout !== null && isFinite(r.pout) ? r.pout : 0, fc: o.fc, fms: [100, 1e3, 1e4, 1e5, 1e6, 1e7].filter(fm => fm < r.f / 2) });
+          if (l.ok) { delete l.at; r.leeson = l; }
+        }
+        R.ls = Object.assign(r, { test, o });
+        setStatus("ok", "RF: " + lsSummary(R.ls));
+        render(); cmds.sync();
+      };
+      const options = Object.assign({}, o, { in: o.in, out: o.out });
+      if (test === "osc") delete options.out;
+      const fn = { sweep: "sweep", twotone: "twoTone", mixer: "mixer", osc: "osc" }[test];
+      options.test = fn;
+      if (!pool || !pool.ok) { setTimeout(() => { if (R.seq !== seq) return; let r; try { r = root.RfLarge[fn](TubeSimEngine, nl, options); } catch (e) { r = { ok: false, error: String(e.message || e) }; } done(r); }, 0); return; }
+      job = pool.run({ netlist: nl, kind: "rflarge", options }, { urgent: true, high: true, onResult: done, onProgress: p => { if (R.seq === seq && R.job) { R.job.progress = p; setStatus("busy", `RF: ${label}…`, p); } } });
+    }
+    const dB = (v, d) => (isFinite(v) ? v.toFixed(d === undefined ? 2 : d).replace(/^-/, "−") : "—");
+    function lsSummary(r) {
+      if (r.test === "sweep") return `gain ${dB(r.gain)} dB` + (r.p1db ? `, P1dB ${dB(r.p1db.in, 1)} dBm in, ${dB(r.p1db.out, 1)} dBm out` : ", no 1 dB compression in the range");
+      if (r.test === "twotone") return `IM3 ${dB(r.im3, 1)} dBc, OIP3 ${dB(r.oip3, 1)} dBm, IIP3 ${dB(r.iip3, 1)} dBm`;
+      if (r.test === "mixer") return `IF ${fmtEng(r.fif, "Hz", 4)}, conversion gain ${dB(r.gain)} dB`;
+      return `oscillates at ${fmtEng(r.f, "Hz", 6)}` + (r.tUp ? `, starts in ${fmtEng(r.tUp, "s", 3)}` : "");
+    }
+    // Pout and gain against Pin, the small-signal line and the P1dB point
+    function sweepChart(r) {
+      const W = 520, H = 240, L = 50, Rm = 50, Tp = 18, B = 30, rows = r.rows, x0 = rows[0].pin, x1 = rows[rows.length - 1].pin;
+      const X = v => L + (v - x0) / (x1 - x0 || 1) * (W - L - Rm);
+      const ax = vals => { let lo = Math.min(...vals.filter(isFinite)), hi = Math.max(...vals.filter(isFinite)); if (!(hi > lo)) { lo -= 1; hi += 1; } const st = [1, 2, 5, 10, 20].find(s => (hi - lo) / s <= 6) || 50; return { lo: Math.floor(lo / st) * st, hi: Math.ceil(hi / st) * st, step: st }; };
+      const pv = rows.map(q => q.pout).concat(rows.map(q => q.pin + r.gain)).filter(v => v <= Math.max(...rows.map(q => q.pout)) + 6);
+      const A = ax(pv), A2 = ax(rows.map(q => q.gain)), Y = (v, a) => Tp + (a.hi - Math.max(a.lo, Math.min(a.hi, v))) / (a.hi - a.lo) * (H - Tp - B);
+      let s = `<svg class="pw-chart rf-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Output power and gain against input power">`;
+      const st = [1, 2, 5, 10].find(q => (x1 - x0) / q <= 8) || 20;
+      for (let v = Math.ceil(x0 / st) * st; v <= x1; v += st) { const x = X(v); s += `<line class="g1" x1="${x}" x2="${x}" y1="${Tp}" y2="${H - B}"/><text class="ax" x="${x}" y="${H - B + 14}" text-anchor="middle">${dB(v, 0)}</text>`; }
+      s += `<text class="ax" x="${W - Rm}" y="${H - 2}" text-anchor="end">Pin, dBm</text>`;
+      for (let v = A.lo; v <= A.hi + A.step / 2; v += A.step) { const y = Y(v, A); s += `<line class="g1" x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}"/><text class="ax" x="${L - 4}" y="${y + 4}" text-anchor="end">${dB(v, 0)}</text>`; }
+      for (let v = A2.lo; v <= A2.hi + A2.step / 2; v += A2.step) s += `<text class="ax" x="${W - Rm + 4}" y="${Y(v, A2) + 4}">${dB(v, 0)}</text>`;
+      s += `<text class="ax" x="${L - 4}" y="${Tp - 8}" text-anchor="end">dBm</text><text class="ax" x="${W - Rm + 4}" y="${Tp - 8}">dB</text>`;
+      const line = (pts, col, dash) => `<polyline style="stroke:${col}"${dash ? ' stroke-dasharray="5 3"' : ""} points="${pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ")}"/>`;
+      s += line(rows.map(q => [X(q.pin), Y(q.pin + r.gain, A)]), "#8b949e", true);
+      s += line(rows.map(q => [X(q.pin), Y(q.pout, A)]), COLORS[0]);
+      s += line(rows.map(q => [X(q.pin), Y(q.gain, A2)]), COLORS[1]);
+      (rows[0].harm || []).forEach((_, h) => { s += line(rows.map(q => [X(q.pin), Y(q.pout + q.harm[h], A)]), COLORS[2 + h], true); });
+      if (r.p1db) s += `<circle class="rf-p1" cx="${X(r.p1db.in).toFixed(1)}" cy="${Y(r.p1db.out, A).toFixed(1)}" r="4" fill="#ff7b72"><title>P1dB: ${dB(r.p1db.in, 1)} dBm in, ${dB(r.p1db.out, 1)} dBm out</title></circle>`;
+      const key = [["Pout", COLORS[0]], ["gain", COLORS[1]], ["linear", "#8b949e"]].concat((rows[0].harm || []).map((_, h) => [`H${h + 2}`, COLORS[2 + h]])).map(([n, c]) => `<span class="k" style="background:${c}"></span>${esc(n)}`).join(" ");
+      return s + "</svg>" + `<div class="pw-key">${key}${r.p1db ? ` <span class="k" style="background:#ff7b72"></span>P1dB` : ""}</div>`;
+    }
+    function lsForm(test) {
+      const o = opts.ls[test];
+      return `<div class="rf-ls-form">` + LS_FIELDS[test].map(([k, label, , hint, kind]) => {
+        if (kind === "out") { const ch = outChoices(); return `<label title="${esc(hint)}">${esc(label)} <select data-rf-ls="${k}" class="tol-sel">${ch.map(c => `<option value="${c.v}"${c.v === o[k] ? " selected" : ""}>${esc(c.l)}</option>`).join("") || `<option value="">(none)</option>`}</select></label>`; }
+        const unit = kind === "freq" ? " Hz" : kind === "time" ? " s" : k === "pull" ? " %" : ["from", "to", "dbm", "prf", "plo"].includes(k) ? " dBm" : ["step", "back", "nf"].includes(k) ? " dB" : "";
+        return `<label title="${esc(hint)}">${esc(label)} <input data-rf-ls="${k}" class="tol-num${kind === "port" ? " rf-port-n" : ""}" value="${esc(String(o[k]))}">${unit}</label>`;
+      }).join(" ") + `</div>`;
+    }
+    function lsResult(r) {
+      const card = (label, value, title, main) => `<div class="pw-card${main ? " main" : ""}" title="${esc(title)}"><span>${label}</span><b>${value}</b></div>`;
+      const tbl = (head, rows) => `<table class="nz-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(rw => `<tr>${rw.map((c, i) => `<td${i ? ' class="n mono"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      if (r.test === "sweep") {
+        const cards = card("Gain", `${dB(r.gain)} dB`, "Small-signal gain: delivered power into the output port's Z0 over the available power at the input, at the first level", true)
+          + card("P1dB in", r.p1db ? `${dB(r.p1db.in, 1)} dBm` : "—", "Input power where the gain is 1 dB below the small-signal gain")
+          + card("P1dB out", r.p1db ? `${dB(r.p1db.out, 1)} dBm` : "—", "Output power at the 1 dB compression point");
+        const rows = r.rows.map(q => [`${dB(q.pin, 1)} dBm`, `${dB(q.pout)} dBm`, `${dB(q.gain)} dB`].concat(q.harm.map(h => `${dB(h, 1)} dBc`)));
+        return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div>${sweepChart(r)}</div><div class="pw-right"><div class="muted rf-at">At ${esc(fmtEng(r.f, "Hz", 4))}${r.p1db ? "" : " · no 1 dB compression in this range: raise the last level"}</div>${tbl(["Pin", "Pout", "Gain"].concat(r.rows[0].harm.map((_, h) => `H${h + 2}`)), rows)}</div></div>`;
+      }
+      if (r.test === "twotone") {
+        const cards = card("OIP3", `${dB(r.oip3, 1)} dBm`, "Output third-order intercept: where the fundamental and IM3 lines (slopes 1 and 3) meet, from the two levels' slopes", true)
+          + card("IIP3", `${dB(r.iip3, 1)} dBm`, "Input third-order intercept: OIP3 minus the gain") + card("IM3", `${dB(r.im3, 1)} dBc`, "The larger third-order product (2f1 − f2 or 2f2 − f1) below each tone")
+          + card("IM5", `${dB(r.im5, 1)} dBc`, "The larger fifth-order product (3f1 − 2f2 or 3f2 − 2f1) below each tone") + card("Gain", `${dB(r.gain)} dB`, "Each tone's gain at this level");
+        const lv = q => [`${dB(q.pin, 1)} dBm`, `${dB(q.fund)} dBm`, `${dB(q.im3 - q.fund, 1)} dBc`, `${dB(q.im5 - q.fund, 1)} dBc`];
+        const warn = Math.abs(r.slope3 - 3) > 0.5 ? `<div class="bom-empty tol-note">The IM3 slope is ${dB(r.slope3, 2)}, not 3: the level is near compression (lower it) or the products are at the noise floor (raise it).</div>` : "";
+        return warn + `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div></div><div class="pw-right"><div class="muted rf-at">Tones ${esc(fmtEng(r.f1, "Hz", 6))} and ${esc(fmtEng(r.f2, "Hz", 6))} · slopes ${dB(r.slope1, 2)} and ${dB(r.slope3, 2)} dB/dB</div>${tbl(["Pin (each)", "Tone out", "IM3", "IM5"], [lv(r.hi), lv(r.lo)])}</div></div>`;
+      }
+      if (r.test === "mixer") {
+        const cards = card("Conversion gain", `${dB(r.gain)} dB`, "IF power into the IF port's Z0 over the RF port's available power", true) + card("IF", `${dB(r.pif)} dBm`, "IF power at |fRF − fLO|")
+          + card("LO → IF", `${dB(r.loToIf, 1)} dB`, "LO power at the IF port relative to the LO's available power (isolation)") + card("RF → IF", `${dB(r.rfToIf, 1)} dB`, "RF power at the IF port relative to the RF's available power");
+        return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div></div><div class="pw-right"><div class="muted rf-at">fRF ${esc(fmtEng(r.frf, "Hz", 6))}, fLO ${esc(fmtEng(r.flo, "Hz", 6))} (rounded to a common window) → IF ${esc(fmtEng(r.fif, "Hz", 6))}</div>`
+          + tbl(["At the IF port", "Power"], [["IF", `${dB(r.pif)} dBm`], ["LO leak", `${dB(r.loLeak, 1)} dBm`], ["RF leak", `${dB(r.rfLeak, 1)} dBm`], ["fRF + fLO", `${dB(r.sum, 1)} dBm`]]) + `</div></div>`;
+      }
+      const cards = card("Frequency", esc(fmtEng(r.f, "Hz", 6)), "From the average period over the last part of the run (rising zero crossings)", true)
+        + card("Amplitude", esc(fmtEng(r.amp, "V", 3)) + " pk", "Half the peak-to-peak swing over the settled cycles") + (r.pout !== null ? card("Pout", `${dB(r.pout)} dBm`, "Fundamental power into the output port's Z0") : "")
+        + card("Start-up", r.tUp ? esc(fmtEng(r.tUp, "s", 3)) : "—", "From power-on until a cycle's swing first reaches 90 % of the settled amplitude")
+        + (r.pull ? card("Pulling", `${esc(fmtEng(r.pull.hzPerV, "Hz", 3))}/V`, `The frequency moved ${fmtEng(r.pull.df, "Hz", 3)} with ${r.pull.supply} raised ${fmtEng(r.pull.dv, "V", 3)} (${r.pull.ppmPerV.toFixed(1)} ppm/V)`) : "");
+      const harm = tbl(["Harmonic", "Level"], r.harm.map((h, i) => [`H${i + 2}`, `${dB(h, 1)} dBc`]));
+      const lee = r.leeson ? `<div class="muted rf-at">Phase noise by Leeson (Q ${r.leeson.q}, NF ${r.leeson.nf} dB, ${dB(r.leeson.ps, 1)} dBm, 1/f corner ${esc(fmtEng(r.leeson.fc, "Hz"))}); the resonator's half-bandwidth f0/2Q is ${esc(fmtEng(r.leeson.corner, "Hz", 3))}</div>`
+        + tbl(["Offset", "L(fm)"], r.leeson.points.map(p => [esc(fmtEng(p.fm, "Hz")), `${dB(p.l, 1)} dBc/Hz`])) : `<div class="muted rf-at">Type the loaded Q to get Leeson's phase-noise estimate.</div>`;
+      return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div><div class="muted rf-at">Read at ${esc(r.o.outName)} · ${r.cycles} cycles measured</div>${harm}</div><div class="pw-right">${lee}</div></div>`;
+    }
+    function renderLarge(host) {
+      const R = S.rf, test = opts.test, r = R.ls && R.lsTest === test && R.ls.test === test ? R.ls : null;
+      let body;
+      if (R.job) body = `<div class="bom-empty">Running the ${esc(TESTS.find(t => t[0] === test)[1].toLowerCase())} on the transient…</div>`;
+      else if (R.lsError && R.lsTest === test) body = `<div class="bom-empty">${esc(R.lsError)}</div>`;
+      else if (r) body = (R.lsStale ? `<div class="bom-empty tol-note">The circuit changed since this run: press ▶ Run again.</div>` : "") + lsResult(r);
+      else body = `<div class="bom-empty">${esc({ sweep: "Press ▶ Run: the input port is driven with a sine stepped in power, each level run on the transient until the bias settles; you get Pout, gain and harmonics against Pin, and the 1 dB compression point.",
+        twotone: "Press ▶ Run: two equal tones f1 and f1 + Δf drive the input port at two levels; you get IM3 and IM5 below the tones and the third-order intercept from the slopes.",
+        mixer: "Press ▶ Run: the RF and LO ports are driven together, and the IF port's load is read at |fRF − fLO|; you get the conversion gain and the LO and RF leakage.",
+        osc: "Press ▶ Run: the circuit runs from power-on with no drive; you get the start-up time, the settled frequency, amplitude and harmonics, the pulling with the supply, and (with the loaded Q) Leeson's phase noise." }[test])}</div>`;
+      host.innerHTML = lsForm(test) + body;
+      host.querySelectorAll("[data-rf-ls]").forEach(el => el.addEventListener("change", () => { opts.ls[test][el.dataset.rfLs] = el.value.trim(); save(); }));
+    }
+    function changed() {
+      if (S.rf.ls && !S.rf.lsStale) { S.rf.lsStale = true; if (opts.test !== "sp") render(); }
+      if (S.rf.res && !S.rf.stale) { S.rf.stale = true; render(); }
+    }
 
     // ---- the Smith chart: each port's reflection Sii over the sweep on the impedance grid (Γ plane),
     // normalised to that port's Z0; the marker's point on each, and a matching network's path when shown ----
@@ -208,7 +373,10 @@
       const host = document.getElementById("rf-pane"), btn = document.getElementById("btn-rf-run");
       if (btn) btn.textContent = S.rf.job ? "■ Stop" : "▶ Run";
       const ex = document.getElementById("btn-rf-export"); if (ex) ex.disabled = !S.rf.res;
+      document.querySelectorAll(".rf-sp").forEach(el => { el.hidden = opts.test !== "sp"; });
+      if (btn) btn.title = opts.test === "sp" ? "Work out the S-parameters (and the noise figure from port 1 to port 2); press again to stop" : "Run the large-signal test on the transient; press again to stop";
       if (!host || host.hidden) return;
+      if (opts.test !== "sp") { renderLarge(host); return; }
       const R = S.rf, res = R.res;
       if (R.error && !R.job) { host.innerHTML = `<div class="bom-empty">${esc(R.error)}</div>`; return; }
       if (R.job) { host.innerHTML = `<div class="bom-empty">Working out the S-parameters…</div>`; return; }
@@ -279,6 +447,8 @@
       };
       bindIn("rf-from", "from", v => parseEng(v) > 0); bindIn("rf-to", "to", v => parseEng(v) > 0);
       bindIn("rf-points", "points", v => +v >= 2 && +v <= 4001); bindIn("rf-scale", "scale"); bindIn("rf-fmt", "fmt");
+      const tsel = document.getElementById("rf-test");
+      if (tsel) { tsel.innerHTML = TESTS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""); tsel.value = opts.test; tsel.addEventListener("change", () => { opts.test = tsel.value; save(); render(); }); }
       const view = document.getElementById("rf-view");
       if (view) { view.innerHTML = VIEWS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(""); view.value = opts.view; view.addEventListener("change", () => { opts.view = view.value; save(); render(); }); }
       const btn = document.getElementById("btn-rf-run");
@@ -291,8 +461,9 @@
       }
       render();
     }
-    return { changed, init, render, run, stop, exportAs, markerData: () => markerData(S.rf.res, S.rf.marker), matchData: () => matchData(S.rf.res, markerData(S.rf.res, S.rf.marker)), placeMatch };
+    return { changed, init, render, run, stop, exportAs, setTest: k => { opts.test = k; save(); const t = document.getElementById("rf-test"); if (t) t.value = k; render(); }, lsSet: (test, k, v) => { opts.ls[test][k] = v; save(); }, markerData: () => markerData(S.rf.res, S.rf.marker), matchData: () => matchData(S.rf.res, markerData(S.rf.res, S.rf.marker)), placeMatch };
   }
   CadRf.VIEWS = VIEWS;
+  CadRf.TESTS = TESTS;
   root.CadRf = CadRf;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -11,6 +11,10 @@
   // Line spectrum of one whole-period capture: bins at k / T
   // (cached: pointer moves redraw the screen without recomputing it)
   let cache = null;
+  // the load a dBm reading is into (0: not dBm)
+  const zOf = () => (S.units === "dbm50" ? 50 : S.units === "dbm75" ? 75 : 0);
+  const unitOf = () => (S.units === "dbc" ? "dBc" : zOf() ? "dBm" : "dBV");
+  const dbmOf = vrms => !(vrms > 1e-12) ? "−∞ dBm" : (10 * Math.log10(vrms * vrms / zOf() / 1e-3)).toFixed(1).replace(/^-/, "−") + " dBm";
   function spectrum(a, dt, fMaxWanted) {
     if (cache && cache.a === a && cache.dt === dt && cache.f === fMaxWanted) return cache.sp;
     cache = { a, dt, f: fMaxWanted, sp: lineSpectrum(a, dt, fMaxWanted) };
@@ -54,8 +58,9 @@
     let fund = fSig ? sp.lines.reduce((b, l) => Math.abs(l.f - fSig) < Math.abs(b.f - fSig) ? l : b, sp.lines[0]) : sp.lines.reduce((b, l) => l.vpk > b.vpk ? l : b, sp.lines[0]);
     if (!fund) { G = null; renderMarks(); return; }
     const f0 = fund.f;
-    const refDb = S.units === "dbc" ? 20 * Math.log10(Math.max(fund.vpk, 1e-15)) : 20 * Math.log10(Math.SQRT1_2);
-    const db = v => 20 * Math.log10(Math.max(v, 1e-15)) - refDb;            // dBc, or dBV (vpk -> rms)
+    // dBc; dBV (vpk → rms: 20·log(vpk/√2)); dBm, the power the rms voltage drives into Z0 (50 or 75 Ω)
+    const refDb = S.units === "dbc" ? 20 * Math.log10(Math.max(fund.vpk, 1e-15)) : 20 * Math.log10(Math.SQRT2) + (zOf() ? 10 * Math.log10(zOf()) - 30 : 0);
+    const db = v => 20 * Math.log10(Math.max(v, 1e-15)) - refDb;
     const fullTop = S.units === "dbc" ? 0 : Math.ceil(db(fund.vpk) / 10) * 10, fullBottom = fullTop - S.scale * 10;
     // the visible window: the whole span and range, or the zoomed part of it
     // frequency axis: linear from 0, or logarithmic from just below the first line (DC is left out)
@@ -100,7 +105,7 @@
       for (let k = Math.ceil(fa / fs - 1e-9); k * fs <= fb + 1e-9; k++) { vline(X(k * fs)); if (k % 2 === 0) ctx.fillText(I.fmt(k * fs, "Hz"), X(k * fs), padT + gh + 16); }
     }
     ctx.textAlign = "left"; ctx.fillStyle = "#c9d6e3";
-    ctx.fillText(`${S.units === "dbc" ? "dBc" : "dBV"} · ${LOG ? "log f · " : ""}${z ? `zoomed: ${I.fmt(fa, "Hz")} – ${I.fmt(fb, "Hz")}, ${+(top - bottom).toFixed(1)} dB` : S.scale + " dB/div"} · resolution ${I.fmt(sp.df, "Hz")}`, padL, 14);
+    ctx.fillText(`${unitOf()}${zOf() ? ` into ${zOf()} Ω` : ""} · ${LOG ? "log f · " : ""}${z ? `zoomed: ${I.fmt(fa, "Hz")} – ${I.fmt(fb, "Hz")}, ${+(top - bottom).toFixed(1)} dB` : S.scale + " dB/div"} · resolution ${I.fmt(sp.df, "Hz")}`, padL, 14);
     // stems
     ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, gw, gh); ctx.clip();
     const harmonicOf = l => f0 > 0 && Math.abs(l.f / f0 - Math.round(l.f / f0)) < 1e-6 ? Math.round(l.f / f0) : 0;
@@ -120,7 +125,7 @@
       if (h >= 1 && h <= 10) { ctx.fillStyle = ctx.strokeStyle; ctx.textAlign = "center"; ctx.fillText(h === 1 ? "F" : "H" + h, X(l.f), Math.max(padT + 10, Y(d) - 6)); shown.push(h === 1 ? "F" : "H" + h); }
     });
     ctx.restore(); ctx.textAlign = "left";
-    G = { X, Y, u, inv, LOG, fLo, padL, padT, gw, gh, span, fa, fb, top, bottom, fullTop, fullBottom, lines: sp.lines, db, fund, harmonicOf, shown, dbUnit: S.units === "dbc" ? "dBc" : "dBV" };
+    G = { X, Y, u, inv, LOG, fLo, padL, padT, gw, gh, span, fa, fb, top, bottom, fullTop, fullBottom, lines: sp.lines, db, fund, harmonicOf, shown, dbUnit: unitOf() };
     if (hover) {
       const x = X(hover.f), r = reading(hover);
       ctx.strokeStyle = "rgba(230,237,243,0.22)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); ctx.setLineDash([]);
@@ -134,9 +139,9 @@
       const f = f0 * h; const l = sp.lines.find(x => Math.abs(x.f - f) < sp.df / 2);
       if (!l) break;
       const pct = l.vpk / fund.vpk * 100; if (h > 1) sum2 += l.vpk * l.vpk;
-      // the fundamental in Vrms and dBV; harmonics in dBc, or in dBV when the screen shows dBV
-      const lev = h === 1 ? `${I.fmt(l.vpk / Math.SQRT2, "Vrms")}<br><span class="muted">${I.dbv(l.vpk / Math.SQRT2)}</span>`
-        : S.units === "dbv" ? I.dbv(l.vpk / Math.SQRT2) : (l.vpk / fund.vpk < 1e-6 ? "< −120 dBc" : (20 * Math.log10(l.vpk / fund.vpk)).toFixed(1) + " dBc");
+      // the fundamental in Vrms and dBV (and dBm); harmonics in dBc, or in dBV / dBm when the screen shows those
+      const lev = h === 1 ? `${I.fmt(l.vpk / Math.SQRT2, "Vrms")}<br><span class="muted">${I.dbv(l.vpk / Math.SQRT2)}${zOf() ? " · " + dbmOf(l.vpk / Math.SQRT2) : ""}</span>`
+        : S.units === "dbv" ? I.dbv(l.vpk / Math.SQRT2) : zOf() ? dbmOf(l.vpk / Math.SQRT2) : (l.vpk / fund.vpk < 1e-6 ? "< −120 dBc" : (20 * Math.log10(l.vpk / fund.vpk)).toFixed(1) + " dBc");
       rows += `<tr><td>${h === 1 ? "Fundamental" : "H" + h}</td><td>${I.fmt(f, "Hz")}</td><td>${lev}</td><td>${h === 1 ? "100" : pct < 0.01 ? "<0.01" : pct.toFixed(pct < 1 ? 3 : 2)}</td></tr>`;
     }
     const thd = 100 * Math.sqrt(sum2) / fund.vpk;
