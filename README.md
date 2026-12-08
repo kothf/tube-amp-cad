@@ -1212,6 +1212,8 @@ the circuit that was on the sheet.
   mixer, MMIC gain blocks ERA-3, MAR-6 and PGA-103 (gain against frequency,
   noise figure and P1dB from the data sheets) and the AD8307 log detector
   (25 mV/dB). Mixing shows in a Transient run.
+- **Si4735 receiver (3.394.0).** The AM/FM/shortwave Si4735 module driven by
+  PU2CLR's SI4735 library: command by command, tune, seek, RSSI, volume.
 - **Radio receivers (3.393.0).** The TA7642 one-chip AM receiver (its
   detected audio and AGC from the Toshiba sheet), and the TEA5767 and RDA5807M
   FM radio modules a sketch tunes (TEA5767Radio and PU2CLR's RDA5807

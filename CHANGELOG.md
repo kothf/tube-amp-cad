@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.394.0] - 2026-12-08
+
+RF circuit design, phase R3c part 2c: the Si4735 receiver (last of the RF ICs).
+
+### Added
+- **Si4735-D60** AM/FM/shortwave receiver module as a bus chip (Integrated circuits › RF ICs): I²C at 0x11 (SEN low or open) or 0x63, held in reset while RST is low, commands per AN332 with CTS/ERR/STCINT in the status byte: POWER_UP (FM or AM/SW/LW), GET_REV, POWER_DOWN, SET_/GET_PROPERTY (RX_VOLUME, RX_HARD_MUTE, seek band, spacing, RSSI and SNR thresholds), GET_INT_STATUS, FM_/AM_TUNE_FREQ, FM_/AM_SEEK_START (up, wrap), FM_/AM_TUNE_STATUS (BLTF, VALID, frequency, RSSI, SNR), FM_/AM_RSQ_STATUS (pilot, stereo blend). Audio at full volume 80 mV rms on FM and 60 mV rms on AM, as the sheet; unknown commands (SSB patch, RDS, digital audio) answer ERR.
+- The stations list now takes AM and shortwave stations too (below 30 MHz, e.g. 0.999/400 for 999 kHz), heard within 5 kHz of the tuned frequency.
+- PU2CLR's **SI4735.h** library (`setup`, `getDeviceI2CAddress`, `setFM`, `setAM`, `setFrequency`, `getFrequency`, `frequencyUp/Down`, `setVolume`, `volumeUp/Down`, `setAudioMute`, `seekStationUp/Down`, `seekNextStation`, `getStatus`, `getCurrentReceivedSignalQuality`, `getCurrentRSSI`, `getCurrentSNR`, `getCurrentPilot`, seek limits and thresholds), as its source sends the commands. Sketch skeleton (reset pin, FM or AM by the first station).
+- Hints and labels in English and Russian; test in `tests/fmradio.test.mjs` (FM tune and level, RSSI, seek, AM), skeleton test.
+
 ## [3.393.0] - 2026-12-08
 
 RF circuit design, phase R3c part 2b: radio receiver ICs.

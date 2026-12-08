@@ -65,6 +65,7 @@
     // FM receivers (R3c part 2b): a TEA5767 module (32.768 kHz crystal) and an RDA5807M module; the stations are the part's own list
     TEA5767: { title: "TEA5767", use: "FM stereo radio 76–108 MHz, I²C at 0x60", pins: ["VCC", "GND", "SDA", "SCL", "LOUT", "ROUT"], gnd: "GND", vdd: "VCC", digital: ["SDA", "SCL"], vmin: 2.5, vmax: 5.0, vabs: 6, idd: 13e-3, vil: 0.3, vih: 0.7 },
     RDA5807M: { title: "RDA5807M", use: "FM stereo radio 50–108 MHz, I²C at 0x10/0x11", pins: ["VCC", "GND", "SDA", "SCL", "LOUT", "ROUT"], gnd: "GND", vdd: "VCC", digital: ["SDA", "SCL"], vmin: 1.8, vmax: 3.6, vabs: 4.2, idd: 21e-3, vil: 0.3, vih: 0.7 },
+    SI4735: { title: "SI4735", use: "AM/FM/SW/LW radio, I²C at 0x11 (SEN high: 0x63)", pins: ["VCC", "GND", "SDA", "SCL", "RST", "SEN", "LOUT", "ROUT"], gnd: "GND", vdd: "VCC", digital: ["SDA", "SCL", "RST", "SEN"], vmin: 2.72, vmax: 3.6, vabs: 3.9, idd: 19e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
     // motion sensors on their usual modules (3.360.0): the module's own regulator lets VCC be 3–5 V where it has one
     MPU6050: { title: "MPU-6050", use: "6-axis accelerometer and gyroscope, I²C (GY-521)", pins: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "AD0"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 3.9e-3, vil: 0.3, vih: 0.7 },
@@ -2409,21 +2410,21 @@
     // ---- FM receivers (R3c part 2b): the stations on the air are the part's own list (opt.stations: "MHz/tone Hz[/level 0–15]",
     // comma separated), each a tone; a station within ±50 kHz of the tuned frequency comes out as its tone on LOUT and ROUT
     // (the level the sheet gives at 22.5 kHz deviation), its strength falling to nothing 100 kHz off ----
-    function stationsOf(s) {
-      return String(s === undefined || s === "" ? "88.3/250, 100.0/1000, 104.5/440" : s).split(/[,;]+/).map(x => x.trim()).filter(Boolean)
+    function stationsOf(s, def) {
+      return String(s === undefined || s === "" ? def || "88.3/250, 100.0/1000, 104.5/440" : s).split(/[,;]+/).map(x => x.trim()).filter(Boolean)
         .map(x => { const [f, tone, lev] = x.split("/").map(Number); return { f: f * 1e6, tone: tone > 0 ? tone : 1000, lev: isFinite(lev) ? Math.max(0, Math.min(15, lev)) : 12 }; })
         .filter(s => s.f > 0);
     }
-    let STATIONS = null;
-    // the strongest station heard at f: { s, lev (0–15), df }
-    const heard = f => { let best = null; (STATIONS = STATIONS || stationsOf(opt.stations)).forEach(s => { const df = f - s.f, lev = s.lev * Math.max(0, 1 - Math.abs(df) / 100e3); if (lev > 0 && (!best || lev > best.lev)) best = { s, lev, df }; }); return best || { s: null, lev: 0, df: 0 }; };
+    let STATIONS = null, STA_DEF = "";
+    // the strongest station heard at f: { s, lev (0–15), df }, its strength falling to nothing w off (100 kHz on FM, 10 kHz on AM)
+    const heard = (f, w = 100e3) => { let best = null; (STATIONS = STATIONS || stationsOf(opt.stations, STA_DEF)).forEach(s => { const df = f - s.f, lev = s.lev * Math.max(0, 1 - Math.abs(df) / w); if (lev > 0 && (!best || lev > best.lev)) best = { s, lev, df }; }); return best || { s: null, lev: 0, df: 0 }; };
     // seek from f by step in dir (+1/−1) for a station of level ≥ th inside [lo, hi]; wrap or stop at the band's end
-    const seekFrom = (f, step, dir, lo, hi, th, wrap) => {
+    const seekFrom = (f, step, dir, lo, hi, th, wrap, w) => {
       const n = Math.round((hi - lo) / step) + 1; let k = Math.round((f - lo) / step);
       for (let i = 1; i <= n; i++) {
         k += dir;
         if (k < 0 || k >= n) { if (!wrap) return { f: k < 0 ? lo : hi, found: false, steps: i }; k = k < 0 ? n - 1 : 0; }
-        const fk = lo + k * step, h = heard(fk);
+        const fk = lo + k * step, h = heard(fk, w);
         if (h.s && h.lev >= th && Math.abs(h.df) < step / 2 + 1) return { f: fk, found: true, steps: i };
       }
       return { f, found: false, steps: n };
@@ -2579,6 +2580,97 @@
         if (st.on && (R[2] & 1) && (f < lo() - 1 || f > hi() + 1)) warn(`tuned to ${(f / 1e6).toFixed(2)} MHz, outside band ${(R[3] >> 2) & 3} (${lo() / 1e6}–${hi() / 1e6} MHz)`);
       };
       d.state = () => { const t = now(); settle(t); const ok = enabled() && t >= st.tunedAt && !(R[2] & 0x100), h = ok ? heard(fNow()) : { s: null, lev: 0, df: 0 }; return { f: enabled() ? fNow() : 0, ready: ok, station: ok && h.s ? h.s.f : 0, rssi: ok ? Math.round(h.lev * 5) : 0, tone: ok && h.s ? h.s.tone : 0, volume: R[5] & 15, mute: !(R[2] & 0x4000), enabled: !!enabled(), writes: st.writes, reads: st.reads }; };
+    }
+
+    // ---- Si4735-D60 (Skyworks/Silicon Labs, rev. 1.2; commands and properties per AN332) in SSOP-24: I²C at 0x11 (SEN low) or 0x63,
+    // held in reset while RST is low. Commands are a byte and its arguments; the reply is read back from the status byte on
+    // (CTS 7, ERR 6, RSQINT 3, STCINT 0). POWER_UP (0x01: FUNC 0 FM, 1 AM/SW/LW), GET_REV, POWER_DOWN, SET_/GET_PROPERTY,
+    // GET_INT_STATUS, FM_/AM_TUNE_FREQ (10 kHz / 1 kHz units), FM_/AM_SEEK_START (up, wrap), FM_/AM_TUNE_STATUS, FM_/AM_RSQ_STATUS.
+    // Properties: RX_VOLUME (0x4000, 0–63, 1 dB a step, 0 mutes), RX_HARD_MUTE (0x4001), the seek band, spacing and RSSI/SNR thresholds
+    // (0x1400–0x1404, 0x3400–0x3404). Audio at volume 63: 80 mV rms on FM (22.5 kHz deviation), 60 mV rms on AM (m = 0.3); the
+    // sheet gives no DC level for LOUT/ROUT: taken as half the supply. Faster than the real chip so runs stay short: CTS 0.3 ms after
+    // a command (2 ms after POWER_UP, 110 ms at most on the sheet), STC 10 ms after a tune, a seek 0.5 ms a channel longer (at most 90 ms; the sheet allows 60 ms a channel) ----
+    function si4735() {
+      STA_DEF = "88.3/250, 100.0/1000, 104.5/440, 0.999/400, 7.2/600";
+      const PROPS0 = { 0x4000: 63, 0x4001: 0, 0x1100: 1, 0x1400: 8750, 0x1401: 10790, 0x1402: 10, 0x1403: 3, 0x1404: 20, 0x3400: 520, 0x3401: 1710, 0x3402: 10, 0x3403: 5, 0x3404: 25, 0x3102: 1 };
+      st = { on: false, fm: true, f: 8750, props: Object.assign({}, PROPS0), ctsAt: 0, stcAt: Infinity, stc: false, err: false, bltf: false, resp: [0x80], cmd: [], tunedAt: Infinity, cmds: 0, reads: 0, rst: false, last: "" };
+      const now = () => st.tNow || 0;
+      const hz = () => (st.fm ? st.f * 10e3 : st.f * 1e3), wid = () => (st.fm ? 100e3 : 10e3);
+      const status = t => (t >= st.ctsAt ? 0x80 : 0) | (st.err ? 0x40 : 0) | (st.stc || t >= st.stcAt ? 1 : 0);
+      const settle = t => { if (t >= st.stcAt) { st.stc = true; st.stcAt = Infinity; } };
+      const metrics = t => {
+        settle(t);
+        const ok = st.on && st.stc && t >= st.tunedAt, h = ok ? heard(hz(), wid()) : { s: null, lev: 0, df: 0 };
+        // RSSI dBµV: level × 5 (a level-12 station 60); SNR: RSSI − 10
+        const rssi = Math.round(h.lev * 5), snr = Math.max(0, rssi - 10), P = st.props, valid = !!h.s && rssi >= P[st.fm ? 0x1404 : 0x3404] && snr >= P[st.fm ? 0x1403 : 0x3403];
+        return { ok, h, rssi, snr, valid };
+      };
+      const word = v => [(v >> 8) & 255, v & 255];
+      const run = (c, t) => {
+        const op = c[0], a = c.slice(1), P = st.props; st.cmds++; d.writes++; st.err = false; st.resp = null;
+        const busy = dt => { st.ctsAt = t + dt; };
+        if (op !== 0x01 && !st.on) { st.err = true; busy(3e-4); st.last = `0x${op.toString(16)} before POWER_UP`; return; }
+        switch (op) {
+          case 0x01: {
+            if (st.on) { st.err = true; break; }
+            const func = (a[0] || 0) & 15;
+            if (func !== 0 && func !== 1) { st.err = true; warn(`POWER_UP with FUNC ${func}: this model receives FM (0) and AM/SW/LW (1)`); break; }
+            if ((a[1] & 15) !== 5) warn(`POWER_UP with OPMODE 0x${(a[1] || 0).toString(16)}: only the analogue outputs (0x05) are simulated`);
+            st.on = true; st.fm = func === 0; st.props = Object.assign({}, PROPS0); st.f = st.fm ? 8750 : 520; st.stc = false; st.stcAt = Infinity; st.tunedAt = Infinity; busy(2e-3); changed(); return;
+          }
+          case 0x10: st.resp = [0, 35, 0x36, 0x30, 0, 0, 0x36, 0x30, 0x44]; break;
+          case 0x11: st.on = false; st.stc = false; st.stcAt = Infinity; changed(); break;
+          case 0x12: { const p = (a[1] << 8) | a[2], v = (a[3] << 8) | a[4]; if (p === 0x4000 && v > 63) { st.err = true; break; } P[p] = v; changed(); break; }
+          case 0x13: { const p = (a[1] << 8) | a[2]; st.resp = [0, 0, ...word(P[p] || 0)]; break; }
+          case 0x14: break;
+          case 0x20: case 0x40: {
+            const fm = op === 0x20, f = (a[1] << 8) | a[2];
+            if (fm !== st.fm) { st.err = true; break; }
+            if (fm ? f < 6400 || f > 10800 : f < 149 || f > 23000) { st.err = true; warn(`${fm ? "FM" : "AM"}_TUNE_FREQ ${f}: outside ${fm ? "6400–10800 (64–108 MHz in 10 kHz)" : "149–23000 kHz"}`); break; }
+            st.f = f; st.stc = false; st.bltf = false; st.stcAt = t + 10e-3; st.tunedAt = st.stcAt; changed(); break;
+          }
+          case 0x21: case 0x41: {
+            if ((op === 0x21) !== st.fm) { st.err = true; break; }
+            const fm = st.fm, unit = fm ? 10e3 : 1e3, lo = P[fm ? 0x1400 : 0x3400] * unit, hi = P[fm ? 0x1401 : 0x3401] * unit, sp = P[fm ? 0x1402 : 0x3402] * unit;
+            const th = P[fm ? 0x1404 : 0x3404] / 5, r = seekFrom(hz(), sp, a[0] & 8 ? 1 : -1, lo, hi, th, !!(a[0] & 4), wid());
+            st.f = Math.round(r.f / unit); st.bltf = !r.found; st.stc = false; st.stcAt = t + 10e-3 + Math.min(80e-3, r.steps * 0.5e-3); st.tunedAt = st.stcAt; changed(); break;
+          }
+          case 0x22: case 0x42: {
+            settle(t); const m = metrics(t), f = word(st.f);
+            st.resp = [0, (st.bltf ? 0x80 : 0) | (m.valid ? 1 : 0), f[0], f[1], m.rssi, m.snr, 0, op === 0x22 ? 0 : 0, 0];
+            if (a[0] & 1) st.stc = false;
+            if (a[0] & 2) st.stcAt = Infinity;
+            break;
+          }
+          case 0x23: case 0x43: {
+            const m = metrics(t), stereo = st.fm && m.valid;
+            st.resp = [0, 0, m.valid ? 1 : 0, stereo ? 0x80 | 100 : 0, m.rssi, m.snr, 0, 0];
+            break;
+          }
+          default: st.err = true; st.last = `command 0x${op.toString(16).toUpperCase()}`;
+        }
+        busy(3e-4);
+      };
+      d.stamps = runOuts(audioOuts(i => {
+        const t = now(), m = metrics(t), P = st.props, vol = P[0x4000] & 63, vdd = d.vddNow || 0, mute = (P[0x4001] >> (i ? 0 : 1)) & 1;
+        const a = st.on && m.h.s && Math.abs(m.h.df) < wid() / 2 && vol && !mute ? (st.fm ? 0.08 : 0.06) * Math.pow(10, -(63 - vol) / 20) : 0;
+        return { f: m.h.s ? m.h.s.tone : 0, a, mid: st.on ? vdd / 2 : 0, t0: st.tunedAt, r: st.on ? 600 : 1e9 };
+      }, 600));
+      const wake0 = d.wake;
+      d.wake = () => { const t = now(), w = [st.stcAt, st.ctsAt].filter(x => x > t && x < Infinity); return Math.min(wake0(), w.length ? Math.min(...w) * (1 + 1e-12) + 1e-15 : Infinity); };
+      bus = i2c({
+        addr: () => (st.rst ? -1 : d.prev.SEN ? 0x63 : 0x11),
+        start(rd) { if (!rd) st.cmd = []; },
+        write(b) { st.cmd.push(b); },
+        stop(t) { if (st.cmd.length) { const c = st.cmd; st.cmd = []; run(c, t); } },
+        read(i, t) { st.reads++; settle(t); if (i === 0) return status(t); return st.resp && t >= st.ctsAt ? st.resp[i] || 0 : 0; }
+      }, pullOf("SDA"));
+      d.onSample = (t, now) => {
+        const r = !now.RST;
+        if (r !== st.rst) { st.rst = r; if (r) { st.on = false; st.stc = false; st.stcAt = Infinity; st.tunedAt = Infinity; bus.reset(); } changed(); }
+      };
+      d.check = () => { if (st.last) { warn(`${st.last}: the chip answered with ERR (not a command this model knows, or the chip was not powered up)`); st.last = ""; } };
+      d.state = () => { const t = now(), m = metrics(t); return { on: st.on, mode: st.fm ? "FM" : "AM", f: st.on ? hz() : 0, station: m.ok && m.h.s && Math.abs(m.h.df) < wid() / 2 ? m.h.s.f : 0, tone: m.h.s ? m.h.s.tone : 0, rssi: m.rssi, snr: m.snr, volume: st.props[0x4000], reset: st.rst, cmds: st.cmds, reads: st.reads }; };
     }
 
     // ---- MCP4131 ----
@@ -3978,7 +4070,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, PGA2320: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, TEA5767: tea5767, RDA5807M: rda5807, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, PGA2320: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, TEA5767: tea5767, RDA5807M: rda5807, SI4735: si4735, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

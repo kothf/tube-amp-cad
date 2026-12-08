@@ -260,3 +260,9 @@ test("FM radios: the TEA5767 with TEA5767Radio, the RDA5807M with PU2CLR's libra
   assert.ok(r.has(/#include <TEA5767Radio\.h>/) && r.has(/TEA5767Radio radio;/) && r.has(/radio\.setFrequency\(101\.7\);/), r.code);
   assert.ok(r.has(/#include <RDA5807\.h>/) && r.has(/rx\.setup\(\);/) && r.has(/rx\.setFrequency\(8830\);/), r.code);
 });
+
+test("an Si4735: PU2CLR's library, reset on its RST pin, FM at the part's first station", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL", D12: "rst" }, [["U1", "chip", { SDA: "SDA", SCL: "SCL", RST: "rst", VCC: "3V3", GND: "GND" }, { model: "SI4735", stations: "101.7/1000" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.notes, []);
+  assert.ok(r.has(/#include <SI4735\.h>/) && r.has(/const int SI4735_RESET = 12;/) && r.has(/rx\.setup\(SI4735_RESET, 0\);/) && r.has(/rx\.setFM\(8400, 10800, 10170, 10\);/), r.code);
+});

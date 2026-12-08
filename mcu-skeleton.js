@@ -604,6 +604,16 @@
           G.hints.push(pad(`${o}.seek(RDA_SEEK_WRAP, RDA_SEEK_UP);`, `${m.ref}: the next station up`, 40), pad(`int rssi = ${o}.getRssi();`, `${m.ref}: signal strength`, 40));
           X.found(null, `FM radio ${m.ref} at 0x10/0x11: PU2CLR RDA5807 library`);
         }
+      } else if (model === "SI4735") {
+        X.needWire(m, "SDA", "SCL");
+        const k = X.keyOf(m, "RST"); if (!k) { G.notes.push(`${m.ref}: its RST must be wired to a pin of this board (the library resets the chip on it).`); return; }
+        const RS = X.C(k, "SI4735_RESET", m.ref, `${m.ref} RST`), o = X.id("rx"), f0 = parseFloat(String(par.stations || "").split(/[,;]/)[0]) || 88.3, fm = f0 >= 30;
+        X.include("SI4735.h"); G.globals.push(`SI4735 ${o};`);
+        G.setup.push(pad(`${o}.setup(${RS}, ${fm ? 0 : 1});`, `resets it on RST and powers it up in ${fm ? "FM" : "AM"}`),
+          fm ? pad(`${o}.setFM(8400, 10800, ${Math.round(f0 * 100)}, 10);`, `84–108 MHz, start at ${f0.toFixed(1)} MHz, 100 kHz steps`) : pad(`${o}.setAM(520, 1710, ${Math.round(f0 * 1000)}, 10);`, `520–1710 kHz, start at ${Math.round(f0 * 1000)} kHz`),
+          pad(`${o}.setVolume(45);`, "0 to 63"));
+        G.hints.push(pad(`${o}.seekStationUp();`, `${m.ref}: the next station up`, 40), pad(`${o}.getCurrentReceivedSignalQuality(); int rssi = ${o}.getCurrentRSSI();`, `${m.ref}: signal strength`, 40));
+        X.found(k, `radio ${m.ref}: PU2CLR SI4735 library, RST on this pin`);
       } else if (model === "AD9850") {
         const ids = ["W_CLK", "FQ_UD", "DATA", "RESET"], k = ids.map(i => X.keyOf(m, i)), miss = ids.filter((i, n) => !k[n]);
         if (miss.length) { G.notes.push(`${m.ref}: W_CLK, FQ_UD, DATA and RESET must all be wired to pins of this board (missing: ${miss.join(", ")}).`); return; }

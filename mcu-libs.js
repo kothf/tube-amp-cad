@@ -270,6 +270,15 @@
       consts: { RDA_FM_BAND_USA_EU: 0, RDA_FM_BAND_JAPAN_WIDE: 1, RDA_FM_BAND_WORLD: 2, RDA_FM_BAND_SPECIAL: 3, RDA_SEEK_WRAP: 0, RDA_SEEK_STOP: 1, RDA_SEEK_DOWN: 0, RDA_SEEK_UP: 1,
         CLOCK_32K: 0, CLOCK_12M: 1, CLOCK_13M: 2, CLOCK_19_2M: 3, CLOCK_24M: 5, CLOCK_26M: 6, CLOCK_38_4M: 7, OSCILLATOR_TYPE_CRYSTAL: 0, OSCILLATOR_TYPE_PASSIVE: 0, OSCILLATOR_TYPE_REFCLK: 1, OSCILLATOR_TYPE_ACTIVE: 1,
         RLCK_NO_CALIBRATE_MODE_ON: 1, RLCK_NO_CALIBRATE_MODE_OFF: 0, RDA_FM_DEEMPHASIS_75US: 0, RDA_FM_DEEMPHASIS_50US: 1 } },
+    // PU2CLR's SI4735 (2.x): commands over I²C as its source sends them, CTS polled every 300 µs; frequencies in 10 kHz (FM) or kHz (AM)
+    "SI4735.h": { lib: "PU2CLR SI4735", uses: ["Wire.h"], classes: { SI4735: { setup: "void/2/6", getDeviceI2CAddress: "int16_t/1", setDeviceI2CAddress: "void/1", reset: "void/0", powerDown: "void/0", radioPowerUp: "void/0", getFirmware: "void/0", getFirmwarePN: "uint8_t/0",
+      setFM: "void/0/4", setAM: "void/0/4", setFrequency: "void/1", getFrequency: "uint16_t/0", getCurrentFrequency: "uint16_t/0", frequencyUp: "void/0", frequencyDown: "void/0", setFrequencyStep: "void/1", isCurrentTuneFM: "bool/0", isCurrentTuneAM: "bool/0",
+      setVolume: "void/1", getVolume: "uint8_t/0", getCurrentVolume: "uint8_t/0", volumeUp: "void/0", volumeDown: "void/0", setVolumeUp: "void/0", setVolumeDown: "void/0", setAudioMute: "void/1", sendProperty: "void/2",
+      seekStationUp: "void/0", seekStationDown: "void/0", seekNextStation: "void/0", seekPreviousStation: "void/0", seekStation: "void/2", setSeekFmLimits: "void/2", setSeekAmLimits: "void/2", setSeekFmSpacing: "void/1", setSeekAmSpacing: "void/1",
+      setSeekFmRssiThreshold: "void/1", setSeekAmRssiThreshold: "void/1", setSeekFmSNRThreshold: "void/1", setSeekAmSNRThreshold: "void/1", setMaxSeekTime: "void/1", setMaxDelaySetFrequency: "void/1",
+      getStatus: "void/0/2", getTuneCompleteTriggered: "bool/0", getStatusError: "bool/0", getBandLimit: "bool/0", getStatusValid: "bool/0", getReceivedSignalStrengthIndicator: "uint8_t/0", getStatusSNR: "uint8_t/0",
+      getCurrentReceivedSignalQuality: "void/0/1", getCurrentRSSI: "uint8_t/0", getCurrentSNR: "uint8_t/0", getCurrentValidChannel: "bool/0", getCurrentPilot: "bool/0", getCurrentStereoBlend: "uint8_t/0" } },
+      consts: { SI473X_ADDR_SEN_LOW: 0x11, SI473X_ADDR_SEN_HIGH: 0x63, POWER_UP_FM: 0, POWER_UP_AM: 1, SI473X_ANALOG_AUDIO: 5, XOSCEN_CRYSTAL: 1, XOSCEN_RCLK: 0, SEEK_UP: 1, SEEK_DOWN: 0, FM_CURRENT_MODE: 0, AM_CURRENT_MODE: 1, RX_VOLUME: 0x4000, RX_HARD_MUTE: 0x4001 } },
     "Wire.h": { lib: "Wire", classes: { TwoWire: WIRE }, objects: { Wire: "TwoWire", Wire1: "TwoWire" }, consts: {} },
     "LiquidCrystal.h": { lib: "LiquidCrystal", classes: { LiquidCrystal: LCD }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4 } },
     "LiquidCrystal_I2C.h": { lib: "LiquidCrystal_I2C", classes: { LiquidCrystal_I2C: LCD_I2C }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4, POSITIVE: 1, NEGATIVE: 0 }, uses: ["Wire.h"] },
@@ -1595,6 +1604,95 @@
       o.setFmDeemphasis = function* (v) { bit(4, 11, v); yield* set(4, sh[4]); };
       o.isStereo = function* () { return ((yield* status(0x0a)) >> 10) & 1; };
       o.getRssi = function* () { return (yield* status(0x0b)) >> 9; };
+      return o;
+    }
+    // ---- SI4735 (PU2CLR 2.x, as its source does it): waitToSend() reads the status byte until CTS, every 300 µs; setup() resets the chip
+    // on its RST pin and powers it up, volume 30; setFM()/setAM() power it down and up again in that mode and tune; setFrequency()
+    // waits 30 ms after; seekStationUp() repeats SEEK_START (120 ms), reads the tune status, until VALID or the band's end ----
+    function SI4735() {
+      const o = {}, W = wire0;
+      let ad = 0x11, rp = null, fm = true, vol = 32, cur = 0, lo = 6400, hi = 10800, step = 10, delayF = 30e-3, seekMax = 8, lastMode = -1, ctsIen = 0, audio = 5, clk = 1, func = 0, gone = false, pn = 0;
+      const ts = new Array(8).fill(0), rq = new Array(8).fill(0);
+      const send = function* (bytes) { const e = yield* i2cWrite(W, ad, bytes); if (e && !gone) { gone = true; warn(`no Si4735 answers at 0x${ad.toString(16).toUpperCase()}: check RST (the library must drive it), SEN, SDA, SCL and its 3.3 V supply`); } return e; };
+      const waitToSend = function* () { for (let n = 0; ; n++) { wait(300e-6); const b = yield* i2cRead(W, ad, 1); if (b[0] & 0x80) return; if (n === 3000) { warn("the Si4735 never sets CTS: the library waits for ever"); return; } yield* sync(); } };
+      o.reset = function* () { if (rp === null) return; wait(K.pinMode); yield* pause(10e-3); yield* out(rp, 0); yield* pause(10e-3); yield* out(rp, 1); yield* pause(10e-3); };
+      o.radioPowerUp = function* () { yield* waitToSend(); yield* send([0x01, (ctsIen ? 0x80 : 0) | (clk ? 0x10 : 0) | (func & 15), audio]); yield* waitToSend(); yield* pause(10e-3); };
+      o.powerDown = function* () { yield* waitToSend(); yield* send([0x11]); yield* pause(2.5e-3); };
+      o.sendProperty = function* (p, v) { yield* waitToSend(); yield* send([0x12, 0, (p >> 8) & 255, p & 255, (v >> 8) & 255, v & 255]); yield* waitToSend(); };
+      o.getFirmware = function* () { yield* waitToSend(); yield* send([0x10]); yield* waitToSend(); const b = yield* i2cRead(W, ad, 9); pn = b[1]; };
+      o.getFirmwarePN = function* () { return pn; };
+      o.setVolume = function* (v) { v &= 255; yield* o.sendProperty(0x4000, v); vol = v; };
+      o.getVolume = o.getCurrentVolume = function* () { return vol; };
+      o.volumeUp = o.setVolumeUp = function* () { if (vol < 63) vol++; yield* o.setVolume(vol); };
+      o.volumeDown = o.setVolumeDown = function* () { if (vol > 0) vol--; yield* o.setVolume(vol); };
+      o.setAudioMute = function* (m) { yield* o.sendProperty(0x4001, m ? 3 : 0); };
+      o.setup = function* (pin, a, b, c, d2, e) {
+        const full = b !== undefined; if (!W.began) yield* W.begin(); rp = ctx.pin(pin);
+        ctsIen = full ? (a ? 1 : 0) : 0; func = full ? b & 15 : a & 15; audio = full && c !== undefined ? c : 5; clk = full && d2 !== undefined ? d2 : 1; void e;
+        fm = func === 0; lastMode = func;
+        yield* o.reset(); yield* o.radioPowerUp(); yield* o.setVolume(30); yield* o.getFirmware();
+        if (!full) yield* pause(0.25);
+      };
+      o.getDeviceI2CAddress = function* (pin) {
+        rp = ctx.pin(pin); yield* o.reset(); if (!W.began) yield* W.begin();
+        if ((yield* i2cWrite(W, 0x11, [])) === 0) { ad = 0x11; return 0x11; }
+        if ((yield* i2cWrite(W, 0x63, [])) === 0) { ad = 0x63; return 0x63; }
+        return 0;
+      };
+      o.setDeviceI2CAddress = function* (sen) { ad = sen ? 0x63 : 0x11; };
+      o.setFrequency = function* (f) {
+        f &= 0xffff; yield* waitToSend();
+        yield* send(fm ? [0x20, 0x03, f >> 8, f & 255, 0] : [0x40, 0x01, f >> 8, f & 255, 0, f > 1800 ? 1 : 0]);
+        yield* waitToSend(); cur = f; yield* pause(delayF);
+      };
+      const mode = function* (want, a) {
+        if (a.length >= 4) { lo = a[0]; hi = a[1]; step = a[3]; }
+        if (!(want === 1 && lastMode === 1)) { yield* o.powerDown(); func = want; yield* o.radioPowerUp(); yield* o.setVolume(vol); if (want === 0) yield* o.sendProperty(0xff00, 0); }
+        fm = want === 0; lastMode = want;
+        if (a.length >= 4) { let f0 = a[2]; if (f0 < lo || f0 > hi) f0 = lo; cur = f0; yield* o.setFrequency(f0); }
+      };
+      o.setFM = function* (...a) { yield* mode(0, a); };
+      o.setAM = function* (...a) { yield* mode(1, a); };
+      o.frequencyUp = function* () { cur = cur >= hi ? lo : cur + step; yield* o.setFrequency(cur); };
+      o.frequencyDown = function* () { cur = cur <= lo ? hi : cur - step; yield* o.setFrequency(cur); };
+      o.setFrequencyStep = function* (s) { step = s; };
+      o.isCurrentTuneFM = function* () { return fm ? 1 : 0; };
+      o.isCurrentTuneAM = function* () { return fm ? 0 : 1; };
+      o.getStatus = function* (intack, cancel) {
+        yield* waitToSend(); yield* send([fm ? 0x22 : 0x42, (intack ? 1 : 0) | (cancel ? 2 : 0)]);
+        for (let n = 0; n < 50; n++) { yield* waitToSend(); const b = yield* i2cRead(W, ad, 8); b.forEach((x, i) => { ts[i] = x; }); if (!(ts[0] & 0x40)) break; }
+        yield* waitToSend();
+      };
+      o.getFrequency = function* () { yield* o.getStatus(0, 1); cur = (ts[2] << 8) | ts[3]; return cur; };
+      o.getCurrentFrequency = function* () { return cur; };
+      o.getTuneCompleteTriggered = function* () { return ts[0] & 1; };
+      o.getStatusError = function* () { return (ts[0] >> 6) & 1; };
+      o.getBandLimit = function* () { return (ts[1] >> 7) & 1; };
+      o.getStatusValid = function* () { return ts[1] & 1; };
+      o.getReceivedSignalStrengthIndicator = function* () { return ts[4]; };
+      o.getStatusSNR = function* () { return ts[5]; };
+      o.getCurrentReceivedSignalQuality = function* (intack) { yield* waitToSend(); yield* send([fm ? 0x23 : 0x43, intack ? 1 : 0]); yield* waitToSend(); const b = yield* i2cRead(W, ad, fm ? 8 : 6); b.forEach((x, i) => { rq[i] = x; }); };
+      o.getCurrentRSSI = function* () { return rq[4]; };
+      o.getCurrentSNR = function* () { return rq[5]; };
+      o.getCurrentValidChannel = function* () { return rq[2] & 1; };
+      o.getCurrentPilot = function* () { return (rq[3] >> 7) & 1; };
+      o.getCurrentStereoBlend = function* () { return rq[3] & 127; };
+      o.seekStation = function* (up, wrap) { yield* waitToSend(); yield* send(fm ? [0x21, (up ? 8 : 0) | (wrap ? 4 : 0)] : [0x41, (up ? 8 : 0) | (wrap ? 4 : 0), 0, 0, 0, cur > 1800 ? 1 : 0]); yield* pause(0.12); };
+      const progress = function* (up) { const t0 = $.t; do { yield* o.seekStation(up, 0); yield* pause(delayF); yield* o.getStatus(0, 0); yield* pause(delayF); cur = (ts[2] << 8) | ts[3]; } while (!(ts[1] & 1) && !(ts[1] & 0x80) && $.t - t0 < seekMax); };
+      o.seekStationUp = function* () { yield* progress(1); };
+      o.seekStationDown = function* () { yield* progress(0); };
+      o.seekNextStation = function* () { yield* o.seekStation(1, 1); yield* pause(delayF); yield* o.getFrequency(); };
+      o.seekPreviousStation = function* () { yield* o.seekStation(0, 1); yield* pause(delayF); yield* o.getFrequency(); };
+      o.setSeekFmLimits = function* (b, t) { yield* o.sendProperty(0x1400, b); yield* o.sendProperty(0x1401, t); };
+      o.setSeekAmLimits = function* (b, t) { yield* o.sendProperty(0x3400, b); yield* o.sendProperty(0x3401, t); };
+      o.setSeekFmSpacing = function* (s) { yield* o.sendProperty(0x1402, s); };
+      o.setSeekAmSpacing = function* (s) { yield* o.sendProperty(0x3402, s); };
+      o.setSeekFmRssiThreshold = function* (v) { yield* o.sendProperty(0x1404, v); };
+      o.setSeekAmRssiThreshold = function* (v) { yield* o.sendProperty(0x3404, v); };
+      o.setSeekFmSNRThreshold = function* (v) { yield* o.sendProperty(0x1403, v); };
+      o.setSeekAmSNRThreshold = function* (v) { yield* o.sendProperty(0x3403, v); };
+      o.setMaxSeekTime = function* (ms) { seekMax = ms / 1000; };
+      o.setMaxDelaySetFrequency = function* (ms) { delayF = ms / 1000; };
       return o;
     }
     // ---- Adafruit_MCP4725 (2.0) ----
@@ -3583,7 +3681,7 @@
     }
     function Adafruit_BME280(a) { const o = bmpBase("Adafruit_BME280", true); if (a && a.length) o.wire(a[0]); return o; }
     function Adafruit_BMP280(a) { const o = bmpBase("Adafruit_BMP280", false); if (a && a.length) o.wire(a[0]); return o; }
-    const CTORS = { Si5351, AD9850, TEA5767Radio, RDA5807, Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_NeoPixel, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Si5351, AD9850, TEA5767Radio, RDA5807, SI4735, Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_NeoPixel, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
       Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {}, get DDS() { return this._dds || (this._dds = AD9850()); },
       WiFi: net.wifi, MDNS: net.mdns, net,

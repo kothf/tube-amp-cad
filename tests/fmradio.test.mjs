@@ -74,3 +74,23 @@ test("RDA5807M: PU2CLR's library tunes 100.0 MHz at volume 15 (360 mV rms on 1.0
   assert.ok(rs.ok, rs.error);
   assert.equal(rs.disp.F.final.station, 104.5e6, "seek found 104.5 MHz");
 });
+
+test("Si4735: PU2CLR's library resets it, powers it up in FM and tunes 100.0 MHz (80 mV rms at volume 63); RSSI read back; seekStationUp finds 104.5; AM 999 kHz at 60 mV rms", () => {
+  const code = extra => `#include <SI4735.h>\n#define RESET_PIN 12\nSI4735 rx;\nint rssi;\nvoid setup() { rx.setup(RESET_PIN, 0); rx.setFM(8400, 10800, 10000, 10); rx.setVolume(63); rx.getCurrentReceivedSignalQuality(); rssi = rx.getCurrentRSSI(); ${extra || ""} }\nvoid loop() {}`;
+  const parts = c => ({ U: ["mcu", { board: "uno", code: c }], S: ["chip", { model: "SI4735" }], RL: R(10e3), RR: R(10e3), PA: R(4.7e3), PB: R(4.7e3), RA: R(1.8e3), RB: R(3.3e3) });
+  // (RST through a divider: 5 V from the Uno to 3.2 V)
+  const nets = { "0": ["U.GND", "S.GND", "RL.2", "RR.2", "RB.2"], V3: ["U.3V3", "S.VCC", "PA.1", "PB.1"], SDA: ["U.A4", "S.SDA", "PA.2"], SCL: ["U.A5", "S.SCL", "PB.2"], D12: ["U.D12", "RA.1"], RST: ["RA.2", "RB.1", "S.RST"], L: ["S.LOUT", "RL.1"], RO: ["S.ROUT", "RR.1"] };
+  const r = tran(parts(code()), nets, 0.7, { maxStep: 5e-5 });
+  assert.ok(r.ok, r.error);
+  const st = r.disp.S.final;
+  assert.equal(st.on, true); assert.equal(st.mode, "FM"); near(st.f / 1e6, 100.0, 1e-6, "tuned (MHz)"); assert.equal(st.station, 100e6); assert.equal(st.volume, 63); assert.equal(st.rssi, 60);
+  const t1 = r.t[r.t.length - 1], a = tone(r, "L", 1000, t1 - 0.02, t1);
+  near(a.rms * 1e3, 80 * 1e4 / (1e4 + 600), 1.5, "LOUT 1 kHz (mV rms, 600 Ω out into 10 kΩ)");
+  assert.deepEqual(r.disp.S.warnings, []);
+  const rs = tran(parts(code("rx.seekStationUp();")), nets, 1.0, { maxStep: 5e-5 });
+  assert.equal(rs.disp.S.final.station, 104.5e6, "seek found 104.5 MHz");
+  const am = tran(parts(code("rx.setAM(520, 1710, 999, 9);")), nets, 1.0, { maxStep: 5e-5 }), sa = am.disp.S.final;
+  assert.equal(sa.mode, "AM"); assert.equal(sa.station, 0.999e6);
+  const ta = am.t[am.t.length - 1], b = tone(am, "L", 400, ta - 0.02, ta);
+  near(b.rms * 1e3, 60 * 1e4 / (1e4 + 600), 1.5, "AM LOUT 400 Hz (mV rms)");
+});
