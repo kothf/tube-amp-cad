@@ -168,3 +168,108 @@ test("the AC analysis sees through the link: PCM1808 → PCM5102A gain 2.97 / 1.
   const mag = k => Math.hypot(ac.re[nl.map.get(k)][0], ac.im[nl.map.get(k)][0]);
   near(mag("OUT") / mag("IN"), 2.1 * Math.SQRT2 / 1.5, 0.01, "gain at 1 kHz");
 });
+
+// batch 10b: a PCM1808 master into an ES9038Q2M or an AK4493 (DAC's own supply and pins set by dac())
+function chainTo(model, amp, dac, o = {}) {
+  const parts = { V5: ["vdc", { v: 5 }], V3: ["vdc", { v: 3.3 }], SG: ["siggen", { wave: "sine", freq: 1000, amp, rs: 1 }], CI: C(10e-6), ADC: ["daudio", { model: "PCM1808", fs: 48000 }], DAC: ["daudio", { model }], RM: R(10e3), CR: C(10e-6) };
+  const nets = { "0": ["V5.-", "V3.-", "SG.-", "ADC.AGND", "ADC.DGND", "CR.2"], P5: ["V5.+", "ADC.VCC"], P3: ["V3.+", "ADC.VDD", "RM.1"], S: ["SG.+", "CI.1"], IN: ["CI.2", "ADC.VINL"],
+    MD: ["ADC.MD0", "RM.2"], VR: ["ADC.VREF", "CR.1"], BCK: ["ADC.BCK"], LRCK: ["ADC.LRCK"], D: ["ADC.DOUT"] };
+  dac(parts, nets);
+  if (o.edit) o.edit(parts, nets);
+  return [parts, nets];
+}
+const es = (parts, nets) => {
+  parts.CK = R(1e3); parts.CD = C(4.7e-6);
+  nets["0"].push("DAC.AGND_L", "DAC.AGND_R", "DAC.DGND", "DAC.RT1", "CK.2", "CD.2");
+  nets.P3.push("DAC.AVCC_L", "DAC.AVCC_R", "DAC.VCCA", "DAC.DVCC", "DAC.RESETB");
+  nets.BCK.push("DAC.DATA_CLK"); nets.LRCK.push("DAC.DATA1"); nets.D.push("DAC.DATA2"); nets.XI = ["DAC.XI", "CK.1"]; nets.DV = ["DAC.DVDD", "CD.1"];
+  nets.OL = ["DAC.DACL"]; nets.OLB = ["DAC.DACLB"];
+};
+const ak = (parts, nets) => {
+  parts.CK = R(1e3); parts.CD = C(1e-6); parts.CML = C(10e-6);
+  nets["0"].push("DAC.AVSS", "DAC.DVSS", "DAC.VSSL", "DAC.VSSR", "DAC.VREFLL", "DAC.VREFLR", "DAC.NC", "CK.2", "CD.2", "CML.2", "DAC.DIF2", "DAC.SMUTE", "DAC.SD", "DAC.SLOW", "DAC.SSLOW", "DAC.DEM0", "DAC.INV", "DAC.ACKS");
+  nets.P3.push("DAC.AVDD", "DAC.TVDD", "DAC.PDN", "DAC.PSN", "DAC.DIF0", "DAC.DIF1");
+  nets.P5.push("DAC.VDDL", "DAC.VDDR", "DAC.VREFHL", "DAC.VREFHR");
+  nets.BCK.push("DAC.BICK"); nets.LRCK.push("DAC.LRCK"); nets.D.push("DAC.SDATA"); nets.MC = ["DAC.MCLK", "CK.1"]; nets.DV = ["DAC.DVDD", "CD.1"]; nets.VCM = ["DAC.VCML", "CML.1"];
+  nets.OL = ["DAC.AOUTLP"]; nets.OLB = ["DAC.AOUTLN"];
+};
+const move = (nets, ref, to) => { Object.values(nets).forEach(l => { const i = l.indexOf(ref); if (i >= 0) l.splice(i, 1); }); (nets[to] = nets[to] || []).push(ref); };
+
+test("ES9038Q2M: each pin AVCC/2 ± 0.453 × AVCC at full scale behind 774 Ω; silent without XI; at ground in reset", () => {
+  let r = tran(...chainTo("ES9038Q2M", 1.0, es), 0.012, { dtMax: 2e-5 });
+  let k = r.t.findIndex(t => t > 0.006), d = Array.from(r.v("OL")).map((v, i) => v - r.v("OLB")[i]);
+  near(peak(d, k), 2 * 0.453 * 3.3 / 1.5, 0.04, "differential peak at 2/3 of full scale");
+  near(r.v("OL").slice(k).reduce((s, v) => s + v, 0) / (r.t.length - k), 1.65, 0.02, "centred on AVCC/2");
+  near(r.v("DV")[r.v("DV").length - 1], 1.2, 0.02, "DVDD");
+  // 774 Ω across the pair: the two pins' 774 Ω and the load make a third of the open voltage
+  r = tran(...chainTo("ES9038Q2M", 1.0, es, { edit: (p, n) => { p.RLD = R(774); n.OL.push("RLD.1"); n.OLB.push("RLD.2"); } }), 0.012, { dtMax: 2e-5 });
+  k = r.t.findIndex(t => t > 0.006); d = Array.from(r.v("OL")).map((v, i) => v - r.v("OLB")[i]);
+  near(peak(d, k), 2 * 0.453 * 3.3 / 1.5 / 3, 0.02, "loaded by 774 Ω");
+  const nl = netlist(...chainTo("ES9038Q2M", 1.0, es, { edit: (p, n) => { delete n.XI; delete p.CK; } }));
+  const j = L.daudioLinks(nl.comps, nl.netOf).DAC.judge; assert.equal(j.ok, false); assert.match(j.why, /XI/);
+  r = tran(...chainTo("ES9038Q2M", 1.0, es, { edit: (p, n) => move(n, "DAC.RESETB", "0") }), 0.004, { dtMax: 2e-5 });
+  assert.ok(peak(r.v("OL"), r.t.findIndex(t => t > 0.002)) < 0.01, "in reset the outputs sit at ground");
+});
+
+test("AK4493: 2.8 V peak across the pair at full scale (VREF 5 V) around VCML; DIF pins pick the format; PSN low waits for a controller", () => {
+  // DIF2-0 = 011: I²S, as the PCM1808 sends
+  let r = tran(...chainTo("AK4493", 1.0, ak), 0.012, { dtMax: 2e-5 });
+  let k = r.t.findIndex(t => t > 0.006), d = Array.from(r.v("OL")).map((v, i) => v - r.v("OLB")[i]);
+  near(peak(d, k), 2.8 / 1.5, 0.04, "differential peak at 2/3 of full scale");
+  near(r.v("VCM")[r.v("VCM").length - 1], 2.5, 0.02, "VCML");
+  near(r.v("DV")[r.v("DV").length - 1], 1.8, 0.02, "DVDD from its regulator");
+  let nl = netlist(...chainTo("AK4493", 1.0, ak, { edit: (p, n) => move(n, "DAC.DIF0", "0") }));
+  let l = L.daudioLinks(nl.comps, nl.netOf).DAC; assert.equal(l.role.rx.fmt, "lj"); assert.match(l.judge.why, /formats differ/);
+  nl = netlist(...chainTo("AK4493", 1.0, ak, { edit: (p, n) => move(n, "DAC.PSN", "0") }));
+  l = L.daudioLinks(nl.comps, nl.netOf).DAC; assert.equal(l.judge.ok, false); assert.match(l.judge.why, /PSN/);
+  r = tran(...chainTo("AK4493", 1.0, ak, { edit: (p, n) => move(n, "DAC.SMUTE", "P3") }), 0.006, { dtMax: 2e-5 });
+  k = r.t.findIndex(t => t > 0.003); d = Array.from(r.v("OL")).map((v, i) => v - r.v("OLB")[i]);
+  assert.ok(peak(d, k) < 0.01, "SMUTE high mutes");
+});
+
+// an ADAU1701 with its datasheet's parts: 18 kΩ + 47 µF into ADC0, 18 kΩ on ADC_RES, a PNP regulator for DVDD,
+// CM / FILTA / FILTD capacitors, a clock on MCLKI; its serial out into a PCM5102A
+function adau(o = {}) {
+  const parts = { V3: ["vdc", { v: 3.3 }], SG: ["siggen", { wave: "sine", freq: 1000, amp: o.amp || 2 * Math.SQRT2, rs: 1 }], CI: C(47e-6), RI: R(18e3), RR: R(18e3), Q: ["pnp", { model: "BC327-25" }], RBE: R(1e3), CDV: C(10e-6), CCM: C(47e-6), CFA: C(10e-6), CFD: C(10e-6), CK: R(1e3),
+    DSP: ["daudio", Object.assign({ model: "ADAU1701" }, o.p || {})], DAC: ["daudio", { model: "PCM5102A" }], CF: C(2.2e-6), CN: C(2.2e-6), RL: R(10e3), RO: R(10e3) };
+  const nets = { "0": ["V3.-", "SG.-", "RR.2", "CDV.2", "CCM.2", "CFA.2", "CFD.2", "CK.2", "DSP.AGND", "DSP.DGND", "DSP.PGND", "DSP.RSVD", "DSP.SELFBOOT", "DAC.AGND", "DAC.DGND", "DAC.CPGND", "DAC.SCK", "CN.2", "RL.2", "RO.2"],
+    P3: ["V3.+", "Q.E", "RBE.1", "DSP.AVDD", "DSP.PVDD", "DSP.IOVDD", "DSP.RESET", "DAC.AVDD", "DAC.CPVDD", "DAC.DVDD", "DAC.XSMT"], S: ["SG.+", "RI.1"], RI: ["RI.2", "CI.1"], IN: ["CI.2", "DSP.ADC0"], RES: ["DSP.ADC_RES", "RR.1"],
+    B: ["Q.B", "RBE.2", "DSP.VDRIVE"], DV: ["Q.C", "CDV.1", "DSP.DVDD"], CM: ["DSP.CM", "CCM.1"], FA: ["DSP.FILTA", "CFA.1"], FD: ["DSP.FILTD", "CFD.1"], MC: ["DSP.MCLKI", "CK.1"],
+    V0: ["DSP.VOUT0", "RO.1"], V2: ["DSP.VOUT2"], BCK: ["DSP.MP11", "DAC.BCK"], LRCK: ["DSP.MP10", "DAC.LRCK"], D: ["DSP.MP6", "DAC.DIN"], CPP: ["DAC.CAPP", "CF.1"], CPM: ["DAC.CAPM", "CF.2"], VN: ["DAC.VNEG", "CN.1"], OUT: ["DAC.OUTL", "RL.1"] };
+  if (o.edit) o.edit(parts, nets);
+  return [parts, nets];
+}
+
+test("ADAU1701: 2 Vrms through 18 kΩ is full scale; 0.9 Vrms out of the DACs (inverted) and full scale on its serial out; the PNP regulator holds 1.8 V", () => {
+  const r = tran(...adau({ amp: 1.0 * Math.SQRT2 }), 0.03, { dtMax: 2e-5 });
+  const k = r.t.findIndex(t => t > 0.02), v0 = Array.from(r.v("V0")).slice(k), s = Array.from(r.v("S")).slice(k), ac = a => { const m = a.reduce((x, v) => x + v, 0) / a.length; return Math.max(...a.map(v => Math.abs(v - m))); };
+  near(r.v("DV")[r.v("DV").length - 1], 1.8, 0.03, "DVDD");
+  near(r.v("CM")[r.v("CM").length - 1], 1.5, 0.01, "CM");
+  near(ac(v0), 0.45 * Math.SQRT2, 0.02, "VOUT0 at half scale (1 Vrms in): 0.45 Vrms");
+  near(ac(Array.from(r.v("V2")).slice(k)), 0.45 * Math.SQRT2, 0.02, "VOUT2 carries ADC0 too");
+  // inverted: VOUT0 falls while the input rises
+  const c = v0.reduce((a, v, i) => a + (v - 1.5) * s[i], 0); assert.ok(c < 0, "inverted");
+  near(peak(r.v("OUT"), k), 2.1 * Math.SQRT2 / 2, 0.05, "the PCM5102A on its serial out: half of 2.1 Vrms");
+});
+
+test("ADAU1701: no program, a slave serial port or no ADC_RES: silent, and why", () => {
+  let nl = netlist(...adau({ p: { prog: "none" } }));
+  let l = L.daudioLinks(nl.comps, nl.netOf).DAC; assert.equal(l.judge.ok, false); assert.match(l.judge.why, /program/);
+  let r = tran(...adau({ p: { prog: "none" } }), 0.01, { dtMax: 2e-5 });
+  let v0 = Array.from(r.v("V0")).slice(r.t.findIndex(t => t > 0.005)); assert.ok(Math.max(...v0) - Math.min(...v0) < 2e-3, "muted");
+  nl = netlist(...adau({ p: { port: "slave" } }));
+  l = L.daudioLinks(nl.comps, nl.netOf).DAC; assert.match(l.judge.why, /master/);
+  r = tran(...adau({ edit: (p, n) => { delete p.RR; delete n.RES; n["0"].splice(n["0"].indexOf("RR.2"), 1); } }), 0.01, { dtMax: 2e-5 });
+  v0 = Array.from(r.v("V0")).slice(r.t.findIndex(t => t > 0.005)); assert.ok(Math.max(...v0) - Math.min(...v0) < 2e-3, `no ADC_RES: nothing (${Math.max(...v0) - Math.min(...v0)})`);
+});
+
+test("ADAU1701 boot ROM flow: a PCM1808 on serial in 0 comes out of VOUT0 and serial out 0", () => {
+  const [parts, nets] = adau({ p: { prog: "rom" }, amp: 0 });
+  Object.assign(parts, { V5: ["vdc", { v: 5 }], SG2: ["siggen", { wave: "sine", freq: 1000, amp: 1.0, rs: 1 }], CI2: C(10e-6), ADC: ["daudio", { model: "PCM1808", fs: 48000 }], RM: R(10e3), CR: C(10e-6) });
+  nets["0"].push("V5.-", "SG2.-", "ADC.AGND", "ADC.DGND", "CR.2"); nets.P5 = ["V5.+", "ADC.VCC"]; nets.P3.push("ADC.VDD", "RM.1");
+  Object.assign(nets, { S2: ["SG2.+", "CI2.1"], IN2: ["CI2.2", "ADC.VINL"], MD: ["ADC.MD0", "RM.2"], VR: ["ADC.VREF", "CR.1"], IB: ["ADC.BCK", "DSP.MP5"], IL: ["ADC.LRCK", "DSP.MP4"], ID: ["ADC.DOUT", "DSP.MP1"] });
+  const r = tran(parts, nets, 0.012, { dtMax: 2e-5 }), k = r.t.findIndex(t => t > 0.006);
+  const v0 = Array.from(r.v("V0")).slice(k);
+  near(Math.max(...v0) - Math.min(...v0), 2 * 0.9 * Math.SQRT2 / 1.5, 0.04, "VOUT0 at 2/3 of full scale");
+  near(peak(r.v("OUT"), k), 2.1 * Math.SQRT2 / 1.5, 0.05, "through serial out 0 into the PCM5102A");
+});

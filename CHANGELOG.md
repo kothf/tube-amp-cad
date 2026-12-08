@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.387.0] - 2026-12-08
+## [3.388.0] - 2026-12-08
 
 RF circuit design, phase R3c part 1: analog RF ICs.
 
@@ -18,6 +18,11 @@ RF circuit design, phase R3c part 1: analog RF ICs.
 - **AD8307** logarithmic detector (part `logdet`): 25 mV/dB, intercept −84 dBm, within 1 dB from −74 to +10 dBm (50 Ω), 1.1 kΩ ∥ 1.4 pF input, 12.5 kΩ output, ENB.
 - Footprints MICRO-X and CD636 with 3D bodies; resistors can carry a noise factor (the MMIC's input sets its noise figure).
 - tests/rfic.test.mjs: MMIC gain, match, NF, bias and P1dB; SA612A bias, gain, LO balance and supply current; ADE-1 loss and isolation; AD8307 law.
+
+## [3.387.0] - 2026-12-08
+
+### Added
+- More digital audio ICs (part `daudio`): the ESS ES9038Q2M DAC (QFN-30; register defaults: 32-bit I²S slave, plays with a clock on XI and RESETB high; each output pin AVCC/2 ± 0.453 × AVCC at full scale behind 774 Ω, at ground in reset; 1.2 V DVDD regulator), the AKM AK4493 DAC (LQFP-48, pin control: DIF2-0 format, SMUTE, PDN, INV, LDOE core regulator; 2.8 V peak across each output pair at full scale × (VREFH − VREFL)/5 V around VCML; register control stays silent) and the Analog Devices ADAU1701 SigmaDSP (LQFP-48: current-input ADCs scaled by ADC_RES, four 0.9 Vrms DACs around 1.5 V, inverted, serial in and out on the MP pins, VDRIVE regulator for a PNP; the Program field picks an ADC pass-through, the boot ROM's flow or none, Serial out port master or slave). The I²S judge also says when a chip has no system clock (XI, MCLK, MCLKI), is in register control or has no program. Checks for each chip's needs. Footprints QFN-30-EP and LQFP-48 with 3D bodies. Driver-IC symbols can leave room above the side pins (`pad`) for crowded top rows.
 
 ## [3.386.0] - 2026-12-08
 
