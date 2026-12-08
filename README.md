@@ -1212,6 +1212,10 @@ the circuit that was on the sheet.
   mixer, MMIC gain blocks ERA-3, MAR-6 and PGA-103 (gain against frequency,
   noise figure and P1dB from the data sheets) and the AD8307 log detector
   (25 mV/dB). Mixing shows in a Transient run.
+- **RF synthesisers (3.390.0).** Bus chips a sketch programs: the Si5351A
+  clock generator (I²C, Etherkit's si5351 library), the AD9850 DDS (F4GOJ's
+  AD9850 library) and the ADF4351 PLL synthesiser (SPI). Their outputs run at
+  the frequency the registers set, in a Transient run.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

@@ -56,6 +56,11 @@
     MUSES72320: { title: "MUSES72320", use: "stereo volume control, 0…−111.5 dB and +31.5 dB gain, 3-wire serial", pins: ["DVDD", "DREF", "LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC", "V+", "V-", "INL", "INR", "LP", "LM", "OUTL", "RP", "RM", "OUTR", "LREF", "RREF", "DCCAPL", "DCCAPR", "DCAP", "ZCREFL", "ZCREFR"], gnd: "DREF", vdd: "DVDD", digital: ["LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC"], vmin: 3.0, vmax: 6.0, vabs: 6.5, idd: 5e-6, vil: 0.3, vih: 0.7 },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
     AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
+    // RF synthesisers (3.390.0): an Si5351A clock generator on its module (25 MHz crystal, 3.3 V regulator), an AD9850 DDS
+    // module (125 MHz clock, 70 MHz low-pass), an ADF4351 PLL synthesiser module (25 MHz reference, SMA outputs)
+    SI5351: { title: "Si5351", use: "3-output clock generator, 8 kHz–160 MHz, I²C at 0x60", pins: ["VIN", "GND", "SCL", "SDA", "CLK0", "CLK1", "CLK2"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 22e-3, vil: 0.3, vih: 0.7 },
+    AD9850: { title: "AD9850", use: "DDS sine generator to 40 MHz, 125 MHz clock, serial load", pins: ["VCC", "GND", "W_CLK", "FQ_UD", "DATA", "RESET", "ZOUT1", "ZOUT2", "QOUT1", "QOUT2"], gnd: "GND", vdd: "VCC", digital: ["W_CLK", "FQ_UD", "DATA", "RESET"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 76e-3, vil: 0.3, vih: 0.7 },
+    ADF4351: { title: "ADF4351", use: "PLL synthesiser 35 MHz–4.4 GHz, 3-wire serial", pins: ["VCC", "GND", "CE", "CLK", "DATA", "LE", "LD", "MUXOUT", "PDRF", "RFOUTA+", "RFOUTA-"], gnd: "GND", vdd: "VCC", digital: ["CE", "CLK", "DATA", "LE", "PDRF"], vmin: 3.3, vmax: 5.5, vabs: 6, idd: 120e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
     // motion sensors on their usual modules (3.360.0): the module's own regulator lets VCC be 3–5 V where it has one
     MPU6050: { title: "MPU-6050", use: "6-axis accelerometer and gyroscope, I²C (GY-521)", pins: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "AD0"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 3.9e-3, vil: 0.3, vih: 0.7 },
@@ -2216,6 +2221,185 @@
       };
     }
 
+    // ---- outputs that run by time alone (the RF synthesisers below): each { k: pin, f: Hz, t0: start, kind: "sq" | "sin",
+    // v: [low, high] or [middle, peak], r: ohms, n: samples a period for a sine, ph: delay in s, inv }, the pin a voltage behind r
+    // that changes only at an edge (a square's) or at a sample (a sine's: the steps a DDS's DAC takes, n a period), so the
+    // circuit is solved at each of them; a run with a fast clock is a long one
+    function runOuts(list) {
+      st.lv = st.lv || {};
+      const idx = (o, t) => { const step = o.kind === "sq" ? 0.5 / o.f : 1 / (o.n * o.f), x = (t - o.t0 - (o.ph || 0)) / step; return x < 0 ? -1 : Math.floor(x + 1e-6); };
+      const valOf = (o, k) => {
+        if (k < 0) return o.kind === "sq" ? o.v[o.inv ? 1 : 0] : o.v[0];
+        if (o.kind === "sq") return o.v[(k % 2 === 0) !== !!o.inv ? 1 : 0];
+        return o.v[0] + o.v[1] * Math.sin(2 * Math.PI * (k + 0.5) / o.n + (o.phase || 0));
+      };
+      const apply = t => { list().forEach(o => { const v = o.f > 0 ? valOf(o, idx(o, t)) : o.v[0]; if (st.lv[o.k] !== v) { st.lv[o.k] = v; changed(); } }); };
+      d.tick = t => { st.tNow = t; apply(t); };
+      d.wake = () => {
+        if (st.tNow === undefined) return Infinity;
+        let w = Infinity;
+        list().forEach(o => { if (!(o.f > 0)) return; const step = o.kind === "sq" ? 0.5 / o.f : 1 / (o.n * o.f), k = idx(o, st.tNow), next = o.t0 + (o.ph || 0) + (k + 1) * step; if (next < w) w = next; });
+        return w === Infinity ? Infinity : w * (1 + 1e-12) + 1e-15;
+      };
+      // each output a Thevenin source: r to ground and a current of v/r from the supply's share
+      return () => {
+        const o = [], vdd = d.vddNow || 0;
+        list().forEach(q => {
+          if (!has(q.k)) return;
+          o.push(["g", q.k, "_gnd", 1 / q.r]);
+          const v = st.lv[q.k] || 0;
+          if (d.power && v && vdd > 0.5) o.push(["gm", q.k, "_gnd", "_vdd", "_gnd", Math.round(v / vdd * 1e6) / 1e6 / q.r]);
+        });
+        return o;
+      };
+    }
+
+    // ---- Si5351A (Skyworks AN619): registers 0 (status), 3 (output enable, 1 = off), 16–18 CLKx control (bit 7 power down, 5 PLL B,
+    // 4 invert, 3–2 source: 3 its multisynth, 0 the crystal; 1–0 drive 2/4/6/8 mA), 26–33 PLL A and 34–41 PLL B (P1, P2, P3),
+    // 42–65 multisynth 0–2 (P1–P3, R divider and divide-by-4 in the third byte), 165–167 phase offsets, 177 PLL reset, 183 crystal load ----
+    function si5351() {
+      const r = new Uint8Array(256);
+      for (let k = 16; k < 24; k++) r[k] = 0x80;
+      r[183] = 0xd2;
+      st = { ptr: 0, t0: [0, 0, 0], key: ["", "", ""], reads: 0 };
+      const xtal = (+opt.xtal || 25) * 1e6;
+      const params = b => { const p3 = ((r[b + 5] >> 4) << 16) | (r[b] << 8) | r[b + 1], p1 = ((r[b + 2] & 3) << 16) | (r[b + 3] << 8) | r[b + 4], p2 = ((r[b + 5] & 15) << 16) | (r[b + 6] << 8) | r[b + 7]; return { p1, p2, p3 }; };
+      const ratio = b => { const { p1, p2, p3 } = params(b); return (p1 + 512 + (p3 ? p2 / p3 : 0)) / 128; };
+      const vco = k => xtal * ratio(26 + 8 * k);
+      const out = n => {
+        const c = r[16 + n], src = (c >> 2) & 3;
+        if (c & 0x80 || (r[3] >> n) & 1 || (src !== 3 && src !== 0)) return { f: 0 };
+        if (src === 0) return { f: xtal, inv: (c >> 4) & 1, drive: c & 3 };
+        const b = 42 + 8 * n, by4 = ((r[b + 2] >> 2) & 3) === 3, rdiv = 1 << ((r[b + 2] >> 4) & 7), pll = (c >> 5) & 1, fv = vco(pll), div = by4 ? 4 : ratio(b);
+        return { f: div > 0 ? fv / div / rdiv : 0, inv: (c >> 4) & 1, drive: c & 3, vco: fv, div, pll, ph: r[165 + n] & 0x7f };
+      };
+      const outs = () => [0, 1, 2].map(n => {
+        const o = out(n), vo = Math.max(0, Math.min(3.3, (d.vddNow || 0) - 0.15)), R = 50 * 4 / ((o.drive || 3) + 1);
+        // a new frequency or turned on: the output starts again from its rising edge
+        const key = `${o.f}|${o.inv}|${o.ph}`;
+        if (key !== st.key[n]) { st.key[n] = key; st.t0[n] = st.tNow || 0; }
+        return { k: "CLK" + n, f: d.power ? o.f : 0, t0: st.t0[n], kind: "sq", v: [0, vo], r: R, inv: o.inv, ph: o.vco ? (o.ph || 0) / (4 * o.vco) : 0 };
+      });
+      d.stamps = runOuts(outs);
+      bus = i2c({
+        addr: () => 0x60,
+        start() { st.first = true; },
+        write(b) {
+          if (st.first) { st.ptr = b; st.first = false; return; }
+          const a = st.ptr; st.ptr = (st.ptr + 1) & 255;
+          if (a === 0 || a === 1) return;
+          if (a === 177) { d.writes++; return; }
+          r[a] = b; d.writes++; changed();
+        },
+        read() { st.reads++; const a = st.ptr; st.ptr = (st.ptr + 1) & 255; if (a !== 0) return r[a]; const va = vco(0), vb = vco(1), lol = v => v < 600e6 || v > 900e6; return (lol(va) ? 0x20 : 0) | (lol(vb) ? 0x40 : 0); }
+      }, pullOf("SDA"));
+      // (a state the library passes through while it sets the chip up is no fault: only one that lasts 1 ms)
+      st.bad = [null, null, null];
+      d.check = () => {
+        [0, 1, 2].forEach(n => {
+          const o = out(n), t = st.tNow || 0, bad = !!o.f && !!o.vco && (o.vco < 600e6 || o.vco > 900e6 || (o.div !== 4 && (o.div < 8 || o.div > 2048)));
+          if (!bad) { st.bad[n] = null; return; }
+          if (st.bad[n] === null) st.bad[n] = t;
+          if (t - st.bad[n] < 1e-3) return;
+          if (o.vco < 600e6 || o.vco > 900e6) warn(`CLK${n}: PLL ${"AB"[o.pll]} runs at ${(o.vco / 1e6).toFixed(1)} MHz, outside the VCO's 600–900 MHz: the chip does not lock there`);
+          if (o.div !== 4 && (o.div < 8 || o.div > 2048)) warn(`CLK${n}: its multisynth divides by ${o.div.toFixed(3)}; the Si5351 takes 8 to 2048 (or 4 with MSx_DIVBY4)`);
+        });
+      };
+      d.state = () => ({ out: [0, 1, 2].map(n => { const o = out(n); return { f: d.power ? o.f : 0, vco: o.vco || 0, div: o.div || 0, drive: [2, 4, 6, 8][o.drive || 0], on: !!o.f && d.power }; }), xtal, writes: d.writes, reads: st.reads });
+    }
+
+    // ---- AD9850 (Analog Devices, rev. H) on its module: RESET, then a word loaded in parallel with D0 D1 D2 = 1 1 0 (the module's straps)
+    // puts it into serial mode; then 40 bits on DATA (D7), LSB first, each on a W_CLK rise: the 32-bit tuning word, two control bits
+    // (0), power-down, and the 5-bit phase (11.25° steps); FQ_UD's rise loads them. f = word × 125 MHz / 2³². The module's outputs:
+    // ZOUT1 and ZOUT2 the sine and its complement after its 70 MHz low-pass (about 1 V peak to peak), QOUT1 and QOUT2 its comparator's
+    // square and its complement ----
+    function ad9850() {
+      st = { serial: false, word: 0, phase: 0, pd: false, t0: 0, key: "", resets: 0, frames: 0 };
+      const clk = (+opt.ref || 125) * 1e6;
+      const q = spi((n, v) => {
+        if (!st.serial) { if (n >= 1) { st.serial = true; d.writes++; } return; }
+        // 8 bits alone: the control byte W32–W39 (the sheet's serial power-down sequence)
+        if (n === 8) { const w = k => Math.floor(v / Math.pow(2, 7 - k)) % 2; st.pd = !!w(2); st.frames++; d.writes++; changed(); return; }
+        if (n !== 40) { if (n) warn(`FQ_UD rose after ${n} bits: the AD9850 takes 40 in serial mode (32 of frequency, 8 of control and phase), or 8 (the control byte alone)`); return; }
+        let b = []; for (let i = 0; i < 40; i++) b.push(Math.floor(v / Math.pow(2, 39 - i)) % 2);
+        // bit i of the frame is W(i): the LSB came first
+        let w = 0; for (let i = 0; i < 32; i++) w += b[i] * Math.pow(2, i);
+        if (b[32] || b[33]) warn("control bits W32/W33 set: they are the factory's test modes; keep them 0");
+        st.word = w; st.pd = !!b[34]; st.phase = b[35] * 1 + b[36] * 2 + b[37] * 4 + b[38] * 8 + b[39] * 16;
+        // (the library sends the phase byte LSB first too: its bits 3–7 carry the phase, as W35–W39)
+        st.frames++; d.writes++; changed();
+      });
+      const f = () => (st.pd || !d.power ? 0 : st.word * clk / 4294967296);
+      const outs = () => {
+        const fo = f(), key = `${fo}|${st.phase}`;
+        if (key !== st.key) { st.key = key; st.t0 = st.tNow || 0; }
+        // the module's 70 MHz elliptic low-pass and the DAC's sinc roll-off
+        const sinc = fo > 0 ? Math.abs(Math.sin(Math.PI * fo / clk) / (Math.PI * fo / clk)) : 1, lpf = fo > 70e6 ? 0.01 : 1, a = 0.5 * sinc * lpf, n = Math.max(4, Math.min(32, Math.floor(clk / Math.max(fo, 1)))), ph = st.phase * Math.PI / 16;
+        const vq = Math.max(0, (d.vddNow || 0) - 0.2);
+        return [{ k: "ZOUT1", f: fo, t0: st.t0, kind: "sin", v: [0.5, a], n, r: 50, phase: ph }, { k: "ZOUT2", f: fo, t0: st.t0, kind: "sin", v: [0.5, -a], n, r: 50, phase: ph },
+          { k: "QOUT1", f: fo, t0: st.t0, kind: "sq", v: [0, vq], r: 50, ph: 0 }, { k: "QOUT2", f: fo, t0: st.t0, kind: "sq", v: [0, vq], r: 50, inv: 1 }];
+      };
+      d.stamps = runOuts(outs);
+      d.onSample = (t, now) => {
+        if (now.RESET && !d.prev.RESET) { st.serial = false; st.word = 0; st.phase = 0; st.pd = false; st.resets++; q.reset(); changed(); }
+        if (!now.RESET) q.sample(now.FQ_UD, now.W_CLK, now.DATA, t);
+      };
+      d.state = () => ({ f: f(), word: st.word, phase: st.phase * 11.25, pd: st.pd, serial: st.serial, frames: st.frames, ref: clk });
+    }
+
+    // ---- ADF4351 (Analog Devices, rev. A) on its module: 32-bit words on DATA, MSB first, clocked on CLK's rise, loaded when LE rises; the
+    // low 3 bits pick the register. R0 INT (bits 30–15) and FRAC (14–3); R1 prescaler (27) and MOD (14–3); R2 MUXOUT (28–26), doubler (25),
+    // RDIV2 (24), R counter (23–14); R4 feedback (23), RF divider (22–20), RF output on (5), power (4–3: −4, −1, +2, +5 dBm); R5 LD pin
+    // (23–22). fPFD = REFin × (1 + D) / (R × (1 + T)); the VCO runs at fPFD × (INT + FRAC/MOD) (× the divider with divided feedback),
+    // 2.2–4.4 GHz; RF out = VCO / divider. The module's RFOUTA± come out through DC blocks: a sine of the set power into 50 Ω ----
+    function adf4351() {
+      const R = [0, 0x8008011, 0x4e42, 0x4b3, 0xbc803c, 0x580005];
+      st = { t0: 0, key: "", frames: 0, lockAt: Infinity, wrote: new Set() };
+      const ref = (+opt.ref || 25) * 1e6;
+      const q = spi((n, v) => {
+        if (n !== 32) { if (n) warn(`LE rose after ${n} bits: the ADF4351 takes 32-bit words`); return; }
+        const reg = v % 8; R[reg] = v; st.frames++; d.writes++; st.wrote.add(reg);
+        // R0 starts the VCO's band select: locked some 200 µs later
+        if (reg === 0) st.lockAt = (st.tNow || 0) + 200e-6;
+        changed();
+      });
+      const bits = (w, hi, lo) => Math.floor(w / Math.pow(2, lo)) % Math.pow(2, hi - lo + 1);
+      const calc = () => {
+        const INT = bits(R[0], 30, 15), FRAC = bits(R[0], 14, 3), MOD = bits(R[1], 14, 3) || 1, pre = bits(R[1], 27, 27);
+        const D = bits(R[2], 25, 25), T = bits(R[2], 24, 24), Rc = bits(R[2], 23, 14) || 1, mux = bits(R[2], 28, 26), pdn = bits(R[2], 5, 5);
+        const fb = bits(R[4], 23, 23), dv = 1 << bits(R[4], 22, 20), rfOn = bits(R[4], 5, 5), pwr = bits(R[4], 4, 3), vcoPd = bits(R[4], 11, 11), ld = bits(R[5], 23, 22);
+        const pfd = ref * (1 + D) / (Rc * (1 + T)), n = INT + FRAC / MOD, vco = fb ? pfd * n : pfd * n * dv, rf = vco / dv;
+        const ok = INT >= (pre ? 75 : 23) && vco >= 2.2e9 && vco <= 4.4e9 && pfd <= (FRAC ? 32e6 : 45e6);
+        return { INT, FRAC, MOD, pfd, vco, rf, dv, rfOn, pwr, dbm: [-4, -1, 2, 5][pwr], mux, ld, ok, pdn, vcoPd };
+      };
+      const on = () => d.power && (!wiredK("CE") || d.prev.CE) && st.wrote.has(0);
+      const locked = () => { const c = calc(); return on() && c.ok && !c.pdn && !c.vcoPd && (st.tNow || 0) >= st.lockAt; };
+      const outs = () => {
+        const c = calc(), live = locked() && c.rfOn && (!wiredK("PDRF") || d.prev.PDRF), fo = live ? c.rf : 0, key = `${fo}|${c.pwr}`;
+        if (key !== st.key) { st.key = key; st.t0 = st.tNow || 0; }
+        // the set power into 50 Ω: an open-circuit peak of twice the loaded one, behind 50 Ω
+        // (the 16 steps a period take its fundamental 0.6 % below their peak: made up here, as no DAC makes this one)
+        const a = 2 * Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, c.dbm / 10)) * (Math.PI / 16) / Math.sin(Math.PI / 16);
+        return [{ k: "RFOUTA+", f: fo, t0: st.t0, kind: "sin", v: [0, a], n: 16, r: 50 }, { k: "RFOUTA-", f: fo, t0: st.t0, kind: "sin", v: [0, -a], n: 16, r: 50 }];
+      };
+      const runs = runOuts(outs);
+      d.stamps = () => {
+        const o = runs(), c = calc(), lk = locked();
+        // LD as R5 sets it (digital lock detect), MUXOUT as R2 does (DVDD, DGND, digital lock detect; others left open)
+        const ldHi = c.ld === 3 || (c.ld === 1 && lk), mx = c.mux === 1 ? 1 : c.mux === 2 ? 0 : c.mux === 6 ? (lk ? 1 : 0) : null;
+        if (has("LD")) { o.push(["g", "LD", "_gnd", 1 / 1e3]); if (ldHi && d.power) o.push(["gm", "LD", "_gnd", "_vdd", "_gnd", Math.min(1, 3.3 / Math.max(d.vddNow || 3.3, 0.5)) / 1e3]); }
+        if (has("MUXOUT") && mx !== null) { o.push(["g", "MUXOUT", "_gnd", 1 / 1e3]); if (mx && d.power) o.push(["gm", "MUXOUT", "_gnd", "_vdd", "_gnd", Math.min(1, 3.3 / Math.max(d.vddNow || 3.3, 0.5)) / 1e3]); }
+        return o;
+      };
+      const tick0 = d.tick;
+      d.tick = t => { const was = locked(); tick0(t); if (locked() !== was) changed(); };
+      const wake0 = d.wake;
+      d.wake = () => Math.min(wake0(), st.lockAt > (st.tNow || 0) ? st.lockAt * (1 + 1e-12) + 1e-15 : Infinity);
+      d.onSample = (t, now) => { q.sample(now.LE, now.CLK, now.DATA, t); if (now.CE !== d.prev.CE || now.PDRF !== d.prev.PDRF) changed(); };
+      d.check = () => { const c = calc(); if (!st.wrote.has(0)) return; if (c.vco < 2.2e9 || c.vco > 4.4e9) warn(`its VCO would run at ${(c.vco / 1e6).toFixed(1)} MHz, outside 2200–4400 MHz: pick the RF divider so it falls inside`); if (c.pfd > (c.FRAC ? 32e6 : 45e6)) warn(`its phase detector runs at ${(c.pfd / 1e6).toFixed(2)} MHz, over the ${c.FRAC ? 32 : 45} MHz it takes ${c.FRAC ? "in fractional mode" : "in integer mode"}`); if (c.INT < (bits(R[1], 27, 27) ? 75 : 23)) warn(`INT is ${c.INT}, below the ${bits(R[1], 27, 27) ? 75 : 23} its prescaler allows`); };
+      d.state = () => { const c = calc(); return { f: locked() && c.rfOn ? c.rf : 0, set: st.wrote.has(0) ? c.rf : 0, vco: c.vco, pfd: c.pfd, INT: c.INT, FRAC: c.FRAC, MOD: c.MOD, dv: c.dv, dbm: c.dbm, rfOn: !!c.rfOn, locked: locked(), frames: st.frames, ref }; };
+    }
+
     // ---- MCP4131 ----
     function mcp4131() {
       const rab = { 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[opt.r || "103"] || 10e3, RW = 75;
@@ -3613,7 +3797,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

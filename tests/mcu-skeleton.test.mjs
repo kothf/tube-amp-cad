@@ -240,3 +240,14 @@ test("WS2812B pixels: Adafruit_NeoPixel with the part's count on its DIN pin, be
   const r = go("uno", { D6: "din" }, [["HL1", "lcd", { VCC: "5V", GND: "GND", DIN: "din" }, { model: "WS2812B-R16" }, { kind: "rgb", ctl: "ws2812", n: 16, w: 16, h: 1 }]]);
   assert.ok(r.code.includes("#include <Adafruit_NeoPixel.h>") && r.has(/Adafruit_NeoPixel strip\(16, LED_PIN, NEO_GRB \+ NEO_KHZ800\);/) && r.has(/strip\.begin\(\);/) && r.has(/strip\.show\(\);/), r.code);
 });
+
+test("RF synthesisers: the Si5351A with Etherkit's library, the AD9850 with F4GOJ's, the ADF4351's six registers over SPI", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL", D13: "SCK", D11: "MOSI", D10: "le", D2: "wc", D3: "fq", D4: "da", D5: "rs" }, [
+    ["U1", "chip", { SDA: "SDA", SCL: "SCL", VIN: "5V", GND: "GND" }, { model: "SI5351" }],
+    ["U2", "chip", { W_CLK: "wc", FQ_UD: "fq", DATA: "da", RESET: "rs", VCC: "5V", GND: "GND" }, { model: "AD9850" }],
+    ["U3", "chip", { CLK: "SCK", DATA: "MOSI", LE: "le", VCC: "5V", GND: "GND" }, { model: "ADF4351" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.notes, []);
+  assert.ok(r.has(/#include <si5351\.h>/) && r.has(/si5351\.init\(SI5351_CRYSTAL_LOAD_8PF, 0, 0\);/) && r.has(/si5351\.set_freq\(1000000000ULL, SI5351_CLK0\);/));
+  assert.ok(r.has(/#include <AD9850\.h>/) && r.has(/DDS\.begin\(DDS_W_CLK, DDS_FQ_UD, DDS_DATA, DDS_RESET\);/));
+  assert.ok(r.has(/const int LE = 10;/) && r.has(/adfWrite\(0x580005UL\);/) && r.has(/adfWrite\(0x400000UL\);/), "R5 first, R0 last: INT 128 for 100 MHz from 25 MHz");
+});

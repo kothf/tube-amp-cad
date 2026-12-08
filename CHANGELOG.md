@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.390.0] - 2026-12-08
+
+RF circuit design, phase R3c part 2a: RF synthesisers.
+
+### Added
+- Bus chips under Integrated circuits › RF ICs (part `chip`): the **Si5351A** clock generator module (I²C at 0x60, registers per AN619: output enable, CLK0–2 control, both PLLs, the multisynths with R dividers and divide-by-4, phase offsets, PLL loss-of-lock flags; 25 or 27 MHz crystal), the **AD9850** DDS module (reset, parallel-to-serial switch by the module's straps, 40-bit serial words and the 8-bit power-down word; ZOUT1/ZOUT2 sine after the 70 MHz low-pass with the DAC's sinc, QOUT1/QOUT2 squares; 125 or 100 MHz clock), the **ADF4351** PLL synthesiser module (six 32-bit registers over SPI with LE; INT/FRAC/MOD, R counter, doubler, RDIV2, RF divider, fundamental or divided feedback, output power; lock 200 µs after R0; LD and MUXOUT digital lock detect; range checks).
+- Their outputs run in the Transient run at the frequency the registers set: squares solved at each edge, sines as 16–32 steps a period (`runOuts` in sim-chips.js, the chip's wake times).
+- Arduino libraries: Etherkit's **si5351.h** (`Si5351`: init, reset, set_freq, set_freq_manual, set_pll, output_enable, drive_strength, set_phase, set_correction and the rest) and F4GOJ's **AD9850.h** (`DDS.begin`, `setfreq`, `down`, `up`, `calibrate`).
+- Sketch skeletons for the three chips; inspector readouts (each output's frequency, VCO and divider, tuning word, lock).
+- tests/rfsynth.test.mjs: each chip programmed from an Arduino Uno sketch, its output's period and level measured; skeleton test.
+
 ## [3.389.0] - 2026-12-08
 
 ### Added
