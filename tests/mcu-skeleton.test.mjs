@@ -95,6 +95,8 @@ test("the bus chips: libraries, addresses from the wiring, and a bus on the wron
   const e = go("esp32", { IO25: "SDA", IO26: "SCL" }, [["HG1", "lcd", { SDA: "SDA", SCL: "SCL" }, { model: "SSD1306-64" }, { kind: "gfx", ctl: "ssd1306", w: 128, h: 64 }]]);
   assert.ok(e.has(/Wire\.begin\(25, 26\);/) && e.notes.length === 0, "an ESP32 puts I2C on the pins that are wired");
   assert.ok(!e.plan.issues.some(i => /IO21|IO22/.test(i.msg)), "and the display's own begin() leaves the bus on them");
+  const mu = go("uno", { D13: "SCK", D11: "MOSI", D7: "la" }, [["U8", "chip", { LATCH: "la", CLOCK: "SCK", DATA: "MOSI", ADR0: "5V" }, { model: "MUSES72320" }]]);
+  assert.deepEqual(mu.notes, []); assert.ok(mu.has(/const int LATCH = 7;/) && mu.has(/SPI\.transfer\(0x01\);/) && mu.has(/SPI\.transfer\(0x21\);/), "MUSES72320: LATCH, both registers at address 1");
   const d = go("uno", { D2: "dq" }, [["U1", "chip", { DQ: "dq" }, { model: "DS18B20" }]]);
   assert.ok(d.notes.some(n => /U1's data line needs a 4.7 k resistor to the supply/.test(n)));
 });

@@ -1270,6 +1270,22 @@
     return smdFp("MPSO-30", "MultiPowerSO-30 (ST), 1 mm pitch, 16 × 17.2 mm body, three slugs soldered down (VCC, OUTA, OUTB: big copper areas)", pads,
       [{ t: "line", x1: -8.0, y1: -8.7, x2: 8.0, y2: -8.7 }, { t: "line", x1: -8.0, y1: 8.7, x2: 8.0, y2: 8.7 }, { t: "line", x1: -10.2, y1: -7.5, x2: -10.2, y2: -6.5 }]);
   }
+  // TSSOP (TI PW, JEDEC MO-153; Cirrus 28L TSSOP): 4.4 mm body, leads over 6.4 mm, 0.65 mm pitch; TI's land:
+  // 1.5 × 0.45 mm pads on rows 5.8 mm apart
+  function tssop(n) {
+    const h = n / 2, y0 = -(h - 1) / 2 * 0.65, L = { 14: 5.0, 16: 5.0, 20: 6.5, 24: 7.8, 28: 9.7 }[n];
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -2.9, y0 + i * 0.65, 1.5, 0.45) : smdPad(i + 1, 2.9, y0 + (n - 1 - i) * 0.65, 1.5, 0.45)));
+    return smdFp(`TSSOP-${n}`, `TSSOP-${n}, 0.65 mm pitch, 4.4 × ${L} mm body (pin 1 at the top left)`, pads,
+      [{ t: "line", x1: -1.4, y1: -L / 2, x2: 1.4, y2: -L / 2 }, { t: "line", x1: -1.4, y1: L / 2, x2: 1.4, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.4, x2: -3.9, y2: y0 + 0.4 }]);
+  }
+  // SSOP-32 (Nisshinbo PI-SSOP32-E-B, MUSES72320): 5.6 × 11.0 mm body, leads over 7.6 mm, 0.65 mm pitch; the maker's
+  // land: 0.35 × 1.0 mm pads on rows 7.1 mm apart
+  function ssop32() {
+    const n = 32, h = n / 2, y0 = -(h - 1) / 2 * 0.65;
+    const pads = Array.from({ length: n }, (_, i) => (i < h ? smdPad(i + 1, -3.55, y0 + i * 0.65, 1.0, 0.35) : smdPad(i + 1, 3.55, y0 + (n - 1 - i) * 0.65, 1.0, 0.35)));
+    return smdFp("SSOP-32", "SSOP-32, 0.65 mm pitch, 5.6 × 11.0 mm body (Nisshinbo PI-SSOP32-E-B; pin 1 at the top left)", pads,
+      [{ t: "line", x1: -2.0, y1: -5.6, x2: 2.0, y2: -5.6 }, { t: "line", x1: -2.0, y1: 5.6, x2: 2.0, y2: 5.6 }, { t: "line", x1: -4.4, y1: y0 - 0.4, x2: -4.4, y2: y0 + 0.4 }]);
+  }
   // PowerPAD HTSSOP (TI DAD/DAP-32, 0.65 mm pitch; DDV-44, 0.635 mm), 6.1 mm body, the pins numbered as a SOIC's;
   // TI's land pattern: 1.5 × 0.45 mm pads on rows 6 mm apart. "-EP": the thermal pad down (DAP), soldered to a
   // 3.04 × 3.74 mm land (pin n + 1, ground); without it the pad is up, for a heatsink on top (DAD, DDV)
@@ -1405,6 +1421,8 @@
     if (name === "SOIC-18W") return soicw(18);
     if (name === "SOIC-20W") return soicw(20);
     if (name === "SSOP-24") return ssop24();
+    if ((m = /^TSSOP-(14|16|20|24|28)$/.exec(name))) return tssop(+m[1]);
+    if (name === "SSOP-32") return ssop32();
     if (name === "HTSSOP-16-EP") return htssop16ep();
     if (name === "HTSSOP-24-EP") return htssop24ep();
     if (name === "HSOP-8-EP") return hsop8ep();
@@ -1651,6 +1669,8 @@
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.smd ? [m.smd] : []; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.smd ? [m.smd] : []; }
       case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
+      case "daudio": { const m = (L.DAUDIO || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
+      case "chip": { const m = L.busChip({ params: p }); return m.smdOnly ? [m.fp] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "SOIC-20W" : m.pkg === 16 ? "SOIC-16" : "SOIC-14"]; }
       case "spice": {
@@ -1847,7 +1867,7 @@
       case "encmotor": return ["HEADER-1x6", "WIRE-6"];
       case "fan": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "l298n": case "motorpot": return [`WIRE-${wires}`];
-      case "chip": { const m = L.busChip({ params: p }); return [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
+      case "chip": { const m = L.busChip({ params: p }); return m.smdOnly ? [] : [m.fp, `WIRE-${Object.keys(m.num).length}`]; }
       case "buzzer": return p.kind === "piezo" ? ["WIRE-2", t2] : ["BUZZER-12MM", "WIRE-2"];
       case "crystal": return [(L.CRYSTALS[p.f] || L.CRYSTALS["16M"]).fp, "WIRE-2"];
       case "rfind": {
@@ -1881,6 +1901,7 @@
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.pkg ? [m.pkg] : []; }
       // the TPS2595 comes in WSON-8 only; the uPC1237 in SIP-8
       case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
+      case "daudio": { const m = (L.DAUDIO || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
       case "star": return ["STAR-M3", "STAR-M4", "WIRE-1"];

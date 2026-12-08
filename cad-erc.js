@@ -52,6 +52,7 @@
       return m.outs.some(o => o.id === id) ? "out" : "-";
     },
     // an eFuse's EN/UVLO must be driven (tied to IN or a divider); the uPC1237's detector inputs may stay open
+    daudio: id => (["AVDD", "CPVDD", "DVDD", "VDD", "VCC", "VA", "VD", "VL", "AGND", "DGND", "CPGND", "GND"].includes(id) ? "pwr" : ["SCK", "XSMT", "FMT", "FLT", "DEMP", "SCKI", "MD0", "MD1", "RST", "OMCK", "RXSEL0", "RXSEL1", "TXSEL0", "TXSEL1"].includes(id) ? "in" : ["OUTL", "OUTR", "DOUT", "SDOUT", "RERR", "AUDIO", "96KHZ", "TX", "RMCK"].includes(id) ? "out" : "-"),
     protic: id => (id === "GND" || id === "VCC" || id === "IN" ? "pwr" : id === "EN" ? "in" : "-"),
     darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),
     // a thyristor's gate needs something to drive it (a resistor, a DIAC, an optotriac)
