@@ -20,7 +20,8 @@ const b = await cad.evaluate(() => {
 });
 check(b.pads === 2 && b.lines.length === 1, `the routed ANT track is one line (${JSON.stringify(b)})`);
 const L = b.lines[0], fq = 1 / (4 * L.td);   // a quarter wave
-await cad.click("#btn-analyze"); await cad.click("#btn-rf"); await cad.keyboard.press("Escape");
+// (the RF tab may be open already from the test before: the menu item toggles it)
+if (!(await cad.isVisible("#rf-test"))) { await cad.click("#btn-analyze"); await cad.click("#btn-rf"); await cad.keyboard.press("Escape"); }
 await cad.selectOption("#rf-test", "sp");
 const setIn = async (id, v) => { await cad.fill(id, String(v)); await cad.dispatchEvent(id, "change"); };
 await setIn("#rf-from", (fq / 2).toExponential(4)); await setIn("#rf-to", (fq * 1.5).toExponential(4)); await setIn("#rf-points", 201);
