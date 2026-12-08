@@ -1189,6 +1189,17 @@ the circuit that was on the sheet.
   The **S-parameter block** (*Sources › RF*) plays a Touchstone file (.s1p …
   .s4p) in the RF analysis and AC runs, its noise from the file's noise
   parameters or, for passive data, from its loss; open at DC.
+- **Large-signal RF tests (3.395.0).** The RF tab's *Test* menu runs four
+  tests on the transient, the RF ports set to the test's frequencies and
+  powers and the output read in dBm over whole periods once the bias has
+  settled: a **power sweep** (Pout, gain and harmonics against Pin, P1dB in and
+  out), a **two-tone** test (IM3, IM5, OIP3/IIP3 from the slopes of two
+  levels), a **mixer** test (conversion gain, LO and RF leakage at the IF
+  port) and an **oscillator** test (start-up time, frequency, amplitude,
+  harmonics, pulling with the supply, and Leeson's phase noise from the loaded
+  Q). The spectrum analyzer reads dBm into 50 or 75 Ω. Checked against closed
+  forms in `tests/rflarge.test.mjs` (tanh P1dB, cubic IIP3, ideal multiplier,
+  Colpitts frequency).
 - **RF passives (3.365.0).** *Passive › RF*: RF inductors and chokes (L, Q,
   self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
   toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable

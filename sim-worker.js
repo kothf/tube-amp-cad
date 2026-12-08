@@ -21,7 +21,7 @@
                                                                  a sketch's breakpoints, pause, go on, step), "stop"
    Message out: { seq, result }, and { seq, progress } (0…1) along the way; a startup run with
    options.partial also sends { seq, partial } (the engine's onPartial snapshots). */
-importScripts("spice-model.js" + self.location.search, "bsim3.js" + self.location.search, "bsim4.js" + self.location.search, "mcu-boards.js" + self.location.search, "mcu-sketch.js" + self.location.search, "sim-lcd.js" + self.location.search, "sim-chips.js" + self.location.search, "mcu-libs.js" + self.location.search, "avr8js.js" + self.location.search, "mcu-avr.js" + self.location.search, "sim-digital.js" + self.location.search, "sim-engine.js" + self.location.search);   // same ?v= as the page, so caches never mix versions
+importScripts("spice-model.js" + self.location.search, "bsim3.js" + self.location.search, "bsim4.js" + self.location.search, "mcu-boards.js" + self.location.search, "mcu-sketch.js" + self.location.search, "sim-lcd.js" + self.location.search, "sim-chips.js" + self.location.search, "mcu-libs.js" + self.location.search, "avr8js.js" + self.location.search, "mcu-avr.js" + self.location.search, "sim-digital.js" + self.location.search, "sim-engine.js" + self.location.search, "rf-large.js" + self.location.search);   // same ?v= as the page, so caches never mix versions
 
 // the linear solver as WebAssembly (wasm/solver.ts); until it is in, or if it cannot load, the engine solves in JavaScript
 const solverReady = fetch("sim-solver.wasm" + self.location.search).then(r => (r.ok ? r.arrayBuffer() : null))
@@ -72,6 +72,12 @@ self.onmessage = async (e) => {
     else if (kind === "sparams") {
       const sp = TubeSimEngine.sParams(netlist, options);
       result = !sp.ok ? sp : { ok: true, sp, nf: options.nf ? TubeSimEngine.noiseFigure(netlist, Object.assign({}, options, options.nf)) : null };
+    }
+    else if (kind === "rflarge") {
+      // a large-signal RF test (rf-large.js): sweep, twoTone, mixer or osc
+      const fn = RfLarge[options.test];
+      result = fn ? fn(TubeSimEngine, netlist, Object.assign({}, options, { onProgress })) : { ok: false, error: "Unknown RF test " + options.test };
+      if (result.ok && result.at) delete result.at;
     }
     else if (kind === "audio") result = TubeSimEngine.audio(netlist, Object.assign({}, options, { onProgress }));
     else if (kind === "tran") result = TubeSimEngine.transient(netlist, Object.assign({}, options, { onProgress }));

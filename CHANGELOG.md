@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.395.0] - 2026-12-08
+
+RF circuit design, phase R4: large-signal RF tests.
+
+### Added
+- **Test** menu in the RF tab: beside the S-parameters, four large-signal tests run on the transient (`rf-large.js`, worker kind `rflarge`). The RF ports get the test's frequencies and available powers; the output port's load is read by a Fourier sum over whole periods after the bias and coupling parts settle.
+- **Power sweep (P1dB)**: Pout, gain and harmonics against Pin, the small-signal line, P1dB in and out; chart and table.
+- **Two-tone (IM3, IP3)**: tones f1 and f1 + Δf at two levels; IM3, IM5 in dBc, OIP3 and IIP3 from the measured slopes, with a note when the IM3 slope is far from 3.
+- **Mixer**: RF, LO and IF ports; IF at |fRF − fLO| with frequencies rounded to a common window; conversion gain, LO and RF leakage, the sum product.
+- **Oscillator**: from power-on at an RF port or a named net; start-up time, frequency from averaged zero crossings, amplitude, harmonics, pulling with the largest supply (Hz/V, ppm/V); Leeson's phase noise from the loaded Q, NF and 1/f corner.
+- Spectrum analyzer units **dBm into 50 Ω or 75 Ω**.
+- Tests: `tests/rflarge.test.mjs` (tanh block P1dB within 0.1 dB of the closed form, cubic IIP3 = √(4a1/3|a3|), ideal multiplier conversion gain, BJT Colpitts within 0.5 % of 1/(2π√(L·Cs)), Leeson's slopes and floor); e2e `10zn-rf-large` on a diode limiter.
+
+### Fixed
+- The spectrum analyzer's chart in dBV read 6 dB high (it added the peak-to-rms factor instead of subtracting it); the tables were right.
+
 ## [3.394.0] - 2026-12-08
 
 RF circuit design, phase R3c part 2c: the Si4735 receiver (last of the RF ICs).

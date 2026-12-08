@@ -3874,7 +3874,7 @@
     if (sx(snap(bb.x1)) < 0 || sy(snap(top - 140)) < 0 || sx(x + 20) > canvas.clientWidth) fitView(); else render();
     setStatus("ok", `Matching network placed beside ${desig(port) || "the port"} (selected): wire its left end to the port and its right end to the circuit, in place of the wire between them`, undefined, 6000);
   }
-  const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName, place: placeLadder });
+  const rf = CadRf({ S, buildNetlist, cmds, desig, esc: escH, fmtEng, parseEng, pool, setStatus, topo, baseName, place: placeLadder, netNames: () => ai.netNames() });
   // Parameter sweep: the Sweep tab (cad-sweep.js)
   const sweep = CadSweep({ S, buildNetlist, cmds, commit, desig, esc: escH, fmtEng, harmonics, measurements, parseEng: CadLib.parseEng, pool, scopeChannels, setStatus, signalFreq, speakerWave, topo, withResult });
   // Listen: the Listen tab (cad-listen.js)
