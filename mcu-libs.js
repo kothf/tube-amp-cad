@@ -250,6 +250,15 @@
       readADC_Differential_1_3: "int16_t/0", readADC_Differential_2_3: "int16_t/0", computeVolts: "float/1", getLastConversionResults: "int16_t/0", conversionComplete: "bool/0" } },
       consts: { GAIN_TWOTHIRDS: 0x0000, GAIN_ONE: 0x0200, GAIN_TWO: 0x0400, GAIN_FOUR: 0x0600, GAIN_EIGHT: 0x0800, GAIN_SIXTEEN: 0x0a00, RATE_ADS1115_8SPS: 0x00, RATE_ADS1115_16SPS: 0x20, RATE_ADS1115_32SPS: 0x40, RATE_ADS1115_64SPS: 0x60, RATE_ADS1115_128SPS: 0x80, RATE_ADS1115_250SPS: 0xa0, RATE_ADS1115_475SPS: 0xc0, RATE_ADS1115_860SPS: 0xe0, ADS1X15_ADDRESS: 0x48 }, uses: ["Wire.h"] },
     "Adafruit_INA219.h": { lib: "Adafruit INA219", classes: { Adafruit_INA219: { begin: "bool/0/1", setCalibration_32V_2A: "void/0", setCalibration_32V_1A: "void/0", setCalibration_16V_400mA: "void/0", getBusVoltage_V: "float/0", getShuntVoltage_mV: "float/0", getCurrent_mA: "float/0", getPower_mW: "float/0", powerSave: "void/1", success: "bool/0" } }, consts: { INA219_ADDRESS: 0x40 }, uses: ["Wire.h"] },
+    // Etherkit's Si5351 (2.x): Si5351A clock generator; frequencies in hundredths of a hertz (SI5351_FREQ_MULT)
+    "si5351.h": { lib: "Etherkit Si5351", uses: ["Wire.h"], classes: { Si5351: { init: "bool/3", reset: "void/0", set_freq: "uint8_t/2", set_freq_manual: "uint8_t/3", set_pll: "void/2", output_enable: "void/2", drive_strength: "void/2", update_status: "void/0",
+      set_correction: "void/2", get_correction: "int32_t/1", set_phase: "void/2", pll_reset: "void/1", set_ms_source: "void/2", set_int: "void/2", set_clock_pwr: "void/2", set_clock_invert: "void/2", set_clock_source: "void/2", set_clock_disable: "void/2", reset_freq: "void/1",
+      si5351_write: "uint8_t/2", si5351_read: "uint8_t/1", get_i2c_error: "uint8_t/0" } },
+      consts: { SI5351_CLK0: 0, SI5351_CLK1: 1, SI5351_CLK2: 2, SI5351_CLK3: 3, SI5351_CLK4: 4, SI5351_CLK5: 5, SI5351_CLK6: 6, SI5351_CLK7: 7, SI5351_PLLA: 0, SI5351_PLLB: 1, SI5351_DRIVE_2MA: 0, SI5351_DRIVE_4MA: 1, SI5351_DRIVE_6MA: 2, SI5351_DRIVE_8MA: 3,
+        SI5351_CRYSTAL_LOAD_0PF: 0, SI5351_CRYSTAL_LOAD_6PF: 0x40, SI5351_CRYSTAL_LOAD_8PF: 0x80, SI5351_CRYSTAL_LOAD_10PF: 0xc0, SI5351_FREQ_MULT: 100, SI5351_PLL_INPUT_XO: 0, SI5351_PLL_INPUT_CLKIN: 1, SI5351_CLK_SRC_XTAL: 0, SI5351_CLK_SRC_CLKIN: 1, SI5351_CLK_SRC_MS0: 2, SI5351_CLK_SRC_MS: 3,
+        SI5351_CLK_DISABLE_LOW: 0, SI5351_CLK_DISABLE_HIGH: 1, SI5351_CLK_DISABLE_HI_Z: 2, SI5351_CLK_DISABLE_NEVER: 3, SI5351_BUS_BASE_ADDR: 0x60, SI5351_XTAL_FREQ: 25000000, SI5351_PLL_FIXED: 80000000000 } },
+    // F4GOJ's AD9850 (1.x): its one object DDS, the module bit-banged on four pins
+    "AD9850.h": { lib: "AD9850", classes: { AD9850: { begin: "void/4", setfreq: "void/2", down: "void/0", up: "void/0", calibrate: "void/1" } }, objects: { DDS: "AD9850" }, consts: {} },
     "Wire.h": { lib: "Wire", classes: { TwoWire: WIRE }, objects: { Wire: "TwoWire", Wire1: "TwoWire" }, consts: {} },
     "LiquidCrystal.h": { lib: "LiquidCrystal", classes: { LiquidCrystal: LCD }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4 } },
     "LiquidCrystal_I2C.h": { lib: "LiquidCrystal_I2C", classes: { LiquidCrystal_I2C: LCD_I2C }, consts: { LCD_5x8DOTS: 0, LCD_5x10DOTS: 4, POSITIVE: 1, NEGATIVE: 0 }, uses: ["Wire.h"] },
@@ -1405,6 +1414,105 @@
     const wireOf = w => (w && w.beginTransmission ? w : wire0);
     function* i2cWrite(W, addr, bytes) { if (!W.began) yield* W.begin(); yield* W.beginTransmission(addr); for (const b of bytes) yield* W.write(b & 255); return yield* W.endTransmission(); }
     function* i2cRead(W, addr, n) { yield* W.requestFrom(addr, n); const o = []; for (let i = 0; i < n; i++) { const b = yield* W.read(); o.push(b < 0 ? 0xff : b); } return o; }
+    // ---- Si5351 (Etherkit 2.x, as its source does it, for CLK0–CLK7 of an Si5351A: both PLLs at 800 MHz, each output's
+    // multisynth a fraction of PLL A, an R divider below 500 kHz; above 100 MHz the output gets PLL A to itself at an
+    // even integer multiple, above 150 MHz divide-by-4) ----
+    function Si5351(a) {
+      const o = {}; let W = wireOf(a && a[0]), ad = a && a.length > 1 ? a[1] & 127 : 0x60, err = 0;
+      const ref = [25e6, 25e6], corr = [0, 0], clkF = new Array(8).fill(0), first = new Array(8).fill(false), pllOf = [0, 0, 0, 0, 0, 0, 1, 1], pllF = [8e8, 8e8];
+      const wr = function* (r, v) { const e = yield* i2cWrite(W, ad, [r & 255, v & 255]); if (e) err = e; return e; };
+      const wrBulk = function* (r, bytes) { const e = yield* i2cWrite(W, ad, [r & 255, ...bytes]); if (e) err = e; return e; };
+      const rd = function* (r) { yield* i2cWrite(W, ad, [r & 255]); return (yield* i2cRead(W, ad, 1))[0]; };
+      const refOf = k => ref[k] * (1 + corr[k] / 1e9);
+      // a ratio as a + b/c (c = 1048575) and its P1, P2, P3 in the register order
+      const regs = (d, extra) => {
+        let A = Math.floor(d), c = 1048575, b = Math.round((d - A) * c); if (b >= c) { A++; b = 0; }
+        const f = Math.floor(128 * b / c), p1 = 128 * A + f - 512, p2 = 128 * b - c * f, p3 = c;
+        return [(p3 >> 8) & 255, p3 & 255, ((p1 >> 16) & 3) | (extra || 0), (p1 >> 8) & 255, p1 & 255, ((p3 >> 12) & 0xf0) | ((p2 >> 16) & 15), (p2 >> 8) & 255, p2 & 255];
+      };
+      o.set_pll = function* (f, p) { p = p & 1; pllF[p] = f / 100; yield* wrBulk(26 + 8 * p, regs(pllF[p] / refOf(0))); };
+      o.pll_reset = function* (p) { yield* wr(177, p ? 0x80 : 0x20); };
+      o.set_ms_source = function* (clk, p) { clk &= 7; pllOf[clk] = p & 1; const c = yield* rd(16 + clk); yield* wr(16 + clk, p ? c | 0x20 : c & ~0x20); };
+      o.output_enable = function* (clk, en) { clk &= 7; const r3 = yield* rd(3); yield* wr(3, en ? r3 & ~(1 << clk) : r3 | (1 << clk)); };
+      o.drive_strength = function* (clk, dr) { clk &= 7; const c = yield* rd(16 + clk); yield* wr(16 + clk, (c & ~3) | (dr & 3)); };
+      o.set_clock_pwr = function* (clk, pw) { clk &= 7; const c = yield* rd(16 + clk); yield* wr(16 + clk, pw ? c & 0x7f : c | 0x80); };
+      o.set_clock_invert = function* (clk, inv) { clk &= 7; const c = yield* rd(16 + clk); yield* wr(16 + clk, inv ? c | 0x10 : c & ~0x10); };
+      o.set_clock_source = function* (clk, src) { clk &= 7; const c = yield* rd(16 + clk); yield* wr(16 + clk, (c & ~0x0c) | ((src & 3) << 2)); };
+      o.set_int = function* (clk, en) { clk &= 7; const c = yield* rd(16 + clk); yield* wr(16 + clk, en ? c | 0x40 : c & ~0x40); };
+      o.set_clock_disable = function* (clk, st) { clk &= 7; const r = 24 + (clk >> 2), sh = (clk & 3) * 2, v = yield* rd(r); yield* wr(r, (v & ~(3 << sh)) | ((st & 3) << sh)); };
+      o.set_phase = function* (clk, ph) { yield* wr(165 + (clk & 7), ph & 0x7f); };
+      o.reset_freq = function* (clk) { clk &= 7; clkF[clk] = 0; yield* o.output_enable(clk, 0); first[clk] = false; };
+      o.set_correction = function* (c, r) { corr[r & 1] = c; };
+      o.get_correction = function* (r) { return corr[r & 1]; };
+      o.update_status = function* () { yield* rd(0); };
+      o.get_i2c_error = function* () { return err; };
+      o.si5351_write = function* (r, v) { return yield* wr(r, v); };
+      o.si5351_read = function* (r) { return yield* rd(r); };
+      o.reset = function* () {
+        for (let i = 0; i < 8; i++) { clkF[i] = 0; yield* wr(16 + i, 0x80); }
+        for (let i = 0; i < 8; i++) yield* wr(16 + i, 0x0c);
+        for (let p = 0; p < 2; p++) yield* o.set_pll(80000000000, p);
+        for (let i = 0; i < 8; i++) yield* o.set_ms_source(i, i < 6 ? 0 : 1);
+        const ssc = yield* rd(149); yield* wr(149, ssc & 0x7f);
+        for (let i = 0; i < 3; i++) yield* wr(162 + i, 0);
+        for (let p = 0; p < 2; p++) yield* o.pll_reset(p);
+        for (let i = 0; i < 8; i++) yield* o.reset_freq(i);
+      };
+      o.init = function* (load, xo, c) {
+        if (!W.began) yield* W.begin();
+        const e = yield* i2cWrite(W, ad, []);
+        if (e) { err = e; warn(`no Si5351 answers at 0x${ad.toString(16).toUpperCase()}: check SDA, SCL and its supply`); return 0; }
+        for (let n = 0; n < 100 && ((yield* rd(0)) >> 7); n++) { wait(1e-3); yield* sync(); }
+        let l = load & 0xc0; if (!l) l = 0xc0; yield* wr(183, l | 0x12);
+        ref[0] = ref[1] = xo ? xo : 25e6; corr[0] = corr[1] = c | 0;
+        yield* o.reset();
+        return 1;
+      };
+      const msWrite = function* (clk, d, rdiv, by4) { yield* wrBulk(42 + 8 * clk, by4 ? [0, 1, (rdiv << 4) | 0x0c, 0, 0, 0, 0, 0] : regs(d, rdiv << 4)); };
+      o.set_freq = function* (f, clk) {
+        clk &= 7; let hz = Math.max(4000, Math.min(200e6, f / 100));
+        if (clk > 2) warn(`set_freq(…, SI5351_CLK${clk}): the Si5351A on this module has CLK0–CLK2 only`);
+        if (hz > 100e6) {
+          // its own PLL A at an even integer multiple (4 above 150 MHz, with divide-by-4)
+          let div = hz >= 150e6 ? 4 : 2 * Math.ceil(600e6 / hz / 2); if (hz * div > 900e6) div -= 2;
+          yield* o.set_pll(hz * div * 100, 0);
+          yield* msWrite(clk, div, 0, div === 4);
+          yield* o.set_int(clk, 1);
+          for (let k = 0; k < 6; k++) if (k !== clk && clkF[k]) warn(`CLK${clk} above 100 MHz takes PLL A for itself: CLK${k} on it moves (Etherkit's library moves it to PLL B for you; set CLK${k} again)`);
+        } else {
+          let r = 0; while (hz * (1 << r) < 500e3 && r < 7) r++;
+          const d = pllF[pllOf[clk]] / (hz * (1 << r));
+          yield* msWrite(clk, d, r, false);
+          yield* o.set_int(clk, Number.isInteger(d) && d % 2 === 0 ? 1 : 0);
+        }
+        clkF[clk] = hz;
+        if (!first[clk]) { first[clk] = true; yield* o.output_enable(clk, 1); }
+        return 0;
+      };
+      o.set_freq_manual = function* (f, pf, clk) {
+        clk &= 7; const hz = f / 100; yield* o.set_pll(pf, pllOf[clk]);
+        let r = 0; while (hz * (1 << r) < 500e3 && r < 7) r++;
+        yield* msWrite(clk, pf / 100 / (hz * (1 << r)), r, false);
+        clkF[clk] = hz; if (!first[clk]) { first[clk] = true; yield* o.output_enable(clk, 1); }
+        return 0;
+      };
+      return o;
+    }
+    // ---- AD9850 (F4GOJ 1.x): DDS.begin() resets the chip and switches it to serial loading; setfreq() shifts out the 32-bit word and
+    // the phase byte LSB first (shiftOut LSBFIRST, three digitalWrite()s a bit) and pulses FQ_UD ----
+    function AD9850() {
+      const o = {}; let P = null, word = 0, phase = 0, cal = 125e6;
+      const pulse = function* (k) { yield* out(k, 1); wait(dw); yield* out(k, 0); wait(dw); };
+      const shift = function* (b) { for (let i = 0; i < 8; i++) { yield* out(P.data, (b >> i) & 1); wait(dw); yield* out(P.clk, 1); wait(dw); yield* out(P.clk, 0); wait(dw); } };
+      const need = () => { if (!P) throw ctx.err("DDS.begin(W_CLK, FQ_UD, DATA, RESET) first: it sets the AD9850's pins"); };
+      const update = function* () { need(); let w = word; yield* X((function* () { for (let i = 0; i < 4; i++, w = Math.floor(w / 256)) yield* shift(w & 255); yield* shift(phase & 255); yield* pulse(P.fq); })()); };
+      o.begin = function* (c, f, d, r) { P = { clk: ctx.pin(c), fq: ctx.pin(f), data: ctx.pin(d), rst: ctx.pin(r) }; word = 0; phase = 0; cal = 125e6; wait(K.pinMode * 4); yield* out(P.clk, 0); yield* out(P.fq, 0); yield* out(P.data, 0); yield* out(P.rst, 0); yield* X((function* () { yield* pulse(P.rst); yield* pulse(P.clk); yield* pulse(P.fq); })()); };
+      o.setfreq = function* (f, p) { word = Math.max(0, Math.min(4294967295, Math.trunc(f * 4294967296 / cal))) >>> 0; phase = (p << 3) & 255; yield* update(); };
+      o.down = function* () { need(); yield* X((function* () { yield* pulse(P.fq); yield* shift(0x04); yield* pulse(P.fq); })()); };
+      o.up = function* () { yield* update(); };
+      o.calibrate = function* (f) { cal = f; };
+      return o;
+    }
     // ---- Adafruit_MCP4725 (2.0) ----
     function Adafruit_MCP4725() {
       const o = {}; let ad = 0x62, W = wire0;
@@ -3391,9 +3499,9 @@
     }
     function Adafruit_BME280(a) { const o = bmpBase("Adafruit_BME280", true); if (a && a.length) o.wire(a[0]); return o; }
     function Adafruit_BMP280(a) { const o = bmpBase("Adafruit_BMP280", false); if (a && a.length) o.wire(a[0]); return o; }
-    const CTORS = { Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_NeoPixel, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
+    const CTORS = { Si5351, AD9850, Adafruit_BME280, Adafruit_BMP280, DHT, BH1750, Adafruit_AHTX0, Adafruit_SHT31, Adafruit_MCP3008, RTC_DS3231, RTC_DS1307, RTC_Millis, DateTime, TimeSpan, Adafruit_MCP23X17, PCF8574, SoftwareSerial, TinyGPSPlus, DFRobotDFPlayerMini, TFMPlus, Adafruit_PWMServoDriver, INA226, Adafruit_INA3221, Adafruit_MAX17048, AMS_AS5048B, Adafruit_MPR121, HX711, VL53L0X, Adafruit_VL53L0X, VL53L1X, Adafruit_VL53L1X, NewPing, Ultrasonic, SharpIR, QTRSensors, Adafruit_MPU6050, Adafruit_ADXL345_Unified, Adafruit_HMC5883_Unified, QMC5883LCompass, Adafruit_LSM6DSOX, Adafruit_BNO055, L298N, Stepper, AccelStepper, ACS712, IRrecv, LiquidCrystal, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_SH1106G, Adafruit_PCD8544, LedControl, TM1637Display, Adafruit_NeoPixel, Adafruit_8x8matrix, Adafruit_7segment, SPISettings, OneWire, DallasTemperature, Adafruit_MCP4725, Adafruit_ADS1115, Adafruit_INA219 };
     return {
-      Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {},
+      Wire: wires.Wire, Wire1: wires.Wire1, SPI, IrReceiver: irReceiver, IrSender: {}, get DDS() { return this._dds || (this._dds = AD9850()); },
       WiFi: net.wifi, MDNS: net.mdns, net,
       // a library type's operators (RTClib's DateTime and TimeSpan)
       op(a, op, b) { if (!a || !a.op) throw ctx.err(`"${op}" does not work on this value`); return a.op(op, b); },

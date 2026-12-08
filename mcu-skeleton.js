@@ -586,6 +586,27 @@
           ...[0, 2].map(reg => [`  digitalWrite(${LA}, LOW);`, "  SPI.transfer(n);", pad(`  SPI.transfer(0x${(reg << 4 | adr).toString(16).padStart(2, "0")});`, `${reg ? "right" : "left"} attenuation, chip address ${adr}`), `  digitalWrite(${LA}, HIGH);`]).flat(), "}"]);
         G.setup.push(pad(`${fn}(-40.0);`, "it starts muted: quiet, not silent")); G.hints.push(pad(`${fn}(-20.0);`, `${m.ref}: -20 dB`, 40));
         X.found(k, `volume control ${m.ref}: SPI, LATCH as chip select`);
+      } else if (model === "SI5351") {
+        X.needWire(m, "SDA", "SCL"); const o = X.id("si5351");
+        X.include("si5351.h"); G.globals.push(`Si5351 ${o};`);
+        G.setup.push(pad(`${o}.init(SI5351_CRYSTAL_LOAD_8PF, 0, 0);`, `the module's ${+par.xtal || 25} MHz crystal`), pad(`${o}.set_freq(1000000000ULL, SI5351_CLK0);`, "10 MHz: hundredths of a hertz"), pad(`${o}.drive_strength(SI5351_CLK0, SI5351_DRIVE_8MA);`, "the strongest output"));
+        G.hints.push(pad(`${o}.set_freq(714000000ULL, SI5351_CLK1);`, `${m.ref}: CLK1 at 7.14 MHz`, 40)); X.found(null, `clock generator ${m.ref} at 0x60: Etherkit Si5351 library`);
+      } else if (model === "AD9850") {
+        const ids = ["W_CLK", "FQ_UD", "DATA", "RESET"], k = ids.map(i => X.keyOf(m, i)), miss = ids.filter((i, n) => !k[n]);
+        if (miss.length) { G.notes.push(`${m.ref}: W_CLK, FQ_UD, DATA and RESET must all be wired to pins of this board (missing: ${miss.join(", ")}).`); return; }
+        const n = k.map((x, i) => X.C(x, "DDS_" + ids[i], m.ref, `${m.ref} ${ids[i]}`));
+        X.include("AD9850.h"); G.setup.push(pad(`DDS.begin(${n.join(", ")});`, "resets it and switches it to serial loading"), pad("DDS.setfreq(1000000, 0);", "1 MHz, phase 0"));
+        G.hints.push(pad("DDS.setfreq(7100000, 0);", `${m.ref}: 7.1 MHz`, 40)); k.forEach(x => X.found(x, `DDS ${m.ref}: AD9850 library (F4GOJ)`));
+      } else if (model === "ADF4351") {
+        X.needSpi(m, "CLK", "DATA");
+        const k = X.keyOf(m, "LE"); if (!k) { G.notes.push(`${m.ref}: its LE must be wired to a pin of this board.`); return; }
+        const LE = X.C(k, "LE", m.ref, `${m.ref} LE (the word loads as it rises)`), fn = X.id("adfWrite"), ref = +par.ref || 25;
+        G.setup.unshift(`pinMode(${LE}, OUTPUT);`, pad(`digitalWrite(${LE}, HIGH);`, "idle"));
+        G.helpers.push([pad(`void ${fn}(unsigned long w) {`, `${m.ref}: one 32-bit register, MSB first`), `  digitalWrite(${LE}, LOW);`, "  for (int i = 3; i >= 0; i--) SPI.transfer((w >> (8 * i)) & 255);", `  digitalWrite(${LE}, HIGH);`, "}"]);
+        // 100 MHz from the reference: the VCO at 3200 MHz ÷ 32, N = 3200 / ref
+        const N = 3200 / ref, INT = Math.floor(N), FRAC = Math.round((N - INT) * 25), regs = [(1 << 22) | (3 << 19) | 5, (1 << 23) | (5 << 20) | (200 << 12) | (1 << 5) | (3 << 3) | 4, 0x4b3, (6 << 26) | (1 << 14) | (7 << 9) | (1 << 6) | 2, (1 << 27) | (1 << 15) | (25 << 3) | 1, (INT << 15) | (FRAC << 3)];
+        G.setup.push(...regs.map((v, i) => pad(`${fn}(0x${(v >>> 0).toString(16).toUpperCase()}UL);`, i ? ["", "R4: fundamental feedback, ÷32, output on, +5 dBm", "R3", "R2: MUXOUT lock detect, R = 1", "R1: prescaler 8/9, MOD 25", `R0: INT ${INT}, FRAC ${FRAC}: 100 MHz from ${ref} MHz`][i] : "R5: LD pin = digital lock detect")));
+        X.found(k, `synthesiser ${m.ref}: SPI, LE as chip select`);
       } else if (model === "PGA2311" || model === "PGA2320" || model === "MCP4131") {
         const pga = model !== "MCP4131"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
         const k = X.keyOf(m, "CS"); if (!k) { G.notes.push(`${m.ref}: its CS must be wired to a pin of this board.`); return; }
