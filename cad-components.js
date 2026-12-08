@@ -898,6 +898,29 @@
     // (a box taller than the pins' rows: the sense pins' names on top and bottom stay clear of the outputs')
     balout(ctx, c) { icBox(ctx, c, [-30, -34, 30, 34], "DRV"); },
     vca(ctx, c) { icBox(ctx, c, [-30, -30, 30, 30], "VCA"); },
+    // the SA612A: its box, the type, and the mixer's sign (a circle with a cross) between inputs and outputs
+    sa612(ctx, c) {
+      icBox(ctx, c, [-40, -40, 40, 40], "");
+      ctx.save(); ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((c && c.params.model) || "SA612A", 0, -18); ctx.restore();
+      ctx.beginPath(); ctx.arc(0, 6, 8, 0, Math.PI * 2); ctx.stroke(); line(ctx, [-5.7, 0.3, 5.7, 11.7]); line(ctx, [-5.7, 11.7, 5.7, 0.3]);
+    },
+    // IEC 60617 S01247 mixer: a circle with a cross; RF in on the left, IF out on the right, LO from below
+    dbmixer(ctx) {
+      line(ctx, [-30, 0, -12, 0]); line(ctx, [12, 0, 30, 0]); line(ctx, [0, 12, 0, 30]); line(ctx, [20, 30, 20, 22, 8.5, 8.5]);
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      line(ctx, [-8.5, -8.5, 8.5, 8.5]); line(ctx, [-8.5, 8.5, 8.5, -8.5]);
+      ctx.font = "7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("RF", -22, -6); ctx.fillText("IF", 22, -6); ctx.fillText("LO", -7, 24);
+    },
+    // an amplifier's triangle, ground from below
+    mmic(ctx) {
+      line(ctx, [-30, 0, -16, 0]); line(ctx, [16, 0, 30, 0]); line(ctx, [0, 9, 0, 20]);
+      ctx.beginPath(); ctx.moveTo(-16, -18); ctx.lineTo(16, 0); ctx.lineTo(-16, 18); ctx.closePath(); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+    },
+    logdet(ctx, c) {
+      icBox(ctx, c, [-40, -30, 40, 30], "");
+      ctx.save(); ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((c && c.params.model) || "AD8307", 0, -4); ctx.font = "7px ui-monospace, monospace"; ctx.fillText("log", 0, 6); ctx.restore();
+    },
     bargraph(ctx, c) { icBox(ctx, c, [-40, -60, 40, 60], (c && c.params.model) || "LM3915"); },
     // a charge-pump inverter: its box, the pump capacitor's pins on top, the output marked −V
     chargepump(ctx) {
@@ -6224,6 +6247,38 @@
     BF961: { vto: -1.2, kp: 0.0113, lambda: 0.01, cg1: 3.7e-12, cg2: 1.6e-12, cdg: 0.025e-12, cds: 1.6e-12, v: 20, i: 0.03, p: 0.2, pkg: "X4", use: "VHF amplifier and mixer (Siemens class), 15 mS, leaded" },
     KP327: { vto: -1.5, kp: 0.008, lambda: 0.01, cg1: 4e-12, cg2: 2e-12, cdg: 0.03e-12, cds: 2e-12, v: 15, i: 0.03, p: 0.2, pkg: "X4", use: "КП327: VHF amplifier and mixer (Soviet, typical class), about 12 mS" }
   };
+  // RF ICs (R3c). SA612A / NE602A double-balanced mixer and oscillator (NXP SA612A data sheet rev. 3):
+  // a Gilbert cell (1.5 kΩ ∥ 3 pF inputs biased inside, 1.5 kΩ outputs to the internal supply, 17 dB
+  // conversion gain at 45 MHz, input IP3 −13 dBm) and the oscillator transistor (base pin 6 on 18 kΩ, emitter
+  // pin 7 on 25 kΩ); 2.4 mA at 6 V
+  const RF_MIXERS = {
+    SA612A: { gc: 17, ip3: -13, rin: 1500, cin: 3e-12, rout: 1500, icc: 2.4e-3, vmin: 4.5, vmax: 8, pkg: "SO-8", use: "double-balanced mixer and oscillator to 500 MHz (NXP), 17 dB conversion gain" },
+    NE602A: { gc: 17, ip3: -13, rin: 1500, cin: 3e-12, rout: 1500, icc: 2.4e-3, vmin: 4.5, vmax: 8, pkg: "DIP-8", use: "the SA612A in DIP-8 (the classic NE602), mixer and oscillator to 500 MHz" }
+  };
+  // passive diode-ring mixers (Mini-Circuits ADE-1+ rev. G: LO +7 dBm, 0.5–500 MHz, 5 dB conversion loss,
+  // IP3 +15 dBm, 1 dB compression +1 dBm; pins LO 6, RF 3, IF 2, ground 1, 4, 5): four Schottky diodes
+  // between two centre-tapped baluns, the IF from the RF balun's centre tap
+  const DB_MIXERS = {
+    "ADE-1": { flo: 0.5e6, fhi: 500e6, lo: 7, loss: 5, d: { is: 5e-9, n: 1.05, rs: 4, cj: 0.5e-12 }, pkg: "CD636", use: "level 7 (LO +7 dBm) diode-ring mixer, 0.5–500 MHz (Mini-Circuits)" }
+  };
+  // MMIC gain blocks (Mini-Circuits data sheets ERA-3+ rev. Q, MAR-6+ rev. E, PGA-103+ rev. C): gain at
+  // the data sheet's frequencies (GHz, dB), noise figure, output P1dB (dBm), the device's operating current
+  // and voltage and, biased through a resistor, the voltage's rise per A (dvdi, Ω), or for the PGA-103+
+  // (fed straight from 5 V) its current's rise per volt (gdc, S). The model: 50 Ω in, a Norton current
+  // gm·v with 50 Ω out (gm = 2·G/Z0 for the low-frequency gain G), a pole fp on gm fitted to the gain's
+  // roll-off (least squares over the data points), the signal current limited by ilim (tanh) so the output
+  // compresses 1 dB at the P1dB, and the input resistor's noise times nk = F − 1 for the noise figure
+  const MMICS = {
+    "ERA-3": { gain: [[0.1, 23.4], [1, 21], [2, 18.7], [3, 16.4]], nf: 2.7, p1: 12.5, oip3: 27, id: 0.035, vd: 3.2, dvdi: 3.6, imax: 0.07, fmax: 3e9, fp: 1.45e9, ilim: 0.084, nk: 0.857, pkg: "MICRO-X", use: "InGaP HBT gain block, DC–3 GHz, 23 dB (Mini-Circuits)" },
+    "MAR-6": { gain: [[0.1, 21.8], [1, 20.2], [2, 17.6]], nf: 2.3, p1: 3.7, oip3: 18.1, id: 0.016, vd: 3.5, dvdi: 3.3, imax: 0.05, fmax: 2e9, fp: 1.57e9, ilim: 0.0305, nk: 0.692, pkg: "MICRO-X", use: "low-current gain block, DC–2 GHz, 22 dB (Mini-Circuits)" },
+    "PGA-103": { gain: [[0.05, 26.5], [0.4, 22.1], [1, 16.2], [2, 11], [3, 8.1], [4, 6.2]], nf: 0.5, p1: 20, oip3: 36.7, id: 0.097, vd: 5, gdc: 0.014, imax: 0.2, fmax: 4e9, fp: 0.348e9, ilim: 0.199, nk: 0.12, pkg: "SOT-89", use: "E-pHEMT low-noise, high-IP3 amplifier, 0.05–4 GHz, fed from 5 V (Mini-Circuits)" }
+  };
+  // log detectors: the AD8307 (Analog Devices rev. D): 25 mV/dB, intercept −84 dBm (sine into 50 Ω), −75 to
+  // +17 dBm, DC to 500 MHz; input 1.1 kΩ ∥ 1.4 pF; the output a current (2 µA/dB) into 12.5 kΩ; 7.5 mA at 5 V.
+  // floor: the model's reading with no signal (its law's softening near 0 V, set so −75 dBm reads within 1 dB)
+  const LOGDETS = {
+    AD8307: { slope: 0.025, icpt: -84, lo: -75, top: 17, floor: -88, rin: 1100, cin: 1.4e-12, rout: 12500, cout: 3.5e-12, icc: 7.5e-3, vmin: 2.7, vmax: 5.5, pkg: "SO-8", use: "logarithmic RF power detector, DC–500 MHz, 92 dB range, 25 mV/dB (Analog Devices)" }
+  };
   // RF connectors on the board: the centre (C) and the shell (G)
   const RF_CONNS = {
     "sma-edge": { name: "SMA jack, edge launch (50 Ω)", fp: "SMA-EDGE" }, "sma-v": { name: "SMA jack, vertical (50 Ω)", fp: "SMA-V" },
@@ -10544,6 +10599,131 @@
           { id: c.id + "#cdg", kind: "C", nodes: [d, g1], c: m.cdg, internal: true }, { id: c.id + "#cds", kind: "C", nodes: [d, s], c: m.cds, internal: true });
       }
     },
+    // SA612A / NE602A: the Gilbert cell (IN_A, IN_B → OUT_A, OUT_B, switched by the oscillator's base, pin 6)
+    // and the oscillator transistor (base pin 6, emitter pin 7, collector the supply)
+    sa612: {
+      name: "Mixer and oscillator (SA612A)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
+      defaults: { model: "SA612A" },
+      pins: () => [{ id: "INA", x: -50, y: -10, name: "IN_A (pin 1)", t: "INA" }, { id: "INB", x: -50, y: 10, name: "IN_B (pin 2)", t: "INB" },
+        { id: "OUTA", x: 50, y: -10, name: "OUT_A (pin 4)", t: "OUTA" }, { id: "OUTB", x: 50, y: 10, name: "OUT_B (pin 5)", t: "OUTB" },
+        { id: "OSCB", x: -20, y: 50, name: "OSC_B, the oscillator's base (pin 6)", t: "OSB" }, { id: "OSCE", x: 0, y: 50, name: "OSC_E, the oscillator's emitter (pin 7)", t: "OSE" },
+        { id: "GND", x: 20, y: 50, name: "GND (pin 3)", t: "GND" }, { id: "VCC", x: 0, y: -50, name: "VCC (pin 8)", t: "VCC" }],
+      pinNumbers: () => ({ INA: "1", INB: "2", GND: "3", OUTA: "4", OUTB: "5", OSCB: "6", OSCE: "7", VCC: "8" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(RF_MIXERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => { const m = RF_MIXERS[c.params.model] || RF_MIXERS.SA612A; return `${c.params.model} (${m.pkg}), ${m.use}. Modelled from NXP's data: the inputs ${fmtEng(m.rin, "Ω")} ∥ ${fmtEng(m.cin, "F")} each, biased inside (do not bias them yourself); the outputs ${fmtEng(m.rout, "Ω")} each to the internal supply; ${m.gc} dB conversion gain (input to one output, unloaded) once the oscillator's base swings 200–300 mV peak to peak; input IP3 ${m.ip3} dBm (50 Ω). The oscillator transistor's base (pin 6) sits on 18 kΩ from VCC and its emitter (pin 7) on 25 kΩ to ground: build a Colpitts or crystal oscillator round it, or drive pin 6 through a capacitor from an outside LO. VCC ${m.vmin}–${m.vmax} V, ${fmtEng(m.icc, "A")}. The mixing shows in a Transient run: the operating point and AC analysis see the mixer with no LO (no conversion), and its noise (5 dB) is not modelled.`; },
+      build: (c, net, alloc, out) => {
+        const m = RF_MIXERS[c.params.model] || RF_MIXERS.SA612A, id = c.id, g = net("GND"), vcc = net("VCC"), b6 = net("OSCB"), e7 = net("OSCE");
+        const bin = alloc(), vint = alloc(), rb = alloc(), re = alloc(), on = BX.sig(BX.mul(BX.n(10), BX.sub(BX.v(0, 1), BX.n(3.5))));
+        const B = (k, a, b, kind, ast, N) => out.push({ id: id + k, kind: "B", nodes: [a, b].concat(N), out: kind, ast: shiftAst(ast, 2), internal: true });
+        // the inputs' bias (a quarter of VCC) and the outputs' internal supply (VCC − 0.7 V)
+        B("#vbin", bin, g, "v", BX.mul(BX.n(0.25), BX.v(0, 1)), [vcc, g]);
+        B("#vint", vint, g, "v", BX.mul(on, BX.sub(BX.v(0, 1), BX.n(0.7))), [vcc, g]);
+        out.push({ id: id + "#ria", kind: "R", nodes: [net("INA"), bin], r: m.rin, internal: true }, { id: id + "#rib", kind: "R", nodes: [net("INB"), bin], r: m.rin, internal: true },
+          { id: id + "#cia", kind: "C", nodes: [net("INA"), g], c: m.cin, internal: true }, { id: id + "#cib", kind: "C", nodes: [net("INB"), g], c: m.cin, internal: true },
+          { id: id + "#roa", kind: "R", nodes: [vint, net("OUTA")], r: m.rout, internal: true }, { id: id + "#rob", kind: "R", nodes: [vint, net("OUTB")], r: m.rout, internal: true });
+        // the oscillator transistor and its bias, and a replica of it: pin 6's own DC level, the switches' reference
+        const q = { pol: 1, is: 5e-16, bf: 90, br: 5, vaf: 30, ikf: 0.05, nf: 1, rb: 0, re: 0 };
+        out.push({ id: id + "#q", kind: "BJT", nodes: [vcc, b6, e7], tf: 30e-12, model: q, internal: true }, { id: id + "#rb6", kind: "R", nodes: [vcc, b6], r: 18e3, internal: true }, { id: id + "#re7", kind: "R", nodes: [e7, g], r: 25e3, internal: true },
+          { id: id + "#cbe", kind: "C", nodes: [b6, e7], c: 0.8e-12, internal: true }, { id: id + "#cbc", kind: "C", nodes: [b6, vcc], c: 0.35e-12, internal: true },
+          { id: id + "#qr", kind: "BJT", nodes: [vcc, rb, re], model: q, internal: true }, { id: id + "#rbr", kind: "R", nodes: [vcc, rb], r: 18e3, internal: true }, { id: id + "#rer", kind: "R", nodes: [re, g], r: 25e3, internal: true });
+        // the Gilbert cell: each output sinks half the 1 mA tail ± gm·Vl·tanh(vin/Vl)·tanh(vlo/40 mV); gm for the
+        // conversion gain (a hard-switched LO gives 2/π of it), Vl from the input IP3 (2·Vl its amplitude, 50 Ω)
+        const gm = Math.pow(10, m.gc / 20) / (2 / Math.PI * m.rout), vl = Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, m.ip3 / 10)) / 2, it = 1e-3;
+        // nodes: 0 IN_A, 1 IN_B, 2 pin 6, 3 its replica, 4 VCC, 5 GND
+        const N = [net("INA"), net("INB"), b6, rb, vcc, g];
+        const mix = BX.mul(BX.n(gm * vl), BX.tanh(BX.mul(BX.n(1 / vl), BX.v(0, 1))), BX.tanh(BX.mul(BX.n(1 / 0.04), BX.v(2, 3))));
+        const onN = BX.sig(BX.mul(BX.n(10), BX.sub(BX.v(4, 5), BX.n(3.5))));
+        B("#ma", net("OUTA"), g, "i", BX.mul(onN, BX.add(BX.n(it / 2), mix)), N);
+        B("#mb", net("OUTB"), g, "i", BX.mul(onN, BX.sub(BX.n(it / 2), mix)), N);
+        // the rest of the supply current: the outputs' current comes from the held internal supply, so it is drawn here
+        B("#icc", vcc, g, "i", BX.mul(onN, BX.n(Math.max(0, m.icc - 0.42e-3))), N);
+      }
+    },
+    // a passive double-balanced diode-ring mixer (ADE-1): LO, RF, IF and ground
+    dbmixer: {
+      name: "Diode-ring mixer", prefix: "U", group: "Integrated circuits", bbox: [-30, -20, 30, 30],
+      defaults: { model: "ADE-1" },
+      pins: () => [{ id: "RF", x: -30, y: 0, name: "RF (pin 3)" }, { id: "IF", x: 30, y: 0, name: "IF (pin 2)" }, { id: "LO", x: 0, y: 30, name: "LO (pin 6)" }, { id: "GND", x: 20, y: 30, name: "ground (pins 1, 4, 5)" }],
+      pinNumbers: () => ({ IF: "2", RF: "3", LO: "6", GND: "1,4,5" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DB_MIXERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => { const m = DB_MIXERS[c.params.model] || DB_MIXERS["ADE-1"]; return `${c.params.model}: ${m.use}. Built as it is made: four Schottky diodes in a ring between two centre-tapped baluns (${fmtEng(m.flo, "Hz")}–${fmtEng(m.fhi, "Hz")}), the IF from the RF balun's centre tap. Drive the LO at +${m.lo} dBm (${(Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, m.lo / 10))).toFixed(2)} V peak into 50 Ω) and terminate all three ports in 50 Ω: about ${m.loss} dB conversion loss, IP3 +15 dBm, 1 dB compression +1 dBm (data sheet). The mixing shows in a Transient run (the operating point has no LO).`; },
+      build: (c, net, alloc, out) => {
+        const m = DB_MIXERS[c.params.model] || DB_MIXERS["ADE-1"], id = c.id, g = net("GND"), x = rfxOf(2, m.flo, m.fhi), half = x.ll / 2;
+        const a = alloc(), b = alloc(), cc = alloc(), d = alloc(), ifn = net("IF");
+        const w = (k, p, ct, e1, e2) => out.push({ id: id + k, kind: "XFMR", nodes: [], lp: x.lp, k: 1, primaryTurns: 1, internal: true,
+          windings: [{ a: p, b: g, turns: 1, leak: half }, { a: e1, b: ct, turns: 1, leak: half }, { a: ct, b: e2, turns: 1, leak: half }] });
+        w("#tlo", net("LO"), g, a, cc); w("#trf", net("RF"), ifn, b, d);
+        [[a, b], [b, cc], [cc, d], [d, a]].forEach(([p, q], k) => {
+          const mid = alloc();
+          out.push({ id: `${id}#d${k}`, kind: "D", nodes: [p, mid], is: m.d.is, n: m.d.n, tt: 0, internal: true }, { id: `${id}#r${k}`, kind: "R", nodes: [mid, q], r: m.d.rs, internal: true },
+            { id: `${id}#c${k}`, kind: "C", nodes: [p, q], c: m.d.cj, internal: true });
+        });
+        out.push({ id, kind: "R", nodes: [g, 0], r: 1e9, internal: true });
+      }
+    },
+    // an MMIC gain block (ERA-3, MAR-6, PGA-103): RF in, RF out (and its bias), ground
+    mmic: {
+      name: "MMIC amplifier", prefix: "DA", group: "Integrated circuits", bbox: [-30, -22, 30, 20],
+      defaults: { model: "ERA-3" },
+      pins: () => [{ id: "IN", x: -30, y: 0, name: "RF in (pin 1; a capacitor in front of it)" }, { id: "OUT", x: 30, y: 0, name: "RF out and DC in (pin 3; fed through a choke)" }, { id: "GND", x: 0, y: 20, name: "ground" }],
+      pinNumbers: () => ({ IN: "1", OUT: "3", GND: "2,4" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(MMICS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => { const m = MMICS[c.params.model] || MMICS["ERA-3"], g = m.gain; return `${c.params.model} (${m.pkg === "MICRO-X" ? "Micro-X" : m.pkg}), ${m.use}. Gain ${g.map(([f, d]) => `${d} dB at ${fmtEng(f * 1e9, "Hz")}`).join(", ")}; noise figure ${m.nf} dB; output P1dB +${m.p1} dBm, IP3 +${m.oip3} dBm (data sheet, typical). ${m.gdc ? `Feed ${m.vd} V to RF out through a choke: it draws about ${fmtEng(m.id, "A")} (${fmtEng(m.gdc * 1e3, "A")} more per volt).` : `Bias it from the supply through a resistor and a choke into RF out: it settles at about ${m.vd} V; the resistor sets ${fmtEng(m.id, "A")}, R = (Vsupply − ${m.vd} V) / ${fmtEng(m.id, "A")}.`} Capacitors in and out. Modelled from about 10 MHz up: 50 Ω in and out, the gain's roll-off (one pole), the noise figure, and the compression (tanh, 1 dB at the P1dB); the DC current against the voltage. Absolute maximum ${fmtEng(m.imax, "A")}.`; },
+      build: (c, net, alloc, out) => {
+        const m = MMICS[c.params.model] || MMICS["ERA-3"], id = c.id, g = net("GND"), i = net("IN"), o = net("OUT"), Z0 = 50;
+        const vb = alloc(), p = alloc(), bo = alloc(), dl = alloc(), gm = Math.pow(10, m.gain[0][1] / 20) / (Z0 / 2);
+        // in: 50 Ω to its own bias (0.9 V), the resistor's noise standing for the amplifier's (nk = F − 1);
+        // out: 50 Ω to ground for the signal only (through 10 nF), and gm's pole: the input on 1 Ω ∥ 1/(2π·fp) F
+        out.push({ id: id + "#vb", kind: "V", nodes: [vb, g], v: 0.9, internal: true }, { id: id + "#ri", kind: "R", nodes: [i, vb], r: Z0, nk: m.nk, internal: true },
+          { id: id + "#ro", kind: "R", nodes: [o, bo], r: Z0, internal: true }, { id: id + "#co", kind: "C", nodes: [bo, g], c: 10e-9, internal: true },
+          { id: id + "#gp", kind: "G", nodes: [g, p, i, vb], gm: 1, internal: true }, { id: id + "#rp", kind: "R", nodes: [p, g], r: 1, nk: 0, internal: true }, { id: id + "#cp", kind: "C", nodes: [p, g], c: 1 / (2 * Math.PI * m.fp), internal: true });
+        // the signal: gm·v limited to ±ilim (tanh) for the compression; nodes 0 the pole node, 1 GND, 2 OUT
+        const on = BX.sig(BX.mul(BX.n(1 / (0.02 * m.vd)), BX.sub(BX.v(2, 1), BX.n(0.2 * m.vd))));
+        out.push({ id, kind: "B", nodes: [o, g, p, g, o], out: "i", ast: shiftAst(BX.mul(on, BX.n(m.ilim), BX.tanh(BX.mul(BX.n(gm / m.ilim), BX.v(0, 1)))), 2) });
+        // the DC: its current against its voltage (through 10 µH, so the signal does not see it), kept above 0
+        // (softly) and off below half the device voltage. Biased through a resistor (ERA, MAR) the voltage rises
+        // dvdi per A; fed from a fixed supply (PGA-103) the current rises gdc per V
+        const w = 0.02 * m.id, core = BX.add(BX.n(m.id), BX.mul(BX.n(m.gdc || 1 / m.dvdi), BX.sub(BX.v(0, 1), BX.n(m.vd))));
+        const pos = BX.mul(BX.n(w), BX.f("ln", BX.add(BX.n(1), BX.exp(BX.div(core, BX.n(w))))));
+        const onD = BX.sig(BX.mul(BX.n(1 / (0.05 * m.vd)), BX.sub(BX.v(0, 1), BX.n(0.5 * m.vd))));
+        out.push({ id: id + "#ld", kind: "L", nodes: [o, dl], l: 10e-6, internal: true }, { id: id + "#dc", kind: "B", nodes: [dl, g, dl, g], out: "i", ast: shiftAst(BX.mul(pos, onD), 2), internal: true });
+      }
+    },
+    // a logarithmic detector (AD8307): its output 25 mV per dB of the input's power
+    logdet: {
+      name: "Log detector (AD8307)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -40, 50, 40],
+      defaults: { model: "AD8307" },
+      pins: () => [{ id: "INP", x: -50, y: -10, name: "INP (pin 8)", t: "INP" }, { id: "INM", x: -50, y: 10, name: "INM (pin 1)", t: "INM" }, { id: "OUT", x: 50, y: 0, name: "OUT (pin 4), 25 mV/dB", t: "OUT" },
+        { id: "VPS", x: 0, y: -40, name: "VPS (pin 7)", t: "VPS" }, { id: "ENB", x: 20, y: -40, name: "ENB (pin 5): to VPS to run", t: "ENB" },
+        { id: "OFS", x: -20, y: 40, name: "OFS (pin 3): the offset loop's capacitor", t: "OFS" }, { id: "COM", x: 0, y: 40, name: "COM (pin 2)", t: "COM" }, { id: "INT", x: 20, y: 40, name: "INT (pin 6): intercept adjust", t: "INT" }],
+      pinNumbers: () => ({ INM: "1", COM: "2", OFS: "3", OUT: "4", ENB: "5", INT: "6", VPS: "7", INP: "8" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGDETS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
+      info: c => { const m = LOGDETS[c.params.model] || LOGDETS.AD8307; return `${c.params.model} (${m.pkg}), ${m.use}. OUT = ${m.slope * 1e3} mV × (input in dBm − (${m.icpt})), for a sine into 50 Ω across INP and INM (a 52.3 Ω resistor there makes the 50 Ω input), within ±1 dB from ${m.lo} to +${m.top} dBm; the input ${fmtEng(m.rin, "Ω")} ∥ ${fmtEng(m.cin, "F")}; OUT a current into ${fmtEng(m.rout, "Ω")} (a capacitor there slows it down). ENB to VPS. Modelled by the detector's law on the input's instant voltage (an average of log|v| over the cycle): the output shows in a Transient run.`; },
+      build: (c, net, alloc, out) => {
+        const m = LOGDETS[c.params.model] || LOGDETS.AD8307, id = c.id, g = net("COM"), vps = net("VPS"), o = net("OUT"), vb = alloc();
+        const on = BX.sig(BX.mul(BX.n(10), BX.sub(BX.v(2, 3), BX.n(m.vmin - 0.3))));
+        const B = (k, a, b, kind, ast, N) => out.push({ id: id + k, kind: "B", nodes: [a, b].concat(N), out: kind, ast: shiftAst(ast, 2), internal: true });
+        // nodes: 0 INP, 1 INM, 2 VPS, 3 COM, 4 ENB
+        const N = [net("INP"), net("INM"), vps, g, net("ENB")];
+        B("#vb", vb, g, "v", BX.mul(BX.n(0.64), BX.v(2, 3)), N);
+        out.push({ id: id + "#rp", kind: "R", nodes: [net("INP"), vb], r: m.rin / 2, internal: true }, { id: id + "#rm", kind: "R", nodes: [net("INM"), vb], r: m.rin / 2, internal: true },
+          { id: id + "#ci", kind: "C", nodes: [net("INP"), net("INM")], c: m.cin, internal: true },
+          { id: id + "#ro", kind: "R", nodes: [o, g], r: m.rout, internal: true }, { id: id + "#co", kind: "C", nodes: [o, g], c: m.cout, internal: true },
+          { id: id + "#rof", kind: "R", nodes: [net("OFS"), g], r: 1e6, internal: true }, { id: id + "#rint", kind: "R", nodes: [net("INT"), g], r: 1e6, internal: true }, { id: id + "#ren", kind: "R", nodes: [net("ENB"), g], r: 1e6, internal: true });
+        // the log law: a sine of amplitude A reads slope·(20·log10 A + 10 − icpt) (log|A·sin| averages to ln A − ln 2);
+        // the floor v0 sets the reading with no signal
+        const k = m.slope * 20 / Math.LN10, v0 = Math.exp((m.slope * (m.floor - m.icpt) - m.slope * (10 - m.icpt)) / k) / 2;
+        const lg = BX.add(BX.mul(BX.n(k), BX.add(BX.f("ln", BX.f("sqrt", BX.add(BX.mul(BX.v(0, 1), BX.v(0, 1)), BX.n(v0 * v0)))), BX.n(Math.LN2))), BX.n(m.slope * (10 - m.icpt)));
+        const vout = BX.f("limit", lg, BX.n(0), BX.sub(BX.v(2, 3), BX.n(0.3)));
+        const en = BX.sig(BX.mul(BX.n(20), BX.sub(BX.v(4, 3), BX.n(1.6))));
+        out.push({ id, kind: "B", nodes: [g, o].concat(N), out: "i", ast: shiftAst(BX.mul(BX.n(1 / m.rout), vout, en, on), 2) });
+        B("#icc", vps, g, "i", BX.mul(BX.n(m.icc), on), N);
+      }
+    },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
@@ -11088,6 +11268,8 @@
       { sub: "Class-D amplifiers" }, ["classd", null, "TPA3116D2 (2 × 50 W class D)"], ["classd", { model: "TPA3118D2" }, "TPA3118D2 (2 × 30 W class D)"], ["classd", { model: "TPA3255", gain: 21.5, fsw: 450e3 }, "TPA3255 (2 × 315 W class D)"], ["classd", { model: "TPA3251", gain: 20, fsw: 600e3 }, "TPA3251 (2 × 175 W class D)"],
       { sub: "Audio ICs" }, ["ota", null, "LM13700 OTA"], ["vca", null, "THAT 2180 VCA"], ["micpre", null, "INA217 mic preamp"], ["micpre", { model: "INA163" }, "INA163 mic preamp"], ["micpre", { model: "THAT1510" }, "THAT1510 mic preamp"], ["micpre", { model: "THAT1512" }, "THAT1512 mic preamp"], ["diffrx", null, "THAT1240 line receiver"], ["diffrx", { model: "THAT1246" }, "THAT1246 line receiver, −6 dB"],
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
+      { sub: "RF ICs" }, ["sa612", null, "SA612A mixer and oscillator"], ["sa612", { model: "NE602A" }, "NE602A mixer (DIP-8)"], ["dbmixer", null, "ADE-1 diode-ring mixer"],
+      ["mmic", null, "ERA-3 MMIC amplifier (3 GHz)"], ["mmic", { model: "MAR-6" }, "MAR-6 MMIC amplifier (2 GHz)"], ["mmic", { model: "PGA-103" }, "PGA-103 low-noise MMIC (4 GHz)"], ["logdet", null, "AD8307 log detector"],
       { sub: "Motor drivers" }, ["mdrv", { model: "L293D" }, "L293D quad half-H"], ["mdrv", { model: "L298" }, "L298 dual bridge, 2 A"], ["mdrv", { model: "L6203" }, "L6203 DMOS bridge, 4 A"],
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
@@ -12452,5 +12634,5 @@
     }
     return out;
   }
-  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

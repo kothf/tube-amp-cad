@@ -4108,7 +4108,8 @@
     for (const e of sys.circ.els) {
       const nd = e.nodes, V = nd.map(k => vn(x, k));
       switch (e.kind) {
-        case "R": add(e, nd[0], nd[1], 4 * kT / Math.max(e.r, 1e-6)); break;
+        // (nk: a resistor standing for a part's own noise, its thermal noise times nk; 0 for a noiseless one)
+        case "R": add(e, nd[0], nd[1], 4 * kT * (e.nk === undefined ? 1 : e.nk) / Math.max(e.r, 1e-6)); break;
         case "TRIODE": case "PENTODE": {
           const pent = e.kind === "PENTODE", k = pent ? 3 : 2, d = 1e-3;
           const I = g => tubeCurrents(e, V[0] - V[k], V[1] - V[k] + g, pent ? V[2] - V[k] : undefined);

@@ -482,6 +482,16 @@
     return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
       [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
   }
+  // RF ICs: Mini-Circuits' Micro-X (VV105: an MMIC's four leads in a cross, 1 in, 3 out, 2 and 4 ground;
+  // check their PL-261 layout) and CD636 (the ADE-1 mixer: two rows of three, 2.54 mm pitch, rows 7.62 mm apart)
+  function rficFp(name) {
+    if (name === "MICRO-X") return smdFp("MICRO-X", "Micro-X (Mini-Circuits VV105) MMIC: 1 RF in, 3 RF out, 2 and 4 ground, the leads in a cross (check the maker's layout PL-261)",
+      [smdPad(1, -1.9, 0, 1.3, 0.8, "1"), smdPad(2, 0, 1.9, 0.8, 1.3, "2"), smdPad(3, 1.9, 0, 1.3, 0.8, "3"), smdPad(4, 0, -1.9, 0.8, 1.3, "4")],
+      [{ t: "circle", x: 0, y: 0, r: 0.85 }, { t: "line", x1: -3.1, y1: -0.7, x2: -3.1, y2: 0.7 }]);
+    return smdFp("CD636", "CD636 (Mini-Circuits ADE-1 mixer): pads 1–3 down the left, 4–6 up the right, 2.54 mm pitch, rows 7.62 mm apart",
+      [1, 2, 3].map((k, j) => smdPad(k, -3.81, -2.54 + 2.54 * j, 1.65, 1.0, String(k))).concat([4, 5, 6].map((k, j) => smdPad(k, 3.81, 2.54 - 2.54 * j, 1.65, 1.0, String(k)))),
+      [{ t: "line", x1: -2.6, y1: -3.95, x2: 2.6, y2: -3.95 }, { t: "line", x1: -2.6, y1: 3.95, x2: 2.6, y2: 3.95 }, { t: "line", x1: -4.9, y1: -3.6, x2: -4.9, y2: -3.2 }]);
+  }
   // a dual-gate MOSFET: SOT-143 (pin 1 the wide source, 2 drain, 3 gate 2, 4 gate 1, as the BF998) or four
   // leads in a cross (drain and source opposite, the gates between them: check your maker's lead drawing)
   function dgmosFp(name) {
@@ -1412,6 +1422,7 @@
     if (name === "RFX-4" || name === "RFX-5") return rfxFp(name === "RFX-5");
     if (name === "CERFIL-SIP3") return cerfilFp();
     if (name === "SOT-143" || name === "DGMOS-X4") return dgmosFp(name);
+    if (name === "MICRO-X" || name === "CD636") return rficFp(name);
     if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
@@ -1696,6 +1707,9 @@
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
       case "dgmos": return ["SOT-143"];
+      case "sa612": case "logdet": return ["SOIC-8"];
+      case "dbmixer": return ["CD636"];
+      case "mmic": return (L.MMICS[p.model] || {}).pkg === "SOT-89" ? ["SOT-89-IGO"] : ["MICRO-X"];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
@@ -1917,6 +1931,10 @@
       case "rfxfmr": return [(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? "RFX-5" : "RFX-4", `WIRE-${(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? 5 : 4}`];
       case "cerfilter": return ["CERFIL-SIP3", "WIRE-3"];
       case "dgmos": return (L.DGMOS[p.model] || {}).pkg === "SOT-143" ? [] : ["DGMOS-X4", "WIRE-4"];
+      // RF ICs: the NE602A and AD8307 in DIP-8 (NE602AN, AD8307ANZ) or SO-8; the SA612A, ADE-1 and MMICs SMD only
+      case "sa612": return (L.RF_MIXERS[p.model] || {}).pkg === "DIP-8" ? ["DIP-8", `WIRE-${wires}`] : [];
+      case "logdet": return ["DIP-8", `WIRE-${wires}`];
+      case "dbmixer": case "mmic": return [];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
