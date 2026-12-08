@@ -109,10 +109,19 @@ check("Continue runs to the breakpoint in the next round: 200 ms of the circuit'
 await gut(21);
 await cad.keyboard.press("F8"); await cad.waitForTimeout(1200); s = await st();
 check("with the breakpoint off the program runs on", /^Running/.test(s.status) && s.t - t0 > 0.5 && !s.stop.length, s);
-await cad.keyboard.press("F8");
-await cad.waitForFunction(() => /^Paused at line/.test(document.getElementById("cd-dbg-status").textContent), null, { timeout: 30000 }); await cad.waitForTimeout(300);
-s = await st();
-check("Pause stops the program where it is: in the delay(), the bar names the line that waits", /^Paused at line 23 in loop\(\)/.test(s.status), s.status);
+// Pause takes hold where the chip's current slice ends: in the delay() nearly always (a slice there is at most 5 ms),
+// but the digitalWrite() of line 20 also ends one (a pin changed), so about one pause in forty lands on line 20.
+// Both are where the program is: a pause off the delay is continued and asked again.
+const paused = [];
+for (let k = 0; k < 6; k++) {
+  if (k) { await cad.keyboard.press("F8"); await cad.waitForFunction(() => /^Running/.test(document.getElementById("cd-dbg-status").textContent), null, { timeout: 30000 }); await cad.waitForTimeout(150 + 70 * k); }
+  await cad.keyboard.press("F8");
+  await cad.waitForFunction(() => /^Paused at line/.test(document.getElementById("cd-dbg-status").textContent), null, { timeout: 30000 }); await cad.waitForTimeout(300);
+  s = await st(); paused.push(s.status);
+  if (/^Paused at line 23 /.test(s.status)) break;
+}
+check("every pause stops on a line of loop(), where the program is", paused.every(x => /^Paused at line (19|20|21|22|23) in loop\(\)/.test(x)), paused);
+check("Pause stops the program where it is: in the delay(), the bar names the line that waits", /^Paused at line 23 in loop\(\)/.test(s.status), paused);
 const tp = s.t; await cad.waitForTimeout(500); s = await st();
 check("the circuit's time stands at a pause", s.t === tp, [tp, s.t]);
 await cad.click("#btn-cd-dbg-over");
