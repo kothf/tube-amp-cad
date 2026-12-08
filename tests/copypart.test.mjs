@@ -24,7 +24,8 @@ const ALL = [];
 for (const [k, m] of Object.entries(L.BJTS)) ALL.push([m.pol > 0 ? "npn" : "pnp", k]);
 for (const [k, m] of Object.entries(L.MOSFETS)) ALL.push([m.pol > 0 ? "nmos" : "pmos", k]);
 for (const [k, m] of Object.entries(L.JFETS)) ALL.push([m.pol > 0 ? "njf" : "pjf", k]);
-for (const k of Object.keys(L.DIODES)) ALL.push(["diode", k]);
+// a PIN diode is not copied (its RF resistance law has no SPICE form)
+for (const [k, d] of Object.entries(L.DIODES)) if (!d.pin) ALL.push(["diode", k]);
 
 
 // a test circuit round the part, its build given (the built-in's or the library part's)

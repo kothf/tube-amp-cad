@@ -249,6 +249,8 @@ function rig() {
     port: (k, a, z0) => { LIB.rfport.build({ id: "P" + k, type: "rfport", params: Object.assign({}, LIB.rfport.defaults, { n: String(k), z0: z0 || 50 }) }, pin => (pin === "+" ? n(a) : 0), () => n("#p" + ids.size), els); return api; },
     R: (id, a, b, r) => { els.push({ id, kind: "R", nodes: [n(a), n(b)], r }); return api; },
     C: (id, a, b, c) => { els.push({ id, kind: "C", nodes: [n(a), n(b)], c }); return api; },
+    L: (id, a, b, l) => { els.push({ id, kind: "L", nodes: [n(a), n(b)], l }); return api; },
+    V: (id, a, b, v) => { els.push({ id, kind: "V", nodes: [n(a), n(b)], v }); return api; },
     part: (id, type, params, pins) => { LIB[type].build({ id, type, params: Object.assign({}, LIB[type].defaults, params) }, pin => n(pins[pin]), () => n("#" + id + ids.size), els); return api; },
     nl: () => ({ nodeCount: ids.size, elements: els })
   };
@@ -359,4 +361,55 @@ test("ceramic filters: the loss at f0, 3 dB more at the band edges, steep skirts
 
 test("RF connectors build nothing in the circuit and offer every RF footprint", () => {
   for (const t of Object.keys(CL.RF_CONNS)) { const out = []; LIB.rfconn.build({ id: "X1", params: { type: t } }, () => 1, () => 2, out); assert.equal(out.length, 0, t); }
+});
+
+// ---- R3b RF semiconductors ----
+const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+// h21 (short-circuit current gain) from a two-port's S-parameters (Z0 equal)
+const h21Of = S => { const [s11, s12, s21, s22] = [S[0][0], S[0][1], S[1][0], S[1][1]], d = cmul([1 - s11[0], -s11[1]], [1 + s22[0], s22[1]]), e = cmul(s12, s21); return 2 * Math.hypot(...s21) / Math.hypot(d[0] + e[0], d[1] + e[1]); };
+
+test("RF transistors: |h21|·f at the maker's test current is the stated fT (within 5 %)", () => {
+  for (const [k, ic, vce, fT, f] of [["BFR92A", 0.014, 10, 5e9, 1e9], ["BFR93A", 0.03, 10, 6e9, 1e9], ["2SC3357", 0.02, 10, 6.5e9, 1e9], ["BF199", 0.005, 10, 550e6, 100e6], ["2N3866", 0.05, 15, 500e6, 100e6], ["2N5109", 0.05, 15, 1.2e9, 100e6]]) {
+    const ib = ic / CL.BJTS[k].bf, Rb = 1e6;
+    const nl = rig().port(1, "pb").port(2, "pc").C("c1", "pb", "b", 1e-6).C("c2", "pc", "c", 1e-6).V("vb", "vbb", "0", 0.8 + ib * Rb).R("rb", "vbb", "b", Rb)
+      .V("vc", "vcc", "0", vce).L("lc", "vcc", "c", 1).part("Q", "npn", { model: k }, { C: "c", B: "b", E: "0" }).nl();
+    const sp = E.sParams(nl, { freqs: [f] });
+    assert.ok(sp.ok, sp.error);
+    const ft = h21Of(sAt(sp, 0)) * f;
+    assert.ok(Math.abs(ft / fT - 1) < 0.05, `${k} fT ${(ft / 1e6).toFixed(0)} MHz, stated ${fT / 1e6} MHz`);
+  }
+});
+
+test("dual-gate MOSFET: IDSS = kp/2·vto² with gate 2 up; gate 2 from +4 to −2 V cuts the gain by over 30 dB (AGC, as the maker's gain control range)", () => {
+  const m = CL.DGMOS.BF998;
+  const gain = vg2 => {
+    const nl = rig().port(1, "in").port(2, "out").C("c1", "in", "g1", 1e-6).R("rg", "g1", "0", 1e5).V("v2", "g2", "0", vg2).V("vd", "vdd", "0", 10).L("ld", "vdd", "d", 1).R("rl", "vdd", "d", 500).C("c2", "d", "out", 1e-6)
+      .part("Q", "dgmos", { model: "BF998" }, { D: "d", G1: "g1", G2: "g2", S: "0" }).nl();
+    return M.db(sAt(E.sParams(nl, { freqs: [100e6] }), 0)[1][0]);
+  };
+  const full = gain(4), low = gain(-2);
+  assert.ok(full > 3, `gain at gate 2 = 4 V: ${full.toFixed(1)} dB`);
+  assert.ok(full - low > 30, `AGC range ${(full - low).toFixed(1)} dB`);
+  // its drain current with both gates as in the data: the lower channel sets it
+  near(m.kp / 2 * m.vto * m.vto, 11.7e-3, 0.5e-3, "IDSS about 12 mA (data 2–18 mA)");
+});
+
+test("varactors: the capacitance at the maker's two bias points (within 5 %)", () => {
+  for (const [k, pts] of [["BB910", [[1, 38e-12], [28, 2.5e-12]]], ["BB112", [[1, 515e-12], [8, 20e-12]]], ["KV1236", [[1, 480e-12], [8, 27e-12]]]]) {
+    for (const [vr, c] of pts) {
+      const nl = rig().port(1, "p").C("cb", "p", "k", 1).V("vr", "vb", "0", vr).R("rb", "vb", "k", 1e7).part("D", "diode", { model: k }, { A: "0", K: "k" }).nl();
+      const f = 1e6, S = sAt(E.sParams(nl, { freqs: [f] }), 0)[0][0], d = (1 + S[0]) ** 2 + S[1] ** 2;
+      const y = [(1 - S[0] ** 2 - S[1] ** 2) / d / 50, -2 * S[1] / d / 50];   // Y = (1 − Γ)/(1 + Γ)/Z0
+      near(y[1] / (2 * Math.PI * f), c, c * 0.05, `${k} at ${vr} V`);
+    }
+  }
+});
+
+test("PIN diode: its RF resistance follows the DC current (BAR64: about 12.5 Ω at 1 mA, 2.1 Ω at 10 mA, plus Rs)", () => {
+  const m = CL.DIODES["BAR64-03W"];
+  for (const [ma, want] of [[1, 12.5], [10, 2.1]]) {
+    const nl = rig().port(1, "p").C("cb", "p", "a", 1).V("vs", "vs", "0", 10).R("rs", "vs", "x", 10 / (ma * 1e-3)).L("lb", "x", "a", 1).part("D", "diode", { model: "BAR64-03W" }, { A: "a", K: "0" }).nl();
+    const S = sAt(E.sParams(nl, { freqs: [100e6] }), 0)[0][0], d = (1 - S[0]) ** 2 + S[1] ** 2, z = 50 * (1 - S[0] ** 2 - S[1] ** 2) / d;
+    near(z, want + m.rs, want * 0.1, `${ma} mA`);
+  }
 });

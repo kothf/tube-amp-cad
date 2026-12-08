@@ -937,6 +937,11 @@
       const big = name === "TOROID-T50", ro = big ? 6.35 : 4.75, ri = big ? 3.85 : 2.6, h = big ? 4.83 : 3.25;
       out.push(tubeZ(0, 0, ro, ri, 0.5, 0.5 + h, [0.62, 0.16, 0.14], to));
       pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if (name === "SOT-143") {
+      out.push(box(-1.45, -0.65, 1.45, 0.65, 0.05, 1.0, C.black, to));
+    } else if (name === "DGMOS-X4") {
+      // the round body over its four leads
+      out.push(cylZ(0, 0, 3.6, 0.8, 3.8, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.8));
     } else if (name === "RFX-4" || name === "RFX-5") {
       // the small case with its leads
       out.push(box(-4.6, -4, 4.6, 4, 0.4, 5.2, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.4));

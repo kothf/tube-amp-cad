@@ -6,12 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.385.0] - 2026-12-08
+## [3.386.0] - 2026-12-08
 
 ### Added
 - Digital audio ICs (Integrated circuits › Digital audio, part `daudio`): the TI PCM5102A I²S DAC (2.1 Vrms ground-centred line out, charge pump, PLL from BCK, XSMT soft mute, FMT), the Philips TDA1543 16-bit current-output DAC (sink 0–2.3 mA plus twice VREF's current as bias, compliance 1.8 V … VDD − 1.2 V), the TI PCM1808 I²S ADC (0.6 × VCC p-p full scale, 60 kΩ inputs to VREF, 0.91 Hz high-pass, master or slave by MD1/MD0, FMT) and the Cirrus CS8416 S/PDIF receiver in hardware mode (input select, 47 kΩ straps for master and format, RERR, AUDIO, 96KHZ, a test tone as the incoming stream). The I²S link is carried as the waveform: a DAC plays what the chip on its data line sends when they share BCK and LRCK, one chip on them is the master and the formats match; otherwise it is silent and the inspector and Checks say why. Works in the Transient run and the AC analysis. Footprints TSSOP-14/16/20/24/28 (TI PW land) and SSOP-32.
 - MUSES72320 (Nisshinbo) stereo volume control as a bus chip: two resistor ladders a channel around an external op-amp, 0 to −111.5 dB in 0.5 dB steps and mute, 0 to +31.5 dB gain, 16-bit frames on LATCH/CLOCK/DATA, link and chip address (ADR2–ADR0), muted at power-up; SSOP-32 footprint.
 - Bus chips may name their top and bottom pins (the drawing uses the chip's own labels) and add room under the side pins.
+
+## [3.385.0] - 2026-12-08
+
+RF circuit design, phase R3b: RF semiconductors.
+
+### Added
+- Semiconductors › RF semiconductors: RF NPN transistors **BFR92A**, **BFR93A**, **2SC3357** (SOT-23 / SOT-89), **BF199** (TO-92), **2N3866** and **2N5109** (TO-39), each with its forward transit time TF fitted so |h21| falls to 1 at the datasheet's fT (4.95, 5.93, 6.57 GHz, 540 MHz, 500 MHz, 1.19 GHz); the **2N4416** VHF–UHF JFET.
+- New part `dgmos`, dual-gate MOSFET: **BF998** (SOT-143), **BF961** and **КП327** (four leads in a cross), modelled as two depletion channels in series with their capacitances; gate 2 sets the gain (over 30 dB of AGC from +4 to −2 V). Drawn as a MOSFET with two gate plates along its channel.
+- Diodes: varactors **BB910**, **BB112**, **KV1236** (new Varactors group; the junction capacitance follows the depletion law at its reverse voltage, behind its Rs, drawn with a capacitor's second plate), the PIN diode **BAR64-03W** (new PIN diodes group; RF resistance k·(I/1 mA)^−b from its DC current, thermal noise), RF Schottky diodes **BAT15-03W** and **HSMS-2850** (zero-bias detector).
+- Footprints SOT-89 (tab on the middle pin), SOD-323, SOT-143 and a four-lead cross for leaded dual-gate MOSFETs, with 3D bodies.
+- Hints, labels and choices in English and Russian; tests in `tests/rf.test.mjs` (fT of every RF BJT, dual-gate AGC, varactor capacitance at the maker's two bias points, PIN resistance at 1 and 10 mA) and the library-wide tests.
+
+### Changed
+- Copy to My library writes TF for a BJT and VJ/M for a varactor; a PIN diode is not copied (its RF resistance law has no SPICE form).
 
 ## [3.384.1] - 2026-12-08
 
