@@ -943,6 +943,13 @@
       pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if (name === "SOT-143") {
       out.push(box(-1.45, -0.65, 1.45, 0.65, 0.05, 1.0, C.black, to));
+    } else if (name === "MICRO-X") {
+      // the small round plastic body with its four flat leads out to the pads
+      out.push(cylZ(0, 0, 1.0, 0.05, 1.4, C.black, to));
+      [[-1.9, 0, -0.8, 0], [1.9, 0, 0.8, 0], [0, -1.9, 0, -0.8], [0, 1.9, 0, 0.8]].forEach(([x1, y1, x2, y2]) => out.push(box(Math.min(x1, x2) - (x1 === x2 ? 0.25 : 0), Math.min(y1, y2) - (y1 === y2 ? 0.25 : 0), Math.max(x1, x2) + (x1 === x2 ? 0.25 : 0), Math.max(y1, y2) + (y1 === y2 ? 0.25 : 0), 0, 0.12, C.lead, to)));
+    } else if (name === "CD636") {
+      // the mixer's square plastic case over its six pads
+      out.push(box(-3.45, -3.9, 3.45, 3.9, 0.1, 3.8, [0.85, 0.85, 0.82], to));
     } else if (name === "DGMOS-X4") {
       // the round body over its four leads
       out.push(cylZ(0, 0, 3.6, 0.8, 3.8, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.8));

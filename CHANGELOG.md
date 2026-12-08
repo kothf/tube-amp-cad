@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.388.0] - 2026-12-08
+## [3.389.0] - 2026-12-08
 
 ### Added
 - More regulators (part `reg`): AMS1117-3.3, -5.0 and -ADJ (SOT-223, 1.1 V dropout at 0.8 A, 1.1 A limit), TI LP5907-3.3 (250 mA low-noise LDO on its SOT-23-5, EN on IN's pads, 14 µA), TI TPS7A4700 5 V, 12 V and 15 V (36 V, 1 A low-noise LDO, ANY-OUT pins named for each output, VQFN wired as on a module), TI LM2990-5, -12 and -15 negative low-dropout regulators (TO-220 GND-IN-OUT, 0.6 V at 1 A) and the ADI LT3042 (200 mA SET-pin LDO, Vout = 100 µA × Rset).
@@ -15,6 +15,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Adjustable low-dropout regulators (LT3045, now LT3042) kept their SET/ADJ current down near dropout: the turn-on gate now sits within half the part's dropout, so the output holds until the pass device runs out (also in the SPICE export).
+
+## [3.388.0] - 2026-12-08
+
+RF circuit design, phase R3c part 1: analog RF ICs.
+
+### Added
+- New palette group Integrated circuits › RF ICs.
+- **SA612A** (SO-8) and **NE602A** (DIP-8) double-balanced mixer and oscillator (part `sa612`): inputs 1.5 kΩ ∥ 3 pF biased inside, outputs 1.5 kΩ to the internal supply, 17 dB conversion gain with a 200–300 mV p-p LO on pin 6, input IP3 −13 dBm, the LO and RF balanced out of the outputs, 2.4 mA; the oscillator transistor (pins 6 and 7) is a real transistor for Colpitts or crystal oscillators.
+- **ADE-1** diode-ring mixer (part `dbmixer`, CD636 footprint): two centre-tapped baluns and a Schottky ring, 0.5–500 MHz, about 5 dB conversion loss at +7 dBm LO, LO-to-IF isolation over 30 dB.
+- MMIC gain blocks (part `mmic`): **ERA-3** (3 GHz) and **MAR-6** (2 GHz) in Micro-X, **PGA-103** (4 GHz, 0.5 dB NF) in SOT-89; 50 Ω in and out, gain against frequency, noise figure and P1dB from Mini-Circuits' data; the ERA/MAR settle at their device voltage through the bias resistor, the PGA-103 draws 97 mA from 5 V.
+- **AD8307** logarithmic detector (part `logdet`): 25 mV/dB, intercept −84 dBm, within 1 dB from −74 to +10 dBm (50 Ω), 1.1 kΩ ∥ 1.4 pF input, 12.5 kΩ output, ENB.
+- Footprints MICRO-X and CD636 with 3D bodies; resistors can carry a noise factor (the MMIC's input sets its noise figure).
+- tests/rfic.test.mjs: MMIC gain, match, NF, bias and P1dB; SA612A bias, gain, LO balance and supply current; ADE-1 loss and isolation; AD8307 law.
 
 ## [3.387.0] - 2026-12-08
 
