@@ -353,6 +353,15 @@
     const xs = [0, 7.62, 17.78, 20.32], x0 = -10.16;
     return fp("SSR-G3MB", "Omron G3MB SIP-4 (1, 2 load; 3 +, 4 −)", xs.map((x, i) => pad(i + 1, +(x0 + x).toFixed(2), 0, 1.8, 1.0, i ? "circle" : "rect")), [{ t: "rect", x: -12.25, y: -2.75, w: 24.5, h: 5.5 }]);
   }
+  // power modules seen from the top (the makers draw the bottom): Mean Well IRM case 222A 45.7 × 25.4 mm, AC/L and AC/N
+  // 3.6 mm in from one end, 3.45 and 14.2 mm down, −V and +V 38.5 mm across at 3.45 and 11.45 mm; Hi-Link HLK-PM 34 × 20.2 mm,
+  // AC 5 mm apart, DC 15.4 mm apart, 29.4 mm across; Mornsun SIP-4 (B0505S) 2.54 mm, 11.6 × 6 mm. Holes for 1.0 mm pins
+  function moduleFp(name) {
+    const P = (n, x, y) => pad(n, x, y, 2.0, 1.2, n === 1 ? "rect" : "circle");
+    if (name === "ACDC-IRM") return fp(name, "Mean Well IRM case 222A (1 AC/L, 2 AC/N, 3 −V, 4 +V)", [P(1, 19.25, -9.25), P(2, 19.25, 1.5), P(3, -19.25, -9.25), P(4, -19.25, -1.25)], [{ t: "rect", x: -22.85, y: -12.7, w: 45.7, h: 25.4 }]);
+    if (name === "ACDC-HLK") return fp(name, "Hi-Link HLK-PM (1, 2 AC; 3 −Vo, 4 +Vo)", [P(1, -14.7, -2.5), P(2, -14.7, 2.5), P(3, 14.7, -7.7), P(4, 14.7, 7.7)], [{ t: "rect", x: -17, y: -10.1, w: 34, h: 20.2 }]);
+    return fp(name, "Mornsun SIP-4 DC-DC (1 GND, 2 VIN, 3 0V, 4 +VO)", [0, 1, 2, 3].map(i => pad(i + 1, +(-3.81 + i * 2.54).toFixed(2), 0, 1.6, 1.0, i ? "circle" : "rect")), [{ t: "rect", x: -5.8, y: -3, w: 11.6, h: 6 }]);
+  }
   // a radial resettable fuse (Bourns MF-R): PPTC-P<pitch>-W<width>-T<thickness>, holes for its lead
   function pptcFp(name, p, w, e) {
     const lead = p > 6 ? 0.81 : 0.51, drill = lead > 0.6 ? 1.2 : 0.9, d = drill > 1 ? 2.2 : 1.8;
@@ -481,6 +490,16 @@
   function trimcapFp() {
     return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
       [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
+  }
+  // RF ICs: Mini-Circuits' Micro-X (VV105: an MMIC's four leads in a cross, 1 in, 3 out, 2 and 4 ground;
+  // check their PL-261 layout) and CD636 (the ADE-1 mixer: two rows of three, 2.54 mm pitch, rows 7.62 mm apart)
+  function rficFp(name) {
+    if (name === "MICRO-X") return smdFp("MICRO-X", "Micro-X (Mini-Circuits VV105) MMIC: 1 RF in, 3 RF out, 2 and 4 ground, the leads in a cross (check the maker's layout PL-261)",
+      [smdPad(1, -1.9, 0, 1.3, 0.8, "1"), smdPad(2, 0, 1.9, 0.8, 1.3, "2"), smdPad(3, 1.9, 0, 1.3, 0.8, "3"), smdPad(4, 0, -1.9, 0.8, 1.3, "4")],
+      [{ t: "circle", x: 0, y: 0, r: 0.85 }, { t: "line", x1: -3.1, y1: -0.7, x2: -3.1, y2: 0.7 }]);
+    return smdFp("CD636", "CD636 (Mini-Circuits ADE-1 mixer): pads 1–3 down the left, 4–6 up the right, 2.54 mm pitch, rows 7.62 mm apart",
+      [1, 2, 3].map((k, j) => smdPad(k, -3.81, -2.54 + 2.54 * j, 1.65, 1.0, String(k))).concat([4, 5, 6].map((k, j) => smdPad(k, 3.81, 2.54 - 2.54 * j, 1.65, 1.0, String(k)))),
+      [{ t: "line", x1: -2.6, y1: -3.95, x2: 2.6, y2: -3.95 }, { t: "line", x1: -2.6, y1: 3.95, x2: 2.6, y2: 3.95 }, { t: "line", x1: -4.9, y1: -3.6, x2: -4.9, y2: -3.2 }]);
   }
   // a dual-gate MOSFET: SOT-143 (pin 1 the wide source, 2 drain, 3 gate 2, 4 gate 1, as the BF998) or four
   // leads in a cross (drain and source opposite, the gates between them: check your maker's lead drawing)
@@ -1261,6 +1280,13 @@
     return smdFp("TO-263-7", "TO-263-7 (D²PAK-7, Infineon P-TO-263-7), 1.27 mm pitch, the tab soldered down (pin 8)", pads,
       [{ t: "line", x1: -5.6, y1: 2.9, x2: -5.6, y2: 4.2 }, { t: "line", x1: 5.6, y1: 2.9, x2: 5.6, y2: 4.2 }]);
   }
+  // TO-263-5 (TI KTT, LM2576S / LM2596S): five 1.07 × 3.6 mm lead pads at 1.7 mm, the tab's land 10.8 × 9.4 mm (pin 6, GND)
+  function to263_5() {
+    const pads = Array.from({ length: 5 }, (_, i) => smdPad(i + 1, (i - 2) * 1.7, 5.275, 1.07, 3.6));
+    pads.push(smdPad(6, 0, -3.375, 10.8, 9.4, "TAB"));
+    return smdFp("TO-263-5", "TO-263-5 (D²PAK-5, TI KTT), 1.7 mm pitch, the tab soldered down (pin 6)", pads,
+      [{ t: "line", x1: -5.6, y1: 2.9, x2: -5.6, y2: 4.2 }, { t: "line", x1: 5.6, y1: 2.9, x2: 5.6, y2: 4.2 }]);
+  }
   // MultiPowerSO-30 (ST, VNH2SP30-E / VNH5019A-E): 16.0 × 17.2 mm body, leads over 19.0 mm, 1 mm pitch, turned so pin 1
   // is at the top left; ST's suggested land: 0.65 × 1.3 mm pads, the three slugs' lands: VCC 5.25 × 10.3 mm by pins 1–15
   // (pin 31), OUTA and OUTB 5.25 × 6.23 mm by pins 25–30 and 16–21 (pins 32, 33), 2.1 mm apart and 0.85 mm from VCC's
@@ -1393,6 +1419,7 @@
     if ((m = /^TO-220-([A-Z]{2,3})$/.exec(name))) return to220(m[1]);
     if (name === "TO-220-TRIAC" || name === "TO-92-TRIAC") return triacFp(name);
     if (name === "SSR-G3MB") return g3mbFp();
+    if (name === "ACDC-IRM" || name === "ACDC-HLK" || name === "DCDC-SIP4") return moduleFp(name);
     if (name === "GDT-8x6") return gdtFp();
     if (name === "SOT-23-6") return sot236();
     if (name === "WSON-8-EP") return wson8ep();
@@ -1428,6 +1455,7 @@
     if (name === "RFX-4" || name === "RFX-5") return rfxFp(name === "RFX-5");
     if (name === "CERFIL-SIP3") return cerfilFp();
     if (name === "SOT-143" || name === "DGMOS-X4") return dgmosFp(name);
+    if (name === "MICRO-X" || name === "CD636") return rficFp(name);
     if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
@@ -1484,6 +1512,7 @@
     if (name === "HTSSOP-24-EP") return htssop24ep();
     if (name === "HSOP-8-EP") return hsop8ep();
     if (name === "TO-263-7") return to263_7();
+    if (name === "TO-263-5") return to263_5();
     if (name === "MPSO-30") return mpso30();
     if ((m = /^HTSSOP-(32|44|56)(-EP)?$/.exec(name))) return htssop(+m[1], !!m[2]);
     if (name === "TRIM-TC33") return trimTc33();
@@ -1578,6 +1607,8 @@
     "78L05": ["OGI"], "78L12": ["OGI"], "7905": ["GIO"], "7912": ["GIO"], "7915": ["GIO"], "TL431": ["RAK"],
     // TL783, LM1084, LT1085: ADJ, OUT (tab), IN; LT3080's 3-lead SOT-223: SET, OUT (tab), IN; LR8 TO-92 as the maker draws it
     "TL783": ["AOI"], "LM1084": ["AOI"], "LT1085": ["AOI"], "LT1083": ["AOI"], "LT3080": ["AOI"], "LT3045": ["AOI"], "LR8": ["IOA", "verify"],
+    // 3.38x: AMS1117 GND/ADJ, OUT (tab), IN; LM2990 GND, IN (tab), OUT as the 79xx; LT3042 as the LT3045
+    "AMS1117-ADJ": ["AOI"], "AMS1117-3.3": ["GOI"], "AMS1117-5.0": ["GOI"], "LM2990-5": ["GIO"], "LM2990-12": ["GIO"], "LM2990-15": ["GIO"], "LT3042": ["AOI"],
     // high-voltage and low-noise pairs: onsemi TO-92 E-B-C, the TO-126 KSC3503/KSA1381 E-C-B,
     // Toshiba's TO-92 (2-5F1B) E-C-B; the 600–1000 V MOSFETs G-D-S, the IXCP10M45S G, A (drain), K (source)
     "2N5551": ["EBC"], "2N5401": ["EBC"], "BC550C": ["CBE"], "BC560C": ["CBE"], "2SC2240": ["ECB"], "2SA970": ["ECB"], "KSC3503": ["ECB"], "KSA1381": ["ECB"],
@@ -1715,6 +1746,9 @@
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
       case "dgmos": return ["SOT-143"];
+      case "sa612": case "logdet": return ["SOIC-8"];
+      case "dbmixer": return ["CD636"];
+      case "mmic": return (L.MMICS[p.model] || {}).pkg === "SOT-89" ? ["SOT-89-IGO"] : ["MICRO-X"];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
@@ -1726,6 +1760,7 @@
       case "gdrv": { const m = (L.GATE_DRIVERS || {})[p.model] || (L.GATE_DRIVERS || {}).UCC27524 || {}; return m.smd ? [m.smd] : []; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.smd ? [m.smd] : []; }
       case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
+      case "buckic": { const m = (L.BUCK_ICS || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
       case "daudio": { const m = (L.DAUDIO || {})[p.model] || {}; return m.smd ? [m.smd] : []; }
       case "chip": { const m = L.busChip({ params: p }); return m.smdOnly ? [m.fp] : []; }
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "SOIC-14" : "SOIC-8"]; }
@@ -1751,6 +1786,10 @@
       case "reg": {
         const m = L.REGS[p.model] || {}, order = (PINOUT[p.model] || ["AOI"])[0];
         if (m.pkg === "SOIC-8") return ["SOIC-8"];
+        // the LP5907 on its SOT-23-5 (EN on IN's pads); an AMS1117 on its own SOT-223; a VQFN one (TPS7A4700) on a module, wired
+        if (m.pkg === "SOT-23-5") return ["SOT-23-5"];
+        if (/QFN/.test(m.pkg || "")) return [];
+        if (m.pkg === "SOT-223" && !m.adj) return [`SOT-223-${order}`, `DPAK-${order}`, `D2PAK-${order}`];
         return m.pkg === "TO-92" ? [`SOT-89-${order}`] : m.adj && m.pol > 0 ? [`SOT-223-${order}`, `DPAK-${order}`, `D2PAK-${order}`] : [`DPAK-${order}`, `D2PAK-${order}`];
       }
       case "tl431": return (L.SHUNTS[p.model] || {}).fixed ? ["SOT-23-KAR"] : ["SOT-23-KRA", "SOT-89-RAK"];
@@ -1901,7 +1940,9 @@
       // a reed switch's glass body as an axial part; an end stop and a touch module on their pins
       case "loadcell": case "fsr": case "endstop": case "touch": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "charger": return L.chargerModel({ params: p }).kind === "mcp" ? ["SOT-23-5"] : [`HEADER-1x${wires}`, `WIRE-${wires}`];
-      case "dcdc": return ["HEADER-1x4", "WIRE-4"];
+      case "dcdc": return (L.dcdcModel({ params: p }).kind === "iso" ? ["DCDC-SIP4", "WIRE-4"] : ["HEADER-1x4", "WIRE-4"]);
+      // an AC-DC module on its own four pins (Mean Well's case 222A, Hi-Link's 34 mm box)
+      case "acdc": return [L.acdcModel({ params: p }).fp, "WIRE-4"];
       // an ESC sits off the board on its wires: the signal lead on a 2.54 mm header, the battery and the motor soldered
       case "micmod": return [`HEADER-1x${wires}`, `WIRE-${wires}`];
       case "ampmod": return ["HEADER-1x9", "WIRE-9"];
@@ -1936,6 +1977,10 @@
       case "rfxfmr": return [(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? "RFX-5" : "RFX-4", `WIRE-${(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? 5 : 4}`];
       case "cerfilter": return ["CERFIL-SIP3", "WIRE-3"];
       case "dgmos": return (L.DGMOS[p.model] || {}).pkg === "SOT-143" ? [] : ["DGMOS-X4", "WIRE-4"];
+      // RF ICs: the NE602A and AD8307 in DIP-8 (NE602AN, AD8307ANZ) or SO-8; the SA612A, ADE-1 and MMICs SMD only
+      case "sa612": return (L.RF_MIXERS[p.model] || {}).pkg === "DIP-8" ? ["DIP-8", `WIRE-${wires}`] : [];
+      case "logdet": return ["DIP-8", `WIRE-${wires}`];
+      case "dbmixer": case "mmic": return [];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
@@ -1958,6 +2003,7 @@
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return m.pkg ? [m.pkg] : []; }
       // the TPS2595 comes in WSON-8 only; the uPC1237 in SIP-8
       case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
+      case "buckic": { const m = (L.BUCK_ICS || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
       case "daudio": { const m = (L.DAUDIO || {})[p.model] || {}; return m.pkg ? [m.pkg] : []; }
       case "mains": return ["TERM-7.5-2", t2, "WIRE-2"];
       case "heater": return [t2, "WIRE-2", "TERM-7.5-2"];
@@ -1974,7 +2020,8 @@
       case "reg": {
         const m = L.REGS[p.model] || {}, o = (PINOUT[p.model] || ["AOI"])[0];
         // an SOT-223 part on its own pattern; an MSOP/DFN one (LT3045) on a module, wired; an SOIC-8 reference (REF50xx) SMD only
-        if (m.pkg === "SOIC-8") return [];
+        if (m.pkg === "SOIC-8" || m.pkg === "SOT-23-5") return [];
+        if (/QFN/.test(m.pkg || "")) return ["WIRE-3"];
         if (m.pkg === "SOT-223") return [`SOT-223-${o}`, `TO-220-${o}`, "WIRE-3"];
         if (/MSOP|DFN/.test(m.pkg || "")) return ["WIRE-3", `SOT-223-${o}`];
         return [`${m.pkg === "TO-92" ? "TO-92" : "TO-220"}-${o}`, "WIRE-3"];

@@ -122,6 +122,7 @@
       case "esd": { const m = (L.ESDS || {})[p.model] || {}; return ["ESD protection", p.model, `${m.use || ""}, ${m.pkg || ""} (${m.maker || ""})`]; }
       case "ssr": { const m = (L.SSRS || {})[p.model] || {}; return ["Solid-state relay", p.model, `${m.use || ""} (${m.maker || ""})`]; }
       case "daudio": { const m = (L.DAUDIO || {})[p.model] || {}; return [m.kind === "dac" ? "Audio DAC IC" : m.kind === "adc" ? "Audio ADC IC" : m.kind === "dsp" ? "Audio DSP IC" : m.kind === "usb" ? "USB audio DAC IC" : m.kind === "orx" ? "Optical receiver module" : m.kind === "otx" ? "Optical transmitter module" : "S/PDIF receiver IC", p.model || "PCM5102A", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
+      case "buckic": { const m = (L.BUCK_ICS || {})[p.model] || {}; return ["Switching regulator IC", p.model || "LM2596-ADJ", `${m.smd || ""}${m.pkg ? " or " + m.pkg : ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "protic": { const m = (L.PROT_ICS || {})[p.model] || {}; return [m.kind === "spk" ? "Speaker protector IC" : "eFuse IC", p.model || "TPS259531", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "darl": { const m = (L.DARLINGTONS || {})[p.model] || (L.DARLINGTONS || {}).ULN2003A || {}; return ["Darlington driver array", p.model || "ULN2003A", `${m.pkg || ""}${m.smd ? ` or ${m.smd}` : ""}, ${m.use || ""} (${m.maker || ""})`]; }
       case "mdrv": { const m = (L.MOTOR_DRIVERS || {})[p.model] || (L.MOTOR_DRIVERS || {}).DRV8833 || {}; return ["Motor driver IC", p.model || "DRV8833", `${m.smd || m.pkg || ""}, ${m.use || ""} (${m.maker || ""})`]; }
@@ -163,7 +164,8 @@
       case "ampmod": { const m = L.ampModel({ params: p }); return ["Audio amplifier module", p.model || "PAM8403", m.use]; }
       case "esc": { const m = L.escModel({ params: p }); return ["Brushless ESC", p.model || "ESC-30A", `${m.use}, for ${p.motor || "A2212-1000KV"}`]; }
       case "bms": { const m = L.bmsModel({ params: p }); return ["Battery protection board", p.model || "1S-3A", m.use]; }
-      case "dcdc": { const m = L.dcdcModel({ params: p }); return ["DC-DC converter module", p.model || "LM2596", `${m.use}, set to ${+L.dcdcVout({ params: p }).toFixed(2)} V`]; }
+      case "dcdc": { const m = L.dcdcModel({ params: p }); return ["DC-DC converter module", p.model || "LM2596", m.kind === "iso" ? m.use : `${m.use}, set to ${+L.dcdcVout({ params: p }).toFixed(2)} V`]; }
+      case "acdc": { const m = L.acdcModel({ params: p }); return ["AC-DC power module", p.model || "HLK-PM01", m.use]; }
       case "envmod": { const m = (L.ENVMODS || {})[p.model] || {}; return [m.kind === "gas" ? "Gas sensor module" : m.kind === "rain" ? "Rain sensor module" : "Soil moisture sensor", p.model || "MQ-2", `${m.use || ""}`]; }
       case "presence": { const m = (L.PRESENCE || {})[p.model] || {}; return ["Motion sensor module", p.model || "HC-SR501", `${m.use || ""}`]; }
       case "irrecv": return ["Infrared receiver", p.model || "VS1838B", "38 kHz, 2.5–5.5 V, leads OUT · GND · VS"];
@@ -171,6 +173,10 @@
       case "rfind": { const x = L.rfIndOf(c), k = p.kind || "chip"; if (k === "toroid") return ["RF coil on a toroid", `${p.core}, ${+p.turns} turns`, `Amidon ${p.core} core (${L.RF_CORES[p.core] ? L.RF_CORES[p.core].od + " mm" : ""}), enamelled wire; ${f(x.l, "H")}`]; if (k === "air") return ["Air-core coil", `${+p.turns} turns Ø${+p.dia} mm × ${+p.len} mm`, `wound from enamelled or silvered wire; ${f(x.l, "H")}`]; return ["RF inductor", L.RF_CHOKES[p.model] ? L.RF_CHOKES[p.model].name : f(x.l, "H"), `Q ${+x.q} at ${f(x.fq, "Hz")}${x.srf ? ", self-resonant at " + f(x.srf, "Hz") : ""}`]; }
       case "rfxfmr": { const m = L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]; return ["RF transformer", p.model || "T1-1", m.name]; }
       case "cerfilter": { const m = L.CERFILS[p.model] || L.CERFILS["10M7-280"]; return ["Ceramic filter", m.name.replace(/^.*\((.*?) class\).*$/, "$1"), `${m.name}, ${m.pkg}`]; }
+      case "sa612": { const m = (L.RF_MIXERS || {})[p.model] || {}; return ["Mixer and oscillator IC", p.model || "SA612A", `${m.pkg || "SO-8"}, NXP`]; }
+      case "dbmixer": return ["Diode-ring mixer", p.model || "ADE-1", "CD636, Mini-Circuits"];
+      case "mmic": { const m = (L.MMICS || {})[p.model] || {}; return ["MMIC amplifier", (p.model || "ERA-3") + "+", `${m.pkg === "MICRO-X" ? "Micro-X" : m.pkg || "Micro-X"}, Mini-Circuits`]; }
+      case "logdet": return ["Log detector", p.model === "AD8307" || !p.model ? "AD8307ARZ" : p.model, "SO-8, Analog Devices"];
       case "dgmos": { const m = L.DGMOS[p.model] || L.DGMOS.BF998; return ["Dual-gate MOSFET", p.model || "BF998", m.pkg === "X4" ? "four leads" : m.pkg]; }
       case "rfconn": { const m = L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]; return ["RF connector", m.name, ""]; }
       case "trimcap": { const m = L.TRIMCAPS[p.range] || L.TRIMCAPS["5-30"]; return ["Trimmer capacitor", m.name, "set to tune, with a plastic trimming tool"]; }

@@ -809,6 +809,10 @@
       // 10 × 6.5 × 5 mm; Panasonic TQ2 14 × 9 × 5 mm) over its outline
       const b = fp.silk.find(q => q.t === "rect"), hz = { "G5LE-1": 18.8, "G5V-2": 11.5, "G6K-2": 5, TQ2: 5 }[m[1]];
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hz, m[1] === "G5LE-1" ? C.black : C.generic, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if ((m = /^(ACDC-IRM|ACDC-HLK|DCDC-SIP4)$/.exec(name))) {
+      // the potted module's black box over its outline (21.5, 15 and 10.1 mm tall), standing on its pins
+      const b = fp.silk.find(q => q.t === "rect"), hz = { "ACDC-IRM": 21.5, "ACDC-HLK": 15, "DCDC-SIP4": 10.1 }[m[1]];
+      out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hz, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name))) {
       // the potted Schaffner RN housing (height h from its datasheet) over its outline
       const b = fp.silk.find(q => q.t === "rect"), hh = ((root.CadLib && root.CadLib.CMC_HOUSINGS) || {})[m[1]];
@@ -939,6 +943,13 @@
       pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if (name === "SOT-143") {
       out.push(box(-1.45, -0.65, 1.45, 0.65, 0.05, 1.0, C.black, to));
+    } else if (name === "MICRO-X") {
+      // the small round plastic body with its four flat leads out to the pads
+      out.push(cylZ(0, 0, 1.0, 0.05, 1.4, C.black, to));
+      [[-1.9, 0, -0.8, 0], [1.9, 0, 0.8, 0], [0, -1.9, 0, -0.8], [0, 1.9, 0, 0.8]].forEach(([x1, y1, x2, y2]) => out.push(box(Math.min(x1, x2) - (x1 === x2 ? 0.25 : 0), Math.min(y1, y2) - (y1 === y2 ? 0.25 : 0), Math.max(x1, x2) + (x1 === x2 ? 0.25 : 0), Math.max(y1, y2) + (y1 === y2 ? 0.25 : 0), 0, 0.12, C.lead, to)));
+    } else if (name === "CD636") {
+      // the mixer's square plastic case over its six pads
+      out.push(box(-3.45, -3.9, 3.45, 3.9, 0.1, 3.8, [0.85, 0.85, 0.82], to));
     } else if (name === "DGMOS-X4") {
       // the round body over its four leads
       out.push(cylZ(0, 0, 3.6, 0.8, 3.8, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.8));
@@ -1065,11 +1076,11 @@
       // a 7 × 7 mm LQFP, 1.6 mm tall: gull-wing leads on all four sides out to the pads
       out.push(box(-3.5, -3.5, 3.5, 3.5, 0.1, 1.6, C.black, to));
       pads.forEach(p => { const v = Math.abs(p.y) > Math.abs(p.x), sg = Math.sign(v ? p.y : p.x); out.push(v ? box(p.x - 0.11, Math.min(p.y, sg * 3.5), p.x + 0.11, Math.max(p.y, sg * 3.5), 0, 0.12, C.lead, to) : box(Math.min(p.x, sg * 3.5), p.y - 0.11, Math.max(p.x, sg * 3.5), p.y + 0.11, 0, 0.12, C.lead, to)); });
-    } else if (name === "TO-263-7") {
-      // D²PAK-7: the moulding over the tab, the tab's metal behind it and soldered under it, the seven leads out of the front
+    } else if (name === "TO-263-7" || name === "TO-263-5") {
+      // D²PAK-7 / -5: the moulding over the tab, the tab's metal behind it and soldered under it, the leads out of the front
       out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
       out.push(box(-4.0, -7.4, 4.0, 1.5, 0, 0.15, C.metal, to, { mat: "tab", main: true }), box(-3.3, -7.4, 3.3, -6.4, 0.15, 1.45, C.metal, to));
-      pads.slice(0, 7).forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
+      pads.filter(p => p.name !== "TAB").forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
     } else if (name === "TRIM-TC33") {
       out.push(box(-1.9, -1.8, 1.9, 1.8, 0, 1.2, C.trim, to), cylZ(0, 0, 1.2, 1.2, 1.9, C.ceramic, to));
     } else {

@@ -143,7 +143,8 @@ test("board: every JFET, regulator and TL431 pin lands on a pad of each footprin
   for (const [type, model, pins] of cases) {
     const g = B.physicalParts({ parts: [part(type, { model }, pins)] })[0];
     // (one half of a dual in an SOIC-8, LSK389, is wired to where the chip sits: no SMD pattern of its own)
-    if (!/SOIC/.test((L.JFETS[model] || {}).pkg || "")) assert.ok(g.smdFp, `${model} has an SMD version`);
+    // (a VQFN regulator, TPS7A4700, sits on a module, wired)
+    if (!/SOIC/.test((L.JFETS[model] || {}).pkg || "") && !/QFN/.test((L.REGS[model] || {}).pkg || "")) assert.ok(g.smdFp, `${model} has an SMD version`);
     for (const name of g.options) {
       const map = B.padMap(g, B.footprint(name, ["a", "b", "c"])), on = new Set([...map.values()].flat().map(q => q.pin));
       Object.keys(pins).forEach(pin => assert.ok(on.has(pin), `${model} ${name}: pin ${pin} has no pad`));
