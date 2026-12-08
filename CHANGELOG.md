@@ -23,9 +23,14 @@ RF circuit design, phase R6 part 1: RF examples and crystal oscillators.
 
 ### Fixed
 - SPICE export of a crystal wrote only C0; it now writes the motional arm (Rm, Lm, Cm) too.
+- SPICE export of a varactor wrote a fixed capacitance: its junction law (VJ, M) now goes into the model; a hyperabrupt one (M above 0.9, which ngspice clips to 0.9, as the BB910's 0.963) goes out as a behavioural capacitor with the same law. The BB910 VCO of the field test now tunes the same in ngspice within 0.03 %.
+- SPICE export left out transmission lines: a coax/line part and, with *Board lines* on, the routed RF tracks now go out as T elements (a 1 GHz Wilkinson on the board agrees with ngspice within 0.002 dB).
+- SPICE export left out parts built only of inside elements (SA612/NE602, and the like), leaving their pins open; their inside elements now go out as they are.
+- SA612A/NE602A: the input IP3 (−13 dBm) was taken at 50 Ω at the pin; it is now at a matched input as in NXP's test circuit (50 Ω matched to 1.5 kΩ), so the mixer compresses at about −21 dBm there, not 15 dB earlier. Hint updated.
 - SPICE export of a BJT left out its transit time: TF (and TR) now go into the .model, so an RF transistor keeps its fT in ngspice (the 145 MHz LNA's S-parameters, NF and K now match ngspice within 0.005 dB to 3 GHz).
 
 ### Tests
+- `tests/ngspice.mjs`: examples with an RF port above 1 MHz or a crystal are compared at the operating point only (a transient over the capture window after a 1 s settle is out of reach; the job ran past its 20 min limit).
 - `tests/rflarge.test.mjs`: crystal between two capacitors at the exact series-loaded frequency; low-Q Pierce frequency within 10 ppm of the small-signal loop and of a run at h/8, τ as predicted.
 - e2e `10zp-rf-examples` (LNA, filter and oscillator examples through the RF tab, crystal SPICE export); e2e 07/08 counts 30/31.
 

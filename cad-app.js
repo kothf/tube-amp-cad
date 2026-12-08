@@ -4310,6 +4310,10 @@
     let edgeStep = Infinity;   // the largest step a board's pin edges let ngspice take (McuBoards.spice)
     // the boards: their pins as in the last transient run (unless the circuit changed since), else as after setup()
     const boards = new Set(nl.elements.filter(e => e.kind === "MCU").map(e => e.id));
+    // a part built only of inside elements (an SA612's Gilbert cell and oscillator transistor, an MMIC, a log
+    // detector) has nothing else to go out as: its inside elements go out as they are
+    const inside = new Set(), outer = new Set(nl.elements.filter(e => !e.internal).map(e => String(e.id).split("#")[0]));
+    nl.elements.forEach(e => { const o = String(e.id).split("#")[0]; if (e.internal && !outer.has(o) && S.comps.some(c => c.id === o)) inside.add(o); });
     const portZ = new Set(nl.elements.filter(e => e.port > 0 && e.zid).map(e => e.zid));
     const passiveOwner = new Set(nl.elements.filter(e => !e.internal && /^[RLC]$/.test(e.kind)).map(e => e.id));
     const TRN = S.tran && S.tran.result && S.tran.result.ok && !S.tran.stale && !S.tran.result.live && S.tran.result.mcu && boards.size ? S.tran : null;
@@ -4333,7 +4337,7 @@
       // regulators, pull-ups, protection diodes) go out as they are, beside its pins
       // (a passive's own inside parts, a crystal's motional arm, an RF coil's loss and self-capacitance, a
       // capacitor's ESR and ESL, go out as they are: plain R, L and C)
-      if (e.internal && !boards.has(String(e.id).split("#")[0]) && !(/^[RLC]$/.test(e.kind) && passiveOwner.has(String(e.id).split("#")[0]))) return;
+      if (e.internal && !boards.has(String(e.id).split("#")[0]) && !inside.has(String(e.id).split("#")[0]) && !(/^[RLC]$/.test(e.kind) && passiveOwner.has(String(e.id).split("#")[0])) && !(e.kind === "TLINE" && /^board#/.test(e.id))) return;
       // an RF port's Z0 is inside ngspice's port source (below)
       if (portZ.has(e.id)) return;
       const id = (e.id || "X").replace(/[^A-Za-z0-9_]/g, "_");
@@ -4402,7 +4406,25 @@
         else lines.push(`V${id} ${nd[0]} ${nd[1]} DC ${e.dcValue !== undefined ? +e.dcValue.toPrecision(6) : e.offset || 0} SIN(${e.offset || 0} ${e.amp} ${e.freq}${ph ? ` 0 0 ${ph}` : ""})`);
           break;
         }
-        case "D": lines.push(`D${id} ${nd[0]} ${nd[1]} DMOD_${id}`); lines.push(`.model DMOD_${id} D(Is=${e.is} N=${e.n}${e.tt ? ` TT=${e.tt}` : ""}${e.cj ? ` CJO=${e.cj} M=0` : ""})`); break;
+        case "TLINE":
+          // a line (a coax part, or a routed RF track with Board lines on): lossless in SPICE, as in the transient
+          if (e.loss) lines.push(`* ${id}: lossless here; its loss is only in this app's AC and RF analysis`);
+          lines.push(`T${id} ${nd.join(" ")} Z0=${+e.z0.toPrecision(6)} TD=${e.td.toPrecision(6)}`);
+          break;
+        case "D": {
+          // a varactor's junction law (its #cj carries vj, m) goes into the model; other diodes keep a fixed CJO
+          // (ngspice limits M to 0.9: a hyperabrupt varactor's law, M above that, goes out as a behavioural capacitor
+          // with the same law and SPICE's linear extension past FC·VJ, and the diode keeps no CJO)
+          const jc = nl.elements.find(x => x.id === e.id + "#cj" && x.junc), J = jc && jc.junc, fc = J ? J.fc || 0.5 : 0, hyper = J && J.m > 0.9;
+          const jl = J && !hyper ? ` CJO=${jc.c} VJ=${J.vj} M=${J.m} FC=${fc}` : (e.cj && !J ? ` CJO=${e.cj} M=0` : "");
+          lines.push(`D${id} ${nd[0]} ${nd[1]} DMOD_${id}`); lines.push(`.model DMOD_${id} D(Is=${e.is} N=${e.n}${e.tt ? ` TT=${e.tt}` : ""}${jl})`);
+          if (hyper) {
+            const v = `V(${nd[0]},${nd[1]})`;
+            lines.push(`* ${id}: hyperabrupt junction (M=${J.m}), C = CJO/(1 - V/VJ)^M as a behavioural capacitor (ngspice)`);
+            lines.push(`C${id}_J ${nd[0]} ${nd[1]} C='${v} < ${fc * J.vj} ? ${jc.c}/pow(1-${v}/${J.vj}, ${J.m}) : ${jc.c}/pow(${+(1 - fc).toPrecision(6)}, ${+(1 + J.m).toPrecision(6)})*(${+(1 - fc * (1 + J.m)).toPrecision(6)}+${J.m}*${v}/${J.vj})'`);
+          }
+          break;
+        }
         case "BJT": {
           const m = e.model, mn = `Q${m.pol > 0 ? "N" : "P"}_${(S.comps.find(c => c.id === e.id) || { params: {} }).params.model || id}`.replace(/[^A-Za-z0-9_]/g, "_");
           lines.push(`Q${id} ${nd.join(" ")} ${mn}`);

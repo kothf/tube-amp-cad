@@ -2,6 +2,7 @@
 // low-pass filter's loss and its second-harmonic rejection, and the crystal oscillator's test: its frequency
 // from two runs, its amplitude, the crystal's start-up margin, and the SPICE export with the motional arm.
 import { cad, check } from "./harness.mjs";
+import { readFileSync } from "node:fs";
 
 await cad.bringToFront();
 const open = async f => { cad.once("dialog", d => d.accept().catch(() => {})); await cad.evaluate(f => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => x.file.startsWith(f))), f); await cad.waitForTimeout(400); };
@@ -34,7 +35,21 @@ await setLs("out", await cad.evaluate(() => [...document.querySelectorAll('#rf-p
 await setLs("tStop", "1.6m"); await setLs("pull", 0);
 await cad.click("#btn-rf-run"); await cad.waitForFunction(() => !TubeCAD.state.rf.job && (TubeCAD.state.rf.ls || TubeCAD.state.rf.lsError), null, { timeout: 300000 });
 const xo = await cad.evaluate(() => { const r = TubeCAD.state.rf.ls; return r && { err: TubeCAD.state.rf.lsError, f: r.f, amp: r.amp, x: r.xtal && r.xtal[0], rich: !!r.richardson, rr: r.richardson, txt: document.getElementById("rf-pane").textContent }; });
-// ngspice (trapezoid, 0.2 ns steps) gives 10.00350 MHz and 2.62 V peak for this circuit
+// ngspice (trapezoid, 0.1 ns steps) gives 10.00380 MHz and 2.62 V peak for this circuit
 check(xo && !xo.err && Math.abs(xo.f / 10.0038e6 - 1) < 20e-6 && Math.abs(xo.amp - 2.62) < 0.1 && xo.rich, `10 MHz Pierce: ${xo && (xo.f / 1e6).toFixed(5)} MHz (ngspice 10.00380 at 0.1 ns), ${xo && xo.amp.toFixed(2)} V peak, from two runs ${xo && JSON.stringify(xo.rr)}, loop ${xo && xo.x && xo.x.f}`);
 check(xo && xo.x && xo.x.starts && Math.abs(xo.x.margin - 7.7) < 0.3 && /small-signal loop/.test(xo.txt) && /Margin/.test(xo.txt), `the crystal's loop: −R ${xo && xo.x && (-xo.x.r).toFixed(0)} Ω, margin ${xo && xo.x && xo.x.margin.toFixed(1)}, shown in the tab`);
 await cad.selectOption("#rf-test", "sp");
+
+// SPICE export of the RF parts the field test found missing: the SA612's inside parts (example 31), a hyperabrupt
+// varactor's law (BB910, M 0.963 > ngspice's 0.9 limit) and, with Board lines on, the routed RF track as a T element
+await open("31-");
+const mx = await cad.evaluate(() => TubeCAD.spiceNetlist());
+check(/^B\S*_ma \S+ \S+ I=/m.test(mx) && /^Q\S*_q \S+ \S+ \S+ /m.test(mx), "the SPICE export writes the SA612's Gilbert cell and oscillator transistor (its pins were left open)");
+cad.once("dialog", d => d.accept().catch(() => {}));
+await cad.evaluate(t => TubeCAD.openText(t, "vco.json"), readFileSync(new URL("../fixtures/rf/vco-bb910.json", import.meta.url), "utf8"));
+const vc = await cad.evaluate(() => TubeCAD.spiceNetlist());
+check(/^C\S+_J \S+ \S+ C='.*pow\(1-V\([^)]*\)\/0\.7, 0\.963\)/m.test(vc) && !/CJO=8\.9e-11 M=0/.test(vc), "the SPICE export writes the BB910's junction law (M 0.963) as a behavioural capacitor, not a fixed CJO");
+cad.once("dialog", d => d.accept().catch(() => {}));
+await cad.evaluate(t => TubeCAD.openText(t, "wilkinson.json"), readFileSync(new URL("../fixtures/rf/wilkinson-1ghz.json", import.meta.url), "utf8"));
+const tl = await cad.evaluate(() => { const S = TubeCAD.state; S.rf.opts.boardLines = true; S.rf.boardLines = null; const t = TubeCAD.spiceNetlist(); S.rf.opts.boardLines = false; S.rf.boardLines = null; return t; });
+check((tl.match(/^Tboard_\S+ \S+ 0 \S+ 0 Z0=70\.7\d* TD=2\.5\d*e-10$/gm) || []).length === 2, "with Board lines on, the SPICE export writes the Wilkinson's two routed 70.7 Ω quarter-wave arms as T lines");
