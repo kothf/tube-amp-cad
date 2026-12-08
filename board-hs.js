@@ -12,6 +12,7 @@
      cpw(w, s, h, t, er, ground) / line(board, layer, w, { type, s }): coplanar waveguide (CPW, CPWG)
      lineWidth / lineGap: the width or the gap for a Z0; rfDrc: RF-class tracks off their Z0 by > 10 %
      fence(pts, o) -> { vias, skipped, pitch, off }: a via fence along both sides of a track
+     rfLines(board, netlist): routed RF-class nets as lines for the simulation; mitre(pts, w): mitred RF bends
    Formulas: microstrip by Hammerstad and Jensen (1980) with Wheeler's thickness correction;
    stripline and the edge-coupled differential terms from IPC-2141A. Estimates within a few per
    cent of a field solver for usual FR4 geometry; solder mask (which lowers a microstrip's Z0 by
@@ -275,5 +276,49 @@
     }
     return d;
   }
-  root.BoardHs = { cpw, line, lineWidth, lineGap, rfClasses, rfDrc, fence, LINES, dielectrics, layerGeom, microstrip, stripline, impedance, widthFor, gapFor, netLengths, pairsOf, groupsOf, guessPairs, drc, offsetPath, meander, pathLength, subPath };
+  /** Routed RF tracks as transmission lines (R5.5): every net of an RF class with two pads, routed between
+      them, becomes a lossless line of the routed length, its Z0 and εeff from the calculator for the tracks'
+      widths and layers (length-weighted where they differ), td = Σ len·√εeff / c. → { lines: [{ net, name,
+      a: [{ comp, pin }], b: [{ comp, pin }], len (mm), z0, eeff, td (s) }], skipped: [{ name, why }] } */
+  function rfLines(board, netlist) {
+    const C = root.BoardCore, out = { lines: [], skipped: [] }, R = board && board.rules;
+    if (!board || !rfClasses(R).length) return out;
+    const M = C.model(board, netlist), conn = C.connectivity(board, M.pads, null), names = M.names || {};
+    const byNet = new Map();
+    conn.items.forEach(it => { if (it.kind === "track" && it.net !== null && it.net !== "short") { if (!byNet.has(it.net)) byNet.set(it.net, []); byNet.get(it.net).push(it); } });
+    const open = new Set(conn.rats.map(r => r.net));
+    const nets = [...new Set(M.pads.filter(p => p.net !== null).map(p => p.net))];
+    for (const net of nets) {
+      const cls = C.netClassOf(net, names, null, R), c = rfClasses(R).find(q => q.name === cls); if (!c) continue;
+      const name = names[net] || String(net), pads = M.pads.filter(p => p.net === net), tr = byNet.get(net) || [];
+      if (pads.length !== 2) { out.skipped.push({ name, why: `${pads.length} pads (a line joins two)` }); continue; }
+      if (!tr.length || open.has(net)) { out.skipped.push({ name, why: "not routed" }); continue; }
+      let len = 0, tdc = 0, zl = 0;
+      for (const it of tr) {
+        const l = Math.hypot(it.s[2] - it.s[0], it.s[3] - it.s[1]); if (!(l > 0)) continue;
+        const g = line(board, it.layers[0], 2 * it.r, { type: c.line, s: c.clearance });
+        len += l; tdc += l * Math.sqrt(g.eeff); zl += l * g.z0;
+      }
+      if (!(len > 0)) { out.skipped.push({ name, why: "not routed" }); continue; }
+      out.lines.push({ net, name, a: pads[0].pins.slice(), b: pads[1].pins.slice(), len, z0: zl / len, eeff: Math.pow(tdc / len, 2), td: tdc * 1e-3 / 299792458 });
+    }
+    return out;
+  }
+  /** A track's corners mitred for RF (R5.4): each bend of more than 20° cut back by d = 0.57·w·tan(θ/2) along
+      both legs (0.57·w at 90°, Douville and James' optimum), never past a leg's middle. → new points */
+  function mitre(pts, w) {
+    const out = [pts[0]];
+    for (let k = 1; k + 1 < pts.length; k++) {
+      const a = pts[k - 1], p = pts[k], b = pts[k + 1], l1 = Math.hypot(p[0] - a[0], p[1] - a[1]), l2 = Math.hypot(b[0] - p[0], b[1] - p[1]);
+      if (!(l1 > 0 && l2 > 0)) { out.push(p); continue; }
+      const u = [(p[0] - a[0]) / l1, (p[1] - a[1]) / l1], v = [(b[0] - p[0]) / l2, (b[1] - p[1]) / l2];
+      const th = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])));
+      if (th < Math.PI / 9) { out.push(p); continue; }
+      const d = Math.min(0.57 * w * Math.tan(th / 2), l1 / 2, l2 / 2), r4 = x => Math.round(x * 1e4) / 1e4;
+      out.push([r4(p[0] - u[0] * d), r4(p[1] - u[1] * d)], [r4(p[0] + v[0] * d), r4(p[1] + v[1] * d)]);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  root.BoardHs = { rfLines, mitre, cpw, line, lineWidth, lineGap, rfClasses, rfDrc, fence, LINES, dielectrics, layerGeom, microstrip, stripline, impedance, widthFor, gapFor, netLengths, pairsOf, groupsOf, guessPairs, drc, offsetPath, meander, pathLength, subPath };
 })(typeof window !== "undefined" ? window : globalThis);

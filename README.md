@@ -1200,6 +1200,12 @@ the circuit that was on the sheet.
   Q). The spectrum analyzer reads dBm into 50 or 75 Ω. Checked against closed
   forms in `tests/rflarge.test.mjs` (tanh P1dB, cubic IIP3, ideal multiplier,
   Colpitts frequency).
+- **Routed RF tracks in the simulation (3.397.0).** Tick *Board lines* in the
+  RF tab: each RF-class net routed between two pads becomes a lossless line of
+  its routed length and calculated Z₀/εeff (length-weighted), in S-parameter,
+  AC, transient and large-signal runs; the tab lists the lines used and the
+  nets skipped. Track menu *Mitre its corners (RF)* cuts each bend by
+  0.57·w·tan(θ/2) (`tests/e2e/10zo-rf-board.mjs`, `tests/rfboard.test.mjs`).
 - **RF board lines (3.396.0).** The impedance calculator does coplanar
   waveguide, CPWG and CPW (Ghione–Naldi conformal mapping with strip
   thickness, as KiCad's calculator; within 2 % of a 2D field solve,

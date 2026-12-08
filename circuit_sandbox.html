@@ -1181,6 +1181,7 @@
             <label class="rf-sp" title="How many frequencies in the sweep">Points <input type="number" id="rf-points" class="tol-num" min="2" max="4001" step="1"></label>
             <label class="rf-sp" title="Frequencies evenly in ratio (log) or evenly spaced (linear, for a band)"><select id="rf-scale" class="tol-sel"><option value="log">Log</option><option value="lin">Linear</option></select></label>
             <label class="rf-sp" title="What the chart shows">Show <select id="rf-view" class="tol-sel"></select></label>
+            <label title="Take the board's routed RF tracks as transmission lines in every run (S-parameters, AC, transient): each net of an RF class (Board › Design rules, a class with Z₀) routed between two pads becomes a line of its routed length and calculated impedance"><input type="checkbox" id="rf-board"> Board lines</label>
             <button class="btn" id="btn-rf-run" title="Work out the S-parameters (and the noise figure from port 1 to port 2); press again to stop">▶ Run</button>
             <span class="rf-export-wrap rf-sp"><button class="btn" id="btn-rf-export" aria-haspopup="true" title="Save the last run: a Touchstone file (.s1p, .s2p…) for other RF tools, or a CSV">Export ▾</button>
               <span class="menu-list rf-export-menu" id="rf-export-menu" role="menu" hidden>
@@ -1839,6 +1840,7 @@
   <script src="cad-tabs.js?v=dev"></script>
   <script src="board-outline.js?v=dev"></script>
   <script src="board-core.js?v=dev"></script>
+  <script src="board-hs.js?v=dev"></script>
   <script src="board-fab.js?v=dev"></script>
   <script src="board-3d.js?v=dev"></script>
   <script src="board-3d-view.js?v=dev"></script>

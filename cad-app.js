@@ -379,13 +379,33 @@
   // the other units on the sheet of the package a library part's unit belongs to (DA1.1 with DA1.2, DA1.3)
   const packOf = c => String(c.label || "").replace(/\.\d+$/, "");
   const packageUnits = c => S.comps.filter(o => o !== c && o.type === "part" && o.params.lib === c.params.lib && packOf(o) === packOf(c));
+  // the board's routed RF nets as lines (BoardHs.rfLines), when the RF tab's Board lines is on; kept while the
+  // board and the circuit stay the same
+  let rfLineMemo = null;
+  function boardLines(T) {
+    if (!(S.rf && S.rf.opts && S.rf.opts.boardLines) || !S.board || !window.BoardHs || !window.BoardCore) return [];
+    if (rfLineMemo && rfLineMemo.board === S.board && rfLineMemo.T === T) return rfLineMemo.res.lines;
+    let res = { lines: [], skipped: [] };
+    try { res = BoardHs.rfLines(S.board, boardNetlist()); } catch (e) { console.warn("board lines", e); }
+    rfLineMemo = { board: S.board, T, res }; S.rf.boardLines = res;
+    return res.lines;
+  }
   function buildNetlist() {
     const T = topo();
     let nodeCount = T.nodeCount;
     const alloc = () => nodeCount++;
     const elements = [], railNets = new Set();
+    // routed RF tracks as lines (RF tab → Board lines): the far pad's pins move to a node of their own,
+    // joined to the near one through a transmission line of the track's length and impedance
+    const moved = new Map();
+    boardLines(T).forEach(l => {
+      const n = T.pinNet.get(l.a[0].comp + ":" + l.a[0].pin);
+      if (n === undefined || n === 0 || l.b.some(q => T.pinNet.get(q.comp + ":" + q.pin) !== n)) return;
+      const n2 = alloc(); l.b.forEach(q => moved.set(q.comp + ":" + q.pin, n2));
+      elements.push({ id: "board#" + l.name, kind: "TLINE", nodes: [n, 0, n2, 0], z0: l.z0, td: l.td, internal: true });
+    });
     S.comps.forEach(c => {
-      const net = pid => T.pinNet.get(c.id + ":" + pid);
+      const net = pid => (moved.size && moved.has(c.id + ":" + pid) ? moved.get(c.id + ":" + pid) : T.pinNet.get(c.id + ":" + pid));
       // power rails of one net are one supply: the first of them is its source
       if (c.type === "rail") { if (railNets.has(net("1"))) return; railNets.add(net("1")); }
       if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid), comps: S.comps, netOf: (q, pid) => T.pinNet.get(q.id + ":" + pid) }); return; }
