@@ -6,6 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.396.0] - 2026-12-08
+
+RF circuit design, phase R5 part 1: RF lines on the board.
+
+### Added
+- Impedance calculator: **coplanar waveguide** with ground under it (CPWG) or without (CPW), with the gap to ground; Find width for either. Conformal mapping (Ghione and Naldi) with the strip's thickness (Gupta et al.), as KiCad's calculator (`BoardHs.cpw`, `line`, `lineWidth`, `lineGap`).
+- **RF net classes**: a class of your own takes Z₀ (Ω), an RF line (microstrip, CPWG, CPW) and a via-fence frequency; the width is set for the Z₀ on the top layer, the class's clearance is the coplanar gap to the pour.
+- Check **Impedance of RF classes (±10 %)**: tracks of an RF class off their Z₀, with the width they need.
+- **Via fence along it** in a track's menu: ground vias on both sides just past the gap, every λ/20 at the class's fence frequency (2.5 mm at most), the same count each side; places that would break a clearance are skipped.
+- `scripts/cpw-field-solve.mjs`: a 2D finite-difference field solve of CPW/CPWG used for the reference figures.
+- Tests: `tests/rfboard.test.mjs` (Wen's exact CPW limit, field-solve agreement within 2 %, widths and gaps solved, RF class rules and check, fence count, pitch and clearance); e2e 07 sets an RF class's Z₀.
+
 ## [3.395.0] - 2026-12-08
 
 RF circuit design, phase R4: large-signal RF tests.

@@ -578,6 +578,23 @@
     }
     return null;
   }
+  // a via fence (R5) along both sides of a track: ground vias every λ/20 (the RF class's fence frequency) or
+  // 2.5 mm, outside the class's gap to the pour; vias that would break a clearance are left out
+  function viaFence(ti) {
+    const t = S.board.tracks[ti], n = netOfTrack(ti), R = S.board.rules, names = S.model ? S.model.names : {};
+    const gnd = netId("GND") !== null ? netId("GND") : null, zone = (S.board.zones || []).find(z => z.net && z.net !== netName(n));
+    const gn = gnd !== null ? gnd : zone ? netId(zone.net) : null;
+    if (gn === null) { msg("A via fence needs a ground net (GND, or a pour of another net)"); return; }
+    const cls = B.netClassOf(n, names, S.hv, R), c = BoardHs.rfClasses(R).find(q => q.name === cls), rule = ruleOf(n), vr = ruleOf(gn);
+    const geo = BoardHs.line(S.board, t.layer, t.w, { type: c ? c.line : "microstrip", s: rule.clearance });
+    const layers = B.copperOf(S.board);
+    const clear = (x, y, r) => layers.every(L => !segBad([x, y, x, y], gn, r, L)) && B.edgeDist(x, y, S.board.outline) >= (R.edgeClearance || 0.5) + r;
+    // the whole track: every track of the net joined end to end is fenced piece by piece
+    const f = BoardHs.fence(t.pts, { w: t.w, s: rule.clearance, viaPad: vr.viaPad, f: c && c.fenceF ? c.fenceF : 0, eeff: geo.eeff, clear });
+    if (!f.vias.length) { msg(`No room for a via fence along this track (${f.skipped} places blocked)`); return; }
+    f.vias.forEach(v => S.board.vias.push({ x: v.x, y: v.y, drill: vr.viaDrill, pad: vr.viaPad, net: netName(gn) }));
+    commit(`Via fence: ${f.vias.length} ${netName(gn)} vias every ${f.pitch.toFixed(2)} mm, ${f.off.toFixed(2)} mm either side of ${netName(n)}${f.skipped ? ` (${f.skipped} left out for clearance)` : ""}`);
+  }
   // a serpentine on the clicked segment (else the longest that has room) adds what the net lacks;
   // its runs keep the net's clearance from everything else
   function addMeander(ti, k) {
@@ -648,12 +665,16 @@
   function impNow() {
     const l = $("imp-layer").value, w = impNum("imp-w"), g = impNum("imp-gap"), out = $("imp-out");
     if (!(w > 0)) { out.textContent = "A width above 0, please"; return; }
-    const r = BoardHs.impedance(S.board, l, w, g > 0 ? g : 0), geo = r.kind === "microstrip" ? `microstrip, ${r.h.toFixed(3)} mm over the next layer` : `stripline, ${r.h1.toFixed(3)} mm and ${r.h2.toFixed(3)} mm to its neighbours`;
+    const type = $("imp-line").value, sg = impNum("imp-s"); $("imp-srow").hidden = type === "microstrip";
+    if (type !== "microstrip" && !(sg > 0)) { out.textContent = "A gap to ground above 0, please"; return; }
+    const r = type === "microstrip" ? BoardHs.impedance(S.board, l, w, g > 0 ? g : 0) : BoardHs.line(S.board, l, w, { type, s: sg });
+    const geo = r.type === "cpwg" || r.type === "cpw" ? `${r.type === "cpwg" ? "CPWG" : "CPW"}, ${sg} mm gaps, ${r.h.toFixed(3)} mm over the next layer` : r.kind === "microstrip" ? `microstrip, ${r.h.toFixed(3)} mm over the next layer` : `stripline, ${r.h1.toFixed(3)} mm and ${r.h2.toFixed(3)} mm to its neighbours${type !== "microstrip" ? " (a coplanar line only on an outer layer)" : ""}`;
     out.innerHTML = `<b>Z₀ ${r.z0.toFixed(1)} Ω</b>${r.zdiff ? ` · <b>Zdiff ${r.zdiff.toFixed(1)} Ω</b>` : ""} · delay ${r.delay.toFixed(2)} ps/mm (εeff ${r.eeff.toFixed(2)})<br><span class="mut">${geo}, εr ${r.er}, copper ${Math.round(r.t * 1000)} µm</span>`;
   }
   function impFit(kind) {
     const l = $("imp-layer").value;
-    if (kind === "w") { const z = impNum("imp-z0"), w = z > 0 ? BoardHs.widthFor(S.board, l, z) : null; if (w) $("imp-w").value = w.toFixed(3); else msg(`${z} Ω is out of reach on ${B.layerName(l)} (width 0.05-10 mm)`); }
+    const type = $("imp-line").value, lo = { type, s: impNum("imp-s") };
+    if (kind === "w") { const z = impNum("imp-z0"), w = z > 0 ? (type === "microstrip" ? BoardHs.widthFor(S.board, l, z) : BoardHs.lineWidth(S.board, l, z, lo)) : null; if (w) $("imp-w").value = w.toFixed(3); else msg(`${z} Ω is out of reach on ${B.layerName(l)} (width 0.05-10 mm)`); }
     else { const z = impNum("imp-zd"), w = impNum("imp-w"), g = z > 0 && w > 0 ? BoardHs.gapFor(S.board, l, w, z) : null; if (g) $("imp-gap").value = g.toFixed(3); else msg(`${z} Ω differential is out of reach at ${w} mm (gap 0.05-10 mm): change the width first`); }
     impNow();
   }
@@ -1013,6 +1034,7 @@
         const pr = B.pairOf(netName(n), R), lt = lengthTarget(n);
         if (pr) it(`Route ${pr.partner} alongside (pair)`, "", () => routePartner(seg.i));
         if (lt) it(`Add a meander (${lt.why})`, "", () => addMeander(seg.i, seg.k));
+        it("Via fence along it", "", () => viaFence(seg.i));
       }
       it(t.locked ? "Unlock" : "Lock", "L", lockSel); sep(); it("Delete", "Del", deleteSel);
     } else if (g) {
@@ -1676,7 +1698,7 @@
   let draft = null;
   const CHECK_NAMES = { clearance: "Clearance", short: "Shorts", edge: "Board edge", unplaced: "Parts not placed", annular: "Annular rings", viapad: "Vias in SMD pads", drill: "Minimum drill", width: "Minimum track width", class: "Track width of the net class",
     current: "Track width for the current", courtyard: "Parts overlapping", height: "Part height under the lid", keepout: "Keep-out areas", silk: "Silkscreen over pads", dangling: "Unconnected track ends", holeedge: "Hole to the board edge", pinout: "Pinouts to check",
-    star: "Ground returns meet only at the star point", stopper: "Grid stoppers at the socket", coupling: "Grid tracks near anodes, heaters", heat: "Electrolytics near hot parts", thermal: "Thermal map: hot board, parts over their rating, capacitor life", support: "Mounting hole near each socket", length: "Lengths: pair skew and length groups" };
+    star: "Ground returns meet only at the star point", stopper: "Grid stoppers at the socket", coupling: "Grid tracks near anodes, heaters", heat: "Electrolytics near hot parts", thermal: "Thermal map: hot board, parts over their rating, capacitor life", support: "Mounting hole near each socket", length: "Lengths: pair skew and length groups", impedance: "Impedance of RF classes (±10 %)" };
   // the side panels: parts list, inspector, rule check, layers (board-panels.js)
   const { renderLayers, renderNets, renderPanels } = BoardPanels({ $, B, cons, dimui, toggleMount, CHECK_NAMES, LAYER_INFO, NOTE, S, alignParts, boardShape, centerOn, centreOnSheet, classOf, commit, defaultNet, deleteSel, errors, esc, fit, groundPlane, highlightNet, isLocked, isSel, kv, lockSel, lockedNote, moveOnSheet, netName, netOfTrack, onBoardKeys, onSheet, openRules, openSetup, partPreview, pourAround, render, selItems, selectPart, setLayer, showY, trackWidth });
   function openRules() {
@@ -1720,21 +1742,32 @@
     }));
     rulesClasses(rows);
   }
+  // an RF class's width for its Z0 on the top layer (the clearance as a coplanar line's gap)
+  function rfWidth(c) {
+    if (!(c.z0 > 0)) return;
+    const w = BoardHs.lineWidth(S.board, B.copperOf(S.board)[0], c.z0, { type: c.line || "microstrip", s: c.clearance > 0 ? c.clearance : draft.clearance });
+    if (w) c.track = +w.toFixed(3); else msg(`${c.z0} Ω is out of reach as a ${c.line || "microstrip"} on the top layer (width 0.05-10 mm): change the gap (clearance) or the stack-up`);
+  }
   // your own classes (the built-in three shown for reference) and the class-to-class matrix
   function rulesClasses(rows) {
     const count = c => (rows || []).filter(r => r.cls === c).length, tb = $("rules-classes");
-    const builtin = B.CLASSES.map(c => { const r = B.classRule(c, draft); return `<tr><td class="cls-${c}">${c}</td><td>${r.track}</td><td>${r.clearance}</td><td>${r.viaDrill}</td><td>${r.viaPad}</td><td>${rows ? count(c) : "—"}</td><td></td></tr>`; });
-    const own = draft.classes.map((c, i) => `<tr><td><input class="cell name" data-ci="${i}" data-k="name" value="${esc(c.name)}" title="The class's name (also in the KiCad export)"></td>${["track", "clearance", "viaDrill", "viaPad"].map(k => `<td><input class="cell" data-ci="${i}" data-k="${k}" value="${c[k] > 0 ? c[k] : ""}" placeholder="${k === "viaDrill" ? draft.viaDrill : k === "viaPad" ? draft.viaPad : ""}"></td>`).join("")}<td>${rows ? count(c.name) : "—"}</td><td><button class="btn" data-del="${i}" title="Remove the class (its nets go back to Auto)">×</button></td></tr>`);
+    const builtin = B.CLASSES.map(c => { const r = B.classRule(c, draft); return `<tr><td class="cls-${c}">${c}</td><td>${r.track}</td><td>${r.clearance}</td><td>${r.viaDrill}</td><td>${r.viaPad}</td><td></td><td></td><td>${rows ? count(c) : "—"}</td><td></td></tr>`; });
+    const lineSel = (c, i) => `<select class="cell" data-ci="${i}" data-k="line" title="The RF line: a microstrip over the next layer, or a coplanar waveguide with ground under it (CPWG) or without (CPW): the class's clearance is then its gap to the ground pour beside it">${BoardHs.LINES.map(l => `<option value="${l}"${(c.line || "microstrip") === l ? " selected" : ""}>${{ microstrip: "Microstrip", cpwg: "CPWG", cpw: "CPW" }[l]}</option>`).join("")}</select>`;
+    const own = draft.classes.map((c, i) => `<tr><td><input class="cell name" data-ci="${i}" data-k="name" value="${esc(c.name)}" title="The class's name (also in the KiCad export)"></td>${["track", "clearance", "viaDrill", "viaPad"].map(k => `<td><input class="cell" data-ci="${i}" data-k="${k}" value="${c[k] > 0 ? c[k] : ""}" placeholder="${k === "viaDrill" ? draft.viaDrill : k === "viaPad" ? draft.viaPad : ""}"${k === "track" && c.z0 > 0 ? ' title="Set from the class\'s Z0 on the top layer (the stack-up in Board setup)"' : ""}></td>`).join("")}`
+      + `<td><input class="cell" data-ci="${i}" data-k="z0" value="${c.z0 > 0 ? c.z0 : ""}" placeholder="—" title="An RF class: the target impedance (Ω). The width is set for it on the top layer, and the check flags its tracks more than 10 % off"></td><td>${c.z0 > 0 ? lineSel(c, i) + ` <input class="cell" data-ci="${i}" data-k="fenceF" value="${c.fenceF > 0 ? +(c.fenceF / 1e9).toFixed(4) : ""}" placeholder="GHz" style="width:52px" title="The via fence's frequency in GHz: its vias go every λ/20 there (at most 2.5 mm); empty: every 2.5 mm">` : ""}</td>`
+      + `<td>${rows ? count(c.name) : "—"}</td><td><button class="btn" data-del="${i}" title="Remove the class (its nets go back to Auto)">×</button></td></tr>`);
     tb.innerHTML = builtin.concat(own).join("");
-    tb.querySelectorAll("input[data-ci]").forEach(el => el.addEventListener("change", () => {
+    tb.querySelectorAll("[data-ci]").forEach(el => el.addEventListener("change", () => {
       const c = draft.classes[+el.dataset.ci], k = el.dataset.k, t = String(el.value).trim();
+      if (k === "line") { c.line = t; rfWidth(c); rulesNets(); return; }
       if (k === "name") {
         if (!t || B.classNames(draft).some(n => n === t && n !== c.name)) { el.classList.add("invalid"); return; }
         renameClass(c.name, t); c.name = t;
       } else {
         const v = parseFloat(t.replace(",", "."));
         if (t ? !(v > 0) : k === "track" || k === "clearance") { el.classList.add("invalid"); return; }
-        if (t) c[k] = v; else delete c[k];
+        if (t) c[k] = k === "fenceF" ? v * 1e9 : v; else delete c[k];
+        if (k === "z0" || (k === "clearance" && c.z0 > 0)) rfWidth(c);
       }
       rulesNets();
     }));
@@ -2311,7 +2344,7 @@
     $("btn-sync").onclick = syncNow; $("banner-sync").onclick = syncNow;
     $("btn-setup").onclick = openSetup; $("btn-rules").onclick = openRules;
     $("rules-apply").onclick = applyRules; $("rules-cancel").onclick = () => { $("rules-modal").hidden = true; };
-    $("btn-imp").onclick = openImpedance; $("imp-close").onclick = () => { $("imp-modal").hidden = true; }; ["imp-layer", "imp-w", "imp-gap"].forEach(id => $(id).addEventListener("input", impNow)); $("imp-fit-w").onclick = () => impFit("w"); $("imp-fit-g").onclick = () => impFit("g");
+    $("btn-imp").onclick = openImpedance; $("imp-close").onclick = () => { $("imp-modal").hidden = true; }; ["imp-layer", "imp-w", "imp-gap", "imp-line", "imp-s"].forEach(id => $(id).addEventListener("input", impNow)); $("imp-fit-w").onclick = () => impFit("w"); $("imp-fit-g").onclick = () => impFit("g");
     $("rules-add-class").onclick = addClass; $("rules-add-pair").onclick = addPair; $("rules-add-length").onclick = addLength;
     $("rules-reset").onclick = () => { const { netClass, classes, matrix, netRule, pairs, lengths } = draft; draft = { ...B.defaultRules(), netClass, classes, matrix, netRule, pairs, lengths }; $("rules-tent").checked = true; document.querySelectorAll("#rules-modal [data-r]").forEach(el => { el.value = draft[el.dataset.r]; }); document.querySelectorAll("#rules-checks [data-c]").forEach(el => { el.checked = true; }); rulesNets(); };
     document.querySelectorAll("#rules-modal [data-r]").forEach(el => el.addEventListener("change", rulesNets));
@@ -2378,7 +2411,7 @@
     routerUi(); pollRouter();
     renderPanels(); fit(); hello();
   }
-  window.BoardApp = { panel: panelUi, replicateLayout, addMeander, routePartner, lengthTarget, cons, dimui, sketch, applyOutline, toggleMount, exportKicad, autoRoute, rearrange, routeNudge, unroute, clearStale, router, open3D, close3D, thermal, thermalResult: () => TH.res, mcadPack, exportMcad, exportMcadZip, thermal2d, thermalCheck: () => { clearTimeout(thTimer); thermalNow(); return TH.chk; }, exportStep, viewer: () => viewer, preview: () => pv, state: S, analyse, commit, groundPlane, highlightNet, selectConnected, exportGerber, openMaker, makerFiles: () => BoardMaker.makerFiles(S.board, S.model, { ...makerOpts(), meta: fabMeta(), fills: S.fills }), makerCheck: () => mkCheck, exportPdf, openPrint, runPrint, setPrintPages, printPages, printSel: () => printSel.slice(), fabFiles: () => BoardFab.fabFiles(S.board, S.model, S.fills, fabMeta()), routeCheck, syncNow, fit, fitSheet, sheetPlace, setSheet, lockSheet, onSheet, moveOnSheet, centreOnSheet, snapPoint, setTool, setLayer, undo, redo, svgDoc, openRules, openSetup, toWorld, toScreen: (x, y) => [x * S.view.scale + S.view.ox, y * S.view.scale + S.view.oy] };
+  window.BoardApp = { panel: panelUi, replicateLayout, addMeander, viaFence, routePartner, lengthTarget, cons, dimui, sketch, applyOutline, toggleMount, exportKicad, autoRoute, rearrange, routeNudge, unroute, clearStale, router, open3D, close3D, thermal, thermalResult: () => TH.res, mcadPack, exportMcad, exportMcadZip, thermal2d, thermalCheck: () => { clearTimeout(thTimer); thermalNow(); return TH.chk; }, exportStep, viewer: () => viewer, preview: () => pv, state: S, analyse, commit, groundPlane, highlightNet, selectConnected, exportGerber, openMaker, makerFiles: () => BoardMaker.makerFiles(S.board, S.model, { ...makerOpts(), meta: fabMeta(), fills: S.fills }), makerCheck: () => mkCheck, exportPdf, openPrint, runPrint, setPrintPages, printPages, printSel: () => printSel.slice(), fabFiles: () => BoardFab.fabFiles(S.board, S.model, S.fills, fabMeta()), routeCheck, syncNow, fit, fitSheet, sheetPlace, setSheet, lockSheet, onSheet, moveOnSheet, centreOnSheet, snapPoint, setTool, setLayer, undo, redo, svgDoc, openRules, openSetup, toWorld, toScreen: (x, y) => [x * S.view.scale + S.view.ox, y * S.view.scale + S.view.oy] };
   const boot = () => { init(); early.splice(0).forEach(e => bc.onmessage(e)); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

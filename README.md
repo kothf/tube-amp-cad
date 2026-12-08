@@ -1200,6 +1200,15 @@ the circuit that was on the sheet.
   Q). The spectrum analyzer reads dBm into 50 or 75 Ω. Checked against closed
   forms in `tests/rflarge.test.mjs` (tanh P1dB, cubic IIP3, ideal multiplier,
   Colpitts frequency).
+- **RF board lines (3.396.0).** The impedance calculator does coplanar
+  waveguide, CPWG and CPW (Ghione–Naldi conformal mapping with strip
+  thickness, as KiCad's calculator; within 2 % of a 2D field solve,
+  `scripts/cpw-field-solve.mjs`). A net class of your own can be an **RF
+  class** with a Z₀ and a line type: its width follows the Z₀ on the top
+  layer, its clearance is the CPW gap to the pour, and a check reports its
+  tracks more than 10 % off. *Via fence along it* (track menu) puts ground vias
+  on both sides every λ/20 or 2.5 mm, skipping places a clearance forbids
+  (`tests/rfboard.test.mjs`).
 - **RF passives (3.365.0).** *Passive › RF*: RF inductors and chokes (L, Q,
   self-resonance), air-core coils (Wheeler, Medhurst) and coils on Amidon
   toroids (AL·N², iron powder or ferrite), trimmer capacitors, and coax cable

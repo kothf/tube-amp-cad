@@ -73,7 +73,7 @@
       teardrops: true,                                            // copper fillets where tracks meet pads and vias
       socketBody: true,                                           // under a valve socket's body a track may pass its pins as close as they are to each other
       maxHeight: 0,                                               // the room under the enclosure's lid above the board's top (mm; 0: no limit)
-      checks: { thermal: true, star: true, clearance: true, short: true, edge: true, unplaced: true, annular: true, viapad: true, drill: true, width: true, class: true, pinout: true, current: true, courtyard: true, height: true, keepout: true, silk: true, dangling: true, holeedge: true, stopper: true, coupling: true, heat: true, support: true, length: true }
+      checks: { thermal: true, star: true, clearance: true, short: true, edge: true, unplaced: true, annular: true, viapad: true, drill: true, width: true, class: true, pinout: true, current: true, courtyard: true, height: true, keepout: true, silk: true, dangling: true, holeedge: true, stopper: true, coupling: true, heat: true, support: true, length: true, impedance: true }
     };
   }
   const CLASSES = ["Signal", "Power", "HV"];
@@ -85,7 +85,9 @@
   function normaliseRules(R) {
     const pos = v => Number.isFinite(+v) && +v > 0;
     const seen = new Set(), classes = (Array.isArray(R.classes) ? R.classes : []).filter(c => c && typeof c.name === "string" && c.name.trim() && !CLASSES.includes(c.name.trim()) && !seen.has(c.name.trim()) && seen.add(c.name.trim()))
-      .map(c => ({ name: c.name.trim(), track: pos(c.track) ? +c.track : R.track, clearance: pos(c.clearance) ? +c.clearance : R.clearance, ...(pos(c.viaDrill) ? { viaDrill: +c.viaDrill } : {}), ...(pos(c.viaPad) ? { viaPad: +c.viaPad } : {}) }));
+      .map(c => ({ name: c.name.trim(), track: pos(c.track) ? +c.track : R.track, clearance: pos(c.clearance) ? +c.clearance : R.clearance, ...(pos(c.viaDrill) ? { viaDrill: +c.viaDrill } : {}), ...(pos(c.viaPad) ? { viaPad: +c.viaPad } : {}),
+        // an RF class (R5): its target impedance, the line it is (microstrip, cpwg, cpw) and the via fence's frequency (Hz)
+        ...(pos(c.z0) ? { z0: +c.z0, line: ["microstrip", "cpwg", "cpw"].includes(c.line) ? c.line : "microstrip", ...(pos(c.fenceF) ? { fenceF: +c.fenceF } : {}) } : {}) }));
     const names = new Set(CLASSES.concat(classes.map(c => c.name))), matrix = {};
     Object.entries(R.matrix && typeof R.matrix === "object" ? R.matrix : {}).forEach(([k, v]) => { const [a, b] = k.split("|"); if (names.has(a) && names.has(b) && pos(v)) matrix[pairKey(a, b)] = +v; });
     const netRule = {};
@@ -2957,6 +2959,8 @@
     if (on("star") && board.rules.ground === "star") starCheck(board, model, conn, fills, netlist, out);
     // differential pairs' skew and length groups (board-hs.js)
     if (on("length") && root.BoardHs) root.BoardHs.drc(board, model, conn).forEach(d => out.push(d));
+    // RF classes' tracks against their impedance (board-hs.js)
+    if (on("impedance") && root.BoardHs) root.BoardHs.rfDrc(board, model, conn).forEach(d => out.push(d));
     if (on("pinout")) model.parts.forEach(g => { const m = g.members[0].params.model; if (PINOUT[m] && PINOUT[m][1] === "verify" && g.place) out.push({ kind: "check", x: g.place.x, y: g.place.y, msg: `${g.ref} (${m}): pinouts differ between makers — check the ${g.fp.name} pin order against your part's datasheet` }); });
     return out;
   }

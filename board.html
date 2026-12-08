@@ -620,7 +620,7 @@
       </div>
       <h3>Net classes</h3>
       <p class="help">Signal, Power and HV are built in: their widths and clearances are the ones above. Add your own classes (a 50 Ω line, a fine-pitch bus, mains) with their width, clearance and via, then give nets to them below.</p>
-      <div class="nets"><table><thead><tr><th>Class</th><th>Width (mm)</th><th>Clearance (mm)</th><th title="Vias the routers drop on this class's nets">Via drill (mm)</th><th>Via pad (mm)</th><th>Nets</th><th></th></tr></thead><tbody id="rules-classes"></tbody></table></div>
+      <div class="nets"><table><thead><tr><th>Class</th><th>Width (mm)</th><th>Clearance (mm)</th><th title="Vias the routers drop on this class's nets">Via drill (mm)</th><th>Via pad (mm)</th><th title="An RF class: its target impedance; the width follows it">Z₀ (Ω)</th><th title="Microstrip, or a coplanar waveguide with ground (CPWG) or without (CPW); and the via fence's frequency (GHz)">RF line, fence</th><th>Nets</th><th></th></tr></thead><tbody id="rules-classes"></tbody></table></div>
       <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn" id="rules-add-class" title="A net class of your own: its width, clearance and via size">+ Add class</button></div>
       <h3>Clearance between classes</h3>
       <p class="help">Empty: the larger of the two classes' clearances. A value here holds between copper of those two classes instead (more or less). A net's own clearance below, and the voltage between two nets (IPC-2221B), still come first.</p>
@@ -692,9 +692,11 @@
   <div class="modal" id="imp-modal" hidden>
     <div class="modal-box dlg" style="width: min(480px, 96vw)">
       <div class="insp-title">Impedance calculator</div>
-      <p class="help">From the layer stack in Board setup (thickness, copper, εr, dielectrics): a track on an outer layer is a microstrip over the next layer, on an inner layer a stripline between its neighbours. Hammerstad-Jensen and IPC-2141A estimates, within a few per cent of a field solver; solder mask (2-3 Ω lower on outer layers) is not counted. For a controlled-impedance order, ask the fab for their stack-up and numbers.</p>
+      <p class="help">From the layer stack in Board setup (thickness, copper, εr, dielectrics): a track on an outer layer is a microstrip over the next layer, on an inner layer a stripline between its neighbours; an RF track with ground copper beside it is a coplanar waveguide (CPWG with the next layer a plane, CPW without). Hammerstad-Jensen, IPC-2141A and conformal-mapping (Ghione-Naldi, as KiCad's calculator) estimates, within a few per cent of a field solver; solder mask (2-3 Ω lower on outer layers) is not counted. For a controlled-impedance order, ask the fab for their stack-up and numbers.</p>
       <div class="row"><span>Layer</span><select id="imp-layer"></select></div>
       <div class="row"><span>Track width (mm)</span><input id="imp-w" value="0.3"></div>
+      <div class="row" title="Microstrip: the track over the next layer. CPWG: a coplanar waveguide, ground copper beside it at the gap below and a plane under it. CPW: ground beside it, none under it (outer layers only)"><span>Line</span><select id="imp-line"><option value="microstrip">Microstrip / stripline</option><option value="cpwg">CPWG (coplanar, ground under)</option><option value="cpw">CPW (coplanar)</option></select></div>
+      <div class="row" id="imp-srow" title="The gap from the track's edge to the ground copper beside it (a coplanar line)" hidden><span>Gap to ground (mm)</span><input id="imp-s" value="0.2"></div>
       <div class="row" title="Edge-to-edge gap of a differential pair; empty: a single track"><span>Pair gap (mm)</span><input id="imp-gap" placeholder="single track"></div>
       <p class="help" id="imp-out"></p>
       <div class="row"><span>Width for Z₀ (Ω)</span><span><input id="imp-z0" value="50" style="width:60px"> <button class="btn" id="imp-fit-w" title="Set the width for this single-ended impedance">Find width</button></span></div>
