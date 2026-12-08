@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.390.0] - 2026-12-08
+## [3.391.0] - 2026-12-08
 
 ### Added
 - More digital audio parts (part `daudio`): the TI **PCM1794A** DAC (SSOP-28; balanced current outputs, each sourcing 6.2 mA at silence and ∓3.9 mA at full scale into I/V op-amps; MONO, CHSL, FMT1, FMT0 pick I²S, left- or right-justified, mono and the slow filter; MUTE and RST hold bipolar zero; needs SCK and 10 kΩ on IREF; ZERO flag), the Wolfson **WM8805** S/PDIF transceiver in hardware mode (SSOP-28; RX0, straps for master/slave and the four AIF formats, UNLOCK on CSB, 12 MHz crystal; software mode waits for a controller), the TI **PCM2704** USB DAC (SSOP-28; bus-powered 3.35 V rails from VBUS or self-powered, 0.55 × VCCL p-p around VCCP / 2 into headphones, the computer's stream a tone, silent and suspended when unplugged, TEST pins checked, HID0 mute) and the Everlight **PLR135** / **PLT133** optical S/PDIF receiver and transmitter (TOSLINK-type; "On the fibre" setting: a receiver chip after a dark PLR135 does not lock).
