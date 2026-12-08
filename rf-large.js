@@ -7,6 +7,8 @@
      mixer(E, nl, o)   RF and LO ports, IF at |fRF − fLO| at the output port: conversion gain, LO and RF leakage
      osc(E, nl, o)     an oscillator from power-on: start-up time, frequency from period-averaged zero crossings,
                        amplitude, harmonics, and the pulling with its supply (a second run at the supply × (1 + δ))
+     xtalLoop(E, nl)   each crystal's small-signal loop: oscillation frequency, the negative resistance its arm sees,
+                       the start-up margin −R/Rm and the envelope's growth rate (osc() adds it as .xtal)
      leeson(o)         phase noise L(fm) by Leeson's formula from the loaded Q, the active part's noise figure and the power
    Each returns { ok: true, … } or { ok: false, error }. The netlist is not changed (each run works on a copy). */
 (function (root) {
@@ -137,7 +139,7 @@
   }
   function oscOnce(E, nl, o) {
     const tStop = +o.tStop, ms = o.maxStep > 0 ? +o.maxStep : tStop / 20000;
-    const r = run(E, nl, tStop, 0, ms, { uic: true }); if (!r.ok) return r;
+    const r = run(E, nl, tStop, 0, ms, Object.assign({ uic: true }, o.budget ? { budgetMs: o.budget } : {})); if (!r.ok) return r;
     let v;
     if (o.port) { const e = port(nl, +o.port); if (!e) return { ok: false, error: `No RF port ${o.port}` }; v = across(r, e); }
     else if (o.node > 0) v = Array.from(r.nodes[o.node]);
@@ -151,27 +153,83 @@
     let lo = Infinity, hi = -Infinity; for (let i = 0; i < t.length; i++) if (t[i] >= c.x[0]) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); }
     // start-up: when the envelope (each cycle's peak deviation from the mean) first reaches 90 % of the settled amplitude
     const amp = (hi - lo) / 2, mean = c.mean;
-    let tUp = null, pk = 0, last = 0;
-    for (let i = 1; i < t.length; i++) { const d = Math.abs(v[i] - mean); if (d > pk) pk = d; if (t[i] - last > 1 / f) { if (pk >= 0.9 * amp) { tUp = t[i]; break; } pk = 0; last = t[i]; } }
+    // (after the last cycle below it: the power-on step's own swing at the start is not the oscillation)
+    let tUp = null, pk = 0, last = 0, low = 0;
+    for (let i = 1; i < t.length; i++) { const d = Math.abs(v[i] - mean); if (d > pk) pk = d; if (t[i] - last > 1 / f) { if (pk < 0.9 * amp) low = t[i]; else if (tUp === null || tUp < low) tUp = t[i]; pk = 0; last = t[i]; } }
+    if (tUp !== null && tUp < low) tUp = null;
     const e = o.port ? port(nl, +o.port) : null;
     return { ok: true, f, amp, pp: hi - lo, mean, harm: hs.slice(1).map(a => 20 * Math.log10(Math.max(a, 1e-30) / hs[0])), fund: hs[0], pout: e ? pOut(hs[0], e.z0) : null, tUp, cycles: N };
   }
+  // A crystal oscillator's small-signal loop, crystal by crystal: the circuit linearised at its operating point, the
+  // crystal's motional arm (Rm, Lm, Cm) taken out and the impedance Zext = R + jX the rest presents across its pins
+  // (C0 included) solved near its resonance. It oscillates where X + ωLm − 1/(ωCm) = 0 (solved for ω with X at the
+  // last ω: X changes slowly where the arm's reactance changes fast), and starts if −R > Rm: the margin −R/Rm (5 or
+  // more is the usual design rule), and the envelope grows as e^(αt), α = (−R − Rm)/(2Lm). Exact to parts per
+  // million where the transient's frequency, from a run of thousands of cycles, is a few hundred ppm off.
+  function xtalLoop(E, nl0) {
+    const out = [];
+    nl0.elements.filter(e => e.kind === "C" && e.xtal > 0).forEach(x => {
+      const rm = nl0.elements.find(e => e.id === x.id + "#rm"), lm = nl0.elements.find(e => e.id === x.id + "#lm"), cm = nl0.elements.find(e => e.id === x.id + "#cm");
+      if (!rm || !lm || !cm) return;
+      const nl = clone(nl0), [a, b] = x.nodes, drop = new Set([rm.id, lm.id, cm.id]);
+      nl.elements = nl.elements.filter(e => !drop.has(e.id));
+      portsOf(nl).forEach(e => drive(nl, e.port, 0, 0));
+      nl.elements.push({ id: "#xt", kind: "I", nodes: [b, a], i: 0, internal: true });
+      const zAt = f => {
+        const r = E.acSweep(nl, { freqs: [f], inputs: [{ id: "#xt", mag: 1 }] });
+        if (!r.ok) return null;
+        return [(a ? r.re[a][0] : 0) - (b ? r.re[b][0] : 0), (a ? r.im[a][0] : 0) - (b ? r.im[b][0] : 0)];
+      };
+      const L = lm.l, C = cm.c, fs = 1 / (TWO_PI * Math.sqrt(L * C));
+      let f = fs, z = null;
+      for (let i = 0; i < 6; i++) {
+        z = zAt(f); if (!z) return;
+        const w = (-z[1] + Math.sqrt(z[1] * z[1] + 4 * L / C)) / (2 * L), f2 = w / TWO_PI;
+        const done = Math.abs(f2 - f) < 1e-4 * f / 1e6; f = f2; if (done) break;
+      }
+      z = zAt(f); if (!z) return;
+      const alpha = (-z[0] - rm.r) / (2 * L);
+      out.push({ id: x.id, fs, f, ppm: (f / fs - 1) * 1e6, r: z[0], x: z[1], rm: rm.r, margin: -z[0] / rm.r, starts: -z[0] > rm.r, alpha, tau: alpha > 0 ? 1 / alpha : null });
+    });
+    return out;
+  }
+  // With a crystal in the circuit the step is set by its frequency (200 a period, or o.maxStep if shorter) and the
+  // run is made twice, the second at half the step: the transient's period error goes as the step squared, so the
+  // two frequencies extrapolate (Richardson) to the exact one, f2 + (f2 − f1)/3: within 10 ppm of ngspice at
+  // 0.1 ns steps (example 29: 10.00380 MHz both), where one run is ~100 ppm low. The pulling run then takes the first run's step and is
+  // read against it (the same error both sides).
   function osc(E, nl0, o) {
     if (!(+o.tStop > 0)) return { ok: false, error: "Set the run's length" };
     const nl = clone(nl0); portsOf(nl).forEach(e => drive(nl, e.port, 0, 0));
-    const a = oscOnce(E, nl, o); if (!a.ok) return a;
+    const xt = xtalLoop(E, nl0), fx = xt.length ? Math.max.apply(null, xt.map(x => x.f)) : 0;
+    const fine = fx > 0, h = fine ? Math.min(+o.maxStep > 0 ? +o.maxStep : Infinity, 1 / (200 * fx)) : +o.maxStep, prog = (k, n) => (o.onProgress ? o.onProgress(k / n) : null);
+    const n = (fine ? 2 : 1) + (isFinite(+o.pull) && +o.pull === 0 ? 0 : 1);
+    const a = oscOnce(E, nl, Object.assign({}, o, fine ? { maxStep: h, budget: 600000 } : {}));
+    if (!a.ok) {
+      const no = xt.find(x => !x.starts);
+      if (no) a.error = `It does not oscillate: the crystal's arm sees −R = ${(-no.r).toFixed(1)} Ω against its Rm of ${no.rm.toFixed(1)} Ω, too little gain to start (more loop gain, or other capacitors)`;
+      if (xt.length) a.xtal = xt; return a;
+    }
+    if (xt.length) a.xtal = xt;
+    const f1 = a.f;
+    if (fine) {
+      prog(1, n);
+      const b = oscOnce(E, nl, Object.assign({}, o, { maxStep: h / 2, budget: 600000 }));
+      if (b.ok) { Object.assign(a, b); a.f = b.f + (b.f - f1) / 3; a.richardson = { h, f1, f2: b.f }; }
+    }
     let pull = null;
     // the supply: the named DC source, or the one with the largest voltage
     const sup = o.supply ? nl.elements.find(e => e.id === o.supply) : nl.elements.filter(e => e.kind === "V" && isFinite(+e.v)).sort((x, y) => Math.abs(+y.v) - Math.abs(+x.v))[0];
     const d = isFinite(+o.pull) ? +o.pull : 0.05;
     if (sup && d) {
-      if (o.onProgress) o.onProgress(0.5);
+      prog(n - 1, n);
       const nl2 = clone(nl), s2 = nl2.elements.find(e => e.id === sup.id); s2.v = +sup.v * (1 + d);
-      const b = oscOnce(E, nl2, o);
-      if (b.ok) pull = { supply: sup.id, v: +sup.v, dv: +sup.v * d, df: b.f - a.f, hzPerV: (b.f - a.f) / (+sup.v * d), ppmPerV: (b.f - a.f) / a.f * 1e6 / (+sup.v * d) };
+      const b = oscOnce(E, nl2, Object.assign({}, o, fine ? { maxStep: h, budget: 600000 } : {}));
+      if (b.ok) pull = { supply: sup.id, v: +sup.v, dv: +sup.v * d, df: b.f - f1, hzPerV: (b.f - f1) / (+sup.v * d), ppmPerV: (b.f - f1) / f1 * 1e6 / (+sup.v * d) };
     }
     return Object.assign(a, { pull });
   }
+
 
   // ---- Leeson ----
   // L(fm) = 10·log10( F·k·T / (2·Ps) · (1 + (f0 / (2·QL·fm))²) · (1 + fc / fm) ), dBc/Hz
@@ -183,5 +241,5 @@
     return { ok: true, f0, q: Q, nf: +o.nf || 6, ps: isFinite(+o.ps) ? +o.ps : 0, fc, corner: f0 / (2 * Q), points: fms.map(fm => ({ fm, l: at(fm) })), at };
   }
 
-  root.RfLarge = { sweep, twoTone, mixer, osc, leeson, dft, emf, dbm };
+  root.RfLarge = { sweep, twoTone, mixer, osc, xtalLoop, leeson, dft, emf, dbm };
 })(typeof window !== "undefined" ? window : globalThis);

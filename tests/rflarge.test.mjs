@@ -86,6 +86,41 @@ test("a common-base Colpitts oscillator: f = 1/(2π√(L·Cs)) within 0.5 %, it 
   assert.ok(r.pull && isFinite(r.pull.ppmPerV), "pulling measured");
 });
 
+// a crystal as the CAD builds it (Butterworth–Van Dyke): C0 across its pins, Rm-Lm-Cm in series beside it
+function xtal(r, id, a, b, { f, rm, cm, c0 }) {
+  const lm = 1 / (Math.pow(2 * Math.PI * f, 2) * cm), els = r.nl().elements;
+  els.push({ id, kind: "C", nodes: [r.n(a), r.n(b)], c: c0, xtal: f }, { id: id + "#rm", kind: "R", nodes: [r.n(a), r.n(id + "a")], r: rm, internal: true },
+    { id: id + "#lm", kind: "L", nodes: [r.n(id + "a"), r.n(id + "b")], l: lm, internal: true }, { id: id + "#cm", kind: "C", nodes: [r.n(id + "b"), r.n(b)], c: cm, internal: true });
+  return lm;
+}
+
+test("a crystal's small-signal loop: between two capacitors it resonates at 1/(2π√(Lm·Cm·Ct/(Cm + Ct))) exactly, with no gain to start", () => {
+  const cm = 16e-15, c0 = 4e-12, C1 = 33e-12, C2 = 33e-12, r = rig().C("c1", "a", "0", C1).C("c2", "b", "0", C2).R("rb", "a", "0", 1e6);
+  const lm = xtal(r, "x", "a", "b", { f: 10e6, rm: 30, cm, c0 }), Ct = c0 + C1 * C2 / (C1 + C2), f = 1 / (2 * Math.PI * Math.sqrt(lm * cm * Ct / (cm + Ct)));
+  const [x] = X.xtalLoop(E, r.nl());
+  near(x.f / f, 1, 2e-7, "frequency");
+  assert.ok(!x.starts && x.margin < 0.01, `no start (margin ${x.margin})`);
+});
+
+test("a Pierce crystal oscillator: two runs extrapolate the frequency to the small-signal loop's within 10 ppm while it grows, where one run is 300 ppm low", () => {
+  // a low-Q crystal (Q 2 000) so that it settles in a short run; the reference is one run at an eighth of the step
+  const r = rig().V("vcc", "vcc", "0", 5).R("rc", "vcc", "c", 1000).R("rb", "c", "b", 470e3).C("c1", "b", "0", 33e-12).C("c2", "c", "0", 33e-12).BJT("q", "c", "b", "0");
+  xtal(r, "x", "b", "c", { f: 10e6, rm: 500, cm: 16e-15, c0: 4e-12 });
+  const nl = r.nl(), o = { tStop: 60e-6, node: r.n("c"), tail: 0.2, pull: 0 };
+  const a = X.osc(E, nl, o);
+  assert.ok(a.ok, a.error);
+  assert.ok(a.xtal[0].starts && a.xtal[0].margin > 1, `margin ${a.xtal[0].margin}`);
+  assert.ok(a.richardson, "two runs");
+  // still growing (τ ≈ 100 µs) and small at the end of the run: the transient's frequency is the linear loop's
+  assert.ok(a.amp < 0.05, `still small: ${a.amp} V`);
+  near((a.f - a.xtal[0].f) / a.xtal[0].f * 1e6, 0, 10, "extrapolated against the small-signal loop (ppm)");
+  near(a.xtal[0].tau, 1e-4, 2e-5, "τ = 2Lm/(−R − Rm)");
+  const ref = X.osc(E, nl, Object.assign({}, o, { maxStep: a.richardson.h / 8 }));
+  const fine = ref.richardson.f2 + (ref.richardson.f2 - ref.richardson.f1) / 3;
+  near((a.f - fine) / fine * 1e6, 0, 10, "extrapolated against eight times finer steps (ppm)");
+  assert.ok(Math.abs(a.richardson.f1 - fine) / fine * 1e6 > Math.abs(a.f - fine) / fine * 1e6, "closer than one run");
+});
+
 test("Leeson: L(fm) has the −20 dB/decade slope inside f0/2Q, the floor F·kT/2Ps outside, and 1/f³ under fc", () => {
   const l = X.leeson({ f0: 100e6, q: 50, nf: 6, ps: 0, fc: 10e3, fms: [1e3, 1e4, 1e7, 1e8] });
   assert.ok(l.ok);

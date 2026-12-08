@@ -57,7 +57,9 @@ for (const ex of list.filter(e => !process.env.ONLY || e.file.includes(process.e
     const C = TubeCAD, S = C.state;
     await C.openExample(C.EXAMPLES.find(e => e.file === file));
     const g = S.comps.find(c => c.type === "siggen");
-    return { netlist: C.buildNetlist(), gen: g ? g.id : null, freq: g && g.params.freq > 0 ? +g.params.freq : 0, runOptions: C.runOptions };
+    // an RF port driving a sine above 1 MHz: a 1 s power-on would be ~1e9 steps, so it is left out
+    const rf = S.comps.some(c => c.type === "rfport" && c.params.drive !== "off" && +c.params.freq > 1e6);
+    return { netlist: C.buildNetlist(), rf, gen: g ? g.id : null, freq: g && g.params.freq > 0 ? +g.params.freq : 0, runOptions: C.runOptions };
   }, ex.file);
   examples.push(Object.assign({}, ex, got));
 }
@@ -80,7 +82,7 @@ for (const ex of examples) {
   keep("live", timed(() => E.simulate(netlist, Object.assign({}, runOptions.live, frame))));
   keep("full", timed(() => E.simulate(netlist, Object.assign({}, runOptions.full, frame))));
   if (ex.gen) keep("ac", timed(() => E.acSweep(netlist, { inputs: [{ id: ex.gen, mag: 1 }], fStart: 1, fStop: 1e6, perDecade: 40, budgetMs: 60000 })));
-  keep("power-on", timed(() => E.startup(netlist, { tStop: 1, budgetMs: 120000 })));
+  if (!ex.rf) keep("power-on", timed(() => E.startup(netlist, { tStop: 1, budgetMs: 120000 })));
   report.push(row);
 }
 

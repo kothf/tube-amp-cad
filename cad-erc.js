@@ -30,7 +30,8 @@
     opamp: id => (id === "+" || id === "-" ? "in" : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
     // (its inputs are biased inside, through the gain setting's input resistance to GND)
     classd: id => (id === "IN+" || id === "IN-" ? "def" : id === "OUT+" || id === "OUT-" ? "out" : id === "PVCC" || id === "GND" || id === "VDD" ? "pwr" : "-"),
-    chipamp: id => (id === "+" || id === "-" ? "in" : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
+    // (the LM386 holds its inputs on 50 kΩ to ground inside)
+    chipamp: (id, p) => (id === "+" || id === "-" ? (p.model === "LM386" ? "def" : "in") : id === "OUT" ? "out" : id === "V+" || id === "V-" ? "pwr" : "-"),
     // a motor driver IC: its motor supply and ground; inputs with pull-downs inside define their own level, the TTL and
     // open-drain ones need driving; the bridge outputs; the logic supply may share the motor's (both 5 V)
     // a BLDC driver: VCC and ground; SPEED pulled down inside; DIR, SCL, SDA driven from outside; U, V, W and the

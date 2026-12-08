@@ -546,6 +546,10 @@ the rest; every board opens with 0 connections open and 0 rule messages:
 | Motorised volume pot with a remote | Arduino | this app's own design: IR receiver, L298N, motorised stereo pot; + held for 1.5 s moves the knob 16 %; EQ mutes with a relay |
 | Relay input selector with an encoder | Arduino | this app's own design: three stereo inputs on signal relays, break before make, mute on the knob, the input kept in the EEPROM |
 | Class-D stereo amplifier, TPA3116D2 | class D | Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; 11 W a channel at 0.5 V in, 92 % efficient; the Transient tab shows the 400 kHz switching |
+| 145 MHz LNA, BFR92A | RF | this app's own design: BFR92A with shunt feedback (680 Ω + 1 nF) and 2.2 Ω emitter degeneration, 9 V; 19.0 dB, NF 2.1 dB, S11/S22 below −13 dB, unconditionally stable (K > 1 to 6 GHz); hand-laid CPWG board with edge SMAs and via fences |
+| 10 MHz crystal oscillator | RF | this app's own design: 2N3904 Pierce, 33 pF + 33 pF, 5 V; 10.0038 MHz (ngspice 10.00380), 2.6 V peak, start margin 7.7, τ 157 µs |
+| 30 MHz 7-pole low-pass filter | RF | this app's own design: Chebyshev-style 120/220/220/120 pF and three 400 nH T50-6 toroids; −0.8 dB at 29.7 MHz, −56 dB at 56 MHz; 50 Ω CPWG board |
+| 40 m direct-conversion receiver, SA612 + LM386 | RF | this app's own design: tuned input (T50-2, 82 pF), SA612 mixer with an outside LO, LM386 at gain 200 into 8 Ω; 88 dB conversion gain from −90 dBm at 7.032 MHz to the 2 kHz tone |
 
 An example opens unsaved (the toolbar shows its title), so *Save* asks for a
 file name. Ctrl+Z brings back

@@ -158,7 +158,10 @@ for (const ex of examples.filter(e => !process.env.ONLY || e.file.includes(proce
     tr.nodes.forEach((w, n) => { if (w && w.length && n) waves[n] = Array.from(w); });
     // free-running: no source sets the period (a 555 astable), so the circuit keeps its own
     const free = !S.sim.netlist.elements.some(e => e.kind === "VSRC" && e.freq > 0 && e.amp);
-    return { spice: C.spiceNetlist(), dc: r.dc.nodes, averaged: !!r.dcAveraged, waves, window: tr.dt * (tr.samples - 1), dt: tr.dt, free };
+    // RF: a port driving above 1 MHz, or a crystal (Q in the tens of thousands): a transient on the
+    // CAD's capture window from a 1 s settle is out of reach, so only the operating point is compared
+    const rf = S.comps.some(c => (c.type === "rfport" && c.params.drive !== "off" && +c.params.freq > 1e6) || c.type === "crystal");
+    return { spice: C.spiceNetlist(), dc: r.dc.nodes, averaged: !!r.dcAveraged, waves, window: tr.dt * (tr.samples - 1), dt: tr.dt, free, rf };
   }, ex.file);
   pending.push(slot().then(() => compareOne(ex, app)).finally(free));
 }
@@ -188,6 +191,7 @@ async function compareOne(ex, app) {
     for (const n of nodes) if (v[n] !== undefined) rows.push({ what: "DC", node: n, app: app.dc[n], ng: v[n], tol: TOL.dc });
   }
 
+  if (app.rf) return { ex, rows };
   // the transient: long enough to settle (the CAD's own run settles by shooting), then the
   // CAD's window. ngspice starts from its operating point; on a mains supply from nothing (uic):
   // its operating point would take the mains at t = 0, its peak, as DC through the primary

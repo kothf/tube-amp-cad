@@ -588,7 +588,9 @@
     const cls = B.netClassOf(n, names, S.hv, R), c = BoardHs.rfClasses(R).find(q => q.name === cls), rule = ruleOf(n), vr = ruleOf(gn);
     const geo = BoardHs.line(S.board, t.layer, t.w, { type: c ? c.line : "microstrip", s: rule.clearance });
     const layers = B.copperOf(S.board);
-    const clear = (x, y, r) => layers.every(L => !segBad([x, y, x, y], gn, r, L)) && B.edgeDist(x, y, S.board.outline) >= (R.edgeClearance || 0.5) + r;
+    // (nor on a pad of its own net: a via in an SMD pad starves the joint)
+    const onPad = (x, y, r) => (S.model ? S.model.pads : []).some(p => Math.abs(x - p.x) < p.w / 2 + r && Math.abs(y - p.y) < p.h / 2 + r);
+    const clear = (x, y, r) => layers.every(L => !segBad([x, y, x, y], gn, r, L)) && !onPad(x, y, r) && B.edgeDist(x, y, S.board.outline) >= (R.edgeClearance || 0.5) + r;
     // the whole track: every track of the net joined end to end is fenced piece by piece
     const f = BoardHs.fence(t.pts, { w: t.w, s: rule.clearance, viaPad: vr.viaPad, f: c && c.fenceF ? c.fenceF : 0, eeff: geo.eeff, clear });
     if (!f.vias.length) { msg(`No room for a via fence along this track (${f.skipped} places blocked)`); return; }

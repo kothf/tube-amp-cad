@@ -228,12 +228,15 @@
       }
       const cards = card("Frequency", esc(fmtEng(r.f, "Hz", 6)), "From the average period over the last part of the run (rising zero crossings)", true)
         + card("Amplitude", esc(fmtEng(r.amp, "V", 3)) + " pk", "Half the peak-to-peak swing over the settled cycles") + (r.pout !== null ? card("Pout", `${dB(r.pout)} dBm`, "Fundamental power into the output port's Z0") : "")
-        + card("Start-up", r.tUp ? esc(fmtEng(r.tUp, "s", 3)) : "—", "From power-on until a cycle's swing first reaches 90 % of the settled amplitude")
+        + card("Start-up", r.tUp ? esc(fmtEng(r.tUp, "s", 3)) : "—", "From power-on until the cycles' swing stays at 90 % of the settled amplitude or more")
         + (r.pull ? card("Pulling", `${esc(fmtEng(r.pull.hzPerV, "Hz", 3))}/V`, `The frequency moved ${fmtEng(r.pull.df, "Hz", 3)} with ${r.pull.supply} raised ${fmtEng(r.pull.dv, "V", 3)} (${r.pull.ppmPerV.toFixed(1)} ppm/V)`) : "");
       const harm = tbl(["Harmonic", "Level"], r.harm.map((h, i) => [`H${i + 2}`, `${dB(h, 1)} dBc`]));
       const lee = r.leeson ? `<div class="muted rf-at">Phase noise by Leeson (Q ${r.leeson.q}, NF ${r.leeson.nf} dB, ${dB(r.leeson.ps, 1)} dBm, 1/f corner ${esc(fmtEng(r.leeson.fc, "Hz"))}); the resonator's half-bandwidth f0/2Q is ${esc(fmtEng(r.leeson.corner, "Hz", 3))}</div>`
         + tbl(["Offset", "L(fm)"], r.leeson.points.map(p => [esc(fmtEng(p.fm, "Hz")), `${dB(p.l, 1)} dBc/Hz`])) : `<div class="muted rf-at">Type the loaded Q to get Leeson's phase-noise estimate.</div>`;
-      return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div><div class="muted rf-at">Read at ${esc(r.o.outName)} · ${r.cycles} cycles measured</div>${harm}</div><div class="pw-right">${lee}</div></div>`;
+      const xname = id => { const c = S.comps.find(k => k.id === id); return c ? desig(c) || id : id; };
+      const xt = r.xtal && r.xtal.length ? `<div class="muted rf-at rf-xtal">The crystal's small-signal loop: the rest of the circuit across its motional arm, at the operating point. It starts if −R is above Rm (a margin of 5 or more is the usual rule); the envelope grows by e every τ.${r.richardson ? ` The frequency is two runs at ${esc(fmtEng(r.richardson.h, "s", 2))} and half that steps extrapolated (${esc(fmtEng(r.richardson.f1, "Hz", 8))}, ${esc(fmtEng(r.richardson.f2, "Hz", 8))}).` : ""}</div>`
+        + tbl(["Crystal", "f small-signal", "−R", "Rm", "Margin", "τ"], r.xtal.map(x => [esc(xname(x.id)), `${esc(fmtEng(x.f, "Hz", 8))} (${x.ppm >= 0 ? "+" : "−"}${Math.abs(x.ppm).toFixed(0)} ppm)`, esc(fmtEng(-x.r, "Ω", 3)), esc(fmtEng(x.rm, "Ω", 3)), `${dB(x.margin, 1)}${x.starts ? "" : " (no start)"}`, x.tau ? esc(fmtEng(x.tau, "s", 3)) : "—"])) : "";
+      return `<div class="pw-wrap"><div class="pw-left rf-left"><div class="pw-cards">${cards}</div><div class="muted rf-at">Read at ${esc(r.o.outName)} · ${r.cycles} cycles measured</div>${harm}</div><div class="pw-right">${xt}${lee}</div></div>`;
     }
     // which routed RF tracks the runs take as lines (Board lines on)
     function boardNote() {

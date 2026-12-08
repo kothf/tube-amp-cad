@@ -10965,7 +10965,7 @@
       pinNumbers: () => ({ INA: "1", INB: "2", GND: "3", OUTA: "4", OUTB: "5", OSCB: "6", OSCE: "7", VCC: "8" }),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(RF_MIXERS).map(([k, m]) => [k, `${k} · ${m.use}`]) }],
-      info: c => { const m = RF_MIXERS[c.params.model] || RF_MIXERS.SA612A; return `${c.params.model} (${m.pkg}), ${m.use}. Modelled from NXP's data: the inputs ${fmtEng(m.rin, "Ω")} ∥ ${fmtEng(m.cin, "F")} each, biased inside (do not bias them yourself); the outputs ${fmtEng(m.rout, "Ω")} each to the internal supply; ${m.gc} dB conversion gain (input to one output, unloaded) once the oscillator's base swings 200–300 mV peak to peak; input IP3 ${m.ip3} dBm (50 Ω). The oscillator transistor's base (pin 6) sits on 18 kΩ from VCC and its emitter (pin 7) on 25 kΩ to ground: build a Colpitts or crystal oscillator round it, or drive pin 6 through a capacitor from an outside LO. VCC ${m.vmin}–${m.vmax} V, ${fmtEng(m.icc, "A")}. The mixing shows in a Transient run: the operating point and AC analysis see the mixer with no LO (no conversion), and its noise (5 dB) is not modelled.`; },
+      info: c => { const m = RF_MIXERS[c.params.model] || RF_MIXERS.SA612A; return `${c.params.model} (${m.pkg}), ${m.use}. Modelled from NXP's data: the inputs ${fmtEng(m.rin, "Ω")} ∥ ${fmtEng(m.cin, "F")} each, biased inside (do not bias them yourself); the outputs ${fmtEng(m.rout, "Ω")} each to the internal supply; ${m.gc} dB conversion gain (input to one output, unloaded) once the oscillator's base swings 200–300 mV peak to peak; input IP3 ${m.ip3} dBm at a matched input (NXP's test circuit: 50 Ω matched to the ${fmtEng(m.rin, "Ω")} input). The oscillator transistor's base (pin 6) sits on 18 kΩ from VCC and its emitter (pin 7) on 25 kΩ to ground: build a Colpitts or crystal oscillator round it, or drive pin 6 through a capacitor from an outside LO. VCC ${m.vmin}–${m.vmax} V, ${fmtEng(m.icc, "A")}. The mixing shows in a Transient run: the operating point and AC analysis see the mixer with no LO (no conversion), and its noise (5 dB) is not modelled.`; },
       build: (c, net, alloc, out) => {
         const m = RF_MIXERS[c.params.model] || RF_MIXERS.SA612A, id = c.id, g = net("GND"), vcc = net("VCC"), b6 = net("OSCB"), e7 = net("OSCE");
         const bin = alloc(), vint = alloc(), rb = alloc(), re = alloc(), on = BX.sig(BX.mul(BX.n(10), BX.sub(BX.v(0, 1), BX.n(3.5))));
@@ -10983,7 +10983,7 @@
           { id: id + "#qr", kind: "BJT", nodes: [vcc, rb, re], model: q, internal: true }, { id: id + "#rbr", kind: "R", nodes: [vcc, rb], r: 18e3, internal: true }, { id: id + "#rer", kind: "R", nodes: [re, g], r: 25e3, internal: true });
         // the Gilbert cell: each output sinks half the 1 mA tail ± gm·Vl·tanh(vin/Vl)·tanh(vlo/40 mV); gm for the
         // conversion gain (a hard-switched LO gives 2/π of it), Vl from the input IP3 (2·Vl its amplitude, 50 Ω)
-        const gm = Math.pow(10, m.gc / 20) / (2 / Math.PI * m.rout), vl = Math.sqrt(2 * 50 * 1e-3 * Math.pow(10, m.ip3 / 10)) / 2, it = 1e-3;
+        const gm = Math.pow(10, m.gc / 20) / (2 / Math.PI * m.rout), vl = Math.sqrt(2 * m.rin * 1e-3 * Math.pow(10, m.ip3 / 10)) / 2, it = 1e-3;
         // nodes: 0 IN_A, 1 IN_B, 2 pin 6, 3 its replica, 4 VCC, 5 GND
         const N = [net("INA"), net("INB"), b6, rb, vcc, g];
         const mix = BX.mul(BX.n(gm * vl), BX.tanh(BX.mul(BX.n(1 / vl), BX.v(0, 1))), BX.tanh(BX.mul(BX.n(1 / 0.04), BX.v(2, 3))));
