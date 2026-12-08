@@ -591,6 +591,19 @@
         X.include("si5351.h"); G.globals.push(`Si5351 ${o};`);
         G.setup.push(pad(`${o}.init(SI5351_CRYSTAL_LOAD_8PF, 0, 0);`, `the module's ${+par.xtal || 25} MHz crystal`), pad(`${o}.set_freq(1000000000ULL, SI5351_CLK0);`, "10 MHz: hundredths of a hertz"), pad(`${o}.drive_strength(SI5351_CLK0, SI5351_DRIVE_8MA);`, "the strongest output"));
         G.hints.push(pad(`${o}.set_freq(714000000ULL, SI5351_CLK1);`, `${m.ref}: CLK1 at 7.14 MHz`, 40)); X.found(null, `clock generator ${m.ref} at 0x60: Etherkit Si5351 library`);
+      } else if (model === "TEA5767" || model === "RDA5807M") {
+        // the first station of the part's own list (MHz/tone), else 100.0 MHz
+        X.needWire(m, "SDA", "SCL"); const f0 = parseFloat(String(par.stations || "").split(/[,;]/)[0]) || (par.stations ? 100 : 88.3), mhz = (Math.round(f0 * 10) / 10).toFixed(1);
+        if (model === "TEA5767") {
+          const o = X.id("radio"); X.include("TEA5767Radio.h"); G.globals.push(`TEA5767Radio ${o};`);
+          G.setup.push(pad(`${o}.setFrequency(${mhz});`, `MHz: five bytes to 0x60, then 100 ms`)); G.hints.push(pad(`${o}.setFrequency(104.5);`, `${m.ref}: another station`, 40));
+          X.found(null, `FM radio ${m.ref} at 0x60: TEA5767Radio library (Simon Monk)`);
+        } else {
+          const o = X.id("rx"); X.include("RDA5807.h"); G.globals.push(`RDA5807 ${o};`);
+          G.setup.push(pad(`${o}.setup();`, "powers it up (32.768 kHz crystal)"), pad(`${o}.setVolume(8);`, "0 to 15 (0 mutes)"), pad(`${o}.setFrequency(${Math.round(f0 * 100)});`, `${mhz} MHz, in tens of kHz`));
+          G.hints.push(pad(`${o}.seek(RDA_SEEK_WRAP, RDA_SEEK_UP);`, `${m.ref}: the next station up`, 40), pad(`int rssi = ${o}.getRssi();`, `${m.ref}: signal strength`, 40));
+          X.found(null, `FM radio ${m.ref} at 0x10/0x11: PU2CLR RDA5807 library`);
+        }
       } else if (model === "AD9850") {
         const ids = ["W_CLK", "FQ_UD", "DATA", "RESET"], k = ids.map(i => X.keyOf(m, i)), miss = ids.filter((i, n) => !k[n]);
         if (miss.length) { G.notes.push(`${m.ref}: W_CLK, FQ_UD, DATA and RESET must all be wired to pins of this board (missing: ${miss.join(", ")}).`); return; }

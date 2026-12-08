@@ -62,6 +62,9 @@
     SI5351: { title: "Si5351", use: "3-output clock generator, 8 kHz–160 MHz, I²C at 0x60", pins: ["VIN", "GND", "SCL", "SDA", "CLK0", "CLK1", "CLK2"], gnd: "GND", vdd: "VIN", digital: ["SCL", "SDA"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 22e-3, vil: 0.3, vih: 0.7 },
     AD9850: { title: "AD9850", use: "DDS sine generator to 40 MHz, 125 MHz clock, serial load", pins: ["VCC", "GND", "W_CLK", "FQ_UD", "DATA", "RESET", "ZOUT1", "ZOUT2", "QOUT1", "QOUT2"], gnd: "GND", vdd: "VCC", digital: ["W_CLK", "FQ_UD", "DATA", "RESET"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 76e-3, vil: 0.3, vih: 0.7 },
     ADF4351: { title: "ADF4351", use: "PLL synthesiser 35 MHz–4.4 GHz, 3-wire serial", pins: ["VCC", "GND", "CE", "CLK", "DATA", "LE", "LD", "MUXOUT", "PDRF", "RFOUTA+", "RFOUTA-"], gnd: "GND", vdd: "VCC", digital: ["CE", "CLK", "DATA", "LE", "PDRF"], vmin: 3.3, vmax: 5.5, vabs: 6, idd: 120e-3, vil: 0.3, vih: 0.7 },
+    // FM receivers (R3c part 2b): a TEA5767 module (32.768 kHz crystal) and an RDA5807M module; the stations are the part's own list
+    TEA5767: { title: "TEA5767", use: "FM stereo radio 76–108 MHz, I²C at 0x60", pins: ["VCC", "GND", "SDA", "SCL", "LOUT", "ROUT"], gnd: "GND", vdd: "VCC", digital: ["SDA", "SCL"], vmin: 2.5, vmax: 5.0, vabs: 6, idd: 13e-3, vil: 0.3, vih: 0.7 },
+    RDA5807M: { title: "RDA5807M", use: "FM stereo radio 50–108 MHz, I²C at 0x10/0x11", pins: ["VCC", "GND", "SDA", "SCL", "LOUT", "ROUT"], gnd: "GND", vdd: "VCC", digital: ["SDA", "SCL"], vmin: 1.8, vmax: 3.6, vabs: 4.2, idd: 21e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
     // motion sensors on their usual modules (3.360.0): the module's own regulator lets VCC be 3–5 V where it has one
     MPU6050: { title: "MPU-6050", use: "6-axis accelerometer and gyroscope, I²C (GY-521)", pins: ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "AD0"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 3.9e-3, vil: 0.3, vih: 0.7 },
@@ -2403,6 +2406,181 @@
       d.state = () => { const c = calc(); return { f: locked() && c.rfOn ? c.rf : 0, set: st.wrote.has(0) ? c.rf : 0, vco: c.vco, pfd: c.pfd, INT: c.INT, FRAC: c.FRAC, MOD: c.MOD, dv: c.dv, dbm: c.dbm, rfOn: !!c.rfOn, locked: locked(), frames: st.frames, ref }; };
     }
 
+    // ---- FM receivers (R3c part 2b): the stations on the air are the part's own list (opt.stations: "MHz/tone Hz[/level 0–15]",
+    // comma separated), each a tone; a station within ±50 kHz of the tuned frequency comes out as its tone on LOUT and ROUT
+    // (the level the sheet gives at 22.5 kHz deviation), its strength falling to nothing 100 kHz off ----
+    function stationsOf(s) {
+      return String(s === undefined || s === "" ? "88.3/250, 100.0/1000, 104.5/440" : s).split(/[,;]+/).map(x => x.trim()).filter(Boolean)
+        .map(x => { const [f, tone, lev] = x.split("/").map(Number); return { f: f * 1e6, tone: tone > 0 ? tone : 1000, lev: isFinite(lev) ? Math.max(0, Math.min(15, lev)) : 12 }; })
+        .filter(s => s.f > 0);
+    }
+    let STATIONS = null;
+    // the strongest station heard at f: { s, lev (0–15), df }
+    const heard = f => { let best = null; (STATIONS = STATIONS || stationsOf(opt.stations)).forEach(s => { const df = f - s.f, lev = s.lev * Math.max(0, 1 - Math.abs(df) / 100e3); if (lev > 0 && (!best || lev > best.lev)) best = { s, lev, df }; }); return best || { s: null, lev: 0, df: 0 }; };
+    // seek from f by step in dir (+1/−1) for a station of level ≥ th inside [lo, hi]; wrap or stop at the band's end
+    const seekFrom = (f, step, dir, lo, hi, th, wrap) => {
+      const n = Math.round((hi - lo) / step) + 1; let k = Math.round((f - lo) / step);
+      for (let i = 1; i <= n; i++) {
+        k += dir;
+        if (k < 0 || k >= n) { if (!wrap) return { f: k < 0 ? lo : hi, found: false, steps: i }; k = k < 0 ? n - 1 : 0; }
+        const fk = lo + k * step, h = heard(fk);
+        if (h.s && h.lev >= th && Math.abs(h.df) < step / 2 + 1) return { f: fk, found: true, steps: i };
+      }
+      return { f, found: false, steps: n };
+    };
+    // the audio outputs: the tuned station's tone, a sine of rms volts a on the DC level mid, each side muted on its own
+    const audioOuts = (fn, r) => {
+      st.ak = st.ak || {};
+      return () => ["LOUT", "ROUT"].map((k, i) => {
+        const o = fn(i), key = `${o.f}|${o.a}`;
+        if (key !== st.ak[k]) { st.ak[k] = key; st.at = st.at || {}; st.at[k] = o.t0 !== undefined ? o.t0 : st.tNow || 0; }
+        return { k, f: o.a > 0 ? o.f : 0, t0: st.at[k], kind: "sin", v: [o.mid, o.a * Math.SQRT2], n: 24, r: o.r || r };
+      });
+    };
+
+    // ---- TEA5767 (NXP, rev. 05) on its module: I²C at 0x60, five bytes written from the first each time (no register pointer):
+    // 1 MUTE, SM (search), PLL13–8; 2 PLL7–0; 3 SUD (search up), SSL (search level 1–3: 5, 7, 10), HLSI, MS (mono), MR, ML (mute
+    // right/left), SWP1; 4 SWP2, STBY, BL (Japan band), XTAL, SMUTE, HCC, SNC, SI; 5 PLLREF, DTC. The reference is 32.768 kHz
+    // (XTAL 1), 13 MHz (XTAL 0) or 6.5 MHz (PLLREF 1); the tuned frequency PLL × fref / 4 ∓ 225 kHz (high or low side injection).
+    // Five bytes read: RF (ready) BLF (band limit) PLL13–8; PLL7–0; STEREO IF counter; LEV (level, 0–15) CI; 0. Audio 75 mV rms
+    // (60–90) on 0.85 V at 22.5 kHz deviation; ready 2 ms after a preset, a search 0.1 ms a 100 kHz step longer ----
+    function tea5767() {
+      const w = [0, 0, 0, 0, 0];
+      st = { w, n: 0, readyAt: Infinity, blf: false, writes: 0, reads: 0, tunedAt: 0 };
+      const fref = () => (w[4] & 0x80 ? 6.5e6 : w[3] & 0x10 ? 32768 : 13e6);
+      const pll = () => ((w[0] & 0x3f) << 8) | w[1];
+      const fOf = p => p * fref() / 4 + (w[2] & 0x10 ? -225e3 : 225e3);
+      const pllOf = f => Math.round(4 * (f + (w[2] & 0x10 ? 225e3 : -225e3)) / fref());
+      const band = () => (w[3] & 0x20 ? [76e6, 91e6] : [87.5e6, 108e6]);
+      const on = () => d.power && !(w[3] & 0x40) && st.n > 0;
+      const apply = t => {
+        st.blf = false;
+        if (w[0] & 0x40) {
+          // search mode: from the PLL's frequency, 100 kHz steps up (SUD) or down, to a station at the SSL level or the band's end
+          const th = [0, 5, 7, 10][(w[2] >> 5) & 3], [lo, hi] = band();
+          if (!th) warn("search mode with SSL = 00: the sheet does not allow it (set the search stop level to 01, 10 or 11)");
+          const r = seekFrom(fOf(pll()), 100e3, w[2] & 0x80 ? 1 : -1, lo, hi, th || 5, false);
+          const p = pllOf(r.f); w[0] = (w[0] & 0xc0) | ((p >> 8) & 0x3f); w[1] = p & 255; st.blf = !r.found;
+          st.readyAt = t + 2e-3 + r.steps * 1e-4;
+        } else st.readyAt = t + 2e-3;
+        st.tunedAt = st.readyAt; changed();
+      };
+      const now = () => st.tNow || 0;
+      const rx = t => { const ok = on() && t >= st.readyAt, f = fOf(pll()), h = ok ? heard(f) : { s: null, lev: 0, df: 0 }; return { ok, f, h }; };
+      d.stamps = runOuts(audioOuts(i => {
+        const { h } = rx(now()), mute = (w[0] & 0x80) || (i ? w[2] & 4 : w[2] & 2);
+        return { f: h.s ? h.s.tone : 0, a: on() && h.s && !mute && Math.abs(h.df) < 50e3 ? 0.075 : 0, mid: on() ? 0.85 : 0, t0: st.tunedAt, r: 1000 };
+      }, 1000));
+      const wake0 = d.wake;
+      d.wake = () => Math.min(wake0(), st.readyAt > now() && st.readyAt < Infinity ? st.readyAt * (1 + 1e-12) + 1e-15 : Infinity);
+      bus = i2c({
+        addr: () => 0x60,
+        start(rd) { if (!rd) st.got = 0; },
+        write(b, i) { if (i < 5) { w[i] = b; st.got = i + 1; } },
+        stop(t) { if (st.got) { st.n++; st.writes++; d.writes++; st.got = 0; apply(t); } },
+        read(i, t) {
+          st.reads++;
+          const { ok, h } = rx(t), p = pll();
+          if (i === 0) return (ok ? 0x80 : 0) | (ok && st.blf ? 0x40 : 0) | ((p >> 8) & 0x3f);
+          if (i === 1) return p & 255;
+          // the IF counter: 0x37 (55) on a station, 0x31–0x3E being the sheet's "tuned" window; nothing off one
+          if (i === 2) return (ok && h.s && Math.abs(h.df) < 50e3 && !(w[2] & 8) ? 0x80 : 0) | (ok && h.s ? Math.max(0, Math.min(127, 0x37 + Math.round(h.df / 12.5e3))) : 0);
+          if (i === 3) return (Math.round(ok ? h.lev : 0) & 15) << 4;
+          return 0;
+        }
+      }, pullOf("SDA"));
+      d.check = () => {
+        if (!st.n) return;
+        const [lo, hi] = band(), f = fOf(pll());
+        if (f < lo - 50e3 || f > hi + 50e3) warn(`tuned to ${(f / 1e6).toFixed(2)} MHz, outside the ${w[3] & 0x20 ? "Japanese" : "US/European"} band (${lo / 1e6}–${hi / 1e6} MHz)`);
+        if (!(w[3] & 0x10) && !(w[4] & 0x80)) warn("byte 4 has XTAL = 0 with PLLREF = 0: that is the 13 MHz reference, but the module has a 32.768 kHz crystal (set XTAL, 0x10 in byte 4)");
+      };
+      d.state = () => { const { ok, f, h } = rx(now()); return { f: st.n ? f : 0, ready: ok, station: ok && h.s ? h.s.f : 0, level: ok ? Math.round(h.lev) : 0, tone: ok && h.s ? h.s.tone : 0, mute: !!(w[0] & 0x80), standby: !!(w[3] & 0x40), writes: st.writes, reads: st.reads }; };
+    }
+
+    // ---- RDA5807M (RDA Microelectronics, rev. 1.0) on its module: I²C at 0x10 (sequential: writes from register 02h, reads from 0Ah,
+    // two bytes a register, high first) and 0x11 (random access: a register number, then its words). 02h DHIZ 15, DMUTE 14, MONO 13,
+    // BASS 12, SEEKUP 9, SEEK 8, SKMODE 7, SOFT_RESET 1, ENABLE 0; 03h CHAN 15–6, TUNE 4, BAND 3–2 (87–108, 76–91, 76–108, 65–76 MHz),
+    // SPACE 1–0 (100, 200, 50, 25 kHz); 05h SEEKTH 11–8, VOLUME 3–0 (0 mutes); 0Ah STC 14, SF 13, ST 10, READCHAN 9–0; 0Bh RSSI 15–9,
+    // FM_TRUE 8, FM_READY 7. Audio 360 mV rms at volume 15 on 1.05 V, 2 dB a step below; a tune done in 2 ms, a seek 0.1 ms a step longer ----
+    function rda5807() {
+      const R = new Uint16Array(64);
+      const reset = () => { R.fill(0); R[0] = 0x5804; R[5] = 0x880f; R[0x0c] = R[0x0d] = R[0x0e] = R[0x0f] = 0x5804; };
+      reset();
+      st = { ptr: 0, seq: false, first: true, hi: -1, doneAt: Infinity, seeking: false, sf: false, chan: 0, writes: 0, reads: 0, tunedAt: 0, on: false };
+      const BANDS = [[87e6, 108e6], [76e6, 91e6], [76e6, 108e6], [65e6, 76e6]], SPACES = [100e3, 200e3, 50e3, 25e3];
+      const lo = () => BANDS[(R[3] >> 2) & 3][0], hi = () => BANDS[(R[3] >> 2) & 3][1], sp = () => SPACES[R[3] & 3];
+      const now = () => st.tNow || 0;
+      const settle = t => {
+        if (t < st.doneAt) return;
+        st.doneAt = Infinity;
+        st.seeking = false; R[2] &= ~0x100; R[3] &= ~0x10;
+        R[0x0a] |= 0x4000; changed();
+      };
+      const fNow = () => lo() + st.chan * sp();
+      const enabled = () => d.power && (R[2] & 1);
+      const reg = (a, v, t) => {
+        if (a === 0 || a >= 0x0a) return;
+        const was = R[a]; R[a] = v; st.writes++; d.writes++;
+        if (a === 2) {
+          if (v & 2) { reset(); st.doneAt = Infinity; st.seeking = false; st.chan = 0; changed(); return; }
+          if ((v & 1) && !(was & 1)) st.on = true;
+          if (!(v & 1)) { st.doneAt = Infinity; st.seeking = false; }
+          // a seek starts as SEEK is written 1 while none is running
+          if ((v & 0x100) && (v & 1) && !st.seeking) {
+            const th = (R[5] >> 8) & 15, r = seekFrom(fNow(), sp(), v & 0x200 ? 1 : -1, lo(), hi(), th, !(v & 0x80));
+            st.seeking = true; R[0x0a] &= ~0x6000; st.sf = !r.found; if (st.sf) R[0x0a] |= 0x2000;
+            st.chan = Math.round((r.f - lo()) / sp()); st.doneAt = t + 2e-3 + r.steps * 1e-4; st.tunedAt = st.doneAt;
+          } else if (!(v & 0x100) && st.seeking) { st.seeking = false; st.doneAt = Infinity; R[0x0a] |= 0x4000; }
+          else if (st.seeking) R[2] |= 0x100;
+        }
+        if (a === 3 && (v & 0x10) && (R[2] & 1)) {
+          st.chan = v >> 6; R[0x0a] &= ~0x6000; st.sf = false; st.doneAt = t + 2e-3; st.tunedAt = st.doneAt;
+          const f = fNow(); if (f > hi() + 1) warn(`CHAN ${v >> 6} gives ${(f / 1e6).toFixed(2)} MHz, past the band's top (${hi() / 1e6} MHz)`);
+        }
+        changed();
+      };
+      const status = (a, t) => {
+        settle(t);
+        const ok = enabled() && !(R[2] & 0x100) && !(R[3] & 0x10) && t >= st.tunedAt, h = ok ? heard(fNow()) : { s: null, lev: 0, df: 0 };
+        if (a === 0x0a) return (R[0x0a] & 0x6000) | (ok && h.s && h.lev >= 6 && !(R[2] & 0x2000) ? 0x400 : 0) | (st.chan & 0x3ff);
+        // RSSI: 7 bits, log; a station at level 15 about 75
+        if (a === 0x0b) { const rssi = ok ? Math.round(h.lev * 5) : 0; return (rssi << 9) | (ok && h.s && h.lev >= ((R[5] >> 8) & 15) ? 0x100 : 0) | (ok ? 0x80 : 0); }
+        return R[a];
+      };
+      d.stamps = runOuts(audioOuts(() => {
+        const t = now(); settle(t);
+        const ok = enabled() && t >= st.tunedAt && !(R[2] & 0x100), h = ok ? heard(fNow()) : { s: null, lev: 0, df: 0 }, vol = R[5] & 15;
+        const hiz = !(R[2] & 0x8000) || !enabled() || vol === 0;
+        const a = ok && h.s && (R[2] & 0x4000) && Math.abs(h.df) < 50e3 ? 0.36 * Math.pow(10, -2 * (15 - vol) / 20) : 0;
+        return { f: h.s ? h.s.tone : 0, a: hiz ? 0 : a, mid: hiz ? 0 : 1.05, t0: st.tunedAt, r: hiz ? 1e9 : 20 };
+      }, 20));
+      const wake0 = d.wake;
+      d.wake = () => Math.min(wake0(), st.doneAt > now() && st.doneAt < Infinity ? st.doneAt * (1 + 1e-12) + 1e-15 : Infinity);
+      const word = (a, i, t) => { const v = status(a, t); return i & 1 ? v & 255 : v >> 8; };
+      // 0x10: sequential (writes from 02h, reads from 0Ah)
+      const pp = pullPair();
+      const seq = i2c({
+        addr: () => 0x10,
+        start(rd) { st.sq = { a: rd ? 0x0a : 2, hi: -1 }; },
+        write(b, i, t) { const q = st.sq; if (q.hi < 0) { q.hi = b; return; } reg(q.a, (q.hi << 8) | b, t); q.a = (q.a + 1) & 63; q.hi = -1; },
+        read(i, t) { st.reads++; const a = (0x0a + (i >> 1)) & 63; return word(a, i, t); }
+      }, pp[0]);
+      // 0x11: random access (a register number, then words; a read goes on from the last number written)
+      const ra = i2c({
+        addr: () => 0x11,
+        start(rd) { st.rq = st.rq || { a: 0 }; st.rq.first = !rd; st.rq.hi = -1; st.rq.i0 = 0; },
+        write(b, i, t) { const q = st.rq; if (q.first) { q.a = b & 63; q.first = false; return; } if (q.hi < 0) { q.hi = b; return; } reg(q.a, (q.hi << 8) | b, t); q.a = (q.a + 1) & 63; q.hi = -1; },
+        read(i, t) { st.reads++; const q = st.rq, a = (q.a + (i >> 1)) & 63; return word(a, i, t); }
+      }, pp[1]);
+      bus = i2cPair(seq, ra);
+      d.check = () => {
+        const f = fNow();
+        if (st.on && (R[2] & 1) && (f < lo() - 1 || f > hi() + 1)) warn(`tuned to ${(f / 1e6).toFixed(2)} MHz, outside band ${(R[3] >> 2) & 3} (${lo() / 1e6}–${hi() / 1e6} MHz)`);
+      };
+      d.state = () => { const t = now(); settle(t); const ok = enabled() && t >= st.tunedAt && !(R[2] & 0x100), h = ok ? heard(fNow()) : { s: null, lev: 0, df: 0 }; return { f: enabled() ? fNow() : 0, ready: ok, station: ok && h.s ? h.s.f : 0, rssi: ok ? Math.round(h.lev * 5) : 0, tone: ok && h.s ? h.s.tone : 0, volume: R[5] & 15, mute: !(R[2] & 0x4000), enabled: !!enabled(), writes: st.writes, reads: st.reads }; };
+    }
+
     // ---- MCP4131 ----
     function mcp4131() {
       const rab = { 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[opt.r || "103"] || 10e3, RW = 75;
@@ -3800,7 +3978,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, PGA2320: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, PGA2320: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, Si5351: si5351, AD9850: ad9850, ADF4351: adf4351, TEA5767: tea5767, RDA5807M: rda5807, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };

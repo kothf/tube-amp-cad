@@ -177,6 +177,7 @@
       case "dbmixer": return ["Diode-ring mixer", p.model || "ADE-1", "CD636, Mini-Circuits"];
       case "mmic": { const m = (L.MMICS || {})[p.model] || {}; return ["MMIC amplifier", (p.model || "ERA-3") + "+", `${m.pkg === "MICRO-X" ? "Micro-X" : m.pkg || "Micro-X"}, Mini-Circuits`]; }
       case "logdet": return ["Log detector", p.model === "AD8307" || !p.model ? "AD8307ARZ" : p.model, "SO-8, Analog Devices"];
+      case "ta7642": return ["AM radio IC", "TA7642", "TO-92, Toshiba (and its copies: UTC7642, MK484)"];
       case "dgmos": { const m = L.DGMOS[p.model] || L.DGMOS.BF998; return ["Dual-gate MOSFET", p.model || "BF998", m.pkg === "X4" ? "four leads" : m.pkg]; }
       case "rfconn": { const m = L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]; return ["RF connector", m.name, ""]; }
       case "trimcap": { const m = L.TRIMCAPS[p.range] || L.TRIMCAPS["5-30"]; return ["Trimmer capacitor", m.name, "set to tune, with a plastic trimming tool"]; }
