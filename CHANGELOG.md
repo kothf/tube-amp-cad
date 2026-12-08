@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.384.1] - 2026-12-08
+
+### Fixed
+- The browser test of Pause on a board running its built program (e2e 10zd) failed about one run in forty, and stopped the 3.382.0 release. Pause takes hold where the chip's current slice ends: during a delay() a slice is at most 5 ms, but a digitalWrite() ends one too (a pin changed), so now and then the pause rightly lands on the line before the delay. The test now checks that every pause lands on a line of loop() and pauses again until one lands in the delay; the app's behaviour is unchanged.
+
 ## [3.384.0] - 2026-12-07
 
 Protection ICs, batch 9b of the third parts list.
