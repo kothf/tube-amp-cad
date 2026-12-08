@@ -11,6 +11,7 @@
      DS18B20   1-Wire thermometer            MCP4725   12-bit DAC, I²C
      ADS1115   16-bit ADC, 4 inputs, I²C     PT2258    6-channel volume control, I²C
      PGA2311   stereo volume control, SPI    MCP4131   digital potentiometer (129 steps), SPI
+     MUSES72320 stereo volume control (resistor ladders, external op-amps), 3-wire serial
      INA219    current and power monitor, I²C   INA226/INA3221 power monitors, I²C
      MAX17048  Li-ion fuel gauge, I²C          BMS       Li-ion protection board (passive)
      DHT11/22  temperature + humidity, one line   BH1750 light, AHT20 + SHT31 temperature + humidity, I²C
@@ -52,6 +53,7 @@
     // a battery protection board (passive: its switches follow the cells, no bus)
     BMS: { title: "BMS", use: "Li-ion battery protection board", pins: [], gnd: "", vdd: "", digital: [], passive: true, vmin: 1, vmax: 1e9, vabs: 1e9, idd: 0, vil: 0.3, vih: 0.7 },
     PT2258: { title: "PT2258", use: "6-channel electronic volume control, 0…−79 dB in 1 dB steps, I²C", pins: ["VCC", "GND", "DGND", "REF", "CODE1", "CODE2", "SCL", "SDA", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "OUT1", "OUT2", "OUT3", "OUT4", "OUT5", "OUT6"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "CODE1", "CODE2"], vmin: 5, vmax: 10, vabs: 12, idd: 10e-3, vil: 2.4, vih: 3.0, volts: true },
+    MUSES72320: { title: "MUSES72320", use: "stereo volume control, 0…−111.5 dB and +31.5 dB gain, 3-wire serial", pins: ["DVDD", "DREF", "LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC", "V+", "V-", "INL", "INR", "LP", "LM", "OUTL", "RP", "RM", "OUTR", "LREF", "RREF", "DCCAPL", "DCCAPR", "DCAP", "ZCREFL", "ZCREFR"], gnd: "DREF", vdd: "DVDD", digital: ["LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC"], vmin: 3.0, vmax: 6.0, vabs: 6.5, idd: 5e-6, vil: 0.3, vih: 0.7 },
     PGA2311: { title: "PGA2311", use: "stereo audio volume control, +31.5…−95.5 dB in 0.5 dB steps, SPI", pins: ["VD+", "DGND", "CS", "SCLK", "SDI", "SDO", "MUTE", "ZCEN", "VA+", "VA-", "AGNDL", "AGNDR", "VINL", "VINR", "VOUTL", "VOUTR"], gnd: "DGND", vdd: "VD+", digital: ["CS", "SCLK", "SDI", "MUTE", "ZCEN"], vmin: 4.5, vmax: 5.5, vabs: 6.5, idd: 0.8e-3, vil: 0.8, vih: 2.0, volts: true },
     AS5600: { title: "AS5600", use: "12-bit magnetic angle sensor, I²C", pins: ["VCC", "GND", "SCL", "SDA", "DIR", "OUT", "GPO"], gnd: "GND", vdd: "VCC", digital: ["SCL", "SDA", "DIR"], vmin: 3.0, vmax: 5.5, vabs: 6, idd: 6.5e-3, vil: 0.3, vih: 0.7 },
     MCP4131: { title: "MCP4131", use: "digital potentiometer, 129 steps, SPI", pins: ["VDD", "VSS", "CS", "SCK", "SDI", "P0A", "P0W", "P0B"], gnd: "VSS", vdd: "VDD", digital: ["CS", "SCK", "SDI"], vmin: 1.8, vmax: 5.5, vabs: 7, idd: 2.5e-6, vil: 0.3, vih: 0.45 },
@@ -2165,6 +2167,55 @@
       };
     }
 
+    // ---- MUSES72320 (Nisshinbo, Ver.2.0) ----
+    // Two resistor ladders a channel: the input's 20 kΩ to REF tapped for the attenuation (0 … −111.5 dB in 0.5 dB
+    // steps, data 0x10 … 0xEF; other values mute), the tap to the external op-amp's + input (L+), and a 10 kΩ ladder from
+    // the op-amp's output (OUT) to REF tapped back to its − input (L−) for the gain (0 … +31.5 dB in 0.5 dB, D14 adds
+    // 0.25 dB). 16-bit frames, MSB first, latched at LATCH's rise: D15–D8 data, D7–D4 the register (0 L att, 1 L gain,
+    // 2 R att, 3 R gain, 4 link and zero-cross), D3 0, D2–D0 the chip address (ADR2–ADR0). It starts muted.
+    function muses72320() {
+      st = { att: [0, 0], gain: [0, 0], link: [0, 0], zc: 0, frames: 0, other: 0, adr: 0 };
+      const attDb = n => (n >= 0x10 && n <= 0xef ? (0x10 - n) * 0.5 : null);
+      const gainDb = v => ((v >> 8) & 63) * 0.5 + ((v >> 14) & 1) * 0.25;
+      sp = spi((n, v) => {
+        if (n !== 16) { warn(`LATCH rose after ${n} bits: the MUSES72320 takes 16 (data, then the register and the chip address) and ignores a frame of another length`); return; }
+        const reg = (v >> 4) & 15, adr = v & 15;
+        if (adr !== st.adr) { st.other++; return; }
+        st.frames++; d.writes++;
+        if (reg === 0) { st.att[0] = (v >> 8) & 255; if (st.link[0]) st.att[1] = st.att[0]; }
+        else if (reg === 1) { st.gain[0] = gainDb(v); if (st.link[1]) st.gain[1] = st.gain[0]; }
+        else if (reg === 2) { if (!st.link[0]) st.att[1] = (v >> 8) & 255; }
+        else if (reg === 3) { if (!st.link[1]) st.gain[1] = gainDb(v); }
+        else if (reg === 4) { st.link = [(v >> 15) & 1, (v >> 14) & 1]; st.zc = (v >> 13) & 1; }
+        else warn(`a write to register ${reg}: the MUSES72320 has 0–4 (left/right attenuation and gain, then the link and zero-cross bits)`);
+        changed();
+      });
+      d.onSample = (t, now) => { st.adr = (now.ADR2 ? 4 : 0) | (now.ADR1 ? 2 : 0) | (now.ADR0 ? 1 : 0); };
+      d.stamps = () => {
+        const o = [], on = d.power && d.analogOk !== false;
+        [["INL", "LP", "LM", "OUTL", "LREF", 0], ["INR", "RP", "RM", "OUTR", "RREF", 1]].forEach(([i, tp, fb, u, rf, k]) => {
+          const ref = has(rf) ? rf : "_gnd", a = attDb(st.att[k]), g = on && a !== null ? dB(a) : 0;
+          if (has(i)) o.push(["g", i, ref, 1 / 20e3]);
+          // the tap: the ladder's share of the input behind about 1 kΩ
+          if (has(tp)) { o.push(["g", tp, ref, 1e-3]); if (has(i) && g) o.push(["gm", tp, ref, i, ref, 1e-3 * g]); }
+          // the gain ladder: 10 kΩ on the output, its tap at OUT / gain to the − input
+          if (has(u)) o.push(["g", u, ref, 1e-4]);
+          if (has(fb)) { o.push(["g", fb, ref, 1e-3]); if (has(u)) o.push(["gm", fb, ref, u, ref, 1e-3 / dB(st.gain[k])]); }
+        });
+        if (d.power && has("V+") && has("V-")) o.push(["g", "V+", "V-", 2e-3 / 30]);
+        return o;
+      };
+      d.state = () => ({ att: st.att.map(attDb), gain: st.gain.slice(), link: st.link.slice(), zc: st.zc, frames: st.frames, other: st.other, adr: st.adr });
+      d.check = () => {
+        const vp = V("V+"), vn = V("V-"), ok = vp !== undefined && vn !== undefined && vp >= 8.5 && vn <= -8.5;
+        if (d.power && (vp === undefined || vn === undefined)) warn("V+ and V− are not both wired: its ladders' switches need ±8.5 to ±18 V");
+        else if (d.power && !ok) warn(`its supplies are ${vp.toFixed(1)} V and ${vn.toFixed(1)} V: the MUSES72320 needs ±8.5 V at least (±15 V typical)`);
+        else if (d.power && (vp > 18.5 || vn < -18.5)) warn(`its supplies are ${vp.toFixed(1)} V and ${vn.toFixed(1)} V, over ±18 V (±20 V absolute)`);
+        if (ok !== d.analogOk) { d.analogOk = ok; changed(); }
+        const dv = V("DVDD"); if (ok && dv !== undefined && dv > 0.8 * vp) warn(`D_VDD is ${dv.toFixed(1)} V, over 0.8 × V+: keep the digital supply below it (10 kΩ in series, as the sheet asks)`);
+      };
+    }
+
     // ---- MCP4131 ----
     function mcp4131() {
       const rab = { 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[opt.r || "103"] || 10e3, RW = 75;
@@ -3562,7 +3613,7 @@
       d.wake = () => Math.min(u.next(), st.i2c || !K.on || !(K.fps > 0) ? Infinity : st.last + 1 / K.fps);
       d.state = () => { const r = reading(); return { mode: st.i2c ? "I²C" : "serial", dist: r.dist, amp: r.a, unit: K.mm ? "mm" : "cm", fps: K.fps, baud: K.baud, frames: st.n, cmds: st.cmds.slice(), on: K.on, object: Math.max(0, (+opt.dist || 0) + K.hand) }; };
     }
-    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
+    const init = { BME280: bme280, BMP280: bme280, DHT11: dht, DHT22: dht, BH1750: bh1750, AHT20: aht20, SHT31: sht31, CD74HC4067: mux4067, MCP3008: mcp3008, DS3231: rtc, DS1307: rtc, MCP23017: mcp23017, PCF8574: pcf8574, "TF-Luna": tfluna, "DFPlayer Mini": dfplayer, "HC-05": hc05, "NEO-6M": neo6m, AS5048B: as5048b, MPR121: mpr121, HX711: hx711, VL53L0X: vl53, VL53L1X: vl53, "MPU-6050": mpu, "MPU-9250": mpu, "ICM-20948": icm20948, LSM6DSO: lsm6dso, ADXL345: adxl345, QMC5883L: qmc5883l, HMC5883L: hmc5883l, BNO055: bno055, MDRV: mdrv, DRV10983: drv10983, ESC: drv10983, ACMOTOR: acmotor, SOLENOID: solenoid, BLDC: bldc, AS5600: as5600, FAN: fan, MOTOR: motor, L298N: l298n, DS18B20: ds18b20, MCP4725: mcp4725, ADS1115: ads1115, INA219: ina219, PCA9685: pca9685, INA226: ina226, INA3221: ina3221, MAX17048: max17048, BMS: bms, PT2258: pt2258, PGA2311: pga2311, MUSES72320: muses72320, MCP4131: mcp4131, STEPPER: stepper, A4988: stepdrv, DRV8825: stepdrv, TMC2208: stepdrv, TMC2209: stepdrv }[m.title];
     init();
 
     d.reset = () => { if (bus) bus.reset(); if (sp) sp.reset(); if (ow) ow.reset(); d.pulls.clear(); d.prev = {}; };
@@ -3576,10 +3627,10 @@
       if (m.passive) { d.onSample(t); return; }
       if (vdd > m.vabs) warn(`its supply is ${vdd.toFixed(1)} V, over the ${m.vabs} V absolute maximum`);
       else if (vdd > m.vmax + 0.1) warn(`its supply is ${vdd.toFixed(1)} V, above its ${m.vmin}–${m.vmax} V rating`);
-      const P = d.prev, g = k => (lv[k] !== undefined ? lv[k] : P[k] !== undefined ? P[k] : k === "MUTE" || k === "CS" ? 1 : 0);
+      const P = d.prev, g = k => (lv[k] !== undefined ? lv[k] : P[k] !== undefined ? P[k] : k === "MUTE" || k === "CS" || k === "LATCH" ? 1 : 0);
       const now = {}; m.digital.forEach(k => { now[k] = g(k); });
       if (bus) bus.sample(now.SCL, now.SDA, t);
-      if (sp) sp.sample(now.CS, now.SCLK !== undefined ? now.SCLK : now.SCK, now.SDI, t);
+      if (sp) sp.sample(now.CS !== undefined ? now.CS : now.LATCH, now.SCLK !== undefined ? now.SCLK : now.SCK !== undefined ? now.SCK : now.CLOCK, now.SDI !== undefined ? now.SDI : now.DATA, t);
       if (ow) ow.sample(lv.DQ !== undefined ? lv.DQ : P.DQ, t, !d.virtual);
       if (now.MUTE !== P.MUTE && m.title === "PGA2311") changed();
       if (d.onSample) d.onSample(t, now);

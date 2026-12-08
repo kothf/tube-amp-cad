@@ -388,7 +388,7 @@
       const net = pid => T.pinNet.get(c.id + ":" + pid);
       // power rails of one net are one supply: the first of them is its source
       if (c.type === "rail") { if (railNets.has(net("1"))) return; railNets.add(net("1")); }
-      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid), comps: S.comps }); return; }
+      if (c.type !== "part" || !((c.params.syms || []).length > 1)) { LIB[c.type].build(c, net, alloc, elements, { wired: pid => !!T.pinConnected.get(c.id + ":" + pid), comps: S.comps, netOf: (q, pid) => T.pinNet.get(q.id + ":" + pid) }); return; }
       // a unit of a package from the user's library: its model may need pins of the package's other units
       const sibs = packageUnits(c);
       LIB.part.build(c, pid => { const k = net(pid); if (k !== undefined) return k; for (const o of sibs) { const q = T.pinNet.get(o.id + ":" + pid); if (q !== undefined) return q; } return undefined; }, alloc, elements, { first: !sibs.some(o => +o.params.unit < +c.params.unit) });
@@ -2076,7 +2076,7 @@
       if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
       return;
     }
-    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv" || (c.type === "protic" && compPins(c).some(p => p.side === "t"))) && (c.rot & 3) === 0) {
+    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv" || c.type === "daudio" || (c.type === "protic" && compPins(c).some(p => p.side === "t"))) && (c.rot & 3) === 0) {
       // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
       const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
       const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
@@ -2875,6 +2875,7 @@
     const vRms = (a, b) => vRmsAcross(c, a, b);
     const pAvg = (a, b, R) => { const wa = waveOf(c, a), wb = waveOf(c, b); if (!wa || !wb) { const v = vAcross(a, b); return v === null ? null : v * v / R; } let s = 0; for (let i = 0; i < wa.length; i++) { const v = wa[i] - wb[i]; s += v * v; } return s / wa.length / R; };
     return {
+      comps: S.comps, netOfComp: (q, pid) => pinNetOf(q, pid),
       r: S.sim.result, kv, note: (text, cls) => `<p class="insp-help${cls ? " " + cls : ""}">${text}</p>`,
       vAcross, vRms, pAvg, netDC, pinNet: netOf, pinCurrent: pid => pinCurrent(c, pid),
       // the source of a power rail's net: this rail or the first other rail on it (buildNetlist)
@@ -3239,6 +3240,33 @@
           const m = CadLib.ESDS[c.params.model]; if (!m) return;
           const pairs = m.kind === "usb" ? [["IO1", "GND"], ["IO2", "GND"], ["VBUS", "GND"]] : [["1", "2"]];
           pairs.forEach(([a, b]) => { const v = dv(a, b); if (v !== null && Math.abs(v) > m.vrwm + 0.05) issues.push(`${c.label} (${c.params.model}) has ${Math.abs(v).toFixed(2)} V on ${a === "1" ? "its line" : a}, above its ${m.vrwm} V stand-off: it leaks and may clamp the signal. Use a part for the line's voltage.`); });
+        }
+      });
+    }
+    // digital audio ICs: a DAC whose I²S link does not work (and why), straps and pins the chips need, outputs out of range
+    if (S.comps.some(c => c.type === "daudio")) {
+      const links = CadLib.daudioLinks(S.comps, (q, pid) => pinNetOf(q, pid)), T0 = topo();
+      S.comps.forEach(c => {
+        if (c.type !== "daudio") return;
+        const k = c.params.model, me = links[c.id] || {}, role = me.role || {}, wired = pid => pinNetOf(c, pid) !== undefined && !!T0.pinConnected.get(c.id + ":" + pid), tag = `${c.label} (${k})`;
+        const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
+        if (role.rx && (wired("DIN") || wired("DATA")) && me.judge && !me.judge.ok) issues.push(`${tag} plays nothing: ${me.judge.why}.`);
+        if (role.src && role.src.data !== undefined && wired(k === "CS8416" ? "SDOUT" : "DOUT") && me.masters !== 1) issues.push(`${tag}: ${me.masters ? "two chips drive its I²S clocks; make one of them a slave" : "no chip drives its I²S clocks; strap one of them as the master"}.`);
+        if (k === "PCM5102A") {
+          if (!wired("XSMT")) issues.push(`${tag}: XSMT is open, so it may stay muted: tie it to AVDD (or drive it from a pin).`);
+          if (!wired("SCK")) issues.push(`${tag}: SCK is open: tie it to DGND to let its PLL make the system clock from BCK, or feed it a system clock.`);
+          if (!(wired("CAPP") && wired("CAPM") && wired("VNEG"))) issues.push(`${tag}: its charge pump needs 2.2 µF across CAPP–CAPM and from VNEG to AGND: without them the output's negative half is cut off.`);
+        }
+        if (k === "TDA1543" && S.sim.result) ["AOL", "AOR"].forEach(q => { const v = dv(q, "GND"), vdd = dv("VDD", "GND"); if (v !== null && vdd !== null && wired(q) && (v < 1.8 || v > vdd - 1.2)) issues.push(`${tag}: ${q} sits at ${v.toFixed(2)} V, outside its 1.8 … ${(vdd - 1.2).toFixed(1)} V range: the current output is not linear there. Choose the I/V resistor so the output stays inside.`); });
+        if (k === "PCM1808" && S.sim.result) {
+          const vcc = dv("VCC", "AGND"); if (vcc !== null && (vcc < 4.5 || vcc > 5.5)) issues.push(`${tag}: VCC is ${vcc.toFixed(2)} V, outside its 4.5–5.5 V.`);
+        }
+        if (k === "CS8416") {
+          const st = role.straps || {};
+          if (st.SDOUT !== "lo") issues.push(`${tag}: SDOUT needs 47 kΩ to DGND to select hardware mode, the mode simulated here.`);
+          ["RCBL", "AUDIO", "C"].forEach(q => { if (st[q] === null) issues.push(`${tag}: ${q} has no 47 kΩ strap to VL or DGND: it sets ${q === "RCBL" ? "master or slave" : "the serial format"} at reset.`); });
+          if (!wired("FILT")) issues.push(`${tag}: FILT needs its PLL filter (3 kΩ + 0.1 µF to AGND, 0.01 µF across).`);
+          if (S.sim.result) { const r = dv("RST", "DGND"), vl = dv("VL", "DGND"); if (r !== null && vl !== null && r < 0.5 * vl) issues.push(`${tag}: RST is low, so it stays in reset: pull it high (with a delay after power-up).`); }
         }
       });
     }

@@ -874,6 +874,12 @@
       icBox(ctx, c, mdrvGeom(darlOf(c)).box, "");
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
+    daudio(ctx, c) {
+      const k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", b = mdrvGeom(daudioOf(c)).box;
+      // the type rotated along the box's middle, between the two columns of pin names
+      icBox(ctx, c, b, "");
+      ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
+    },
     protic(ctx, c) {
       const k = PROT_ICS[c.params.model] ? c.params.model : "TPS259531", m = protOf(c), b = mdrvGeom(m).box;
       // the type over the pins' names: along the top when no pin leaves there, else right of the bare rows below the outputs
@@ -3455,6 +3461,15 @@
     PGA2311: { name: "PGA2311 stereo volume control (SPI)", gnd: "DGND", vdd: "VD+", left: ["VINL", "VINR", "CS", "SCLK", "SDI", "MUTE", "ZCEN"], right: ["VOUTL", "VOUTR", "SDO"], top: ["VA+", "VD+"], bottom: ["VA-", "AGNDL", "AGNDR", "DGND"], w: 40,
       num: { ZCEN: 1, CS: 2, SDI: 3, "VD+": 4, DGND: 5, SCLK: 6, SDO: 7, MUTE: 8, VINR: 9, AGNDR: 10, VOUTR: 11, "VA+": 12, "VA-": 13, VOUTL: 14, AGNDL: 15, VINL: 16 }, fp: "DIP-16", pkg: "DIP-16", bus: "SPI", open: ["SDO"],
       names: { ZCEN: "zero-crossing enable (high: changes wait for a zero crossing)", MUTE: "mute, active low (open: not muted)", SDO: "data out to the next chip (not simulated)", "VA+": "analogue supply, +5 V", "VA-": "analogue supply, −5 V", "VD+": "digital supply, +5 V", CS: "chip select, active low" } },
+    // (Nisshinbo MUSES72320 Ver.2.0): pins with several pads share one entry; the op-amps it needs are separate parts
+    MUSES72320: { name: "MUSES72320 stereo volume control (3-wire serial)", gnd: "DREF", vdd: "DVDD", left: ["INL", "INR", "LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC", "DCAP"], right: ["LP", "LM", "OUTL", "RP", "RM", "OUTR", "DCCAPL", "DCCAPR", "ZCREFL", "ZCREFR"], top: ["V+", "DVDD"], bottom: ["V-", "LREF", "RREF", "DREF"], w: 50, pad: 10,
+      t: { LP: "L+", LM: "L−", OUTL: "OutL", RP: "R+", RM: "R−", OUTR: "OutR", DCCAPL: "DCCAP_L", DCCAPR: "DCCAP_R", ZCREFL: "ZCREF_L", ZCREFR: "ZCREF_R", INL: "InL", INR: "InR", ZC: "Z/C", DCAP: "D_CAP", DVDD: "D_VDD", DREF: "D_REF", LREF: "L_REF", RREF: "R_REF" },
+      num: { ZCREFL: 1, LREF: "2,4,6", LP: 3, LM: 5, OUTL: 7, DCCAPL: 8, DCCAPR: 9, OUTR: 10, RREF: "11,13,15", RM: 12, RP: 14, ZCREFR: 16, DVDD: 17, DATA: 18, CLOCK: 19, LATCH: 20, DREF: 21, "V+": "22,24", INR: 23, "V-": "25,27", INL: 26, DCAP: 28, ADR2: 29, ADR1: 30, ADR0: 31, ZC: 32 },
+      fp: "SSOP-32", pkg: "SSOP-32 (0.65 mm)", smdOnly: true, bus: "SPI", open: ["INL", "INR", "LP", "LM", "OUTL", "RP", "RM", "OUTR", "DCCAPL", "DCCAPR", "ZCREFL", "ZCREFR", "DCAP", "ADR0", "ADR1", "ADR2", "ZC"],
+      names: { INL: "left input, 20 kΩ to L_REF (couple with 22–47 µF)", INR: "right input", LATCH: "latch: the 16 bits are taken as it rises", CLOCK: "serial clock (idle high)", DATA: "serial data, MSB first", ADR0: "chip address bit 0 (to D_VDD: 1)", ADR1: "chip address bit 1", ADR2: "chip address bit 2", ZC: "zero-cross detection: low on (with the Z/C bit 0), high off",
+        LP: "to the left op-amp's + input (the attenuator's tap)", LM: "to the left op-amp's − input (the gain ladder's tap)", OUTL: "from the left op-amp's output (the gain ladder's top)", RP: "to the right op-amp's + input", RM: "to the right op-amp's − input", OUTR: "from the right op-amp's output",
+        DCCAPL: "switching noise capacitor, left (100 µF to L_REF)", DCCAPR: "switching noise capacitor, right (100 µF to R_REF)", ZCREFL: "zero-cross reference, left", ZCREFR: "zero-cross reference, right", "V+": "positive supply, +8.5 … +18 V (pins 22, 24)", "V-": "negative supply, −8.5 … −18 V (pins 25, 27)",
+        DVDD: "digital supply, 3–6 V above D_REF (through 10 kΩ, as the sheet asks)", DREF: "digital ground (D_REF): 0 V", DCAP: "digital noise capacitor (10 µF)", LREF: "left analogue ground (pins 2, 4, 6)", RREF: "right analogue ground (pins 11, 13, 15)" } },
     AS5600: { name: "AS5600 magnetic angle sensor module (I²C)", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA", "DIR"], right: ["OUT", "GPO"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, OUT: 2, GND: 3, DIR: 4, SCL: 5, SDA: 6, GPO: 7 }, fp: "SIP-7", pkg: "module, 7-pin header", bus: "I²C", module: true, open: ["OUT", "GPO", "DIR"],
       names: { OUT: "analogue output: 0 … VCC over a turn", GPO: "programming pin (leave open)", DIR: "direction: low (or open) the angle grows clockwise, high anticlockwise", VCC: "supply, 3.3 V or 5 V" } },
     // motion sensors (3.360.0) on their usual modules: pins in the header's order (num), the module's own resistors
@@ -3512,10 +3527,10 @@
   const HUMID = new Set(["DHT11", "DHT22", "AHT20", "SHT31", "BME280"]);
   // its pins on the drawing: left and right 20 apart, the supplies on top, the grounds below
   function busChipGeom(c) {
-    const m = busChip(c), n = Math.max(m.left.length, m.right.length, 1), hh = n * 10 + 10, w = m.w, pins = [];
+    const m = busChip(c), n = Math.max(m.left.length, m.right.length, 1), hh = n * 10 + 10 + (m.pad || 0), w = m.w, pins = [];
     const col = (list, x) => list.forEach((id, i) => pins.push({ id, x, y: -(list.length - 1) * 10 + i * 20, t: (m.t && m.t[id]) || id.replace("-", "−"), name: (m.names && m.names[id]) || id }));
     col(m.left, -w - 10); col(m.right, w + 10);
-    const row = (list, y) => list.forEach((id, i) => pins.push({ id, x: -(list.length - 1) * 10 + i * 20, y, t: id.replace("-", "−"), name: (m.names && m.names[id]) || (id === m.gnd ? "ground" : id) }));
+    const row = (list, y) => list.forEach((id, i) => pins.push({ id, x: -(list.length - 1) * 10 + i * 20, y, t: (m.t && m.t[id]) || id.replace("-", "−"), name: (m.names && m.names[id]) || (id === m.gnd ? "ground" : id) }));
     row(m.top, -hh - 10); row(m.bottom, hh + 10);
     return { box: [-w, -hh, w, hh], bbox: [-w - 10, -hh - 10, w + 10, hh + 10], pins };
   }
@@ -4139,6 +4154,125 @@
       vz: 3.4, vol: 0.67, vofs: [0.62, -0.17], vac: 0.74, vdly: 2.0, ilt: 50e-6, vlt: 0.7, imax: 0.08, vmax: 8 }
   };
   const protOf = c => PROT_ICS[c && c.params && c.params.model] || PROT_ICS.TPS259531;
+  // digital audio chips (DAUDIO, 3.385.0): pins [id, label, side, package pins, hint] as the driver ICs. The I²S link
+  // between them is carried as the waveform itself, not bit by bit: each chip that sends I²S (an ADC, a receiver) puts
+  // its two channels on two hidden nodes of the data net (1 V = full scale), and each chip that takes I²S (a DAC) plays
+  // them when it shares that data net's bit clock and word clock with the sender, one chip on those clocks is the
+  // master, and both use the same format (daudioRole, i2sJudge). Sampling, quantisation, the digital filters' ripple
+  // and their delay (a few samples) are not simulated.
+  // PCM5102A (TI SLAS859C): 2.1 Vrms full scale ground-centred (charge pump to −3.3 V on VNEG), load ≥ 1 kΩ, XSMT soft
+  //   mute, FMT low I²S / high left-justified, SCK to ground: its PLL makes the system clock from BCK (32 or 64 fS),
+  //   AVDD + CPVDD 11 mA, DVDD 7 mA, fS 8–384 kHz; the output resistance (10 Ω) is an estimate.
+  // PCM1808 (TI SLES177B): full scale 0.6 × VCC p-p (3 V at 5 V) around VREF = VCC / 2, inputs 60 kΩ to VREF, a
+  //   high-pass of 0.91 Hz (48 kHz), MD1 MD0 00 slave, 01 / 10 / 11 master at 512 / 384 / 256 fS (BCK 64 fS out),
+  //   FMT low I²S / high left-justified (24 bits), 50 kΩ pull-downs on MD0, MD1, FMT, BCK, LRCK, ICC 8.6 mA, IDD 5.9 mA,
+  //   fS up to 96 kHz; VREF's source resistance (2 kΩ) is an estimate.
+  // TDA1543 (Philips, February 1991): two 16-bit current DACs, I²S, a sink current of 0 (code 8000H) to 2.3 mA
+  //   (7FFFH) on AOL/AOR, the output's DC voltage 1.8 V … VDD − 1.2 V, a bias current of twice the current drawn from
+  //   VREF (2.2 V) added, VDD 3–8 V (5 V), IDD 50 mA, fWS up to 192 kHz.
+  // CS8416 (Cirrus DS578F5), hardware mode: S/PDIF in on RXP0–3 (RXSEL1/0), I²S / left- / right-justified 24-bit out
+  //   by 47 kΩ on AUDIO and C (SFSEL1/0), master or slave by 47 kΩ on RCBL, SDOUT pulled down for hardware mode, RERR
+  //   low when locked, 96KHZ high at 88.2 kHz and over, VA / VD 3.3 V, VL 3.3 or 5 V, IA 5.7, ID 5.9, IL 2.8 mA (48 kHz)
+  const DAUDIO = {
+    PCM5102A: { maker: "Texas Instruments", sheet: "SLAS859C (2015)", kind: "dac", out: "v", use: "stereo I²S DAC, 2.1 Vrms ground-centred line out, 32-bit, 384 kHz", smd: "TSSOP-20",
+      pins: [["BCK", "BCK", "l", "13", "I²S bit clock in"], ["LRCK", "LRCK", "l", "15", "I²S word clock in (fS)"], ["DIN", "DIN", "l", "14", "I²S data in"], ["SCK", "SCK", "l", "12", "system clock in (128–3072 fS); to DGND, the PLL makes it from BCK"],
+        ["XSMT", "XSMT", "l", "17", "soft mute: low mutes, high plays (tie to AVDD if unused)"], ["FMT", "FMT", "l", "16", "format: low I²S, high left-justified"], ["FLT", "FLT", "l", "11", "filter: low normal latency, high low latency"], ["DEMP", "DEMP", "l", "10", "de-emphasis for 44.1 kHz: high on"],
+        ["OUTL", "OUTL", "r", "6", "left line out, 2.1 Vrms full scale around ground (load ≥ 1 kΩ; 470 Ω + 2.2 nF filter after it)"], ["OUTR", "OUTR", "r", "7", "right line out"], ["VNEG", "VNEG", "r", "5", "charge pump's −3.3 V (2.2 µF to AGND)"],
+        ["CAPP", "CAPP", "r", "2", "charge pump flying capacitor + (2.2 µF to CAPM)"], ["CAPM", "CAPM", "r", "4", "charge pump flying capacitor −"], ["LDOO", "LDOO", "r", "18", "1.8 V core regulator (0.1 µF to DGND)"],
+        ["AVDD", "AVDD", "t", "8", "analogue supply 3.3 V"], ["CPVDD", "CPVDD", "t", "1", "charge pump supply 3.3 V"], ["DVDD", "DVDD", "t", "20", "digital supply 3.3 V (or 1.8 V)"],
+        ["AGND", "AGND", "b", "9", "analogue ground"], ["CPGND", "CPGND", "b", "3", "charge pump ground"], ["DGND", "DGND", "b", "19", "digital ground"]],
+      fs: 384e3, vfs: 2.1 * Math.SQRT2, rout: 10, rl: 1000, idd: { AVDD: 5.5e-3, CPVDD: 5.5e-3, DVDD: 7e-3 }, vmin: 3.0, vmax: 3.46 },
+    TDA1543: { maker: "Philips (NXP)", sheet: "Product specification, February 1991", kind: "dac", out: "i", use: "stereo 16-bit I²S DAC, current outputs (non-oversampling classic)", pkg: "DIP-8",
+      pins: [["BCK", "BCK", "l", "1", "I²S bit clock in"], ["WS", "WS", "l", "2", "I²S word select in (fS)"], ["DATA", "DATA", "l", "3", "I²S data in (16-bit, two's complement)"],
+        ["AOL", "AOL", "r", "6", "left current output: sinks 0 … 2.3 mA plus the bias; keep its DC voltage 1.8 V … VDD − 1.2 V (a resistor to VDD, or an op-amp I/V stage)"], ["VREF", "VREF", "r", "7", "reference 2.2 V: a resistor to ground draws Iref, which adds 2 × Iref of bias to each output"], ["AOR", "AOR", "r", "8", "right current output"],
+        ["VDD", "VDD", "t", "5", "supply 5 V (3–8 V), 50 mA"], ["GND", "GND", "b", "4", "ground"]],
+      fs: 192e3, ifs: 2.3e-3, vref: 2.2, idd: 0.05, vmin: 3.0, vmax: 8.0 },
+    PCM1808: { maker: "Texas Instruments", sheet: "SLES177B (2015)", kind: "adc", use: "stereo 24-bit I²S ADC, 3 Vp-p full scale at 5 V, 96 kHz, master or slave", smd: "TSSOP-14",
+      pins: [["VINL", "VINL", "l", "13", "left analogue in, 60 kΩ to VREF (couple with 1 µF): 0.6 × VCC p-p full scale"], ["VINR", "VINR", "l", "14", "right analogue in"], ["SCKI", "SCKI", "l", "6", "system clock in: 256, 384 or 512 fS"],
+        ["MD0", "MD0", "l", "10", "mode: MD1 MD0 00 slave, 01 master 512 fS, 10 master 384 fS, 11 master 256 fS (50 kΩ pull-down)"], ["MD1", "MD1", "l", "11", "mode, with MD0 (50 kΩ pull-down)"], ["FMT", "FMT", "l", "12", "format: low (or open) I²S, high left-justified (50 kΩ pull-down)"],
+        ["BCK", "BCK", "r", "8", "I²S bit clock: out (64 fS) as master, in as slave"], ["LRCK", "LRCK", "r", "7", "I²S word clock: out as master, in as slave"], ["DOUT", "DOUT", "r", "9", "I²S data out"], ["VREF", "VREF", "r", "1", "reference VCC / 2: 0.1 µF + 10 µF to AGND"],
+        ["VCC", "VCC", "t", "3", "analogue supply 5 V"], ["VDD", "VDD", "t", "4", "digital supply 3.3 V"], ["AGND", "AGND", "b", "2", "analogue ground"], ["DGND", "DGND", "b", "5", "digital ground"]],
+      fs: 96e3, rin: 60e3, rref: 2e3, hpf: 0.91, idd: { VCC: 8.6e-3, VDD: 5.9e-3 }, vmin: 4.5, vmax: 5.5 },
+    CS8416: { maker: "Cirrus Logic", sheet: "DS578F5 (2021)", kind: "dir", use: "S/PDIF / AES3 receiver, 4 inputs, 24-bit I²S out, 192 kHz (hardware mode)", smd: "TSSOP-28",
+      pins: [["RXP0", "RXP0", "l", "4", "S/PDIF input 0 (75 Ω and 0.1 µF from the coax socket)"], ["RXP1", "RXP1", "l", "3", "S/PDIF input 1"], ["RXP2", "RXP2", "l", "2", "S/PDIF input 2"], ["RXP3", "RXP3", "l", "1", "S/PDIF input 3"], ["RXN", "RXN", "l", "5", "inputs' return: 0.1 µF to AGND (single-ended)"],
+        ["RXSEL0", "RXSEL0", "l", "11", "input select, with RXSEL1: 00 RXP0 … 11 RXP3"], ["RXSEL1", "RXSEL1", "l", "10", "input select"], ["TXSEL0", "TXSEL0", "l", "13", "TX passthrough select"], ["TXSEL1", "TXSEL1", "l", "12", "TX passthrough select"], ["RST", "RST", "l", "9", "reset, active low: high to run"], ["OMCK", "OMCK", "l", "25", "system clock in for unlock (leave low if unused)"],
+        ["OSCLK", "OSCLK", "r", "27", "I²S bit clock: out as master, in as slave"], ["OLRCK", "OLRCK", "r", "28", "I²S word clock (fS)"], ["SDOUT", "SDOUT", "r", "26", "I²S data out; 47 kΩ to DGND selects hardware mode"], ["RMCK", "RMCK", "r", "24", "recovered master clock out (256 fS, 128 fS with U pulled up)"], ["TX", "TX", "r", "20", "S/PDIF passthrough out"],
+        ["RERR", "NV/RERR", "r", "14", "receiver error out: low when locked"], ["AUDIO", "AUDIO", "r", "15", "low: valid PCM audio; 47 kΩ strap = SFSEL1"], ["96KHZ", "96KHZ", "r", "16", "high at 88.2 kHz and above"], ["RCBL", "RCBL", "r", "17", "block start out; 47 kΩ to VL: serial port master, to DGND: slave"], ["C", "C", "r", "19", "channel status out; 47 kΩ strap = SFSEL0 (AUDIO, C: 00 left-justified, 01 I²S, 10 right-justified, 11 direct AES3)"], ["U", "U", "r", "18", "user data out; 47 kΩ strap: RMCK 256 fS (down) or 128 fS (up)"],
+        ["VA", "VA", "t", "6", "analogue supply 3.3 V"], ["VD", "VD", "t", "23", "digital supply 3.3 V"], ["VL", "VL", "t", "21", "logic supply 3.3 or 5 V"], ["AGND", "AGND", "b", "7", "analogue ground"], ["DGND", "DGND", "b", "22", "digital ground"], ["FILT", "FILT", "b", "8", "PLL filter: 3 kΩ + 0.1 µF to AGND, 0.01 µF across"]],
+      fs: 192e3, idd: { VA: 5.7e-3, VD: 5.9e-3, VL: 2.8e-3 }, vmin: 3.13, vmax: 3.46 }
+  };
+  const daudioOf = c => DAUDIO[c && c.params && c.params.model] || DAUDIO.PCM5102A;
+  // a strap: "hi" when the pin is tied, directly or through one resistor, to the supply net hiK, "lo" to loK, else null
+  function daudioStrap(c, net, comps, netOf, pin, hiK, loK) {
+    const n = net(pin), hi = net(hiK), lo = net(loK);
+    if (n === undefined) return null;
+    if (n === hi) return "hi"; if (n === lo) return "lo";
+    if (!comps || !netOf) return null;
+    for (const q of comps) {
+      if (q.type !== "resistor") continue;
+      const a = netOf(q, "1"), b = netOf(q, "2"), o = a === n ? b : b === n ? a : undefined;
+      if (o === undefined) continue;
+      if (o === hi) return "hi"; if (o === lo) return "lo";
+    }
+    return null;
+  }
+  // what a digital audio chip does on the I²S link: { src } it sends, { rx } it takes: data, bck, lrck (nets),
+  // master (it drives the clocks), fmt ("i2s", "lj", "rj", "aes3"), fs (Hz, a master's), and the straps read
+  function daudioRole(c, net, comps, netOf) {
+    const m = daudioOf(c), p = c.params || {}, s = (pin, hi, lo) => daudioStrap(c, net, comps, netOf, pin, hi, lo);
+    if (c.params.model === "TDA1543") return { rx: { data: net("DATA"), bck: net("BCK"), lrck: net("WS"), master: false, fmt: "i2s", fsMax: m.fs } };
+    if (m.kind === "dac") { const f = s("FMT", "DVDD", "DGND") || s("FMT", "AVDD", "AGND"); return { rx: { data: net("DIN"), bck: net("BCK"), lrck: net("LRCK"), master: false, fmt: f === "hi" ? "lj" : "i2s", fsMax: m.fs }, straps: { FMT: f } }; }
+    if (m.kind === "adc") {
+      const md0 = s("MD0", "VDD", "DGND"), md1 = s("MD1", "VDD", "DGND"), f = s("FMT", "VDD", "DGND"), master = md0 === "hi" || md1 === "hi";
+      return { src: { data: net("DOUT"), bck: net("BCK"), lrck: net("LRCK"), master, fmt: f === "hi" ? "lj" : "i2s", fs: master ? (+p.fs || 48000) : 0, fsMax: m.fs, ratio: master ? (md1 === "hi" ? (md0 === "hi" ? 256 : 384) : 512) : 0 }, straps: { MD0: md0, MD1: md1, FMT: f } };
+    }
+    const sf1 = s("AUDIO", "VL", "DGND"), sf0 = s("C", "VL", "DGND"), rc = s("RCBL", "VL", "DGND"), r0 = s("RXSEL0", "VL", "DGND"), r1 = s("RXSEL1", "VL", "DGND"), hw = s("SDOUT", "VL", "DGND");
+    const fmt = ["lj", "i2s", "rj", "aes3"][(sf1 === "hi" ? 2 : 0) + (sf0 === "hi" ? 1 : 0)], rx = (r1 === "hi" ? 2 : 0) + (r0 === "hi" ? 1 : 0);
+    return { src: { data: net("SDOUT"), bck: net("OSCLK"), lrck: net("OLRCK"), master: rc === "hi", fmt, fs: +p.fs || 48000, fsMax: m.fs, input: rx }, straps: { AUDIO: sf1, C: sf0, RCBL: rc, RXSEL0: r0, RXSEL1: r1, SDOUT: hw } };
+  }
+  const I2S_FMT = { i2s: "I²S", lj: "left-justified", rj: "right-justified", aes3: "direct AES3" };
+  // whether a receiver plays what a sender sends: { ok, why }; masters = the clock masters on its BCK net
+  function i2sJudge(src, rx, masters, nsrc) {
+    if (!src) return { ok: false, why: "nothing sends I²S data to its data input" };
+    if (nsrc > 1) return { ok: false, why: "two chips drive its data line at once" };
+    if (src.bck === undefined || rx.bck === undefined || src.bck !== rx.bck) return { ok: false, why: "its bit clock (BCK) is not the sender's: wire them together" };
+    if (src.lrck === undefined || rx.lrck === undefined || src.lrck !== rx.lrck) return { ok: false, why: "its word clock (LRCK) is not the sender's: wire them together" };
+    if (!masters) return { ok: false, why: "no chip drives the clocks: one must be the master (the ADC's or receiver's straps)" };
+    if (masters > 1) return { ok: false, why: "two chips drive the clocks at once: make one of them a slave" };
+    if (src.fmt !== rx.fmt) return { ok: false, why: `the formats differ: the sender sends ${I2S_FMT[src.fmt]}, it takes ${I2S_FMT[rx.fmt]} (on the real board: loud noise, here silence)` };
+    if (src.fs && rx.fsMax && src.fs > rx.fsMax) return { ok: false, why: `${src.fs / 1000} kHz is over its ${rx.fsMax / 1000} kHz` };
+    return { ok: true, why: "" };
+  }
+  // the links a circuit's digital audio chips make: id → { role, judge (a receiver's), src (the sender's comp) }
+  function daudioLinks(comps, netOf) {
+    const roles = new Map(), byData = new Map(), masters = new Map();
+    comps.filter(c => c.type === "daudio").forEach(c => {
+      const r = daudioRole(c, pid => netOf(c, pid), comps, netOf); roles.set(c.id, { c, r });
+      if (r.src && r.src.data !== undefined) { const l = byData.get(r.src.data) || []; l.push(c.id); byData.set(r.src.data, l); }
+      const any = r.src || r.rx; if (any.master && any.bck !== undefined) masters.set(any.bck, (masters.get(any.bck) || 0) + 1);
+    });
+    const res = {};
+    roles.forEach(({ c, r }, id) => {
+      const o = { role: r };
+      if (r.rx) { const ids = r.rx.data === undefined ? [] : byData.get(r.rx.data) || [], sc = ids.length ? roles.get(ids[0]) : null; o.src = sc ? sc.c : null; o.judge = i2sJudge(sc ? sc.r.src : null, r.rx, masters.get(r.rx.bck) || 0, ids.length); }
+      if (r.src) o.masters = r.src.bck === undefined ? 0 : masters.get(r.src.bck) || 0;
+      res[id] = o; void c;
+    });
+    return res;
+  }
+  // the links of one netlist being built (keyed by its elements array): a data net's hidden nodes and who is on it;
+  // each chip joins as it is built, and every receiver's gains are settled again whenever one joins
+  const I2S_BUILD = new WeakMap();
+  function i2sJoin(out, alloc, data, role, gains) {
+    let s = I2S_BUILD.get(out);
+    if (!s) I2S_BUILD.set(out, s = { links: new Map(), masters: new Map() });
+    let L = s.links.get(data);
+    if (!L) { L = { L: alloc(), R: alloc(), src: [], rx: [] }; s.links.set(data, L); out.push({ id: `i2s#${data}l`, kind: "R", nodes: [L.L, 0], r: 1e9, internal: true }, { id: `i2s#${data}r`, kind: "R", nodes: [L.R, 0], r: 1e9, internal: true }); }
+    if (role.master && role.bck !== undefined) s.masters.set(role.bck, (s.masters.get(role.bck) || 0) + 1);
+    if (gains) L.rx.push({ role, gains }); else L.src.push(role);
+    s.links.forEach(k => k.rx.forEach(x => { const j = i2sJudge(k.src[0], x.role, s.masters.get(x.role.bck) || 0, k.src.length); x.gains.forEach(([nd, g]) => { nd.v = j.ok ? g : 0; }); }));
+    return L;
+  }
   // MOSFET/IGBT gate drivers, from the makers' datasheets (typical values): pins [id, label, side, package pins, hint];
   // ins: each input's thresholds (vih/vil in volts, or rel: shares of VDD over VSS), its pull (pd/pu ohms to GND/VDD);
   // uv: the undervoltage lockouts (the supply pair, rising and falling thresholds); outs: each output's rails, its
@@ -9362,6 +9496,101 @@
         B("rl", N.RLY, g, N, V => mul(s(sub(V("DLY", "GND"), n(m.vdly)), 0.03), not(block(V)), n(0.12), BX.tanh(BX.div(V("RLY", "GND"), n(1.8)))), true);
       }
     },
+    // a digital audio chip (DAUDIO): I²S DACs, ADCs and receivers, linked through hidden nodes of their data net
+    // (i2sJoin): a sender drives them with its channels (1 V = full scale), a receiver plays them when the link works
+    daudio: {
+      name: "Digital audio IC", prefix: "U", group: "Integrated circuits",
+      defaults: { model: "PCM5102A", fs: 48000, tone: 1000, level: -6 },
+      bbox: c => mdrvGeom(daudioOf(c)).bbox,
+      pins: c => mdrvGeom(daudioOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
+      pinNumbers: c => Object.fromEntries(daudioOf(c).pins.map(p => [p[0], p[3]])),
+      value: c => (DAUDIO[c.params.model] ? c.params.model : "PCM5102A"),
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DAUDIO).map(([k, m]) => [k, `${k} · ${m.use}`]) },
+        { key: "fs", label: "Sample rate", kind: "select", when: c => ["adc", "dir"].includes(daudioOf(c).kind), options: c => [["32000", "32 kHz"], ["44100", "44.1 kHz"], ["48000", "48 kHz"], ["88200", "88.2 kHz"], ["96000", "96 kHz"], ...(daudioOf(c).kind === "dir" ? [["176400", "176.4 kHz"], ["192000", "192 kHz"]] : [])] },
+        { key: "tone", label: "Stream on the input: tone", unit: "Hz", kind: "number", min: 1, max: 96000, dflt: 1000, when: c => daudioOf(c).kind === "dir" },
+        { key: "level", label: "Stream level", unit: "dBFS", kind: "number", min: -120, max: 0, dflt: -6, zero: true, when: c => daudioOf(c).kind === "dir" }],
+      info: c => {
+        const k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", m = daudioOf(c);
+        const link = " The I²S link is simulated as the waveform it carries, not bit by bit: a DAC plays what the ADC or receiver on its data line sends when both share the bit clock and word clock, exactly one chip on them is the clock master and both use the same format (else it stays silent and the inspector and Checks say why). Not simulated: sampling and quantisation, the digital filters' ripple and their delay of a few samples, jitter.";
+        if (k === "PCM5102A") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. A 3-wire I²S source is enough: with SCK tied to DGND its PLL makes the system clock from BCK (32 or 64 fS). Line out of 2.1 Vrms at full scale around ground (its charge pump makes −3.3 V on VNEG: 2.2 µF across CAPP–CAPM and from VNEG to AGND), so no output capacitors are needed; load 1 kΩ or more. XSMT low mutes softly (tie it to AVDD to play), FMT picks I²S (low) or left-justified (high). Here: the outputs follow the samples with about 10 Ω behind them, clipping at AVDD and at VNEG (no charge pump capacitors: the negative half is cut), muted by XSMT and below 2.8 V of AVDD.` + link;
+        if (k === "TDA1543") return `${k} (${m.maker}, ${m.sheet}): ${m.use}, 16 bits, no digital filter (the "NOS" DAC of DIY audio). Each output sinks 0 to 2.3 mA as the sample goes from −full scale to +full scale (1.15 mA at silence), plus a bias of twice the current a resistor draws from VREF (2.2 V). Turn the current into a voltage with a resistor to VDD (a passive I/V; keep the output's DC between 1.8 V and VDD − 1.2 V) or an op-amp's virtual ground held at a bias. Supply 5 V, 50 mA.` + link;
+        if (k === "PCM1808") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. Full scale is 0.6 × VCC peak to peak (3 V p-p, 1.06 Vrms at 5 V) around VREF (VCC / 2); each input is 60 kΩ to VREF, so couple it with 1 µF (2.7 Hz). A digital high-pass at 0.91 Hz (at 48 kHz) removes DC. MD1 MD0 00 (open) is slave: the clocks come from elsewhere; 01, 10, 11 master at 512, 384, 256 fS (BCK 64 fS); the sample rate set here is the master's. FMT open I²S, high left-justified. Here: inputs past full scale clip; the high-pass, the supplies (VCC 5 V, VDD 3.3 V) and the strapped mode are modelled.` + link;
+        return `${k} (${m.maker}, ${m.sheet}): ${m.use}. Hardware mode (SDOUT pulled down with 47 kΩ): RXSEL1/0 pick RXP0–RXP3 (tie them to VL or DGND), 47 kΩ on RCBL makes the serial port master (to VL) or slave, on AUDIO and C pick the format (01 I²S, 00 left-justified, 10 right-justified). RERR is low while it is locked, 96KHZ high from 88.2 kHz. Here the S/PDIF stream on the selected input is a tone set below (with its sample rate): it is there when that input is wired (to the coax socket through 0.1 µF). The PLL, de-emphasis, channel status and the C/U outputs are not simulated.` + link;
+      },
+      build: (c, net, alloc, out, ctx) => {
+        const m = daudioOf(c), k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", p = c.params, id = c.id;
+        const gK = { PCM5102A: "AGND", TDA1543: "GND", PCM1808: "AGND", CS8416: "AGND" }[k], g = net(gK);
+        if (g === undefined) return;
+        const R = (q, a, b, r) => out.push({ id: `${id}#${q}`, kind: "R", nodes: [a, b], r, internal: true });
+        const B = (q, a, b, N, f, o = "i") => { const names = Object.keys(N), list = [a, b, ...names.map(x => N[x])], V = (x, y = "Z") => BX.v(2 + names.indexOf(x), 2 + names.indexOf(y)); out.push({ id: `${id}#${q}`, kind: "B", nodes: list, out: o, ast: f(V), internal: true }); };
+        const n = BX.n, mul = BX.mul, sub = BX.sub, add = BX.add, sig = BX.sig, s = (x, w) => sig(BX.div(x, n(w)));
+        // every pin a leak to ground (open pins stay defined), the supplies' currents as resistors
+        m.pins.forEach(([q]) => { if (q !== gK && net(q) !== undefined) R("lk" + q, net(q), g, 1e9); });
+        const gnd = q => net(q) === undefined ? g : net(q);
+        Object.entries(typeof m.idd === "number" ? { VDD: m.idd } : m.idd).forEach(([q, i]) => { if (net(q) !== undefined) R("dd" + q, net(q), gnd(q === "VL" || q === "VD" || q === "DVDD" || (q === "VDD" && k !== "TDA1543") ? "DGND" : q === "CPVDD" ? "CPGND" : gK), (q === "VL" ? 3.3 : q === "VCC" || k === "TDA1543" ? 5 : 3.3) / i); });
+        const role = daudioRole(c, net, ctx && ctx.comps, ctx && ctx.netOf);
+        if (k === "PCM5102A") {
+          const ag = g, dg = gnd("DGND");
+          // the charge pump: VNEG at −CPVDD behind 20 Ω while its flying capacitor's pins are both wired
+          const wired = q => net(q) !== undefined && (!ctx || !ctx.wired || ctx.wired(q));
+          if (wired("VNEG") && wired("CAPP") && wired("CAPM") && net("CPVDD") !== undefined) {
+            const vn = alloc(); B("cp", vn, gnd("CPGND"), { CP: net("CPVDD"), G: gnd("CPGND"), Z: 0 }, V => mul(n(-1), V("CP", "G")), "v"); R("cpr", vn, net("VNEG"), 20);
+          }
+          if (net("LDOO") !== undefined && net("DVDD") !== undefined) { const lo = alloc(); B("ldo", lo, dg, { D: net("DVDD"), G: dg, Z: 0 }, V => BX.f("min", n(1.8), V("D", "G")), "v"); R("ldor", lo, net("LDOO"), 50); }
+          const amp = [n(0), n(0)], L = role.rx.data !== undefined ? i2sJoin(out, alloc, role.rx.data, role.rx, amp.map(a => [a, m.vfs])) : null;
+          [["OUTL", L && L.L, amp[0]], ["OUTR", L && L.R, amp[1]]].forEach(([q, h, a]) => {
+            if (net(q) === undefined || net("AVDD") === undefined) return;
+            const N = { H: h === null ? 0 : h, Z: 0, A: net("AVDD"), AG: ag, NE: net("VNEG") === undefined ? ag : net("VNEG"), X: net("XSMT") === undefined ? dg : net("XSMT"), D: net("DVDD") === undefined ? net("AVDD") : net("DVDD"), DG: dg };
+            const o = alloc();
+            B("o" + q, o, ag, N, V => BX.f("limit", mul(a, V("H"), s(sub(V("X", "DG"), mul(n(0.5), V("D", "DG"))), 0.05), s(sub(V("A", "AG"), n(2.8)), 0.03)), add(V("NE", "AG"), n(0.25)), sub(V("A", "AG"), n(0.25))), "v");
+            R("r" + q, o, net(q), m.rout);
+          });
+        } else if (k === "TDA1543") {
+          const vi = alloc(); out.push({ id: `${id}#vr`, kind: "V", nodes: [vi, g], v: m.vref, internal: true });
+          if (net("VREF") !== undefined) R("vrr", vi, net("VREF"), 10);
+          const amp = [n(0), n(0)], L = role.rx.data !== undefined ? i2sJoin(out, alloc, role.rx.data, role.rx, amp.map(a => [a, 1])) : null;
+          [["AOL", L && L.L, amp[0]], ["AOR", L && L.R, amp[1]]].forEach(([q, h, a]) => {
+            if (net(q) === undefined || net("VDD") === undefined) return;
+            const N = { H: h === null ? 0 : h, Z: 0, O: net(q), G: g, D: net("VDD"), VI: vi, VR: net("VREF") === undefined ? vi : net("VREF") };
+            // sinks IFS·(1 + x)/2 plus 2·Iref, while the output stays above about 1 V and the supply is up
+            B("o" + q, net(q), g, N, V => mul(add(mul(n(m.ifs / 2), add(n(1), mul(a, V("H")))), mul(n(2 / 10), BX.f("max", n(0), V("VI", "VR")))), s(sub(V("O", "G"), n(1.0)), 0.15), s(sub(V("D", "G"), n(2.7)), 0.05)));
+          });
+        } else if (k === "PCM1808") {
+          const vcc = net("VCC"), dg = gnd("DGND");
+          ["MD0", "MD1", "FMT", "BCK", "LRCK"].forEach(q => { if (net(q) !== undefined) R("pd" + q, net(q), dg, 50e3); });
+          if (vcc === undefined) return;
+          const vr = alloc(); B("vr", vr, g, { C: vcc, G: g, Z: 0 }, V => mul(n(0.5), V("C", "G")), "v");
+          const ref = net("VREF") === undefined ? alloc() : net("VREF"); R("vrr", vr, ref, m.rref);
+          ["VINL", "VINR"].forEach(q => { if (net(q) !== undefined) R("in" + q, net(q), ref, m.rin); });
+          if (role.src.data === undefined) return;
+          const L = i2sJoin(out, alloc, role.src.data, role.src, null);
+          // each channel: (VIN − VREF) / (0.3·VCC), clipped at full scale, through the digital high-pass (0.91 Hz at 48 kHz)
+          [["VINL", L.L], ["VINR", L.R]].forEach(([q, h]) => {
+            if (net(q) === undefined) return;
+            const x = alloc(), N = { I: net(q), RF: ref, C: vcc, G: g, D: net("VDD") === undefined ? vcc : net("VDD"), DG: dg, Z: 0 };
+            B("a" + q, x, 0, N, V => mul(BX.f("limit", BX.div(V("I", "RF"), mul(n(0.3), BX.f("max", V("C", "G"), n(1)))), n(-1), n(1)), s(sub(V("C", "G"), n(3.8)), 0.05), s(sub(V("D", "DG"), n(2.4)), 0.05)), "v");
+            const fc = m.hpf * (+p.fs || 48000) / 48000, cap = 1e-6;
+            out.push({ id: `${id}#hc${q}`, kind: "C", nodes: [x, h], c: cap, internal: true }); R("hr" + q, h, 0, 1 / (2 * Math.PI * fc * cap));
+          });
+        } else {
+          const dg = gnd("DGND"), vl = net("VL"), va = net("VA"), vd = net("VD");
+          if (vl === undefined || va === undefined || vd === undefined) return;
+          const inp = "RXP" + role.src.input, lock = net(inp) !== undefined && (!ctx || !ctx.wired || ctx.wired(inp)) && role.src.fmt !== "aes3" ? 1 : 0;
+          const N = { L: vl, A: va, D: vd, G: g, DG: dg, RS: net("RST") === undefined ? dg : net("RST"), Z: 0 };
+          const run = V => mul(s(sub(V("RS", "DG"), mul(n(0.5), V("L", "DG"))), 0.05), s(sub(V("A", "G"), n(2.8)), 0.03), s(sub(V("D", "DG"), n(2.8)), 0.03));
+          // RERR and AUDIO low while locked on PCM, 96KHZ high from 88.2 kHz: driven at VL through 100 Ω
+          const drive = (q, f) => { if (net(q) === undefined) return; const o = alloc(); B("d" + q, o, dg, N, f, "v"); R("dr" + q, o, net(q), 100); };
+          drive("RERR", V => mul(V("L", "DG"), sub(n(1), mul(n(lock), run(V)))));
+          drive("AUDIO", V => mul(V("L", "DG"), sub(n(1), mul(n(lock), run(V)))));
+          drive("96KHZ", V => mul(V("L", "DG"), n(lock && (+p.fs || 48000) >= 88200 ? 1 : 0), run(V)));
+          if (role.src.data === undefined) return;
+          const L = i2sJoin(out, alloc, role.src.data, role.src, null), tn = alloc(), amp = Math.pow(10, Math.min(0, isFinite(+p.level) ? +p.level : -6) / 20);
+          out.push({ id: `${id}#st`, kind: "VSRC", nodes: [tn, 0], wave: "sine", freq: Math.max(1, Math.min((+p.fs || 48000) / 2, +p.tone || 1000)), amp, dcValue: 0, internal: true });
+          R("stl", tn, 0, 1e6);
+          [L.L, L.R].forEach((h, i) => B("s" + i, h, 0, Object.assign({ T: tn }, N), V => mul(n(lock), V("T"), run(V)), "v"));
+        }
+      }
+    },
     // a sensorless BLDC driver IC (DRV10983): the model in sim-chips.js drives U, V, W from its start sequence and its
     // back-EMF estimate; here the pins, leaks and the 1 V reference node its regulators are stamped from
     bldcdrv: {
@@ -10222,6 +10451,9 @@
           case "MAX17048": return "Fuel gauge for one Li-ion or LiPo cell, on its usual breakout: it is fed by the cell it measures (CELL 2.5–4.5 V, 23 µA) and gives the cell's voltage (78 µV steps), its state of charge in % and the charge rate in %/hour, with no shunt (Maxim's ModelGauge: here the cell's open-circuit curve, followed with a 30 s time constant, so a load's sag moves it slowly). I²C address 0x36. ALRT pulls low on a low or high cell, low charge (under 4 % at reset) or each 1 % change if set. In a sketch: #include <Adafruit_MAX1704X.h>, Adafruit_MAX17048 lipo; lipo.begin(); lipo.cellVoltage(), lipo.cellPercent(), lipo.chargeRate()." + run;
           case "INA219": return `Current and power monitor on I²C, on its usual module with a ${fmtEng(+c.params.shunt > 0 ? +c.params.shunt : 0.1, "Ω")} shunt between VIN+ and VIN−: wire it into the positive lead (VIN+ from the supply, VIN− to the load, the grounds joined). It reads the shunt's drop in 10 µV steps up to ±320 mV (±3.2 A with 0.1 Ω) and the bus voltage at VIN− in 4 mV steps up to 26 V. VCC 3.0–5.5 V, 0.7 mA. In a sketch: #include <Adafruit_INA219.h>, Adafruit_INA219 ina; ina.begin(); ina.getBusVoltage_V(), ina.getCurrent_mA(), ina.getPower_mW(). The library's calibrations assume the 0.1 Ω shunt: with another one, scale the current yourself.` + run;
           case "PT2258": return "Six-channel electronic volume control on I²C: each channel 0 to −79 dB in 1 dB steps (a master setting for all six plus one for each), and a mute of about 95 dB. Supply 5–10 V (9 V typical), 10 mA. The signals ride on REF, half the supply (10 µF from REF to ground): couple every input and output through a capacitor. Inputs are 33 kΩ, outputs 600 Ω, at most 2.5 V rms on 9 V. Address by CODE1 and CODE2 (to VCC: 1): 0x40 with both low, 0x44 with CODE1, 0x42 with CODE2, 0x46 with both (in Wire's 7-bit form; the datasheet's 0x80, 0x88, 0x84, 0x8C). Its bus pins read low under 2.4 V and high over 3.0 V. In a sketch, with Wire: wait 200 ms after power-up, send 0xC0 to clear it, then a volume as two bytes in one transmission: 0xD0 + tens and 0xE0 + units of the attenuation for all channels (0x80/0x90 channel 1, 0x40/0x50 channel 2, 0x00/0x10 channel 3, 0x20/0x30 channel 4, 0x60/0x70 channel 5, 0xA0/0xB0 channel 6); 0xF9 mutes, 0xF8 unmutes. The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike." + run;
+          case "MUSES72320": return "Nisshinbo MUSES72320: a stereo volume control for ±8.5 to ±18 V made of resistor ladders and switches, with an op-amp of your choice per channel (it has none inside). Each input goes into a 20 kΩ ladder (InL to L_REF) whose tap feeds the op-amp's + input (L+): 0 to −111.5 dB in 0.5 dB steps, and mute; a second ladder from the op-amp's output (OutL) to L_REF, tapped to its − input (L−), gives 0 to +31.5 dB of gain (0.25 dB with the gain's D14). "
+            + "Control: 16 bits, MSB first, clocked on CLOCK's rise and taken when LATCH rises: D15–D8 the data, D7–D4 the register (0 left attenuation, 1 left gain, 2 right attenuation, 3 right gain, 4 the link and zero-cross bits), D3 0, D2–D0 the chip address set by ADR2–ADR0 (eight chips on one bus). Attenuation data 0x10 is 0 dB, each step 0.5 dB down to 0xEF (−111.5 dB); others mute. It starts muted. "
+            + "Supplies: V+ and V− ±15 V typical; D_VDD 5 V above D_REF through 10 kΩ (the sheet's protection resistor). In a sketch: digitalWrite(LATCH, LOW); SPI.transfer(data); SPI.transfer(reg << 4 | address); digitalWrite(LATCH, HIGH). Not simulated: the zero-cross detection (changes take effect at once), the switching noise capacitors." + run;
           case "PGA2311": return "Stereo audio volume control on SPI: gain from +31.5 dB down to −95.5 dB in 0.5 dB steps, and mute. Each write is 16 bits while CS is low, the right channel's byte first, then the left's: N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, so 192 is 0 dB. Analogue supplies +5 V and −5 V (VA+, VA−), digital +5 V (VD+); inputs 10 kΩ, outputs swing to within 1.25 V of the analogue supplies (about 2.6 V rms). MUTE low mutes (the outputs then 10 kΩ to ground); it comes up muted until written. In a sketch: SPI.begin(); digitalWrite(CS, LOW); SPI.transfer(right); SPI.transfer(left); digitalWrite(CS, HIGH). The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) is not simulated." + run;
           case "AS5600": return "Contactless 12-bit angle sensor (ams AS5600) on its usual module: a diametrically magnetised disc magnet over the chip turns with the shaft, and the chip reads its angle, 0 to 4095 a turn (0.088°). I²C at address 0x36 (fixed): RAW ANGLE at 0x0C–0x0D, ANGLE (scaled by ZPOS, MPOS or MANG) at 0x0E–0x0F, STATUS at 0x0B (MD: magnet detected, ML: too weak, MH: too strong), AGC at 0x1A, MAGNITUDE at 0x1B–0x1C. "
             + "OUT gives the angle as a voltage, 0 to VCC over a turn (its default, OUTS = 00; the PWM output is not simulated). DIR low (or open, it has a pull-down on most modules) makes the angle grow clockwise. VCC 3.3 V or 5 V, 6.5 mA. In a sketch: #include <AS5600.h> (Rob Tillaart), AS5600 as5600; Wire.begin(); as5600.begin(); as5600.readAngle(); or read two bytes from 0x0C with Wire. "
@@ -10607,7 +10839,7 @@
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "DHT11" }, "DHT11 temperature + humidity"], ["chip", { model: "DHT22" }, "DHT22 (AM2302) temperature + humidity"], ["chip", { model: "AHT20" }, "AHT20 temperature + humidity (I²C)"], ["chip", { model: "SHT31" }, "SHT31 temperature + humidity (I²C)"], ["chip", { model: "BH1750" }, "BH1750 light sensor (I²C)"], ["chip", { model: "BME280" }, "BME280 temperature, pressure + humidity (I²C)"], ["chip", { model: "BMP280" }, "BMP280 temperature + pressure (I²C)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "PCA9685" }, "PCA9685 16-channel servo driver (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
       ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
-      ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
+      ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "MUSES72320" }, "MUSES72320 stereo volume control (3-wire)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["chip", { model: "CD74HC4067" }, "Analogue multiplexer CD74HC4067, 16 channels"], ["chip", { model: "MCP3008" }, "MCP3008 8-channel 10-bit ADC (SPI)"], ["chip", { model: "DS3231" }, "Real-time clock DS3231 (I²C)"], ["chip", { model: "DS1307" }, "Real-time clock DS1307, Tiny RTC (I²C)"], ["chip", { model: "MCP23017" }, "MCP23017 16-bit I/O expander (I²C)"], ["chip", { model: "PCF8574" }, "PCF8574 8-bit I/O expander (I²C)"], ["chip", { model: "PCF8574", addr: "A" }, "PCF8574A 8-bit I/O expander (I²C)"],
       ["encoder", null, "Rotary encoder with push switch"], ["optenc", null, "Optical encoder 600 P/R with index"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
@@ -10660,6 +10892,7 @@
       { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"], ["gdrv", { model: "DRV8301" }, "DRV8301 three-phase gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
+      { sub: "Digital audio" }, ["daudio", { model: "PCM5102A" }, "PCM5102A I²S DAC"], ["daudio", { model: "TDA1543" }, "TDA1543 I²S DAC (current out)"], ["daudio", { model: "PCM1808" }, "PCM1808 I²S ADC"], ["daudio", { model: "CS8416" }, "CS8416 S/PDIF receiver"],
       { sub: "Protection ICs" }, ["protic", { model: "TPS259531" }, "TPS259531 eFuse, 5 V rail"], ["protic", { model: "TPS259541" }, "TPS259541 eFuse, 12 V rail"], ["protic", { model: "TPS259521" }, "TPS259521 eFuse, 3.3 V rail"], ["protic", { model: "UPC1237" }, "uPC1237 speaker protector"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
       { sub: "Logic" }, ["logic", { model: "74HC00" }, "74HC00 quad NAND"], ["logic", { model: "74HC04" }, "74HC04 hex inverter"], ["logic", { model: "74HC14" }, "74HC14 Schmitt inverter"],
@@ -10775,6 +11008,7 @@
           case "MAX17048": h += R.kv("Cell", fmtEng(f.vcell, "V", 4)) + R.kv("State of charge", `${f.soc.toFixed(1)} %`, f.soc < 5 ? "warn" : "") + R.kv("Charge rate", `${f.crate.toFixed(1)} %/h`) + R.kv("Alert", f.alert ? "active (ALRT low)" : "no") + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "INA219": h += R.kv("Bus voltage", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "PT2258": h += R.kv("All channels", f.mute ? "muted" : db(-f.master)) + R.kv("Each channel", f.att.map(a => db(-a)).join(" · ")) + (f.cleared ? "" : R.note("Not cleared yet (0xC0): it has no settings of its own after power-up.", "warn")); break;
+          case "MUSES72320": { const one = (a, g2) => (a === null ? "muted" : `${db(a)} att${g2 ? ` · +${g2} dB gain` : ""}`); h += R.kv("Left", one(f.att[0], f.gain[0]), f.att[0] === null ? "warn" : "") + R.kv("Right", one(f.att[1], f.gain[1]), f.att[1] === null ? "warn" : "") + R.kv("Writes", `${f.frames}${f.other ? ` (+ ${f.other} for other addresses)` : ""} · address ${f.adr}`) + (f.link[0] || f.link[1] ? R.kv("Linked", [f.link[0] ? "attenuation" : "", f.link[1] ? "gain" : ""].filter(Boolean).join(" and ")) : ""); break; }
           case "PGA2311": h += R.kv("Left", f.mute ? "muted (MUTE low)" : f.dB[1] === null ? "muted (0)" : `${db(f.dB[1])} (N = ${f.n[1]})`) + R.kv("Right", f.mute ? "muted (MUTE low)" : f.dB[0] === null ? "muted (0)" : `${db(f.dB[0])} (N = ${f.n[0]})`) + R.kv("Writes", String(f.frames)); break;
           case "MPU-6050": case "MPU-9250": case "ICM-20948": case "LSM6DSO": case "ADXL345": case "QMC5883L": case "HMC5883L": case "BNO055": {
             const P = f.pose || {}, v3 = (a, u, k) => a.map((x, i) => `${"XYZ"[i]} ${(x * (k || 1)).toFixed(Math.abs(x * (k || 1)) < 10 ? 2 : 1)}`).join(" · ") + " " + u;
@@ -11073,6 +11307,31 @@
         let h = vi === null ? "" : R.kv("Input", `${fmtEng(vi, "V", 3)} · ${fmtEng(ii || 0, "A", 2)}`, vi > m.vin[1] ? "bad" : "");
         if (vi !== null && vi > m.voff && vi < m.vin[0]) h += R.note(`Between ${m.voff} V (sure off) and ${m.vin[0]} V (sure on): it may or may not switch. Drive it with ${m.vin[0]}–${m.vin[1]} V.`, "warn");
         if (v !== null) h += R.kv("Load terminals", `${fmtEng(v, "V", 3)} · ${fmtEng(il || 0, "A", 2)}`, Math.abs(il || 0) > m.it * Math.SQRT2 ? "bad" : "");
+        return h;
+      }
+    },
+    daudio: {
+      readout: (c, R) => {
+        const m = daudioOf(c), k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", fs = f => `${(f / 1000).toFixed(f % 1000 ? 1 : 0)} kHz`;
+        const links = R.comps && R.netOfComp ? daudioLinks(R.comps, R.netOfComp) : {}, me = links[c.id] || {}, role = me.role || {};
+        let h = "";
+        const sup = { PCM5102A: [["AVDD", "AGND"], ["DVDD", "DGND"]], TDA1543: [["VDD", "GND"]], PCM1808: [["VCC", "AGND"], ["VDD", "DGND"]], CS8416: [["VA", "AGND"], ["VD", "DGND"], ["VL", "DGND"]] }[k];
+        sup.forEach(([a, b]) => { const v = R.vAcross(a, b); const lo = a === "DVDD" ? 1.65 : k === "PCM1808" && a === "VDD" ? 2.7 : m.vmin; if (v !== null) h += R.kv(a, fmtEng(v, "V", 3), v < lo - 0.05 ? "warn" : ""); });
+        if (role.rx) {
+          const j = me.judge || { ok: false, why: "" };
+          h += R.kv("I²S in", j.ok ? `from ${me.src.label} (${I2S_FMT[role.rx.fmt]})` : "silent", j.ok ? "" : "warn");
+          if (!j.ok && j.why) h += R.note(j.why[0].toUpperCase() + j.why.slice(1) + ".", "warn");
+          if (k === "PCM5102A") { const x = R.vAcross("XSMT", "DGND"), vn = R.vAcross("VNEG", "AGND"); if (x !== null && x < 1) h += R.kv("XSMT", "low: muted", "warn"); if (vn !== null) h += R.kv("VNEG", fmtEng(vn, "V", 3), vn > -2.5 ? "warn" : ""); ["OUTL", "OUTR"].forEach(q => { const v = R.vRms(q, "AGND"); if (v !== null) h += R.kv(q, `${fmtEng(v, "V", 3)} rms`); }); }
+          else ["AOL", "AOR"].forEach(q => { const v = R.vAcross(q, "GND"), i = R.pinCurrent(q); if (v !== null) h += R.kv(q, `${fmtEng(v, "V", 3)}${i !== null ? ` · sinks ${fmtEng(Math.abs(i), "A", 3)}` : ""}`, v < 1.8 || v > (R.vAcross("VDD", "GND") || 5) - 1.2 ? "warn" : ""); });
+        }
+        if (role.src) {
+          const s = role.src, lab = s.master ? `master, ${fs(s.fs)}${s.ratio ? `, system clock ${s.ratio} fS` : ""}` : "slave (clocks from elsewhere)";
+          h += R.kv("Serial port", `${lab} · ${I2S_FMT[s.fmt]}`, me.masters === 1 ? "" : "warn");
+          if (me.masters === 0) h += R.note("No chip drives its bit clock: strap one chip as the master.", "warn");
+          if (me.masters > 1) h += R.note("Two chips drive its bit clock: make one of them a slave.", "warn");
+          if (k === "PCM1808") { const vr = R.vAcross("VREF", "AGND"); if (vr !== null) h += R.kv("VREF", fmtEng(vr, "V", 3)); ["VINL", "VINR"].forEach(q => { const v = R.vRms(q, "VREF"); if (v !== null && v > 1e-4) h += R.kv(q, `${fmtEng(v, "V", 3)} rms (full scale ${fmtEng(0.3 * (R.vAcross("VCC", "AGND") || 5) / Math.SQRT2, "V", 3)})`); }); }
+          if (k === "CS8416") { const e = R.vAcross("RERR", "DGND"); h += R.kv("Input", `RXP${s.input}${e !== null && e < 1 ? " · locked" : " · not locked"}`, e !== null && e < 1 ? "" : "warn"); if (s.fmt === "aes3") h += R.note("AUDIO and C both pulled up: direct AES3 output, which no DAC here takes.", "warn"); }
+        }
         return h;
       }
     },
@@ -11984,5 +12243,5 @@
     }
     return out;
   }
-  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);

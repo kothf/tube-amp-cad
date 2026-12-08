@@ -577,6 +577,15 @@
         G.helpers.push([pad(`void ${fn}(int dB) {`, `${m.ref}: all six channels, 0 to 79 dB down`), "  dB = constrain(dB, 0, 79);", `  Wire.beginTransmission(${A});`, pad("  Wire.write(0xD0 | (dB / 10));", "the tens and the units, in one transmission"), "  Wire.write(0xE0 | (dB % 10));", "  Wire.endTransmission();", "}"]);
         G.setup.push(pad("delay(300);", `${m.ref} needs 200 ms after power-up`), `Wire.beginTransmission(${A});`, pad("Wire.write(0xC0);", "clears its registers"), "Wire.endTransmission();", pad(`${fn}(40);`, "quiet at the start"));
         G.hints.push(pad(`${fn}(20);`, `${m.ref}: 20 dB down`, 40)); X.found(null, `volume control ${m.ref} at ${hex(a)}: Wire`);
+      } else if (model === "MUSES72320") {
+        X.needSpi(m, "CLOCK", "DATA");
+        const k = X.keyOf(m, "LATCH"); if (!k) { G.notes.push(`${m.ref}: its LATCH must be wired to a pin of this board.`); return; }
+        const LA = X.C(k, "LATCH", m.ref, `${m.ref} LATCH (the frame is taken as it rises)`), fn = X.id("setVolume"), adr = (X.high(m, "ADR2") ? 4 : 0) | (X.high(m, "ADR1") ? 2 : 0) | (X.high(m, "ADR0") ? 1 : 0);
+        G.setup.unshift(`pinMode(${LA}, OUTPUT);`, pad(`digitalWrite(${LA}, HIGH);`, "idle"));
+        G.helpers.push([pad(`void ${fn}(float dB) {`, `${m.ref}: 0 down to -111.5 dB, both channels`), pad("  int n = 0x10 + (int)(-dB * 2 + 0.5);", "0x10 is 0 dB, each step 0.5 dB"), pad("  if (n > 0xEF) n = 0;", "past -111.5 dB: mute"),
+          ...[0, 2].map(reg => [`  digitalWrite(${LA}, LOW);`, "  SPI.transfer(n);", pad(`  SPI.transfer(0x${(reg << 4 | adr).toString(16).padStart(2, "0")});`, `${reg ? "right" : "left"} attenuation, chip address ${adr}`), `  digitalWrite(${LA}, HIGH);`]).flat(), "}"]);
+        G.setup.push(pad(`${fn}(-40.0);`, "it starts muted: quiet, not silent")); G.hints.push(pad(`${fn}(-20.0);`, `${m.ref}: -20 dB`, 40));
+        X.found(k, `volume control ${m.ref}: SPI, LATCH as chip select`);
       } else if (model === "PGA2311" || model === "MCP4131") {
         const pga = model === "PGA2311"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
         const k = X.keyOf(m, "CS"); if (!k) { G.notes.push(`${m.ref}: its CS must be wired to a pin of this board.`); return; }
