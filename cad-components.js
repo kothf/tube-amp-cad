@@ -933,6 +933,11 @@
       icBox(ctx, c, [-40, -30, 40, 30], "");
       ctx.save(); ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText((c && c.params.model) || "AD8307", 0, -4); ctx.font = "7px ui-monospace, monospace"; ctx.fillText("log", 0, 6); ctx.restore();
     },
+    // a one-chip AM receiver in TO-92: its box, the antenna coil's input on the left, the audio (and supply) pin on the right
+    ta7642(ctx, c) {
+      icBox(ctx, c, [-30, -20, 30, 20], "");
+      ctx.save(); ctx.font = "bold 8px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("TA7642", 0, -12); ctx.restore();
+    },
     bargraph(ctx, c) { icBox(ctx, c, [-40, -60, 40, 60], (c && c.params.model) || "LM3915"); },
     // a charge-pump inverter: its box, the pump capacitor's pins on top, the output marked −V
     chargepump(ctx) {
@@ -3619,6 +3624,10 @@
       names: { CLK0: "clock output 0 (3.3 V square, 50 Ω at 8 mA)", CLK1: "clock output 1", CLK2: "clock output 2", VIN: "supply, 3–5 V (its own 3.3 V regulator)" } },
     AD9850: { name: "AD9850 DDS signal generator module", short: "AD9850", gnd: "GND", vdd: "VCC", left: ["W_CLK", "FQ_UD", "DATA", "RESET"], right: ["ZOUT1", "ZOUT2", "QOUT1", "QOUT2"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, W_CLK: 2, FQ_UD: 3, DATA: 4, RESET: 5, GND: 6, QOUT1: 7, QOUT2: 8, ZOUT1: 9, ZOUT2: 10 }, fp: "HEADER-1x10", pkg: "module (125 MHz oscillator, 70 MHz low-pass), 10 pins of its header", bus: "serial", open: ["ZOUT1", "ZOUT2", "QOUT1", "QOUT2"],
       names: { W_CLK: "word load clock (a bit on each rise)", FQ_UD: "frequency update (loads the word on its rise)", DATA: "serial data (D7)", RESET: "master reset, active high", ZOUT1: "sine output (after the 70 MHz low-pass)", ZOUT2: "the sine's complement", QOUT1: "comparator square output", QOUT2: "the square's complement", VCC: "supply, 3.3 or 5 V" } },
+    TEA5767: { name: "TEA5767 FM radio module (I²C)", short: "TEA5767", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA"], right: ["LOUT", "ROUT"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SDA: 3, SCL: 4, LOUT: 5, ROUT: 6 }, fp: "HEADER-1x6", pkg: "module (32.768 kHz crystal, aerial on its jack), 6-pin header", bus: "I²C", open: ["LOUT", "ROUT"],
+      names: { LOUT: "left audio out (75 mV rms on 0.85 V: a capacitor to the amplifier)", ROUT: "right audio out", VCC: "supply, 2.5–5 V", SDA: "I²C data (0x60)", SCL: "I²C clock" } },
+    RDA5807M: { name: "RDA5807M FM radio module (I²C)", short: "RDA5807M", gnd: "GND", vdd: "VCC", left: ["SCL", "SDA"], right: ["LOUT", "ROUT"], top: ["VCC"], bottom: ["GND"], w: 40, num: { VCC: 1, GND: 2, SDA: 3, SCL: 4, LOUT: 5, ROUT: 6 }, fp: "HEADER-1x6", pkg: "module (32.768 kHz crystal, aerial pad), its pins as one header", bus: "I²C", open: ["LOUT", "ROUT"],
+      names: { LOUT: "left audio out (360 mV rms at full volume on 1.05 V; drives 32 Ω earphones through a capacitor)", ROUT: "right audio out", VCC: "supply, 1.8–3.3 V (not 5 V)", SDA: "I²C data (0x10 and 0x11)", SCL: "I²C clock" } },
     ADF4351: { name: "ADF4351 PLL synthesiser module (35 MHz–4.4 GHz)", short: "ADF4351", gnd: "GND", vdd: "VCC", left: ["CE", "CLK", "DATA", "LE", "PDRF"], right: ["RFOUTA+", "RFOUTA-", "LD", "MUXOUT"], top: ["VCC"], bottom: ["GND"], w: 60, num: { VCC: 1, GND: 2, CE: 3, CLK: 4, DATA: 5, LE: 6, LD: 7, MUXOUT: 8, PDRF: 9, "RFOUTA+": 10, "RFOUTA-": 11 }, fp: "HEADER-1x11", pkg: "module (25 MHz reference, SMA outputs), its pins as one header", bus: "serial", open: ["CE", "PDRF", "LD", "MUXOUT", "RFOUTA+", "RFOUTA-"],
       names: { CE: "chip enable (open: on, as the module pulls it up)", CLK: "serial clock", DATA: "serial data, MSB first", LE: "load enable: the word loads on its rise", PDRF: "RF output on (open: on)", "RFOUTA+": "RF output (SMA, DC-blocked, 50 Ω)", "RFOUTA-": "complementary RF output", LD: "lock detect", MUXOUT: "multiplexer output (as R2 sets it)", VCC: "supply, 3.3–5 V (its own regulators)" }, pulls: { CE: "vdd", PDRF: "vdd" } }
   };
@@ -11067,6 +11076,48 @@
         B("#icc", vps, g, "i", BX.mul(BX.n(m.icc), on), N);
       }
     },
+    // TA7642 (Toshiba, its many copies): a one-chip AM receiver in TO-92, pin 1 ground, 2 input (the tuned coil), 3 output and supply
+    // (fed from 1.2–1.6 V through about 1 kΩ, the audio taken from the same pin). Inside: 3 MΩ input; an RF amplifier
+    // (it passes nothing below about 20 kHz), a detector that follows the RF's envelope, an AGC that turns the RF gain down as the
+    // envelope's mean grows (30 dB), and the envelope's swing as a current on the output pin. Sized by the sheet: 0.2 mA, 15 mV of
+    // detected audio at 10 mV in (30 % modulation), 3 mV at 600 µV
+    ta7642: {
+      name: "AM radio IC (TA7642)", prefix: "DA", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
+      defaults: {},
+      pins: () => [{ id: "IN", x: -40, y: 0, name: "input (pin 2): the tuned coil, its DC through about 100 kΩ from the output", t: "IN" }, { id: "OUT", x: 40, y: 0, name: "output and supply (pin 3): 1.2–1.6 V through about 1 kΩ", t: "OUT" }, { id: "GND", x: 0, y: 30, name: "ground (pin 1)", t: "GND" }],
+      pinNumbers: () => ({ GND: "1", IN: "2", OUT: "3" }),
+      value: () => "TA7642",
+      info: () => "TA7642 one-chip AM receiver (TO-92; also sold as MK484, LMF501T, UTC7642): pin 1 ground, pin 2 the input, pin 3 the output, which is also its supply. "
+        + "Feed pin 3 from 1.2–1.6 V (one cell) through about 1 kΩ: it takes 0.2 mA and the audio appears on the same pin (a capacitor takes it to an earphone or an amplifier, 100 nF across the supply's side). "
+        + "Put the tuned circuit (a ferrite rod coil and a 10–300 pF tuning capacitor, 530–1600 kHz) on pin 2, its cold end to the output through 100 kΩ with 10 nF to ground: that sets the input's bias. "
+        + "Modelled from the sheet: 3 MΩ input, an RF amplifier and envelope detector inside, an AGC of 30 dB on the envelope's mean, 15 mV of audio at 10 mV of carrier (30 % AM), 3 mV at 600 µV. Its tuning, selectivity and noise come from your coil; the detection shows in a Transient run (carriers above 20 kHz).",
+      build: (c, net, alloc, out) => {
+        const id = c.id, g = net("GND"), o = net("OUT"), i = net("IN");
+        if (g === undefined || o === undefined || i === undefined) return;
+        const vb = alloc(), b = alloc(), mm = alloc(), x = alloc(), e = alloc(), ae = alloc(), agc = alloc();
+        const B = (k, a, bb, kind, ast, N) => out.push({ id: id + k, kind: "B", nodes: [a, bb].concat(N), out: kind, ast: shiftAst(ast, 2), internal: true });
+        const R = (k, a, bb, r) => out.push({ id: id + k, kind: "R", nodes: [a, bb], r, internal: true }), C = (k, a, bb, cc) => out.push({ id: id + k, kind: "C", nodes: [a, bb], c: cc, internal: true });
+        // nodes: 0 IN, 1 its high-pass tap, 2 AGC, 3 envelope, 4 RF out, 5 OUT, 6 GND
+        const N = [i, mm, agc, e, x, o, g];
+        const on = BX.sig(BX.mul(BX.n(1 / 0.03), BX.sub(BX.v(5, 6), BX.n(0.9))));
+        B("#vb", vb, g, "v", BX.mul(BX.n(0.65), on), N);
+        R("#ri", i, vb, 3e6); C("#ci", i, g, 5e-12);
+        // the RF amplifier (gain 1000, the AGC dividing it by 1 + mean envelope / 0.3 V, at most 30 dB) passes the input above about
+        // 20 kHz (a buffered copy through 1 kΩ and 8 nF)
+        B("#b", b, g, "v", BX.v(0, 6), N); R("#rh", b, mm, 1e3); C("#ch", mm, g, 8e-9);
+        const G0 = 1000, ek = 0.3, gain = BX.div(BX.n(G0), BX.add(BX.n(1), BX.f("limit", BX.div(BX.v(2, 6), BX.n(ek)), BX.n(0), BX.n(30.6))));
+        B("#x", x, g, "v", BX.mul(on, BX.n(100), BX.tanh(BX.div(BX.mul(gain, BX.v(0, 1)), BX.n(100)))), N);
+        // the detector: a peak follower (1 mS) into 1 nF ∥ 10 kΩ
+        const d = BX.sub(BX.v(4, 6), BX.v(3, 6));
+        B("#det", g, e, "i", BX.mul(BX.n(1e-3 / 2), BX.add(d, BX.f("sqrt", BX.add(BX.mul(d, d), BX.n(1e-6))))), N);
+        C("#ce", e, g, 1e-9); R("#re", e, g, 10e3);
+        // the AGC: the envelope's mean over about 2 ms
+        B("#ae", ae, g, "v", BX.v(3, 6), N); R("#ra", ae, agc, 100e3); C("#ca", agc, g, 20e-9);
+        // the output pin: its quiescent 0.2 mA (at 1.3 V) and the envelope's swing as a current (54.7 µA/V; the AGC's 0.3 and this
+        // fitted so 10 mV rms of 30 % AM gives 15 mV rms of audio into 1 kΩ and 600 µV gives 3 mV, as the sheet's typical figures)
+        out.push({ id, kind: "B", nodes: [o, g].concat(N), out: "i", ast: shiftAst(BX.mul(on, BX.add(BX.mul(BX.n(0.2e-3 / 1.3), BX.v(5, 6)), BX.mul(BX.n(5.47e-5), BX.sub(BX.v(3, 6), BX.v(2, 6))))), 2) });
+      }
+    },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
@@ -11118,6 +11169,7 @@
         { key: "addr", label: "Variant", kind: "select", wide: true, when: c => c.params.model === "PCF8574", options: () => [["", "PCF8574: 0x20 + A2 A1 A0"], ["A", "PCF8574A: 0x38 + A2 A1 A0"]] },
         { key: "r", label: "Resistance", kind: "select", wide: true, options: () => [["502", "5 kΩ (MCP4131-502)"], ["103", "10 kΩ (MCP4131-103)"], ["503", "50 kΩ (MCP4131-503)"], ["104", "100 kΩ (MCP4131-104)"]], when: c => c.params.model === "MCP4131" },
         { key: "xtal", label: "Crystal", kind: "select", when: c => c.params.model === "SI5351", options: () => [["25", "25 MHz (most modules)"], ["27", "27 MHz"]] },
+        { key: "stations", label: "Stations (MHz/tone Hz)", kind: "text", wide: true, placeholder: "88.3/250, 100.0/1000, 104.5/440", when: c => c.params.model === "TEA5767" || c.params.model === "RDA5807M", check: v => !String(v || "").trim() || String(v).split(/[,;]+/).every(x => !x.trim() || /^\s*\d+(\.\d+)?\s*(\/\s*\d+(\.\d+)?\s*){0,2}$/.test(x)) },
         { key: "ref", label: "Reference", kind: "select", wide: true, when: c => c.params.model === "AD9850" || c.params.model === "ADF4351", options: c => (c.params.model === "AD9850" ? [["125", "125 MHz oscillator (most modules)"], ["100", "100 MHz"]] : [["25", "25 MHz (most modules)"], ["10", "10 MHz"], ["100", "100 MHz"]]) },
         { key: "shunt", label: "Shunt", unit: "Ω", kind: "number", min: 0.001, max: 100, dflt: 0.1, when: c => ["INA219", "INA226", "INA3221"].includes(c.params.model) },
         { key: "angle", label: "Magnet at", unit: "°", kind: "number", min: 0, max: 360, dflt: 0, zero: true, when: c => (c.params.model === "AS5600" || c.params.model === "AS5048B") },
@@ -11238,6 +11290,12 @@
           case "ADF4351": return `ADF4351 wideband synthesiser (Analog Devices) on its usual module: an integrated 2.2–4.4 GHz VCO, a fractional-N PLL from a ${+c.params.ref || 25} MHz reference and an output divider (1–64), so 35 MHz to 4.4 GHz, at −4, −1, +2 or +5 dBm on two SMA outputs (complementary, DC-blocked, 50 Ω). `
             + "Six 32-bit registers written MSB first on DATA, clocked on CLK, loaded when LE rises (write R5 first, R0 last): R0 INT and FRAC, R1 the prescaler and MOD, R2 the reference doubler, divide-by-2, R counter and MUXOUT, R4 the feedback, divider, output enable and power, R5 the lock-detect pin. RF out = fPFD × (INT + FRAC/MOD) / divider (fundamental feedback); LD goes high some 200 µs after R0 once the VCO is in range. "
             + "In a sketch: SPI.transfer() each word's four bytes with LE low, then LE high (or shiftOut). The output is a sine of the set power in the Transient run (16 steps a period): GHz outputs need picosecond steps, so in a circuit try it at the bottom of its range or read the frequency from the inspector. Not simulated: phase noise, spurs, the auxiliary output." + run;
+          case "TEA5767": return `TEA5767 FM stereo receiver (NXP) on its usual module: 76–108 MHz, tuned by a PLL from its 32.768 kHz crystal, the audio on LOUT and ROUT (75 mV rms on 0.85 V at 22.5 kHz deviation: a capacitor to an amplifier). I²C at 0x60; VCC 2.5–5 V. `
+            + "Simulated byte by byte as the sheet: five bytes written each time from the first (mute, search mode, the 14-bit PLL word, search direction and level, high or low side injection, mono, mute left/right, standby, band, reference), five read back (ready, band limit, the PLL word, stereo, IF count, level 0–15). The tuned frequency is PLL × 32768 / 4 − 225 kHz (high side). "
+            + "The stations on the air are this part's own list (Stations: MHz/tone in Hz/level 0–15): tuned within 50 kHz of one, its tone comes out; search mode stops at the next one at the set level or at the band's end. In a sketch (Simon Monk's TEA5767Radio): #include <Wire.h> and <TEA5767Radio.h>, TEA5767Radio radio; Wire.begin(); radio.setFrequency(100.0). Not simulated: the aerial and RF itself, noise, stereo separation, soft mute." + run;
+          case "RDA5807M": return `RDA5807M FM stereo receiver (RDA Microelectronics) on its usual module: 50–108 MHz in four bands, a digital low-IF receiver with its own AGC, volume (16 steps, logarithmic) and seek, the audio on LOUT and ROUT (360 mV rms at full volume on 1.05 V, into 32 Ω earphones or more). VCC 1.8–3.3 V (5 V harms it); the module has no pull-ups. `
+            + "Simulated register by register: I²C at 0x10 (whole registers in a row: writes from 02h, reads from 0Ah) and 0x11 (one register by its number). 02h output enable, mute, mono, bass, seek (direction, wrap), soft reset, enable; 03h channel, tune, band, spacing; 05h seek threshold and volume; 0Ah seek/tune complete, seek fail, stereo, the channel; 0Bh RSSI, a station here, ready. A tune completes 2 ms after TUNE, a seek 0.1 ms a channel longer. "
+            + "The stations on the air are this part's own list (Stations: MHz/tone in Hz/level 0–15). In a sketch (PU2CLR's RDA5807 library): #include <RDA5807.h>, RDA5807 rx; rx.setup(); rx.setVolume(8); rx.setFrequency(10000) (tens of kHz: 100.0 MHz); rx.seek(RDA_SEEK_WRAP, RDA_SEEK_UP); rx.getRealFrequency(); rx.getRssi(). Not simulated: RDS, I²S, the aerial and RF itself, noise." + run;
           case "MCP4131": return `Digital potentiometer on SPI: ${fmtEng({ 502: 5e3, 103: 10e3, 503: 50e3, 104: 100e3 }[c.params.r || "103"] || 10e3, "Ω")} between P0A and P0B in 128 steps (129 wiper positions, 0 at B, 128 at A), the wiper's own resistance about 75 Ω; it starts at mid-scale (64). VDD 1.8–5.5 V. The resistor's pins must stay between VSS and VDD, so audio through it needs a bias of half the supply, and 2.5 mA is its limit. A write is 16 bits with CS low: 0x00, then the step (SPI.transfer(0); SPI.transfer(64)); 0x04 alone steps up, 0x08 down. It is a real resistor in the circuit: a divider, a gain setting, a bias trim. Reading back over SDO is not simulated.` + run;
           default: return `DS18B20 thermometer on the 1-Wire bus: −55 to +125 °C, ±0.5 °C from −10 to +85 °C, 9 to 12 bits (0.0625 °C at 12 bits, a conversion then takes 750 ms). VDD 3.0–5.5 V; the data line needs 4.7 kΩ to the supply, and several sensors share one pin (each has its own 64-bit code). It reads the temperature set here (${isFinite(+c.params.temp) ? +c.params.temp : 25} °C). In a sketch: #include <OneWire.h> and <DallasTemperature.h>, OneWire bus(2); DallasTemperature sensors(&bus); sensors.begin(); sensors.requestTemperatures(); sensors.getTempCByIndex(0). A reading of −127 means no sensor answered; 85 means it was read before a conversion finished. Parasite power (VDD to ground) is not simulated.` + run;
         }
@@ -11259,7 +11317,7 @@
         if (id === "AS5600" && wired("DIR")) R("pdd", net("DIR"), g, 10e3);
         // a module's own resistors on its address and mode pins
         Object.entries(m.pulls || {}).forEach(([k, to]) => { if (wired(k)) R("pl" + k, net(k), to === "vdd" ? v : g, 10e3); });
-        const el = { id: c.id, kind: "DISP", chip: id, model: id, opt: { temp: +p.temp, addr: addr || (id === "MCP4725" ? "60" : "40"), r: p.r || "103", shunt: +p.shunt, serial: c.label || c.id, xtal: +p.xtal || 25, ref: +p.ref || (id === "AD9850" ? 125 : 25) }, nodes: [g, v, ...nodes], keys, wired: wd };
+        const el = { id: c.id, kind: "DISP", chip: id, model: id, opt: { temp: +p.temp, addr: addr || (id === "MCP4725" ? "60" : "40"), r: p.r || "103", shunt: +p.shunt, serial: c.label || c.id, xtal: +p.xtal || 25, stations: p.stations || "", ref: +p.ref || (id === "AD9850" ? 125 : 25) }, nodes: [g, v, ...nodes], keys, wired: wd };
         // the AS5600's magnet: where it stands, how fast it turns, turned by hand in Run live (live.pos: degrees)
         if (id === "MPR121") { el.opt.finger = p.finger === undefined || p.finger === "" ? -1 : +p.finger; el.opt.at = (isFinite(+p.touchAt) && p.touchAt !== "" && p.touchAt !== undefined ? +p.touchAt : 100) / 1000; el.live = { pos: Math.round(+p.pos || 0), down: false }; }
         if (id === "AS5600" || id === "AS5048B") { Object.assign(el.opt, { angle: +p.angle || 0, spin: +p.spin || 0, magnet: p.magnet || "ok" }); el.live = { pos: Math.round(+p.pos || 0), down: false }; }
@@ -11625,7 +11683,7 @@
       ["balout", null, "THAT1646 line driver"], ["bargraph", null, "LM3915 LED bar graph"], ["bargraph", { model: "LM3916" }, "LM3916 VU bar graph"],
       { sub: "RF ICs" }, ["sa612", null, "SA612A mixer and oscillator"], ["sa612", { model: "NE602A" }, "NE602A mixer (DIP-8)"], ["dbmixer", null, "ADE-1 diode-ring mixer"],
       ["mmic", null, "ERA-3 MMIC amplifier (3 GHz)"], ["mmic", { model: "MAR-6" }, "MAR-6 MMIC amplifier (2 GHz)"], ["mmic", { model: "PGA-103" }, "PGA-103 low-noise MMIC (4 GHz)"], ["logdet", null, "AD8307 log detector"],
-      ["chip", { model: "SI5351" }, "Si5351A clock generator (I²C)"], ["chip", { model: "AD9850" }, "AD9850 DDS generator"], ["chip", { model: "ADF4351" }, "ADF4351 PLL synthesiser (4.4 GHz)"],
+      ["ta7642", null, "TA7642 AM radio receiver"], ["chip", { model: "SI5351" }, "Si5351A clock generator (I²C)"], ["chip", { model: "AD9850" }, "AD9850 DDS generator"], ["chip", { model: "ADF4351" }, "ADF4351 PLL synthesiser (4.4 GHz)"], ["chip", { model: "TEA5767" }, "TEA5767 FM radio (I²C)"], ["chip", { model: "RDA5807M" }, "RDA5807M FM radio (I²C)"],
       { sub: "Motor drivers" }, ["mdrv", { model: "L293D" }, "L293D quad half-H"], ["mdrv", { model: "L298" }, "L298 dual bridge, 2 A"], ["mdrv", { model: "L6203" }, "L6203 DMOS bridge, 4 A"],
       ["mdrv", { model: "TB6612FNG" }, "TB6612FNG dual bridge"], ["mdrv", { model: "DRV8833" }, "DRV8833 dual bridge"], ["mdrv", { model: "DRV8871" }, "DRV8871 bridge, 3.6 A"],
       ["mdrv", { model: "BTS7960B" }, "BTS7960B half bridge, 43 A"], ["mdrv", { model: "VNH2SP30-E" }, "VNH2SP30-E bridge, 30 A"], ["mdrv", { model: "VNH5019A-E" }, "VNH5019A-E bridge, 30 A"],
@@ -11772,6 +11830,7 @@
           case "SI5351": f.out.forEach((o, k) => { h += R.kv(`CLK${k}`, o.on ? `${fmtEng(o.f, "Hz", 7)} · ${o.drive} mA${o.vco ? ` · VCO ${fmtEng(o.vco, "Hz", 6)} ÷ ${o.div.toFixed(o.div % 1 ? 4 : 0)}` : ""}` : "off"); }); h += R.kv("Writes", String(f.writes)); break;
           case "AD9850": h += R.kv("Output", f.pd ? "powered down" : f.f ? `${fmtEng(f.f, "Hz", 7)} · phase ${f.phase}°` : f.serial ? "0 Hz (no word yet)" : "parallel mode: not loaded", f.pd ? "warn" : "") + R.kv("Tuning word", `${f.word} (0x${f.word.toString(16).toUpperCase().padStart(8, "0")})`) + R.kv("Words loaded", String(f.frames)); break;
           case "ADF4351": h += R.kv("RF out", f.f ? `${fmtEng(f.f, "Hz", 7)} · ${f.dbm > 0 ? "+" : ""}${f.dbm} dBm` : f.set ? `${fmtEng(f.set, "Hz", 7)} set, ${f.locked ? "output off" : "not locked"}` : "nothing written", f.f ? "" : "warn") + (f.set ? R.kv("VCO", `${fmtEng(f.vco, "Hz", 6)} ÷ ${f.dv} · PFD ${fmtEng(f.pfd, "Hz", 4)}`) + R.kv("N", `${f.INT} + ${f.FRAC}/${f.MOD}`) : "") + R.kv("Lock", f.locked ? "locked" : "not locked", f.locked ? "" : "warn") + R.kv("Words loaded", String(f.frames)); break;
+          case "TEA5767": case "RDA5807M": h += R.kv("Tuned to", f.f ? fmtEng(f.f, "Hz", 6) : "nothing written") + R.kv("Station", f.station ? `${fmtEng(f.station, "Hz", 5)} · tone ${fmtEng(f.tone, "Hz", 3)} · ${d.chip === "TEA5767" ? `level ${f.level}` : `RSSI ${f.rssi}`}` : f.f ? "none here" : "—", f.f && !f.station ? "warn" : "") + (d.chip === "RDA5807M" ? R.kv("Volume", f.enabled ? `${f.volume} of 15${f.mute ? " · muted" : ""}` : "not enabled", f.enabled && f.volume ? "" : "warn") : R.kv("Audio", f.standby ? "standby" : f.mute ? "muted" : "on", f.standby || f.mute ? "warn" : "")) + R.kv("Writes · reads", `${f.writes} · ${f.reads}`); break;
           case "MCP4131": h += R.kv("Wiper", `step ${f.n} of 128`) + R.kv("W to B", fmtEng(f.rwb, "Ω", 3)) + R.kv("A to W", fmtEng(f.raw, "Ω", 3)) + R.kv("Writes", String(f.frames)); break;
         }
         d.warnings.forEach(w => { h += R.note(`${w[0].toUpperCase()}${w.slice(1)}.`, "warn"); });

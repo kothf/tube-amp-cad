@@ -1980,6 +1980,8 @@
       // RF ICs: the NE602A and AD8307 in DIP-8 (NE602AN, AD8307ANZ) or SO-8; the SA612A, ADE-1 and MMICs SMD only
       case "sa612": return (L.RF_MIXERS[p.model] || {}).pkg === "DIP-8" ? ["DIP-8", `WIRE-${wires}`] : [];
       case "logdet": return ["DIP-8", `WIRE-${wires}`];
+      // the TA7642 AM receiver in its TO-92 (1 GND, 2 IN, 3 OUT)
+      case "ta7642": return ["TO-92-GIO", "WIRE-3"];
       case "dbmixer": case "mmic": return [];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];

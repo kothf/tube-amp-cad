@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.393.0] - 2026-12-08
+
+RF circuit design, phase R3c part 2b: radio receiver ICs.
+
+### Added
+- **TA7642** one-chip AM receiver (part `ta7642`, Integrated circuits › RF ICs; also sold as MK484 and UTC7642): TO-92, pin 1 GND, 2 the tuned coil, 3 output and supply (1.2–1.6 V through about 1 kΩ). Modelled from the Toshiba sheet: 3 MΩ input, an RF amplifier that passes nothing below about 20 kHz, an envelope detector, a 30 dB AGC, 0.2 mA; 3 mV of audio at 600 µV of 30 % AM and 15 mV at 10 mV, as the sheet's typical figures. TO-92 footprint (G-I-O) and BOM line.
+- FM radio modules as bus chips: the **TEA5767** (I²C at 0x60; five bytes written from the first and five read back: mute, search mode with direction and stop level, the 14-bit PLL word with high/low side injection, mono, left/right mute, standby, band, 32.768 kHz/6.5/13 MHz reference; ready flag, band-limit flag, stereo, IF count, level) and the **RDA5807M** (I²C at 0x10 sequential and 0x11 random access; registers 02h, 03h, 05h, 0Ah, 0Bh: enable, soft reset, mute, high-Z, mono, bass, seek with wrap or stop and threshold, channel/band/spacing tune, volume; STC, SF, stereo, READCHAN, RSSI, FM_TRUE).
+- The stations on the air are each module's own list (**Stations**: MHz/tone Hz/level 0–15): tuned within 50 kHz of one, its tone comes out on LOUT and ROUT at the sheets' level (TEA5767 75 mV rms on 0.85 V; RDA5807M 360 mV rms at volume 15 on 1.05 V, 2 dB a step); a search or seek stops at the next station strong enough.
+- Arduino libraries: Simon Monk's **TEA5767Radio.h** (`setFrequency`) and PU2CLR's **RDA5807.h** (`setup`, `setFrequency`, `getRealFrequency`, `seek`, `setVolume`, `setMute`, `setMono`, `setBass`, `getRssi`, `isStereo`, `setBand`, `setSpace`, `setSeekThreshold` and the rest, as its source does them over 0x11). Sketch skeletons tune the first station of the list.
+- Hints, labels and choices in English and Russian; tests in `tests/rfradio.test.mjs` (TA7642 against its sheet) and `tests/fmradio.test.mjs` (both modules from Arduino Uno sketches).
+
 ## [3.392.0] - 2026-12-08
 
 RF circuit design, phase R3c part 2a: RF synthesisers.

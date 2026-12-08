@@ -251,3 +251,12 @@ test("RF synthesisers: the Si5351A with Etherkit's library, the AD9850 with F4GO
   assert.ok(r.has(/#include <AD9850\.h>/) && r.has(/DDS\.begin\(DDS_W_CLK, DDS_FQ_UD, DDS_DATA, DDS_RESET\);/));
   assert.ok(r.has(/const int LE = 10;/) && r.has(/adfWrite\(0x580005UL\);/) && r.has(/adfWrite\(0x400000UL\);/), "R5 first, R0 last: INT 128 for 100 MHz from 25 MHz");
 });
+
+test("FM radios: the TEA5767 with TEA5767Radio, the RDA5807M with PU2CLR's library, tuned to the part's first station", () => {
+  const r = go("uno", { A4: "SDA", A5: "SCL" }, [
+    ["U1", "chip", { SDA: "SDA", SCL: "SCL", VCC: "5V", GND: "GND" }, { model: "TEA5767", stations: "101.7/1000" }],
+    ["U2", "chip", { SDA: "SDA", SCL: "SCL", VCC: "3V3", GND: "GND" }, { model: "RDA5807M" }]]);
+  assert.deepEqual(r.bad, []); assert.deepEqual(r.notes, []);
+  assert.ok(r.has(/#include <TEA5767Radio\.h>/) && r.has(/TEA5767Radio radio;/) && r.has(/radio\.setFrequency\(101\.7\);/), r.code);
+  assert.ok(r.has(/#include <RDA5807\.h>/) && r.has(/rx\.setup\(\);/) && r.has(/rx\.setFrequency\(8830\);/), r.code);
+});
