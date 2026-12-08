@@ -219,6 +219,12 @@ const BJT_DATA = {
   "MP101B": { h21: [[0.001, 5, 15, 45]], v: 20, i: 0.02, p: 0.15 }, "MP111B": { h21: [[0.001, 5, 15, 45]], v: 20, i: 0.02, p: 0.15 },
   "MP113A": { h21: [[0.001, 5, 35, 105]], v: 10, i: 0.02, p: 0.15 }, "MP114": { h21: [[0.001, 5, 9, 30]], v: 60, i: 0.01, p: 0.15 },
   "MP115": { h21: [[0.001, 5, 9, 45]], v: 30, i: 0.01, p: 0.15 }, "MP116": { h21: [[0.001, 5, 15, 100]], v: 15, i: 0.01, p: 0.15 },
+  // RF transistors (3.37x): hFE at the makers' test points, ratings, feedback capacitance; BF199 from the CDIL sheet,
+  // 2SC3357 from the AiT sheet (hFE 60–300 at 20 mA, 10 V; Cre 0.65 pF), the others from the makers' typical data
+  "BF199": { hfe: [[0.007, 10, 40, null]], vbe: [0.007, 10, 0.9], v: 25, i: 0.1, p: 0.35, cob: 0.35, pins: "BEC" },
+  "2SC3357": { hfe: [[0.02, 10, 60, 300]], v: 12, i: 0.1, p: 1.2, cob: 0.65 },
+  "BFR92A": { hfe: [[0.014, 10, 65, 150]], v: 15, i: 0.025, p: 0.3, cob: 0.5 }, "BFR93A": { hfe: [[0.03, 5, 65, 150]], v: 12, i: 0.035, p: 0.3, cob: 0.7 },
+  "2N3866": { hfe: [[0.05, 5, 10, 200]], v: 30, i: 0.4, p: 1, cob: 3, pins: "EBC" }, "2N5109": { hfe: [[0.05, 15, 40, 120]], v: 20, i: 0.4, p: 1, cob: 3.5, pins: "EBC" },
   // 3.341.0: BF469/470, BF871/872 (hFE ≥ 50 at 25 mA, 20 V; Cre), Hitachi 2SC2547/2SA1084 grade E (400–800)
   "BF469": { hfe: [[0.025, 20, 50, null]], v: 250, i: 0.05, p: 10, cob: 1.8, pins: "ECB" }, "BF470": { hfe: [[0.025, 20, 50, null]], v: 250, i: 0.05, p: 10, cob: 1.8, pins: "ECB" },
   "BF871": { hfe: [[0.025, 20, 50, null]], v: 300, i: 0.05, p: 5, cob: 2, pins: "ECB" }, "BF872": { hfe: [[0.025, 20, 50, null]], v: 300, i: 0.05, p: 5, cob: 2, pins: "ECB" },
@@ -425,6 +431,7 @@ for (const [k, d] of Object.entries(MOS_DATA)) {
 const JFET_DATA = {
   "J201": { idss: [0.2e-3, 1e-3], voff: [0.3, 1.5], v: 40, pins: "DSG" },  // Central, Fairchild
   "J113": { idss: [2e-3, null], voff: [0.5, 3], rds: 100, v: 35, cgs: 4, cgd: 3, pins: "DSG" },  // Vishay, onsemi
+  "2N4416": { idss: [5e-3, 15e-3], voff: [2.5, 6], v: 30, cgs: 3.2, cgd: 0.8, pins: "SDG" },  // Ciss 4 pF − Crss 0.8 pF (Vishay / Central class)
   "J310": { idss: [24e-3, 60e-3], voff: [2, 6.5], v: 25, cgs: 4.3, cgd: 1.8, pins: "DSG" },  // onsemi
   "2N5457": { idss: [1e-3, 5e-3], voff: [0.5, 6], v: 25, pins: "DSG" },  // onsemi
   "MPF102": { idss: [2e-3, 20e-3], voff: [0, 8], v: 25, p: 0.35, pins: "DSG" },  // onsemi

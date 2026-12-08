@@ -1199,6 +1199,14 @@ the circuit that was on the sheet.
   RF transformers and baluns (T1-1/T4-1 class, FT37-43 hand-wound) with their
   band from magnetising and leakage inductance; 10.7 MHz and 455 kHz ceramic IF
   filters; SMA, BNC, F and U.FL connectors with board footprints and 3D bodies.
+- **RF semiconductors (3.385.0).** *Semiconductors › RF semiconductors*: RF
+  BJTs with their transit time, so |h21| falls to 1 at the datasheet fT
+  (BFR92A, BFR93A, BF199, 2N3866, 2N5109, 2SC3357), the 2N4416 JFET,
+  dual-gate MOSFETs (BF998, BF961, KP327) with gate 2 for AGC, varactors
+  (BB910, BB112, KV1236) whose capacitance follows the reverse voltage, a PIN
+  diode (BAR64-03W) whose RF resistance follows its DC current, and RF
+  Schottky detector diodes (BAT15-03W, HSMS-2850). New footprints SOT-89,
+  SOD-323, SOT-143.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

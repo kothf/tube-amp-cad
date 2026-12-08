@@ -482,6 +482,14 @@
     return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
       [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
   }
+  // a dual-gate MOSFET: SOT-143 (pin 1 the wide source, 2 drain, 3 gate 2, 4 gate 1, as the BF998) or four
+  // leads in a cross (drain and source opposite, the gates between them: check your maker's lead drawing)
+  function dgmosFp(name) {
+    if (name === "SOT-143") return smdFp("SOT-143", "SOT-143 dual-gate MOSFET: 1 source (the wide pad), 2 drain, 3 gate 2, 4 gate 1", [smdPad(1, -0.75, 1.1, 1.0, 0.9, "S"), smdPad(2, 0.95, 1.1, 0.6, 0.9, "D"), smdPad(3, 0.95, -1.1, 0.6, 0.9, "G2"), smdPad(4, -0.95, -1.1, 0.6, 0.9, "G1")],
+      [{ t: "line", x1: -1.6, y1: -0.3, x2: -1.6, y2: 0.3 }, { t: "line", x1: 1.6, y1: -0.3, x2: 1.6, y2: 0.3 }]);
+    return fp("DGMOS-X4", "Dual-gate MOSFET, four leads in a cross: drain and source opposite, gate 1 and gate 2 between them (check your maker's lead drawing)", [pad(1, 0, -2.54, 1.4, 0.8, "rect", "D"), pad(2, 2.54, 0, 1.4, 0.8, "circle", "G2"), pad(3, 0, 2.54, 1.4, 0.8, "circle", "S"), pad(4, -2.54, 0, 1.4, 0.8, "circle", "G1")],
+      [{ t: "circle", x: 0, y: 0, r: 4.1 }]);
+  }
   // RF transformers in a 6-pin DIP-like case (Mini-Circuits X65 class, or a toroid on a header): primary 1–2 on
   // the left, secondary 3–4 on the right, CT between them when it has one
   function rfxFp(ct) {
@@ -1351,6 +1359,7 @@
     if (name === "SMA-V") return smaVertical();
     if (name === "RFX-4" || name === "RFX-5") return rfxFp(name === "RFX-5");
     if (name === "CERFIL-SIP3") return cerfilFp();
+    if (name === "SOT-143" || name === "DGMOS-X4") return dgmosFp(name);
     if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
@@ -1441,6 +1450,7 @@
   // a SPICE part drawn as a regulator: the orders of its pins the makers use (I input, G ground or adjust, O output)
   const REG_ORDERS = ["IGO", "OGI", "GIO", "GOI"];
   const PINOUT = {
+    "BF199": ["BEC"], "2N3866": ["EBC"], "2N5109": ["EBC"], "2N4416": ["SDG"],
     "2N2222A": ["EBC"], "2N3904": ["EBC"], "BC107": ["EBC"], "BC547B": ["CBE"], "BC546B": ["CBE"], "BC549C": ["CBE"], "BD139": ["ECB"], "MPSA42": ["EBC"], "MJE340": ["ECB"],
     "2N2907A": ["EBC"], "2N3906": ["EBC"], "BC177": ["EBC"], "BC557B": ["CBE"], "BC556B": ["CBE"], "BC559C": ["CBE"], "BD140": ["ECB"], "MPSA92": ["EBC"], "MJE350": ["ECB"],
     "2N7000": ["SGD"], "BS170": ["DGS"], "BS250": ["DGS", "verify"], "LND150": ["SGD", "verify"], "DN2540": ["GDS"],
@@ -1622,13 +1632,14 @@
       case "electrolytic": { if (L.ECAPS && L.ECAPS[p.model]) return []; const D = radialFor(p.c)[0]; return SMD_ECAP[D] ? first(`CP-SMD-D${D}`, Object.keys(SMD_ECAP).sort((a, b) => a - b).map(k => `CP-SMD-D${k}`)) : []; }
       // the SMD twins: SS14 / US1M / ES1J (SMA), S3M / SS34 (SMC), the 1N4148W and BAT85 in SOD-123; SiC: none here
       // the SMD-only ones (SOT-23, MiniMELF, SMA, SMC: their own package first), stud and chassis ones none
-      case "diode": { const d = L.DIODES[p.model] || {}; if (d.pkg === "SOT-23") return ["SOT-23-ANK"]; if (d.pkg === "MINIMELF") return ["MINIMELF", "SOD-123", "SOD-323"]; if (d.pkg === "SMA" || d.pkg === "SMC") return first(d.pkg, ["SMA", "SMB", "SMC"]);
+      case "diode": { const d = L.DIODES[p.model] || {}; if (d.pkg === "SOT-23") return ["SOT-23-ANK"]; if (d.pkg === "SOD-323") return ["SOD-323", "SOD-123"]; if (d.pkg === "MINIMELF") return ["MINIMELF", "SOD-123", "SOD-323"]; if (d.pkg === "SMA" || d.pkg === "SMC") return first(d.pkg, ["SMA", "SMB", "SMC"]);
         return d.pkg === "DO-35" ? ["SOD-123", "SOD-323", "MINIMELF"] : d.pkg === "DO-201AD" || d.pkg === "R-6" ? ["SMC", "SMB"] : d.pkg === "TO-220-2" || d.pkg === "stud" ? [] : ["SMA", "SMB", "SMC"]; }
       case "bridge": return [];
       case "zener": { const z = L.ZENERS[p.model] || {}; if (z.pkg === "R-6") return []; return z.pkg === "SMB" ? ["SMB", "SMC"] : z.p >= 5 ? ["SMC", "SMB"] : z.p >= 1 ? ["SMA", "SMB"] : ["SOD-123", "SOD-323", "MINIMELF"]; }
       case "led": return ["LED-1206", "LED-0805"];
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
+      case "dgmos": return ["SOT-143"];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
@@ -1671,6 +1682,7 @@
         // the makers' SMD pinouts: SOT-23 B-E-C / G-S-D; the tabbed cases B-C-E / G-D-S (the tab the collector or drain)
         const s23 = `SOT-23-${bjt ? "BEC" : "GSD"}`, tab = bjt ? "BCE" : "GDS";
         if (pkg === "SOT-23") return [s23];
+        if (pkg === "SOT-89") return [`SOT-89-${tab}`];
         if (/TO-92|TO-18/.test(pkg) || !m.pkg) return /^(LND150|DN2540)$/.test(p.model) ? [`SOT-89-${tab}`, s23] : [s23, `SOT-89-${tab}`];
         if (/TO-126/.test(pkg)) return [`SOT-223-${tab}`, `DPAK-${tab}`];
         if (/TO-220/.test(pkg)) return [`D2PAK-${tab}`, `DPAK-${tab}`];
@@ -1723,7 +1735,7 @@
         // on the chassis or a heatsink (a stud, a Soviet flat metal case): wire pads
         if (d.pkg === "stud") return ["WIRE-2"];
         // surface mount only: no through-hole pattern (the SMD ones are its options)
-        if (d.pkg === "SOT-23" || d.pkg === "MINIMELF" || d.pkg === "SMA" || d.pkg === "SMC") return [];
+        if (d.pkg === "SOT-23" || d.pkg === "SOD-323" || d.pkg === "MINIMELF" || d.pkg === "SMA" || d.pkg === "SMC") return [];
         return [...first(d.pkg === "DO-35" ? "DIODE-7.62" : d.pkg === "DO-15" ? "DIODE-12.7" : "DIODE-10.16", diodes), "WIRE-2"];
       }
       // a bridge in its own package, or a chassis-mounted one (KBPC) wired by its Faston tabs
@@ -1846,6 +1858,7 @@
       case "trimcap": return ["TRIMCAP-5MM", "WIRE-2"];
       case "rfxfmr": return [(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? "RFX-5" : "RFX-4", `WIRE-${(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? 5 : 4}`];
       case "cerfilter": return ["CERFIL-SIP3", "WIRE-3"];
+      case "dgmos": return (L.DGMOS[p.model] || {}).pkg === "SOT-143" ? [] : ["DGMOS-X4", "WIRE-4"];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];
@@ -1916,7 +1929,7 @@
         // (THAT340, DMMT5401) is wired to where the IC sits
         if (m.pkg === "TO-3" || m.pkg === "SOT-9" || / array$/.test(m.pkg || "")) return ["WIRE-3", ...all];
         // SMD-only parts (AO3400, BSS138): no through-hole footprint, SOT-23 among the SMD ones
-        if (m.pkg === "SOT-23") return [];
+        if (m.pkg === "SOT-23" || m.pkg === "SOT-89") return [];
         // germanium cans: their own pattern first, the other cans next
         if (CANS[m.pkg]) return [`${m.pkg}-${order}`, ...["TO-1", "TO-5", "MP"].filter(k => k !== m.pkg).map(k => `${k}-${order}`), ...all, "WIRE-3"];
         const pkg = /TO-220/.test(m.pkg) ? "TO-220" : /TO-126/.test(m.pkg) ? "TO-126" : /TO-18/.test(m.pkg) ? "TO-18" : /TO-264/.test(m.pkg) ? "TO-264" : /TO-3P/.test(m.pkg) ? "TO-3P" : /TO-247/.test(m.pkg) ? "TO-247" : "TO-92";

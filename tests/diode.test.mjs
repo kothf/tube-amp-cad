@@ -36,7 +36,9 @@ const VF_MAX = {
   "1N914": [0.01, 1], "LL4148": [0.05, 1], "BAS16": [0.05, 1], "MMBD4148": [0.01, 1], "BAV21": [0.1, 1], "BAT41": [0.2, 1], "BAT46": [0.25, 1], "BAT54": [0.01, 0.4], "1N5711": [0.015, 1], "SS14": [1, 0.5], "SS34": [3, 0.5], "MBR1045": [20, 0.84], "UF4004": [1, 1], "FR207": [2, 1.3], "FR307": [3, 1.3], "6A10": [6, 1], "10A10": [10, 1], "MUR860": [8, 1.5], "MUR1560": [15, 1.5], "RHRP860": [8, 2.1], "STTH8R06": [8, 2.9], "C3D10060A": [10, 1.8], "IDH08G65C6": [8, 1.35], "КД522Б": [0.1, 1.1], "КД521А": [0.05, 1], "Д226Б": [0.3, 1], "КД105Б": [0.3, 1], "КД209А": [0.7, 1], "КД226Г": [1.7, 1.4], "КД202Р": [5, 0.9], "КД213А": [10, 1], "Д9Б": [0.09, 1], "Д9Е": [0.03, 1], "Д2В": [0.009, 1], "Д7Ж": [0.3, 0.5],
   // 3.341.0
   "HFA15TB60": [15, 1.7], "HFA25TB60": [25, 1.7], "BYW29-200": [8, 1.05], "BY228": [5, 1.5], "BY255": [3, 1.1], "SB560": [5, 0.7], "MBR20100CT": [10, 0.95], "BAV99": [0.05, 1], "BAX16": [0.2, 1.5],
-  "1N34A": [0.005, 1], "1N60": [0.005, 1], "OA90": [0.01, 2], "OA91": [0.03, 2.1], "AA119": [0.03, 1.5]
+  "1N34A": [0.005, 1], "1N60": [0.005, 1], "OA90": [0.01, 2], "OA91": [0.03, 2.1], "AA119": [0.03, 1.5],
+  // RF (R3b): Infineon BAR64 VF max 1.1 V at 50 mA, BAT15-03W 0.41 V at 10 mA, HSMS-2850 0.25 V at 1 mA; varactors carry no VF limit (1 V)
+  "BAR64-03W": [0.05, 1.1], "BAT15-03W": [0.01, 0.41], "HSMS-2850": [0.001, 0.25], BB910: [0.02, 1], BB112: [0.02, 1], KV1236: [0.02, 1]
 };
 
 test("diodes: forward voltage at the rated current under the datasheet maximum, and above the kind's knee", () => {
@@ -48,7 +50,8 @@ test("diodes: forward voltage at the rated current under the datasheet maximum, 
     assert.ok(r.ok, `${model}: ${r.error}`);
     const vf = r.dc.nodes[1];
     assert.ok(vf <= vmax, `${model}: ${vf.toFixed(3)} V at ${i} A, datasheet max ${vmax} V`);
-    const knee = { schottky: 0.25, sic: 0.9, germanium: 0.15 }[d.kind] || 0.6;
+    // a zero-bias detector (IS of microamps) sits lower by design
+    const knee = d.kind === "schottky" && d.is >= 1e-6 ? 0.1 : { schottky: 0.25, sic: 0.9, germanium: 0.15 }[d.kind] || 0.6;
     assert.ok(vf > knee, `${model}: ${vf.toFixed(3)} V at ${i} A, below a ${d.kind} diode's ${knee} V`);
   }
 });
@@ -77,7 +80,7 @@ test("diodes: reverse recovery in the trr test (stored charge tt·I), none from 
     near(m.trr, d.trr || 0.45 * d.tt, 0.2, `${model} trr`);
   }
   for (const [model, d] of Object.entries(L.DIODES)) {
-    if (d.kind === "schottky" || d.kind === "sic") assert.equal(d.tt, 0, `${model} stores no charge`);
+    if (d.kind === "schottky" || d.kind === "sic" || d.kind === "varactor") assert.equal(d.tt, 0, `${model} stores no charge`);
     else assert.ok(d.tt > 0, `${model} has a recovery`);
     if (d.trr) near(d.tt, d.kind === "signal" ? d.trr / Math.LN2 : d.trr / 0.45, 0.01, `${model} tt from trr`);
   }
@@ -152,7 +155,7 @@ test("SPICE: a diode's model carries its stored charge and junction capacitance"
 test("board: diodes and bridges in their packages, every pin on a pad, pad 1 the cathode or the maker's first pin", () => {
   const part = (type, params, pins) => ({ id: "x", type, label: "X1", params: Object.assign({}, L.LIB[type].defaults, params), pins: Object.entries(pins).map(([id, net]) => ({ id, net })) });
   const want = { "DO-35": "DIODE-7.62", "DO-41": "DIODE-10.16", "SOD-57": "DIODE-10.16", "DO-201AD": "DO-201AD", "TO-220-2": "TO-220-KA",
-    "DO-15": "DIODE-12.7", "R-6": "R-6", stud: "WIRE-2", MINIMELF: "MINIMELF", SMA: "SMA", SMC: "SMC", "SOT-23": "SOT-23-ANK" };
+    "DO-15": "DIODE-12.7", "R-6": "R-6", stud: "WIRE-2", MINIMELF: "MINIMELF", SMA: "SMA", SMC: "SMC", "SOT-23": "SOT-23-ANK", "SOD-323": "SOD-323" };
   for (const [model, d] of Object.entries(L.DIODES)) {
     const g = B.physicalParts({ parts: [part("diode", { model }, { A: 1, K: 2 })] })[0];
     assert.equal(g.defaultFp, want[d.pkg], model);

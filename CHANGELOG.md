@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.385.0] - 2026-12-08
+
+RF circuit design, phase R3b: RF semiconductors.
+
+### Added
+- Semiconductors › RF semiconductors: RF NPN transistors **BFR92A**, **BFR93A**, **2SC3357** (SOT-23 / SOT-89), **BF199** (TO-92), **2N3866** and **2N5109** (TO-39), each with its forward transit time TF fitted so |h21| falls to 1 at the datasheet's fT (4.95, 5.93, 6.57 GHz, 540 MHz, 500 MHz, 1.19 GHz); the **2N4416** VHF–UHF JFET.
+- New part `dgmos`, dual-gate MOSFET: **BF998** (SOT-143), **BF961** and **КП327** (four leads in a cross), modelled as two depletion channels in series with their capacitances; gate 2 sets the gain (over 30 dB of AGC from +4 to −2 V). Drawn as a MOSFET with two gate plates along its channel.
+- Diodes: varactors **BB910**, **BB112**, **KV1236** (new Varactors group; the junction capacitance follows the depletion law at its reverse voltage, behind its Rs, drawn with a capacitor's second plate), the PIN diode **BAR64-03W** (new PIN diodes group; RF resistance k·(I/1 mA)^−b from its DC current, thermal noise), RF Schottky diodes **BAT15-03W** and **HSMS-2850** (zero-bias detector).
+- Footprints SOT-89 (tab on the middle pin), SOD-323, SOT-143 and a four-lead cross for leaded dual-gate MOSFETs, with 3D bodies.
+- Hints, labels and choices in English and Russian; tests in `tests/rf.test.mjs` (fT of every RF BJT, dual-gate AGC, varactor capacitance at the maker's two bias points, PIN resistance at 1 and 10 mA) and the library-wide tests.
+
+### Changed
+- Copy to My library writes TF for a BJT and VJ/M for a varactor; a PIN diode is not copied (its RF resistance law has no SPICE form).
+
 ## [3.384.1] - 2026-12-08
 
 ### Fixed

@@ -783,11 +783,14 @@
       ctx.beginPath(); ctx.moveTo(4, -8); ctx.lineTo(14, -16); ctx.lineTo(14, 16); ctx.lineTo(4, 8); ctx.stroke();
     },
     diode(ctx, c) {
-      line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]);
+      const d = c && c.type === "diode" && DIODES[c.params.model];
+      // IEC 60617 S00661 variable-capacitance diode (varactor): a capacitor's second plate after the cathode bar
+      const vc = d && d.kind === "varactor";
+      line(ctx, [-20, 0, -7, 0]); line(ctx, [vc ? 11 : 7, 0, 20, 0]);
       ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(7, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
       line(ctx, [7, -8, 7, 8]);
+      if (vc) line(ctx, [11, -8, 11, 8]);
       // IEC 60617 S00657 Schottky diode: the cathode bar hooked at both ends
-      const d = c && c.type === "diode" && DIODES[c.params.model];
       if (d && (d.kind === "schottky" || d.kind === "sic")) { line(ctx, [7, -8, 11, -8, 11, -5]); line(ctx, [7, 8, 3, 8, 3, 5]); }
     },
     bridge(ctx, c) {
@@ -1757,6 +1760,16 @@
       ctx.beginPath(); ctx.arc(-2, 0, 10, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
       line(ctx, [0, 10, 0, 20]);
     },
+    dgmos(ctx) {
+      // a depletion MOSFET with two gates side by side along its channel (IEC 60617 S00716 with a second gate)
+      ctx.beginPath(); ctx.arc(3, 0, 19, 0, Math.PI * 2); ctx.fillStyle = COL.fill; ctx.fill(); ctx.stroke();
+      // gate 2 (drain side, top) and gate 1 (source side, bottom): two plates in line along the channel
+      line(ctx, [-30, -10, -11, -10]); line(ctx, [-11, -12, -11, -2]);
+      line(ctx, [-30, 10, -11, 10]); line(ctx, [-11, 2, -11, 12]);
+      ctx.lineWidth = 2.5; line(ctx, [-5, -12, -5, 12]); ctx.lineWidth = 2;
+      line(ctx, [-5, -9, 10, -9, 10, -30]); line(ctx, [-5, 9, 10, 9, 10, 30]); line(ctx, [-5, 0, 10, 0, 10, 9]);
+      arrowHead(ctx, -4, 0, -1, 0, 7, 3.5);
+    },
     crystal(ctx) {
       // IEC 60617 piezoelectric crystal: a plate between two electrodes
       line(ctx, [-20, 0, -7, 0]); line(ctx, [7, 0, 20, 0]); line(ctx, [-7, -8, -7, 8]); line(ctx, [7, -8, 7, 8]);
@@ -2398,6 +2411,14 @@
     "THAT340 NPN": { pol: 1, is: 1e-14, bf: 100, br: 5, vaf: 100, ikf: 0.02, rb: 30, cbe: 10 * pf, cbc: 3 * pf, v: 36, i: 0.02, p: 0.1, pkg: "SO-14 array", use: "matched array: one NPN of a THAT340 (2 NPN + 2 PNP)" },
     "2N2907A": { pol: -1, is: 650.6e-18, bf: 231.7, br: 3.563, vaf: 115.7, ikf: 1.079, cbe: 30 * pf, cbc: 8 * pf, v: 60, i: 0.6, p: 0.4, pkg: "TO-18", use: "general purpose" },
     "2N3906": { pol: -1, is: 1.41e-15, bf: 180.7, br: 4.977, vaf: 18.7, ikf: 0.08, cbe: 10 * pf, cbc: 4.5 * pf, v: 40, i: 0.2, p: 0.625, pkg: "TO-92", use: "small signal" },
+    // RF transistors: tf, the forward transit time, from the maker's typical fT at its test current
+    // (fT = gm / 2π(Cbe + Cbc + gm·tf)); rb, the base spreading resistance (gain and noise at RF)
+    "BFR92A": { pol: 1, is: 5e-16, bf: 90, br: 5, vaf: 30, ikf: 0.05, rb: 10, tf: 29.7e-12, cbe: 0.8 * pf, cbc: 0.35 * pf, v: 15, i: 0.025, p: 0.3, pkg: "SOT-23", use: "RF, 5 GHz fT at 14 mA, low noise (VHF–UHF amplifiers, oscillators)" },
+    "BFR93A": { pol: 1, is: 1e-15, bf: 90, br: 5, vaf: 30, ikf: 0.1, rb: 8, tf: 24.8e-12, cbe: 1.5 * pf, cbc: 0.5 * pf, v: 12, i: 0.035, p: 0.3, pkg: "SOT-23", use: "RF, 6 GHz fT at 30 mA (UHF amplifiers, drivers)" },
+    "BF199": { pol: 1, is: 1.8e-15, bf: 60, br: 5, vaf: 40, ikf: 0.05, rb: 25, tf: 277e-12, cbe: 3 * pf, cbc: 0.35 * pf, v: 25, i: 0.1, p: 0.35, pkg: "TO-92", use: "RF, fT ≥ 400 MHz, IF and VHF amplifiers (hFE ≥ 40)" },
+    "2N3866": { pol: 1, is: 1e-14, bf: 50, br: 5, vaf: 60, ikf: 0.5, rb: 10, tf: 311e-12, cbe: 10 * pf, cbc: 3 * pf, v: 30, i: 0.4, p: 1, pkg: "TO-5", use: "RF power, 500 MHz fT, 1 W VHF–UHF (TO-39 can, collector on the case)" },
+    "2N5109": { pol: 1, is: 1e-14, bf: 70, br: 5, vaf: 60, ikf: 0.5, rb: 8, tf: 125e-12, cbe: 10 * pf, cbc: 3.5 * pf, v: 20, i: 0.4, p: 1, pkg: "TO-5", use: "RF, 1.2 GHz fT, low-distortion CATV and HF–VHF amplifiers (TO-39 can)" },
+    "2SC3357": { pol: 1, is: 2e-15, bf: 150, br: 5, vaf: 30, ikf: 0.2, rb: 5, tf: 21.7e-12, cbe: 1.5 * pf, cbc: 0.65 * pf, v: 12, i: 0.1, p: 1.2, pkg: "SOT-89", use: "RF, 6.5 GHz fT at 20 mA, low noise (UHF–L band LNAs)" },
     "BC177": { pol: -1, is: 1e-14, bf: 150, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 45, i: 0.2, p: 0.3, pkg: "TO-18", use: "small signal (vintage)" },
     "BC557B": { pol: -1, is: 1e-14, bf: 250, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 45, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, low noise" },
     "BC556B": { pol: -1, is: 1e-14, bf: 250, br: 10, vaf: 50, ikf: 0.1, cbe: 10 * pf, cbc: 6 * pf, v: 65, i: 0.1, p: 0.625, pkg: "TO-92", use: "small signal, 65 V" },
@@ -2784,6 +2805,16 @@
     "FR107": { kind: "fast", is: 1e-8, n: 1.85, rs: 0.1, tt: 1.11e-6, cj: 12e-12, v: 1000, i: 1, pkg: "DO-41", use: "fast recovery 1 A, 1000 V, 500 ns", trr: 500e-9 },
     "1N4148": { kind: "signal", is: 2.5e-9, n: 1.75, rs: 0.05, tt: 5.8e-9, cj: 2e-12, v: 100, i: 0.15, pkg: "DO-35", use: "small signal, 4 ns", trr: 4e-9 },
     "BAT85": { kind: "schottky", is: 7.5e-9, n: 1.05, rs: 2, tt: 0, cj: 10e-12, v: 30, i: 0.2, pkg: "DO-35", use: "small-signal Schottky, 30 V" },
+    "BAT15-03W": { kind: "schottky", is: 1.5e-7, n: 1.1, rs: 5, tt: 0, cj: 0.26e-12, v: 4, i: 0.11, pkg: "SOD-323", use: "RF Schottky (Infineon class), mixers and detectors to 12 GHz, 0.26 pF" },
+    "HSMS-2850": { kind: "schottky", is: 3e-6, n: 1.06, rs: 25, tt: 0, cj: 0.18e-12, v: 2, i: 0.02, pkg: "SOT-23", use: "zero-bias RF detector (Broadcom class), 0.18 pF" },
+    // a PIN diode: its RF resistance follows its DC current, rf = k·(I/1 mA)^−b (pin), its stored charge
+    // too slow to rectify RF, so in AC it is that resistance and its capacitance; reverse biased, cj alone
+    "BAR64-03W": { kind: "pin", is: 3e-10, n: 1.9, rs: 0.5, tt: 1.55e-6, cj: 0.23e-12, pin: { k: 12.5, b: 0.775 }, v: 150, i: 0.1, pkg: "SOD-323", use: "PIN diode (Infineon class): RF switch and attenuator, 2.1 Ω at 10 mA, 0.23 pF off" },
+    // varactors: cj is the zero-bias value of the junction law C = cj·(1 + VR/vj)^−m, fitted to the
+    // maker's two typical points
+    "BB910": { kind: "varactor", is: 1e-14, n: 1, rs: 0.4, tt: 0, cj: 89e-12, vj: 0.7, m: 0.963, v: 30, i: 0.02, pkg: "SOD-323", use: "VHF tuning varactor (NXP class), 38 pF at 1 V to 2.5 pF at 28 V" },
+    "BB112": { kind: "varactor", is: 1e-14, n: 1, rs: 1.5, tt: 0, cj: 3013e-12, vj: 0.7, m: 1.99, v: 12, i: 0.02, pkg: "DO-35", use: "AM tuning varactor (Siemens class), about 515 pF at 1 V to 20 pF at 8 V" },
+    "KV1236": { kind: "varactor", is: 1e-14, n: 1, rs: 1.5, tt: 0, cj: 2290e-12, vj: 0.7, m: 1.76, v: 15, i: 0.02, pkg: "DO-35", use: "AM/SW tuning varactor (Toko class, one section), about 480 pF at 1 V to 27 pF at 8 V" },
     "1N5817": { kind: "schottky", is: 3e-6, n: 1.1, rs: 0.07, tt: 0, cj: 125e-12, v: 20, i: 1, pkg: "DO-41", use: "Schottky 1 A, 20 V" },
     "1N5819": { kind: "schottky", is: 1.3e-6, n: 1.1, rs: 0.07, tt: 0, cj: 110e-12, v: 40, i: 1, pkg: "DO-41", use: "Schottky 1 A, 40 V" },
     "1N5822": { kind: "schottky", is: 5e-6, n: 1.1, rs: 0.025, tt: 0, cj: 250e-12, v: 40, i: 3, pkg: "DO-201AD", use: "Schottky 3 A, 40 V" },
@@ -2849,7 +2880,7 @@
     "AA119": { kind: "germanium", is: 3.34e-7, n: 1.3, rs: 31, tt: 2.22e-7, cj: 1e-12, v: 45, i: 0.035, pkg: "DO-35", use: "germanium point contact, 45 V: FM ratio detector, discriminator", trr: 1e-7 },
   };
   // the Model list's groups, by the diode's kind
-  const DIODE_GROUPS = { rectifier: "Rectifiers", fast: "Fast and ultrafast rectifiers", signal: "Small-signal diodes", schottky: "Schottky diodes", sic: "Silicon carbide (SiC) Schottky", germanium: "Germanium diodes" };
+  const DIODE_GROUPS = { rectifier: "Rectifiers", fast: "Fast and ultrafast rectifiers", signal: "Small-signal diodes", schottky: "Schottky diodes", pin: "PIN diodes", varactor: "Varactors (tuning diodes)", sic: "Silicon carbide (SiC) Schottky", germanium: "Germanium diodes" };
   // bridge rectifiers: four diodes of one model (the parameters as DIODES), the ratings of the bridge
   // (v: VRRM per diode, i: average output current), the package (DIP-4, an inline SIL-4, or a
   // chassis-mounted KBPC with Faston tabs) and its pin order, pad 1 first
@@ -3761,6 +3792,7 @@
     "J201": { pol: 1, vto: -0.8, beta: 1.0e-3, lambda: 2.25e-3, is: 1.1e-13, cgs: 4 * pf, cgd: 1.5 * pf, v: 40, i: 0.05, p: 0.35, pkg: "TO-92", use: "low-IDSS preamp, booster (IDSS 0.2–1 mA)" },
     "J113": { pol: 1, vto: -1.6, beta: 3.5e-3, lambda: 4e-3, is: 2e-13, cgs: 4 * pf, cgd: 3 * pf, v: 35, i: 0.05, p: 0.625, pkg: "TO-92", use: "switch, mute, current source (IDSS ≥ 2 mA)" },
     "J310": { pol: 1, vto: -4.0, beta: 2.5e-3, lambda: 3e-3, is: 2e-13, cgs: 4.3 * pf, cgd: 1.8 * pf, v: 25, i: 0.01, p: 0.35, pkg: "TO-92", use: "VHF, buffer, cascode (IDSS 24–60 mA)" },
+    "2N4416": { pol: 1, vto: -3.0, beta: 1.1e-3, lambda: 4e-3, is: 2e-13, cgs: 3.2 * pf, cgd: 0.8 * pf, v: 30, i: 0.01, p: 0.3, pkg: "TO-18", use: "VHF–UHF amplifier, mixer, oscillator (IDSS 5–15 mA, Crss 0.8 pF; TO-72 can)" },
     "2N5457": { pol: 1, vto: -2.0, beta: 0.75e-3, lambda: 2.3e-3, is: 1.8e-13, cgs: 3 * pf, cgd: 1.5 * pf, v: 25, i: 0.01, p: 0.31, pkg: "TO-92", use: "general audio, buffer (IDSS 1–5 mA)" },
     "MPF102": { pol: 1, vto: -2.5, beta: 1.0e-3, lambda: 2e-3, is: 3e-13, cgs: 4 * pf, cgd: 3 * pf, v: 25, i: 0.01, p: 0.35, pkg: "TO-92", use: "general audio, RF (IDSS 2–20 mA)" },
     "2SK170": { pol: 1, vto: -0.82, beta: 13.4e-3, lambda: 1.5e-3, is: 1e-12, cgs: 24 * pf, cgd: 6 * pf, v: 40, i: 0.01, p: 0.4, pkg: "TO-92", use: "low-noise MC / mic / phono input, BL (IDSS 6–12 mA)" },
@@ -5602,7 +5634,7 @@
         const m = bjtAt(Object.assign({}, BJTS[c.params.model] || BJTS[def], { pol }), c.params.temp);
         // base and emitter resistance: the junctions sit on inner nodes behind them, the capacitances too
         const b = m.rb ? alloc() : net("B"), e = m.re ? alloc() : net("E");
-        out.push(Object.assign({ id: c.id, kind: "BJT", nodes: [net("C"), b, e], model: { pol, is: m.is, bf: m.bf, br: m.br, vaf: m.vaf, ikf: m.ikf, nf: m.nf || 1, vt: m.vt, icbo: m.icbo, t: m.t, ge: m.ge ? 1 : 0, rb: m.rb || 0, re: m.re || 0 } },
+        out.push(Object.assign({ id: c.id, kind: "BJT", nodes: [net("C"), b, e], model: { pol, is: m.is, bf: m.bf, br: m.br, vaf: m.vaf, ikf: m.ikf, nf: m.nf || 1, vt: m.vt, icbo: m.icbo, t: m.t, ge: m.ge ? 1 : 0, rb: m.rb || 0, re: m.re || 0 } }, m.tf ? { tf: m.tf } : {},
           m.rb || m.re ? { ext: [net("C"), net("B"), net("E")] } : {}, c.params.thermal ? bjtTherm(c, BJTS[c.params.model] || BJTS[def], pol) : {}));
         if (m.rb) out.push({ id: c.id + "#rb", kind: "R", nodes: [net("B"), b], r: m.rb });
         if (m.re) out.push({ id: c.id + "#re", kind: "R", nodes: [e, net("E")], r: m.re });
@@ -5990,6 +6022,14 @@
     const sh = g => ({ c: g / (R * dw), l: R * dw / (w0 * w0 * g) }), se = g => ({ l: g * R / dw, c: dw / (w0 * w0 * g * R) });
     return { r, a: sh(1), b: se(2), c: sh(1) };
   }
+  // dual-gate MOSFETs (N-channel depletion, VHF–UHF): two channels in series, gate 1 the signal, gate 2 the
+  // gain control (the cascode), each the square law id = kp/2·(vgs − vto)² with vto and kp from the maker's
+  // typical IDSS and forward transfer admittance at gate 2 = 4 V (typical class data)
+  const DGMOS = {
+    BF998: { vto: -0.9, kp: 0.0288, lambda: 0.01, cg1: 2.1e-12, cg2: 1.2e-12, cdg: 0.025e-12, cds: 1.05e-12, v: 12, i: 0.03, p: 0.2, pkg: "SOT-143", use: "VHF–UHF amplifier and mixer (NXP class), 24 mS, gate 2 for AGC" },
+    BF961: { vto: -1.2, kp: 0.0113, lambda: 0.01, cg1: 3.7e-12, cg2: 1.6e-12, cdg: 0.025e-12, cds: 1.6e-12, v: 20, i: 0.03, p: 0.2, pkg: "X4", use: "VHF amplifier and mixer (Siemens class), 15 mS, leaded" },
+    KP327: { vto: -1.5, kp: 0.008, lambda: 0.01, cg1: 4e-12, cg2: 2e-12, cdg: 0.03e-12, cds: 2e-12, v: 15, i: 0.03, p: 0.2, pkg: "X4", use: "КП327: VHF amplifier and mixer (Soviet, typical class), about 12 mS" }
+  };
   // RF connectors on the board: the centre (C) and the shell (G)
   const RF_CONNS = {
     "sma-edge": { name: "SMA jack, edge launch (50 Ω)", fp: "SMA-EDGE" }, "sma-v": { name: "SMA jack, vertical (50 Ω)", fp: "SMA-V" },
@@ -7144,10 +7184,11 @@
       },
       build: (c, net, alloc, out) => {
         const m = DIODES[c.params.model] || DIODES["1N4007"], mid = alloc();
-        out.push({ id: c.id, kind: "D", nodes: [net("A"), mid], is: m.is, n: m.n, tt: m.tt || 0, cj: m.cj || 0 });
+        out.push(Object.assign({ id: c.id, kind: "D", nodes: [net("A"), mid], is: m.is, n: m.n, tt: m.tt || 0, cj: m.cj || 0 }, m.pin ? { pin: m.pin } : {}));
         out.push({ id: c.id + "#rs", kind: "R", nodes: [mid, net("K")], r: m.rs });
-        // the junction capacitance (exported inside the SPICE diode model as CJO, so internal there)
-        if (m.cj) out.push({ id: c.id + "#cj", kind: "C", nodes: [net("A"), net("K")], c: m.cj, internal: true });
+        // the junction capacitance (exported inside the SPICE diode model as CJO, so internal there);
+        // a varactor's follows the depletion law with its reverse voltage, behind its Rs (which sets its Q)
+        if (m.cj) out.push(Object.assign({ id: c.id + "#cj", kind: "C", nodes: [net("A"), m.vj ? mid : net("K")], c: m.cj, internal: true }, m.vj ? { junc: { vj: m.vj, m: m.m, fc: 0.5 } } : {}));
       }
     },
     bridge: {
@@ -10115,6 +10156,23 @@
       info: c => `${(RF_CONNS[c.params.type] || RF_CONNS["sma-edge"]).name}: the centre pin + and the shell −. It is a connector only: to drive or load it in the RF analysis, put an RF port on its centre. On the board its shell pads are ground; keep the track to the centre short, or route it as a 50 Ω line.`,
       build: () => {}
     },
+    // a dual-gate MOSFET: two N-channel depletion channels in series between S and D, gate 1 the lower,
+    // gate 2 the upper; the inner node between them is the cascode point
+    dgmos: {
+      name: "Dual-gate MOSFET", prefix: "VT", group: "Semiconductors", bbox: [-30, -30, 22, 30],
+      defaults: { model: "BF998" },
+      pins: () => [{ id: "D", x: 10, y: -30, name: "drain" }, { id: "G2", x: -30, y: -10, name: "gate 2" }, { id: "G1", x: -30, y: 10, name: "gate 1" }, { id: "S", x: 10, y: 30, name: "source" }],
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DGMOS).map(([k, m]) => [k, `${k} · ${m.v} V · ${m.use}`]) }],
+      info: c => { const m = DGMOS[c.params.model] || DGMOS.BF998; return `${c.params.model} (${m.use}): VDS ${m.v} V, ID ${m.i * 1e3} mA, ${m.pkg === "X4" ? "four leads in a cross" : m.pkg}. Model: two channels in series, each VGS(off) ${m.vto} V, kp ${fmtEng(m.kp, "A/V²")} (IDSS about ${fmtEng(m.kp / 2 * m.vto * m.vto, "A")} with gate 2 well up); gate 1 to source ${fmtEng(m.cg1, "F")}, gate 2 ${fmtEng(m.cg2, "F")}, feedback ${fmtEng(m.cdg, "F")}. Bias gate 2 at about +4 V for full gain; lower it to turn the gain down (AGC).`; },
+      build: (c, net, alloc, out) => {
+        const m = DGMOS[c.params.model] || DGMOS.BF998, mid = alloc(), d = net("D"), s = net("S"), g1 = net("G1"), g2 = net("G2");
+        const mdl = { pol: 1, vto: m.vto, kp: m.kp, lambda: m.lambda };
+        out.push({ id: c.id, kind: "MOS", nodes: [mid, g1, s], model: mdl }, { id: c.id + "#m2", kind: "MOS", nodes: [d, g2, mid], model: mdl, internal: true });
+        out.push({ id: c.id + "#cg1", kind: "C", nodes: [g1, s], c: m.cg1, internal: true }, { id: c.id + "#cg2", kind: "C", nodes: [g2, mid], c: m.cg2, internal: true },
+          { id: c.id + "#cdg", kind: "C", nodes: [d, g1], c: m.cdg, internal: true }, { id: c.id + "#cds", kind: "C", nodes: [d, s], c: m.cds, internal: true });
+      }
+    },
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
@@ -10592,6 +10650,9 @@
       ["triac", { model: "BTA16-600B" }, "Triac BTA16 (16 A, insulated)"], ["triac", { model: "Z0103MA" }, "Triac Z0103MA (1 A, TO-92)"], ["diac", null, "DIAC DB3 (32 V trigger diode)"],
       ["optotriac", null, "Optotriac MOC3021 (random phase)"], ["optotriac", { model: "MOC3041M" }, "Optotriac MOC3041 (zero cross)"], ["optotriac", { model: "MOC3063M" }, "Optotriac MOC3063 (zero cross, 600 V)"],
       // every germanium transistor of BJTS, under its own heading at the bottom of the transistors
+      { sub: "RF semiconductors" }, ["npn", { model: "BFR92A" }, "RF NPN BFR92A (5 GHz, SOT-23)"], ["npn", { model: "2SC3357" }, "RF NPN 2SC3357 (LNA, SOT-89)"], ["npn", { model: "BF199" }, "RF NPN BF199 (IF, TO-92)"], ["npn", { model: "2N3866" }, "RF power NPN 2N3866"],
+      ["njf", { model: "2N4416" }, "RF JFET 2N4416"], ["dgmos", null, "Dual-gate MOSFET BF998"], ["dgmos", { model: "KP327" }, "Dual-gate MOSFET КП327"],
+      ["diode", { model: "BB910" }, "Varactor BB910 (VHF)"], ["diode", { model: "BB112" }, "Varactor BB112 (AM)"], ["diode", { model: "BAR64-03W" }, "PIN diode BAR64"], ["diode", { model: "BAT15-03W" }, "RF Schottky BAT15"], ["diode", { model: "HSMS-2850" }, "Detector diode HSMS-2850"],
       { sub: "Germanium transistors" },
       ["pnp", { model: "AC128" }, "PNP, Fuzz Face"], ["npn", { model: "AC127" }, "NPN, AC128 pair"],
       ["pnp", { model: "AC188" }, "PNP, output pair"], ["npn", { model: "AC187" }, "NPN, output pair"],
@@ -11984,5 +12045,5 @@
     }
     return out;
   }
-  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
