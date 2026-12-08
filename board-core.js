@@ -1307,6 +1307,42 @@
     return smdFp(`HTSSOP-${n}${ep ? "-EP" : ""}`, `HTSSOP-${n} PowerPAD, ${pitch} mm pitch, 6.1 × ${L} mm body (pin 1 at the top left)${ep ? ", thermal pad down: solder it to ground copper with vias" : ", thermal pad up: a heatsink on top"}`, pads,
       [{ t: "line", x1: -2.0, y1: -L / 2, x2: 2.0, y2: -L / 2 }, { t: "line", x1: -2.0, y1: L / 2, x2: 2.0, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.5, x2: -3.9, y2: y0 + 0.5 }]);
   }
+  // a quad package's pads, counter-clockwise seen from the top: the left side top to bottom, the bottom left to right,
+  // the right bottom to top, the top right to left; q.start names the side pin 1 is on, q.n the pins on each side
+  // ([left, bottom, right, top]), q.rx / q.ry the pad rows' centres, q.l × q.w a pad (long side outwards)
+  function quadPads(q) {
+    const sides = ["l", "b", "r", "t"], first = sides.indexOf(q.start), pads = [];
+    let num = 1;
+    for (let k = 0; k < 4; k++) {
+      const sd = sides[(first + k) % 4], cnt = q.n[(first + k) % 4], horiz = sd === "b" || sd === "t";
+      for (let i = 0; i < cnt; i++) {
+        const off = (i - (cnt - 1) / 2) * q.pitch;
+        if (sd === "l") pads.push(smdPad(num++, -q.rx, off, q.l, q.w));
+        else if (sd === "b") pads.push(smdPad(num++, off, q.ry, q.w, q.l));
+        else if (sd === "r") pads.push(smdPad(num++, q.rx, -off, q.l, q.w));
+        else pads.push(smdPad(num++, -off, -q.ry, q.w, q.l));
+        void horiz;
+      }
+    }
+    return pads;
+  }
+  // QFN-30 (ESS, ES9038Q2M): 5 × 3 mm, 0.4 mm pitch, 10 pins on the long sides and 5 on the short ones, pin 1 at the
+  // bottom row's left end; the sheet gives no land, so 0.75 × 0.22 mm pads reaching 0.4 mm under the body and the
+  // exposed pad's land 3.8 × 1.8 mm (pin 31, DGND)
+  function qfn30ep() {
+    const pads = quadPads({ start: "b", n: [5, 10, 5, 10], pitch: 0.4, rx: 2.475, ry: 1.475, l: 0.75, w: 0.22 });
+    pads.push(smdPad(31, 0, 0, 3.8, 1.8, "EP"));
+    return smdFp("QFN-30-EP", "QFN-30, 5 × 3 mm, 0.4 mm pitch, exposed pad down (pin 31): solder it to ground copper with vias", pads,
+      [{ t: "line", x1: -2.6, y1: -1.6, x2: -2.2, y2: -1.6 }, { t: "line", x1: 2.2, y1: -1.6, x2: 2.6, y2: -1.6 }, { t: "line", x1: 2.2, y1: 1.6, x2: 2.6, y2: 1.6 }, { t: "line", x1: -2.6, y1: 2.0, x2: -2.2, y2: 2.0 }]);
+  }
+  // LQFP-48 (JEDEC MS-026, AKM 48LQFP, ADI ST-48): 7 × 7 mm body, leads over 9 mm, 0.5 mm pitch; the common land
+  // (IPC-7351, KiCad's LQFP-48_7x7mm_P0.5mm): 1.475 × 0.3 mm pads on rows 8.325 mm apart, pin 1 at the left side's top
+  function lqfp48() {
+    const pads = quadPads({ start: "l", n: [12, 12, 12, 12], pitch: 0.5, rx: 4.1625, ry: 4.1625, l: 1.475, w: 0.3 });
+    return smdFp("LQFP-48", "LQFP-48, 7 × 7 mm body, 0.5 mm pitch (pin 1 at the top of the left side)", pads,
+      [{ t: "line", x1: -3.6, y1: -3.6, x2: -3.1, y2: -3.6 }, { t: "line", x1: -3.6, y1: -3.6, x2: -3.6, y2: -3.1 }, { t: "line", x1: 3.6, y1: -3.6, x2: 3.1, y2: -3.6 }, { t: "line", x1: 3.6, y1: -3.6, x2: 3.6, y2: -3.1 },
+        { t: "line", x1: 3.6, y1: 3.6, x2: 3.1, y2: 3.6 }, { t: "line", x1: 3.6, y1: 3.6, x2: 3.6, y2: 3.1 }, { t: "line", x1: -3.6, y1: 3.6, x2: -3.1, y2: 3.6 }, { t: "line", x1: -3.6, y1: 3.6, x2: -3.6, y2: 3.1 }, { t: "line", x1: -5.1, y1: -3.0, x2: -5.1, y2: -2.5 }]);
+  }
   // SMD trimmer, Bourns TC33X style (3 × 3 mm): 1 and 2 at the bottom, the wiper at the top
   function trimTc33() {
     return smdFp("TRIM-TC33", "Trimmer TC33X, SMD 3.8 × 3.6 mm (1 · wiper · 2); check the land against your part's datasheet",
@@ -1433,6 +1469,8 @@
     if (name === "SSOP-24") return ssop24();
     if ((m = /^TSSOP-(14|16|20|24|28)$/.exec(name))) return tssop(+m[1]);
     if (name === "SSOP-32") return ssop32();
+    if (name === "QFN-30-EP") return qfn30ep();
+    if (name === "LQFP-48") return lqfp48();
     if (name === "HTSSOP-16-EP") return htssop16ep();
     if (name === "HTSSOP-24-EP") return htssop24ep();
     if (name === "HSOP-8-EP") return hsop8ep();

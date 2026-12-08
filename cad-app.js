@@ -3250,8 +3250,8 @@
         if (c.type !== "daudio") return;
         const k = c.params.model, me = links[c.id] || {}, role = me.role || {}, wired = pid => pinNetOf(c, pid) !== undefined && !!T0.pinConnected.get(c.id + ":" + pid), tag = `${c.label} (${k})`;
         const dv = (pa, pb) => { const a = netDC(pinNetOf(c, pa)), b = netDC(pinNetOf(c, pb)); return a === null || b === null ? null : a - b; };
-        if (role.rx && (wired("DIN") || wired("DATA")) && me.judge && !me.judge.ok) issues.push(`${tag} plays nothing: ${me.judge.why}.`);
-        if (role.src && role.src.data !== undefined && wired(k === "CS8416" ? "SDOUT" : "DOUT") && me.masters !== 1) issues.push(`${tag}: ${me.masters ? "two chips drive its I²S clocks; make one of them a slave" : "no chip drives its I²S clocks; strap one of them as the master"}.`);
+        if (role.rx && ["DIN", "DATA", "DATA2", "SDATA", "MP1"].some(wired) && me.judge && !me.judge.ok) issues.push(`${tag} plays nothing: ${me.judge.why}.`);
+        if (role.src && role.src.data !== undefined && wired({ CS8416: "SDOUT", ADAU1701: "MP6" }[k] || "DOUT") && me.masters !== 1) issues.push(`${tag}: ${me.masters ? "two chips drive its I²S clocks; make one of them a slave" : "no chip drives its I²S clocks; strap one of them as the master"}.`);
         if (k === "PCM5102A") {
           if (!wired("XSMT")) issues.push(`${tag}: XSMT is open, so it may stay muted: tie it to AVDD (or drive it from a pin).`);
           if (!wired("SCK")) issues.push(`${tag}: SCK is open: tie it to DGND to let its PLL make the system clock from BCK, or feed it a system clock.`);
@@ -3260,6 +3260,31 @@
         if (k === "TDA1543" && S.sim.result) ["AOL", "AOR"].forEach(q => { const v = dv(q, "GND"), vdd = dv("VDD", "GND"); if (v !== null && vdd !== null && wired(q) && (v < 1.8 || v > vdd - 1.2)) issues.push(`${tag}: ${q} sits at ${v.toFixed(2)} V, outside its 1.8 … ${(vdd - 1.2).toFixed(1)} V range: the current output is not linear there. Choose the I/V resistor so the output stays inside.`); });
         if (k === "PCM1808" && S.sim.result) {
           const vcc = dv("VCC", "AGND"); if (vcc !== null && (vcc < 4.5 || vcc > 5.5)) issues.push(`${tag}: VCC is ${vcc.toFixed(2)} V, outside its 4.5–5.5 V.`);
+        }
+        if (k === "ES9038Q2M") {
+          if (!wired("XI")) issues.push(`${tag}: XI has no system clock: wire a 3.3 V oscillator (or a crystal with XOUT); it plays nothing without one.`);
+          if (!wired("DVDD")) issues.push(`${tag}: DVDD is its 1.2 V core regulator's output: put 4.7 µF (at least 1 µF) from it to DGND.`);
+          if (!wired("RT1")) issues.push(`${tag}: RT1 is reserved and must go to DGND.`);
+          if (!wired("RESETB")) issues.push(`${tag}: RESETB is open: pull it high (after the supplies) or drive it from a pin, else it stays in reset.`);
+          if (S.sim.result) { const r = dv("RESETB", "DGND"), d = dv("DVCC", "DGND"); if (r !== null && d !== null && r < 0.5 * d) issues.push(`${tag}: RESETB is low, so it stays in reset with its outputs at ground.`); }
+        }
+        if (k === "AK4493") {
+          const st = role.straps || {}, open = ["PDN", "MCLK", "SMUTE", "SD", "SLOW", "SSLOW", "DEM0", "INV", "ACKS", "DIF2"].filter(q => !wired(q));
+          if (open.length) issues.push(`${tag}: ${open.join(", ")} ${open.length > 1 ? "are" : "is"} open; its inputs without pull resistors must not float: tie ${open.length > 1 ? "each" : "it"} high or low.`);
+          if (st.PSN === "lo") issues.push(`${tag}: PSN is low (register control), so it waits for a controller to write its registers (not simulated here): pull PSN high for pin control.`);
+          if (!wired("DVDD")) issues.push(`${tag}: DVDD needs 1 µF to DVSS (its regulator's output with LDOE high, the 1.8 V input with LDOE low).`);
+          ["L", "R"].forEach(ch => { if (!wired("VREFH" + ch) || !wired("VREFL" + ch)) issues.push(`${tag}: VREFH${ch} and VREFL${ch} set the ${ch === "L" ? "left" : "right"} output's level: VREFH${ch} to VDD${ch} (through a filter), VREFL${ch} to VSS${ch}.`); if (!wired("VCM" + ch)) issues.push(`${tag}: VCM${ch} needs 10 µF to VREFL${ch}.`); });
+          if (S.sim.result) { const r = dv("PDN", "DVSS"), t = dv("TVDD", "DVSS"); if (r !== null && t !== null && r < 0.5 * t) issues.push(`${tag}: PDN is low, so it stays powered down: take it high after the supplies are up.`); }
+        }
+        if (k === "ADAU1701") {
+          if (role.prog === "none") issues.push(`${tag} has no program loaded (the Program field), so its converters stay muted after reset.`);
+          if (!wired("MCLKI")) issues.push(`${tag}: MCLKI has no clock: a 12.288 MHz crystal across MCLKI–OSCO (100 Ω in series) or an oscillator, PLL_MODE1/0 = 01.`);
+          [["CM", "47 µF"], ["FILTA", "10 µF"], ["FILTD", "10 µF"]].forEach(([q, cap]) => { if (!wired(q)) issues.push(`${tag}: ${q} needs ${cap} to ground.`); });
+          if ((wired("ADC0") || wired("ADC1")) && !wired("ADC_RES")) issues.push(`${tag}: ADC_RES is open: 18 kΩ from it to ground sets the ADCs' full scale; without it they read nothing.`);
+          if (!wired("PLL_LF")) issues.push(`${tag}: PLL_LF needs its loop filter (475 Ω + 56 nF, and 3.3 nF, to PVDD).`);
+          if (!wired("SELFBOOT")) issues.push(`${tag}: SELFBOOT is open: tie it high to boot from an I²C EEPROM, low for a controller.`);
+          if (!wired("DVDD")) issues.push(`${tag}: DVDD (1.8 V) is not fed: a PNP from 3.3 V with its base on VDRIVE, or a 1.8 V supply.`);
+          if (S.sim.result) { const r = dv("RESET", "DGND"), d = dv("DVDD", "DGND"); if (r !== null && r < 1.5) issues.push(`${tag}: RESET is low, so it stays in reset.`); if (d !== null && (d < 1.62 || d > 1.98)) issues.push(`${tag}: DVDD is ${d.toFixed(2)} V, outside its 1.62–1.98 V.`); }
         }
         if (k === "CS8416") {
           const st = role.straps || {};
