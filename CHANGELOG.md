@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.389.0] - 2026-12-08
+
+### Added
+- Buck regulator chips (new part `buckic`, Integrated circuits › Buck regulators): TI LM2576 (52 kHz) and LM2596 (150 kHz), 3 A, fixed 3.3 / 5 / 12 V and ADJ (TO-220-5 staggered or TO-263-5, new footprint with its 3D body), and the MPS MP1584 (current mode, 0.8 V, EN, your COMP network, SOIC-8 with the exposed pad). Averaged in current mode: the switch feeds the external inductor and catch diode what the control asks for, up to the current limit and as far as the switch's saturation allows; VIN draws it times the duty plus the switching losses, so the efficiency lands near the datasheets' figures (LM2576 77 %, LM2596 80 % at 12 V → 5 V 3 A). ON/OFF and EN, UVLO, soft start (MP1584 1.5 ms), standby current. No switching ripple.
+
 ## [3.388.0] - 2026-12-08
 
 ### Added
