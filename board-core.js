@@ -491,6 +491,16 @@
     return fp("TRIMCAP-5MM", "Trimmer capacitor, 5 mm body (Murata TZB4 class), two pads 5 mm apart", [pad(1, -2.5, 0, 1.6, 0.8, "rect", "1"), pad(2, 2.5, 0, 1.6, 0.8, "circle", "2")],
       [{ t: "line", x1: -2.9, y1: -2.7, x2: 2.9, y2: -2.7 }, { t: "line", x1: -2.9, y1: 2.7, x2: 2.9, y2: 2.7 }]);
   }
+  // RF ICs: Mini-Circuits' Micro-X (VV105: an MMIC's four leads in a cross, 1 in, 3 out, 2 and 4 ground;
+  // check their PL-261 layout) and CD636 (the ADE-1 mixer: two rows of three, 2.54 mm pitch, rows 7.62 mm apart)
+  function rficFp(name) {
+    if (name === "MICRO-X") return smdFp("MICRO-X", "Micro-X (Mini-Circuits VV105) MMIC: 1 RF in, 3 RF out, 2 and 4 ground, the leads in a cross (check the maker's layout PL-261)",
+      [smdPad(1, -1.9, 0, 1.3, 0.8, "1"), smdPad(2, 0, 1.9, 0.8, 1.3, "2"), smdPad(3, 1.9, 0, 1.3, 0.8, "3"), smdPad(4, 0, -1.9, 0.8, 1.3, "4")],
+      [{ t: "circle", x: 0, y: 0, r: 0.85 }, { t: "line", x1: -3.1, y1: -0.7, x2: -3.1, y2: 0.7 }]);
+    return smdFp("CD636", "CD636 (Mini-Circuits ADE-1 mixer): pads 1–3 down the left, 4–6 up the right, 2.54 mm pitch, rows 7.62 mm apart",
+      [1, 2, 3].map((k, j) => smdPad(k, -3.81, -2.54 + 2.54 * j, 1.65, 1.0, String(k))).concat([4, 5, 6].map((k, j) => smdPad(k, 3.81, 2.54 - 2.54 * j, 1.65, 1.0, String(k)))),
+      [{ t: "line", x1: -2.6, y1: -3.95, x2: 2.6, y2: -3.95 }, { t: "line", x1: -2.6, y1: 3.95, x2: 2.6, y2: 3.95 }, { t: "line", x1: -4.9, y1: -3.6, x2: -4.9, y2: -3.2 }]);
+  }
   // a dual-gate MOSFET: SOT-143 (pin 1 the wide source, 2 drain, 3 gate 2, 4 gate 1, as the BF998) or four
   // leads in a cross (drain and source opposite, the gates between them: check your maker's lead drawing)
   function dgmosFp(name) {
@@ -1314,6 +1324,42 @@
     return smdFp(`HTSSOP-${n}${ep ? "-EP" : ""}`, `HTSSOP-${n} PowerPAD, ${pitch} mm pitch, 6.1 × ${L} mm body (pin 1 at the top left)${ep ? ", thermal pad down: solder it to ground copper with vias" : ", thermal pad up: a heatsink on top"}`, pads,
       [{ t: "line", x1: -2.0, y1: -L / 2, x2: 2.0, y2: -L / 2 }, { t: "line", x1: -2.0, y1: L / 2, x2: 2.0, y2: L / 2 }, { t: "line", x1: -3.9, y1: y0 - 0.5, x2: -3.9, y2: y0 + 0.5 }]);
   }
+  // a quad package's pads, counter-clockwise seen from the top: the left side top to bottom, the bottom left to right,
+  // the right bottom to top, the top right to left; q.start names the side pin 1 is on, q.n the pins on each side
+  // ([left, bottom, right, top]), q.rx / q.ry the pad rows' centres, q.l × q.w a pad (long side outwards)
+  function quadPads(q) {
+    const sides = ["l", "b", "r", "t"], first = sides.indexOf(q.start), pads = [];
+    let num = 1;
+    for (let k = 0; k < 4; k++) {
+      const sd = sides[(first + k) % 4], cnt = q.n[(first + k) % 4], horiz = sd === "b" || sd === "t";
+      for (let i = 0; i < cnt; i++) {
+        const off = (i - (cnt - 1) / 2) * q.pitch;
+        if (sd === "l") pads.push(smdPad(num++, -q.rx, off, q.l, q.w));
+        else if (sd === "b") pads.push(smdPad(num++, off, q.ry, q.w, q.l));
+        else if (sd === "r") pads.push(smdPad(num++, q.rx, -off, q.l, q.w));
+        else pads.push(smdPad(num++, -off, -q.ry, q.w, q.l));
+        void horiz;
+      }
+    }
+    return pads;
+  }
+  // QFN-30 (ESS, ES9038Q2M): 5 × 3 mm, 0.4 mm pitch, 10 pins on the long sides and 5 on the short ones, pin 1 at the
+  // bottom row's left end; the sheet gives no land, so 0.75 × 0.22 mm pads reaching 0.4 mm under the body and the
+  // exposed pad's land 3.8 × 1.8 mm (pin 31, DGND)
+  function qfn30ep() {
+    const pads = quadPads({ start: "b", n: [5, 10, 5, 10], pitch: 0.4, rx: 2.475, ry: 1.475, l: 0.75, w: 0.22 });
+    pads.push(smdPad(31, 0, 0, 3.8, 1.8, "EP"));
+    return smdFp("QFN-30-EP", "QFN-30, 5 × 3 mm, 0.4 mm pitch, exposed pad down (pin 31): solder it to ground copper with vias", pads,
+      [{ t: "line", x1: -2.6, y1: -1.6, x2: -2.2, y2: -1.6 }, { t: "line", x1: 2.2, y1: -1.6, x2: 2.6, y2: -1.6 }, { t: "line", x1: 2.2, y1: 1.6, x2: 2.6, y2: 1.6 }, { t: "line", x1: -2.6, y1: 2.0, x2: -2.2, y2: 2.0 }]);
+  }
+  // LQFP-48 (JEDEC MS-026, AKM 48LQFP, ADI ST-48): 7 × 7 mm body, leads over 9 mm, 0.5 mm pitch; the common land
+  // (IPC-7351, KiCad's LQFP-48_7x7mm_P0.5mm): 1.475 × 0.3 mm pads on rows 8.325 mm apart, pin 1 at the left side's top
+  function lqfp48() {
+    const pads = quadPads({ start: "l", n: [12, 12, 12, 12], pitch: 0.5, rx: 4.1625, ry: 4.1625, l: 1.475, w: 0.3 });
+    return smdFp("LQFP-48", "LQFP-48, 7 × 7 mm body, 0.5 mm pitch (pin 1 at the top of the left side)", pads,
+      [{ t: "line", x1: -3.6, y1: -3.6, x2: -3.1, y2: -3.6 }, { t: "line", x1: -3.6, y1: -3.6, x2: -3.6, y2: -3.1 }, { t: "line", x1: 3.6, y1: -3.6, x2: 3.1, y2: -3.6 }, { t: "line", x1: 3.6, y1: -3.6, x2: 3.6, y2: -3.1 },
+        { t: "line", x1: 3.6, y1: 3.6, x2: 3.1, y2: 3.6 }, { t: "line", x1: 3.6, y1: 3.6, x2: 3.6, y2: 3.1 }, { t: "line", x1: -3.6, y1: 3.6, x2: -3.1, y2: 3.6 }, { t: "line", x1: -3.6, y1: 3.6, x2: -3.6, y2: 3.1 }, { t: "line", x1: -5.1, y1: -3.0, x2: -5.1, y2: -2.5 }]);
+  }
   // SMD trimmer, Bourns TC33X style (3 × 3 mm): 1 and 2 at the bottom, the wiper at the top
   function trimTc33() {
     return smdFp("TRIM-TC33", "Trimmer TC33X, SMD 3.8 × 3.6 mm (1 · wiper · 2); check the land against your part's datasheet",
@@ -1393,6 +1439,7 @@
     if (name === "RFX-4" || name === "RFX-5") return rfxFp(name === "RFX-5");
     if (name === "CERFIL-SIP3") return cerfilFp();
     if (name === "SOT-143" || name === "DGMOS-X4") return dgmosFp(name);
+    if (name === "MICRO-X" || name === "CD636") return rficFp(name);
     if (name === "SMA-EDGE" || name === "BNC-RA" || name === "F-RA" || name === "UFL") return rfConnFp(name);
     if (name === "TOROID-T37" || name === "TOROID-T50") return toroidFp(name.slice(7));
     if (name === "TRIMCAP-5MM") return trimcapFp();
@@ -1440,6 +1487,8 @@
     if (name === "SSOP-24") return ssop24();
     if ((m = /^TSSOP-(14|16|20|24|28)$/.exec(name))) return tssop(+m[1]);
     if (name === "SSOP-32") return ssop32();
+    if (name === "QFN-30-EP") return qfn30ep();
+    if (name === "LQFP-48") return lqfp48();
     if (name === "HTSSOP-16-EP") return htssop16ep();
     if (name === "HTSSOP-24-EP") return htssop24ep();
     if (name === "HSOP-8-EP") return hsop8ep();
@@ -1678,6 +1727,9 @@
       case "inductor": return +p.l < 0.05 && !(L.CHOKE_TX && L.CHOKE_TX[p.model]) ? ["CHIP-1210", "CHIP-1812"] : [];
       case "rfind": return (p.kind || "chip") === "chip" ? ["CHIP-0805", "CHIP-1210"] : [];
       case "dgmos": return ["SOT-143"];
+      case "sa612": case "logdet": return ["SOIC-8"];
+      case "dbmixer": return ["CD636"];
+      case "mmic": return (L.MMICS[p.model] || {}).pkg === "SOT-89" ? ["SOT-89-IGO"] : ["MICRO-X"];
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [] : ["TRIM-TC33"];
       case "timer555": case "chargepump": case "diffrx": case "balout": return ["SOIC-8"];
       case "micpre": return p.model === "INA163" ? ["SOIC-14"] : ["SOIC-8"];
@@ -1906,6 +1958,10 @@
       case "rfxfmr": return [(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? "RFX-5" : "RFX-4", `WIRE-${(L.RF_XFMRS[p.model] || L.RF_XFMRS["T1-1"]).ct ? 5 : 4}`];
       case "cerfilter": return ["CERFIL-SIP3", "WIRE-3"];
       case "dgmos": return (L.DGMOS[p.model] || {}).pkg === "SOT-143" ? [] : ["DGMOS-X4", "WIRE-4"];
+      // RF ICs: the NE602A and AD8307 in DIP-8 (NE602AN, AD8307ANZ) or SO-8; the SA612A, ADE-1 and MMICs SMD only
+      case "sa612": return (L.RF_MIXERS[p.model] || {}).pkg === "DIP-8" ? ["DIP-8", `WIRE-${wires}`] : [];
+      case "logdet": return ["DIP-8", `WIRE-${wires}`];
+      case "dbmixer": case "mmic": return [];
       case "rfconn": { const f = (L.RF_CONNS[p.type] || L.RF_CONNS["sma-edge"]).fp; return [f, ...["SMA-EDGE", "SMA-V", "BNC-RA", "F-RA", "UFL"].filter(x => x !== f), "WIRE-2"]; }
       case "thermistor": return ["NTC-BEAD", "WIRE-2", t2];
       case "vdc": return [t2, "TERM-7.5-2", "WIRE-2"];

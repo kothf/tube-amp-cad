@@ -52,7 +52,7 @@
       return m.outs.some(o => o.id === id) ? "out" : "-";
     },
     // an eFuse's EN/UVLO must be driven (tied to IN or a divider); the uPC1237's detector inputs may stay open
-    daudio: id => (["AVDD", "CPVDD", "DVDD", "VDD", "VCC", "VA", "VD", "VL", "AGND", "DGND", "CPGND", "GND"].includes(id) ? "pwr" : ["SCK", "XSMT", "FMT", "FLT", "DEMP", "SCKI", "MD0", "MD1", "RST", "OMCK", "RXSEL0", "RXSEL1", "TXSEL0", "TXSEL1"].includes(id) ? "in" : ["OUTL", "OUTR", "DOUT", "SDOUT", "RERR", "AUDIO", "96KHZ", "TX", "RMCK"].includes(id) ? "out" : "-"),
+    daudio: id => (["AVDD", "CPVDD", "DVDD", "VDD", "VCC", "VA", "VD", "VL", "AGND", "DGND", "CPGND", "GND", "AVCC_L", "AVCC_R", "VCCA", "DVCC", "AGND_L", "AGND_R", "TVDD", "VDDL", "VDDR", "AVSS", "DVSS", "VSSL", "VSSR", "PVDD", "IOVDD", "PGND"].includes(id) ? "pwr" : ["SCK", "XSMT", "FMT", "FLT", "DEMP", "SCKI", "MD0", "MD1", "RST", "OMCK", "RXSEL0", "RXSEL1", "TXSEL0", "TXSEL1", "RESETB", "ADDR", "PDN", "PSN", "DIF0", "DIF1", "DIF2", "ACKS", "SMUTE", "SD", "SLOW", "SSLOW", "DEM0", "INV", "LDOE", "TESTE", "RESET", "SELFBOOT", "ADDR0", "ADDR1", "PLL_MODE0", "PLL_MODE1"].includes(id) ? "in" : ["OUTL", "OUTR", "DOUT", "SDOUT", "RERR", "AUDIO", "96KHZ", "TX", "RMCK", "DACL", "DACLB", "DACR", "DACRB", "AOUTLP", "AOUTLN", "AOUTRP", "AOUTRN", "VOUT0", "VOUT1", "VOUT2", "VOUT3"].includes(id) ? "out" : "-"),
     buckic: id => (id === "GND" || id === "VIN" ? "pwr" : id === "OUT" || id === "SW" ? "out" : id === "ON" || id === "EN" || id === "FB" ? "in" : "-"),
     protic: id => (id === "GND" || id === "VCC" || id === "IN" ? "pwr" : id === "EN" ? "in" : "-"),
     darl: id => (id === "GND" || id === "VS" ? "pwr" : /^IN/.test(id) ? "def" : "-"),

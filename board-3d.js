@@ -943,6 +943,13 @@
       pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if (name === "SOT-143") {
       out.push(box(-1.45, -0.65, 1.45, 0.65, 0.05, 1.0, C.black, to));
+    } else if (name === "MICRO-X") {
+      // the small round plastic body with its four flat leads out to the pads
+      out.push(cylZ(0, 0, 1.0, 0.05, 1.4, C.black, to));
+      [[-1.9, 0, -0.8, 0], [1.9, 0, 0.8, 0], [0, -1.9, 0, -0.8], [0, 1.9, 0, 0.8]].forEach(([x1, y1, x2, y2]) => out.push(box(Math.min(x1, x2) - (x1 === x2 ? 0.25 : 0), Math.min(y1, y2) - (y1 === y2 ? 0.25 : 0), Math.max(x1, x2) + (x1 === x2 ? 0.25 : 0), Math.max(y1, y2) + (y1 === y2 ? 0.25 : 0), 0, 0.12, C.lead, to)));
+    } else if (name === "CD636") {
+      // the mixer's square plastic case over its six pads
+      out.push(box(-3.45, -3.9, 3.45, 3.9, 0.1, 3.8, [0.85, 0.85, 0.82], to));
     } else if (name === "DGMOS-X4") {
       // the round body over its four leads
       out.push(cylZ(0, 0, 3.6, 0.8, 3.8, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.8));
@@ -1057,6 +1064,14 @@
       const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
       out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });
+    } else if (name === "QFN-30-EP") {
+      // a 5 × 3 mm QFN, 0.75 mm tall: the terminals show as metal at the body's edge, the pad under it
+      out.push(box(-2.5, -1.5, 2.5, 1.5, 0.02, 0.75, C.black, to));
+      pads.filter(p => p.name !== "EP").forEach(p => { const v = Math.abs(p.y) > 1.2; out.push(v ? box(p.x - 0.1, Math.sign(p.y) * 1.15, p.x + 0.1, Math.sign(p.y) * 1.52, 0, 0.2, C.lead, to) : box(Math.sign(p.x) * 2.15, p.y - 0.1, Math.sign(p.x) * 2.52, p.y + 0.1, 0, 0.2, C.lead, to)); });
+    } else if (name === "LQFP-48") {
+      // a 7 × 7 mm LQFP, 1.6 mm tall: gull-wing leads on all four sides out to the pads
+      out.push(box(-3.5, -3.5, 3.5, 3.5, 0.1, 1.6, C.black, to));
+      pads.forEach(p => { const v = Math.abs(p.y) > Math.abs(p.x), sg = Math.sign(v ? p.y : p.x); out.push(v ? box(p.x - 0.11, Math.min(p.y, sg * 3.5), p.x + 0.11, Math.max(p.y, sg * 3.5), 0, 0.12, C.lead, to) : box(Math.min(p.x, sg * 3.5), p.y - 0.11, Math.max(p.x, sg * 3.5), p.y + 0.11, 0, 0.12, C.lead, to)); });
     } else if (name === "TO-263-7" || name === "TO-263-5") {
       // D²PAK-7 / -5: the moulding over the tab, the tab's metal behind it and soldered under it, the leads out of the front
       out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
