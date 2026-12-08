@@ -1207,6 +1207,11 @@ the circuit that was on the sheet.
   diode (BAR64-03W) whose RF resistance follows its DC current, and RF
   Schottky detector diodes (BAT15-03W, HSMS-2850). New footprints SOT-89,
   SOD-323, SOT-143.
+- **RF ICs (3.387.0).** *Integrated circuits › RF ICs*: SA612A/NE602A mixer
+  and oscillator (17 dB conversion gain, internal bias), the ADE-1 diode-ring
+  mixer, MMIC gain blocks ERA-3, MAR-6 and PGA-103 (gain against frequency,
+  noise figure and P1dB from the data sheets) and the AD8307 log detector
+  (25 mV/dB). Mixing shows in a Transient run.
 - **SPICE.** *Export SPICE netlist* writes an LTspice netlist: tubes as
   behavioural sources with the same equations the simulator uses, transistors
   as Q and M elements with their `.model` lines. A microcontroller board:

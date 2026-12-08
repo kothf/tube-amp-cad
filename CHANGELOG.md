@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.387.0] - 2026-12-08
+
+RF circuit design, phase R3c part 1: analog RF ICs.
+
+### Added
+- New palette group Integrated circuits › RF ICs.
+- **SA612A** (SO-8) and **NE602A** (DIP-8) double-balanced mixer and oscillator (part `sa612`): inputs 1.5 kΩ ∥ 3 pF biased inside, outputs 1.5 kΩ to the internal supply, 17 dB conversion gain with a 200–300 mV p-p LO on pin 6, input IP3 −13 dBm, the LO and RF balanced out of the outputs, 2.4 mA; the oscillator transistor (pins 6 and 7) is a real transistor for Colpitts or crystal oscillators.
+- **ADE-1** diode-ring mixer (part `dbmixer`, CD636 footprint): two centre-tapped baluns and a Schottky ring, 0.5–500 MHz, about 5 dB conversion loss at +7 dBm LO, LO-to-IF isolation over 30 dB.
+- MMIC gain blocks (part `mmic`): **ERA-3** (3 GHz) and **MAR-6** (2 GHz) in Micro-X, **PGA-103** (4 GHz, 0.5 dB NF) in SOT-89; 50 Ω in and out, gain against frequency, noise figure and P1dB from Mini-Circuits' data; the ERA/MAR settle at their device voltage through the bias resistor, the PGA-103 draws 97 mA from 5 V.
+- **AD8307** logarithmic detector (part `logdet`): 25 mV/dB, intercept −84 dBm, within 1 dB from −74 to +10 dBm (50 Ω), 1.1 kΩ ∥ 1.4 pF input, 12.5 kΩ output, ENB.
+- Footprints MICRO-X and CD636 with 3D bodies; resistors can carry a noise factor (the MMIC's input sets its noise figure).
+- tests/rfic.test.mjs: MMIC gain, match, NF, bias and P1dB; SA612A bias, gain, LO balance and supply current; ADE-1 loss and isolation; AD8307 law.
+
 ## [3.386.0] - 2026-12-08
 
 ### Added
