@@ -1053,6 +1053,14 @@
       const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
       out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });
+    } else if (name === "QFN-30-EP") {
+      // a 5 × 3 mm QFN, 0.75 mm tall: the terminals show as metal at the body's edge, the pad under it
+      out.push(box(-2.5, -1.5, 2.5, 1.5, 0.02, 0.75, C.black, to));
+      pads.filter(p => p.name !== "EP").forEach(p => { const v = Math.abs(p.y) > 1.2; out.push(v ? box(p.x - 0.1, Math.sign(p.y) * 1.15, p.x + 0.1, Math.sign(p.y) * 1.52, 0, 0.2, C.lead, to) : box(Math.sign(p.x) * 2.15, p.y - 0.1, Math.sign(p.x) * 2.52, p.y + 0.1, 0, 0.2, C.lead, to)); });
+    } else if (name === "LQFP-48") {
+      // a 7 × 7 mm LQFP, 1.6 mm tall: gull-wing leads on all four sides out to the pads
+      out.push(box(-3.5, -3.5, 3.5, 3.5, 0.1, 1.6, C.black, to));
+      pads.forEach(p => { const v = Math.abs(p.y) > Math.abs(p.x), sg = Math.sign(v ? p.y : p.x); out.push(v ? box(p.x - 0.11, Math.min(p.y, sg * 3.5), p.x + 0.11, Math.max(p.y, sg * 3.5), 0, 0.12, C.lead, to) : box(Math.min(p.x, sg * 3.5), p.y - 0.11, Math.max(p.x, sg * 3.5), p.y + 0.11, 0, 0.12, C.lead, to)); });
     } else if (name === "TO-263-7") {
       // D²PAK-7: the moulding over the tab, the tab's metal behind it and soldered under it, the seven leads out of the front
       out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
