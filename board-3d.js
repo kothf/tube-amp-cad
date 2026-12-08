@@ -1057,11 +1057,11 @@
       const sig = pads.filter(p => !/^(EP|VCC|OUTA|OUTB)$/.test(p.name)), lw = m[1] === "MPSO-30" ? 0.25 : m[1] === "HSOP-8-EP" ? 0.2 : 0.12;
       out.push(box(-hw, -hl, hw, hl, 0.1, H, C.black, to));
       sig.forEach(p => { const sg = Math.sign(p.x); out.push(box(Math.min(p.x, sg * hw), p.y - lw, Math.max(p.x, sg * hw), p.y + lw, 0, 0.12, C.lead, to)); });
-    } else if (name === "TO-263-7") {
-      // D²PAK-7: the moulding over the tab, the tab's metal behind it and soldered under it, the seven leads out of the front
+    } else if (name === "TO-263-7" || name === "TO-263-5") {
+      // D²PAK-7 / -5: the moulding over the tab, the tab's metal behind it and soldered under it, the leads out of the front
       out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
       out.push(box(-4.0, -7.4, 4.0, 1.5, 0, 0.15, C.metal, to, { mat: "tab", main: true }), box(-3.3, -7.4, 3.3, -6.4, 0.15, 1.45, C.metal, to));
-      pads.slice(0, 7).forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
+      pads.filter(p => p.name !== "TAB").forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
     } else if (name === "TRIM-TC33") {
       out.push(box(-1.9, -1.8, 1.9, 1.8, 0, 1.2, C.trim, to), cylZ(0, 0, 1.2, 1.2, 1.9, C.ceramic, to));
     } else {
