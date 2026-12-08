@@ -586,8 +586,8 @@
           ...[0, 2].map(reg => [`  digitalWrite(${LA}, LOW);`, "  SPI.transfer(n);", pad(`  SPI.transfer(0x${(reg << 4 | adr).toString(16).padStart(2, "0")});`, `${reg ? "right" : "left"} attenuation, chip address ${adr}`), `  digitalWrite(${LA}, HIGH);`]).flat(), "}"]);
         G.setup.push(pad(`${fn}(-40.0);`, "it starts muted: quiet, not silent")); G.hints.push(pad(`${fn}(-20.0);`, `${m.ref}: -20 dB`, 40));
         X.found(k, `volume control ${m.ref}: SPI, LATCH as chip select`);
-      } else if (model === "PGA2311" || model === "MCP4131") {
-        const pga = model === "PGA2311"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
+      } else if (model === "PGA2311" || model === "PGA2320" || model === "MCP4131") {
+        const pga = model !== "MCP4131"; X.needSpi(m, pga ? "SCLK" : "SCK", "SDI");
         const k = X.keyOf(m, "CS"); if (!k) { G.notes.push(`${m.ref}: its CS must be wired to a pin of this board.`); return; }
         const CS = X.C(k, "CS", m.ref, `${m.ref} chip select (LOW while it is written)`), fn = X.id(pga ? "setVolume" : "setWiper");
         G.setup.unshift(`pinMode(${CS}, OUTPUT);`, pad(`digitalWrite(${CS}, HIGH);`, "not selected"));

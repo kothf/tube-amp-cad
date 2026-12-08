@@ -881,6 +881,13 @@
       const k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", b = mdrvGeom(daudioOf(c)).box;
       // the type rotated along the box's middle, between the two columns of pin names
       icBox(ctx, c, b, "");
+      const m = daudioOf(c);
+      if (m.kind === "orx" || m.kind === "otx") {
+        // a 3-pin optical module: the type across the top, the light's arrow (into a receiver, out of a transmitter) under it
+        ctx.save(); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, b[1] + 15);
+        const rx = m.kind === "orx", x0 = rx ? -26 : -4, x1 = rx ? -8 : 14; ctx.strokeStyle = COL.value; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, -2); ctx.lineTo(x1, -2); ctx.moveTo(x1 - 4, -5); ctx.lineTo(x1, -2); ctx.lineTo(x1 - 4, 1); ctx.stroke(); ctx.restore();
+        return;
+      }
       ctx.save(); ctx.rotate(-Math.PI / 2); ctx.font = "bold 7px ui-monospace, monospace"; ctx.fillStyle = COL.value; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k, 0, 0); ctx.restore();
     },
     buckic(ctx, c) {
@@ -3553,6 +3560,10 @@
       num: { ZCEN: 1, CS: 2, SDI: 3, "VD+": 4, DGND: 5, SCLK: 6, SDO: 7, MUTE: 8, VINR: 9, AGNDR: 10, VOUTR: 11, "VA+": 12, "VA-": 13, VOUTL: 14, AGNDL: 15, VINL: 16 }, fp: "DIP-16", pkg: "DIP-16", bus: "SPI", open: ["SDO"],
       names: { ZCEN: "zero-crossing enable (high: changes wait for a zero crossing)", MUTE: "mute, active low (open: not muted)", SDO: "data out to the next chip (not simulated)", "VA+": "analogue supply, +5 V", "VA-": "analogue supply, −5 V", "VD+": "digital supply, +5 V", CS: "chip select, active low" } },
     // (Nisshinbo MUSES72320 Ver.2.0): pins with several pads share one entry; the op-amps it needs are separate parts
+    PGA2320: { name: "PGA2320 stereo volume control, ±15 V (SPI)", gnd: "DGND", vdd: "VD+", left: ["VINL", "VINR", "CS", "SCLK", "SDI", "MUTE", "ZCEN"], right: ["VOUTL", "VOUTR", "SDO"], top: ["VA+", "VD+"], bottom: ["VA-", "AGNDL", "AGNDR", "DGND"], w: 40,
+      num: { ZCEN: 1, CS: 2, SDI: 3, "VD+": 4, DGND: 5, SCLK: 6, SDO: 7, MUTE: 8, VINR: 9, AGNDR: 10, VOUTR: 11, "VA+": 12, "VA-": 13, VOUTL: 14, AGNDL: 15, VINL: 16 }, fp: "SOIC-16W", pkg: "SOIC-16 wide (DW)", smdOnly: true, bus: "SPI", open: ["SDO"],
+      names: { ZCEN: "zero-crossing enable (high: changes wait for a zero crossing)", MUTE: "mute, active low (open: not muted)", SDO: "data out to the next chip (not simulated)", "VA+": "analogue supply, +15 V (4.5–15.5 V)", "VA-": "analogue supply, −15 V", "VD+": "digital supply, +5 V", CS: "chip select, active low" } },
+    // (Nisshinbo MUSES72320 Ver.2.0): pins with several pads share one entry; the op-amps it needs are separate parts
     MUSES72320: { name: "MUSES72320 stereo volume control (3-wire serial)", gnd: "DREF", vdd: "DVDD", left: ["INL", "INR", "LATCH", "CLOCK", "DATA", "ADR0", "ADR1", "ADR2", "ZC", "DCAP"], right: ["LP", "LM", "OUTL", "RP", "RM", "OUTR", "DCCAPL", "DCCAPR", "ZCREFL", "ZCREFR"], top: ["V+", "DVDD"], bottom: ["V-", "LREF", "RREF", "DREF"], w: 50, pad: 10,
       t: { LP: "L+", LM: "L−", OUTL: "OutL", RP: "R+", RM: "R−", OUTR: "OutR", DCCAPL: "DCCAP_L", DCCAPR: "DCCAP_R", ZCREFL: "ZCREF_L", ZCREFR: "ZCREF_R", INL: "InL", INR: "InR", ZC: "Z/C", DCAP: "D_CAP", DVDD: "D_VDD", DREF: "D_REF", LREF: "L_REF", RREF: "R_REF" },
       num: { ZCREFL: 1, LREF: "2,4,6", LP: 3, LM: 5, OUTL: 7, DCCAPL: 8, DCCAPR: 9, OUTR: 10, RREF: "11,13,15", RM: 12, RP: 14, ZCREFR: 16, DVDD: 17, DATA: 18, CLOCK: 19, LATCH: 20, DREF: 21, "V+": "22,24", INR: 23, "V-": "25,27", INL: 26, DCAP: 28, ADR2: 29, ADR1: 30, ADR0: 31, ZC: 32 },
@@ -4321,6 +4332,19 @@
   //   scale set by ADC_RES: 18 kΩ + 2 kΩ inside), DACs 0.9 Vrms around 1.5 V and inverted; its program is not simulated:
   //   "prog" picks what it does (the boot ROM's pass-through, an ADC pass-through as a SigmaStudio project would, or
   //   nothing loaded: muted after reset); AVDD+PVDD 50, DVDD 40 mA; the DACs' output resistance (10 Ω) an estimate
+  // PCM1794A (TI SLES117B): each current output sources 6.2 mA at bipolar zero, ∓3.9 mA at full scale (IOUT+ 2.3 mA at
+  //   +FS, 10.1 mA at −FS; IOUT− the opposite), into I/V stages' virtual grounds; MONO CHSL FMT1 FMT0 pick the format
+  //   (00 I²S, 01 left-justified, 10/11 right-justified 16/24 bits), mono and the slow filter; 10 kΩ IREF to AGND1;
+  //   IDD 23 mA, ICC 35 mA (split over VCC1 and VCC2L/R here: an estimate); the outputs' compliance (VCC − 1.5 V) an estimate
+  // WM8805 (Wolfson PD Rev 4.5), hardware mode (SDIN low at reset): receives on RX0 only, SCLK strap master (high) or
+  //   slave, GPO0 / SDOUT straps AIF_CONF[1:0] (00 16-bit I²S, 01 24-bit I²S, 10 24-bit left-justified, 11 16-bit
+  //   right-justified), CSB the UNLOCK flag after reset, a 12 MHz crystal on XIN–XOP, IDVDD 14.9 mA, IPVDD 1.7 mA
+  // PCM2704 (TI SLES081F): a USB DAC: the computer's stream (a tone here) on VOUTL/R, 0.55 × VCCL p-p around VCCP/2,
+  //   headphones 16–32 Ω; bus-powered (PSEL high) its regulators make 3.35 V on VDD, VCCP, VCCL, VCCR from VBUS;
+  //   23 mA (line); the output resistance (1 Ω) an estimate
+  // Optical S/PDIF (Everlight Photolink): PLR135 receiver (DPL-135-001: 2.4–5.5 V, Icc 4 mA at 3 V, TTL out), PLT133/T10W
+  //   transmitter (DPL-0000049: 2.7–5.5 V, Icc 5.5 mA, Vin open or high lights the LED). The fibre is not simulated: a
+  //   receiver's "light" says whether a stream arrives; its output is the stream's average (half VCC)
   const DAUDIO = {
     PCM5102A: { maker: "Texas Instruments", sheet: "SLAS859C (2015)", kind: "dac", out: "v", use: "stereo I²S DAC, 2.1 Vrms ground-centred line out, 32-bit, 384 kHz", smd: "TSSOP-20",
       pins: [["BCK", "BCK", "l", "13", "I²S bit clock in"], ["LRCK", "LRCK", "l", "15", "I²S word clock in (fS)"], ["DIN", "DIN", "l", "14", "I²S data in"], ["SCK", "SCK", "l", "12", "system clock in (128–3072 fS); to DGND, the PLL makes it from BCK"],
@@ -4380,8 +4404,49 @@
         ["CM", "CM", "r", "40", "1.5 V common mode: 47 µF to ground"], ["FILTA", "FILTA", "r", "47", "ADC filter: 10 µF to ground"], ["FILTD", "FILTD", "r", "41", "DAC filter: 10 µF to ground"], ["PLL_LF", "PLL_LF", "r", "35", "PLL loop filter: 475 Ω + 56 nF and 3.3 nF to PVDD"], ["VDRIVE", "VDRIVE", "r", "17", "1.8 V regulator drive: the base of a PNP from 3.3 V whose collector feeds DVDD"],
         ["AVDD", "AVDD", "t", "36,48", "analogue supply 3.3 V"], ["PVDD", "PVDD", "t", "34", "PLL supply 3.3 V"], ["IOVDD", "IOVDD", "t", "18", "I/O supply 3.3 V"], ["DVDD", "DVDD", "t", "13,24", "core 1.8 V (from its PNP regulator)"],
         ["AGND", "AGND", "b", "1,37,42", "analogue ground"], ["DGND", "DGND", "b", "12,25", "digital ground"], ["PGND", "PGND", "b", "33", "PLL ground"], ["RSVD", "RSVD", "b", "30", "reserved: to ground"]],
-      pad: 10, fs: 96e3, vpk: 0.9 * Math.SQRT2, rout: 10, idd: { AVDD: 45e-3, PVDD: 5e-3, DVDD: 40e-3, IOVDD: 2e-3 }, vmin: 3.0, vmax: 3.6 }
+      pad: 10, fs: 96e3, vpk: 0.9 * Math.SQRT2, rout: 10, idd: { AVDD: 45e-3, PVDD: 5e-3, DVDD: 40e-3, IOVDD: 2e-3 }, vmin: 3.0, vmax: 3.6 },
+    PCM1794A: { maker: "Texas Instruments", sheet: "SLES117B (2015)", kind: "dac", out: "i", use: "stereo 24-bit I²S DAC, balanced current outputs, 200 kHz, pin control", smd: "SSOP-28",
+      pins: [["DATA", "DATA", "l", "5", "I²S data in"], ["BCK", "BCK", "l", "6", "I²S bit clock in"], ["LRCK", "LRCK", "l", "4", "I²S word clock in (fS)"], ["SCK", "SCK", "l", "7", "system clock in: 128, 192, 256, 384, 512 or 768 fS"],
+        ["MUTE", "MUTE", "l", "10", "soft mute: high mutes (the outputs go to bipolar zero)"], ["RST", "RST", "l", "14", "reset, active low: high to run"], ["FMT0", "FMT0", "l", "11", "format bit 0: MONO CHSL FMT1 FMT0 0000 I²S, 0001 left-justified, 0010 / 0011 right-justified 16 / 24 bits"], ["FMT1", "FMT1", "l", "12", "format bit 1"],
+        ["MONO", "MONO", "l", "1", "high: mono, both outputs play the channel CHSL picks (two chips for balanced mono)"], ["CHSL", "CHSL", "l", "2", "stereo: high picks the slow roll-off filter; mono: low left, high right"], ["DEM", "DEM", "l", "3", "de-emphasis at 44.1 kHz: high on"],
+        ["IOUTLP", "IOUTL+", "r", "25", "left current output +: sources 6.2 mA at silence, 2.3 mA at +full scale, 10.1 mA at −full scale, into an I/V op-amp's virtual ground"], ["IOUTLN", "IOUTL−", "r", "26", "left current output −, in opposite phase (a differential stage after the two I/V stages)"],
+        ["IOUTRP", "IOUTR+", "r", "17", "right current output +"], ["IOUTRN", "IOUTR−", "r", "18", "right current output −"], ["VCOML", "VCOML", "r", "22", "left bias decoupling: 10 µF to AGND"], ["VCOMR", "VCOMR", "r", "21", "right bias decoupling: 10 µF to AGND"],
+        ["IREF", "IREF", "r", "20", "output current reference: 10 kΩ to AGND1"], ["ZERO", "ZERO", "r", "13", "zero flag out: high after 1024 silent samples"],
+        ["VDD", "VDD", "t", "9", "digital supply 3.3 V"], ["VCC1", "VCC1", "t", "23", "analogue supply 5 V (internal bias)"], ["VCC2L", "VCC2L", "t", "28", "left DAC supply 5 V"], ["VCC2R", "VCC2R", "t", "15", "right DAC supply 5 V"],
+        ["DGND", "DGND", "b", "8", "digital ground"], ["AGND1", "AGND1", "b", "19", "analogue ground (bias)"], ["AGND2", "AGND2", "b", "24", "analogue ground (bias)"], ["AGND3L", "AGND3L", "b", "27", "left DAC ground"], ["AGND3R", "AGND3R", "b", "16", "right DAC ground"]],
+      fs: 200e3, ibz: 6.2e-3, ipk: 3.9e-3, idd: { VDD: 23e-3, VCC1: 7e-3, VCC2L: 14e-3, VCC2R: 14e-3 }, vsup: { VCC1: 5, VCC2L: 5, VCC2R: 5 }, lo: { VDD: 3.0 }, vmin: 4.75, vmax: 5.25 },
+    WM8805: { maker: "Wolfson (Cirrus Logic)", sheet: "PD Rev 4.5 (March 2009)", kind: "dir", use: "S/PDIF transceiver, 8 inputs, 24-bit I²S out, 192 kHz (hardware mode: input RX0)", smd: "SSOP-28",
+      pins: [["RX0", "RX0", "l", "3", "S/PDIF input 0, the one used in hardware mode (75 Ω and 0.1 µF from a coax socket, or an optical receiver's output)"], ["RX1", "RX1", "l", "2", "S/PDIF input 1 (software mode)"], ["RX2", "RX2", "l", "27", "S/PDIF input 2 (software mode)"], ["RX3", "RX3", "l", "26", "S/PDIF input 3 (software mode)"],
+        ["RX4", "RX4", "l", "25", "S/PDIF input 4 (software mode)"], ["RX5", "RX5", "l", "24", "S/PDIF input 5 (software mode)"], ["RX6", "RX6", "l", "23", "S/PDIF input 6 (software mode)"], ["RX7", "RX7", "l", "22", "S/PDIF input 7 (software mode)"],
+        ["DIN", "DIN", "l", "17", "I²S data in, for the S/PDIF transmitter"], ["XIN", "XIN", "l", "15", "12 MHz crystal (with XOP) or clock in: hardware mode needs 12 MHz"], ["XOP", "XOP", "l", "14", "crystal output"], ["RESETB", "RESETB", "l", "10", "reset, active low: high to run (the straps are read as it rises)"],
+        ["SDIN", "SDIN/HWMODE", "l", "7", "mode strap: low (10 kΩ to DGND) at reset is hardware mode; high is software mode (I²C or SPI registers)"],
+        ["DOUT", "DOUT", "r", "16", "I²S data out"], ["BCLK", "BCLK", "r", "18", "I²S bit clock: out as master, in as slave"], ["LRCLK", "LRCLK", "r", "19", "I²S word clock (fS)"], ["MCLK", "MCLK", "r", "20", "master clock out (256 fS) for the DAC"],
+        ["SCLK", "SCLK/TRANS_ERR", "r", "4", "strap at reset: high (10 kΩ to DVDD) master, low slave; then the TRANS_ERR flag"], ["SDOUT", "SDOUT/NON_AUDIO", "r", "8", "strap AIF_CONF[0]; then the NON_AUDIO flag"], ["GPO0", "GPO0/GEN_FLAG", "r", "5", "strap AIF_CONF[1] (with SDOUT: 00 16-bit I²S, 01 24-bit I²S, 10 24-bit left-justified, 11 16-bit right-justified); then GEN_FLAG"],
+        ["CSB", "CSB/UNLOCK", "r", "9", "strap TXSRC at reset (low: the transmitter repeats the S/PDIF input); then UNLOCK: high while not locked"], ["GPO1", "GPO1", "r", "6", "general purpose output"], ["TX0", "TX0", "r", "21", "S/PDIF output"], ["CLKOUT", "CLKOUT", "r", "13", "clock output"],
+        ["DVDD", "DVDD", "t", "1", "digital supply 3.3 V (1.71–3.6 V)"], ["PVDD", "PVDD", "t", "11", "PLL supply 3.3 V (2.7–3.6 V)"], ["DGND", "DGND", "b", "28", "digital ground"], ["PGND", "PGND", "b", "12", "PLL ground"]],
+      fs: 192e3, idd: { DVDD: 14.9e-3, PVDD: 1.7e-3 }, vmin: 2.7, vmax: 3.6 },
+    PCM2704: { maker: "Texas Instruments", sheet: "SLES081F (2009)", kind: "usb", use: "USB audio DAC, headphone out, 48 kHz, plug and play (no driver)", smd: "SSOP-28",
+      pins: [["DP", "D+", "l", "9", "USB data + (22 Ω in series, 1.5 kΩ pull-up to 3.3 V inside the chip's regulator: see the sheet)"], ["DM", "D−", "l", "8", "USB data −"], ["XTI", "XTI", "l", "28", "12 MHz crystal (with XTO)"], ["XTO", "XTO", "l", "1", "crystal output"],
+        ["PSEL", "PSEL", "l", "4", "power source: high bus-powered (its regulators make 3.35 V from VBUS), low self-powered (3.3 V supplies)"], ["HOST", "HOST", "l", "21", "self-powered: to VBUS (host detect); bus-powered: high 500 mA, low 100 mA asked of the host"],
+        ["HID0", "HID0", "l", "22", "HID mute key, active high (the computer mutes)"], ["HID1", "HID1", "l", "23", "HID volume up key, active high"], ["HID2", "HID2", "l", "24", "HID volume down key, active high"], ["TEST0", "TEST0", "l", "26", "test: must be high"], ["TEST1", "TEST1", "l", "25", "test: must be high"],
+        ["DT", "DT", "l", "3", "external ROM data (descriptors), or open with a pull-up"], ["CK", "CK", "l", "2", "external ROM clock, or open"],
+        ["VOUTL", "VOUTL", "r", "14", "left out: 0.55 × VCCL p-p full scale around VCCP / 2, drives 16–32 Ω headphones (through 220 µF) or a 10 kΩ line"], ["VOUTR", "VOUTR", "r", "15", "right out"], ["VCOM", "VCOM", "r", "18", "VCCP / 2 for the DAC: 10 µF to PGND"],
+        ["DOUT", "DOUT", "r", "5", "S/PDIF output"], ["SSPND", "SSPND", "r", "27", "suspend flag: low in suspend, high while playing"],
+        ["VBUS", "VBUS", "t", "10", "USB 5 V (bus-powered), or VDD (self-powered)"], ["VDD", "VDD", "t", "7", "digital supply: 3.35 V regulator output (bus-powered, 1 µF) or 3.3 V in"], ["VCCP", "VCCP", "t", "20", "DAC / PLL supply (as VDD)"], ["VCCL", "VCCL", "t", "13", "left headphone amplifier supply (as VDD)"], ["VCCR", "VCCR", "t", "16", "right headphone amplifier supply (as VDD)"],
+        ["DGND", "DGND", "b", "6", "digital ground"], ["PGND", "PGND", "b", "19", "DAC / PLL ground"], ["AGNDL", "AGNDL", "b", "12", "left amplifier ground"], ["AGNDR", "AGNDR", "b", "17", "right amplifier ground"], ["ZGND", "ZGND", "b", "11", "regulator ground"]],
+      fs: 48e3, vpp: 0.55, rout: 1, vreg: 3.35, idd: {}, iself: { VDD: 10e-3, VCCP: 7e-3, VCCL: 3e-3, VCCR: 3e-3 }, lo: { VBUS: 4.35, VDD: 3.0, VCCP: 3.0 }, vmin: 3.0, vmax: 3.6 },
+    PLR135: { maker: "Everlight", sheet: "DPL-135-001 Rev 2 (2005)", kind: "orx", use: "optical S/PDIF receiver (TOSLINK-type), 16 Mb/s, 2.4–5.5 V, TTL out", pkg: "SIP-3",
+      pins: [["VOUT", "VOUT", "r", "1", "TTL output: the S/PDIF stream (straight to a receiver's input, e.g. the CS8416's RXP or the WM8805's RX0)"], ["VCC", "VCC", "t", "3", "supply 2.4–5.5 V (0.1 µF and 47 µH filter)"], ["GND", "GND", "b", "2", "ground"]],
+      pad: 10, idd: { VCC: 4e-3 }, vsup: { VCC: 3 }, vmin: 2.4, vmax: 5.5 },
+    PLT133: { maker: "Everlight", sheet: "PLT133/T10W DPL-0000049 Rev 5 (2017)", kind: "otx", use: "optical S/PDIF transmitter (TOSLINK-type socket), 16 Mb/s, 2.7–5.5 V", pkg: "OPT-T10",
+      pins: [["VIN", "VIN", "l", "1", "TTL input: the S/PDIF stream (a transceiver's TX); open or high lights the LED"], ["VCC", "VCC", "t", "2", "supply 2.7–5.5 V (0.1 µF)"], ["GND", "GND", "b", "3", "ground"], ["NC", "NC", "b", "4,5", "mounting pins: not connected inside"]],
+      pad: 10, idd: { VCC: 5.5e-3 }, vsup: { VCC: 5 }, vmin: 2.7, vmax: 5.5 }
   };
+  // an optical receiver on that net that gets no light: its output does not carry a stream
+  function daudioDark(n, comps, netOf) {
+    if (n === undefined || !comps || !netOf) return false;
+    return comps.some(q => q.type === "daudio" && daudioOf(q).kind === "orx" && netOf(q, "VOUT") === n && q.params && q.params.light === "dark");
+  }
   const daudioOf = c => DAUDIO[c && c.params && c.params.model] || DAUDIO.PCM5102A;
   // a strap: "hi" when the pin is tied, directly or through one resistor, to the supply net hiK, "lo" to loK, else null
   function daudioStrap(c, net, comps, netOf, pin, hiK, loK) {
@@ -4408,6 +4473,22 @@
       const off = psn === "lo" ? "PSN is low (register control): it stays in reset until a controller writes its registers, which is not simulated; pull PSN high for pin control" : open("MCLK") ? "it has no master clock on MCLK" : "";
       return { rx: { data: net("SDATA"), bck: net("BICK"), lrck: net("LRCK"), master: false, fmt: d === 3 || d === 7 ? "i2s" : d === 2 || d === 6 ? "lj" : "rj", fsMax: m.fs, off }, straps: { PSN: s("PSN", "TVDD", "DVSS"), DIF0: s("DIF0", "TVDD", "DVSS"), DIF1: s("DIF1", "TVDD", "DVSS"), DIF2: s("DIF2", "TVDD", "DVSS"), dif: d } };
     }
+    if (c.params.model === "PCM1794A") {
+      const pin = q => s(q, "VDD", "DGND"), b = q => (pin(q) === "hi" ? 1 : 0), mono = b("MONO"), chsl = b("CHSL"), f = b("FMT1") * 2 + b("FMT0");
+      const off = !mono && chsl && f === 3 ? "MONO low with CHSL, FMT1 and FMT0 high is the external digital filter mode (word clock at 4 or 8 fS), which is not simulated" : open("SCK") ? "it has no system clock on SCK (128 to 768 fS)" : open("IREF") ? "IREF is open: its output currents need 10 kΩ from IREF to AGND1" : "";
+      return { rx: { data: net("DATA"), bck: net("BCK"), lrck: net("LRCK"), master: false, fmt: f === 0 ? "i2s" : f === 1 ? "lj" : "rj", fsMax: m.fs, off }, straps: { MONO: pin("MONO"), CHSL: pin("CHSL"), FMT1: pin("FMT1"), FMT0: pin("FMT0"), mono, chsl, f } };
+    }
+    if (c.params.model === "WM8805") {
+      const pin = q => s(q, "DVDD", "DGND"), hi = q => pin(q) === "hi", cf = (hi("GPO0") ? 2 : 0) + (hi("SDOUT") ? 1 : 0);
+      const off = hi("SDIN") ? "starts in software mode (SDIN pulled up), so it waits for a controller to write its registers, which is not simulated; pull SDIN down for hardware mode" : open("XIN") ? "has no 12 MHz crystal (or clock) on XIN" : "";
+      return { src: { data: net("DOUT"), bck: net("BCLK"), lrck: net("LRCLK"), master: hi("SCLK"), fmt: ["i2s", "i2s", "lj", "rj"][cf], bits: [16, 24, 24, 16][cf], fs: +p.fs || 48000, fsMax: m.fs, input: 0, off, dark: daudioDark(net("RX0"), comps, netOf) }, straps: { SDIN: pin("SDIN"), SCLK: pin("SCLK"), SDOUT: pin("SDOUT"), GPO0: pin("GPO0"), CSB: pin("CSB") } };
+    }
+    if (m.kind === "usb") {
+      const hb = q => s(q, "VBUS", "DGND") || s(q, "VDD", "DGND"), bus = hb("PSEL") === "hi", t0 = hb("TEST0"), t1 = hb("TEST1");
+      const off = open("DP") || open("DM") ? "is not plugged into a computer (D+ and D− not wired to a USB socket)" : open("XTI") ? "has no 12 MHz crystal on XTI–XTO" : t0 === "lo" || t1 === "lo" ? "has TEST0 or TEST1 low: both must be high" : "";
+      return { usb: { bus, off, fs: Math.min(48000, +p.fs || 48000) }, straps: { PSEL: hb("PSEL"), TEST0: t0, TEST1: t1, HID0: hb("HID0") } };
+    }
+    if (m.kind === "orx" || m.kind === "otx") return {};
     if (m.kind === "dsp") {
       const prog = ["rom", "adc", "none"].includes(p.prog) ? p.prog : "adc", off = prog === "none" ? "has no program loaded, so it stays muted after reset" : open("MCLKI") ? "has no master clock on MCLKI (or a crystal on MCLKI–OSCO)" : "";
       const r = { src: { data: net("MP6"), bck: net("MP11"), lrck: net("MP10"), master: prog !== "none" && p.port !== "slave", fmt: "i2s", fs: +p.fs || 48000, fsMax: m.fs, ratio: 0, off }, straps: { SELFBOOT: s("SELFBOOT", "IOVDD", "DGND") }, prog };
@@ -4421,7 +4502,7 @@
     }
     const sf1 = s("AUDIO", "VL", "DGND"), sf0 = s("C", "VL", "DGND"), rc = s("RCBL", "VL", "DGND"), r0 = s("RXSEL0", "VL", "DGND"), r1 = s("RXSEL1", "VL", "DGND"), hw = s("SDOUT", "VL", "DGND");
     const fmt = ["lj", "i2s", "rj", "aes3"][(sf1 === "hi" ? 2 : 0) + (sf0 === "hi" ? 1 : 0)], rx = (r1 === "hi" ? 2 : 0) + (r0 === "hi" ? 1 : 0);
-    return { src: { data: net("SDOUT"), bck: net("OSCLK"), lrck: net("OLRCK"), master: rc === "hi", fmt, fs: +p.fs || 48000, fsMax: m.fs, input: rx }, straps: { AUDIO: sf1, C: sf0, RCBL: rc, RXSEL0: r0, RXSEL1: r1, SDOUT: hw } };
+    return { src: { data: net("SDOUT"), bck: net("OSCLK"), lrck: net("OLRCK"), master: rc === "hi", fmt, fs: +p.fs || 48000, fsMax: m.fs, input: rx, dark: daudioDark(net("RXP" + rx), comps, netOf) }, straps: { AUDIO: sf1, C: sf0, RCBL: rc, RXSEL0: r0, RXSEL1: r1, SDOUT: hw } };
   }
   const I2S_FMT = { i2s: "I²S", lj: "left-justified", rj: "right-justified", aes3: "direct AES3" };
   // whether a receiver plays what a sender sends: { ok, why }; masters = the clock masters on its BCK net
@@ -4446,7 +4527,7 @@
     comps.filter(c => c.type === "daudio").forEach(c => {
       const r = daudioRole(c, pid => netOf(c, pid), comps, netOf, pid => (cnt.get(netOf(c, pid)) || 0) > 1); roles.set(c.id, { c, r });
       if (r.src && r.src.data !== undefined) { const l = byData.get(r.src.data) || []; l.push(c.id); byData.set(r.src.data, l); }
-      const any = r.src || r.rx; if (any.master && any.bck !== undefined) masters.set(any.bck, (masters.get(any.bck) || 0) + 1);
+      const any = r.src || r.rx; if (any && any.master && any.bck !== undefined) masters.set(any.bck, (masters.get(any.bck) || 0) + 1);
     });
     const res = {};
     roles.forEach(({ c, r }, id) => {
@@ -9798,15 +9879,16 @@
     // (i2sJoin): a sender drives them with its channels (1 V = full scale), a receiver plays them when the link works
     daudio: {
       name: "Digital audio IC", prefix: "U", group: "Integrated circuits",
-      defaults: { model: "PCM5102A", fs: 48000, tone: 1000, level: -6, prog: "adc", port: "master" },
+      defaults: { model: "PCM5102A", fs: 48000, tone: 1000, level: -6, prog: "adc", port: "master", light: "stream" },
       bbox: c => mdrvGeom(daudioOf(c)).bbox,
       pins: c => mdrvGeom(daudioOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
       pinNumbers: c => Object.fromEntries(daudioOf(c).pins.map(p => [p[0], p[3]])),
       value: c => (DAUDIO[c.params.model] ? c.params.model : "PCM5102A"),
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DAUDIO).map(([k, m]) => [k, `${k} · ${m.use}`]) },
-        { key: "fs", label: "Sample rate", kind: "select", when: c => ["adc", "dir", "dsp"].includes(daudioOf(c).kind), options: c => [["32000", "32 kHz"], ["44100", "44.1 kHz"], ["48000", "48 kHz"], ["88200", "88.2 kHz"], ["96000", "96 kHz"], ...(daudioOf(c).kind === "dir" ? [["176400", "176.4 kHz"], ["192000", "192 kHz"]] : [])] },
-        { key: "tone", label: "Stream on the input: tone", unit: "Hz", kind: "number", min: 1, max: 96000, dflt: 1000, when: c => daudioOf(c).kind === "dir" },
-        { key: "level", label: "Stream level", unit: "dBFS", kind: "number", min: -120, max: 0, dflt: -6, zero: true, when: c => daudioOf(c).kind === "dir" },
+        { key: "fs", label: "Sample rate", kind: "select", when: c => ["adc", "dir", "dsp", "usb"].includes(daudioOf(c).kind), options: c => [["32000", "32 kHz"], ["44100", "44.1 kHz"], ["48000", "48 kHz"], ...(daudioOf(c).kind === "usb" ? [] : [["88200", "88.2 kHz"], ["96000", "96 kHz"]]), ...(daudioOf(c).kind === "dir" ? [["176400", "176.4 kHz"], ["192000", "192 kHz"]] : [])] },
+        { key: "tone", label: "Stream on the input: tone", unit: "Hz", kind: "number", min: 1, max: 96000, dflt: 1000, when: c => ["dir", "usb"].includes(daudioOf(c).kind) },
+        { key: "level", label: "Stream level", unit: "dBFS", kind: "number", min: -120, max: 0, dflt: -6, zero: true, when: c => ["dir", "usb"].includes(daudioOf(c).kind) },
+        { key: "light", label: "On the fibre", kind: "select", wide: true, when: c => daudioOf(c).kind === "orx", options: [["stream", "A S/PDIF stream arrives (a transmitter at the other end)"], ["dark", "No light (fibre unplugged or transmitter off)"]] },
         { key: "prog", label: "Program", kind: "select", wide: true, when: c => daudioOf(c).kind === "dsp", options: [["adc", "ADC pass-through: ADC0/1 to VOUT0/1, VOUT2/3 and serial out 0"], ["rom", "Boot ROM flow: serial in 0 to VOUT0/1 and serial out 0, ADC0/1 to VOUT2/3"], ["none", "None loaded: muted after reset"]] },
         { key: "port", label: "Serial out port", kind: "select", when: c => daudioOf(c).kind === "dsp", options: [["master", "Master (drives BCLK, LRCLK)"], ["slave", "Slave"]] }],
       info: c => {
@@ -9818,11 +9900,16 @@
         if (k === "ES9038Q2M") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. After reset it takes 32-bit I²S as a slave (it detects I²S, S/PDIF or DSD by itself) and plays at 0 dB with the registers' defaults, so an I²C controller is only needed for volume, filters and other settings. It needs a system clock on XI (an oscillator of 3.3 V, or a crystal with XOUT; at least 192 fS, often 100 MHz or 45.158/49.152 MHz) and RESETB high. Each output pin is AVCC/2 ± 0.453 × AVCC at full scale behind 774 Ω: use the pair differentially, as voltages into a differential amplifier (voltage mode) or as currents into op-amps' virtual grounds (current mode, best distortion). AVCC_L and AVCC_R set the output level, so feed them from quiet regulators. DVDD is its 1.2 V core regulator: 4.7 µF to DGND. Here: the outputs follow the samples, at ground in reset; the registers, the filters' ripple and DSD are not simulated.` + link;
         if (k === "AK4493") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. Pin control (PSN high or open): DIF2-0 pick the format (011 I²S up to 24 bits, 111 32-bit I²S, 010/110 MSB-justified, the others LSB-justified), SMUTE mutes, SD, SLOW and SSLOW pick the filter, ACKS high finds the MCLK ratio itself. Keep PDN low while the supplies come up, then high. Supplies: AVDD and TVDD 3.3 V (LDOE high: its own 1.8 V regulator on DVDD, 1 µF), VDDL and VDDR 5 V; VREFH is the output stages' reference (VDDL through a filter), and the output level scales with VREFH − VREFL: 2.8 V peak across each output pair at 5 V (2 Vrms differential), each pin ±1.4 V around VCML (10 µF to VREFL). A differential amplifier after it takes the pair to a single-ended line out. Here: pin control only (register control waits for a controller, so it stays silent); the outputs' resistance (10 Ω) is an estimate; the filters and DSD are not simulated.` + link;
         if (k === "ADAU1701") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. A SigmaDSP: a program made in SigmaStudio runs its filters, crossovers, compressors and volume on 2 ADC inputs, 4 DAC outputs and the I²S ports on the MP pins (serial in on MP1/MP4/MP5, serial out on MP6/MP10/MP11). With SELFBOOT high it loads that program from an I²C EEPROM after reset; with it low a microcontroller loads it. The ADCs take current: 18 kΩ in series turns 2 Vrms into their 100 µA rms full scale, and 18 kΩ from ADC_RES to ground sets it (at 48 kHz). The DACs give 0.9 Vrms around 1.5 V, inverted. Clock: 12.288 MHz on MCLKI (or a crystal with OSCO) with PLL_MODE1/0 = 01. Core 1.8 V from a PNP driven by VDRIVE. CM needs 47 µF, FILTA and FILTD 10 µF each. Here the program is not simulated: pick what it does (an ADC pass-through as most first SigmaStudio projects, the boot ROM's flow, or nothing loaded: muted).` + link;
+        if (k === "PCM1794A") return `${k} (${m.maker}, ${m.sheet}): ${m.use}, the DAC of many high-end players. Pin control: MONO, CHSL, FMT1 and FMT0 pick the format (0000 I²S, 0001 left-justified, 0010 / 0011 right-justified 16 / 24 bits; CHSL high with stereo: the slow roll-off filter; MONO high: mono, both outputs play the channel CHSL picks, for two chips in balanced mono). Each channel has two current outputs in opposite phase: each sources 6.2 mA at silence and swings 7.8 mA p-p at full scale (IOUT+ 2.3 mA at +full scale, 10.1 mA at −full scale). Feed each into an op-amp's virtual ground (an I/V stage: Vout = −I × Rf, 7.8 mA p-p × Rf), then a differential stage removes the 6.2 mA offset and doubles the signal. It needs a system clock on SCK (128 to 768 fS), 10 kΩ from IREF to AGND1 and 10 µF on VCOML, VCOMR. Supplies VCC1, VCC2L, VCC2R 5 V, VDD 3.3 V. MUTE high and RST low hold the outputs at bipolar zero. Here: ZERO is high while the link plays nothing; the outputs' compliance (to about VCC − 1.5 V) is an estimate; the filters, de-emphasis and the external filter mode are not simulated.` + link;
+        if (k === "WM8805") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. Hardware mode (SDIN pulled down at reset, no controller): it receives on RX0 only, from a coax socket (75 Ω and 0.1 µF) or an optical receiver (PLR135), and sends 24-bit I²S on DOUT, BCLK, LRCLK with MCLK (256 fS) for the DAC. Straps read at reset (10 kΩ to DVDD or DGND): SCLK high master, low slave; GPO0 and SDOUT the format (00 16-bit I²S, 01 24-bit I²S, 10 24-bit left-justified, 11 16-bit right-justified); CSB the transmitter's source. After reset CSB is the UNLOCK flag (high while it is not locked). It needs a 12 MHz crystal on XIN–XOP. Here the S/PDIF stream on RX0 is a tone set below (with its sample rate): it is there when RX0 is wired and, from an optical receiver, when light arrives. The transmitter (TX0), the flags but UNLOCK, and software mode are not simulated.` + link;
+        if (k === "PCM2704") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. A computer sees it as a USB sound card with no driver: here its stream is a tone set below, playing while D+ and D− are wired to a USB socket, a 12 MHz crystal is on XTI–XTO and TEST0, TEST1 are high. Bus-powered (PSEL high): its own regulators make 3.35 V on VDD, VCCP, VCCL and VCCR from VBUS (1 µF on each); self-powered (PSEL low): feed them 3.3 V and HOST from VBUS. Outputs: 0.55 × VCCL p-p at full scale around VCCP / 2 (1.65 V), so couple them with 220 µF to 16–32 Ω headphones or 10 µF to a line input of 10 kΩ; VCOM needs 10 µF. HID0 high is the mute key (the computer mutes); the volume keys and the S/PDIF output (DOUT) are not simulated. The output resistance (1 Ω) is an estimate.` + link;
+        if (k === "PLR135") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. It turns the red light of a plastic fibre into the S/PDIF stream on VOUT: wire VOUT straight to a receiver's input (CS8416 RXP, WM8805 RX0). Supply 2.4–5.5 V with 0.1 µF (and 47 µH in series for a quiet supply). This is the bare receiver (SIP-3); its socket versions (/T…) have a housing for the plug. The fibre is not simulated: "On the fibre" says whether a stream arrives, and VOUT then sits at half VCC, the stream's average; a receiver chip locks only while it does.`;
+        if (k === "PLT133") return `${k} (${m.maker}, ${m.sheet}): ${m.use}. It turns the S/PDIF stream on VIN (from a transceiver's TX output, TTL levels) into red light for a plastic fibre; open or high VIN lights the LED. Supply 2.7–5.5 V with 0.1 µF; it draws about 5.5 mA. The socket version T10W stands on the board's edge with two mounting pins. The fibre is not simulated: on the far end, set the PLR135's "On the fibre".`;
         return `${k} (${m.maker}, ${m.sheet}): ${m.use}. Hardware mode (SDOUT pulled down with 47 kΩ): RXSEL1/0 pick RXP0–RXP3 (tie them to VL or DGND), 47 kΩ on RCBL makes the serial port master (to VL) or slave, on AUDIO and C pick the format (01 I²S, 00 left-justified, 10 right-justified). RERR is low while it is locked, 96KHZ high from 88.2 kHz. Here the S/PDIF stream on the selected input is a tone set below (with its sample rate): it is there when that input is wired (to the coax socket through 0.1 µF). The PLL, de-emphasis, channel status and the C/U outputs are not simulated.` + link;
       },
       build: (c, net, alloc, out, ctx) => {
         const m = daudioOf(c), k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", p = c.params, id = c.id;
-        const gK = { PCM5102A: "AGND", TDA1543: "GND", PCM1808: "AGND", CS8416: "AGND", ES9038Q2M: "DGND", AK4493: "AVSS", ADAU1701: "AGND" }[k], g = net(gK);
+        const gK = { PCM5102A: "AGND", TDA1543: "GND", PCM1808: "AGND", CS8416: "AGND", ES9038Q2M: "DGND", AK4493: "AVSS", ADAU1701: "AGND", PCM1794A: "DGND", WM8805: "DGND", PCM2704: "DGND", PLR135: "GND", PLT133: "GND" }[k], g = net(gK);
         if (g === undefined) return;
         const R = (q, a, b, r) => out.push({ id: `${id}#${q}`, kind: "R", nodes: [a, b], r, internal: true });
         const B = (q, a, b, N, f, o = "i") => { const names = Object.keys(N), list = [a, b, ...names.map(x => N[x])], V = (x, y = "Z") => BX.v(2 + names.indexOf(x), 2 + names.indexOf(y)); out.push({ id: `${id}#${q}`, kind: "B", nodes: list, out: o, ast: f(V), internal: true }); };
@@ -9830,8 +9917,8 @@
         // every pin a leak to ground (open pins stay defined), the supplies' currents as resistors
         m.pins.forEach(([q]) => { if (q !== gK && net(q) !== undefined) R("lk" + q, net(q), g, 1e9); });
         const gnd = q => net(q) === undefined ? g : net(q);
-        const SUPG = { ES9038Q2M: { VCCA: "DGND", AVCC_L: "AGND_L", AVCC_R: "AGND_R", DVCC: "DGND" }, AK4493: { VDDL: "VSSL", VDDR: "VSSR", AVDD: "AVSS", TVDD: "DVSS" }, ADAU1701: { AVDD: "AGND", PVDD: "PGND", DVDD: "DGND", IOVDD: "DGND" } }[k];
-        if (SUPG) Object.entries(m.idd).forEach(([q, i]) => { if (net(q) !== undefined) R("dd" + q, net(q), gnd(SUPG[q]), (/^VDD[LR]$/.test(q) ? 5 : k === "ADAU1701" && q === "DVDD" ? 1.8 : 3.3) / i); });
+        const SUPG = { ES9038Q2M: { VCCA: "DGND", AVCC_L: "AGND_L", AVCC_R: "AGND_R", DVCC: "DGND" }, AK4493: { VDDL: "VSSL", VDDR: "VSSR", AVDD: "AVSS", TVDD: "DVSS" }, ADAU1701: { AVDD: "AGND", PVDD: "PGND", DVDD: "DGND", IOVDD: "DGND" }, PCM1794A: { VDD: "DGND", VCC1: "AGND2", VCC2L: "AGND3L", VCC2R: "AGND3R" }, WM8805: { DVDD: "DGND", PVDD: "PGND" }, PCM2704: {}, PLR135: { VCC: "GND" }, PLT133: { VCC: "GND" } }[k];
+        if (SUPG) Object.entries(m.idd).forEach(([q, i]) => { if (net(q) !== undefined) R("dd" + q, net(q), gnd(SUPG[q]), ((m.vsup && m.vsup[q]) || (/^VDD[LR]$/.test(q) ? 5 : k === "ADAU1701" && q === "DVDD" ? 1.8 : 3.3)) / i); });
         else Object.entries(typeof m.idd === "number" ? { VDD: m.idd } : m.idd).forEach(([q, i]) => { if (net(q) !== undefined) R("dd" + q, net(q), gnd(q === "VL" || q === "VD" || q === "DVDD" || (q === "VDD" && k !== "TDA1543") ? "DGND" : q === "CPVDD" ? "CPGND" : gK), (q === "VL" ? 3.3 : q === "VCC" || k === "TDA1543" ? 5 : 3.3) / i); });
         const role = daudioRole(c, net, ctx && ctx.comps, ctx && ctx.netOf, ctx && ctx.wired ? q => net(q) !== undefined && ctx.wired(q) : null);
         if (k === "PCM5102A") {
@@ -9925,6 +10012,69 @@
           if (role.src.data === undefined) return;
           const Ls = i2sJoin(out, alloc, role.src.data, role.src, null), so = prog === "rom" ? ["in0", "in1"] : ["adc0", "adc1"];
           [Ls.L, Ls.R].forEach((h, i) => { const ch = prog === "none" ? null : chan[so[i]]; if (ch) B("s" + i, h, 0, Object.assign({ H: ch.h }, N), V => term(V, ch), "v"); });
+        } else if (k === "PCM1794A") {
+          // each current output: sources 6.2 mA ∓ 3.9 mA × the sample from its VCC2, while its voltage stays 1.5 V under it;
+          // bipolar zero when muted or in reset; nothing without IREF's resistor or the supplies
+          const dg = g, vd = net("VDD"), st = role.straps, wired = q => net(q) !== undefined && (!ctx || !ctx.wired || ctx.wired(q));
+          if (vd === undefined || !wired("IREF")) return;
+          const amp = [n(0), n(0)], L = role.rx.data !== undefined ? i2sJoin(out, alloc, role.rx.data, role.rx, amp.map(a => [a, 1])) : null;
+          if (net("ZERO") !== undefined) { const o = alloc(); B("dz", o, dg, { D: vd, DG: dg, Z: 0 }, V => mul(V("D", "DG"), sub(n(1), amp[0])), "v"); R("rz", o, net("ZERO"), 100); }
+          [["L", 0], ["R", 1]].forEach(([ch, i]) => {
+            const vc = net("VCC2" + ch), ag = gnd("AGND3" + ch), j = st.mono ? st.chsl : i;
+            if (vc === undefined) return;
+            const N = { H: L ? (j ? L.R : L.L) : 0, Z: 0, VC: vc, AG: ag, VD: vd, DG: dg, C1: net("VCC1") === undefined ? vc : net("VCC1"), M: net("MUTE") === undefined ? dg : net("MUTE"), RS: net("RST") === undefined ? vd : net("RST") };
+            const pw = V => mul(s(sub(V("VD", "DG"), n(2.6)), 0.05), s(sub(V("VC", "AG"), n(4.0)), 0.05), s(sub(V("C1", "AG"), n(4.0)), 0.05));
+            const play = V => mul(sub(n(1), s(sub(V("M", "DG"), mul(n(0.5), V("VD", "DG"))), 0.05)), s(sub(V("RS", "DG"), mul(n(0.5), V("VD", "DG"))), 0.05));
+            [["IOUT" + ch + "P", -1], ["IOUT" + ch + "N", 1]].forEach(([q, sg]) => {
+              if (net(q) === undefined) return;
+              B("o" + q, vc, net(q), Object.assign({ O: net(q) }, N), V => mul(pw(V), s(sub(V("VC", "O"), n(1.5)), 0.15), add(n(m.ibz), mul(n(sg * m.ipk), amp[j], V("H"), play(V)))));
+            });
+          });
+        } else if (k === "WM8805") {
+          // UNLOCK on CSB (driven at DVDD through 100 Ω after reset); the stream on RX0 is the tone, sent on the I²S port
+          const dg = g, dv = net("DVDD"), pv = net("PVDD"), wired = q => net(q) !== undefined && (!ctx || !ctx.wired || ctx.wired(q));
+          if (dv === undefined) return;
+          const lock = wired("RX0") && !role.src.dark && !role.src.off ? 1 : 0;
+          const N = { D: dv, P: pv === undefined ? dv : pv, DG: dg, PG: gnd("PGND"), RS: net("RESETB") === undefined ? dv : net("RESETB"), Z: 0 };
+          const run = V => mul(s(sub(V("RS", "DG"), mul(n(0.5), V("D", "DG"))), 0.05), s(sub(V("D", "DG"), n(1.6)), 0.03), s(sub(V("P", "PG"), n(2.6)), 0.03));
+          if (net("CSB") !== undefined) { const o = alloc(); B("dCSB", o, dg, N, V => mul(V("D", "DG"), sub(n(1), mul(n(lock), run(V)))), "v"); R("drCSB", o, net("CSB"), 100); }
+          if (role.src.data === undefined) return;
+          const Ls = i2sJoin(out, alloc, role.src.data, role.src, null), tn = alloc(), lv = Math.pow(10, Math.min(0, isFinite(+p.level) ? +p.level : -6) / 20);
+          out.push({ id: `${id}#st`, kind: "VSRC", nodes: [tn, 0], wave: "sine", freq: Math.max(1, Math.min((+p.fs || 48000) / 2, +p.tone || 1000)), amp: lv, dcValue: 0, internal: true });
+          R("stl", tn, 0, 1e6);
+          [Ls.L, Ls.R].forEach((h, i) => B("s" + i, h, 0, Object.assign({ T: tn }, N), V => mul(n(lock), V("T"), run(V)), "v"));
+        } else if (k === "PCM2704") {
+          // bus-powered: the rails from its regulators (3.35 V behind 1 Ω, from VBUS, which draws the chip's 23 mA);
+          // self-powered: each rail a load; the outputs VCCP/2 + 0.275 × VCCL × the computer's stream (a tone)
+          const dg = g, u = role.usb, vb = net("VBUS"), pg = gnd("PGND");
+          if (u.bus) {
+            if (vb === undefined) return;
+            R("ddVB", vb, dg, 5 / 23e-3);
+            ["VDD", "VCCP", "VCCL", "VCCR"].forEach(q => { if (net(q) === undefined) return; const o = alloc(); B("rg" + q, o, dg, { B: vb, G: dg, Z: 0 }, V => BX.f("min", n(m.vreg), BX.f("max", n(0), sub(V("B", "G"), n(1.0)))), "v"); R("rr" + q, o, net(q), 1); });
+          } else Object.entries(m.iself).forEach(([q, i]) => { if (net(q) !== undefined) R("dd" + q, net(q), q === "VDD" ? dg : pg, 3.3 / i); });
+          const vp = net("VCCP"), vd = net("VDD");
+          if (vp === undefined || vd === undefined) return;
+          const N = { P: vp, PG: pg, D: vd, DG: dg, HO: net("HOST") === undefined ? dg : net("HOST"), MU: net("HID0") === undefined ? dg : net("HID0"), Z: 0 };
+          const run = V => mul(n(u.off ? 0 : 1), s(sub(V("P", "PG"), n(2.9)), 0.03), s(sub(V("D", "DG"), n(2.9)), 0.03), u.bus ? n(1) : s(sub(V("HO", "DG"), n(2.0)), 0.1));
+          const cm = alloc(); B("cm", cm, pg, N, V => mul(n(0.5), V("P", "PG")), "v");
+          if (net("VCOM") !== undefined) R("rcm", cm, net("VCOM"), 30e3);
+          if (net("SSPND") !== undefined) { const o = alloc(); B("dss", o, dg, N, V => mul(V("D", "DG"), run(V)), "v"); R("rss", o, net("SSPND"), 100); }
+          const tn = alloc(), lv = Math.pow(10, Math.min(0, isFinite(+p.level) ? +p.level : -6) / 20);
+          out.push({ id: `${id}#st`, kind: "VSRC", nodes: [tn, 0], wave: "sine", freq: Math.max(1, Math.min(u.fs / 2, +p.tone || 1000)), amp: lv, dcValue: 0, internal: true });
+          R("stl", tn, 0, 1e6);
+          [["VOUTL", "VCCL", "AGNDL"], ["VOUTR", "VCCR", "AGNDR"]].forEach(([q, sup, ag]) => {
+            if (net(q) === undefined || net(sup) === undefined) return;
+            const NN = Object.assign({ T: tn, C: net(sup), AG: gnd(ag), CM: cm }, N), o = alloc();
+            B("o" + q, o, gnd(ag), NN, V => BX.f("limit", add(V("CM", "AG"), mul(n(m.vpp / 2), V("C", "AG"), V("T"), run(V), sub(n(1), s(sub(V("MU", "DG"), n(1.4)), 0.1)))), n(0.05), sub(V("C", "AG"), n(0.05))), "v");
+            R("r" + q, o, net(q), m.rout);
+          });
+        } else if (k === "PLR135") {
+          // VOUT at half VCC (the stream's average) while light arrives and VCC is over 2.4 V; else low
+          const vc = net("VCC");
+          if (vc === undefined || net("VOUT") === undefined) return;
+          const o = alloc(); B("ov", o, g, { C: vc, G: g, Z: 0 }, V => mul(n(p.light === "dark" ? 0 : 0.5), V("C", "G"), s(sub(V("C", "G"), n(2.3)), 0.05)), "v"); R("ro", o, net("VOUT"), 100);
+        } else if (k === "PLT133") {
+          // only its supply current (above) and the input's leak: the light it sends is not simulated
         } else if (k === "TDA1543") {
           const vi = alloc(); out.push({ id: `${id}#vr`, kind: "V", nodes: [vi, g], v: m.vref, internal: true });
           if (net("VREF") !== undefined) R("vrr", vi, net("VREF"), 10);
@@ -9955,7 +10105,7 @@
         } else {
           const dg = gnd("DGND"), vl = net("VL"), va = net("VA"), vd = net("VD");
           if (vl === undefined || va === undefined || vd === undefined) return;
-          const inp = "RXP" + role.src.input, lock = net(inp) !== undefined && (!ctx || !ctx.wired || ctx.wired(inp)) && role.src.fmt !== "aes3" ? 1 : 0;
+          const inp = "RXP" + role.src.input, lock = net(inp) !== undefined && (!ctx || !ctx.wired || ctx.wired(inp)) && role.src.fmt !== "aes3" && !role.src.dark ? 1 : 0;
           const N = { L: vl, A: va, D: vd, G: g, DG: dg, RS: net("RST") === undefined ? dg : net("RST"), Z: 0 };
           const run = V => mul(s(sub(V("RS", "DG"), mul(n(0.5), V("L", "DG"))), 0.05), s(sub(V("A", "G"), n(2.8)), 0.03), s(sub(V("D", "DG"), n(2.8)), 0.03));
           // RERR and AUDIO low while locked on PCM, 96KHZ high from 88.2 kHz: driven at VL through 100 Ω
@@ -11021,6 +11171,7 @@
             + "Control: 16 bits, MSB first, clocked on CLOCK's rise and taken when LATCH rises: D15–D8 the data, D7–D4 the register (0 left attenuation, 1 left gain, 2 right attenuation, 3 right gain, 4 the link and zero-cross bits), D3 0, D2–D0 the chip address set by ADR2–ADR0 (eight chips on one bus). Attenuation data 0x10 is 0 dB, each step 0.5 dB down to 0xEF (−111.5 dB); others mute. It starts muted. "
             + "Supplies: V+ and V− ±15 V typical; D_VDD 5 V above D_REF through 10 kΩ (the sheet's protection resistor). In a sketch: digitalWrite(LATCH, LOW); SPI.transfer(data); SPI.transfer(reg << 4 | address); digitalWrite(LATCH, HIGH). Not simulated: the zero-cross detection (changes take effect at once), the switching noise capacitors." + run;
           case "PGA2311": return "Stereo audio volume control on SPI: gain from +31.5 dB down to −95.5 dB in 0.5 dB steps, and mute. Each write is 16 bits while CS is low, the right channel's byte first, then the left's: N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, so 192 is 0 dB. Analogue supplies +5 V and −5 V (VA+, VA−), digital +5 V (VD+); inputs 10 kΩ, outputs swing to within 1.25 V of the analogue supplies (about 2.6 V rms). MUTE low mutes (the outputs then 10 kΩ to ground); it comes up muted until written. In a sketch: SPI.begin(); digitalWrite(CS, LOW); SPI.transfer(right); SPI.transfer(left); digitalWrite(CS, HIGH). The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) is not simulated." + run;
+          case "PGA2320": return "The PGA2311's sibling for ±15 V analogue supplies (TI SBOS312B, SOIC-16 wide): the same pins, the same 16-bit SPI writes (the right channel's byte first, then the left's; N = 0 mutes, N = 1…255 gives 31.5 − 0.5 × (255 − N) dB, 192 is 0 dB) and MUTE low mutes. Analogue supplies +15 V and −15 V (4.5 to 15.5 V each, 11 mA), digital +5 V; inputs 12 kΩ, outputs swing to within 0.86 V of VA+ and VA− (about 10 V rms on ±15 V), so it handles line levels with headroom a ±5 V part lacks. In a sketch: as the PGA2311. The gain set acts on the signal in the Transient run and in the AC analysis (Bode) alike. SDO (the chain to a next chip) and the zero-crossing wait (ZCEN) are not simulated." + run;
           case "AS5600": return "Contactless 12-bit angle sensor (ams AS5600) on its usual module: a diametrically magnetised disc magnet over the chip turns with the shaft, and the chip reads its angle, 0 to 4095 a turn (0.088°). I²C at address 0x36 (fixed): RAW ANGLE at 0x0C–0x0D, ANGLE (scaled by ZPOS, MPOS or MANG) at 0x0E–0x0F, STATUS at 0x0B (MD: magnet detected, ML: too weak, MH: too strong), AGC at 0x1A, MAGNITUDE at 0x1B–0x1C. "
             + "OUT gives the angle as a voltage, 0 to VCC over a turn (its default, OUTS = 00; the PWM output is not simulated). DIR low (or open, it has a pull-down on most modules) makes the angle grow clockwise. VCC 3.3 V or 5 V, 6.5 mA. In a sketch: #include <AS5600.h> (Rob Tillaart), AS5600 as5600; Wire.begin(); as5600.begin(); as5600.readAngle(); or read two bytes from 0x0C with Wire. "
             + "Set where the magnet stands, and how fast it turns in a run, here; in Run live the mouse wheel over it turns the magnet by 15°." + run;
@@ -11408,7 +11559,7 @@
     { group: "Sensors & actuators", items: [["chip", { model: "DS18B20" }, "DS18B20 thermometer (1-Wire)"], ["chip", { model: "DHT11" }, "DHT11 temperature + humidity"], ["chip", { model: "DHT22" }, "DHT22 (AM2302) temperature + humidity"], ["chip", { model: "AHT20" }, "AHT20 temperature + humidity (I²C)"], ["chip", { model: "SHT31" }, "SHT31 temperature + humidity (I²C)"], ["chip", { model: "BH1750" }, "BH1750 light sensor (I²C)"], ["chip", { model: "BME280" }, "BME280 temperature, pressure + humidity (I²C)"], ["chip", { model: "BMP280" }, "BMP280 temperature + pressure (I²C)"], ["chip", { model: "INA219" }, "INA219 current monitor (I²C)"], ["chip", { model: "INA226" }, "INA226 current monitor 36 V (I²C)"], ["chip", { model: "PCA9685" }, "PCA9685 16-channel servo driver (I²C)"], ["chip", { model: "INA3221" }, "INA3221 3-channel current monitor (I²C)"], ["chip", { model: "MAX17048" }, "MAX17048 Li-ion fuel gauge (I²C)"], ["chip", { model: "ADS1115" }, "ADS1115 16-bit ADC (I²C)"], ["chip", { model: "MCP4725" }, "MCP4725 DAC (I²C)"], ["chip", { model: "AS5600" }, "AS5600 magnetic angle sensor (I²C)"], ["chip", { model: "MPU6050" }, "MPU-6050 accelerometer + gyroscope (I²C)"], ["chip", { model: "MPU9250" }, "MPU-9250 9-axis IMU (I²C)"], ["chip", { model: "ICM20948" }, "ICM-20948 9-axis IMU (I²C)"],
       ["chip", { model: "LSM6DSO" }, "LSM6DSO accelerometer + gyroscope (I²C)"], ["chip", { model: "ADXL345" }, "ADXL345 accelerometer (I²C)"], ["chip", { model: "QMC5883L" }, "QMC5883L compass (I²C)"], ["chip", { model: "HMC5883L" }, "HMC5883L compass (I²C)"], ["chip", { model: "BNO055" }, "BNO055 orientation sensor (I²C)"],
       ["chip", { model: "VL53L0X", dist: 300 }, "VL53L0X laser distance sensor (I²C)"], ["chip", { model: "VL53L1X", dist: 1000 }, "VL53L1X laser distance sensor, 4 m (I²C)"],
-      ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "MUSES72320" }, "MUSES72320 stereo volume control (3-wire)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
+      ["chip", { model: "PGA2311" }, "PGA2311 stereo volume control (SPI)"], ["chip", { model: "PGA2320" }, "PGA2320 stereo volume control, ±15 V (SPI)"], ["chip", { model: "MUSES72320" }, "MUSES72320 stereo volume control (3-wire)"], ["chip", { model: "PT2258" }, "PT2258 6-channel volume control (I²C)"], ["chip", { model: "MCP4131" }, "MCP4131 digital potentiometer (SPI)"],
       ["chip", { model: "CD74HC4067" }, "Analogue multiplexer CD74HC4067, 16 channels"], ["chip", { model: "MCP3008" }, "MCP3008 8-channel 10-bit ADC (SPI)"], ["chip", { model: "DS3231" }, "Real-time clock DS3231 (I²C)"], ["chip", { model: "DS1307" }, "Real-time clock DS1307, Tiny RTC (I²C)"], ["chip", { model: "MCP23017" }, "MCP23017 16-bit I/O expander (I²C)"], ["chip", { model: "PCF8574" }, "PCF8574 8-bit I/O expander (I²C)"], ["chip", { model: "PCF8574", addr: "A" }, "PCF8574A 8-bit I/O expander (I²C)"],
       ["encoder", null, "Rotary encoder with push switch"], ["optenc", null, "Optical encoder 600 P/R with index"], ["thermistor", null, "NTC temperature sensor 10 kΩ"], ["thermistor", { model: "100k B3950" }, "NTC temperature sensor 100 kΩ"],
       ["acs712", null, "ACS712 current sensor ±5 A"], ["acs712", { model: "20A" }, "ACS712 current sensor ±20 A"], ["acs712", { model: "30A" }, "ACS712 current sensor ±30 A"],
@@ -11463,7 +11614,7 @@
       { sub: "Gate drivers" }, ["gdrv", { model: "TC4427" }, "TC4427 dual low-side gate driver"], ["gdrv", { model: "UCC27524" }, "UCC27524 dual 5 A gate driver"], ["gdrv", { model: "IR2104" }, "IR2104 half-bridge gate driver"], ["gdrv", { model: "IR2110" }, "IR2110 high- and low-side gate driver"], ["gdrv", { model: "DRV8301" }, "DRV8301 three-phase gate driver"],
       { sub: "Driver arrays" }, ["darl", { model: "ULN2003A" }, "ULN2003A 7 Darlington sinks"], ["darl", { model: "ULN2803A" }, "ULN2803A 8 Darlington sinks"], ["darl", { model: "UDN2981A" }, "UDN2981A 8 source drivers"],
       ["logic", { model: "TPIC6B595" }, "TPIC6B595 power shift register"], ["logic", { model: "TPIC6C595" }, "TPIC6C595 power shift register"], ["logic", { model: "TLC5916" }, "TLC5916 constant-current LED driver"],
-      { sub: "Digital audio" }, ["daudio", { model: "PCM5102A" }, "PCM5102A I²S DAC"], ["daudio", { model: "TDA1543" }, "TDA1543 I²S DAC (current out)"], ["daudio", { model: "PCM1808" }, "PCM1808 I²S ADC"], ["daudio", { model: "CS8416" }, "CS8416 S/PDIF receiver"], ["daudio", { model: "ES9038Q2M" }, "ES9038Q2M I²S DAC (differential)"], ["daudio", { model: "AK4493" }, "AK4493 I²S DAC (differential)"], ["daudio", { model: "ADAU1701" }, "ADAU1701 SigmaDSP"],
+      { sub: "Digital audio" }, ["daudio", { model: "PCM5102A" }, "PCM5102A I²S DAC"], ["daudio", { model: "TDA1543" }, "TDA1543 I²S DAC (current out)"], ["daudio", { model: "PCM1808" }, "PCM1808 I²S ADC"], ["daudio", { model: "CS8416" }, "CS8416 S/PDIF receiver"], ["daudio", { model: "ES9038Q2M" }, "ES9038Q2M I²S DAC (differential)"], ["daudio", { model: "AK4493" }, "AK4493 I²S DAC (differential)"], ["daudio", { model: "ADAU1701" }, "ADAU1701 SigmaDSP"], ["daudio", { model: "PCM1794A" }, "PCM1794A I²S DAC (current out)"], ["daudio", { model: "WM8805" }, "WM8805 S/PDIF transceiver"], ["daudio", { model: "PCM2704" }, "PCM2704 USB audio DAC"], ["daudio", { model: "PLR135" }, "PLR135 optical S/PDIF receiver"], ["daudio", { model: "PLT133" }, "PLT133 optical S/PDIF transmitter"],
       { sub: "Buck regulators" }, ["buckic", { model: "LM2596-ADJ" }, "LM2596 buck regulator, adjustable"], ["buckic", { model: "LM2596-5.0" }, "LM2596 buck regulator, 5 V"], ["buckic", { model: "LM2576-ADJ" }, "LM2576 buck regulator, adjustable"], ["buckic", { model: "LM2576-5.0" }, "LM2576 buck regulator, 5 V"], ["buckic", { model: "MP1584" }, "MP1584 buck converter, 1.5 MHz"],
       { sub: "Protection ICs" }, ["protic", { model: "TPS259531" }, "TPS259531 eFuse, 5 V rail"], ["protic", { model: "TPS259541" }, "TPS259541 eFuse, 12 V rail"], ["protic", { model: "TPS259521" }, "TPS259521 eFuse, 3.3 V rail"], ["protic", { model: "UPC1237" }, "uPC1237 speaker protector"],
       { sub: "Timers" }, ["timer555", null, "NE555 timer"],
@@ -11581,7 +11732,7 @@
           case "INA219": h += R.kv("Bus voltage", fmtEng(f.vbus, "V", 4)) + R.kv("Shunt", `${fmtEng(f.vshunt, "V", 3)} across ${fmtEng(f.shunt, "Ω")}`) + R.kv("Current", fmtEng(f.amps, "A", 3)) + R.kv("Power", fmtEng(f.amps * f.vbus, "W", 3)) + R.kv("Read by the sketch", `${f.reads} time${f.reads === 1 ? "" : "s"}`); break;
           case "PT2258": h += R.kv("All channels", f.mute ? "muted" : db(-f.master)) + R.kv("Each channel", f.att.map(a => db(-a)).join(" · ")) + (f.cleared ? "" : R.note("Not cleared yet (0xC0): it has no settings of its own after power-up.", "warn")); break;
           case "MUSES72320": { const one = (a, g2) => (a === null ? "muted" : `${db(a)} att${g2 ? ` · +${g2} dB gain` : ""}`); h += R.kv("Left", one(f.att[0], f.gain[0]), f.att[0] === null ? "warn" : "") + R.kv("Right", one(f.att[1], f.gain[1]), f.att[1] === null ? "warn" : "") + R.kv("Writes", `${f.frames}${f.other ? ` (+ ${f.other} for other addresses)` : ""} · address ${f.adr}`) + (f.link[0] || f.link[1] ? R.kv("Linked", [f.link[0] ? "attenuation" : "", f.link[1] ? "gain" : ""].filter(Boolean).join(" and ")) : ""); break; }
-          case "PGA2311": h += R.kv("Left", f.mute ? "muted (MUTE low)" : f.dB[1] === null ? "muted (0)" : `${db(f.dB[1])} (N = ${f.n[1]})`) + R.kv("Right", f.mute ? "muted (MUTE low)" : f.dB[0] === null ? "muted (0)" : `${db(f.dB[0])} (N = ${f.n[0]})`) + R.kv("Writes", String(f.frames)); break;
+          case "PGA2311": case "PGA2320": h += R.kv("Left", f.mute ? "muted (MUTE low)" : f.dB[1] === null ? "muted (0)" : `${db(f.dB[1])} (N = ${f.n[1]})`) + R.kv("Right", f.mute ? "muted (MUTE low)" : f.dB[0] === null ? "muted (0)" : `${db(f.dB[0])} (N = ${f.n[0]})`) + R.kv("Writes", String(f.frames)); break;
           case "MPU-6050": case "MPU-9250": case "ICM-20948": case "LSM6DSO": case "ADXL345": case "QMC5883L": case "HMC5883L": case "BNO055": {
             const P = f.pose || {}, v3 = (a, u, k) => a.map((x, i) => `${"XYZ"[i]} ${(x * (k || 1)).toFixed(Math.abs(x * (k || 1)) < 10 ? 2 : 1)}`).join(" · ") + " " + u;
             h += R.kv("Pose", `heading ${P.h.toFixed(1)}° · pitch ${P.p}° · roll ${P.r}°${P.rate ? ` · turning ${P.rate} °/s` : ""}`);
@@ -11887,8 +12038,8 @@
         const m = daudioOf(c), k = DAUDIO[c.params.model] ? c.params.model : "PCM5102A", fs = f => `${(f / 1000).toFixed(f % 1000 ? 1 : 0)} kHz`;
         const links = R.comps && R.netOfComp ? daudioLinks(R.comps, R.netOfComp) : {}, me = links[c.id] || {}, role = me.role || {};
         let h = "";
-        const sup = { PCM5102A: [["AVDD", "AGND"], ["DVDD", "DGND"]], TDA1543: [["VDD", "GND"]], PCM1808: [["VCC", "AGND"], ["VDD", "DGND"]], CS8416: [["VA", "AGND"], ["VD", "DGND"], ["VL", "DGND"]], ES9038Q2M: [["AVCC_L", "AGND_L"], ["AVCC_R", "AGND_R"], ["DVCC", "DGND"]], AK4493: [["TVDD", "DVSS"], ["VDDL", "VSSL"], ["VDDR", "VSSR"]], ADAU1701: [["AVDD", "AGND"], ["DVDD", "DGND"]] }[k];
-        sup.forEach(([a, b]) => { const v = R.vAcross(a, b); const lo = a === "DVDD" ? 1.65 : a === "DVCC" ? 1.7 : a === "TVDD" ? 3.0 : k === "PCM1808" && a === "VDD" ? 2.7 : m.vmin; if (v !== null) h += R.kv(a, fmtEng(v, "V", 3), v < lo - 0.05 ? "warn" : ""); });
+        const sup = { PCM5102A: [["AVDD", "AGND"], ["DVDD", "DGND"]], TDA1543: [["VDD", "GND"]], PCM1808: [["VCC", "AGND"], ["VDD", "DGND"]], CS8416: [["VA", "AGND"], ["VD", "DGND"], ["VL", "DGND"]], ES9038Q2M: [["AVCC_L", "AGND_L"], ["AVCC_R", "AGND_R"], ["DVCC", "DGND"]], AK4493: [["TVDD", "DVSS"], ["VDDL", "VSSL"], ["VDDR", "VSSR"]], ADAU1701: [["AVDD", "AGND"], ["DVDD", "DGND"]], PCM1794A: [["VDD", "DGND"], ["VCC1", "AGND2"], ["VCC2L", "AGND3L"], ["VCC2R", "AGND3R"]], WM8805: [["DVDD", "DGND"], ["PVDD", "PGND"]], PCM2704: [["VBUS", "DGND"], ["VDD", "DGND"], ["VCCP", "PGND"]], PLR135: [["VCC", "GND"]], PLT133: [["VCC", "GND"]] }[k];
+        sup.forEach(([a, b]) => { const v = R.vAcross(a, b); const lo = m.lo && m.lo[a] ? m.lo[a] : a === "DVDD" ? 1.65 : a === "DVCC" ? 1.7 : a === "TVDD" ? 3.0 : k === "PCM1808" && a === "VDD" ? 2.7 : m.vmin; if (v !== null) h += R.kv(a, fmtEng(v, "V", 3), v < lo - 0.05 ? "warn" : ""); });
         if (role.rx) {
           const j = me.judge || { ok: false, why: "" };
           h += R.kv("I²S in", j.ok ? `from ${me.src.label} (${I2S_FMT[role.rx.fmt]})` : "silent", j.ok ? "" : "warn");
@@ -11899,6 +12050,12 @@
             const pr = k === "AK4493" ? [["AOUTLP", "AOUTLN", "L"], ["AOUTRP", "AOUTRN", "R"]] : [["DACL", "DACLB", "L"], ["DACR", "DACRB", "R"]];
             pr.forEach(([a, b, ch]) => { const v = R.vRms(a, b), dc = R.vAcross(a, k === "AK4493" ? "VSS" + ch : "AGND_" + ch); if (v !== null) h += R.kv(`${ch} out (${a}−${b})`, `${fmtEng(v, "V", 3)} rms differential${dc !== null ? ` · ${a} at ${fmtEng(dc, "V", 3)}` : ""}`); });
           }
+          else if (k === "PCM1794A") {
+            const st = role.straps || {};
+            h += R.kv("Format", `${I2S_FMT[role.rx.fmt]}${st.mono ? ` · mono, ${st.chsl ? "right" : "left"} channel on both outputs` : st.chsl ? " · slow roll-off filter" : ""}`);
+            const mu = R.vAcross("MUTE", "DGND"), rs = R.vAcross("RST", "DGND"); if (mu !== null && mu > 1.6) h += R.kv("MUTE", "high: muted", "warn"); if (rs !== null && rs < 1.6) h += R.kv("RST", "low: in reset", "warn");
+            [["IOUTLP", "IOUTL+"], ["IOUTLN", "IOUTL−"], ["IOUTRP", "IOUTR+"], ["IOUTRN", "IOUTR−"]].forEach(([q, lab]) => { const i = R.pinCurrent(q), v = R.vAcross(q, "DGND"); if (i !== null) h += R.kv(lab, `sources ${fmtEng(Math.abs(i), "A", 3)}${v !== null ? ` at ${fmtEng(v, "V", 3)}` : ""}`, v !== null && v > (R.vAcross("VCC2L", "AGND3L") || 5) - 1.6 ? "warn" : ""); });
+          }
           else if (k === "TDA1543") ["AOL", "AOR"].forEach(q => { const v = R.vAcross(q, "GND"), i = R.pinCurrent(q); if (v !== null) h += R.kv(q, `${fmtEng(v, "V", 3)}${i !== null ? ` · sinks ${fmtEng(Math.abs(i), "A", 3)}` : ""}`, v < 1.8 || v > (R.vAcross("VDD", "GND") || 5) - 1.2 ? "warn" : ""); });
         }
         if (role.src) {
@@ -11908,8 +12065,20 @@
           if (me.masters > 1) h += R.note("Two chips drive its bit clock: make one of them a slave.", "warn");
           if (k === "PCM1808") { const vr = R.vAcross("VREF", "AGND"); if (vr !== null) h += R.kv("VREF", fmtEng(vr, "V", 3)); ["VINL", "VINR"].forEach(q => { const v = R.vRms(q, "VREF"); if (v !== null && v > 1e-4) h += R.kv(q, `${fmtEng(v, "V", 3)} rms (full scale ${fmtEng(0.3 * (R.vAcross("VCC", "AGND") || 5) / Math.SQRT2, "V", 3)})`); }); }
           if (k === "ADAU1701") { h += R.kv("Program", { adc: "ADC pass-through", rom: "boot ROM flow", none: "none loaded: muted" }[role.prog], role.prog === "none" ? "warn" : ""); if (s.off) h += R.note(`It ${s.off}.`, "warn"); ["VOUT0", "VOUT1", "VOUT2", "VOUT3"].forEach(q => { const v = R.vRms(q, "AGND"); if (v !== null) h += R.kv(q, `${fmtEng(v, "V", 3)} rms`); }); }
+          if (k === "WM8805") { const u = R.vAcross("CSB", "DGND"); h += R.kv("Input", `RX0${u !== null && u < 1 ? " · locked" : " · not locked"} · ${s.bits}-bit`, u !== null && u < 1 ? "" : "warn"); if (s.off) h += R.note(`It ${s.off}.`, "warn"); else if (s.dark) h += R.note("The optical receiver on RX0 gets no light.", "warn"); }
+          if (k === "CS8416" && s.dark) h += R.note(`The optical receiver on RXP${s.input} gets no light.`, "warn");
           if (k === "CS8416") { const e = R.vAcross("RERR", "DGND"); h += R.kv("Input", `RXP${s.input}${e !== null && e < 1 ? " · locked" : " · not locked"}`, e !== null && e < 1 ? "" : "warn"); if (s.fmt === "aes3") h += R.note("AUDIO and C both pulled up: direct AES3 output, which no DAC here takes.", "warn"); }
         }
+        if (role.usb) {
+          const u = role.usb, ss = R.vAcross("SSPND", "DGND");
+          h += R.kv("Power", u.bus ? "bus-powered (its regulators make the 3.35 V rails)" : "self-powered (3.3 V supplies)");
+          h += R.kv("USB", u.off ? "not playing" : `playing ${fs(u.fs)} from the computer${ss !== null && ss < 1 ? " · suspended" : ""}`, u.off ? "warn" : "");
+          if (u.off) h += R.note(`It ${u.off}.`, "warn");
+          const mu = R.vAcross("HID0", "DGND"); if (mu !== null && mu > 1.4) h += R.kv("HID0", "high: the computer mutes", "warn");
+          ["VOUTL", "VOUTR"].forEach(q => { const v = R.vRms(q, "PGND"), dc = R.vAcross(q, "PGND"); if (v !== null) h += R.kv(q, `${fmtEng(v, "V", 3)} rms${dc !== null ? ` around ${fmtEng(dc, "V", 3)}` : ""}`); });
+        }
+        if (m.kind === "orx") { const v = R.vAcross("VOUT", "GND"); h += R.kv("On the fibre", c.params.light === "dark" ? "no light" : "a S/PDIF stream", c.params.light === "dark" ? "warn" : ""); if (v !== null) h += R.kv("VOUT", `${fmtEng(v, "V", 3)} (the stream's average)`); }
+        if (m.kind === "otx") { const v = R.vAcross("VIN", "GND"), vc = R.vAcross("VCC", "GND"), vn = R.netOfComp ? R.netOfComp(c, "VIN") : undefined, vinWired = vn !== undefined && (R.comps || []).some(q => q !== c && LIB[q.type] && LIB[q.type].pins(q).some(pp => R.netOfComp(q, pp.id) === vn)); if (vc !== null) h += R.kv("LED", vc < 2.7 ? "off (no supply)" : v === null || v > 2 || !vinWired ? "on (VIN high or open)" : v < 0.8 ? "off (VIN low)" : "sending (a stream on VIN)"); }
         return h;
       }
     },
