@@ -158,7 +158,15 @@ import { readFile } from "node:fs/promises";
   await pairIn.fill("0.25"); await pairIn.press("Tab");
   const ownW = bd.locator(`#rules-nets input[data-own="track"][data-net="${netNameSet}"]`);
   await ownW.fill("0.7"); await ownW.press("Tab");
-  const cnt = await bd.evaluate(() => [...document.querySelectorAll("#rules-classes tr")].map(tr => tr.cells[5].textContent.trim()));
+  const cnt = await bd.evaluate(() => [...document.querySelectorAll("#rules-classes tr")].map(tr => tr.cells[7].textContent.trim()));
+  // an RF class: a Z0 sets its width for the top layer; CPWG takes the clearance as the gap to the pour (then undone)
+  const w0 = await bd.inputValue('#rules-classes input[data-ci="0"][data-k="track"]');
+  await bd.fill('#rules-classes input[data-k="z0"]', "50"); await bd.press('#rules-classes input[data-k="z0"]', "Tab");
+  await bd.locator('#rules-classes select[data-k="line"]').selectOption("cpwg");
+  const rfw = await bd.evaluate(() => ({ shown: +document.querySelector('#rules-classes input[data-ci="0"][data-k="track"]').value, want: BoardHs.lineWidth(BoardApp.state.board, "F.Cu", 50, { type: "cpwg", s: 0.3 }) }));
+  check(Math.abs(rfw.shown - rfw.want) < 0.001, `an RF class's Z0 of 50 Ω as CPWG with 0.3 mm gaps sets its width to ${rfw.shown} mm (${rfw.want && rfw.want.toFixed(3)})`);
+  await bd.fill('#rules-classes input[data-k="z0"]', ""); await bd.press('#rules-classes input[data-k="z0"]', "Tab");
+  await bd.fill('#rules-classes input[data-ci="0"][data-k="track"]', w0); await bd.press('#rules-classes input[data-ci="0"][data-k="track"]', "Tab");
   await bd.click("#rules-apply");
   const ur = await bd.evaluate(n => { const R = BoardApp.state.board.rules; return { cls: R.classes.map(c => c.name + ":" + c.clearance).join(), net: R.netClass[n], m: R.matrix["Class 1|Signal"], own: (R.netRule[n] || {}).track }; }, netNameSet);
   check(ur.cls === "Class 1:0.3" && ur.net === "Class 1" && ur.m === 0.25 && ur.own === 0.7 && cnt[3] === "1", `Design rules: a class of your own with a net in it, a clearance between classes and a net's own width (${JSON.stringify(ur)}, nets per class ${cnt.join("/")})`);

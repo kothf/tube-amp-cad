@@ -9,6 +9,9 @@
      drc(board, model, conn) -> [{ kind: "length" | "skew", x, y, msg }]
      offsetPath(pts, d) -> pts: a track's path moved sideways by d (a pair's partner)
      meander(pts, k, extra, o) -> { pts } | { fail }: serpentine on segment k adding extra mm
+     cpw(w, s, h, t, er, ground) / line(board, layer, w, { type, s }): coplanar waveguide (CPW, CPWG)
+     lineWidth / lineGap: the width or the gap for a Z0; rfDrc: RF-class tracks off their Z0 by > 10 %
+     fence(pts, o) -> { vias, skipped, pitch, off }: a via fence along both sides of a track
    Formulas: microstrip by Hammerstad and Jensen (1980) with Wheeler's thickness correction;
    stripline and the edge-coupled differential terms from IPC-2141A. Estimates within a few per
    cent of a field solver for usual FR4 geometry; solder mask (which lowers a microstrip's Z0 by
@@ -174,5 +177,103 @@
     }
     return out;
   }
-  root.BoardHs = { dielectrics, layerGeom, microstrip, stripline, impedance, widthFor, gapFor, netLengths, pairsOf, groupsOf, guessPairs, drc, offsetPath, meander, pathLength, subPath };
+  // ---- RF lines (R5): coplanar waveguide, RF net classes, via fences ----
+  // the complete elliptic integral ratio K(k)/K(k') by the arithmetic-geometric mean
+  const agm = (a, b) => { for (let i = 0; i < 40 && Math.abs(a - b) > 1e-15 * a; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)]; return a; };
+  const kRatio = k => agm(1, k) / agm(1, Math.sqrt(1 - k * k));   // K(k)/K(k') = AGM(1, k)/AGM(1, k')
+  /** Coplanar waveguide: a strip w between ground copper s away on each side, on a substrate h thick; with
+      ground (CPWG) the layer under it is a plane. Quasi-static conformal mapping (Ghione and Naldi 1983/84,
+      as KiCad's calculator; the strip's thickness by Gupta et al. eq. 7.98-7.100). → { z0, eeff } */
+  function cpw(w, s, h, t, er, ground) {
+    const Z = 376.730313668, k1 = w / (w + 2 * s), q1 = kRatio(k1);
+    let qz, ee, zf, q3 = 0;
+    if (ground) {
+      const k3 = Math.tanh(Math.PI * w / (4 * h)) / Math.tanh(Math.PI * (w + 2 * s) / (4 * h));
+      q3 = kRatio(k3); qz = 1 / (q1 + q3); ee = 1 + q3 * qz * (er - 1); zf = Z / 2 * qz;
+    } else {
+      const k2 = Math.sinh(Math.PI * w / (4 * h)) / Math.sinh(Math.PI * (w + 2 * s) / (4 * h));
+      ee = 1 + (er - 1) / 2 * kRatio(k2) / q1; zf = Z / 4 / q1;
+    }
+    if (t > 0 && s > 0) {
+      const d = t * 1.25 / Math.PI * (1 + Math.log(4 * Math.PI * w / t)), se = s - d, we = w + d;
+      if (se > 0) {
+        const qe = kRatio(we / (we + 2 * se));
+        if (ground) { qz = 1 / (qe + q3); ee = 1 + q3 * qz * (er - 1); zf = Z / 2 * qz; } else zf = Z / 4 / qe;
+      }
+      ee -= 0.7 * (ee - 1) * t / s / (q1 + 0.7 * t / s);
+    }
+    return { z0: zf / Math.sqrt(ee), eeff: ee };
+  }
+  const LINES = ["microstrip", "cpwg", "cpw"];
+  /** A line on a layer: o.type microstrip (or stripline inside, by itself), cpwg or cpw with o.s the gap to
+      the ground copper beside it. Coplanar types only on outer layers (inside it is a stripline). */
+  function line(board, layer, w, o) {
+    const g = layerGeom(board, layer), type = o && LINES.includes(o.type) ? o.type : "microstrip";
+    if (g.kind === "stripline" || type === "microstrip" || !(o.s > 0)) return Object.assign(impedance(board, layer, w), { type: g.kind });
+    const r = cpw(w, +o.s, g.h, g.t, g.er, type === "cpwg");
+    return Object.assign({ z0: r.z0, zdiff: null, eeff: r.eeff, delay: Math.sqrt(r.eeff) * 3.3356, type, s: +o.s }, g);
+  }
+  // the width (o.s fixed) or the gap (w fixed) for z0 on a layer; null out of reach
+  function lineWidth(board, layer, z0, o) {
+    let lo = 0.05, hi = 10; const z = w => line(board, layer, w, o).z0;
+    if (z(lo) < z0 || z(hi) > z0) return null;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (z(m) > z0) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function lineGap(board, layer, w, z0, o) {
+    let lo = 0.05, hi = 10; const z = s => line(board, layer, w, Object.assign({}, o, { s })).z0;
+    if (z(lo) > z0 || z(hi) < z0) return null;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (z(m) < z0) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  // the user's classes with a target impedance: { name, z0, line, track, clearance, fenceF }
+  const rfClasses = R => ((R && R.classes) || []).filter(c => c.z0 > 0);
+  /** RF tracks off their class's Z0 by more than 10 % (the width as drawn, the class's clearance as the gap
+      to the pour for CPW lines) */
+  function rfDrc(board, model, conn) {
+    const R = board.rules, C = root.BoardCore, names = model.names || {}, out = [], seen = new Set();
+    if (!rfClasses(R).length) return out;
+    for (const it of conn.items) {
+      if (it.kind !== "track" || it.net === null || it.net === "short") continue;
+      const cls = C.netClassOf(it.net, names, null, R), c = rfClasses(R).find(q => q.name === cls); if (!c) continue;
+      const w = 2 * it.r, ly = it.layers[0], key = it.net + "|" + ly + "|" + w.toFixed(4); if (seen.has(key)) continue; seen.add(key);
+      const z = line(board, ly, w, { type: c.line, s: c.clearance }).z0;
+      if (Math.abs(z - c.z0) > 0.1 * c.z0) out.push({ kind: "impedance", x: (it.s[0] + it.s[2]) / 2, y: (it.s[1] + it.s[3]) / 2, msg: `${names[it.net] || it.net}: a ${w.toFixed(3)} mm track on ${C.layerName(ly)} is ${z.toFixed(1)} Ω, class ${c.name} wants ${c.z0} Ω ± 10 %: make it ${(lineWidth(board, ly, c.z0, { type: c.line, s: c.clearance }) || 0).toFixed(3)} mm` });
+    }
+    return out;
+  }
+  /** A via fence along a track's path: vias of the ground net on both sides, `off` mm from the centre line
+      (default: half the width + the gap + the via pad's radius + 0.1), every `pitch` mm (default λ/20 at
+      f Hz in the line's εeff, at most 2.5 mm), the first and last half a pitch in from the ends; a via that
+      would break a clearance (o.clear(x, y, r) false) is left out. → { vias: [{ x, y }], skipped, pitch, off } */
+  function fence(pts, o) {
+    const w = o.w, vr = (o.viaPad || 0.6) / 2, off = o.off > 0 ? o.off : w / 2 + (o.s > 0 ? o.s : 0.2) + vr + 0.1;
+    const lambda = o.f > 0 ? 299792458e3 / (o.f * Math.sqrt(o.eeff > 0 ? o.eeff : 3.4)) : Infinity;
+    const pitch = o.pitch > 0 ? o.pitch : Math.min(2.5, lambda / 20), L = pathLength(pts), vias = [];
+    let skipped = 0;
+    if (!(L > 0)) return { vias, skipped, pitch, off };
+    const n = Math.max(1, Math.round(L / pitch)), step = L / n;
+    for (const side of [1, -1]) {
+      const p = offsetPath(pts, side * off), Lp = pathLength(p);
+      // the same count each side, spread along its own (offset) length
+      for (let k = 0; k < n; k++) {
+        const at = (k + 0.5) * step / L * Lp, q = subPath(p, 0, Math.max(1e-6, at)), v = q[q.length - 1];
+        // keep the offset clear of the track itself at an inside corner
+        if (segToPath(v, pts) < off - 1e-3 || (o.clear && !o.clear(v[0], v[1], vr))) { skipped++; continue; }
+        if (vias.some(u => Math.hypot(u.x - v[0], u.y - v[1]) < 2 * vr + 0.1)) { skipped++; continue; }
+        vias.push({ x: +v[0].toFixed(4), y: +v[1].toFixed(4) });
+      }
+    }
+    return { vias, skipped, pitch: +step.toFixed(4), off: +off.toFixed(4) };
+  }
+  function segToPath(v, pts) {
+    let d = Infinity;
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [a, b] = [pts[k], pts[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-12;
+      const t = Math.max(0, Math.min(1, ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / l2));
+      d = Math.min(d, Math.hypot(a[0] + t * dx - v[0], a[1] + t * dy - v[1]));
+    }
+    return d;
+  }
+  root.BoardHs = { cpw, line, lineWidth, lineGap, rfClasses, rfDrc, fence, LINES, dielectrics, layerGeom, microstrip, stripline, impedance, widthFor, gapFor, netLengths, pairsOf, groupsOf, guessPairs, drc, offsetPath, meander, pathLength, subPath };
 })(typeof window !== "undefined" ? window : globalThis);
