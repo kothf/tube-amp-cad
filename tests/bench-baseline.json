@@ -245,5 +245,38 @@
    "steps": 40024,
    "evals": 2324860
   }
+ },
+ "28-rf-lna-bfr92a-145mhz.json": {
+  "full": {
+   "newton": 580018,
+   "steps": 290004,
+   "evals": 2320042
+  }
+ },
+ "29-rf-crystal-oscillator-10mhz.json": {
+  "full": {
+   "newton": 812,
+   "steps": 400,
+   "evals": 812
+  },
+  "power-on": {
+   "newton": 4040,
+   "steps": 2016,
+   "evals": 4040
+  }
+ },
+ "30-rf-lowpass-30mhz-7pole.json": {
+  "full": {
+   "newton": 112012,
+   "steps": 56004,
+   "evals": 0
+  }
+ },
+ "31-rf-dc-receiver-sa612-40m.json": {
+  "full": {
+   "newton": 28145,
+   "steps": 14067,
+   "evals": 337707
+  }
  }
 }

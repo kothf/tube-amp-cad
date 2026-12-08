@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.398.0] - 2026-12-08
+
+RF circuit design, phase R6 part 1: RF examples and crystal oscillators.
+
+### Added
+- Gallery group **RF circuits** with four examples of the app's own, each with a board: 145 MHz LNA on a BFR92A (19.0 dB, NF 2.1 dB, K > 1 to 6 GHz), 10 MHz Pierce crystal oscillator (10.0038 MHz, start margin 7.7), 30 MHz 7-pole low-pass filter (−0.8 dB at 29.7 MHz, −56 dB at 56 MHz), 40 m direct-conversion receiver with an SA612 and an LM386 (88 dB conversion gain). The LNA and filter boards are hand-laid 50 Ω CPWG with edge SMAs and via fences.
+- Oscillator test with a crystal: the crystal's small-signal loop (frequency, −R, Rm, start margin −R/Rm, envelope time constant τ; `RfLarge.xtalLoop`), and a reason when a crystal circuit does not start.
+- RF port footprint **SMA-EDGE** (edge launch); the board check wants its barrel at the board edge and its pads on the board.
+
+### Changed
+- Oscillator frequency with a crystal: two transient runs (step 1/(200 f) and half) extrapolated to zero step (Richardson); within 10 ppm of ngspice where one run read ~100 ppm low.
+- Start-up time is now the first cycle after the last one below 90 % of the settled swing.
+- Via fence leaves out places on pads.
+- ERC: LM386 inputs have their own DC path to ground; LM386 gain pins and the bypass pin may be left open; SA612 OSCE may be open when OSCB is driven from an outside LO.
+
+### Fixed
+- SPICE export of a crystal wrote only C0; it now writes the motional arm (Rm, Lm, Cm) too.
+
+### Tests
+- `tests/rflarge.test.mjs`: crystal between two capacitors at the exact series-loaded frequency; low-Q Pierce frequency within 10 ppm of the small-signal loop and of a run at h/8, τ as predicted.
+- e2e `10zp-rf-examples` (LNA, filter and oscillator examples through the RF tab, crystal SPICE export); e2e 07/08 counts 30/31.
+
 ## [3.397.0] - 2026-12-08
 
 RF circuit design, phase R5 part 2: the routed board back in the simulation.

@@ -527,8 +527,9 @@
   // RF connectors: centre + and shell −. An edge-launch SMA (its barrel past the board's edge at the bottom),
   // a right-angle BNC and F jack (front at the bottom), and a U.FL socket
   function rfConnFp(name) {
-    if (name === "SMA-EDGE") return smdFp("SMA-EDGE", "SMA jack, edge launch (50 Ω): the centre pad + between two ground pads −, the barrel past the board's edge at the bottom",
-      [smdPad(1, 0, 0, 1.2, 4, "+"), smdPad(2, -2.85, 0, 1.6, 4, "-"), smdPad(3, 2.85, 0, 1.6, 4, "-")], [{ t: "rect", x: -3.8, y: 2.6, w: 7.6, h: 7.4 }]);
+    // (edgeLaunch: the body from y 2.6 down is the barrel, past the board's edge; the rules check wants that)
+    if (name === "SMA-EDGE") return Object.assign(smdFp("SMA-EDGE", "SMA jack, edge launch (50 Ω): the centre pad + between two ground pads −, the barrel past the board's edge at the bottom",
+      [smdPad(1, 0, 0, 1.2, 4, "+"), smdPad(2, -2.85, 0, 1.6, 4, "-"), smdPad(3, 2.85, 0, 1.6, 4, "-")], [{ t: "rect", x: -3.8, y: 2.6, w: 7.6, h: 7.4 }]), { edgeLaunch: 2.6 });
     if (name === "BNC-RA") return fp("BNC-RA", "BNC jack, right angle, board mount (50 Ω): centre +, two shell legs −, front at the bottom", [pad(1, 0, 0, 1.8, 1.0, "rect", "+"), pad(2, -5.08, 2.54, 3.4, 2.1, "circle", "-"), pad(3, 5.08, 2.54, 3.4, 2.1, "circle", "-")],
       [{ t: "rect", x: -7.3, y: -3, w: 14.6, h: 24 }]);
     if (name === "F-RA") return fp("F-RA", "F jack, right angle, board mount (75 Ω): centre +, two shell legs −, front at the bottom", [pad(1, 0, 0, 1.8, 1.0, "rect", "+"), pad(2, -4.5, 3, 3, 1.8, "circle", "-"), pad(3, 4.5, 3, 3, 1.8, "circle", "-")],
@@ -1927,7 +1928,7 @@
       case "speaker": return [t2, "JACK-6.35", "WIRE-2"];
       case "siggen": return ["JACK-RCA", "JACK-6.35", "JACK-3.5", t2, "WIRE-2"];
       // an RF port is where a coax meets the board: its wires (an RF connector part goes there for real)
-      case "rfport": return ["SMA-V", "WIRE-2", t2];
+      case "rfport": return ["SMA-V", "SMA-EDGE", "WIRE-2", t2];
       // a logic source stands for the board or microcontroller pin that drives it: two terminals
       case "logicsrc": return [t2, "WIRE-2"];
       // an encoder on the board (or on the panel, wired); a servo's lead on its header; a buzzer; a sensor bead (or on its wires)
@@ -2808,6 +2809,13 @@
       const c = [[g.fp.box[0], g.fp.box[1]], [g.fp.box[2], g.fp.box[1]], [g.fp.box[0], g.fp.box[3]], [g.fp.box[2], g.fp.box[3]]].map(pt => place(pt, g.place));
       const n = c.filter(([x, y]) => ins(x, y)).length;
       if (n === 0 && !ins(g.place.x, g.place.y)) { placedOff.add(g.key); if (on("unplaced")) out.push({ kind: "unplaced", x: g.place.x, y: g.place.y, msg: `${g.ref} is not on the board yet` }); }
+      else if (g.fp.edgeLaunch !== undefined) {
+        // an edge-launch connector: its pads' end of the body on the board, the barrel's start at the edge (within
+        // 0.3 mm either way) and the rest past it
+        const e = g.fp.edgeLaunch, inner = [[g.fp.box[0], g.fp.box[1]], [g.fp.box[2], g.fp.box[1]]].map(pt => place(pt, g.place)), [mx, my] = place([0, e], g.place), d = edgeDist(mx, my, o);
+        if (on("edge") && !inner.every(([x, y]) => ins(x, y))) out.push({ kind: "edge", x: g.place.x, y: g.place.y, msg: `${g.ref} reaches over the board edge on its pads' side: turn it so that its barrel points out of the board` });
+        else if (on("edge") && Math.abs(d) > 0.3) out.push({ kind: "edge", x: mx, y: my, msg: `${g.ref} is an edge-launch connector: its barrel should start at the board edge (${d > 0 ? `${d.toFixed(2)} mm inside` : `${(-d).toFixed(2)} mm past it`})` });
+      }
       else if (n < 4 && on("edge")) out.push({ kind: "edge", x: g.place.x, y: g.place.y, msg: `${g.ref} reaches over the board edge` });
       // its board-standing heatsink, behind the tab: turn the part so the tab faces into the board
       else if (on("edge")) { const h = sinkBox(g); if (h && [[h.x1, h.y1], [h.x2, h.y1], [h.x1, h.y2], [h.x2, h.y2]].some(([x, y]) => !ins(x, y))) out.push({ kind: "edge", x: (h.x1 + h.x2) / 2, y: (h.y1 + h.y2) / 2, msg: `${g.ref}'s heatsink (${heatsinkOf(g).key}) stands past the board edge: turn ${g.ref} so its tab faces into the board, or move it in` }); }

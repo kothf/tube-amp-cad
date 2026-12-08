@@ -2988,7 +2988,7 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; if (c.type === "chipamp" && /^(G1|G8|BYP)$/.test(p.id)) return; /* the LM386's gain and bypass pins are optional */ if (c.type === "sa612" && p.id === "OSCE" && T.pinConnected.get(c.id + ":OSCB")) return; /* an outside LO into pin 6 leaves pin 7 open */ /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -4012,6 +4012,11 @@
     { file: "12-555-simplest-oscillator.json", title: "NE555 simplest oscillator", tag: "555", about: "555-timer-circuits.com, the simplest 555 oscillator: the output charges 100 nF through 10k; simulated 572 Hz at 60 % high, slower than the 721 Hz of an ideal output because pin 3 rises only to VCC − 1.4 V" },
     // a class-D power amp: averaged in the normal runs, switching at 400 kHz in the Transient tab
     { file: "27-class-d-tpa3116d2.json", title: "Class-D stereo amplifier, TPA3116D2", tag: "class D", about: "Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; simulated 11 W a channel at 0.5 V in, 92 % efficient; run the Transient tab for 2 ms to see the 400 kHz switching" },
+    // RF circuits (the RF tab, Analyze ▾ → RF): S-parameters, the large-signal tests, boards with 50 Ω lines
+    { file: "28-rf-lna-bfr92a-145mhz.json", title: "145 MHz low-noise amplifier, BFR92A", tag: "RF", about: "A 2 m band preamplifier with shunt feedback: 19 dB gain, 2.1 dB noise figure, matched to 50 Ω without tuning and stable at every frequency (Analyze ▾ → RF, ▶ Run); its board runs 50 Ω coplanar lines between edge SMAs" },
+    { file: "29-rf-crystal-oscillator-10mhz.json", title: "10 MHz Pierce crystal oscillator", tag: "RF", about: "A 2N3904 and a 10 MHz crystal: the RF tab's Test → Oscillator on net OUT for 1.6 ms gives 10.0038 MHz at 2.6 V peak, and the crystal's start-up margin (7.7) and growth time (157 µs)" },
+    { file: "30-rf-lowpass-30mhz-7pole.json", title: "30 MHz 7-pole low-pass filter", tag: "RF", about: "A Chebyshev harmonic filter for a 10 m QRP transmitter, coils on T50-6 toroids: under 0.8 dB loss to 29.7 MHz, −56 dB at the second harmonic; the board is one straight 50 Ω line with a via fence" },
+    { file: "31-rf-dc-receiver-sa612-40m.json", title: "Direct-conversion receiver for 40 m, SA612", tag: "RF", about: "An L-match from the antenna, the SA612 mixer with its LO from a VFO, an LM386 into 8 Ω phones: the RF tab's Mixer test (7.032 and 7.030 MHz) gives 88 dB from −90 dBm at the antenna to the 2 kHz tone in the phones" },
     // amplifier-control projects on an Arduino Nano, each with its sketch (sketch: true: they run in Analyze ▾ → Code, and
     // are left out where the examples are compared with SPICE programs, which cannot run a sketch)
     // the simplest sketch, on a board with nothing wired: to try Run and Upload… (noBoard: a bought board, no PCB of its own)
@@ -4108,7 +4113,7 @@
   // (examples/thumbs, drawn by scripts/example-thumbs.mjs). It shows by itself when the CAD
   // opens on an empty sheet, unless its tick box was cleared.
   const START_KEY = "tubecad_start";
-  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Class-D amplifiers", t => t === "class D"], ["Amplifier control with Arduino", t => t === "Arduino"]];
+  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Class-D amplifiers", t => t === "class D"], ["RF circuits", t => t === "RF"], ["Amplifier control with Arduino", t => t === "Arduino"]];
   function buildGallery() {
     const host = document.getElementById("start-gallery"); if (!host || host.childElementCount) return;
     const grouped = EX_GROUPS.map(([name, is]) => [name, EXAMPLES.filter(ex => is(ex.tag))]);
@@ -4306,6 +4311,7 @@
     // the boards: their pins as in the last transient run (unless the circuit changed since), else as after setup()
     const boards = new Set(nl.elements.filter(e => e.kind === "MCU").map(e => e.id));
     const portZ = new Set(nl.elements.filter(e => e.port > 0 && e.zid).map(e => e.zid));
+    const passiveOwner = new Set(nl.elements.filter(e => !e.internal && /^[RLC]$/.test(e.kind)).map(e => e.id));
     const TRN = S.tran && S.tran.result && S.tran.result.ok && !S.tran.stale && !S.tran.result.live && S.tran.result.mcu && boards.size ? S.tran : null;
     nl.elements.forEach(e => {
       if (e.xref) {
@@ -4325,7 +4331,9 @@
       }
       // inside a part that goes out as a subcircuit (a 555's divider); a board's own parts (its USB supply,
       // regulators, pull-ups, protection diodes) go out as they are, beside its pins
-      if (e.internal && !boards.has(String(e.id).split("#")[0])) return;
+      // (a passive's own inside parts, a crystal's motional arm, an RF coil's loss and self-capacitance, a
+      // capacitor's ESR and ESL, go out as they are: plain R, L and C)
+      if (e.internal && !boards.has(String(e.id).split("#")[0]) && !(/^[RLC]$/.test(e.kind) && passiveOwner.has(String(e.id).split("#")[0]))) return;
       // an RF port's Z0 is inside ngspice's port source (below)
       if (portZ.has(e.id)) return;
       const id = (e.id || "X").replace(/[^A-Za-z0-9_]/g, "_");
