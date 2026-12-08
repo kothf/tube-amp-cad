@@ -1072,11 +1072,11 @@
       // a 7 × 7 mm LQFP, 1.6 mm tall: gull-wing leads on all four sides out to the pads
       out.push(box(-3.5, -3.5, 3.5, 3.5, 0.1, 1.6, C.black, to));
       pads.forEach(p => { const v = Math.abs(p.y) > Math.abs(p.x), sg = Math.sign(v ? p.y : p.x); out.push(v ? box(p.x - 0.11, Math.min(p.y, sg * 3.5), p.x + 0.11, Math.max(p.y, sg * 3.5), 0, 0.12, C.lead, to) : box(Math.min(p.x, sg * 3.5), p.y - 0.11, Math.max(p.x, sg * 3.5), p.y + 0.11, 0, 0.12, C.lead, to)); });
-    } else if (name === "TO-263-7") {
-      // D²PAK-7: the moulding over the tab, the tab's metal behind it and soldered under it, the seven leads out of the front
+    } else if (name === "TO-263-7" || name === "TO-263-5") {
+      // D²PAK-7 / -5: the moulding over the tab, the tab's metal behind it and soldered under it, the leads out of the front
       out.push(box(-4.95, -6.4, 4.95, 2.8, 0.15, 4.4, C.black, to, { cover: ["z1"] }));
       out.push(box(-4.0, -7.4, 4.0, 1.5, 0, 0.15, C.metal, to, { mat: "tab", main: true }), box(-3.3, -7.4, 3.3, -6.4, 0.15, 1.45, C.metal, to));
-      pads.slice(0, 7).forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
+      pads.filter(p => p.name !== "TAB").forEach(p => out.push(box(p.x - 0.3, 2.8, p.x + 0.3, p.y + 1.7, 0, 0.15, C.lead, to)));
     } else if (name === "TRIM-TC33") {
       out.push(box(-1.9, -1.8, 1.9, 1.8, 0, 1.2, C.trim, to), cylZ(0, 0, 1.2, 1.2, 1.9, C.ceramic, to));
     } else {
