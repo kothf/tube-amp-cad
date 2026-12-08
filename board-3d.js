@@ -809,6 +809,10 @@
       // 10 × 6.5 × 5 mm; Panasonic TQ2 14 × 9 × 5 mm) over its outline
       const b = fp.silk.find(q => q.t === "rect"), hz = { "G5LE-1": 18.8, "G5V-2": 11.5, "G6K-2": 5, TQ2: 5 }[m[1]];
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hz, m[1] === "G5LE-1" ? C.black : C.generic, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+    } else if ((m = /^(ACDC-IRM|ACDC-HLK|DCDC-SIP4)$/.exec(name))) {
+      // the potted module's black box over its outline (21.5, 15 and 10.1 mm tall), standing on its pins
+      const b = fp.silk.find(q => q.t === "rect"), hz = { "ACDC-IRM": 21.5, "ACDC-HLK": 15, "DCDC-SIP4": 10.1 }[m[1]];
+      out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, hz, C.black, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
     } else if ((m = /^CMC-(RN1[1-5]\d)$/.exec(name))) {
       // the potted Schaffner RN housing (height h from its datasheet) over its outline
       const b = fp.silk.find(q => q.t === "rect"), hh = ((root.CadLib && root.CadLib.CMC_HOUSINGS) || {})[m[1]];

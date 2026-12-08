@@ -1676,7 +1676,21 @@
       ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = COL.value; ctx.strokeRect(-7, -6, 14, 14); line(ctx, [-7, 8, 7, -6]);
       line(ctx, [-5, -3, -1, -3]); line(ctx, [-5, -1.5, -1, -1.5]); line(ctx, [1, 4, 5, 4]); line(ctx, [1, 5.5, 5, 5.5]);
       ctx.fillStyle = COL.value; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(m.kind === "buck" ? "BUCK" : m.kind === "boost" ? "BOOST" : "BUCK-BOOST", 0, 25);
+      ctx.fillText(m.kind === "buck" ? "BUCK" : m.kind === "boost" ? "BOOST" : m.kind === "iso" ? "ISOLATED" : "BUCK-BOOST", 0, 25);
+      // an isolated one: the barrier, dashed, between the sides
+      if (m.kind === "iso") { ctx.setLineDash([2, 2]); line(ctx, [-12, -15, -12, 18]); line(ctx, [12, -15, 12, 18]); ctx.setLineDash([]); }
+      ctx.restore();
+    },
+    // an AC-DC module: its box, a sine in and a DC bar out over "AC/DC", the isolation dashed
+    acdc(ctx, c) {
+      const m = acdcModel(c);
+      lrBox(ctx, ["L", "N"], ["+V", "-V"], c.params.model);
+      ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = COL.value; ctx.strokeRect(-9, -6, 18, 14); line(ctx, [-9, 8, 9, -6]);
+      ctx.beginPath(); for (let k = 0; k <= 12; k++) { const x = -7.5 + k * 0.5, y = -2.5 - 1.6 * Math.sin(k / 12 * 2 * Math.PI); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      line(ctx, [2, 4, 7.5, 4]); line(ctx, [2, 5.5, 7.5, 5.5]);
+      ctx.setLineDash([2, 2]); line(ctx, [0, -15, 0, -8]); line(ctx, [0, 10, 0, 22]); ctx.setLineDash([]);
+      ctx.fillStyle = COL.value; ctx.font = "6px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${m.vo} V ${m.imax < 1 ? Math.round(m.imax * 1000) + " mA" : m.imax + " A"}`, 0, 25);
       ctx.restore();
     },
     // a protection board: its box and a shield with a tick
@@ -3372,8 +3386,26 @@
     MP1584: { use: "MP1584EN mini buck module, 3 A", kind: "buck", vin: [4.5, 28], abs: 30, vo: [0.8, 25], dflt: 5, imax: 3, drop: 1.0, eff: 0.9, iq: 1e-3, f: 1.5e6 },
     XL4015: { use: "XL4015 buck module, 5 A", kind: "buck", vin: [8, 36], abs: 40, vo: [1.25, 32], dflt: 12, imax: 5, drop: 1.5, eff: 0.92, iq: 5e-3, f: 180e3 },
     MT3608: { use: "MT3608 boost module, 2 A switch", kind: "boost", vin: [2, 24], abs: 24, vo: [2, 28], dflt: 12, imax: 1, eff: 0.88, iq: 1e-3, f: 1.2e6 },
-    XL6009: { use: "XL6009 buck-boost module (SEPIC), 4 A switch", kind: "bb", vin: [5, 32], abs: 35, vo: [1.25, 35], dflt: 12, imax: 2, eff: 0.85, iq: 10e-3, f: 400e3 }
+    XL6009: { use: "XL6009 buck-boost module (SEPIC), 4 A switch", kind: "bb", vin: [5, 32], abs: 35, vo: [1.25, 35], dflt: 12, imax: 2, eff: 0.85, iq: 10e-3, f: 400e3 },
+    // third parts list batch 11a: Mornsun B0505S-1W (B_S-1WR2 sheet): isolated and unregulated, the output follows the
+    // input (vnl at no load × VIN/vnom) less rout × I (12 % from 10 % to full load), 20 mA without load, 80 % at full
+    // load, 1500 VDC and 1000 MΩ between the sides; SIP-4 GND 1, VIN 2, 0V 3, +VO 4
+    B0505S: { use: "B0505S-1W isolated module, 5 V to 5 V, 200 mA, unregulated", kind: "iso", vin: [4.5, 5.5], abs: 9, vo: [5, 5], dflt: 5, imax: 0.2, vnl: 5.67, vnom: 5, rout: 3.33, eff: 0.8, iq: 20e-3, f: 100e3 }
   };
+  // AC-DC power modules (third parts list batch 11a), averaged: L and N through the input resistor (r: the fusible
+  // resistor and the inrush limit), a bridge into the bulk capacitor cb, a converter from it holding vo behind rout
+  // while the bulk is over von volts, drawing the output's power over eff plus pidle; out isolated (100 MΩ)
+  // Mean Well IRM-05/IRM-10 (85–305 Vac, ±0.3 % line, ±0.5 % load, 71/77 % at 5 V, hold-up 80/30 ms at 230 V full
+  // load, overload 115–260 % hiccup, case 222A 45.7 × 25.4 × 21.5 mm); Hi-Link HLK-PM01 (90–264 Vac, 5 V ±0.2 V,
+  // 600 mA, 1 A short-term, ±0.5 % load, 70 %, 34 × 20.2 × 15 mm)
+  const ACDCS = {
+    "HLK-PM01": { use: "Hi-Link HLK-PM01, 5 V 600 mA (3 W)", vac: [90, 264], vo: 5, imax: 0.6, ipk: 1, rout: 0.042, eff: 0.7, pidle: 0.08, cb: 6.8e-6, r: 10, von: 30, fp: "ACDC-HLK", h: 15 },
+    "IRM-05-5": { use: "Mean Well IRM-05-5, 5 V 1 A (5 W)", vac: [85, 305], vo: 5, imax: 1, ipk: 1.15, rout: 0.025, eff: 0.71, pidle: 0.075, cb: 10e-6, r: 8, von: 30, fp: "ACDC-IRM", h: 21.5 },
+    "IRM-05-12": { use: "Mean Well IRM-05-12, 12 V 420 mA (5 W)", vac: [85, 305], vo: 12, imax: 0.42, ipk: 0.48, rout: 0.14, eff: 0.75, pidle: 0.075, cb: 10e-6, r: 8, von: 30, fp: "ACDC-IRM", h: 21.5 },
+    "IRM-10-5": { use: "Mean Well IRM-10-5, 5 V 2 A (10 W)", vac: [85, 305], vo: 5, imax: 2, ipk: 2.3, rout: 0.0125, eff: 0.77, pidle: 0.075, cb: 10e-6, r: 5, von: 30, fp: "ACDC-IRM", h: 21.5 },
+    "IRM-10-12": { use: "Mean Well IRM-10-12, 12 V 850 mA (10 W)", vac: [85, 305], vo: 12, imax: 0.85, ipk: 0.98, rout: 0.07, eff: 0.82, pidle: 0.075, cb: 10e-6, r: 5, von: 30, fp: "ACDC-IRM", h: 21.5 }
+  };
+  const acdcModel = c => ACDCS[c && c.params ? c.params.model : c] || ACDCS["HLK-PM01"];
   const dcdcModel = c => DCDCS[c && c.params ? c.params.model : c] || DCDCS.LM2596;
   const dcdcVout = c => { const m = dcdcModel(c), v = +c.params.vout; return Math.max(m.vo[0], Math.min(m.vo[1], isFinite(v) && v > 0 ? v : m.dflt)); };
   // a module drawn as a box: pins down the left (x −40) and the right (x 40), 20 apart, names inside, a title
@@ -3881,6 +3913,24 @@
     // SET-pin regulators: SET sources iadj into one resistor to ground and OUT follows SET (vref 0)
     "LT3080": { adj: 1, pol: 1, vref: 0, iadj: 10e-6, iq: 0.3e-3, line: 3e-6, g: 100, ilim: 1.4, vdo: 1.15, vsat: 0.19, vmax: 36, p: 7, pkg: "SOT-223", use: "SET-pin LDO, 0–36 V, 1.1 A, Vout = 10 µA × Rset" },
     "LT3045": { adj: 1, pol: 1, vref: 0, iadj: 100e-6, iq: 0, line: 1e-6, g: 200, ilim: 0.7, vdo: 0.2, vsat: 0.06, vmax: 20, p: 1.5, pkg: "MSOP-12", use: "ultra-low-noise SET-pin LDO, 0–15 V, 500 mA, Vout = 100 µA × Rset" },
+    // third parts list batch 11a: LT3042 (ADI, the LT3045's 200 mA sibling: 350 mV dropout at 200 mA, 0.8 µVrms; the
+    // current limit an estimate, ILIM not modelled); AMS1117 (Advanced Monolithic Systems: SOT-223 GND/ADJ 1, OUT 2 + tab, IN 3;
+    // 1.1 V dropout at 0.8 A, limit 1.1 A typical, 55 µA ADJ, 5 mA, 75 dB ripple rejection, input to 15 V, 1.2 W);
+    // LP5907 (TI SNVSA23: 250 mA SOT-23-5 IN 1, GND 2, EN 3, NC 4, OUT 5; 120 mV dropout, 250–500 mA limit, 14 µA,
+    // 0.02 %/V line, 0.001 %/mA load); TPS7A4700 (TI SBVS204: 36 V, 1 A, ANY-OUT pins set the output, 307 mV at 1 A,
+    // 1.26 A limit, 0.58 mA, 0.3 % load, 78 dB, VQFN-20 on a module here); LM2990 (TI SNVS118: negative LDO, TO-220
+    // GND 1, IN 2 + tab, OUT 3; 0.1 V at 0.1 A, 0.6 V at 1 A, 1.8 A short circuit, 1 mA, input to −26 V)
+    "LT3042": { adj: 1, pol: 1, vref: 0, iadj: 100e-6, iq: 0, line: 1e-6, g: 200, ilim: 0.3, vdo: 0.1, vsat: 0.31, vmax: 20, p: 1.5, pkg: "MSOP-12", use: "ultra-low-noise SET-pin LDO, 0–15 V, 200 mA, Vout = 100 µA × Rset" },
+    "AMS1117-ADJ": { adj: 1, pol: 1, vref: 1.25, iadj: 55e-6, iq: 5e-3, line: 1.875e-4, g: 250, ilim: 1.1, vdo: 0.95, vsat: 0.17, vmax: 15, p: 1.2, pkg: "SOT-223", use: "adjustable low dropout, 1.25–13.8 V, 800 mA (1.1 V at 0.8 A)" },
+    "AMS1117-3.3": { adj: 0, pol: 1, vref: 3.3, iq: 5e-3, line: 1.8e-4, g: 250, ilim: 1.1, vdo: 0.95, vsat: 0.17, vmax: 15, p: 1.2, pkg: "SOT-223", use: "fixed +3.3 V low dropout, 800 mA" },
+    "AMS1117-5.0": { adj: 0, pol: 1, vref: 5, iq: 5e-3, line: 1.8e-4, g: 250, ilim: 1.1, vdo: 0.95, vsat: 0.17, vmax: 15, p: 1.2, pkg: "SOT-223", use: "fixed +5 V low dropout, 800 mA" },
+    "LP5907-3.3": { adj: 0, pol: 1, vref: 3.3, iq: 14e-6, line: 6.6e-4, g: 30, ilim: 0.375, vdo: 0.02, vsat: 0.125, vmax: 5.5, p: 0.5, rdiv: 3.3e6, pkg: "SOT-23-5", use: "fixed +3.3 V low-noise LDO, 250 mA, 14 µA, input to 5.5 V" },
+    "TPS7A4700-5V": { adj: 0, pol: 1, vref: 5, iq: 0.58e-3, line: 1.6e-4, g: 67, ilim: 1.26, vdo: 0.05, vsat: 0.24, vmax: 36, p: 2.5, pkg: "VQFN-20", anyOut: "3P2V (6) and 0P4V (10)", use: "+5 V low-noise LDO, 1 A, input to 36 V (ANY-OUT set)" },
+    "TPS7A4700-12V": { adj: 0, pol: 1, vref: 12, iq: 0.58e-3, line: 5e-4, g: 28, ilim: 1.26, vdo: 0.05, vsat: 0.24, vmax: 36, p: 2.5, pkg: "VQFN-20", anyOut: "6P4V1 (5), 3P2V (6), 0P8V (9) and 0P2V (11)", use: "+12 V low-noise LDO, 1 A, input to 36 V (ANY-OUT set)" },
+    "TPS7A4700-15V": { adj: 0, pol: 1, vref: 15, iq: 0.58e-3, line: 7e-4, g: 22, ilim: 1.26, vdo: 0.05, vsat: 0.24, vmax: 36, p: 2.5, pkg: "VQFN-20", anyOut: "6P4V1 (5), 6P4V2 (4) and 0P8V (9)", use: "+15 V low-noise LDO, 1 A, input to 36 V (ANY-OUT set)" },
+    "LM2990-5": { adj: 0, pol: -1, vref: 5, iq: 1e-3, line: 2e-4, g: 500, ilim: 1.8, vdo: 0.08, vsat: 0.83, vmax: 26, p: 15, pkg: "TO-220", use: "fixed −5 V low dropout, 1 A (0.6 V at 1 A)" },
+    "LM2990-12": { adj: 0, pol: -1, vref: 12, iq: 1e-3, line: 3e-4, g: 400, ilim: 1.8, vdo: 0.08, vsat: 0.83, vmax: 26, p: 15, pkg: "TO-220", use: "fixed −12 V low dropout, 1 A" },
+    "LM2990-15": { adj: 0, pol: -1, vref: 15, iq: 1e-3, line: 3e-4, g: 400, ilim: 1.8, vdo: 0.08, vsat: 0.83, vmax: 26, p: 15, pkg: "TO-220", use: "fixed −15 V low dropout, 1 A" },
     "7805": { adj: 0, pol: 1, vref: 5, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +5 V, 1.5 A" },
     "7809": { adj: 0, pol: 1, vref: 9, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +9 V, 1.5 A" },
     "7812": { adj: 0, pol: 1, vref: 12, iq: 5e-3, line: 3e-4, g: 100, ilim: 2.2, vdo: 1.7, vsat: 0.4, vmax: 35, p: 15, pkg: "TO-220", use: "fixed +12 V, 1.5 A" },
@@ -7740,7 +7790,7 @@
       pins: c => [{ id: "I", x: -40, y: 0, name: "input" }, { id: "O", x: 40, y: 0, name: "output" },
         (REGS[c.params.model] || REGS.LM317).adj ? { id: "A", x: 0, y: 30, name: "adjust" } : { id: "G", x: 0, y: 30, name: "ground" }],
       // an SOIC-8 reference (REF50xx) by its pins: VIN 2, GND 4, VOUT 6; the others by their package drawing
-      pinNumbers: c => ((REGS[c.params.model] || {}).ref ? { I: "2", G: "4", O: "6" } : null),
+      pinNumbers: c => { const m = REGS[c.params.model] || {}; return m.ref ? { I: "2", G: "4", O: "6" } : m.pkg === "SOT-23-5" ? { I: "1,3", G: "2", O: "5" } : null; },
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true,
         options: () => Object.entries(REGS).map(([k, m]) => [k, `${k} · ${m.use} · ${m.pkg}`, m.adj ? (m.pol > 0 ? "Adjustable, positive" : "Adjustable, negative") : m.pol > 0 ? "Fixed, positive" : "Fixed, negative"]) }],
@@ -7750,6 +7800,9 @@
           ? `OUT sits ${sg}${m.vref} V from ADJ: with R1 from OUT to ADJ and R2 from ADJ to ground, Vout = ${sg}${m.vref} V × (1 + R2/R1) + ${fmtEng(m.iadj, "A")} × R2. It needs ${fmtEng(m.iq, "A")} of load or more (R1 = 240 Ω takes 5 mA), or the output creeps up. `
           : m.ref ? `A precision reference: holds VOUT (pin 6) at ${m.vref} V from GND (pin 4) with VIN (pin 2) from ${m.vref < 2.5 ? 2.7 : +(m.vref + 0.2).toFixed(2)} to ${m.vmax} V, drawing ${fmtEng(m.iq, "A")}; up to 10 mA out. Put 1–50 µF on VOUT (it is stable with any of them) and 0.1 µF on VIN; TRIM/NR (pin 5) 1 µF to ground lowers the noise, TEMP (pin 3) gives 575 mV + 2.64 mV/°C. Pins 1, 7 and 8 stay open. `
           : `Holds OUT at ${sg}${m.vref} V from GND, drawing ${fmtEng(m.iq, "A")} into GND. `)
+          + (m.pkg === "SOT-23-5" ? "SOT-23-5: IN 1, GND 2, EN 3 (on IN's pads here: always on), NC 4, OUT 5. Put 1 µF ceramics on IN and OUT. "
+            : m.anyOut ? `VQFN-20 (5 × 5 mm, wired here as on a module): OUT 1, IN 15 and 16, GND 7 and the pad, EN 13 to IN, SENSE/FB 3 to OUT, NR 14 10 nF–1 µF to GND (less noise). Vout = 1.4 V + the ANY-OUT pins tied to GND: here ${m.anyOut}. Put 10 µF on IN and OUT. `
+              : /^AMS1117/.test(c.params.model) ? "SOT-223: " + (m.adj ? "ADJ" : "GND") + " 1, OUT 2 and the tab, IN 3. Put 10 µF (22 µF tantalum) on OUT: it needs it to be stable. " : "")
           + `Modelled: the error amplifier (output resistance ${fmtEng(1 / m.g, "Ω")}), the line regulation (ripple rejection about ${Math.round(-20 * Math.log10(m.line / m.vref * (m.adj ? 4 : 1)))} dB${m.adj ? " at 5 V out, more with ADJ bypassed by 10 µF" : ""}), the current limit (${fmtEng(m.ilim, "A")}), the dropout (${m.vdo} V and more with current: keep IN at least ${(m.vdo + 0.7).toFixed(1)} V beyond OUT), and the input-output maximum of ${m.vmax} V. Not modelled: the ripple rejection falling at high frequencies, the thermal shutdown.`;
       },
       build: (c, net, alloc, out) => {
@@ -10175,18 +10228,32 @@
     dcdc: {
       name: "DC-DC converter module", prefix: "A", group: "Sources", bbox: [-50, -30, 50, 30],
       defaults: { model: "LM2596", vout: "" },
-      pins: () => lrPins(["IN+", "IN-"], ["OUT+", "OUT-"], { "IN+": "input +", "IN-": "input − (joined to OUT− on the board)", "OUT+": "output +", "OUT-": "output − (ground)" }),
-      value: c => `${c.params.model} ${+dcdcVout(c).toFixed(2)}V`,
+      pins: c => lrPins(["IN+", "IN-"], ["OUT+", "OUT-"], dcdcModel(c).kind === "iso" ? { "IN+": "input + (VIN, pin 2)", "IN-": "input − (GND, pin 1; isolated from the output)", "OUT+": "output + (+VO, pin 4)", "OUT-": "output − (0V, pin 3)" }
+        : { "IN+": "input +", "IN-": "input − (joined to OUT− on the board)", "OUT+": "output +", "OUT-": "output − (ground)" }),
+      // the B0505S on its SIP-4: GND 1, VIN 2, 0V 3, +VO 4
+      pinNumbers: c => (dcdcModel(c).kind === "iso" ? { "IN-": "1", "IN+": "2", "OUT-": "3", "OUT+": "4" } : null),
+      value: c => (dcdcModel(c).kind === "iso" ? c.params.model : `${c.params.model} ${+dcdcVout(c).toFixed(2)}V`),
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(DCDCS).map(([k, m]) => [k, m.use]) },
-        { key: "vout", label: "Output set to", unit: "V", kind: "number", min: 0.8, max: 37, dflt: 5 }],
+        { key: "vout", label: "Output set to", unit: "V", kind: "number", min: 0.8, max: 37, dflt: 5, when: c => dcdcModel(c).kind !== "iso" }],
       info: c => {
         const m = dcdcModel(c), v = dcdcVout(c);
+        if (m.kind === "iso") return `${m.use}: an isolated push-pull converter (Mornsun B_S-1WR2) for ${m.vin[0]}–${m.vin[1]} V in. Its output is not regulated: it follows the input (±1.2 % for ±1 % in) and falls with load, from about ${m.vnl} V with no load to ${m.vo[0]} V at ${fmtEng(m.imax, "A")} (12 % from 10 % to full load). Keep at least 10 % of the load on it. Input and output are isolated (1500 VDC, 1000 MΩ): give the output side its own ground. `
+          + `It takes ${fmtEng(m.iq, "A")} with no load, ${Math.round(m.eff * 100)} % efficient at full load; no overload protection (add a fuse). SIP-4: GND 1, VIN 2, 0V 3, +VO 4; 4.7 µF on the input and 10 µF on the output at most. Modelled: the transformer ratio, the output resistance, the input's power and idle current; not the switching ripple.`;
         return `${m.use}: ${m.kind === "buck" ? "a step-down" : m.kind === "boost" ? "a step-up" : "a step-up/step-down"} switching converter at ${fmtEng(m.f, "Hz")}, input ${m.vin[0]}–${m.vin[1]} V, output ${m.vo[0]}–${m.vo[1]} V set by its trimmer (here ${+v.toFixed(2)} V), up to about ${m.imax} A out, ${Math.round(m.eff * 100)} % efficient. `
           + (m.kind === "buck" ? `It needs ${m.drop} V more in than out; below that the output follows the input down. ` : m.kind === "boost" ? "Its output can't fall below the input (less the diode's 0.4 V): to turn it off, cut its input. " : "")
           + "Averaged here: the output holds its voltage and the input draws the output's power over the efficiency, so a battery sees the real current. The switching ripple and the soft start are not simulated; the readout warns over its current.";
       },
       build: (c, net, alloc, out) => {
         const m = dcdcModel(c), id = c.id, vs = dcdcVout(c), ip = net("IN+"), im = net("IN-"), op = net("OUT+"), om = net("OUT-"), o1 = alloc(), N = BX.n, V = BX.v;
+        if (m.kind === "iso") {
+          // an ideal transformer (vnl/vnom) behind rout, its primary drawing the secondary's power; the idle current a resistor
+          out.push({ id: id + "#o", kind: "B", nodes: [o1, om, ip, im], out: "v", ast: BX.mul(N(m.vnl / m.vnom), V(2, 3)) });
+          out.push({ id: id + "#ro", kind: "R", nodes: [o1, op], r: m.rout, internal: true });
+          out.push({ id, kind: "B", nodes: [ip, im, o1, om], out: "i", ast: BX.div(BX.mul(BX.f("max", BX.mul(N(-1), BX.i(0)), N(0)), V(2, 3)), BX.f("max", V(0, 1), N(0.5))), ctl: [id + "#o"] });
+          out.push({ id: id + "#iq", kind: "R", nodes: [ip, im], r: m.vnom / m.iq, internal: true });
+          out.push({ id: id + "#iso", kind: "R", nodes: [im, om], r: 1e9, internal: true });
+          return;
+        }
         const L = (x, a) => BX.f("limit", BX.div(x, N(a)), N(0), N(1)), vin = V(2, 3), en = L(BX.sub(vin, N(m.vin[0])), 0.2);
         const vo = m.kind === "buck" ? BX.f("max", BX.f("min", N(vs), BX.sub(vin, N(m.drop))), N(0)) : m.kind === "boost" ? BX.f("max", N(vs), BX.sub(vin, N(0.4))) : N(vs);
         out.push({ id: id + "#gnd", kind: "R", nodes: [im, om], r: 0.01, internal: true });
@@ -10194,6 +10261,36 @@
         out.push({ id: id + "#ro", kind: "R", nodes: [o1, op], r: 0.02, internal: true });
         out.push({ id, kind: "B", nodes: [ip, im, op, om], out: "i", ast: BX.add(BX.div(BX.mul(BX.f("max", BX.mul(N(-1), BX.i(0)), N(0)), V(2, 3)), BX.mul(N(m.eff), BX.f("max", V(0, 1), N(0.5)))), BX.mul(N(m.iq), L(BX.sub(V(0, 1), N(m.vin[0])), 0.2))), ctl: [id + "#o"] });
         out.push({ id: id + "#lk", kind: "R", nodes: [ip, im], r: 1e7, internal: true });
+      }
+    },
+    acdc: {
+      name: "AC-DC power module", prefix: "A", group: "Sources", bbox: [-50, -30, 50, 30],
+      defaults: { model: "HLK-PM01" },
+      pins: () => lrPins(["L", "N"], ["+V", "-V"], { L: "AC line (pin 1)", N: "AC neutral (pin 2)", "+V": "DC output + (pin 4)", "-V": "DC output − (pin 3; isolated from the mains)" }),
+      // pads: 1 AC/L, 2 AC/N, 3 −V, 4 +V (Hi-Link's numbers; Mean Well's drawing names them)
+      pinNumbers: () => ({ L: "1", N: "2", "-V": "3", "+V": "4" }),
+      value: c => c.params.model,
+      fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(ACDCS).map(([k, m]) => [k, m.use]) }],
+      info: c => {
+        const m = acdcModel(c), mw = /^IRM/.test(c.params.model);
+        return `${m.use}: a complete mains power supply in a potted box (${mw ? "45.7 × 25.4 × 21.5 mm" : "34 × 20.2 × 15 mm"}), ${m.vac[0]}–${m.vac[1]} Vac in, ${m.vo} V out isolated from the mains, up to ${fmtEng(m.imax, "A")}, ${Math.round(m.eff * 100)} % efficient at full load, under 0.1 W with no load. `
+          + `Wire L and N from the mains (a fuse in L, as the maker asks: ${mw ? "the module has its own" : "0.5 A slow"}), the load across +V and −V, and ground −V on the low-voltage side only. ${mw ? "Overload: hiccup above 115–260 % of rated power; " : "Short-term 1 A; "}a short is survived. `
+          + "Averaged here: the input resistor, the bridge and the bulk capacitor are simulated, so the input draws the real peaky current and the output holds through the dips, then drops out when the bulk falls too low. The output holds its voltage less its load regulation; the switching ripple and the overload hiccup are not simulated (the readout warns). Handle mains with care: the module's input side is live.";
+      },
+      build: (c, net, alloc, out) => {
+        const m = acdcModel(c), id = c.id, l = net("L"), n = net("N"), op = net("+V"), om = net("-V"), a = alloc(), bp = alloc(), bn = alloc(), o1 = alloc(), N = BX.n, V = BX.v;
+        out.push({ id: id + "#r", kind: "R", nodes: [l, a], r: m.r, internal: true });
+        [[a, bp], [n, bp], [bn, a], [bn, n]].forEach(([x, k], i) => out.push({ id: `${id}#d${i + 1}`, kind: "D", nodes: [x, k], is: 1e-9, n: 1.8, tt: 0 }));
+        out.push({ id: id + "#cb", kind: "C", nodes: [bp, bn], c: m.cb, internal: true });
+        out.push({ id: id + "#bl", kind: "R", nodes: [bp, bn], r: 2e6, internal: true });
+        // the bulk's common mode held to N (the Y capacitors and the filter, here 1 MΩ each side), or it floats between the bridge's diodes
+        out.push({ id: id + "#cmp", kind: "R", nodes: [bp, n], r: 1e6, internal: true }, { id: id + "#cmn", kind: "R", nodes: [bn, n], r: 1e6, internal: true });
+        // on while the bulk is over von (a 10 V ramp), the output behind rout
+        const en = BX.f("limit", BX.div(BX.sub(V(2, 3), N(m.von)), N(10)), N(0), N(1));
+        out.push({ id: id + "#o", kind: "B", nodes: [o1, om, bp, bn], out: "v", ast: BX.mul(N(m.vo), en) });
+        out.push({ id: id + "#ro", kind: "R", nodes: [o1, op], r: m.rout, internal: true });
+        out.push({ id, kind: "B", nodes: [bp, bn, op, om], out: "i", ast: BX.div(BX.add(BX.div(BX.mul(BX.f("max", BX.mul(N(-1), BX.i(0)), N(0)), V(2, 3)), N(m.eff)), BX.mul(N(m.pidle), en)), BX.f("max", V(0, 1), N(20))), ctl: [id + "#o"] });
+        out.push({ id: id + "#iso", kind: "R", nodes: [bn, om], r: 1e8, internal: true });
       }
     },
     // a remote control handset, pointed at every receiver on the sheet. No pins: it is not part of the circuit
@@ -10855,7 +10952,7 @@
     { group: "Sources", items: [
       { sub: "DC supplies" },
       ["vdc"], ["rail"], ["isrc"], ["battery", null, "Battery 9 V (PP3)"], ["battery", { model: "8xAA" }, "Battery 12 V (8 × AA)"], ["battery", { model: "18650" }, "Li-ion cell 18650"], ["battery", { model: "LiPo3S2200" }, "LiPo pack 3S 2200 mAh"],
-      { sub: "Chargers, protection and DC-DC modules" }, ["charger", null, "Li-ion charger TP4056 module"], ["bms", null, "Protection board 1S (DW01A)"], ["bms", { model: "2S-10A" }, "Protection board 2S 10 A"], ["bms", { model: "3S-20A-BAL" }, "Protection board 3S 20 A, balancing"], ["bms", { model: "4S-40A-BAL" }, "Protection board 4S 40 A, balancing"], ["charger", { model: "MCP73831" }, "Li-ion charger MCP73831"], ["charger", { model: "IP5306" }, "Power bank module IP5306"], ["dcdc", null, "Buck module LM2596"], ["dcdc", { model: "MP1584" }, "Mini buck module MP1584"], ["dcdc", { model: "XL4015", vout: 12 }, "Buck module XL4015, 5 A"], ["dcdc", { model: "MT3608", vout: 12 }, "Boost module MT3608"], ["dcdc", { model: "XL6009", vout: 12 }, "Buck-boost module XL6009"],
+      { sub: "Chargers, protection and DC-DC modules" }, ["charger", null, "Li-ion charger TP4056 module"], ["bms", null, "Protection board 1S (DW01A)"], ["bms", { model: "2S-10A" }, "Protection board 2S 10 A"], ["bms", { model: "3S-20A-BAL" }, "Protection board 3S 20 A, balancing"], ["bms", { model: "4S-40A-BAL" }, "Protection board 4S 40 A, balancing"], ["charger", { model: "MCP73831" }, "Li-ion charger MCP73831"], ["charger", { model: "IP5306" }, "Power bank module IP5306"], ["dcdc", null, "Buck module LM2596"], ["dcdc", { model: "MP1584" }, "Mini buck module MP1584"], ["dcdc", { model: "XL4015", vout: 12 }, "Buck module XL4015, 5 A"], ["dcdc", { model: "MT3608", vout: 12 }, "Boost module MT3608"], ["dcdc", { model: "XL6009", vout: 12 }, "Buck-boost module XL6009"], ["dcdc", { model: "B0505S" }, "Isolated DC-DC B0505S, 5 V to 5 V"], ["acdc", null, "AC-DC module HLK-PM01, 5 V"], ["acdc", { model: "IRM-05-5" }, "AC-DC module IRM-05-5, 5 V 1 A"], ["acdc", { model: "IRM-05-12" }, "AC-DC module IRM-05-12, 12 V"], ["acdc", { model: "IRM-10-5" }, "AC-DC module IRM-10-5, 5 V 2 A"], ["acdc", { model: "IRM-10-12" }, "AC-DC module IRM-10-12, 12 V"],
       { sub: "AC sources" },
       ["siggen"], ["mains"],
       { sub: "RF" }, ["rfport", null, "RF port 1 (50 Ω)"], ["rfport", { n: "2", drive: "off" }, "RF port 2 (50 Ω load)"], ["spblock", null, "S-parameter block (Touchstone)"],
@@ -10962,7 +11059,7 @@
       ["logic", { model: "74HC125" }, "74HC125 quad 3-state buffer"], ["logic", { model: "74HC244" }, "74HC244 octal buffer"], ["logic", { model: "74HC541" }, "74HC541 octal buffer"], ["logic", { model: "74HC245" }, "74HC245 bus transceiver"],
       { sub: "Regulators" }, ["reg", { model: "LM317" }, "LM317 adjustable"], ["reg", { model: "LM337" }, "LM337 adjustable, negative"],
       ["reg", { model: "7812" }, "78xx fixed"], ["reg", { model: "7912" }, "79xx fixed, negative"],
-      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["reg", { model: "REF5025" }, "REF5025 precision reference 2.5 V"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
+      ["chargepump", null, "ICL7660 charge-pump inverter"], ["chargepump", { model: "LM2662" }, "LM2662 charge-pump inverter"], ["reg", { model: "TL783" }, "TL783 high voltage, 125 V"], ["reg", { model: "LR8" }, "LR8 high voltage, 450 V"], ["reg", { model: "LM1084" }, "LM1084 low dropout, 5 A"], ["reg", { model: "LT1083" }, "LT1083 low dropout, 7.5 A"], ["reg", { model: "LT3045" }, "LT3045 ultra-low noise"], ["reg", { model: "LT3042" }, "LT3042 ultra-low noise, 200 mA"], ["reg", { model: "AMS1117-3.3" }, "AMS1117 3.3 V low dropout"], ["reg", { model: "AMS1117-ADJ" }, "AMS1117 adjustable"], ["reg", { model: "LP5907-3.3" }, "LP5907 3.3 V low noise, SOT-23"], ["reg", { model: "TPS7A4700-15V" }, "TPS7A4700 low noise, 36 V"], ["reg", { model: "LM2990-12" }, "LM2990 negative low dropout"], ["reg", { model: "REF5025" }, "REF5025 precision reference 2.5 V"], ["ccsic", null, "LM334 current source"], ["tl431", null, "TL431 shunt reference"], ["tl431", { model: "LM4040-2.5" }, "LM4040 2.5 V reference"], ["tl431", { model: "LM4040-5.0" }, "LM4040 5 V reference"], ["tl431", { model: "LM4040-10" }, "LM4040 10 V reference"],
       { sub: "Any part with a SPICE model" }, ["spice", null, "SPICE part (a maker's model)"]] },
     { group: "Gas-discharge tubes", items: [["gasreg", null, "Voltage regulator 0A2 (150 V)"], ["gasreg", { model: "0B2" }, "Voltage regulator 0B2 (108 V)"], ["gasreg", { model: "0D3" }, "Voltage regulator 0D3 (153 V, octal)"],
       { sub: "Indicators" }, ["neon", null, "Neon lamp NE-2"], ["neon", { model: "NE-2H" }, "Neon lamp NE-2H (bright)"], ["neon", { model: "NE-51" }, "Neon lamp NE-51 (bayonet)"], ["eye", null, "Magic eye 6E5"], ["eye", { model: "6U5" }, "Magic eye 6U5 (remote cutoff)"],
@@ -11659,16 +11756,28 @@
         return h;
       }
     },
+    acdc: {
+      readout: (c, R) => {
+        const m = acdcModel(c), vo = R.vAcross("+V", "-V"), io = R.pinCurrent("+V");
+        let h = vo === null ? "" : R.kv("Output", fmtEng(vo, "V", 3), vo < 0.95 * m.vo ? "warn" : "");
+        if (io !== null && io !== undefined) h += R.kv("Output current", `${fmtEng(Math.abs(io), "A", 3)} of ${fmtEng(m.imax, "A")}`, Math.abs(io) > m.imax ? "warn" : "");
+        if (vo !== null && vo < 0.95 * m.vo) h += R.note(`Its output is low: the mains is under ${m.vac[0]} Vac or missing (the bulk capacitor ran down).`, "warn");
+        if (io !== null && io !== undefined && Math.abs(io) > m.ipk) h += R.note(`Over ${fmtEng(m.ipk, "A")}: the real module ${/^IRM/.test(c.params.model) ? "goes into hiccup" : "shuts down and retries"} (not simulated).`, "bad");
+        else if (io !== null && io !== undefined && Math.abs(io) > m.imax) h += R.note(`Over its rated ${fmtEng(m.imax, "A")}: it heats up; fine only for short peaks.`, "warn");
+        return h;
+      }
+    },
     dcdc: {
       readout: (c, R) => {
         const m = dcdcModel(c), vin = R.vAcross("IN+", "IN-"), vo = R.vAcross("OUT+", "OUT-"), io = R.pinCurrent("OUT+"), ii = R.pinCurrent("IN+");
         let h = vin === null ? "" : R.kv("Input", fmtEng(vin, "V", 3), vin > m.abs ? "bad" : vin < m.vin[0] ? "warn" : "");
-        if (vo !== null) h += R.kv("Output", `${fmtEng(vo, "V", 3)} (set to ${+dcdcVout(c).toFixed(2)} V)`);
+        if (vo !== null) h += R.kv("Output", m.kind === "iso" ? `${fmtEng(vo, "V", 3)} (unregulated)` : `${fmtEng(vo, "V", 3)} (set to ${+dcdcVout(c).toFixed(2)} V)`);
         if (io !== null && io !== undefined) h += R.kv("Output current", fmtEng(Math.abs(io), "A", 3), Math.abs(io) > m.imax ? "warn" : "");
         if (ii !== null && ii !== undefined) h += R.kv("Input current", fmtEng(Math.abs(ii), "A", 3));
         if (vin !== null && vin > m.abs) h += R.note(`Over its ${m.abs} V: the converter's chip fails.`, "bad");
         else if (vin !== null && vin < m.vin[0]) h += R.note(`Under its ${m.vin[0]} V: it does not run.`, "warn");
         if (io !== null && io !== undefined && Math.abs(io) > m.imax) h += R.note(`Over its ${m.imax} A: it overheats or limits (not simulated).`, "warn");
+        if (m.kind === "iso" && io !== null && io !== undefined && Math.abs(io) < 0.1 * m.imax) h += R.note(`Under 10 % load (${fmtEng(0.1 * m.imax, "A")}): its output rises toward ${m.vnl} V; add a resistor.`, "warn");
         if (m.kind === "buck" && vin !== null && vo !== null && vin - vo < m.drop + 0.05 && vin > m.vin[0]) h += R.note(`Dropping out: it needs ${m.drop} V more in than out.`, "warn");
         return h;
       }
@@ -12304,5 +12413,5 @@
     }
     return out;
   }
-  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
+  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, ACDCS, acdcModel, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware };
 })(globalThis);
