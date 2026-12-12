@@ -19,8 +19,17 @@
     coil: [0.86, 0.55, 0.2], terminal: [0.1, 0.55, 0.28], jack: [0.15, 0.15, 0.16], pot: [0.25, 0.27, 0.32], trim: [0.2, 0.35, 0.75], led: [0.9, 0.15, 0.1],
     wireRed: [0.8, 0.12, 0.1], wireBlack: [0.08, 0.08, 0.08], generic: [0.55, 0.55, 0.58], chipCap: [0.66, 0.52, 0.34], glassRed: [0.7, 0.2, 0.15],
     sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3], nylon: [0.93, 0.9, 0.81],
-    die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1]
+    die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1],
+    // a connector's pin 1 (its pin, and a dot on the body beside it), pin 2 (its pin, blue) and its latch: marked so they're seen at a glance
+    pin1: [0.9, 0.08, 0.06], pin2: [0.1, 0.45, 1], latch: [1, 0.55, 0.05]
   };
+  // pad 1 of a footprint (by number, else the first pad)
+  const padOne = pads => pads.find(p => String(p.num) === "1") || pads[0];
+  const padTwo = pads => pads.find(p => String(p.num) === "2");
+  // a connector pin's colour: pin 1 red, pin 2 blue, else its own
+  const pinCol = (p, p1, p2, own) => (p === p1 ? C.pin1 : p === p2 ? C.pin2 : own);
+  // the red dot of pin 1: 0.9 mm square, just proud of a face at height z
+  const pin1Dot = (x, y, z, to) => box(x - 0.45, y - 0.45, x + 0.45, y + 0.45, z, z + 0.04, C.pin1, to);
   // ---------------------------------------------------------------------------
   // What each body is made of, for the thermal map and the export to MöbiusCAD: k W/(m·K), density
   // g/cm³, cp J/(kg·K), emis = emissivity of its surface (bare metal low, paint, lacquer, sleeves,
@@ -410,9 +419,14 @@
   // KK 254's upright plate with its floor under the pins, or the KK 396's wafer with its wall over them as a roof
   // and the pins reaching past it. Locating pegs into their holes.
   function molexBody(fp, pads, out, to, t) {
-    const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon;
+    const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon, p1 = padOne(pads), p2 = padTwo(pads);
     const s = Math.min(1.14, Math.max(0.4, X.p * 0.25)), q = s / 2, foot = -1.2 - t;
     const inset = (w) => rect(bx1 + w, by1 + w, bx2 - w, by2 - w);
+    // pin 1's red dot on the outside of the housing's end next to it, near the top (the part's height stays the drawing's)
+    const endDot = () => {
+      const left = p1.x - bx1 < bx2 - p1.x, x = left ? bx1 - 0.04 : bx2, y = Math.min(Math.max(p1.y, by1 + 0.5), by2 - 0.5), zt = Math.max(0.9, H - 0.4);
+      return box(x, y - 0.45, x + 0.04, y + 0.45, zt - 0.9, zt, C.pin1, to);
+    };
     if (!X.ra) {
       out.push(box(bx1, by1, bx2, by2, 0, X.base, col, to));
       (X.ears || []).forEach(e => out.push(box(e[0], e[1], e[2], e[3], 0, X.base, col, to)));   // Mega-Fit's peg ears
@@ -420,8 +434,9 @@
         const w = Math.min(0.8, (by2 - by1) / 6, (bx2 - bx1) / 6);
         out.push(holedPrism("z", rect(bx1, by1, bx2, by2), [inset(w)], X.base, H, col, to));
       } else out.push(box(bx1, by2 - 0.9, bx2, by2, X.base, H, col, to)); // the KK's friction-lock wall, at the rear (+y)
-      if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, col, to)); }
-      pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, C.metal, to)));
+      if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, C.latch, to)); }
+      pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, pinCol(p, p1, p2, C.metal), to)));
+      out.push(endDot());
     } else {
       const D = X.mouth || (by2 - by1) * 0.6, front = by2;
       if (X.wall === 4) {
@@ -440,8 +455,10 @@
       const ys = [...new Set(pads.map(p => p.y))].sort((a, b) => b - a);
       pads.forEach(p => {
         const zc = X.pinZ || H / 2, r = ys.indexOf(p.y), z = ys.length > 1 ? zc + (r - (ys.length - 1) / 2) * X.p : zc, tip = X.tip !== undefined ? X.tip : front - 0.8;
-        out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, z + q, C.metal, to), box(p.x - q, Math.min(p.y, tip), p.x + q, Math.max(p.y, tip), z - q, z + q, C.metal, to));
+        const pc = pinCol(p, p1, p2, C.metal);
+        out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, z + q, pc, to), box(p.x - q, Math.min(p.y, tip), p.x + q, Math.max(p.y, tip), z - q, z + q, pc, to));
       });
+      out.push(endDot());
     }
     (fp.holes || []).forEach(h => out.push(cylZ(h.x, h.y, h.d / 2 - 0.1, foot, 0.2, col, to)));
   }
@@ -687,12 +704,18 @@
     else tht.forEach(p => lead(p.x, p.y, 0.5));
   }
   // a connector's body in its own frame (centre 0, 0; l along x, w along y): see CONN_KINDS
+  // connector families whose housing has a latch (a locking ramp the plug's catch snaps over)
+  const LATCHED = /Micro-Fit|Mini-Fit|Mega-Fit|Ultra-Fit|Nano-Fit|Micro-Lock|Pico-Lock|Sabre|JST_(XH|VH|XA|PUD)_/i;
   function connDraw(b, fp, out, toB, local, col, tht) {
     const L = b.l / 2, W = b.w / 2, h = b.h, dark = [0.04, 0.04, 0.05], pinC = b.kind === "header" || b.kind === "rheader" ? C.gold : C.lead;
     const own = col(b.color === "nylon" ? C.nylon : b.color === "green" ? C.terminal : b.color === "metal" ? C.metal : C.black);
     const inner = tht.map(p => local(p.x, p.y)).filter(([u, v]) => Math.abs(u) < L - 0.05 && Math.abs(v) < W - 0.05);
     const pitch = (() => { let d = Infinity; inner.forEach((a, i) => inner.forEach((c, j) => { if (i < j) d = Math.min(d, Math.hypot(a[0] - c[0], a[1] - c[1])); })); return isFinite(d) ? d : 2.54; })();
     const sq = Math.min(0.32, pitch * 0.13), add = x => { if (x) out.push(x); };
+    // pin 1 (by number; else the first pad): its pin red, and a red dot on the body's top at the edge nearest it
+    const P1 = padOne(fp.pads || []), one = P1 ? local(P1.x, P1.y) : null, isOne = (u, v) => one && Math.abs(u - one[0]) < 0.01 && Math.abs(v - one[1]) < 0.01;
+    const P2 = padTwo(fp.pads || []), two = P2 ? local(P2.x, P2.y) : null, isTwo = (u, v) => two && Math.abs(u - two[0]) < 0.01 && Math.abs(v - two[1]) < 0.01;
+    const pinOf = (u, v) => (isOne(u, v) ? C.pin1 : isTwo(u, v) ? C.pin2 : pinC);
     // a dark patch just proud of one face: the mouth; [a1, a2] across the face, [z1, z2] up it
     const mouth = (side, a1, a2, z1, z2) => {
       const e = 0.05;
@@ -703,15 +726,16 @@
     if (b.kind === "header") {
       const base = Math.min(h, pitch * 0.98);
       add(box(-L, -W, L, W, 0, base, own, toB));
-      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, 0, h, pinC, toB)));
+      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, 0, h, pinOf(u, v), toB)));
     } else if (b.kind === "rheader") {
       add(box(-L, -W, L, W, 0, h, own, toB));
       // each pin up from its hole to the plastic's middle, then out through it and beyond by its mating length
       const ax = b.open[1], sg = b.open[0] === "+" ? 1 : -1, zc = h / 2, far = (ax === "x" ? L : W) + (b.pin || 6);
       tht.map(p => local(p.x, p.y)).forEach(([u, v]) => {
-        add(box(u - sq, v - sq, u + sq, v + sq, 0, zc + sq, pinC, toB));
-        if (ax === "x") add(box(Math.min(u, sg * far), v - sq, Math.max(u, sg * far), v + sq, zc - sq, zc + sq, pinC, toB));
-        else add(box(u - sq, Math.min(v, sg * far), u + sq, Math.max(v, sg * far), zc - sq, zc + sq, pinC, toB));
+        const pc = pinOf(u, v);
+        add(box(u - sq, v - sq, u + sq, v + sq, 0, zc + sq, pc, toB));
+        if (ax === "x") add(box(Math.min(u, sg * far), v - sq, Math.max(u, sg * far), v + sq, zc - sq, zc + sq, pc, toB));
+        else add(box(u - sq, Math.min(v, sg * far), u + sq, Math.max(v, sg * far), zc - sq, zc + sq, pc, toB));
       });
     } else if (b.kind === "socket") {
       add(box(-L, -W, L, W, 0, h, own, toB));
@@ -723,7 +747,15 @@
       add(box(-L, -W, L, -W + t, fl, h, own, toB)); add(box(-L, W - t, L, W, fl, h, own, toB));
       add(box(-L, -W + t, -L + t, W - t, fl, h, own, toB)); add(box(L - t, -W + t, L, W - t, fl, h, own, toB));
       add(box(-L + t, -W + t, L - t, W - t, fl, fl + 0.05, dark, toB));
-      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, fl, Math.max(fl + 0.5, h - 1), pinC, toB)));
+      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, fl, Math.max(fl + 0.5, h - 1), pinOf(u, v), toB)));
+      // the latch of a family that has one (LATCHED): on the outside of the long wall the pins sit farther from, where
+      // the mating plug's ramp locks; the KiCad outline already takes it in, so it is marked on the wall's face
+      if (LATCHED.test(fp.name || "") && inner.length) {
+        const alongX = b.l >= b.w, cs = inner.map(p => p[alongX ? 1 : 0]), mid = (Math.min(...cs) + Math.max(...cs)) / 2, sg = mid > 0.05 ? -1 : 1;
+        const lw = Math.min(3.4, (alongX ? b.l : b.w) * 0.4) / 2, z1 = h * 0.35, z2 = h * 0.8;
+        if (alongX) { const y = sg > 0 ? W : -W - 0.3; add(box(-lw, y, lw, y + 0.3, z1, z2, C.latch, toB)); }
+        else { const x = sg > 0 ? L : -L - 0.3; add(box(x, -lw, x + 0.3, lw, z1, z2, C.latch, toB)); }
+      }
     } else if (b.kind === "terminal") {
       add(box(-L, -W, L, W, 0, h, own, toB));
       // a screw over each clamp, the wire's mouth on the open side
@@ -747,6 +779,15 @@
       add(box(-L, -W, L, W, 0, h, own, toB));
       const i = Math.min(0.8, Math.min(b.l, b.w, h) * 0.12);
       mouth(b.open, i, i, Math.min(i, h * 0.15), h - Math.min(i, h * 0.15));
+    }
+    if (one) {
+      // the dot: on the top (a pin header's on its base), at the edge nearest pin 1, kept on the body
+      const top = b.kind === "header" ? Math.min(h, pitch * 0.98) : h, m = 0.5, cl = (a, lo, hi) => Math.min(Math.max(a, lo), hi);
+      let [u, v] = [cl(one[0], -L + m, L - m), cl(one[1], -W + m, W - m)];
+      const dx = Math.min(one[0] + L, L - one[0]), dy = Math.min(one[1] + W, W - one[1]);
+      if (dx <= dy + 0.01) u = one[0] < 0 ? -L + m : L - m; else v = one[1] < 0 ? -W + m : W - m;
+      if (b.kind === "terminal") v = cl(one[1] + (one[1] < 0 ? 1 : -1) * Math.min(W - m, 1.9), -W + m, W - m), u = cl(one[0], -L + m, L - m);
+      add(box(u - 0.45, v - 0.45, u + 0.45, v + 0.45, top, top + 0.04, C.pin1, toB));
     }
   }
   /** How tall a footprint stands with its own body (fp.body3d, else the default of a KiCad footprint): mm above the board, or 0 */
@@ -934,9 +975,11 @@
       const p0 = +m[1], n = +m[2], W = n * p0, Hh = p0 >= 7 ? 10 : 8, Z = p0 >= 7 ? 12 : 10;
       out.push(box(-W / 2, -Hh / 2, W / 2, Hh / 2, 0, Z, C.terminal, to));
       pads.forEach(p => { lead(p.x, p.y, 0.5); out.push(cylZ(p.x, 1, p0 * 0.28, Z, Z + 0.4, C.metal, to)); out.push(box(p.x - p0 * 0.3, -Hh / 2 - 0.01, p.x + p0 * 0.3, -Hh / 2 + 1.5, 2, Z - 4, C.black, to)); });
+      const p1 = padOne(pads); out.push(pin1Dot(p1.x, Hh / 2 - 1, Z, to));
     } else if ((m = /^JACK-(RCA|3\.5|6\.35)$/.exec(name))) {
       const r = fp.silk.find(s => s.t === "rect"), front = r.y + r.h, [H, sr, sl] = { RCA: [12, 4.2, 8], "3.5": [5.5, 2.5, 2.5], "6.35": [15, 4.6, 5] }[m[1]];
       out.push(box(r.x, r.y, r.x + r.w, front, 0.3, H, C.jack, to), cylY(0, H / 2, sr, front, front + sl, C.metal, to)); pads.forEach(p => lead(p.x, p.y, 0.5));
+      const p1 = padOne(pads); out.push(pin1Dot(Math.min(Math.max(p1.x, r.x + 0.6), r.x + r.w - 0.6), Math.min(Math.max(p1.y, r.y + 0.6), front - 0.6), H, to));
     } else if (name === "SMA-V") {
       // the square flange on the board, the threaded barrel and its PTFE insulator up top
       out.push(box(-3.175, -3.175, 3.175, 3.175, 0, 1.6, C.metal, to), cylZ(0, 0, 3.15, 1.6, 9.5, C.metal, to), cylZ(0, 0, 2.1, 9.5, 9.55, C.ceramic, to));
@@ -962,11 +1005,13 @@
       const [b, f] = fp.silk.filter(q => q.t === "rect");
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0.3, 14.5, C.jack, to), cylX(f.y + f.h / 2, 7.4, 4.6, f.x, b.x, C.metal, to), cylX(f.y + f.h / 2, 7.4, 3.2, f.x - 0.01, f.x, C.black, to));
       pads.forEach(p => lead(p.x, p.y, 0.5));
+      const p1 = padOne(pads); out.push(pin1Dot(p1.x, p1.y, 14.5, to));
     } else if ((m = /^JACK-NJ(2|3|5)FD-V$/.exec(name))) {
       // the body on the board, the threaded bushing up top with the plug's hole (approximate)
       const b = fp.silk.find(q => q.t === "rect"), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
       out.push(box(b.x, b.y, b.x + b.w, b.y + b.h, 0, 17, C.jack, to), cylZ(cx, cy, 4.75, 17, 23, C.metal, to), cylZ(cx, cy, 3.25, 23, 23.05, C.black, to));
       pads.forEach(p => lead(p.x, p.y, 0.5));
+      const p1 = padOne(pads); out.push(pin1Dot(p1.x, p1.y, 17, to));
     } else if ((m = /^RELAY-(G5LE-1|G5V-2|G6K-2|TQ2)$/.exec(name))) {
       // the sealed case (Omron: G5LE 22.5 × 16.5 × 18.8 mm, G5V-2 20.5 × 10.1 × 11.5 mm, G6K-2P
       // 10 × 6.5 × 5 mm; Panasonic TQ2 14 × 9 × 5 mm) over its outline
@@ -996,7 +1041,9 @@
     } else if ((m = /^HEADER-1x(\d+)$/.exec(name))) {
       const r = fp.silk.find(q => q.t === "rect");
       out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, 0, 2.5, C.black, to));
-      pads.forEach(p => out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, -3 - t, 8.5, C.metal, to)));
+      const p1 = padOne(pads), p2 = padTwo(pads);
+      pads.forEach(p => out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, -3 - t, 8.5, pinCol(p, p1, p2, C.metal), to)));
+      out.push(pin1Dot(p1.x - r.x < r.x + r.w - p1.x ? r.x + 0.5 : r.x + r.w - 0.5, p1.y, 2.5, to));
     } else if (fp.xt) {
       xtBody(fp, pads, out, to, t, lead);
     } else if (fp.molex) {

@@ -512,6 +512,10 @@ model. *Parts library…* in the panel opens it.
   blocks (pins, open tops, mouths, screws), a black body with gull-wing leads
   for QFP/SOIC/TSSOP/SOT-23-5 (none for QFN/DFN/BGA), else a box over its F.Fab
   outline. Connector and Leads settings are in the *3D body* section.
+  Pin 1 of a connector is red in 3D, with a red dot on the body beside it, pin 2
+  is blue, and a latch (Molex Mini-/Micro-/Mega-/Ultra-Fit, JST XH/VH…) is
+  shown in orange.
+  The app's own connectors also have a pin 1 arrow on the silkscreen.
 - **Copy to My library:** any built-in transistor, MOSFET, JFET or diode
   becomes a library part (button in its properties or on the parts panel's
   preview): the built-in drawing, a `.MODEL` of the same numbers with its

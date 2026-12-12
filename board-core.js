@@ -234,6 +234,20 @@
   };
   // holes: the part's own non-plated holes (locating pegs, fixing screws): [{ x, y, d }]
   const fp = (name, title, pads, silk, holes) => ({ name, title, pads, silk, holes: holes || [], box: bbox(pads, silk, 0.5) });
+  // a connector's pin 1 marked on the silkscreen (the layer with R1, C1): a small arrow just outside the
+  // outline, pointing at pad 1 from the nearest side; the courtyard stays the outline's
+  function pin1Mark(f) {
+    const p1 = f.pads[0], [bx1, by1, bx2, by2] = bbox([], f.silk.filter(s => s.t !== "text"), 0);
+    if (!p1 || !isFinite(bx1)) return f;
+    const sides = [[p1.x - bx1, -1, 0], [bx2 - p1.x, 1, 0], [p1.y - by1, 0, -1], [by2 - p1.y, 0, 1]].filter((s, k) => k < 2 ? p1.y >= by1 && p1.y <= by2 : p1.x >= bx1 && p1.x <= bx2);
+    if (!sides.length) return f;
+    const [, sx, sy] = sides.reduce((a, b) => b[0] < a[0] - 0.01 ? b : a);
+    const r3 = v => +v.toFixed(3), tx = sx ? (sx < 0 ? bx1 : bx2) + sx * 0.3 : p1.x, ty = sy ? (sy < 0 ? by1 : by2) + sy * 0.3 : p1.y;
+    const bx = tx + sx * 0.7, by = ty + sy * 0.7, wx = sy ? 0.4 : 0, wy = sx ? 0.4 : 0;
+    f.silk.push({ t: "line", x1: r3(bx - wx), y1: r3(by - wy), x2: r3(tx), y2: r3(ty) }, { t: "line", x1: r3(tx), y1: r3(ty), x2: r3(bx + wx), y2: r3(by + wy) }, { t: "line", x1: r3(bx - wx), y1: r3(by - wy), x2: r3(bx + wx), y2: r3(by + wy) });
+    f.pin1 = true;
+    return f;
+  }
 
   // axial: resistors, diodes, small chokes. pitch: lead spacing; body length and diameter
   const AXIAL = { 7.62: [3.6, 1.8], 10.16: [6.3, 2.5], 12.7: [9, 3.2], 15.24: [11, 4.5], 20.32: [15, 5.5], 25.4: [18, 6.5], 30.48: [22, 8], 40.64: [34, 10], 50.8: [45, 12] };
@@ -470,17 +484,17 @@
   // screw terminal blocks: 5.08 mm, or 7.5 mm for mains; the pads take the part's pin names
   function terminal(pitch, names) {
     const n = names.length, x0 = -(n - 1) / 2 * pitch, big = pitch >= 7, d = big ? 3.0 : 2.6, dr = big ? 1.5 : 1.3, W = n * pitch, H = big ? 10 : 8;
-    return fp(`TERM-${pitch}-${n}`, `Screw terminal, ${n} way, ${pitch} mm pitch (wire entry at the top)`, names.map((nm, i) => pad(i + 1, x0 + i * pitch, 0, d, dr, i ? "circle" : "rect", nm)),
-      [{ t: "rect", x: -W / 2, y: -H / 2, w: W, h: H }, { t: "line", x1: -W / 2, y1: -H / 2 + 1.5, x2: W / 2, y2: -H / 2 + 1.5 }]);
+    return pin1Mark(fp(`TERM-${pitch}-${n}`, `Screw terminal, ${n} way, ${pitch} mm pitch (wire entry at the top)`, names.map((nm, i) => pad(i + 1, x0 + i * pitch, 0, d, dr, i ? "circle" : "rect", nm)),
+      [{ t: "rect", x: -W / 2, y: -H / 2, w: W, h: H }, { t: "line", x1: -W / 2, y1: -H / 2 + 1.5, x2: W / 2, y2: -H / 2 + 1.5 }]));
   }
   // board-mount jacks: input (RCA, 3.5 mm) and speaker / input (6.35 mm); tip is +, sleeve −
   function jack(kind) {
-    if (kind === "RCA") return fp("JACK-RCA", "RCA (phono) socket, board mount, front at the bottom", [pad(1, 0, 0, 2.4, 1.3, "rect", "+"), pad(2, -3.5, 5, 3, 1.8, "circle", "-")],
-      [{ t: "rect", x: -6, y: -3, w: 12, h: 13 }, { t: "line", x1: -4, y1: 10, x2: -4, y2: 13 }, { t: "line", x1: 4, y1: 10, x2: 4, y2: 13 }, { t: "line", x1: -4, y1: 13, x2: 4, y2: 13 }]);
-    if (kind === "3.5") return fp("JACK-3.5", "3.5 mm jack, board mount (tip +, ring unused, sleeve −), front at the bottom", [pad(1, 2.5, -2, 1.8, 1.0, "rect", "+"), pad(2, 0, 3, 1.8, 1.0, "circle", "R"), pad(3, -2.5, -2, 1.8, 1.0, "circle", "-")],
-      [{ t: "rect", x: -4.5, y: -6, w: 9, h: 14 }, { t: "rect", x: -2.5, y: 8, w: 5, h: 2.5 }]);
-    return fp("JACK-6.35", "6.35 mm (1/4\") jack, board mount (tip +, sleeve −, switch unused), front at the bottom", [pad(1, 5, -6, 2.6, 1.5, "rect", "+"), pad(2, -5, -6, 2.6, 1.5, "circle", "-"), pad(3, 5, 0, 2.6, 1.5, "circle", "SW")],
-      [{ t: "rect", x: -8, y: -11, w: 16, h: 21 }, { t: "rect", x: -5, y: 10, w: 10, h: 3 }]);
+    if (kind === "RCA") return pin1Mark(fp("JACK-RCA", "RCA (phono) socket, board mount, front at the bottom", [pad(1, 0, 0, 2.4, 1.3, "rect", "+"), pad(2, -3.5, 5, 3, 1.8, "circle", "-")],
+      [{ t: "rect", x: -6, y: -3, w: 12, h: 13 }, { t: "line", x1: -4, y1: 10, x2: -4, y2: 13 }, { t: "line", x1: 4, y1: 10, x2: 4, y2: 13 }, { t: "line", x1: -4, y1: 13, x2: 4, y2: 13 }]));
+    if (kind === "3.5") return pin1Mark(fp("JACK-3.5", "3.5 mm jack, board mount (tip +, ring unused, sleeve −), front at the bottom", [pad(1, 2.5, -2, 1.8, 1.0, "rect", "+"), pad(2, 0, 3, 1.8, 1.0, "circle", "R"), pad(3, -2.5, -2, 1.8, 1.0, "circle", "-")],
+      [{ t: "rect", x: -4.5, y: -6, w: 9, h: 14 }, { t: "rect", x: -2.5, y: 8, w: 5, h: 2.5 }]));
+    return pin1Mark(fp("JACK-6.35", "6.35 mm (1/4\") jack, board mount (tip +, sleeve −, switch unused), front at the bottom", [pad(1, 5, -6, 2.6, 1.5, "rect", "+"), pad(2, -5, -6, 2.6, 1.5, "circle", "-"), pad(3, 5, 0, 2.6, 1.5, "circle", "SW")],
+      [{ t: "rect", x: -8, y: -11, w: 16, h: 21 }, { t: "rect", x: -5, y: 10, w: 10, h: 3 }]));
   }
   // an Amidon toroid lying on the board, its two leads side by side under it (T37: 9.5 mm, T50: 12.7 mm)
   function toroidFp(size) {
@@ -550,8 +564,8 @@
   const NJFD = { 2: [["+", 0, 0], ["-", -5.08, 5.72]], 3: [["+", 0, 0], ["R", 5.08, 5.72], ["-", -5.08, 5.72]], 5: [["+", 0, 0], ["SW", -5.08, 0.64], ["R", 5.08, 5.72], ["RN", 4.45, 10.17], ["-", -5.08, 5.72]] };
   function njfd(n) {
     const pads = NJFD[n].map(([nm, x, y], i) => pad(i + 1, x, y, nm === "+" || nm === "SW" || nm === "RN" ? 3 : 3.4, nm === "+" || nm === "SW" || nm === "RN" ? 1.2 : 1.6, i ? "circle" : "rect", nm));
-    return fp(`JACK-NJ${n}FD-V`, `Neutrik NJ${n}FD-V, 6.35 mm ${n === 2 ? "mono" : n === 3 ? "stereo" : "stereo, tip and ring switched"} jack, vertical (plug from above), two locating pegs`, pads,
-      [{ t: "rect", x: -7.75, y: -2.28, w: 15.5, h: 16 }], [{ x: -3.18, y: 12.07, d: 1.6 }, { x: 3.81, y: 1.91, d: 2.1 }]);
+    return pin1Mark(fp(`JACK-NJ${n}FD-V`, `Neutrik NJ${n}FD-V, 6.35 mm ${n === 2 ? "mono" : n === 3 ? "stereo" : "stereo, tip and ring switched"} jack, vertical (plug from above), two locating pegs`, pads,
+      [{ t: "rect", x: -7.75, y: -2.28, w: 15.5, h: 16 }], [{ x: -3.18, y: 12.07, d: 1.6 }, { x: 3.81, y: 1.91, d: 2.1 }]));
   }
   // Neutrik M-series 6.35 mm jacks, horizontal (KiCad Jack_6.35mm_Neutrik_NMJ4HCD2 / NMJ6HCD2): tip,
   // sleeve and their switch contacts in two rows 16.23 mm apart, the ferrule (the front) to the left
@@ -559,14 +573,14 @@
     const cx = 6.395, cy = 8.115, P = (n, x, y, name) => pad(n, +(x - cx).toFixed(3), +(y - cy).toFixed(3), 3, 1.4, n === 1 ? "rect" : "circle", name);
     const pads = [P(1, 0, 0, "+"), P(2, 12.7, 0, "-"), P(3, 0, 16.23, "SW"), P(4, 12.7, 16.23, "SN")];
     if (stereo) pads.push(P(5, 6.35, 0, "R"), P(6, 6.35, 16.23, "RN"));
-    return fp(stereo ? "JACK-NMJ6HCD2" : "JACK-NMJ4HCD2", `Neutrik ${stereo ? "NMJ6HCD2, 6.35 mm stereo" : "NMJ4HCD2, 6.35 mm mono"} jack, switched, horizontal (front to the left)`, pads,
-      [{ t: "rect", x: -3.91 - cx, y: -1.985 - cy, w: 20.61, h: 20.2 }, { t: "rect", x: -6.83 - cx, y: 3.765 - cy, w: 2.92, h: 8.7 }]);
+    return pin1Mark(fp(stereo ? "JACK-NMJ6HCD2" : "JACK-NMJ4HCD2", `Neutrik ${stereo ? "NMJ6HCD2, 6.35 mm stereo" : "NMJ4HCD2, 6.35 mm mono"} jack, switched, horizontal (front to the left)`, pads,
+      [{ t: "rect", x: -3.91 - cx, y: -1.985 - cy, w: 20.61, h: 20.2 }, { t: "rect", x: -6.83 - cx, y: 3.765 - cy, w: 2.92, h: 8.7 }]));
   }
   // straight pin headers, 2.54 mm (KiCad PinHeader_1xNN_P2.54mm_Vertical: Ø 1.7 mm pads, 1 mm drills), in a row
   function header(n) {
     const x0 = -(n - 1) / 2 * 2.54;
-    return fp(`HEADER-1x${n}`, `Pin header 1 × ${n}, 2.54 mm, straight`, Array.from({ length: n }, (_, i) => pad(i + 1, x0 + i * 2.54, 0, 1.7, 1, i ? "circle" : "rect", String(i + 1))),
-      [{ t: "rect", x: x0 - 1.27, y: -1.27, w: n * 2.54, h: 2.54 }]);
+    return pin1Mark(fp(`HEADER-1x${n}`, `Pin header 1 × ${n}, 2.54 mm, straight`, Array.from({ length: n }, (_, i) => pad(i + 1, x0 + i * 2.54, 0, 1.7, 1, i ? "circle" : "rect", String(i + 1))),
+      [{ t: "rect", x: x0 - 1.27, y: -1.27, w: n * 2.54, h: 2.54 }]));
   }
   // board-mount quick-connect tabs, one pin each (Keystone 1287: 6.3 mm tab, 1.32 mm hole; 1285: 4.8 mm, 1.17 mm)
   function faston(size) {
