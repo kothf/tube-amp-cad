@@ -114,7 +114,7 @@ test("a KiCad connector by its name: housing open on top with its pins, a shell 
   assert.equal(b.shape, "conn"); assert.equal(b.kind, "housing"); assert.equal(b.open, "top"); assert.equal(b.h, 9.8); assert.equal(b.color, "nylon");
   const sol = D.partBodies(at(xh), 1.6, {});
   assert.ok(Math.abs(top(sol) - 9.8) < 0.06, `as tall as JST lists it (${top(sol)})`);
-  assert.equal(sol.filter(s => s.color === D.COLORS.lead && s.verts.some(v => v[2] - 1.6 > 5)).length, 3, "a pin stands inside for each pad");
+  assert.equal(sol.filter(s => (s.color === D.COLORS.lead || s.color === D.COLORS.pin1 || s.color === D.COLORS.pin2) && s.verts.some(v => v[2] - 1.6 > 5) && s.verts.some(v => v[2] - 1.6 < 4)).length, 3, "a pin stands inside for each pad");
   assert.equal(D.bodyHeight({ ...xh, name: "LIB:" + xh.name }), 9.8);
   // a horizontal USB-B: the pins at the back, the shell runs out to +x, its mouth there
   const usb = sip(2, 2.5, "USB_B_Test_Horizontal", [-3, -6, 14, 6]), u = D.defaultBody(usb);
@@ -138,4 +138,35 @@ test("a surface-mount IC by its KiCad name: the moulded body at its height, gull
   const qfn = q("QFN-32-1EP_5x5mm_P0.5mm"), c = D.defaultBody(qfn);
   assert.equal(c.h, 0.9); assert.ok(!c.leads); assert.equal(leads(D.partBodies(at(qfn), 1.6, {})), 0);
   assert.equal(D.bodyTidy({ shape: "box", l: 1, w: 1, h: 1, leads: true }).leads, true);
+});
+
+test("a connector's pin 1 is red in 3D (its pin and a dot on the body beside it), pin 2 blue, its latch marked; pin 1 has an arrow on the silkscreen", () => {
+  const red = sol => sol.filter(s => s.color === D.COLORS.pin1), cx = s => s.verts.reduce((a, v) => a + v[0], 0) / s.verts.length;
+  const sip = (n, pitch, name, fab) => ({ ...P.fpPattern("sip", { n, pitch, drill: 0.9, w: 1.7, h: 1.7 }, name), fab });
+  // a KiCad housing: pin 1 (the left one) red, the dot at the left end; the JST XH's latch on the wall the pins sit away from
+  const xh = sip(3, 2.5, "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical", [-4.95, -2.35, 4.95, 3.4]), sol = D.partBodies(at(xh), 1.6, {});
+  assert.equal(red(sol).length, 2, "pin 1 and its dot");
+  const yel = sol.filter(s => s.color === D.COLORS.pin2);
+  assert.equal(yel.length, 1, "pin 2 blue"); assert.ok(Math.abs(cx(yel[0]) - 20) < 0.5, "the middle pin of three");
+  red(sol).forEach(s => assert.ok(cx(s) < 20 - 1.5, `by pin 1 at the left (${cx(s).toFixed(2)})`));
+  const latch = sol.filter(s => s.color === D.COLORS.latch);
+  assert.equal(latch.length, 1, "the latch");
+  // a family without a latch (JST PH) gets none
+  assert.equal(D.partBodies(at(sip(3, 2, "JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical", [-4, -1.7, 4, 2.9])), 1.6, {}).filter(s => s.color === D.COLORS.latch).length, 0);
+  // the app's own connectors: header, terminal block, Molex with its latch
+  const own = name => D.partBodies({ ref: "J1", type: "part", fp: B.footprint(name), place: { x: 0, y: 0, rot: 0, side: "F" } }, 1.6, {});
+  assert.equal(red(own("HEADER-1x4")).length, 2);
+  assert.equal(red(own("TERM-5.08-3")).length, 1);
+  assert.ok(red(own("JACK-RCA")).length >= 1);
+  const mf = own("MOLEX-MINIFIT-V-4");
+  assert.equal(red(mf).length, 2); assert.equal(mf.filter(s => s.color === D.COLORS.latch).length, 1);
+  // the silkscreen: an arrow just outside the outline pointing at pad 1; the courtyard as before
+  for (const name of ["HEADER-1x4", "TERM-5.08-3", "JACK-RCA", "JACK-3.5", "JACK-6.35", "JACK-NJ3FD-V", "JACK-NMJ6HCD2"]) {
+    const f = B.footprint(name), p1 = f.pads[0], tip = f.silk.slice(-3)[0];
+    assert.ok(f.pin1, name);
+    assert.ok(Math.hypot(tip.x2 - p1.x, tip.y2 - p1.y) < Math.hypot(tip.x1 - p1.x, tip.y1 - p1.y), `${name}: the arrow points at pad 1`);
+    f.pads.forEach(p => assert.ok(Math.hypot(tip.x2 - p.x, tip.y2 - p.y) > Math.max(p.w, p.h) / 2 + 0.2, `${name}: the arrow clear of pad ${p.num}`));
+  }
+  const s = P.fpPattern("sip", { n: 4 }, "x"), a = s.silk.slice(-3);
+  assert.ok(a.every(l => Math.max(l.x1, l.x2) < s.pads[0].x - 0.5), "a drawn row of pins: the arrow left of pin 1");
 });

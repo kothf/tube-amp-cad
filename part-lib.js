@@ -285,7 +285,9 @@
     let n = Math.round(num("n", 1, 400));
     const pads = [], silk = [], pad = (i, x, y, pw, ph) => pads.push({ num: String(i), x, y, shape: drill ? (i === 1 ? "rect" : "circle") : "rect", w: pw, h: ph, drill });
     if (kind === "two") { pad(1, -pitch / 2, 0, w, h); pad(2, pitch / 2, 0, w, h); if (pitch - w > 1.2) silk.push({ t: "line", x1: -pitch / 2 + w / 2 + 0.3, y1: 0, x2: pitch / 2 - w / 2 - 0.3, y2: 0 }); }
-    else if (kind === "sip") { for (let i = 0; i < n; i++) pad(i + 1, (i - (n - 1) / 2) * pitch, 0, w, h); const a = (n - 1) / 2 * pitch + w / 2 + 0.4, b = h / 2 + 0.4; silk.push(...rectSilk(-a, -b, a, b)); }
+    else if (kind === "sip") { for (let i = 0; i < n; i++) pad(i + 1, (i - (n - 1) / 2) * pitch, 0, w, h); const a = (n - 1) / 2 * pitch + w / 2 + 0.4, b = h / 2 + 0.4; silk.push(...rectSilk(-a, -b, a, b));
+      // pin 1: an arrow just outside the left end, pointing at it
+      silk.push({ t: "line", x1: -a - 1, y1: -0.4, x2: -a - 0.3, y2: 0 }, { t: "line", x1: -a - 0.3, y1: 0, x2: -a - 1, y2: 0.4 }, { t: "line", x1: -a - 1, y1: -0.4, x2: -a - 1, y2: 0.4 }); }
     else if (kind === "quad") {
       n = Math.max(4, Math.round(n / 4) * 4); const m = n / 4, at = i => (i - (m - 1) / 2) * pitch, e = row / 2;
       for (let i = 0; i < m; i++) pad(i + 1, -e, at(i), h, w);
