@@ -1891,7 +1891,7 @@
     "Wire-to-board header (open top)": "Разъём провод–плата (открыт сверху)", "Wire-to-board header, right-angle": "Разъём провод–плата, угловой",
     "Screw terminal block": "Клеммник под винт", "Shell with a mouth (USB, RJ45, D-sub)": "Корпус с гнездом (USB, RJ45, D-sub)", "Round mouth (barrel, audio jack)": "Круглое гнездо (питание, аудио)",
     "On top": "Сверху", "Right (+x)": "Справа (+x)", "Left (−x)": "Слева (−x)", "Front (+y, down on the screen)": "Спереди (+y, вниз на экране)", "Back (−y, up on the screen)": "Сзади (−y, вверх на экране)",
-    "Mouth": "Гнездо", "Leads": "Выводы", "Natural (nylon)": "Натуральный (нейлон)",
+    "A plug in": "Штекер вставлен", "Mouth": "Гнездо", "Leads": "Выводы", "Natural (nylon)": "Натуральный (нейлон)",
     "Tall, mm (a pin header: the pins' tops)": "Высота, мм (у штыревого разъёма — верх штырей)",
     "What the connector is: pins over a plastic base, a socket, a housing open on top round its pins, a block with its mouth on one side, a screw terminal block": "Что это за разъём: штыри над пластмассовым основанием, гнездо, открытый сверху корпус вокруг штырей, блок с гнездом сбоку, клеммник под винт",
     "Which side the mating plug goes in: on top for one that stands up, else the side at the board's edge": "С какой стороны вставляется ответная часть: сверху у стоячего, иначе сторона у края платы",
