@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.404.0] - 2026-12-12
+
+The AI assistant runs the app's instruments itself while it answers, and answers with what they measured.
+
+### Added
+- AI assistant: it can run the instruments and analyses on the circuit and read their results before it answers: the **oscilloscope** (any net's steady-state waveform: DC, AC, peak to peak, frequency, THD and one cycle), the **spectrum analyzer** (harmonics in dBc, THD, hum lines), the free **transient** (nets, currents and expressions, with frequency, rise time, overshoot, settling and a spectrum), the oscilloscope's **power-on** run (B+ settling, capacitor peaks against their ratings, cold cathodes, surges), the **Bode plotter** from the generator to any net and the **loop gain** with its phase and gain margins, **Noise**, the **Power** sweep, the parameter **Sweep**, the **DC sweep** (a value or the temperature), **Tolerance**, **Listen**, **RF** and the **curve tracer** (a tube's or transistor's curves around its operating point, gm, rp, µ). It runs several rounds when it needs to; nothing it runs changes the circuit.
+- Each run is a line in the conversation: the instrument, what it measured and how long it took. Click it to see the readings the assistant got; **Show** opens the instrument's window or tab with the run. Stop stops a run and the answer. A follow-up question keeps the readings.
+- Manual 18.16 (English and Russian), README, a new example question in the AI tab.
+
 ## [3.403.0] - 2026-12-12
 
 Pin 1 of a connector is now easy to find, in 3D and on the board.
