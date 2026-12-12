@@ -449,7 +449,14 @@ model. *Parts library…* in the panel opens it.
   node ↔ pad* table; a part without a model is saved unsimulated. A part
   the AI knows that needs no model (a connector, a switch, a fuse holder) is a
   candidate too, badge *AI pinout · verify*: KiCad's symbol and the footprint
-  the AI names when KiCad has them, else a box with the AI's pins. The index
+  the AI names when KiCad has them, else a box with the AI's pins. The app's
+  own parts sold by a number (relays, logic ICs, drivers, sensors…) come
+  first; chip resistors and capacitors whose number holds the value (Yageo RC,
+  Vishay CRCW, Panasonic ERJ, Samsung CL, Murata GRM, KEMET, TDK) become the
+  app's own R or C at that value (and the AI's resistors, capacitors,
+  inductors, LEDs, crystals and fuses too); all candidates are one list, best
+  match first; an unreadable model (PSpice digital gates) is skipped for the
+  next one. The index
   of names is `kicad-index.json` (`node scripts/kicad-index.mjs`). A spinner turns
   while it looks up; *Open the datasheet ↗* sits beside the pin order (the
   maker's PDF via your DigiKey key, else DigiKey's search); the intro and the

@@ -221,6 +221,8 @@ test("what cannot be simulated is refused with the reason", () => {
   assert.throws(() => SN.flatten(".subckt f a b\nE1 b 0 LAPLACE {V(a)} = {exp(-s*1u)/(1+s)}\n.ends", "f"), /ratio of polynomials/i);
   assert.throws(() => SN.flatten(".subckt f a b\nE1 b 0 LAPLACE {V(a)} = {1+s}\n.ends", "f"), /differentiator/i);
   assert.throws(() => SN.flatten(".subckt f a b\nT1 a 0 b 0 Z0=50 TD=1n R=1 L=1u C=1p LEN=1\n.ends", "f"), /lossy line/i);
+  assert.throws(() => SN.flatten(".subckt f a b vcc gnd\nU1 nand(2) vcc gnd a a b DLY IO_STD\n.ends", "f"), /PSpice digital model \(U1 nand\(2\)\)/);
+  assert.throws(() => SN.flatten(".subckt f a b\nU1 a 0 b 0 URC\n.ends", "f"), /lossy transmission/);
   assert.throws(() => SN.flatten(".subckt f a b\nO1 a 0 b 0 LOSSY\n.model LOSSY LTRA(R=1 L=1u C=1p LEN=1)\n.ends", "f"), /lossy transmission line/i);
   assert.throws(() => SN.flatten(".subckt f a b\nT1 a 0 b 0 Z0=50\n.ends", "f"), /needs Z0= and TD=/i);
   assert.throws(() => SN.flatten(".subckt f a b\nX1 a b nothere\n.ends", "f"), /nothere/i);

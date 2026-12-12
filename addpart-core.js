@@ -46,10 +46,70 @@
   const CATEGORIES = [["auto", "Any kind"], ["tube", "Vacuum tube"], ["bjt", "BJT"], ["fet", "JFET / MOSFET"], ["diode", "Diode / Zener"], ["ic", "Op-amp / IC"], ["passive", "Passive / transformer"]];
   // what each drawing (a SPICE part's sym) or built-in type is
   const KIND_OF = { npn: "bjt", pnp: "bjt", nmos: "fet", pmos: "fet", nmos4: "fet", pmos4: "fet", njf: "fet", pjf: "fet", diode: "diode", zener: "diode", bridge: "diode", tube: "tube",
-    opamp: "ic", comp: "ic", comp6: "ic", reg: "ic", shunt: "ic", tl431: "ic", opto: "ic", optob: "ic", timer555: "ic", chipamp: "ic", box: "ic" };
+    opamp: "ic", comp: "ic", comp6: "ic", reg: "ic", shunt: "ic", tl431: "ic", opto: "ic", optob: "ic", timer555: "ic", chipamp: "ic", box: "ic",
+    // the app's other parts sold by a number (Add part finds them in their tables)
+    relay: "passive", delayrelay: "passive", ssr: "passive", xt: "passive", mov: "passive", pptc: "passive", gdt: "passive", ntc: "passive", thermistor: "passive", capcan: "passive",
+    opt_cat: "passive", ptx_cat: "passive", cmchoke: "passive", rfxfmr: "passive", cerfilter: "passive", battery: "passive", vactrol: "passive",
+    resistor: "passive", capacitor: "passive", electrolytic: "passive", inductor: "passive", crystal: "passive", fuse: "passive", led: "diode",
+    scr: "diode", triac: "diode", diac: "diode", esd: "diode", crd: "diode", dgmos: "fet", gasreg: "tube", neon: "tube", eye: "tube", nixie: "tube", vfd: "tube" };
   // a model in the index by its kind letter (X: a subcircuit can be anything until it is read)
   const INDEX_KIND = { N: "bjt", P: "bjt", M: "fet", m: "fet", V: "fet", J: "fet", j: "fet", D: "diode" };
   const kindOf = sym => KIND_OF[sym] || "ic";
+  // ---- passives by their maker's number ----
+  // a value written as the makers write it: 10K, 4K7, 4R7, 10K0 (R K M as the decimal point)
+  const rkm = t => { const m = /^(\d*)([RKM])(\d*)$/.exec(t); return m && (m[1] || m[3]) ? +`${m[1] || 0}.${m[3] || 0}` * { R: 1, K: 1e3, M: 1e6 }[m[2]] : NaN; };
+  // the EIA code: two or three digits and the power of ten (103 = 10 kΩ, 1002 = 10.0 kΩ, 104 = 100 nF in pF); 4R7 / 1R0
+  const eia = (t, unit) => { if (/R/.test(t)) return +t.replace("R", ".") * unit; const m = /^(\d{2,3})(\d)$/.exec(t); return m ? +m[1] * 10 ** +m[2] * unit : NaN; };
+  const SIZE = { "05": "0402", "10": "0603", "21": "0805", "31": "1206", "32": "1210", "43": "1812", "15": "0402", "18": "0603", "1005": "0402", "1608": "0603", "2012": "0805", "3216": "1206", "3225": "1210" };
+  // series whose number holds the value: Yageo RC/AC, Vishay CRCW, Panasonic ERJ, Samsung CL, Murata GRM/GCM, KEMET C…C, TDK C…; [re, type, value]
+  const PASSIVE_SERIES = [
+    [/^[RA]C(\d{4})[A-Z]R\d{2}(\d*[RKM]\d*)L?$/, "resistor", m => rkm(m[2]), "Yageo"],
+    [/^CRCW(\d{4})(\d*[RKM]\d*)[A-Z]/, "resistor", m => rkm(m[2]), "Vishay"],
+    [/^ERJ(?:\w*?)([A-Z])(\d{3,4}|\d*R\d+)[VXYZ]$/, "resistor", m => eia(m[2], 1), "Panasonic"],
+    [/^CL(\d{2})[A-Z](\d{3}|\dR\d)[A-Z]/, "capacitor", m => eia(m[2], 1e-12), "Samsung"],
+    [/^G[RC]M(\d{2})\w{5}(\d{3}|\dR\d)[A-Z]/, "capacitor", m => eia(m[2], 1e-12), "Murata"],
+    [/^C(\d{4})C(\d{3}|\dR\d)[A-Z]/, "capacitor", m => eia(m[2], 1e-12), "KEMET"],
+    [/^C(\d{4})[A-Z]\d[A-Z]\d[A-Z](\d{3}|\dR\d)[A-Z]/, "capacitor", m => eia(m[2], 1e-12), "TDK"]
+  ];
+  /** A chip resistor or capacitor by its maker's number: { type, params, maker, size } or null.
+      The app's own resistor or capacitor at that value; the board takes its footprint from the number. */
+  function passiveOf(pn) {
+    const q = String(pn || "").toUpperCase().replace(/[\s\-./_]+/g, "");
+    for (const [re, type, val, maker] of PASSIVE_SERIES) {
+      const m = re.exec(q); if (!m) continue;
+      const v = val(m); if (!(v > 0) || !isFinite(v)) continue;
+      return { type, params: type === "resistor" ? { r: v } : { c: v }, maker, size: SIZE[m[1]] || (/^\d{4}$/.test(m[1]) ? m[1] : "") };
+    }
+    return null;
+  }
+  /** The app's own part that an AI's answer for a passive, an LED, a crystal or a fuse is:
+      { type, params } or null. L: CadLib (the crystals, LED colours, fuse ratings it has) */
+  function ownFromAi(r, L) {
+    const v = +(r && r.value), k = r && r.kind;
+    if (k === "resistor" && v > 0) return { type: "resistor", params: { r: v } };
+    if (k === "capacitor" && v > 0) return r.polarized ? { type: "electrolytic", params: { c: v } } : { type: "capacitor", params: { c: v } };
+    if (k === "inductor" && v > 0) return { type: "inductor", params: { l: v, dcr: +r.dcr > 0 ? +r.dcr : 0.1 } };
+    if (k === "led") { const col = String(r.color || "").toLowerCase(); return L && L.LEDS && L.LEDS[col] ? { type: "led", params: { color: col } } : { type: "led", params: {} }; }
+    if (k === "crystal" && v > 0 && L && L.CRYSTALS) { const key = Object.keys(L.CRYSTALS).find(f => Math.abs(engOf(f) - v) / v < 1e-3); return key ? { type: "crystal", params: { f: key } } : null; }
+    if (k === "fuse" && v > 0 && L && L.FUSE_RATINGS) { const a = L.FUSE_RATINGS.reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) ? x : b)); return Math.abs(a - v) / v < 0.05 ? { type: "fuse", params: { a, speed: /fast|^f/i.test(r.speed || "") ? "F" : "T" } } : null; }
+    return null;
+  }
+  // 32k768, 7M030, 16M: a crystal's key in Hz
+  const engOf = t => { const m = /^(\d+)([kM])(\d*)$/.exec(t); return m ? +`${m[1]}.${m[3] || 0}` * (m[2] === "k" ? 1e3 : 1e6) : NaN; };
+
+  /** The candidates in one list, best match first: the number itself, then it without its ordering
+      letters (or under another of its names), then longer names that start with it, then equivalents;
+      at the same match the app's own parts and tubes first, then the SPICE library, KiCad, the AI.
+      pn: the number typed. Stable: candidates as good as each other keep their order. */
+  function rank(list, pn) {
+    const n = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), q = n(pn);
+    const how = c => {
+      if (c.why === "ai") return n(c.name) === q ? 0 : 1;
+      return { exact: 0, base: 1, alias: 1, starts: 2, equiv: 3 }[c.why] ?? 2;
+    };
+    const from = c => (c.own || c.tube ? 0 : c.kind === "ai" || c.kind === "aitube" || c.kind === "aipart" ? 3 : c.kind === "kicad" ? 2 : 1);
+    return list.map((c, i) => [c, i]).sort((a, b) => how(a[0]) - how(b[0]) || from(a[0]) - from(b[0]) || a[1] - b[1]).map(x => x[0]);
+  }
   /** Whether a candidate of the list can be the kind asked for (auto: any) */
   function fits(c, cat) {
     if (!cat || cat === "auto") return true;
@@ -74,6 +134,8 @@
   // ---- where a model comes from ----
   /** The badge for a candidate: { id, label, title } (id: builtin | maker | community | ai | edited | file) */
   function provenance(c) {
+    if (c.own && c.own.from === "number") return { id: "builtin", label: "App's part · value from the number", title: "The app's own part, at the value its maker's number says. Check the value against the number." };
+    if (c.own && c.own.from === "ai") return { id: "ai", label: "App's part · AI's value", title: "The app's own part, at the value the AI gives for this number. Check the value against the datasheet." };
     if (c.own || c.tube) return { id: "builtin", label: "Built in · checked", title: "The app's own part: its model and pinout were checked against the datasheet" };
     if (c.kind === "aipart") return { id: "ai", label: "AI pinout · verify", title: "The part as the AI describes it: its pins, and a symbol and footprint from KiCad's libraries where it names them (else a box). It has no SPICE model: it is drawn and goes on the board, but is not simulated. Check the pins against the datasheet." };
     if (c.ai && c.ai.spice && /https?:\/\//i.test(c.ai.spice.basis || "")) return { id: "ai", label: "AI from web · verify", title: `The AI copied this model from a web page (${c.ai.spice.basis}). Check that page and the datasheet before you trust the simulation.` };
@@ -169,7 +231,7 @@
     + "If you do not know the part, say so in notes and leave the lists empty.\n"
     + "Answer with JSON only:\n"
     + '{"name": "DN2540", "known": true, "aliases": ["DN2540N3-G", "DN2540N8-G"], "equivalents": ["parts with the same pinout and close ratings"], '
-    + '"kind": "npn | pnp | nmos | pmos | njf | pjf | diode | zener | opamp | comparator | regulator | reference | optocoupler | triode | pentode | rectifier | connector | switch | other", '
+    + '"kind": "npn | pnp | nmos | pmos | njf | pjf | diode | zener | opamp | comparator | regulator | reference | optocoupler | triode | pentode | rectifier | resistor | capacitor | inductor | led | crystal | fuse | relay | connector | switch | other", '
     + '"description": "400 V depletion-mode N-channel MOSFET", "maker": "Microchip", "datasheet_url": "the maker\'s PDF if you know its address, else empty", '
     + '"ratings": {"v_max": 400, "i_max": 0.12, "p_max_w": 1.0}, '
     + '"packages": [{"case": "TO-92", "label": "TO-92 (DN2540N3-G)", "pins": [{"pad": "1", "name": "S"}, {"pad": "2", "name": "G"}, {"pad": "3", "name": "D"}]}], '
@@ -182,6 +244,7 @@
     + "A tab is a pad too: list it with its pin's name. List every package the part is sold in (through-hole and surface-mount), with its pins as that package has them: they often differ (TO-92 S G D, SOT-89 G D S). "
     + "spice: the maker's model text if you know it word for word, else a model with standard parameters fitted to the datasheet (ngspice syntax, ** for powers). For a vacuum tube leave spice out and give tube with Koren parameters. "
     + "A part with no SPICE model (a connector, a switch, a fuse holder) has no spice: give its packages with every pin, and kicad_symbol and kicad_footprint. "
+    + "A resistor, capacitor, inductor, crystal or fuse has no spice either: give value as a plain number in ohms, farads, henries, hertz or amperes (\"value\": 4.7e-6), polarized true for an electrolytic or tantalum capacitor, speed fast or slow for a fuse; an LED gives color (red, yellow, green, blue, white). "
     + "kind is the part's own kind; for a dual triode give triode.";
   // web: the model may search the web (AiClient's web search) before it answers
   const AI_WEB = "Search the web before you answer: the maker's datasheet first, then the maker's SPICE model (the maker's own site first, then distributors). "
@@ -219,7 +282,9 @@
       name: clip(j.name || pn, 40), known: j.known !== false, aliases: list(j.aliases, 12), equivalents: list(j.equivalents, 8), kind,
       desc: clip(j.description, 120), maker: clip(j.maker, 40), datasheet: /^https?:\/\/\S+$/.test(String(j.datasheet_url || "").trim()) ? String(j.datasheet_url).trim().slice(0, 300) : "",
       ratings: { v: num(r.v_max), i: num(r.i_max), p: num(r.p_max_w) }, packages, spice, tube, notes: clip(j.notes, 400), problems,
-      kicadSymbol: kicadId(j.kicad_symbol), kicadFootprint: kicadId(j.kicad_footprint)
+      kicadSymbol: kicadId(j.kicad_symbol), kicadFootprint: kicadId(j.kicad_footprint),
+      // a passive's value (Ω, F, H, Hz, A), an LED's colour, a fuse's speed
+      value: num(j.value), polarized: j.polarized === true, color: clip(j.color, 12), speed: clip(j.speed, 12), dcr: num(j.dcr)
     };
   }
   // a KiCad library item named as Library:Name, or ""
@@ -294,5 +359,5 @@
     }
     return out;
   }
-  root.AddPartCore = { latin, tubeNames, tubesFor, CATEGORIES, KIND_OF, kindOf, fits, guessKind, provenance, sanitize, padsOf, bench, sanity, AI_SYSTEM, aiPrompt, aiRead, aiDisagrees, padsFromAi, pinWord, caseName, libraryPart, kicadMap };
+  root.AddPartCore = { latin, tubeNames, tubesFor, CATEGORIES, KIND_OF, kindOf, fits, rank, passiveOf, ownFromAi, guessKind, provenance, sanitize, padsOf, bench, sanity, AI_SYSTEM, aiPrompt, aiRead, aiDisagrees, padsFromAi, pinWord, caseName, libraryPart, kicadMap };
 })(typeof window !== "undefined" ? window : globalThis);

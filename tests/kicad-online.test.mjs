@@ -92,3 +92,8 @@ test("a part with no model (a connector): KiCad names checked, 1xN headers count
   const r = C.aiRead({ name: "22-23-2031", kind: "connector", kicad_symbol: "Connector_Generic:Conn_01x03", kicad_footprint: "bad name; rm", packages: [{ case: "KK-254", pins: [{ pad: 1, name: "1" }] }] }, "22-23-2031");
   assert.equal(r.kicadSymbol, "Connector_Generic:Conn_01x03"); assert.equal(r.kicadFootprint, "");
 });
+
+test("a filter with another pin count than the symbol (74LS90: DIP?12* for pins up to 14): DIP-14 offered, not DIP-12", () => {
+  const part = { name: "74LS90", filters: "DIP?12*", units: [{ pins: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 14].map(n => ({ id: String(n), num: String(n) })) }] };
+  assert.deepEqual(K.footprintsFor(IX, part), ["Package_DIP:DIP-14_W7.62mm"]);
+});

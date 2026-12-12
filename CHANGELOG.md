@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.401.0] - 2026-12-12
+
+Add part… finds more of the app's own parts, takes chip resistors and capacitors by their number, and lists every candidate by relevance. These gaps turned up when connectors, passives, LEDs, crystals, relays, switches, fuses and logic ICs were run through the dialog.
+
+### Added
+- Add part… looks up every part of the panel that is sold by a number, not just the semiconductors. That covers relays (G5LE-1), logic ICs (74HC595), thyristors (by their own kind), optocouplers, motor and gate drivers, sensors, MOVs and connectors. Before, a G5LE-1 gave only KiCad's unsimulated symbol, though the app has the relay.
+- A chip resistor or capacitor whose number holds its value (Yageo RC, Vishay CRCW, Panasonic ERJ, Samsung CL, Murata GRM, KEMET C…C, TDK C…) is the app's own resistor or capacitor at that value, badge *App's part · value from the number*. It is simulated, and the board takes its chip footprint from the number.
+- With the AI, a resistor, capacitor (electrolytic when polarized), inductor, LED, crystal or fuse becomes the app's own part at the AI's value, badge *App's part · AI's value*.
+
+### Changed
+- All candidates are one list, best match first: the number, then without its ordering letters or under another name, then longer names, then equivalents. At the same match the app's parts come first, then the SPICE library, KiCad and the AI. The kind list still filters all of them.
+
+### Fixed
+- A model the app can't read is skipped, with the reason, and the next candidate is shown. One example is a 74LS PSpice model built from PSpice's digital gates, which used to be reported as a "lossy transmission line".
+- A KiCad symbol whose footprint filter names another pin count (74LS90: DIP?12* for pins up to 14) gets a footprint with as many pads as its highest pin (DIP-14), not DIP-12.
+
 ## [3.400.0] - 2026-12-12
 
 Add part… can add a part the AI finds that needs no SPICE model, such as a connector.

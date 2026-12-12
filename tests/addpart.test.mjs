@@ -100,6 +100,9 @@ test("a number the app has a part of its own for: that part is offered, whatever
   // another part altogether, or another gain group, is not it
   assert.deepEqual(["BC547C", "IRF5305", "TL0722", "LM35", "2N39", "XYZ1", ""].map(b), [null, null, null, null, null, null, null]);
   assert.equal(A.builtin("2N3904").what, L.LIB.npn.name);
+  // the app's other parts sold by a number: relays, logic, triacs (by their own kind), drivers, sensors
+  assert.deepEqual(["G5LE-1", "74HC595N", "BT136-600E", "BT151-500R", "ULN2003AN", "DRV8833PWPR", "PC817B", "DS18B20+", "S10K275", "HC-SR04"].map(b),
+    ["G5LE-1 relay", "74HC595 logic", "BT136-600 triac", "BT151-500R scr", "ULN2003A darl", "DRV8833 mdrv", "PC817B optocoupler", "DS18B20 chip", "S10K275 mov", "HC-SR04 sonar"]);
 });
 
 test("a transistor or a diode written as a small subcircuit is drawn as what it is, its pins by name or in the makers' order", () => {
@@ -333,4 +336,22 @@ test("a part saved with two packages: each keeps its pads, the placed part chang
   part.pkgs.pop(); assert.deepEqual(P.differs(lib, prm), ["footprint"]);
   assert.equal(P.refreshed(lib, prm).pkg, "TO-92");
   assert.deepEqual(P.unused(lib), ["SOT-23-BEC"]);
+});
+test("the candidates are one list, best match first, the app's own and the libraries before the AI at the same match", () => {
+  const l = [{ name: "QZ2540N3", why: "starts", file: "x" }, { name: "QZ2540", why: "starts", kind: "kicad", kicad: {} }, { name: "QZ2540", why: "ai", kind: "ai", ai: {} },
+    { name: "DN2540", why: "equiv", kind: "own", own: {} }, { name: "QZ2540", why: "exact", file: "y" }, { name: "QZ2540A", why: "alias", kind: "ai", ai: {} }];
+  assert.deepEqual(AC.rank(l, "qz-2540").map(c => `${c.name}/${c.why}`), ["QZ2540/exact", "QZ2540/ai", "QZ2540A/alias", "QZ2540N3/starts", "QZ2540/starts", "DN2540/equiv"]);
+});
+test("a chip resistor or capacitor by its maker's number is the app's own at that value; an AI's passive, LED, crystal, fuse too", () => {
+  const v = n => { const p = AC.passiveOf(n); return p ? `${p.type} ${+(p.params.r ?? p.params.c).toPrecision(3)} ${p.size}` : null; };
+  assert.deepEqual(["RC0805FR-0710KL", "RC0603JR-074K7L", "CRCW080510K0FKEA", "ERJ-6ENF1002V", "ERJ-3GEYJ103V", "CL21B104KBCNNNC", "GRM21BR71H104KA01L", "C0805C104K5RACTU", "C2012X7R1H104K125AA", "CL10A106KP8NNNC", "2N3904", "LM358"].map(v),
+    ["resistor 10000 0805", "resistor 4700 0603", "resistor 10000 0805", "resistor 10000 ", "resistor 10000 ", "capacitor 1e-7 0805", "capacitor 1e-7 0805", "capacitor 1e-7 0805", "capacitor 1e-7 0805", "capacitor 0.00001 0603", null, null]);
+  const L = { LEDS: { red: {}, green: {} }, CRYSTALS: { "16M": {}, "32k768": {} }, FUSE_RATINGS: [0.5, 1, 2] };
+  assert.deepEqual(AC.ownFromAi({ kind: "capacitor", value: 4.7e-6, polarized: true }, L), { type: "electrolytic", params: { c: 4.7e-6 } });
+  assert.deepEqual(AC.ownFromAi({ kind: "led", color: "Green" }, L), { type: "led", params: { color: "green" } });
+  assert.deepEqual(AC.ownFromAi({ kind: "crystal", value: 32768 }, L), { type: "crystal", params: { f: "32k768" } });
+  assert.deepEqual(AC.ownFromAi({ kind: "fuse", value: 1, speed: "fast-acting" }, L), { type: "fuse", params: { a: 1, speed: "F" } });
+  assert.equal(AC.ownFromAi({ kind: "crystal", value: 14.31818e6 }, L), null); assert.equal(AC.ownFromAi({ kind: "relay", value: 12 }, L), null);
+  assert.equal(AC.provenance({ own: { from: "ai" } }).label, "App's part · AI's value");
+  assert.equal(AC.aiRead({ name: "X", kind: "resistor", value: "1e4" }, "X").value, 1e4);
 });

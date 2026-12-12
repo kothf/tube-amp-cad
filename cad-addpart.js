@@ -89,16 +89,43 @@
     const fits = (k, s) => s === k || (s.startsWith(k) && !/\d/.test(s[k.length])) || (k.startsWith(s) && /^[A-Z]{1,2}$/.test(k.slice(s.length)));
     const tries = [q].concat(/^(LM|L|MC|UA|KA|NJM|TS)(7[89]L?\d\d)/.test(q) ? [q.replace(/^(LM|L|MC|UA|KA|NJM|TS)/, "")] : []);
     let best = null;
-    T.forEach(([tab, type]) => Object.keys(L[tab] || {}).forEach(k => { const K = k.toUpperCase(); if (tries.some(s => fits(K, s)) && L.LIB[type(L[tab][k])] && (!best || K.length > best.key.length || (K === q && best.key.toUpperCase() !== q))) best = { key: k, type: type(L[tab][k]), params: { model: k } }; }));
+    T.concat(ownTables(L)).forEach(([tab, type]) => Object.keys(L[tab] || {}).forEach(k => { const K = k.toUpperCase(); if (tries.some(s => fits(K, s)) && L.LIB[type(L[tab][k])] && (!best || K.length > best.key.length || (K === q && best.key.toUpperCase() !== q))) best = { key: k, type: type(L[tab][k]), params: { model: k } }; }));
     if (!best && /^(NE|LM|SE|SA|NA|TLC|ICM|LMC)?7?555/.test(q) && L.LIB.timer555) best = { key: "NE555", type: "timer555", params: { model: "NE555" } };
     if (best) best.what = L.LIB[best.type].name;
     return best;
   }
 
+  // Resistor → resistor, LED stays LED
+  const lowerWord = w => String(w || "").replace(/^[A-Z](?=[a-z])/, ch => ch.toLowerCase());
+  // a passive's value as the inspector writes it (10 kΩ, 100 nF)
+  function ownValue(own) {
+    const L = root.CadLib, d = L && L.LIB[own.type];
+    try { return d && d.value ? d.value({ type: own.type, params: Object.assign({}, d.defaults, own.params) }) : ""; } catch (e) { return ""; }
+  }
+  /** The app's other parts sold by a part number (relays, logic ICs, motor drivers, connectors, …):
+      [table, type] for each part type whose default model is a key of one of CadLib's tables
+      (the semiconductors' own tables are looked in above, by polarity) */
+  const SEMI_TABLES = ["BJTS", "MOSFETS", "JFETS", "REGS", "SHUNTS", "DIODES", "ZENERS", "OPAMPS", "CHIPAMPS", "BRIDGES"];
+  let owned = null;
+  function ownTables(L) {
+    if (owned) return owned;
+    owned = [];
+    const tabs = Object.keys(L).filter(k => /^[A-Z][A-Z0-9_]+$/.test(k) && !SEMI_TABLES.includes(k) && L[k] && typeof L[k] === "object" && !Array.isArray(L[k]));
+    Object.keys(L.LIB || {}).forEach(type => {
+      const d = L.LIB[type].defaults, m = d && d.model;
+      if (typeof m !== "string" || m.length < 3) return;
+      const tab = tabs.find(k => { const v = L[k][m]; return v && typeof v === "object" && !Array.isArray(v); });
+      if (!tab) return;
+      const had = owned.find(([t]) => t === tab);
+      // one table for several types (SCR, triac, diac): the entry's own kind says which
+      if (had) had.types.push(type); else { const e = [tab, m => (e.types.length > 1 && e.types.includes(m.kind) ? m.kind : e.types[0])]; e.types = [type]; owned.push(e); }
+    });
+    return owned;
+  }
   /** The numbers of the app's own parts that builtin() looks in */
   function builtinNames() {
     const L = root.CadLib; if (!L) return [];
-    return ["BJTS", "MOSFETS", "JFETS", "REGS", "SHUNTS", "DIODES", "ZENERS", "OPAMPS", "CHIPAMPS", "BRIDGES"].flatMap(t => Object.keys(L[t] || {}));
+    return SEMI_TABLES.concat(ownTables(L).map(([t]) => t)).flatMap(t => Object.keys(L[t] || {}));
   }
 
   function CadAddPart(o) {
@@ -201,7 +228,7 @@
       $("addpart-body").innerHTML = ""; $("addpart-ok").disabled = $("addpart-save").disabled = true; $("addpart-cat").options[0].textContent = "Any kind"; stage(1);
       if (pn.length < 2 || (pn.length < 3 && !C.tubesFor(pn).length)) { say("warn", "Type at least three characters of the part number."); return; }
       say("busy", "Looking it up…");
-      const own = st.forModel ? null : builtin(pn), tubes = st.forModel ? [] : C.tubesFor(pn);
+      const pas = st.forModel ? null : C.passiveOf(pn), own = st.forModel ? null : builtin(pn) || (pas && root.CadLib && { key: String(pn).trim().toUpperCase(), type: pas.type, params: pas.params, what: root.CadLib.LIB[pas.type].name, from: "number", maker: pas.maker, size: pas.size }), tubes = st.forModel ? [] : C.tubesFor(pn);
       let ix = null, kix = null, failed = "";
       const KO = st.forModel ? null : root.KicadOnline;
       // the SPICE models' list and KiCad's own symbols, read together
@@ -211,11 +238,11 @@
       if (!st || mine !== st.busy) return;
       st.ix = ix; st.kix = kix;
       const list = tubes.map(t => ({ name: t.tube.commonName, kind: "tube", tube: t.tube, why: t.why === "exact" ? "exact" : "base", file: "" }))
-        .concat(own ? [{ name: own.key, kind: "own", own, why: own.key.toUpperCase() === F.norm(pn) ? "exact" : "base", file: "" }] : [])
+        .concat(own ? [{ name: own.key, kind: "own", own, why: own.from || own.key.toUpperCase() === F.norm(pn) ? "exact" : "base", file: "" }] : [])
         .concat(ix ? F.candidates(ix, pn, 12) : [])
         // KiCad's own symbol and footprints (with the model found for it); a tube is the app's own
         .concat(kix ? KO.candidates(kix, pn, 3).map(k => ({ name: k.name, kind: "kicad", kicad: { lib: k.lib, desc: k.desc, cat: KO.catOf(k.lib) }, why: k.why, file: "" })).filter(k => k.kicad.cat !== "tube") : []);
-      st.list = list.filter(c => C.fits(c, st.cat));
+      st.list = C.rank(list.filter(c => C.fits(c, st.cat)), pn);
       if (!st.list.length) {
         if (useAi()) { say("busy", `Not in the libraries: asking ${aiWho()}…`); await askAi(true, mine); return; }
         if (!ix && !(own || tubes.length)) { say("warn", `⚠ The list of models could not be read (${failed}). Check the connection and try again.`); return; }
@@ -231,6 +258,14 @@
       }
       dkLookUp(pn);
       await take(0);
+      // a model that can't be read (a PSpice digital one, a lossy line): the next candidates are tried, and the reason kept
+      const bad = () => st && st.pn === pn && !st.model && !st.need && /⚠/.test($("addpart-msg").textContent);
+      if (bad()) {
+        const why = $("addpart-msg").textContent.replace(/^⚠\s*/, "").replace(/ Another of the list may work\.$/, "");
+        for (let i = 1; i < Math.min(st.list.length, 4) && bad(); i++) await take(i);
+        const got = st && st.pn === pn && st.model && st.list[st.k];
+        if (got) say("ok", `${why} Showing ${got.kind === "kicad" ? `KiCad's ${got.name}, drawn and on the board but not simulated,` : got.name} instead.`);
+      }
       // the AI for what the libraries can't say: a box's pins, pins the app could not tell apart
       if (st && st.pn === pn && useAi() && st.model && st.model.text && (st.sym === "box" || st.how === "ask")) askAi(false);
     }
@@ -259,12 +294,18 @@
           if (st.ix) F.candidates(st.ix, a, 3).filter(c => c.why !== "starts").forEach(c => { if (!have(c.name)) more.push(Object.assign({}, c, { why, via: a })); });
         });
         named(r.aliases, "alias");
-        if (r.tube) more.push({ name: r.name, kind: "aitube", ai: r, why: "ai", file: "" });
+        // a passive, an LED, a crystal, a fuse: the app's own part at the AI's value (simulated), its number for the board
+        const mine2 = C.ownFromAi(r, root.CadLib);
+        if (mine2 && root.CadLib.LIB[mine2.type]) more.push({ name: r.name, kind: "own", own: { key: r.name, type: mine2.type, params: mine2.params, what: root.CadLib.LIB[mine2.type].name, from: "ai" }, why: "ai", file: "" });
+        else if (r.tube) more.push({ name: r.name, kind: "aitube", ai: r, why: "ai", file: "" });
         else if (r.spice) more.push({ name: r.name, kind: "ai", ai: r, why: "ai", file: "" });
         // no model and no tube, but pins: a part drawn and on the board, not simulated (a connector)
         else if (r.known && (r.packages.some(p => p.pins.length) || r.kicadSymbol)) more.push({ name: r.name, kind: "aipart", ai: r, why: "ai", file: "", kicad: { lib: "", desc: r.desc, cat: /connector|switch|other/.test(r.kind) || !r.kind ? "passive" : C.kindOf(r.kind) } });
         named(r.equivalents, "equiv");
-        st.list = st.list.concat(more.filter(c => C.fits(c, st.cat)));
+        // one list, best match first; the candidate being looked at stays the one picked
+        const was = st.list[st.k];
+        st.list = C.rank(st.list.concat(more.filter(c => C.fits(c, st.cat))), pn);
+        if (was) st.k = Math.max(0, st.list.indexOf(was));
         if (alone) {
           if (!st.list.length) { say("warn", `${who} found no ${pn}${r.notes ? `: ${r.notes}` : "."} Check the number, or press “I have the model file…”.`); render(); return; }
           dkLookUp(pn);
@@ -671,10 +712,10 @@
     // ---- the candidates (stage 2) ----
     function candRows() {
       if (!st.list.length) return "";
-      const kindText = x => (x.kind === "aipart" ? `no model needed${x.ai.desc ? `: ${x.ai.desc}` : ""}` : x.kicad ? `symbol + footprints${x.kicad.desc ? `: ${x.kicad.desc}` : ""}` : x.tube ? `${x.tube.type}` : x.own ? "built into the app" : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
+      const kindText = x => (x.kind === "aipart" ? `no model needed${x.ai.desc ? `: ${x.ai.desc}` : ""}` : x.kicad ? `symbol + footprints${x.kicad.desc ? `: ${x.kicad.desc}` : ""}` : x.tube ? `${x.tube.type}` : x.own ? (x.own.from ? `the app's ${lowerWord(x.own.what)}, ${ownValue(x.own)}` : "built into the app") : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
       return `<div class="addpart-sec"><div class="addpart-h">Candidates</div><div class="addpart-cands" role="radiogroup" aria-label="Candidates" id="addpart-cands">${st.list.map((x, i) => {
         const pv = C.provenance(i === st.k && st.edited ? Object.assign({}, x, { edited: true }) : x);
-        return `<label class="addpart-cand${i === st.k ? " on" : ""}"><input type="radio" name="addpart-cand" value="${i}"${i === st.k ? " checked" : ""}><span class="addpart-cn"><b>${esc(x.name)}</b>${x.why === "alias" ? `<span class="muted">as ${esc(x.via || "an alias")}</span>` : x.why === "equiv" ? `<span class="muted">equivalent</span>` : x.why !== "exact" && !x.ai ? `<span class="muted">near ${esc(st.pn)}</span>` : ""}</span><span class="addpart-ck">${esc(kindText(x))}</span><span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span>${x.file ? `<span class="muted addpart-src" title="${esc(x.file)}">${esc(sourceOf(x).replace(/^Model from /, ""))}</span>` : ""}${x.own || x.tube ? "" : dsLink(x.ai ? x.ai.name : x.name, true)}</label>`;
+        return `<label class="addpart-cand${i === st.k ? " on" : ""}"><input type="radio" name="addpart-cand" value="${i}"${i === st.k ? " checked" : ""}><span class="addpart-cn"><b>${esc(x.name)}</b>${x.why === "alias" ? `<span class="muted">as ${esc(x.via || "an alias")}</span>` : x.why === "equiv" ? `<span class="muted">equivalent</span>` : x.why !== "exact" && x.why !== "ai" && !x.ai ? `<span class="muted">near ${esc(st.pn)}</span>` : ""}</span><span class="addpart-ck">${esc(kindText(x))}</span><span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span>${x.file ? `<span class="muted addpart-src" title="${esc(x.file)}">${esc(sourceOf(x).replace(/^Model from /, ""))}</span>` : ""}${x.own || x.tube ? "" : dsLink(x.ai ? x.ai.name : x.name, true)}</label>`;
       }).join("")}</div></div>`;
     }
     // the packages: the default one, and others to bundle with it in My library
@@ -800,8 +841,8 @@
         const t = m.tube, type = t ? "tube" : m.own.type, prm = t ? { tube: t.commonName } : m.own.params;
         if (st.cat === "auto") $("addpart-cat").options[0].textContent = `Any kind (found: ${(C.CATEGORIES.find(q => q[0] === (t ? "tube" : C.kindOf(m.own.type))) || [])[1]})`;
         host.innerHTML = `<div class="addpart-left">${cands}</div><div class="addpart-right"><div class="addpart-found"><img id="addpart-pic" alt="" src="${o.thumb(type, prm, 150, 110, true)}">
-          <div><b>${esc(c.name)}</b><span>${esc(t ? t.type : m.own.what)}</span>${t ? `<span>${esc([t.nameGost, t.nameWestern].filter(Boolean).join(" · "))}</span>` : c.why !== "exact" ? `<span>the nearest to ${esc(st.pn)}</span>` : ""}<span class="addpart-badge builtin">Built in · checked</span></div></div>
-        <p class="insp-help" id="addpart-own">${t ? `The app has this tube built in: its Koren model, ratings and pinout (${esc(t.socket || "")}) come with it, and its socket is chosen on the board.` : "The app has this part built in: its model and pinout are checked against the datasheet. Its package is chosen on the board, where the usual one is already taken."}${st.list.length > 1 ? " The other candidates are on the left, if you prefer one of them." : ""}</p>${aiBox()}</div>`;
+          <div><b>${esc(c.name)}</b><span>${esc(t ? t.type : m.own.what)}</span>${t ? `<span>${esc([t.nameGost, t.nameWestern].filter(Boolean).join(" · "))}</span>` : c.why !== "exact" && c.why !== "ai" ? `<span>the nearest to ${esc(st.pn)}</span>` : ""}${(() => { const pv = C.provenance(c); return `<span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span>`; })()}</div></div>
+        <p class="insp-help" id="addpart-own">${!t && m.own.from ? `The app's own ${esc(lowerWord(m.own.what))} (${esc(ownValue(m.own))}), ${m.own.from === "ai" ? `as ${esc(aiWho())} gives it: check it against the datasheet` : `as the number says (${esc(m.own.maker)}${m.own.size ? ` ${esc(m.own.size)}` : ""})`}. It is simulated like any part. The part number goes with it to the BOM${m.own.from === "number" ? ", and the board takes its footprint from it" : ""}.` : t ? `The app has this tube built in: its Koren model, ratings and pinout (${esc(t.socket || "")}) come with it, and its socket is chosen on the board.` : "The app has this part built in: its model and pinout are checked against the datasheet. Its package is chosen on the board, where the usual one is already taken."}${st.list.length > 1 ? " The other candidates are on the left, if you prefer one of them." : ""}</p>${aiBox()}</div>`;
         bindCands(); bindAi();
         $("addpart-ok").textContent = "Place on the sheet"; $("addpart-ok").disabled = false; $("addpart-ok").classList.add("active");
         $("addpart-save").hidden = true; return;
