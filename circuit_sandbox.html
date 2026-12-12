@@ -602,6 +602,13 @@
     .ai-msg.answer { background: var(--panel2); border: 1px solid var(--line); }
     .ai-msg.note { color: var(--muted); border: 1px dashed var(--line); }
     .ai-msg.error { color: var(--bad); border: 1px solid #5a2a2a; background: #1d1214; }
+    .ai-msg.tool { color: var(--muted); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 4px 10px; font-size: 12.5px; }
+    .ai-msg.tool summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+    .ai-msg.tool summary::-webkit-details-marker { display: none; }
+    .ai-msg.tool summary::before { content: "▸"; color: var(--accent); } .ai-msg.tool details[open] summary::before { content: "▾"; }
+    .ai-msg.tool .ai-tool-name { color: var(--text); font-weight: 600; } .ai-msg.tool .ai-tool-state.bad { color: var(--warn); }
+    .ai-msg.tool .btn { margin-left: auto; padding: 1px 8px; font-size: 12px; }
+    .ai-msg.tool pre { max-height: 260px; overflow: auto; margin: 6px 0 2px; }
     .ai-msg.busy { color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .ai-busy-t { font-variant-numeric: tabular-nums; }
     .ai-busy-note { flex-basis: 100%; font-size: 12px; }
@@ -1850,6 +1857,7 @@
   <script src="mcu-build.js?v=dev"></script>
   <script src="mcu-flash.js?v=dev"></script>
   <script src="mcu-modules.js?v=dev"></script>
+  <script src="semi-curves.js?v=dev"></script>
   <script src="cad-transient.js?v=dev"></script>
   <script src="cad-mcu.js?v=dev"></script>
   <script src="cad-noise.js?v=dev"></script>
@@ -1898,6 +1906,7 @@
   <script src="ai-circuit.js?v=dev"></script>
   <script src="ai-skill.js?v=dev"></script>
   <script src="cad-ai.js?v=dev"></script>
+  <script src="cad-aitools.js?v=dev"></script>
   <script src="cad-tune.js?v=dev"></script>
   <script src="sch-learn.js?v=dev"></script>
   <script src="sch-motifs.js?v=dev"></script>

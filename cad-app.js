@@ -799,7 +799,7 @@
   // Power-on transient for the oscilloscopes and frequency response for the Bode plotter,
   // on workers of their own from the pool, so live runs go on (cad-analysis.js)
   // ---------------------------------------------------------------------------
-  const { acMessage, loopMessage, runAC, runLoop, runTransient, stopTransient, transientMessage } = CadAnalysis({ S, VERSION, buildNetlist, pool, channel, desig, fmtEng, netAC, setStatus, showBusy, topo });
+  const { acMessage, loopMessage, loopPlaces, runAC, runLoop, runTransient, stopTransient, transientMessage } = CadAnalysis({ S, VERSION, buildNetlist, pool, channel, desig, fmtEng, netAC, setStatus, showBusy, topo });
 
   // ---------------------------------------------------------------------------
   // View transforms
@@ -3914,6 +3914,9 @@
   }
   // The AI assistant: the AI tab and the AI menu (cad-ai.js)
   const ai = CadAi({ S, VERSION, circuitIssues, commit, compPins, desig, fmtEng, harmonics, measurements, netAC, netDC, runSim, selectParts: selectFromBoard, setStatus, signalFreq, speakerWave, toggleBom, topo, tubeData, undo, whenSimulated });
+  // the instruments the assistant runs while it answers (cad-aitools.js)
+  ai.setTools(CadAiTools({ S, desig, fmtEng, harmonics, stats, signalFreq, topo, pool, runSim, whenSimulated, tubeData, semiData, toggleBom,
+    transient, tolerance, power, noise, sweep, listen, rf, runTransient, stopTransient, runLoop, loopPlaces, netNames: () => ai.netNames() }));
   // Auto-tune: the Tune tab (cad-tune.js)
   // AI ▾ → Design from a description: the drawn design on a new sheet, one undo step
   function placeDesign(out) {

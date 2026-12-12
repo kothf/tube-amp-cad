@@ -113,7 +113,7 @@
     async function call(req, what, live) {
       AI.cfg = AiClient.load();
       if (typeof live === "function") req = Object.assign({}, req, { onText: t => { if (AI.busy) live(t); } });
-      else if (live) req = Object.assign({}, req, { onText: t => { if (!AI.busy) return; AI.busy.partial = hidden(t) ? "" : t; if (!paint) paint = setTimeout(paintPartial, 200); } });
+      else if (live) req = Object.assign({}, req, { onText: t => { if (!AI.busy) return; AI.busy.partial = hidden(t) ? "" : noTools(t); if (!paint) paint = setTimeout(paintPartial, 200); } });
       if (needKey()) throw Object.assign(new Error("no key"), { quiet: true });
       const ctl = typeof AbortController === "function" ? new AbortController() : null;
       AI.busy = { what, ctl, t0: Date.now() }; render();
@@ -143,7 +143,11 @@
     function stop() { if (AI.busy && AI.busy.ctl) AI.busy.ctl.abort(); }
     // an answer that asks the CAD to draw: not shown as prose
     const DRAW_RX = /^\s*\[\[(DRAW|EDIT)\]\]\s*([\s\S]*)$/;
-    const hidden = t => /^\s*\[\[?/.test(t) && (DRAW_RX.test(t) || /^\s*\[\[?[A-Z]{0,4}$/.test(t));
+    const hidden = t => /^\s*\[\[?/.test(t) && (DRAW_RX.test(t) || /^\s*\[\[TOOL\]\]/.test(t) || /^\s*\[\[?[A-Z]{0,4}$/.test(t));
+    // the prose of an answer that also asks for instruments: their lines (and one being written) left out
+    const noTools = t => String(t).replace(/^\s*\[\[TOOL\]\].*$/gim, "").replace(/\n\s*\[\[?[A-Z]{0,4}\]?\]?[^\n]*$/, "").trim();
+    let tools = null;    // cad-aitools.js: the instruments the assistant runs while it answers
+    const MAX_ROUNDS = 6;
     let drawer = null;   // cad-design.js: draws what the assistant was asked to draw
     // no key for the provider in use: say how to add one (true), before anything is asked
     function needKey() {
@@ -164,16 +168,48 @@
       question = String(question || "").trim(); if (!question || AI.busy || needKey()) return;
       show();
       const prompt = `The circuit on the sheet now:\n${describe(false)}\n\nQuestion: ${question}`;
-      const msgs = history(prompt);
-      add({ kind: "user", text: shown || question, prompt: question });
+      let msgs = history(prompt);
+      const asked = add({ kind: "user", text: shown || question, prompt: question });
       try {
-        const system = SYSTEM + (root.AiSkill ? root.AiSkill.pack("assistant", S.comps) : "") + "\n\n# The manual (help.html)\n" + await manual();
-        const text = await call({ system, messages: msgs }, shown || "Assistant", true);
+        const system = SYSTEM + (tools ? "\n\n" + tools.prompt() : "") + (root.AiSkill ? root.AiSkill.pack("assistant", S.comps) : "") + "\n\n# The manual (help.html)\n" + await manual();
+        let text, readings = [];
+        // the assistant may run instruments first: their readings go back to it, round after round
+        for (let round = 0; ; round++) {
+          text = await call({ system, messages: msgs }, shown || "Assistant", true);
+          const calls = tools ? tools.parse(text) : [];
+          if (!calls.length) break;
+          const prose = noTools(text);
+          if (round >= MAX_ROUNDS) { text = prose || `(Stopped after ${MAX_ROUNDS} rounds of measurements.)`; break; }
+          if (prose) add({ kind: "note", text: prose });
+          const got = [];
+          for (const c of calls.slice(0, 4)) got.push(await runTool(c));
+          const block = got.map(r => `## ${r.name} ${JSON.stringify(r.args || {})}\n${r.text}`).join("\n\n");
+          readings.push(block);
+          msgs = msgs.concat([{ role: "assistant", text }, { role: "user", text: `Readings from the instruments you ran:\n\n${block}\n\nNow answer the question with these numbers, or run more instruments if you need to.` }]);
+        }
+        // the readings stay with the question, so a follow-up question still has them
+        if (readings.length) asked.prompt = `${question}\n\n(Readings taken while answering:\n${readings.join("\n\n").slice(0, 6000)})`;
         // asked to draw: the assistant hands the job to Design, which draws it on the sheet
         const d = DRAW_RX.exec(text);
         if (d && drawer) { add({ kind: "note", text: `Drawing it on the sheet: ${d[2].trim()}` }); await drawer(d[2].trim(), { edit: d[1] === "EDIT", asked: question }); return; }
         add({ kind: "answer", text });
       } catch (e) { fail(e); }
+    }
+    // one instrument run the assistant asked for: a line in the conversation (open it for the readings,
+    // Show opens the instrument), with Stop while it runs
+    async function runTool(c) {
+      const t = tools.TOOLS.find(x => x.name === c.name), label = t ? t.label : c.name;
+      const entry = add({ kind: "tool", label, about: "", state: "run", text: "" });
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      AI.busy = { what: `Running ${label}`, ctl, t0: Date.now(), tool: true }; render();
+      clearInterval(tick); tick = setInterval(() => { const el = document.querySelector("#ai-log .ai-busy-t"); if (el && AI.busy) el.textContent = Math.round((Date.now() - AI.busy.t0) / 1000) + " s"; }, 1000);
+      setStatus("busy", `AI assistant · running ${label}…`);
+      try {
+        const r = await tools.run(c, ctl && ctl.signal);
+        Object.assign(entry, { state: r.error ? "error" : "done", about: r.about || "", text: r.text, show: r.show || null, secs: (Date.now() - AI.busy.t0) / 1000 });
+        r.args = c.args; return r;
+      } catch (e) { entry.state = "stopped"; if (e.name === "AbortError") e.quiet = true; throw e; }
+      finally { AI.busy = null; clearInterval(tick); render(); }
     }
     const explain = () => ask("Explain this circuit for someone who builds amplifiers: first in two or three sentences what it is and what it does, then stage by stage (input, gain stages, phase splitter, output, power supply, feedback, whatever it has) what each part is for and why it has its value. Use the simulated voltages and the operating points to say how each stage is biased and how hard it works. End with anything that looks unusual or worth checking.", "Explain my circuit");
 
@@ -258,6 +294,11 @@
       if (m.kind === "error") return `<div class="ai-msg error">⚠ ${esc(m.text)}</div>`;
       if (m.kind === "note") return `<div class="ai-msg note">${A.markdown(m.text, refs())}${m.undo ? `<div class="ai-row"><button class="btn" data-undo="${k}" title="Take the change back (Ctrl+Z)">Undo</button></div>` : ""}</div>`;
       if (m.kind === "setup") return `<div class="ai-msg note"><b>Add an API key to use the assistant.</b> It works with your own key for Claude (Anthropic), ChatGPT (OpenAI) or Gemini (Google). The key stays in this browser and goes only to that provider; the provider bills your account for what you ask. <div class="ai-row"><button class="btn primary" data-settings="1">AI settings…</button></div></div>`;
+      if (m.kind === "tool") {
+        const st = m.state === "run" ? "running…" : m.state === "stopped" ? "stopped" : m.state === "error" ? "failed" : `done in ${(m.secs || 0).toFixed(1)} s`;
+        return `<div class="ai-msg tool"><details><summary><span class="ai-tool-name">${esc(m.label)}</span>${m.about ? `<span>${esc(m.about)}</span>` : ""}<span class="ai-tool-state${m.state === "error" || m.state === "stopped" ? " bad" : ""}">${esc(st)}</span>`
+          + (m.show ? `<button class="btn" data-show="${k}" title="Open the instrument or tab with this run">Show</button>` : "") + `</summary>${m.text ? `<pre>${esc(m.text)}</pre>` : ""}</details></div>`;
+      }
       if (m.kind === "card") return `<div class="ai-msg answer">${m.html}</div>`;   // built by another AI feature from escaped parts
       if (m.kind === "fixes") {
         const ok = m.fixes.filter(f => !f.error && !f.applied);
@@ -275,11 +316,12 @@
       const who = $("ai-who"); if (who) { who.textContent = AiClient.ready(AI.cfg) ? AiClient.label(AI.cfg) : AI.cfg.provider === "compat" ? "No model set" : "No API key"; who.classList.toggle("warn", !AiClient.ready(AI.cfg)); }
       let h = AI.log.map(entryHTML).join("");
       if (!AI.log.length) {
-        h = `<div class="ai-msg note"><b>AI assistant.</b> Ask about the circuit on the sheet or how to do something in the app. It sees the parts, the simulated voltages, the operating points and the Checks.`
+        h = `<div class="ai-msg note"><b>AI assistant.</b> Ask about the circuit on the sheet or how to do something in the app. It sees the parts, the simulated voltages, the operating points and the Checks, and runs the instruments (oscilloscope, spectrum, Bode, transient, sweeps…) to measure what it needs.`
           + (AiClient.ready(AI.cfg) ? "" : ` It needs your own API key for Claude, ChatGPT or Gemini, or any OpenAI-compatible model (OpenRouter, DeepSeek, Mistral, Groq, a local Ollama): <a href="#" data-settings="1">AI settings…</a>`) + `</div>`
-          + `<div class="ai-chips">${["Explain my circuit", "Fix the checks", "Why does the output stage run so hot?", "How do I measure the output power at 1 % THD?", "How do I add a second sheet?"].map(q => `<button class="btn ai-chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+          + `<div class="ai-chips">${["Explain my circuit", "Fix the checks", "Why does the output stage run so hot?", "How do I measure the output power at 1 % THD?", "How do I add a second sheet?", "Measure the distortion at the output and check the feedback loop is stable"].map(q => `<button class="btn ai-chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
       }
-      if (AI.busy) h += (AI.busy.partial ? `<div class="ai-msg answer ai-partial">${A.markdown(AI.busy.partial, AI.busy.refs || (AI.busy.refs = refs()))}</div>` : "")
+      if (AI.busy && AI.busy.tool) h += `<div class="ai-msg busy"><span class="ai-dots"></span> ${esc(AI.busy.what)}… <span class="ai-busy-t">${Math.round((Date.now() - AI.busy.t0) / 1000)} s</span> <button class="btn" id="btn-ai-stop" title="Stop the run and the answer">Stop</button></div>`;
+      else if (AI.busy) h += (AI.busy.partial ? `<div class="ai-msg answer ai-partial">${A.markdown(AI.busy.partial, AI.busy.refs || (AI.busy.refs = refs()))}</div>` : "")
         + `<div class="ai-msg busy"><span class="ai-dots"></span> ${esc(AI.busy.what)} · ${esc(AiClient.label(AI.cfg))} is <span class="ai-busy-verb">${AI.busy.partial ? "writing" : "thinking"}</span>… <span class="ai-busy-t">${Math.round((Date.now() - AI.busy.t0) / 1000)} s</span> <button class="btn" id="btn-ai-stop" title="Stop the request (Esc on the sheet while a design is drawn)">Stop</button>`
         + `<div class="ai-busy-note">${esc(AI.busy.note || "")}</div></div>`;
       log.innerHTML = h;
@@ -288,8 +330,9 @@
       actions.forEach(a => { const b = $(a.id); if (b) b.disabled = !!AI.busy && !a.free; });
     }
     function onLogClick(e) {
-      const t = e.target.closest("[data-ref], [data-apply], [data-settings], [data-undo], [data-act], .ai-chip, #btn-ai-stop"); if (!t) return;
+      const t = e.target.closest("[data-ref], [data-apply], [data-settings], [data-undo], [data-act], [data-show], .ai-chip, #btn-ai-stop"); if (!t) return;
       e.preventDefault();
+      if (t.dataset.show) { const m = AI.log[+t.dataset.show]; if (m && tools) tools.show(m.show); return; }
       if (t.dataset.act) { const fn = cardActs[t.dataset.act]; if (fn) fn(t.dataset.arg, t); return; }
       if (t.id === "btn-ai-stop") { if (AI.busy && AI.busy.ctl) AI.busy.ctl.abort(); return; }
       if (t.dataset.settings) { openSettings(); return; }
@@ -399,7 +442,7 @@
     const cardActs = {};
     function cardAction(name, fn) { cardActs[name] = fn; }
 
-    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; } };
+    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; }, setTools: t => { tools = t; }, tools: () => tools };
   }
   root.CadAi = CadAi;
 })(window);

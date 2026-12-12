@@ -133,6 +133,12 @@ Firefox is not tested.
   provider:
   - ask about the circuit or the app; the model sees the parts, nets,
     simulated voltages, operating points and Checks, and the manual;
+  - the assistant runs the instruments itself while it answers and reads
+    their results: oscilloscope (steady state), spectrum analyzer, free
+    transient, power-on, Bode plotter and loop gain margins, noise, power
+    sweep, parameter / DC / temperature sweeps, tolerance, Listen, RF and the
+    curve tracer; each run is a line in the conversation with what it
+    measured and a Show button, and nothing it runs changes the circuit;
   - *Design from a description*: the model designs the circuit, the CAD
     draws it on the sheet live, part by part while the answer is written
     (Stop or Esc puts the old circuit back), the way a person draws a
