@@ -2559,7 +2559,7 @@
     findModel: (name, cb) => addPart.open(name, { forModel: cb }),
     sheet: { placed: id => { const all = S.comps.filter(c => c.type === "part" && c.params.lib === id); return { n: all.length, old: all.filter(c => (library.differs(c.params) || []).length).length }; }, update: id => updateFromLibrary(S.comps.filter(c => c.type === "part" && c.params.lib === id)) } });
   // Add part…: a part by its maker's number, its model found and downloaded (cad-addpart.js)
-  const addPart = CadAddPart({ thumb: (...a) => partThumb(...a), setStatus: (...a) => setStatus(...a), library, index: "spice-index.json" + VERSION,
+  const addPart = CadAddPart({ thumb: (...a) => partThumb(...a), setStatus: (...a) => setStatus(...a), library, index: "spice-index.json" + VERSION, kicadIndex: "kicad-index.json" + VERSION,
     // a SPICE part's drawing for My library: the CAD's own drawing and its pins where they are
     symbol: params => { const g = builtInSymbol("spice", "", params); if (!g) return null; g.pins = LIB.spice.pins({ type: "spice", params }).map(p => ({ id: p.id, name: p.name || p.id, x: p.x, y: p.y, a: 0, l: 0 })); return g; },
     openLibrary: () => library.open(), aiSettings: () => ai.openSettings(), palette: () => buildPalette(),

@@ -1,0 +1,13 @@
+(kicad_symbol_lib
+	(version 20251024)
+	(generator "test")
+	(symbol "KTEST"
+		(extends "KBASE")
+		(property "Reference" "Q" (at 5.08 1.905 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "KTEST" (at 5.08 0 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Test_Pkg:KT-3_Inline" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "https://example.com/ktest.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "Test NPN transistor in KT-3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "ki_fp_filters" "KT*" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+	)
+)

@@ -7,7 +7,10 @@
    goes only to the provider it belongs to, as the DigiKey key does (mpn-online.js). No DOM, so
    Node tests run it with a stand-in fetch.
 
-   chat(cfg, { system, messages, maxTokens }, fetch) → the answer's text. A message is
+   chat(cfg, { system, messages, maxTokens, web, onSources }, fetch) → the answer's text. web: let
+   the model search the web first (Claude's web search tool, ChatGPT's web_search, Gemini's
+   Google Search grounding; an OpenAI-compatible server has none, and is asked without it);
+   onSources([{ url, title }]) gets the pages it read. A message is
    { role: "user" | "assistant", text, files: [{ name, mime, data (base64) }] }; a PDF in files
    goes to the model as a document (all three read PDFs). */
 (function (root) {
@@ -81,6 +84,9 @@
 
   // The Claude models whose refusals another model may answer instead (server-side fallback)
   const FALLBACK = /^claude-(opus-5-5|sonnet-5-5|fable-5-1|opus-5)$/;
+  // Claude 4.6 and later take the web search tool with dynamic filtering; older ones the basic one
+  const webTool = model => (/^claude-(fable|mythos)|^claude-[a-z]+-(?:[5-9]|4-[6-9])/.test(model) ? "web_search_20260318" : "web_search_20250305");
+  const canWeb = cfg => !!cfg && cfg.provider !== "compat";
 
   // { url, init } of one request; req: { system, messages, maxTokens, stream, plain };
   // base: compat's base URL. plain: compat's retry for a server that refused the first try (no
@@ -93,6 +99,9 @@
         ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } }
         : { type: "image", source: { type: "base64", media_type: f.mime, data: f.data } })).concat(m.text ? [{ type: "text", text: m.text }] : []);
       const body = { model, max_tokens: max, messages: msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })) };
+      // a search the server paused (pause_turn) goes on from what it had done
+      if (req.resume) body.messages.push({ role: "assistant", content: req.resume });
+      if (req.web) body.tools = [{ type: webTool(model), name: "web_search", max_uses: 5 }];
       if (req.stream) body.stream = true;
       // the long, unchanging part of the prompt (the manual, the parts catalogue) is cached between questions
       if (system) body.system = [{ type: "text", text: system, cache_control: { type: "ephemeral" } }];
@@ -107,6 +116,7 @@
           : { type: "input_image", image_url: `data:${f.mime};base64,${f.data}` })).concat(m.text ? [{ type: "input_text", text: m.text }] : []));
       const body = { model, max_output_tokens: max, input: msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })) };
       if (system) body.instructions = system;
+      if (req.web) body.tools = [{ type: "web_search" }];
       if (req.stream) body.stream = true;
       return { url: "https://api.openai.com/v1/responses", init: { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) } };
     }
@@ -114,6 +124,7 @@
       const parts = m => (m.files || []).map(f => ({ inlineData: { mimeType: f.mime, data: f.data } })).concat(m.text ? [{ text: m.text }] : []);
       const body = { contents: msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: parts(m) })), generationConfig: { maxOutputTokens: max } };
       if (system) body.systemInstruction = { parts: [{ text: system }] };
+      if (req.web) body.tools = [{ google_search: {} }];
       return { url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${req.stream ? "streamGenerateContent?alt=sse" : "generateContent"}`, init: { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) } };
     }
     if (provider === "compat") {
@@ -148,6 +159,24 @@
     if (status === 429) return AiError(`${who} is rate-limiting this key or its credit ran out (429). Wait a minute or check your plan.` + (msg ? ` ${msg}` : ""), status);
     if (status === 400 && /api[_ ]?key/i.test(msg)) return AiError(`${who} refused the API key: ${msg}`, status);
     return AiError(`${who} answered ${status}${msg ? ": " + msg : ""}`, status);
+  }
+  // the web pages an answer read or cites: [{ url, title }], each once
+  function sources(provider, j) {
+    const out = [], seen = new Set();
+    const add = (url, title) => { url = String(url || ""); if (!/^https?:\/\//i.test(url) || seen.has(url)) return; seen.add(url); out.push({ url, title: String(title || url).slice(0, 200) }); };
+    if (!j || typeof j !== "object") return out;
+    if (provider === "anthropic") {
+      (j.content || []).forEach(b => {
+        (b.citations || []).forEach(c => add(c.url, c.title));
+        if (b.type === "web_search_tool_result" && Array.isArray(b.content)) b.content.forEach(r => add(r.url, r.title));
+      });
+    } else if (provider === "openai") {
+      (j.output || []).forEach(o => (o.content || []).forEach(c => (c.annotations || []).forEach(a => { if (a.type === "url_citation") add(a.url, a.title); })));
+    } else if (provider === "gemini") {
+      const c = (j.candidates || [])[0] || {};
+      ((c.groundingMetadata || {}).groundingChunks || []).forEach(g => g.web && add(g.web.uri, g.web.title));
+    }
+    return out;
   }
   // the answer's text from a provider's reply
   function parse(provider, j) {
@@ -235,7 +264,11 @@
     if (compat && !cfg.baseUrl) throw AiError("No base URL for the OpenAI-compatible model yet: open AI ▾ → AI settings… and pick a service or type its address.");
     if (compat && !cfg.models.compat) throw AiError(`No model chosen for ${name} yet: open AI ▾ → AI settings…, type the model's name or press Load list.`);
     if (!compat && !key) throw AiError(`No ${name} API key yet: open AI ▾ → AI settings… and paste one.`);
-    const stream = req.stream !== false;
+    // a search's answer comes whole: its sources are in the reply, and Claude may pause a long search
+    const web = !!req.web && !compat;
+    if (req.web && compat && req.onSources) req.onSources(null);
+    req = Object.assign({}, req, { web });
+    const stream = req.stream !== false && !web;
     const ask = plain => { const b = build(p, cfg.models[p] || defaultModel(p), key, Object.assign({}, req, { stream: stream && !plain, plain }), cfg.baseUrl); if (signal) b.init.signal = signal; return b; };
     let { url, init } = ask(false);
     const host = (() => { try { return new URL(url).host; } catch (e) { return url; } })();
@@ -270,7 +303,22 @@
       let j = null; try { j = await res.json(); } catch (e) { j = null; }
       if (!res.ok) throw failure(p, res.status, j, name);
       if (!j) throw AiError(`${name} sent an answer that is not JSON`);
+      const found = web ? sources(p, j) : [];
+      // a long search the server paused is sent back to go on (twice at most)
+      for (let k = 0; web && p === "anthropic" && j.stop_reason === "pause_turn" && k < 2; k++) {
+        const done = (req.resume || []).concat(j.content || []);
+        req = Object.assign({}, req, { resume: done });
+        ({ url, init } = ask(false));
+        try { res = await fetchFn(url, init); }
+        catch (e) { if (e && e.name === "AbortError") throw e; throw unreachable(e); }
+        j = null; try { j = await res.json(); } catch (e) { j = null; }
+        if (!res.ok) throw failure(p, res.status, j, name);
+        if (!j) throw AiError(`${name} sent an answer that is not JSON`);
+        sources(p, j).forEach(x => { if (!found.some(f => f.url === x.url)) found.push(x); });
+      }
+      if (req.resume) j = Object.assign({}, j, { content: req.resume.concat(j.content || []) });
       out = parse(p, j);
+      if (web && req.onSources) req.onSources(found);
     }
     if (!out.text) throw AiError(out.cut ? `${name} used the whole length limit on thinking and wrote no answer. Try again, or pick a model that thinks less (AI settings…).` : `${name} sent an empty answer`);
     return out.cut ? out.text + "\n\n(The answer was cut short at its length limit.)" : out.text;
@@ -309,5 +357,5 @@
     throw AiError("The answer did not contain the JSON asked for. Try again, or pick a stronger model in AI settings.");
   }
 
-  root.AiClient = { STORE, PROVIDERS, IDS, SERVICES, serviceName, cleanBase, isLocal, who, defaultModel, modelName, normalise, load, save, ready, label, build, parse, chat, listModels, extractJson, streamState, sseChunks };
+  root.AiClient = { STORE, PROVIDERS, IDS, SERVICES, serviceName, cleanBase, isLocal, who, defaultModel, modelName, normalise, load, save, ready, label, build, parse, sources, webTool, canWeb, chat, listModels, extractJson, streamState, sseChunks };
 })(typeof window !== "undefined" ? window : globalThis);

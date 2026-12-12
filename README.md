@@ -438,7 +438,16 @@ model. *Parts library…* in the panel opens it.
   verify*. A tube none of the libraries have becomes a custom tube from the
   AI's Koren numbers (*Add to the tube library*). The key stays in this
   browser and goes only to its provider; a refused key (401), a rate limit
-  (429) or no answer in 2 minutes is said, with *Try again*. A spinner turns
+  (429) or no answer in 2 minutes is said, with *Try again*. Claude, ChatGPT
+  and Gemini search the web first (the maker's datasheet, then the maker's
+  model) and *Pages it read* lists the pages; a model copied from a page is
+  marked *AI from web · verify*. KiCad's official symbol library is searched
+  too: a match is a *KiCad library* candidate (*symbol + footprints*) whose
+  symbol and footprints (the one it names, then those its filters allow, one
+  of each family) are downloaded from gitlab.com, with the SPICE model of the
+  same name (or the AI's) put on its pins by name in a *Symbol pin ↔ SPICE
+  node ↔ pad* table; a part without a model is saved unsimulated. The index
+  of names is `kicad-index.json` (`node scripts/kicad-index.mjs`). A spinner turns
   while it looks up; *Open the datasheet ↗* sits beside the pin order (the
   maker's PDF via your DigiKey key, else DigiKey's search); the intro and the
   junction data are folded under *How it works* and *Thermal data*. The SPICE model is looked up in the
