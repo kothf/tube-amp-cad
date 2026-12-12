@@ -80,11 +80,18 @@
     if (want && ix.fps.includes(want)) out.push(want);
     const filters = String(part.filters || "").split(/\s+/).filter(Boolean);
     const nums = new Set(); (part.units || []).forEach(u => (u.pins || []).forEach(p => nums.add(String(p.num || p.id))));
-    const n = nums.size, count = name => { const nm = name.split(":")[1] || "", g = /_(\d+)x(\d+)(?:[-_]|$)/.exec(nm); if (g) return +g[1] * +g[2]; const m = /[-_](\d+)(?:[-_]|$)/.exec(nm); return m ? +m[1] : 0; };
+    // pads by the highest pin number, where every pin is numbered: a 74LS90 has no pins 4 and 13 but is a DIP-14
+    const numbered = [...nums].every(x => /^\d+$/.test(x)), n = numbered && nums.size ? Math.max(nums.size, ...[...nums].map(Number)) : nums.size, count = name => { const nm = name.split(":")[1] || "", g = /_(\d+)x(\d+)(?:[-_]|$)/.exec(nm); if (g) return +g[1] * +g[2]; const m = /[-_](\d+)(?:[-_]|$)/.exec(nm); return m ? +m[1] : 0; };
     // a name that says another pin count is left out; through-hole first, then the usual surface-mount
     // packages, then the rest; a maker's own package (Texas_…) last
     const allowed = ix.fps.filter(id => id !== want && filters.some(f => P.glob(f, id.split(":")[1]) || P.glob(f, id)));
-    const sure = allowed.filter(id => count(id) === n), fit = sure.length ? sure : allowed.filter(id => !count(id));
+    let sure = allowed.filter(id => count(id) === n);
+    // a filter that says another pin count than the symbol has (KiCad's 74LS90: DIP?12* for a DIP-14): the same kind of package with as many pads
+    if (!sure.length && n) {
+      const stems = filters.map(f => (/^[A-Za-z]{2,}/.exec(f.split(":").pop()) || [""])[0]).filter(Boolean);
+      sure = ix.fps.filter(id => id !== want && stems.some(t => (id.split(":")[1] || "").startsWith(t)) && count(id) === n);
+    }
+    const fit = sure.length ? sure : allowed.filter(id => !count(id));
     const kind = id => { const nm = id.split(":")[1] || id; return /^[A-Z][a-z]+_/.test(nm) ? 3 : /DIP|^TO-|^D_DO|^D_[AT]|SIP|Valve/i.test(nm) ? 0 : /^SOIC|^SOT|^SOD|DPAK/i.test(nm) ? 1 : /^SO-|TSSOP|MSOP|SSOP/i.test(nm) ? 1.5 : 2; };
     fit.sort((a, b) => kind(a) - kind(b) || a.length - b.length || a.localeCompare(b));
     // one of a family (DIP-8, SOIC-8, TO-92): its plainest, the shortest name

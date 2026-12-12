@@ -625,7 +625,9 @@
           if (isNaN(td) && p.f !== undefined) td = pv("nl", 0.25) / pv("f", 0);
           if (!(z0 > 0) || !(td > 0) || !isFinite(td)) throw new Error(`${at(no)}${tk[0]} needs Z0= and TD= (or F=)`);
           push({ name: prefix + nm, kind: "TLINE", n: [node(tk[1]), node(tk[2]), node(tk[3]), node(tk[4])], z0, td });
-        } else if (kind === "O" || kind === "U") throw new Error(`${at(no)}lossy transmission lines (${tk[0]}) are not supported`);
+        } else if (kind === "U" && /^(INV|AND|NAND|OR|NOR|XOR|NXOR|BUF|INV3|BUF3|AND3|NAND3|OR3|NOR3|XOR3|NXOR3|ANDA|NANDA|ORA|NORA|XORA|NXORA|INVA|BUFA|AO|OA|AOI|OAI|DFF|JKFF|SRFF|DLTCH|PULLUP|PULLDN|STIM\d*|LOGICEXP|PINDLY|CONSTRAINT|ROM|RAM|DLYLINE|GATE|GATE3|TBUF)(\(|$)/i.test(tk[1] || ""))
+          throw new Error(`${at(no)}a PSpice digital model (${tk[0]} ${tk[1]}): the app simulates logic with its own logic ICs, not PSpice's digital gates`);
+        else if (kind === "O" || kind === "U") throw new Error(`${at(no)}lossy transmission lines (${tk[0]}) are not supported`);
         else if (kind === "A") xspice(s, no);
         else throw new Error(`${at(no)}element ${tk[0]} is not supported`);
       });

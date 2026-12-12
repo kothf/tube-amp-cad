@@ -263,6 +263,14 @@ import { fileURLToPath } from "node:url";
   check(!!kp && kp.map === "1,2,3" && kp.pkgs === "KT-3_Inline,KTW-3_Wide" && kp.fp === "LIB:KT-3_Inline" && /LIB:KTW-3_Wide/.test(kp.opts) && kp.prov === "kicad" && /KiCad: Test_BJT/.test(kp.src), `saved to My library and placed: KiCad's drawing, the model on its pins, both footprints (${kp && kp.opts})`);
   await cad.unroute(/gitlab\.com/);
   await cad.evaluate(() => { TubeCAD.newCircuit(); return TubeCAD.library.clear(); });
+  // a chip resistor by its maker's number: the app's own resistor at that value, the number on it for the board
+  await cad.evaluate(() => TubeCAD.addPart.open("RC0805FR-0710KL")); await pending();
+  const rr = await cad.evaluate(() => ({ badge: document.querySelector(".addpart-found .addpart-badge").textContent, ok: document.getElementById("addpart-ok").textContent, cat: document.getElementById("addpart-cat").options[0].textContent }));
+  check(/value from the number/.test(rr.badge) && rr.ok === "Place on the sheet" && /Passive/.test(rr.cat), `a chip resistor's number is the app's resistor at its value (${rr.badge}; ${rr.cat})`);
+  await cad.click("#addpart-ok"); await clickAt(500, 300); await cad.keyboard.press("Escape");
+  const rp = await cad.evaluate(() => { const c = TubeCAD.state.comps.find(x => x.type === "resistor" && x.params.partno === "RC0805FR-0710KL"), g = c && BoardCore.physicalParts(TubeCAD.boardNetlist()).find(x => x.ref === c.label); return c ? { r: c.params.r, fp: g && g.mpnFp } : null; });
+  check(!!rp && rp.r === 1e4 && /0805/.test(rp.fp || ""), `placed as 10 kΩ with its number, the board takes the 0805 footprint (${rp && rp.fp})`);
+  await cad.evaluate(() => TubeCAD.newCircuit());
   // the AI (a stand-in answer): it finds a part the libraries lack, writes its model (marked AI fitted), gives the packages' pinouts
   await cad.evaluate(() => {
     localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-test" } }));
