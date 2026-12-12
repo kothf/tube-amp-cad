@@ -11,7 +11,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 Pin 1 of a connector is now easy to find, in 3D and on the board.
 
 ### Added
-- 3D: a connector's pin 1 is red, with a red dot on the body next to it. This covers KiCad connectors (headers, housings, sockets, terminal blocks, shells, jacks) and the app's own pin headers, terminal blocks, jacks and Molex headers.
+- 3D: a connector's pin 1 is red, with a red dot on the body next to it, and pin 2 is yellow. This covers KiCad connectors (headers, housings, sockets, terminal blocks, shells, jacks) and the app's own pin headers, terminal blocks, jacks and Molex headers.
 - 3D: the latch is shown in orange. That covers the app's Molex headers that have one, and KiCad housings of latched families (Molex Mini-Fit, Micro-Fit, Mega-Fit, Ultra-Fit, Nano-Fit, Micro-Lock, Pico-Lock, Sabre; JST XH, VH, XA, PUD), on the wall the pins sit away from.
 - Silkscreen: the app's pin headers, terminal blocks and jacks (RCA, 3.5 mm, 6.35 mm, Neutrik) get a small arrow just outside the outline pointing at pin 1, as the Molex headers already had. The courtyard is unchanged. A row of pins made in the footprint editor gets the arrow too. KiCad footprints keep their own mark. The XT connectors keep their + and − marks, since their pin 1 is −.
 

@@ -205,11 +205,12 @@ test("3D: a shroud with its mouth, tinned pins, natural or black nylon; BOM: the
   const mf = body("MOLEX-MICROFIT-V-6"), kk = body("MOLEX-KK254-RA-4");
   assert.ok(mf.some(s => s.faces.some(fc => fc.loops.length === 2)), "Micro-Fit: a shroud round the pins");
   assert.ok(mf.some(s => s.color === D3.COLORS.black) && kk.some(s => s.color === D3.COLORS.nylon), "black Micro-Fit, natural KK");
-  // pin 1 red, and its dot on the housing's end
-  const pins = sol => sol.filter(s => s.color === D3.COLORS.metal || s.color === D3.COLORS.pin1).length - 1;
+  // pin 1 red, and its dot on the housing's end; pin 2 yellow
+  const pins = sol => sol.filter(s => s.color === D3.COLORS.metal || s.color === D3.COLORS.pin1 || s.color === D3.COLORS.pin2).length - 1;
   assert.equal(pins(mf), 6, "a pin each");
   assert.equal(pins(kk), 8, "a right-angle pin: its tail and its blade");
   assert.equal(kk.filter(s => s.color === D3.COLORS.pin1).length, 3, "pin 1 red (tail and blade) and its dot");
+  assert.equal(kk.filter(s => s.color === D3.COLORS.pin2).length, 2, "pin 2 yellow (tail and blade)");
   const parts = [{ id: "a", type: "molex", label: "XP1", params: { family: "minifit", pins: 4, mount: "v" } }, { id: "b", type: "molex", label: "XP2", params: { family: "kk254", pins: 3, mount: "ra" } }];
   const rows = BOM.build(parts, {}), by = r => rows.find(x => x.refs === r), txt = JSON.stringify(rows);
   assert.equal(by("XP1").partno, "0039281043"); assert.equal(by("XP2").partno, "0022053031");

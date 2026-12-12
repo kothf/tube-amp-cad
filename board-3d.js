@@ -20,11 +20,14 @@
     wireRed: [0.8, 0.12, 0.1], wireBlack: [0.08, 0.08, 0.08], generic: [0.55, 0.55, 0.58], chipCap: [0.66, 0.52, 0.34], glassRed: [0.7, 0.2, 0.15],
     sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3], nylon: [0.93, 0.9, 0.81],
     die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1],
-    // a connector's pin 1 (its pin, and a dot on the body beside it) and its latch: marked so they're seen at a glance
-    pin1: [0.9, 0.08, 0.06], latch: [1, 0.55, 0.05]
+    // a connector's pin 1 (its pin, and a dot on the body beside it), pin 2 (its pin, yellow) and its latch: marked so they're seen at a glance
+    pin1: [0.9, 0.08, 0.06], pin2: [1, 0.86, 0.1], latch: [1, 0.55, 0.05]
   };
   // pad 1 of a footprint (by number, else the first pad)
   const padOne = pads => pads.find(p => String(p.num) === "1") || pads[0];
+  const padTwo = pads => pads.find(p => String(p.num) === "2");
+  // a connector pin's colour: pin 1 red, pin 2 yellow, else its own
+  const pinCol = (p, p1, p2, own) => (p === p1 ? C.pin1 : p === p2 ? C.pin2 : own);
   // the red dot of pin 1: 0.9 mm square, just proud of a face at height z
   const pin1Dot = (x, y, z, to) => box(x - 0.45, y - 0.45, x + 0.45, y + 0.45, z, z + 0.04, C.pin1, to);
   // ---------------------------------------------------------------------------
@@ -416,7 +419,7 @@
   // KK 254's upright plate with its floor under the pins, or the KK 396's wafer with its wall over them as a roof
   // and the pins reaching past it. Locating pegs into their holes.
   function molexBody(fp, pads, out, to, t) {
-    const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon, p1 = padOne(pads);
+    const X = fp.molex, [bx1, by1, bx2, by2] = X.body, H = X.h, col = X.black ? C.black : C.nylon, p1 = padOne(pads), p2 = padTwo(pads);
     const s = Math.min(1.14, Math.max(0.4, X.p * 0.25)), q = s / 2, foot = -1.2 - t;
     const inset = (w) => rect(bx1 + w, by1 + w, bx2 - w, by2 - w);
     // pin 1's red dot on the outside of the housing's end next to it, near the top (the part's height stays the drawing's)
@@ -432,7 +435,7 @@
         out.push(holedPrism("z", rect(bx1, by1, bx2, by2), [inset(w)], X.base, H, col, to));
       } else out.push(box(bx1, by2 - 0.9, bx2, by2, X.base, H, col, to)); // the KK's friction-lock wall, at the rear (+y)
       if (X.latch) { const [lx1, ly1, lx2, ly2] = X.latch; out.push(box(lx1, ly1, lx2, ly2, H * 0.35, H * 0.8, C.latch, to)); }
-      pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, p === p1 ? C.pin1 : C.metal, to)));
+      pads.forEach(p => out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, X.pinTop, pinCol(p, p1, p2, C.metal), to)));
       out.push(endDot());
     } else {
       const D = X.mouth || (by2 - by1) * 0.6, front = by2;
@@ -452,7 +455,7 @@
       const ys = [...new Set(pads.map(p => p.y))].sort((a, b) => b - a);
       pads.forEach(p => {
         const zc = X.pinZ || H / 2, r = ys.indexOf(p.y), z = ys.length > 1 ? zc + (r - (ys.length - 1) / 2) * X.p : zc, tip = X.tip !== undefined ? X.tip : front - 0.8;
-        const pc = p === p1 ? C.pin1 : C.metal;
+        const pc = pinCol(p, p1, p2, C.metal);
         out.push(box(p.x - q, p.y - q, p.x + q, p.y + q, foot, z + q, pc, to), box(p.x - q, Math.min(p.y, tip), p.x + q, Math.max(p.y, tip), z - q, z + q, pc, to));
       });
       out.push(endDot());
@@ -711,7 +714,8 @@
     const sq = Math.min(0.32, pitch * 0.13), add = x => { if (x) out.push(x); };
     // pin 1 (by number; else the first pad): its pin red, and a red dot on the body's top at the edge nearest it
     const P1 = padOne(fp.pads || []), one = P1 ? local(P1.x, P1.y) : null, isOne = (u, v) => one && Math.abs(u - one[0]) < 0.01 && Math.abs(v - one[1]) < 0.01;
-    const pinOf = (u, v) => (isOne(u, v) ? C.pin1 : pinC);
+    const P2 = padTwo(fp.pads || []), two = P2 ? local(P2.x, P2.y) : null, isTwo = (u, v) => two && Math.abs(u - two[0]) < 0.01 && Math.abs(v - two[1]) < 0.01;
+    const pinOf = (u, v) => (isOne(u, v) ? C.pin1 : isTwo(u, v) ? C.pin2 : pinC);
     // a dark patch just proud of one face: the mouth; [a1, a2] across the face, [z1, z2] up it
     const mouth = (side, a1, a2, z1, z2) => {
       const e = 0.05;
@@ -1037,8 +1041,8 @@
     } else if ((m = /^HEADER-1x(\d+)$/.exec(name))) {
       const r = fp.silk.find(q => q.t === "rect");
       out.push(box(r.x, r.y, r.x + r.w, r.y + r.h, 0, 2.5, C.black, to));
-      const p1 = padOne(pads);
-      pads.forEach(p => out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, -3 - t, 8.5, p === p1 ? C.pin1 : C.metal, to)));
+      const p1 = padOne(pads), p2 = padTwo(pads);
+      pads.forEach(p => out.push(box(p.x - 0.32, p.y - 0.32, p.x + 0.32, p.y + 0.32, -3 - t, 8.5, pinCol(p, p1, p2, C.metal), to)));
       out.push(pin1Dot(p1.x - r.x < r.x + r.w - p1.x ? r.x + 0.5 : r.x + r.w - 0.5, p1.y, 2.5, to));
     } else if (fp.xt) {
       xtBody(fp, pads, out, to, t, lead);
