@@ -80,7 +80,7 @@
     if (want && ix.fps.includes(want)) out.push(want);
     const filters = String(part.filters || "").split(/\s+/).filter(Boolean);
     const nums = new Set(); (part.units || []).forEach(u => (u.pins || []).forEach(p => nums.add(String(p.num || p.id))));
-    const n = nums.size, count = name => { const m = /[-_](\d+)(?:[-_]|$)/.exec(name.split(":")[1] || ""); return m ? +m[1] : 0; };
+    const n = nums.size, count = name => { const nm = name.split(":")[1] || "", g = /_(\d+)x(\d+)(?:[-_]|$)/.exec(nm); if (g) return +g[1] * +g[2]; const m = /[-_](\d+)(?:[-_]|$)/.exec(nm); return m ? +m[1] : 0; };
     // a name that says another pin count is left out; through-hole first, then the usual surface-mount
     // packages, then the rest; a maker's own package (Texas_…) last
     const allowed = ix.fps.filter(id => id !== want && filters.some(f => P.glob(f, id.split(":")[1]) || P.glob(f, id)));
@@ -99,5 +99,8 @@
     f.title = f.title || name;
     return f;
   }
-  root.KicadOnline = { read, load, candidates, catOf, symUrl, fpUrl, getPart, footprintsFor, getFootprint, reset() { index = null; loading = null; cache.clear(); } };
+  /** A symbol of the index by its Library:Name (as the AI names it): the candidate getPart takes, or null */
+  function symbolOf(ix, id) { const [lib, name] = String(id || "").split(":"); const e = name && ix.names.get(name.toUpperCase()); return e && e.lib === lib ? { name: e.name, lib: e.lib } : null; }
+  const hasFootprint = (ix, id) => ix.fps.includes(String(id || ""));
+  root.KicadOnline = { symbolOf, hasFootprint, read, load, candidates, catOf, symUrl, fpUrl, getPart, footprintsFor, getFootprint, reset() { index = null; loading = null; cache.clear(); } };
 })(typeof window !== "undefined" ? window : globalThis);

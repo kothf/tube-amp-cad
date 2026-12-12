@@ -77,3 +77,18 @@ test("a KiCad candidate: its badge, and the kind filter by its library", () => {
   assert.equal(C.provenance(c).id, "kicad");
   assert.ok(C.fits(c, "bjt") && C.fits(c, "auto") && !C.fits(c, "fet"));
 });
+
+test("a part with no model (a connector): KiCad names checked, 1xN headers counted, its own badge", () => {
+  const ix = K.read({ symbols: { project: "s", commit: SHA, libs: ["Connector_Generic"], names: "Conn_01x03\t0\tGeneric connector" },
+    footprints: { project: "f", commit: FSHA, libs: ["Connector_Molex", "Connector_PinHeader_2.54mm"], names: "0\tMolex_KK-254_AE-6410-03A_1x03_P2.54mm_Vertical\n1\tPinHeader_1x03_P2.54mm_Vertical\n1\tPinHeader_2x03_P2.54mm_Vertical\n1\tPinHeader_1x04_P2.54mm_Vertical" } });
+  assert.deepEqual(K.symbolOf(ix, "Connector_Generic:Conn_01x03"), { name: "Conn_01x03", lib: "Connector_Generic" });
+  assert.equal(K.symbolOf(ix, "Device:Conn_01x03"), null); assert.equal(K.symbolOf(ix, "nonsense"), null);
+  assert.ok(K.hasFootprint(ix, "Connector_Molex:Molex_KK-254_AE-6410-03A_1x03_P2.54mm_Vertical") && !K.hasFootprint(ix, "Connector_Molex:Nope"));
+  const part = { name: "Conn_01x03", filters: "Connector*:*_1x??_*", units: [{ pins: [{ id: "1", num: "1" }, { id: "2", num: "2" }, { id: "3", num: "3" }] }], fp: {} };
+  const got = K.footprintsFor(ix, part);
+  assert.ok(got.includes("Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical") && !got.some(f => /2x03|1x04/.test(f)), got.join());
+  const c = { name: "22-23-2031", kind: "aipart", ai: { name: "22-23-2031" }, kicad: { lib: "", cat: "passive" } };
+  assert.equal(C.provenance(c).label, "AI pinout · verify");
+  const r = C.aiRead({ name: "22-23-2031", kind: "connector", kicad_symbol: "Connector_Generic:Conn_01x03", kicad_footprint: "bad name; rm", packages: [{ case: "KK-254", pins: [{ pad: 1, name: "1" }] }] }, "22-23-2031");
+  assert.equal(r.kicadSymbol, "Connector_Generic:Conn_01x03"); assert.equal(r.kicadFootprint, "");
+});

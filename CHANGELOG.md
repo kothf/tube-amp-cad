@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.400.0] - 2026-12-12
+
+Add part… can add a part the AI finds that needs no SPICE model, such as a connector.
+
+### Fixed
+- A part the AI knew but that has no SPICE model (a connector such as Molex 22-23-2031, a switch, a fuse holder) gave no candidate, so nothing could be saved. It is now a candidate marked *AI pinout · verify*. It gets KiCad's symbol and the footprint the AI names when KiCad's libraries have them, else a box with the AI's pins, plus other footprints with as many pads. It is saved and placed like any part, drawn and on the board but not simulated.
+- Footprints named by rows × columns (`_1x03_`, `_2x05_`) are counted by their pads when matched to a symbol's pins.
+
 ## [3.399.0] - 2026-12-12
 
 Add part… gets the two parts of the FRS left out of 3.398.0: KiCad's own symbols and footprints from GitLab, and the AI searching the web.
