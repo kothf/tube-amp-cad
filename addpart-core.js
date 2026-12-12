@@ -75,6 +75,7 @@
   /** The badge for a candidate: { id, label, title } (id: builtin | maker | community | ai | edited | file) */
   function provenance(c) {
     if (c.own || c.tube) return { id: "builtin", label: "Built in · checked", title: "The app's own part: its model and pinout were checked against the datasheet" };
+    if (c.kind === "aipart") return { id: "ai", label: "AI pinout · verify", title: "The part as the AI describes it: its pins, and a symbol and footprint from KiCad's libraries where it names them (else a box). It has no SPICE model: it is drawn and goes on the board, but is not simulated. Check the pins against the datasheet." };
     if (c.ai && c.ai.spice && /https?:\/\//i.test(c.ai.spice.basis || "")) return { id: "ai", label: "AI from web · verify", title: `The AI copied this model from a web page (${c.ai.spice.basis}). Check that page and the datasheet before you trust the simulation.` };
     if (c.ai) return { id: "ai", label: "AI fitted · verify", title: "Written by the AI from what it knows of the datasheet: not the maker's model. Check it against the datasheet before you trust the simulation." };
     if (c.kicad) return { id: "kicad", label: "KiCad library", title: "The symbol and footprints of KiCad's own libraries (gitlab.com/kicad/libraries), checked by KiCad's librarians; the SPICE model, if any, comes from elsewhere" };
@@ -168,16 +169,19 @@
     + "If you do not know the part, say so in notes and leave the lists empty.\n"
     + "Answer with JSON only:\n"
     + '{"name": "DN2540", "known": true, "aliases": ["DN2540N3-G", "DN2540N8-G"], "equivalents": ["parts with the same pinout and close ratings"], '
-    + '"kind": "npn | pnp | nmos | pmos | njf | pjf | diode | zener | opamp | comparator | regulator | reference | optocoupler | triode | pentode | rectifier | other", '
+    + '"kind": "npn | pnp | nmos | pmos | njf | pjf | diode | zener | opamp | comparator | regulator | reference | optocoupler | triode | pentode | rectifier | connector | switch | other", '
     + '"description": "400 V depletion-mode N-channel MOSFET", "maker": "Microchip", "datasheet_url": "the maker\'s PDF if you know its address, else empty", '
     + '"ratings": {"v_max": 400, "i_max": 0.12, "p_max_w": 1.0}, '
     + '"packages": [{"case": "TO-92", "label": "TO-92 (DN2540N3-G)", "pins": [{"pad": "1", "name": "S"}, {"pad": "2", "name": "G"}, {"pad": "3", "name": "D"}]}], '
     + '"spice": {"node_order": ["D", "G", "S"], "code": "a .MODEL line or a .SUBCKT … .ENDS whose nodes follow node_order", "basis": "how the numbers were found"}, '
     + '"tube": {"socket": "Noval B9A", "heater": {"v": 6.3, "a": 0.3}, "pinout": [{"pin": 1, "sym": "A1"}], "koren": {"mu": 33, "kg1": 300, "kp": 300, "kvb": 300, "ex": 1.4}, "ratings": {"vaMax": 100, "paMax": 1.5, "ikMax": 25}}, '
+    + '"kicad_symbol": "Library:Name of KiCad\'s own symbol for it if there is one (Connector_Generic:Conn_01x03), else empty", '
+    + '"kicad_footprint": "Library:Name of its footprint in KiCad\'s official footprint library (Connector_Molex:Molex_KK-254_AE-6410-03A_1x03_P2.54mm_Vertical), else empty", '
     + '"notes": "one or two sentences: what is uncertain"}\n'
     + "Pin names: transistors C B E, D G S (B for a MOSFET's bulk pin); diodes A K; op-amps and comparators +IN -IN OUT V+ V- (and OFFSET, NC); regulators IN GND/ADJ OUT; references K A REF; optocouplers A K C E (B); tubes A G K H. "
     + "A tab is a pad too: list it with its pin's name. List every package the part is sold in (through-hole and surface-mount), with its pins as that package has them: they often differ (TO-92 S G D, SOT-89 G D S). "
     + "spice: the maker's model text if you know it word for word, else a model with standard parameters fitted to the datasheet (ngspice syntax, ** for powers). For a vacuum tube leave spice out and give tube with Koren parameters. "
+    + "A part with no SPICE model (a connector, a switch, a fuse holder) has no spice: give its packages with every pin, and kicad_symbol and kicad_footprint. "
     + "kind is the part's own kind; for a dual triode give triode.";
   // web: the model may search the web (AiClient's web search) before it answers
   const AI_WEB = "Search the web before you answer: the maker's datasheet first, then the maker's SPICE model (the maker's own site first, then distributors). "
@@ -214,9 +218,12 @@
     return {
       name: clip(j.name || pn, 40), known: j.known !== false, aliases: list(j.aliases, 12), equivalents: list(j.equivalents, 8), kind,
       desc: clip(j.description, 120), maker: clip(j.maker, 40), datasheet: /^https?:\/\/\S+$/.test(String(j.datasheet_url || "").trim()) ? String(j.datasheet_url).trim().slice(0, 300) : "",
-      ratings: { v: num(r.v_max), i: num(r.i_max), p: num(r.p_max_w) }, packages, spice, tube, notes: clip(j.notes, 400), problems
+      ratings: { v: num(r.v_max), i: num(r.i_max), p: num(r.p_max_w) }, packages, spice, tube, notes: clip(j.notes, 400), problems,
+      kicadSymbol: kicadId(j.kicad_symbol), kicadFootprint: kicadId(j.kicad_footprint)
     };
   }
+  // a KiCad library item named as Library:Name, or ""
+  function kicadId(v) { const t = String(v || "").trim(); return /^[\w.+-]{1,60}:[\w.+,=-]{1,120}$/.test(t) ? t : ""; }
   /** Where the AI's pinout of a package and the pads the app gives the pins differ: [{ pad, ai, app }] (empty: they agree) */
   function aiDisagrees(aiPkg, pads) {
     if (!aiPkg || !aiPkg.pins.length) return [];

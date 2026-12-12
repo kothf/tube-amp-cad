@@ -2003,7 +2003,7 @@
     "Candidates": "Кандидаты", "Packages": "Корпуса", "Default package": "Корпус по умолчанию", "Also bundle:": "Также добавить:", "Pins and pads": "Выводы и площадки", "Model pin": "Вывод модели", "Symbol pin": "Вывод символа",
     "Check operating point": "Проверить рабочую точку", "Use this text": "Взять этот текст", "Try again": "Повторить", "Add to the tube library": "Добавить в библиотеку ламп", "Koren model": "Модель Корена",
     "Built in · checked": "Встроена · проверена", "Maker's model": "Модель производителя", "Community library": "Общая библиотека", "AI fitted · verify": "Подобрана ИИ · проверьте", "AI fitted · verify curve": "Подобрана ИИ · проверьте характеристики", "Edited by you": "Изменена вами", "Your file": "Ваш файл",
-    "KiCad library": "Библиотека KiCad", "AI from web · verify": "ИИ из интернета · проверьте", "SPICE node": "Узел SPICE", "from KiCad's footprint library": "из библиотеки посадочных мест KiCad",
+    "KiCad library": "Библиотека KiCad", "AI pinout · verify": "Цоколёвка от ИИ · проверьте", "AI from web · verify": "ИИ из интернета · проверьте", "SPICE node": "Узел SPICE", "from KiCad's footprint library": "из библиотеки посадочных мест KiCad",
     "Pages it read:": "Прочитанные страницы:", "From the pages above: check the datasheet before you build.": "По страницам выше: сверьтесь со справочным листком, прежде чем собирать.",
     "It searched the web but cites no page: check the datasheet.": "Поиск в интернете был, но страницы не названы: сверьтесь со справочным листком.",
     "From what the AI knows of the datasheet (this service cannot search the web): check it there.": "По тому, что ИИ знает о справочном листке (этот сервис не ищет в интернете): сверьтесь с ним.",
@@ -4471,6 +4471,9 @@
     [/^(.+) says$/, "$1 сообщает"],
     [/^Written by (.+)$/, "Написана $1"],
     // KiCad's own libraries and the AI's web search
+    [/^no model needed(?:: (.+))?$/, (m, d) => `модель не нужна${d ? `: ${d}` : ""}`],
+    [/^Making (.+) from (.+)'s pinout…$/, "Собираю $1 по цоколёвке от $2…"],
+    [/^⚠ (.+) gives no pins for (.+): draw it yourself \(Draw a part yourself…\)\.$/, "⚠ $1 не даёт выводов $2: нарисуйте деталь сами («Нарисовать деталь самому…»)."],
     [/^symbol \+ footprints(?:: (.+))?$/, (m, d) => `символ + посадочные места${d ? `: ${d}` : ""}`],
     [/^Downloading (.+)'s symbol and footprints from KiCad's libraries…$/, "Загружаю символ и посадочные места $1 из библиотек KiCad…"],
     [/^Ask (.+) for a model$/, "Попросить $1 модель"],
@@ -4481,7 +4484,7 @@
     [/^(.+) has no pad (.+): choose another package\.$/, "В $1 нет площадки $2: выберите другой корпус."],
     [/^(.+) is (searching the web for the datasheet and the maker's model, then reading|reading) the aliases, the pinout of every package and the ratings…$/, (m, w, a) => `${w} ${a.startsWith("searching") ? "ищет в интернете справочный листок и модель производителя, затем читает" : "читает"} другие названия, цоколёвку каждого корпуса и предельные параметры…`],
     [/^KiCad's library has no footprint this symbol's filters allow with (\d+) pads\. Save it and draw one in Parts library… \(Draw… under Footprint\)\.$/, "В библиотеке KiCad нет посадочного места с $1 площадками, которое допускают фильтры символа. Сохраните деталь и нарисуйте его в «Библиотеке деталей…» («Нарисовать…» под «Посадочное место»)."],
-    [/^(.+) (replaces the one|is) in My library with KiCad's symbol(.*); click where it goes\.$/, (m, n, r, rest) => `${n} ${r === "is" ? "теперь" : "заменяет прежнюю"} в Моей библиотеке с символом KiCad${rest.replace(/ and (\d+) footprints/, " и посадочными местами ($1)").replace(" and footprint", " и посадочным местом").replace(" (no model: not simulated)", " (без модели: не моделируется)")}; щёлкните, куда её поставить.`],
+    [/^(.+) (replaces the one|is) in My library with (KiCad's symbol|a box symbol)(.*); click where it goes\.$/, (m, n, r, w, rest) => `${n} ${r === "is" ? "теперь" : "заменяет прежнюю"} в Моей библиотеке с ${w === "a box symbol" ? "символом-прямоугольником" : "символом KiCad"}${rest.replace(/ and (\d+) footprints/, " и посадочными местами ($1)").replace(" and footprint", " и посадочным местом").replace(" (no model: not simulated)", " (без модели: не моделируется)")}; щёлкните, куда её поставить.`],
     [/^The AI: (.+)$/, "ИИ: $1"],
     // Add part… (cad-addpart.js, spice-find.js)
     [/^Junction: (Ptot .+)$/, (m, a) => ruJunction(" Junction for the board's thermal map: " + a).trim()],

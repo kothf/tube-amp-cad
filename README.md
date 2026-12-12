@@ -446,7 +446,10 @@ model. *Parts library…* in the panel opens it.
   symbol and footprints (the one it names, then those its filters allow, one
   of each family) are downloaded from gitlab.com, with the SPICE model of the
   same name (or the AI's) put on its pins by name in a *Symbol pin ↔ SPICE
-  node ↔ pad* table; a part without a model is saved unsimulated. The index
+  node ↔ pad* table; a part without a model is saved unsimulated. A part
+  the AI knows that needs no model (a connector, a switch, a fuse holder) is a
+  candidate too, badge *AI pinout · verify*: KiCad's symbol and the footprint
+  the AI names when KiCad has them, else a box with the AI's pins. The index
   of names is `kicad-index.json` (`node scripts/kicad-index.mjs`). A spinner turns
   while it looks up; *Open the datasheet ↗* sits beside the pin order (the
   maker's PDF via your DigiKey key, else DigiKey's search); the intro and the

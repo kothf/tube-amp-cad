@@ -261,6 +261,8 @@
         named(r.aliases, "alias");
         if (r.tube) more.push({ name: r.name, kind: "aitube", ai: r, why: "ai", file: "" });
         else if (r.spice) more.push({ name: r.name, kind: "ai", ai: r, why: "ai", file: "" });
+        // no model and no tube, but pins: a part drawn and on the board, not simulated (a connector)
+        else if (r.known && (r.packages.some(p => p.pins.length) || r.kicadSymbol)) more.push({ name: r.name, kind: "aipart", ai: r, why: "ai", file: "", kicad: { lib: "", desc: r.desc, cat: /connector|switch|other/.test(r.kind) || !r.kind ? "passive" : C.kindOf(r.kind) } });
         named(r.equivalents, "equiv");
         st.list = st.list.concat(more.filter(c => C.fits(c, st.cat)));
         if (alone) {
@@ -403,6 +405,7 @@
       if (c.tube) { st.model = { tube: c.tube }; st.sym = null; st.pkg = null; say("", ""); render(); return; }
       if (c.kind === "aitube") { try { st.model = { aitube: aiTube(c.ai) }; } catch (e) { say("warn", `⚠ ${c.name}: ${e.message}`); render(); return; } st.sym = null; st.pkg = null; say("", ""); render(); return; }
       if (c.kind === "kicad") { await takeKicad(c, mine); return; }
+      if (c.kind === "aipart") { await takeAiPart(c, mine); return; }
       if (c.kind === "ai" && !given) given = aiModel(c);
       say("busy", given ? `Looking at the model of ${c.name}…` : `Downloading the model of ${c.name}…`);
       let m;
@@ -445,6 +448,31 @@
       st.model = { kicad: { part: g.part, fps, ids, spice: m ? m.m : null, from: m ? m.from : null } };
       st.kpkg = ids[0] || ""; st.kalts = {}; st.sym = null; st.pkg = null;
       st.kmap = m ? kmapOf(g.part, m.m) : [];
+      say("", ""); render();
+    }
+    // a part with no SPICE model (a connector, a switch) as the AI describes it: KiCad's symbol and
+    // footprint where it names them (else a box with its pins), the footprints KiCad's filters allow
+    async function takeAiPart(c, mine) {
+      const KO = root.KicadOnline, kix = st.kix, r = c.ai, pk = r.packages.find(p => p.pins.length) || null;
+      say("busy", `Making ${c.name} from ${aiWho()}'s pinout…`);
+      let part = null, ids = [], fps = {};
+      const sym = kix && KO.symbolOf(kix, r.kicadSymbol);
+      if (sym) { try { part = (await KO.getPart(kix, sym)).part; part.src = `KiCad: ${sym.lib}`; } catch (e) { part = null; } }
+      if (!st || mine !== st.busy) return;
+      if (!part) {
+        if (!pk) { say("warn", `⚠ ${aiWho()} gives no pins for ${c.name}: draw it yourself (Draw a part yourself…).`); render(); return; }
+        const line = /connector|switch|other/.test(r.kind);
+        part = { id: "", name: r.name, prefix: line ? "X" : "DA", desc: r.desc, keywords: "", datasheet: r.datasheet, units: [root.PartLib.boxSymbol(pk.pins.map(q => ({ num: q.pad, name: q.name === q.pad ? "" : q.name, side: line ? "left" : undefined })))], fp: "", fpHint: "", filters: "", src: `Add part (${aiWho()})` };
+      } else { part.name = r.name; if (r.desc) part.desc = r.desc; if (r.datasheet) part.datasheet = r.datasheet; }
+      if (kix) {
+        ids = (KO.hasFootprint(kix, r.kicadFootprint) ? [r.kicadFootprint] : []).concat(KO.footprintsFor(kix, part, 5)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 5);
+        const got = await Promise.allSettled(ids.map(id => KO.getFootprint(kix, id)));
+        got.forEach((g, i) => { if (g.status === "fulfilled") fps[ids[i]] = g.value; });
+        ids = ids.filter(id => fps[id]);
+      }
+      if (!st || mine !== st.busy) return;
+      st.model = { kicad: { part, fps, ids, spice: null, from: null } };
+      st.kpkg = ids[0] || ""; st.kalts = {}; st.sym = null; st.pkg = null; st.kmap = [];
       say("", ""); render();
     }
     // a model for a KiCad part: { m, from (the candidate it came from) } or null
@@ -513,11 +541,12 @@
         <div class="addpart-right">
           <div class="addpart-sec" id="addpart-pane-sym"><div class="addpart-h">Symbol <span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span></div>
             <div class="addpart-found"><img id="addpart-pic" alt="" src="${o.thumb("part", prm, 150, 110, true)}">${libFpSvg(k.fps[st.kpkg])}
-            <div><b>${esc(part.name)}</b><span>${esc(part.desc || c.kicad.desc)}</span>${part.units.length > 1 ? `<span>${part.units.length} units, placed together</span>` : ""}<span class="muted">KiCad: ${esc(c.kicad.lib)}</span>${part.datasheet ? `<a class="addpart-ds" href="${esc(part.datasheet)}" target="_blank" rel="noopener noreferrer">Datasheet ↗</a>` : dsLink()}</div></div></div>
+            <div><b>${esc(part.name)}</b><span>${esc(part.desc || c.kicad.desc)}</span>${part.units.length > 1 ? `<span>${part.units.length} units, placed together</span>` : ""}<span class="muted">${esc(part.src || "")}</span>${part.datasheet ? `<a class="addpart-ds" href="${esc(part.datasheet)}" target="_blank" rel="noopener noreferrer">Datasheet ↗</a>` : dsLink()}</div></div></div>
           <div class="addpart-sec" id="addpart-pane-spice"><div class="addpart-h">SPICE model ${m ? `<span class="muted">${esc(m.sub)}</span>${mpv ? ` <span class="addpart-badge ${mpv.id}" title="${esc(mpv.title)}">${esc(mpv.label)}</span>` : ""}` : ""}</div>
             ${m ? `<pre class="addpart-code" id="addpart-code">${codeHtml(m.text)}</pre><div class="addpart-bar"><button class="btn" type="button" id="addpart-check" title="Read the model and find its DC operating point in a small test circuit for its kind of part">Check operating point</button></div>
               <p class="insp-help ${chk.ok ? "addpart-okline" : "warn"}" id="addpart-chk">${chk.ok ? "✓ " : "⚠ "}${esc(chk.text)}${chk.warnings.length ? ` ${esc(chk.warnings.slice(0, 3).join(". "))}.` : ""}</p>
               <p class="insp-help muted">${esc(k.from && k.from.file ? sourceOf(k.from) : k.from && k.from.ai ? `Written by ${aiWho()}${k.from.ai.spice && k.from.ai.spice.basis ? `: ${k.from.ai.spice.basis}` : ""}` : "")}</p>`
+              : c.kind === "aipart" ? `<p class="insp-help" id="addpart-nomodel">${esc(c.name)} needs no SPICE model (${esc(c.ai.kind || "a part")}): it is drawn and goes on the board, but is not simulated. ${part.src && /^KiCad/.test(part.src) ? "The symbol is KiCad's" : "The symbol is a box with the AI's pins"}${k.ids.length && k.ids[0] === c.ai.kicadFootprint ? ", the footprint the one the AI names" : ""}: check the pins against the datasheet.</p>`
               : `<p class="insp-help warn" id="addpart-nomodel">No SPICE model of ${esc(c.name)} was found: the part is drawn and goes on the board, but it is not simulated.${useAi() ? "" : " With AI + online your AI can look for one."}</p>`}</div>
           <div class="addpart-sec" id="addpart-pins"><div class="addpart-h">Pins and pads</div>
             <table class="addpart-matrix" id="addpart-matrix"><tr><th>Symbol pin</th><th>SPICE node</th>${sels.map((id, i) => `<th title="${esc(id)}">${esc(kfpName(id))}${i ? "" : " · default"}</th>`).join("")}</tr>${rows}</table>
@@ -547,13 +576,13 @@
       part.pkgs = pkgs; part.pkg = pkgs.length ? pkgs[0].id : ""; part.fp = pkgs.length ? pkgs[0].fp : "";
       if (k.spice) part.spice = { text: k.spice.text, sub: k.spice.sub, map: st.kmap.slice() };
       part.keywords = [part.keywords, pn].concat(r ? r.aliases : []).filter(Boolean).join(" ");
-      part.provenance = "kicad"; part.set = { partno: pn };
+      part.provenance = c.kind === "aipart" ? "ai" : "kicad"; part.set = { partno: pn };
       if (!part.datasheet && r && r.datasheet) part.datasheet = r.datasheet;
       const was = lib.parts.some(q => q.name.toLowerCase() === part.name.toLowerCase());
       // all its units are placed together, stacked as the sheet stacks them
       const id = o.library.addPart(part, fps);
       close(); o.place("part", Object.assign(o.library.paramsOf(id, 1), { partno: pn }));
-      o.setStatus("ok", `${c.name} ${was ? "replaces the one" : "is"} in My library with KiCad's symbol${pkgs.length ? ` and ${pkgs.length > 1 ? `${pkgs.length} footprints` : "footprint"}` : ""}${k.spice ? "" : " (no model: not simulated)"}; click where it goes.`);
+      o.setStatus("ok", `${c.name} ${was ? "replaces the one" : "is"} in My library with ${/^KiCad/.test(part.src || "") ? "KiCad's symbol" : "a box symbol"}${pkgs.length ? ` and ${pkgs.length > 1 ? `${pkgs.length} footprints` : "footprint"}` : ""}${k.spice ? "" : " (no model: not simulated)"}; click where it goes.`);
     }
     // the AI's model text as a model: its first subcircuit or model, its pins in the order the AI gave
     function aiModel(c) {
@@ -642,7 +671,7 @@
     // ---- the candidates (stage 2) ----
     function candRows() {
       if (!st.list.length) return "";
-      const kindText = x => (x.kicad ? `symbol + footprints${x.kicad.desc ? `: ${x.kicad.desc}` : ""}` : x.tube ? `${x.tube.type}` : x.own ? "built into the app" : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
+      const kindText = x => (x.kind === "aipart" ? `no model needed${x.ai.desc ? `: ${x.ai.desc}` : ""}` : x.kicad ? `symbol + footprints${x.kicad.desc ? `: ${x.kicad.desc}` : ""}` : x.tube ? `${x.tube.type}` : x.own ? "built into the app" : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
       return `<div class="addpart-sec"><div class="addpart-h">Candidates</div><div class="addpart-cands" role="radiogroup" aria-label="Candidates" id="addpart-cands">${st.list.map((x, i) => {
         const pv = C.provenance(i === st.k && st.edited ? Object.assign({}, x, { edited: true }) : x);
         return `<label class="addpart-cand${i === st.k ? " on" : ""}"><input type="radio" name="addpart-cand" value="${i}"${i === st.k ? " checked" : ""}><span class="addpart-cn"><b>${esc(x.name)}</b>${x.why === "alias" ? `<span class="muted">as ${esc(x.via || "an alias")}</span>` : x.why === "equiv" ? `<span class="muted">equivalent</span>` : x.why !== "exact" && !x.ai ? `<span class="muted">near ${esc(st.pn)}</span>` : ""}</span><span class="addpart-ck">${esc(kindText(x))}</span><span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span>${x.file ? `<span class="muted addpart-src" title="${esc(x.file)}">${esc(sourceOf(x).replace(/^Model from /, ""))}</span>` : ""}${x.own || x.tube ? "" : dsLink(x.ai ? x.ai.name : x.name, true)}</label>`;

@@ -286,6 +286,19 @@ import { fileURLToPath } from "node:url";
   await cad.click("#addpart-save"); await clickAt(700, 300); await cad.keyboard.press("Escape");
   check(await cad.evaluate(() => TUBE_DATABASE.some(t => t.commonName === "6N99X" && t.custom && /AI fitted/.test(t.type)) && TubeCAD.state.comps.some(c => c.type === "tube" && c.params.tube === "6N99X")), "it goes to the tube library, marked AI fitted, and is placed");
   await cad.evaluate(() => SpiceModel.remove && SpiceModel.remove("6N99X"));
+  // a connector (no SPICE model): still a candidate, a box with the AI's pins on the footprint it names, saved and placed
+  await cad.route(/gitlab\.com/, async r => { const f = decodeURIComponent(/files\/([^?]+)\/raw/.exec(r.request().url())[1]).split("/").pop(); r.fulfill({ contentType: "text/plain", body: await readFile(fx("kicad/" + f)) }); });
+  await cad.evaluate(() => { AiClient.chat = async () => JSON.stringify({ name: "QC3031", known: true, kind: "connector", description: "3-way wire-to-board header", maker: "Test", kicad_symbol: "Connector_Generic:Conn_01x03", kicad_footprint: "Test_Pkg:KT-3_Inline",
+    packages: [{ case: "KT-3", label: "Vertical", pins: [{ pad: "1", name: "1" }, { pad: "2", name: "2" }, { pad: "3", name: "3" }] }] }); });
+  await cad.evaluate(() => TubeCAD.addPart.open("QC3031")); await cad.waitForFunction(() => { const s = TubeCAD.addPart.state(); return s && s.list.some(c => c.kind === "aipart"); });
+  const ci = await cad.evaluate(() => TubeCAD.addPart.state().list.findIndex(c => c.kind === "aipart"));
+  if (await cad.evaluate(() => !(TubeCAD.addPart.state().model && TubeCAD.addPart.state().model.kicad))) await cad.click(`#addpart-cands input[value="${ci}"]`);
+  await cad.waitForFunction(() => { const s = TubeCAD.addPart.state(); return s.model && s.model.kicad && s.model.kicad.fps; });
+  const cn = await cad.evaluate(() => ({ badge: document.querySelector("#addpart-pane-sym .addpart-badge").textContent, save: !document.getElementById("addpart-save").disabled, pkg: TubeCAD.addPart.state().model.kicad.ids[0], spice: document.getElementById("addpart-pane-spice").textContent }));
+  check(/AI pinout/.test(cn.badge) && cn.save && cn.pkg === "Test_Pkg:KT-3_Inline" && /needs no SPICE model/.test(cn.spice), `a connector with no model can be added: a box with its pins on the footprint the AI names (${cn.pkg}, ${cn.badge})`);
+  await cad.click("#addpart-save"); await clickAt(500, 300); await cad.keyboard.press("Escape");
+  check(await cad.evaluate(() => TubeCAD.library.get().parts.some(x => x.name === "QC3031" && x.provenance === "ai") && TubeCAD.state.comps.some(c => c.type === "part" && c.params.name === "QC3031")), "it is saved to My library (marked AI) and placed");
+  await cad.unroute(/gitlab\.com/);
   await cad.evaluate(() => { AiClient.chat = async () => { throw Object.assign(new Error("Claude is rate-limiting this key or its credit ran out (429)."), { status: 429 }); }; });
   await cad.evaluate(() => TubeCAD.addPart.open("ZZZ77777")); await cad.waitForSelector("#addpart-airetry");
   check(await cad.evaluate(() => /429/.test(document.getElementById("addpart-msg").textContent) && !!document.getElementById("addpart-airetry")), "the AI refusing (429) is said, with Try again");
