@@ -21,7 +21,7 @@
     sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3], nylon: [0.93, 0.9, 0.81],
     die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1],
     // a connector's pin 1 (its pin, and a dot on the body beside it), pin 2 (its pin, yellow) and its latch: marked so they're seen at a glance
-    pin1: [0.9, 0.08, 0.06], pin2: [1, 0.86, 0.1], latch: [1, 0.55, 0.05]
+    pin1: [0.9, 0.08, 0.06], pin2: [1, 0.95, 0.05], latch: [1, 0.55, 0.05]
   };
   // pad 1 of a footprint (by number, else the first pad)
   const padOne = pads => pads.find(p => String(p.num) === "1") || pads[0];
@@ -707,7 +707,7 @@
   // connector families whose housing has a latch (a locking ramp the plug's catch snaps over)
   const LATCHED = /Micro-Fit|Mini-Fit|Mega-Fit|Ultra-Fit|Nano-Fit|Micro-Lock|Pico-Lock|Sabre|JST_(XH|VH|XA|PUD)_/i;
   function connDraw(b, fp, out, toB, local, col, tht) {
-    const L = b.l / 2, W = b.w / 2, h = b.h, dark = [0.04, 0.04, 0.05], pinC = b.kind === "header" || b.kind === "rheader" ? C.gold : C.lead;
+    const L = b.l / 2, W = b.w / 2, h = b.h, dark = [0.04, 0.04, 0.05], pinC = C.lead;   // silver, so pin 2's yellow stands out (gold would hide it)
     const own = col(b.color === "nylon" ? C.nylon : b.color === "green" ? C.terminal : b.color === "metal" ? C.metal : C.black);
     const inner = tht.map(p => local(p.x, p.y)).filter(([u, v]) => Math.abs(u) < L - 0.05 && Math.abs(v) < W - 0.05);
     const pitch = (() => { let d = Infinity; inner.forEach((a, i) => inner.forEach((c, j) => { if (i < j) d = Math.min(d, Math.hypot(a[0] - c[0], a[1] - c[1])); })); return isFinite(d) ? d : 2.54; })();
