@@ -461,8 +461,14 @@
     ["Can Ø 6.3 mm", "RADIAL-D6.3-P2.5"], ["Can Ø 10 mm", "RADIAL-D10-P5"], ["Can Ø 16 mm", "RADIAL-D16-P7.5"], ["Snap-in Ø 30 mm", "SNAPIN-D30"],
     ["Bridge GBU", "BRIDGE-GBU"], ["Bridge KBU", "BRIDGE-KBU"], ["Bridge round (WOB)", "BRIDGE-WOB"], ["Relay G5LE", "RELAY-G5LE-1"], ["Trimmer 3296W", "TRIM-3296W"], ["Header 1×4", "HEADER-1x4"]];
   const BODY_COLORS = { black: ["Black", C.black], grey: ["Grey", C.generic], blue: ["Light blue (resistor)", C.resistor], red: ["Red (film)", C.film], tan: ["Tan (ceramic)", C.chipCap], navy: ["Dark blue (can)", C.ecap],
-    metal: ["Metal", C.metal], green: ["Green", C.terminal], yellow: ["Yellow", C.xt], white: ["White", C.ceramic], brown: ["Brown", C.sockBrown] };
-  const BODY_SHAPES = ["box", "cylx", "cylz", "outline", "pkg", "none"];
+    metal: ["Metal", C.metal], green: ["Green", C.terminal], nylon: ["Natural (nylon)", C.nylon], yellow: ["Yellow", C.xt], white: ["White", C.ceramic], brown: ["Brown", C.sockBrown] };
+  const BODY_SHAPES = ["box", "cylx", "cylz", "outline", "pkg", "conn", "none"];
+  // a connector's body (shape "conn"): header (pins over a plastic base), socket, housing (walls round
+  // standing pins, open on top), rhousing (right-angle: a block open on one side), terminal (screw
+  // block), shell (a metal or plastic shell with its mouth on one side: USB, RJ45, D-sub, jacks), rheader
+  const CONN_KINDS = [["header", "Pin header"], ["rheader", "Pin header, right-angle"], ["socket", "Pin socket"], ["housing", "Wire-to-board header (open top)"], ["rhousing", "Wire-to-board header, right-angle"],
+    ["terminal", "Screw terminal block"], ["shell", "Shell with a mouth (USB, RJ45, D-sub)"], ["round", "Round mouth (barrel, audio jack)"]];
+  const CONN_SIDES = ["top", "+x", "-x", "+y", "-y"];
   const num0 = (v, d) => (isFinite(+v) && v !== "" && v !== null ? +v : d);
   // the silkscreen lines joined into closed outlines; the largest one (footprint coordinates), else null
   function outlineLoop(fp) {
@@ -500,6 +506,71 @@
     }
     const b = fp.box || [-1, -1, 1, 1]; return { x1: b[0] + 0.25, y1: b[1] + 0.25, x2: b[2] - 0.25, y2: b[3] - 0.25 };
   }
+  // ---- bodies from a KiCad footprint's name ----
+  // the app's own footprints with a detailed body, by KiCad's name: drawn as that package where their pads
+  // fall on the footprint's (turned and moved to fit)
+  const APP_PKG = [
+    [/^PinHeader_1x(\d+)_P2\.54mm_Vertical$/, m => `HEADER-1x${+m[1]}`], [/^TerminalBlock.*?_1x(\d+)_P5\.08mm/, m => `TERM-5.08-${+m[1]}`],
+    [/^CP_Radial_D([\d.]+)mm_P([\d.]+)mm/, m => `RADIAL-D${+m[1]}-P${+m[2]}`], [/^LED_D([35])\.0mm(?:_|$)/, m => `LED-${m[1]}MM`], [/^Crystal_HC49-(?:U|4H)_Vertical/, () => "XTAL-HC49S"],
+    [/^SW_PUSH_6mm(?:_|$)/, () => "SW-PUSH-6MM"], [/Omron[-_]G5LE-1/, () => "RELAY-G5LE-1"], [/Omron[-_]G5V-2/, () => "RELAY-G5V-2"], [/Omron[-_]G6K-2P/, () => "RELAY-G6K-2"],
+    [/^TO-220-3_Vertical$/, () => "TO-220-GDS"], [/^TO-247-3_Vertical$/, () => "TO-247-GDS"], [/^TO-126-3_Vertical$/, () => "TO-126-ECB"], [/^TO-92(?:_Inline)?$/, () => "TO-92-EBC"],
+    [/^TO-18-3$/, () => "TO-18-EBC"], [/^SOT-23(?:-3)?$/, () => "SOT-23-BEC"], [/^SOT-89-3/, () => "SOT-89-BCE"], [/^SOT-223-3_TabPin2$/, () => "SOT-223-BCE"],
+    [/^TO-252-2/, () => "DPAK-GDS"], [/^TO-263-2/, () => "D2PAK-GDS"], [/^D_(SMA|SMB|SMC)(?:_|$)/, m => m[1]], [/^[RC]_(0603|0805|1206|2512)_/, m => `CHIP-${m[1]}`],
+    [/^R_Axial_.+_P([\d.]+)mm_Horizontal$/, m => `AXIAL-${+m[1]}`], [/^D_DO-41_SOD81_P([\d.]+)mm_Horizontal$/, m => `DIODE-${+m[1]}`], [/^Fuseholder_Cylinder-5x20mm/, () => "FUSE-5X20"]
+  ];
+  function appPackage(fp, n) {
+    const BC = root.BoardCore, hit = BC && APP_PKG.find(([re]) => re.test(n)); if (!hit) return null;
+    const P = BC.footprint(hit[1](hit[0].exec(n))), pads = fp.pads || [];
+    if (!P || P.pads.length !== pads.length || !pads.length) return null;
+    const mean = L => [L.reduce((a, q) => a + q.x, 0) / L.length, L.reduce((a, q) => a + q.y, 0) / L.length], [fx, fy] = mean(pads), r2 = v => Math.round(v * 100) / 100;
+    for (const rot of [0, 90, 180, 270]) {
+      const a = rot * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+      const T = P.pads.map(q => ({ x: q.x * c + q.y * s, y: -q.x * s + q.y * c })), [tx, ty] = mean(T), ox = fx - tx, oy = fy - ty;
+      if (T.every(q => pads.some(p => Math.hypot(p.x - q.x - ox, p.y - q.y - oy) < 0.3))) return { shape: "pkg", pkg: P.name, x: r2(ox), y: r2(oy), z: 0, rot };
+    }
+    return null;
+  }
+  // connector families: [name, kind, height (mm above the board; a function of the pitch for headers), colour]
+  // heights are typical (JST XH 9.8 mm as JST lists it; pin headers 2.5 + 6 mm); a height in the name (_H7.5mm) wins
+  const CONN = [
+    [/^PinHeader_\d+x\d+_P([\d.]+)mm_Vertical/, "header", P => P * 3.35, "black"], [/^PinHeader_\d+x\d+_P([\d.]+)mm_Horizontal/, "rheader", P => P, "black"],
+    [/^PinSocket_\d+x\d+_P([\d.]+)mm_Vertical/, "socket", P => P * 3.35, "black"], [/^(?:IDC-Header|Box_?Header|\w*Shrouded).*_Vertical/, "housing", () => 9, "black"],
+    [/^JST_PH_.*_Vertical/, "housing", () => 6, "nylon"], [/^JST_XH_.*_Vertical/, "housing", () => 9.8, "nylon"], [/^JST_.*_Vertical/, "housing", null, "nylon"],
+    [/^Molex_(?:Micro-Fit|Mini-Fit|Nano-Fit|Micro-Lock).*_Vertical/, "housing", null, "black"], [/^(?:Molex|TE|Hirose|Wuerth|Amphenol|AMASS)_.*_(?:Vertical|Top)/, "housing", null, "nylon"],
+    [/^(?:JST|Molex|TE|Hirose|Wuerth|Amphenol)_.*_Horizontal/, "rhousing", null, "nylon"],
+    [/^TerminalBlock.*?_P(5\.0|5\.08|7\.5|7\.62|10\.0|10\.16|9\.52)mm/, "terminal", () => 10, "green"], [/^TerminalBlock.*?_P(3\.5|3\.81|3\.50)mm/, "terminal", () => 8.5, "green"], [/^TerminalBlock/, "terminal", () => 7.5, "green"],
+    [/^USB_A.*_Vertical/, "shell", () => 14, "metal"], [/^USB_A/, "shell", () => 7, "metal"], [/^USB_B_(?:Mini|Micro)/, "shell", () => 3.5, "metal"], [/^USB_Mini/, "shell", () => 4, "metal"], [/^USB_Micro/, "shell", () => 2.7, "metal"],
+    [/^USB_B/, "shell", () => 11, "metal"], [/^USB_C/, "shell", () => 3.3, "metal"], [/^RJ45/, "shell", () => 13.5, "metal"], [/^RJ(?:9|10|11|12|14|25)/, "shell", () => 11.5, "black"],
+    [/^(?:DSUB|DSub|D-Sub)/, "shell", () => 12.5, "metal"], [/^HDMI/, "shell", () => 6.5, "metal"], [/^BarrelJack/, "round", () => 11, "black"], [/^Jack_3\.5mm/, "round", () => 5.5, "black"],
+    [/^Jack_6\.35mm/, "round", () => 12, "black"], [/^(?:Jack_XLR|XLR)/, "round", () => 20, "black"]
+  ];
+  // surface-mount IC packages by KiCad's name: the body's height, mm (typical of the JEDEC outlines)
+  // [name, height, gull-wing leads]
+  const IC_H = [[/^(?:LQFP|QFP)-/, 1.6, 1], [/^TQFP-/, 1.2, 1], [/^(?:VQFN|WQFN|UQFN|QFN|DFN|WDFN|VDFN|UDFN|TDFN|SON|VSON|WSON|X2SON)-/, 0.9, 0], [/^(?:HSOP|PowerSO|SOIC-\d+W)/, 2.5, 1], [/^(?:SOIC|SO)-\d/, 1.75, 1],
+    [/^(?:SSOP|QSOP)-/, 1.75, 1], [/^(?:TSSOP|HTSSOP|MSOP|VSSOP|HVSSOP|TSOP)-/, 1.1, 1], [/^(?:SOT-23-[568]|TSOT-23|SC-70|SOT-363|SOT-353|SOT-563|SOT-666)/, 1.1, 1], [/^(?:PowerPAK|PQFN|LFPAK|TDSON|PG-TDSON)/, 1.0, 0],
+    [/^(?:BGA|LFBGA|TFBGA|FBGA|UFBGA|WLCSP|CSP)-/, 1.2, 0], [/^(?:PLCC)-/, 3.5, 0]];
+  function connBody(fp, n, bb, smd) {
+    const hit = CONN.find(([re]) => re.test(n)); if (!hit) return null;
+    const [re, kind, hf, color] = hit, m = re.exec(n), P = m && m[1] ? +m[1] : 2.54, r2 = v => Math.round(v * 100) / 100, pads = fp.pads || [];
+    const named = /_H(\d+(?:\.\d+)?)mm/i.exec(n), l = bb.x2 - bb.x1, w = bb.y2 - bb.y1;
+    let h = named ? +named[1] : hf ? hf(P) : Math.min(12, Math.max(smd ? 2 : 4, Math.min(l, w) * 0.9));
+    // the mouth: on top for what stands up, else the side of the body farthest from its pins
+    let open = "top";
+    if (kind === "rheader" || kind === "rhousing" || kind === "terminal" || ((kind === "shell" || kind === "round") && !/Vertical/.test(n))) {
+      const tht = pads.filter(p => !p.smd), use = tht.length ? tht : pads, cx = use.reduce((a, p) => a + p.x, 0) / use.length, cy = use.reduce((a, p) => a + p.y, 0) / use.length;
+      const d = { "+x": bb.x2 - cx, "-x": cx - bb.x1, "+y": bb.y2 - cy, "-y": cy - bb.y1 };
+      open = Object.keys(d).reduce((a, k) => (d[k] > d[a] ? k : a), "+x");
+      if (kind === "terminal") open = Math.abs(d["+y"] - d["-y"]) >= Math.abs(d["+x"] - d["-x"]) ? (d["+y"] > d["-y"] ? "-y" : "+y") : (d["+x"] > d["-x"] ? "-x" : "+x");
+    }
+    if (kind === "rheader") {
+      // KiCad's outline runs out along the pins: the plastic is the strip next to the pins' row
+      const tht = pads.filter(p => !p.smd), ax = open[1], sg = open[0] === "+" ? 1 : -1, row = ax === "x" ? (sg > 0 ? Math.max(...tht.map(p => p.x)) : Math.min(...tht.map(p => p.x))) : (sg > 0 ? Math.max(...tht.map(p => p.y)) : Math.min(...tht.map(p => p.y)));
+      const a = row + sg * P * 0.6, b = a + sg * P, lo = Math.min(a, b), hi = Math.max(a, b);
+      if (ax === "x") { bb = { ...bb, x1: lo, x2: hi }; } else { bb = { ...bb, y1: lo, y2: hi }; }
+      return { shape: "conn", kind, open, l: r2(bb.x2 - bb.x1), w: r2(bb.y2 - bb.y1), h: r2(P), pin: r2(6 + P * 0.6), color, x: r2((bb.x1 + bb.x2) / 2), y: r2((bb.y1 + bb.y2) / 2), z: 0, rot: 0 };
+    }
+    return { shape: "conn", kind, open, l: r2(l), w: r2(w), h: r2(h), color, x: r2((bb.x1 + bb.x2) / 2), y: r2((bb.y1 + bb.y2) / 2), z: 0, rot: 0 };
+  }
   /** The body a footprint gets when nothing is set: a KiCad footprint's fabrication outline as a box; the
       usual packages (DIP, SOIC) from their pads; two drilled pads a resistor-like cylinder; else a block over the outline */
   function defaultBody(fp, shape) {
@@ -512,7 +583,18 @@
       if (shape === "cylz") { const d = r2(Math.min(l, w)); return { shape, d, h: r2(d * 1.6), ...at }; }
       if (shape === "outline") return { shape, h: smd ? 1 : 5, x: 0, y: 0, z: 0, rot: 0 };
       if (shape === "pkg") { const d = defaultBody(fp); return d.shape === "pkg" ? d : { shape, pkg: smd ? "SOIC-8" : "TO-220-GDS", ...at }; }
+      if (shape === "conn") { const d = defaultBody(fp); return d.shape === "conn" ? d : { shape, kind: "housing", open: "top", l, w, h: smd ? 3 : 8, color: "nylon", ...at }; }
       return { shape: "none", x: 0, y: 0, z: 0, rot: 0 };
+    }
+    // a KiCad footprint by its name: one the app draws itself, a connector
+    const kn = String((fp && fp.name) || "").replace(/^(LIB|KICAD):/, "");
+    if (kn && pads.length) {
+      const ap = appPackage(fp, kn); if (ap) return ap;
+      const fb = fp && Array.isArray(fp.fab) && fp.fab[2] > fp.fab[0] && fp.fab[3] > fp.fab[1] ? { x1: fp.fab[0], y1: fp.fab[1], x2: fp.fab[2], y2: fp.fab[3] } : fpBounds(fp);
+      const cb = connBody(fp, kn, fb, smd); if (cb) return cb;
+      // a surface-mount IC: its moulded body at the family's height (the leads are drawn to the pads round it)
+      const ic = IC_H.find(([re]) => re.test(kn));
+      if (ic && smd) { const r2 = v => Math.round(v * 100) / 100, hm = /_H(\d+(?:\.\d+)?)mm/i.exec(kn); return { shape: "box", l: r2(fb.x2 - fb.x1), w: r2(fb.y2 - fb.y1), h: hm ? +hm[1] : ic[1], x: r2((fb.x1 + fb.x2) / 2), y: r2((fb.y1 + fb.y2) / 2), z: 0, rot: 0, color: "black", ...(ic[2] ? { leads: true } : {}) }; }
     }
     if (fp && Array.isArray(fp.fab) && fp.fab[2] > fp.fab[0] && fp.fab[3] > fp.fab[1]) {
       const [x1, y1, x2, y2] = fp.fab, m = /_H(\d+(?:\.\d+)?)mm/i.exec(fp.name || ""), l = x2 - x1, w = y2 - y1;
@@ -536,10 +618,14 @@
     if (!b || typeof b !== "object" || !BODY_SHAPES.includes(b.shape)) return null;
     const r3 = v => Math.round(v * 1000) / 1000, pos = (v, d, lo) => Math.max(lo, r3(num0(v, d)));
     const o = { shape: b.shape, x: r3(num0(b.x, 0)), y: r3(num0(b.y, 0)), z: Math.max(0, r3(num0(b.z, 0))), rot: r3(((num0(b.rot, 0) % 360) + 360) % 360) };
-    if (b.shape === "box") Object.assign(o, { l: pos(b.l, 5, 0.1), w: pos(b.w, 3, 0.1), h: pos(b.h, 3, 0.05) });
+    if (b.shape === "box") { Object.assign(o, { l: pos(b.l, 5, 0.1), w: pos(b.w, 3, 0.1), h: pos(b.h, 3, 0.05) }); if (b.leads === true) o.leads = true; }
     else if (b.shape === "cylx") Object.assign(o, { l: pos(b.l, 6, 0.1), d: pos(b.d, 2.5, 0.1) });
     else if (b.shape === "cylz") Object.assign(o, { d: pos(b.d, 5, 0.1), h: pos(b.h, 10, 0.05) });
     else if (b.shape === "outline") o.h = pos(b.h, 3, 0.05);
+    else if (b.shape === "conn") {
+      Object.assign(o, { kind: CONN_KINDS.some(k => k[0] === b.kind) ? b.kind : "housing", open: CONN_SIDES.includes(b.open) ? b.open : "top", l: pos(b.l, 5, 0.2), w: pos(b.w, 3, 0.2), h: pos(b.h, 5, 0.2) });
+      if (b.pin !== undefined) o.pin = pos(b.pin, 6, 0.5);
+    }
     else if (b.shape === "pkg") {
       // one of the menu's, or any other footprint the app draws itself (a copied part's own, TO-92-CBE)
       const known = BODY_PACKAGES.some(p => p[1] === b.pkg) || (typeof b.pkg === "string" && !/^(LIB|KICAD):/.test(b.pkg) && root.BoardCore && !root.BoardCore.isCustom(b.pkg) && !!root.BoardCore.footprint(b.pkg));
@@ -560,7 +646,7 @@
       if (!P) return;
       const sol = partBodies({ ...g, fp: P, place: g.place }, t, { ...opts, pre });
       // the package's own leads where its pads are the footprint's; else straight leads up from each pad to the body
-      const match = P.pads.length === (fp.pads || []).length && P.pads.every(q => { const w = pre([q.x, q.y, 0]); return fp.pads.some(p => Math.hypot(p.x - w[0], p.y - w[1]) < 0.15); });
+      const match = P.pads.length === (fp.pads || []).length && P.pads.every(q => { const w = pre([q.x, q.y, 0]); return fp.pads.some(p => Math.hypot(p.x - w[0], p.y - w[1]) < 0.3); });
       const keep = sol.filter(x => match || x.color !== C.lead);
       if (b.color && BODY_COLORS[b.color]) keep.forEach(x => { if (x.color !== C.lead && !x.glass) x.color = BODY_COLORS[b.color][1]; });
       out.push(...keep);
@@ -572,7 +658,21 @@
       return;
     }
     let zLead = z0 + 0.3;
-    if (b.shape === "box") out.push(box(-b.l / 2, -b.w / 2, b.l / 2, b.w / 2, 0, b.h, col(C.generic), toB));
+    if (b.shape === "conn") connDraw(b, fp, out, toB, local, col, tht);
+    else if (b.shape === "box") {
+      out.push(box(-b.l / 2, -b.w / 2, b.l / 2, b.w / 2, 0, b.h, col(C.generic), toB));
+      // gull-wing leads: from the body's side out and down onto each surface-mount pad that lies outside it
+      if (b.leads) {
+      const L = b.l / 2, W = b.w / 2, zt = Math.min(b.h * 0.45, 0.8), th = 0.15;
+      (fp.pads || []).filter(p => p.smd).forEach(p => {
+        const [u, v] = local(p.x, p.y), ax = Math.abs(u) - L > Math.abs(v) - W ? "x" : "y", out1 = ax === "x" ? Math.abs(u) - L : Math.abs(v) - W;
+        if (out1 < 0.1) return;
+        const sg = (ax === "x" ? u : v) < 0 ? -1 : 1, across = Math.min(p.w, p.h) * 0.55 / 2, edge = (ax === "x" ? L : W) * sg, tip = ax === "x" ? u : v, knee = edge + sg * Math.min(0.35, out1 * 0.4);
+        const strip = (a1, a2, z1, z2) => out.push(ax === "x" ? box(Math.min(a1, a2), v - across, Math.max(a1, a2), v + across, z1, z2, C.lead, toB) : box(u - across, Math.min(a1, a2), u + across, Math.max(a1, a2), z1, z2, C.lead, toB));
+        strip(edge, knee + sg * th, zt - th, zt); strip(knee, knee + sg * th, 0, zt); strip(knee, tip + sg * Math.min(0.3, out1 * 0.3), 0, th);
+      });
+      }
+    }
     else if (b.shape === "cylz") out.push(cylZ(0, 0, b.d / 2, 0, b.h, col(C.ecap), toB));
     else if (b.shape === "outline") {
       const loop = outlineLoop(fp), bb = fpBounds(fp), poly = loop || rect(bb.x1, bb.y1, bb.x2, bb.y2);
@@ -586,11 +686,74 @@
     if (b.shape !== "none") tht.forEach(p => lead(p.x, p.y, zLead));
     else tht.forEach(p => lead(p.x, p.y, 0.5));
   }
+  // a connector's body in its own frame (centre 0, 0; l along x, w along y): see CONN_KINDS
+  function connDraw(b, fp, out, toB, local, col, tht) {
+    const L = b.l / 2, W = b.w / 2, h = b.h, dark = [0.04, 0.04, 0.05], pinC = b.kind === "header" || b.kind === "rheader" ? C.gold : C.lead;
+    const own = col(b.color === "nylon" ? C.nylon : b.color === "green" ? C.terminal : b.color === "metal" ? C.metal : C.black);
+    const inner = tht.map(p => local(p.x, p.y)).filter(([u, v]) => Math.abs(u) < L - 0.05 && Math.abs(v) < W - 0.05);
+    const pitch = (() => { let d = Infinity; inner.forEach((a, i) => inner.forEach((c, j) => { if (i < j) d = Math.min(d, Math.hypot(a[0] - c[0], a[1] - c[1])); })); return isFinite(d) ? d : 2.54; })();
+    const sq = Math.min(0.32, pitch * 0.13), add = x => { if (x) out.push(x); };
+    // a dark patch just proud of one face: the mouth; [a1, a2] across the face, [z1, z2] up it
+    const mouth = (side, a1, a2, z1, z2) => {
+      const e = 0.05;
+      if (side === "top") add(box(-L + a1, -W + a2, L - a1, W - a2, h, h + e, dark, toB));
+      else if (side[1] === "x") { const x = side[0] === "+" ? L : -L - e; add(box(x, -W + a1, x + e, W - a1, z1, z2, dark, toB)); }
+      else { const y = side[0] === "+" ? W : -W - e; add(box(-L + a1, y, L - a1, y + e, z1, z2, dark, toB)); }
+    };
+    if (b.kind === "header") {
+      const base = Math.min(h, pitch * 0.98);
+      add(box(-L, -W, L, W, 0, base, own, toB));
+      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, 0, h, pinC, toB)));
+    } else if (b.kind === "rheader") {
+      add(box(-L, -W, L, W, 0, h, own, toB));
+      // each pin up from its hole to the plastic's middle, then out through it and beyond by its mating length
+      const ax = b.open[1], sg = b.open[0] === "+" ? 1 : -1, zc = h / 2, far = (ax === "x" ? L : W) + (b.pin || 6);
+      tht.map(p => local(p.x, p.y)).forEach(([u, v]) => {
+        add(box(u - sq, v - sq, u + sq, v + sq, 0, zc + sq, pinC, toB));
+        if (ax === "x") add(box(Math.min(u, sg * far), v - sq, Math.max(u, sg * far), v + sq, zc - sq, zc + sq, pinC, toB));
+        else add(box(u - sq, Math.min(v, sg * far), u + sq, Math.max(v, sg * far), zc - sq, zc + sq, pinC, toB));
+      });
+    } else if (b.kind === "socket") {
+      add(box(-L, -W, L, W, 0, h, own, toB));
+      inner.forEach(([u, v]) => add(box(u - 0.45, v - 0.45, u + 0.45, v + 0.45, h, h + 0.05, dark, toB)));
+    } else if (b.kind === "housing") {
+      // a floor, four walls round it, the pins standing inside
+      const t = Math.max(0.4, Math.min(0.9, Math.min(b.l, b.w) * 0.12)), fl = Math.min(h * 0.3, 2.5);
+      add(box(-L, -W, L, W, 0, fl, own, toB));
+      add(box(-L, -W, L, -W + t, fl, h, own, toB)); add(box(-L, W - t, L, W, fl, h, own, toB));
+      add(box(-L, -W + t, -L + t, W - t, fl, h, own, toB)); add(box(L - t, -W + t, L, W - t, fl, h, own, toB));
+      add(box(-L + t, -W + t, L - t, W - t, fl, fl + 0.05, dark, toB));
+      inner.forEach(([u, v]) => add(box(u - sq, v - sq, u + sq, v + sq, fl, Math.max(fl + 0.5, h - 1), pinC, toB)));
+    } else if (b.kind === "terminal") {
+      add(box(-L, -W, L, W, 0, h, own, toB));
+      // a screw over each clamp, the wire's mouth on the open side
+      const ax = b.open === "top" ? "y" : b.open[1];
+      inner.forEach(([u, v]) => {
+        const r = Math.min(1.5, pitch * 0.3);
+        add(cylZ(u, v, r, h, h + 0.15, C.metal, toB));
+        add(ax === "x" ? box(u - r * 0.9, v - 0.2, u + r * 0.9, v + 0.2, h + 0.15, h + 0.2, dark, toB) : box(u - 0.2, v - r * 0.9, u + 0.2, v + r * 0.9, h + 0.15, h + 0.2, dark, toB));
+        const s = Math.min(1.6, pitch * 0.32), z1 = h * 0.25, z2 = Math.min(h * 0.25 + 2 * s, h * 0.7), e = 0.05;
+        if (b.open[1] === "y") { const y = b.open[0] === "+" ? W : -W - e; add(box(u - s, y, u + s, y + e, z1, z2, dark, toB)); }
+        else if (b.open[1] === "x") { const x = b.open[0] === "+" ? L : -L - e; add(box(x, v - s, x + e, v + s, z1, z2, dark, toB)); }
+      });
+    } else if (b.kind === "round") {
+      add(box(-L, -W, L, W, 0, h, own, toB));
+      const r = Math.max(0.6, Math.min(h, b.open[1] === "x" ? b.w : b.l) * 0.32), zc = h / 2, e = 0.05;
+      if (b.open === "top") add(cylZ(0, 0, r, h, h + e, dark, toB));
+      else if (b.open[1] === "x") { const x = b.open[0] === "+" ? L : -L - e; add(cylX(0, zc, r, x, x + e, dark, toB)); }
+      else { const y = b.open[0] === "+" ? W : -W - e; add(cylY(0, zc, r, y, y + e, dark, toB)); }
+    } else {
+      // housing turned on its side, a shell: a block with its mouth
+      add(box(-L, -W, L, W, 0, h, own, toB));
+      const i = Math.min(0.8, Math.min(b.l, b.w, h) * 0.12);
+      mouth(b.open, i, i, Math.min(i, h * 0.15), h - Math.min(i, h * 0.15));
+    }
+  }
   /** How tall a footprint stands with its own body (fp.body3d, else the default of a KiCad footprint): mm above the board, or 0 */
   function bodyHeight(fp) {
     const b = fp && (bodyTidy(fp.body3d) || (Array.isArray(fp.fab) ? defaultBody(fp) : null));
     if (!b || b.shape === "none") return 0;
-    if (b.shape === "box" || b.shape === "cylz" || b.shape === "outline") return +(b.z + b.h).toFixed(2);
+    if (b.shape === "box" || b.shape === "cylz" || b.shape === "outline" || (b.shape === "conn" && b.kind !== "header")) return +(b.z + b.h + (b.kind === "terminal" ? 0.2 : 0)).toFixed(2);
     if (b.shape === "cylx") return +(b.z + b.d).toFixed(2);
     const t = 1.6, sol = partBodies({ ref: "", type: "part", fp: { ...fp, body3d: b }, place: { x: 0, y: 0, rot: 0, side: "F" } }, t, { tubes: false });
     let z = 0; sol.forEach(x => x.verts.forEach(v => { z = Math.max(z, v[2] - t); }));
@@ -1288,5 +1451,5 @@
     if ((m = /^SNAPIN-D(\d+)$/.exec(n))) return { kind: "can", d: +m[1], h: SNAPIN_H[+m[1]] || +m[1] * 1.6 };
     return null;
   }
-  root.Board3D = { scene, step, MATERIALS, matKey, FACE_KEYS, dieR, partBodies, solderJoints, boardSolid, preview, standardBody, triangles, COLORS: C, TUBE, BODY_PACKAGES, BODY_COLORS, BODY_SHAPES, defaultBody, bodyTidy, bodyHeight, outlineLoop };
+  root.Board3D = { scene, step, MATERIALS, matKey, FACE_KEYS, dieR, partBodies, solderJoints, boardSolid, preview, standardBody, triangles, COLORS: C, TUBE, BODY_PACKAGES, BODY_COLORS, BODY_SHAPES, CONN_KINDS, CONN_SIDES, defaultBody, bodyTidy, bodyHeight, outlineLoop };
 })(typeof window !== "undefined" ? window : globalThis);

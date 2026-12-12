@@ -505,7 +505,13 @@ model. *Parts library…* in the panel opens it.
   (TO-92, TO-220, DIP, SOIC, SOT-23, D²PAK, chips, cans…), moved, raised,
   turned and coloured, with a small 3D preview. It is saved with the footprint
   and used by the 3D view, STEP, the enclosure height check and the thermal
-  map. A KiCad footprint with none gets a box over its F.Fab outline.
+  map. A KiCad footprint with none gets one from its name: the app's own
+  package where it draws one (pin headers, terminal blocks, cans, LEDs,
+  crystals, relays, TO/SOT/DPAK, chips…, turned to fit the pads), a connector
+  body for JST/Molex/TE/IDC headers, USB/RJ45/D-sub shells, jacks and terminal
+  blocks (pins, open tops, mouths, screws), a black body with gull-wing leads
+  for QFP/SOIC/TSSOP/SOT-23-5 (none for QFN/DFN/BGA), else a box over its F.Fab
+  outline. Connector and Leads settings are in the *3D body* section.
 - **Copy to My library:** any built-in transistor, MOSFET, JFET or diode
   becomes a library part (button in its properties or on the parts panel's
   preview): the built-in drawing, a `.MODEL` of the same numbers with its
