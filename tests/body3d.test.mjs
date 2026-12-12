@@ -107,3 +107,35 @@ test("on a board: the 3D scene, STEP with a cylinder, the enclosure height check
     assert.ok(p, `the part is in the thermal map (${r.why || ""})`); assert.ok(p.box.z1 - p.box.z0 > 19, "the thermal map takes the body's height");
   }
 });
+
+test("a KiCad connector by its name: housing open on top with its pins, a shell with its mouth away from the pins, a header as the app's own", () => {
+  const sip = (n, pitch, name, fab) => ({ ...P.fpPattern("sip", { n, pitch, drill: 0.9, w: 1.7, h: 1.7 }, name), fab });
+  const xh = sip(3, 2.5, "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical", [-4.95, -2.35, 4.95, 3.4]), b = D.defaultBody(xh);
+  assert.equal(b.shape, "conn"); assert.equal(b.kind, "housing"); assert.equal(b.open, "top"); assert.equal(b.h, 9.8); assert.equal(b.color, "nylon");
+  const sol = D.partBodies(at(xh), 1.6, {});
+  assert.ok(Math.abs(top(sol) - 9.8) < 0.06, `as tall as JST lists it (${top(sol)})`);
+  assert.equal(sol.filter(s => s.color === D.COLORS.lead && s.verts.some(v => v[2] - 1.6 > 5)).length, 3, "a pin stands inside for each pad");
+  assert.equal(D.bodyHeight({ ...xh, name: "LIB:" + xh.name }), 9.8);
+  // a horizontal USB-B: the pins at the back, the shell runs out to +x, its mouth there
+  const usb = sip(2, 2.5, "USB_B_Test_Horizontal", [-3, -6, 14, 6]), u = D.defaultBody(usb);
+  assert.deepEqual([u.kind, u.open, u.h, u.color], ["shell", "+x", 11, "metal"]);
+  // a height in the name wins; an unknown kind is put right
+  assert.equal(D.defaultBody(sip(2, 2.54, "Molex_Test_1x02_P2.54mm_Vertical_H7.5mm", [-2.5, -3, 2.5, 3])).h, 7.5);
+  assert.equal(D.bodyTidy({ shape: "conn", kind: "zz", open: "up", l: 5, w: 3, h: 4 }).kind, "housing");
+  // a pin header the app draws itself: its package, turned to the pads
+  const hdr = P.fpPattern("sip", { n: 5, pitch: 2.54, drill: 1 }, "PinHeader_1x05_P2.54mm_Vertical");
+  hdr.pads.forEach(p => { [p.x, p.y] = [p.y, p.x + 5.08]; });
+  const h = D.defaultBody(hdr);
+  assert.equal(h.pkg, "HEADER-1x5"); assert.equal(h.rot % 180, 90); assert.deepEqual([h.x, h.y], [0, 5.08]);
+});
+
+test("a surface-mount IC by its KiCad name: the moulded body at its height, gull-wing leads onto the pads (none for a QFN)", () => {
+  const q = name => ({ ...P.fpPattern("quad", { n: 32, pitch: 0.8, row: 8.4, w: 0.5, h: 1.5 }, name), fab: [-3.5, -3.5, 3.5, 3.5] });
+  const lq = q("LQFP-32_7x7mm_P0.8mm"), b = D.defaultBody(lq);
+  assert.deepEqual([b.shape, b.h, b.leads, b.color], ["box", 1.6, true, "black"]);
+  const leads = sol => sol.filter(s => s.color === D.COLORS.lead).length;
+  assert.equal(leads(D.partBodies(at(lq), 1.6, {})), 32 * 3, "three pieces a lead: out, down, along the pad");
+  const qfn = q("QFN-32-1EP_5x5mm_P0.5mm"), c = D.defaultBody(qfn);
+  assert.equal(c.h, 0.9); assert.ok(!c.leads); assert.equal(leads(D.partBodies(at(qfn), 1.6, {})), 0);
+  assert.equal(D.bodyTidy({ shape: "box", l: 1, w: 1, h: 1, leads: true }).leads, true);
+});

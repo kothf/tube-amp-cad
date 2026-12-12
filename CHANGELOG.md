@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.402.0] - 2026-12-12
+
+KiCad footprints get real-looking 3D bodies. Before, most of them were a plain grey box: connectors, ICs, relays and cans included.
+
+### Added
+- 3D body shape **Connector**. Its kinds are pin header, right-angle pin header, pin socket, wire-to-board header (open on top, pins inside), right-angle header, screw terminal block, shell with a mouth (USB, RJ45, D-sub) and round mouth (barrel, audio jack). The **Mouth** setting says which side the plug goes in. The footprint editor's *3D body* section has it, with a Russian translation.
+- **Leads** on a box body: gull-wing leads from the body's sides down onto the surface-mount pads round it.
+
+### Changed
+- A KiCad footprint with no body set gets one from its name and pads:
+  - The app's own detailed package where it draws one: pin headers, terminal blocks, electrolytic cans, LEDs, HC-49 crystals, the 6 mm button, Omron relays, TO-220/247/126/92, SOT-23/223/89, DPAK, D²PAK, SMA/SMB/SMC, chips, axial resistors, DO-41 and 5×20 fuse holders. It is turned and moved until its pads land on the footprint's.
+  - A connector body for JST, Molex, TE, Hirose and IDC headers, USB/RJ45/D-sub/HDMI shells, barrel and audio jacks, and terminal blocks. Heights are typical for the family, and a `_H…mm` in the name wins.
+  - A black body at the family's height for QFP, SOIC, SSOP, TSSOP, MSOP, SOT-23-5/6, QFN, DFN and BGA, with leads where the package has them.
+- A built-in package body lines up its own leads with pads up to 0.3 mm off (was 0.15 mm), so KiCad's slightly different pad positions keep the package's leads.
+
 ## [3.401.0] - 2026-12-12
 
 Add part… finds more of the app's own parts, takes chip resistors and capacitors by their number, and lists every candidate by relevance. These gaps turned up when connectors, passives, LEDs, crystals, relays, switches, fuses and logic ICs were run through the dialog.

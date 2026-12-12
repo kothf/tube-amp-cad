@@ -213,9 +213,11 @@
   // ---- the 3D body (board-3d.js fp.body3d) ----
   const D3 = () => root.Board3D;
   function defaultBody(f) { return D3() ? D3().defaultBody({ ...f, name: "LIB:" + (f.name || "") }) : null; }
-  const SHAPES = [["box", "Box"], ["cylx", "Lying cylinder (axial)"], ["cylz", "Standing cylinder (radial can)"], ["outline", "Extruded outline (the silkscreen raised)"], ["pkg", "As a built-in package"], ["none", "No body (pads only)"]];
+  const SHAPES = [["box", "Box"], ["cylx", "Lying cylinder (axial)"], ["cylz", "Standing cylinder (radial can)"], ["outline", "Extruded outline (the silkscreen raised)"], ["pkg", "As a built-in package"], ["conn", "Connector (housing, pins, mouth)"], ["none", "No body (pads only)"]];
   const BODY_FIELDS = { box: [["l", "Length", "Along x, mm"], ["w", "Width", "Along y, mm"], ["h", "Height", "Tall, mm"]], cylx: [["l", "Length", "The body along its axis (x before turning), mm"], ["d", "Diameter", "mm"]],
-    cylz: [["d", "Diameter", "mm"], ["h", "Height", "Tall, mm"]], outline: [["h", "Height", "Tall, mm"]], pkg: [], none: [] };
+    cylz: [["d", "Diameter", "mm"], ["h", "Height", "Tall, mm"]], outline: [["h", "Height", "Tall, mm"]], pkg: [], none: [],
+    conn: [["l", "Length", "Along x, mm"], ["w", "Width", "Along y, mm"], ["h", "Height", "Tall, mm (a pin header: the pins' tops)"]] };
+  const SIDES = [["top", "On top"], ["+x", "Right (+x)"], ["-x", "Left (−x)"], ["+y", "Front (+y, down on the screen)"], ["-y", "Back (−y, up on the screen)"]];
   function bodyForm(force) {
     const host = $("fped-3dform"); if (!host) return;
     if (!D3()) { host.innerHTML = `<p class="insp-help">The 3D view is not loaded in this window.</p>`; return; }
@@ -224,6 +226,9 @@
     const place = b.shape === "none" ? [] : [["x", "Move X", "Where its centre is, mm from the footprint's centre"], ["y", "Move Y", "mm, downwards"], ["z", "Above board", "How far the body stands off the board, mm"], ["rot", "Turn", "Degrees, anticlockwise seen from the top"]];
     host.innerHTML = field("Shape", `<select id="fped-3dshape">${SHAPES.map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>`, "Box: a moulded part; lying cylinder: a resistor or diode; standing cylinder: an electrolytic; extruded outline: the closed silkscreen outline raised to its height; built-in package: the body the app draws for that package")
       + (b.shape === "pkg" ? field("Package", `<select id="fped-3dpkg">${(D.BODY_PACKAGES.some(p => p[1] === b.pkg) ? [] : [[b.pkg, b.pkg]]).concat(D.BODY_PACKAGES).map(([n, k]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select>`, "The body of this package as the app draws it for its own parts. Where its pins are not on your pads, straight leads go from your pads up to it.") : "")
+      + (b.shape === "conn" ? field("Kind", `<select id="fped-3dkind">${D.CONN_KINDS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select>`, "What the connector is: pins over a plastic base, a socket, a housing open on top round its pins, a block with its mouth on one side, a screw terminal block")
+        + field("Mouth", `<select id="fped-3dopen">${SIDES.map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>`, "Which side the mating plug goes in: on top for one that stands up, else the side at the board's edge") : "")
+      + (b.shape === "box" ? field("Leads", `<input type="checkbox" id="fped-3dleads"${b.leads ? " checked" : ""}>`, "Gull-wing leads from the body's sides down onto the surface-mount pads round it (SOIC, QFP, SOT-23)") : "")
       + BODY_FIELDS[b.shape].concat(place).map(([k, n, t]) => field(n, `<input type="text" inputmode="decimal" id="fped-3d-${k}" value="${esc(b[k])}">`, t)).join("")
       + (b.shape === "none" ? "" : field("Colour", `<select id="fped-3dcol"><option value="">${b.shape === "pkg" ? "The package's own" : "The shape's own"}</option>${Object.entries(D.BODY_COLORS).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join("")}</select>`))
       + `<button type="button" class="btn" id="fped-3ddef" title="Put back the body the app suggests for these pads">Suggest a body</button>`;
@@ -234,6 +239,9 @@
       const was = st.f.body3d, d = D.defaultBody({ ...st.f, name: "LIB:" + st.f.name }, v);
       st.f.body3d = Object.assign(d, was.shape === "pkg" || was.shape === "none" ? {} : { x: was.x, y: was.y, rot: was.rot }, { z: v === "pkg" ? 0 : was.z }, was.color ? { color: was.color } : {});
     });
+    if ($("fped-3dkind")) { $("fped-3dkind").value = b.kind; set($("fped-3dkind"), v => { st.f.body3d.kind = v; }); }
+    if ($("fped-3dopen")) { $("fped-3dopen").value = b.open; set($("fped-3dopen"), v => { st.f.body3d.open = v; }); }
+    if ($("fped-3dleads")) $("fped-3dleads").onchange = () => { snapshot(); if ($("fped-3dleads").checked) st.f.body3d.leads = true; else delete st.f.body3d.leads; st.f.body3d = D.bodyTidy(st.f.body3d); bodyForm(true); bodyView(); check(); };
     if ($("fped-3dpkg")) { $("fped-3dpkg").value = b.pkg; set($("fped-3dpkg"), v => { st.f.body3d.pkg = v; }); }
     if ($("fped-3dcol")) { $("fped-3dcol").value = b.color || ""; set($("fped-3dcol"), v => { if (v) st.f.body3d.color = v; else delete st.f.body3d.color; }); }
     BODY_FIELDS[b.shape].concat(place).forEach(([k]) => set($("fped-3d-" + k), v => { st.f.body3d[k] = num(v); }));
