@@ -103,14 +103,41 @@
     .pal-item.tube span { font-family: ui-monospace, Menlo, monospace; }
     .pal-more { width: 100%; background: none; border: 1px dashed var(--line); border-radius: 6px; color: var(--accent); padding: 4px 8px; margin: 6px 0 4px; cursor: pointer; font-size: 12px; }
     .pal-add { border-style: solid; border-color: var(--accent); font-weight: 600; }
-    .addpart { width: min(520px, 96vw); max-height: 94vh; overflow-y: auto; }
+    .modal-box.addpart { width: min(1040px, 97vw); max-width: 97vw; max-height: 94vh; overflow-y: auto; }
+    .addpart-head { display: flex; align-items: center; gap: 10px; } .addpart-head .insp-title { flex: 1; }
+    .addpart-pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; background: var(--bg); color: var(--muted); cursor: pointer; }
+    .addpart-pill.ok { color: var(--accent); border-color: var(--accent); } .addpart-pill.off { color: var(--warn, #d29922); }
+    .addpart-steps { display: flex; gap: 0; list-style: none; margin: 6px 0 2px; padding: 0; counter-reset: st; font-size: 12px; }
+    .addpart-steps li { counter-increment: st; color: var(--muted); padding: 2px 14px 2px 0; } .addpart-steps li::before { content: counter(st); display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; border: 1px solid var(--line); margin-right: 6px; font-size: 11px; }
+    .addpart-steps li.on { color: var(--text); font-weight: 600; } .addpart-steps li.on::before { border-color: var(--accent); background: var(--accent); color: var(--bg); } .addpart-steps li.done::before { content: "✓"; border-color: var(--accent); color: var(--accent); }
+    .addpart .addpart-row select { width: auto; flex: 0 0 auto; } .addpart .addpart-row input { min-width: 160px; }
+    #addpart-body.addpart-grid { display: grid; grid-template-columns: minmax(250px, 330px) 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 760px) { #addpart-body.addpart-grid { grid-template-columns: 1fr; } }
+    .addpart-left, .addpart-right { min-width: 0; } .addpart-sec { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+    .addpart-h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .addpart-h .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .addpart-cands { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+    .addpart-cand { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 7px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .addpart-cand:hover { background: var(--bg); } .addpart-cand.on { border-color: var(--accent); background: var(--bg); }
+    .addpart-cand input { grid-row: span 3; } .addpart-cn { display: flex; gap: 6px; align-items: baseline; min-width: 0; } .addpart-cn b { font-size: 13px; }
+    .addpart-ck { grid-column: 2; color: var(--muted); } .addpart-cand .addpart-badge { grid-column: 2; justify-self: start; } .addpart-src { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .addpart-cand .addpart-ds { grid-column: 3; grid-row: 2; font-size: 11px; }
+    .addpart-badge { display: inline-block; font-size: 10.5px; line-height: 1.5; padding: 0 6px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; font-weight: 500; text-transform: none; letter-spacing: 0; }
+    .addpart-badge.builtin { color: #3fb950; } .addpart-badge.maker { color: var(--accent); } .addpart-badge.community { color: var(--muted); } .addpart-badge.ai { color: var(--warn, #d29922); } .addpart-badge.edited, .addpart-badge.file { color: #c792ea; }
+    .addpart-alts { display: flex; flex-direction: column; gap: 3px; font-size: 12px; margin-top: 4px; } .addpart-alt { display: flex; gap: 8px; align-items: center; } .addpart-alt select { width: auto; padding: 2px 5px; }
+    .addpart-fp { width: 120px; height: 100px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; } .addpart-fp .silk { stroke: var(--muted); fill: none; } .addpart-fp .pad { fill: #c9a227; } .addpart-fp .smd { fill: #c9a227; } .addpart-fp .drill { fill: var(--bg); } .addpart-fp .num { fill: #111; font-family: ui-monospace, monospace; }
+    .addpart-code { display: block; width: 100%; box-sizing: border-box; max-height: 180px; overflow: auto; margin: 0; padding: 6px 8px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 11.5px/1.45 ui-monospace, monospace; white-space: pre; }
+    textarea.addpart-code { height: 180px; resize: vertical; } .addpart-code .c { color: var(--muted); font-style: italic; } .addpart-code .k { color: var(--accent); font-weight: 600; } .addpart-code .p { color: #c792ea; }
+    .addpart-bar { display: flex; gap: 6px; margin: 6px 0 2px; } .addpart-okline { color: #3fb950; }
+    .addpart-matrix { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0; } .addpart-matrix th, .addpart-matrix td { border-bottom: 1px solid var(--line); padding: 3px 6px; text-align: left; vertical-align: middle; } .addpart-matrix th { color: var(--muted); font-weight: 500; }
+    .addpart-matrix select { padding: 2px 4px; } .addpart-red { color: #ff7b72; background: rgba(255, 123, 114, .08); } .addpart-amber { color: var(--warn, #d29922); } .addpart-ok { color: #3fb950; }
+    .addpart-ai { font-size: 12px; border: 1px dashed var(--line); border-radius: 8px; padding: 7px 9px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 3px; } .addpart-ai.warn { color: var(--warn, #d29922); display: block; } .addpart-ai .warn { color: var(--warn, #d29922); }
+    .addpart-spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: addpart-spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
     .addpart-near { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; } .addpart-near .insp-help { margin: 0 4px 0 0; } .addpart-nearbtn { font: 13px ui-monospace, monospace; padding: 3px 9px; }
     .addpart-row { display: flex; gap: 8px; margin: 8px 0; } .addpart-row input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: 14px ui-monospace, monospace; }
     .addpart-found { display: flex; gap: 12px; align-items: center; margin: 6px 0 10px; } .addpart-found img { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-    .addpart-found div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } .addpart-found b { font-size: 15px; }
-    .addpart-f { display: grid; grid-template-columns: 170px 1fr; gap: 8px; align-items: center; margin: 5px 0; font-size: 12px; } .addpart-f span { color: var(--muted); }
+    .addpart-found div { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } .addpart-found .addpart-badge { align-self: flex-start; } .addpart-found b { font-size: 15px; }
+    .addpart-f { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: center; margin: 5px 0; font-size: 12px; } .addpart-f span { color: var(--muted); }
     .addpart select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; min-width: 0; width: 100%; }
-    .addpart-gap { flex: 1; } .addpart-check { margin: 0 0 4px 178px; }
+    .addpart-gap { flex: 1; } .addpart-check { margin: 0 0 4px; }
     .addpart-intro { margin: 2px 0; } .addpart-more { display: inline; } .addpart-more summary { display: inline; cursor: pointer; color: var(--accent); list-style: none; } .addpart-more summary::-webkit-details-marker { display: none; }
     .addpart-more summary::after { content: " ▸"; } .addpart-more[open] summary::after { content: " ▾"; } .addpart-more[open] > :not(summary) { display: block; margin-top: 4px; }
     #addpart-details { display: block; font-size: 12px; margin: 4px 0; } .addpart-ds { color: var(--accent); white-space: nowrap; }
@@ -1854,6 +1881,7 @@
   <script src="cad-fpedit.js?v=dev"></script>
   <script src="cad-library.js?v=dev"></script>
   <script src="spice-find.js?v=dev"></script>
+  <script src="addpart-core.js?v=dev"></script>
   <script src="cad-addpart.js?v=dev"></script>
   <script src="cad-recent.js?v=dev"></script>
   <script src="cad-autosave.js?v=dev"></script>

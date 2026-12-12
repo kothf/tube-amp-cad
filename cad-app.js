@@ -2560,6 +2560,9 @@
     sheet: { placed: id => { const all = S.comps.filter(c => c.type === "part" && c.params.lib === id); return { n: all.length, old: all.filter(c => (library.differs(c.params) || []).length).length }; }, update: id => updateFromLibrary(S.comps.filter(c => c.type === "part" && c.params.lib === id)) } });
   // Add part…: a part by its maker's number, its model found and downloaded (cad-addpart.js)
   const addPart = CadAddPart({ thumb: (...a) => partThumb(...a), setStatus: (...a) => setStatus(...a), library, index: "spice-index.json" + VERSION,
+    // a SPICE part's drawing for My library: the CAD's own drawing and its pins where they are
+    symbol: params => { const g = builtInSymbol("spice", "", params); if (!g) return null; g.pins = LIB.spice.pins({ type: "spice", params }).map(p => ({ id: p.id, name: p.name || p.id, x: p.x, y: p.y, a: 0, l: 0 })); return g; },
+    openLibrary: () => library.open(), aiSettings: () => ai.openSettings(), palette: () => buildPalette(),
     place: (type, params, more) => startPlacing(type, params, null, more),
     pasteModel: () => SpicePart.open(null, r => { startPlacing("spice", r); setStatus("ok", `${r.name || r.sub}: click where it goes.`); }) });
   // parts placed from the user's library brought up to it (their values, units and wires stay); returns how many changed
@@ -2571,9 +2574,10 @@
   }
   // Copy to My library: a built-in transistor, MOSFET, JFET or diode as a library part (part-lib.js fromBuiltIn),
   // its drawing the CAD's own; returns the library part's id
-  function builtInSymbol(type, model) {
+  // (Add part… passes a SPICE part's whole params: its drawing becomes the library part's)
+  function builtInSymbol(type, model, params) {
     if (!window.KicadExport) return null;
-    const rec = new KicadExport.ShapeCanvas([1, 0, 0, 1, 0, 0]), c = { id: "__copy", type, label: "", x: 0, y: 0, rot: 0, params: Object.assign({}, LIB[type].defaults, { model }) };
+    const rec = new KicadExport.ShapeCanvas([1, 0, 0, 1, 0, 0]), c = { id: "__copy", type, label: "", x: 0, y: 0, rot: 0, params: params ? Object.assign({}, params) : Object.assign({}, LIB[type].defaults, { model }) };
     const keep = ctx; ctx = rec; S.printing = true;
     try { drawBody(c, false, false); } finally { ctx = keep; S.printing = false; }
     const r1 = v => Math.round(v * 10) / 10, g = [];
@@ -2729,7 +2733,7 @@
         const secs = f.shared ? sectionsOf(c) : [c];
         el.value = String(f.get ? f.get(c) : f.shared ? (secs.map(q => q.params[f.key]).find(Boolean) || "") : c.params[f.key]);
         if (el.selectedIndex < 0) el.selectedIndex = 0;   // a setting the part was saved without (e.g. Mirror) shows its default
-        el.addEventListener("change", () => { if (LIB[c.type].flip && f.key === "pos") setSwitch(c, el.value); else if (f.apply) { f.apply(c, el.value); commit(); } else { secs.forEach(q => { q.params[f.key] = el.value; }); commit(); } });
+        el.addEventListener("change", () => { if (LIB[c.type].flip && f.key === "pos") setSwitch(c, el.value); else if (f.apply) { secs.forEach(q => f.apply(q, el.value)); commit(); } else { secs.forEach(q => { q.params[f.key] = el.value; }); commit(); } });
       } else if (f.kind === "range") {
         const wrap = document.createElement("div"); wrap.className = "range-wrap";
         const r = document.createElement("input"); r.type = "range"; r.min = f.min; r.max = f.max; r.step = f.step; r.value = c.params[f.key];

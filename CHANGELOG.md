@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.398.0] - 2026-12-12
+
+Add part… reworked to Andrey's FRS (AI-assisted online component importer): three stages, parts with several packages, a model checked before it is saved, and the AI of the user's own key.
+
+### Added
+- Add part… in three stages (steps shown at the top): **Search** (part number, alias or tube name; kind of part *Any kind* / Vacuum tube / BJT / JFET-MOSFET / Diode-Zener / Op-amp-IC / Passive; *AI + online* or *Online libraries only*; an *AI ready: Claude* / *Set up AI ⚙* pill), **Pick** (candidates with provenance badges *Built in · checked*, *Maker's model*, *Community library*, *AI fitted · verify*, *Edited by you*, and a datasheet link; default package plus *Also bundle* packages, each with its own pin order), **Check and save** (symbol with pins and the default package's footprint; the SPICE model highlighted, *Edit* and *Check operating point*; *Pins and pads*: model pin ↔ symbol pin ↔ pad in every package, red/amber where unmapped).
+- The app's own tubes are found by any of their names: Soviet names in either alphabet and without their grade (6Н23П, 6N23P, ECC88 → 6N23P-EV), book analogs too (`AddPartCore.tubesFor`).
+- *Save to My library*: one library part with all chosen packages (`part.pkgs`: footprint + the pad each pin is on; the drawing numbered by the default package). A placed part has *Package* in its inspector (all units of a package follow); the board offers the bundled packages and takes each one's pads (`BoardCore.padMap`). `PartLib.pkgOf`, `pkgList`; `differs`/`refreshed` keep the sheet's own package choice. *Place without saving* keeps the old SPICE-part placing.
+- The model must read and find a DC operating point in a small test circuit for its kind before it can be saved (`AddPartCore.sanity`); edited text is read again and its pins found again.
+- With the user's AI key (*AI + online*): asked when the libraries have nothing or a box's pins are unknown (and *Ask … to check* for any part): description, ratings, datasheet address, aliases and equivalents (looked up in the libraries and tubes in turn), every package's pinout (sets the default and bundled packages and pin orders, a box's pads; each package says ✓ AI or ⚠ AI differs), and a model written from the datasheet when none is published, marked *AI fitted*. A tube none of the libraries have becomes a custom tube from the AI's Koren numbers, checked for a sensible anode current (*Add to the tube library*). 401/429/2-minute timeout said with *Try again*.
+- SPICE text from the AI, an edit or a download is made safe: `.include`, file `.lib`, `.control … .endc`, shell lines taken out (`AddPartCore.sanitize`); PSpice `^` written as `**` in AI models.
+- New `addpart-core.js` (no DOM): tubes by name, kinds, provenance, sanitize, pads of a package, sanity check, AI prompt and answer reading, library part with packages.
+- Parts library lists a part's packages; the panel's My library text and + Add part… hint describe the new flow.
+- Docs: help.html and help-ru.html (*The three stages*), README, hints (`part.pkg`), Russian interface strings.
+- Tests: `tests/addpart.test.mjs` (tubes by name, kinds, provenance, sanitize, AI answer reading, sanity check, a part with two packages through PartLib and the board), e2e `08d-add-part` (Cyrillic tube, kind filter, bundled SOT-23, edited model, non-converging model refused, save + inspector package switch + board pads, AI-written model and pinout check, AI tube, 429).
+
 ## [3.397.0] - 2026-12-08
 
 RF circuit design, phase R5 part 2: the routed board back in the simulation.

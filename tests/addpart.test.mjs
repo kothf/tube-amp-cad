@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
-for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "kicad-import.js", "part-lib.js", "mpn.js", "board-core.js", "spice-find.js", "cad-addpart.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "spice-model.js", "spice-net.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "kicad-import.js", "part-lib.js", "mpn.js", "board-core.js", "spice-find.js", "addpart-core.js", "cad-addpart.js"]) runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f });
 const E = globalThis.TubeSimEngine, L = globalThis.CadLib, P = globalThis.PartLib, B = globalThis.BoardCore, F = globalThis.SpiceFind, A = globalThis.CadAddPart;
 E.loadWasm(readFileSync(new URL("../sim-solver.wasm", import.meta.url)));
 const fixture = name => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -257,4 +257,80 @@ test("small things the field test found: a ZVN's E-Line pins, a DIP-6's junction
   assert.equal(A.usualOrder("ZVN2110A", "mos", "TO-92"), "DGS"); assert.equal(A.usualOrder("2N7000", "mos", "TO-92"), "SGD");
   assert.equal(globalThis.PartNo.typicalThermal("DIP-6").src, "typical for DIP-6");
   assert.equal(globalThis.PartNo.typicalThermal("DIP-8").src, "typical for DIP-8");
+});
+
+// ---- the FRS of 2026-12-12 (addpart-core.js) ----
+const AC = globalThis.AddPartCore;
+test("tubes are found by any of their names: Soviet ones in either alphabet, western names, without their grade", () => {
+  const first = q => (AC.tubesFor(q)[0] || { tube: {} }).tube.commonName;
+  assert.equal(first("6Н23П"), "6N23P-EV"); assert.equal(first("6n23p"), "6N23P-EV"); assert.equal(first("ECC88"), "6N23P-EV");
+  assert.equal(first("ECC83"), "12AX7"); assert.equal(first("300B"), "300B");
+  assert.deepEqual(AC.tubesFor("6P14P").map(t => `${t.tube.commonName}:${t.why}`), ["6P14P:exact", "6P14P-EV:base"]);
+  assert.deepEqual(AC.tubesFor("QX9"), []);
+  assert.equal(AC.latin("6Ж1П"), "6ZH1P");
+});
+test("the kind a number looks like, and which candidates fit a kind asked for", () => {
+  assert.deepEqual(["6N23P", "2N3904", "1N4148", "IRF540", "TL072"].map(AC.guessKind), ["tube", "bjt", "diode", "fet", "ic"]);
+  assert.ok(AC.fits({ kind: "N" }, "bjt") && !AC.fits({ kind: "N" }, "diode") && AC.fits({ kind: "X" }, "ic") && AC.fits({ kind: "D" }, "auto"));
+  assert.ok(AC.fits({ tube: {} }, "tube") && !AC.fits({ tube: {} }, "bjt") && AC.fits({ own: { type: "npn" } }, "bjt"));
+});
+test("where a model comes from is said as a badge", () => {
+  assert.equal(AC.provenance({ file: "Models/Manufacturer/Texas Instruments/x.lib" }).id, "maker");
+  assert.equal(AC.provenance({ file: "Models/Transistor/BJT/x.lib" }).id, "community");
+  assert.equal(AC.provenance({ own: {} }).id, "builtin"); assert.equal(AC.provenance({ ai: {} }).id, "ai"); assert.equal(AC.provenance({ file: "x", edited: true }).id, "edited");
+});
+test("a model's text is made safe: no includes, control blocks or shell", () => {
+  const s = AC.sanitize(".include /etc/passwd\n.subckt X 1 2\nR1 1 2 1k\n.control\nshell rm -rf /\n.endc\n!ls\n.lib 'c:\\x.lib' tt\n.lib TT\n.ends");
+  assert.equal(s.text, ".subckt X 1 2\nR1 1 2 1k\n.lib TT\n.ends");
+  assert.equal(s.removed.length, 6);
+});
+test("the AI's answer is read with care: limits, a model made safe, PSpice powers, the pinout compared", () => {
+  const r = AC.aiRead({ name: "QZ1", aliases: ["QZ1A", "", 5], kind: "NMOS", datasheet_url: "javascript:alert(1)", ratings: { v_max: "400", p_max_w: "x" },
+    packages: [{ case: "to-92-3", label: "TO-92", pins: [{ pad: 1, name: "S" }, { pad: 2, name: "G" }, { pad: 3, name: "D" }] }],
+    spice: { node_order: ["D", "G", "S"], code: ".subckt QZ1 d g s\n.include x.lib\nB1 d s I=V(g,s)^2\n.ends" } }, "QZ1N");
+  assert.equal(r.kind, "nmos"); assert.deepEqual(r.aliases, ["QZ1A", "5"]); assert.equal(r.datasheet, ""); assert.equal(r.ratings.v, 400); assert.ok(isNaN(r.ratings.p));
+  assert.ok(!/include/.test(r.spice.code) && /\*\*2/.test(r.spice.code) && r.problems.length === 1);
+  assert.equal(AC.caseName(r.packages[0].case), "TO-92"); assert.equal(AC.caseName("SOT-23-3"), "SOT-23"); assert.equal(AC.caseName("SO-8"), "SOIC-8");
+  assert.deepEqual(AC.aiDisagrees(r.packages[0], { S: ["1"], G: ["2"], D: ["3"] }), []);
+  assert.deepEqual(AC.aiDisagrees(r.packages[0], { D: ["1"], G: ["2"], S: ["3"] }).map(x => x.pad), ["1", "3"]);
+  assert.deepEqual(AC.padsFromAi(["IN+", "IN-", "VCC", "VEE", "OUT"], { pins: [{ pad: "3", name: "+IN" }, { pad: "2", name: "-IN" }, { pad: "7", name: "V+" }, { pad: "4", name: "V-" }, { pad: "6", name: "OUT" }] }), ["3", "2", "7", "4", "6"]);
+  assert.equal(AC.aiRead(null, "X").name, "X");
+});
+test("a model is checked before it is saved: it reads and finds a DC operating point in a test circuit", () => {
+  const q = F.cut(DEV, "QTEST"), p = { name: "QTEST", text: q.text, sub: q.sub, sym: "npn", pinNames: q.pins, map: ["C", "B", "E"] };
+  const ok = AC.sanity(p);
+  assert.ok(ok.ok, ok.text); assert.ok(ok.volts.B > 0.5 && ok.volts.B < 0.9 && ok.volts.C < 1, JSON.stringify(ok.volts));
+  assert.ok(!AC.sanity(Object.assign({}, p, { text: ".subckt QTEST c b e\nX1 c b NOSUCH\n.ends" })).ok);
+  const amp = F.cut(AMP, "testamp"), a = AC.sanity({ name: "T", text: amp.text, sub: amp.sub, sym: "opamp", pinNames: amp.pins, map: ["+", "-", "V+", "V-", "OUT"] });
+  assert.ok(a.ok && Math.abs(a.volts.OUT - 0.1) < 0.01, a.text);
+});
+test("a part saved with two packages: each keeps its pads, the placed part changes package, the board follows", () => {
+  const q = F.cut(DEV, "QTEST"), p = { name: "QTEST", text: q.text, sub: q.sub, sym: "npn", pinNames: q.pins, map: ["C", "B", "E"] };
+  assert.deepEqual(AC.padsOf(p, "TO-92-EBC"), { C: ["3"], B: ["2"], E: ["1"] });
+  assert.deepEqual(AC.padsOf(p, "SOT-23-BEC"), { C: ["3"], B: ["1"], E: ["2"] });
+  const lib = P.empty(), sym = { g: [], pins: [{ id: "C", name: "collector", x: 0, y: -30 }, { id: "B", name: "base", x: -30, y: 0 }, { id: "E", name: "emitter", x: 0, y: 30 }], box: [0, 0, 0, 0] };
+  const fp = n => Object.assign(JSON.parse(JSON.stringify(B.footprint(n))), { name: n });
+  const made = AC.libraryPart({ name: "QTEST", prefix: "VT", sym, spice: { text: q.text, sub: q.sub, map: ["C", "B", "E"] }, set: { partno: "QTEST" },
+    pkgs: [{ id: "TO-92", label: "TO-92", fp: fp("TO-92-EBC"), pads: AC.padsOf(p, "TO-92-EBC") }, { id: "SOT-23", label: "SOT-23", fp: fp("SOT-23-BEC"), pads: AC.padsOf(p, "SOT-23-BEC") }] }, lib);
+  P.add(lib, [made.part], made.fps);
+  const part = lib.parts[0];
+  assert.deepEqual(part.units[0].pins.map(x => `${x.id}:${x.name}`), ["3:collector", "2:base", "1:emitter"], "the drawing's pins are numbered by the default package");
+  assert.deepEqual(part.spice.map, ["3", "2", "1"]);
+  assert.deepEqual(part.pkgs.map(k => `${k.id}:${k.fp}:${JSON.stringify(k.pads)}`), ['TO-92:TO-92-EBC:{"1":"1","2":"2","3":"3"}', 'SOT-23:SOT-23-BEC:{"1":"2","2":"1","3":"3"}']);
+  const prm = P.params(lib, part, 1);
+  assert.equal(prm.pkg, "TO-92"); assert.equal(prm.fp.name, "TO-92-EBC"); assert.equal(prm.pkgs.length, 2); assert.equal(prm.partno, "QTEST");
+  const pads = params => { const n = { parts: [{ id: "q", type: "part", label: "VT1", params, pins: L.LIB.part.pins({ params }).map(x => ({ id: x.id, net: "n" + x.id })) }] }, g = B.physicalParts(n)[0]; return { opts: g.options, map: [...B.padMap(g, B.footprint(g.defaultFp))].map(([k, v]) => k + v[0].pin).sort().join(" ") }; };
+  const a = pads(prm);
+  assert.deepEqual(a.opts, ["LIB:TO-92-EBC", "LIB:SOT-23-BEC", "WIRE-3"]); assert.equal(a.map, "11 22 33");
+  assert.ok(P.pkgOf(prm, "SOT-23")); assert.equal(prm.fp.name, "SOT-23-BEC");
+  assert.equal(pads(prm).map, "12 21 33", "on SOT-23 pad 1 is the base, pad 2 the emitter");
+  // the board choosing the other package itself: its pads come from that package too
+  const n = { parts: [{ id: "q", type: "part", label: "VT1", params: P.params(lib, part, 1), pins: [{ id: "1", net: "e" }, { id: "2", net: "b" }, { id: "3", net: "c" }] }] }, g = B.physicalParts(n)[0];
+  assert.equal([...B.padMap(g, B.footprint("LIB:SOT-23-BEC"))].map(([k, v]) => k + v[0].pin).sort().join(" "), "12 21 33");
+  // up to date though it uses another package; a package taken out of the library is a difference
+  assert.deepEqual(P.differs(lib, prm), []);
+  const back = P.refreshed(lib, prm); assert.equal(back.pkg, "SOT-23", "refreshing keeps the package chosen on the sheet");
+  part.pkgs.pop(); assert.deepEqual(P.differs(lib, prm), ["footprint"]);
+  assert.equal(P.refreshed(lib, prm).pkg, "TO-92");
+  assert.deepEqual(P.unused(lib), ["SOT-23-BEC"]);
 });

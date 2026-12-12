@@ -1651,7 +1651,9 @@
     const own = new Map();
     (netlist.parts || []).forEach(p => { const b = baseOf(p); if (p.type !== "kicad" && b && L.LIB[p.type] && !SKIP.has(p.type)) own.set(b, own.has(b) && own.get(b) !== p.type ? null : p.type); });
     // a library part brings its footprint with it (params.fp, part-lib.js): known by its name from here on
-    (netlist.parts || []).forEach(p => { const f = p.type === "part" && p.params && p.params.fp; if (f && Array.isArray(f.pads) && Array.isArray(f.box) && f.name) CUSTOM.set("LIB:" + f.name, f); });
+    // (and the other packages it comes in, params.pkgs, which the board may change it to)
+    const libFp = f => { if (f && Array.isArray(f.pads) && Array.isArray(f.box) && f.name) CUSTOM.set("LIB:" + f.name, f); };
+    (netlist.parts || []).forEach(p => { if (p.type !== "part" || !p.params) return; libFp(p.params.fp); (p.params.pkgs || []).forEach(k => libFp(k && k.fp)); });
     (netlist.parts || []).forEach(p => {
       if (SKIP.has(p.type) || (!L.LIB[p.type] && p.type !== "heater" && p.type !== "star")) return;
       const base = baseOf(p), type = p.type === "kicad" && own.get(base) ? own.get(base) : p.type;
@@ -2088,6 +2090,8 @@
       // a library part: its own footprint, else a DIP its pins fit or a row of pads
       case "part": {
         const own = p.fp && p.fp.name && CUSTOM.has("LIB:" + p.fp.name) ? ["LIB:" + p.fp.name] : [];
+        // a part with packages: the chosen one first, then the others it comes in
+        (p.pkgs || []).forEach(k => { const n = k && k.fp && k.fp.name && "LIB:" + k.fp.name; if (n && CUSTOM.has(n) && !own.includes(n)) own.push(n); });
         return [...own, ...(wires > 3 && wires <= 16 && !own.length ? [`DIP-${wires <= 8 ? 8 : wires <= 14 ? 14 : 16}`] : []), `WIRE-${wires}`];
       }
       case "tube": {
@@ -2115,6 +2119,17 @@
     if (f.custom && bp && bp.pins && !(L.LIB[g.type] && L.LIB[g.type].pinNumbers)) {
       Object.entries(bp.pins).forEach(([num, list]) => (list || []).forEach(([mi, pin]) => { const m = g.members[mi]; if (m && m.pins.some(p => p.id === pin)) add(num, m.id, pin); }));
       return map;
+    }
+    // a library part with packages on one of its packages: the pads that package gives its pins
+    if (g.type === "part" && one.params && Array.isArray(one.params.pkgs) && one.params.pkgs.length) {
+      const k = one.params.pkgs.find(q => q.fp && "LIB:" + q.fp.name === f.name);
+      if (k) {
+        g.members.forEach(m => m.pins.forEach(p => {
+          const sym = ((m.params.syms || [])[(m.params.unit || 1) - 1] || { pins: [] }).pins.find(q => q.id === p.id);
+          String((k.pads || {})[p.id] || (sym && sym.num) || p.id).split(",").filter(Boolean).forEach(n => add(n.trim(), m.id, p.id));
+        }));
+        return map;
+      }
     }
     if (/^(WIRE|TERM)-/.test(f.name) || (/^HEADER-1x/.test(f.name) && ["stepper", "uln2003", "fan", "encmotor", "optenc", "bldc", "sonar", "irdist", "linesens", "presence", "envmod", "loadcell", "fsr", "endstop", "touch", "charger", "dcdc", "bms", "linact"].includes(g.type))) { let k = 1; g.members.forEach(m => m.pins.forEach(p => add(k++, m.id, p.id))); return map; }
     if (L.LIB[g.type] && L.LIB[g.type].pinNumbers && L.LIB[g.type].pinNumbers({ params: one.params, label: one.label })) {
