@@ -140,14 +140,14 @@ test("a surface-mount IC by its KiCad name: the moulded body at its height, gull
   assert.equal(D.bodyTidy({ shape: "box", l: 1, w: 1, h: 1, leads: true }).leads, true);
 });
 
-test("a connector's pin 1 is red in 3D (its pin and a dot on the body beside it), pin 2 yellow, its latch marked; pin 1 has an arrow on the silkscreen", () => {
+test("a connector's pin 1 is red in 3D (its pin and a dot on the body beside it), pin 2 blue, its latch marked; pin 1 has an arrow on the silkscreen", () => {
   const red = sol => sol.filter(s => s.color === D.COLORS.pin1), cx = s => s.verts.reduce((a, v) => a + v[0], 0) / s.verts.length;
   const sip = (n, pitch, name, fab) => ({ ...P.fpPattern("sip", { n, pitch, drill: 0.9, w: 1.7, h: 1.7 }, name), fab });
   // a KiCad housing: pin 1 (the left one) red, the dot at the left end; the JST XH's latch on the wall the pins sit away from
   const xh = sip(3, 2.5, "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical", [-4.95, -2.35, 4.95, 3.4]), sol = D.partBodies(at(xh), 1.6, {});
   assert.equal(red(sol).length, 2, "pin 1 and its dot");
   const yel = sol.filter(s => s.color === D.COLORS.pin2);
-  assert.equal(yel.length, 1, "pin 2 yellow"); assert.ok(Math.abs(cx(yel[0]) - 20) < 0.5, "the middle pin of three");
+  assert.equal(yel.length, 1, "pin 2 blue"); assert.ok(Math.abs(cx(yel[0]) - 20) < 0.5, "the middle pin of three");
   red(sol).forEach(s => assert.ok(cx(s) < 20 - 1.5, `by pin 1 at the left (${cx(s).toFixed(2)})`));
   const latch = sol.filter(s => s.color === D.COLORS.latch);
   assert.equal(latch.length, 1, "the latch");
