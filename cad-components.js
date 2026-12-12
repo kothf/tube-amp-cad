@@ -11502,9 +11502,12 @@
       bbox: c => (c && partSym(c).box) || [-20, -20, 20, 20],
       defaults: { name: "", value: "", desc: "", prefix: "U", lib: "", unit: 1, units: 1, syms: [], fp: null, text: "", sub: "", map: [] },
       pins: c => (c ? partSym(c).pins || [] : []).map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name || "pin " + (p.num || p.id) })),
-      pinNumbers: c => Object.fromEntries((partSym(c).pins || []).map(p => [p.id, p.num || p.id])),
+      // the pads of the package chosen (params.padOf, a part with packages from Add part…), else the drawing's numbers
+      pinNumbers: c => Object.fromEntries((partSym(c).pins || []).map(p => [p.id, (c.params.padOf && c.params.padOf[p.id]) || p.num || p.id])),
       value: c => c.params.value || c.params.name || "",
       fields: [{ key: "value", label: "Value", kind: "text" },
+        { key: "pkg", label: "Package", kind: "select", shared: true, options: c => (c.params.pkgs || []).map(k => [k.id, k.label]), when: c => (c.params.pkgs || []).length > 1,
+          apply: (c, v) => { if (root.PartLib) root.PartLib.pkgOf(c.params, v); } },
         { key: "unit", label: "Unit of the package", kind: "select", options: c => (c.params.syms || []).map((u, i) => [String(i + 1), `${String.fromCharCode(65 + i % 26)} (${(u.pins || []).length} pin${(u.pins || []).length === 1 ? "" : "s"})`]), when: c => (c.params.syms || []).length > 1 },
         { key: "model", label: "SPICE model", kind: "spice", wide: true, when: c => (c.params.syms || []).length <= 1 }].concat(SPICE_THERM_FIELDS),
       info: c => {

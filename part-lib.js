@@ -92,7 +92,7 @@
   }
   function remove(lib, id) { const k = lib.parts.findIndex(p => p.id === id); if (k < 0) return false; lib.parts.splice(k, 1); return true; }
   /** Footprints no part uses any more */
-  function unused(lib) { const used = new Set(lib.parts.map(p => p.fp).filter(Boolean)); return Object.keys(lib.footprints).filter(k => !used.has(k)); }
+  function unused(lib) { const used = new Set(lib.parts.flatMap(p => [p.fp].concat((p.pkgs || []).map(k => k.fp))).filter(Boolean)); return Object.keys(lib.footprints).filter(k => !used.has(k)); }
 
   /** What a part placed on the sheet carries (LIB.part's params): unit is 1-based */
   /** How a part's model goes on its units. One unit: one instance. A package of several units:
@@ -126,7 +126,23 @@
     if (part.set && typeof part.set === "object") Object.entries(part.set).forEach(([k, v]) => { if (p[k] === undefined) p[k] = v; });
     // the model and its pins as the library has them, whatever the unit: LIB.part works out the unit's share (unitMaps)
     if (part.spice && part.spice.text) { p.text = part.spice.text; p.sub = part.spice.sub; p.map = clone(part.spice.map || []); }
+    // the packages it comes in (Add part…): each with its footprint and the pad each pin is on; the placed
+    // part takes the default one and can change to another in its inspector (pkgOf)
+    // (the default is the one whose footprint the part has: a footprint chosen in Parts library… that is
+    // none of them leaves the packages out)
+    const pk = pkgList(lib, part), d = pk.find(k => k.fp.name === part.fp);
+    if (d) { p.pkgs = pk; pkgOf(p, d.id); }
     return p;
+  }
+  // a part's packages as a placed part carries them: [{ id, label, fp: footprint, pads }] (those whose footprint the library has)
+  function pkgList(lib, part) {
+    return (Array.isArray(part.pkgs) ? part.pkgs : []).filter(k => k && k.fp && lib.footprints[k.fp]).map(k => ({ id: String(k.id), label: String(k.label || k.fp), fp: Object.assign(clone(lib.footprints[k.fp]), { name: k.fp }), pads: clone(k.pads || {}) }));
+  }
+  /** A placed part's package set to one of those it carries (params.pkgs): its footprint and the pads its pins are on (params.padOf) */
+  function pkgOf(p, id) {
+    const k = (p.pkgs || []).find(x => x.id === id); if (!k) return false;
+    p.pkg = k.id; p.fp = clone(k.fp); p.padOf = clone(k.pads || {});
+    return true;
   }
 
   // the same data whatever the order of its keys
@@ -139,7 +155,8 @@
     if (!part) return null;
     const now = params(lib, part, placed.unit), out = [];
     if (canon(now.syms) !== canon(placed.syms || [])) out.push("drawing");
-    if (canon(now.fp) !== canon(placed.fp || null)) out.push("footprint");
+    // a part with packages: the packages themselves (which of them the placed one uses is its own choice)
+    if (now.pkgs || placed.pkgs ? canon(now.pkgs || null) !== canon(placed.pkgs || null) : canon(now.fp) !== canon(placed.fp || null)) out.push("footprint");
     if (((part.spice && part.spice.text) || part.units.length > 1) && (now.text !== (placed.text || "") || now.sub !== (placed.sub || "") || canon(now.map) !== canon(placed.map || []))) out.push("model");
     if (now.name !== placed.name || now.prefix !== placed.prefix || now.desc !== (placed.desc || "")) out.push("name");
     return out;
@@ -151,6 +168,8 @@
     const part = placed && placed.lib ? lib.parts.find(p => p.id === placed.lib) : null;
     if (!part) return null;
     const now = params(lib, part, placed.unit), out = Object.assign({}, placed, { name: now.name, prefix: now.prefix, desc: now.desc, unit: now.unit, units: now.units, syms: now.syms, fp: now.fp });
+    // the packages the library has now; the one chosen on the sheet stays if it is still one of them
+    if (now.pkgs) { out.pkgs = now.pkgs; if (!pkgOf(out, placed.pkg)) pkgOf(out, now.pkg); } else { delete out.pkgs; delete out.pkg; delete out.padOf; }
     if (!placed.value || placed.value === placed.name) out.value = now.name;
     if (now.datasheet) out.datasheet = now.datasheet;
     if ((part.spice && part.spice.text) || part.units.length > 1) { out.text = now.text; out.sub = now.sub; out.map = now.map; }
@@ -435,5 +454,5 @@
   }
   function fromFile(text) { let d; try { d = JSON.parse(text); } catch (e) { throw new Error("not a parts library of this app"); } return check(d); }
 
-  root.PartLib = { FORMAT, VERSION, empty, symbols, footprint, fits, best, unmatched, add, remove, unused, params, unitMaps, differs, refreshed, toFile, fromFile, check, prefixOf, glob, bounds, tidy, boxSymbol, pinList, pinEnd, blank, SIDE_ANGLE, ANGLE_SIDE, fpTidy, fpPattern, fpFor, fpStore, PATTERNS, opampPackage, unzip, LIB_FILE, COPYABLE, canCopy, builtInModel, fromBuiltIn };
+  root.PartLib = { FORMAT, VERSION, empty, symbols, footprint, fits, best, unmatched, add, remove, unused, params, pkgOf, pkgList, unitMaps, differs, refreshed, toFile, fromFile, check, prefixOf, glob, bounds, tidy, boxSymbol, pinList, pinEnd, blank, SIDE_ANGLE, ANGLE_SIDE, fpTidy, fpPattern, fpFor, fpStore, PATTERNS, opampPackage, unzip, LIB_FILE, COPYABLE, canCopy, builtInModel, fromBuiltIn };
 })(typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : globalThis);

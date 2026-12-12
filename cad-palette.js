@@ -210,10 +210,10 @@
         const own = mine(), box = section("My library", own.length, true);
         own.slice(0, LIB_SHOWN).forEach(e => box.appendChild(row(e)));
         if (own.length > LIB_SHOWN) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = `First ${LIB_SHOWN} of ${own.length}: search finds the rest.`; box.appendChild(p); }
-        if (!own.length) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = "Your own parts: symbols and footprints from KiCad's libraries, with a SPICE model if you give one."; box.appendChild(p); }
+        if (!own.length) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = "Your own parts: search online by part number, or import symbols, footprints in several packages and SPICE models."; box.appendChild(p); }
         if (o.addPart) {
           const a = document.createElement("button"); a.type = "button"; a.className = "pal-more pal-add"; a.id = "pal-add"; a.textContent = "+ Add part…";
-          a.title = "A part by its maker's part number: its SPICE model is found and downloaded, you choose the package (Shift+A)";
+          a.title = "Search a part number online (and with your AI): pick the candidate and its packages, check its pins and model, save it to My library (Shift+A)";
           a.addEventListener("click", () => o.addPart(""));
           box.appendChild(a);
         }

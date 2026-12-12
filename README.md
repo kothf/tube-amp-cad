@@ -408,8 +408,37 @@ not code, a drawing with pins, a footprint and, if you give it one, a SPICE
 model. *Parts library…* in the panel opens it.
 
 - **Add part… by part number** (the panel's *+ Add part…*, *Edit ▾ → Add part
-  by number…*, Shift+A, or the start screen): type the maker's part number
-  (TL072CP, 2N3904, IRF540N), choose the package, place it. A spinner turns
+  by number…*, Shift+A, or the start screen) works in three stages. **1 Search:**
+  the part number, an alias or a tube's name (6Н23П, 6N23P, ECC88 all find the
+  6N23P-EV), the kind of part (*Any kind* says what it found, or tell it: Vacuum
+  tube, BJT, JFET / MOSFET, Diode / Zener, Op-amp / IC, Passive), and where to
+  look: *AI + online* or *Online libraries only*; the pill at the top right says
+  *AI ready: Claude* (or ChatGPT, Gemini, a local model) or *Set up AI ⚙*.
+  **2 Pick:** the candidates, each with a badge for where it comes from
+  (*Built in · checked*, *Maker's model*, *Community library*, *AI fitted ·
+  verify*, *Edited by you*) and a datasheet link; the default package and,
+  under *Also bundle*, any other packages, each with its own pin order.
+  **3 Check and save:** the symbol and the default package's footprint; the
+  SPICE model, highlighted, with *Edit* (read again and checked; file
+  includes, control blocks and shell lines are taken out) and *Check operating
+  point* (the model must read and find a DC operating point in a small test
+  circuit for its kind before it can be saved); and *Pins and pads*, a table
+  of each model pin, the symbol pin it is and its pad in every package
+  chosen (a pin with no pad in red, one not connected in amber).
+  *Save to My library* keeps one part with all its packages (each with the
+  pad each pin lands on) and places it; a placed part changes package in its
+  inspector (*Package*), keeping its drawing and wires, and the board offers
+  the other packages too. *Place without saving* puts it on the sheet as a
+  SPICE part. With your own AI key (*AI + online*) the AI is asked when the
+  libraries have nothing, or a part's pins can't be told apart: it gives the
+  part's aliases and equivalents (looked up in turn), the pinout of every
+  package (compared with the app's: *✓ AI* or *⚠ AI differs*; a box's pads
+  are put from it), the datasheet's ratings and address, and, when no model
+  is published, a model written from the datasheet, marked *AI fitted ·
+  verify*. A tube none of the libraries have becomes a custom tube from the
+  AI's Koren numbers (*Add to the tube library*). The key stays in this
+  browser and goes only to its provider; a refused key (401), a rate limit
+  (429) or no answer in 2 minutes is said, with *Try again*. A spinner turns
   while it looks up; *Open the datasheet ↗* sits beside the pin order (the
   maker's PDF via your DigiKey key, else DigiKey's search); the intro and the
   junction data are folded under *How it works* and *Thermal data*. The SPICE model is looked up in the
@@ -420,12 +449,12 @@ model. *Parts library…* in the panel opens it.
   unit per amplifier. Regulators, shunt references, comparators, optocouplers
   and zeners get their own drawings; which pin of such a model is which is
   read from its pin names or its note, or found by trying the model in a small
-  test circuit every way round (*Pins of the model* shows it and lets you
+  test circuit every way round (*Pins and pads* shows it and lets you
   change it). A number the app has built in (2N3904, TL072, LM317T,
   NE555P) is offered as the built-in part first. No model for the number: the dialog says so, offers
   the names close to it (a slip of the keys: TL72 → TL072) and takes the maker's file from you instead.
   A model that uses a value LTspice sets on its symbol (the PC817's `Igain`) asks for it; a part drawn
-  as a box gets *Pads of the package*, to put each pin of the model on its pad from the datasheet.
+  as a box gets a pad to choose for each pin of the model in every package, from the datasheet's pinout.
 
 - **From KiCad's libraries:** *Add from KiCad files…* reads symbol libraries
   (`.kicad_sym`) and footprints (`.kicad_mod`), several at once or as a ZIP;
