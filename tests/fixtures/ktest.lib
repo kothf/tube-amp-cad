@@ -1,0 +1,2 @@
+* A test transistor for the KiCad candidate of Add part (e2e 08d): round numbers, no maker's part
+.model KTEST NPN(IS=1e-14 BF=200 VAF=60 RB=10)

@@ -1,0 +1,10 @@
+(footprint "KT-3_Inline"
+	(version 20260206)
+	(generator "test")
+	(layer "F.Cu")
+	(descr "test package, three pads in line")
+	(fp_line (start -1.5 -2) (end 4.5 -2) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+	(pad "1" thru_hole rect (at 0 0) (size 1.05 1.5) (drill 0.75) (layers "*.Cu" "*.Mask"))
+	(pad "2" thru_hole oval (at 1.27 0) (size 1.05 1.5) (drill 0.75) (layers "*.Cu" "*.Mask"))
+	(pad "3" thru_hole oval (at 2.54 0) (size 1.05 1.5) (drill 0.75) (layers "*.Cu" "*.Mask"))
+)

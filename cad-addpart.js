@@ -202,13 +202,19 @@
       if (pn.length < 2 || (pn.length < 3 && !C.tubesFor(pn).length)) { say("warn", "Type at least three characters of the part number."); return; }
       say("busy", "Looking it up…");
       const own = st.forModel ? null : builtin(pn), tubes = st.forModel ? [] : C.tubesFor(pn);
-      let ix = null, failed = "";
-      try { ix = await F.load(o.index); } catch (e) { failed = e.message; }
+      let ix = null, kix = null, failed = "";
+      const KO = st.forModel ? null : root.KicadOnline;
+      // the SPICE models' list and KiCad's own symbols, read together
+      const [a, b] = await Promise.allSettled([F.load(o.index), KO ? KO.load(o.kicadIndex) : Promise.resolve(null)]);
+      if (a.status === "fulfilled") ix = a.value; else failed = a.reason && a.reason.message;
+      if (b.status === "fulfilled") kix = b.value;
       if (!st || mine !== st.busy) return;
-      st.ix = ix;
+      st.ix = ix; st.kix = kix;
       const list = tubes.map(t => ({ name: t.tube.commonName, kind: "tube", tube: t.tube, why: t.why === "exact" ? "exact" : "base", file: "" }))
         .concat(own ? [{ name: own.key, kind: "own", own, why: own.key.toUpperCase() === F.norm(pn) ? "exact" : "base", file: "" }] : [])
-        .concat(ix ? F.candidates(ix, pn, 12) : []);
+        .concat(ix ? F.candidates(ix, pn, 12) : [])
+        // KiCad's own symbol and footprints (with the model found for it); a tube is the app's own
+        .concat(kix ? KO.candidates(kix, pn, 3).map(k => ({ name: k.name, kind: "kicad", kicad: { lib: k.lib, desc: k.desc, cat: KO.catOf(k.lib) }, why: k.why, file: "" })).filter(k => k.kicad.cat !== "tube") : []);
       st.list = list.filter(c => C.fits(c, st.cat));
       if (!st.list.length) {
         if (useAi()) { say("busy", `Not in the libraries: asking ${aiWho()}…`); await askAi(true, mine); return; }
@@ -238,10 +244,13 @@
       const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 120000);
       const stale = () => !st || st !== at || st.pn !== pn || (mine !== undefined && alone && mine !== st.busy);
       try {
-        const text = await root.AiClient.chat(aiCfg(), { system: C.AI_SYSTEM, messages: [{ role: "user", text: C.aiPrompt(pn, at.cat) }], maxTokens: 8000 }, null, ctl && ctl.signal);
+        // the AI searches the web first (the maker's datasheet and model), where its service can
+        const cfg = aiCfg(), web = !!(root.AiClient.canWeb && root.AiClient.canWeb(cfg));
+        let found = null;
+        const text = await root.AiClient.chat(cfg, { system: C.AI_SYSTEM, messages: [{ role: "user", text: C.aiPrompt(pn, at.cat, web) }], maxTokens: 8000, web, onSources: s => { found = s; } }, null, ctl && ctl.signal);
         if (stale()) return;
         const r = C.aiRead(root.AiClient.extractJson(text), pn);
-        st.ai = { res: r };
+        st.ai = { res: r, web, sources: (found || []).slice(0, 12) };
         // the names it gives: models in the libraries under another name, and tubes
         // (the same part under its other names first, then the AI's own model of it, then the equivalents)
         const more = [], have = n => st.list.concat(more).some(x => x.name.toUpperCase() === n.toUpperCase());
@@ -260,6 +269,12 @@
           await take(0);
           if (st && st.pn === pn && st.model && st.model.text) { aiPackages(); if (st.sym === "box") fillPadsFromAi(); render(); }
           return;
+        }
+        // a KiCad part with no model yet takes the AI's
+        if (st.model && st.model.kicad && !st.model.kicad.spice) {
+          const km = await kicadModel(st.list[st.k].name, st.busy);
+          if (st && st.model && st.model.kicad && km) { st.model.kicad.spice = km.m; st.model.kicad.from = km.from; st.kmap = kmapOf(st.model.kicad.part, km.m); st.chk = null; }
+          render(); return;
         }
         // a box whose pads were not set by hand: the AI's pinout puts them; a transistor's packages and pin orders as the AI gives them
         if (st.model && st.sym === "box") fillPadsFromAi();
@@ -314,7 +329,7 @@
     }
     function aiBox() {
       const a = st.ai; if (!a) return useAi() || st.forModel || !st.model || st.model.own || st.model.tube ? "" : aiReady() ? "" : "";
-      if (a.busy) return `<div class="addpart-ai busy" id="addpart-aibox"><span class="addpart-spin"></span> Asking ${esc(aiWho())} for the aliases, the pinout of every package and the datasheet's ratings…</div>`;
+      if (a.busy) return `<div class="addpart-ai busy" id="addpart-aibox"><span class="addpart-spin"></span> ${esc(aiWho())} is ${root.AiClient.canWeb && root.AiClient.canWeb(aiCfg()) ? "searching the web for the datasheet and the maker's model, then reading " : "reading "}the aliases, the pinout of every package and the ratings…</div>`;
       if (a.err) return `<div class="addpart-ai warn" id="addpart-aibox">⚠ ${esc(a.err)} <button class="btn" type="button" id="addpart-airetry">Try again</button>${a.status === 401 || a.status === 403 ? ` <button class="btn" type="button" id="addpart-aiset">AI settings…</button>` : ""}</div>`;
       const r = a.res, R = r.ratings, f = v => +(+v).toPrecision(3);
       const rating = [isFinite(R.v) ? `${f(R.v)} V` : "", isFinite(R.i) ? `${f(R.i)} A` : "", isFinite(R.p) ? `${f(R.p)} W` : ""].filter(Boolean).join(", ");
@@ -323,7 +338,8 @@
         ${r.packages.length ? `<span>Packages: ${r.packages.map(p => `${esc(p.label)}${p.pins.length ? ` (${p.pins.map(q => `${esc(q.pad)} ${esc(q.name)}`).join(", ")})` : ""}`).join("; ")}.</span>` : ""}
         ${r.datasheet ? `<a class="addpart-ds" href="${esc(r.datasheet)}" target="_blank" rel="noopener noreferrer">Datasheet ↗</a>` : ""}
         ${r.notes ? `<span class="muted">${esc(r.notes)}</span>` : ""}${r.problems.length ? `<span class="warn">${esc(r.problems.join(". "))}.</span>` : ""}
-        <span class="muted">From what the AI knows of the datasheet: check it there.</span></div>`;
+        ${a.sources && a.sources.length ? `<span class="addpart-src" id="addpart-src">Pages it read: ${a.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.url)}">${esc(x.title)} ↗</a>`).join(" · ")}</span>` : ""}
+        <span class="muted">${a.web ? (a.sources && a.sources.length ? "From the pages above: check the datasheet before you build." : "It searched the web but cites no page: check the datasheet.") : "From what the AI knows of the datasheet (this service cannot search the web): check it there."}</span></div>`;
     }
     function bindAi() {
       if ($("addpart-airetry")) $("addpart-airetry").onclick = () => { const alone = !st.model; if (alone) say("busy", `Asking ${aiWho()}…`); askAi(alone, st.busy); };
@@ -386,6 +402,7 @@
       if (c.own) { st.model = { own: c.own }; st.sym = null; st.amps = 1; st.pkg = null; st.order = null; say("", ""); render(); return; }
       if (c.tube) { st.model = { tube: c.tube }; st.sym = null; st.pkg = null; say("", ""); render(); return; }
       if (c.kind === "aitube") { try { st.model = { aitube: aiTube(c.ai) }; } catch (e) { say("warn", `⚠ ${c.name}: ${e.message}`); render(); return; } st.sym = null; st.pkg = null; say("", ""); render(); return; }
+      if (c.kind === "kicad") { await takeKicad(c, mine); return; }
       if (c.kind === "ai" && !given) given = aiModel(c);
       say("busy", given ? `Looking at the model of ${c.name}…` : `Downloading the model of ${c.name}…`);
       let m;
@@ -407,6 +424,136 @@
       if (!keep) { st.amps = st.sym === "opamp" || st.sym === "comp" ? usualAmps(st.pn, st.sym === "comp") : 1; st.pkg = null; st.order = null; st.pads = null; st.padsSet = false; st.alts = {}; st.pkgSet = false; st.pkgAi = false; }
       if (st.ai && st.ai.res && st.sym === "box") fillPadsFromAi();
       say("", ""); render();
+    }
+    // ---- KiCad's own symbol and footprints ----
+    // the symbol, the footprints its filters allow (as many pads as pins) and a model for it: the
+    // SPICE library's by the same name, else the AI's; each model pin on a symbol pin by name
+    async function takeKicad(c, mine) {
+      const KO = root.KicadOnline, kix = st.kix;
+      say("busy", `Downloading ${c.name}'s symbol and footprints from KiCad's libraries…`);
+      let g, ids, fps = {};
+      try {
+        g = await KO.getPart(kix, { name: c.name, lib: c.kicad.lib });
+        ids = KO.footprintsFor(kix, g.part, 5);
+        const got = await Promise.allSettled(ids.map(id => KO.getFootprint(kix, id)));
+        got.forEach((r, i) => { if (r.status === "fulfilled") fps[ids[i]] = r.value; });
+        ids = ids.filter(id => fps[id]);
+      } catch (e) { if (st && mine === st.busy) { say("warn", `⚠ ${c.name}: ${e.message}.`); render(); } return; }
+      if (!st || mine !== st.busy) return;
+      const m = await kicadModel(c.name, mine);
+      if (!st || mine !== st.busy) return;
+      st.model = { kicad: { part: g.part, fps, ids, spice: m ? m.m : null, from: m ? m.from : null } };
+      st.kpkg = ids[0] || ""; st.kalts = {}; st.sym = null; st.pkg = null;
+      st.kmap = m ? kmapOf(g.part, m.m) : [];
+      say("", ""); render();
+    }
+    // a model for a KiCad part: { m, from (the candidate it came from) } or null
+    async function kicadModel(name, mine) {
+      const pick = st.ix ? F.candidates(st.ix, name, 4).filter(x => x.why !== "starts") : [];
+      for (const x of pick) {
+        try { const m = await F.get(st.ix, x); if (!st || mine !== st.busy) return null; if (missingParam(m)) continue; m.is = F.recognise(m, st.pn); return { m, from: x }; } catch (e) { /* the next */ }
+      }
+      const r = st.ai && st.ai.res;
+      if (r && r.spice) { const a = { name: r.name, kind: "ai", ai: r, why: "ai", file: "" }, m = aiModel(a); if (!(m instanceof Error)) { try { m.is = F.recognise(m, st.pn); return { m, from: a }; } catch (e) { return null; } } }
+      return null;
+    }
+    // every pin of a part's units: [{ id, num, name, unit }]
+    const kpins = part => part.units.flatMap((u, k) => u.pins.map(p => ({ id: p.id, num: String(p.num || p.id), name: p.name || "", unit: k + 1 })));
+    function kmapOf(part, m) {
+      const roles = m.is && m.is.sym !== "box" && m.is.how !== "ask" ? m.is.map : null;
+      return C.kicadMap(kpins(part), { pins: m.pins.map(String), roles });
+    }
+    // the model's own check: the drawing the app finds for it, in its test circuit
+    function kcheck() {
+      const k = st.model.kicad, m = k.spice; if (!m) return null;
+      const sym = m.is && m.is.how !== "ask" ? m.is.sym : "box";
+      const p = { name: m.sub, text: m.text, sub: m.sub, sym, pinNames: m.pins.slice(), map: sym === "box" ? m.pins.map((_, i) => String(i + 1)) : m.is.map.slice() };
+      const key = JSON.stringify([p.text, p.sub, p.sym, p.map]);
+      if (!st.chk || st.chk.key !== key) st.chk = Object.assign(sym === "box" ? { ok: true, ms: 0, text: "The model reads; a part of this kind has no test circuit, so its operating point is found when you simulate.", volts: {}, warnings: [] } : C.sanity(p), { key });
+      return st.chk;
+    }
+    // a library footprint as a small picture: pads (numbered), silkscreen
+    function libFpSvg(f) {
+      if (!f || !f.pads || !f.pads.length) return "";
+      const xs = f.pads.flatMap(p => [p.x - p.w / 2, p.x + p.w / 2]), ys = f.pads.flatMap(p => [p.y - p.h / 2, p.y + p.h / 2]);
+      (f.silk || []).forEach(g => { if (g.t === "line") { xs.push(g.x1, g.x2); ys.push(g.y1, g.y2); } else if (g.t === "circle") { xs.push(g.x - g.r, g.x + g.r); ys.push(g.y - g.r, g.y + g.r); } });
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), w = Math.max(x2 - x1, 1), h = Math.max(y2 - y1, 1), s = Math.max(w, h) / 60;
+      const pads = f.pads.map(p => (p.shape === "rect" ? `<rect x="${p.x - p.w / 2}" y="${p.y - p.h / 2}" width="${p.w}" height="${p.h}" class="${p.smd ? "smd" : "pad"}"/>` : `<ellipse cx="${p.x}" cy="${p.y}" rx="${p.w / 2}" ry="${p.h / 2}" class="${p.smd ? "smd" : "pad"}"/>`) + (p.drill ? `<circle cx="${p.x}" cy="${p.y}" r="${p.drill / 2}" class="drill"/>` : "")
+        + `<text x="${p.x}" y="${p.y + Math.min(p.w, p.h) * 0.18}" font-size="${Math.min(p.w, p.h) * 0.55}" text-anchor="middle" class="num">${esc(p.num)}</text>`).join("");
+      const silk = (f.silk || []).map(g => (g.t === "line" ? `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/>` : g.t === "circle" ? `<circle cx="${g.x}" cy="${g.y}" r="${g.r}"/>` : "")).join("");
+      return `<svg class="addpart-fp" id="addpart-fp" viewBox="${x1 - s * 4} ${y1 - s * 4} ${w + s * 8} ${h + s * 8}" role="img" aria-label="Footprint ${esc(f.name)}, seen from the top"><g class="silk" stroke-width="${s}">${silk}</g>${pads}</svg>`;
+    }
+    const kfpName = id => String(id).split(":")[1] || String(id);
+    // the KiCad packages chosen: the default, then the others ticked
+    const ksels = () => { const k = st.model.kicad; return [st.kpkg].concat(k.ids.filter(id => id !== st.kpkg && st.kalts[id])).filter(id => k.fps[id]); };
+    // a symbol pin's pad missing from a footprint
+    const padMissing = (f, pins) => { const have = new Set(f.pads.map(p => String(p.num))); return [...new Set(pins.map(p => p.num))].filter(n => !have.has(n)); };
+    function renderKicad(cands) {
+      const host = $("addpart-body"), c = st.list[st.k], k = st.model.kicad, part = k.part, m = k.spice, pins = kpins(part), sels = ksels();
+      stage(3);
+      if (st.cat === "auto") $("addpart-cat").options[0].textContent = `Any kind (found: ${(C.CATEGORIES.find(q => q[0] === c.kicad.cat) || [])[1]})`;
+      const tmp = { parts: [part], footprints: Object.fromEntries(Object.entries(k.fps).map(([id, f]) => [kfpName(id), f])) };
+      const shown = Object.assign({}, part, { fp: kfpName(st.kpkg) }), prm = root.PartLib.params(tmp, shown, 1);
+      const chk = kcheck(), pv = C.provenance(c), mpv = k.from ? C.provenance(st.edited ? Object.assign({}, k.from, { edited: true }) : k.from) : null;
+      const used = st.kmap.filter(Boolean), dupe = used.find((x, i) => used.indexOf(x) !== i), unset = m ? m.pins.findIndex((_, i) => !st.kmap[i]) : -1;
+      const miss = st.kpkg ? padMissing(k.fps[st.kpkg], pins) : [];
+      const others = k.ids.filter(id => id !== st.kpkg);
+      const pkgs = k.ids.length ? `<div class="addpart-sec" id="addpart-pkgs"><div class="addpart-h">Packages <span class="muted">from KiCad's footprint library</span></div>
+          <label class="addpart-f"><span>Default package</span><select id="addpart-pkg">${k.ids.map(id => `<option value="${esc(id)}">${esc(kfpName(id))}</option>`).join("")}</select></label>
+          ${others.length ? `<div class="addpart-alts" id="addpart-alts" title="Bundled with the part in My library: a placed part can change to any of them in its inspector (Package), and the board offers them"><span class="insp-help">Also bundle:</span>${others.map(id => `<span class="addpart-alt"><label><input type="checkbox" data-pkg="${esc(id)}"${st.kalts[id] ? " checked" : ""}> ${esc(kfpName(id))}</label></span>`).join("")}</div>` : ""}</div>`
+        : `<p class="insp-help warn" id="addpart-nofp">KiCad's library has no footprint this symbol's filters allow with ${pins.length} pads. Save it and draw one in Parts library… (Draw… under Footprint).</p>`;
+      const modelSel = i => `<select class="addpart-node-s" data-pin="${esc(pins[i].id)}" aria-label="SPICE node of pin ${esc(pins[i].num)}"><option value="">—</option>${m.pins.map((q, j) => { const nm = String(q).toUpperCase(), role = m.is && m.is.how !== "ask" && m.is.sym !== "box" ? m.is.map[j] : ""; return `<option value="${j}"${st.kmap[j] === pins[i].id ? " selected" : ""}>${j + 1}${nm !== String(j + 1) ? ` ${esc(nm)}` : ""}${role && role !== nm ? ` (${esc(role)})` : ""}</option>`; }).join("")}</select>`;
+      const rows = pins.map((p, i) => {
+        const node = m ? modelSel(i) : "—";
+        const cells = sels.map(id => { const has = k.fps[id].pads.some(q => String(q.num) === p.num); return `<td class="${has ? "" : "addpart-red"}">${has ? esc(p.num) : "no pad"}</td>`; }).join("");
+        return `<tr><td>${part.units.length > 1 ? `${String.fromCharCode(64 + p.unit)} · ` : ""}${esc(p.num)}${p.name && p.name !== "~" ? ` <span class="muted">${esc(p.name)}</span>` : ""}</td><td>${node}</td>${cells}</tr>`;
+      }).join("");
+      const askAiBtn = !m && !st.ai && useAi() ? `<button class="btn" type="button" id="addpart-askai" title="Ask ${esc(aiWho())} for a model of ${esc(c.name)} (it searches the web for the maker's model first)">Ask ${esc(aiWho())} for a model</button>` : "";
+      host.innerHTML = `<div class="addpart-left">${cands}${pkgs}${aiBox()}${askAiBtn}</div>
+        <div class="addpart-right">
+          <div class="addpart-sec" id="addpart-pane-sym"><div class="addpart-h">Symbol <span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span></div>
+            <div class="addpart-found"><img id="addpart-pic" alt="" src="${o.thumb("part", prm, 150, 110, true)}">${libFpSvg(k.fps[st.kpkg])}
+            <div><b>${esc(part.name)}</b><span>${esc(part.desc || c.kicad.desc)}</span>${part.units.length > 1 ? `<span>${part.units.length} units, placed together</span>` : ""}<span class="muted">KiCad: ${esc(c.kicad.lib)}</span>${part.datasheet ? `<a class="addpart-ds" href="${esc(part.datasheet)}" target="_blank" rel="noopener noreferrer">Datasheet ↗</a>` : dsLink()}</div></div></div>
+          <div class="addpart-sec" id="addpart-pane-spice"><div class="addpart-h">SPICE model ${m ? `<span class="muted">${esc(m.sub)}</span>${mpv ? ` <span class="addpart-badge ${mpv.id}" title="${esc(mpv.title)}">${esc(mpv.label)}</span>` : ""}` : ""}</div>
+            ${m ? `<pre class="addpart-code" id="addpart-code">${codeHtml(m.text)}</pre><div class="addpart-bar"><button class="btn" type="button" id="addpart-check" title="Read the model and find its DC operating point in a small test circuit for its kind of part">Check operating point</button></div>
+              <p class="insp-help ${chk.ok ? "addpart-okline" : "warn"}" id="addpart-chk">${chk.ok ? "✓ " : "⚠ "}${esc(chk.text)}${chk.warnings.length ? ` ${esc(chk.warnings.slice(0, 3).join(". "))}.` : ""}</p>
+              <p class="insp-help muted">${esc(k.from && k.from.file ? sourceOf(k.from) : k.from && k.from.ai ? `Written by ${aiWho()}${k.from.ai.spice && k.from.ai.spice.basis ? `: ${k.from.ai.spice.basis}` : ""}` : "")}</p>`
+              : `<p class="insp-help warn" id="addpart-nomodel">No SPICE model of ${esc(c.name)} was found: the part is drawn and goes on the board, but it is not simulated.${useAi() ? "" : " With AI + online your AI can look for one."}</p>`}</div>
+          <div class="addpart-sec" id="addpart-pins"><div class="addpart-h">Pins and pads</div>
+            <table class="addpart-matrix" id="addpart-matrix"><tr><th>Symbol pin</th><th>SPICE node</th>${sels.map((id, i) => `<th title="${esc(id)}">${esc(kfpName(id))}${i ? "" : " · default"}</th>`).join("")}</tr>${rows}</table>
+            ${dupe ? `<p class="insp-help warn" id="addpart-pinbad">Two pins of the model are on the same symbol pin: one node, one pin.</p>` : unset >= 0 ? `<p class="insp-help warn" id="addpart-pinbad">Give pin ${unset + 1} (${esc(String(m.pins[unset]).toUpperCase())}) of the model a symbol pin.</p>` : m ? `<p class="insp-help">The model's pins are put on the symbol's by name: check them against the datasheet.</p>` : ""}
+            ${miss.length ? `<p class="insp-help warn" id="addpart-padbad">${esc(kfpName(st.kpkg))} has no pad ${esc(miss.join(", "))}: choose another package.</p>` : ""}</div></div>`;
+      bindCands(); bindAi();
+      host.querySelectorAll(".addpart-node-s").forEach(sel => { sel.onchange = () => { const pin = sel.dataset.pin; st.kmap = st.kmap.map(x => (x === pin ? "" : x)); if (sel.value !== "") st.kmap[+sel.value] = pin; render(); }; });
+      host.querySelectorAll("#addpart-alts input[type=checkbox]").forEach(cb => { cb.onchange = () => { st.kalts[cb.dataset.pkg] = cb.checked; render(); }; });
+      if ($("addpart-pkg")) { $("addpart-pkg").value = st.kpkg; $("addpart-pkg").onchange = () => { delete st.kalts[$("addpart-pkg").value]; st.kpkg = $("addpart-pkg").value; render(); }; }
+      if ($("addpart-check")) $("addpart-check").onclick = () => { st.chk = null; render(); };
+      $("addpart-ok").hidden = true;
+      $("addpart-save").textContent = "Save to My library";
+      const blocked = !!dupe || unset >= 0 || miss.length > 0 || (m && !chk.ok);
+      $("addpart-save").disabled = blocked;
+      $("addpart-save").title = m && !chk.ok ? "The model must read and find an operating point before it is saved (see the SPICE model)" : "Keep it in My library with every package ticked, and place it";
+    }
+    // into My library: KiCad's drawing, the model on its pins, the footprints chosen (a pin's number is its pad)
+    function doneKicad() {
+      const c = st.list[st.k], k = st.model.kicad, part = JSON.parse(JSON.stringify(k.part)), pn = st.pn, r = st.ai && st.ai.res, lib = o.library.get();
+      const fps = {}, pkgs = ksels().map(id => {
+        const f = JSON.parse(JSON.stringify(k.fps[id])), same = (a, b) => JSON.stringify(a.pads) === JSON.stringify(b.pads);
+        let name = kfpName(id); for (let n = 2; lib.footprints[name] && !same(lib.footprints[name], f); n++) name = `${kfpName(id)}-${n}`;
+        f.name = name; fps[name] = f;
+        const pads = {}; kpins(part).forEach(p => { pads[p.id] = p.num; });
+        return { id: kfpName(id), label: kfpName(id), fp: name, pads };
+      });
+      part.pkgs = pkgs; part.pkg = pkgs.length ? pkgs[0].id : ""; part.fp = pkgs.length ? pkgs[0].fp : "";
+      if (k.spice) part.spice = { text: k.spice.text, sub: k.spice.sub, map: st.kmap.slice() };
+      part.keywords = [part.keywords, pn].concat(r ? r.aliases : []).filter(Boolean).join(" ");
+      part.provenance = "kicad"; part.set = { partno: pn };
+      if (!part.datasheet && r && r.datasheet) part.datasheet = r.datasheet;
+      const was = lib.parts.some(q => q.name.toLowerCase() === part.name.toLowerCase());
+      // all its units are placed together, stacked as the sheet stacks them
+      const id = o.library.addPart(part, fps);
+      close(); o.place("part", Object.assign(o.library.paramsOf(id, 1), { partno: pn }));
+      o.setStatus("ok", `${c.name} ${was ? "replaces the one" : "is"} in My library with KiCad's symbol${pkgs.length ? ` and ${pkgs.length > 1 ? `${pkgs.length} footprints` : "footprint"}` : ""}${k.spice ? "" : " (no model: not simulated)"}; click where it goes.`);
     }
     // the AI's model text as a model: its first subcircuit or model, its pins in the order the AI gave
     function aiModel(c) {
@@ -495,7 +642,7 @@
     // ---- the candidates (stage 2) ----
     function candRows() {
       if (!st.list.length) return "";
-      const kindText = x => (x.tube ? `${x.tube.type}` : x.own ? "built into the app" : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
+      const kindText = x => (x.kicad ? `symbol + footprints${x.kicad.desc ? `: ${x.kicad.desc}` : ""}` : x.tube ? `${x.tube.type}` : x.own ? "built into the app" : x.kind === "aitube" ? "tube, Koren model" : x.ai ? "model written from the datasheet" : `${F.KINDS[x.kind] || "model"}${x.kind === "X" && x.pins ? `, ${x.pins} pins` : ""}`);
       return `<div class="addpart-sec"><div class="addpart-h">Candidates</div><div class="addpart-cands" role="radiogroup" aria-label="Candidates" id="addpart-cands">${st.list.map((x, i) => {
         const pv = C.provenance(i === st.k && st.edited ? Object.assign({}, x, { edited: true }) : x);
         return `<label class="addpart-cand${i === st.k ? " on" : ""}"><input type="radio" name="addpart-cand" value="${i}"${i === st.k ? " checked" : ""}><span class="addpart-cn"><b>${esc(x.name)}</b>${x.why === "alias" ? `<span class="muted">as ${esc(x.via || "an alias")}</span>` : x.why === "equiv" ? `<span class="muted">equivalent</span>` : x.why !== "exact" && !x.ai ? `<span class="muted">near ${esc(st.pn)}</span>` : ""}</span><span class="addpart-ck">${esc(kindText(x))}</span><span class="addpart-badge ${pv.id}" title="${esc(pv.title)}">${esc(pv.label)}</span>${x.file ? `<span class="muted addpart-src" title="${esc(x.file)}">${esc(sourceOf(x).replace(/^Model from /, ""))}</span>` : ""}${x.own || x.tube ? "" : dsLink(x.ai ? x.ai.name : x.name, true)}</label>`;
@@ -602,7 +749,7 @@
       if (!st) return;
       const host = $("addpart-body"), c = st.list[st.k], m = st.model;
       const cands = candRows();
-      host.classList.toggle("addpart-grid", !!(m && (m.text || m.own || m.tube || m.aitube)));
+      host.classList.toggle("addpart-grid", !!(m && (m.text || m.own || m.tube || m.aitube || m.kicad)));
       if (!m) {
         stage(st.list.length ? 2 : 1);
         host.innerHTML = cands + needRows() + aiBox();
@@ -618,6 +765,7 @@
         return;
       }
       $("addpart-save").hidden = !!st.forModel; $("addpart-ok").hidden = false;
+      if (m.kicad) { renderKicad(cands); return; }
       if (m.own || m.tube) {
         stage(3);
         const t = m.tube, type = t ? "tube" : m.own.type, prm = t ? { tube: t.commonName } : m.own.params;
@@ -733,6 +881,7 @@
       from = null;   // placing goes on over the sheet: the focus stays off the panel, so R, Space and Esc reach it
       const m = st.model, c = st.list[st.k], name = c.name, pn = st.pn, st0 = st.sym;
       if (st.forModel) { const cb = st.forModel, r = { text: m.text, sub: m.sub, name, pins: m.pins.slice(), roles: st.sym !== "box" && st.map ? st.map.slice() : null }; close(); cb(r); return; }
+      if (m.kicad) { if (save) doneKicad(); return; }
       if (m.own) { const prm = Object.assign({}, m.own.params, { partno: pn }); close(); o.place(m.own.type, prm); o.setStatus("ok", `${name}: click where it goes.`); return; }
       if (m.tube) { close(); o.place("tube", { tube: m.tube.commonName }); o.setStatus("ok", `${m.tube.commonName}: click where it goes.`); return; }
       if (m.aitube) {

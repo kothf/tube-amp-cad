@@ -173,6 +173,40 @@ test("OpenAI-compatible: base URL, optional key, Chat Completions request and an
   assert.equal(asked.u, "http://localhost:11434/v1/models"); assert.deepEqual(asked.i.headers, {});
 });
 
+test("web search: each provider's tool, a whole answer with its sources, Claude's paused search resumed", async () => {
+  const msg = [{ role: "user", text: "find NE5532" }];
+  assert.deepEqual(JSON.parse(C.build("anthropic", "claude-opus-5-5", "k", { messages: msg, web: true }).init.body).tools, [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }]);
+  assert.equal(C.webTool("claude-haiku-4-5"), "web_search_20250305");
+  assert.deepEqual(JSON.parse(C.build("openai", "gpt-6.1-sol", "k", { messages: msg, web: true }).init.body).tools, [{ type: "web_search" }]);
+  assert.deepEqual(JSON.parse(C.build("gemini", "gemini-3.8-flash", "k", { messages: msg, web: true }).init.body).tools, [{ google_search: {} }]);
+  assert.ok(!("tools" in JSON.parse(C.build("anthropic", "claude-opus-5-5", "k", { messages: msg }).init.body)));
+  assert.ok(C.canWeb({ provider: "gemini" }) && !C.canWeb({ provider: "compat" }));
+  // Claude pauses a long search once: the request goes again with what it had done, the answer is whole
+  const bodies = [];
+  const answers = [
+    { stop_reason: "pause_turn", content: [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "NE5532 datasheet" } },
+      { type: "web_search_tool_result", tool_use_id: "s1", content: [{ type: "web_search_result", url: "https://www.ti.com/lit/ds/symlink/ne5532.pdf", title: "NE5532 datasheet" }] }, { type: "text", text: "{\"name\": " }] },
+    { stop_reason: "end_turn", content: [{ type: "text", text: "\"NE5532\"}", citations: [{ type: "web_search_result_location", url: "https://example.com/ne5532.lib", title: "Model" }] }] }
+  ];
+  let got = null;
+  const fetchFn = async (url, init) => { bodies.push(JSON.parse(init.body)); return { ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => answers[bodies.length - 1] }; };
+  const text = await C.chat({ provider: "anthropic", keys: { anthropic: "k" }, models: { anthropic: "claude-opus-5-5" } }, { messages: msg, web: true, onSources: s => { got = s; } }, fetchFn);
+  assert.equal(text, '{"name": "NE5532"}');
+  assert.equal(bodies.length, 2);
+  assert.ok(!bodies[0].stream, "a search is not streamed");
+  assert.equal(bodies[1].messages.at(-1).role, "assistant");
+  assert.equal(bodies[1].messages.at(-1).content.length, 3);
+  assert.deepEqual(got.map(s => s.url), ["https://www.ti.com/lit/ds/symlink/ne5532.pdf", "https://example.com/ne5532.lib"]);
+  // ChatGPT's url citations; an OpenAI-compatible server is asked without a search and says so
+  assert.deepEqual(C.sources("openai", { output: [{ type: "message", content: [{ type: "output_text", text: "x", annotations: [{ type: "url_citation", url: "https://a.org/p", title: "P" }, { type: "url_citation", url: "javascript:alert(1)" }] }] }] }), [{ url: "https://a.org/p", title: "P" }]);
+  let none = 1;
+  const cfg = { provider: "compat", baseUrl: "http://localhost:1234/v1", keys: {}, models: { compat: "m" } };
+  const ccBody = [];
+  await C.chat(cfg, { messages: msg, web: true, stream: false, onSources: s => { none = s; } }, async (u, init) => { ccBody.push(JSON.parse(init.body)); return { ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ choices: [{ message: { content: "ok" } }] }) }; });
+  assert.equal(none, null);
+  assert.ok(!("tools" in ccBody[0]));
+});
+
 test("extractJson: plain, fenced or wrapped in prose", () => {
   assert.deepEqual(C.extractJson('{"a":1}'), { a: 1 });
   assert.deepEqual(C.extractJson('Here:\n```json\n{"fixes":[]}\n```'), { fixes: [] });

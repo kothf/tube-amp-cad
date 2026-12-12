@@ -6,12 +6,16 @@ import { fileURLToPath } from "node:url";
 {
   const fx = n => fileURLToPath(new URL(`../fixtures/${n}`, import.meta.url));
   // the list of models and the models' files come from the tests' own fixtures, not from the network
-  const index = { source: "test", commit: "0".repeat(40), files: ["Models/Maker/Test/testamp.lib", "Models/Transistor/devices.lib", "Models/Maker/Test/oddparts.lib"],
-    names: "TESTAMP\t0\tX5\nQTEST\t1\tN\nQTESTP\t1\tP\nDTEST\t1\tD\nGONE\t1\tN\nTST7805\t2\tX3\nTST317\t2\tX3\nOPTOTEST\t2\tX4\nTST393\t2\tX5\nBZXTEST\t2\tD\nTSTNET\t2\tX3\nTST311\t2\tX6\nTSTOPTP\t2\tX4\nTSTBOX6\t2\tX6\n" };
+  const index = { source: "test", commit: "0".repeat(40), files: ["Models/Maker/Test/testamp.lib", "Models/Transistor/devices.lib", "Models/Maker/Test/oddparts.lib", "Models/Transistor/ktest.lib"],
+    names: "TESTAMP\t0\tX5\nQTEST\t1\tN\nQTESTP\t1\tP\nDTEST\t1\tD\nGONE\t1\tN\nTST7805\t2\tX3\nTST317\t2\tX3\nOPTOTEST\t2\tX4\nTST393\t2\tX5\nBZXTEST\t2\tD\nTSTNET\t2\tX3\nTST311\t2\tX6\nTSTOPTP\t2\tX4\nTSTBOX6\t2\tX6\nKTEST\t3\tN\n" };
+  // KiCad's own libraries: a test index, the files from tests/fixtures/kicad
+  const kindex = { source: "test", symbols: { project: "kicad/libraries/kicad-symbols", commit: "1".repeat(40), libs: ["Test_BJT"], names: "KTEST\t0\tTest NPN transistor in KT-3\nKBASE\t0\tTest base" },
+    footprints: { project: "kicad/libraries/kicad-footprints", commit: "2".repeat(40), libs: ["Test_Pkg"], names: "0\tKT-3_Inline\n0\tKTW-3_Wide\n0\tKT-4_Inline" } };
+  await cad.route(/kicad-index\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify(kindex) }));
   let asked = [];
   await cad.route(/spice-index\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify(index) }));
   await cad.route(/raw\.githubusercontent\.com/, async r => { const name = decodeURIComponent(r.request().url().split("/").pop()); asked.push(name); r.fulfill({ contentType: "text/plain", body: await readFile(fx(name)) }); });
-  await cad.evaluate(() => { SpiceFind.reset(); TubeCAD.newCircuit(); return TubeCAD.library.ready.then(() => TubeCAD.library.clear()); });
+  await cad.evaluate(() => { SpiceFind.reset(); KicadOnline.reset(); TubeCAD.newCircuit(); return TubeCAD.library.ready.then(() => TubeCAD.library.clear()); });
   const pending = () => cad.waitForFunction(() => { const s = TubeCAD.addPart.state(); return s && (s.model || /⚠|No model/.test(document.getElementById("addpart-msg").textContent)); });
 
   check(await cad.evaluate(() => !!document.getElementById("pal-add")), "the parts panel has + Add part… in My library");
@@ -238,6 +242,27 @@ import { fileURLToPath } from "node:url";
   const b2 = await pad();
   check(b2.fp === "LIB:SOT-23-BEC" && b2.pads === "12 21 33", `the inspector's Package moves it to SOT-23 with its own pads (${b2.pads}), the drawing and wires kept`);
   await cad.keyboard.press("Escape");
+  // KiCad's own symbol and footprints (gitlab.com, here the fixtures), the SPICE library's model on its pins by name
+  const kasked = [];
+  await cad.route(/gitlab\.com/, async r => { const f = decodeURIComponent(/files\/([^?]+)\/raw/.exec(r.request().url())[1]).split("/").pop(); kasked.push(f); r.fulfill({ contentType: "text/plain", body: await readFile(fx("kicad/" + f)) }); });
+  await cad.evaluate(() => TubeCAD.addPart.open("KTEST")); await pending();
+  const kc = await cad.evaluate(() => TubeCAD.addPart.state().list.map(c => c.kind).join());
+  check(kc === "N,kicad", `KiCad's symbol is a candidate after the SPICE library's model (${kc})`);
+  await cad.click('#addpart-cands input[value="1"]');
+  await cad.waitForFunction(() => { const s = TubeCAD.addPart.state(); return s.model && s.model.kicad; });
+  const kk = await cad.evaluate(() => ({ badge: document.querySelector("#addpart-pane-sym .addpart-badge").textContent, nodes: [...document.querySelectorAll("#addpart-matrix .addpart-node-s")].map(x => x.value).join(""), pkg: document.getElementById("addpart-pkg").value, alts: [...document.querySelectorAll("#addpart-alts input")].map(x => x.dataset.pkg).join(), chk: document.getElementById("addpart-chk").textContent, fp: !!document.getElementById("addpart-fp"), save: !document.getElementById("addpart-save").disabled && document.getElementById("addpart-ok").hidden }));
+  check(/KiCad library/.test(kk.badge) && kasked.slice(0, 2).join() === "KTEST.kicad_sym,KBASE.kicad_sym" && kk.fp, `its symbol (and the one it extends) and footprint are downloaded and shown (${kasked.join()})`);
+  check(kk.nodes === "012" && /✓ Reads/.test(kk.chk) && kk.save, `the model's C B E are on the symbol's C B E, the model checked, Save offered (${kk.nodes})`);
+  check(kk.pkg === "Test_Pkg:KT-3_Inline" && kk.alts === "Test_Pkg:KTW-3_Wide", `the footprint the symbol names is the default, its filters' other three-pad one offered (${kk.alts}); KT-4 left out`);
+  await cad.selectOption('#addpart-matrix .addpart-node-s >> nth=1', "0");
+  check(await cad.evaluate(() => document.getElementById("addpart-save").disabled && /Give pin/.test(document.getElementById("addpart-pinbad").textContent)), "a model pin taken off its symbol pin blocks Save and says which");
+  await cad.selectOption('#addpart-matrix .addpart-node-s >> nth=0', "0"); await cad.selectOption('#addpart-matrix .addpart-node-s >> nth=1', "1");
+  await cad.check('#addpart-alts input[data-pkg="Test_Pkg:KTW-3_Wide"]');
+  await cad.click("#addpart-save"); await clickAt(500, 300); await cad.keyboard.press("Escape");
+  const kp = await cad.evaluate(() => { const c = TubeCAD.state.comps.find(x => x.type === "part" && x.params.name === "KTEST"), g = c && BoardCore.physicalParts(TubeCAD.boardNetlist()).find(x => x.ref === c.label), lp = TubeCAD.library.get().parts.find(x => x.name === "KTEST"); return c && g && lp ? { map: c.params.map.join(), pkgs: (c.params.pkgs || []).map(k => k.id).join(), fp: g.defaultFp, opts: g.options.join(), prov: lp.provenance, src: lp.src } : null; });
+  check(!!kp && kp.map === "1,2,3" && kp.pkgs === "KT-3_Inline,KTW-3_Wide" && kp.fp === "LIB:KT-3_Inline" && /LIB:KTW-3_Wide/.test(kp.opts) && kp.prov === "kicad" && /KiCad: Test_BJT/.test(kp.src), `saved to My library and placed: KiCad's drawing, the model on its pins, both footprints (${kp && kp.opts})`);
+  await cad.unroute(/gitlab\.com/);
+  await cad.evaluate(() => { TubeCAD.newCircuit(); return TubeCAD.library.clear(); });
   // the AI (a stand-in answer): it finds a part the libraries lack, writes its model (marked AI fitted), gives the packages' pinouts
   await cad.evaluate(() => {
     localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-test" } }));
@@ -268,6 +293,6 @@ import { fileURLToPath } from "node:url";
   await cad.evaluate(() => { AiClient.chat = window.__chat; localStorage.removeItem("tubecad_ai"); TubeCAD.newCircuit(); });
 
   await cad.fill("#pal-search", "");
-  await cad.unroute(/spice-index\.json/); await cad.unroute(/raw\.githubusercontent\.com/);
-  await cad.evaluate(() => { SpiceFind.reset(); TubeCAD.newCircuit(); return TubeCAD.library.clear(); });
+  await cad.unroute(/spice-index\.json/); await cad.unroute(/raw\.githubusercontent\.com/); await cad.unroute(/kicad-index\.json/);
+  await cad.evaluate(() => { SpiceFind.reset(); KicadOnline.reset(); TubeCAD.newCircuit(); return TubeCAD.library.clear(); });
 }

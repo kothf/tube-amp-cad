@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.399.0] - 2026-12-12
+
+Add part… gets the two parts of the FRS left out of 3.398.0: KiCad's own symbols and footprints from GitLab, and the AI searching the web.
+
+### Added
+- KiCad's official libraries in Add part…: a part number is also looked up in KiCad's symbol library (22,412 symbols, `kicad-index.json` made by `scripts/kicad-index.mjs` from kicad-symbols and kicad-footprints at pinned commits). A match is a *KiCad library* candidate (*symbol + footprints*). Picking it downloads the symbol (and the symbol it extends) and the footprints the symbol names or its filters allow with as many pads as it has pins (one of each family, through-hole first) from gitlab.com's file API (`kicad-online.js`, `KicadOnline`). The SPICE library's model of the same name, else the AI's, is put on the symbol's pins by name (`AddPartCore.kicadMap`; an op-amp's unnamed output found on its unit); *Pins and pads* is a *Symbol pin ↔ SPICE node ↔ pad* table with the node of each pin to change. *Save to My library* keeps KiCad's units (placed together), the model and every footprint ticked as packages; without a model the part is saved unsimulated. gitlab.com's rate limit (429) is said in words.
+- The AI searches the web when Add part… asks it (*AI + online*): Claude's web search tool (`web_search_20260318`, the basic one for older Claude models; a paused search is resumed), ChatGPT's `web_search`, Gemini's Google Search grounding (`AiClient.chat` `web`, `onSources`, `AiClient.sources`). The prompt asks for the maker's datasheet and model first; *Pages it read* lists the pages; a model copied from a page is marked *AI from web · verify* with its address. An OpenAI-compatible service is asked without a search, and the dialog says so.
+- Docs: help.html and help-ru.html (*KiCad's own symbols and footprints, and the AI's web search*), README, Russian interface strings.
+- Tests: `tests/kicad-online.test.mjs` (index, candidates, a symbol with its parent, footprint choice, 429, pin mapping), `tests/ai.test.mjs` (each provider's web search request, sources, Claude's paused search), e2e `08d-add-part` (KiCad candidate: download, pins by name, a pin taken off blocks Save, save with two footprints, board options); fixtures in `tests/fixtures/kicad` and `tests/fixtures/ktest.lib`.
+
 ## [3.398.0] - 2026-12-12
 
 Add part… reworked to Andrey's FRS (AI-assisted online component importer): three stages, parts with several packages, a model checked before it is saved, and the AI of the user's own key.
