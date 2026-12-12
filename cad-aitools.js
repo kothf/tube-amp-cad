@@ -237,7 +237,7 @@
     async function tran(a, signal) {
       const o = transient.opts;
       transient.setMode("tran");
-      o.stop = String(a.stop || o.stop || "10m"); o.start = /zero/i.test(a.start) ? "zero" : a.start ? "op" : o.start;
+      o.stop = String(a.stop || o.stop || "10m"); o.start = /zero/i.test(a.start) ? "zero" : "op";   // from the operating point unless asked: not what the tab was last left at
       if (a.max_step !== undefined) o.step = String(a.max_step || ""); if (a.ic !== undefined) o.ic = String(a.ic || ""); o.from = a.save_from ? String(a.save_from) : "";
       ["stop", "step", "ic"].forEach(k => setInput("tr-" + k, o[k])); setInput("tr-start", o.start);
       const traces = asList(a.traces || a.nets, null);

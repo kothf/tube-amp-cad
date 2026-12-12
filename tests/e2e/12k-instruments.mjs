@@ -30,7 +30,7 @@ import { cad, check } from "./harness.mjs";
   check(lines.length === 3 && /Oscilloscope/.test(lines[0]) && /Loop gain/.test(lines[1]) && /Transient/.test(lines[2]) && lines.every(l => /done in/.test(l) && /Show/.test(l)), `each run is a line in the conversation, done, with Show (${lines.join(" | ")})`);
   const back = sent.length > 1 ? sent[1].messages.map(m => JSON.stringify(m.content)).join("\n") : "";
   check(sent.length === 2 && /Readings from the instruments you ran/.test(back) && /FB L: DC .* AC 3\.\d+Vrms/.test(back) && /NOPE: no such net/.test(back), "the scope's readings (and a net it does not know) go back to the assistant");
-  check(/Loop broken at R5/.test(back) && /phase margin \d+°/.test(back) && /Transient from the operating point to 3ms/.test(back), "so do the loop gain's margins and the transient's figures");
+  check(/Loop broken at R5/.test(back) && /phase margin \d+°/.test(back) && /Transient from the operating point to 3ms/.test(back), `so do the loop gain's margins and the transient's figures${/Loop broken at R5/.test(back) && /Transient from the operating point/.test(back) ? "" : `: ${back.slice(back.indexOf("## loop_gain"), back.indexOf("## loop_gain") + 600)}`}`);
   check(await cad.evaluate(() => !document.getElementById("ai-log").innerText.includes("[[TOOL]]")), "the tool lines themselves are not shown as an answer");
   // the readings open under their line, and Show opens the instrument's tab
   await cad.locator("#ai-log .ai-msg.tool summary .ai-tool-name").first().click();
