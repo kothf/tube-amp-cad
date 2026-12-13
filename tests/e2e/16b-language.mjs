@@ -136,7 +136,8 @@ import { U, browser, check, errors } from "./harness.mjs";
   await p.click("#btn-about-close");
   const h = await lc.newPage(); h.on("pageerror", e => errors.push(`manual about: ${e.message}`));
   // the interface is in Russian now, so help.html opens the Russian manual
-  await h.goto(U("help.html")); await h.waitForURL(/help-ru\.html/).catch(() => {}); await h.waitForSelector("#about-body .about-head");
+  // (the manual shows one topic at a time: #about opens the About page)
+  await h.goto(U("help.html#about")); await h.waitForURL(/help-ru\.html/).catch(() => {}); await h.waitForSelector("#about-body .about-head");
   const man = await h.evaluate(() => ({ text: document.getElementById("about-body").innerText, toc: [...document.querySelectorAll("#toc-list a")].map(a => a.textContent) }));
   check(/Norman Koren/.test(man.text) && /Igor Gubin/.test(man.text) && /RADIO BOB/.test(man.text) && /Модели и данные/i.test(man.text) && /смертельно опасные/.test(man.text) && man.toc.includes("19. О программе и благодарности"),
     "the manual ends with About and credits, with every credit shown and listed in the contents (in Russian, as the interface is)");
