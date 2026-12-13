@@ -6,6 +6,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.405.0] - 2026-12-13
+
+The manual is now a book with pictures and animations.
+
+### Added
+- The manual (`help.html`, `help-ru.html`) reads one topic at a time: a contents tree
+  that opens by chapter, a home page and chapter pages with picture cards, Previous / Next
+  at each topic's foot, an "On this page" list on long topics, a search that lists every
+  matching topic with the words marked (Enter opens the first, `?q=` searches at once),
+  Alt+← / Alt+→ between topics. Links and `#ids` still open the right place.
+- 59 pictures and short animations taken from the app itself, in English and in Russian:
+  the CAD window, toolbar, every menu, parts panel and preview, inspector, placing and
+  wiring, probe, Checks, all analyses, the four instruments, markers, power-on, the Board
+  (screen, drag, auto-route, Design from scratch, rules, thermal map, 3D, exports,
+  construction and outline sketch), every dialog, Add part, parts library, blocks, sheets,
+  window tabs, Animate and the AI tab. Animations play while on screen, ▶ / ❚❚ stops them,
+  a click enlarges any picture. `node tests/help/run.mjs` takes them again.
+
+### Fixed
+- In Russian the parts search finds Russian names too ("резистор", "конденсатор", "дроссель").
+- Russian texts that were still in English: the Blocks dialog, the Parts library's notes and
+  the share link's note.
+- Chapter 5.5 (Parts library) sat under chapter 6 in the manual's contents.
+
 ## [3.404.1] - 2026-12-13
 
 The AI settings window is laid out cleanly again.

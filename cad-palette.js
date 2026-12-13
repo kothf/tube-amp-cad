@@ -243,7 +243,9 @@
       list.innerHTML = "";
       if (!index) index = searchables();
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      const hits = valueHits(q).concat(mine().concat(index).filter(e => words.every(w => e.find.toLowerCase().includes(w))));
+      // in Russian the search also finds the parts' Russian names ("резистор", "конденсатор")
+      const hay = e => { let h = e.find.toLowerCase(); if (ru()) { if (e._ru === undefined) e._ru = [e.label, e.sub, e.g, e.desc].map(x => x && root.I18n.ru(String(x))).filter(Boolean).join(" ").toLowerCase(); h += " " + e._ru; } return h; };
+      const hits = valueHits(q).concat(mine().concat(index).filter(e => { const h = hay(e); return words.every(w => h.includes(w)); }));
       if (!hits.length) {
         list.innerHTML = `<p class="pal-none">Nothing found for “${esc(q)}”.</p>`;
         // a part number, by the look of it: offer to add it

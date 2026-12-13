@@ -139,48 +139,198 @@
     }
   }
 
-  // ---- table of contents, scroll spy -----------------------------------------
-  const heads = [...document.querySelectorAll("main h2, main h3")].filter(h => h.closest(".part") === null);
-  heads.forEach((h, i) => { if (!h.id) h.id = "s-" + i; });
-  $("toc-list").innerHTML = heads.map(h => `<li class="${h.tagName.toLowerCase()}"><a href="#${h.id}">${esc(h.textContent)}</a></li>`).join("");
-  const links = [...$("toc-list").querySelectorAll("a")];
-  const spy = () => { let cur = heads[0]; for (const h of heads) { if (h.getBoundingClientRect().top < 120) cur = h; else break; } links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + cur.id)); };
-  addEventListener("scroll", spy, { passive: true }); spy();
-  $("toc-toggle").addEventListener("click", () => $("toc").classList.toggle("open"));
+  // ---- the reader: the manual as a help window, one topic at a time -------------------------
+  // The page stays one document (the AI assistant reads it whole, Print prints it whole); here it is
+  // cut into pages at its h2 and h3 headings: a contents tree, Previous / Next, "On this page",
+  // search results with the words marked, and pictures from help/media.js that play while in sight.
+  const main = $("doc"), MEDIA = window.HELP_MEDIA || {}, L2 = (en, ru) => (RU ? ru : en);
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pages = [];
+  {
+    let cur = { id: "home", title: L2("Start", "Начало"), level: 1, els: [] };
+    pages.push(cur);
+    [...main.children].forEach(el => {
+      if (/^H[23]$/.test(el.tagName)) { cur = { id: el.id || "s-" + pages.length, title: el.textContent, level: +el.tagName[1], head: el, els: [] }; pages.push(cur); }
+      cur.els.push(el);
+    });
+    let chap = null;
+    pages.forEach(p => { if (p.level === 2) chap = p; else if (p.level === 3) p.chap = chap; });
+    pages.forEach(p => {
+      const sec = document.createElement("section");
+      sec.className = "hp-page"; sec.hidden = true;
+      main.insertBefore(sec, p.els[0]);
+      p.els.forEach(e => sec.appendChild(e));
+      p.sec = sec;
+    });
+  }
+  const pageOf = el => pages.find(p => p.sec.contains(el));
+  const kids = c => pages.filter(p => p.chap === c);
+  const firstFig = p => { const f = [p, ...kids(p)].map(x => x.sec.querySelector("figure.hf[data-fig]")).find(f => f && MEDIA[f.dataset.fig]); return f && f.dataset.fig; };
+  // the pictures carry the release's ?v= like the scripts, so a new release never shows old ones from a cache
+  const VER = ((document.querySelector('script[src*="help-app.js"]') || {}).src || "").split("?")[1] || "";
+  const src = (name, anim) => { const m = MEDIA[name]; return `help/${RU && m && m.ru ? "ru/" : ""}${name}${anim ? ".anim" : ""}.webp${VER ? "?" + VER : ""}`; };
+  const firstText = p => { const e = p.els.find(x => x.tagName === "P" && !x.classList.contains("hp-crumb")); return e ? e.textContent.replace(/\s+/g, " ").trim().slice(0, 120).replace(/\s+\S*$/, "") + "…" : ""; };
+  // cards: on the start page one per chapter, on a chapter's page one per topic in it
+  const cards = list => `<ul class="hp-sub">${list.map(p => { const f = firstFig(p); return `<li><a href="#${p.id}">${f ? `<img src="${src(f)}" alt="" loading="lazy">` : ""}<b>${esc(p.title)}</b><span>${esc(firstText(p))}</span></a></li>`; }).join("")}</ul>`;
+  pages.forEach(p => {
+    if (p.level === 3) return;
+    const list = p.level === 1 ? pages.filter(x => x.level === 2) : kids(p);
+    if (!list.length) return;
+    const box = document.createElement("div"); box.className = "hp-cards"; box.innerHTML = cards(list);
+    p.sec.appendChild(box);
+  });
+  // breadcrumb, Previous / Next
+  pages.forEach((p, i) => {
+    if (p.level === 3 && p.chap) { const c = document.createElement("p"); c.className = "hp-crumb"; c.innerHTML = `<a href="#${p.chap.id}">${esc(p.chap.title)}</a>`; p.sec.prepend(c); }
+    const prev = pages[i - 1], next = pages[i + 1], nav = document.createElement("nav");
+    nav.className = "hp-pn"; nav.setAttribute("aria-label", L2("Previous and next topic", "Предыдущий и следующий раздел"));
+    nav.innerHTML = (prev ? `<a class="hp-prev" href="#${prev.id}"><span>← ${L2("Previous", "Предыдущий")}</span>${esc(prev.title)}</a>` : "<span></span>")
+      + (next ? `<a class="hp-next" href="#${next.id}"><span>${L2("Next", "Следующий")} →</span>${esc(next.title)}</a>` : "");
+    p.sec.appendChild(nav);
+  });
+  // "On this page": the page's h4 headings, or on a long page its points that start with a bold name
+  pages.forEach(p => {
+    let items = [...p.sec.querySelectorAll("h4")].filter(h => !h.closest(".part, #parts-ref, #glossary"));
+    if (items.length < 3 && p.sec.textContent.length > 9000)
+      items = [...p.sec.querySelectorAll(":scope > p > b:first-child, :scope > ul > li > b:first-child, :scope > ol > li > b:first-child")].filter(b => !b.previousSibling || !b.previousSibling.textContent.trim()).filter(b => b.textContent.length < 70);
+    if (items.length < 3) return;
+    const box = document.createElement("nav"); box.className = "hp-toc"; box.setAttribute("aria-label", L2("On this page", "На этой странице"));
+    box.innerHTML = `<p>${L2("On this page", "На этой странице")}</p><ul>${items.map((b, i) => { const t = (b.tagName === "B" ? b.closest("p, li") : b); if (!t.id) t.id = `${p.id}--${i + 1}`; return `<li><a href="#${t.id}">${esc(b.textContent.replace(/[.:]\s*$/, ""))}</a></li>`; }).join("")}</ul>`;
+    // after the heading and the pictures right under it (a wide picture can't sit beside the box)
+    let at = p.sec.querySelector(":scope > h2, :scope > h3") || p.sec.firstChild;
+    while (at.nextElementSibling && at.nextElementSibling.matches("figure.hf")) at = at.nextElementSibling;
+    at.after(box);
+  });
 
-  // ---- search: hides the blocks that do not match, marks the words ----------
-  const blocks = [...document.querySelectorAll("main > p, main > ul, main > ol, main > table, main > pre, main > div, main h4, .part, #glossary tr, #parts-ref h4")];
-  const unmark = () => document.querySelectorAll("main mark").forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
-  const markIn = (el, re) => {
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest("script, style, mark, #tube-table") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  // ---- pictures ---------------------------------------------------------------
+  const shown = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+    const f = e.target; if (f.dataset.paused || reduced()) return; play(f, e.isIntersecting && e.intersectionRatio > 0.45);
+  }), { threshold: [0, 0.45, 1] }) : null;
+  function play(f, on) {
+    const img = f.querySelector(".hf-zoom img"), b = f.querySelector(".hf-play"); if (!img || !b) return;
+    const want = src(f.dataset.fig, on); if (!img.src.endsWith(want)) img.src = want;
+    f.dataset.playing = on ? "1" : "";
+    b.innerHTML = on ? `<span aria-hidden="true">❚❚</span> ${L2("Pause", "Пауза")}` : `<span aria-hidden="true">▶</span> ${L2("Play", "Показать")}`;
+  }
+  document.querySelectorAll("figure.hf[data-fig]").forEach(f => {
+    const name = f.dataset.fig, m = MEDIA[name];
+    if (!m) { f.remove(); return; }
+    const cap = (f.querySelector("figcaption") || {}).textContent || "";
+    const box = document.createElement("div"); box.className = "hf-media";
+    box.style.width = `min(${m.w}px, 100%)`;
+    box.innerHTML = `<button type="button" class="hf-zoom" title="${L2("Enlarge", "Увеличить")}"><img src="${src(name)}" width="${m.w}" height="${m.h}" loading="lazy" decoding="async" alt="${esc(cap)}"></button>`
+      + (m.anim ? `<button type="button" class="hf-play"><span aria-hidden="true">▶</span> ${L2("Play", "Показать")}</button><span class="hf-badge">${L2("animation", "анимация")}</span>` : "");
+    f.prepend(box);
+    if (m.anim && shown) shown.observe(f);
+  });
+  const zoomer = document.createElement("div");
+  zoomer.className = "hp-zoomer"; zoomer.hidden = true; zoomer.setAttribute("role", "dialog"); zoomer.setAttribute("aria-modal", "true");
+  zoomer.innerHTML = `<button type="button" aria-label="${L2("Close picture", "Закрыть рисунок")}">✕</button><div><img alt=""><p></p></div>`;
+  document.body.appendChild(zoomer);
+  let zoomFrom = null;
+  const unzoom = () => { zoomer.hidden = true; if (zoomFrom) zoomFrom.focus(); };
+  zoomer.addEventListener("click", unzoom);
+  main.addEventListener("click", e => {
+    const pb = e.target.closest(".hf-play");
+    if (pb) { const f = pb.closest("figure"), on = !f.dataset.playing; f.dataset.paused = on ? "" : "1"; play(f, on); return; }
+    const z = e.target.closest(".hf-zoom");
+    if (z) { const img = z.querySelector("img"), f = z.closest("figure"); zoomFrom = z; zoomer.querySelector("img").src = f.dataset.playing || !MEDIA[f.dataset.fig].anim ? img.src : src(f.dataset.fig, true); zoomer.querySelector("p").textContent = img.alt; zoomer.hidden = false; zoomer.querySelector("button").focus(); }
+  });
+
+  // ---- contents tree ------------------------------------------------------------
+  $("toc-list").innerHTML = pages.map(p => `<li class="${p.level === 1 ? "home" : "h" + p.level}" data-p="${p.id}"><a href="#${p.id}">${esc(p.level === 1 ? L2("Start", "Начало") : p.title)}</a></li>`).join("");
+  const tocLi = id => $("toc-list").querySelector(`li[data-p="${CSS.escape(id)}"]`);
+  let current = null;
+  function show(p, target, words) {
+    if (searching) leaveSearch();
+    if (current !== p) { pages.forEach(x => { x.sec.hidden = x !== p; }); current = p; }
+    unmark(main); if (words && words.length) markWords(p.sec, words);
+    const chap = p.level === 2 ? p : p.chap;
+    $("toc-list").querySelectorAll("li").forEach(li => {
+      const q = pages.find(x => x.id === li.dataset.p);
+      li.querySelector("a").classList.toggle("on", q === p);
+      if (q.level === 3) li.classList.toggle("shut", q.chap !== chap);
+      if (q.level === 2) li.classList.toggle("open", q === chap);
+    });
+    const on = tocLi(p.id); if (on && on.scrollIntoView && !matchMedia("(max-width: 860px)").matches) on.scrollIntoView({ block: "nearest" });
+    document.title = `${p.level === 1 ? "" : p.title + " · "}${L2("Tube Amp CAD Manual", "Руководство Tube Amp CAD")}`;
+    const mark = words && words.length && p.sec.querySelector("mark");
+    const to = mark || (target && target !== p.head ? target : null);
+    if (to) to.scrollIntoView({ block: mark ? "center" : "start" }); else scrollTo(0, 0);
+    $("toc").classList.remove("open");
+  }
+  function route(words) {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const el = id && document.getElementById(id);
+    const p = (el && pageOf(el)) || pages[0];
+    show(p, el, words);
+  }
+  addEventListener("hashchange", () => route(pendingWords.splice(0)));
+  const pendingWords = [];
+
+  // ---- search: a list of the topics that have every word, then the topic with them marked ------
+  const unmark = root => { root.querySelectorAll("mark").forEach(m => m.replaceWith(document.createTextNode(m.textContent))); root.normalize(); };
+  const reOf = words => new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+  function markWords(el, words) {
+    const re = reOf(words);
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest("script, style, mark, #tube-table, .hp-pn, .hp-toc, .hp-crumb") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
-    nodes.forEach(n => { if (!re.test(n.textContent)) return; re.lastIndex = 0; const span = document.createElement("span"); span.innerHTML = esc(n.textContent).replace(re, m => `<mark>${m}</mark>`); n.replaceWith(...span.childNodes); });
-  };
+    nodes.forEach(n => { re.lastIndex = 0; if (!re.test(n.textContent)) return; re.lastIndex = 0; const span = document.createElement("span"); span.innerHTML = esc(n.textContent).replace(re, m => `<mark>${m}</mark>`); n.replaceWith(...span.childNodes); });
+  }
+  const textOf = new Map();
+  const plain = p => { if (!textOf.has(p)) { const c = p.sec.cloneNode(true); c.querySelectorAll(".hp-pn, .hp-toc, .hp-crumb, .hp-cards, script, style").forEach(x => x.remove()); c.querySelectorAll("p, li, td, th, h1, h2, h3, h4, div, tr, figcaption, pre").forEach(x => x.append(" ")); textOf.set(p, c.textContent.replace(/\s+/g, " ").trim()); } return textOf.get(p); };
+  let searching = false;
+  const results = document.createElement("section"); results.className = "hp-page"; results.id = "help-found"; results.hidden = true; main.prepend(results);
+  function leaveSearch() { searching = false; results.hidden = true; results.innerHTML = ""; }
   let tmr = 0;
   $("q").addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(search, 150); });
   function search() {
-    const q = $("q").value.trim(); unmark(); document.body.normalize();
-    document.querySelectorAll(".hidden-by-search").forEach(e => e.classList.remove("hidden-by-search"));
-    if (q.length < 2) { $("q-count").textContent = ""; document.querySelectorAll("#toc-list li").forEach(li => li.classList.remove("hide")); return; }
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
-    let n = 0;
-    blocks.forEach(b => { const t = b.textContent.toLowerCase(); const hit = words.every(w => t.includes(w)); if (!hit && !b.contains(document.getElementById("tube-q"))) b.classList.add("hidden-by-search"); else if (hit) { n++; markIn(b, re); } });
-    // headings stay visible only where something under them matched
-    heads.forEach(h => { let el = h.nextElementSibling, any = false; while (el && !/^H[23]$/.test(el.tagName)) { if (!el.classList.contains("hidden-by-search") && el.querySelector && (el.tagName === "MARK" || el.querySelector("mark"))) any = true; el = el.nextElementSibling; } h.classList.toggle("hidden-by-search", !any && !words.every(w => h.textContent.toLowerCase().includes(w))); });
-    // a glossary table keeps its header row only when a row under it matched
-    document.querySelectorAll("#glossary table").forEach(t => { const hit = t.querySelector("mark"); t.classList.toggle("hidden-by-search", !hit); });
-    document.querySelectorAll("#toc-list li").forEach((li, i) => li.classList.toggle("hide", heads[i].classList.contains("hidden-by-search")));
-    $("q-count").textContent = n ? (RU ? `Найдено: ${n}` : `${n} match${n === 1 ? "" : "es"}`) : T("Nothing found");
-    const first = document.querySelector("main mark"); if (first) first.scrollIntoView({ block: "center" });
+    const q = $("q").value.trim();
+    if (q.length < 2) { $("q-count").textContent = ""; if (searching) { leaveSearch(); if (current) { current.sec.hidden = false; } } return; }
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean), re = reOf(words);
+    const hits = [];
+    pages.forEach(p => {
+      const t = plain(p), low = t.toLowerCase(), title = p.title.toLowerCase();
+      if (!words.every(w => low.includes(w) || title.includes(w))) return;
+      let score = 0;
+      words.forEach(w => { if (title.includes(w)) score += 40; let i = -1, n = 0; while ((i = low.indexOf(w, i + 1)) >= 0 && n < 30) n++; score += n; });
+      const at = Math.max(0, Math.min(...words.map(w => low.indexOf(w)).filter(i => i >= 0)));
+      const from = Math.max(0, t.lastIndexOf(" ", Math.max(0, at - 70)) + 1);
+      hits.push({ p, score, snip: (from ? "…" : "") + esc(t.slice(from, from + 200)).replace(re, m => `<mark>${m}</mark>`) + (from + 200 < t.length ? "…" : "") });
+    });
+    hits.sort((a, b) => b.score - a.score);
+    searching = true; pages.forEach(x => { x.sec.hidden = true; }); results.hidden = false;
+    results.innerHTML = `<h2>${L2("Search results", "Результаты поиска")}</h2>` + (hits.length
+      ? `<ul class="hp-hits">${hits.slice(0, 60).map(h => `<li><a href="#${h.p.id}" data-hit="${h.p.id}"><b>${esc(h.p.title).replace(re, m => `<mark>${m}</mark>`)}</b>${h.p.chap ? `<span class="hp-where">${esc(h.p.chap.title)}</span>` : ""}<span class="hp-snip">${h.snip}</span></a></li>`).join("")}</ul>`
+      : `<p>${T("Nothing found")}. ${L2("Try another word, or fewer words.", "Попробуйте другое слово или меньше слов.")}</p>`);
+    $("q-count").textContent = RU ? `Найдено разделов: ${hits.length}` : `${hits.length} topic${hits.length === 1 ? "" : "s"} found`;
+    scrollTo(0, 0);
   }
-  addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== $("q") && document.activeElement !== $("tube-q")) { e.preventDefault(); $("q").focus(); } if (e.key === "Escape" && document.activeElement === $("q")) { $("q").value = ""; search(); } });
+  results.addEventListener("click", e => {
+    const a = e.target.closest("[data-hit]"); if (!a) return;
+    e.preventDefault();
+    const words = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean), p = pages.find(x => x.id === a.dataset.hit);
+    if (location.hash === "#" + p.id) show(p, null, words); else { pendingWords.splice(0, 9, ...words); location.hash = p.id; }
+  });
+  addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== $("q") && document.activeElement !== $("tube-q")) { e.preventDefault(); $("q").focus(); }
+    if (e.key === "Escape" && !zoomer.hidden) { unzoom(); return; }
+    if (e.key === "Escape" && document.activeElement === $("q")) { $("q").value = ""; search(); }
+    if ((e.key === "ArrowDown" || e.key === "Enter") && document.activeElement === $("q") && searching) { const a = results.querySelector("[data-hit]"); if (a) { e.preventDefault(); if (e.key === "Enter") a.click(); else a.focus(); } }
+    if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight") && current && !searching) {
+      const i = pages.indexOf(current) + (e.key === "ArrowLeft" ? -1 : 1); if (pages[i]) { e.preventDefault(); location.hash = pages[i].id; }
+    }
+  });
+  $("toc-toggle").addEventListener("click", () => $("toc").classList.toggle("open"));
+  // ↑ goes to the top of the topic, not to the start page
+  document.querySelectorAll("a.top").forEach(a => a.addEventListener("click", e => { e.preventDefault(); scrollTo(0, 0); }));
   // ---- language: the button at the top flips the interface's language and opens this manual in it;
   // the other windows' RU / EN buttons bring the manual along (storage event) -------------------
   const other = () => (RU ? "help.html" : "help-ru.html") + location.search + location.hash;
   const sw = $("lang-switch");
   if (sw) sw.addEventListener("click", () => { try { localStorage.setItem("tubecad_lang", RU ? "en" : "ru"); } catch (e) { /* private mode: this page only */ } location.replace(other()); });
   addEventListener("storage", e => { if (e.key === "tubecad_lang" && (e.newValue === "ru") !== RU && (e.newValue === "ru" || e.newValue === "en")) location.replace(other()); });
-  // open at ?q=… or #section
+  // open at #topic (or the start), or ?q=… with its results
+  route();
   const qp = new URLSearchParams(location.search).get("q"); if (qp) { $("q").value = qp; search(); }
 })();

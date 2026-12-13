@@ -59,6 +59,11 @@ import { U, browser, check, errors } from "./harness.mjs";
   await p.hover(".pal-item"); await p.waitForTimeout(300);
   const palTip = await p.evaluate(() => document.getElementById("pal-preview").innerText);
   check(/[А-Яа-я]{4}/.test(palTip.split("\n").slice(2).join(" ")) && /Щёлкните, затем щёлкните на листе/.test(palTip) && /Просмотр/i.test(palTip), `a palette part's preview in Russian ("${palTip.replace(/\s+/g, " ").slice(0, 60)}…")`);
+  // the parts search finds the Russian names too
+  await p.fill("#pal-search", "конденсатор"); await p.waitForTimeout(300);
+  const ruHits = await p.evaluate(() => [...document.querySelectorAll(".pal-item")].filter(e => e.offsetParent).map(e => e.innerText));
+  check(ruHits.length > 2 && /Конденсатор/.test(ruHits[0]), `the parts search finds Russian names ("конденсатор": ${ruHits.length} parts)`);
+  await p.fill("#pal-search", ""); await p.waitForTimeout(200);
   await p.evaluate(() => { const S = TubeCAD.state, c = S.comps.find(c => c.type === "tube"); S.sel.comps.clear(); S.sel.comps.add(c.id); TubeCAD.updateInspector(); });
   await p.waitForTimeout(300);
   const lbl = p.locator("#inspector .has-hint", { hasText: "Тип лампы" }).first();
