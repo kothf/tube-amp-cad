@@ -124,7 +124,16 @@ Firefox is not tested.
   - the instruments and the board layout;
   - a design cookbook, and the simulator's equations and limits.
 
-  It is searchable.
+  It reads like a book of topic pages: a contents tree on the left, one
+  topic at a time with Previous / Next, an "On this page" list on long
+  pages, and a search that lists every topic it matched with the words
+  marked (Enter opens the first, `?q=` in the address searches straight
+  away). About 60 pictures and short animations, taken from the app itself
+  (the Russian manual has its own, with the Russian interface), show the
+  windows, menus, dialogs, analyses, instruments and the board: an
+  animation plays while it is on screen (▶ / ❚❚ stops it), a click
+  enlarges any picture. `node tests/help/run.mjs [scene …]` takes them again
+  after the interface changes (`HELP_LANG=en` or `ru` for one language).
 - **AI assistant** (AI ▾ and the AI tab under the schematic), with your own
   key for Claude, ChatGPT or Gemini, or any model with an OpenAI-compatible
   API (OpenRouter, DeepSeek, Mistral, Groq, xAI, Together, or a local Ollama
@@ -2314,7 +2323,16 @@ npx playwright install chromium
 npm test            # engine accuracy tests, browser end-to-end tests, reference circuits
 npm run package     # dist/tube-amp-cad/ and a versioned .tar.gz
 npm run build:wasm  # sim-solver.wasm (wasm/solver.ts) and board-router.wasm (wasm/router, Rust), after changing them
+node tests/help/run.mjs [scene …]  # the manual's pictures and animations, from the app itself (needs ffmpeg)
 ```
+
+- The manual's pictures: `tests/help/scenes.mjs` says what each one shows (it
+  opens the app, clicks like a person, with a drawn pointer and numbered
+  marks) and writes `help/NAME.webp`, `help/NAME.anim.webp` and the Russian
+  ones in `help/ru/`, listed in `help/media.js`; `tests/help/figures.py` puts
+  a picture into both manuals. A `<figure class="hf" data-fig="NAME">` in
+  `help.html` and `help-ru.html` shows it; `tests/i18n.test.mjs` checks that
+  both manuals show the same pictures and every file is there.
 
 - `npm run build:wasm` needs [rustup](https://rustup.rs) for the router kernel;
   `wasm/router/rust-toolchain.toml` pins the compiler, so the bytes match CI's

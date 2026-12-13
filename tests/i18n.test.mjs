@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const src = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -68,4 +68,23 @@ test("the Russian manual has the English one's structure", () => {
   // headings and the lead are Russian
   const heads = all(ru, /<h[23][^>]*>([^<]+)</g);
   assert.ok(heads.every(h => /[а-яё]/i.test(h)), "every heading in Russian: " + heads.filter(h => !/[а-яё]/i.test(h)).join(", "));
+});
+
+// The manual's pictures (tests/help/run.mjs makes them): both manuals show the same ones, each has its
+// entry in help/media.js and its files, and a Russian copy where the entry says so.
+test("every picture of the manuals is there, in both languages", () => {
+  const en = src("help.html"), ru = src("help-ru.html");
+  const figs = s => [...s.matchAll(/data-fig="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(figs(ru), figs(en), "the same pictures, in order");
+  assert.ok(figs(en).length >= 50, "pictures in the manual");
+  const box = {}; runInNewContext(src("help/media.js"), { window: box });
+  const M = box.HELP_MEDIA;
+  for (const name of new Set(figs(en))) {
+    const m = M[name]; assert.ok(m, `help/media.js has ${name}`);
+    for (const dir of m.ru ? ["help/", "help/ru/"] : ["help/"]) {
+      assert.ok(existsSync(new URL("../" + dir + name + ".webp", import.meta.url)), dir + name + ".webp");
+      if (m.anim) assert.ok(existsSync(new URL("../" + dir + name + ".anim.webp", import.meta.url)), dir + name + ".anim.webp");
+    }
+  }
+  assert.deepEqual(Object.keys(M).filter(k => !figs(en).includes(k)), [], "no picture left unused");
 });

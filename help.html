@@ -7,97 +7,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <!-- the manual in the interface's language (localStorage tubecad_lang, set by the RU / EN buttons) -->
   <script>try { if (localStorage.getItem("tubecad_lang") === "ru") location.replace("help-ru.html" + location.search + location.hash); } catch (e) {}</script>
-  <style>
-    :root {
-      --bg: #0a0e14; --panel: #0f151e; --panel2: #131b26; --line: #223044; --text: #e6edf3; --muted: #8b949e;
-      --accent: #00e5ff; --amber: #ffd54f; --ok: #3fb950; --bad: #ff7b72; --warn: #ffb300; --violet: #d2a8ff;
-      color-scheme: dark;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-padding-top: 16px; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    a { color: var(--accent); }
-    .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 100vh; }
-    nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 14px 12px 40px; font-size: 13px; }
-    nav .brand { font-weight: 700; font-size: 15px; margin: 0 4px 10px; }
-    nav .brand b { color: var(--accent); }
-    nav .brand { display: flex; align-items: center; gap: 6px; }
-    nav .brand .lang { margin-left: auto; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; font: 600 12px system-ui, sans-serif; cursor: pointer; }
-    nav .brand .lang:hover { border-color: var(--accent); color: var(--accent); }
-    #q { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; margin-bottom: 10px; }
-    nav ol { list-style: none; margin: 0; padding: 0; }
-    nav li a { display: block; padding: 3px 6px; border-radius: 5px; color: var(--text); text-decoration: none; }
-    nav li a:hover { background: var(--panel2); }
-    nav li a.on { background: #0d3442; color: var(--accent); }
-    nav li.h3 a { padding-left: 20px; color: var(--muted); font-size: 12.5px; }
-    nav li.hide { display: none; }
-    nav .count { color: var(--muted); font-size: 12px; margin: 0 4px 8px; min-height: 1em; }
-    main { max-width: 980px; padding: 28px 40px 120px; }
-    h1 { font-size: 30px; margin: 0 0 4px; }
-    h1 b { color: var(--accent); }
-    .lead { color: var(--muted); font-size: 16px; margin: 0 0 22px; }
-    h2 { font-size: 22px; margin: 46px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--accent); }
-    h3 { font-size: 17px; margin: 28px 0 8px; }
-    h4 { font-size: 14px; margin: 18px 0 6px; color: var(--amber); text-transform: uppercase; letter-spacing: .06em; }
-    p, li { max-width: 78ch; }
-    ul, ol { padding-left: 22px; }
-    li { margin-bottom: 5px; }
-    kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12.5px ui-monospace, Menlo, monospace; white-space: nowrap; }
-    code, .mono { font: 13.5px ui-monospace, Menlo, monospace; color: var(--amber); }
-    pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--amber); }
-    .ui { font-weight: 600; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; font-size: 13.5px; }
-    table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 13.5px; }
-    th, td { text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid var(--line); }
-    th { color: var(--muted); font-weight: 600; background: var(--panel); position: sticky; top: 0; }
-    td:first-child { white-space: nowrap; }
-    td.wrap { white-space: normal; }
-    .tip, .warn, .note { border-left: 3px solid var(--ok); background: #0e1a14; padding: 9px 13px; border-radius: 0 8px 8px 0; margin: 12px 0; max-width: 78ch; }
-    .warn { border-color: var(--warn); background: #1d1708; }
-    .note { border-color: var(--accent); background: #0b1820; }
-    .tip b:first-child, .warn b:first-child, .note b:first-child { margin-right: 4px; }
-    .part { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 6px; margin: 14px 0; }
-    .part h3 { margin: 0 0 4px; }
-    .part .tag { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; margin-left: 8px; }
-    .part table { margin-bottom: 8px; }
-    .part td:first-child { width: 220px; white-space: normal; font-weight: 600; }
-    .opts { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; }
-    .hint-text p { margin: 0 0 4px; }
-    .about-head { display: flex; gap: 16px; align-items: center; margin: 8px 0 12px; }
-    .about-head img { flex: none; border-radius: 12px; }
-    .about-name { font-size: 20px; font-weight: 700; }
-    .about-ver { font: 13px ui-monospace, Menlo, monospace; color: var(--muted); }
-    table.credits td:first-child { width: 30%; white-space: normal; }
-    table.credits td.src { color: var(--muted); width: 24%; }
-    .about-more > summary { cursor: pointer; font-weight: 600; margin: 12px 0; }
-    .about-warn { border-left: 3px solid var(--warn); background: #1d1708; padding: 9px 13px; border-radius: 0 8px 8px 0; }
-    .hint-text code { display: block; margin: 3px 0; }
-    .tubes-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
-    .tubes-wrap table { margin: 0; font-size: 12.5px; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
-    .card h4 { margin-top: 4px; }
-    .steps { counter-reset: s; list-style: none; padding-left: 0; }
-    .steps > li { counter-increment: s; position: relative; padding-left: 38px; margin-bottom: 12px; }
-    .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: #0d3442; color: var(--accent); border: 1px solid var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-    mark { background: #5a4a00; color: inherit; border-radius: 2px; }
-    .hidden-by-search { display: none !important; }
-    .top { position: fixed; right: 18px; bottom: 18px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; text-decoration: none; }
-    .menu-toggle { display: none; }
-    .bad { color: var(--bad); } .ok { color: var(--ok); } .warnc { color: var(--warn); } .vio { color: var(--violet); }
-    @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; }
-      nav { position: static; height: auto; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
-      nav ol { display: none; } nav.open ol { display: block; }
-      .menu-toggle { display: inline-block; margin-bottom: 8px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; }
-      main { padding: 18px 16px 80px; }
-      td:first-child { white-space: normal; }
-    }
-    @media print {
-      :root { --bg: #fff; --panel: #f5f5f5; --panel2: #eee; --line: #ccc; --text: #000; --muted: #444; --accent: #005f73; --amber: #6b4e00; }
-      nav, .top { display: none; } .layout { display: block; } main { max-width: none; padding: 0; }
-      h2 { page-break-before: always; } .tubes-wrap { max-height: none; overflow: visible; }
-    }
-  </style>
+  <link rel="stylesheet" href="help.css?v=dev">
 </head>
 <body data-hint-scan="off">
 <div class="layout">
@@ -111,10 +21,11 @@
 <main id="doc">
 
 <h1>⚡ <b>Tube Amp</b> CAD — Manual</h1>
-<p class="lead">Everything the application does, how to use it, what every value means, and how the simulator gets its numbers. Hover any label in the application to see the same explanations as a hint.</p>
+<p class="lead">Everything the application does, how to use it, what every value means, and how the simulator gets its numbers. Hover any label in the application to see the same explanations as a hint. Pick a chapter below or in the contents; each topic is a page of its own, with Previous and Next at its foot. The pictures come from the application itself: an animation plays while it is on screen (the button in its corner stops it), and a click enlarges any picture. The search box finds a word in every topic and marks it.</p>
 
 <!-- ======================================================================= -->
 <h2 id="overview">1. What it is</h2>
+<figure class="hf" data-fig="cad-screen"><figcaption>The Circuit CAD window: (1) the toolbar and menus, (2) the parts palette, (3) the sheet, live with voltages and currents, (4) the inspector, (5) the status bar.</figcaption></figure>
 <p>Tube Amp CAD designs and simulates vacuum-tube amplifiers (and hybrid and solid-state ones) in the browser. You draw a schematic; a circuit simulator works out the operating point of every part and the waveforms with a signal applied; bench instruments show the result as a real oscilloscope, spectrum analyzer, Bode plotter and curve tracer would. Then the same file is laid out as a printed circuit board.</p>
 <ul>
   <li><b>Nothing to install, no account, no server.</b> Everything runs on your computer. The circuit is autosaved in the browser and can be saved as a JSON file.</li>
@@ -122,19 +33,20 @@
   <li><b>Browsers.</b> Chrome, Edge, Brave, Vivaldi, Opera and Safari are tested. Firefox is not tested.</li>
 </ul>
 <div class="note"><b>Hints everywhere.</b> A label with a dotted underline has an explanation: rest the pointer on it for a moment. Buttons show what they do in the same way.</div>
+<figure class="hf" data-fig="start-gallery"><figcaption>The start screen: New circuit, Open file, Add part by number and every example with a picture of its sheet.</figcaption></figure>
 
 <!-- ======================================================================= -->
 <h2 id="quickstart">2. Your first amplifier in ten minutes</h2>
 <p>A common-cathode 12AX7 stage, simulated and measured. Each step names exactly what to click.</p>
 <ol class="steps">
   <li><b>Start a sheet.</b> <span class="ui">File ▾</span> → <span class="ui">New…</span>, choose A4 landscape, give it a title, <span class="ui">Create</span>. You get an ISO drawing frame with a title block.</li>
-  <li><b>Place the tube.</b> Type <code>12AX7</code> in the palette's search box and press <kbd>Enter</kbd>, then click on the sheet. The tube appears as VL1.1, with its pin numbers.</li>
+  <li><b>Place the tube.</b> Type <code>12AX7</code> in the palette's search box and press <kbd>Enter</kbd>, then click on the sheet. The tube appears as VL1.1, with its pin numbers.<figure class="hf" data-fig="qs-place"><figcaption>Placing: type the part's name in the search box, click it in the list, then click on the sheet.</figcaption></figure></li>
   <li><b>Place the resistors.</b> Type <code>100k</code>, <kbd>Enter</kbd>, click above the anode: that is the plate resistor. Type <code>1.5k</code> and place it below the cathode, and <code>1M</code> from the grid to ground (the grid leak). <kbd>Space</kbd> rotates a part while you place it.</li>
   <li><b>Bypass the cathode.</b> Type <code>47u</code> to get an electrolytic and place it across the cathode resistor.</li>
   <li><b>Power and ground.</b> From <b>Sources</b> place a <span class="ui">DC supply</span> (set it to 250 V in the inspector), and from <b>Ground &amp; connectors</b> the <span class="ui">Ground</span> symbols.</li>
   <li><b>Signal.</b> Place a <span class="ui">Signal generator</span> (1 kHz, 0.1 Vpk) and a <span class="ui">Capacitor</span> (100n) from it to the grid.</li>
-  <li><b>Wire it.</b> Click a pin, click the corners, and finish on another pin or on a wire. A wire that ends on a wire joins it with a dot. <kbd>W</kbd> starts a wire anywhere; <kbd>Esc</kbd> stops.</li>
-  <li><b>Read it.</b> With <span class="ui">Live</span> on, the circuit simulates after every edit. Every net shows its DC voltage and every wire its current. Click the tube: the inspector shows Va, Vg1k, Ia, Pa, and with the signal on the plate swing, the gain and the THD.</li>
+  <li><b>Wire it.</b> Click a pin, click the corners, and finish on another pin or on a wire. A wire that ends on a wire joins it with a dot. <kbd>W</kbd> starts a wire anywhere; <kbd>Esc</kbd> stops.<figure class="hf" data-fig="wire-draw"><figcaption>Wiring: the wire tool (W), a click on one pin, a click on the other; Esc ends.</figcaption></figure></li>
+  <li><b>Read it.</b> With <span class="ui">Live</span> on, the circuit simulates after every edit. Every net shows its DC voltage and every wire its current. Click the tube: the inspector shows Va, Vg1k, Ia, Pa, and with the signal on the plate swing, the gain and the THD.<figure class="hf" data-fig="inspector-tube"><figcaption>Click the tube: the inspector shows its operating point and, with the signal on, the swing and gain. Point at a label for its hint.</figcaption></figure></li>
   <li><b>Look at the waveform.</b> From <b>Instruments</b> place an <span class="ui">Oscilloscope</span>; wire CH1 to the grid and CH2 to the plate. Its screen is live on the schematic. Double-click it for the full oscilloscope.</li>
   <li><b>Frequency response.</b> <span class="ui">Analyze ▾</span> → <span class="ui">Bode plotter</span> shows gain and phase from 1 Hz to 1 MHz with the −3 dB points.</li>
   <li><b>Check it.</b> Click an empty spot: the inspector shows the circuit's <b>Checks</b>: anything beyond its ratings appears there in red.</li>
@@ -147,6 +59,7 @@
 <p>Top to bottom: the toolbar; the palette (left), the sheet (centre) and the inspector (right); the panel under the sheet (when open), with its tabs: the bill of materials, the Checks, Tolerance, Power, Listen and Sweep; the status bar. The release you run (<code>v3.253.2</code>; <code>dev</code> from the source) is under the name at the left of the toolbar; on a narrower screen (below 1560 px, 1760 px in Russian) it moves to the right end of the status bar, so it is always on screen. The board shows it at the right end of its status bar.</p>
 
 <h3 id="toolbar">3.1 Toolbar</h3>
+<figure class="hf" data-fig="toolbar"><figcaption>The toolbar: (1) Schematic | Board, (2) File, View, Edit and AI menus, (3) Undo and Redo, (4) the tools, (5) zoom, (6) Live, Simulate and Animate, (7) Analyze, (8) language and Help.</figcaption></figure>
 <table>
   <tr><th>Control</th><th>What it does</th></tr>
   <tr><td>File name</td><td class="wrap">The circuit file open now. A yellow • marks unsaved changes. A circuit not saved to a file yet (a new one, or an example) shows its title block title (or identification number) in grey italics, or "Untitled" when the title block is empty.</td></tr>
@@ -169,8 +82,14 @@
 </table>
 <p><b>Icons.</b> The tools, <span class="ui">Fit</span> and <span class="ui">Inspector</span> carry a line icon before their name, and so does every item of the <span class="ui">File ▾</span>, <span class="ui">View ▾</span>, <span class="ui">Edit ▾</span>, <span class="ui">AI ▾</span>, <span class="ui">Analyze ▾</span> and Help (<b>?</b>) menus, so a menu can be scanned by its pictures. Below 1900 px Fit and Inspector, and below 1760 px the tools, show their icon alone (in Russian below 1900 and 1800 px); hold the pointer over one for its name and key.</p>
 <p>On narrow screens the toolbar drops the product name (the switch's labels too) and then the file name, so it stays one row from about 940 px up. At 900 px and below the inspector becomes a drawer over the right of the sheet: it slides in when you select something and out when the selection is cleared, and the <span class="ui">Inspector</span> button in the toolbar shows or hides it at any time.</p>
+<figure class="hf" data-fig="menu-file"><figcaption>File ▾: new, open, KiCad and LTspice import, save, share, revisions and vaults, recent files, print and every export.</figcaption></figure>
+<figure class="hf" data-fig="menu-view"><figcaption>View ▾: what the sheet shows, the bill of materials and design checks, windows as tabs, the language and Settings.</figcaption></figure>
+<figure class="hf" data-fig="menu-edit"><figcaption>Edit ▾: undo, rotate, mirror, copy and paste, blocks, sheets made from the selection and Add part by number.</figcaption></figure>
+<figure class="hf" data-fig="menu-analyze"><figcaption>Analyze ▾: the instruments (each in a tab or window of its own) and the analyses in the panel under the sheet.</figcaption></figure>
+<figure class="hf" data-fig="menu-help"><figcaption>The ? button: quick help with every shortcut, this manual, About.</figcaption></figure>
 
 <h3 id="palette">3.2 Palette</h3>
+<figure class="hf" data-fig="palette-preview"><figcaption>The palette searched for EL84: the preview card under it shows the symbol, the ratings and how to place it.</figcaption></figure>
 <p>The parts panel works like the part choosers of KiCad and Altium: a search box on top, the library below it, a preview of the part at the bottom.</p>
 <ul>
   <li><b>Rows.</b> Each part shows a small picture of its own schematic symbol, its name and its value. Group titles carry an icon and the number of parts.</li>
@@ -183,6 +102,7 @@
 </ul>
 
 <h3 id="inspector">3.3 Inspector</h3>
+<figure class="hf" data-fig="inspector-tube"><figcaption>The inspector of a selected tube: its fields, the operating point, the signal readings; every underlined label has a hint.</figcaption></figure>
 <p>The right-hand panel shows whatever is selected.</p>
 <ul>
   <li><b>One part:</b> its designator, every value (typed with SI prefixes: <code>4.7k</code>, <code>220n</code>, <code>1M</code>), then its <b>operating point</b> and, with a signal, a <b>With signal</b> section; buttons to rotate, mirror and delete. The operating point is the circuit at rest; a part that a signal (or pulses) drives also shows what it does with the signal on, its average over the cycle, as it would on the bench: a rectifier meter's needle, a diode's or an LED's average current, a neon lamp or gas regulator <i>lit N % of the time</i> on the peaks, a magic eye on a rectified level, a battery's drain and the runtime from it, a vactrol's cell (its average and swing under an LFO), a nixie's digit, and a transistor's, op-amp's, power amplifier IC's, regulator's or zener's <i>Dissipation with signal (avg)</i> (a class-B output idles cool and heats with the signal). Needles, lamps and LEDs on the sheet show the same averages when Animate is off. Checks and the BOM's <i>Sim. max</i> take the worse of the two. Values beyond a rating are shown in <span class="warnc">amber</span> (above 85 %) or <span class="bad">red</span> (above 100 %), with the share of the rating on a second line.</li>
@@ -193,10 +113,12 @@
 
 <h3 id="status">3.4 Status bar</h3>
 <p id="settings"><b>Settings.</b> <span class="ui">View ▾</span> → <span class="ui">Settings…</span> gathers the app's settings in one window; they are kept in this browser, apply at once and reach its other windows. <b>Animations:</b> <b>Part animations</b> is one switch for every part at once (LEDs, neons and gas tubes lighting up, lamps and heaters glowing, red-hot anodes, magic eyes, nixies, meter needles, relays pulling in); off, every part is drawn plain, as on paper, the simulation and its numbers are the same and ∿ Animate still runs the current along the wires. <b>Animate speed</b> is how long ∿ Animate plays one slowed-down cycle of a fast signal (1 to 10 s, 3 by default); a cycle of a quarter second or more still plays in real time. <b>Simulation:</b> <b>Live time limit</b> (1 to 10 s, 2.5 by default) is how long a Live run after an edit may take before it stops and asks for ▶ Simulate. <b>Arduino boards run their built program</b> (on by default) has a UNO R3, Nano, Pro Mini, Mega 2560 or bare ATmega328P run the program built from its sketch in an AVR emulator; off, the interpreter reads the sketch (<a href="#sim-mcu-exact">exact AVR mode</a>). <b>New circuits:</b> <b>Created by</b> and <b>Legal owner</b> go into the title block of every new circuit and sheet, <b>Sheet</b> is the format and orientation File ▾ → New offers, and <b>Mains</b> (230 V 50 Hz, 220 V 50 Hz, 240 V 50 Hz, 120 V 60 Hz, 100 V 50 or 60 Hz) is what a new AC mains part gets, with the frequency of a new generic power transformer and the nearest primary tap of a new Hammond one; parts already placed keep theirs. <b>Start-up and view:</b> the language, the start screen at launch, Live, windows as tabs and the legend, the same switches as in the menus. <b>Board:</b> the units of the Board window's measure tool (mm, mil or inch). <b>AI:</b> <b>Design knowledge in AI prompts</b> (on by default) gives the AI features the app's design rules with each question (<a href="#ai-knowledge">18.15</a>); off, the prompts are shorter and cheaper. <b>Learn my drawing style</b> (on by default): each circuit you save teaches the AI's drawings how you draw stages (<a href="#ai-drawing-learned">18.5</a>), kept in this browser; <b>Forget mine</b> clears it. <b>Keys:</b> whether an AI key and a DigiKey key are saved, with <span class="ui">Edit…</span> opening each one's own dialog.</p>
+<figure class="hf" data-fig="dlg-settings"><figcaption>View ▾ → Settings…</figcaption></figure>
 <p id="tabs"><b>Window tabs.</b> Under the status bar a strip of tabs switches between the app's windows inside one browser tab, the way a mechanical CAD switches between a part, its assembly and its drawing: <b>Schematic</b> and <b>Board</b> are always there; an instrument (Oscilloscope, Spectrum analyzer, Bode plotter, Curve tracer) or the <b>Manual</b> gets a tab when opened from <span class="ui">Analyze ▾</span>, <span class="ui">?</span>, a scope part or the <b>+</b> at the end of the strip. Click a tab (or use ← → on the focused tab) to show it; each keeps its state while hidden. <b>×</b> (or the middle mouse button, or Delete) closes a tab; <b>⧉</b> moves its page to a window of its own for a second monitor: the tab stays dimmed and brings that window up, and once the window is closed the tab shows the page here again. A reload keeps the open tabs. <kbd>Alt</kbd>+<kbd>S</kbd> and <kbd>Alt</kbd>+<kbd>B</kbd> still jump to the schematic and the board. Untick <span class="ui">View ▾</span> → <span class="ui">Windows as tabs</span> to have every tool in a window of its own again; a tool's Board or Schematic button in a window of its own then still finds the CAD.</p>
 <p>Left: the simulation state: "Simulated in 300 ms · 2 ms window, 16 cycles to settle", a progress bar while running, warnings in amber and errors in red. Right: the pointer's coordinates, or what you are hovering (a wire's voltage, AC swing and current; a sheet connector's partners).</p>
 
 <h3 id="panels">3.5 Resizing panels</h3>
+<figure class="hf" data-fig="dock-panel"><figcaption>The panel under the sheet: B opens the bill of materials, the tabs switch analyses, and the buttons shrink it, grow it over the sheet or move it to the side.</figcaption></figure>
 <p>Drag the edge of the palette, the inspector or the bill of materials to resize it; double-click the edge to reset it. The instrument windows' side panels work the same way.</p>
 <p id="panel-place"><b>Room for the circuit.</b> The panel under the sheet (BOM, Checks, Tolerance … Transient, Code, Listen, Tune, AI) has four buttons at the right end of its tabs row, next to <b>✕</b>:</p>
 <ul>
@@ -206,10 +128,13 @@
   <li><b>↗ Window of its own</b>: the panel moves into a browser window of its own, for a second monitor, and the sheet gets all the room. Everything in it keeps working there: a sketch running live, the serial monitor, the Transient chart, the CAD's keys (<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>S</kbd> …). Its title names the open tab. <b>⤓</b> in it puts the panel back; closing the window shuts the panel (<kbd>B</kbd> opens it under the sheet again). <kbd>B</kbd> or a tab chosen in the CAD's menus brings that window up. The browser may ask once to allow pop-ups for the site. A reload of the CAD brings the panel back under the sheet.</li>
 </ul>
 <p>Where the panel sits, its height and width are kept in this browser.</p>
+<figure class="hf" data-fig="window-tabs"><figcaption>Windows as tabs: the schematic, the board and the instruments in tabs at the bottom of one window.</figcaption></figure>
+<figure class="hf" data-fig="language"><figcaption>RU / EN switches the whole interface, the hints and this manual at once.</figcaption></figure>
 
 <!-- ======================================================================= -->
 <h2 id="drawing">4. Drawing schematics</h2>
 <h3 id="placing">4.1 Placing and editing parts</h3>
+<figure class="hf" data-fig="place-edit"><figcaption>Place a part, turn it with Space, drag it where it goes: the wires follow.</figcaption></figure>
 <ul>
   <li><b>Move:</b> drag a part; its wires follow. Drag a wire segment sideways to move it. <kbd>Esc</kbd> while dragging puts it back.</li>
   <li><b>Select several:</b> drag a box over empty space: left to right it takes what lies wholly inside, right to left everything it touches (a sheet frame only when the box holds all of it). <kbd>Shift</kbd>+click or <kbd>Ctrl</kbd>+click adds a part or wire, or takes it out again; <kbd>Shift</kbd> or <kbd>Ctrl</kbd> with the box adds what it takes. <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything.</li>
@@ -222,6 +147,7 @@
   <li><b>Pan:</b> hold <kbd>Space</kbd> and drag, or middle-drag (a quick tap of <kbd>Space</kbd> rotates instead). <b>Zoom:</b> the wheel, at the pointer.</li>
 </ul>
 <h3 id="wiring">4.2 Wiring</h3>
+<figure class="hf" data-fig="wire-draw"><figcaption>A wire from a resistor's pin to the grid: one click on each pin, the corner comes by itself.</figcaption></figure>
 <ul>
   <li>Click a pin, click each corner, and finish on a pin or a wire. A wire ending on another wire joins it with a junction dot; wires that merely cross are not connected.</li>
   <li><kbd>W</kbd> (or <span class="ui">Wire</span>) starts a wire anywhere, not only at a pin.</li>
@@ -229,6 +155,7 @@
   <li><kbd>Esc</kbd> ends the wire you are drawing.</li>
 </ul>
 <h3 id="sheets">4.3 Sheets, frames and connectors</h3>
+<figure class="hf" data-fig="sheets"><figcaption>A design on three sheets (the 5Ц4С supply and two channels), each in its own IEC 61082 frame, joined by sheet connectors.</figcaption></figure>
 <ul>
   <li><span class="ui">File ▾</span> → <span class="ui">New…</span> starts a circuit on a sheet with an <b>ISO 5457 frame</b>, a reference grid (columns 1, 2, 3…, rows A, B, C…) and an <b>ISO 7200 title block</b>, from A4 to A1, landscape or portrait. <span class="ui">Add sheet…</span> adds further sheets.</li>
   <li>Frames are <b>locked</b> so they are not moved by accident; unlock one in its inspector. The title block's fields (title, number, revision, author, approver, dates, status, language) are edited in the frame's inspector. A value too long for its cell (a long technical reference, say) wraps onto two or three lines instead of running into the next cell.</li>
@@ -240,7 +167,9 @@
   <li><b>Power rails</b> (<span class="ui">Sources</span> → <span class="ui">Power rail</span>) are the one-pin arrow with a name and a voltage, "VCC 9 V": an ideal DC supply from the pin to ground, so neither the supply nor its ground is drawn. Every rail and sheet connector with one name is one net, so a rail can be placed at each part that needs it. <span class="ui">Shown as</span> replaces the voltage next to the arrow with your own text ("5V to 9V"); Checks reports rails of one net with different voltages.</li>
   <li>A circuit with several sheets opens on sheet 1. The sheet list, or <kbd>F</kbd> twice, shows them all.</li>
 </ul>
+<figure class="hf" data-fig="dlg-new"><figcaption>File ▾ → New…: the sheet size, orientation and title.</figcaption></figure>
 <h3 id="blocks">4.4 Reusable blocks</h3>
+<figure class="hf" data-fig="blocks"><figcaption>Edit ▾ → Blocks…: the circuit's blocks and your library of them.</figcaption></figure>
 <p>A <b>block</b> is a stage or a whole channel drawn once and placed as many times as needed, such as the two channels of a stereo amplifier. Edit it once and every copy follows.</p>
 <ul>
   <li><b>Make one:</b> select the parts (drag a box round them, wires included) and choose <span class="ui">Edit ▾</span> → <span class="ui">Make block from selection…</span> (also on the right mouse button, and <span class="ui">Make block…</span> in the inspector of a selection). Give it a name. The selection becomes the block and its first copy. With only parts selected, the wires inside them are taken along.</li>
@@ -416,8 +345,8 @@
 </ul>
 
 <!-- ======================================================================= -->
-<h2 id="simulation">6. Simulation</h2>
 <h3 id="parts-library">5.5 Your own parts library</h3>
+<figure class="hf" data-fig="add-part"><figcaption>Add part…: type the maker's number and press Enter; the candidates come with their source, and a part built into the app is offered first.</figcaption></figure>
 <p>Parts are not only the ones built into the program. <span class="ui">My library</span> at the top of the parts panel holds your own: each is a drawing with pins, a footprint and, if you give it one, a SPICE model. The quickest source is KiCad's libraries, which cover most parts made. Press <span class="ui">Parts library…</span> in the panel.</p>
 <p id="add-part"><b>The short way: Add part…</b> Press <span class="ui">+ Add part…</span> in <span class="ui">My library</span> (or <span class="ui">Edit ▾ → Add part by number…</span>, <kbd>Shift</kbd>+<kbd>A</kbd> over the sheet, or <span class="ui">Add part by number…</span> on the start screen), type the maker's part number (TL072CP, 2N3904, IRF540N, 1N4148) and press <span class="ui">Find</span>. While it looks the number up and downloads the model a spinner turns beside the message and Find waits; typing another number makes Find ready for it at once. <span class="ui">How it works</span> under the title tells this in short. The program looks the number up in the public KiCad SPICE library (about 49,000 models from the makers' own files), downloads that one model, and shows what the part is: an op-amp, a transistor, a diode. The ordering letters at the end of a number do not matter, a TL072CP is found as TL072. If the program has the part built in (a 2N3904, a TL072, an LM317T, an NE555P), that part is offered first, because its model and pinout are already checked against the datasheet; the maker's model stays in the list of candidates. Then choose the <b>package</b> (the usual one for that number is offered first) and press <span class="ui">Save to My library</span> or <span class="ui">Place without saving</span> (see the three stages below). For a transistor the dialog also asks the order of the pins, left to right with the marking facing you: the usual order for the number's family is offered, but makers differ, so check it against the datasheet. <span class="ui">Open the datasheet ↗</span> under the part's name (and <span class="ui">Datasheet ↗</span> on each candidate) opens the maker's PDF when your DigiKey key gave its address, else DigiKey's search for the number, whose product page links it. For an op-amp say how many amplifiers the package holds: a dual or a quad goes into <span class="ui">My library</span> with a unit per amplifier and all its units are placed together. If the library has no model for the number the dialog says so and offers the names close to it, in case of a slip of the keys (TL72 offers TL072, 2N39O4 offers 2N3904): one press looks that one up. <span class="ui">I have the model file…</span> takes the maker's model from you. A model that uses a value it does not set itself (LTspice's PC817 takes its <code>Igain</code> from LTspice's symbol) asks for that value: for an optocoupler it sets the current transfer ratio, about 0.7m to 2.5m for the usual grades. A part drawn as a <b>box</b> (an AD797 whose model has a sixth pin, a 6N137) has a pad to choose for each pin in <span class="ui">Pins and pads</span>: put each pin of the model on its pad from the datasheet's pinout, because the model's order is rarely the package's; the pads not chosen stay unconnected, and a pad given twice is refused. A comparator whose model is noted Intusoft's way (<code>+ IN -  + OUT -  + SUP -</code>, as the library's LM311 and LM139) takes its pins from that note, and every comparator is checked with both inputs steering its output. Typing a number the parts panel does not know into its search box offers the same dialog. Looking up needs the internet; the placed part keeps its model in the circuit file. A maker's power MOSFET, Darlington or zener that is written as a small subcircuit is still drawn as the transistor or diode it is. The dialog also shows the part's <b>junction</b> for the board's thermal map, under <span class="ui">Thermal data</span>: Ptot, Rθjc (junction to case) and Tjmax. With your DigiKey key (BOM ▸ DigiKey key…) they are the maker's, from DigiKey's power rating and junction temperature range; without one, or where DigiKey leaves something out, they are typical for the chosen package. The placed part keeps them in its Ptot, Rθjc and Tjmax fields; type the datasheet's values over them if they differ, and Look up in the BOM fills them again from DigiKey unless you typed them. </p>
 <p id="add-part-stages"><b>The three stages.</b> The steps at the top of the dialog show where you are. <b>1 Search:</b> type the part number, an alias or a tube's name: Soviet names work in either alphabet and without their grade (<code>6Н23П</code>, <code>6N23P</code> and <code>ECC88</code> all find the 6N23P-EV; <code>ECC83</code> finds the 12AX7), and the app's own tubes come first. The kind of part beside it is <span class="ui">Any kind</span> (it then says what it found: <span class="ui">Any kind (found: BJT)</span>), or tell it: Vacuum tube, BJT, JFET / MOSFET, Diode / Zener, Op-amp / IC, Passive / transformer; only parts of that kind are offered. Where to look: <span class="ui">AI + online</span> or <span class="ui">Online libraries only</span>. The pill at the top right says <span class="ui">AI ready: Claude</span> (or ChatGPT, Gemini, a local model) or <span class="ui">Set up AI ⚙</span>, which opens AI settings; without a key everything but the AI works. <b>2 Pick:</b> the candidates, each with a badge for where it comes from: <span class="ui">Built in · checked</span>, <span class="ui">Maker's model</span> (a maker's own file), <span class="ui">Community library</span>, <span class="ui">AI fitted · verify</span> or <span class="ui">Edited by you</span>, and a <span class="ui">Datasheet ↗</span> link. Under <span class="ui">Packages</span> choose the <span class="ui">Default package</span> and, under <span class="ui">Also bundle</span>, any other packages the part is sold in (a TO-92 and an SOT-23, a DIP-8 and an SOIC-8), each with its own pin order. <b>3 Check and save:</b> <span class="ui">Symbol</span> shows the drawing, its pins and the default package's footprint seen from the top with its pad numbers. <span class="ui">SPICE model</span> shows the model's text, coloured; <span class="ui">Edit</span> lets you change it (it is read again, its pins found again, and file includes, control blocks and shell lines are taken out), and <span class="ui">Check operating point</span> reads the model and finds its DC operating point in a small test circuit for its kind (a transistor biased on, an op-amp as a follower, a regulator under load). The check runs by itself; a model that does not read or converge cannot be saved. <span class="ui">Pins and pads</span> is a table: each pin of the model, the symbol's pin it is, and its pad in every package chosen. A pin with no pad there is red, a model pin not connected amber. <span class="ui">Save to My library</span> keeps one part with all its packages, each with the pad each pin lands on, and places it; <span class="ui">Place without saving</span> puts it on the sheet as a SPICE part only. A placed part from My library with more than one package has <span class="ui">Package</span> in its inspector: changing it keeps the drawing and its wires and changes only the footprint and the pads (a TO-92 E B C becomes an SOT-23 B E C), and the board offers the other packages too. <b>With your AI</b> (<span class="ui">AI + online</span>, your own key, see <a href="#ai">AI</a>) the AI is asked when the libraries have nothing for the number, or when a part's pins can't be told apart (a box), and <span class="ui">Ask Claude to check</span> asks it for any part. It gives the part's description, ratings and datasheet address, its aliases and equivalents (each looked up in the libraries and the tubes in turn), and the pinout of every package it is sold in: the packages it names become the default and the bundled ones with their pin orders, a box's pads are put from it, and each package column says <span class="ui">✓ AI</span> or <span class="ui">⚠ AI differs</span> (hover for where). When no model is published, the AI writes one from the datasheet, marked <span class="ui">AI fitted · verify</span>: check it before you trust the simulation. A tube none of the libraries have becomes a custom tube from the AI's Koren numbers on the similar tube's model, checked for a sensible anode current; <span class="ui">Add to the tube library</span> keeps and places it (import the datasheet with AI ▾ → Tube from a datasheet… to fit it to the curves). The key stays in this browser and goes only to its provider. A refused key (401), a rate limit (429) or no answer within 2 minutes is said in the dialog, with <span class="ui">Try again</span>; the libraries' results stay usable.</p>
@@ -438,7 +367,9 @@
   <li><b>Where it is kept.</b> The library lives in this browser. <span class="ui">Save as a file</span> writes all of it to one file (<code>my-parts.tubelib</code>) to keep or to pass on, <span class="ui">Open a library file…</span> adds such a file's parts. A part placed on the sheet carries a copy of its drawing, footprint and model in the circuit file, so the circuit opens on any computer, with or without the library.</li>
   <li><b>On the board and in the exports</b> the part's own footprint is drawn, routed, checked and written to Gerber and KiCad files like any other.</li>
 </ul>
+<figure class="hf" data-fig="parts-library"><figcaption>Parts library…: your own parts from KiCad files, folders or drawn by you.</figcaption></figure>
 
+<h2 id="simulation">6. Simulation</h2>
 <h3 id="sim-what">6.1 What is simulated</h3>
 <p>Every run computes:</p>
 <ol>
@@ -471,6 +402,7 @@
 <p>The <b>Bode plotter</b> runs a separate <b>small-signal (AC) analysis</b> in the background.</p>
 
 <h3 id="sim-live">6.2 Live and on demand</h3>
+<figure class="hf" data-fig="animate"><figcaption>∿ Animate: one signal cycle slowed down, the current running along the wires.</figcaption></figure>
 <ul>
   <li><b>Live on:</b> every edit triggers a run. A run that does not finish in a moment continues in the background; the inspector shows a spinning percentage until it is settled. An edit that leaves the circuit electrically as it was (a part moved with its wires, a label, a note, a sticker) keeps the result of the last run and does not run again.</li>
   <li><b>Live off:</b> nothing runs until <span class="ui">▶ Simulate</span> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
@@ -488,6 +420,7 @@
 </ul>
 
 <h3 id="sim-tolerance">6.5 Tolerance runs</h3>
+<figure class="hf" data-fig="an-tolerance"><figcaption>Tolerance runs on the EL84 push-pull amplifier: every reading's nominal, spread and how many runs went over a rating.</figcaption></figure>
 <p>Real parts are not their nominal values: resistors are ±5 %, electrolytics ±20 %, and two tubes of one type can differ by 20 % or more in plate current. <span class="ui">Analyze ▾ → Tolerance runs</span> opens the <b>Tolerance</b> tab under the sheet, which simulates the circuit once as drawn and then once per run with every part varied, and shows how far each value moves.</p>
 <ul>
   <li><b>Runs</b>: how many varied circuits (each settles fully, as <span class="ui">▶ Simulate</span> does). 20 shows the spread; 100 or more shows the rare corner. The runs share all the computer's cores, so as many run at once as it has cores. A circuit slow to settle (a choke-input or valve-rectified supply, say) has its varied runs start from the circuit as drawn already settled, so each has only a short way to go; they settle just as fully.</li>
@@ -499,6 +432,7 @@
 <div class="tip"><b>Reading it:</b> a cathode-biased stage barely moves when its tube is changed; a fixed-bias output stage moves a lot. If any run takes a tube over its Pa, a real one of that type may too.</div>
 
 <h3 id="sim-power">6.6 Power sweep</h3>
+<figure class="hf" data-fig="an-power"><figcaption>Power sweep: THD and harmonics against output power, with the power at 1 %, 5 % and 10 % THD.</figcaption></figure>
 <p>An amplifier is rated by the power it gives at a set distortion. <span class="ui">Analyze ▾ → Power sweep</span> opens the <b>Power</b> tab under the sheet, which simulates the circuit at a row of input levels and plots the distortion against the output power.</p>
 <ul>
   <li><b>Output</b>: what is measured. A speaker gives its power (W); a scope channel gives its AC (Vrms), for a preamp or a stage without a load.</li>
@@ -509,6 +443,7 @@
 <div class="tip"><b>Reading it:</b> a single-ended triode stage has mostly 2nd harmonic that rises steadily with the level; a push-pull stage cancels the 2nd and shows the 3rd. A curve that runs flat and then turns up within a dB or two is an output stage clipping, or a feedback loop running out of gain.</div>
 
 <h3 id="sim-listen">6.7 Listen</h3>
+<figure class="hf" data-fig="an-listen"><figcaption>Listen: the guitar riff at the generator (A) and at the speaker (B), ready to play.</figcaption></figure>
 <p>Numbers tell a lot, but an amplifier is in the end judged by ear. <span class="ui">Analyze ▾ → Listen</span> opens the <b>Listen</b> tab under the sheet: a recording is played through the simulated circuit and you hear its output, switching between the input and the output as it plays.</p>
 <ul>
   <li><b>Play</b>: what drives the circuit. <b>Guitar riff</b> is made here (plucked strings: a power chord, two single notes and an open chord), the same every time. <b>The generator's tone</b> is the generator's waveform at its frequency. <b>Your file</b> opens a WAV or MP3 file (<span class="ui">Open file…</span>, or drop it on the tab); FLAC, OGG and M4A work where the browser reads them. A stereo file drives the first generator with its left channel and the second with its right, so a stereo amplifier plays in stereo.</li>
@@ -522,6 +457,7 @@
 <div class="tip"><b>Try:</b> example 06 or 07 with the guitar riff at 0 dB and then at +12 dB: the first is clean, the second is the output stage clipping, the sound of a tube amp pushed hard. A/B against the input to hear how much of the treble the output transformer and the speaker load keep.</div>
 
 <h3 id="sim-sweep">6.8 Parameter sweep</h3>
+<figure class="hf" data-fig="an-sweep"><figcaption>Parameter sweep: the plate resistor stepped from 500 kΩ to 2 MΩ, every reading's trend and one waveform per step.</figcaption></figure>
 <p>What does a larger anode resistor do to the gain, the distortion and the tube's dissipation? <span class="ui">Analyze ▾ → Parameter sweep</span> opens the <b>Sweep</b> tab under the sheet, which steps one value of one part across a range, simulates the circuit at every step and shows how everything follows.</p>
 <ul>
   <li><b>Part</b> and <b>Value</b>: any part with a number to change, and which number: a resistor's resistance, a capacitor's capacitance, a pot's wiper position, a supply's voltage, a generator's frequency or amplitude, a transformer's ratio… The value it has now is shown next to it. Until you pick one, the first resistor is chosen, and the chart plots the speaker's output (else a scope channel).</li>
@@ -532,6 +468,7 @@
 <div class="tip"><b>Try:</b> example 03 with R2 (the anode resistor) from 47k to 470k, then click <i>P1 CH1 THD</i>: the distortion falls as the load line flattens, while VL1 Va drops towards the knee.</div>
 
 <h3 id="sim-noise">6.9 Noise and hum</h3>
+<figure class="hf" data-fig="an-noise"><figcaption>Noise and hum: S/N in dB(A), the noise density at the output and at the input, and who adds what.</figcaption></figure>
 <p>How quiet is the amplifier? <span class="ui">Analyze ▾ → Noise and hum</span> opens the <b>Noise</b> tab under the sheet. With the generators quiet, it works out what the amplifier puts out on its own: the hiss of its resistors and tubes, the supply's ripple, and the hum AC heaters would add.</p>
 <ul>
   <li><b>Output</b>: where it is measured: a speaker, or a scope channel (for a preamp).</li>
@@ -545,6 +482,7 @@
 <div class="tip"><b>Reading it:</b> in a power amplifier the first tube and the resistors at its grid and cathode make nearly all the hiss; a later stage's noise is divided by the gain before it. A large grid-leak or grid-stopper share means a lower value would help; a large first-tube share, a quieter tube (higher gm). 80 dB(A) re 1 W is ordinary, 90 dB(A) good, 100 dB(A) very quiet. Ripple at the speaker goes down with a larger reservoir or filter capacitor, a choke, or feedback.</div>
 
 <h3 id="sim-transient">6.10 Transient</h3>
+<figure class="hf" data-fig="an-transient"><figcaption>Transient of the NE555 astable: the timing capacitor and the output, with each trace's min, max, average and RMS.</figcaption></figure>
 <p>Everything above settles the circuit into a repeating state first. For what does not repeat (switch-on, a step or a single pulse, an oscillator starting, a switching supply's soft start, a relay's timing) <span class="ui">Analyze ▾ → Transient</span> opens the <b>Transient</b> tab: the circuit runs from the start for as long as you set, as SPICE's <code>.tran</code> does, and the chart shows any net.</p>
 <ul>
   <li><b>Stop</b>: how long the run lasts (<code>10m</code>, <code>2.5</code>, <code>500u</code>: seconds in engineering notation). <b>Max step</b>: the longest step the run may take; empty means a five-hundredth of the run. <b>Save from</b>: keep the waveforms only from this time on (the start of a long run you do not need to see).</li>
@@ -565,6 +503,7 @@
 <p id="sim-measure"><b>Measurements</b> (SPICE's <code>.meas</code>): <span class="ui">+ Measure…</span> under the table adds a row: what to measure, the trace, its setting and the result, worked out over the time shown (or the span of the sweep shown), or from cursor A to cursor B when both are set, and again whenever the run, the zoom or the cursors change. Maximum, minimum, peak to peak, average, RMS, integral; <b>Value at</b> and <b>Slope at</b> a time or value (a slope of a DC sweep is a gain or a resistance); <b>First crossing of</b> a level (when, or at which value); and in time: <b>Rise time</b> and <b>Fall time</b> (10 to 90 % of the span's range, the first edge), <b>Overshoot</b> (past the final value, in % of the step from the first), <b>Settling time</b> (until it stays within 2 % of the step around its final value), <b>Period</b>, <b>Frequency</b> and <b>Duty cycle</b> (from the crossings half way up, over all whole periods). A dash means the trace has none there (no edge, no full period). Zoom past a start-up before measuring a steady oscillation.</p>
 <div class="tip"><b>Tip:</b> the 555 examples run as you would expect: open <i>NE555 astable multivibrator</i>, set Stop to 6m and press ▶ Run to see the timing capacitor charge from half way and the output switch at 678 Hz. A pulse generator with a period of 0 into an amplifier's input shows its step response, overshoot and settling.</div>
 <h3 id="sim-mcu">6.11 Microcontroller boards and their code</h3>
+<figure class="hf" data-fig="an-code"><figcaption>The Code tab with the Blink example: the sketch, ▶ Run sketch, Run live and the serial monitor.</figcaption></figure>
 <p>The palette's <span class="ui">Microcontroller boards</span> group has seventeen boards and two bare chips: the <b>Arduino</b> UNO R3, Nano, Mega 2560, Leonardo, Micro, Pro Mini (5 V and 3.3 V) and UNO R4 Minima, the <b>ESP32</b>-DevKitC, ESP32-S3-DevKitC-1, ESP32-C3-DevKitM-1 and the bare ESP32-WROOM-32E module, the <b>ESP8266</b> boards NodeMCU and Wemos D1 mini, the <b>Raspberry Pi Pico</b>, and the two small <b>Seeed XIAO</b> boards (ESP32-C3 and RP2040). A board is one part with all its header pins; wire only the pins you use. Each board carries its own <b>sketch</b>, an Arduino program with <code>setup()</code> and <code>loop()</code>, kept in the circuit's file. A new board starts with Blink.</p>
 <p><b>The Code tab.</b> <span class="ui">Analyze ▾ → Code</span>, or <span class="ui">Edit code</span> in the board's inspector, opens the tab under the schematic. On the left is the editor with line numbers and colours; the sketch is checked when you stop typing, and every problem is listed under the editor with its line (click one to go there). On the right is the <b>serial monitor</b>. <span class="ui">▶ Run sketch</span> (or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the editor) runs the sketch with the circuit for the time in <span class="ui">Run for</span> (2 s to begin with on a sheet with a board, until you set it); it is the <a href="#sim-transient">Transient</a> analysis, and the pins the sketch uses appear on its plot as logic lanes, in a pane of their own (after a run started in the Transient tab too; taken off, they stay off). Opening another circuit clears the last one's run and traces. <span class="ui">Example</span> loads a ready sketch (your own comes back with one press, or with <kbd>Ctrl</kbd>+<kbd>Z</kbd>), <span class="ui">Open sketch…</span> and <span class="ui">Save sketch</span> read and write <code>.ino</code> files of the Arduino IDE. In the editor <kbd>Tab</kbd> indents; <kbd>Esc</kbd> and then <kbd>Tab</kbd> leaves it.</p>
 <ul>
@@ -788,6 +727,7 @@
 
 <!-- ======================================================================= -->
 <h2 id="measuring">7. Measuring on the schematic</h2>
+<figure class="hf" data-fig="probe"><figcaption>The voltmeter probe (P): point at a pin or a wire for its DC, AC and a small trace of the waveform.</figcaption></figure>
 <ul>
   <li><b>Voltages</b>: each net carries a sticker with its DC voltage in yellow. A net with AC on it adds the AC in cyan as <code>~20.1Vrms</code> (the rms of the wave about its mean, over the settled window); a net with no DC, such as the input or a signal after a coupling capacitor, shows the AC alone. The wires of the nets that carry the signal glow cyan, so the signal path stands out from the DC supply and bias nets. A rail with only some ripple on it (AC under 1 % of its DC) shows the ripple in the sticker but does not glow. Hovering a wire reads the same in the status bar: DC, AC in Vrms and Vpp.</li>
   <li><b>∿ Animate</b> (toolbar, next to Simulate): plays one cycle of the signal slowed to 3 seconds. Dots run along each wire with its DC or its AC current, chosen by the wire's node voltage: where the node's DC voltage is at least its AC (rms), violet dots flow steadily in the DC current's direction, as in a plate's supply lead; elsewhere pale dots swing with the AC current, as at a grid, the mains, a rectifier's anodes or a speaker. A filter capacitor on a DC rail passes only the ripple, so it shows AC dots. Brighter dots carry more current. Each node's wires turn orange as it swings above its DC level and blue below, so the inversion through a stage, the signal returning through the supply and a bypass capacitor's work are all visible. Each wire and node is scaled to its own peak, so a grid's microamps move as clearly as a plate's milliamps. An LED's triangle fills with its colour, brighter with more current (full at 10 mA). A cycle of a quarter second or longer, such as a 555 flasher's, plays in real time, so its LED blinks as it would on the bench. A circuit with LEDs but no cycle at all (no signal generator, mains or free-running 555) plays its first 4 seconds after power-on instead, in real time, over and over. Click again to stop.</li>
@@ -808,6 +748,7 @@
 
 <!-- ======================================================================= -->
 <h2 id="checks">9. Checks and ratings</h2>
+<figure class="hf" data-fig="checks"><figcaption>A plate resistor far too small: Checks lists the output transformer's current, the tube's dissipation and its red-plating, in the inspector and in the panel.</figcaption></figure>
 <p>With nothing selected, the inspector's <b>Checks</b> list every problem in the circuit. Each tube's inspector shows its values as a share of their ratings: <span class="warnc">amber above 85 %</span>, <span class="bad">red above 100 %</span>.</p>
 <h3 id="checks-circuit">9.1 Circuit checks</h3>
 <ul>
@@ -845,6 +786,7 @@
 <h2 id="instruments">10. Instruments</h2>
 <p>All instruments read an <b>Oscilloscope part</b> in the circuit: place one and wire its CH1 and CH2 where you want to measure and its COM to the reference (usually ground). With several scope parts, choose which one in the window's <b>Scope part</b> list. The scope part's inspector has <span class="ui">Oscilloscope ↗</span>, <span class="ui">Spectrum ↗</span>, <span class="ui">Bode ↗</span> buttons that open the window on that part.</p>
 <h3 id="scope">10.1 Oscilloscope</h3>
+<figure class="hf" data-fig="inst-scope"><figcaption>The oscilloscope on the EL84 amplifier's output: steady state, one channel, autoset.</figcaption></figure>
 <ul>
   <li>Two channels, DC or AC coupled; 10× (10 MΩ) or 1× (1 MΩ) probes that load the circuit like real ones.</li>
   <li>Auto volts/div with offset; the timebase locks to the measured frequency; edge trigger on either channel, rising or falling; X-Y mode.</li>
@@ -854,7 +796,9 @@
   <li><b>Analysis:</b> <i>Steady state</i> (the settled circuit, one window repeated as a triggered scope shows it) or <i>Power-on</i> (the first 0.1–60 s after switch-on, with an overview strip of the whole record; <a href="#warmup">the cathodes warming up</a>, capacitor ratings as dashed lines, time presets 1–4 and Log time above the screen, <a href="#power-on-report">the power-on report</a> under it).</li>
   <li><span class="ui">Autoset</span> resets the view.</li>
 </ul>
+<figure class="hf" data-fig="scope-poweron"><figcaption>Power-on: the run from switch-on, with the cathodes warming up.</figcaption></figure>
 <h3 id="spectrum">10.2 Spectrum analyzer</h3>
+<figure class="hf" data-fig="inst-spectrum"><figcaption>The spectrum analyzer: the harmonics H2…H10 in dBc and the THD.</figcaption></figure>
 <ul>
   <li>The FFT covers an exact whole number of signal cycles, so there is no windowing error and no leakage.</li>
   <li>Harmonic table H2…H10 with frequency, level and percentage, and the THD.</li>
@@ -864,6 +808,7 @@
 </ul>
 <div class="tip"><b>Reading distortion:</b> a single-ended stage makes mostly H2 (asymmetric); a balanced push-pull cancels the even harmonics and leaves H3. A rising H3, H5, H7 series means symmetrical clipping.</div>
 <h3 id="bode">10.3 Bode plotter</h3>
+<figure class="hf" data-fig="inst-bode"><figcaption>The Bode plotter: gain and phase from 10 Hz to 100 kHz, the −3 dB points and the peak.</figcaption></figure>
 <ul>
   <li>Gain in dB and phase from 1 Hz to 1 MHz at the scope part's channels; or, in <b>Loop gain</b> mode, the gain around a feedback loop with its phase and gain margins (<a href="#bode-loop">below</a>).</li>
   <li><b>Traces:</b> CH1, CH2, or CH2 ÷ CH1, the gain between the two probes (one stage of a chain).</li>
@@ -883,6 +828,7 @@
 </ul>
 <div class="tip"><b>Try:</b> example 06 in Loop gain mode: about 4 dB of loop gain and 8 dB of feedback, unity gain near 37 Hz and 122 kHz with 46° of margin at the top. Make R5 (the feedback resistor) smaller to add feedback and watch the high-end margin shrink.</div>
 <h3 id="tracer">10.4 Curve tracer</h3>
+<figure class="hf" data-fig="inst-tracer"><figcaption>The curve tracer: the 12AX7's plate curves with the circuit's load line and operating point, its ratings and Koren coefficients.</figcaption></figure>
 <ul>
   <li>Select a tube in the schematic (or pick one in the library) to see its plate curves with (for transistors, see <a href="#tracer-transistors">below</a>): the operating point; the curve at the circuit's bias; the <b>simulated load line</b> (the last whole signal cycle, an ellipse for a reactive load, with arrows for direction); the Pa max hyperbola and the over-Pa area; 70 % of Pa max.</li>
   <li>For pentodes the curves are drawn at the circuit's screen voltage (or one you choose).</li>
@@ -903,6 +849,7 @@
   <li>Right panel: the operating point (VCE, IC, IB, VBE, hFE, gm, ro, Pd with a bar against Ptot), with a signal the swings and average Pd, the ratings, and the model's parameters. Left: the package with its leads down and the pin order of the maker's drawing (the board footprint's), with a warning where makers differ. <span class="ui">Transistor model</span> gives the SPICE <code>.model</code> line the CAD's SPICE export writes.</li>
 </ul>
 <h3 id="markers">10.5 Markers and zoom (every graph)</h3>
+<figure class="hf" data-fig="scope-markers"><figcaption>Markers: a click puts A, a second click puts B; the time, frequency and voltage between them are read off.</figcaption></figure>
 <ul>
   <li><b>Click</b> to place marker A, click again for B; drag to move, double-click to remove. Scope: time and voltage with ΔT and ΔV. Analyzer and Bode: frequency and level. Curve tracer: Vg, dissipation, gm, rp and µ at a point (a transistor's IB or VGS, hFE, gm and ro), and the load line through A and B.</li>
   <li><b>Wheel</b> zooms at the pointer (time/div on the scope, the frequency axis on the analyzer and Bode plot, both axes on the curves); <kbd>Ctrl</kbd>+wheel zooms vertically; right-drag or <kbd>Shift</kbd>+drag moves the view. The <span class="ui">Zoom</span> button resets it.</li>
@@ -910,6 +857,7 @@
 
 <!-- ======================================================================= -->
 <h2 id="board">11. Board layout</h2>
+<figure class="hf" data-fig="board-screen"><figcaption>The Board window: (1) the tools, (2) the parts and nets, (3) the board, (4) the inspector with the rules in force, (5) the layers.</figcaption></figure>
 <p><span class="ui">Board</span> at the left of the CAD's toolbar (or <kbd>Alt</kbd>+<kbd>B</kbd>) opens the PCB of the circuit; <span class="ui">Schematic</span> in the same place in the Board window goes back. Parts and connections come from the schematic; the layout is saved inside the circuit file.</p>
 <p>The toolbar is one row (two in a window narrower than 1000 px; below 1640 px the tools and Fit, and below 1360 px Update and Auto-route, show as icons named by their tooltips; the items of View ▾, Route ▾, Board ▾ and Export ▾ have their icons too; below 1180 px Text, Hole, Keep-out and Measure fold into one <span class="ui">More tools ▾</span> button, which shows the one last picked and is lit while it is the tool, and Fit goes, as the zoom percentage at the bottom right fits too): the Schematic | Board switch; undo and redo; the tools (Select, Route, Via, Text, Hole, Pour, Keep-out, Measure); the active copper layer and the grid; <span class="ui">View ▾</span> (grid lines, dots or none, axes, the drawing sheet's format, Lock sheet, the 3D view); Fit; then <span class="ui">Update</span> (amber when the schematic has changed), <span class="ui">Board ▾</span> (<span class="ui">Board setup…</span>, <span class="ui">Design rules…</span>), Auto-route, <span class="ui">Route ▾</span> (Auto-route, Finish routing, Design from scratch, Copy layout to other copies, Unroute, Import routes (SES)…, Freerouting…), <span class="ui">Export ▾</span> and help.</p>
 <h3 id="board-footprints">11.1 Footprints</h3>
@@ -930,6 +878,7 @@
   <li>The 3D view and the STEP export show it standing on a lead-diameter stand-off with the top lead folded over; the Gerbers, drill files, KiCad export and Freerouting use the pads at the worked-out spacing (the footprint is named <code>AXIAL-V-D2.5-L6.3-P4.3</code> by its sizes).</li>
 </ul>
 <h3 id="board-place">11.2 Placing and routing</h3>
+<figure class="hf" data-fig="board-drag"><figcaption>Drag a part: its tracks stretch and follow; Ctrl+Z puts it back.</figcaption></figure>
 <ul>
   <li>New parts wait in a row below the board: drag them on, or <span class="ui">Place all on the board</span>, which puts each part where it sits in the schematic (the schematic's extent mapped onto the board), big parts first, each in the free spot nearest its place, electrolytics 10 mm from hot parts: the input ends up on the left and the output on the right, as on the sheet. Then the parts spread into the room the board has, held near those places, each on the nearest grid place that keeps every rule. Output and power transformers and filter chokes get wire pads by default (they sit on the chassis); a board-mount EI footprint is an option in the inspector. <kbd>Space</kbd> rotates, <kbd>M</kbd> moves to the bottom side. A banner offers updates when the schematic changes; placed parts keep their spot.</li>
   <li><b>Route</b> <kbd>X</kbd>: click a pad, click corners (45° bends), end on a pad, track or via of the same net. The bend follows the mouse, as in KiCad: move off the last corner along the grid and the straight run comes first, move off at 45° and the diagonal does; once the pointer is well away the bend stays, until you bring it back near the corner. <kbd>V</kbd> changes layer with a via; <kbd>/</kbd> turns the bend the other way by hand until the next corner; <kbd>Backspace</kbd> takes back the last corner. Width comes from the net's class. A halo shows the clearance; it turns red and refuses the click when too close (<kbd>Shift</kbd>+click forces it). <span id="board-shove"><b>Push and shove</b> (since 3.218; <span class="ui">Route ▾ → Push and shove</span> or <kbd>Shift</kbd>+<kbd>X</kbd>, on by default): when only other nets' tracks are in the way, they step aside instead. The part of a track beside the new one moves out by just the clearance it lacks, with a 45° jog in and out, and its ends stay where they are; a jog that would run past a bend moves the bend, and next to the track's end on a pad the jog leaves the pad itself, steeper (3.223). A pushed track pushes the next one in turn. Pads, vias, holes, keep-outs, locked tracks and track ends on pads never move: if a push would need them to, or would make two tracks cross, nothing moves and the status line says why. While you move, the pushed tracks are drawn where they would go (where they were, faint); the click makes it so, and <kbd>Backspace</kbd> past that corner puts them back. The whole route is one step for <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</span></li>
@@ -988,7 +937,12 @@
   <li><b>Cross-probing:</b> selecting a part on the board selects it in the schematic and back. Nets too: highlighting a net on the board (the Nets tab or <kbd>`</kbd>) selects its wires in the schematic, and wires of one net selected in the schematic light that net up on the board until the selection is cleared.</li>
   <li><b>Comfort:</b> rest the pointer on a pad, part, track or via for a card with its net, class, voltage and current; while routing the card shows the net, width, layer and length, and <kbd>W</kbd> steps the width. Right-click opens a menu for what is under the pointer (turn, flip, lock, route from a pad, a track's width or layer, a pour's shape, a via or hole right there); right-drag still pans. <kbd>+</kbd> / <kbd>−</kbd> and the zoom bar zoom, <kbd>Z</kbd> zooms to the selection, <kbd>Ctrl</kbd>+<kbd>F</kbd> finds a part or net, <kbd>\</kbd> hides the side panels. The checks and the layers fold away and stay folded; long check lists are grouped by kind. Values sit inside a part when they fit and never cover a reference.</li>
 </ul>
+<figure class="hf" data-fig="board-autoroute"><figcaption>Auto-route: the open connections (thin lines) routed by the board's own grid router.</figcaption></figure>
+<figure class="hf" data-fig="board-design"><figcaption>Route ▾ → Design from scratch: layouts made and scored, the best one routed.</figcaption></figure>
+<figure class="hf" data-fig="board-construct"><figcaption>Construction ▾: the outline sketch, construction lines, offsets, circles, arrays, dimensions and snapping.</figcaption></figure>
+<figure class="hf" data-fig="board-sketch"><figcaption>Board outline sketch: lines, arcs, circles and cut-outs over the board.</figcaption></figure>
 <h3 id="board-rules">11.3 Design rules and checks</h3>
+<figure class="hf" data-fig="board-rules"><figcaption>Board ▾ → Design rules…: clearances by voltage, track widths, vias, mask and every check.</figcaption></figure>
 <p><span class="ui">Board ▾</span> → <span class="ui">Design rules…</span> sets clearances (with a separate high-voltage clearance above a threshold voltage), the edge clearance, the enclosure height above the board, track widths, via and drill sizes, annular ring, solder-mask opening, and the allowed warming of a track at its DC current. A new board starts with 0.6 mm signal tracks, 1 mm power and high-voltage tracks (wider where a net's DC current asks), 0.4 mm clearance and 2 mm high-voltage clearance, so the autorouter can get tracks out of crowded pins such as a TO-92's or a DIP's. A board saved with other rules keeps them; if Auto-route leaves connections at small parts' pins, try narrower tracks or less clearance here before moving parts. <b>Net classes</b> (Signal, Power, HV) are set automatically from the simulated DC voltage, or by hand; heater nets are Power.</p>
 <p id="board-classes"><b>Your own net classes, clearance between classes, each net's own rule</b> (in the same window, since 3.215). Signal, Power and HV stay built in. <span class="ui">+ Add class</span> makes a class of your own with its track width, clearance and, if it differs, its via drill and pad (a 50 Ω line, a fine-pitch bus, mains wiring); give nets to it in the net table's Class column. <b>Clearance between classes</b> is a matrix: empty, two classes keep the larger of their clearances; a value holds between copper of those two classes instead, more or less. In the net table each net may have a <b>Width</b> and a <b>Clearance</b> of its own (empty: its class's). The order: a net's own clearance, then the matrix, then the classes; the voltage between two nets (IPC-2221B) is always the floor. The live check, interactive routing, the grid router, Freerouting (its Specctra classes and a via padstack per size), pours, teardrops and the KiCad export (net classes with their vias, custom rules for the matrix and each net's rule) all follow them. Renaming a class carries its nets and matrix entries with it; removing it puts its nets back to Auto.</p>
 <p id="board-rule-areas"><b>Rule areas</b> (<span class="ui">Board ▾ → Draw a rule area</span>, or <span class="ui">Rule area</span> in More tools; or turn a keep-out into one with its inspector's <i>Kind</i>): an outline drawn like a keep-out, dotted violet, inside which copper keeps the area's own <b>clearance</b>, <b>track width</b> and <b>minimum width</b> in place of the classes': narrower tracks and gaps between the pins of a fine-pitch part (a neck-down), or more room round a mains entry. It forbids nothing. A pair of pieces is held to the area's clearance when either lies in or touches it (the largest, if in several); a track lying wholly inside is held to its width and minimum. The voltage clearance still holds inside. While routing, <kbd>W</kbd> offers the area's widths. The check, both routers (the grid router keeps an area's larger clearance round routes passing through it), pours and the KiCad export (a named rule area with <code>insideArea</code> custom rules) follow it.</p>
@@ -1057,6 +1011,8 @@
   <li><b>Mounting hole near each socket</b>: a board-mounted valve socket with no mounting hole within 40 mm; pulling a valve flexes the board.</li>
 </ul>
 <h3 id="board-export">11.4 3D and exports</h3>
+<figure class="hf" data-fig="board-3d-orbit"><figcaption>Drag to turn the 3D view, right-drag to move, the wheel to zoom.</figcaption></figure>
+<figure class="hf" data-fig="board-3d"><figcaption>The 3D view (3): the board with its parts and tubes.</figcaption></figure>
 <ul>
   <li><b>3D</b> (<kbd>3</kbd>): the board with every part, valves in their glass, transformers; drag to turn; Iso/Top/Bottom/Front/Side views; Save PNG. While the 3D view is open the toolbar keeps only what applies to it (the Schematic | Board switch, View ▾, Export ▾, the language and help): undo, the editing tools, the layer and grid, construction, Update, Auto-route, Route ▾ and Board ▾ come back with the layout.</li>
   <li><b>STEP</b> (AP214) 3D model for chassis design in FreeCAD, KiCad or any MCAD. Round things are truly round: capacitor cans, resistor and diode bodies, pot shafts, leads, the drilled holes and the board's rounded corners are written as circles and cylindrical surfaces, not as many flat facets, so they look smooth at any zoom and a chassis CAD can pick a hole's centre or a can's diameter. In the 3D view the round sides are shaded smooth too.</li>
@@ -1069,9 +1025,13 @@
   <li><b>KiCad board (ZIP)</b>: the <code>.kicad_pcb</code> with its project file (net classes), custom rules (clearance by voltage, the parts' pin spacing) and footprint library, for KiCad 7 or later, also when the board is not finished. The Circuit CAD's <span class="ui">File ▾ → Export KiCad project</span> adds the schematic (see <a href="#files">Files and exports</a>).</li>
   <li>SVG at 1:1 and the board as JSON.</li>
 </ul>
+<figure class="hf" data-fig="board-3d-thermal"><figcaption>Thermal in 3D: each part at its estimated temperature, the board's hottest point and the power on it.</figcaption></figure>
+<figure class="hf" data-fig="board-thermal"><figcaption>View ▾ → Thermal overlay: the board's temperature over the layout, following each move.</figcaption></figure>
+<figure class="hf" data-fig="board-export"><figcaption>Export ▾ in the Board window: files for the board maker, print and toner transfer, KiCad, STEP, MöbiusCAD and more.</figcaption></figure>
 
 <!-- ======================================================================= -->
 <h2 id="files">12. Files and exports</h2>
+<figure class="hf" data-fig="dlg-export"><figcaption>File ▾ → Export sheet…: PDF (vector) or PNG, this sheet, each sheet or all in one PDF.</figcaption></figure>
 <ul>
   <li><b>Open / Save / Save as</b> (JSON). In Chrome and Edge, Save writes back to the opened file after asking once; in Safari and others it downloads a file. The circuit is also autosaved in the browser, and <span class="ui">File ▾ → Autosaves…</span> keeps earlier copies (see Revisions below).</li>
   <li id="recent"><b>Recent files</b> (<span class="ui">File ▾</span>): the last 8 circuits you opened or saved in this browser, and the examples you opened, newest first with the time (today) or date; click one to open it again. In Chrome and Edge the file itself is read again (the browser may ask once to allow it) and Save keeps writing to it. If the file was moved, deleted or not allowed, or the browser cannot open files by itself (Safari, Firefox), the copy the browser kept at your last open or save opens instead, and the status line says so: <span class="ui">Save as…</span> writes it to a file again. A file with neither opens no more and leaves the list. <b>Clear recent files</b> empties the list; the files themselves stay where they are. The list and the copies stay in this browser only.</li>
@@ -1141,9 +1101,13 @@
     Each entry says where it comes from and what the simulation gives. Opening one replaces the circuit on the sheet (<kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back).</li>
   <li><b>Checks</b> (<span class="ui">View ▾ → Design checks</span>, or the tab next to the bill of materials): the inspector's Checks list in the panel under the sheet, wider: wiring problems (no ground, unconnected pins, shorted parts) and every part beyond its rating. The tab shows how many there are.</li>
 </ul>
+<figure class="hf" data-fig="dlg-print"><figcaption>File ▾ → Print…: this sheet, all sheets or the bill of materials.</figcaption></figure>
+<figure class="hf" data-fig="dlg-share"><figcaption>File ▾ → Share link…: the whole design packed into a link.</figcaption></figure>
+<figure class="hf" data-fig="dlg-vaults"><figcaption>File ▾ → Vaults…: where projects and revisions are kept, on the server, in a folder or in this browser.</figcaption></figure>
 
 <!-- ======================================================================= -->
 <h2 id="keys">13. Keyboard shortcuts</h2>
+<figure class="hf" data-fig="dlg-keys"><figcaption>F1: quick help with the tools, the mouse and every shortcut.</figcaption></figure>
 <p>Shortcuts go by the key's position, so they work with a Russian or any other layout.</p>
 <div class="grid2">
 <div class="card"><h4>Circuit CAD</h4>
@@ -1307,8 +1271,11 @@ Ig    = 2 · Vgeff^1.5 / kg1 / (1 + 40 · √(Vacc / (µ · Vgeff)))      Vacc =
 <p>Yes: any static web server, e.g. <code>python3 -m http.server</code> in the folder. The simulator needs <code>http://</code>, not <code>file://</code>.</p>
 
 <h2 id="ai">18. AI assistant</h2>
+<figure class="hf" data-fig="menu-ai"><figcaption>AI ▾: the assistant and every AI tool; Auto-tune works without a key.</figcaption></figure>
 <p>The <span class="ui">AI ▾</span> menu and the <b>AI</b> tab under the schematic put a language model next to the simulator. It reads the circuit on the sheet (every part with its designator and values, which net each pin is on, the simulated DC and AC voltages, each tube's and transistor's operating point against its ratings, and the Checks) and answers in the tab. Part designators in an answer are links: click one to select that part.</p>
+<figure class="hf" data-fig="ai-pane"><figcaption>The AI tab under the sheet: suggested questions, the conversation and the request box.</figcaption></figure>
 <h3 id="ai-settings">18.1 Your API key</h3>
+<figure class="hf" data-fig="dlg-ai-settings"><figcaption>AI ▾ → AI settings…: the provider, your key and the model.</figcaption></figure>
 <p>The AI features use <b>your own API key</b> for <b>Claude</b> (Anthropic), <b>ChatGPT</b> (OpenAI) or <b>Gemini</b> (Google), or any other model with an OpenAI-compatible API under <b>Other</b> (see <a href="#ai-compat">Other models</a> below). Open <span class="ui">AI ▾ → AI settings…</span>, pick the provider, paste the key (the <b>Get a key</b> link goes to the provider's key page) and choose a model. <b>Test</b> sends a one-word question to check them; <b>Load list</b> asks the provider which models your key can use, so a new model can be picked as soon as it is out. Each provider keeps its own key and model, and the one ticked when you press <b>Save</b> is used.</p>
 <ul>
   <li>The key is stored in this browser only (like the DigiKey key) and is sent only to its provider, straight from the page: there is no server of ours in between. <b>Forget keys</b> removes them all.</li>
@@ -1344,6 +1311,7 @@ Ig    = 2 · Vgeff^1.5 / kg1 / (1 + 40 · √(Vacc / (µ · Vgeff)))      Vacc =
   <li><b>AI start</b> (with an <a href="#ai-settings">API key</a>) asks the model which values to change for your goals, over what ranges and from where; it sets them in the tab and the starting values on the sheet (<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them back). The optimizer and the simulator still do the tuning.</li>
 </ul>
 <h3 id="ai-design">18.5 Design from a description</h3>
+<figure class="hf" data-fig="dlg-ai-design"><figcaption>AI ▾ → Design from a description…</figcaption></figure>
 <p><span class="ui">AI ▾ → Design from a description…</span> asks the model for a circuit: describe the amplifier or stage (tubes, output power, load, supply voltage, gain, what matters to you) or start from one of the examples, and press <b>Design</b> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). It needs your <a href="#ai-settings">API key</a>.</p>
 <ul>
   <li>The model answers with a netlist of the library's parts: each part with its values and the net each pin is on, the supplies as ideal rails, a signal generator at the input, the load at the output and a scope on both. The CAD checks it against the library (the part types, pins and values exist); a design it cannot use goes back once with the problems.</li>
@@ -1495,6 +1463,7 @@ Ig    = 2 · Vgeff^1.5 / kg1 / (1 + 40 · √(Vacc / (µ · Vgeff)))      Vacc =
 <script src="i18n-ru.js?v=dev"></script>
 <script src="i18n-hints-ru.js?v=dev"></script>
 <script src="about.js?v=dev"></script>
+<script src="help/media.js?v=dev"></script>
 <script src="help-app.js?v=dev"></script>
 </body>
 </html>
