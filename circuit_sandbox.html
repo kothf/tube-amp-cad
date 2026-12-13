@@ -633,7 +633,7 @@
     .ai-ask textarea:focus { outline: none; border-color: var(--accent); }
     .ai-who { font-size: 12px; } .ai-who.warn { color: var(--warn); }
     .ai-providers { margin: 6px 0 10px; } .ai-providers .btn { min-width: 90px; }
-    .new-form.ai-form { grid-template-columns: 70px 1fr; }
+    .new-form.ai-form { grid-template-columns: max-content minmax(0, 1fr); }
     .fault-scroll { max-height: min(52vh, 460px); overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
     .fault-entry { width: 100%; border-collapse: collapse; font-size: 12px; } .fault-entry th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; text-align: left; }
     .fault-entry th, .fault-entry td { padding: 3px 8px; border-bottom: 1px solid var(--line); } .fault-entry td.n { text-align: right; white-space: nowrap; }
@@ -658,7 +658,9 @@
     .ds-table td:first-child { color: var(--muted); white-space: nowrap; } .ds-chart { max-width: 460px; margin: 8px 0; }
     .ai-keyrow { display: flex; gap: 6px; align-items: center; } .ai-keyrow input[type=password], .ai-keyrow input[type=text] { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; font: 12px ui-monospace, Menlo, monospace; }
     .ai-keyrow label { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    #ai-modal .modal-actions { align-items: center; }
+    #ai-modal [hidden] { display: none !important; } .ai-keylink { grid-column: 2; justify-self: start; }
+    #ai-modal .modal-actions { align-items: center; flex-wrap: wrap; }
+    #ai-modal .modal-box { box-sizing: border-box; max-height: 92vh; overflow-y: auto; }
     /* Tune: goals and values at the left, the result at the right */
     .tune-wrap { display: flex; gap: 16px; padding: 8px 12px; flex-wrap: wrap; align-items: flex-start; }
     .tune-left { flex: 1 1 420px; min-width: 320px; font-size: 12px; } .tune-right { flex: 1 1 380px; min-width: 300px; font-size: 12px; }
@@ -1446,7 +1448,7 @@
       <form class="new-form ai-form key-form" autocomplete="off">
         <span class="ai-compat" hidden>Base URL</span><span class="ai-keyrow ai-compat" hidden><input type="text" id="ai-base" list="ai-services" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="https://openrouter.ai/api/v1" title="The address of the service's OpenAI-compatible API, usually ending in /v1. Pick a known service from the list or type any address"><datalist id="ai-services"></datalist></span>
         <span>API key</span><span class="ai-keyrow"><input type="password" id="ai-key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><label title="Show the key"><input type="checkbox" id="ai-show-key"> show</label></span>
-        <span></span><a id="ai-key-link" href="#" target="_blank" rel="noopener">Get a key ↗</a>
+        <a id="ai-key-link" class="ai-keylink" href="#" target="_blank" rel="noopener">Get a key ↗</a>
         <span>Model</span><span class="ai-keyrow"><input type="text" id="ai-model" list="ai-models" spellcheck="false" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"><datalist id="ai-models"></datalist><button type="button" class="btn" id="btn-ai-list" title="Ask the provider which models this key can use">Load list</button></span>
       </form>
       <p class="insp-help ai-compat" id="ai-compat-note" hidden>Any service with an OpenAI-compatible API (Chat Completions). Every AI feature works with it; a strong model gives the best designs, and Design from a description, Schematic from a picture and the datasheet readers need one that writes long JSON answers (pictures and PDFs need a model that reads them). A model on your computer needs no key, but its server must allow this page: in Ollama set OLLAMA_ORIGINS to this site's address, in LM Studio switch on Enable CORS. See the manual.</p>

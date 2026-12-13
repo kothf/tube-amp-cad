@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.404.1] - 2026-12-13
+
+The AI settings window is laid out cleanly again.
+
+### Fixed
+- AI settings: on the Claude, ChatGPT and Gemini tabs the Other tab's base URL field showed up in the label column and pushed every row out of line, leaving the API key and Model fields as narrow empty boxes. Now each tab shows only its own rows: labels in one column, full-width key and model fields, the "Get a key" link under the key, and Load list beside the model. On a narrow window the fields shrink instead of spilling out of the window, and the buttons wrap.
+
 ## [3.404.0] - 2026-12-12
 
 The AI assistant runs the app's instruments itself while it answers, and answers with what they measured.

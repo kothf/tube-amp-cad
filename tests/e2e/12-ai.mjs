@@ -89,6 +89,8 @@ import { cad, check } from "./harness.mjs";
   });
   sent.length = 0;
   await cad.click("#ai-who");
+  await cad.click('#ai-providers [data-p="anthropic"]');
+  check(await cad.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); const lab = [...document.querySelectorAll("#ai-modal .ai-form > span")].find(x => x.textContent.trim() === "API key"); return r("ai-base").width === 0 && r("ai-key").width > 200 && r("ai-model").width > 200 && lab && lab.getBoundingClientRect().left < r("ai-key").left && Math.abs(r("ai-key-link").left - r("ai-key").left) < 2; }), "Claude tab hides the base URL; key and model fields are wide and line up under one label column");
   await cad.click('#ai-providers [data-p="compat"]');
   check(await cad.evaluate(() => !document.getElementById("ai-base").closest(".ai-compat").hidden && !document.getElementById("ai-compat-note").hidden && document.querySelectorAll("#ai-services option").length >= 8), "Other shows the base URL with the known services and the note");
   await cad.fill("#ai-base", "http://localhost:11434/v1");
