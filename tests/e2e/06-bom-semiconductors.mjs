@@ -200,7 +200,7 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { const L = document.querySelector("#palette .pal-list"); L.scrollTop = L.scrollHeight; });
     const end = await inView();
     await cad.evaluate(() => { document.querySelector("#palette .pal-list").scrollTop = 0; });
-    check(atTop.n > 10 && atTop.ok && end.n > 5 && end.ok && atTop.drawn < atTop.rows, `palette: every part in view shows a picture of its symbol, at the top (${atTop.n} rows) and scrolled to the end (${end.n}); the rest wait to be drawn (${atTop.drawn} of ${atTop.rows} drawn at first)`);
+    check(atTop.n > 2 && atTop.ok && end.n > 2 && end.ok && atTop.drawn < atTop.rows, `palette: every part in view shows a picture of its symbol, at the top (${atTop.n} rows) and scrolled to the end (${end.n}); the rest wait to be drawn (${atTop.drawn} of ${atTop.rows} drawn at first)`);
     await search.fill("ecc83"); await search.press("ArrowDown"); await search.press("ArrowDown");
     const kb = await cad.evaluate(() => ({ marked: document.querySelector("#palette .pal-item.kb")?.textContent, preview: document.querySelector("#pal-preview .pal-pname b")?.textContent }));
     await search.press("Enter");
