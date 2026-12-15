@@ -14,8 +14,9 @@ There's nothing to install, no account and no server. Everything runs on
 your machine, and the browser saves your circuit.
 
 **Browsers:** tested in Chrome, Edge and other Chromium browsers (Brave,
-Vivaldi, Opera) and in Safari (the whole test suite also runs in WebKit).
-Firefox is not tested.
+Vivaldi, Opera), in Safari and in Firefox. The whole test suite runs in
+Chromium; every change also runs a smoke test of the main paths in WebKit
+(Safari's engine) and Firefox.
 
 ## Contents
 
@@ -2351,6 +2352,15 @@ node tests/help/run.mjs [scene …]  # the manual's pictures and animations, fro
 - `npm run test:e2e` drives the real pages in headless Chromium: editing with
   mouse and keyboard, simulation, instruments, exports, BOM, panels and
   stickers.
+- `npm run test:browsers` (`tests/browsers.mjs`) is the smoke test in WebKit
+  (Safari's engine) and Firefox: the start screen's gallery opens example 14
+  and it simulates, a part is added and undone, the circuit is saved and
+  opened again, the 555 astable's transient swings its output, Blink on the
+  UNO switches D13, the Board opens with the parts, the interface switches to
+  Russian and back, and the tracer, oscilloscope, spectrum analyzer, Bode
+  plotter and manual load, all with no page errors. CI runs it on the source
+  and the packaged build for each browser (`npx playwright install --with-deps
+  webkit firefox` first; `BROWSERS=webkit` runs one).
 - `npm run test:reference` runs the reference circuits above.
 - `npm run test:ngspice` opens every example, simulates it and runs its SPICE
   export through ngspice (`apt install ngspice`), then compares the DC

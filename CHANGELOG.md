@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.405.1] - 2026-12-15
+## [3.406.1] - 2026-12-15
 
 ### Fixed
 - The board of the circuit before no longer shows up after opening another circuit. Every
@@ -18,6 +18,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
   dropped, a board window brought up from another CAD tab takes that tab's circuit, a circuit
   opened while the board routes waits until the routing has stopped, and browser storage keeps
   a circuit with its own board when two tabs write it.
+
+## [3.406.0] - 2026-12-15
+
+### Added
+- **Every change is now tested in Safari's engine (WebKit) and in Firefox as well as in Chromium.** A new smoke
+  test (`tests/browsers.mjs`, `npm run test:browsers`) walks the main paths a user takes: the start screen's
+  gallery opens example 14 and it simulates, a part is added and undone, the circuit is saved and opened again,
+  the 555 astable's transient swings its output, Blink on the UNO switches D13, the Board opens with the
+  circuit's parts, the interface switches to Russian and back, and the tracer, oscilloscope, spectrum analyzer,
+  Bode plotter and manual load, all with no page errors. CI runs it for both browsers on the source and on the
+  packaged build. The manual and README now list Firefox as tested.
 
 ## [3.405.0] - 2026-12-13
 
