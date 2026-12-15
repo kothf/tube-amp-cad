@@ -155,11 +155,16 @@
     host.append(bar, list, card);
     const search = bar.querySelector("input");
 
+    // a row's symbol is drawn when the row comes near the panel's view, not when the panel is built:
+    // drawing all of them held the CAD's start for about a third of its time
+    const thumbOf = b => { const img = b.querySelector("img.pal-thumb"); if (img && !img.getAttribute("src")) img.src = o.thumb(b._entry.type, b._entry.params, 34, 22) || "data:,"; };
+    const seen = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { seen.unobserve(x.target); thumbOf(x.target); } }), { root: list, rootMargin: "300px 0px" })
+      : null;
     // one row: the symbol's picture, the name, the value
     function row(e, ctx) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "pal-item" + (e.tube ? " tube" : ""); b.draggable = true;
-      const src = o.thumb(e.type, e.params, 34, 22);
       const words = ctx && ctx.words;
       let name = esc(e.label);
       // the typed words marked in the name (English only: a split name could no longer be translated)
@@ -167,8 +172,9 @@
         const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "ig");
         name = esc(e.label).replace(re, "<mark>$1</mark>");
       }
-      b.innerHTML = `<img class="pal-thumb" alt="" src="${src}" draggable="false"><span>${name}</span>${e.value ? `<em>${esc(e.value)}</em>` : ""}`;
+      b.innerHTML = `<img class="pal-thumb" alt="" draggable="false"><span>${name}</span>${e.value ? `<em>${esc(e.value)}</em>` : ""}`;
       b._entry = e;
+      if (seen) seen.observe(b); else thumbOf(b);
       b.addEventListener("click", () => { remember(e); o.pick(e, b); });
       b.addEventListener("contextmenu", ev => { ev.preventDefault(); toggleFav(e); });
       b.addEventListener("mouseenter", () => show(e));
@@ -176,7 +182,7 @@
       b.addEventListener("dragstart", ev => {
         ev.dataTransfer.effectAllowed = "copy";
         ev.dataTransfer.setData(DRAG_TYPE, keyOf(e)); ev.dataTransfer.setData("text/plain", e.label);
-        const img = b.querySelector("img"); if (img && img.complete) ev.dataTransfer.setDragImage(img, 17, 11);
+        thumbOf(b); const img = b.querySelector("img"); if (img && img.complete) ev.dataTransfer.setDragImage(img, 17, 11);
         dragging = e; remember(e); o.pick(e, b, true);
       });
       b.addEventListener("dragend", ev => { if (dragging && o.dragEnd) o.dragEnd(ev.dataTransfer.dropEffect !== "none"); dragging = null; });

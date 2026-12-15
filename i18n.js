@@ -99,13 +99,31 @@
     });
     observer.observe(document.body, OBS);
   }
+  // the Russian dictionaries (about 1 MB) are not loaded for an English page: the page loads them at
+  // its start only when Russian was chosen, and a switch to Russian loads them here first
+  const V = (document.currentScript && document.currentScript.src.split("?")[1]) || "";
+  let loading = null;
+  function dictionaries() {
+    if (root.I18N_RU && root.I18N_HINTS_RU) return Promise.resolve();
+    if (!loading) {
+      const one = f => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = f + (V ? "?" + V : ""); s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+      loading = (root.I18N_RU ? Promise.resolve() : one("i18n-ru.js")).then(() => {
+        // texts other scripts brought with them (about.js) join the dictionary
+        (root.I18N_EXTRA || []).forEach(T => { for (const [k, v] of Object.entries(T)) if (!(k in root.I18N_RU.text)) root.I18N_RU.text[k] = v; });
+        return root.I18N_HINTS_RU ? null : one("i18n-hints-ru.js");
+      }).catch(e => { loading = null; throw e; });
+    }
+    return loading;
+  }
   function set(l) {
-    lang = l === "ru" ? "ru" : "en";
-    try { localStorage.setItem(KEY, lang); } catch (e) { /* private mode: this page only */ }
-    apply();
+    const to = l === "ru" ? "ru" : "en";
+    try { localStorage.setItem(KEY, to); } catch (e) { /* private mode: this page only */ }
+    if (to === "ru" && !root.I18N_RU) return dictionaries().then(() => { lang = to; apply(); }, () => { /* offline: stays English */ });
+    lang = to; apply();
+    return Promise.resolve();
   }
   // another window changed the language
-  root.addEventListener("storage", e => { if (e.key === KEY && get() !== lang) { lang = get(); apply(); } });
+  root.addEventListener("storage", e => { if (e.key === KEY && get() !== lang) { const to = get(); (to === "ru" ? dictionaries() : Promise.resolve()).then(() => { lang = to; apply(); }, () => {}); } });
   function start() {
     // the switch: any element with data-lang="en" / "ru", or data-lang-toggle (one button, flips)
     document.addEventListener("click", e => {
@@ -115,5 +133,8 @@
     watch(); apply();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  root.I18n = { get lang() { return lang; }, set, ru, en, apply, addRoot, removeRoot };
+  // Russian chosen but its dictionaries are not on the page (a page that does not load them at its
+  // start): load them, then translate
+  if (lang === "ru" && !root.I18N_RU) dictionaries().then(apply, () => {});
+  root.I18n = { get lang() { return lang; }, set, ru, en, apply, addRoot, removeRoot, dictionaries };
 })(window);
