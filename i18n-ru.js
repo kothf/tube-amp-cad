@@ -793,6 +793,7 @@
     "Draw an amplifier, simulate it, measure and listen to it, then lay out its board. Open an example to see how it works, or start a circuit of your own.":
       "Нарисуйте усилитель, рассчитайте его, измерьте и послушайте, затем разведите плату. Откройте пример, чтобы увидеть, как всё работает, или начните свою схему.",
     "Tube amplifiers": "Ламповые усилители", "Tubes with transistors": "Лампы с транзисторами", "Transistor amplifiers": "Транзисторные усилители", "555 timer": "Таймер 555", "Amplifier control with Arduino": "Управление усилителем на Arduino", "Other": "Другое",
+    "Tube preamps, headphones, supplies": "Ламповые предусилители, наушники, питание", "preamp": "предусилитель", "headphones": "наушники", "power supply": "блок питания",
     "tubes": "лампы", "tube + transistor": "лампа + транзистор", "tube + MOSFET": "лампа + MOSFET", "transistor": "транзистор", "class D": "класс D",
     // examples
     "Gubin three-tube amplifier": "Трёхламповый усилитель Губина", "Gubin stereo amplifier with 5Ц4С supply": "Стереоусилитель Губина с питанием на 5Ц4С",
@@ -802,6 +803,21 @@
     "2N3904 common emitter, RE unbypassed": "2N3904 с общим эмиттером, RE без шунта", "2N3904 common emitter, RE bypassed": "2N3904 с общим эмиттером, RE зашунтирован",
     "NE555 astable multivibrator": "NE555, мультивибратор", "NE555 flashing LED": "NE555, мигающий светодиод", "NE555 metronome": "NE555, метроном",
     "Class-D stereo amplifier, TPA3116D2": "Стереоусилитель класса D на TPA3116D2", "Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; simulated 11 W a channel at 0.5 V in, 92 % efficient; run the Transient tab for 2 ms to see the 400 kHz switching": "TPA3116D2EVM от Texas Instruments (SLOU336B): 24 В, 26 дБ, 10 мкГн + 680 нФ на каждый выход, цепь Цобеля, 4 Ом; в расчёте 11 Вт на канал при 0,5 В на входе, КПД 92 %; запустите вкладку «Переходный процесс» на 2 мс, чтобы увидеть переключение на 400 кГц",
+    "RIAA phono preamp, 12AX7 + 12AU7": "Фонокорректор RIAA, 12AX7 + 12AU7",
+    "A moving-magnet cartridge into a 12AX7 stage, a passive RIAA network (3180, 318 and 75 µs), a second 12AX7 stage and a 12AU7 cathode follower; simulated 0.92 V out for 5 mV at 1 kHz, flat within 0.4 dB from 20 Hz to 10 kHz from a record cut with the RIAA curve":
+      "Головка с подвижным магнитом на каскад 12AX7, пассивная цепь RIAA (3180, 318 и 75 мкс), второй каскад 12AX7 и катодный повторитель на 12AU7; расчёт: 0,92 В на выходе при 5 мВ на 1 кГц, ровно в пределах 0,4 дБ от 20 Гц до 10 кГц с пластинки, записанной по кривой RIAA",
+    "Guitar preamp with the Fender tone stack": "Гитарный предусилитель с темброблоком Fender",
+    "A Strat-style pickup into a 12AX7 stage, the blackface Fender treble-bass-middle stack (250 pF, 0.1 µF, 47 nF, 6.8 kΩ, 100 kΩ slope) and a second 12AX7 stage; turn Treble, Bass and Volume under Animate, or sweep it with the Bode plotter":
+      "Звукосниматель в стиле Strat на каскад 12AX7, темброблок blackface Fender ВЧ-НЧ-СЧ (250 пФ, 0,1 мкФ, 47 нФ, 6,8 кОм, 100 кОм) и второй каскад 12AX7; крутите ВЧ, НЧ и громкость в режиме анимации или снимите АЧХ плоттером Боде",
+    "SRPP line stage, 6922": "Линейный каскад SRPP, 6922",
+    "Shunt-regulated push-pull: two 6922 triodes in series at 10 mA from 250 V, the heaters raised to +80 V for the upper cathode; gain about 15, output impedance about 1.6 kΩ, 5.2 V into 47 kΩ":
+      "SRPP: два триода 6922 последовательно, 10 мА от 250 В, накал поднят до +80 В ради верхнего катода; усиление около 15, выходное сопротивление около 1,6 кОм, 5,2 В на 47 кОм",
+    "Headphone amplifier, 6N1P + 6N6P": "Усилитель для наушников, 6Н1П + 6Н6П",
+    "A 6N1P gain stage direct-coupled to a 6N6P cathode follower at 23 mA from 200 V, through 220 µF into 300 Ω headphones (Thiele–Small model): 1.5 V, 7 mW for 70 mV in":
+      "Каскад усиления на 6Н1П с гальванической связью с катодным повторителем на 6Н6П, 23 мА от 200 В, через 220 мкФ на наушники 300 Ом (модель Тиля — Смолла): 1,5 В, 7 мВт при 70 мВ на входе",
+    "Regulated B+ supply, 5Y3GT + IRF820": "Стабилизированный анодный источник, 5Y3GT + IRF820",
+    "A 280-0-280 V transformer, a 5Y3GT full-wave rectifier and 22 µF, then an IRF820 source follower held by a zener string: 249 V at 25 mA, the ripple down from 2.8 V to 18 mV rms":
+      "Трансформатор 280-0-280 В, двухполупериодный кенотрон 5Y3GT и 22 мкФ, затем истоковый повторитель на IRF820 с опорой на цепочку стабилитронов: 249 В при 25 мА, пульсации снижены с 2,8 В до 18 мВ ср. кв.",
     "Blink on an Arduino UNO": "Мигание на Arduino UNO", "Arduino UNO alone, fed from USB: its own LED (L, pin 13) blinks once a second. The sketch to start with, and to try Upload… on a real board": "Одна Arduino UNO с питанием от USB: её собственный светодиод (L, вывод 13) мигает раз в секунду. Скетч для начала и для пробы «Загрузить в плату…» на настоящей плате",
     "Soft start and speaker protection": "Плавный пуск и защита громкоговорителя", "Bias monitor with a display": "Монитор тока покоя с дисплеем", "Fan control by temperature": "Управление вентилятором по температуре",
     "Motorised volume pot with a remote": "Моторизованный регулятор громкости с пультом", "Relay input selector with an encoder": "Релейный селектор входов с энкодером",

@@ -284,6 +284,8 @@ import { scope, spectrum, tracer } from "./02-instruments.mjs";
   const sp = await sctx.newPage();
   const dialogs = []; sp.on("dialog", d => { dialogs.push(d.message()); d.accept(); });
   await sp.goto(U("circuit_sandbox.html")); await sp.waitForFunction(() => window.TubeCAD);
+  // the pictures load lazily as the gallery scrolls: fetch them all now, to see that every one is there
+  await sp.evaluate(() => document.querySelectorAll("#start-gallery img").forEach(i => { i.loading = "eager"; }));
   await sp.waitForFunction(() => [...document.querySelectorAll("#start-gallery img")].every(i => i.complete), null, { timeout: 15000 }).catch(() => {});
   const g = await sp.evaluate(() => ({ open: !document.getElementById("start-modal").hidden, cards: document.querySelectorAll(".start-card").length, n: TubeCAD.EXAMPLES.length, groups: [...document.querySelectorAll(".start-group")].map(h => h.textContent), drawn: [...document.querySelectorAll("#start-gallery img")].filter(i => i.naturalWidth > 0).length, focus: document.activeElement.className }));
   check(g.open && g.cards === g.n && g.drawn === g.n && g.focus === "start-card", `a first visit opens the start screen: ${g.cards} examples with ${g.drawn} pictures, in ${g.groups.join(", ")}; the first has the focus`);

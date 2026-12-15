@@ -1795,7 +1795,19 @@
   // a small picture of the first sheet, in the editor's colours, for a revision (data: URL)
   function thumbnail(maxW = 640) {
     try {
-      const { canvas: big } = renderPNG(frames()[0] || null, 100, "screen");
+      // the circuit of the first sheet, not the whole sheet with its title block: in a small picture
+      // that left the circuit a few faint lines; widened to the picture's shape (480 × 340)
+      const f = frames()[0] || null, d = drawingBox(f);
+      let area = f;
+      if (d) {
+        const want = 480 / 340, w = d.x2 - d.x1, h = d.y2 - d.y1, cx = (d.x1 + d.x2) / 2, cy = (d.y1 + d.y2) / 2;
+        // not closer than about half the sheet's width: a lone part (a board with its sketch) stays its size
+        const fw = f ? compBBox(f).x2 - compBBox(f).x1 : 0, W = Math.max(w, h * want, fw * 0.45), H = W / want;
+        area = { box: { x1: cx - W / 2, y1: cy - H / 2, x2: cx + W / 2, y2: cy + H / 2 }, sheet: f };
+      }
+      // drawn at least as wide as the picture (a small area at 100 dpi would come out smaller)
+      const dpi = area && area.box ? Math.max(100, maxW / ((area.box.x2 - area.box.x1) / CadLib.MM / 25.4)) : 100;
+      const { canvas: big } = renderPNG(area, dpi, "screen");
       const k = Math.min(1, maxW / big.width), cv = document.createElement("canvas");
       cv.width = Math.max(1, Math.round(big.width * k)); cv.height = Math.max(1, Math.round(big.height * k));
       const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(big, 0, 0, cv.width, cv.height);
@@ -3681,9 +3693,9 @@
     commit(); updateSheetNav(); fitSheet(f);
     return f;
   }
-  function fitBox(x1, y1, x2, y2) {
+  function fitBox(x1, y1, x2, y2, most = 3) {
     const W = canvas.clientWidth, H = canvas.clientHeight, m = 40;
-    const s = Math.min(3, Math.max(0.05, Math.min((W - 2 * m) / Math.max(x2 - x1, 1), (H - 2 * m) / Math.max(y2 - y1, 1))));
+    const s = Math.min(most, Math.max(0.05, Math.min((W - 2 * m) / Math.max(x2 - x1, 1), (H - 2 * m) / Math.max(y2 - y1, 1))));
     S.view.scale = s; S.view.ox = W / 2 - (x1 + x2) / 2 * s; S.view.oy = H / 2 - (y1 + y2) / 2 * s;
     updateZoomLabel(); render();
   }
@@ -3717,6 +3729,24 @@
   }
   // opening a circuit: its first sheet when it has several (the Sheet list and F show all)
   function fitStart() { const list = frames(); if (list.length > 1) fitSheet(list[0]); else fitView(); }
+  // the circuit drawn on a sheet (its parts and wires, not the frame, its title block or the notes), with a
+  // little room round it; null on an empty sheet
+  function drawingBox(f) {
+    const fb = f ? compBBox(f) : null, inF = (x, y) => !fb || (x >= fb.x1 && x <= fb.x2 && y >= fb.y1 && y <= fb.y2);
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    S.comps.forEach(c => { if (c.type === "frame" || c.type === "note") return; const b = compBBox(c); if (!inF((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2)) return; x1 = Math.min(x1, b.x1); y1 = Math.min(y1, b.y1); x2 = Math.max(x2, b.x2); y2 = Math.max(y2, b.y2); });
+    S.wires.forEach(w => { if (!inF((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)) return; x1 = Math.min(x1, w.x1, w.x2); y1 = Math.min(y1, w.y1, w.y2); x2 = Math.max(x2, w.x1, w.x2); y2 = Math.max(y2, w.y1, w.y2); });
+    if (!(x1 <= x2)) return null;
+    const pad = 30; return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
+  }
+  // a circuit just opened (an example, a file, a design): its first sheet's circuit fills the view, so the
+  // values on it can be read; Fit (F) shows the whole sheet
+  function fitOpened() {
+    const b = drawingBox(frames()[0] || null);
+    if (!b) { fitStart(); return; }
+    fitBox(b.x1, b.y1, b.x2, b.y2, 1.5);
+    const nav = document.getElementById("sheet-nav"); if (nav && frames().length > 1) nav.value = frames()[0].id;
+  }
   function fitSheet(f) { const b = compBBox(f); fitBox(b.x1, b.y1, b.x2, b.y2); const nav = document.getElementById("sheet-nav"); if (nav) nav.value = f.id; }
   // the Sheet selector in the toolbar: all sheets, or zoom to one
   function updateSheetNav() {
@@ -3932,7 +3962,7 @@
     S.sel.comps.clear(); S.sel.wires.clear();
     setCurFile(null, "");
     storeBoard(null);
-    commit(); fitStart();
+    commit(); fitOpened();
     S.aiDrawn = S.history[S.hIndex];
     sendBoardNetlist(true);
   }
@@ -4016,6 +4046,12 @@
     { file: "10-555-metronome.json", title: "NE555 metronome", tag: "555", about: "555-timer-circuits.com, metronome: 1K, 250K speed pot (here 50k), 22 µF, an 8 Ω speaker through 22 µF; simulated 0.641 Hz (formula 0.648 Hz); power-on transient 5 s" },
     { file: "11-555-car-tachometer.json", title: "NE555 car tachometer", tag: "555", about: "555-timer-circuits.com, car tachometer: a one-shot of 47k and 100 nF from a 9 V zener supply; simulated 5.16 ms pulses (1.1 RC = 5.17 ms), the meter's current proportional to the spark rate" },
     { file: "12-555-simplest-oscillator.json", title: "NE555 simplest oscillator", tag: "555", about: "555-timer-circuits.com, the simplest 555 oscillator: the output charges 100 nF through 10k; simulated 572 Hz at 60 % high, slower than the 721 Hz of an ideal output because pin 3 rises only to VCC − 1.4 V" },
+    // tube preamps, a headphone amp and a regulated B+ supply (3.408.0), each with its board
+    { file: "28-riaa-phono-preamp.json", title: "RIAA phono preamp, 12AX7 + 12AU7", tag: "preamp", about: "A moving-magnet cartridge into a 12AX7 stage, a passive RIAA network (3180, 318 and 75 µs), a second 12AX7 stage and a 12AU7 cathode follower; simulated 0.92 V out for 5 mV at 1 kHz, flat within 0.4 dB from 20 Hz to 10 kHz from a record cut with the RIAA curve" },
+    { file: "29-guitar-preamp-fender-tone-stack.json", title: "Guitar preamp with the Fender tone stack", tag: "preamp", about: "A Strat-style pickup into a 12AX7 stage, the blackface Fender treble-bass-middle stack (250 pF, 0.1 µF, 47 nF, 6.8 kΩ, 100 kΩ slope) and a second 12AX7 stage; turn Treble, Bass and Volume under Animate, or sweep it with the Bode plotter" },
+    { file: "30-srpp-line-stage.json", title: "SRPP line stage, 6922", tag: "preamp", about: "Shunt-regulated push-pull: two 6922 triodes in series at 10 mA from 250 V, the heaters raised to +80 V for the upper cathode; gain about 15, output impedance about 1.6 kΩ, 5.2 V into 47 kΩ" },
+    { file: "31-headphone-amplifier.json", title: "Headphone amplifier, 6N1P + 6N6P", tag: "headphones", about: "A 6N1P gain stage direct-coupled to a 6N6P cathode follower at 23 mA from 200 V, through 220 µF into 300 Ω headphones (Thiele–Small model): 1.5 V, 7 mW for 70 mV in" },
+    { file: "32-regulated-b-plus-supply.json", title: "Regulated B+ supply, 5Y3GT + IRF820", tag: "power supply", about: "A 280-0-280 V transformer, a 5Y3GT full-wave rectifier and 22 µF, then an IRF820 source follower held by a zener string: 249 V at 25 mA, the ripple down from 2.8 V to 18 mV rms" },
     // a class-D power amp: averaged in the normal runs, switching at 400 kHz in the Transient tab
     { file: "27-class-d-tpa3116d2.json", title: "Class-D stereo amplifier, TPA3116D2", tag: "class D", about: "Texas Instruments' TPA3116D2EVM (SLOU336B): 24 V, 26 dB, 10 µH + 680 nF a side, Zobel, 4 Ω; simulated 11 W a channel at 0.5 V in, 92 % efficient; run the Transient tab for 2 ms to see the 400 kHz switching" },
     // amplifier-control projects on an Arduino Nano, each with its sketch (sketch: true: they run in Analyze ▾ → Code, and
@@ -4040,7 +4076,7 @@
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(null, "");                       // untitled: Save asks for a name, the example stays as it is
-      commit(); fitStart(); markClean();
+      commit(); fitOpened(); markClean();
       sendBoardNetlist(true);
       setStatus("ok", `Example: ${ex.title}. ${ex.about}.`);
       recent.addExample(ex.file);
@@ -4104,7 +4140,7 @@
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(null, "");                       // untitled: Save asks for a name
-      commit(); fitStart(); markClean();
+      commit(); fitOpened(); markClean();
       sendBoardNetlist(true);
       setStatus("ok", "Opened " + what + (sheetName().full ? ": " + sheetName().full : ""));
       return true;
@@ -4114,7 +4150,7 @@
   // (examples/thumbs, drawn by scripts/example-thumbs.mjs). It shows by itself when the CAD
   // opens on an empty sheet, unless its tick box was cleared.
   const START_KEY = "tubecad_start";
-  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Class-D amplifiers", t => t === "class D"], ["Amplifier control with Arduino", t => t === "Arduino"]];
+  const EX_GROUPS = [["Tube amplifiers", t => t === "tubes"], ["Tubes with transistors", t => /^tube \+/.test(t)], ["Tube preamps, headphones, supplies", t => ["preamp", "headphones", "power supply"].includes(t)], ["Transistor amplifiers", t => t === "MOSFETs" || t === "transistor"], ["555 timer", t => t === "555"], ["Class-D amplifiers", t => t === "class D"], ["Amplifier control with Arduino", t => t === "Arduino"]];
   function buildGallery() {
     const host = document.getElementById("start-gallery"); if (!host || host.childElementCount) return;
     const grouped = EX_GROUPS.map(([name, is]) => [name, EXAMPLES.filter(ex => is(ex.tag))]);
@@ -4255,7 +4291,7 @@
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(handle, name);
       if (revisions && d.revLink) revisions.relink(d.revLink);   // a file saved from a revision: its chip comes back
-      commit(); fitStart(); markClean();
+      commit(); fitOpened(); markClean();
       sendBoardNetlist(true);                 // an open board window switches to this file's board
       return true;
     } catch (err) { setStatus("error", `Could not open ${name || "file"}: ` + err.message); return false; }
@@ -4790,7 +4826,7 @@
     cmds.sync();
     updateInspector();
     updateSheetNav();
-    requestAnimationFrame(() => { fitStart(); scheduleSim(0); });
+    requestAnimationFrame(() => { fitOpened(); scheduleSim(0); });
     // nothing on the sheet and no link to open: the start screen
     if (!location.hash && !/[?&]board=1/.test(location.search) && !S.wires.length && !S.comps.some(c => c.type !== "frame") && startOn()) openStart();
     openSharedLink();
@@ -4798,6 +4834,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
+  window.TubeCAD = { fitOpened, drawingBox, redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
