@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.406.0] - 2026-12-15
+
+### Added
+- **Every change is now tested in Safari's engine (WebKit) and in Firefox as well as in Chromium.** A new smoke
+  test (`tests/browsers.mjs`, `npm run test:browsers`) walks the main paths a user takes: the start screen's
+  gallery opens example 14 and it simulates, a part is added and undone, the circuit is saved and opened again,
+  the 555 astable's transient swings its output, Blink on the UNO switches D13, the Board opens with the
+  circuit's parts, the interface switches to Russian and back, and the tracer, oscilloscope, spectrum analyzer,
+  Bode plotter and manual load, all with no page errors. CI runs it for both browsers on the source and on the
+  packaged build. The manual and README now list Firefox as tested.
+
 ## [3.405.0] - 2026-12-13
 
 The manual is now a book with pictures and animations.

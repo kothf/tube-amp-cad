@@ -91,6 +91,49 @@ jobs:
         if: matrix.group.reference
         run: node tests/reference.mjs $APP
 
+  # the main paths a user takes, in the Safari engine (WebKit) and in Firefox, on the source and on
+  # the packaged build: catches a change that works in Chromium but breaks another browser
+  other-browsers:
+    name: browser (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # the browser's system libraries are not on the runner image, so they always install
+      - name: Browser for the tests
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Smoke test on the source
+        env:
+          BROWSERS: ${{ matrix.browser }}
+        run: node tests/browsers.mjs
+
+      - name: Package
+        run: npm run package
+
+      - name: Smoke test on the packaged build
+        env:
+          BROWSERS: ${{ matrix.browser }}
+        run: node tests/browsers.mjs dist/tube-amp-cad
+
   # every example against ngspice: the CAD's results and its SPICE export must agree
   ngspice:
     runs-on: ubuntu-24.04
