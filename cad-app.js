@@ -327,6 +327,7 @@
     tune.changed();
     animChanged();
     try { localStorage.setItem(STORAGE_KEY, snapshot()); } catch (e) {}
+    circuitStored();   // and its own board with it
     showFile();
     scheduleSim();
     updateInspector();
@@ -369,7 +370,7 @@
   // the selection as text, to tell whether it changed
   const selSig = () => [...S.sel.comps].sort().join(",") + "|" + [...S.sel.wires].sort().join(",");
   // The board window or tab, the netlist and board document it shares with the CAD, cross-probing (cad-board-link.js)
-  const { BOARD_KEY, boardNetlist, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
+  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
   // KiCad export: schematic, board and project in one ZIP (cad-kicad.js, kicad-export.js)
   const { exportKicad, kicadFiles, fabZip, openKicad, openKicadDialog, isKicadFile, openLtspice, openLtspiceDialog, isLtspiceFile } = CadKicad({ S, VERSION, baseName, boardNetlist, compBBox, compPins, drawSymbol, frames, setStatus, topo, showBoard, storeBoard, sendBoardNetlist,
     openDesign: (d, what, ask) => openDesign(d, what, ask), setName: n => { setCurFile(null, n); markClean(); } });
@@ -783,11 +784,9 @@
     }
     // requests from instrument windows are acknowledged at once, so a window can
     // tell a CAD that does not understand them (an older version still open)
-    else if (/^(RUN_SIM|RUN_TRANSIENT|STOP_TRANSIENT|BOARD_SAVE|RUN_AC|RUN_LOOP)$/.test(m.type)) channel.postMessage({ type: "ACK", req: m.type, id: m.id, version: VERSION });
-    if (m.type === "BOARD_HELLO") sendBoardNetlist(true);                    // a board window opened: netlist and the stored board
-    else if (m.type === "BOARD_SAVE") { storeBoard(m.doc); renderBom(); }   // the BOM names the parts made SMD there
-    else if (m.type === "BOARD_SELECT") selectFromBoard(m.ids);
-    else if (m.type === "BOARD_NET") selectNetFromBoard(m.net);
+    else if (/^(RUN_SIM|RUN_TRANSIENT|STOP_TRANSIENT|RUN_AC|RUN_LOOP)$/.test(m.type)) channel.postMessage({ type: "ACK", req: m.type, id: m.id, version: VERSION });
+    // the board of this CAD tab (cad-board-link.js): hello, save (acknowledged there), cross-probing
+    if (/^BOARD_(HELLO|SAVE|SELECT|NET)$/.test(m.type) && fromBoard(m) === "saved") renderBom();   // the BOM names the parts made SMD there
     if (m.type === "RUN_SIM") runSim("full");                            // ▶ Simulate in an instrument window
     else if (m.type === "RUN_TRANSIENT") runTransient(m.tStop, m.warmup, m.scenario);
     else if (m.type === "STOP_TRANSIENT") stopTransient();
@@ -4660,7 +4659,7 @@
     // File ▾ → Revisions… (cad-rev-dialog.js), and #rev=<project>.<n> addresses from the project manager
     if (window.CadRecent) recent = CadRecent({ host: document.getElementById("recent-list"), openText, openExample: f => { const ex = EXAMPLES.find(x => x.file === f); if (ex) openExample(ex); }, examples: EXAMPLES, setStatus, notice: (k, t) => { setStatus(k, t); whenSimulated().then(() => setStatus(k, t)); } });
     revisions = window.CadRevDialog ? CadRevDialog({ circuitJSON, openDesign, setStatus, sheetName, isDirty, showDiff, focusDiff, thumbnail, fitStart, netsOf, perfMetrics, releasePackage,
-      boardDiff: (diff, rev) => { if (channel) try { channel.postMessage({ type: "BOARD_DIFF", diff: diff || null, rev }); } catch (e) { /* nothing listens */ } },
+      boardDiff: (diff, rev) => { if (channel) try { channel.postMessage({ type: "BOARD_DIFF", cad: cadId(), diff: diff || null, rev }); } catch (e) { /* nothing listens */ } },
       relabel: () => { render(); sendBoardNetlist(); } }) : null;
     // File ▾ → Autosaves… (cad-autosave.js): copies kept in this browser while editing
     autosave = window.CadAutosave ? CadAutosave({ circuitJSON, openDesign, isDirty, setStatus, fileName: () => curFile.name, diff: (a, b) => CadRevisions.diff(a, b, { netsOf }) }) : null;
@@ -4778,7 +4777,7 @@
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
     if (saved) {
       try { const d = JSON.parse(saved); d.comps = (d.comps || []).filter(c => LIB[c.type]); loadCircuit(d); } catch (e) { S.comps = []; S.wires = []; S.blocks = []; }
-      try { S.board = JSON.parse(localStorage.getItem(BOARD_KEY)) || null; } catch (e) { S.board = null; }
+      restoreBoard();
     }
     else S.comps = [makeComp("frame", { size: "A3", orient: "landscape", date: new Date().toISOString().slice(0, 10) }, 0, 0, 0)];   // first visit: an A3 sheet
     S.history = [snapshot()]; S.hIndex = 0;

@@ -10,7 +10,7 @@
   // the tabs, in strip order: label, icon, tooltip
   const TOOLS = [
     { file: CAD, label: "Schematic", ico: "schematic", tip: "Schematic: the circuit you are editing (Alt+S)" },
-    { file: "board.html", label: "Board", ico: "board", tip: "Board: the PCB layout of this circuit (Alt+B)" },
+    { file: "board.html", label: "Board", ico: "board", tip: "Board: the PCB layout of the circuit in this browser tab (Alt+B)" },
     { file: "oscilloscope.html", label: "Oscilloscope", ico: "scope", tip: "Oscilloscope: the waveforms at a scope part's channels" },
     { file: "spectrum_analyzer.html", label: "Spectrum analyzer", ico: "spectrum", tip: "Spectrum analyzer: the FFT of a scope part's channels" },
     { file: "bode.html", label: "Bode plotter", ico: "bode", tip: "Bode plotter: gain and phase against frequency" },
@@ -76,6 +76,7 @@
     let fr = frameOf(f);
     if (fr) return { fr, fresh: false };
     const q = new URLSearchParams(params || {}); if (ToolWindows.version) q.set("v", ToolWindows.version);
+    if (f === "board.html" && ToolWindows.cadId) q.set("cad", ToolWindows.cadId);   // the board talks to this CAD only
     fr = document.createElement("iframe"); fr.id = frameId(f); fr.className = "tab-frame"; fr.title = byFile(f).label;
     fr.src = f + (String(q) ? "?" + q : "");
     fr.hidden = true;
