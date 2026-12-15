@@ -17,6 +17,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
     Russian. Switching to Russian fetches it first, so the first switch takes a moment; a page that opens in
     Russian loads it at its start as before.
 
+## [3.406.1] - 2026-12-15
+
+### Fixed
+- The board of the circuit before no longer shows up after opening another circuit. Every
+  board was listening to every CAD tab in the browser, so with the CAD open in two tabs (or
+  a second CAD window) a board took the other tab's circuit and board, and saved it back onto
+  the wrong circuit; a board save still on its way when another circuit was opened was kept
+  with the new circuit too. Now each board is paired with the CAD tab that opened it (`?cad=`
+  in its address) and with the circuit it was loaded for: a save for the circuit before is
+  dropped, a board window brought up from another CAD tab takes that tab's circuit, a circuit
+  opened while the board routes waits until the routing has stopped, and browser storage keeps
+  a circuit with its own board when two tabs write it.
+
 ## [3.406.0] - 2026-12-15
 
 ### Added

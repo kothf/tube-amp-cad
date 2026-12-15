@@ -35,6 +35,28 @@
   const version = (() => { const sc = document.currentScript; return (sc && new URL(sc.src, location.href).searchParams.get("v")) || ""; })();
   const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tube_cad_v2") : null;
 
+  // The CAD's own id (one per browser tab, kept over a reload in sessionStorage): the board it
+  // opens carries it (?cad=), so a board talks only to the CAD that opened it. Two CAD tabs open
+  // at once each keep their own board; without it, a board took the other tab's circuit and board.
+  let cadId = "";
+  if (page === "circuit_sandbox.html" && !framed) {
+    const fresh = () => Math.random().toString(36).slice(2, 10);
+    try { cadId = sessionStorage.getItem("tubecad_cad_id") || ""; } catch (e) {}
+    if (!cadId) cadId = fresh();
+    const keep = () => { try { sessionStorage.setItem("tubecad_cad_id", cadId); } catch (e) {} };
+    keep();
+    // a duplicated browser tab copies sessionStorage, so its id too: the copy takes a new one
+    if (bc) {
+      const checkNonce = fresh();
+      bc.addEventListener("message", e => {
+        const d = e.data || {};
+        if (d.type === "CAD_ID_CHECK" && d.cad === cadId) bc.postMessage({ type: "CAD_ID_TAKEN", cad: cadId, nonce: d.nonce });
+        else if (d.type === "CAD_ID_TAKEN" && d.cad === cadId && d.nonce === checkNonce) { cadId = fresh(); keep(); if (root.ToolWindows) root.ToolWindows.cadId = cadId; }
+      });
+      bc.postMessage({ type: "CAD_ID_CHECK", cad: cadId, nonce: checkNonce });
+    }
+  }
+
   // Windows as tabs (View ▾ in the CAD, on unless unticked): the tools are tabs at the bottom of
   // the CAD's window (cad-tabs.js), not windows of their own
   const TABS_KEY = "tubecad_tabs";
@@ -61,6 +83,8 @@
   /** Open a tool page in a window of its own, or focus that window if it is already open */
   function openWindow(file, params) {
     const q = new URLSearchParams(params || {}); if (version) q.set("v", version);
+    const cad = root.ToolWindows && root.ToolWindows.cadId;
+    if (file === "board.html" && cad) q.set("cad", cad);   // the board links to this CAD
     const name = NAMES[file], url = new URL(file + (String(q) ? "?" + q : ""), location.href).href;
     let w = null;
     try { w = window.open("", name); } catch (e) { w = null; }
@@ -70,6 +94,8 @@
     let stale = false;
     try { stale = !fresh && !!w.ToolWindows && w.ToolWindows.version !== version; } catch (e) {}
     if (fresh || stale) { w.location.href = url; mine.add(w); }
+    // the board's window is open, linked to this CAD or another CAD tab: it takes this one's circuit
+    else if (file === "board.html" && cad && bc) bc.postMessage({ type: "BOARD_LINK", cad, target: name });
     else if (params && params.scope && bc) bc.postMessage({ type: "SELECT_SCOPE", id: params.scope, target: name });
     try { w.focus(); } catch (e) {}
     // a window this page did not open (the one that opened it, say) stays behind in Safari
@@ -85,5 +111,5 @@
     if (!to || to === page || (page === CAD && to === "board.html")) return;
     e.preventDefault(); open(to);
   });
-  root.ToolWindows = { open, openWindow, openBoard, tabsOn, setTabsOn, framed, myName: NAMES[page], channel: bc, NAMES, cantRaise, version };
+  root.ToolWindows = { open, openWindow, openBoard, tabsOn, setTabsOn, framed, myName: NAMES[page], channel: bc, NAMES, cantRaise, version, cadId };
 })(window);

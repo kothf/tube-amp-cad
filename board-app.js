@@ -62,16 +62,34 @@
   const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tube_cad_v2") : null;
   let saveTimer = 0, helloTimer = 0, reqId = 0;
   const pendingAck = {};
+  // The CAD this board belongs to: its id comes in the URL (?cad=, from the CAD that opened the
+  // board) or from the first CAD that answers; messages of another CAD tab are not for this board.
+  // gen: the circuit the board was loaded for; a save carries it, so the CAD drops a save of the
+  // circuit before. A circuit switched while the board routes waits until the routing has stopped.
+  const ownCad = () => S.cadId || "";
+  const fromOtherCad = m => !!(m.cad && S.cadId && m.cad !== S.cadId);
+  S.cadId = (() => { try { return new URLSearchParams(location.search).get("cad") || ""; } catch (e) { return ""; } })();
+  S.gen = undefined;
+  let waitingReplace = null;
   // a message of the CAD that comes while this page is still loading waits for init (it draws on the canvas)
   const early = [];
   if (bc) bc.onmessage = e => {
     if (!canvas) { early.push(e); return; }
     const m = e.data || {};
+    // a board window (not a tab) brought up by another CAD tab: it takes that tab's circuit
+    if (m.type === "BOARD_LINK") { if (!ToolWindows.framed && m.target === ToolWindows.myName && m.cad && m.cad !== S.cadId) { S.cadId = m.cad; S.linked = false; keepCadInUrl(); hello(); } return; }
+    if (fromOtherCad(m)) return;
     if (m.type === "BOARD_NETLIST") {
+      // not linked yet: only the answer to this board's hello (with the circuit's board) links it
+      if (!S.linked && !m.replace) return;
+      if (m.replace && router.busy) { waitingReplace = e; router.stop = true; msg("The schematic opened another circuit: its board comes once the routing has stopped"); afterRouting(); return; }
+      // a netlist of another circuit than the board's (its board did not come): ask for it
+      if (!m.replace && m.gen !== undefined && S.gen !== undefined && m.gen !== S.gen) { hello(); return; }
       clearTimeout(helloTimer);
       if (m.version !== undefined && m.version !== VERSION) status("bad", `The Circuit CAD runs another version (${(m.version || "?").replace("?v=", "")}): reload both tabs.`);
       S.linked = true;
-      if (m.replace) { S.board = B.normaliseBoard(m.board); S.history = []; S.hIndex = -1; S.sel = null; S.route = null; }
+      if (m.cad && !S.cadId) { S.cadId = m.cad; keepCadInUrl(); }
+      if (m.replace) { clearTimeout(saveTimer); S.gen = m.gen; S.board = B.normaliseBoard(m.board); S.history = []; S.hIndex = -1; S.sel = null; S.route = null; }
       // imported SPICE tubes of the circuit: their socket and pinout come with them
       if (window.SpiceModel && Array.isArray(m.netlist.tubes)) m.netlist.tubes.forEach(t => { try { SpiceModel.register(t); } catch (e) { /* a built-in of that name */ } });
       S.raw = m.netlist; S.netlist = B.withHeaters(S.raw, S.board.rules);
@@ -102,15 +120,35 @@
       S.revDiff = m.diff || null;
       if (S.revDiff) msg(`Changes since ${m.rev || "the revision"}: ${S.revDiff.text}`); else msg("Compare finished");
       render();
-    } else if (m.type === "ACK" && pendingAck[m.id]) { clearTimeout(pendingAck[m.id]); delete pendingAck[m.id]; S.saved = true; status("ok", linkText()); }
+    } else if (m.type === "ACK" && pendingAck[m.id] && (!m.cad || m.cad === S.cadId)) { clearTimeout(pendingAck[m.id]); delete pendingAck[m.id]; S.saved = true; status("ok", linkText()); }
   };
   // cross-probing: a part selected here is selected in the schematic too
-  function probe(g) { if (bc && g) bc.postMessage({ type: "BOARD_SELECT", ids: g.members.map(m => m.id) }); }
+  function probe(g) { if (bc && g) bc.postMessage({ type: "BOARD_SELECT", cad: ownCad(), ids: g.members.map(m => m.id) }); }
   function selectPart(g) { S.sel = { kind: "part", key: g.key }; probe(g); }
+  // the CAD id stays in the address, so a reload of this window keeps to the same CAD
+  function keepCadInUrl() {
+    if (ToolWindows.framed) return;
+    try { const u = new URL(location.href); u.searchParams.set("cad", S.cadId); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* a file:// page */ }
+  }
   function hello() {
     if (!bc) { status("bad", "This browser cannot talk to the Circuit CAD window"); return; }
-    bc.postMessage({ type: "BOARD_HELLO" });
-    helloTimer = setTimeout(() => { if (!S.linked) status("idle", "No Circuit CAD open: open it (Schematic, top left) to load the circuit's parts"); }, 2000);
+    clearTimeout(helloTimer);
+    bc.postMessage({ type: "BOARD_HELLO", cad: ownCad() });
+    helloTimer = setTimeout(() => {
+      if (S.linked) return;
+      // the CAD tab this window was linked to is gone (closed): the CAD open now takes it, if one is
+      if (S.cadId && !ToolWindows.framed) { S.cadId = ""; hello(); return; }
+      status("idle", "No Circuit CAD open: open it (Schematic, top left) to load the circuit's parts");
+    }, 2000);
+  }
+  // a circuit opened in the schematic while the board routed: once the routing has stopped, its board
+  function afterRouting() {
+    clearTimeout(afterRouting.t);
+    afterRouting.t = setTimeout(() => {
+      if (router.busy) { afterRouting(); return; }
+      const e = waitingReplace; waitingReplace = null;
+      if (e) bc.onmessage(e);
+    }, 200);
   }
   const linkText = () => { const nl = S.netlist || {}, t = nl.docno || nl.title; return `Linked to CAD${t ? " · " + t : ""} · ${S.model ? S.model.parts.length : 0} parts${S.saved ? "" : " · saving…"}`; };
   // the board goes to the CAD, which saves it with the circuit (debounced; the CAD acknowledges)
@@ -121,7 +159,7 @@
       if (!bc) return;
       const id = "b" + (++reqId);
       pendingAck[id] = setTimeout(() => { delete pendingAck[id]; status("bad", "Not saved: no Circuit CAD answered. Open it, or export the board file."); }, 2000);
-      bc.postMessage({ type: "BOARD_SAVE", id, doc: S.board });
+      bc.postMessage({ type: "BOARD_SAVE", id, cad: ownCad(), gen: S.gen, doc: S.board });
     }, 300);
   }
 
@@ -1232,7 +1270,7 @@
   }
   const MODALS = ["help-modal", "rules-modal", "setup-modal", "print-modal", "imp-modal", "panel-modal"];
   function highlightNet(n) { S.netHL = n === null || n === undefined || n === S.netHL ? null : n; S.netFromCad = false;
-    if (bc && typeof S.netHL === "number") bc.postMessage({ type: "BOARD_NET", net: S.netHL });   // cross-probing: its wires are selected in the schematic
+    if (bc && typeof S.netHL === "number") bc.postMessage({ type: "BOARD_NET", cad: ownCad(), net: S.netHL });   // cross-probing: its wires are selected in the schematic
     msg(S.netHL === null ? "Net highlight off" : `Highlighting ${netName(S.netHL)} (again: off)`); renderNets(); render(); }
   function onKeyUp(e) {
     if (e.key !== " " || !S.space) return;
