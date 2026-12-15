@@ -793,7 +793,7 @@
     "Draw an amplifier, simulate it, measure and listen to it, then lay out its board. Open an example to see how it works, or start a circuit of your own.":
       "Нарисуйте усилитель, рассчитайте его, измерьте и послушайте, затем разведите плату. Откройте пример, чтобы увидеть, как всё работает, или начните свою схему.",
     "Tube amplifiers": "Ламповые усилители", "Tubes with transistors": "Лампы с транзисторами", "Transistor amplifiers": "Транзисторные усилители", "555 timer": "Таймер 555", "Amplifier control with Arduino": "Управление усилителем на Arduino", "Other": "Другое",
-    "Tube preamps, headphones, supplies": "Ламповые предусилители, наушники, питание", "preamp": "предусилитель", "headphones": "наушники", "power supply": "блок питания",
+    "Tube preamps, headphones, supplies": "Ламповые предусилители, наушники, питание", "preamp": "предусилитель", "headphones": "наушники",
     "tubes": "лампы", "tube + transistor": "лампа + транзистор", "tube + MOSFET": "лампа + MOSFET", "transistor": "транзистор", "class D": "класс D",
     // examples
     "Gubin three-tube amplifier": "Трёхламповый усилитель Губина", "Gubin stereo amplifier with 5Ц4С supply": "Стереоусилитель Губина с питанием на 5Ц4С",
