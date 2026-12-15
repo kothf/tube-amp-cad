@@ -1839,7 +1839,10 @@
         // a power resistor's body: a cement one on the axial pattern it fits, an aluminium-housed one wired
         const rb = L.RES_BODIES && L.RES_BODIES[p.body];
         if (rb) { if (rb.kind === "housed") return ["WIRE-2"]; const k = Object.keys(AXIAL).map(Number).sort((x, y) => x - y).find(x => x >= rb.l + 5); return k ? [`AXIAL-${k}`, "WIRE-2"] : ["WIRE-2"]; }
-        const d = "AXIAL-" + (AXIAL_FOR_WATTS[String(p.w || "")] || 10.16); return [...first(d, axials), "WIRE-2"];
+        // a rating between the table's steps takes the next larger body; above 20 W no axial pattern fits: wired
+        const w = +p.w || 0, step = w ? Object.keys(AXIAL_FOR_WATTS).filter(Boolean).map(Number).sort((x, y) => x - y).find(x => x >= w - 1e-9) : 0.25;
+        if (step === undefined) return ["WIRE-2"];
+        const d = "AXIAL-" + AXIAL_FOR_WATTS[String(step)]; return [...first(d, axials), "WIRE-2"];
       }
       // a dual-gang or switched pot sits on the front panel, wired
       case "pot": return g.members.length > 1 || g.members.some(m => m.params && m.params.sw === "spst") ? [`WIRE-${wires}`, `TERM-5.08-${wires}`] : p.body === "3296W" ? ["TRIM-3296W", "POT-9MM", "TERM-5.08-3", "WIRE-3"] : ["POT-16MM", "POT-24MM", "POT-9MM", "TRIM-3296W", "TERM-5.08-3", "WIRE-3"];

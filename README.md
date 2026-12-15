@@ -563,13 +563,19 @@ model. *Parts library…* in the panel opens it.
 
 **File ▾ → Gallery…** opens circuits drawn from published sources and compared
 with them (see [Accuracy](#accuracy)), and five transistor power amplifiers of
-the app's own (7 to 12 transistors each) on SMD boards, and five amplifier-control
+the app's own (7 to 12 transistors each) on SMD boards, five tube circuits of the
+app's own besides the amplifiers (a RIAA phono preamp, a guitar preamp with the
+Fender tone stack, an SRPP line stage, a headphone amplifier and a regulated B+
+supply), and five amplifier-control
 projects on an Arduino Nano, each with its sketch (run it in *Analyze ▾ → Code*). *Blink on an Arduino UNO* is the
 sketch to start with: a UNO alone, its own LED blinking, for a first *Run* and a first *Upload…* to a real board. The **start screen** (shown when the CAD
 opens on an empty sheet, and from *File ▾ → Gallery…*) has *New circuit*,
 *Open file* and every example as a picture of its first sheet, by kind; untick
 *Show this when the CAD opens* to start straight on the sheet. The pictures are
-drawn by `node scripts/example-thumbs.mjs` (run it after changing an example).
+drawn by `node scripts/example-thumbs.mjs` (run it after changing an example):
+each shows the circuit itself, cropped from the sheet's border and title block,
+so its parts and values can be read on the card. An example (or any file) opens
+zoomed to its circuit rather than to the whole sheet; *F* still fits the sheet.
 
 The example schematics are drawn to be read: signal from left to right,
 supplies at the top and the bottom, one ground bar with a single ground symbol
@@ -588,7 +594,10 @@ corridor between the valves, B+ along the edge, hot resistors kept 10 mm or more
 from electrolytics, power devices on the heatsink edge, panel parts (jacks, pots,
 terminals) on the board edges, M3 screw holes in the corners and within 40 mm
 of every valve socket, and a ground pour on the bottom. The grid router routed
-the rest; every board opens with 0 connections open and 0 rule messages:
+the rest; every board opens with 0 connections open and 0 rule messages. The
+boards of the five tube preamp, headphone and supply examples (28 to 32) and of
+the Arduino projects are *Design from scratch* as it comes, with M3 holes in the
+corners and one within 40 mm of every valve socket:
 
 
 | Example | Parts | Source |
@@ -608,6 +617,11 @@ the rest; every board opens with 0 connections open and 0 rule messages:
 | 14 W class-A amplifier, current-sink output | transistor | this app's own design: ±18 V single-ended class A, 4 × TIP36C, 1.8 A sink; 14 W at 1 % THD |
 | 30 W quasi-complementary amplifier (SMD) | transistor | this app's own design: ±25 V, current mirror, bootstrapped VAS, TIP41C outputs in D²PAK; 32 W at 1 % THD; all-SMD board |
 | 40 W amplifier, complementary MOSFET output (SMD) | MOSFETs | this app's own design: ±30 V, IRF540N / IRF9540N in D²PAK; 38 W at 1 % THD; all-SMD board |
+| RIAA phono preamp, 12AX7 + 12AU7 | preamp | this app's own design: MM cartridge, 12AX7 stage, passive RIAA network (3180, 318, 75 µs), 12AX7 stage, 12AU7 cathode follower; 0.92 V out for 5 mV at 1 kHz, flat within 0.4 dB 20 Hz to 10 kHz |
+| Guitar preamp with the Fender tone stack | preamp | this app's own design: Strat-style pickup, 12AX7 stage, the blackface Fender treble-bass-middle stack, 12AX7 make-up stage; about 3 Vrms out |
+| SRPP line stage, 6922 | preamp | this app's own design: two 6922 triodes at 10 mA from 250 V, heaters at +80 V; gain 15, output impedance 1.6 kΩ |
+| Headphone amplifier, 6N1P + 6N6P | headphones | this app's own design: 6N1P stage direct-coupled to a 6N6P cathode follower at 23 mA, 300 Ω headphones; 1.5 V, 7 mW for 70 mV in |
+| Regulated B+ supply, 5Y3GT + IRF820 | power supply | this app's own design: 280-0-280 V, 5Y3GT, 22 µF, IRF820 follower on a zener string; 249 V at 25 mA, ripple 2.8 V → 18 mV rms |
 | NE555 astable multivibrator | 555 | 555-timer-circuits.com: 1k / 10k / 100 nF, 678 Hz at 51.8 % (formula 686 Hz, 52.4 %) |
 | NE555 flashing LED | 555 | 555-timer-circuits.com: 1K / 470K / 1 µF, 1.51 Hz (formula 1.53 Hz) |
 | NE555 metronome | 555 | 555-timer-circuits.com: 250K speed pot at 50k, 22 µF, speaker; 0.641 Hz (formula 0.648 Hz) |

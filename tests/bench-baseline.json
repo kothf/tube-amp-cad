@@ -245,5 +245,65 @@
    "steps": 40024,
    "evals": 2324860
   }
+ },
+ "28-riaa-phono-preamp.json": {
+  "full": {
+   "newton": 10038,
+   "steps": 4100,
+   "evals": 30114
+  },
+  "power-on": {
+   "newton": 99596,
+   "steps": 40024,
+   "evals": 298788
+  }
+ },
+ "29-guitar-preamp-fender-tone-stack.json": {
+  "full": {
+   "newton": 13367,
+   "steps": 4600,
+   "evals": 26734
+  },
+  "power-on": {
+   "newton": 26469,
+   "steps": 8824,
+   "evals": 52938
+  }
+ },
+ "30-srpp-line-stage.json": {
+  "full": {
+   "newton": 5073,
+   "steps": 1900,
+   "evals": 10146
+  },
+  "power-on": {
+   "newton": 116080,
+   "steps": 40016,
+   "evals": 232160
+  }
+ },
+ "31-headphone-amplifier.json": {
+  "full": {
+   "newton": 16402,
+   "steps": 6100,
+   "evals": 32804
+  },
+  "power-on": {
+   "newton": 118151,
+   "steps": 40024,
+   "evals": 236302
+  }
+ },
+ "32-regulated-b-plus-supply.json": {
+  "full": {
+   "newton": 6917,
+   "steps": 2916,
+   "evals": 34585
+  },
+  "power-on": {
+   "newton": 9391,
+   "steps": 2016,
+   "evals": 46955
+  }
  }
 }

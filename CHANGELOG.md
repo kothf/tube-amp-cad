@@ -6,6 +6,34 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.408.0] - 2026-12-15
+
+### Added
+- **Five new tube examples in the gallery**, in a new group *Tube preamps, headphones, supplies*, each simulated,
+  compared with ngspice (all nodes within the usual limits) and with a routed board (0 open, 0 rule messages):
+  - *RIAA phono preamp, 12AX7 + 12AU7*: a moving-magnet cartridge playing a record cut with the RIAA curve, a
+    12AX7 stage, a passive RIAA network (3180, 318 and 75 µs), a second 12AX7 stage and a 12AU7 cathode follower;
+    0.92 V out for 5 mV at 1 kHz, flat within 0.4 dB from 20 Hz to 10 kHz.
+  - *Guitar preamp with the Fender tone stack*: a Strat-style pickup, a 12AX7 stage, the blackface Fender
+    treble-bass-middle stack (pots that turn under Animate) and a 12AX7 make-up stage; about 3 Vrms out.
+  - *SRPP line stage, 6922*: two triodes in series at 10 mA from 250 V, the heaters raised to +80 V for the upper
+    cathode's Vhk; gain 15, output impedance 1.6 kΩ.
+  - *Headphone amplifier, 6N1P + 6N6P*: a gain stage direct-coupled to a cathode follower at 23 mA, 300 Ω headphones
+    (Thiele–Small model); 1.5 V, 7 mW for 70 mV in.
+  - *Regulated B+ supply, 5Y3GT + IRF820*: 280-0-280 V, a 5Y3GT full-wave rectifier, an IRF820 source follower on a
+    zener string; 249 V at 25 mA, the ripple down from 2.8 V to 18 mV rms.
+
+### Changed
+- **Gallery pictures show the circuit, not the sheet.** Each example's picture is cropped to its circuit (the
+  border, the zones and the title block left out) and drawn finer, so its parts and values can be read on the
+  card; all pictures redrawn.
+- **An example, or any file, opens zoomed to its circuit** on the first sheet instead of to the whole sheet, so a
+  small circuit on an A3 sheet is not lost in the middle. *F* (Fit) still fits the sheet.
+
+### Fixed
+- A resistor rated at a power between the board's steps (4.5, 7, 7.5, 12.5 or 15 W) got the 0.25 W footprint
+  on the board; it now gets the next larger axial pattern, and above 20 W wire pads.
+
 ## [3.407.0] - 2026-12-15
 
 ### Changed

@@ -36,7 +36,8 @@
     // those of the PDF (black on white, same luminance rule); "screen" keeps the editor's.
     // Very large sheets come out at a lower resolution: a canvas holds at most ~16k px a side.
     function renderPNG(frame, dpi, colours) {
-      const b = frame ? compBBox(frame) : drawingBounds(), W = b.x2 - b.x1, H = b.y2 - b.y1;
+      // frame: a sheet's frame, { box } for an area of the drawing, or null for the whole drawing
+      const b = frame && frame.box ? frame.box : frame ? compBBox(frame) : drawingBounds(), W = b.x2 - b.x1, H = b.y2 - b.y1;
       let scale = dpi / 25.4 / CadLib.MM;
       const limit = Math.min(16384 / W, 16384 / H, Math.sqrt(120e6 / (W * H)));
       if (scale > limit) scale = limit;
@@ -61,7 +62,7 @@
           t[p] = v; return true;
         }
       });
-      drawSheet(target, frame);
+      drawSheet(target, frame && frame.box ? frame.sheet || null : frame);
       return { canvas: cv, dpi: Math.round(scale * 25.4 * CadLib.MM) };
     }
     function download(blob, name) {

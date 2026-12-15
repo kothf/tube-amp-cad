@@ -14,6 +14,7 @@ await cad.bringToFront();
     C.openStart(); await new Promise(r => setTimeout(r, 300));
     const heads = [...document.querySelectorAll("#start-gallery .start-group")], h = heads.find(x => /Arduino/.test(x.textContent)), grid = h && h.nextElementSibling;
     const cards = grid ? [...grid.querySelectorAll(".start-card")] : [];
+    cards.forEach(c => { c.querySelector("img").loading = "eager"; });   // lazy pictures, far down the gallery
     await Promise.all(cards.map(c => { const i = c.querySelector("img"); return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 5000); }); }));
     const out = { group: h ? h.textContent : "", titles: cards.map(c => c.querySelector("b").textContent), drawn: cards.filter(c => c.querySelector("img").naturalWidth > 0).length, last: heads.length && heads[heads.length - 1] === h };
     document.getElementById("start-modal").hidden || document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
