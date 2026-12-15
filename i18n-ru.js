@@ -815,7 +815,7 @@
     "Simulating…": "Расчёт…", "Ready": "Готово",
     // window tabs at the bottom of the CAD (cad-tabs.js)
     "Schematic: the circuit you are editing (Alt+S)": "Схема: цепь, которую вы редактируете (Alt+S)",
-    "Board: the PCB layout of this circuit (Alt+B)": "Плата: разводка этой схемы (Alt+B)",
+    "Board: the PCB layout of the circuit in this browser tab (Alt+B)": "Плата: разводка схемы этой вкладки браузера (Alt+B)",
     "Oscilloscope: the waveforms at a scope part's channels": "Осциллограф: формы сигналов на каналах осциллографа",
     "Spectrum analyzer: the FFT of a scope part's channels": "Анализатор спектра: БПФ каналов осциллографа",
     "Bode plotter: gain and phase against frequency": "АЧХ и ФЧХ: усиление и фаза в зависимости от частоты",

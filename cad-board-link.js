@@ -17,6 +17,18 @@
     // document back (BOARD_SAVE); the CAD stores it without echoing, so nothing loops.
     const BOARD_KEY = "tubecad_board_v1";
     S.board = null;
+    // Which board belongs to which circuit. cadId: this CAD tab (windows.js); a board's messages
+    // carry the id of the CAD that opened it, and those of another CAD tab are not for this one.
+    // doc (gen in the messages): the circuit on the sheet, a new number for every file, example or new circuit opened;
+    // a board's save carries the doc it was loaded for, and a save of the circuit before (a save
+    // still on its way, or a board routed while the file was switched) is dropped, not stored with
+    // the new circuit. OWNER_KEY: which tab and doc wrote the board in browser storage last, so
+    // storage keeps a circuit and its own board together when two CAD tabs write it.
+    const OWNER_KEY = "tubecad_board_owner", CIRCUIT_OWNER_KEY = "tubecad_circuit_owner";
+    const cadId = () => (root.ToolWindows && ToolWindows.cadId) || "";
+    let doc = 1;
+    const stamp = () => cadId() + ":" + doc;
+    const mine = m => !m.cad || !cadId() || m.cad === cadId();   // a board from an older release has no id
     function boardNetlist() {
       const T = topo(), skip = new Set(["frame", "note", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope"]);
       T0 = T;
@@ -81,13 +93,49 @@
     let boardTimer = 0;
     function sendBoardNetlist(withBoard) {
       if (!channel) return;
-      try { channel.postMessage({ type: "BOARD_NETLIST", version: VERSION, netlist: boardNetlist(), board: withBoard ? S.board : undefined, replace: !!withBoard }); } catch (e) {}
+      try { channel.postMessage({ type: "BOARD_NETLIST", version: VERSION, cad: cadId(), gen: doc, netlist: boardNetlist(), board: withBoard ? S.board : undefined, replace: !!withBoard }); } catch (e) {}
     }
     const scheduleBoardNetlist = () => { clearTimeout(boardTimer); boardTimer = setTimeout(() => sendBoardNetlist(false), 250); };
-    function storeBoard(doc) {
-      S.board = doc || null;
-      try { if (S.board) localStorage.setItem(BOARD_KEY, JSON.stringify(S.board)); else localStorage.removeItem(BOARD_KEY); } catch (e) {}
+    // the board of a circuit just put on the sheet (a file, an example, a new circuit): a new doc
+    function storeBoard(board) {
+      doc++;
+      keepBoard(board);
+    }
+    function keepBoard(board) {
+      S.board = board || null;
+      try { if (S.board) localStorage.setItem(BOARD_KEY, JSON.stringify(S.board)); else localStorage.removeItem(BOARD_KEY); localStorage.setItem(OWNER_KEY, stamp()); } catch (e) {}
       showFile();
+    }
+    // the circuit went into browser storage (cad-app.js): its board goes with it if another tab
+    // (or another doc) wrote the stored board last
+    function circuitStored() {
+      try {
+        localStorage.setItem(CIRCUIT_OWNER_KEY, stamp());
+        if (localStorage.getItem(OWNER_KEY) !== stamp()) keepBoard(S.board);
+      } catch (e) {}
+    }
+    // after a reload: the stored board, if it was stored with the stored circuit
+    function restoreBoard() {
+      try {
+        const a = localStorage.getItem(OWNER_KEY), b = localStorage.getItem(CIRCUIT_OWNER_KEY);
+        S.board = !a || !b || a === b ? JSON.parse(localStorage.getItem(BOARD_KEY)) || null : null;
+      } catch (e) { S.board = null; }
+    }
+    // a board's message: BOARD_HELLO (send the netlist and the board), BOARD_SAVE (keep its
+    // document), BOARD_SELECT / BOARD_NET (cross-probing). false: it is not this CAD's board
+    function fromBoard(m) {
+      if (!mine(m)) return false;
+      if (m.type === "BOARD_HELLO") sendBoardNetlist(true);
+      else if (m.type === "BOARD_SAVE") {
+        // a save for the circuit before this one (still on its way when another was opened): dropped
+        if (m.gen !== undefined && m.gen !== doc) return true;
+        keepBoard(m.doc);
+        if (channel) channel.postMessage({ type: "ACK", req: m.type, id: m.id, version: VERSION, cad: cadId() });
+        return "saved";
+      }
+      else if (m.type === "BOARD_SELECT") selectFromBoard(m.ids);
+      else if (m.type === "BOARD_NET") selectNetFromBoard(m.net);
+      return true;
     }
 
     // Cross-probing with the Board window: a part selected there is selected (and shown) here;
@@ -109,7 +157,7 @@
       // wires only: their net, so the board highlights its pads and tracks
       let net;
       if (!S.sel.comps.size && S.sel.wires.size) { const T = topo(), nets = new Set([...S.sel.wires].map(id => T.wireNet.get(id))); if (nets.size === 1) net = [...nets][0]; }
-      if (channel) { try { channel.postMessage({ type: "CAD_SELECT", ids: [...S.sel.comps], net }); } catch (e) {} }
+      if (channel) { try { channel.postMessage({ type: "CAD_SELECT", cad: cadId(), ids: [...S.sel.comps], net }); } catch (e) {} }
     }
     // the board highlights a net: select its wires here (without echoing it back)
     function selectNetFromBoard(net) {
@@ -120,6 +168,6 @@
       probeSig = selSig();
       updateInspector(); render();
     }
-    return { BOARD_KEY, boardNetlist, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
+    return { BOARD_KEY, boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
   };
 })(window);
