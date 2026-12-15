@@ -2304,6 +2304,24 @@ sources were drawn and simulated, two of them against bench measurements:
 - Transistor models leave out base resistance and thermal effects, so
   distortion in solid-state stages comes out optimistic.
 
+### Start-up speed
+
+The CAD's start was measured in headless Chromium with the CPU slowed four
+times (a slow laptop): 3.2 s before 3.407.0, 1.5 s after; on a 20 Mbit/s link
+4.1 s → 2.3 s. Two things made the difference:
+
+- the parts panel draws a part's symbol when its row comes near the panel's
+  view (`IntersectionObserver` in `cad-palette.js`), not all 600-odd at start,
+  which took a third of the start;
+- the Russian dictionaries (`i18n-ru.js`, `i18n-hints-ru.js`, about 1.1 MB)
+  load only when the interface is Russian: each page writes their script tags
+  at its start only if `tubecad_lang` is `ru`, and `I18n.set("ru")` fetches
+  them before switching (`I18n.dictionaries()`). Texts other scripts add to
+  the dictionary (`about.js`) are kept in `I18N_EXTRA` and joined when it loads.
+
+Minifying the scripts was tried too and left out: it saved 0.07 s on the slow
+link and nothing on the fast one.
+
 ## Run it locally
 
 Any static web server works. The simulator needs `http://` (not `file://`)
@@ -2357,7 +2375,8 @@ node tests/help/run.mjs [scene …]  # the manual's pictures and animations, fro
   and it simulates, a part is added and undone, the circuit is saved and
   opened again, the 555 astable's transient swings its output, Blink on the
   UNO switches D13, the Board opens with the parts, the interface switches to
-  Russian and back, and the tracer, oscilloscope, spectrum analyzer, Bode
+  Russian and back (a page opened in Russian starts in Russian, an English one
+  loads no Russian), and the tracer, oscilloscope, spectrum analyzer, Bode
   plotter and manual load, all with no page errors. CI runs it on the source
   and the packaged build for each browser (`npx playwright install --with-deps
   webkit firefox` first; `BROWSERS=webkit` runs one).

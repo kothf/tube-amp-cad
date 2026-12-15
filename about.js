@@ -89,6 +89,8 @@
   Object.assign(T, GENERIC);
   for (const list of [SOFTWARE, MODELS, EXAMPLES, SERVICES]) for (const [, , en, ru] of list) T[en] = ru;
   if (root.I18N_RU) for (const [en, ru] of Object.entries(T)) if (!(en in root.I18N_RU.text)) root.I18N_RU.text[en] = ru;
+  // the dictionary loads later when the page started in English (i18n.js adds these then)
+  (root.I18N_EXTRA = root.I18N_EXTRA || []).push(T);
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const link = (url, text, skip) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener"${skip ? " data-i18n-skip" : ""}>${esc(text)}</a>` : `<span${skip ? " data-i18n-skip" : ""}>${esc(text)}</span>`;

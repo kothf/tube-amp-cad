@@ -106,11 +106,25 @@ for (const name of which) {
   // 7. Russian and back
   await cad.evaluate(() => document.getElementById("btn-lang") && document.getElementById("btn-lang").click());
   await cad.waitForTimeout(500);
+  await cad.waitForFunction(() => document.documentElement.lang === "ru", null, { timeout: 15000 }).catch(() => {});   // the dictionaries load first
   const ru = await cad.evaluate(() => document.documentElement.lang);
+  // a page opened in Russian has its dictionaries from the start
+  const p2 = watch(await ctx.newPage(), "cad-ru");
+  p2.on("dialog", d => d.accept().catch(() => {}));
+  await p2.goto(U("circuit_sandbox.html"));
+  await p2.waitForFunction(() => window.TubeCAD, null, { timeout: 60000 });
+  const ru2 = await p2.evaluate(() => ({ lang: document.documentElement.lang, dict: !!window.I18N_RU, file: document.querySelector("#btn-file") ? document.querySelector("#btn-file").textContent.trim() : "" }));
+  await p2.close();
+  check(ru2.lang === "ru" && ru2.dict && /Файл/.test(ru2.file), `a page opened in Russian starts in Russian (${ru2.file})`);
   await cad.evaluate(() => document.getElementById("btn-lang") && document.getElementById("btn-lang").click());
   await cad.waitForTimeout(300);
   const en = await cad.evaluate(() => document.documentElement.lang);
   check(ru === "ru" && en === "en", `the interface switches to Russian and back (${ru}, ${en})`);
+  const fresh = watch(await ctx.newPage(), "cad-en");
+  await fresh.goto(U("circuit_sandbox.html"));
+  await fresh.waitForFunction(() => window.TubeCAD, null, { timeout: 60000 });
+  check(await fresh.evaluate(() => !window.I18N_RU), "an English page does not load the Russian dictionaries");
+  await fresh.close();
 
   // 8. the other pages load
   for (const [page, ready] of [["index.html", "document.querySelector('canvas')"], ["oscilloscope.html", "document.querySelector('canvas')"], ["spectrum_analyzer.html", "document.querySelector('canvas')"], ["bode.html", "document.querySelector('canvas')"], ["help.html", "document.body.textContent.length > 1000"]]) {

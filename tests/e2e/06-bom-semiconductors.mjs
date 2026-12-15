@@ -188,8 +188,19 @@ import { readFile } from "node:fs/promises";
   {
     // the parts panel: every row shows its symbol, ↓ + Enter picks from the search, right-click
     // adds to Favorites (kept after a reload), a picked part goes to Recent, a part dragged onto the sheet is placed there
-    const thumbs = await cad.evaluate(() => [...document.querySelectorAll("#palette .pal-item")].filter(el => el.offsetParent).map(el => el.querySelector("img.pal-thumb").src.startsWith("data:image/png") && el.querySelector("img.pal-thumb").src.length > 300));
-    check(thumbs.length > 20 && thumbs.every(Boolean), `palette: every visible part shows a picture of its symbol (${thumbs.length} rows)`);
+    // the rows in view (symbols are drawn as rows come near the view: none drawn far below it), then again scrolled to the end
+    const inView = () => cad.evaluate(async () => {
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 100)));
+      const L = document.querySelector("#palette .pal-list"), lr = L.getBoundingClientRect(), rows = [...L.querySelectorAll(".pal-item")].filter(el => el.offsetParent);
+      const shown = rows.filter(el => { const r = el.getBoundingClientRect(); return r.bottom > lr.top && r.top < lr.bottom; });
+      const ok = el => { const s = el.querySelector("img.pal-thumb").src; return s.startsWith("data:image/png") && s.length > 300; };
+      return { n: shown.length, ok: shown.every(ok), drawn: rows.filter(ok).length, rows: rows.length };
+    });
+    const atTop = await inView();
+    await cad.evaluate(() => { const L = document.querySelector("#palette .pal-list"); L.scrollTop = L.scrollHeight; });
+    const end = await inView();
+    await cad.evaluate(() => { document.querySelector("#palette .pal-list").scrollTop = 0; });
+    check(atTop.n > 2 && atTop.ok && end.n > 2 && end.ok && atTop.drawn < atTop.rows, `palette: every part in view shows a picture of its symbol, at the top (${atTop.n} rows) and scrolled to the end (${end.n}); the rest wait to be drawn (${atTop.drawn} of ${atTop.rows} drawn at first)`);
     await search.fill("ecc83"); await search.press("ArrowDown"); await search.press("ArrowDown");
     const kb = await cad.evaluate(() => ({ marked: document.querySelector("#palette .pal-item.kb")?.textContent, preview: document.querySelector("#pal-preview .pal-pname b")?.textContent }));
     await search.press("Enter");

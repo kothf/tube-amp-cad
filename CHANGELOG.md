@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.407.0] - 2026-12-15
+
+### Changed
+- **The CAD starts about twice as fast.** On a slow computer (Chromium with the CPU slowed four times) it was ready in
+  1.5 s instead of 3.2 s, and on a 20 Mbit/s link in 2.3 s instead of 4.1 s.
+  - The parts panel draws each part's symbol when its row scrolls near view, instead of drawing all 600-odd at
+    start (a third of the start time).
+  - The Russian text of the interface and its hover hints (about 1.1 MB) is fetched only when the interface is
+    Russian. Switching to Russian fetches it first, so the first switch takes a moment; a page that opens in
+    Russian loads it at its start as before.
+
 ## [3.406.1] - 2026-12-15
 
 ### Fixed
