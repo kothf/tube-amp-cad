@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.414.0] - 2026-12-16
+
+Command search: every command of the CAD by name, from the keyboard.
+
+### Added
+- **Command search (Ctrl+K, also ? ▾ → Command search…).** Type a few letters of any menu item
+  or toolbar button (File, View, Edit, Analyze, AI, Help, the tools), an example by its title, or
+  a part to find in the parts panel; ↑ ↓ and Enter run it, Esc closes. The commands used last
+  come first. In Russian the English names match too.
+
 ## [3.413.0] - 2026-12-16
 
 Reference traces in the Bode plotter, the oscilloscope and the spectrum analyzer.
