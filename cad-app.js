@@ -1503,6 +1503,7 @@
     .add({ id: "board", keys: ["Alt+B"], prevent: true, inInputs: true, run: showBoard, help: "the board layout (Alt+S in the Board window comes back)" })
     .add({ id: "board-tab", label: "Windows as tabs", run: () => setBoardTab(!isBoardTab()), check: isBoardTab })
     .add({ id: "help", keys: ["F1"], inInputs: true, prevent: true, run: toggleHelp, help: "this help (also ?)" })
+    .add({ id: "command-search", keys: ["Ctrl+K"], inInputs: true, inControls: true, prevent: true, run: () => (cmdSearch.isOpen() ? cmdSearch.close() : cmdSearch.open()), help: "command search: every menu item, button and example by name (Help ▾ → Command search…)" })
     .add({ id: "help-alt", keys: ["?"], prevent: true, run: toggleHelp })
     .add({ id: "inspector", label: "Inspector", run: () => setDrawer(!document.body.classList.contains("insp-open")), check: () => document.body.classList.contains("insp-open") })
     .add({ id: "blocks", label: "Blocks…", title: "Reusable blocks: place a saved stage or channel again, rename, keep in your library", run: () => blocks.openDialog() })
@@ -4150,6 +4151,13 @@
     { file: "24-motorised-volume-remote.json", title: "Motorised volume pot with a remote", tag: "Arduino", sketch: true, about: "Arduino Nano, an IR receiver and an L298N: + and − on the handset turn a motorised stereo pot for as long as they are held, EQ mutes with a relay that also keeps the outputs shorted while the board starts" },
     { file: "25-relay-input-selector.json", title: "Relay input selector with an encoder", tag: "Arduino", sketch: true, about: "Arduino Nano: a rotary encoder steps through three stereo inputs on signal relays, break before make; a press of the knob mutes, and the EEPROM keeps the input for the next start" }
   ];
+  // Ctrl+K: every menu item, toolbar button and example by name (cad-cmdsearch.js)
+  const cmdSearch = CadCmdSearch.setup({
+    header: document.querySelector("header"),
+    examples: () => EXAMPLES.map(e => ({ title: (window.I18n && window.I18n.lang === "ru" && window.I18n.ru(e.title)) || e.title, file: e.file, ex: e })),
+    openExample: e => openExample(e.ex),
+    searchParts: text => { const s = document.getElementById("pal-search"); if (!s) return; s.value = text; s.dispatchEvent(new Event("input")); s.focus(); }
+  });
   async function openExample(ex) {
     if ((S.wires.length || S.comps.some(c => c.type !== "frame")) && !confirm(`Open the example "${ex.title}"?\n\nIt replaces the circuit on the sheet. Ctrl+Z brings the circuit back; its board layout is kept only if you saved the circuit.`)) return;
     try {
@@ -4804,6 +4812,7 @@
     // the ? button opens the Help menu; F1 and ? open the quick help straight away
     cmds.helpRows(document.getElementById("help-keys"));
     bind("menu-help-keys", () => cmds.run("help"));
+    bind("menu-cmd-search", () => cmdSearch.open());
     bind("btn-help-close", () => { document.getElementById("help-modal").hidden = true; });
     bind("btn-help-manual", () => { document.getElementById("help-modal").hidden = true; ToolWindows.open("help.html"); });
     const openAbout = () => {

@@ -815,6 +815,21 @@
     /* SPICE modal */
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 10; }
     .modal[hidden] { display: none; }
+    /* command search (Ctrl+K, cad-cmdsearch.js) */
+    .cs-back { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+    .cs-back[hidden] { display: none; }
+    .cs-box { width: min(620px, 94vw); background: var(--panel, #111823); border: 1px solid var(--line, #26344a); border-radius: 10px; box-shadow: 0 16px 48px rgba(0,0,0,.55); overflow: hidden; display: flex; flex-direction: column; max-height: 70vh; }
+    .cs-box input { margin: 10px; padding: 8px 10px; font-size: 15px; background: var(--panel2, #18212e); border: 1px solid var(--line, #26344a); border-radius: 6px; color: var(--text, #e6edf3); }
+    .cs-list { overflow-y: auto; padding: 0 6px 6px; }
+    .cs-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+    .cs-item.on { background: rgba(0,229,255,.12); }
+    .cs-item.off { opacity: .45; }
+    .cs-label { flex: 1; min-width: 0; color: var(--text, #e6edf3); }
+    .cs-tick { display: inline-block; width: 16px; color: var(--accent, #00e5ff); }
+    .cs-where { color: var(--muted, #8b949e); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+    .cs-item kbd { font-size: 11px; color: var(--muted, #8b949e); border: 1px solid var(--line, #26344a); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+    .cs-none { padding: 12px; color: var(--muted, #8b949e); }
+    .cs-foot { padding: 6px 12px; border-top: 1px solid var(--line, #26344a); color: var(--muted, #8b949e); font-size: 11px; }
     .modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; width: min(760px, 94vw); padding: 14px; }
     .modal-box textarea { width: 100%; height: 50vh; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 12px ui-monospace, Menlo, monospace; padding: 8px; }
     .spk-plot canvas { width: 100%; border: 1px solid var(--line); border-radius: 6px; margin-top: 6px; }
@@ -1265,6 +1280,7 @@
     <div class="menu" id="help-menu">
       <button class="btn ib" id="btn-help" aria-haspopup="true" aria-expanded="false" title="Help: shortcuts, the manual, about (F1 or ? opens the quick help)" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.1 6.2a2 2 0 1 1 2.6 1.9c-.5.2-.7.6-.7 1.1v.5"/><path d="M8 11.6v.2"/></svg></button>
       <div class="menu-list right" role="menu" hidden>
+        <button class="menu-item" data-ico="search" role="menuitem" id="menu-cmd-search" title="Find any command, menu item or example by typing its name, and run it">Command search…<kbd>Ctrl+K</kbd></button>
         <button class="menu-item" data-ico="keyboard" role="menuitem" id="menu-help-keys" title="The tools, the mouse and every keyboard shortcut on one page">Quick help and shortcuts<kbd>F1</kbd></button>
         <button class="menu-item" data-ico="book" role="menuitem" id="btn-open-manual" title="Every feature, part, value and coefficient explained, in a tab at the bottom or a window of its own">Manual<kbd>↗</kbd></button>
         <div class="menu-sep"></div>
@@ -2097,6 +2113,7 @@
   <script src="cad-recent.js?v=dev"></script>
   <script src="cad-autosave.js?v=dev"></script>
   <script src="cad-palette.js?v=dev"></script>
+  <script src="cad-cmdsearch.js?v=dev"></script>
   <script src="cad-blocks.js?v=dev"></script>
   <script src="cad-modules.js?v=dev"></script>
   <script src="cad-hier.js?v=dev"></script>
