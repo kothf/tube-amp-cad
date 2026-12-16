@@ -82,13 +82,18 @@ The layout follows MöbiusCAD's plan for assemblies that reference part files:
   and every face of each part's bodies and leads. Radiation goes from every
   face to the ambient at its body's emissivity (the board 0.9), and a lead
   conducts at its material's k (tinned copper, 385 W/m·K) in both apps.
-- **Solder joints** (since 3.260.0): every lead standing in a drilled pad
-  gets two "Solder n" bodies in its part file (Solder SAC305, k 58 W/m·K):
-  a tube filling the hole from the lead to the hole wall through the board,
-  and a fillet 0.4 mm thick under the board on the pad (at least 0.25 mm
-  past the hole). They touch the lead, the hole wall and the board's bottom
-  face, so the lead's heat reaches the board by conduction and no fixed
-  board share is needed. Since MöbiusCAD 1.761.0 the still air under a part
+- **Solder joints** (since 3.260.0; the meniscus and parts on the bottom
+  since 3.410.0): every lead standing in a drilled pad gets "Solder n"
+  bodies in its part file (Solder SAC305, k 58 W/m·K): a tube filling the
+  hole from the lead to the hole wall through the board, a fillet 0.4 mm
+  thick on the pad on the far side (under the board for a part on top, at
+  least 0.25 mm past the hole), and a meniscus 0.12 mm thick, 0.2 mm past
+  the hole, on the pad on the part's side, left out where a body of the
+  part covers it (a relay, a header's base). They touch the lead, the hole
+  wall and both faces of the board, so the lead's heat reaches both copper
+  layers by conduction and no fixed board share is needed. The 3D view and
+  the STEP draw the same joints (Board3D.scene; `joints: false` leaves them
+  out). Since MöbiusCAD 1.761.0 the still air under a part
   lying close to the board conducts too (gaps up to 2 mm), as on the map.
 
 Chrome and Edge write the folder in place (a folder picker). Other browsers,

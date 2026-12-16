@@ -30,7 +30,7 @@
 (function (root) {
   "use strict";
   const B = () => root.BoardCore;
-  const K_CU = 390, K_FR4 = 0.3, K_PIN = 30, K_AIR = 0.03, SIGMA = 5.670374e-8, EPS = 0.9;
+  const K_CU = 390, K_SOLDER = 58, K_FR4 = 0.3, K_PIN = 30, K_AIR = 0.03, SIGMA = 5.670374e-8, EPS = 0.9;
   // a lead's conductivity and a solid's emissivity from its 3D material (Board3D's MATERIALS, the export's too)
   const MAT = () => (root.Board3D && root.Board3D.MATERIALS) || null;
   const kLead = () => { const M = MAT(); return M && M.lead ? M.lead.k : 385; };
@@ -339,7 +339,8 @@
 
     // ---- the parts: bodies, heat, how each sits on the board
     const scene = root.Board3D ? root.Board3D.scene(board, model, { tubes: true }) : { bodies: [] }, dn = down(board, opts.orient);
-    const byRef = new Map(); scene.bodies.forEach(s => { if (s.sink) return; if (!byRef.has(s.ref)) byRef.set(s.ref, []); byRef.get(s.ref).push(s); });
+    // the solder joints are the board's (they join the lead to both copper layers: the barrel below), not the part's
+    const byRef = new Map(); scene.bodies.forEach(s => { if (s.sink || s.solder) return; if (!byRef.has(s.ref)) byRef.set(s.ref, []); byRef.get(s.ref).push(s); });
     const src = sources(model, netlist, opts.point), padsOf = new Map();
     (model.pads || []).forEach(p => { if (!padsOf.has(p.part)) padsOf.set(p.part, []); padsOf.get(p.part).push(p); });
     const parts = [];
@@ -432,8 +433,9 @@
       [[i + 1, j], [i, j + 1]].forEach(([i2, j2]) => { if (i2 >= nx || j2 >= ny) return; const c2 = j2 * nx + i2, b = idx[c2]; if (b < 0) return; for (let s = 0; s < 2; s++) { const g1 = gs[s][c], g2 = gs[s][c2]; E.push(a + s * n1, b + s * n1, 2 * g1 * g2 / (g1 + g2)); } });
       E.push(a, a + n1, K_FR4 * step * step * 1e-6 / (t * 1e-3));
     }
-    // plated holes: the barrel (25 µm of copper) and the lead in it join the two sheets
-    const barrel = (x, y, d) => { const c = cellNear(x, y); if (c >= 0) E.push(c, c + n1, K_CU * Math.PI * d * 1e-3 * 25e-6 / (t * 1e-3) + kLead() * Math.PI * d * d / 4 * 1e-6 * 0.5 / (t * 1e-3)); };
+    // plated holes: the barrel (25 µm of copper) and the soldered joint in it, the lead (about half the hole) and the
+    // solder filling the rest, join the two sheets
+    const barrel = (x, y, d) => { const c = cellNear(x, y); if (c >= 0) E.push(c, c + n1, K_CU * Math.PI * d * 1e-3 * 25e-6 / (t * 1e-3) + (kLead() + K_SOLDER) * Math.PI * d * d / 4 * 1e-6 * 0.5 / (t * 1e-3)); };
     (model.pads || []).forEach(p => { if (!p.smd && p.drill > 0) barrel(p.x, p.y, p.drill); });
     (board.vias || []).forEach(v => { const c = cellNear(v.x, v.y); if (c >= 0) E.push(c, c + n1, K_CU * Math.PI * (v.drill || 0.8) * 1e-3 * 25e-6 / (t * 1e-3)); });
     on.forEach(p => {

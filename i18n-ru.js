@@ -217,7 +217,7 @@
     "Oscilloscope ↗": "Осциллограф ↗", "Spectrum analyzer ↗": "Анализатор спектра ↗", "Bode plotter ↗": "АЧХ и ФЧХ ↗", "Curve tracer ↗": "Характериограф ↗", "Manual ↗": "Руководство ↗",
     "EN": "EN", "RU": "RU", "Interface language": "Язык интерфейса",
     // --- parts palette ------------------------------------------------------------------------
-    "Search parts, 2N3904, EL84, 47k…": "Поиск: 2N3904, EL84, 47k…", "Search parts": "Поиск деталей", "Parts": "Детали",
+    "Search parts, 2N3904, EL84, 47k…": "Поиск: 2N3904, EL84, 47k…", "Search parts": "Поиск деталей", "Parts": "Детали", "Show the parts, with the solder joint of every lead through a drilled pad": "Показать детали вместе с пайкой каждого вывода в металлизированном отверстии",
     "Favorites": "Избранное", "Recent": "Недавние", "Fold all groups": "Свернуть все группы", "Preview": "Просмотр",
     "Hide the preview": "Скрыть просмотр", "Show the preview": "Показать просмотр", "Point at a part to see its symbol here.": "Наведите на деталь, чтобы увидеть здесь её символ.",
     "Click, then click on the sheet to place (Shift-click places several).": "Щёлкните, затем щёлкните на листе, чтобы поставить (Shift+щелчок ставит несколько).",
@@ -2308,7 +2308,7 @@
     "3D view": "3D вид",
     // thermal map (Board, 3D view)
     "Thermal": "Тепло", "Temperature scale": "Шкала температур",
-    "Thermal map (T): the board and every part coloured by its estimated temperature, from what each part dissipates in the simulation. Hover a part for its heat, where it goes and its temperature against its limit": "Тепловая карта (T): плата и каждая деталь окрашены по расчётной температуре — по тому, что деталь рассеивает в симуляции. Наведите на деталь: её тепло, куда оно уходит и температура против предела",
+    "Thermal map (T): the board and every part coloured by its estimated temperature, from what each part dissipates in the simulation. Hover a part for its heat, where it goes and its temperature against its limit. Solder joints show the board's temperature where they are": "Тепловая карта (T): плата и каждая деталь окрашены по расчётной температуре — по тому, что деталь рассеивает в симуляции. Наведите на деталь: её тепло, куда оно уходит и температура против предела. Пайка показывает температуру платы в своём месте",
     "Ambient (°C)": "Воздух (°C)", "Chassis": "Шасси", "Board lies": "Плата лежит", "Heat": "Тепло", "Copper": "Медь",
     "Open frame": "Открытая рама", "Vented chassis": "Шасси с вентиляцией", "Closed chassis": "Закрытое шасси",
     "Flat, parts up": "Плашмя, деталями вверх", "Flat, parts down": "Плашмя, деталями вниз", "Upright": "Вертикально",
@@ -2551,7 +2551,7 @@
     ".kicad_pcb with its rules, for KiCad 7 or later": ".kicad_pcb с правилами, для KiCad 7 и новее",
     "3D model (STEP)": "3D модель (STEP)",
     "board and parts, for a chassis CAD": "плата и детали, для САПР шасси",
-    "The board and every part in colour, for a chassis CAD: round bodies, leads and holes as true cylinders and circles; faces with openings (a connector's mouth, sockets) keep their holes": "Плата и все детали в цвете, для САПР шасси: круглые корпуса, выводы и отверстия как настоящие цилиндры и окружности; грани с проёмами (горло разъёма, гнёзда) сохраняют свои отверстия",
+    "The board and every part in colour, for a chassis CAD: round bodies, leads and holes as true cylinders and circles; faces with openings (a connector's mouth, sockets) keep their holes; every lead's solder joint a solid of its own": "Плата и все детали в цвете, для САПР шасси: круглые корпуса, выводы и отверстия как настоящие цилиндры и окружности; грани с проёмами (горло разъёма, гнёзда) сохраняют свои отверстия; пайка каждого вывода — отдельное тело",
     "Board drawing (SVG)": "Чертёж платы (SVG)",
     "all layers, 1:1 mm": "все слои, 1:1 мм",
     "Board file (JSON)": "Файл платы (JSON)",

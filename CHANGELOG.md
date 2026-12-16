@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.410.0] - 2026-12-16
+
+### Added
+- **Solder joints in the board's 3D view, the STEP export and the thermal map.** Every lead through a
+  drilled pad has its joint: the solder filling the hole round the lead, the fillet on the pad on the far
+  side (under the board for a part on top, on the top copper for a part on the bottom) and a thin
+  meniscus on the pad on the part's side, left out where a body of the part covers the pad (a relay, a
+  header's base). The STEP writes each as a solid of its own (`R1-solder-1` …); checked in OpenCascade:
+  every solid valid, no joint overlapping any part. With the thermal map on, a joint shows the board's
+  temperature where it is; the map's plated holes count the solder filling them. Checked against
+  MöbiusCAD on example 25's relay board: K1 57.6 °C on average there, 58.8 °C on the map; the board
+  57.8 °C at most there, 58.7 °C on the map.
+
+### Fixed
+- The MöbiusCAD export gave a part on the bottom of the board no solder joints (they were looked for on
+  the unmirrored pads); the joints now also have the meniscus on the part's side, so they show from the
+  top in MöbiusCAD instead of reading as plain rings.
+
 ## [3.409.0] - 2026-12-16
 
 ### Added

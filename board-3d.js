@@ -19,7 +19,7 @@
     coil: [0.86, 0.55, 0.2], terminal: [0.1, 0.55, 0.28], jack: [0.15, 0.15, 0.16], pot: [0.25, 0.27, 0.32], trim: [0.2, 0.35, 0.75], led: [0.9, 0.15, 0.1],
     wireRed: [0.8, 0.12, 0.1], wireBlack: [0.08, 0.08, 0.08], generic: [0.55, 0.55, 0.58], chipCap: [0.66, 0.52, 0.34], glassRed: [0.7, 0.2, 0.15],
     sockBrown: [0.45, 0.33, 0.25], sockTan: [0.72, 0.62, 0.52], xt: [0.96, 0.74, 0.12], gold: [0.85, 0.68, 0.3], nylon: [0.93, 0.9, 0.81],
-    die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1],
+    die: [0.32, 0.34, 0.42], ecore: [0.62, 0.6, 0.52], bung: [0.1, 0.1, 0.1], solder: [0.9, 0.9, 0.93],
     // a connector's pin 1 (its pin, and a dot on the body beside it), pin 2 (its pin, blue) and its latch: marked so they're seen at a glance
     pin1: [0.9, 0.08, 0.06], pin2: [0.1, 0.45, 1], latch: [1, 0.55, 0.05]
   };
@@ -800,27 +800,34 @@
     let z = 0; sol.forEach(x => x.verts.forEach(v => { z = Math.max(z, v[2] - t); }));
     return +z.toFixed(2);
   }
-  /** The solder joints of a part drawn by partBodies at the origin (place 0, 0, rot 0, side F): for each drilled pad
-      with a lead in it, the solder filling the hole round the lead (from the board's bottom, z 0, to its top, z t) and
-      the fillet under the board on the pad. They join the lead to the hole wall and the pad, so a tool that finds its own
-      heat paths (MöbiusCAD) gets the lead's heat into the board by conduction. In that frame a pad (x, y) is at (x, −y). */
+  /** The solder joints of a part drawn by partBodies (where g.place puts it, either side): for each drilled pad with a
+      lead through it, the solder filling the hole round the lead (the board's bottom, z 0, to its top, z t), the fillet
+      on the pad on the far side (where it was soldered, under the board for a part on top) and a thin meniscus on the
+      pad on the part's side where nothing of the part stands there. They join the lead to the hole wall and to the
+      copper on both sides, so a tool that finds its own heat paths (MöbiusCAD) gets the lead's heat into the board by
+      conduction, and the 3D view and STEP show the joints. A pad (x, y) of the board is at (x, −y) in that frame. */
   function solderJoints(g, solids, t) {
-    const out = [], pads = (g.fp && g.fp.pads) || [], fillet = 0.4;
+    const out = [], pads = (g.fp && g.fp.pads) || [], fillet = 0.4, men = 0.12, P = g.place || { x: 0, y: 0, rot: 0, side: "F" }, back = P.side === "B";
+    const boxes = solids.map(s => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; (s.verts || []).forEach(v => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], v[k]); hi[k] = Math.max(hi[k], v[k]); } }); return { lo, hi }; });
     pads.forEach(p => {
       if (p.smd || !(p.drill > 0)) return;
-      const X = p.x, Y = -p.y, rh = p.drill / 2;
-      // the lead standing in this hole: a round solid along z, centred on the pad, reaching under the board
-      let ri = 0;
-      solids.forEach(s => {
-        const r = s.round; if (!r || Math.abs(Math.abs(r.a[2]) - 1) > 1e-6 || r.holes && r.holes.length) return;
+      const [px, py] = B().place([p.x, p.y], P), X = px, Y = -py, rh = p.drill / 2;
+      // the lead standing in this hole: a round solid along z, centred on the pad, through the board
+      let ri = 0, lead = -1;
+      solids.forEach((s, k) => {
+        const r = s.round; if (!r || Math.abs(Math.abs(r.a[2]) - 1) > 1e-6 || r.holes && r.holes.length || s.solder) return;
         if (Math.hypot(r.o[0] - X, r.o[1] - Y) > 0.02) return;
         const z0 = Math.min(r.o[2], r.o[2] + r.a[2] * r.h), z1 = Math.max(r.o[2], r.o[2] + r.a[2] * r.h);
-        if (z0 < -0.01 && z1 > t - 0.01) ri = Math.max(ri, r.outer[0].r);
+        if (z0 < -0.01 && z1 > t - 0.01 && r.outer[0].r > ri) { ri = r.outer[0].r; lead = k; }
       });
       if (!(ri > 0) || ri > rh - 0.02) return;
-      const rp = Math.max(rh + 0.25, Math.min(p.w || 0, p.h || 0) / 2), id = { mat: "solder", solder: true };
-      out.push(tube("z", X, Y, rh, ri, 0, t, C.lead, q => q, Object.assign({}, id)));
-      out.push(tube("z", X, Y, rp, ri, -fillet, 0, C.lead, q => q, Object.assign({}, id)));
+      const rp = Math.max(rh + 0.25, Math.min(p.w || 0, p.h || 0) / 2), id = () => ({ mat: "solder", solder: true, pad: p.num });
+      out.push(tube("z", X, Y, rh, ri, 0, t, C.solder, q => q, id()));
+      out.push(back ? tube("z", X, Y, rp, ri, t, t + fillet, C.solder, q => q, id()) : tube("z", X, Y, rp, ri, -fillet, 0, C.solder, q => q, id()));
+      // the meniscus on the part's side: only where no other solid of the part is in its way (a header's base, a body on the board)
+      const rm = Math.min(rp, rh + 0.2), z0 = back ? -men : t, z1 = back ? 0 : t + men;
+      const clear = boxes.every((b, k) => k === lead || b.hi[0] <= X - rm || b.lo[0] >= X + rm || b.hi[1] <= Y - rm || b.lo[1] >= Y + rm || b.hi[2] <= z0 + 1e-6 || b.lo[2] >= z1 - 1e-6);
+      if (clear) out.push(tube("z", X, Y, rm, ri, z0, z1, C.solder, q => q, id()));
     });
     return out;
   }
@@ -1366,7 +1373,8 @@
     opts = opts || {};
     const keep = root.BoardFab ? root.BoardFab.placedParts(board, model) : new Set(model.parts.map(g => g.key)), t = board.stackup.thickness || 1.6;
     const bodies = [];
-    if (opts.parts !== false) model.parts.forEach(g => { if (g.place && g.fp && keep.has(g.key)) bodies.push(...partBodies(g, t, opts)); });
+    // each part with its solder joints (opts.joints false: without them)
+    if (opts.parts !== false) model.parts.forEach(g => { if (!g.place || !g.fp || !keep.has(g.key)) return; const sol = partBodies(g, t, opts); bodies.push(...sol); if (opts.joints !== false) bodies.push(...solderJoints(g, sol, t).map((s, i) => Object.assign(s, { ref: g.ref, name: `${g.ref}-solder-${i + 1}` }))); });
     return { board: boardSolid(board, model, keep), bodies, t };
   }
 

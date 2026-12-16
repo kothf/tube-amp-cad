@@ -52,12 +52,12 @@ test("the folder: an assembly and a part file per drawing, equal parts sharing o
     assert.equal(p.file, p.link.path); assert.equal(p.link.hash, createHash("sha256").update(bytes).digest("hex"));
     assert.equal(r.manifest.kind, "part"); assert.deepEqual(r.doc, p.doc, `${p.file}: the fallback copy is the file's document`);
     assert.ok(p.doc.features.length > 0 && p.doc.features.every((f, i) => f.type === "import" && f.id === `b${i + 1}` && /^CASCADE Topology V3/m.test(f.brep)));
-    assert.deepEqual(Object.keys(p.doc.bodies), p.doc.features.map(f => f.id));
+    assert.deepEqual(Object.keys(p.doc.bodies).sort(), p.doc.features.map(f => f.id).sort());
     assert.ok(Object.values(p.doc.bodies).every(b => b.material && b.material.name && b.material.density > 0 && b.material.k > 0 && b.material.cp > 0 && b.material.emis > 0 && b.material.emis <= 1));
   }
   const res = Object.values(a.doc.parts).find(p => p.name === "1kΩ 5W AXIAL-30.48").doc;
-  assert.deepEqual(Object.values(res.bodies).map(b => [b.name, b.material.name]), [["Body", "Alumina, lacquered"], ["Lead 1", "Tinned copper"], ["Lead 2", "Tinned copper"], ["Lead 3", "Tinned copper"], ["Lead 4", "Tinned copper"],
-    ["Solder 1", "Solder (SAC305)"], ["Solder 2", "Solder (SAC305)"], ["Solder 3", "Solder (SAC305)"], ["Solder 4", "Solder (SAC305)"]]);
+  assert.deepEqual(Object.entries(res.bodies).sort((a, b) => +a[0].slice(1) - +b[0].slice(1)).map(([, b]) => [b.name, b.material.name]), [["Body", "Alumina, lacquered"], ["Lead 1", "Tinned copper"], ["Lead 2", "Tinned copper"], ["Lead 3", "Tinned copper"], ["Lead 4", "Tinned copper"],
+    ...[1, 2, 3, 4, 5, 6].map(k => [`Solder ${k}`, "Solder (SAC305)"])]);
   assert.equal(Object.values(a.doc.parts).find(p => p.name === "Test amp board").doc.material.name, "PCB (effective)");
 });
 
@@ -69,17 +69,17 @@ test("parts drawn alike but of other values get files of their own, named by the
   assert.match(a.doc.parts[r1.part].name, /^1kΩ 5W AXIAL-30\.48$/);
 });
 
-test("every part lands where the 3D scene (and the STEP) draws it", () => {
+test("every part lands where the 3D scene (and the STEP) draws it, its solder joints too", () => {
   const { pk, board, model } = setup(), sc = B3.scene(board, model, { tubes: true }), byRef = new Map();
   sc.bodies.forEach(s => { if (!byRef.has(s.ref)) byRef.set(s.ref, []); byRef.get(s.ref).push(s); });
   let worst = 0, n = 0;
   for (const c of pk.asm.components.slice(1)) {
-    const g = model.parts.find(x => x.ref === c.name), P0 = Object.assign({}, g.place, { x: 0, y: 0, rot: 0 }), loc = B3.partBodies(Object.assign({}, g, { place: P0 }), sc.t, { tubes: true }), wd = byRef.get(c.name), tf = c.tf;
+    const g = model.parts.find(x => x.ref === c.name), P0 = Object.assign({}, g.place, { x: 0, y: 0, rot: 0 }), g0 = Object.assign({}, g, { place: P0 }), drawn = B3.partBodies(g0, sc.t, { tubes: true }), loc = drawn.concat(B3.solderJoints(g0, drawn, sc.t)), wd = byRef.get(c.name), tf = c.tf;
     const ap = v => [0, 1, 2].map(i => tf[4 * i] * v[0] + tf[4 * i + 1] * v[1] + tf[4 * i + 2] * v[2] + tf[4 * i + 3]);
     assert.equal(loc.length, wd.length);
     loc.forEach((s, i) => {
       const rot = v => [0, 1, 2].map(k => tf[4 * k] * v[0] + tf[4 * k + 1] * v[1] + tf[4 * k + 2] * v[2]), d = (p, w) => Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]);
-      if (s.round) { const g = s.round, h = wd[i].round; worst = Math.max(worst, d(ap(g.o), h.o), d(rot(g.a), h.a), d(rot(g.x), h.x)); n += 3; }
+      if (s.round) { const g = s.round, h = wd[i].round; worst = Math.max(worst, d(ap(g.o), h.o), d(rot(g.a), h.a), s.solder ? 0 : d(rot(g.x), h.x)); n += 3; }   // a joint's circle may start elsewhere round it (drawn in the board's frame)
       else s.verts.forEach((v, k) => { worst = Math.max(worst, d(ap(v), wd[i].verts[k])); n++; });
     });
   }
@@ -126,21 +126,44 @@ test("names and ids stay the same from one export to the next; no simulation = g
   assert.equal(bare.asm.studies, undefined); assert.equal(Object.keys(bare.files).length, 5);
 });
 
-test("solder joints: each lead meets its hole wall and its pad, so the heat reaches the board by conduction", () => {
+test("solder joints: each lead meets its hole wall and its pads, so the heat reaches the board by conduction", () => {
   const { pk, board, model } = setup(), t = board.stackup.thickness || 1.6;
   const doc = Object.values(pk.asm.parts).find(p => p.name === "1kΩ 5W AXIAL-30.48").doc;
   const g = model.parts.find(q => q.ref === "R1"), P0 = Object.assign({}, g.place, { x: 0, y: 0, rot: 0 }), gg = Object.assign({}, g, { place: P0 });
   const drawn = B3.partBodies(gg, t, {}), joints = B3.solderJoints(gg, drawn, t);
-  assert.equal(joints.length, 2 * g.fp.pads.length, "a barrel and a fillet per drilled pad");
+  assert.equal(joints.length, 3 * g.fp.pads.length, "a barrel, a fillet and a meniscus per drilled pad");
+  assert.ok(joints.every(j => j.mat === "solder" && j.solder));
   for (const p of g.fp.pads) {
     const here = joints.filter(j => Math.hypot(j.round.o[0] - p.x, j.round.o[1] + p.y) < 1e-6);
     const lead = drawn.find(s => s.round && Math.hypot(s.round.o[0] - p.x, s.round.o[1] + p.y) < 0.02 && Math.abs(Math.abs(s.round.a[2]) - 1) < 1e-6);
-    assert.equal(here.length, 2);
-    const barrel = here.find(j => Math.abs(j.round.h - t) < 1e-6), fillet = here.find(j => j !== barrel);
+    assert.equal(here.length, 3);
+    const barrel = here.find(j => Math.abs(j.round.h - t) < 1e-6), fillet = here.find(j => j.round.o[2] < 0), men = here.find(j => Math.abs(j.round.o[2] - t) < 1e-6);
     assert.ok(barrel && Math.abs(barrel.round.outer[0].r - p.drill / 2) < 1e-6, "the barrel fills the hole to its wall");
-    assert.ok(Math.abs(barrel.round.holes[0].r - lead.round.outer[0].r) < 1e-6, "round the lead, touching it");
-    assert.ok(Math.abs(barrel.round.o[2]) < 1e-6 && fillet.round.o[2] < 0 && Math.abs(fillet.round.o[2] + fillet.round.h) < 1e-6, "the fillet sits under the board on the pad");
+    assert.ok(here.every(j => Math.abs(j.round.holes[0].r - lead.round.outer[0].r) < 1e-6), "round the lead, touching it");
+    assert.ok(Math.abs(barrel.round.o[2]) < 1e-6 && Math.abs(fillet.round.o[2] + fillet.round.h) < 1e-6, "the fillet sits under the board on the pad");
     assert.ok(fillet.round.outer[0].r > p.drill / 2, "the fillet covers the pad round the hole");
+    assert.ok(men && men.round.outer[0].r > p.drill / 2 && men.round.h < 0.2, "a thin meniscus on the pad on the part's side");
   }
-  assert.equal(Object.values(doc.bodies).filter(b => /^Solder/.test(b.name)).length, 4);
+  assert.equal(Object.values(doc.bodies).filter(b => /^Solder/.test(b.name)).length, 6);
+});
+
+test("solder joints in the 3D scene and the STEP: where the board puts the part, on either side", () => {
+  const { board, model } = setup(), t = board.stackup.thickness || 1.6, sc = B3.scene(board, model, { tubes: true });
+  const g = model.parts.find(q => q.ref === "R2"), js = sc.bodies.filter(s => s.solder && s.ref === "R2");
+  assert.equal(js.length, 3 * g.fp.pads.length, "R2 (turned a quarter) has its joints in the scene");
+  for (const p of g.fp.pads) {
+    const [x, y] = globalThis.BoardCore.place([p.x, p.y], g.place);
+    assert.equal(js.filter(j => Math.hypot(j.round.o[0] - x, j.round.o[1] + y) < 1e-6).length, 3, `pad ${p.num} at ${x}, ${y}`);
+  }
+  assert.equal(B3.scene(board, model, { tubes: true, joints: false }).bodies.filter(s => s.solder).length, 0, "joints: false leaves them out");
+  assert.equal(B3.scene(board, model, { tubes: true, parts: false }).bodies.length, 0, "no parts, no joints");
+  const step = B3.step(sc, { title: "t" });
+  assert.equal((step.match(/MANIFOLD_SOLID_BREP\('R2-solder-\d+'/g) || []).length, js.length, "each joint a solid of the STEP");
+  // a part on the bottom: its leads come up through the board, the fillet on the top copper, the meniscus under the board
+  const bp = Object.values(board.parts).find(q => q.ref === "R3"); bp.side = "B";
+  const m2 = B.model(board, { names: { 0: "GND" }, volts: {}, parts: model.parts.flatMap(q => q.members || []) }), g3 = m2.parts.find(q => q.ref === "R3") || model.parts.find(q => q.ref === "R3");
+  const g3b = Object.assign({}, g3, { place: Object.assign({}, g3.place, { side: "B" }) }), d3 = B3.partBodies(g3b, t, {}), j3 = B3.solderJoints(g3b, d3, t);
+  assert.equal(j3.length, 3 * g3.fp.pads.length, "a part on the bottom gets its joints too");
+  assert.ok(j3.some(j => j.round.o[2] >= t - 1e-6 && j.round.outer[0].r > g3.fp.pads[0].drill / 2 + 0.1), "its fillet on the top copper");
+  assert.ok(j3.some(j => j.round.o[2] < 0 && j.round.o[2] + j.round.h <= 1e-6), "its meniscus under the board");
 });

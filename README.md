@@ -1906,7 +1906,11 @@ the circuit file, so one file holds both.
   tinned pads and silkscreen on both faces. Drag to turn, right-drag to move,
   wheel to zoom; Iso, Top, Bottom, Front and Side views; parts and valves can
   be hidden; *Save PNG*. The inspector shows the selected part in 3D, turning
-  slowly, and follows a footprint change.
+  slowly, and follows a footprint change. Every lead through a drilled pad
+  has its solder joint (since 3.410): the solder filling the hole round the
+  lead, the fillet on the pad on the far side and a thin meniscus on the
+  part's side where nothing of the part covers the pad; with the thermal
+  map on, a joint shows the board's temperature there.
 
   ![The board in 3D: two 12AX7 valves on their noval sockets, electrolytics, resistors and terminal blocks on a green board](docs/board-3d.png)
 - **Thermal map** (3D view → **Thermal**, `T`): the board and every part
@@ -1969,8 +1973,10 @@ the circuit file, so one file holds both.
     them by file (path and SHA-256, with a copy of each part inside as the
     fallback; a metal can's die sits on a die-attach layer sized to the
     datasheet's junction to case, an SMD power part's die on its tab frame),
-    with solder joints round every lead in its hole and on its
-    pad so the lead's heat reaches the board by conduction, and carries a
+    with solder joints round every lead in its hole, on its pad on the far
+    side and as a thin meniscus on the part's side, so the lead's heat
+    reaches both copper layers by conduction (the same joints the 3D view,
+    the STEP and the thermal map have), and carries a
     thermal study made from the thermal map: every part's heat and only the
     heat (MöbiusCAD finds its paths itself: into the board through the
     joints, by air, and into any heatsink or chassis added there), limits, electrolytic life, junctions, and
@@ -1986,7 +1992,9 @@ the circuit file, so one file holds both.
     mechanical CAD. Round bodies, leads, the drilled holes and the board's
     rounded corners are true circles and cylindrical surfaces (not facets),
     so they stay smooth and a chassis CAD can snap to a hole's centre.
-    Checked with OpenCascade: every solid valid, colours read.
+    Checked with OpenCascade: every solid valid, colours read. The solder
+    joints are solids of their own (`R1-solder-1` …), touching the lead and
+    the hole wall and overlapping nothing.
     The part bodies are typical shapes and sizes, not a maker's model.
   - **For the board maker…**: one ZIP for JLCPCB, PCBWay or a generic
     maker, with assembly of none, the SMD parts, or SMD and through-hole:
