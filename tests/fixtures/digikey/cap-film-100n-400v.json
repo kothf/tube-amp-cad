@@ -1,0 +1,4019 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK7.5104K400K03L16.5TA18",
+      "UnitPrice": 0.21644,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK7-5104K400K03L16-5TA18/27655025",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK7.5104K400K03L16.5TA18",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK7.5104K400K03L16.5TA18TB-ND",
+          "PackageType": {
+            "Id": 17,
+            "Name": "Tray"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4500,
+              "UnitPrice": 0.21644,
+              "TotalPrice": 973.98
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4500,
+          "StandardPackage": 1500,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "21575",
+          "ValueText": "0.394\" L x 0.197\" W (10.00mm x 5.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "23044",
+          "ValueText": "0.433\" (11.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-MMK7.5104K400K03L16.5TA18TB",
+        "F601KK104K400R"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 20%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK15104M400B04L4BULK",
+      "UnitPrice": 0.22449,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK15104M400B04L4BULK/27655523",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK15104M400B04L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK15104M400B04L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.22449,
+              "TotalPrice": 897.96
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601BD104M400C",
+        "399-MMK15104M400B04L4BULK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK10104J400A03L4BULK",
+      "UnitPrice": 0.22838,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK10104J400A03L4BULK/27655073",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK10104J400A03L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK10104J400A03L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.22838,
+              "TotalPrice": 548.112
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 800,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "26080",
+          "ValueText": "0.512\" L x 0.197\" W (13.00mm x 5.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "23044",
+          "ValueText": "0.433\" (11.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "21438",
+          "ValueText": "0.394\" (10.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601AK104J400C",
+        "399-MMK10104J400A03L4BULK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK15104J400B04L4BULK",
+      "UnitPrice": 0.23178,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK15104J400B04L4BULK/27654262",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK15104J400B04L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK15104J400B04L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.23178,
+              "TotalPrice": 927.12
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601BD104J400C",
+        "399-MMK15104J400B04L4BULK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 20%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK15104M400B04L16.5TR18",
+      "UnitPrice": 0.24534,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK15104M400B04L16-5TR18/27655552",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK15104M400B04L16.5TR18",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK15104M400B04L16.5TR18TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.24534,
+              "TotalPrice": 588.816
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 600,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601BD104M400L",
+        "399-MMK15104M400B04L16.5TR18TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK15104K400B04L16.5TR18",
+      "UnitPrice": 0.24992,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK15104K400B04L16-5TR18/27654063",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK15104K400B04L16.5TR18",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK15104K400B04L16.5TR18TR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.24992,
+              "TotalPrice": 599.808
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 600,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601BD104K400L",
+        "399-MMK15104K400B04L16.5TR18TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK7.5104K400K03L4BULK",
+      "UnitPrice": 0.27277,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK7-5104K400K03L4BULK/27653928",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK7.5104K400K03L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK7.5104K400K03L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.27277,
+              "TotalPrice": 818.31
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "21575",
+          "ValueText": "0.394\" L x 0.197\" W (10.00mm x 5.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "23044",
+          "ValueText": "0.433\" (11.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601KK104K400C",
+        "399-MMK7.5104K400K03L4BULK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK5104K400J06L4BULK",
+      "UnitPrice": 0.28038,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK5104K400J06L4BULK/27653966",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK5104K400J06L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK5104K400J06L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.28038,
+              "TotalPrice": 841.14
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "26001",
+          "ValueText": "0.512\" (13.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "13741",
+          "ValueText": "0.197\" (5.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-MMK5104K400J06L4BULK",
+        "F601JU104K400C"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK5104J400J06L4BULK",
+      "UnitPrice": 0.28038,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK5104J400J06L4BULK/27654974",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK5104J400J06L4BULK",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK5104J400J06L4BULK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.28038,
+              "TotalPrice": 841.14
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "26001",
+          "ValueText": "0.512\" (13.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "13741",
+          "ValueText": "0.197\" (5.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-MMK5104J400J06L4BULK",
+        "F601JU104J400C"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK5104K400J06L16.5TR18",
+      "UnitPrice": 0.28235,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK5104K400J06L16-5TR18/27654914",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK5104K400J06L16.5TR18",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK5104K400J06L16.5TR18TR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.28235,
+              "TotalPrice": 677.64
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 800,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "26001",
+          "ValueText": "0.512\" (13.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "13741",
+          "ValueText": "0.197\" (5.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F601JU104K400L",
+        "399-MMK5104K400J06L16.5TR18TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 10%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 200V 400V Polyester, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "MMK7.5104K400K03L16.5TR18",
+      "UnitPrice": 0.29508,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/MMK7-5104K400K03L16-5TR18/27655361",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/MMK7.5104K400K03L16.5TR18",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-MMK7.5104K400K03L16.5TR18TR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3900,
+              "UnitPrice": 0.29508,
+              "TotalPrice": 1150.812
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3900,
+          "StandardPackage": 1300,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "140848",
+          "ValueText": "200V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388558",
+          "ValueText": "Polyester, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242900",
+          "ValueText": "-55\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "21575",
+          "ValueText": "0.394\" L x 0.197\" W (10.00mm x 5.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "23044",
+          "ValueText": "0.433\" (11.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10842,
+        "Name": "MMK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-MMK7.5104K400K03L16.5TR18TR",
+        "F601KK104K400L"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 220V 400V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE426KB6100JR17T0",
+      "UnitPrice": 0.3638,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE426KB6100JR17T0/27650966",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_F3132_PHE426",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE426KB6100JR17T0TR-ND",
+          "PackageType": {
+            "Id": 17,
+            "Name": "Tray"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.3638,
+              "TotalPrice": 873.12
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 600,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "147953",
+          "ValueText": "220V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "337550",
+          "ValueText": "DC Link, DC Filtering; High Frequency, Switching; High Pulse, DV/DT"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29465,
+        "Name": "PHE426"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PHE426KB6100JR17T0TR",
+        "F426BD104J400L"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 10V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 220V 400V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE426KB6100KR17T0",
+      "UnitPrice": 0.41442,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE426KB6100KR17T0/27650560",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_F3132_PHE426",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE426KB6100KR17T0TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.41442,
+              "TotalPrice": 994.608
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 600,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "147953",
+          "ValueText": "220V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "337550",
+          "ValueText": "DC Link, DC Filtering; High Frequency, Switching; High Pulse, DV/DT"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29465,
+        "Name": "PHE426"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PHE426KB6100KR17T0TR",
+        "F426BD104K400L"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF4 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 220V 400V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE426KB6100JR30L",
+      "UnitPrice": 0.42759,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE426KB6100JR30L/27650946",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_F3132_PHE426",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE426KB6100JR30L-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3200,
+              "UnitPrice": 0.42759,
+              "TotalPrice": 1368.288
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3200,
+          "StandardPackage": 800,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "147953",
+          "ValueText": "220V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31812",
+          "ValueText": "0.709\" L x 0.217\" W (18.00mm x 5.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "22496",
+          "ValueText": "0.413\" (10.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "337550",
+          "ValueText": "DC Link, DC Filtering; High Frequency, Switching; High Pulse, DV/DT"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "29",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29465,
+        "Name": "PHE426"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PHE426KB6100JR30L",
+        "F426BD104J400ALW0L"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 250V 400V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE450KB6100JR035C",
+      "UnitPrice": 0.53531,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE450KB6100JR035C/27650404",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/KEM_F3033_PHE450.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE450KB6100JR035C-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.53531,
+              "TotalPrice": 2141.24
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "157291",
+          "ValueText": "250V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31816",
+          "ValueText": "0.709\" L x 0.256\" W (18.00mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "24777",
+          "ValueText": "0.492\" (12.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "354677",
+          "ValueText": "High Frequency, Switching"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29466,
+        "Name": "PHE450"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PHE450KB6100JR035C",
+        "F450BJ104J400CL35C"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 250V 400V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE450KB6100JR17T0",
+      "UnitPrice": 0.54923,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE450KB6100JR17T0/27649829",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/PHE450KB6100JR17T0",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE450KB6100JR17T0TR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.54923,
+              "TotalPrice": 1098.46
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 500,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "157291",
+          "ValueText": "250V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31816",
+          "ValueText": "0.709\" L x 0.256\" W (18.00mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "24777",
+          "ValueText": "0.492\" (12.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "354677",
+          "ValueText": "High Frequency, Switching"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29466,
+        "Name": "PHE450"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F450BJ104J400L",
+        "399-PHE450KB6100JR17T0TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 220V 400V Paper, Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PME261KB6100JR30",
+      "UnitPrice": 0.72244,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PME261KB6100JR30/27651043",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_F3070_PME261",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PME261KB6100JR30-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1600,
+              "UnitPrice": 0.72244,
+              "TotalPrice": 1155.904
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1600,
+          "StandardPackage": 400,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "147953",
+          "ValueText": "220V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "383900",
+          "ValueText": "Paper, Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212425",
+          "ValueText": "-40\u00b0C ~ 100\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "32203",
+          "ValueText": "0.728\" L x 0.205\" W (18.50mm x 5.20mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "26001",
+          "ValueText": "0.512\" (13.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28336",
+          "ValueText": "0.598\" (15.20mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33792,
+        "Name": "PME261"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PME261KB6100JR30",
+        "P561QM104J220A"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF6 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 400V 630V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE450MD6100JR17T0",
+      "UnitPrice": 0.78755,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE450MD6100JR17T0/27651568",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/PHE450MD6100JR17T0",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE450MD6100JR17T0TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 0.78755,
+              "TotalPrice": 945.06
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1200,
+          "StandardPackage": 300,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "260046",
+          "ValueText": "630V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "41450",
+          "ValueText": "1.024\" L x 0.256\" W (26.00mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "27701",
+          "ValueText": "0.571\" (14.50mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "36215",
+          "ValueText": "0.886\" (22.50mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "354677",
+          "ValueText": "High Frequency, Switching"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29466,
+        "Name": "PHE450"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F450DD104J630L",
+        "399-PHE450MD6100JR17T0TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 10V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 400V 630V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE450MB6100KR06",
+      "UnitPrice": 0.79834,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE450MB6100KR06/27651507",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/KEM_F3033_PHE450.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE450MB6100KR06-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.79834,
+              "TotalPrice": 1916.016
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2400,
+          "StandardPackage": 600,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "260046",
+          "ValueText": "630V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31825",
+          "ValueText": "0.709\" L x 0.335\" W (18.00mm x 8.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "29561",
+          "ValueText": "0.630\" (16.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "354677",
+          "ValueText": "High Frequency, Switching"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29466,
+        "Name": "PHE450"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "F450BQ104K630C",
+        "399-PHE450MB6100KR06"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "100NF DC 5%V",
+        "DetailedDescription": "0.1 \u00b5F Film Capacitor 400V 630V Polypropylene (PP), Metallized Radial"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "PHE450MB6100JR17T0",
+      "UnitPrice": 0.81626,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/PHE450MB6100JR17T0/27651378",
+      "DatasheetUrl": "https://search.kemet.com/component-documentation/download/specsheet/PHE450MB6100JR17T0",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-PHE450MB6100JR17T0TR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1600,
+              "UnitPrice": 0.81626,
+              "TotalPrice": 1306.016
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1600,
+          "StandardPackage": 400,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "0.1 \u00b5F",
+          "ValueText": "0.1 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 1292,
+          "ParameterText": "Voltage Rating - AC",
+          "ParameterType": "String",
+          "ValueId": "213650",
+          "ValueText": "400V"
+        },
+        {
+          "ParameterId": 1293,
+          "ParameterText": "Voltage Rating - DC",
+          "ParameterType": "String",
+          "ValueId": "260046",
+          "ValueText": "630V"
+        },
+        {
+          "ParameterId": 909,
+          "ParameterText": "Dielectric Material",
+          "ParameterType": "String",
+          "ValueId": "388741",
+          "ValueText": "Polypropylene (PP), Metallized"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242904",
+          "ValueText": "-55\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392278",
+          "ValueText": "Radial"
+        },
+        {
+          "ParameterId": 2097,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31825",
+          "ValueText": "0.709\" L x 0.335\" W (18.00mm x 8.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "29561",
+          "ValueText": "0.630\" (16.00mm)"
+        },
+        {
+          "ParameterId": 589,
+          "ParameterText": "Termination",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "28168",
+          "ValueText": "0.591\" (15.00mm)"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "354677",
+          "ValueText": "High Frequency, Switching"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 62,
+            "ParentId": 3,
+            "Name": "Film Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/680/148/MKP%20SERIES%2010.5H%2C18.0L_tmb%2864x64%29.jpg",
+            "SeoDescription": "Film capacitors are based on the use of plastic film materials as a dielectric. An electrostatic (non-polarized) capacitor type having generally favorable parameter stability and loss characteristics relative to other types, a wide variety of construction and material variations exist that allow film capacitors to be adapted for a wide range of purposes, ranging from small-signal applications in which ceramics are competitive to power applications where electrolytics are the likely alternative.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29466,
+        "Name": "PHE450"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "",
+        "HtsusCode": ""
+      },
+      "OtherNames": [
+        "399-PHE450MB6100JR17T0TR",
+        "F450BQ104J630L"
+      ]
+    }
+  ],
+  "ProductsCount": 27,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 399,
+        "Value": "KEMET",
+        "ProductCount": 27
+      }
+    ],
+    "Packaging": [
+      {
+        "Id": 3,
+        "Value": "Bulk",
+        "ProductCount": 20
+      },
+      {
+        "Id": 1,
+        "Value": "Tape & Reel (TR)",
+        "ProductCount": 5
+      },
+      {
+        "Id": 17,
+        "Value": "Tray",
+        "ProductCount": 2
+      }
+    ],
+    "Status": [
+      {
+        "Id": 0,
+        "Value": "Active",
+        "ProductCount": 27
+      }
+    ],
+    "Series": [
+      {
+        "Id": 10842,
+        "Value": "MMK",
+        "ProductCount": 11
+      },
+      {
+        "Id": 29465,
+        "Value": "PHE426",
+        "ProductCount": 4
+      },
+      {
+        "Id": 29466,
+        "Value": "PHE450",
+        "ProductCount": 5
+      }
+    ],
+    "ParametricFilters": [
+      {
+        "Category": {
+          "Id": 62,
+          "Value": "Film Capacitors"
+        },
+        "ParameterType": "UnitOfMeasure",
+        "ParameterId": 2049,
+        "ParameterName": "Capacitance",
+        "FilterValues": [
+          {
+            "ProductCount": 27,
+            "ValueId": "0.1 \u00b5F",
+            "ValueName": "0.1 \u00b5F"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 62,
+          "Value": "Film Capacitors"
+        },
+        "ParameterType": "String",
+        "ParameterId": 3,
+        "ParameterName": "Tolerance",
+        "FilterValues": [
+          {
+            "ProductCount": 1,
+            "ValueId": "1684",
+            "ValueName": "\u00b12%"
+          },
+          {
+            "ProductCount": 11,
+            "ValueId": "2503",
+            "ValueName": "\u00b15%"
+          },
+          {
+            "ProductCount": 12,
+            "ValueId": "1340",
+            "ValueName": "\u00b110%"
+          },
+          {
+            "ProductCount": 3,
+            "ValueId": "1900",
+            "ValueName": "\u00b120%"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 62,
+          "Value": "Film Capacitors"
+        },
+        "ParameterType": "String",
+        "ParameterId": 1292,
+        "ParameterName": "Voltage Rating - AC",
+        "FilterValues": [
+          {
+            "ProductCount": 15,
+            "ValueId": "140848",
+            "ValueName": "200V"
+          },
+          {
+            "ProductCount": 7,
+            "ValueId": "147953",
+            "ValueName": "220V"
+          },
+          {
+            "ProductCount": 2,
+            "ValueId": "157291",
+            "ValueName": "250V"
+          },
+          {
+            "ProductCount": 3,
+            "ValueId": "213650",
+            "ValueName": "400V"
+          }
+        ]
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

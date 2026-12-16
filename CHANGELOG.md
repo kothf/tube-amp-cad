@@ -6,6 +6,47 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.415.0] - 2026-12-16
+
+The BOM tab is redesigned, and **Find part numbers** fills in the lines that have none from DigiKey.
+
+### Added
+- **Find part numbers** (the BOM's main button): every line with no part number is searched on DigiKey
+  (your own key) the way the distributors' BOM tools match a line, by its parameters (bom-find.js):
+  kind and value, a capacitor's voltage rating (a film capacitor's DC one), twice the simulated
+  dissipation for a resistor, a pot's taper, the mounting and chip size of the board footprint; a
+  part named by its number (1N4007, Hammond 1608) by that number. In-stock parts are searched first.
+  Parts that do not fit are dropped (another value, a lower rating, trimmers for a resistor, digital
+  pots for a pot); the rest are ranked Active first, then stock for all the boards, the price at the
+  quantity bought, and no bigger a rating than needed; a part sold only by the reel ranks lower.
+  The best is offered on the line with *Use*; the line's details list up to five with their reasons;
+  *Use all best* puts them all on in one Undo step, with package, price, stock and lifecycle.
+  Checked live on DigiKey with 21 typical lines (19 found on the first try, the two pots after
+  their search words were changed); its real answers are kept as test data (tests/fixtures/digikey).
+- Filter chips above the table (All, No part number, Over rating, No price, Stock / lifecycle) with
+  counts, a filter box, sorting by any column, and a "no lines match" state with *Show all lines*.
+- A line's details (▸): LCSC number, schematic and simulation, package, DigiKey's description,
+  lifecycle, price breaks, datasheet, and the parts Find found, with *Find others* for an
+  alternative to a number already in use.
+- The part number cell shows its state: not checked, suggested, stock, out of stock, Not For New
+  Designs, Obsolete. Look up keeps DigiKey's lifecycle with the part.
+
+### Changed
+- The BOM's head is one row: the summary (lines, parts, how many have a number, cost), boards,
+  *Find part numbers*, *Export ▾* (TXT, CSV, XLSX, PDF, DigiKey and LCSC order files) and an options
+  menu (tube sockets, sources & instruments, *Update prices and stock*, *DigiKey key and currency…*).
+- The table: *Part* (value, with kind and rating under it) replaces Item / Description / Value /
+  Rating; *Load* shows the simulated worst case with a bar against the part's rating (green, amber
+  over 80 %, red over 100 %); the package moved under the part number; the LCSC number into the
+  line's details. Cells one types in look like text until pointed at. The exports keep every column.
+
+### Fixed
+- A film capacitor looked up on DigiKey was read at its AC voltage rating (200 V for a 400 V DC
+  part), so the BOM warned it was under-rated.
+- DigiKey's missing stock figure counted as "none in stock"; it is now "stock not given".
+- The panel under the sheet could widen the window's middle column past the screen with a wide
+  table, hiding the inspector.
+
 ## [3.414.0] - 2026-12-16
 
 The AI assistant no longer gets stuck on a long instrument run.

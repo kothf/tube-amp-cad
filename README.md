@@ -768,20 +768,33 @@ the circuit that was on the sheet.
     (a series string of 450 V parts above 550 V for an electrolytic);
   - a part made SMD on the board names its package ("Resistor, SMD 1206"),
     on a line apart from the through-hole parts of the same value;
-  - the simulated worst case: dissipation, capacitor peak voltage, LED
-    current;
-  - an LCSC # (JLCPCB's stock number), saved with the circuit and written
-    into JLCPCB's assembly BOM by the board maker export;
+  - *Load*: the simulated worst case (dissipation, capacitor peak voltage,
+    LED current) with a bar against the part's rating, green / amber / red;
+  - **Find part numbers** (3.415): every line with no number is searched on
+    DigiKey the way the distributors' BOM tools match a line, by its
+    parameters: kind and value, a capacitor's voltage rating, twice the
+    simulated dissipation for a resistor, a pot's taper, the board
+    footprint's mounting and chip size (a numbered part, 1N4007 or Hammond
+    1608, by its number). Parts that do not fit are dropped; the rest are
+    ranked Active first, then enough stock for the boards, price at the
+    quantity bought and no bigger a rating than needed. The best is offered
+    on the line (*Use*), up to five with their reasons in the line's details
+    (▸), and *Use all best* takes them all in one Undo step;
+  - filter chips (*No part number*, *Over rating*, *No price*,
+    *Stock / lifecycle*) with counts, a filter box, sorting by any column;
+  - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
+    circuit and written into JLCPCB's assembly BOM by the board maker export;
   - prices: *Look up* brings DigiKey's price breaks (the cut tape / bulk
     packaging), the *Unit price* at the quantity bought for the *boards*
     count, or your own price typed in; *Line total* (DigiKey's minimum order
     when that is more) and the total for all the boards in the BOM's head and
-    exports; the currency is set in *DigiKey key…*;
-  - *Order → DigiKey* / *LCSC*: a CSV for DigiKey's BOM Manager or LCSC's BOM
+    exports; the currency is set in *DigiKey key and currency…* (the options
+    menu beside *Export ▾*), where *Update prices and stock* refreshes them;
+  - *Export ▾ → DigiKey BOM Manager* / *LCSC BOM Tool*: a CSV for DigiKey's BOM Manager or LCSC's BOM
     Tool with the quantities for all the boards (DigiKey's number or the
     maker's part number; LCSC's C number), lines without a number named;
   - a part number you can type in, saved with the circuit. A maker's number
-    fills the *Package* column. *Look up* asks DigiKey's parts database
+    shows its package under it. *Look up* asks DigiKey's parts database
     (with your own free DigiKey API key, kept in your browser) for the
     package, case size, height and lead spacing; a few things are read from
     the number itself with nothing fetched (a size written in it, a leaded
@@ -792,7 +805,7 @@ the circuit that was on the sheet.
     real size (or a size set by hand in the board inspector).
 
   Click a line to select its parts; selecting a part scrolls to its line.
-  Export as TXT, CSV, XLSX or PDF.
+  *Export ▾* saves TXT, CSV, XLSX or PDF.
 - **Tolerance runs.** *Analyze ▾ → Tolerance runs* opens the *Tolerance* tab
   under the schematic. It simulates the circuit as drawn and then once per run
   with every resistor, pot and capacitor at a random value within its

@@ -1,0 +1,4971 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 10,
+        "Name": "Panasonic Industry"
+      },
+      "ManufacturerProductNumber": "EEU-EE2W470",
+      "UnitPrice": 3.63,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/panasonic-industry/EEU-EE2W470/1246006",
+      "DatasheetUrl": "https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUEE2W470",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "P13677-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.63,
+              "TotalPrice": 3.63
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.445,
+              "TotalPrice": 24.45
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.952,
+              "TotalPrice": 97.6
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.7965,
+              "TotalPrice": 179.65
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.52912,
+              "TotalPrice": 764.56
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.44504,
+              "TotalPrice": 1445.04
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.35537,
+              "TotalPrice": 3388.425
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.30077,
+              "TotalPrice": 6503.85
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 10,
+            "Name": "Panasonic Industry"
+          },
+          "QuantityAvailableforPackageType": 2614,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 2614,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "420 mA @ 120 Hz",
+          "ValueText": "420 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.2 A @ 100 kHz",
+          "ValueText": "1.2 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "49468",
+          "ValueText": "1.319\" (33.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 609765,
+        "Name": "EEU-EE"
+      },
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "37",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 91089,
+        "Name": "EE-A"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "EEUEE2W470",
+        "P13677"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 10,
+        "Name": "Panasonic Industry"
+      },
+      "ManufacturerProductNumber": "EEU-EE2W470S",
+      "UnitPrice": 3.82,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/panasonic-industry/EEU-EE2W470S/1246007",
+      "DatasheetUrl": "https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUEE2W470S",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "P13678-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.82,
+              "TotalPrice": 3.82
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.594,
+              "TotalPrice": 25.94
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.0852,
+              "TotalPrice": 104.26
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.9247,
+              "TotalPrice": 192.47
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.64882,
+              "TotalPrice": 824.41
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.56208,
+              "TotalPrice": 1562.08
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.46958,
+              "TotalPrice": 3673.95
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.41327,
+              "TotalPrice": 7066.35
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 10,
+            "Name": "Panasonic Industry"
+          },
+          "QuantityAvailableforPackageType": 1456,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1456,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "420 mA @ 120 Hz",
+          "ValueText": "420 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.2 A @ 100 kHz",
+          "ValueText": "1.2 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 609765,
+        "Name": "EEU-EE"
+      },
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "37",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 91089,
+        "Name": "EE-A"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "P13678",
+        "EEUEE2W470S",
+        "Q5543311"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450BXW47MEFR18X20",
+      "UnitPrice": 3.98,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450BXW47MEFR18X20/6050081",
+      "DatasheetUrl": "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/BXW.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-3197-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.98,
+              "TotalPrice": 3.98
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.686,
+              "TotalPrice": 26.86
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.1466,
+              "TotalPrice": 107.33
+            },
+            {
+              "BreakQuantity": 400,
+              "UnitPrice": 1.71783,
+              "TotalPrice": 687.132
+            },
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 1.62028,
+              "TotalPrice": 1296.224
+            },
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 1.57108,
+              "TotalPrice": 1885.296
+            },
+            {
+              "BreakQuantity": 2800,
+              "UnitPrice": 1.48404,
+              "TotalPrice": 4155.312
+            },
+            {
+              "BreakQuantity": 5200,
+              "UnitPrice": 1.43186,
+              "TotalPrice": 7445.672
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 17368,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 17368,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "460 mA @ 120 Hz",
+          "ValueText": "460 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.15 A @ 100 kHz",
+          "ValueText": "1.15 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "35710",
+          "ValueText": "0.866\" (22.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "24",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33176,
+        "Name": "BXW"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "6196-450BXW47MEFR18X20",
+        "1189-3197"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 2000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 399,
+        "Name": "KEMET"
+      },
+      "ManufacturerProductNumber": "ESH476M450AM7AA",
+      "UnitPrice": 2.11,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/ESH476M450AM7AA/7423957",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_A4005_ESH",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "399-15673-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 2.11,
+              "TotalPrice": 2.11
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.38,
+              "TotalPrice": 13.8
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.0766,
+              "TotalPrice": 53.83
+            },
+            {
+              "BreakQuantity": 200,
+              "UnitPrice": 0.9012,
+              "TotalPrice": 180.24
+            },
+            {
+              "BreakQuantity": 600,
+              "UnitPrice": 0.80158,
+              "TotalPrice": 480.948
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.76432,
+              "TotalPrice": 764.32
+            },
+            {
+              "BreakQuantity": 2600,
+              "UnitPrice": 0.70693,
+              "TotalPrice": 1838.018
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.67534,
+              "TotalPrice": 3376.7
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 399,
+            "Name": "KEMET"
+          },
+          "QuantityAvailableforPackageType": 1594,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1594,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140003",
+          "ValueText": "2000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "260 mA @ 120 Hz",
+          "ValueText": "260 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "416 mA @ 10 kHz",
+          "ValueText": "416 mA @ 10 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 467764,
+        "Name": "ESH476M"
+      },
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "24",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 29512,
+        "Name": "ESH"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "SH476M450AM7AAKPLP",
+        "399-15673"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 450V POLAR",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 12000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450BXG47MEFC16X25",
+      "UnitPrice": 3.06,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450BXG47MEFC16X25/23330912",
+      "DatasheetUrl": "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/BXG.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-450BXG47MEFC16X25-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.06,
+              "TotalPrice": 3.06
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.038,
+              "TotalPrice": 20.38
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.6144,
+              "TotalPrice": 80.72
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.4809,
+              "TotalPrice": 148.09
+            },
+            {
+              "BreakQuantity": 600,
+              "UnitPrice": 1.2308,
+              "TotalPrice": 738.48
+            },
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 1.16198,
+              "TotalPrice": 1394.376
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 1.08858,
+              "TotalPrice": 3265.74
+            },
+            {
+              "BreakQuantity": 5400,
+              "UnitPrice": 1.05016,
+              "TotalPrice": 5670.864
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 909,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 909,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "83569",
+          "ValueText": "12000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "440 mA @ 120 Hz",
+          "ValueText": "440 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.1 A @ 100 kHz",
+          "ValueText": "1.1 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "30",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 72934,
+        "Name": "BXG"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "1189-450BXG47MEFC16X25"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "UCS2W470MHD",
+      "UnitPrice": 3.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/UCS2W470MHD/3438519",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-ucs.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-5886-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.28,
+              "TotalPrice": 3.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.198,
+              "TotalPrice": 21.98
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.7482,
+              "TotalPrice": 87.41
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.6062,
+              "TotalPrice": 160.62
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.36208,
+              "TotalPrice": 681.04
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.2853,
+              "TotalPrice": 1285.3
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.20342,
+              "TotalPrice": 3008.55
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.15357,
+              "TotalPrice": 5767.85
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 879,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 879,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "600 mA @ 120 Hz",
+          "ValueText": "600 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.2 A @ 100 kHz",
+          "ValueText": "1.2 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "41853",
+          "ValueText": "1.043\" (26.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51579,
+        "Name": "UCS"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "493-5886"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V SNAP TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can - Snap-In 3000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450MXC47MEFCSN20X25",
+      "UnitPrice": 3.57,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450MXC47MEFCSN20X25/3564836",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/502/MXC.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-1784-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.57,
+              "TotalPrice": 3.57
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.408,
+              "TotalPrice": 24.08
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.9242,
+              "TotalPrice": 96.21
+            },
+            {
+              "BreakQuantity": 200,
+              "UnitPrice": 1.64485,
+              "TotalPrice": 328.97
+            },
+            {
+              "BreakQuantity": 600,
+              "UnitPrice": 1.48628,
+              "TotalPrice": 891.768
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.42701,
+              "TotalPrice": 1427.01
+            },
+            {
+              "BreakQuantity": 2600,
+              "UnitPrice": 1.33576,
+              "TotalPrice": 3472.976
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.28553,
+              "TotalPrice": 6427.65
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 812,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 200,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 812,
+      "ProductStatus": {
+        "Id": 7,
+        "Status": "Not For New Designs"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "181962",
+          "ValueText": "3000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "390 mA @ 120 Hz",
+          "ValueText": "390 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "546 mA @ 10 kHz",
+          "ValueText": "546 mA @ 10 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "21438",
+          "ValueText": "0.394\" (10.00mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "33680",
+          "ValueText": "0.787\" Dia (20.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392328",
+          "ValueText": "Radial, Can - Snap-In"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 35809,
+        "Name": "MXC"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0040"
+      },
+      "OtherNames": [
+        "450MXC47MEFCSN20X25-ND",
+        "1189-1784"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 12000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "UCY2W470MHD6TN",
+      "UnitPrice": 3.74,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/UCY2W470MHD6TN/4332973",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-ucy.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-13342-1-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.74,
+              "TotalPrice": 3.74
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.513,
+              "TotalPrice": 25.13
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.0048,
+              "TotalPrice": 100.24
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.8444,
+              "TotalPrice": 184.44
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 126,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "493-13342-3-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.67316,
+              "TotalPrice": 418.29
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.5688,
+              "TotalPrice": 784.4
+            },
+            {
+              "BreakQuantity": 750,
+              "UnitPrice": 1.51615,
+              "TotalPrice": 1137.1125
+            },
+            {
+              "BreakQuantity": 1250,
+              "UnitPrice": 1.45746,
+              "TotalPrice": 1821.825
+            },
+            {
+              "BreakQuantity": 1750,
+              "UnitPrice": 1.42298,
+              "TotalPrice": 2490.215
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.38967,
+              "TotalPrice": 3474.175
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 3250,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 250,
+          "StandardPackage": 250,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 3376,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "83569",
+          "ValueText": "12000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "500 mA @ 120 Hz",
+          "ValueText": "500 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1 A @ 100 kHz",
+          "ValueText": "1 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "41853",
+          "ValueText": "1.043\" (26.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "37",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51582,
+        "Name": "UCY"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "493-13342-1",
+        "493-13342-3"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 12000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "UCY2W470MHD6",
+      "UnitPrice": 3.74,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/UCY2W470MHD6/3664397",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-ucy.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-6898-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.74,
+              "TotalPrice": 3.74
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.513,
+              "TotalPrice": 25.13
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.0048,
+              "TotalPrice": 100.24
+            },
+            {
+              "BreakQuantity": 400,
+              "UnitPrice": 1.60033,
+              "TotalPrice": 640.132
+            },
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 1.50828,
+              "TotalPrice": 1206.624
+            },
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 1.46187,
+              "TotalPrice": 1754.244
+            },
+            {
+              "BreakQuantity": 2800,
+              "UnitPrice": 1.37974,
+              "TotalPrice": 3863.272
+            },
+            {
+              "BreakQuantity": 5200,
+              "UnitPrice": 1.33051,
+              "TotalPrice": 6918.652
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 381,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 400,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 381,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "83569",
+          "ValueText": "12000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "312105",
+          "ValueText": "AEC-Q200"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "500 mA @ 120 Hz",
+          "ValueText": "500 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1 A @ 100 kHz",
+          "ValueText": "1 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "41853",
+          "ValueText": "1.043\" (26.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "33",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51582,
+        "Name": "UCY"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "493-6898"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V SNAP TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can - Snap-In 3000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "LGU2W470MELY",
+      "UnitPrice": 3.98,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/LGU2W470MELY/1004503",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-lgu.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-2842-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.98,
+              "TotalPrice": 3.98
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.691,
+              "TotalPrice": 26.91
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.158,
+              "TotalPrice": 107.9
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.8104,
+              "TotalPrice": 452.6
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.70098,
+              "TotalPrice": 850.49
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.61011,
+              "TotalPrice": 1610.11
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.51321,
+              "TotalPrice": 3783.025
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.45422,
+              "TotalPrice": 7271.1
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 1367,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 250,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1367,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "181962",
+          "ValueText": "3000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "390 mA @ 120 Hz",
+          "ValueText": "390 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "557.7 mA @ 50 kHz",
+          "ValueText": "557.7 mA @ 50 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "21438",
+          "ValueText": "0.394\" (10.00mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "33680",
+          "ValueText": "0.787\" Dia (20.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "38279",
+          "ValueText": "0.984\" (25.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392328",
+          "ValueText": "Radial, Can - Snap-In"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "44",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51849,
+        "Name": "LGU"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0040"
+      },
+      "OtherNames": [
+        "493-2842"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 20000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450LLE47MEFC18X25",
+      "UnitPrice": 4.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450LLE47MEFC18X25/4842267",
+      "DatasheetUrl": "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/LLE.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-2301-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 4.28,
+              "TotalPrice": 4.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.905,
+              "TotalPrice": 29.05
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.3354,
+              "TotalPrice": 116.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 2.1556,
+              "TotalPrice": 215.56
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.8468,
+              "TotalPrice": 923.4
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.74969,
+              "TotalPrice": 1749.69
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.64614,
+              "TotalPrice": 4115.35
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.5831,
+              "TotalPrice": 7915.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 565,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 565,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140048",
+          "ValueText": "20000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "480 mA @ 120 Hz",
+          "ValueText": "480 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1.2 A @ 100 kHz",
+          "ValueText": "1.2 A @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "30",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 22124,
+        "Name": "LLE"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "1189-2301"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 20000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "ULD2W470MHD",
+      "UnitPrice": 4.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/ULD2W470MHD/4993085",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uld.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-16924-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 4.28,
+              "TotalPrice": 4.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.909,
+              "TotalPrice": 29.09
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.3398,
+              "TotalPrice": 116.99
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 1.9362,
+              "TotalPrice": 580.86
+            },
+            {
+              "BreakQuantity": 600,
+              "UnitPrice": 1.82505,
+              "TotalPrice": 1095.03
+            },
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 1.73277,
+              "TotalPrice": 2079.324
+            },
+            {
+              "BreakQuantity": 2700,
+              "UnitPrice": 1.6445,
+              "TotalPrice": 4440.15
+            },
+            {
+              "BreakQuantity": 5100,
+              "UnitPrice": 1.58754,
+              "TotalPrice": 8096.454
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 298,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 300,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 298,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140048",
+          "ValueText": "20000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "480 mA @ 120 Hz",
+          "ValueText": "480 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "864 mA @ 100 kHz",
+          "ValueText": "864 mA @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "42488",
+          "ValueText": "1.063\" (27.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "28",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51595,
+        "Name": "ULD"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "ULD2W470MHD-ND",
+        "493-16924"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V SNAP TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can - Snap-In 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "LGR2W470MELZ30",
+      "UnitPrice": 4.33,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/LGR2W470MELZ30/3929874",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-lgr.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-7886-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 4.33,
+              "TotalPrice": 4.33
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.937,
+              "TotalPrice": 29.37
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.3574,
+              "TotalPrice": 117.87
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.97992,
+              "TotalPrice": 494.98
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.86114,
+              "TotalPrice": 930.57
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.76248,
+              "TotalPrice": 1762.48
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.65727,
+              "TotalPrice": 4143.175
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.59323,
+              "TotalPrice": 7966.15
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 196,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 196,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "400 mA @ 120 Hz",
+          "ValueText": "400 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "21438",
+          "ValueText": "0.394\" (10.00mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "35721",
+          "ValueText": "0.866\" Dia (22.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "47679",
+          "ValueText": "1.260\" (32.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392328",
+          "ValueText": "Radial, Can - Snap-In"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "44",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 27529,
+        "Name": "LGR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0040"
+      },
+      "OtherNames": [
+        "493-7886",
+        "2266-LGR2W470MELZ30"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V SNAP TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can - Snap-In 3000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "LGJ2W470MELY20",
+      "UnitPrice": 6.22,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/LGJ2W470MELY20/4991105",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-lgj.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-14383-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 6.22,
+              "TotalPrice": 6.22
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 4.327,
+              "TotalPrice": 43.27
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 3.544,
+              "TotalPrice": 177.2
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 3.03416,
+              "TotalPrice": 758.54
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 2.87378,
+              "TotalPrice": 1436.89
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 2.74067,
+              "TotalPrice": 2740.67
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 2.59874,
+              "TotalPrice": 6496.85
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 302,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 302,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "181962",
+          "ValueText": "3000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "520 mA @ 120 Hz",
+          "ValueText": "520 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "743.6 mA @ 50 kHz",
+          "ValueText": "743.6 mA @ 50 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "21438",
+          "ValueText": "0.394\" (10.00mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "33680",
+          "ValueText": "0.787\" Dia (20.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "35710",
+          "ValueText": "0.866\" (22.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392328",
+          "ValueText": "Radial, Can - Snap-In"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "44",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 38349,
+        "Name": "LGJ"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0040"
+      },
+      "OtherNames": [
+        "493-14383",
+        "LGJ2W470MELY20-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V AXIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Axial, Can 8.8184Ohm @ 120Hz 2000 Hrs @ 85\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 338,
+        "Name": "Cornell Dubilier Knowles"
+      },
+      "ManufacturerProductNumber": "476TTA450MRZ",
+      "UnitPrice": 8.88,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/cornell-dubilier-knowles/476TTA450MRZ/5412833",
+      "DatasheetUrl": "https://www.cde.com/resources/catalogs/TTA.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1572-1487-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 8.88,
+              "TotalPrice": 8.88
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 6.309,
+              "TotalPrice": 63.09
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 5.2454,
+              "TotalPrice": 262.27
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 4.9107,
+              "TotalPrice": 491.07
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 4.33604,
+              "TotalPrice": 2168.02
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 4.15553,
+              "TotalPrice": 4155.53
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 3.96309,
+              "TotalPrice": 9907.725
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 1572,
+            "Name": "CORNELL DUBILIER KNOWLES"
+          },
+          "QuantityAvailableforPackageType": 843,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 843,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "284866",
+          "ValueText": "8.8184Ohm @ 120Hz"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140015",
+          "ValueText": "2000 Hrs @ 85\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156454",
+          "ValueText": "-25\u00b0C ~ 85\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "300 mA @ 120 Hz",
+          "ValueText": "300 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "459 mA @ 50 kHz",
+          "ValueText": "459 mA @ 50 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31793",
+          "ValueText": "0.709\" Dia x 1.614\" L (18.00mm x 41.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317217",
+          "ValueText": "Axial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "27",
+      "ManufacturerPublicQuantity": 700,
+      "Series": {
+        "Id": 49167,
+        "Name": "TTA"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "1572-1487",
+        "2266-476TTA450MRZ-338",
+        "476TTA450MRZ-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 450V AXIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Axial, Can 3.2Ohm @ 100Hz 10000 Hrs @ 85\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 56,
+        "Name": "Vishay Beyschlag/Draloric/BC Components"
+      },
+      "ManufacturerProductNumber": "MAL204317479E3",
+      "UnitPrice": 14.31,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-beyschlag-draloric-bc-components/MAL204317479E3/5632577",
+      "DatasheetUrl": "https://www.vishay.com/docs/28329/041042043ash.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "56-MAL204317479E3-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 14.31,
+              "TotalPrice": 14.31
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 10.483,
+              "TotalPrice": 104.83
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 8.904,
+              "TotalPrice": 445.2
+            },
+            {
+              "BreakQuantity": 125,
+              "UnitPrice": 8.26608,
+              "TotalPrice": 1033.26
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 7.55524,
+              "TotalPrice": 3777.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 7.33548,
+              "TotalPrice": 7335.48
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 752,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 752,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "64567",
+          "ValueText": "-10%, +50%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "173052",
+          "ValueText": "3.2Ohm @ 100Hz"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68213",
+          "ValueText": "10000 Hrs @ 85\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156454",
+          "ValueText": "-25\u00b0C ~ 85\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "440 mA @ 100 Hz",
+          "ValueText": "440 mA @ 100 Hz"
+        },
+        {
+          "ParameterId": 2080,
+          "ParameterText": "Impedance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "2.1 Ohms",
+          "ValueText": "2.1 Ohms"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31790",
+          "ValueText": "0.709\" Dia x 1.496\" L (18.00mm x 38.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317217",
+          "ValueText": "Axial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "13",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 52165,
+        "Name": "043 ASH"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "MAL204317479E3-ND",
+        "56-MAL204317479E3",
+        "56-MAL204317479E3CT",
+        "56-MAL204317479E3TB-ND",
+        "56-MAL204317479E3CTINACTIVE"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 2000 Hrs @ 85\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450PK47MEFC16X31.5",
+      "UnitPrice": 2.74,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450PK47MEFC16X31-5/3134328",
+      "DatasheetUrl": "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/PK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-1372-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 2.74,
+              "TotalPrice": 2.74
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.816,
+              "TotalPrice": 18.16
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.432,
+              "TotalPrice": 71.6
+            },
+            {
+              "BreakQuantity": 400,
+              "UnitPrice": 1.1262,
+              "TotalPrice": 450.48
+            },
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 1.05655,
+              "TotalPrice": 845.24
+            },
+            {
+              "BreakQuantity": 1200,
+              "UnitPrice": 1.02142,
+              "TotalPrice": 1225.704
+            },
+            {
+              "BreakQuantity": 2800,
+              "UnitPrice": 0.95925,
+              "TotalPrice": 2685.9
+            },
+            {
+              "BreakQuantity": 5200,
+              "UnitPrice": 0.92199,
+              "TotalPrice": 4794.348
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 256,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 400,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 256,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140015",
+          "ValueText": "2000 Hrs @ 85\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156454",
+          "ValueText": "-25\u00b0C ~ 85\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "220 mA @ 120 Hz",
+          "ValueText": "220 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "330 mA @ 10 kHz",
+          "ValueText": "330 mA @ 10 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "49468",
+          "ValueText": "1.319\" (33.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "34",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 10169,
+        "Name": "PK"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "450PK47MEFC16X315",
+        "1189-1372"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 450V POLAR",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 10000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 565,
+        "Name": "Chemi-Con"
+      },
+      "ManufacturerProductNumber": "EKXQ451ELL470ML20S",
+      "UnitPrice": 3.02,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/chemi-con/EKXQ451ELL470ML20S/21525706",
+      "DatasheetUrl": "https://www.chemi-con.co.jp/products/relatedfiles/capacitor/catalog/KXQLL-e.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "565-EKXQ451ELL470ML20S-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.02,
+              "TotalPrice": 3.02
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.005,
+              "TotalPrice": 20.05
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.5846,
+              "TotalPrice": 79.23
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.452,
+              "TotalPrice": 145.2
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.22392,
+              "TotalPrice": 611.96
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.15217,
+              "TotalPrice": 1152.17
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.07565,
+              "TotalPrice": 2689.125
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.02905,
+              "TotalPrice": 5145.25
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 565,
+            "Name": "Chemi-Con"
+          },
+          "QuantityAvailableforPackageType": 834,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 500,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 834,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "68209",
+          "ValueText": "10000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "312105",
+          "ValueText": "AEC-Q200"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "316912",
+          "ValueText": "Automotive"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "400 mA @ 120 Hz",
+          "ValueText": "400 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "800 mA @ 100 kHz",
+          "ValueText": "800 mA @ 100 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "29576",
+          "ValueText": "0.630\" Dia (16.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "35710",
+          "ValueText": "0.866\" (22.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "26",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 118668,
+        "Name": "KXQ"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "565-EKXQ451ELL470ML20S"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 2000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 1189,
+        "Name": "Rubycon"
+      },
+      "ManufacturerProductNumber": "450QXW47MEFR10X45",
+      "UnitPrice": 3.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rubycon/450QXW47MEFR10X45/11312560",
+      "DatasheetUrl": "https://www.rubycon.co.jp/wp-content/uploads/catalog-aluminum/QXW.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1189-450QXW47MEFR10X45-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.1,
+              "TotalPrice": 3.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.071,
+              "TotalPrice": 20.71
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.6416,
+              "TotalPrice": 82.08
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.5061,
+              "TotalPrice": 150.61
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.27326,
+              "TotalPrice": 636.63
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.20002,
+              "TotalPrice": 1200.02
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.1219,
+              "TotalPrice": 2804.75
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.07434,
+              "TotalPrice": 5371.7
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1189,
+            "Name": "Rubycon"
+          },
+          "QuantityAvailableforPackageType": 907,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 500,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 907,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140003",
+          "ValueText": "2000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212434",
+          "ValueText": "-40\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "440 mA @ 120 Hz",
+          "ValueText": "440 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "660 mA @ 10 kHz",
+          "ValueText": "660 mA @ 10 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "13741",
+          "ValueText": "0.197\" (5.00mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "21491",
+          "ValueText": "0.394\" Dia (10.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "60270",
+          "ValueText": "1.850\" (47.00mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "30",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33177,
+        "Name": "QXW"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "1189-450QXW47MEFR10X45"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "CAP ALUM 47UF 20% 450V RADIAL TH",
+        "DetailedDescription": "47 \u00b5F 450 V Aluminum Electrolytic Capacitors Radial, Can 2000 Hrs @ 105\u00b0C"
+      },
+      "Manufacturer": {
+        "Id": 493,
+        "Name": "Nichicon"
+      },
+      "ManufacturerProductNumber": "UVZ2W470MHD",
+      "UnitPrice": 3.24,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nichicon/UVZ2W470MHD/589202",
+      "DatasheetUrl": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvz.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "493-1461-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.24,
+              "TotalPrice": 3.24
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.169,
+              "TotalPrice": 21.69
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.7244,
+              "TotalPrice": 86.22
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.5839,
+              "TotalPrice": 158.39
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.34246,
+              "TotalPrice": 671.23
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.26652,
+              "TotalPrice": 1266.52
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 1.18554,
+              "TotalPrice": 2963.85
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.13624,
+              "TotalPrice": 5681.2
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 493,
+            "Name": "Nichicon"
+          },
+          "QuantityAvailableforPackageType": 193,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 193,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "47 \u00b5F",
+          "ValueText": "47 \u00b5F"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1900",
+          "ValueText": "\u00b120%"
+        },
+        {
+          "ParameterId": 2079,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "450 V",
+          "ValueText": "450 V"
+        },
+        {
+          "ParameterId": 724,
+          "ParameterText": "ESR (Equivalent Series Resistance)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 725,
+          "ParameterText": "Lifetime @ Temp.",
+          "ParameterType": "String",
+          "ValueId": "140003",
+          "ValueText": "2000 Hrs @ 105\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "156393",
+          "ValueText": "-25\u00b0C ~ 105\u00b0C"
+        },
+        {
+          "ParameterId": 52,
+          "ParameterText": "Polarization",
+          "ParameterType": "String",
+          "ValueId": "388275",
+          "ValueText": "Polar"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "350483",
+          "ValueText": "General Purpose"
+        },
+        {
+          "ParameterId": 2253,
+          "ParameterText": "Ripple Current @ Low Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "185 mA @ 120 Hz",
+          "ValueText": "185 mA @ 120 Hz"
+        },
+        {
+          "ParameterId": 2260,
+          "ParameterText": "Ripple Current @ High Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "296 mA @ 10 kHz",
+          "ValueText": "296 mA @ 10 kHz"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "17717",
+          "ValueText": "0.295\" (7.50mm)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "31778",
+          "ValueText": "0.709\" Dia (18.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "56413",
+          "ValueText": "1.634\" (41.50mm)"
+        },
+        {
+          "ParameterId": 884,
+          "ParameterText": "Surface Mount Land Size",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "392320",
+          "ValueText": "Radial, Can"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 58,
+            "ParentId": 3,
+            "Name": "Aluminum Electrolytic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/236/495/VX-Series-5x12mm_tmb%2864x64%29.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Polarized aluminum electrolytic capacitors have an anode electrode (+) made of pure aluminum foil, electrolyte that acts as the cathode, and a thin insulating layer of aluminum oxide that acts as the dielectric. Electrolytic capacitors have higher capacitance-voltage (CV) product per unit volume than ceramic capacitors or film capacitors. Applications include audio, automotive, bypass, decoupling, and motor starting capacitors.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "24",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 51635,
+        "Name": "UVZ"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.22.0020"
+      },
+      "OtherNames": [
+        "493-1461"
+      ]
+    }
+  ],
+  "ProductsCount": 218,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 565,
+        "Value": "Chemi-Con",
+        "ProductCount": 33
+      },
+      {
+        "Id": 4191,
+        "Value": "Chinsan (Elite)",
+        "ProductCount": 8
+      },
+      {
+        "Id": 338,
+        "Value": "Cornell Dubilier Knowles",
+        "ProductCount": 14
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

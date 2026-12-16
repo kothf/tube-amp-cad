@@ -48,7 +48,10 @@ import { readFile } from "node:fs/promises";
   await inp.fill("Vishay MRS25 100K"); await inp.press("Enter");
   const pn = await cad.evaluate(() => TubeCAD.state.comps.filter(c => c.params.partno === "Vishay MRS25 100K").map(c => c.label).sort().join());
   check(pn === "R1,R2,R3,R4", `a part number typed in the BOM is stored on each part of the line (${pn})`);
-  const lc = cad.locator("#bom-table tr", { hasText: "R1-R4" }).locator("input.bom-lcsc");
+  // the LCSC number sits in the line's details (▸)
+  await cad.locator("#bom-table tr", { hasText: "R1-R4" }).first().locator(".bom-exp").click();
+  check(await cad.locator("#bom-table tr.bom-detail").count() === 1 && await cad.locator("#bom-table tr", { hasText: "R1-R4" }).first().locator(".bom-exp").getAttribute("aria-expanded") === "true", "▸ opens the line's details under it");
+  const lc = cad.locator("#bom-table tr.bom-detail input.bom-lcsc");
   await lc.fill("c25803"); await lc.press("Enter");
   const lcsc = await cad.evaluate(() => TubeCAD.state.comps.filter(c => c.params.lcsc === "C25803").map(c => c.label).sort().join());
   check(lcsc === "R1,R2,R3,R4" && await cad.evaluate(() => BomLib.COLUMNS.some(c => c.key === "lcsc")), `the BOM's LCSC # cell stores JLCPCB's number on each part of the line, in capitals (${lcsc})`);
@@ -56,8 +59,9 @@ import { readFile } from "node:fs/promises";
     // a maker's number the app knows: the Package column says what it is, amber where it disagrees
     const typeNo = async (hasText, v) => { const i = cad.locator("#bom-table tr", { hasText }).locator("input:not(.bom-lcsc):not(.bom-price)"); await i.fill(v); await i.press("Enter"); };
     await typeNo("100µF", "UKW1H101MPD"); await typeNo("R5, R7", "MFR-25FBF52-1K5");
-    const cell = t => cad.locator("#bom-table tr", { hasText: t }).locator("td.bom-pkg");
-    const r5 = await cell("R5, R7").textContent(), warn = await cell("R5, R7").evaluate(td => td.classList.contains("warn"));
+    await cad.locator("#bom-table tr.open .bom-exp").click();
+    const cell = t => cad.locator("#bom-table tr", { hasText: t }).first().locator("td.bom-pn");
+    const r5 = await cell("R5, R7").textContent(), warn = await cell("R5, R7").evaluate(td => !!td.querySelector(".bom-meta .warn"));
     check(/rated 1\/4 W/.test(r5) && warn, `the Package column reads the part number (R5: "${r5.slice(0, 50)}…", amber)`);
     check(/Look up/.test(await cell("100µF").textContent()), "a number with no size in it offers Look up");
     // Look up asks DigiKey (here a stand-in on the same address): the key first, then the part
@@ -83,7 +87,7 @@ import { readFile } from "node:fs/promises";
     check(/^MRS25|not recognised/.test(await cell("R1-R4").textContent()), "a number it does not know says so in grey");
     check((await cad.evaluate(() => BomLib.toCsv(TubeCAD.bomData()))).includes("Nichicon UKW"), "the CSV carries the Package column");
   }
-  await cad.locator("#bom-table tr", { hasText: "125ESE" }).locator("td").first().click();
+  await cad.locator("#bom-table tr", { hasText: "125ESE" }).locator("td.bom-refs").click();
   check(await cad.evaluate(() => [...TubeCAD.state.sel.comps].map(id => TubeCAD.state.comps.find(c => c.id === id).label).join()) === "T1", "clicking a BOM line selects its parts on the sheet");
   {
     // a part clicked on the sheet brings its line into view in a short, scrolled-away list
@@ -118,21 +122,24 @@ import { readFile } from "node:fs/promises";
     const own = await cad.evaluate(() => TubeCAD.state.comps.filter(c => c.params.price === 0.25).length);
     const head = await cad.locator("#bom-count").textContent(), line = await cad.locator("#bom-table tr", { hasText: "R1-R4" }).locator("td").last().textContent();
     check(own === 4 && /\$3\.00 for 3 boards/.test(head) && line.trim() === "$3.00", `a unit price typed in the BOM is kept on the parts; 4 × 3 boards × $0.25 in the line and the head (${head} | ${line})`);
+    await cad.click("#btn-bom-export");
     const [dl] = await Promise.all([cad.waitForEvent("download"), cad.click('#bom [data-order="digikey"]')]);
     const order = (await readFile(await dl.path())).toString("utf8");
     check(dl.suggestedFilename() === "TA-001-order-DigiKey.csv" && order.startsWith("Quantity,Digi-Key Part Number,Manufacturer Part Number") && order.includes("12,,Vishay MRS25 100K,") && order.includes("6,,MFR-25FBF52-1K5,"), `DigiKey order file: the quantities for 3 boards by part number (${order.split("\r\n").slice(0, 4).join(" | ")})`);
+    await cad.click("#btn-bom-export");
     const [dl2] = await Promise.all([cad.waitForEvent("download"), cad.click('#bom [data-order="lcsc"]')]);
     const lo = (await readFile(await dl2.path())).toString("utf8");
     check(/^12,C25803,Vishay MRS25 100K,/m.test(lo), "LCSC order file: the LCSC number with the quantity");
     await pr.fill(""); await pr.press("Enter");
     await cad.fill("#bom-boards", "1"); await cad.press("#bom-boards", "Enter");
   }
-  await cad.check("#bom-bench");
-  check(await cad.locator("#bom-table tr", { hasText: "DC supply" }).count() === 1, "Sources & instruments adds the bench supply");
-  await cad.uncheck("#bom-bench");
+  await cad.click("#btn-bom-opts"); await cad.check("#bom-bench");
+  check(await cad.locator("#bom-table tr", { hasText: "DC supply" }).count() === 1, "Sources & instruments (in the BOM's options menu) adds the bench supply");
+  await cad.uncheck("#bom-bench"); await cad.keyboard.press("Escape");
 
   const files = {};
   for (const fmt of ["txt", "csv", "xlsx", "pdf"]) {
+    await cad.click("#btn-bom-export");
     const [dl] = await Promise.all([cad.waitForEvent("download"), cad.click(`#bom [data-bom="${fmt}"]`)]);
     const path = await dl.path(); files[fmt] = { name: dl.suggestedFilename(), data: await readFile(path) };
   }
@@ -149,6 +156,55 @@ import { readFile } from "node:fs/promises";
   check(files.xlsx.name.endsWith(".xlsx") && entries.length === 7 && entries.every(e => e.crcOk) && sheet.includes("R1-R4") && sheet.includes("<autoFilter"), `XLSX export: a valid zip of ${entries.length} parts with the table`);
   const pdfs = files.pdf.data.toString("latin1");
   check(pdfs.startsWith("%PDF-1.4") && /\(BILL OF MATERIALS\) Tj/.test(pdfs) && /\(R1-R4\) Tj/.test(pdfs) && /page 1 of 1/.test(pdfs), "PDF export: a page with the title and the table");
+  {
+    // Find part numbers: a line with no number searched on DigiKey (here its real answer for
+    // "RES 100K OHM 1/4W AXIAL", tests/fixtures/digikey), the parts that fit offered, Use all best, Undo
+    const fx = JSON.parse(await readFile(new URL("../fixtures/digikey/res-100k-axial.json", import.meta.url), "utf8"));
+    await cad.evaluate(() => { TubeCAD.state.comps.forEach(c => { if (/^R[1-4]$/.test(c.label)) { c.params.partno = ""; delete c.params.part; delete c.params.lcsc; } }); TubeCAD.commit(); });
+    const asked = [];
+    await cad.route("https://api.digikey.com/**", async route => {
+      const u = route.request().url(), H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET, POST" };
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: H });
+      const json = b => route.fulfill({ status: 200, contentType: "application/json", headers: H, body: JSON.stringify(b) });
+      if (u.endsWith("/v1/oauth2/token")) return json({ access_token: "tok", expires_in: 599 });
+      if (u.endsWith("/products/v4/search/keyword")) { const k = JSON.parse(route.request().postData()); asked.push(k); return json(/^RES 100K OHM/.test(k.Keywords) ? fx : { Products: [], ExactMatches: [] }); }
+      return route.fulfill({ status: 404, headers: H, body: "" });
+    });
+    const chip = await cad.locator("#bom-chips [data-f=nopn]").textContent();
+    check(/No part number\s*\d/.test(chip), `a filter chip counts the lines with no part number (${chip.trim()})`);
+    await cad.click("#bom-chips [data-f=nopn]");
+    const shown = await cad.locator("#bom-table tbody tr[data-i]").count();
+    check(shown >= 1 && (await cad.locator("#bom-table tbody tr[data-i]", { hasText: "Vishay" }).count()) === 0, `the chip shows only those lines (${shown})`);
+    await cad.click("#bom-chips [data-f=all]");
+    await cad.click("#btn-bom-find");
+    await cad.waitForFunction(() => !/Searching/.test(document.getElementById("bom-findbar").textContent) && !document.getElementById("btn-bom-find").disabled, null, { timeout: 15000 }).catch(() => {});
+    const rk = asked.find(k => /^RES 100K OHM/.test(k.Keywords));
+    check(!!rk && rk.FilterOptionsRequest && rk.FilterOptionsRequest.SearchOptions.includes("InStock"), `Find searches DigiKey by value, rating and mounting, in stock first (${rk ? rk.Keywords : asked.map(k => k.Keywords).join(" | ")})`);
+    const row = cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" });
+    const txt = await row.locator("td.bom-pn").textContent();
+    check(/suggested/.test(txt) && /MFR-25FRF52-100K/.test(txt), `the line offers the best part that fits: Active, in stock, 100 kΩ ¼ W through-hole (${txt.replace(/\s+/g, " ").trim().slice(0, 80)})`);
+    await row.locator(".bom-exp").click();
+    const cands = await cad.locator("#bom-table tr.bom-detail .bom-cand").count(), why = await cad.locator("#bom-table tr.bom-detail .bom-cand").first().textContent();
+    check(cands >= 3 && /in stock/.test(why) && /Active/.test(why), `its details list the candidates with the reasons (${cands})`);
+    await row.locator(".bom-exp").click();
+    await cad.click("#btn-bom-useall");
+    const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}`));
+    check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active"), `Use all best puts the part, its DigiKey record and lifecycle on every part of the line (${got[0]})`);
+    check(/in stock/.test(await row.locator(".bom-chip").textContent()), "the line then shows its stock");
+    await cad.evaluate(() => TubeCAD.undo());
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno)), "one Undo takes them back");
+    // the search box and sorting
+    await cad.fill("#bom-search", "125ESE");
+    check(await cad.locator("#bom-table tbody tr[data-i]").count() === 1, "typing in the filter box keeps the matching lines");
+    await cad.fill("#bom-search", "zzz");
+    check(/No lines match/.test(await cad.locator("#bom-table").textContent()), "no match says so, with a way back");
+    await cad.click("#btn-bom-reset");
+    await cad.click('#bom-table [data-sort="qty"]');
+    const sorted = await cad.evaluate(() => ({ s: document.querySelector('#bom-table th[aria-sort="ascending"]') ? document.querySelector('#bom-table th[aria-sort="ascending"]').textContent : "", q: [...document.querySelectorAll("#bom-table tbody tr[data-i] td:nth-child(3)")].map(td => +td.textContent) }));
+    check(/Qty/.test(sorted.s) && sorted.q.every((q, i) => !i || q >= sorted.q[i - 1]), `a column header sorts the lines and says so (${sorted.q.join()})`);
+    await cad.click('#bom-table [data-sort="refs"]');
+    await cad.unroute("https://api.digikey.com/**");
+  }
   await cad.keyboard.press("b");
   check(!(await cad.isVisible("#bom")), "B closes the panel again");
 }

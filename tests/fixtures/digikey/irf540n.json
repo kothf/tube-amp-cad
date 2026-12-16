@@ -1,0 +1,2248 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A TO220AB",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Through Hole TO-220AB"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NPBF",
+      "UnitPrice": 1.55,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NPBF/811869",
+      "DatasheetUrl": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf540n-datasheet-en.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NPBF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1.55,
+              "TotalPrice": 1.55
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.976,
+              "TotalPrice": 9.76
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.728,
+              "TotalPrice": 36.4
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.6479,
+              "TotalPrice": 64.79
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.50718,
+              "TotalPrice": 253.59
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 83864,
+          "MaxQuantityForDistribution": 7000,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 83864,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413211",
+          "ValueText": "TO-220AB"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413148",
+          "ValueText": "TO-220-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 129411,
+        "Name": "IRF540"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "26",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "64-0092PBF-ND",
+        "64-0092PBF",
+        "*IRF540NPBF",
+        "SP001561906",
+        "2156-IRF540NPBF"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A D2PAK",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Surface Mount D2PAK"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NSTRLPBF",
+      "UnitPrice": 3.06,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NSTRLPBF/856557",
+      "DatasheetUrl": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf540ns-datasheet-en.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NSTRLPBFTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 1.03395,
+              "TotalPrice": 827.16
+            },
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.91975,
+              "TotalPrice": 2207.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 38895,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 800,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "IRF540NSTRLPBFCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.06,
+              "TotalPrice": 3.06
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.977,
+              "TotalPrice": 19.77
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.509,
+              "TotalPrice": 75.45
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.358,
+              "TotalPrice": 135.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 38918,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "IRF540NSTRLPBFDKR-ND",
+          "PackageType": {
+            "Id": 243,
+            "Name": "Digi-Reel\u00ae"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.06,
+              "TotalPrice": 3.06
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.977,
+              "TotalPrice": 19.77
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.509,
+              "TotalPrice": 75.45
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.358,
+              "TotalPrice": 135.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 38918,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 7.0
+        }
+      ],
+      "QuantityAvailable": 38918,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409393",
+          "ValueText": "Surface Mount"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "336787",
+          "ValueText": "D2PAK"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797034",
+          "ValueText": "TO-263-3, D2PAK (2 Leads + Tab), TO-263AB"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 129411,
+        "Name": "IRF540"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "26",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "IRF540NSTRLPBFCT",
+        "IRF540NSTRLPBF-ND",
+        "IRF540NSTRLPBFTR",
+        "SP001563324",
+        "IRF540NSTRLPBFDKR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A D2PAK",
+        "DetailedDescription": "N-Channel 100 V 30A (Ta) 70W (Tc) Surface Mount TO-263-3"
+      },
+      "Manufacturer": {
+        "Id": 4518,
+        "Name": "UMW"
+      },
+      "ManufacturerProductNumber": "UMWIRF540NSTRL",
+      "UnitPrice": 3.12,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/umw/UMWIRF540NSTRL/29800052",
+      "DatasheetUrl": "",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4518-UMWIRF540NSTRLTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 1.0667,
+              "TotalPrice": 853.36
+            },
+            {
+              "BreakQuantity": 2400,
+              "UnitPrice": 0.95115,
+              "TotalPrice": 2282.76
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4518,
+            "Name": "UMW"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 800,
+          "StandardPackage": 800,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "4518-UMWIRF540NSTRLCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.12,
+              "TotalPrice": 3.12
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.022,
+              "TotalPrice": 20.22
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.5476,
+              "TotalPrice": 77.38
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.3947,
+              "TotalPrice": 139.47
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4518,
+            "Name": "UMW"
+          },
+          "QuantityAvailableforPackageType": 797,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "4518-UMWIRF540NSTRLDKR-ND",
+          "PackageType": {
+            "Id": 243,
+            "Name": "Digi-Reel\u00ae"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.12,
+              "TotalPrice": 3.12
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.022,
+              "TotalPrice": 20.22
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.5476,
+              "TotalPrice": 77.38
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.3947,
+              "TotalPrice": 139.47
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4518,
+            "Name": "UMW"
+          },
+          "QuantityAvailableforPackageType": 797,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 7.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "183500",
+          "ValueText": "30A (Ta)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220385",
+          "ValueText": "44mOhm @ 12A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "55 nC @ 10 V",
+          "ValueText": "55 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "2550 pF @ 25 V",
+          "ValueText": "2550 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "274130",
+          "ValueText": "70W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242941",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409393",
+          "ValueText": "Surface Mount"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413474",
+          "ValueText": "TO-263-3"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797034",
+          "ValueText": "TO-263-3, D2PAK (2 Leads + Tab), TO-263AB"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.49.8000"
+      },
+      "OtherNames": [
+        "4518-UMWIRF540NSTRLDKR",
+        "4518-UMWIRF540NSTRLTR",
+        "4518-UMWIRF540NSTRLCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A TO220-3",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 120W (Tc) Through Hole TO-220-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "IRF540N_R4942",
+      "UnitPrice": 0.72086,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/IRF540N-R4942/458662",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/975/IRF540N.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NFS-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 800,
+              "UnitPrice": 0.72086,
+              "TotalPrice": 576.688
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 800,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "215000",
+          "ValueText": "40mOhm @ 33A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "79 nC @ 20 V",
+          "ValueText": "79 nC @ 20 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1220 pF @ 25 V",
+          "ValueText": "1220 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "84376",
+          "ValueText": "120W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413148",
+          "ValueText": "TO-220-3"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413148",
+          "ValueText": "TO-220-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 141697,
+        "Name": "IRF54"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "IRF540NFS",
+        "IRF540N_R4942-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A TO262",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Through Hole TO-262"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NLPBF",
+      "UnitPrice": 0.74902,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NLPBF/812049",
+      "DatasheetUrl": "https://www.infineon.com/dgdl/irf540nspbf.pdf?fileId=5546d462533600a4015355e3a72819a3",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NLPBF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.74902,
+              "TotalPrice": 749.02
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1000,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413437",
+          "ValueText": "TO-262"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797035",
+          "ValueText": "TO-262-3 Long Leads, I2PAK, TO-262AA"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 129411,
+        "Name": "IRF540"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2022-10-15T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "39",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "SP001571292",
+        "*IRF540NLPBF"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A TO262",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Through Hole TO-262"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NL",
+      "UnitPrice": 0.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NL/358316",
+      "DatasheetUrl": "https://www.infineon.com/dgdl/irf540nspbf.pdf?fileId=5546d462533600a4015355e3a72819a3",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NL-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413437",
+          "ValueText": "TO-262"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797035",
+          "ValueText": "TO-262-3 Long Leads, I2PAK, TO-262AA"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "*IRF540NL"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A D2PAK",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Surface Mount D2PAK"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NSTRRPBF",
+      "UnitPrice": 0.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NSTRRPBF/856558",
+      "DatasheetUrl": "https://www.infineon.com/dgdl/irf540nspbf.pdf?fileId=5546d462533600a4015355e3a72819a3",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NSTRRPBFTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 800,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409393",
+          "ValueText": "Surface Mount"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "336787",
+          "ValueText": "D2PAK"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797034",
+          "ValueText": "TO-263-3, D2PAK (2 Leads + Tab), TO-263AB"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 129411,
+        "Name": "IRF540"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2022-10-15T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "39",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "IRF540NSTRRPBFTR",
+        "SP001571284",
+        "IRF540NSTRRPBFCT",
+        "IRF540NSTRRPBFDKR",
+        "IRF540NSTRRPBF-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MOSFET N-CH 100V 33A D2PAK",
+        "DetailedDescription": "N-Channel 100 V 33A (Tc) 130W (Tc) Surface Mount D2PAK"
+      },
+      "Manufacturer": {
+        "Id": 448,
+        "Name": "Infineon Technologies"
+      },
+      "ManufacturerProductNumber": "IRF540NSPBF",
+      "UnitPrice": 0.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/infineon-technologies/IRF540NSPBF/812047",
+      "DatasheetUrl": "https://www.infineon.com/dgdl/irf540nspbf.pdf?fileId=5546d462533600a4015355e3a72819a3",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "IRF540NSPBF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 448,
+            "Name": "Infineon Technologies"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 2,
+        "Status": "Discontinued at DigiKey"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 606,
+          "ParameterText": "FET Type",
+          "ParameterType": "String",
+          "ValueId": "378999",
+          "ValueText": "N-Channel"
+        },
+        {
+          "ParameterId": 570,
+          "ParameterText": "Technology",
+          "ParameterType": "String",
+          "ValueId": "377049",
+          "ValueText": "MOSFET (Metal Oxide)"
+        },
+        {
+          "ParameterId": 2068,
+          "ParameterText": "Drain to Source Voltage (Vdss)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 V",
+          "ValueText": "100 V"
+        },
+        {
+          "ParameterId": 608,
+          "ParameterText": "Current - Continuous Drain (Id) @ 25\u00b0C",
+          "ParameterType": "String",
+          "ValueId": "190285",
+          "ValueText": "33A (Tc)"
+        },
+        {
+          "ParameterId": 1993,
+          "ParameterText": "Drive Voltage (Max Rds On, Min Rds On)",
+          "ParameterType": "String",
+          "ValueId": "74515",
+          "ValueText": "10V"
+        },
+        {
+          "ParameterId": 612,
+          "ParameterText": "Rds On (Max) @ Id, Vgs",
+          "ParameterType": "String",
+          "ValueId": "220387",
+          "ValueText": "44mOhm @ 16A, 10V"
+        },
+        {
+          "ParameterId": 1236,
+          "ParameterText": "Vgs(th) (Max) @ Id",
+          "ParameterType": "String",
+          "ValueId": "228598",
+          "ValueText": "4V @ 250\u00b5A"
+        },
+        {
+          "ParameterId": 2262,
+          "ParameterText": "Gate Charge (Qg) (Max) @ Vgs",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "71 nC @ 10 V",
+          "ValueText": "71 nC @ 10 V"
+        },
+        {
+          "ParameterId": 1994,
+          "ParameterText": "Vgs (Max)",
+          "ParameterType": "String",
+          "ValueId": "1945",
+          "ValueText": "\u00b120V"
+        },
+        {
+          "ParameterId": 2263,
+          "ParameterText": "Input Capacitance (Ciss) (Max) @ Vds",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "1960 pF @ 25 V",
+          "ValueText": "1960 pF @ 25 V"
+        },
+        {
+          "ParameterId": 959,
+          "ParameterText": "FET Feature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1174,
+          "ParameterText": "Power Dissipation (Max)",
+          "ParameterType": "String",
+          "ValueId": "90258",
+          "ValueText": "130W (Tc)"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242943",
+          "ValueText": "-55\u00b0C ~ 175\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409393",
+          "ValueText": "Surface Mount"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "336787",
+          "ValueText": "D2PAK"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "797034",
+          "ValueText": "TO-263-3, D2PAK (2 Leads + Tab), TO-263AB"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2088,
+                "ParentId": 2045,
+                "Name": "FETs, MOSFETs",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/871/273/MFG_TO-220SIS_tmb.jpg",
+                "SeoDescription": "Field-effect transistors (FET) are electronic devices which use an electric field to control the flow of current. Application of a voltage to the gate terminal alters the conductivity between the drain and source terminals. FETs are also known as unipolar transistors since they involve single-carrier-type operation. That is, FETs use electrons or holes as charge carriers in their operation, but not both. Field effect transistors generally display very high input impedance at low frequencies. Metal oxide semiconductor field effect transistors, or MOSFETs, are a type of FET.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 278,
+                    "ParentId": 2088,
+                    "Name": "Single FETs, MOSFETs",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/322/446/MFG_EPC2035_36_37_38_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Field Effect Transistors (FETs) are widely used in power conversion, motor control, solid-state lighting, and other applications where their characteristic ability to be switched on & off at high frequencies while carrying substantial amounts of current is advantageous. They are used almost universally for applications requiring voltage ratings of a few hundred volts or less, above which other device types such as IGBTs become more competitive.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "48",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 19197,
+        "Name": "HEXFET\u00ae"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.29.0055"
+      },
+      "OtherNames": [
+        "64-2158PBF",
+        "*IRF540NSPBF",
+        "SP001564346",
+        "64-2158PBF-ND"
+      ]
+    }
+  ],
+  "ProductsCount": 8,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 448,
+        "Value": "Infineon Technologies",
+        "ProductCount": 6
+      },
+      {
+        "Id": 488,
+        "Value": "onsemi",
+        "ProductCount": 1
+      },
+      {
+        "Id": 4518,
+        "Value": "UMW",
+        "ProductCount": 1
+      }
+    ],
+    "Packaging": [
+      {
+        "Id": 2,
+        "Value": "Cut Tape (CT)",
+        "ProductCount": 2
+      },
+      {
+        "Id": 243,
+        "Value": "Digi-Reel\u00ae",
+        "ProductCount": 2
+      },
+      {
+        "Id": 1,
+        "Value": "Tape & Reel (TR)",
+        "ProductCount": 3
+      }
+    ],
+    "Status": [
+      {
+        "Id": 0,
+        "Value": "Active",
+        "ProductCount": 3
+      },
+      {
+        "Id": 2,
+        "Value": "Discontinued at DigiKey",
+        "ProductCount": 1
+      },
+      {
+        "Id": 1,
+        "Value": "Obsolete",
+        "ProductCount": 4
+      }
+    ],
+    "Series": [
+      {
+        "Id": 818,
+        "Value": "-",
+        "ProductCount": 2
+      },
+      {
+        "Id": 19197,
+        "Value": "HEXFET\u00ae",
+        "ProductCount": 6
+      }
+    ],
+    "ParametricFilters": [
+      {
+        "Category": {
+          "Id": 278,
+          "Value": "Single FETs, MOSFETs"
+        },
+        "ParameterType": "String",
+        "ParameterId": 606,
+        "ParameterName": "FET Type",
+        "FilterValues": [
+          {
+            "ProductCount": 8,
+            "ValueId": "378999",
+            "ValueName": "N-Channel"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 278,
+          "Value": "Single FETs, MOSFETs"
+        },
+        "ParameterType": "String",
+        "ParameterId": 570,
+        "ParameterName": "Technology",
+        "FilterValues": [
+          {
+            "ProductCount": 8,
+            "ValueId": "377049",
+            "ValueName": "MOSFET (Metal Oxide)"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 278,
+          "Value": "Single FETs, MOSFETs"
+        },
+        "ParameterType": "UnitOfMeasure",
+        "ParameterId": 2068,
+        "ParameterName": "Drain to Source Voltage (Vdss)",
+        "FilterValues": [
+          {
+            "ProductCount": 8,
+            "ValueId": "100 V",
+            "ValueName": "100 V"
+          }
+        ]
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

@@ -8,7 +8,7 @@
   root.CadBom = function (cad) {
     const { S, baseName, bind, cmds, renderChecks, renderTolerance, commit, fmtEng, frames, netDC, otDcCurrent, pinCurrent: dcPinCurrent, pinNetOf, sigDevice, sigPinCurrent, render, resistorPower, seriesPart, setStatus, speakerPower, tubeByName, tubeData, tubeLimits, updateInspector, vRmsAcross, waveOf } = cad;
     const BOM_KEY = "tubecad_bom";
-    const bomOpts = { open: false, tab: "bom", sockets: true, bench: false, height: 0, boards: 1 };   // open, tab: the panel under the sheet and its tab
+    const bomOpts = { open: false, tab: "bom", sockets: true, bench: false, height: 0, boards: 1, filter: "all", sort: "refs", dir: "asc" };   // open, tab: the panel under the sheet and its tab
     try { Object.assign(bomOpts, JSON.parse(localStorage.getItem(BOM_KEY)) || {}); } catch (e) {}
     const saveBomOpts = () => { try { localStorage.setItem(BOM_KEY, JSON.stringify(bomOpts)); } catch (e) {} };
     let bomStale = false, bomSelShown = "", bomSelAt = null;
@@ -45,18 +45,18 @@
         if (tr) { ipk = 0; for (const x of tr.i) ipk = Math.max(ipk, x); }
         if (piv === null && iav === null) return null;
         const parts = [piv !== null ? `PIV ${fmtEng(piv, "V")}` : "", iav !== null ? `${fmtEng(Math.abs(iav), "A")} avg` : "", ipk !== null ? `${fmtEng(ipk, "A")} pk` : ""].filter(Boolean);
-        return { v: piv || 0, text: parts.join(" · "), warn: !!m && ((piv || 0) > m.v || Math.abs(iav || 0) > m.i), note: m && (piv || 0) > m.v ? "over its PIV" : "over its current" };
+        return { v: piv || 0, load: m ? Math.max((piv || 0) / m.v, Math.abs(iav || 0) / m.i) : null, text: parts.join(" · "), warn: !!m && ((piv || 0) > m.v || Math.abs(iav || 0) > m.i), note: m && (piv || 0) > m.v ? "over its PIV" : "over its current" };
       }
       if (c.type === "bridge") {
         const wp = waveOf(c, "+"), wm = waveOf(c, "-"), i = pinCurrent(c, "+"), m = CadLib.BRIDGES[c.params.model];
         let piv = null; if (wp && wm) { piv = 0; for (let k = 0; k < wp.length; k++) piv = Math.max(piv, wp[k] - wm[k]); }
         if (piv === null && i === null) return null;
         const parts = [piv !== null ? `PIV ${fmtEng(piv, "V")}` : "", i !== null ? `${fmtEng(Math.abs(i), "A")} avg` : ""].filter(Boolean);
-        return { v: piv || 0, text: parts.join(" · "), warn: !!m && ((piv || 0) > m.v || Math.abs(i || 0) > m.i), note: m && (piv || 0) > m.v ? "over its PIV" : "over its current" };
+        return { v: piv || 0, load: m ? Math.max((piv || 0) / m.v, Math.abs(i || 0) / m.i) : null, text: parts.join(" · "), warn: !!m && ((piv || 0) > m.v || Math.abs(i || 0) > m.i), note: m && (piv || 0) > m.v ? "over its PIV" : "over its current" };
       }
       if (c.type === "fuse" || c.type === "ntc") {
         const sp = seriesPart(c), lim = c.type === "fuse" ? +c.params.a : (CadLib.NTCS[c.params.model] || {}).imax;
-        return sp ? { v: sp.i, text: `${fmtEng(sp.i, "A")} rms${share(sp.i, lim)}`, warn: sp.i > (c.type === "fuse" ? 0.75 : 1) * lim, note: c.type === "fuse" ? "over 75 % of its rating" : "over its current" } : null;
+        return sp ? { v: sp.i, load: lim > 0 ? sp.i / lim : null, text: `${fmtEng(sp.i, "A")} rms${share(sp.i, lim)}`, warn: sp.i > (c.type === "fuse" ? 0.75 : 1) * lim, note: c.type === "fuse" ? "over 75 % of its rating" : "over its current" } : null;
       }
       if (c.type === "neon") {
         const i = pinCurrent(c, "A"), m = CadLib.NEONS[c.params.model];
@@ -64,20 +64,20 @@
       }
       if (c.type === "gasreg") {
         const i = pinCurrent(c, "A"), m = CadLib.GASREGS[c.params.model];
-        return i === null ? null : { v: i, text: `${fmtEng(i, "A")}${m ? share(i, m.imax) : ""}`, warn: !!m && (i > m.imax || i < m.imin), note: m && i < m.imin ? "under its regulating current" : "over its current" };
+        return i === null ? null : { v: i, load: m ? i / m.imax : null, text: `${fmtEng(i, "A")}${m ? share(i, m.imax) : ""}`, warn: !!m && (i > m.imax || i < m.imin), note: m && i < m.imin ? "under its regulating current" : "over its current" };
       }
       // a vactrol: its LED's current against the 40 mA it is rated for
       if (c.type === "vactrol") {
         const i = pinCurrent(c, "A");
-        return i === null ? null : { v: i, text: `LED ${fmtEng(i, "A")}${share(i, 0.04)}`, warn: i > 0.04, note: "over its LED's current" };
+        return i === null ? null : { v: i, load: i / 0.04, text: `LED ${fmtEng(i, "A")}${share(i, 0.04)}`, warn: i > 0.04, note: "over its LED's current" };
       }
       if (c.type === "itx") {
         const i = pinCurrent(c, "P1"), lim = +c.params.idc || 0;
-        return i === null ? null : { v: Math.abs(i), text: `${fmtEng(Math.abs(i), "A")} DC${lim ? share(Math.abs(i), lim) : ""}`, warn: lim ? Math.abs(i) > lim : Math.abs(i) > 0.5e-3, note: "DC over the core's rating" };
+        return i === null ? null : { v: Math.abs(i), load: lim ? Math.abs(i) / lim : null, text: `${fmtEng(Math.abs(i), "A")} DC${lim ? share(Math.abs(i), lim) : ""}`, warn: lim ? Math.abs(i) > lim : Math.abs(i) > 0.5e-3, note: "DC over the core's rating" };
       }
       if (c.type === "mov") {
         const v = vRmsAcross(c, "1", "2"), m = CadLib.MOVS[c.params.model];
-        return v === null ? null : { v, text: `${fmtEng(v, "V")} rms${m ? share(v, m.vrms) : ""}`, warn: !!m && v > m.vrms };
+        return v === null ? null : { v, load: m ? v / m.vrms : null, text: `${fmtEng(v, "V")} rms${m ? share(v, m.vrms) : ""}`, warn: !!m && v > m.vrms };
       }
       if (c.type === "tube") {
         // its most-used rating: the largest share of any limit (Pa, Pg2, Ik, Vhk, PIV …)
@@ -85,7 +85,7 @@
         if (d && d.kind !== "rectifier" && t && t.paMax > 0 && d.dc) { const pa = d.metrics ? d.metrics.pAvg : d.dc.vak * d.dc.ia; rows.push({ label: "Pa", value: fmtEng(pa, "W"), share: pa / t.paMax, text: "" }); }
         if (!rows.length) return null;
         const top = rows.reduce((a, b) => (b.share > a.share ? b : a));
-        return { v: top.share, text: `${top.label.replace(/ \(.*\)$/, "")} ${top.value} · ${Math.round(top.share * 100)}%`, warn: top.share > 1 };
+        return { v: top.share, load: top.share, text: `${top.label.replace(/ \(.*\)$/, "")} ${top.value} · ${Math.round(top.share * 100)}%`, warn: top.share > 1 };
       }
       if (c.type === "inductor") {
         const v = netDC(pinNetOf(c, "1")), w = netDC(pinNetOf(c, "2")); if (v === null || w === null) return null;
@@ -133,18 +133,18 @@
         const m = c.type === "opt_cat" ? CadLib.OUTPUT_TX[c.params.model] : c.type === "opt_se" && +c.params.idc > 0 ? { ma: +c.params.idc * 1000 } : null, dc = (a, b, rr) => { const va = netDC(pinNetOf(c, a)), vb = netDC(pinNetOf(c, b)); return va === null || vb === null ? null : Math.abs(va - vb) / rr; };
         const i = c.type === "opt_cat" ? (otDcCurrent(c) === null ? null : Math.abs(otDcCurrent(c))) : c.type === "opt_se" ? dc("P1", "P2", Math.max(c.params.dcrp, 1e-3)) : Math.max(dc("P1", "CT", Math.max(c.params.dcrp, 1e-3)) || 0, dc("CT", "P2", Math.max(c.params.dcrp, 1e-3)) || 0);
         if (i === null) return null;
-        return { v: i, text: `${fmtEng(i, "A")} DC${c.type === "opt_pp" ? " per half" : ""}${m ? share(i * 1000, m.ma) : ""}`, warn: !!m && i * 1000 > m.ma };
+        return { v: i, load: m ? i * 1000 / m.ma : null, text: `${fmtEng(i, "A")} DC${c.type === "opt_pp" ? " per half" : ""}${m ? share(i * 1000, m.ma) : ""}`, warn: !!m && i * 1000 > m.ma };
       }
       if (c.type === "ptx" || c.type === "ptx_cat") {
         // a single HV winding (no centre tap) carries no DC of its own to read
         if (c.type === "ptx_cat" && !CadLib.powerTx(c.params.model).ct) return null;
         const i = pinCurrent(c, "CT"); if (i === null) return null;
         const m = c.type === "ptx_cat" ? CadLib.POWER_TX[c.params.model] : null, a = Math.abs(i);
-        return { v: a, text: `HT ${fmtEng(a, "A")} DC${m ? share(a * 1000, m.ma) : ""}`, warn: !!m && a * 1000 > m.ma };
+        return { v: a, load: m ? a * 1000 / m.ma : null, text: `HT ${fmtEng(a, "A")} DC${m ? share(a * 1000, m.ma) : ""}`, warn: !!m && a * 1000 > m.ma };
       }
       if (c.type === "resistor") {
         const p = resistorPower(c);
-        return p === null ? null : { v: p, text: fmtEng(p, "W"), warn: +c.params.w > 0 && p > +c.params.w };
+        return p === null ? null : { v: p, load: +c.params.w > 0 ? p / +c.params.w : null, text: fmtEng(p, "W"), warn: +c.params.w > 0 && p > +c.params.w };
       }
       if (c.type === "capacitor" || c.type === "electrolytic") {
         const [a, b] = c.type === "capacitor" ? ["1", "2"] : ["+", "-"], wa = waveOf(c, a), wb = waveOf(c, b);
@@ -154,19 +154,19 @@
         else if (va !== null && vb !== null) v = Math.abs(va - vb);
         if (v === null) return null;
         const reversed = c.type === "electrolytic" && va !== null && vb !== null && va - vb < -1;
-        return { v, text: fmtEng(v, "V"), warn: reversed, note: "reversed" };
+        return { v, load: +c.params.v > 0 ? v / +c.params.v : null, text: fmtEng(v, "V"), warn: reversed, note: "reversed" };
       }
       if (CadLib.isTransistor(c.type) || c.type === "reg" || c.type === "tl431") {
         const d = (S.sim.result.dc.devices[c.id] || {}).main, m = (c.type === "reg" ? CadLib.REGS : c.type === "tl431" ? CadLib.SHUNTS : CadLib.semiTable(c.type))[c.params.model];
         const ds = (sigDevice(c.id) || {}).main, pd = d ? Math.max(d.pd, ds && isFinite(ds.pd) ? ds.pd : -Infinity) : 0;
-        return d && m ? { v: pd, text: fmtEng(pd, "W"), warn: pd > m.p } : null;
+        return d && m ? { v: pd, load: m.p > 0 ? pd / m.p : null, text: fmtEng(pd, "W"), warn: pd > m.p } : null;
       }
       if (c.type === "zener" || c.type === "led") {
         const i = pinCurrent(c, "A"), va = netDC(pinNetOf(c, "A")), vk = netDC(pinNetOf(c, "K"));
         if (i === null || va === null || vk === null) return null;
-        if (c.type === "led") { const l = CadLib.LEDS[c.params.color]; return { v: Math.abs(i), text: fmtEng(Math.abs(i), "A"), warn: !!l && i > l.i }; }
+        if (c.type === "led") { const l = CadLib.LEDS[c.params.color]; return { v: Math.abs(i), load: l ? Math.abs(i) / l.i : null, text: fmtEng(Math.abs(i), "A"), warn: !!l && i > l.i }; }
         const z = CadLib.ZENERS[c.params.model], p = Math.abs((va - vk) * i);
-        return { v: p, text: fmtEng(p, "W"), warn: !!z && p > z.p };
+        return { v: p, load: z && z.p ? p / z.p : null, text: fmtEng(p, "W"), warn: !!z && p > z.p };
       }
       return null;
     }
@@ -179,27 +179,91 @@
         title: p.title || "", docno: p.docno || "", rev: p.rev || "", date: p.date || new Date().toISOString().slice(0, 10) };
     }
     const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-    // the Package cell: what the part number was recognised as (mpn.js), its disagreements in amber
-    // and, for a line with a part number, Look up (DigiKey, mpn-online.js) or the link to what was found
-    function pkgCell(r, i) {
-      const m = r.mpn, online = m && m.source === "DigiKey";
-      const tail = !r.partno || r.socket ? "" : online ? ` <a class="bom-src" href="${esc(m.url || "#")}" target="_blank" rel="noopener" title="What DigiKey says about this part">DigiKey ↗</a>`
-        : ` <button class="btn bom-look" data-look="${i}" title="Look this number up on DigiKey: its package, size and lead spacing go to the board and the 3D model, saved with the circuit">Look up</button>`;
-      if (!m) return `<td class="bom-pkg">${tail}</td>`;
-      if (!m.known) return `<td class="bom-pkg muted">${esc(PartNo.describe(m))}${tail}</td>`;
-      return `<td class="bom-pkg${m.warn.length ? " warn" : ""}">${esc(PartNo.describe(m))}${tail}${m.warn.map(w => `<br><small>⚠ ${esc(w)}</small>`).join("")}</td>`;
+    // ---- the table's state: lines opened, what Find part numbers found, the filter and the order ----
+    const lineKey = r => r.ids.join("+") || "s:" + r.desc + r.value + r.rating;
+    const opened = new Set(), found = new Map();       // found: line key -> { cands: [...], skip, kw }
+    let finding = null;                                 // { stop, done, of } while Find part numbers runs
+    // the quick filters above the table; each counts its lines
+    const FILTERS = [
+      ["all", "All", () => true, "Every line of the bill"],
+      ["nopn", "No part number", r => !r.partno && !r.socket, "Lines with no maker's part number yet: Find part numbers fills them"],
+      ["over", "Over rating", r => r.warn || r.load > 1, "Parts the simulation puts over a rating"],
+      ["noprice", "No price", r => r.unitPrice === null && (!r.socket || !!r.partno), "Lines with no price: Find part numbers or Update prices and stock fetch DigiKey's, or type your own"],
+      ["stock", "Stock / lifecycle", r => stockIssue(r), "Parts DigiKey has too few of for your boards, or that are no longer made (Not For New Designs, Obsolete)"]
+    ];
+    const stockIssue = r => !!(r.mpn && r.mpn.source === "DigiKey" && ((r.status && r.status !== "Active") || (r.stock !== null && r.stock < r.need)));
+    // a line's state, shown as a chip in its part-number cell: [class, text, hint]
+    function lineState(r) {
+      if (r.socket) return null;
+      const f = found.get(lineKey(r));
+      // no number: the empty cell says so; a chip only when Find found parts, or could not search
+      if (!r.partno) return f && f.cands && f.cands.length ? ["sug", "suggested", "Find part numbers found parts that fit: Use takes the best, ▸ shows all"] : f && (f.skip || f.none) ? ["none", f.skip ? "not searched" : "nothing found", f.skip || `DigiKey found nothing that fits “${f.kw}”`] : null;
+      if (!(r.mpn && r.mpn.source === "DigiKey")) return ["typed", "not checked", "Typed, not looked up on DigiKey: Look up checks it and brings its price and stock"];
+      if (r.status && r.status !== "Active") return ["bad", r.status, `DigiKey lists this part as ${r.status}: look for a replacement (▸ → Find others)`];
+      if (r.stock !== null && r.stock < r.need) return ["bad", r.stock ? `${r.stock} in stock` : "out of stock", `DigiKey has ${r.stock} of the ${r.need} needed`];
+      return ["ok", r.stock !== null ? `${r.stock.toLocaleString("en-US")} in stock` : "found", "Found on DigiKey, in production" + (r.stock !== null ? `, ${r.stock} in stock` : "")];
+    }
+    // the load bar: the simulated worst case against the part's rating (1 = at its rating)
+    function loadCell(r) {
+      if (!r.sim) return `<td class="bom-load muted"></td>`;
+      const ld = r.load, pct = ld ? Math.round(ld * 100) : null, cls = r.warn || ld > 1 ? "over" : ld > 0.8 ? "high" : "fine";
+      const bar = ld ? `<span class="bom-bar-l ${cls}" aria-hidden="true"><i style="width:${Math.min(100, pct)}%"></i></span>` : "";
+      const tip = `Simulated worst case: ${r.sim}${pct !== null ? ` (${pct} % of its rating)` : ""}`;
+      return `<td class="bom-load${r.warn ? " warn" : ""}" title="${esc(tip)}">${bar}<span class="mono">${esc(r.sim.replace(/ \(.*\)$/, ""))}</span>${pct !== null ? ` <small class="${cls}">${pct}%</small>` : ""}</td>`;
+    }
+    // the part-number cell: the number (edited in place), its state, the maker and package, and what Find found
+    function pnCell(r, i) {
+      if (r.socket) return `<td class="bom-pn">${r.partno ? `<span class="mono">${esc(r.partno)}</span> <a class="bom-src" href="${esc(r.url)}" target="_blank" rel="noopener" title="The socket's page at its shop (pick it in the valve's Tube socket field)">shop ↗</a>` : `<small class="muted" title="Pick the real socket in the valve's Tube socket field: its footprint and 3D model go to the board, its number here">no socket picked</small>`}</td>`;
+      const st = lineState(r), m = r.mpn, online = m && m.source === "DigiKey", f = found.get(lineKey(r)), best = !r.partno && f && f.cands && f.cands[0];
+      const meta = [];
+      if (m && (m.known || m.text)) meta.push(`<span class="${m.warn && m.warn.length ? "warn" : ""}">${esc(PartNo.describe(m))}${(m.warn || []).map(w => ` · ⚠ ${esc(w)}`).join("")}</span>`);
+      if (best) meta.push(`<span class="bom-sugg" title="${esc(best.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"))}">→ <b class="mono">${esc(best.f.mpn)}</b> ${esc(best.f.maker)}${best.cost ? " · " + esc(BomLib.money(best.cost.unit, best.price.cur, true)) : ""}</span>`);
+      // one action beside the state: open DigiKey's page, look the number up, take the suggestion, or search
+      const act = online ? `<a class="bom-src" href="${esc(m.url || "#")}" target="_blank" rel="noopener" title="What DigiKey says about this part">DigiKey ↗</a>`
+        : r.partno ? `<button class="btn link bom-look" data-look="${i}" title="Look this number up on DigiKey: its package, size and lead spacing go to the board and the 3D model; its price, stock and lifecycle to the BOM. Saved with the circuit">Look up</button>`
+        : best ? `<button class="btn link" data-use="${i}" title="Use this part: its number, package, price and stock go on the line (Undo takes it back)">Use</button>`
+        : !finding && !(f && f.skip) ? `<button class="btn link" data-find="${i}" title="Search DigiKey for parts that fit this line">Find</button>` : "";
+      const chip = st ? `<span class="bom-chip ${st[0]}" title="${esc(st[2])}">${esc(st[1])}</span>` : "";
+      return `<td class="bom-pn"><div class="bom-pn-top"><input type="text" value="${esc(r.partno)}" spellcheck="false" placeholder="maker's part no." aria-label="Part number for ${esc(r.refs)}" title="The maker's part number (or your order number), saved with the circuit. A number the app knows sets the part's board footprint and 3D body">${chip}${act}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
     }
     // The Unit price cell takes the user's own price (white); without one it shows DigiKey's at the
     // quantity bought (grey), its price breaks in the hint. Line total: that price times what is bought.
     function priceCells(r) {
       const dk = r.mpn && r.mpn.price, money = (v, unit) => BomLib.money(v, dk ? dk.cur : r.cur, unit);
       const breaks = dk ? dk.breaks.map(([q, u]) => `${q}+: ${money(u, true)}`).join(", ") : "";
-      const tip = (dk ? `DigiKey ${dk.dk || ""}${dk.pack ? ", " + dk.pack : ""}, ${dk.at}: ${breaks}${dk.stock ? `; ${dk.stock} in stock` : "; none in stock"}. ` : "") + "Type your own unit price to use it instead; clear it to go back to DigiKey's";
+      const tip = (dk ? `DigiKey ${dk.dk || ""}${dk.pack ? ", " + dk.pack : ""}, ${dk.at}: ${breaks}${dk.stock === null || dk.stock === undefined ? "; stock not given" : dk.stock ? `; ${dk.stock} in stock` : "; none in stock"}. ` : "") + "Type your own unit price to use it instead; clear it to go back to DigiKey's";
       const ph = r.priceSrc === "DigiKey" ? r.price : "—";
       const inp = r.socket && !r.partno ? "" : `<input type="text" class="bom-price" data-k="price" value="${r.own ? esc(r.own) : ""}" spellcheck="false" inputmode="decimal" placeholder="${esc(ph)}" title="${esc(tip)}" aria-label="Unit price for ${esc(r.refs)}">`;
       const more = r.unitPrice !== null && r.buy > r.need ? ` title="${esc(`${r.need} needed; ${r.buy} is the least DigiKey sells`)}"` : "";
       return `<td class="bom-pr">${inp}</td><td class="n mono"${more}>${esc(r.total)}${more ? " *" : ""}</td>`;
     }
+    // the line opened (▸): LCSC number, package, DigiKey's data and price breaks, and the candidates Find found
+    function detailRow(r, i, span) {
+      const m = r.mpn, dk = m && m.price, f = found.get(lineKey(r)), money = (v, cur) => BomLib.money(v, cur, true);
+      const facts = [];
+      if (r.socket) facts.push(["Socket", esc(r.rating)]);
+      else facts.push(["LCSC #", `<input type="text" class="bom-lcsc" data-k="lcsc" value="${esc(r.lcsc)}" spellcheck="false" placeholder="C…" aria-label="LCSC number for ${esc(r.refs)}" title="JLCPCB's stock number of the part (C25804), from jlcpcb.com/parts or lcsc.com: the For the board maker… export puts it in JLCPCB's BOM so its assembly takes exactly that part. Saved with the circuit">`]);
+      facts.push(["Schematic", esc([r.desc, r.value, r.rating].filter(Boolean).join(" · "))]);
+      if (r.sim) facts.push(["Simulated", `<span class="${r.warn ? "warn" : ""}">${esc(r.sim)}</span>`]);
+      if (m && (m.known || m.text)) facts.push(["Package", `<span class="${m.warn && m.warn.length ? "warn" : ""}">${esc(PartNo.describe(m))}${(m.warn || []).map(w => `<br>⚠ ${esc(w)}`).join("")}</span>`]);
+      if (m && m.desc) facts.push(["DigiKey says", esc(m.desc)]);
+      if (r.status) facts.push(["Lifecycle", `<span class="${r.status === "Active" ? "" : "warn"}">${esc(r.status)}</span>`]);
+      if (dk) facts.push(["Price breaks", esc(dk.breaks.map(([q, u]) => `${q}+ ${money(u, dk.cur)}`).join(" · ")) + (dk.dk ? ` <small class="muted">(${esc(dk.dk)}${dk.pack ? ", " + esc(dk.pack) : ""}, ${esc(dk.at)})</small>` : "")]);
+      if (m && m.datasheet) facts.push(["Datasheet", `<a class="bom-src" href="${esc(m.datasheet)}" target="_blank" rel="noopener">PDF ↗</a>`]);
+      let cands = "";
+      if (f && f.cands && f.cands.length) {
+        cands = `<div class="bom-cands"><div class="bom-cands-h">Parts that fit, best first <small class="muted">(DigiKey, searched for “${esc(f.kw)}”)</small></div>` + f.cands.map((c, k) => `<div class="bom-cand${norm(c.f.mpn) === norm(r.partno) ? " used" : ""}">
+          <span class="mono"><b>${esc(c.f.mpn)}</b></span> <span>${esc(c.f.maker)}</span>
+          <span class="mono">${c.cost ? esc(money(c.cost.unit, c.price.cur)) + " × " + c.cost.buy : "no price"}</span>
+          <span class="bom-why">${c.why.map(w => `<span class="${w[0] ? "ok" : "bad"}">${w[0] ? "✓" : "⚠"} ${esc(w[1])}</span>`).join("")}</span>
+          ${c.f.url ? `<a class="bom-src" href="${esc(c.f.url)}" target="_blank" rel="noopener">DigiKey ↗</a>` : ""}
+          ${norm(c.f.mpn) === norm(r.partno) ? `<small class="muted">in use</small>` : `<button class="btn" data-use="${i}" data-k2="${k}" title="Use this part on the line (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
+      } else if (f && f.skip) cands = `<div class="bom-cands muted">${esc(f.skip)}</div>`;
+      else if (f && f.none) cands = `<div class="bom-cands muted">DigiKey found nothing that fits “${esc(f.kw)}”: type the number, or change the part's value or rating.</div>`;
+      const acts = r.socket ? "" : `<div class="bom-acts"><button class="btn" data-find="${i}" title="Search DigiKey for parts that fit this line: its value, the ratings it needs and the board's package">${r.partno ? "Find others" : f ? "Search again" : "Find part numbers"}</button>${r.partno && !(m && m.source === "DigiKey") ? ` <button class="btn" data-look="${i}" title="Look this number up on DigiKey">Look up</button>` : ""}</div>`;
+      return `<tr class="bom-detail" data-d="${i}"><td></td><td colspan="${span - 1}"><dl class="bom-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${acts}${cands}</td></tr>`;
+    }
+    const norm = s => String(s || "").toUpperCase().replace(/[\s\-./_]+/g, "");
     // Look up: one line's parts, or every line with a number not looked up yet. Without a key the
     // key dialog opens first.
     async function lookUp(rows) {
@@ -215,6 +279,43 @@
       commit(); renderBom(); updateInspector();
       setStatus(bad.length ? "warn" : "ok", bad.length ? bad.join("; ") : `Found ${ok} part${ok === 1 ? "" : "s"} on DigiKey: their package and size go to Board Design`);
     }
+    // Find part numbers (bom-find.js): each line without a number (or the ones given) searched on
+    // DigiKey by its value, the ratings it needs and its board package; the parts that fit, best first,
+    // are kept for the line until the circuit changes them. In-stock parts are searched first.
+    async function findParts(rows) {
+      if (!window.PartSearch || !window.BomFind) return;
+      if (!PartSearch.ready()) { openKeyDialog(() => findParts(rows)); return; }
+      if (finding) return;
+      rows = rows || bomData().rows.filter(r => !r.partno && !r.socket);
+      if (!rows.length) { setStatus("ok", "Every line has a part number: ▸ → Find others on a line looks for alternatives"); return; }
+      finding = { stop: false, done: 0, of: rows.length };
+      renderBom();
+      let fits = 0, skipped = 0, err = "";
+      for (const r of rows) {
+        if (finding.stop) break;
+        const q = BomFind.query(r), key = lineKey(r);
+        if (q.skip) { found.set(key, { skip: `Not searched: ${q.skip}` }); skipped++; finding.done++; renderBom(); continue; }
+        setStatus("busy", `Searching DigiKey for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
+        try {
+          let cands = BomFind.rank(await PartSearch.search(q.keywords, null, { inStock: true }), q, r.need);
+          if (!cands.length) cands = BomFind.rank(await PartSearch.search(q.keywords), q, r.need);
+          found.set(key, cands.length ? { cands: cands.slice(0, 5), kw: q.keywords } : { none: true, kw: q.keywords });
+          if (cands.length) fits++;
+        } catch (e) { err = e.message; if (/key|limit|sign-in/i.test(e.message)) break; }
+        finding.done++; renderBom();
+      }
+      const stopped = finding.stop; finding = null; renderBom();
+      const n = rows.length;
+      setStatus(err ? "warn" : "ok", err ? `Find part numbers stopped: ${err}` : `${stopped ? "Stopped. " : ""}Parts that fit found for ${fits} of ${n} line${n === 1 ? "" : "s"}${skipped ? `; ${skipped} not searched (valves, boards, chassis parts: type their numbers)` : ""}. Use takes one, Use all best takes the first of each`);
+    }
+    // a found part goes on the line: its number, package, price, stock and lifecycle (one Undo step)
+    function useParts(list) {
+      let n = 0;
+      list.forEach(([r, c]) => { const comps = S.comps.filter(k => r.ids.includes(k.id)); if (comps.length && c) { PartSearch.apply(comps, c.prod, true); n++; } });
+      if (!n) return;
+      commit(); renderBom(); updateInspector();
+      setStatus("ok", `${n} part number${n === 1 ? "" : "s"} put on the BOM from DigiKey, with their package, price and stock (Undo takes ${n === 1 ? "it" : "them"} back)`);
+    }
     function openKeyDialog(then) {
       const m = document.getElementById("dk-modal"), c = PartSearch.config(), cur = document.getElementById("dk-cur");
       document.getElementById("dk-id").value = c.clientId; document.getElementById("dk-secret").value = c.clientSecret;
@@ -223,6 +324,16 @@
       document.getElementById("btn-dk-save").onclick = () => { PartSearch.setConfig(document.getElementById("dk-id").value, document.getElementById("dk-secret").value, cur ? cur.value : undefined); m.hidden = true; renderBom(); if (then && PartSearch.ready()) then(); };
       document.getElementById("btn-dk-cancel").onclick = () => { m.hidden = true; };
     }
+    // the columns of the table on screen (the exports keep BomLib.COLUMNS): key, title, hint, sort value
+    const VIEW = [
+      ["refs", "Designators", "The parts on this line, as on the schematic", null],
+      ["qty", "Qty", "How many on one board", r => r.qty],
+      ["part", "Part", "Value, kind and rating; a capacitor's voltage rating is the first standard one at or above 1.25 × its simulated peak voltage", r => r.desc + " " + r.value],
+      ["load", "Load", "Simulated worst case against the part's rating: dissipation, peak voltage, current. Green under 80 %, amber to 100 %, red over", r => (r.load || (r.sim ? 0 : -1))],
+      ["partno", "Part number", "The maker's part number, its state (not checked, in stock, obsolete…) and what it says the part is: package, size, lead spacing. Board Design takes this footprint", r => r.partno || "￿"],
+      ["price", "Unit price", "The price of one part at the quantity bought for all the boards: DigiKey's (grey) or your own typed in (saved with the circuit)", r => (r.unitPrice === null ? Infinity : r.unitPrice)],
+      ["total", "Line total", "Unit price × the quantity bought: the line's parts times the boards, or DigiKey's minimum order when that is more (marked *)", r => (r.lineCost === null ? Infinity : r.lineCost)]
+    ];
     function renderBom() {
       const host = document.getElementById("bom");
       if (!host || host.hidden || bomOpts.tab !== "bom") return;
@@ -232,45 +343,85 @@
       bomStale = false;
       const bom = bomData(), table = document.getElementById("bom-table");
       const parts = bom.rows.reduce((n, r) => n + r.qty, 0);
+      // a line whose number was typed since drops what Find found for it
+      bom.rows.forEach(r => { const f = found.get(lineKey(r)); if (f && f.cands && r.partno && !f.cands.some(c => norm(c.f.mpn) === norm(r.partno))) found.delete(lineKey(r)); });
       // short notes, so the dock's head keeps its width (and its lines) while a simulation runs
-      const cnt = document.getElementById("bom-count"), simNote = !S.sim.result ? ["not simulated", "Simulate for the Sim. max column"] : S.sim.busy || S.sim.pending ? ["simulating…", "Sim. max shows the last simulation; a new one is running"] : null;
+      const cnt = document.getElementById("bom-count"), simNote = !S.sim.result ? ["not simulated", "Simulate for the Load column"] : S.sim.busy || S.sim.pending ? ["simulating…", "Load shows the last simulation; a new one is running"] : null;
       const tot = BomLib.totals(bom.rows), money = tot.text ? ` · ${tot.text}` + (bom.boards > 1 ? ` for ${bom.boards} boards` : "") + (tot.unpriced ? ` (${tot.unpriced} unpriced)` : "") : "";
-      cnt.textContent = bom.rows.length ? `${bom.rows.length} lines · ${parts} parts` + money + (simNote ? " · " + simNote[0] : "") : "";
-      cnt.title = bom.rows.length ? [simNote ? simNote[1] : "", tot.text ? `What the parts cost for ${bom.boards} board${bom.boards === 1 ? "" : "s"}, at the quantity bought` + (tot.unpriced ? `; ${tot.unpriced} line${tot.unpriced === 1 ? " has" : "s have"} no price yet (Look up all, or type a price)` : "") : ""].filter(Boolean).join(". ") : "";
-      if (!bom.rows.length) { table.innerHTML = `<tbody><tr><td class="bom-empty">No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here.</td></tr></tbody>`; return; }
-      const tip = { rating: "Ratings and data; a capacitor's voltage rating is the first standard one at or above 1.25 × its simulated peak voltage", sim: "Simulated worst case: dissipation (resistors, transistors, zeners), capacitor peak voltage, LED current", partno: "The manufacturer's part number (or your order number); saved with the circuit. A maker's number the app knows sets the part's board footprint, its silkscreen outline and its 3D body to the real part's size",
-        lcsc: "JLCPCB's stock number of the part (C25804), from jlcpcb.com/parts or lcsc.com: the For the board maker… export puts it in JLCPCB's BOM so its assembly takes exactly that part. Saved with the circuit",
-        pkg: "What the part number says the real part is: package, body size, lead spacing (Board Design takes this footprint), and where it disagrees with the schematic",
-        price: "The price of one part at the quantity bought for all the boards: DigiKey's (grey, from Look up, with its price breaks in the cell's hint) or your own typed in (saved with the circuit)",
-        total: "Unit price × the quantity bought: the line's parts times the boards, or DigiKey's minimum order when that is more (marked *)" };
-      table.innerHTML = `<thead><tr>${BomLib.COLUMNS.map(c => `<th${tip[c.key] ? ` title="${tip[c.key]}"` : ""}>${c.title}</th>`).join("")}</tr></thead><tbody>` +
-        bom.rows.map((r, i) => `<tr data-i="${i}"${r.ids.some(id => S.sel.comps.has(id)) ? ' class="sel"' : ""}>
-          <td class="n">${r.item}</td><td class="n">${r.qty}</td><td class="mono">${esc(r.refs)}</td><td>${esc(r.desc)}</td><td class="mono">${esc(r.value)}</td>
-          <td>${esc(r.rating)}</td><td class="mono${r.warn ? " warn" : ""}">${esc(r.sim)}</td>
-          <td>${r.socket ? (r.partno ? `<span class="mono">${esc(r.partno)}</span> <a class="bom-src" href="${esc(r.url)}" target="_blank" rel="noopener" title="The socket's page at its shop (pick it in the valve's Tube socket field)">shop ↗</a>` : `<small class="muted" title="Pick the real socket in the valve's Tube socket field: its footprint and 3D model go to the board, its number here">no socket picked</small>`) : `<input type="text" value="${esc(r.partno)}" spellcheck="false" placeholder="maker's part no." aria-label="Part number for ${esc(r.refs)}">`}</td>
-          <td>${r.socket ? "" : `<input type="text" class="bom-lcsc" data-k="lcsc" value="${esc(r.lcsc)}" spellcheck="false" placeholder="C…" aria-label="LCSC number for ${esc(r.refs)}">`}</td>${pkgCell(r, i)}${priceCells(r)}</tr>`).join("") + "</tbody>";
+      const own = bom.rows.filter(r => !r.socket), numbered = own.filter(r => r.partno).length;
+      cnt.textContent = bom.rows.length ? `${bom.rows.length} lines · ${parts} parts · ${numbered}/${own.length} numbered` + money + (simNote ? " · " + simNote[0] : "") : "";
+      cnt.title = bom.rows.length ? [`${numbered} of ${own.length} lines have a maker's part number`, simNote ? simNote[1] : "", tot.text ? `What the parts cost for ${bom.boards} board${bom.boards === 1 ? "" : "s"}, at the quantity bought` + (tot.unpriced ? `; ${tot.unpriced} line${tot.unpriced === 1 ? " has" : "s have"} no price yet (Find part numbers, or type a price)` : "") : ""].filter(Boolean).join(". ") : "";
+      // the bar above the table: filter chips with their counts, the search box, Find's progress and Use all best
+      const bar = document.getElementById("bom-bar"), chips = document.getElementById("bom-chips");
+      if (bar) bar.hidden = !bom.rows.length;
+      if (chips) {
+        if (!FILTERS.some(x => x[0] === bomOpts.filter)) bomOpts.filter = "all";
+        chips.innerHTML = FILTERS.map(([k, t, fn, tip]) => { const n = bom.rows.filter(fn).length; return k !== "all" && !n && bomOpts.filter !== k ? "" : `<button class="bom-fchip${bomOpts.filter === k ? " on" : ""}${k !== "all" && n ? " " + k : ""}" data-f="${k}" aria-pressed="${bomOpts.filter === k}" title="${esc(tip)}">${t} <span class="n">${n}</span></button>`; }).join("");
+        chips.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { bomOpts.filter = b.dataset.f; saveBomOpts(); renderBom(); }));
+      }
+      const fb = document.getElementById("bom-findbar");
+      if (fb) {
+        const ready = bom.rows.filter(r => !r.partno && (found.get(lineKey(r)) || {}).cands);
+        fb.innerHTML = finding ? `<span class="spin" aria-hidden="true"></span> Searching DigiKey: ${finding.done} of ${finding.of} <button class="btn" id="btn-bom-stop" title="Stop searching; what was found so far stays">Stop</button>`
+          : ready.length ? `<button class="btn primary" id="btn-bom-useall" title="Put the best part found on each of these lines: number, package, price and stock (one Undo takes them all back)">Use all best (${ready.length})</button>` : "";
+        const sb = document.getElementById("btn-bom-stop"); if (sb) sb.onclick = () => { if (finding) finding.stop = true; };
+        const ub = document.getElementById("btn-bom-useall"); if (ub) ub.onclick = () => useParts(ready.map(r => [r, found.get(lineKey(r)).cands[0]]));
+      }
+      const fbtn = document.getElementById("btn-bom-find"); if (fbtn) fbtn.disabled = !!finding || !bom.rows.length;
+      if (!bom.rows.length) { table.innerHTML = `<tbody><tr><td class="bom-empty">No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here, with their part numbers, prices and the simulated load on each.</td></tr></tbody>`; return; }
+      // filter, search, order
+      const fl = FILTERS.find(x => x[0] === bomOpts.filter), qs = (document.getElementById("bom-search") || {}).value || "", words = qs.toLowerCase().split(/\s+/).filter(Boolean);
+      const hay = r => [r.refs, r.refList.join(" "), r.desc, r.value, r.rating, r.partno, r.lcsc, r.maker, r.mpn ? PartNo.describe(r.mpn) : ""].join(" ").toLowerCase();
+      let rows = bom.rows.map((r, i) => ({ r, i })).filter(({ r }) => fl[2](r) && words.every(w => hay(r).includes(w)));
+      const so = VIEW.find(v => v[0] === bomOpts.sort) || VIEW[0], dir = bomOpts.dir === "desc" ? -1 : 1;
+      if (so[3]) rows.sort((x, y) => { const p = so[3](x.r), q = so[3](y.r); return (p < q ? -1 : p > q ? 1 : x.i - y.i) * dir; });
+      else if (dir < 0) rows.reverse();
+      const span = VIEW.length + 1;
+      const head = `<thead><tr><th class="bom-x" aria-label="Open"></th>${VIEW.map(([k, t, tip]) => { const on = so[0] === k, as = on ? (dir > 0 ? "ascending" : "descending") : "none"; return `<th class="c-${k}${["qty", "price", "total"].includes(k) ? " n" : ""}" aria-sort="${as}" title="${esc(tip)}"><button class="bom-sort${on ? " on" : ""}" data-sort="${k}">${t}${on ? `<span aria-hidden="true">${dir > 0 ? " ▲" : " ▼"}</span>` : ""}</button></th>`; }).join("")}</tr></thead>`;
+      if (!rows.length) {
+        table.innerHTML = head + `<tbody><tr><td class="bom-empty" colspan="${span}">No lines ${words.length ? `match “${esc(qs)}”` : ""}${words.length && fl[0] !== "all" ? " and " : ""}${fl[0] !== "all" ? `are in “${esc(fl[1])}”` : ""}. <button class="btn link" id="btn-bom-reset">Show all lines</button></td></tr></tbody>`;
+        document.getElementById("btn-bom-reset").onclick = () => { bomOpts.filter = "all"; saveBomOpts(); const s = document.getElementById("bom-search"); if (s) s.value = ""; renderBom(); };
+      } else {
+        table.innerHTML = head + "<tbody>" + rows.map(({ r, i }) => {
+          const k = lineKey(r), open = opened.has(k);
+          return `<tr data-i="${i}" class="${r.ids.some(id => S.sel.comps.has(id)) ? "sel" : ""}${open ? " open" : ""}">
+          <td class="bom-x"><button class="bom-exp" data-exp="${i}" aria-expanded="${open}" title="${open ? "Close the line's details" : "Open the line's details: LCSC number, package, price breaks, lifecycle and the parts Find found"}">${open ? "▾" : "▸"}</button></td>
+          <td class="mono bom-refs">${esc(r.refs || (r.refList ? "for " + BomLib.compressRefs(r.refList.slice().sort(BomLib.refCmp)) : ""))}</td><td class="n">${r.qty}</td>
+          <td class="bom-part" title="${esc([r.desc, r.value, r.rating].filter(Boolean).join(" · "))}"><b class="mono">${esc(r.value || r.desc)}</b><div class="bom-rating">${esc([r.value ? r.desc : "", r.rating].filter(Boolean).join(" · "))}</div></td>
+          ${loadCell(r)}${pnCell(r, i)}${priceCells(r)}</tr>` + (open ? detailRow(r, i, span) : "");
+        }).join("") + "</tbody>";
+      }
+      table.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.sort; if (bomOpts.sort === k || (!bomOpts.sort && k === "refs")) bomOpts.dir = bomOpts.dir === "desc" ? "asc" : "desc"; else { bomOpts.sort = k; bomOpts.dir = k === "load" || k === "total" || k === "price" ? "desc" : "asc"; } saveBomOpts(); renderBom(); }));
+      table.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const k = lineKey(bom.rows[+b.dataset.exp]); if (opened.has(k)) opened.delete(k); else opened.add(k); renderBom(); }));
       table.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); lookUp([bom.rows[+b.dataset.look]]); }));
+      table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
+      table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)); if (f && f.cands) useParts([[r, f.cands[+(b.dataset.k2 || 0)]]]); }));
       // not looked up yet, looked up before prices were kept, or prices older than a week
       const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
       const all = document.getElementById("btn-bom-lookall"), todo = bom.rows.filter(r => r.partno && !r.socket && !(r.mpn && r.mpn.source === "DigiKey" && r.mpn.price && r.mpn.price.at >= week));
       if (all) { all.disabled = !todo.length; all.onclick = () => lookUp(todo); }
-      // a new selection on the sheet scrolls its line into view and flashes it
+      // the table's header sits under the bar above it
+      const box = table.parentElement;
+      if (bar) table.style.setProperty("--bar-h", (bar.hidden ? 0 : bar.offsetHeight) + "px");
+      // a new selection on the sheet scrolls its line into view and flashes it; the bar and the
+      // header stick at the top, so the room for lines starts under them
       const sel = [...S.sel.comps].sort().join(), first = table.querySelector("tbody tr.sel");
+      const barH = bar && !bar.hidden ? bar.offsetHeight : 0, headH = table.querySelector("thead") ? table.querySelector("thead").offsetHeight : 0;
+      const at = tr => barH + tr.offsetTop;      // the line's top in the scrolled box
       if (sel !== bomSelShown) {
         bomSelShown = sel;
         if (first) {
-          const box = table.parentElement, head = table.querySelector("thead").offsetHeight, top = first.offsetTop - head;
-          if (top < box.scrollTop || first.offsetTop + first.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - (box.clientHeight - head - first.offsetHeight) / 2);
+          const y = at(first), room = box.clientHeight - barH - headH;
+          if (y - barH - headH < box.scrollTop || y + first.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, y - barH - headH - (room - first.offsetHeight) / 2);
           table.querySelectorAll("tbody tr.sel").forEach(tr => tr.classList.add("flash"));
-          bomSelAt = { y: first.offsetTop - box.scrollTop, top: box.scrollTop };
+          bomSelAt = { y: y - box.scrollTop, top: box.scrollTop };
         } else bomSelAt = null;
-      } else if (first && bomSelAt && table.parentElement.scrollTop === bomSelAt.top) {
+      } else if (first && bomSelAt && box.scrollTop === bomSelAt.top) {
         // lines above changed height (a new sim result): keep the selected line where it was, unless the list was scrolled since
-        const box = table.parentElement;
-        box.scrollTop = Math.max(0, first.offsetTop - bomSelAt.y);
+        box.scrollTop = Math.max(0, at(first) - bomSelAt.y);
         bomSelAt.top = box.scrollTop;
       }
-      table.querySelectorAll("tbody tr").forEach(tr => {
+      table.querySelectorAll("tbody tr[data-i]").forEach(tr => {
         const r = bom.rows[+tr.dataset.i];
         tr.addEventListener("click", e => {
           if (e.target.tagName === "INPUT" || e.target.closest("a, button")) return;
@@ -278,6 +429,9 @@
           const ids = r.socket ? S.comps.filter(c => c.type === "tube" && r.refList.includes(String(c.label || "").replace(/\.\d+$/, ""))).map(c => c.id) : r.ids;
           S.sel.comps = new Set(ids); S.sel.wires.clear(); updateInspector(); render();
         });
+      });
+      table.querySelectorAll("tbody tr").forEach(tr => {
+        const r = bom.rows[+(tr.dataset.i || tr.dataset.d)];
         tr.querySelectorAll("input").forEach(inp => {
           const k = inp.dataset.k || "partno";
           // a price: a number ("0,12" and "$0.12" too); cleared, or 0, goes back to DigiKey's
@@ -285,6 +439,7 @@
           inp.addEventListener("change", () => { const v = norm(inp.value.trim()); S.comps.forEach(c => { if (r.ids.includes(c.id)) { if (v) c.params[k] = v; else if (k === "lcsc" || k === "price") delete c.params[k]; else c.params[k] = ""; } }); bomStale = false; inp.blur(); commit(); });
           inp.addEventListener("keydown", e => { if (e.key === "Enter") inp.blur(); else if (e.key === "Escape") { inp.value = k === "price" ? (r.own || "") : r[k]; inp.blur(); } });
           inp.addEventListener("blur", () => { if (bomStale) setTimeout(renderBom, 0); });
+          inp.addEventListener("click", e => e.stopPropagation());
         });
       });
     }
@@ -341,6 +496,12 @@
       const nb = document.getElementById("bom-boards");
       if (nb) { nb.value = bomOpts.boards || 1; nb.addEventListener("change", () => { bomOpts.boards = Math.max(1, Math.min(100000, Math.round(+nb.value || 1))); nb.value = bomOpts.boards; saveBomOpts(); renderBom(); }); }
       bind("btn-bom-dkkey", () => window.PartSearch && openKeyDialog());
+      bind("btn-bom-find", () => findParts());
+      // the search box filters as it is typed; Esc clears it
+      const sb = document.getElementById("bom-search");
+      if (sb) { sb.addEventListener("input", () => renderBom()); sb.addEventListener("keydown", e => { if (e.key === "Escape" && sb.value) { sb.value = ""; renderBom(); e.stopPropagation(); } }); }
+      // the Export ▾ and options ⚙ menus of the BOM's tools
+      if (root.UiKit) host.querySelectorAll('.bom-tools[data-for="bom"]').forEach(t => UiKit.menus(t));
       cmds.bind("btn-bom", "bom"); bind("btn-bom-menu", () => toggleBom(true)); bind("btn-bom-close", () => showDock(null));
       host.querySelectorAll("[data-tab]").forEach(t => t.addEventListener("click", () => { dock.tabClicked(); showDock(t.dataset.tab); }));
       // where the panel sits: under or beside the sheet, shrunk, grown, in a window of its own (cad-dock.js)
@@ -348,6 +509,6 @@
       dock.init();
       if (bomOpts.open) showDock(bomOpts.tab); else showDock(null);
     }
-    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, openKeyDialog, partStress, renderBom, toggleBom };
+    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, findParts, useParts, found: () => found, openKeyDialog, partStress, renderBom, toggleBom };
   };
 })(window);
