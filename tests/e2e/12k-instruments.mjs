@@ -42,6 +42,21 @@ import { cad, check } from "./harness.mjs";
   await cad.evaluate(() => TubeCAD.ai.ask("And the THD?"));
   await cad.waitForFunction(() => /Same as before/.test(document.getElementById("ai-log").innerText), null, { timeout: 60000 });
   check(/Readings taken while answering/.test(JSON.stringify(sent[sent.length - 1].messages)), "a follow-up question carries the earlier readings");
+  // a long run never holds the answer: its line shows how far it has got and when it stops; Stop ends the
+  // run only, what it recorded goes back to the assistant (no failure on a long record) and it answers
+  replies.push('[[TOOL]] power_on {"duration": 20, "scenario": "cold"}', "C1 sees its peak at switch-on.");
+  const nSent = sent.length;
+  await cad.evaluate(() => { TubeCAD.ai.ask("Can I use a 400 V film capacitor as C1?"); });   // (not awaited: the run is stopped below)
+  await cad.waitForFunction(() => TubeCAD.state.trans && TubeCAD.state.trans.running && TubeCAD.state.trans.progress > 0.12, null, { timeout: 120000, polling: 200 });
+  await cad.waitForTimeout(1200);
+  const busyLine = await cad.evaluate(() => document.querySelector("#ai-log .ai-msg.busy").innerText.replace(/\s+/g, " "));
+  check(/\d+ % · .+ of 20s of circuit time · stops at \d+ s/.test(busyLine), `the run's line shows its progress and its time limit (${busyLine})`);
+  await cad.click("#btn-ai-stop");
+  await cad.waitForFunction(() => /C1 sees its peak/.test(document.getElementById("ai-log").innerText), null, { timeout: 60000 });
+  const cutLine = await cad.evaluate(() => [...document.querySelectorAll("#ai-log .ai-msg.tool")].pop().innerText.replace(/\s+/g, " "));
+  const back2 = JSON.stringify(sent[sent.length - 1].messages.slice(-1));
+  check(sent.length === nSent + 2 && /part of the run/.test(cutLine), `Stop ends the run only: its line says it was cut short and the assistant still answers (${cutLine})`);
+  check(/stopped by the user at .+ of the 20s asked for/.test(back2) && /Capacitor peaks: /.test(back2) && !/It failed/.test(back2) && /do not run it again/.test(back2), `what the run recorded goes back as its readings${/It failed/.test(back2) ? `: ${back2.slice(0, 400)}` : ""}`);
   await cad.evaluate(() => { localStorage.removeItem("tubecad_ai"); TubeCAD.toggleBom(true, "ai"); });
   await cad.unrouteAll({ behavior: "ignoreErrors" });
 }

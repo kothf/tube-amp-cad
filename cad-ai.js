@@ -185,7 +185,9 @@
           for (const c of calls.slice(0, 4)) got.push(await runTool(c));
           const block = got.map(r => `## ${r.name} ${JSON.stringify(r.args || {})}\n${r.text}`).join("\n\n");
           readings.push(block);
-          msgs = msgs.concat([{ role: "assistant", text }, { role: "user", text: `Readings from the instruments you ran:\n\n${block}\n\nNow answer the question with these numbers, or run more instruments if you need to.` }]);
+          // a run that was stopped is not asked for again: the assistant answers with what it has
+          const cut = got.some(r => r.stopped);
+          msgs = msgs.concat([{ role: "assistant", text }, { role: "user", text: `Readings from the instruments you ran:\n\n${block}\n\n${cut ? "A run was stopped before it finished: do not run it again. Answer the question now with what you have, and say what the stopped run would have shown." : "Now answer the question with these numbers, or run more instruments if you need to."}` }]);
         }
         // the readings stay with the question, so a follow-up question still has them
         if (readings.length) asked.prompt = `${question}\n\n(Readings taken while answering:\n${readings.join("\n\n").slice(0, 6000)})`;
@@ -201,15 +203,29 @@
       const t = tools.TOOLS.find(x => x.name === c.name), label = t ? t.label : c.name;
       const entry = add({ kind: "tool", label, about: "", state: "run", text: "" });
       const ctl = typeof AbortController === "function" ? new AbortController() : null;
-      AI.busy = { what: `Running ${label}`, ctl, t0: Date.now(), tool: true }; render();
-      clearInterval(tick); tick = setInterval(() => { const el = document.querySelector("#ai-log .ai-busy-t"); if (el && AI.busy) el.textContent = Math.round((Date.now() - AI.busy.t0) / 1000) + " s"; }, 1000);
+      // a run never holds the answer up for long: at the time limit (Settings → AI instrument runs) it is
+      // stopped and what it has goes back; Stop stops the run only, and the assistant answers with what it has
+      const limit = root.CadSettings && root.CadSettings.aiToolMs ? root.CadSettings.aiToolMs() : 120000;
+      AI.busy = { what: `Running ${label}`, ctl, t0: Date.now(), tool: true, limit, name: c.name }; render();
+      const timer = ctl ? setTimeout(() => ctl.abort("time"), limit) : 0;
+      clearInterval(tick); tick = setInterval(() => {
+        if (!AI.busy) return;
+        const el = document.querySelector("#ai-log .ai-busy-t"); if (el) el.textContent = Math.round((Date.now() - AI.busy.t0) / 1000) + " s";
+        const pr = document.querySelector("#ai-log .ai-busy-pr"); if (pr) pr.textContent = toolProgress();
+      }, 1000);
       setStatus("busy", `AI assistant · running ${label}…`);
       try {
         const r = await tools.run(c, ctl && ctl.signal);
-        Object.assign(entry, { state: r.error ? "error" : "done", about: r.about || "", text: r.text, show: r.show || null, secs: (Date.now() - AI.busy.t0) / 1000 });
+        Object.assign(entry, { state: r.partial ? "cut" : r.stopped ? "stopped" : r.error ? "error" : "done", about: r.about || "", text: r.text, show: r.show || null, secs: (Date.now() - AI.busy.t0) / 1000 });
         r.args = c.args; return r;
       } catch (e) { entry.state = "stopped"; if (e.name === "AbortError") e.quiet = true; throw e; }
-      finally { AI.busy = null; clearInterval(tick); render(); }
+      finally { clearTimeout(timer); AI.busy = null; clearInterval(tick); render(); }
+    }
+    // the running tool's progress and its time limit, for its busy line
+    function toolProgress() {
+      const b = AI.busy; if (!b || !b.tool) return "";
+      const p = tools && tools.progress ? tools.progress(b.name) : "";
+      return `${p ? p + " · " : ""}stops at ${Math.round(b.limit / 1000)} s`;
     }
     const explain = () => ask("Explain this circuit for someone who builds amplifiers: first in two or three sentences what it is and what it does, then stage by stage (input, gain stages, phase splitter, output, power supply, feedback, whatever it has) what each part is for and why it has its value. Use the simulated voltages and the operating points to say how each stage is biased and how hard it works. End with anything that looks unusual or worth checking.", "Explain my circuit");
 
@@ -295,7 +311,7 @@
       if (m.kind === "note") return `<div class="ai-msg note">${A.markdown(m.text, refs())}${m.undo ? `<div class="ai-row"><button class="btn" data-undo="${k}" title="Take the change back (Ctrl+Z)">Undo</button></div>` : ""}</div>`;
       if (m.kind === "setup") return `<div class="ai-msg note"><b>Add an API key to use the assistant.</b> It works with your own key for Claude (Anthropic), ChatGPT (OpenAI) or Gemini (Google). The key stays in this browser and goes only to that provider; the provider bills your account for what you ask. <div class="ai-row"><button class="btn primary" data-settings="1">AI settings…</button></div></div>`;
       if (m.kind === "tool") {
-        const st = m.state === "run" ? "running…" : m.state === "stopped" ? "stopped" : m.state === "error" ? "failed" : `done in ${(m.secs || 0).toFixed(1)} s`;
+        const st = m.state === "run" ? "running…" : m.state === "stopped" ? "stopped" : m.state === "cut" ? `stopped after ${(m.secs || 0).toFixed(0)} s · part of the run` : m.state === "error" ? "failed" : `done in ${(m.secs || 0).toFixed(1)} s`;
         return `<div class="ai-msg tool"><details><summary><span class="ai-tool-name">${esc(m.label)}</span>${m.about ? `<span>${esc(m.about)}</span>` : ""}<span class="ai-tool-state${m.state === "error" || m.state === "stopped" ? " bad" : ""}">${esc(st)}</span>`
           + (m.show ? `<button class="btn" data-show="${k}" title="Open the instrument or tab with this run">Show</button>` : "") + `</summary>${m.text ? `<pre>${esc(m.text)}</pre>` : ""}</details></div>`;
       }
@@ -320,7 +336,7 @@
           + (AiClient.ready(AI.cfg) ? "" : ` It needs your own API key for Claude, ChatGPT or Gemini, or any OpenAI-compatible model (OpenRouter, DeepSeek, Mistral, Groq, a local Ollama): <a href="#" data-settings="1">AI settings…</a>`) + `</div>`
           + `<div class="ai-chips">${["Explain my circuit", "Fix the checks", "Why does the output stage run so hot?", "How do I measure the output power at 1 % THD?", "How do I add a second sheet?", "Measure the distortion at the output and check the feedback loop is stable"].map(q => `<button class="btn ai-chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
       }
-      if (AI.busy && AI.busy.tool) h += `<div class="ai-msg busy"><span class="ai-dots"></span> ${esc(AI.busy.what)}… <span class="ai-busy-t">${Math.round((Date.now() - AI.busy.t0) / 1000)} s</span> <button class="btn" id="btn-ai-stop" title="Stop the run and the answer">Stop</button></div>`;
+      if (AI.busy && AI.busy.tool) h += `<div class="ai-msg busy"><span class="ai-dots"></span> ${esc(AI.busy.what)}… <span class="ai-busy-t">${Math.round((Date.now() - AI.busy.t0) / 1000)} s</span> <span class="ai-busy-pr">${esc(toolProgress())}</span> <button class="btn" id="btn-ai-stop" title="Stop this run: the assistant then answers with what it has (Stop again while it writes stops the answer)">Stop</button></div>`;
       else if (AI.busy) h += (AI.busy.partial ? `<div class="ai-msg answer ai-partial">${A.markdown(AI.busy.partial, AI.busy.refs || (AI.busy.refs = refs()))}</div>` : "")
         + `<div class="ai-msg busy"><span class="ai-dots"></span> ${esc(AI.busy.what)} · ${esc(AiClient.label(AI.cfg))} is <span class="ai-busy-verb">${AI.busy.partial ? "writing" : "thinking"}</span>… <span class="ai-busy-t">${Math.round((Date.now() - AI.busy.t0) / 1000)} s</span> <button class="btn" id="btn-ai-stop" title="Stop the request (Esc on the sheet while a design is drawn)">Stop</button>`
         + `<div class="ai-busy-note">${esc(AI.busy.note || "")}</div></div>`;
@@ -334,7 +350,7 @@
       e.preventDefault();
       if (t.dataset.show) { const m = AI.log[+t.dataset.show]; if (m && tools) tools.show(m.show); return; }
       if (t.dataset.act) { const fn = cardActs[t.dataset.act]; if (fn) fn(t.dataset.arg, t); return; }
-      if (t.id === "btn-ai-stop") { if (AI.busy && AI.busy.ctl) AI.busy.ctl.abort(); return; }
+      if (t.id === "btn-ai-stop") { if (AI.busy && AI.busy.ctl) AI.busy.ctl.abort(AI.busy.tool ? "user" : undefined); return; }
       if (t.dataset.settings) { openSettings(); return; }
       // the note's Undo takes back this change only: after other edits it would take back the last of those
       if (t.dataset.undo) {

@@ -6,6 +6,29 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.414.0] - 2026-12-16
+
+The AI assistant no longer gets stuck on a long instrument run.
+
+### Fixed
+- **Power-on run by the assistant failed on long runs.** Reading a long power-on record (example 07's
+  30 s cold start has 250 000 points) overflowed the stack (`Math.min(...array)`), so the run ended
+  with "Maximum call stack size exceeded" instead of its readings.
+- **A run could hold the answer up for minutes.** Each instrument run the assistant starts now has a
+  time limit (View ▾ → Settings… → *AI instrument runs*, 2 min by default). At the limit the run is
+  stopped and what it has goes back to the assistant (a power-on run stopped part way keeps its
+  capacitor peaks and tube currents so far), which is told the run was cut short and answers.
+- **Stop on a running line stops that run only**; the assistant still answers with what it has.
+  Stop while it writes still stops the answer.
+- The waiting for the simulation no longer leaves a 5-minute timer behind that failed later.
+
+### Changed
+- A running line shows its progress (the power-on run: percent and circuit time reached) and when it
+  will be stopped; a run cut short reads "stopped after N s · part of the run".
+- The assistant is told which runs are slow and to answer questions about choosing or swapping a
+  part from the circuit's voltages and the parts' ratings, running an instrument only when a figure
+  only it gives decides the answer, with the shortest duration that shows it.
+
 ## [3.413.0] - 2026-12-16
 
 Reference traces in the Bode plotter, the oscilloscope and the spectrum analyzer.
