@@ -35,7 +35,8 @@
    "y": 340,
    "rot": 0,
    "params": {
-    "model": "NE555"
+    "model": "NE555",
+    "nc": "7"
    },
    "label": "DA1"
   },

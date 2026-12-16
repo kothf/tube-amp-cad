@@ -64,7 +64,7 @@
         s.uuid = K.uuid("sheet:" + name + ":" + (f ? f.id : i)); s.file = multi ? `${name}-${i + 1}.kicad_sch` : name + ".kicad_sch";
         // the sheet's name: what its title adds to the others' ("…: power supply" → power supply)
         const sub = /:\s*([^:]+)$/.exec(p.title || ""), nm = (sub ? sub[1] : "").replace(/[/\\]/g, "-").trim();
-        s.name = nm && !sheets.slice(0, i).some(o => o.name === nm) ? nm : "Sheet" + (i + 1); s.symbols = []; s.wires = []; s.junctions = []; s.labels = []; s.notes = [];
+        s.name = nm && !sheets.slice(0, i).some(o => o.name === nm) ? nm : "Sheet" + (i + 1); s.symbols = []; s.wires = []; s.junctions = []; s.noConnects = []; s.labels = []; s.notes = [];
         s.title = { title: p.title || name, date: p.date, rev: /^\s*auto\s*$/i.test(p.rev || "") ? (window.CadRevLabel || "") : p.rev, company: p.owner, comments: [p.docno, p.reference, p.creator ? "Drawn: " + p.creator : ""], frame: f ? { p, o: [s.ox - f.x, s.oy - f.y, s.offX, s.offY], at: [f.x, f.y], l: f.label || "" } : null };
       });
       const mm = (s, x, y) => [(x - s.ox) * K.UNIT + s.offX, (y - s.oy) * K.UNIT + s.offY];
@@ -229,6 +229,8 @@
       });
       S.wires.forEach(w => { const s = sheets[sheetIndex(sheets, (w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)]; s.wires.push([...mm(s, w.x1, w.y1), ...mm(s, w.x2, w.y2)]); });
       T.junctions.forEach(j => { const s = sheets[sheetIndex(sheets, j.x, j.y)]; s.junctions.push(mm(s, j.x, j.y)); });
+      // pins marked not connected: KiCad's no-connect flag on the pin's end
+      S.comps.forEach(c => { if (!c.params.nc) return; const nc = new Set(String(c.params.nc).split(",")); compPins(c).forEach(p => { if (!nc.has(p.id)) return; const s = sheets[sheetIndex(sheets, p.x, p.y)]; s.noConnects.push(mm(s, p.x, p.y)); }); });
 
       const files = {}, f0 = sheets[0].title;
       Object.assign(files, K.schematic({ name, title: { ...f0, title: multi ? String(f0.title).replace(/:\s*[^:]+$/, "") || name : f0.title }, symbols, sheets }));

@@ -476,7 +476,7 @@
   // (shapes, texts and pins in mm, y down, round each unit's origin); pins: { x, y, num, name, type, hidden }.
   // A sheet: { file, name, paper, title, symbols: [{ lib, unit, x, y, uuid, ref, value, footprint,
   // props: { ref: { x, y, h, v, hide }, value: … }, pins: [num] }], wires: [[x1, y1, x2, y2]],
-  // junctions: [[x, y]], labels: [{ x, y, text, angle, global }], notes: [{ x, y, text, size }] }
+  // junctions: [[x, y]], noConnects: [[x, y]], labels: [{ x, y, text, angle, global }], notes: [{ x, y, text, size }] }
   // ---------------------------------------------------------------------------
   const F127 = "(effects (font (size 1.27 1.27)))";
   const justify = (h, v, hide) => { const j = [h && h !== "center" ? h : "", v && v !== "center" ? v : ""].filter(Boolean); return `(effects (font (size 1.27 1.27))${j.length ? ` (justify ${j.join(" ")})` : ""}${hide ? " hide" : ""})`; };
@@ -522,6 +522,7 @@
       "  (lib_symbols", ...syms.filter(s => used.has(libName(s.name))).map(s => "    " + libSymbol(s).replace(/\n/g, "\n    ")), "  )", ""];
     const add = s => out.push("  " + s.replace(/\n/g, "\n  "));
     (sheet.junctions || []).forEach(([x, y]) => add(`(junction (at ${n(x)} ${n(y)}) (diameter 0) (color 0 0 0 0) (uuid ${uuid(opts.uuid + ":j:" + n(x) + ":" + n(y))}))`));
+    (sheet.noConnects || []).forEach(([x, y]) => add(`(no_connect (at ${n(x)} ${n(y)}) (uuid ${uuid(opts.uuid + ":nc:" + n(x) + ":" + n(y))}))`));
     (sheet.wires || []).forEach(([x1, y1, x2, y2], i) => add(`(wire (pts ${xy(x1, y1)} ${xy(x2, y2)}) (stroke (width 0) (type default)) (uuid ${uuid(opts.uuid + ":w:" + i)}))`));
     (sheet.buses || []).forEach(([x1, y1, x2, y2], i) => add(`(bus (pts ${xy(x1, y1)} ${xy(x2, y2)}) (stroke (width 0) (type default)) (uuid ${uuid(opts.uuid + ":b:" + i)}))`));
     (sheet.notes || []).forEach((t, i) => add(`(text ${q(t.text)} (at ${n(t.x)} ${n(t.y)} 0) (effects (font (size ${n(t.size || 1.27)} ${n(t.size || 1.27)})) (justify left bottom)) (uuid ${uuid(opts.uuid + ":t:" + i)}))`));

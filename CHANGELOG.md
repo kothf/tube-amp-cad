@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.411.0] - 2026-12-16
+
+Every gallery example opens with no warnings, and a pin left open on purpose can say so.
+
+### Added
+- **No-connect mark.** Right-click a pin → *Mark pin … not connected*: a blue X is drawn on it and Checks
+  no longer lists it as unconnected; right-click → *Clear not connected* takes it off. A marked pin that is
+  wired after all turns the X red and Checks says so. Saved with the circuit (`params.nc`), undone with
+  Ctrl+Z, written to KiCad as its `no_connect` flag and read back from one when a KiCad project is opened.
+- Test `tests/e2e/05f-gallery-clean.mjs`: every gallery example opens with no Checks warnings; the mark,
+  its warning, undo and the KiCad round trip; the empty sheet's counts.
+
+### Fixed
+- Example 11 (car tachometer): its zener got 1.45 W against a 1 W rating from the 15 Ω feed resistor of the
+  original; 100 Ω now, about 0.16 W.
+- Example 12 (simplest 555 oscillator) listed the 555's discharge pin as unconnected; it is marked not
+  connected.
+- An empty sheet showed *Parts · wires · nets* as 1 · 0 · 1 (the title frame counted) and offered
+  *Renumber designations*; it shows 0 · 0 · 0 and no button.
+
 ## [3.410.0] - 2026-12-16
 
 ### Added

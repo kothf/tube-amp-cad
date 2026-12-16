@@ -415,6 +415,7 @@
 <ul>
   <li><b>A missing ground</b>: the checks report it; place a Ground symbol.</li>
   <li><b>Unconnected pins</b>: the checks name them. Every node also needs a DC path to ground: a grid fed only through a capacitor needs its grid leak.</li>
+  <li id="no-connect"><b>Pins left open on purpose</b> (a 555's discharge pin in an oscillator, an op-amp's unused offset pins): right-click the pin → <span class="ui">Mark pin … not connected</span>. A blue <b>X</b> is drawn on it and Checks no longer lists it; right-click → <span class="ui">Clear not connected</span> takes the mark off. A marked pin that gets wired after all turns the X red and Checks says so. The mark is saved with the circuit, undone with Ctrl+Z, and goes to KiCad as its no-connect flag (and comes back from one when a KiCad project is opened).</li>
   <li><b>A shorted winding</b> is reported instead of stopping the solver.</li>
   <li><b>It does not settle</b>: a circuit that oscillates (a feedback loop with too little phase margin) never reaches a steady state. Look at the Bode plot for a peak, and at the power-on transient.</li>
 </ul>

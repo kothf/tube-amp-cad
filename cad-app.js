@@ -72,6 +72,12 @@
       return { id: p.id, name: p.name, x: c.x + x, y: c.y + y };
     });
   }
+  // pins the drawing marks as left open on purpose (a no-connect X): params.nc, their ids joined by commas
+  const ncPins = c => new Set(String((c.params && c.params.nc) || "").split(",").filter(Boolean));
+  function setNoConnect(c, pid, on) {
+    const set = ncPins(c); if (on) set.add(pid); else set.delete(pid);
+    if (set.size) c.params.nc = [...set].join(","); else delete c.params.nc;
+  }
   function compBBox(c) {
     let b = typeof LIB[c.type].bbox === "function" ? LIB[c.type].bbox(c) : LIB[c.type].bbox;
     if (flipX(c) < 0) b = [-b[2], b[1], -b[0], b[3]];
@@ -1149,6 +1155,11 @@
   // Right mouse button on the sheet: what can be done with the part or wire under the pointer
   // (selected first, unless it already is), or with the sheet
   function openSheetMenu(e, m) {
+    // on a pin that is open (or marked open): mark it not connected, or clear the mark
+    const hp = hitPin(m.wx, m.wy), hpOpen = hp && !["scope", "frame", "note", "ground", "netlabel", "offsheet", "rail", "bus", "hport", "sheetsym"].includes(hp.c.type) && (ncPins(hp.c).has(hp.p.id) || !topo().pinConnected.get(hp.c.id + ":" + hp.p.id));
+    const ncItem = !hpOpen ? [] : ncPins(hp.c).has(hp.p.id)
+      ? [{ label: `Clear not connected (pin ${hp.p.id})`, icon: ICONS.eraser, run: () => { setNoConnect(hp.c, hp.p.id, false); commit(); render(); updateInspector(); } }, null]
+      : [{ label: `Mark pin ${hp.p.id} not connected`, icon: ICONS.close, run: () => { setNoConnect(hp.c, hp.p.id, true); commit(); render(); updateInspector(); } }, null];
     const c = hitComp(m.wx, m.wy), w = c ? null : hitWire(m.wx, m.wy);
     if ((c && !S.sel.comps.has(c.id)) || (w && !S.sel.wires.has(w.id))) {
       S.sel.comps.clear(); S.sel.wires.clear();
@@ -1162,7 +1173,7 @@
     const title = c ? (n > 1 ? `${n} selected` : desig(c) || LIB[c.type].name) : w ? (n > 1 ? `${n} selected` : "Wire") : "";
     // a bus: take one of its signals (a wire from the bus with the member's label on the pointer)
     const take = c && c.type === "bus" ? CadLib.busMembers(c.params.name).slice(0, 24).map(nm => ({ label: "Take a signal: " + nm, icon: ICONS.netlabel, run: () => startUnfold(c, nm, m.wx, m.wy) })) : [];
-    UiKit.contextMenu(take.concat(take.length ? [null] : [], items.map(id => (id ? item(id) : null))), e.clientX, e.clientY, title);
+    UiKit.contextMenu(ncItem.concat(take, take.length ? [null] : [], items.map(id => (id ? item(id) : null))), e.clientX, e.clientY, title);
   }
   function onMouseMove(e) {
     const m = evPos(e);
@@ -1421,7 +1432,7 @@
   // toolbar and menu buttons bound to them and the help's Keyboard list all come from it.
   // A new command with a key and a help text shows up in the help by itself.
   const cmds = UiKit.commands();
-  const ICONS = Object.fromEntries(["netlabel", "rotate", "mirror", "delete", "duplicate", "undo", "redo", "copy", "paste", "select-all", "chip"].map(n => [n, Icons.svg(n)]));
+  const ICONS = Object.fromEntries(["netlabel", "rotate", "mirror", "delete", "duplicate", "undo", "redo", "copy", "paste", "select-all", "chip", "close", "eraser"].map(n => [n, Icons.svg(n)]));
   const helpModal = () => document.getElementById("help-modal");
   const toggleHelp = () => { const m = helpModal(); m.hidden = !m.hidden; };
   const zoomBy = k => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, k);
@@ -1676,6 +1687,13 @@
 
     // components
     S.comps.forEach(c => { if (c.type !== "frame" && compSeen(c)) drawComp(c, S.sel.comps.has(c.id), false); });
+    // no-connect marks: an X on each pin left open on purpose (red when it is wired after all)
+    ctx.lineWidth = 1.6;
+    S.comps.forEach(c => { const nc = c.params.nc && ncPins(c); if (!nc || !nc.size || !compSeen(c)) return; compPins(c).forEach(p => {
+      if (!nc.has(p.id)) return;
+      ctx.strokeStyle = T.pinConnected.get(c.id + ":" + p.id) ? "#f85149" : "#58a6ff";
+      ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 4); ctx.lineTo(p.x + 4, p.y + 4); ctx.moveTo(p.x + 4, p.y - 4); ctx.lineTo(p.x - 4, p.y + 4); ctx.stroke();
+    }); });
     if (record) delete ctx.fillText;
 
     // voltage and current stickers
@@ -1957,10 +1975,10 @@
 
     // pins
     if (!ghost && !S.printing && c.id !== "preview") {
-      const T = topo();
+      const T = topo(), nc = ncPins(c);
       compPins(c).forEach(p => {
         const conn = T.pinConnected.get(c.id + ":" + p.id);
-        if (conn || (c.type === "scope" && /^CH/.test(p.id))) return;   // probe inputs are optional
+        if (conn || nc.has(p.id) || (c.type === "scope" && /^CH/.test(p.id))) return;   // probe inputs are optional; a no-connect X is drawn instead
         ctx.strokeStyle = "#ff7b72"; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.stroke();
       });
@@ -2974,7 +2992,9 @@
     const T = topo();
     const counts = {};
     S.comps.forEach(c => { counts[c.type] = (counts[c.type] || 0) + 1; });
-    const h = kv("Parts · wires · nets", `${S.comps.length} · ${S.wires.length} · ${T.nodeCount}`) + powerSummary();
+    // the title frame and notes are not parts; an empty sheet has no nets and nothing to renumber
+    const rb = document.getElementById("btn-renumber"); if (rb) rb.hidden = !hasCircuit();
+    const h = kv("Parts · wires · nets", `${S.comps.filter(c => c.type !== "frame" && c.type !== "note").length} · ${S.wires.length} · ${hasCircuit() ? T.nodeCount : 0}`) + powerSummary();
     return h + `<div class="insp-sub">Checks${simPct()}</div>` + checksHTML(circuitIssues());
   }
   const checksHTML = issues => (issues.length ? issues.map(i => `<p class="insp-help warn">⚠ ${i}</p>`).join("") : `<p class="insp-help ok">✓ No problems found.</p>`);
@@ -3003,7 +3023,8 @@
     const issues = [];
     if (hasCircuit() && !T.hasGround) issues.push("No ground symbol.");
     const open = [];
-    S.comps.forEach(c => { if (c.type === "scope") return; compPins(c).forEach(p => { if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
+    const ncWired = [];
+    S.comps.forEach(c => { if (c.type === "scope") return; const nc = ncPins(c); compPins(c).forEach(p => { if (nc.has(p.id)) { if (T.pinConnected.get(c.id + ":" + p.id)) ncWired.push(`${c.label || LIB[c.type].name}.${p.id}`); return; } if (!T.pinConnected.get(c.id + ":" + p.id)) { if (c.type === "opt_pp" && (p.id === "U1" || p.id === "U2")) return; if (c.type === "opamp" && (p.id === "1" || p.id === "8")) return; if (c.type === "mcu" && (p.id !== "GND" || T.boardGround)) return;   /* a board on USB with no ground symbol: its GND is the ground */ if (c.type === "lcd" && !/^(VSS|VDD|GND|VCC)$/.test(p.id)) return; if (c.type === "chip" && (CadLib.busChip(c).open || []).includes(p.id)) return; if (c.type === "relay" && /^\d[24]$/.test(p.id) && T.pinConnected.get(c.id + ":" + p.id[0] + "1") && T.pinConnected.get(c.id + ":" + p.id[0] + (p.id[1] === "2" ? "4" : "2"))) return; /* a changeover contact's unused throw */ if (c.type === "l298n" && (p.id === "ENA" || p.id === "ENB" || (p.id === "5V" && c.params.reg !== "off") || [["IN1", "IN2", "OUT1", "OUT2"], ["IN3", "IN4", "OUT3", "OUT4"]].some(b => b.includes(p.id) && b.every(k => !T.pinConnected.get(c.id + ":" + k))))) return; if (c.type === "motorpot" && /^(1b|2b|Wb)$/.test(p.id) && ["1b", "2b", "Wb"].every(k => !T.pinConnected.get(c.id + ":" + k))) return; if (c.type === "stepdrv" && (/^(EN|MS[123])$/.test(p.id) || (p.id === "VDD" && c.params.model === "DRV8825"))) return; if (c.type === "fan" && (p.id === "TACH" || p.id === "PWM")) return; /* a fan runs flat out with PWM open, as its spec says */ if (c.type === "optenc" && p.id === "Z") return; if (c.type === "encoder" && (p.id === "S1" || p.id === "S2") && !T.pinConnected.get(c.id + ":S1") && !T.pinConnected.get(c.id + ":S2")) return; open.push(`${c.label || LIB[c.type].name}.${p.id}`); } }); });
     if (S.comps.some(c => c.type === "irremote") && !S.comps.some(c => c.type === "irrecv")) issues.push("A remote control is on the sheet, but no IR receiver to see it: add one from Sensors & actuators.");
     const lonely = S.comps.filter(c => c.type === "offsheet" && !connRefs(c).length && !S.comps.some(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === connName(c))).map(c => c.params.name || "(no name)");
     if (lonely.length) issues.push("Sheet connectors without a partner: " + lonely.join(", "));
@@ -3037,6 +3058,7 @@
       else if (list.some(c => +c.params.v !== +list[0].params.v)) issues.push(`Power rails on one net with different voltages: ${named.join(", ")} (the simulation uses ${named[0]})`);
     });
     if (open.length) issues.push("Unconnected pins: " + open.slice(0, 8).join(", ") + (open.length > 8 ? ` (+${open.length - 8})` : ""));
+    if (ncWired.length) issues.push("Pins marked not connected but wired: " + ncWired.join(", ") + " (right-click the pin → Clear not connected)");
     // parts whose terminals are wired together
     const shortPairs = { resistor: [["1", "2"]], capacitor: [["1", "2"]], electrolytic: [["+", "-"]], inductor: [["1", "2"]], speaker: [["+", "-"]], fuse: [["1", "2"]], ntc: [["1", "2"]], mov: [["1", "2"]], gasreg: [["A", "K"]], neon: [["A", "K"]], eye: [["T", "K"]], itx: [["P1", "P2"], ["S1", "S2"]], htx: [["P1", "P2"], ["S1", "S2"]], diode: [["A", "K"]], bridge: [["+", "-"], ["AC1", "AC2"]], zener: [["A", "K"]], led: [["A", "K"]], npn: [["C", "E"]], pnp: [["C", "E"]], nmos: [["D", "S"]], pmos: [["D", "S"]], njf: [["D", "S"]], pjf: [["D", "S"]], reg: [["I", "O"]], tl431: [["K", "A"]], vdc: [["+", "-"]], pickup: [["+", "-"]], phono: [["+", "-"]], relay: [["A1", "A2"]], vactrol: [["A", "K"]], isrc: [["+", "-"]], opamp: [["V+", "V-"]], chipamp: [["V+", "V-"]], siggen: [["+", "-"]], rfport: [["+", "-"]],
       opt_se: [["P1", "P2"], ["S1", "S2"]], opt_cat: [["P1", "P2"], ["S1", "S2"]], opt_pp: [["P1", "CT"], ["CT", "P2"], ["S1", "S2"]], ptx: [["HT1", "CT"], ["CT", "HT2"]] };
