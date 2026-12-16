@@ -2934,6 +2934,7 @@
       // the source of a power rail's net: this rail or the first other rail on it (buildNetlist)
       railDevice: () => { const n = netOf("1"), k = S.comps.find(q => q.type === "rail" && pinNetOf(q, "1") === n && S.sim.result.dc.devices[q.id]); return k ? S.sim.result.dc.devices[k.id] : null; },
       tubeData: () => tubeData(c), tubeLimits: () => tubeLimits(c), limitRows: () => limitRows(c),
+      heaters: () => heaterBudgetNow(), ptxHt: () => ptxHtLoad(c),
       seriesPart: () => seriesPart(c), resistorPower: () => resistorPower(c), speakerPower: () => speakerPower(c), otDcCurrent: () => otDcCurrent(c),
       scopeChannels: () => scopeChannels(c), wave: pid => waveOf(c, pid), signalFreq, stats, part: () => partState(c), chip: () => chipState(c),
       // with the signal on (cad-results.js): averages over the cycle, or the DC values without a signal
@@ -3017,6 +3018,47 @@
   // a part's dissipation averaged with the signal on (-Infinity without a signal-driven run)
   function sigPd(c) { const r = S.sim.result, d = r && r.sig && (r.sig.devices[c.id] || {}).main; return d && isFinite(d.pd) ? d.pd : -Infinity; }
   // the worse of a pin's DC current and its average with the signal on
+  // ---------------------------------------------------------------------------
+  // Power transformer budget: heaters by voltage against the heater windings on the sheet (the tubes'
+  // heaters are not drawn), and each catalogue transformer's HT winding against its rating
+  // ---------------------------------------------------------------------------
+  function heaterLoads() {
+    const out = [], seen = new Set();
+    S.comps.forEach(c => {
+      const l = c.label || "", m = /^(.*)\.\d+$/.exec(l), env = m ? m[1] : l;   // the sections of one dual triode share one heater
+      if (c.type === "tube") {
+        const t = tubeByName(c.params.tube); if (!t || !(+t.vh > 0) || !(+t.ih > 0)) return;
+        if (env && seen.has(env)) return; if (env) seen.add(env);
+        out.push({ who: `${env || "tube"} (${t.commonName || c.params.tube})`, v: +t.vh, a: +t.ih, ct: !!t.hasPin9CenterTap });
+      } else if (c.type === "eye") { const e = CadLib.EYES[c.params.model]; if (e) out.push({ who: `${l} (${c.params.model})`, v: 6.3, a: e.ih || 0.3 }); }
+      else if (c.type === "hgrect") { const h = CadLib.HGRECTS[c.params.model]; if (h) out.push({ who: `${l} (${c.params.model})`, v: h.vf, a: h.ihf }); }
+    });
+    return out;
+  }
+  function heaterSupplies() {
+    const out = [];
+    S.comps.forEach(c => {
+      if (c.type === "ptx_cat") { const m = CadLib.powerTx(c.params.model, c.params.tap).m; CadLib.heaterWindings(m.heaters).forEach(w => out.push({ who: `${c.label} ${w.text}`, v: w.v, a: w.a, tx: c.id })); }
+      else if (c.type === "htx") { const h = CadLib.heaterTx(c.params.model, c.params.tap, c.params.wiring); out.push({ who: `${c.label} ${h.vs} V ${h.ia} A`, v: h.vs, a: h.ia, tx: c.id }); }
+      else if (c.type === "sovtx") { const m = CadLib.sovTx(c.params.model); m.windings.forEach(w => { const v = w.v[w.v.length - 1]; if (v <= 13.3) out.push({ who: `${c.label} ${w.pins[0]}-${w.pins[w.pins.length - 1]} ${v} V ${w.i} A`, v, a: w.i, tx: c.id }); }); }
+    });
+    return out;
+  }
+  // the budget, when the sheet has a transformer whose heater windings are known
+  function heaterBudgetNow() { const sup = heaterSupplies(); return sup.length ? CadLib.heaterBudget(heaterLoads(), sup) : null; }
+  // a catalogue power transformer's HT winding: the DC it delivers and each half's rms, against its rating
+  // (Hammond rates mA DC; Antek's toroids rate AC rms per winding)
+  function ptxHtLoad(c) {
+    const h = CadLib.powerTx(c.params.model, c.params.tap), m = h.m, p1 = waveOf(c, "P1"), p2 = waveOf(c, "P2");
+    const halves = h.ct ? [["HT1", "CT"], ["CT", "HT2"]] : [["HT1", "HT2"]];
+    const cur = halves.map(([a, b]) => CadLib.powerTxHt(h, p1, p2, waveOf(c, a), waveOf(c, b)));
+    const rms = cur.every(Boolean) ? Math.max(...cur.map(q => q.rms)) : null;
+    let dc = null;
+    if (h.ct) { const a = pinCurrent(c, "CT"), b = sigPinCurrent(c, "CT"); dc = a === null && b === null ? null : Math.max(Math.abs(a || 0), Math.abs(b || 0)); }
+    else if (cur[0]) dc = cur[0].mean;
+    const ac = !!m.toroid, used = ac ? rms : dc;
+    return { m, dc, rms, ac, used, share: used === null ? null : used * 1000 / m.ma };
+  }
   function worstPinCurrent(c, pid) { const a = pinCurrent(c, pid), b = sigPinCurrent(c, pid); return a === null ? b : b === null ? a : Math.abs(b) > Math.abs(a) ? b : a; }
   function circuitIssues() {
     const T = topo();
@@ -3087,6 +3129,13 @@
     });
     if (S.sim.error) issues.push(S.sim.error);
     (S.sim.warnings || []).forEach(w => issues.push(w));
+    // power transformers: the HT winding against its rating, the heater windings against the tubes
+    S.comps.forEach(c => { if (c.type !== "ptx_cat") return; const L = ptxHtLoad(c); if (L.share !== null && L.share > 1) issues.push(`${c.label} (${L.m.name}) HT winding carries ${(L.used * 1000).toFixed(0)} mA ${L.ac ? "rms" : "DC"}, more than its ${L.m.ma} mA rating.`); });
+    (heaterBudgetNow() || []).forEach(g => {
+      if (!g.need) return;
+      if (!g.have) issues.push(`No heater winding for ${fmtEng(g.v, "V")} on the sheet's transformers: ${g.tubes.join(", ")} need${g.tubes.length > 1 ? "" : "s"} ${fmtEng(g.need, "A", 3)} (add a heater transformer, or note a DC heater supply).`);
+      else if (g.need > g.have * 1.0001) issues.push(`Heaters at ${fmtEng(g.v, "V")} draw ${fmtEng(g.need, "A", 3)} (${g.tubes.join(", ")}), more than the ${fmtEng(g.have, "A", 3)} of ${g.windings.join(" + ")}.`);
+    });
     S.comps.forEach(c => { if (c.type !== "opt_cat") return; const i = otDcCurrent(c), m = CadLib.OUTPUT_TX[c.params.model]; if (i !== null && m && i * 1000 > m.ma) issues.push(`${c.label} (${m.name}) carries ${(i * 1000).toFixed(0)} mA DC, more than its ${m.ma} mA rating.`); });
     S.comps.forEach(c => { if (c.type !== "opt_se" || !(+c.params.idc > 0)) return; const i = otDcCurrent(c); if (i !== null && i > +c.params.idc) issues.push(`${c.label} carries ${(i * 1000).toFixed(0)} mA DC, more than its ${fmtEng(+c.params.idc, "A")} rating.`); });
     // an output transformer's core driven past its knee

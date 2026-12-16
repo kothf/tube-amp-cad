@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.412.0] - 2026-12-16
+
+The power transformer checks its own load: heaters, HT current and VA.
+
+### Added
+- **Power transformer budget.** A catalogue power transformer (Hammond 300, 290/291, Antek) shows in the
+  inspector the DC load on its HT winding against its rating (and the current per half), each heater
+  winding against what the tubes on the sheet draw from it (with the number of tubes; a 12.6 V heater
+  with a centre tap counts on 6.3 V), and the load of all windings in VA against the rated VA.
+- **Checks** warn when the HT winding carries more than its rating, when the heaters at one voltage draw
+  more than the windings at that voltage give, and when no transformer on the sheet has a winding for a
+  tube's heater voltage (add a heater transformer, or note a DC heater supply).
+- Tests: heater parsing and budget, HT current from the winding's resistances
+  (`tests/transformers.test.mjs`); `tests/e2e/06c-power-budget.mjs` on example 07's 373BX and a 370AX.
+
 ## [3.411.0] - 2026-12-16
 
 Every gallery example opens with no warnings, and a pin left open on purpose can say so.

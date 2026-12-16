@@ -213,7 +213,7 @@
   });
   const POWER_TX = {};
   Object.entries(HAMMOND).forEach(([k, [v, ma, nlv, nlvBias, iex, rp1, rp2, rhv, heaters]]) => {
-    POWER_TX[k] = { name: "Hammond " + k, ma, rated: `${v}-0-${v} V ${ma} mA`, nlv: nlv / 2, nlvBias, vRef: 120, iex: iex / 1000, rp1, rp2, rHalf: rhv / 2, heaters,
+    POWER_TX[k] = { name: "Hammond " + k, ma, vr: v, rated: `${v}-0-${v} V ${ma} mA`, nlv: nlv / 2, nlvBias, vRef: 120, iex: iex / 1000, rp1, rp2, rHalf: rhv / 2, heaters,
       taps: [100, 110, 120, 200, 220, 230, 240], series: "300", ct: true, bias: { v: 50, nlv: nlvBias, r: null, est: false }, aux: null, note: "" };
   });
   // Hammond 290 / 291 guitar-amp power transformers (replacements for the classic amps' own), from
@@ -266,7 +266,7 @@
     const [v, ma, nlvW, rW, ct] = g.hv, nlv = ct ? nlvW / 2 : nlvW;
     const taps = typeof g.pri === "number" ? [g.vRef || 120] : g.pri[0] === "dual" ? (g.pri.length > 3 ? [100, 120, 240] : [120, 240]) : g.pri.map(t => t[0]);
     const bias = g.bias ? { v: g.bias[0], nlv: g.bias[1] || g.bias[0] * nlv / v, r: g.bias[2], est: !g.bias[1] } : null;
-    POWER_TX[k] = { name: "Hammond " + k, series: k.slice(0, 3), ma, rated: ct ? `${v}-0-${v} V ${ma} mA` : `${v} V ${ma} mA (no centre tap)`, nlv, nlvBias: bias ? bias.nlv : null, bias,
+    POWER_TX[k] = { name: "Hammond " + k, series: k.slice(0, 3), ma, vr: v, rated: ct ? `${v}-0-${v} V ${ma} mA` : `${v} V ${ma} mA (no centre tap)`, nlv, nlvBias: bias ? bias.nlv : null, bias,
       vRef: g.vRef || 120, iex: g.iex / 1000, rHalf: ct ? rW / 2 : rW, ct, heaters: g.heaters, taps, pri: g.pri,
       aux: g.aux ? { v: g.aux[0], ma: g.aux[1], nlv: g.aux[2], r: g.aux[3], ct: g.aux[4] } : null, note: g.note || "" };
   });
@@ -305,7 +305,7 @@
     let rPri = rp, rHv = rs;
     if (!rp) { const req = sc[0] / (sc[1] * sc[1]), n = nlv1 / 120; rPri = req; rHv = req / 2 * n * n * (two ? 2 : 1); }
     const ma = Math.round(a * 1000);
-    POWER_TX[k] = { name: "Antek " + k, series: "Antek", toroid: true, ma, rated: two ? `${v}-0-${v} V ${ma} mA AC (two ${v} V windings in series)` : `${v} V ${ma} mA AC (one winding${tap ? `, ${tap} V tap not drawn` : ""})`,
+    POWER_TX[k] = { name: "Antek " + k, series: "Antek", toroid: true, ma, vr: v, rated: two ? `${v}-0-${v} V ${ma} mA AC (two ${v} V windings in series)` : `${v} V ${ma} mA AC (one winding${tap ? `, ${tap} V tap not drawn` : ""})`,
       nlv: nlv1, nlvBias: null, bias: null, vRef: 120, iex: ioc, rHalf: rHv, ct: two, heaters, taps: [120, 240], pri: ["dual", rPri, rPri], aux: null,
       note: `toroidal; ratings are AC: with a capacitor-input rectifier draw about 60 % of it as DC${rp ? "" : "; DCRs from the short-circuit test (not on its sheet)"}` };
   });
@@ -316,6 +316,32 @@
   // A 290 / 291 primary: the tap in use (the nearest one the model has), its resistance; magnetizing
   // inductance from the excitation current at the drawing's primary voltage, scaled by the turns in use.
   const nearestTap = (m, t) => m.taps.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
+  // ---------------------------------------------------------------------------
+  // Heater budget: the tubes' heaters are not drawn, so the transformers' heater windings (listed
+  // in the catalogues) are checked against what the tubes on the sheet draw, by heater voltage.
+  // ---------------------------------------------------------------------------
+  // a catalogue's heater text ("5 V CT 3 A, 6.3 V CT 5 A", "6.3 V (5 V tap) 2 A") as windings
+  function heaterWindings(text) {
+    return String(text || "").split(/,\s*/).map(t => { const m = /([\d.]+) V\b.*?([\d.]+) A\b/.exec(t); return m ? { v: +m[1], a: +m[2], text: t.trim() } : null; }).filter(Boolean);
+  }
+  // the heater class a voltage belongs to: windings of 6.3 to 6.66 V all feed "6.3 V" tubes
+  const heaterClass = v => (Math.abs(v - 5) <= 0.25 ? 5 : v >= 6 && v <= 6.7 ? 6.3 : v >= 12 && v <= 13.3 ? 12.6 : Math.round(v * 10) / 10);
+  // loads: [{ who, v, a, ct }] (ct: a 12.6 V heater with a centre tap, wired for 6.3 V at twice the current);
+  // supplies: [{ who, v, a }]. Per class: what the tubes draw, what the windings give, who is on it
+  function heaterBudget(loads, supplies) {
+    const by = new Map(), get = v => { if (!by.has(v)) by.set(v, { v, need: 0, have: 0, tubes: [], windings: [] }); return by.get(v); };
+    loads.forEach(l => { const k = l.ct && heaterClass(l.v) === 12.6 ? 6.3 : heaterClass(l.v), a = l.ct && k === 6.3 && heaterClass(l.v) === 12.6 ? 2 * l.a : l.a, g = get(k); g.need += a; g.tubes.push(l.who); });
+    supplies.forEach(w => { const g = get(heaterClass(w.v)); g.have += w.a; g.windings.push(w.who); });
+    return [...by.values()].sort((a, b) => a.v - b.v).map(g => Object.assign(g, { need: Math.round(g.need * 1000) / 1000 }));
+  }
+  // the HT winding's current over the captured cycle from its terminal voltages (the ideal transformer
+  // behind the windings' resistance): each half's rms, and the mean of |i| (the DC a bridge gives)
+  function powerTxHt(h, p1, p2, a, b) {
+    if (!p1 || !p2 || !a || !b) return null;
+    const n = h.nlv / h.tap, rt = h.rHalf + h.rPri * n * n; let q = 0, m = 0;
+    for (let k = 0; k < p1.length; k++) { const i = ((p1[k] - p2[k]) * n - (a[k] - b[k])) / rt; q += i * i; m += Math.abs(i); }
+    return { rms: Math.sqrt(q / p1.length), mean: m / p1.length };
+  }
   function powerTx(model, tap) {
     const m = POWER_TX[model] || POWER_TX["373BX"];
     const base = { m, nlv: m.nlv, nlvBias: m.nlvBias, rHalf: m.rHalf, ct: m.ct, bias: m.bias, aux: m.aux };
@@ -7382,7 +7408,7 @@
         const h = powerTx(c.params.model, c.params.tap), m = h.m, half = m.ct ? "per HV half" : "on the HV winding";
         const extra = m.bias ? `${m.bias.v} V bias tap${m.bias.est ? " (no-load volts estimated)" : ""}` : m.aux ? `separate ${m.aux.v} V${m.aux.ct ? " CT" : ""} ${m.aux.ma} mA bias winding (no-load ${m.aux.nlv} V${m.aux.ct ? ", centre tap not drawn" : ""})` : "no bias tap";
         const mains = m.taps.every(t => t < 150) ? ` It has a ${m.taps.join(" / ")} V primary only: on 230 V mains it needs a step-down transformer.` : "";
-        return `${m.name}: ${m.rated} under load, ${extra}, heaters ${m.heaters} (not simulated). ` +
+        return `${m.name}: ${m.rated} under load, ${extra}, heaters ${m.heaters} (not simulated; the inspector and Checks compare them with the tubes on the sheet). ` +
           `${h.tap} V on the primary gives ${h.nlv.toFixed(1)} V ${half} at no load${m.ct ? ` (${(h.nlv * 2).toFixed(1)} V CT)` : " (for a bridge rectifier)"}. ` +
           `DCR ${(h.rHalf).toFixed(1)} Ω ${m.ct ? "per half" : ""}, primary ${h.rPri.toFixed(2)} Ω; magnetizing ${h.lPri.toFixed(1)} H. ${m.note ? m.note[0].toUpperCase() + m.note.slice(1) + ". " : ""}Wire an AC mains source to the primary.${mains}`;
       },
@@ -12600,6 +12626,28 @@
         return h;
       }
     },
+    ptx_cat: {
+      readout: (c, R) => {
+        const L = R.ptxHt(), m = L.m;
+        let t = "";
+        if (L.dc !== null) t += R.kv("HT DC load", fmtEng(L.dc, "A", 3) + (L.ac ? "" : ` · ${Math.round(L.dc * 1000 / m.ma * 100)}% of ${m.ma} mA`), !L.ac && L.share > 1 ? "bad" : !L.ac && L.share > 0.9 ? "warn" : "");
+        if (L.rms !== null) t += R.kv(m.ct ? "HT current per half (rms)" : "HT current (rms)", fmtEng(L.rms, "A", 3) + (L.ac ? ` · ${Math.round(L.share * 100)}% of ${m.ma} mA` : ""), L.ac && L.share > 1 ? "bad" : L.ac && L.share > 0.9 ? "warn" : "");
+        // the heaters: what the tubes on the sheet draw at each of this transformer's heater voltages
+        const mine = heaterWindings(m.heaters), budget = R.heaters() || [];
+        let usedVA = 0, ratedVA = 0;
+        mine.forEach(w => {
+          const g = budget.find(q => q.v === heaterClass(w.v)), share = g && g.have > 0 ? g.need * w.a / g.have : 0;
+          usedVA += share * w.v; ratedVA += w.a * w.v;
+          t += R.kv(`Heaters ${w.text.replace(/\s+\d[\d.]* A$/, "")}`, `${fmtEng(share, "A", 3)} of ${fmtEng(w.a, "A")}` + (g && g.tubes.length ? ` · ${g.tubes.length} tube${g.tubes.length > 1 ? "s" : ""}` : ""), share > w.a * 1.0001 ? "bad" : share > 0.9 * w.a ? "warn" : "");
+        });
+        if (L.used !== null && m.vr) {
+          usedVA += m.vr * L.used * (m.ct && L.ac ? 2 : 1); ratedVA += m.vr * m.ma / 1000 * (m.ct && L.ac ? 2 : 1);
+          t += R.kv("Load, all windings", `about ${fmtEng(usedVA, "VA", 3)} · ${Math.round(usedVA / ratedVA * 100)}% of ${fmtEng(ratedVA, "VA", 3)}`, usedVA > ratedVA ? "bad" : usedVA > 0.9 * ratedVA ? "warn" : "");
+        }
+        if (mine.length) t += R.note("The heaters are not drawn: every tube on the sheet is counted on the winding of its heater voltage (a 12AX7-type heater with a centre tap on 6.3 V). Draw a heater transformer if some tubes have their own.");
+        return t;
+      }
+    },
     htx: {
       readout: (c, R) => {
         const h = heaterTx(c.params.model, c.params.tap, c.params.wiring), vs = R.vRms("S1", "S2"), vp = R.vRms("P1", "P2"), is = heaterTxCurrent(h, R.wave("P1"), R.wave("P2"), R.wave("S1"), R.wave("S2"));
@@ -13092,5 +13140,5 @@
     }
     return out;
   }
-  root.CadLib = { DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
+  root.CadLib = { heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
 })(globalThis);

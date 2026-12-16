@@ -100,7 +100,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
   X: right-click the pin → Mark pin … not connected; KiCad's no-connect flag
   both ways), shorted parts, a missing ground, sheet
   connectors without a partner, and parts beyond their ratings: resistor
-  power, output-transformer DC current, transistor Vce and dissipation, zener
+  power, output-transformer DC current, power-transformer HT current and
+  heater windings against the tubes on the sheet (with a VA budget in the
+  transformer's inspector), transistor Vce and dissipation, zener
   power, and for tubes:
   - anode dissipation (Pa) and screen dissipation (Pg2), averaged over the
     signal cycle; screen voltage; cathode current;
