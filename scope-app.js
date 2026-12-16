@@ -165,6 +165,40 @@
 
   // a channel with no probe wired in the CAD: its settings greyed, "not connected" in the title
   function markChannels(ch) { ["ch1", "ch2"].forEach(k => { const c = $("card-" + k); if (c) c.classList.toggle("off", !(ch && ch[k])); }); }
+  // --- reference traces ------------------------------------------------------------------------
+  let refUI = null;
+  // keep one period of each connected channel, from the trigger point (at most 4000 samples)
+  function keepRef() {
+    if (S.analysis !== "steady") return "References are for the Steady state view: switch Analysis to Steady state.";
+    const sc = I.scope(), ch = channels(sc); if (!(ch.ch1 || ch.ch2)) return "Nothing to keep: no channel is connected.";
+    const trig = triggerChannel(ch), i0 = SM.triggerIndex(trig.raw, S.trig.slope), out = {};
+    ["ch1", "ch2"].forEach(k => {
+      const c = ch[k]; if (!c) return;
+      const P = c.raw.length - 1, step = Math.max(1, Math.ceil(P / 4000)), v = [];
+      for (let i = 0; i < P; i += step) v.push(+SM.at(c.raw, i0 + i).toPrecision(6));
+      out[k] = { dt: sc.dt * step, v, periodic: true, mean: c.st.mean };
+    });
+    return { name: `${sc.label} ${I.clock()}`, kind: "sim", ch: out };
+  }
+  // a measured capture: time in s, then CH1 volts, then CH2 volts (optional); time 0 at the trigger
+  function loadRef(rows, name) {
+    const pts = rows.filter(r => isFinite(r[0])).sort((a, b) => a[0] - b[0]);
+    if (pts.length < 2) return "No samples in " + name + ".";
+    const t0 = pts[0][0], dt = (pts[pts.length - 1][0] - t0) / (pts.length - 1);
+    if (!(dt > 0)) return "The first column of " + name + " must be time in seconds, rising.";
+    const mk = col => { const v = pts.map(r => r[col]); return { dt, t0: 0, v, periodic: false, mean: v.reduce((a, b) => a + b, 0) / v.length }; };
+    const out = { ch1: mk(1) }; if (pts.every(r => r.length > 2)) out.ch2 = mk(2);
+    return { name: name.replace(/\.[^.]+$/, ""), kind: "file", ch: out };
+  }
+  const describeRef = r => Object.keys(r.ch).map(k => { const c = r.ch[k], lo = Math.min(...c.v), hi = Math.max(...c.v); return `${k.toUpperCase()} ${I.fmt(hi - lo, "Vpp")}`; }).join(" · ")
+    + (r.kind === "file" ? ` · measured, ${I.fmt((r.ch.ch1.v.length - 1) * r.ch.ch1.dt, "s")}` : ` · one period, ${I.fmt(r.ch[Object.keys(r.ch)[0]].v.length * r.ch[Object.keys(r.ch)[0]].dt, "s")}`);
+  function csvNow() {
+    const sc = I.scope(), ch = channels(sc); if (!(ch.ch1 || ch.ch2) || S.analysis !== "steady") return null;
+    const keys = ["ch1", "ch2"].filter(k => ch[k]), P = ch[keys[0]].raw.length - 1, rows = [];
+    for (let i = 0; i < P; i++) rows.push([(i * sc.dt).toPrecision(6)].concat(keys.map(k => ch[k].raw[i].toPrecision(6))).join(","));
+    return { name: "scope.csv", text: ["Time (s)"].concat(keys.map(k => k.toUpperCase() + " (V)")).join(",") + "\n" + rows.join("\n") + "\n" };
+  }
+
   function draw() {
     const cv = $("screen"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -243,6 +277,28 @@
         levels.push([color, (k === "ch1" ? "1" : "2") + arrow, my + 4 + (k === "ch1" ? -5 : 5)]);
       });
     }
+    // references: a kept capture repeats from its own trigger point, a measured file starts at the
+    // trigger point; both drawn dimmed on the channel's current volts/div
+    G.refs = [];
+    if (!G.xy && refUI) refUI.list().forEach((r, ri) => ["ch1", "ch2"].forEach(k => {
+      const c = ch[k], rc = r.ch && r.ch[k]; if (!c || !rc || (S.mode !== "dual" && S.mode !== k)) return;
+      const n = rc.v.length, T = rc.periodic ? n * rc.dt : (n - 1) * rc.dt, stepPx = Math.max(1, Math.floor(M / (gw * 1.5)));
+      const valueAtT = tt => {
+        let u = (tt - (rc.t0 || 0)) / rc.dt;
+        if (rc.periodic) u = ((u % n) + n) % n; else if (u < 0 || u > n - 1) return null;
+        const a = Math.floor(u), b = rc.periodic ? (a + 1) % n : Math.min(n - 1, a + 1);
+        return rc.v[a] + (u - a) * (rc.v[b] - rc.v[a]);
+      };
+      ctx.beginPath(); let pen = false, inside = 0, all = 0;
+      for (let i = 0; i <= M; i += stepPx) {
+        const v = valueAtT((org + i) * dt); if (v === null) { pen = false; continue; }
+        const y = c.cpl === "gnd" ? 0 : (v - (c.cpl === "ac" ? rc.mean : 0) - (c.cpl === "ac" ? 0 : c.off)) / c.vdiv;
+        const px = x0 + i / M * gw, py = y0 + gh / 2 - Math.max(-4.4, Math.min(4.4, y)) * gh / 8;
+        pen ? ctx.lineTo(px, py) : ctx.moveTo(px, py); pen = true; all++; if (Math.abs(y) <= 4) inside++;
+      }
+      ctx.strokeStyle = I.REF_COLORS[ri % 4]; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = 1;
+      G.refs.push({ i: ri, k, T, name: r.name, off: all > 0 && inside === 0, dc: rc.mean - c.st.mean });
+    }));
     ctx.restore();
     // the level markers sit in the margin, outside the clipped screen
     levels.forEach(([color, t, y]) => { ctx.fillStyle = color; ctx.fillText(t, x0 - 16, y); });
@@ -274,6 +330,7 @@
         h += `<span>CH1/CH2 at ${I.fmt(fSig, "Hz")}: <b>${(a.amp / b.amp).toPrecision(3)}×</b> (${(20 * Math.log10(a.amp / b.amp)).toFixed(1)} dB), phase <b>${(-ph).toFixed(0)}°</b></span>`;
       }
     }
+    (G.refs || []).filter(r => r.off && ch[r.k].cpl === "dc").forEach(r => { h += `<span style="color:${I.REF_COLORS[r.i % 4]}">${r.name.replace(/[&<>]/g, "")} ${r.k.toUpperCase()} is off the screen: its DC level is ${I.fmt(r.dc, "V")} away. Set ${r.k.toUpperCase()} Coupling to AC to compare the waveforms.</span>`; });
     $("meas").innerHTML = h;
     renderMarks();
   }
@@ -897,6 +954,9 @@
   I.onUpdate(syncAnalysis);
   syncAnalysis(); syncScenario();
   I.bindScopeSelect($("scope-select"));
+  refUI = I.refCard(document.querySelector("aside"), { key: "scope", keep: keepRef, load: loadRef, describe: describeRef, csv: csvNow, change: draw,
+    loadHint: "Load a measured capture (CSV or text: time in s, CH1 in V, CH2 in V optional) to draw from the trigger point under the simulation",
+    hint: "Keep as reference: one period of each channel stays, dimmed, lined up on the trigger, to compare after you change the circuit (Steady state view). Load measured: a capture from a real scope (time, volts)." });
   I.onUpdate(draw);
   window.addEventListener("resize", draw);
   // control panel width: drag its left edge (double-click resets)
@@ -908,7 +968,7 @@
   window.Scope = { state: S, draw, preset, focusEvent, reportText, lanes: () => laneInfo.map(l => ({ ...l })), channels: () => G && G.ch ? Object.keys(G.ch).map(k => ({ key: k, label: chName(k), auto: !!G.ch[k].auto, vdiv: G.ch[k].vdiv })) : [], timeMap: () => G && G.startup ? { log: G.log, tx: G.tx, xt: G.xt } : null, axes: () => G && G.axes, settleInfo, startupChannels, zoomTo, startupView: () => G && G.startup ? { tdiv: G.vw.tdiv, pos: G.vw.pos, span: G.vw.span } : null,
     // canvas position of a channel's trace at a fraction of the screen width
     screenPoint: (k, frac) => { const c = G && G.ch[k]; if (!c) return null; const i = frac * G.M; return { x: G.x0 + frac * G.gw, y: screenY(c, valueAt(c, i)) }; },
-    markers: () => pick.list.map(m => ({ ...m, pos: markerPos(m), reading: reading(m) })), view: () => { const sc = I.scope(), ch = channels(sc), any = ch.ch1 || ch.ch2; if (!any) return null;
+    markers: () => pick.list.map(m => ({ ...m, pos: markerPos(m), reading: reading(m) })), refs: () => refUI, refTraces: () => (G && G.refs) || [], csv: csvNow, view: () => { const sc = I.scope(), ch = channels(sc), any = ch.ch1 || ch.ch2; if (!any) return null;
     const t = triggerChannel(ch);
     const tb = SM.timebase(t.raw, sc.dt, I.result && I.result.fSig);
     const strip = c => c && { vdiv: c.vdiv, off: c.off, offset: c.offset, min: c.st.min, max: c.st.max };

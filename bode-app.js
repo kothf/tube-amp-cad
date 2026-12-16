@@ -74,14 +74,14 @@
       const L = I.loop;
       if (!L || !L.ok || !L.freqs || !L.freqs.length) return null;
       const p = polar(L.freqs, L.re, L.im);
-      return { list: [{ key: "loop", db: p.db, ph: p.ph }], f: L.freqs, loop: true };
+      return { list: [{ key: "loop", db: p.db, ph: p.ph, raw: p.db }], f: L.freqs, loop: true };
     }
     const ac = I.ac, sc = I.scope();
     if (!ac || !ac.ok || !sc) return null;
     const s = (ac.scopes || []).find(x => x.id === sc.id);
     if (!s) return { list: [], f: ac.freqs };
     const f = ac.freqs, list = [];
-    const mk = (key, re, im) => { const p = polar(f, re, im); list.push({ key, db: p.db, ph: p.ph }); };
+    const mk = (key, re, im) => { const p = polar(f, re, im); list.push({ key, db: p.db, ph: p.ph, raw: Float64Array.from(p.db) }); };
     const want = S.show === "both" ? ["ch1", "ch2"] : [S.show];
     if (want.includes("ch1") && s.ch1) mk("ch1", s.ch1.re, s.ch1.im);
     if (want.includes("ch2") && s.ch2) mk("ch2", s.ch2.re, s.ch2.im);
@@ -111,6 +111,51 @@
     return null;
   }
 
+  // --- reference traces (kept runs and measured files), drawn dimmed under the live ones -----------
+  // A kept run stores the raw gain (dB re the generator) so "dB re 1 kHz" can still be applied; a
+  // measured file is drawn as it is, or put to 0 dB at 1 kHz when the gain is shown re 1 kHz.
+  const r2 = a => Array.from(a, v => Math.round(v * 100) / 100);
+  // the curves of each reference to draw now: [{ i, ref, key, f, db, ph }]
+  function refCurves(T) {
+    if (!refUI) return [];
+    const out = [];
+    refUI.list().forEach((ref, i) => {
+      if (ref.kind === "sim" && ref.mode !== S.mode) return;
+      if (ref.kind === "file" && T.loop) return;
+      ref.traces.forEach(t => {
+        if (ref.kind === "sim" && !T.loop && !T.list.some(x => x.key === t.key)) return;
+        let db = t.db;
+        if (S.ref === "1k" && !T.loop) { const d0 = interp(ref.f, db, 1000); db = db.map(v => v - d0); }
+        out.push({ i, ref, key: t.key, f: ref.f, db, ph: t.ph });
+      });
+    });
+    return out;
+  }
+  const refName = c => `${c.ref.name}${c.ref.kind === "sim" && c.ref.traces.length > 1 ? " " + NAME[c.key] : ""}`;
+  function keepRef() {
+    const T = traces();
+    if (!T || !T.list.length) return "Nothing to keep yet: run the circuit first.";
+    return { name: (T.loop ? "Loop gain " : "Run ") + I.clock(), kind: "sim", mode: S.mode, f: Array.from(T.f), traces: T.list.map(t => ({ key: t.key, db: r2(t.raw), ph: r2(t.ph) })) };
+  }
+  function loadRef(rows, name) {
+    const pts = rows.filter(r => r[0] > 0).sort((a, b) => a[0] - b[0]);
+    if (pts.length < 2) return "No frequencies above 0 Hz in " + name + ".";
+    const hasPh = pts.every(r => r.length > 2);
+    return { name: name.replace(/\.[^.]+$/, ""), kind: "file", mode: "resp", f: pts.map(r => r[0]), traces: [{ key: "meas", db: pts.map(r => r[1]), ph: hasPh ? pts.map(r => r[2]) : null }] };
+  }
+  function describeRef(ref) {
+    const f = ref.f, span = `${I.fmt(f[0], "Hz")} – ${I.fmt(f[f.length - 1], "Hz")}`;
+    if (ref.kind === "file") return `Measured · ${f.length} points, ${span}${ref.traces[0].ph ? " · with phase" : ""}`;
+    return `${ref.mode === "loop" ? "Loop gain" : ref.traces.map(t => NAME[t.key]).join(", ")} · kept at ${I.clock(ref.at)}`;
+  }
+  function csvNow() {
+    const T = traces(); if (!T || !T.list.length) return null;
+    const head = ["Frequency (Hz)"].concat(...T.list.map(t => [`${NAME[t.key]} gain (dB)`, `${NAME[t.key]} phase (deg)`]));
+    const lines = T.f.map((fq, k) => [fq.toPrecision(6)].concat(...T.list.map(t => [t.db[k].toFixed(3), t.ph[k].toFixed(2)])).join(","));
+    return { name: T.loop ? "loop-gain.csv" : "frequency-response.csv", text: head.join(",") + "\n" + lines.join("\n") + "\n" };
+  }
+  let refUI = null;
+
   let G = null, hover = null;
   function draw() {
     const cv = $("screen"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -132,6 +177,8 @@
     // gain axis: 10 dB steps over what the visible traces span (at most 80 dB); phase axis in 45° steps
     let mx = -Infinity, mn = Infinity, pmx = -Infinity, pmn = Infinity;
     T.list.forEach(t => { for (let k = 0; k < f.length; k++) if (f[k] >= fa * 0.999 && f[k] <= fb * 1.001) { mx = Math.max(mx, t.db[k]); mn = Math.min(mn, t.db[k]); pmx = Math.max(pmx, t.ph[k]); pmn = Math.min(pmn, t.ph[k]); } });
+    const RC = refCurves(T);
+    RC.forEach(c => { for (let k = 0; k < c.f.length; k++) if (c.f[k] >= fa * 0.999 && c.f[k] <= fb * 1.001) { mx = Math.max(mx, c.db[k]); mn = Math.min(mn, c.db[k]); if (c.ph) { pmx = Math.max(pmx, c.ph[k]); pmn = Math.min(pmn, c.ph[k]); } } });
     if (T.loop) { mx = Math.max(mx, 10); mn = Math.min(mn, -20); pmx = Math.max(pmx, 179); pmn = Math.min(pmn, -179); }
     const top = Math.ceil((mx + 3) / 10) * 10, bottom = Math.max(Math.floor((mn - 3) / 10) * 10, top - (T.loop ? 120 : 80));
     const pTop = Math.ceil((pmx + 1) / 45) * 45, pBot = Math.min(Math.floor((pmn - 1) / 45) * 45, pTop - 90);
@@ -164,12 +211,14 @@
       taken.push([px - w / 2, px + w / 2]); ctx.fillText(t, px, padT + gh + 16);
     } });
     // traces
-    const plot = (a, Yf, y0, h, color, dash) => {
+    const plot = (a, Yf, y0, h, color, dash, fs, thin) => {
+      const ff = fs || f;
       ctx.save(); ctx.beginPath(); ctx.rect(padL, y0, gw, h); ctx.clip();
-      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash || []); ctx.beginPath();
-      let started = false; for (let k = 0; k < f.length; k++) { const x = X(f[k]), y = Yf(a[k]); if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+      ctx.strokeStyle = color; ctx.lineWidth = thin ? 1.5 : 2; ctx.globalAlpha = thin ? 0.7 : 1; ctx.setLineDash(dash || []); ctx.beginPath();
+      let started = false; for (let k = 0; k < ff.length; k++) { const x = X(ff[k]), y = Yf(a[k]); if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
       ctx.stroke(); ctx.restore();
     };
+    RC.forEach(c => { const col = I.REF_COLORS[c.i % 4]; plot(c.db, Y, padT, magH, col, [], c.f, true); if (S.phase && c.ph) plot(c.ph, P, phT, phH, col, [2, 3], c.f, true); });
     // loop gain: unity gain and ±180°, the lines the margins are measured from, and the unity-gain points
     let M = null;
     if (T.loop) {
@@ -187,14 +236,14 @@
     ctx.textAlign = "left"; ctx.fillStyle = "#c9d6e3";
     ctx.fillText(`${T.loop ? "Loop gain (dB; 0 dB = unity)" : `Gain (${S.ref === "1k" ? "dB re 1 kHz" : "dB re the generator"})`} · log f${S.zoom ? ` · zoomed: ${I.fmt(fa, "Hz")} – ${I.fmt(fb, "Hz")}` : ""}`, padL, 14);
     if (S.phase) { ctx.fillStyle = "#8b949e"; ctx.fillText("Phase (dashed)", padL, phT - 6); }
-    G = { X, Y, P, padL, padT, gw, gh, magH, fa, fb, f, list: T.list };
+    G = { X, Y, P, padL, padT, gw, gh, magH, fa, fb, f, list: T.list, refs: RC };
     if (hover) {
       const x = X(hover.f);
       ctx.strokeStyle = "rgba(230,237,243,0.22)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); ctx.setLineDash([]);
-      MarkerPicker.label(ctx, x, padT + 4, padL, padL + gw, [[I.fmt(hover.f, "Hz"), "#c9d6e3"], ...T.list.map(t => [`${interp(f, t.db, hover.f).toFixed(1)} dB ${Math.round(interp(f, t.ph, hover.f))}°`, COL[t.key]])]);
+      MarkerPicker.label(ctx, x, padT + 4, padL, padL + gw, [[I.fmt(hover.f, "Hz"), "#c9d6e3"], ...T.list.map(t => [`${interp(f, t.db, hover.f).toFixed(1)} dB ${Math.round(interp(f, t.ph, hover.f))}°`, COL[t.key]]), ...RC.map(c => [`${refName(c)}: ${interp(c.f, c.db, hover.f).toFixed(1)} dB`, I.REF_COLORS[c.i % 4]])]);
     }
     pick.list.forEach((m, i) => { const p = markerPos(m); if (p) MarkerPicker.draw(ctx, p.x, p.y, MarkerPicker.LETTERS[i], "#ff8ad8"); });
-    if (T.loop) loopTable(T, M); else table(T);
+    if (T.loop) loopTable(T, M); else table(T, RC);
     renderMarks();
     if (T.loop) { $("foot").innerHTML = `Loop broken at <b>${esc(L.label || L.at)}</b>${L.reverse ? " (other end)" : ""} · ${f.length} frequencies in ${L.elapsedMs} ms${L.averaged ? " · supply at its averaged steady state" : ""}`; return; }
     const ac = I.ac;
@@ -227,7 +276,23 @@
   }
 
   // midband gain and phase, the −3 dB points around 1 kHz, the ends of the audio band, and any peak
-  function table(T) {
+  // how far a live trace is from a reference curve over 20 Hz – 20 kHz (where both have data): the
+  // most it differs, at which frequency. A measured file is compared after both are put to 0 dB
+  // at 1 kHz, as its level is arbitrary.
+  function refDelta(t, f, c) {
+    const lo = Math.max(20, f[0], c.f[0]), hi = Math.min(20000, f[f.length - 1], c.f[c.f.length - 1]);
+    if (!(hi > lo)) return null;
+    const off = c.ref.kind === "file" && S.ref !== "1k" ? interp(f, t.db, 1000) - interp(c.f, c.db, 1000) : 0;
+    let best = null, dmin = Infinity, dmax = -Infinity;
+    for (let k = 0; k <= 60; k++) {
+      const x = lo * Math.pow(hi / lo, k / 60), d = interp(f, t.db, x) - interp(c.f, c.db, x) - off;
+      dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);
+      if (!best || Math.abs(d) > Math.abs(best.d)) best = { d, f: x };
+    }
+    best.flat = dmax - dmin < 0.05;   // the same at every frequency: a change of gain only
+    return best;
+  }
+  function table(T, RC) {
     $("resp-title").textContent = "Response"; $("verdict").innerHTML = "";
     const f = T.f, rows = [["Gain at 1 kHz"], ["Phase at 1 kHz"], ["−3 dB low"], ["−3 dB high"], ["At 20 Hz"], ["At 20 kHz"], ["Peak"]];
     T.list.forEach(t => {
@@ -243,9 +308,21 @@
       const over = t.db[kp] - t.db[k1];
       rows[6].push(over > 0.5 ? `<span class="warn">+${over.toFixed(1)} dB at ${I.fmt(f[kp], "Hz")}</span>` : "none");
     });
+    // one row per reference: the largest difference from it in the audio band
+    const seen = new Set();
+    (RC || []).forEach(c => {
+      if (seen.has(c.i)) return; seen.add(c.i);
+      const mine = RC.filter(x => x.i === c.i);
+      const row = [`<span class="key" style="background:${I.REF_COLORS[c.i % 4]}"></span>Δ vs ${esc(c.ref.name)}`];
+      T.list.forEach(t => {
+        const cc = mine.find(x => x.key === t.key) || (c.ref.kind === "file" ? c : null), d = cc && refDelta(t, f, cc);
+        row.push(d ? `<span class="${Math.abs(d.d) > 1 ? "warn" : ""}">${d.d >= 0 ? "+" : "−"}${Math.abs(d.d).toFixed(2)} dB ${d.flat ? "at all frequencies" : "at " + I.fmt(d.f, "Hz")}</span>` : "—");
+      });
+      rows.push(row);
+    });
     $("resp-head").innerHTML = `<tr><th></th>${T.list.map(t => `<th><span class="key" style="background:${COL[t.key]}"></span>${NAME[t.key]}</th>`).join("")}</tr>`;
     $("resp").innerHTML = rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(v => `<td>${v}</td>`).join("")}</tr>`).join("");
-    $("resp-note").textContent = "The −3 dB points are measured from the gain at 1 kHz, going down and up in frequency. 20 Hz and 20 kHz are relative to 1 kHz. A peak above the 1 kHz gain is a resonance (an output transformer's leakage, a feedback loop near instability).";
+    $("resp-note").textContent = "The −3 dB points are measured from the gain at 1 kHz, going down and up in frequency. 20 Hz and 20 kHz are relative to 1 kHz. A peak above the 1 kHz gain is a resonance (an output transformer's leakage, a feedback loop near instability)." + (RC && RC.length ? " Δ vs a reference: the largest difference from it between 20 Hz and 20 kHz (a measured file is first matched to the trace at 1 kHz)." : "");
   }
 
   // --- markers --------------------------------------------------------------------------------
@@ -320,6 +397,11 @@
   $("btn-cad").addEventListener("click", () => ToolWindows.open("circuit_sandbox.html"));
   $("btn-board").addEventListener("click", () => ToolWindows.openBoard());
   I.bindScopeSelect($("scope-select"));
+  refUI = I.refCard(document.querySelector("aside"), { key: "bode", keep: keepRef, load: loadRef, describe: describeRef, csv: csvNow, change: draw,
+    loadHint: "Load a measured frequency response (REW .txt or .frd export, or CSV: frequency in Hz, gain in dB, phase in degrees optional) to draw under the simulation",
+    hint: "Keep as reference: the traces now on the screen stay, dimmed, to compare after you change the circuit. Load measured: a response from REW or another program (frequency, dB, phase)." });
+  // the Reference card sits under Display
+  const disp = document.querySelector("aside .card"); if (disp && disp.nextSibling) disp.parentNode.insertBefore(document.getElementById("ref-card"), disp.nextSibling);
   I.onUpdate(() => { ask(); draw(); });
   window.addEventListener("resize", draw);
   Panels.columns(document.querySelector("main"), { key: "bode", minViewport: 900, minCenter: 360,
@@ -328,5 +410,5 @@
   // the CAD's answer to this window's opening may have come before this script ran: ask for its response now
   ask();
   draw();
-  window.Bode = { state: S, draw, traces, ask, margins, verdict, polar, view: () => G && { fa: G.fa, fb: G.fb } };
+  window.Bode = { state: S, draw, traces, ask, margins, verdict, polar, view: () => G && { fa: G.fa, fb: G.fb }, refs: () => refUI, refCurves: () => (G && G.refs) || [], csv: csvNow };
 })();
