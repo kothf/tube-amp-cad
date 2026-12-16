@@ -370,7 +370,7 @@
   // the selection as text, to tell whether it changed
   const selSig = () => [...S.sel.comps].sort().join(",") + "|" + [...S.sel.wires].sort().join(",");
   // The board window or tab, the netlist and board document it shares with the CAD, cross-probing (cad-board-link.js)
-  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
+  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, storeCircuit: () => localStorage.setItem(STORAGE_KEY, snapshot()), compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
   // KiCad export: schematic, board and project in one ZIP (cad-kicad.js, kicad-export.js)
   const { exportKicad, kicadFiles, fabZip, openKicad, openKicadDialog, isKicadFile, openLtspice, openLtspiceDialog, isLtspiceFile } = CadKicad({ S, VERSION, baseName, boardNetlist, compBBox, compPins, drawSymbol, frames, setStatus, topo, showBoard, storeBoard, sendBoardNetlist,
     openDesign: (d, what, ask) => openDesign(d, what, ask), setName: n => { setCurFile(null, n); markClean(); } });
@@ -3681,6 +3681,18 @@
     commit(); fitView(); markClean();
     sendBoardNetlist(true);
   }
+  // File ▾ → Close project: the circuit and its board close together (the board's tab goes back to the
+  // schematic, a board window of its own closes, its 3D view too), and the start screen comes up
+  function closeProject() {
+    const has = S.wires.length || S.comps.some(c => c.type !== "frame") || S.board;
+    if (has && isDirty() && !confirm("Close the project?\n\nThe circuit or its board has changes that are not saved. Ctrl+Z brings the circuit back, but its board only if you save first.")) return false;
+    newCircuit({ title: "" });
+    if (channel) { try { channel.postMessage({ type: "BOARD_CLOSE", cad: cadId() }); } catch (e) { /* nothing listens */ } }
+    if (ToolWindows.tabs && ToolWindows.tabs.active() === "board.html") ToolWindows.tabs.show("circuit_sandbox.html");
+    setStatus("ok", "Project closed: the circuit and its board. Open a file or pick an example to go on");
+    openStart();
+    return true;
+  }
   // Add sheet: a new frame to the right of the last one, with the same title block data
   function addSheet(opts) {
     const list = frames(), last = list[list.length - 1], first = list[0];
@@ -4658,6 +4670,7 @@
     // toolbar menus (File, Edit, View, Windows) and the state of their ticks and switches
     UiKit.menus(document.querySelector("header"));
     bind("btn-new", () => openSheetDialog("new"));
+    bind("btn-close-project", () => closeProject());
     bind("btn-add-sheet", () => openSheetDialog("add"));
     bindHScroll();
     document.getElementById("sheet-nav").addEventListener("change", e => { const f = S.comps.find(c => c.id === e.target.value); if (f) fitSheet(f); else fitView(); });
@@ -4834,6 +4847,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { fitOpened, drawingBox, redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
+  window.TubeCAD = { fitOpened, drawingBox, redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, closeProject, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

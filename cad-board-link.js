@@ -5,7 +5,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   root.CadBoardLink = function (cad) {
-    const { S, VERSION, channel, compBBox, compPins, frames, getCanvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, showFile, topo, tubeData, updateInspector, usedCustomTubes } = cad;
+    const { S, VERSION, channel, storeCircuit, compBBox, compPins, frames, getCanvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, showFile, topo, tubeData, updateInspector, usedCustomTubes } = cad;
     // The board: a tab at the bottom of this window (View ▾ → Windows as tabs, cad-tabs.js) or a
     // window of its own; ToolWindows.open picks
     const showBoard = () => ToolWindows.open("board.html");
@@ -103,7 +103,12 @@
     }
     function keepBoard(board) {
       S.board = board || null;
-      try { if (S.board) localStorage.setItem(BOARD_KEY, JSON.stringify(S.board)); else localStorage.removeItem(BOARD_KEY); localStorage.setItem(OWNER_KEY, stamp()); } catch (e) {}
+      try {
+        if (S.board) localStorage.setItem(BOARD_KEY, JSON.stringify(S.board)); else localStorage.removeItem(BOARD_KEY);
+        localStorage.setItem(OWNER_KEY, stamp());
+        // another tab wrote the stored circuit last: this tab's circuit goes with its board
+        if (localStorage.getItem(CIRCUIT_OWNER_KEY) !== stamp() && storeCircuit) { storeCircuit(); localStorage.setItem(CIRCUIT_OWNER_KEY, stamp()); }
+      } catch (e) {}
       showFile();
     }
     // the circuit went into browser storage (cad-app.js): its board goes with it if another tab

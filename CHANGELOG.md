@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.409.0] - 2026-12-16
+
+### Added
+- **File ▾ → Close project**: closes the circuit and its board together. The sheet empties,
+  the Board tab goes back to the Schematic (a board window of its own and its 3D view close),
+  and the start screen comes up. Unsaved changes are asked about first; only this browser
+  tab's project closes.
+
+### Fixed
+- The board's 3D view, left open while another circuit was opened, kept showing the old
+  board (it only followed with the thermal map on). It now shows the new circuit's board at
+  once, framed anew, and follows parts placed or given a footprint by their part number.
+- Browser storage keeps a circuit and its board as a pair also when a board save from one CAD
+  tab comes after another tab stored its circuit.
+
 ## [3.408.0] - 2026-12-15
 
 ### Added

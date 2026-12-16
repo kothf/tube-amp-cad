@@ -104,6 +104,8 @@
     "chevron-up": `<path d="M3.5 10l4.5-4.5 4.5 4.5"/>`,
     maximize: `<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 5h12"/>`,
     restore: `<rect x="2" y="5" width="9" height="9" rx="1"/><path d="M5 5V2h9v9h-3"/>`,
+    // File ▾ → Close project: a folder with an x
+    close: `<path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M6 7.5l3 3M9 7.5l-3 3"/>`,
     "dock-bottom": `<rect x="1.5" y="2" width="13" height="12" rx="1"/><path d="M1.5 9.5h13"/>`,
     "dock-right": `<rect x="1.5" y="2" width="13" height="12" rx="1"/><path d="M9.5 2v12"/>`,
     "pop-out": `<path d="M9.5 1.5h5v5M14.5 1.5 8 8"/><path d="M12.5 9.5v4a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h4"/>`,

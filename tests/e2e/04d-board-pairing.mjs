@@ -39,6 +39,20 @@ async function showBoard(p) {
   check(ids[0] && ids[1] && ids[0] !== ids[1] && r1.b1 === sa && r1.c1 === sa && r1.b2 === sb && r1.c2 === sb,
     `two CAD tabs keep their own boards: tab 1 shows ${A.slice(0, 2)}'s board, tab 2 ${B.slice(0, 2)}'s (ids ${ids.join("/")}, ${JSON.stringify({ b1: r1.b1 === sa, c1: r1.c1 === sa, b2: r1.b2 === sb, c2: r1.c2 === sb })})`);
 
+  // the 3D view open while another circuit is opened: it shows the new circuit's board at once
+  await p1.click('#win-tabs .wt-tab[data-file="board.html"]');
+  await f1.evaluate(() => { BoardApp.open3D(); const v = BoardApp.viewer(); const set = v.setScene.bind(v); window.__scenes = []; v.setScene = (solids, ...r) => { window.__scenes.push([...new Set(solids.map(x => x.ref).filter(Boolean))].sort().join(",")); return set(solids, ...r); }; });
+  const v3a = await f1.evaluate(() => !!BoardApp.viewer());
+  await openFile(p1, B);
+  await f1.waitForFunction(() => window.__scenes.length > 0, null, { timeout: 5000 }).catch(() => {});
+  await p1.waitForTimeout(300);
+  const v3 = await f1.evaluate(() => ({ open: !document.getElementById("view3d").hidden, last: window.__scenes[window.__scenes.length - 1] || "", parts: Object.values(BoardApp.state.board.parts).map(x => x.ref) }));
+  check(v3a && v3.open && v3.last && v3.parts.every(r => v3.last.split(",").includes(r)) && v3.last.split(",").includes("R12"),
+    `the 3D view open in the board shows the newly opened circuit's board (${v3.last.slice(0, 60)})`);
+  await f1.evaluate(() => BoardApp.close3D());
+  await p1.click('#win-tabs .wt-tab[data-file="circuit_sandbox.html"]');
+  await openFile(p1, A); await p1.waitForTimeout(400);
+
   // a save of the board of the circuit before, still on its way when the next circuit opened: dropped
   await openFile(p1, A); await p1.waitForTimeout(400);
   const late = await f1.evaluate(() => { const S = BoardApp.state; return { type: "BOARD_SAVE", id: "late", cad: S.cadId, gen: S.gen, doc: JSON.parse(JSON.stringify(S.board)) }; });
@@ -69,6 +83,21 @@ async function showBoard(p) {
   await p2.evaluate(() => TubeCAD.commit()); await p2.waitForTimeout(100);
   await p1.evaluate(() => TubeCAD.commit()); await p1.waitForTimeout(100);
   const stored = await p1.evaluate(() => { const b = JSON.parse(localStorage.getItem("tubecad_board_v1")); return { refs: Object.values(b.parts).map(x => x.ref).sort().join(","), a: localStorage.getItem("tubecad_board_owner"), c: localStorage.getItem("tubecad_circuit_owner") }; });
+  // File ▾ → Close project: the circuit and its board close together, the start screen comes up
+  await p1.click('#win-tabs .wt-tab[data-file="board.html"]'); await p1.waitForTimeout(200);
+  await f1.evaluate(() => BoardApp.open3D());
+  await p1.evaluate(() => TubeCAD.closeProject());
+  await p1.waitForTimeout(500);
+  const closed = await p1.evaluate(() => ({ comps: TubeCAD.state.comps.map(c => c.type).join(), wires: TubeCAD.state.wires.length, board: TubeCAD.state.board, tab: ToolWindows.tabs.active(), start: !document.getElementById("start-modal").hidden, item: !!document.getElementById("btn-close-project") }));
+  const bClosed = await f1.evaluate(() => ({ parts: Object.keys(BoardApp.state.board.parts).length, v3: !document.getElementById("view3d").hidden }));
+  check(closed.item && closed.comps === "frame" && !closed.wires && closed.board === null && closed.tab === "circuit_sandbox.html" && closed.start && bClosed.parts === 0 && !bClosed.v3,
+    `File ▾ → Close project empties the sheet and the board, closes the 3D view, goes back to the Schematic tab and shows the start screen (${JSON.stringify(closed)} ${JSON.stringify(bClosed)})`);
+  await p1.evaluate(() => { document.getElementById("start-modal").hidden = true; });
+  const other = await boardIn(f2);
+  check(other === sb, `closing the project in one CAD tab leaves the other tab's board as it is (${other === sb})`);
+  await openFile(p1, A); await p1.waitForTimeout(300);
+  await p1.evaluate(() => TubeCAD.commit()); await p1.waitForTimeout(100);
+
   const p3 = await cadPage(c, "pairing cad 3");
   const restored = await cadBoard(p3);
   check(stored.refs === sa && stored.a === stored.c && restored === sa,
@@ -104,5 +133,10 @@ async function showBoard(p) {
   const still = await boardIn(bw);
   check(linked === sb && still === sb && await bw.evaluate(() => BoardApp.state.cadId) === cad2 && /cad=/.test(bw.url()) && bw.url().includes(cad2) && await cadBoard(p1) === sa,
     `a board window brought up by another CAD tab takes that tab's circuit and no longer follows the first tab (${linked === sb}, ${still === sb})`);
+  // Close project with tabs off: the board windows of that CAD tab close too (both are tab 2's now)
+  const gone = Promise.all([bw, bw2].map(w => w.waitForEvent("close", { timeout: 5000 }).then(() => true).catch(() => false)));
+  await p2.evaluate(() => TubeCAD.closeProject());
+  check((await gone).every(Boolean) && await p2.evaluate(() => TubeCAD.state.board === null) && await cadBoard(p1) === sa,
+    "with window tabs off, Close project closes the CAD tab's own board windows and leaves the other tab's circuit and board");
   await c.close();
 }

@@ -249,6 +249,10 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
   - File → Open / Save / Save as (JSON). In Chrome and Edge, Save writes back
     to the opened file after asking; in Safari and other browsers it
     downloads the file.
+  - File → Close project closes the circuit and its board together (the
+    board tab goes back to the schematic, a board window and its 3D view
+    close) and shows the start screen; unsaved changes are asked about
+    first. A board's 3D view left open follows the next circuit opened.
   - The circuit is also autosaved in the browser, and File → Autosaves…
     keeps a copy every 5 minutes of editing and when the tab closes (the
     newest 60, in this browser only); Open puts one back on the sheet.
