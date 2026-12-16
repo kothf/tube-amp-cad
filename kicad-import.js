@@ -95,7 +95,7 @@
     const sch = { uuid: val(t, "uuid", ""), version: +val(t, "version", 0), generator: String(val(t, "generator", "")), libs,
       paper: { size: String(paper[1]), w: +paper[2] || 0, h: +paper[3] || 0, portrait: paper.includes("portrait") },
       title: { title: val(tb, "title", ""), date: val(tb, "date", ""), rev: val(tb, "rev", ""), company: val(tb, "company", ""), mark: (kids(tb, "comment").find(c => String(c[1]) === "9" && /^TubeAmpCAD /.test(String(c[2]))) || [])[2] },
-      symbols: [], wires: [], junctions: [], labels: [], sheets: [], texts: [], buses: [], entries: [] };
+      symbols: [], wires: [], junctions: [], noConnects: [], labels: [], sheets: [], texts: [], buses: [], entries: [] };
     kids(t, "bus_entry").forEach(e => { const a = at(e), sz = kids(e, "size")[0] || []; sch.entries.push([a[0], a[1], a[0] + (+sz[1] || 0), a[1] + (+sz[2] || 0)]); });
     kids(t, "bus").forEach(e => { const p = xyList(e); for (let k = 0; k + 1 < p.length; k++) sch.buses.push([p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]]); });
     kids(t, "symbol").forEach(e => {
@@ -106,6 +106,7 @@
     });
     kids(t, "wire").forEach(e => { const p = xyList(e); for (let k = 0; k + 1 < p.length; k++) sch.wires.push([p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]]); });
     kids(t, "junction").forEach(e => { const a = at(e); sch.junctions.push([a[0], a[1]]); });
+    kids(t, "no_connect").forEach(e => { const a = at(e); sch.noConnects.push([a[0], a[1]]); });
     [["label", "local"], ["global_label", "global"], ["hierarchical_label", "hier"]].forEach(([h, kind]) => kids(t, h).forEach(e => { const a = at(e); sch.labels.push({ kind, text: String(e[1]), x: a[0], y: a[1], a: a[2] }); }));
     kids(t, "text").forEach(e => { const a = at(e), f = kid(kid(e, "effects"), "font"); sch.texts.push({ text: String(e[1]), x: a[0], y: a[1], size: +val(f, "size", 1.27) }); });
     kids(t, "sheet").forEach(e => {
@@ -358,6 +359,7 @@
     let nid = 0;
     const id = p => `${p}${++nid}_k`;
     const addComp = (type, x, y, rot, params, label) => { const c = { id: id("c"), type, x, y, rot: rot & 3, params: params || {}, label: label || "" }; comps.push(c); return c; };
+    const ncPts = [];               // KiCad's no-connect flags, in the app's coordinates: the pins they sit on get marked
     const boardOnly = new Map();    // this app's own export: reference → the key of a part only the board has
     const byRef = new Map();        // reference → [{ comp, pinOf (KiCad pin number → the part's pin), kept }]
     const refPart = (ref, e) => { if (!byRef.has(ref)) byRef.set(ref, []); byRef.get(ref).push(e); };
@@ -575,6 +577,7 @@
             if (inside) W.splice(k, 1, [w[0], w[1], x, y], [x, y, w[2], w[3]]);
           }
         });
+        S.noConnects.forEach(j => ncPts.push(to(j[0], j[1])));
         const labels = S.labels.map(l => { const [x, y] = to(l.x, l.y); return { ...l, X: x, Y: y }; });
         S.sheets.forEach(sh => sh.pins.forEach(p => pinPts.push(to(p.x, p.y))));
         const touching = untouch(W, pinPts, labels.map(l => [l.X, l.Y]));
@@ -651,6 +654,13 @@
     }
 
     // the board
+    // a no-connect flag on a part's pin end marks that pin not connected (params.nc, the pins' ids joined by commas)
+    if (ncPts.length && L) comps.forEach(c => {
+      const def = L.LIB[c.type]; if (!def || !def.pins) return;
+      let pins; try { pins = def.pins({ params: Object.assign({}, def.defaults, c.params), label: c.label }); } catch (e) { return; }
+      const hit = pins.filter(p => { const [x, y] = rotPt(c.params.flip === "yes" ? -p.x : p.x, p.y, c.rot); return ncPts.some(q => Math.abs(q[0] - c.x - x) < 0.5 && Math.abs(q[1] - c.y - y) < 0.5); }).map(p => p.id);
+      if (hit.length) c.params.nc = hit.join(",");
+    });
     let board = null;
     if (pcbName && root.BoardCore) {
       const pcb = readPcb(files[pcbName]);

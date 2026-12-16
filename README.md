@@ -96,7 +96,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     stop a long run.
   - When a steady-state run and the oscilloscope's power-on transient run at
     once, the status line shows both on one line with one progress bar.
-- **Checks.** Unconnected pins, shorted parts, a missing ground, sheet
+- **Checks.** Unconnected pins (a pin left open on purpose gets a no-connect
+  X: right-click the pin → Mark pin … not connected; KiCad's no-connect flag
+  both ways), shorted parts, a missing ground, sheet
   connectors without a partner, and parts beyond their ratings: resistor
   power, output-transformer DC current, transistor Vce and dissipation, zener
   power, and for tubes:

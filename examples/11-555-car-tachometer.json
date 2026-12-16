@@ -58,7 +58,7 @@
    "y": 200,
    "rot": 0,
    "params": {
-    "r": 15,
+    "r": 100,
     "w": ""
    },
    "label": "R4"
@@ -283,7 +283,7 @@
    "y": 630,
    "rot": 0,
    "params": {
-    "text": "Supply as on the site: 12 V through 15 ohm, a 9 V zener (9.1 V here) and 10 uF. The points and their clamp are drawn as G2, a clean 0-9 V",
+    "text": "Supply: 12 V through 100 ohm (the site has 15 ohm, which puts 1.6 W into a 1 W zener), a 9.1 V zener and 10 uF. The points and their clamp are drawn as G2, a clean 0-9 V",
     "size": "10"
    },
    "label": ""
