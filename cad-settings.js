@@ -9,6 +9,8 @@
      orientation, and the mains (230 V 50 Hz, 120 V 60 Hz …) new mains and transformer parts get.
    - Start-up and view: the language, the start screen, Live, windows as tabs, the legend; these
      are the same switches the menus have, gathered here.
+   - Readouts: zoomed out, the voltage and current stickers grow to stay readable (or keep the
+     sheet's size).
    - Board: the units the measure tool shows (mm or mil).
    - AI: Design knowledge in AI prompts (ai-skill.js, the circuit-design skill) on or off.
    - Keys: the AI key and the DigiKey key, each opened in its own dialog.
@@ -18,7 +20,7 @@
 (function (root) {
   "use strict";
   const KEY = "tubecad_settings";
-  const DEFAULTS = { animations: true, aiKnowledge: true, learnDrawing: true, mcuExact: true, animS: 3, liveS: 2.5, aiToolS: 120, author: "", owner: "", size: "A3", orient: "landscape", mains: "230/50" };
+  const DEFAULTS = { animations: true, aiKnowledge: true, learnDrawing: true, mcuExact: true, animS: 3, liveS: 2.5, aiToolS: 120, author: "", owner: "", size: "A3", orient: "landscape", mains: "230/50", readouts: "grow" };
   const MAINS = [["230/50", "230 V 50 Hz (Europe, Israel, Asia)"], ["220/50", "220 V 50 Hz (Russia, CIS, China)"], ["240/50", "240 V 50 Hz (UK, Australia)"], ["120/60", "120 V 60 Hz (North America)"], ["100/50", "100 V 50 Hz (East Japan)"], ["100/60", "100 V 60 Hz (West Japan)"]];
   const ANIM_S = [1, 2, 3, 5, 10], LIVE_S = [1, 2.5, 5, 10], AI_TOOL_S = [30, 60, 120, 300, 600], SIZES = ["A4", "A3", "A2", "A1"];
   let prefs = load();
@@ -35,6 +37,7 @@
     if (!SIZES.includes(out.size)) out.size = DEFAULTS.size;
     if (out.orient !== "portrait") out.orient = "landscape";
     if (!MAINS.some(m => m[0] === out.mains)) out.mains = DEFAULTS.mains;
+    if (out.readouts !== "sheet") out.readouts = "grow";
     return out;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* no storage: this session only */ } }
@@ -93,6 +96,7 @@
     if (document.activeElement !== $("set-owner")) $("set-owner").value = prefs.owner;
     $("set-size").value = prefs.size; $("set-orient").value = prefs.orient;
     $("set-mains").value = prefs.mains;
+    $("set-readouts").value = prefs.readouts;
     const h = (f, d) => { try { return host[f] ? host[f]() : d; } catch (e) { return d; } };
     $("set-lang").value = h("lang", "en");
     $("set-start").checked = !!h("startOn", true);
@@ -126,6 +130,7 @@
     on("set-size", "change", e => set("size", e.target.value));
     on("set-orient", "change", e => set("orient", e.target.value));
     on("set-mains", "change", e => set("mains", e.target.value));
+    on("set-readouts", "change", e => set("readouts", e.target.value));
     const call = (f, ...a) => { if (host[f]) host[f](...a); refresh(); };
     on("set-lang", "change", e => call("setLang", e.target.value));
     on("set-start", "change", e => call("setStart", e.target.checked));
