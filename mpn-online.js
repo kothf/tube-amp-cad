@@ -54,7 +54,7 @@
     const pick = re => { const k = Object.keys(par).find(n => re.test(n)); return k ? par[k] : ""; };
     return { source: "DigiKey", maker: (p.Manufacturer && p.Manufacturer.Name) || "", series: p.Series && p.Series.Name && p.Series.Name !== "-" ? p.Series.Name : "", mpn: p.ManufacturerProductNumber || "",
       pkg: pick(/^Package \/ Case$/i), device: pick(/^Supplier Device Package$/i), size: pick(/^Size \/ Dimension$/i), height: pick(/^Height/i), lead: pick(/^Lead Spacing$/i),
-      mount: pick(/^Mounting Type$/i), power: pick(/^Power \(Watts\)$|^Power$/i), pmax: pick(/^Power - Max$|^Power Dissipation \(Max\)$|^Power - Rated$/i), rth: pick(/^Thermal Resistance/i), voltage: pick(/^Voltage - Rated$|^Voltage Rating/i), capacitance: pick(/^Capacitance$/i), temp: pick(/^Operating Temperature$/i), life: pick(/^Lifetime @ Temp/i),
+      mount: pick(/^Mounting Type$/i), power: pick(/^Power \(Watts\)$|^Power$/i), pmax: pick(/^Power - Max$|^Power Dissipation \(Max\)$|^Power - Rated$/i), rth: pick(/^Thermal Resistance/i), voltage: pick(/^Voltage - Rated$|^Voltage Rating - DC$|^Voltage - Rated DC/i) || pick(/^Voltage Rating(?! - AC)/i), capacitance: pick(/^Capacitance$/i), temp: pick(/^Operating Temperature$/i), life: pick(/^Lifetime @ Temp/i),
       // the maker's datasheet (DigiKey sometimes writes it without the scheme: //www.ti.com/…)
       datasheet: /^(https?:)?\/\//i.test(p.DatasheetUrl || "") ? String(p.DatasheetUrl).replace(/^\/\//, "https://") : "" };
   }
@@ -62,6 +62,8 @@
       tube; not full reels, nor Digi-Reel with its reeling fee), its price breaks [[qty, unit price]],
       the least one can buy, DigiKey's own number for it (what its cart and BOM upload take) and
       the stock. null when DigiKey gives no price (a part not sold any more). */
+  // DigiKey leaves the stock out for some parts: null (not given), not none
+  const stockOf = q => (q === undefined || q === null ? null : +q || 0);
   function pricingOf(p, currency) {
     const brk = list => (list || []).map(b => [+b.BreakQuantity, +b.UnitPrice]).filter(([q, u]) => q > 0 && u > 0).sort((a, b) => a[0] - b[0]);
     const vars = (p.ProductVariations || []).map(v => ({ v, breaks: brk(v.StandardPricing), pack: (v.PackageType && v.PackageType.Name) || "" })).filter(x => x.breaks.length);
@@ -71,9 +73,9 @@
     if (best) {
       const v = best.v;
       return { cur, breaks: best.breaks, moq: Math.max(+v.MinimumOrderQuantity || 0, best.breaks[0][0]), dk: v.DigiKeyProductNumber || "", pack: best.pack,
-        stock: +(v.QuantityAvailableforPackageType ?? p.QuantityAvailable) || 0, at };
+        stock: stockOf(v.QuantityAvailableforPackageType ?? p.QuantityAvailable), at };
     }
-    if (+p.UnitPrice > 0) return { cur, breaks: [[1, +p.UnitPrice]], moq: 1, dk: "", pack: "", stock: +p.QuantityAvailable || 0, at };
+    if (+p.UnitPrice > 0) return { cur, breaks: [[1, +p.UnitPrice]], moq: 1, dk: "", pack: "", stock: stockOf(p.QuantityAvailable), at };
     return null;
   }
   /** Look up part c (a schematic component, or several sharing a number): its params.part becomes
@@ -84,6 +86,25 @@
     if (!no) throw new Error("Type the part number first");
     const p = await product(c.params.partno, f);
     if (!p) throw new Error(`DigiKey doesn't list ${c.params.partno}`);
+    return apply(comps, p);
+  }
+  /** DigiKey's keyword search: up to 50 products for the words (Find part numbers in the BOM, bom-find.js) */
+  async function search(keywords, f, opts) {
+    f = f || root.fetch.bind(root); opts = opts || {};
+    const body = { Keywords: String(keywords), Limit: Math.min(50, opts.limit || 50), Offset: 0 };
+    // in stock only (DigiKey's own filter): the parts one can order now
+    if (opts.inStock) body.FilterOptionsRequest = { SearchOptions: ["InStock"] };
+    const s = await call(f, "/products/v4/search/keyword", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!s) return [];
+    const seen = new Set();
+    return [...(s.ExactMatches || []), ...(s.Products || [])].filter(p => p && !seen.has(p.ManufacturerProductNumber) && seen.add(p.ManufacturerProductNumber));
+  }
+  /** Product p (from Look up or a search) becomes the record of parts comps: their number, package, size, price, stock and lifecycle */
+  function apply(comps, p, setNo) {
+    comps = [].concat(comps);
+    const c = comps[0];
+    if (setNo && p.ManufacturerProductNumber) comps.forEach(k => { k.params.partno = p.ManufacturerProductNumber; });
+    const no = root.PartNo.norm(c.params.partno);
     const specs = specsOf(p), r = root.PartNo.fromSpecs(specs, c.type, c.params);
     const rec = root.PartNo.record(no, r, { source: "DigiKey", url: p.ProductUrl || "", specs });
     if (!r.known) rec.text = r.text;
@@ -92,6 +113,9 @@
     if (price) rec.price = price;
     const d = p.Description && (p.Description.ProductDescription || p.Description.DetailedDescription);
     if (d) rec.desc = String(d);
+    // its lifecycle (Active, Not For New Designs, Obsolete…) for the BOM's status
+    const st = p.ProductStatus && (p.ProductStatus.Status || p.ProductStatus);
+    if (st && typeof st === "string") rec.status = st;
     comps.forEach(k => { k.params.part = JSON.parse(JSON.stringify(rec)); });
     // an electrolytic: its rated temperature and life go into its fields, for the board's thermal map
     if (c.type === "electrolytic") { const cr = root.PartNo.capRating(specs); comps.forEach(k => { if (cr.temp) k.params.temp = cr.temp; if (cr.life) k.params.life = cr.life; }); }
@@ -104,5 +128,5 @@
     }
     return r;
   }
-  root.PartSearch = { ready, config, setConfig, lookUp, product, specsOf, pricingOf, CURRENCIES, KEY };
+  root.PartSearch = { ready, config, setConfig, lookUp, search, apply, product, specsOf, pricingOf, CURRENCIES, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

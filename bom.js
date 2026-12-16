@@ -290,6 +290,8 @@
       add(key, ref, members, desc, value, rating, partno, lcsc, own);
       // what the part number says the part is (mpn.js): its package and size, and where it disagrees with the schematic
       const L = lines.get(key);
+      // what Find part numbers searches by (bom-find.js): the kind, its fields and the board's footprint
+      if (!L.type) Object.assign(L, { type: c.type, params: c.params, fp: bp ? bp.fp || "" : "", smd: pkg });
       if (partno && !L.mpn && root.PartNo) L.mpn = root.PartNo.resolve(c.params.partno ? c.params : { ...c.params, partno }, c.type);
       // a valve's hardware (its Tube shield, Retainer and Top cap fields): a line each, after the parts
       if (c.type === "tube" && root.CadLib.tubeHardware) {
@@ -325,11 +327,15 @@
       // its price: the user's own unit price, else DigiKey's at the quantity bought for all the boards
       const need = L.refs.length * boards, dkp = pn && pn.price, at = L.own ? { unit: L.own, buy: need, cost: L.own * need } : dkp ? priceAt(dkp, need) : null;
       const pc = L.own ? cur : dkp ? dkp.cur : cur;
+      // the load against the part's rating, for the BOM's bar (1 = at its rating); a capacitor's against the line's voltage rating
+      const vr = /^capacitor|^electrolytic/.test(L.type || "") ? parseFloat(L.rating) : 0;
+      const load = st.reduce((m, x) => Math.max(m, x.load > 0 && isFinite(x.load) ? x.load : vr > 0 && x.v >= 0 ? x.v / vr : 0), 0) || null;
       return { qty: L.refs.length, need, buy: at ? at.buy : need, unitPrice: at ? at.unit : null, lineCost: at ? at.cost : null, cur: pc, priceSrc: L.own ? "own" : at ? "DigiKey" : "", own: L.own,
         dk: dkp ? dkp.dk || "" : "", price: at ? money(at.unit, pc, true) : "", total: at ? money(at.cost, pc) : "", maker: (pn && pn.maker) || "", mpnDesc: (pn && pn.desc) || "",
         refs: L.socket ? "" : compressRefs(L.refs), refList: L.refs, desc: L.desc, value: L.value, rating: L.rating, partno: L.partno, lcsc: L.lcsc || "", pkg, mpn: pn || null,
         sim: top ? top.text + (bad ? " (" + (bad.note || "over rating") + ")" : "") : "", warn: !!bad, ids: L.comps.map(c => c.id), socket: !!L.socket,
-        url: L.sock && root.TUBE_SOCKET_URL ? root.TUBE_SOCKET_URL(L.sock) : "" };
+        url: L.sock && root.TUBE_SOCKET_URL ? root.TUBE_SOCKET_URL(L.sock) : "",
+        type: L.type || "", params: L.params || {}, fp: L.fp || "", smd: L.smd || "", pw: L.type === "resistor" && top ? top.v : 0, load, status: (pn && pn.status) || "", stock: dkp && dkp.stock !== undefined ? dkp.stock : null };
     });
     // by designator, sockets after the parts
     rows.sort((a, b) => (a.socket - b.socket) || refCmp(a.refList[0], b.refList[0]) || (a.value < b.value ? -1 : 1));

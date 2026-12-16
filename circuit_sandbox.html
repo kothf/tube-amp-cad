@@ -232,7 +232,7 @@
     kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
 
     /* bill of materials, under the schematic */
-    #center { display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: 0; }
+    #center { display: grid; grid-template-rows: 1fr auto; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
     #bom { position: relative; display: flex; flex-direction: column; height: var(--bom-h, 34vh); min-height: 120px; background: var(--panel); border-top: 1px solid var(--line); }
     #bom[hidden] { display: none; }
     .bom-grip { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; }
@@ -288,6 +288,67 @@
     #bom-table td.bom-pkg small { font-size: 11px; }
     #bom-table .bom-look { padding: 0 7px; font-size: 11px; margin-left: 4px; }
     #bom-table input.bom-price { min-width: 64px; width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+    /* the BOM (cad-bom.js): a bar with the filter chips, the search and Find's progress, then the table */
+    .bom-bar { position: sticky; top: 0; left: 0; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
+    .bom-bar[hidden] { display: none; }
+    .bom-search input { width: 200px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font: inherit; color: inherit; }
+    .bom-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+    .bom-fchip { background: none; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font: inherit; padding: 1px 9px; cursor: pointer; }
+    .bom-fchip:hover { color: var(--text); }
+    .bom-fchip.on { border-color: var(--accent); color: var(--text); background: #0d3442; }
+    .bom-fchip .n { font-variant-numeric: tabular-nums; opacity: .8; }
+    .bom-fchip.over .n, .bom-fchip.stock .n { color: var(--warn); opacity: 1; }
+    .bom-findbar { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); }
+    .bom-findbar .spin { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: bom-spin .8s linear infinite; }
+    @keyframes bom-spin { to { transform: rotate(360deg); } }
+    #bom-table th { top: var(--bar-h, 0px); padding: 0; }
+    #bom-table th.bom-x { padding: 0; width: 22px; }
+    .bom-sort { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 5px 8px; cursor: pointer; white-space: nowrap; width: 100%; text-align: inherit; }
+    .bom-sort:hover, .bom-sort.on { color: var(--text); }
+    #bom-table th.n .bom-sort { text-align: right; }
+    #bom-table td { vertical-align: middle; }
+    #bom-table td.bom-x { padding: 0 0 0 4px; width: 22px; }
+    .bom-exp { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 11px; padding: 4px; line-height: 1; }
+    .bom-exp:hover, tr.open .bom-exp { color: var(--accent); }
+    #bom-table td.bom-refs { white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    #bom-table td.bom-part { min-width: 120px; max-width: 220px; }
+    #bom-table td.bom-part > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bom-rating { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* a narrow panel: the load's share and the chips' words give way first (the bar and hints keep them) */
+    .bom-scroll { container-type: inline-size; }
+    @container (max-width: 900px) { #bom-table td.bom-load small { display: none; } #bom-table td.bom-load { min-width: 0; } #bom-table td.bom-part { max-width: 170px; } .bom-chip { max-width: 70px; overflow: hidden; text-overflow: ellipsis; } }
+    @container (max-width: 640px) { .bom-bar-l { display: none; } #bom-table td.bom-part { max-width: 140px; } }
+    #bom-table td.bom-load { white-space: nowrap; min-width: 100px; }
+    .bom-bar-l { display: inline-block; width: 38px; height: 5px; border-radius: 3px; background: #1a2433; margin-right: 6px; vertical-align: middle; overflow: hidden; }
+    .bom-bar-l i { display: block; height: 100%; background: var(--ok); }
+    .bom-bar-l.high i { background: var(--warn); } .bom-bar-l.over i { background: var(--bad); }
+    #bom-table td.bom-load small.high { color: var(--warn); } #bom-table td.bom-load small.over { color: var(--bad); } #bom-table td.bom-load small.fine { color: var(--muted); }
+    #bom-table td.bom-pn { min-width: 180px; max-width: 340px; }
+    .bom-pn-top { display: flex; align-items: center; gap: 6px; }
+    /* the cells one types in look like text until pointed at or edited */
+    #bom-table td.bom-pn input, #bom-table input.bom-price { background: transparent; border-color: transparent; }
+    #bom-table tr:hover td.bom-pn input, #bom-table tr:hover input.bom-price, #bom-table input:focus { background: var(--bg); border-color: var(--line); }
+    #bom-table input:focus { border-color: var(--accent); outline: none; }
+    #bom-table td.bom-pn input { font-family: ui-monospace, Menlo, monospace; min-width: 110px; width: 15ch; flex: 1 1 auto; }
+    .bom-chip { flex: none; font-size: 10.5px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+    .bom-chip.ok { color: var(--ok); border-color: #1f5c44; } .bom-chip.bad { color: var(--warn); border-color: #6b4f12; } .bom-chip.sug { color: var(--accent); border-color: #0e5a6d; }
+    .bom-meta { color: var(--muted); font-size: 11px; padding: 1px 6px 0; }
+    .bom-meta .warn { color: var(--warn); }
+    .bom-sugg b { color: var(--text); font-weight: 600; }
+    .btn.link { background: none; border: 0; color: var(--accent); padding: 0 2px; font-size: 11px; cursor: pointer; }
+    .btn.link:hover { text-decoration: underline; }
+    tr.bom-detail > td { background: #0c131c; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); cursor: default; }
+    #bom-table tbody tr.bom-detail:hover { background: none; }
+    .bom-facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0 0 6px; }
+    .bom-facts dt { color: var(--muted); } .bom-facts dd { margin: 0; }
+    #bom-table .bom-facts input.bom-lcsc { width: 130px; min-width: 0; }
+    .bom-acts { margin: 4px 0; }
+    .bom-cands { margin-top: 6px; display: grid; gap: 4px; }
+    .bom-cands-h { color: var(--muted); }
+    .bom-cand { display: grid; grid-template-columns: minmax(170px, max-content) minmax(110px, max-content) 110px 1fr auto auto; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
+    .bom-cand.used { border-color: var(--accent); }
+    .bom-why { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; } .bom-why .ok { color: var(--muted); } .bom-why .bad { color: var(--warn); }
+    .bom-boards { white-space: nowrap; }
     #bom-boards { width: 58px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font: inherit; color: inherit; }
     #bom-table .bom-src { font-size: 11px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
     .tol-note { padding: 6px 14px 0; color: var(--warn); }
@@ -1184,12 +1245,7 @@
             <button class="dock-tab" role="tab" data-tab="ai" aria-controls="ai-pane" title="The AI assistant: ask about this circuit or the app (your own key for Claude, ChatGPT, Gemini or any OpenAI-compatible model)">AI</button>
           </div>
           <span class="bom-tools" data-for="bom">
-            <span id="bom-count" class="muted"></span>
-            <label title="One socket line per tube base"><input type="checkbox" id="bom-sockets"> Tube sockets</label>
-            <label title="DC supplies, signal generators, mains and oscilloscopes"><input type="checkbox" id="bom-bench"> Sources &amp; instruments</label>
-            <label title="How many boards to buy parts for: the prices, the total and the order files count the parts of all of them"><input type="number" id="bom-boards" min="1" max="100000" step="1" value="1"> boards</label>
-            <button class="btn" id="btn-bom-lookall" title="Look every part number up on DigiKey that has no price yet (or one older than a week): package, size and price breaks">Look up all</button>
-            <button class="btn" id="btn-bom-dkkey" title="Your DigiKey API key, for Look up">DigiKey key…</button>
+            <span id="bom-count" class="muted" aria-live="polite"></span>
           </span>
           <span class="bom-tools" data-for="tolerance">
             <label title="Simulations with varied parts, after the one as drawn">Runs <input type="number" id="tol-runs" class="tol-num" min="1" max="500"></label>
@@ -1328,14 +1384,32 @@
             <button class="btn" id="btn-ai-why" data-ico="sparkle" title="Ask the AI why this result is what it is: what in the circuit causes it and what would change it (uses your AI key)">Why?</button>
           </span>
           <span class="bom-tools" data-for="bom">
-            <span class="muted">Export</span>
-            <button class="btn" data-bom="txt" title="Plain-text table">TXT</button>
-            <button class="btn" data-bom="csv" title="Comma-separated, UTF-8">CSV</button>
-            <button class="btn" data-bom="xlsx" title="Excel workbook">XLSX</button>
-            <button class="btn" data-bom="pdf" title="A4 landscape">PDF</button>
-            <span class="muted">Order</span>
-            <button class="btn" data-order="digikey" title="CSV for DigiKey's BOM Manager (digikey.com/bom): quantity for all the boards, DigiKey's number, maker's part number, designators">DigiKey</button>
-            <button class="btn" data-order="lcsc" title="CSV for LCSC's BOM Tool (lcsc.com/bom): quantity for all the boards, LCSC number, maker's part number, designators">LCSC</button>
+            <label class="bom-boards" title="How many boards to buy parts for: the prices, the total and the order files count the parts of all of them"><input type="number" id="bom-boards" min="1" max="100000" step="1" value="1"> boards</label>
+            <button class="btn primary" id="btn-bom-find" data-ico="search" title="Search DigiKey for every line with no part number: by its value, the ratings it needs (from the simulation) and the board's package, ranked by lifecycle, stock and price. Uses your DigiKey key">Find part numbers</button>
+            <div class="menu" id="bom-export-menu">
+              <button class="btn" id="btn-bom-export" title="Save the bill of materials, or an order file for DigiKey or LCSC">Export ▾</button>
+              <div class="menu-list right" role="menu" hidden>
+                <div class="menu-head">Bill of materials</div>
+                <button class="menu-item" role="menuitem" data-bom="txt" title="Plain-text table">Text table<kbd>TXT</kbd></button>
+                <button class="menu-item" role="menuitem" data-bom="csv" title="Comma-separated, UTF-8">Spreadsheet, comma-separated<kbd>CSV</kbd></button>
+                <button class="menu-item" role="menuitem" data-bom="xlsx" title="Excel workbook">Excel workbook<kbd>XLSX</kbd></button>
+                <button class="menu-item" role="menuitem" data-bom="pdf" title="A4 landscape">PDF, A4 landscape<kbd>PDF</kbd></button>
+                <div class="menu-head">Order file, for all the boards</div>
+                <button class="menu-item" role="menuitem" data-order="digikey" title="CSV for DigiKey's BOM Manager (digikey.com/bom): quantity for all the boards, DigiKey's number, maker's part number, designators">DigiKey BOM Manager<kbd>CSV</kbd></button>
+                <button class="menu-item" role="menuitem" data-order="lcsc" title="CSV for LCSC's BOM Tool (lcsc.com/bom): quantity for all the boards, LCSC number, maker's part number, designators">LCSC BOM Tool<kbd>CSV</kbd></button>
+              </div>
+            </div>
+            <div class="menu" id="bom-opt-menu">
+              <button class="btn" id="btn-bom-opts" data-ico="sliders" title="What the bill lists, prices and the DigiKey key" aria-label="BOM options">▾</button>
+              <div class="menu-list right" role="menu" hidden>
+                <div class="menu-head">List</div>
+                <label class="menu-row" title="One socket line per tube base"><span><input type="checkbox" id="bom-sockets"> Tube sockets</span></label>
+                <label class="menu-row" title="DC supplies, signal generators, mains and oscilloscopes"><span><input type="checkbox" id="bom-bench"> Sources &amp; instruments</span></label>
+                <div class="menu-head">DigiKey</div>
+                <button class="menu-item" role="menuitem" id="btn-bom-lookall" title="Look every part number up on DigiKey that has no price yet (or one older than a week): package, size, price breaks, stock and lifecycle">Update prices and stock</button>
+                <button class="menu-item" role="menuitem" id="btn-bom-dkkey" title="Your DigiKey API key, for Find part numbers and Look up, and the currency of the prices">DigiKey key and currency…</button>
+              </div>
+            </div>
           </span>
           <span class="bom-tools" data-for="ai">
             <button class="btn link ai-who" id="ai-who" title="The AI provider and model in use: change them in AI settings">No API key</button>
@@ -1350,7 +1424,14 @@
             <button class="btn" id="btn-bom-close" title="Close (B)">✕</button>
           </span>
         </div>
-        <div class="bom-scroll" id="bom-pane" role="tabpanel"><table id="bom-table"></table></div>
+        <div class="bom-scroll" id="bom-pane" role="tabpanel">
+          <div class="bom-bar" id="bom-bar" hidden>
+            <span class="bom-search"><input type="search" id="bom-search" placeholder="Filter: R12, 100k, BC547…" aria-label="Filter the lines" title="Shows the lines whose designators, value, description, rating or part number hold every word typed; Esc clears it" spellcheck="false"></span>
+            <span class="bom-chips" id="bom-chips" role="group" aria-label="Show"></span>
+            <span class="bom-findbar" id="bom-findbar" aria-live="polite"></span>
+          </div>
+          <table id="bom-table"></table>
+        </div>
         <div class="bom-scroll checks-list" id="checks-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="tol-pane" role="tabpanel" hidden></div>
         <div class="bom-scroll" id="pw-pane" role="tabpanel" hidden></div>
@@ -1851,6 +1932,7 @@
   <script src="mpn.js?v=dev"></script>
   <script src="mpn-online.js?v=dev"></script>
   <script src="bom.js?v=dev"></script>
+  <script src="bom-find.js?v=dev"></script>
   <script src="cad-analysis.js?v=dev"></script>
   <script src="cad-dock.js?v=dev"></script>
   <script src="cad-bom.js?v=dev"></script>
