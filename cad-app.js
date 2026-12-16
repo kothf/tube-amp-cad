@@ -60,6 +60,7 @@
       default: return [x, y];
     }
   }
+  let finder = null;   // Ctrl+F, find on the schematic (cad-find.js), made once the page is up
   // Mirror: any part that can be rotated can also be flipped left to right (params.flip),
   // applied before the rotation. Parts added to the library get it automatically; a part
   // that does not rotate mirrors when its definition says so (mirror: true, the oscilloscope).
@@ -1503,6 +1504,7 @@
     .add({ id: "board", keys: ["Alt+B"], prevent: true, inInputs: true, run: showBoard, help: "the board layout (Alt+S in the Board window comes back)" })
     .add({ id: "board-tab", label: "Windows as tabs", run: () => setBoardTab(!isBoardTab()), check: isBoardTab })
     .add({ id: "help", keys: ["F1"], inInputs: true, prevent: true, run: toggleHelp, help: "this help (also ?)" })
+    .add({ id: "find", menuId: "menu-find", label: "Find…", icon: Icons.svg("search"), keys: ["Ctrl+F"], inInputs: true, inControls: true, prevent: true, run: () => finder && finder.open(), help: "find a part, value or net on every sheet; Enter: the next one (also Edit ▾ → Find…)" })
     .add({ id: "command-search", keys: ["Ctrl+K"], inInputs: true, inControls: true, prevent: true, run: () => (cmdSearch.isOpen() ? cmdSearch.close() : cmdSearch.open()), help: "command search: every menu item, button and example by name (Help ▾ → Command search…)" })
     .add({ id: "help-alt", keys: ["?"], prevent: true, run: toggleHelp })
     .add({ id: "inspector", label: "Inspector", run: () => setDrawer(!document.body.classList.contains("insp-open")), check: () => document.body.classList.contains("insp-open") })
@@ -1695,6 +1697,7 @@
       ctx.strokeStyle = T.pinConnected.get(c.id + ":" + p.id) ? "#f85149" : "#58a6ff";
       ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 4); ctx.lineTo(p.x + 4, p.y + 4); ctx.moveTo(p.x + 4, p.y - 4); ctx.lineTo(p.x - 4, p.y + 4); ctx.stroke();
     }); });
+    if (finder) finder.draw(ctx);
     if (record) delete ctx.fillText;
 
     // voltage and current stickers
@@ -4151,6 +4154,8 @@
     { file: "24-motorised-volume-remote.json", title: "Motorised volume pot with a remote", tag: "Arduino", sketch: true, about: "Arduino Nano, an IR receiver and an L298N: + and − on the handset turn a motorised stereo pot for as long as they are held, EQ mutes with a relay that also keeps the outputs shorted while the board starts" },
     { file: "25-relay-input-selector.json", title: "Relay input selector with an encoder", tag: "Arduino", sketch: true, about: "Arduino Nano: a rotary encoder steps through three stereo inputs on signal relays, break before make; a press of the knob mutes, and the EEPROM keeps the input for the next start" }
   ];
+  // Ctrl+F: find on the schematic (cad-find.js)
+  finder = CadFind({ S, LIB, compBBox, frames, fitBox, render, updateInspector, getCanvas: () => canvas, zoomed: () => updateZoomLabel(), host: document.getElementById("stage") });
   // Ctrl+K: every menu item, toolbar button and example by name (cad-cmdsearch.js)
   const cmdSearch = CadCmdSearch.setup({
     header: document.querySelector("header"),
@@ -4744,7 +4749,7 @@
       template: w => `${w[0]}px minmax(0, 1fr) ${w[1]}px` });
 
     buildPalette();
-    cmds.menuItems(document.querySelector("#edit-menu .menu-list"), ["undo", "redo", null, "rotate", "mirror", "duplicate", "delete", null, "copy", "paste", "select-all", null, "block-make", "block-update", "blocks", null, "sheet-make", "sheet-up", null, "add-part", "renumber"]);
+    cmds.menuItems(document.querySelector("#edit-menu .menu-list"), ["undo", "redo", null, "rotate", "mirror", "duplicate", "delete", null, "copy", "paste", "select-all", "find", null, "block-make", "block-update", "blocks", null, "sheet-make", "sheet-up", null, "add-part", "renumber"]);
     blocks.init();
     // the version under the name: "?v=3.72.0" is stamped by npm run package, the source says "dev"
     const ver = (VERSION.match(/[?&]v=([^&]+)/) || [])[1];

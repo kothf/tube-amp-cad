@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.425.0] - 2026-12-21
+
+Find on the schematic.
+
+### Added
+- **Find (Ctrl+F, also Edit ▾ → Find…).** A find bar at the top right of the sheet: type a
+  designator (R5), a value (47k), a part or tube name or any text of a part; the matches are
+  counted, ordered sheet by sheet in reading order and framed in orange; Enter / ↓ and Shift+Enter
+  / ↑ step through them, each one selected and centred in view; Esc closes.
+
 ## [3.424.0] - 2026-12-21
 
 Command search: every command of the CAD by name, from the keyboard.
