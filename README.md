@@ -759,6 +759,11 @@ the circuit that was on the sheet.
     the copper layers at 1:1, the toner-transfer pages, the assembly drawing or
     the drill map.
   - *Save as PDF* writes every sheet as a vector page.
+  - *Build report…* writes one PDF for a finished design from the app's own
+    results: Checks, power, signal level and THD per scope channel, the
+    frequency response with a Bode chart, each tube's and transistor's
+    operating point, every part's load against its rating, then the sheets
+    and the bill of materials.
   - *Export sheet…* saves the sheet in use, each sheet as its own file, or
     all sheets in one PDF.
   - PNG at 150, 300 or 600 dpi, black on white like the PDF or in the

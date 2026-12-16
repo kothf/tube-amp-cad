@@ -125,6 +125,11 @@
     "+ Pane": "+ Панель",
     "Keep as reference": "Запомнить как образец",
     "Command search…": "Поиск команд…",
+    "Build report…": "Отчёт о сборке…",
+    "One PDF for the finished design: the Checks, power, signal levels and THD, the frequency response, each tube's and transistor's operating point, every part's load against its rating, then the schematic sheets and the bill of materials": "Один PDF для готовой конструкции: проверки, мощность, уровни сигнала и КНИ, АЧХ, режим каждой лампы и транзистора, нагрузка каждой детали против её предельных значений, затем листы схемы и спецификация",
+    "Build report: simulating…": "Отчёт о сборке: расчёт…",
+    "Build report: frequency response…": "Отчёт о сборке: АЧХ…",
+    "Nothing to report: the sheet is empty": "Отчёт не из чего делать: лист пуст",
     "Find…": "Найти…",
     "find a part, value or net on every sheet; Enter: the next one (also Edit ▾ → Find…)": "найти деталь, номинал или цепь на всех листах; Enter: следующее (также Правка ▾ → Найти…)",
     "Find any command, menu item or example by typing its name, and run it": "Найти любую команду, пункт меню или пример по названию и выполнить",
@@ -4035,6 +4040,8 @@
     .replace("the chip does not start its program", "микросхема не запускает программу").replace("the chip tries to start from an SD card", "микросхема пытается запуститься с SD-карты");
   const patterns = [
     [/^Δ vs (.+)$/, "Δ от $1"],
+    [/^Saved (.+-build-report\.pdf) \((\d+) pages, (\d+) kB\)$/, "Сохранён $1 (страниц: $2, $3 кБ)"],
+    [/^Build report: the circuit does not simulate \((.+)\)$/, "Отчёт о сборке: схема не рассчитывается ($1)"],
     [/^([+−][\d.]+) dB at ([\d.]+[kM]?Hz)$/, "$1 дБ на $2"],
     [/^(CH[12]) · (.+?) at (.+?) · THD (.+)$/, "$1 · $2 при $3 · КНИ $4"],
     [/^(CH[12] [^·]+(?: · CH[12] [^·]+)?) · measured, (.+)$/, "$1 · измерение, $2"],

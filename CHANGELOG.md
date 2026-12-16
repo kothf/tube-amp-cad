@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.426.0] - 2026-12-21
+
+Build report: one PDF with everything needed to build and check the circuit.
+
+### Added
+- **File ▾ → Build report….** A deterministic A4 PDF: Checks, power (output, dissipation), THD at
+  the signal level, the frequency response of each output (with the generator that drives it), every
+  tube's and transistor's operating point, every part against its ratings, then the sheets and the
+  bill of materials. The same circuit gives the same bytes.
+- `BomLib.pdfPages` gives the BOM's PDF pages to other documents.
+
 ## [3.425.0] - 2026-12-21
 
 Find on the schematic.
