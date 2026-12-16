@@ -33,6 +33,36 @@
     return { lines, df, dc: mean };
   }
 
+  // --- reference spectra --------------------------------------------------------------------
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  let refUI = null;
+  // what to draw of each reference, in the screen's units: [{ i, kind, pts: [[f, dB]] }]
+  function refLevels(db) {
+    if (!refUI) return [];
+    return refUI.list().map((r, i) => {
+      if (r.kind === "file") return { i, kind: "file", pts: r.pts };
+      const lv = v => (S.units === "dbc" ? 20 * Math.log10(Math.max(v, 1e-15) / r.fundVpk) : db(v));
+      return { i, kind: "sim", pts: r.lines.map(([f, v]) => [f, lv(v)]) };
+    });
+  }
+  function keepRef() {
+    if (!G || !G.lines.length) return "Nothing to keep yet: run the circuit first.";
+    const big = G.lines.filter(l => l.vpk > G.fund.vpk * 1e-7).slice(0, 2000);
+    return { name: `${G.src.toUpperCase()} ${I.clock()}`, kind: "sim", src: G.src, f0: G.f0, df: G.lines[0].f, fundVpk: G.fund.vpk, thd: G.thd,
+      lines: big.map(l => [l.f, +l.vpk.toPrecision(5)]) };
+  }
+  function loadRef(rows, name) {
+    const pts = rows.filter(r => r[0] >= 0).sort((a, b) => a[0] - b[0]).map(r => [r[0], r[1]]);
+    if (pts.length < 2) return "No spectrum in " + name + ".";
+    return { name: name.replace(/\.[^.]+$/, ""), kind: "file", pts };
+  }
+  const describeRef = r => r.kind === "file" ? `Measured · ${r.pts.length} points, ${I.fmt(r.pts[0][0], "Hz")} – ${I.fmt(r.pts[r.pts.length - 1][0], "Hz")}, drawn as its dB values`
+    : `${r.src.toUpperCase()} · ${I.fmt(r.f0, "Hz")} at ${I.fmt(r.fundVpk / Math.SQRT2, "Vrms")} · THD ${r.thd < 0.01 ? "<0.01" : r.thd.toFixed(r.thd < 1 ? 3 : 2)} %`;
+  function csvNow() {
+    if (!G || !G.lines.length) return null;
+    return { name: "spectrum.csv", text: `Frequency (Hz),Level (${G.dbUnit})\n` + G.lines.map(l => `${l.f.toPrecision(6)},${Math.max(-300, G.db(l.vpk)).toFixed(2)}`).join("\n") + "\n" };
+  }
+
   function draw() {
     const cv = $("screen"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -108,6 +138,23 @@
     ctx.fillText(`${unitOf()}${zOf() ? ` into ${zOf()} Ω` : ""} · ${LOG ? "log f · " : ""}${z ? `zoomed: ${I.fmt(fa, "Hz")} – ${I.fmt(fb, "Hz")}, ${+(top - bottom).toFixed(1)} dB` : S.scale + " dB/div"} · resolution ${I.fmt(sp.df, "Hz")}`, padL, 14);
     // stems
     ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, gw, gh); ctx.clip();
+    // references under the live lines: a kept run's lines as short dimmed bars at their old level
+    // (in dBc against its own fundamental), a measured file as a dimmed line
+    const RL = refLevels(db);
+    RL.forEach(r => {
+      ctx.strokeStyle = I.REF_COLORS[r.i % 4]; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.5;
+      if (r.kind === "file") {
+        ctx.beginPath(); let started = false;
+        r.pts.forEach(([f, d]) => { if (LOG && f < fLo) return; const x = X(f), y = Y(Math.max(bottom - 5, d)); started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; });
+        ctx.stroke();
+      } else r.pts.forEach(([f, d]) => {
+        if (d < bottom || (LOG && f < fLo)) return;
+        const x = X(f), y = Y(d);
+        ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); ctx.stroke();
+        ctx.setLineDash([1, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 3, Y(bottom)); ctx.lineTo(x + 3, y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1.5;
+      });
+      ctx.globalAlpha = 1;
+    });
     const harmonicOf = l => f0 > 0 && Math.abs(l.f / f0 - Math.round(l.f / f0)) < 1e-6 ? Math.round(l.f / f0) : 0;
     const shown = [];   // harmonic labels on screen, for the tests
     sp.lines.forEach(l => {
@@ -125,7 +172,7 @@
       if (h >= 1 && h <= 10) { ctx.fillStyle = ctx.strokeStyle; ctx.textAlign = "center"; ctx.fillText(h === 1 ? "F" : "H" + h, X(l.f), Math.max(padT + 10, Y(d) - 6)); shown.push(h === 1 ? "F" : "H" + h); }
     });
     ctx.restore(); ctx.textAlign = "left";
-    G = { X, Y, u, inv, LOG, fLo, padL, padT, gw, gh, span, fa, fb, top, bottom, fullTop, fullBottom, lines: sp.lines, db, fund, harmonicOf, shown, dbUnit: unitOf() };
+    G = { X, Y, u, inv, LOG, fLo, padL, padT, gw, gh, span, fa, fb, top, bottom, fullTop, fullBottom, lines: sp.lines, db, fund, harmonicOf, shown, dbUnit: unitOf(), refs: RL, f0, thd: null, src: S.src };
     if (hover) {
       const x = X(hover.f), r = reading(hover);
       ctx.strokeStyle = "rgba(230,237,243,0.22)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + gh); ctx.stroke(); ctx.setLineDash([]);
@@ -144,7 +191,18 @@
         : S.units === "dbv" ? I.dbv(l.vpk / Math.SQRT2) : zOf() ? dbmOf(l.vpk / Math.SQRT2) : (l.vpk / fund.vpk < 1e-6 ? "< −120 dBc" : (20 * Math.log10(l.vpk / fund.vpk)).toFixed(1) + " dBc");
       rows += `<tr><td>${h === 1 ? "Fundamental" : "H" + h}</td><td>${I.fmt(f, "Hz")}</td><td>${lev}</td><td>${h === 1 ? "100" : pct < 0.01 ? "<0.01" : pct.toFixed(pct < 1 ? 3 : 2)}</td></tr>`;
     }
-    const thd = 100 * Math.sqrt(sum2) / fund.vpk;
+    const thd = 100 * Math.sqrt(sum2) / fund.vpk; G.thd = thd;
+    // the newest kept run's harmonics beside today's (dBc), to see what a change did
+    const kept = refUI ? refUI.list().map((r, i) => ({ r, i })).filter(x => x.r.kind === "sim").pop() : null;
+    if (kept) {
+      const k = kept.r, cells = rows.split("</tr>").filter(Boolean).map((tr, j) => {
+        const h = j + 1, l = k.lines.find(x => Math.abs(x[0] - k.f0 * h) < k.df / 2);
+        const v = !l ? "—" : h === 1 ? I.fmt(l[1] / Math.SQRT2, "Vrms") : (l[1] / k.fundVpk < 1e-6 ? "< −120" : (20 * Math.log10(l[1] / k.fundVpk)).toFixed(1));
+        return tr + `<td style="color:${I.REF_COLORS[kept.i % 4]}">${v}</td></tr>`;
+      });
+      rows = cells.join("");
+    }
+    $("harm-head").innerHTML = `<tr><th>Harmonic</th><th>Freq</th><th>Level</th><th>%</th>${kept ? `<th title="${esc(kept.r.name)}: the kept run's level in dBc">Ref</th>` : ""}</tr>`;
     $("harm").innerHTML = rows;
     $("thd").textContent = "THD " + (thd < 0.01 ? "<0.01" : thd.toFixed(thd < 1 ? 3 : 2)) + " %";
     const spurs = sp.lines.filter(l => !harmonicOf(l) && l.vpk / fund.vpk > 1e-4).sort((p, q) => q.vpk - p.vpk).slice(0, 6);
@@ -239,6 +297,9 @@
   $("btn-cad").addEventListener("click", () => ToolWindows.open("circuit_sandbox.html"));
   $("btn-board").addEventListener("click", () => ToolWindows.openBoard());
   I.bindScopeSelect($("scope-select"));
+  refUI = I.refCard(document.querySelector("aside"), { key: "spectrum", keep: keepRef, load: loadRef, describe: describeRef, csv: csvNow, change: draw,
+    loadHint: "Load a measured spectrum (REW or another program's text export, or CSV: frequency in Hz, level in dB) to draw under the simulation in the screen's units",
+    hint: "Keep as reference: today's lines stay as short dimmed bars, and the harmonic table gets a Ref column. Load measured: a spectrum from REW or an audio analyzer (frequency, dB)." });
   I.onUpdate(draw);
   window.addEventListener("resize", draw);
   // control panel width: drag its left edge (double-click resets)
@@ -246,5 +307,5 @@
     cols: [{ index: 1, side: "right", def: 320, min: 240, max: 640 }], template: w => `1fr ${w[0]}px` });
   setInterval(() => { if (!I.result) draw(); }, 1500);
   draw();
-  window.Spectrum = { state: S, draw, view: () => G && { fa: G.fa, fb: G.fb, log: G.LOG }, harmonics: () => G && G.shown, linePoint: f => markerPos({ f }), markers: () => pick.list.map(m => ({ ...m, pos: markerPos(m), reading: reading(m) })) };
+  window.Spectrum = { state: S, draw, view: () => G && { fa: G.fa, fb: G.fb, log: G.LOG }, harmonics: () => G && G.shown, linePoint: f => markerPos({ f }), markers: () => pick.list.map(m => ({ ...m, pos: markerPos(m), reading: reading(m) })), refs: () => refUI, refLevels: () => (G && G.refs) || [], csv: csvNow };
 })();

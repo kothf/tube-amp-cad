@@ -1376,6 +1376,13 @@ the circuit that was on the sheet.
 
   It also has the tube library with socket pinouts, the Koren parameters, an
   LTspice `.subckt` export, and a fitter for your own measured curves.
+- **Reference traces** in all three instruments below: *Keep as reference*
+  keeps what the screen shows (dimmed, up to four per instrument, kept in the
+  browser) to compare after a change; *Load measured…* draws a measurement
+  under the simulation (REW `.txt`/`.frd` export or CSV: frequency, dB,
+  phase; or time, volts); *Save CSV* writes the screen to a file. The Bode
+  table gives the largest difference from each reference in the audio band,
+  the spectrum's harmonic table a *Ref* column.
 - **Oscilloscope.**
   - Two channels, DC or AC coupled, with 10× (10 MΩ) or 1× (1 MΩ) probes
     that load the circuit like real ones.

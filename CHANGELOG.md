@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.413.0] - 2026-12-16
+
+Reference traces in the Bode plotter, the oscilloscope and the spectrum analyzer.
+
+### Added
+- **Reference traces.** Each instrument has a *Reference traces* card: *Keep current* stores what
+  is on screen now (up to 4, named and coloured, kept in this browser), *Load measurement…* reads a
+  CSV or REW text export (frequency, dB, phase for Bode; time, CH1, CH2 for the scope; frequency,
+  dB for the spectrum), *Save CSV* writes the live trace. References are drawn dimmed under the live
+  one. The Bode table gets a *Δ vs* row (the largest difference 20 Hz–20 kHz, or the level
+  difference at 1 kHz for a measurement); the spectrum's harmonic table a *Ref* column; the scope
+  says how far off screen a reference's DC level is when it is.
+
 ## [3.412.0] - 2026-12-16
 
 The power transformer checks its own load: heaters, HT current and VA.

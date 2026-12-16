@@ -176,7 +176,7 @@
     offsheet: "A sheet connector: joins every connector with the same signal name, on this sheet and the others, without drawing the wire.",
     hport: "A port of a hierarchical sheet: the wire here leaves this sheet for the pin of the same name on the sheet's box on the sheet above, separately for each instance.",
     sheetsym: "A hierarchical sheet: a box standing for a sheet of its own, its ports as pins. Double-click to step in; place it again for a second channel with its own designators.",
-    scope: "A two-channel oscilloscope with its probes. Its screen is live on the schematic; double-click for the full instrument, the spectrum analyzer and the Bode plotter.",
+    scope: "A two-channel oscilloscope with its probes. Its screen is live on the schematic; double-click for the full instrument, the spectrum analyzer and the Bode plotter. Each of them can keep a reference trace or load a measurement (REW, CSV) to compare with.",
     note: "A text note on the drawing.",
     kicad: "A part imported from KiCad that the app has no part of its own for: drawn as in KiCad, wired on the sheet and on the board, listed in the bill of materials, left out of the simulation.",
     frame: "An ISO 5457 drawing frame with reference grid and an ISO 7200 title block. Locked against moving unless unlocked.",

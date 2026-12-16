@@ -115,5 +115,87 @@
     for (let i = 0; i < N; i++) { const ph = 2 * Math.PI * f * i * dt; re += arr[i] * Math.cos(ph); im -= arr[i] * Math.sin(ph); }
     return { amp: 2 * Math.hypot(re, im) / N, phase: Math.atan2(im, re) };
   };
+
+  // --- reference traces: a kept copy of this window's result, or a measured file, drawn dimmed
+  // under the live traces. Kept per instrument in localStorage (tubecad_ref_<key>), at most 4.
+  Inst.REF_COLORS = ["#e6edf3", "#a5d6a7", "#ffab91", "#ce93d8"];
+  // numbers from a measurement program's text export: REW .txt/.frd ("freq dB phase", '*' comments),
+  // CSV with , ; or tab, a header line or two. Rows that don't start with a number are skipped;
+  // with ';' as the separator a ',' is a decimal comma.
+  Inst.parseColumns = text => {
+    const rows = [];
+    String(text || "").split(/\r?\n/).forEach(line => {
+      const l = line.trim(); if (!l || /^[*#%;]/.test(l)) return;
+      let parts;
+      if (l.includes(";")) parts = l.split(";").map(x => x.replace(",", "."));
+      else if (l.includes("\t")) parts = l.split("\t");
+      else if (l.includes(",")) parts = l.split(",");
+      else parts = l.split(/\s+/);
+      const nums = parts.map(x => x.trim()).filter(x => x !== "").map(Number);
+      if (nums.length < 2 || !nums.every(isFinite)) return;
+      rows.push(nums);
+    });
+    return rows;
+  };
+  Inst.refStore = key => {
+    const k = "tubecad_ref_" + key;
+    const list = () => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const save = l => { try { localStorage.setItem(k, JSON.stringify(l)); return true; } catch (e) { return false; } };
+    return {
+      list,
+      add: ref => { const l = list(); l.push(ref); while (l.length > 4) l.shift(); return save(l); },
+      remove: i => { const l = list(); l.splice(i, 1); save(l); },
+      clear: () => { try { localStorage.removeItem(k); } catch (e) { /* no storage */ } }
+    };
+  };
+  // the Reference card in a window's side panel. o: { key, keep() → ref | string (why not),
+  // load(rows, fileName) → ref | string, describe(ref, i) → html, csv() → { name, text } | null,
+  // change(), hint }. A ref is { name, kind: "sim" | "file", at, … } plus the window's own data.
+  Inst.refCard = (host, o) => {
+    const store = Inst.refStore(o.key);
+    const card = document.createElement("div");
+    card.className = "card ref-card"; card.id = "ref-card";
+    card.innerHTML = `<h3>Reference traces</h3>
+      <div class="ref-btns" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" id="ref-keep" title="Keep what the screen shows now as a dimmed reference trace, to compare after a change to the circuit">Keep as reference</button>
+        <button class="btn" id="ref-load" title="${o.loadHint || "Load a measured response to draw under the simulation"}">Load measured…</button>
+        <button class="btn" id="ref-csv" title="Save what the screen shows as a CSV file (a measurement program can load it)">Save CSV</button>
+      </div>
+      <input type="file" id="ref-file" accept=".txt,.csv,.frd,.dat,.tsv,text/plain,text/csv" hidden>
+      <div id="ref-list" style="margin-top:8px"></div>
+      <p class="muted" id="ref-note" style="margin:6px 0 0"></p>`;
+    host.appendChild(card);
+    const $c = s => card.querySelector(s), note = t => { $c("#ref-note").textContent = t || o.hint || ""; };
+    const render = () => {
+      const l = store.list();
+      $c("#ref-list").innerHTML = l.map((r, i) => `<div class="row ref-row" style="align-items:flex-start"><span style="flex:1;min-width:0"><span class="key" style="display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:${Inst.REF_COLORS[i % 4]}"></span><b style="color:var(--text)">${String(r.name).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])}</b><br><small>${o.describe ? o.describe(r, i) : ""}</small></span><button class="btn ref-del" data-i="${i}" title="Remove this reference" aria-label="Remove">×</button></div>`).join("")
+        + (l.length > 1 ? `<button class="btn" id="ref-clear" style="width:100%">Remove all references</button>` : "");
+      card.querySelectorAll(".ref-del").forEach(b => { b.onclick = () => { store.remove(+b.dataset.i); render(); o.change(); }; });
+      const cl = $c("#ref-clear"); if (cl) cl.onclick = () => { store.clear(); render(); o.change(); };
+      if (!l.length) note();
+    };
+    const put = r => {
+      if (typeof r === "string") { note(r); return; }
+      r.at = Date.now();
+      if (!store.add(r)) { note("The browser's storage is full: remove a reference first."); return; }
+      note(""); render(); o.change();
+    };
+    $c("#ref-keep").onclick = () => put(o.keep());
+    $c("#ref-load").onclick = () => $c("#ref-file").click();
+    $c("#ref-file").onchange = e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      f.text().then(t => { const rows = Inst.parseColumns(t); put(rows.length < 2 ? "No numbers found in " + f.name + ": the file needs columns of numbers (frequency, level …)." : o.load(rows, f.name)); });
+      e.target.value = "";
+    };
+    $c("#ref-csv").onclick = () => {
+      const c = o.csv && o.csv(); if (!c) { note("Nothing on the screen to save."); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.text], { type: "text/csv" })); a.download = c.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    render(); note();
+    return { list: store.list, render, store, keep: () => put(o.keep()), load: (text, name) => { const rows = Inst.parseColumns(text); put(rows.length < 2 ? "No numbers found" : o.load(rows, name || "measured")); } };
+  };
+  // a clock time for a kept reference's name, e.g. "14:05"
+  Inst.clock = at => { const d = at ? new Date(at) : new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   window.Instrument = Inst;
 })();

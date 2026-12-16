@@ -828,6 +828,14 @@
   <li>The generators are quiet, shorts behind their output resistance; everything else is as for the frequency response.</li>
 </ul>
 <div class="tip"><b>Try:</b> example 06 in Loop gain mode: about 4 dB of loop gain and 8 dB of feedback, unity gain near 37 Hz and 122 kHz with 46° of margin at the top. Make R5 (the feedback resistor) smaller to add feedback and watch the high-end margin shrink.</div>
+<p id="ref-traces"><b>Reference traces</b> (3.413.0). The oscilloscope, the spectrum analyzer and the Bode plotter each have a <b>Reference traces</b> card in their side panel, to compare a change with what was there before, or the simulation with a measurement:</p>
+<ul>
+  <li><span class="ui">Keep as reference</span> keeps what the screen shows now. It stays, dimmed and in its own colour, under the live traces while you change the circuit: the Bode plotter keeps every trace on the screen (gain and phase), the spectrum analyzer keeps the lines (drawn as short bars at their old level, and the harmonic table gets a <b>Ref</b> column in dBc), the oscilloscope keeps one period of each channel from its trigger point (Steady state view). Up to four references are kept per instrument, in this browser, until you remove them (× on each, or <span class="ui">Remove all references</span>).</li>
+  <li><span class="ui">Load measured…</span> reads a measurement as text: a REW export (<code>.txt</code> or <code>.frd</code>: frequency, dB, phase), or a CSV with comma, semicolon or tab between the columns. Lines that don't start with a number (headers, <code>*</code> comments) are skipped. The Bode plotter reads frequency in Hz, gain in dB and phase in degrees (optional); the spectrum analyzer frequency and level in dB (drawn as a line, in its own dB); the oscilloscope time in seconds, CH1 volts and CH2 volts (optional), with its first sample at the trigger point.</li>
+  <li>The Bode plotter's response table has a row <b>Δ vs</b> each reference: the largest difference between 20 Hz and 20 kHz and where it is, or <i>at all frequencies</i> when only the level moved. A measured file has an arbitrary level, so it is matched to the trace at 1 kHz first; with <span class="ui">Gain: dB re 1 kHz</span> every curve is put to 0 dB at 1 kHz.</li>
+  <li>On the oscilloscope a reference keeps its volts. When its DC level is off the screen the readout under the screen says how far away it is; set the channel's coupling to AC to compare the waveforms.</li>
+  <li><span class="ui">Save CSV</span> writes what the screen shows (frequency, gain and phase of each trace; the spectrum's lines; one period of each channel) to a file a measurement program or a spreadsheet can open.</li>
+</ul>
 <h3 id="tracer">10.4 Curve tracer</h3>
 <figure class="hf" data-fig="inst-tracer"><figcaption>The curve tracer: the 12AX7's plate curves with the circuit's load line and operating point, its ratings and Koren coefficients.</figcaption></figure>
 <ul>
