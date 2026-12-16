@@ -2159,9 +2159,9 @@
     if (!TH.on) { viewer.setScene([sc.board, ...sc.bodies], { top: boardTexture("top"), bottom: boardTexture("bottom") }, frame); return; }
     const r = TH.res, byRef = new Map(r.parts.map(p => [p.ref, p])), LEAD = [0.8, 0.8, 0.82], isLead = c => Math.abs(c[0] - LEAD[0]) + Math.abs(c[1] - LEAD[1]) + Math.abs(c[2] - LEAD[2]) < 1e-6;
     const col = t => BoardThermal.color(thU(t));
-    // every body in its part's colour (its leads at the temperature of its pads); the board's edge at the board's mean
+    // every body in its part's colour (its leads at the temperature of its pads, its solder joints at the board's under them); the board's edge at the board's mean
     let sum = 0, n = 0; for (const v of r.top) if (Number.isFinite(v)) { sum += v; n++; }
-    const solids = [{ ...sc.board, color: col(n ? sum / n : r.ambient) }, ...sc.bodies.map(s => { const p = byRef.get(s.ref); if (p && p.t !== null) return { ...s, alpha: 1, color: col(isLead(s.color) ? p.tPads : p.t) }; const v = s.verts, m = v.reduce((a, q) => [a[0] + q[0] / v.length, a[1] + q[1] / v.length], [0, 0]), tb = BoardThermal.at(r, m[0], -m[1], "top"); return { ...s, alpha: 1, color: col(tb === null ? r.ambient : tb) }; })];   // a part with no node of its own (a terminal, a wire pad): the board's temperature under it
+    const solids = [{ ...sc.board, color: col(n ? sum / n : r.ambient) }, ...sc.bodies.map(s => { const p = s.solder ? null : byRef.get(s.ref); if (p && p.t !== null) return { ...s, alpha: 1, color: col(isLead(s.color) ? p.tPads : p.t) }; const v = s.verts, m = v.reduce((a, q) => [a[0] + q[0] / v.length, a[1] + q[1] / v.length, a[2] + q[2] / v.length], [0, 0, 0]), tb = BoardThermal.at(r, m[0], -m[1], s.solder && m[2] < sc.t / 2 ? "bottom" : "top"); return { ...s, alpha: 1, color: col(tb === null ? r.ambient : tb) }; })];   // a part with no node of its own (a terminal, a wire pad): the board's temperature under it
     const shown = new Set(sc.bodies.map(s => s.ref));
     TH.boxes = r.parts.filter(p => p.box && shown.has(p.ref)).map(p => ({ part: p, box: { x0: p.box.x0, x1: p.box.x1, y0: -p.box.y1, y1: -p.box.y0, z0: p.box.z0, z1: p.box.z1 } }));
     viewer.setScene(solids, { top: thermalTexture("top"), bottom: thermalTexture("bottom") }, frame, { flat: 0.6 });
