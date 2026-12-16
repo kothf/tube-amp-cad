@@ -79,6 +79,8 @@
     // a board window (not a tab) brought up by another CAD tab: it takes that tab's circuit
     if (m.type === "BOARD_LINK") { if (!ToolWindows.framed && m.target === ToolWindows.myName && m.cad && m.cad !== S.cadId) { S.cadId = m.cad; S.linked = false; keepCadInUrl(); hello(); } return; }
     if (fromOtherCad(m)) return;
+    // File ▾ → Close project in the CAD: the 3D view closes, and a board window of its own with it
+    if (m.type === "BOARD_CLOSE") { if (!$("view3d").hidden) close3D(); if (!ToolWindows.framed) { try { window.close(); } catch (e) { /* a window the browser keeps */ } } return; }
     if (m.type === "BOARD_NETLIST") {
       // not linked yet: only the answer to this board's hello (with the circuit's board) links it
       if (!S.linked && !m.replace) return;
@@ -105,7 +107,9 @@
       analyse(); checkSync();
       if (m.replace || placed) fit();
       render(); renderPanels();
-      if (viewer && TH.on && !$("view3d").hidden) { clearTimeout(v3Timer); v3Timer = setTimeout(() => build3D(false), 300); }   // new dissipations: the thermal map follows
+      // the 3D view, when open, follows: another circuit's board (framed anew), parts placed or given
+      // their footprint, new dissipations for the thermal map
+      if (viewer && !$("view3d").hidden && (m.replace || placed || byNo.length || TH.on)) { const fr = !!(m.replace || placed); clearTimeout(v3Timer); v3Timer = setTimeout(() => build3D(fr), m.replace ? 0 : 300); }
       S.cad = true; status("ok", linkText());
     } else if (m.type === "CAD_SELECT" && S.model) {
       // the schematic's selection: select the same part here (without echoing it back)
