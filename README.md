@@ -153,6 +153,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     sweep, parameter / DC / temperature sweeps, tolerance, Listen, RF and the
     curve tracer; each run is a line in the conversation with what it
     measured and a Show button, and nothing it runs changes the circuit;
+    a running line shows its progress and when it stops: at the time limit
+    (Settings → AI instrument runs, 2 min) or on Stop the run ends, what it
+    recorded goes back and the assistant still answers;
   - *Design from a description*: the model designs the circuit, the CAD
     draws it on the sheet live, part by part while the answer is written
     (Stop or Esc puts the old circuit back), the way a person draws a

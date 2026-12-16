@@ -64,7 +64,11 @@
         + "more useful (the output's waveform or distortion, the frequency response, stability, noise, start-up, how a value changes things), instead of guessing or telling the user to measure. "
         + "To run instruments, answer with only lines of the form\n[[TOOL]] name {json arguments}\n(one line per run, at most 4, nothing else in that answer). "
         + "The app runs them as the user would, and its next message gives you the readings; then answer, or run more if you need to. The circuit is not changed by any of them. "
-        + "When you have the readings, answer in prose with the measured numbers (say which instrument they come from).\n\nThe instruments (name, example arguments, what it gives):\n"
+        + "When you have the readings, answer in prose with the measured numbers (say which instrument they come from). "
+        + "Runs cost the user time: scope, spectrum, bode, loop_gain and curve_tracer take seconds; power_on, tolerance, power_sweep, sweep, listen and long transients can take a minute or more. "
+        + "Each run is stopped at a time limit (the user's setting, usually 2 minutes) and gives what it has by then. So run only what the question needs: "
+        + "a question about choosing, swapping or rating a part, a value, or how to do something in the app is answered from the circuit description (it has every net's DC and AC voltage and the operating points) "
+        + "and the parts' ratings, without instruments, unless one figure only a run can give decides it (then run that one, with the shortest duration that shows it).\n\nThe instruments (name, example arguments, what it gives):\n"
         + TOOLS.map(t => `- ${t.name} ${t.args}: ${t.what}`).join("\n");
     }
     // the tool lines in an answer: [{ name, args }] (an unknown name or unreadable JSON is kept, with its error)
@@ -86,6 +90,8 @@
     // Helpers: the simulation, nets, waiting for a run, a tab's text
     // -------------------------------------------------------------------------
     const stopped = () => Object.assign(new Error("stopped"), { quiet: true, name: "AbortError" });
+    // why a run was stopped, from its signal's reason: "time" (the assistant's time limit) or the user's Stop
+    const stopWhy = signal => signal && signal.reason === "time" ? "stopped at the time limit for a run" : "stopped by the user";
     function until(test, ms, signal, onStop) {
       return new Promise((res, rej) => {
         const t0 = Date.now();
@@ -103,7 +109,8 @@
       const fresh = () => S.sim.result && !S.sim.busy && !S.sim.pending && S.sim.topo && S.sim.topo === S.topo;
       if (!fresh()) {
         if (!S.sim.busy && !S.sim.pending) runSim("full");
-        await Promise.race([whenSimulated(), until(() => false, 300000, signal)]);
+        let over = false;   // (the wait ends with the simulation, so it leaves no timer behind to fail later)
+        await Promise.race([whenSimulated().finally(() => { over = true; }), until(() => over, 300000, signal)]);
       }
       if (!S.sim.result) throw new Error(S.sim.error || "the circuit did not simulate (is there a ground?)");
       return S.sim.result;
@@ -265,10 +272,17 @@
       const sc = String(a.scenario || "cold").toLowerCase(), scen = { kind: /^(cold|hot|standby|soft)$/.test(sc) ? sc : "cold", standby: a.standby, softR: a.softR, relay: a.relay };
       const d = a.duration === undefined || a.duration === "auto" ? "auto" : num(a.duration, "auto");
       runTransient(d, scen.kind !== "hot", scen);
-      await until(() => S.trans && !S.trans.running, 600000, signal, () => stopTransient());
+      const asked = S.trans && S.trans.tStop;
+      // stopped (the user's Stop or the assistant's time limit): what the run recorded so far is its result,
+      // as the oscilloscope's Stop keeps it, and the assistant gets those readings
+      let cut = null;
+      try { await until(() => S.trans && !S.trans.running, 600000, signal, () => stopTransient()); }
+      catch (e) { if (!e.quiet || !(S.trans && S.trans.ok && S.trans.stopped)) throw e; cut = stopWhy(signal); }
       const T = S.trans;
       if (!T.ok) return { text: `The power-on run failed: ${T.error || "no result"}.`, show: { window: "oscilloscope.html" } };
-      const out = [`Power-on (${scen.kind} start) over ${f3(T.tStop, "s")}.`];
+      const out = [cut || T.stopped
+        ? `Power-on (${scen.kind} start): ${cut || "stopped"} at ${f3(T.tStop, "s")} of the ${f3(+asked || T.tStop, "s")} asked for, so these readings cover only the first ${f3(T.tStop, "s")} (later peaks and settling are not in them).`
+        : `Power-on (${scen.kind} start) over ${f3(T.tStop, "s")}.`];
       (T.events || []).forEach(e => out.push(`- ${f3(e.t, "s")} ${e.level !== "info" && e.level !== "ok" ? e.level.toUpperCase() + " " : ""}${e.who}: ${e.text}`));
       if ((T.caps || []).length) out.push("Capacitor peaks: " + T.caps.map(c => `${c.label} ${f3(c.peak, "V")} at ${f3(c.at, "s")}${c.rating ? ` (rating ${f3(c.rating, "V")})` : ""}`).join("; "));
       (T.tubes || []).forEach(x => out.push(`${x.label} (${x.tube}${x.tau ? `, cathode warm-up τ ${f3(x.tau, "s")}` : ""}): peak ${f3(x.peak, "A")} at ${f3(x.peakAt, "s")}, settled ${f3(x.endPeak, "A")}${x.worst ? `, ${f3(x.worst.i, "A")} with a cold cathode` : ""}`));
@@ -277,10 +291,12 @@
         // the trace's envelope in 20 slices of the run: its lowest and highest in each
         const mn = c.min, mx = c.max, n = mn.length, seg = [], p3 = v => +v.toPrecision(3);
         for (let j = 0; j < 20; j++) { let lo = Infinity, hi = -Infinity; for (let i = Math.floor(j * n / 20); i < Math.max(Math.floor((j + 1) * n / 20), Math.floor(j * n / 20) + 1) && i < n; i++) { lo = Math.min(lo, mn[i]); hi = Math.max(hi, mx[i]); } seg.push(`${p3(lo)}…${p3(hi)}`); }
-        out.push(`${desig(S.comps.find(x => x.id === s.id) || {}) || s.label} ${k.toUpperCase()}: min ${f3(Math.min(...mn), "V")}, max ${f3(Math.max(...mx), "V")}; envelope in 20 slices of the run (V): ${seg.join(", ")}`);
+        // (a loop, not Math.min(...mn): a long run's record has more points than a call takes arguments)
+        let lo0 = Infinity, hi0 = -Infinity; for (let i = 0; i < n; i++) { if (mn[i] < lo0) lo0 = mn[i]; if (mx[i] > hi0) hi0 = mx[i]; }
+        out.push(`${desig(S.comps.find(x => x.id === s.id) || {}) || s.label} ${k.toUpperCase()}: min ${f3(lo0, "V")}, max ${f3(hi0, "V")}; envelope in 20 slices of the run (V): ${seg.join(", ")}`);
       }));
       if (!(T.scopes || []).length) out.push("No oscilloscope on the sheet: place one to see a net's start-up (or use transient with start zero).");
-      return { text: out.join("\n"), show: { window: "oscilloscope.html" }, about: `${scen.kind} start · ${f3(T.tStop, "s")}` };
+      return { text: out.join("\n"), show: { window: "oscilloscope.html" }, about: `${scen.kind} start · ${f3(T.tStop, "s")}${cut ? ` of ${f3(+asked || T.tStop, "s")}` : ""}`, partial: !!cut, stopped: !!cut };
     }
     // one engine job on the pool (or on the page)
     function engine(msg, signal) {
@@ -527,8 +543,19 @@
     async function run(call, signal) {
       const t = byName.get(call.name), base = { name: call.name, label: t ? t.label : call.name };
       if (call.error) return Object.assign(base, { text: `Not run: ${call.error}.`, error: true });
+      const t0 = Date.now();
       try { return Object.assign(base, await RUN[call.name](call.args || {}, signal)); }
-      catch (e) { if (e.quiet) throw e; return Object.assign(base, { text: `It failed: ${e.message}`, error: true }); }
+      catch (e) {
+        // stopped before it had a result: that goes back as its readings, and the assistant answers without them
+        if (e.quiet) return Object.assign(base, { text: `Not finished: ${stopWhy(signal)} after ${Math.round((Date.now() - t0) / 1000)} s, before it had a result. Answer without it; do not run it again.`, error: true, stopped: true });
+        return Object.assign(base, { text: `It failed: ${e.message}`, error: true });
+      }
+    }
+    // how far a running tool has got, for its line in the conversation ("" when it does not say)
+    function progress(name) {
+      if (name === "power_on" && S.trans && S.trans.running) return `${Math.floor((S.trans.progress || 0) * 100)} %${S.trans.tReached ? ` · ${f3(S.trans.tReached, "s")} of ${f3(S.trans.tStop, "s")} of circuit time` : ""}`;
+      if ((name === "transient" || name === "dc_sweep") && S.tran && S.tran.job) return `${Math.floor((S.tran.progress || 0) * 100)} %`;
+      return "";
     }
     // the instrument's window or tab, for the Show button on the conversation's line
     function show(s) {
@@ -536,7 +563,7 @@
       if (s.tab) toggleBom(true, s.tab);
       else if (s.window && root.ToolWindows) { const sc = S.comps.find(c => c.type === "scope"); root.ToolWindows.open(s.window, sc && s.window !== "index.html" ? { scope: sc.id } : null); }
     }
-    return { TOOLS, prompt, parse, strip, run, show };
+    return { TOOLS, prompt, parse, strip, run, show, progress };
   }
   root.CadAiTools = CadAiTools;
 })(window);

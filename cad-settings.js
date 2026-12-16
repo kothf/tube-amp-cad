@@ -18,9 +18,9 @@
 (function (root) {
   "use strict";
   const KEY = "tubecad_settings";
-  const DEFAULTS = { animations: true, aiKnowledge: true, learnDrawing: true, mcuExact: true, animS: 3, liveS: 2.5, author: "", owner: "", size: "A3", orient: "landscape", mains: "230/50" };
+  const DEFAULTS = { animations: true, aiKnowledge: true, learnDrawing: true, mcuExact: true, animS: 3, liveS: 2.5, aiToolS: 120, author: "", owner: "", size: "A3", orient: "landscape", mains: "230/50" };
   const MAINS = [["230/50", "230 V 50 Hz (Europe, Israel, Asia)"], ["220/50", "220 V 50 Hz (Russia, CIS, China)"], ["240/50", "240 V 50 Hz (UK, Australia)"], ["120/60", "120 V 60 Hz (North America)"], ["100/50", "100 V 50 Hz (East Japan)"], ["100/60", "100 V 60 Hz (West Japan)"]];
-  const ANIM_S = [1, 2, 3, 5, 10], LIVE_S = [1, 2.5, 5, 10], SIZES = ["A4", "A3", "A2", "A1"];
+  const ANIM_S = [1, 2, 3, 5, 10], LIVE_S = [1, 2.5, 5, 10], AI_TOOL_S = [30, 60, 120, 300, 600], SIZES = ["A4", "A3", "A2", "A1"];
   let prefs = load();
   const listeners = [];
   function load() {
@@ -31,6 +31,7 @@
     } catch (e) { /* no storage, or not ours */ }
     if (!ANIM_S.includes(out.animS)) out.animS = DEFAULTS.animS;
     if (!LIVE_S.includes(out.liveS)) out.liveS = DEFAULTS.liveS;
+    if (!AI_TOOL_S.includes(out.aiToolS)) out.aiToolS = DEFAULTS.aiToolS;
     if (!SIZES.includes(out.size)) out.size = DEFAULTS.size;
     if (out.orient !== "portrait") out.orient = "landscape";
     if (!MAINS.some(m => m[0] === out.mains)) out.mains = DEFAULTS.mains;
@@ -87,6 +88,7 @@
     $("set-mcu-exact").checked = prefs.mcuExact !== false;
     $("set-anim-s").value = String(prefs.animS);
     $("set-live-s").value = String(prefs.liveS);
+    $("set-ai-tool-s").value = String(prefs.aiToolS);
     if (document.activeElement !== $("set-author")) $("set-author").value = prefs.author;
     if (document.activeElement !== $("set-owner")) $("set-owner").value = prefs.owner;
     $("set-size").value = prefs.size; $("set-orient").value = prefs.orient;
@@ -107,6 +109,7 @@
     const opts = (sel, list) => { $(sel).innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); };
     opts("set-anim-s", ANIM_S.map(s => [s, `${s} s per cycle`]));
     opts("set-live-s", LIVE_S.map(s => [s, `${s} s`]));
+    opts("set-ai-tool-s", AI_TOOL_S.map(s => [s, s < 60 ? `${s} s` : `${s / 60} min`]));
     opts("set-size", SIZES.map(s => [s, s]));
     opts("set-mains", MAINS);
     const on = (id, ev, f) => $(id).addEventListener(ev, f);
@@ -117,6 +120,7 @@
     on("btn-set-forget", "click", () => { if (root.SchLearn) root.SchLearn.forget(); refresh(); });
     on("set-anim-s", "change", e => set("animS", +e.target.value));
     on("set-live-s", "change", e => set("liveS", +e.target.value));
+    on("set-ai-tool-s", "change", e => set("aiToolS", +e.target.value));
     on("set-author", "input", e => set("author", e.target.value.trim()));
     on("set-owner", "input", e => set("owner", e.target.value.trim()));
     on("set-size", "change", e => set("size", e.target.value));
@@ -144,5 +148,5 @@
   function close() { if (modal) modal.hidden = true; }
   function init(h) { host = h || {}; }
 
-  root.CadSettings = { KEY, DEFAULTS, MAINS, get, set, animations, setAnimations, mains, partDefaults, animSeconds: () => prefs.animS, liveMs: () => prefs.liveS * 1000, onChange: f => listeners.push(f), init, openDialog, close, refresh };
+  root.CadSettings = { KEY, DEFAULTS, MAINS, get, set, animations, setAnimations, mains, partDefaults, animSeconds: () => prefs.animS, liveMs: () => prefs.liveS * 1000, aiToolMs: () => prefs.aiToolS * 1000, onChange: f => listeners.push(f), init, openDialog, close, refresh };
 })(typeof window !== "undefined" ? window : globalThis);
