@@ -80,3 +80,28 @@ test("the Hammond 1750 guitar-amp output transformers: the drawings' values, the
   // every drawn leakage keeps its band: the treble 1 dB point at or above the top of the band
   for (const [k, x] of Object.entries(L.OPT_PP)) if (/^1750/.test(k)) assert.ok(x.p.llk <= 1.0176 * x.p.zaa / (2 * Math.PI * x.fhi) * 1.005, k);
 });
+
+test("heater windings are read from the catalogues' text, and the budget adds up the tubes by heater voltage", () => {
+  assert.deepEqual(L.heaterWindings("5 V CT 3 A, 6.3 V CT 5 A").map(w => [w.v, w.a]), [[5, 3], [6.3, 5]]);
+  assert.deepEqual(L.heaterWindings("6.3 V (5 V tap) 2 A").map(w => [w.v, w.a]), [[6.3, 2]]);
+  assert.deepEqual(L.heaterWindings("6.66 V CT 4 A, 5.1 V CT 3 A").map(w => L.heaterClass(w.v)), [6.3, 5]);
+  // every catalogue transformer's heater text gives at least one winding
+  Object.entries(L.POWER_TX).forEach(([k, m]) => assert.ok(L.heaterWindings(m.heaters).length >= 1, `${k}: ${m.heaters}`));
+  // a 12AX7 (12.6 V 0.15 A with a centre tap) counts as 0.3 A at 6.3 V; a 5U4G on the 5 V winding; a 2A3 has none
+  const b = L.heaterBudget([{ who: "VL1", v: 12.6, a: 0.15, ct: true }, { who: "VL2", v: 6.3, a: 0.76 }, { who: "VL3", v: 5, a: 3 }, { who: "VL4", v: 2.5, a: 2.5 }],
+    [{ who: "T1 5 V", v: 5, a: 2 }, { who: "T1 6.3 V", v: 6.3, a: 3 }]);
+  const at = v => b.find(g => g.v === v);
+  assert.equal(at(6.3).need, 1.06); assert.equal(at(6.3).have, 3);
+  assert.equal(at(5).need, 3); assert.equal(at(5).have, 2);
+  assert.equal(at(2.5).have, 0); assert.deepEqual(at(2.5).tubes, ["VL4"]);
+});
+
+test("a power transformer's HT current comes from its terminal voltages through its resistance", () => {
+  const h = L.powerTx("373BX", "230"), n = h.nlv / h.tap, N = 400, p1 = [], p2 = [], a = [], b = [];
+  // 100 mA peak sine drawn from the HT winding: the terminal voltage sags by i·(rHalf + rPri·n²)
+  for (let k = 0; k < N; k++) { const ph = 2 * Math.PI * k / N, vp = 325 * Math.sin(ph), i = 0.1 * Math.sin(ph); p1.push(vp); p2.push(0); a.push(vp * n - i * (h.rHalf + h.rPri * n * n)); b.push(0); }
+  const r = L.powerTxHt(h, p1, p2, a, b);
+  near(r.rms, 0.1 / Math.SQRT2, 1e-6, "rms");
+  near(r.mean, 0.2 / Math.PI, 1e-3, "mean of |i|");
+  assert.equal(L.powerTxHt(h, null, p2, a, b), null);
+});
