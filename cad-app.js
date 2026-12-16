@@ -4258,15 +4258,24 @@
     const grouped = EX_GROUPS.map(([name, is]) => [name, EXAMPLES.filter(ex => is(ex.tag))]);
     grouped.push(["Other", EXAMPLES.filter(ex => !grouped.some(([, list]) => list.includes(ex)))]);
     grouped.filter(([, list]) => list.length).forEach(([name, list]) => {
-      const h = document.createElement("div"); h.className = "start-group"; h.textContent = name; host.appendChild(h);
+      const h = document.createElement("div"); h.className = "start-group"; h.textContent = name; h.dataset.group = name; host.appendChild(h);
       const grid = document.createElement("div"); grid.className = "start-grid"; host.appendChild(grid);
       list.forEach(ex => {
         const b = document.createElement("button"); b.className = "start-card"; b.dataset.example = ex.file; b.title = ex.about;
+        b.dataset.find = [ex.title, ex.tag, ex.about, ex.file, (window.I18n && window.I18n.ru && window.I18n.ru(ex.title)) || ""].join(" ").toLowerCase();
         b.innerHTML = `<img src="examples/thumbs/${ex.file.replace(/\.json$/, ".webp")}${VERSION}" alt="" loading="lazy" width="480" height="339"><b>${escH(ex.title)}</b><span class="start-tag">${escH(ex.tag)}</span><p>${escH(ex.about)}</p>`;
         b.addEventListener("click", () => { closeStart(); Promise.resolve(openExample(ex)).then(() => { const U = ex.sketch && mcu && S.comps.find(c => c.type === "mcu"); if (U) mcu.open(U); }); });   // a sketch example opens with its sketch in view
         grid.appendChild(b);
       });
     });
+    // the kinds as buttons over the gallery (All first), and the find box
+    const tags = document.getElementById("start-tags");
+    if (tags) {
+      tags.innerHTML = [""].concat(grouped.filter(([, list]) => list.length).map(([name]) => name)).map(t => `<button class="btn${t === startTag ? " active" : ""}" data-tag="${escH(t)}">${escH(t || "All")}</button>`).join("");
+      tags.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => { startTag = b.dataset.tag; filterGallery(); }));
+    }
+    const find = document.getElementById("start-find");
+    if (find && !find.dataset.bound) { find.dataset.bound = "1"; find.addEventListener("input", filterGallery); find.addEventListener("keydown", e => { if (e.key === "Enter") { const c = [...host.querySelectorAll(".start-card")].find(x => !x.hidden); if (c) c.click(); } }); }
   }
   const startOn = () => { try { return localStorage.getItem(START_KEY) !== "0"; } catch (e) { return true; } };
   // the user's projects (on aerocat.tech when signed in, or in the folder vault), newest first, over the examples: a click opens the newest revision
@@ -4286,8 +4295,33 @@
     host.hidden = false;
     host.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { closeStart(); location.hash = R.hashOf(b.dataset.p, +b.dataset.n, inVault && (api.id() || true)); }));
   }
+  // the examples shown: the words typed (all of them, in the title, kind or description) and the kind picked
+  let startTag = "";
+  function filterGallery() {
+    const host = document.getElementById("start-gallery"), q = (document.getElementById("start-find").value || "").toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    host.querySelectorAll(".start-group").forEach(h => {
+      const grid = h.nextElementSibling; let n = 0;
+      const groupOk = !startTag || h.dataset.group === startTag;
+      grid.querySelectorAll(".start-card").forEach(c => { const ok = groupOk && q.every(w => c.dataset.find.includes(w)); c.hidden = !ok; if (ok) n++; });
+      h.hidden = grid.hidden = !n; shown += n;
+    });
+    let none = host.querySelector(".start-none");
+    if (!shown) { if (!none) { none = document.createElement("p"); none.className = "start-none"; host.appendChild(none); } none.textContent = "No example has these words."; } else if (none) none.remove();
+    document.querySelectorAll("#start-tags .btn").forEach(b => b.classList.toggle("active", b.dataset.tag === startTag));
+  }
+  // Recent files on the start screen: the newest eight of File ▾ → Recent files, one click to open again
+  function startRecent() {
+    const host = document.getElementById("start-recent"); if (!host) return;
+    const list = recent ? recent.list().slice(0, 8) : [];
+    host.hidden = !list.length; if (!list.length) { host.innerHTML = ""; return; }
+    const when = t => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); };
+    host.innerHTML = `<div class="start-group">Recent files</div><div class="start-recent-list">` + list.map(e => `<button class="start-recent-item" data-id="${escH(e.id)}" title="Open ${escH(e.name)} again${e.kind === "example" ? " (an example)" : ""}"><b>${escH(e.name)}</b><small>${e.kind === "example" ? "example" : "file"} · ${escH(when(e.time))}</small></button>`).join("") + "</div>";
+    host.querySelectorAll(".start-recent-item").forEach(b => b.addEventListener("click", () => { closeStart(); recent.reopen(b.dataset.id); }));
+  }
   function openStart() {
     buildGallery();
+    startRecent();
     startProjects();
     document.getElementById("start-show").checked = startOn();
     document.getElementById("start-modal").hidden = false;
