@@ -16,7 +16,7 @@
   function num(text, unit) {
     const s = String(text || "");
     if (unit === "W") {
-      const f = /(\d+)\s*\/\s*(\d+)\s*W/i.exec(s), d = /([\d.]+)\s*(m?)W\b/i.exec(s);
+      const f = /(\d+)\s*\/\s*(\d+)\s*W/i.exec(s), d = /(?<![\d./])([\d.]+)\s*(m?)W\b/i.exec(s);
       if (d) return +d[1] * (d[2] ? 1e-3 : 1);
       return f ? +f[1] / +f[2] : null;
     }
@@ -76,7 +76,8 @@
     if (t === "pot") {
       if (!(+p.r > 0)) return { skip: "no resistance" };
       if (p.body === "3296W") return { kind: "part", keywords: "3296W-1-" + ohmsCode(+p.r), need: { model: "3296W1" + ohmsCode(+p.r) } };
-      return { kind: "pot", keywords: `POT ${ohmsText(+p.r)} OHM ${p.taper === "log" ? "LOG" : "LIN"}`, need: { r: +p.r, taper: p.taper === "log" ? "log" : "lin" } };
+      // "POT 100K OHM LOG" finds digital pots first; these words find panel-mount rotary pots (checked on DigiKey)
+      return { kind: "pot", keywords: `ROTARY POTENTIOMETER ${ohmsText(+p.r)} ${p.taper === "log" ? "LOG" : "LINEAR"} PANEL MOUNT`, need: { r: +p.r, taper: p.taper === "log" ? "log" : "lin" } };
     }
     if (SKIP.has(t)) return { skip: t === "tube" ? "DigiKey sells no valves: type the number of your supplier" : "type its number" };
     // a part named by its maker and number (Hammond 125ESE), or by its number alone (1N4007, BC547, LM317T)
@@ -105,7 +106,8 @@
       // a film capacitor has DC and AC ratings: the DC one
       v: num(pick(/^Voltage - Rated$|^Voltage Rating - DC$|^Voltage - Rated DC/i) || pick(/^Voltage Rating(?! - AC)/i), "V"),
       tol: num(pick(/^Tolerance$/i), "%"), taper: pick(/^Taper$/i), temp: pick(/^Operating Temperature$/i),
-      mount: /surface/i.test(mount) ? "smd" : /through|chassis|panel|wire/i.test(mount) ? "tht" : "",
+      // the mounting: its own parameter, else the category's name (Through Hole Resistors, Chip Resistor - Surface Mount) or an axial / radial case
+      mount: /surface/i.test(mount) ? "smd" : /through|chassis|panel|wire/i.test(mount) ? "tht" : /surface mount|chip resistor/i.test(cats.join(" ")) ? "smd" : /through hole/i.test(cats.join(" ")) || /^(axial|radial)/i.test(pkg) ? "tht" : "",
       size: (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(pkg + " " + dev) || [])[1] || "",
       pkg: [pkg, dev].filter(Boolean).join(" / "), status: status === "Active" || !status ? status || "Active" : status,
       // DigiKey leaves the stock out for some parts: unknown, not none
@@ -148,7 +150,8 @@
         if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) why.push([true, "105 °C or more"]);
       } else if (q.kind === "pot") {
         if (!close(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
-        if (f.taper && !(n.taper === "log" ? /log|audio/i : /lin/i).test(f.taper)) return;
+        // the taper exactly: "Reverse Logarithmic" is not a volume pot's
+        if (f.taper && !(n.taper === "log" ? /^(Logarithmic|Audio)$/i : /^Linear$/i).test(f.taper.trim())) return;
         if (f.taper) why.push([true, f.taper]);
       } else {
         // by its number: the maker's number starts with it (BC547 -> BC547BTA, IRF540N -> IRF540NPBF)

@@ -258,7 +258,7 @@
     .bom-head { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-size: 12px; }
     .bom-tools { display: contents; }
     .bom-tools[hidden] { display: none; }
-    .dock-tabs { display: flex; gap: 2px; margin-right: 6px; }
+    .dock-tabs { display: flex; flex-wrap: wrap; min-width: 0; gap: 2px; margin-right: 6px; }
     .dock-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; font-size: 13px; padding: 2px 8px; cursor: pointer; }
     .dock-tab:hover { color: var(--text); }
     .dock-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
@@ -317,7 +317,9 @@
     /* a narrow panel: the load's share and the chips' words give way first (the bar and hints keep them) */
     .bom-scroll { container-type: inline-size; }
     @container (max-width: 900px) { #bom-table td.bom-load small { display: none; } #bom-table td.bom-load { min-width: 0; } #bom-table td.bom-part { max-width: 170px; } .bom-chip { max-width: 70px; overflow: hidden; text-overflow: ellipsis; } }
-    @container (max-width: 640px) { .bom-bar-l { display: none; } #bom-table td.bom-part { max-width: 140px; } }
+    /* narrower still: the load goes (its warnings stay in Checks and the Over rating chip), then the unit price */
+    @container (max-width: 700px) { #bom-table .c-load, #bom-table td.bom-load { display: none; } #bom-table td.bom-part { max-width: 140px; } }
+    @container (max-width: 560px) { #bom-table .c-price, #bom-table td.bom-pr { display: none; } #bom-table td.bom-pn { min-width: 120px; } #bom-table td.bom-pn input { min-width: 90px; width: 11ch; } .bom-chip { display: none; } #bom-table td.bom-refs { max-width: 90px; } }
     #bom-table td.bom-load { white-space: nowrap; min-width: 100px; }
     .bom-bar-l { display: inline-block; width: 38px; height: 5px; border-radius: 3px; background: #1a2433; margin-right: 6px; vertical-align: middle; overflow: hidden; }
     .bom-bar-l i { display: block; height: 100%; background: var(--ok); }

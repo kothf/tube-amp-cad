@@ -420,7 +420,7 @@
     function junctionLine() {
       const j = junction(); if (!j) return "";
       const fm = v => (v >= 10 ? String(Math.round(v)) : String(+(+v).toPrecision(3)));
-      const why = st.dk === null && root.PartSearch && root.PartSearch.ready() ? " Asking DigiKey…" : j.src === (root.PartNo.typicalThermal(fpName()) || {}).src && !(root.PartSearch && root.PartSearch.ready()) ? " With a DigiKey key (BOM ▸ DigiKey key…) the maker's values are taken." : "";
+      const why = st.dk === null && root.PartSearch && root.PartSearch.ready() ? " Asking DigiKey…" : j.src === (root.PartNo.typicalThermal(fpName()) || {}).src && !(root.PartSearch && root.PartSearch.ready()) ? " With a DigiKey key (BOM ▸ options ▾ ▸ DigiKey key and currency…) the maker's values are taken." : "";
       return `<details class="addpart-more" id="addpart-details"><summary>Thermal data</summary><p class="insp-help" id="addpart-junction" title="For the board's thermal map: the die inside the package is sized to Rθjc and the junction is checked against Tjmax. The part's fields keep them; type the datasheet's values over them if they differ.">Junction: Ptot ${fm(j.ptot)} W, Rθjc ${fm(j.rjc)} °C/W, Tjmax ${Math.round(j.tjmax)} °C (${esc(j.src)}).${why}</p></details>`;
     }
     // a tube the AI described (none of the app's): a custom tube, its model the similar tube's fitted

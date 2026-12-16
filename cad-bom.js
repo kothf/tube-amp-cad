@@ -377,7 +377,7 @@
       if (so[3]) rows.sort((x, y) => { const p = so[3](x.r), q = so[3](y.r); return (p < q ? -1 : p > q ? 1 : x.i - y.i) * dir; });
       else if (dir < 0) rows.reverse();
       const span = VIEW.length + 1;
-      const head = `<thead><tr><th class="bom-x" aria-label="Open"></th>${VIEW.map(([k, t, tip]) => { const on = so[0] === k, as = on ? (dir > 0 ? "ascending" : "descending") : "none"; return `<th class="${["qty", "price", "total"].includes(k) ? "n" : ""}" aria-sort="${as}" title="${esc(tip)}"><button class="bom-sort${on ? " on" : ""}" data-sort="${k}">${t}${on ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`; }).join("")}</tr></thead>`;
+      const head = `<thead><tr><th class="bom-x" aria-label="Open"></th>${VIEW.map(([k, t, tip]) => { const on = so[0] === k, as = on ? (dir > 0 ? "ascending" : "descending") : "none"; return `<th class="c-${k}${["qty", "price", "total"].includes(k) ? " n" : ""}" aria-sort="${as}" title="${esc(tip)}"><button class="bom-sort${on ? " on" : ""}" data-sort="${k}">${t}${on ? `<span aria-hidden="true">${dir > 0 ? " ▲" : " ▼"}</span>` : ""}</button></th>`; }).join("")}</tr></thead>`;
       if (!rows.length) {
         table.innerHTML = head + `<tbody><tr><td class="bom-empty" colspan="${span}">No lines ${words.length ? `match “${esc(qs)}”` : ""}${words.length && fl[0] !== "all" ? " and " : ""}${fl[0] !== "all" ? `are in “${esc(fl[1])}”` : ""}. <button class="btn link" id="btn-bom-reset">Show all lines</button></td></tr></tbody>`;
         document.getElementById("btn-bom-reset").onclick = () => { bomOpts.filter = "all"; saveBomOpts(); const s = document.getElementById("bom-search"); if (s) s.value = ""; renderBom(); };

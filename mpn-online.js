@@ -21,7 +21,7 @@
   async function getToken(f) {
     if (token && token.until > Date.now() + 30e3) return token.value;
     const c = config();
-    if (!c.clientId || !c.clientSecret) throw new Error("No DigiKey API key yet: BOM ▸ DigiKey key… sets it");
+    if (!c.clientId || !c.clientSecret) throw new Error("No DigiKey API key yet: BOM ▸ options ▾ ▸ DigiKey key and currency… sets it");
     const r = await f(API + "/v1/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, grant_type: "client_credentials" }).toString() });
     if (!r.ok) throw new Error(r.status === 401 || r.status === 400 ? "DigiKey refused the key: check the Client ID and Secret" : `DigiKey sign-in failed (${r.status})`);
