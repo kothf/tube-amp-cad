@@ -1,0 +1,5244 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "MFR-25FRF52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/MFR-25FRF52-100K/14630",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/YAGEO-MFR_DATASHEET.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-MFR-25FRF52-100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01412,
+              "TotalPrice": 70.6
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01285,
+              "TotalPrice": 128.5
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.0122,
+              "TotalPrice": 183.0
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01146,
+              "TotalPrice": 286.5
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01102,
+              "TotalPrice": 385.7
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01059,
+              "TotalPrice": 529.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 120000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-MFR-25FRF52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.042,
+              "TotalPrice": 0.42
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0348,
+              "TotalPrice": 0.87
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0304,
+              "TotalPrice": 1.52
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0268,
+              "TotalPrice": 2.68
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02272,
+              "TotalPrice": 5.68
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02016,
+              "TotalPrice": 10.08
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01799,
+              "TotalPrice": 17.99
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 127721,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 127721,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9298",
+          "ValueText": "0.094\" Dia x 0.248\" L (2.40mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14142,
+        "Name": "MFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "13-MFR-25FRF52-100KDKRINACTIVE",
+        "MFR-25FRF-52-100K",
+        "13-MFR-25FRF52-100KCT",
+        "13-MFR-25FRF52-100KDKR-ND",
+        "MFR-25FRF 100K",
+        "MFR-25FRF52100K",
+        "100KX-ND",
+        "MFR25FRF52100K",
+        "MF-25-R-100K",
+        "MFR-25FRF-100K",
+        "100KXTR-ND",
+        "13-MFR-25FRF52-100KTR",
+        "100K MF-1/4W-T 1%",
+        "100KXTR",
+        "13-MFR-25FRF52-100KDKR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "RNF14FTD100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RNF14FTD100K/1706591",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-RNF_RNMF.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "RNF14FTD100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01506,
+              "TotalPrice": 75.3
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01371,
+              "TotalPrice": 137.1
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01302,
+              "TotalPrice": 195.3
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01224,
+              "TotalPrice": 306.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01178,
+              "TotalPrice": 412.3
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01132,
+              "TotalPrice": 566.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 55000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "RNF14FTD100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.044,
+              "TotalPrice": 0.44
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0368,
+              "TotalPrice": 0.92
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0324,
+              "TotalPrice": 1.62
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0285,
+              "TotalPrice": 2.85
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02416,
+              "TotalPrice": 6.04
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02146,
+              "TotalPrice": 10.73
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01916,
+              "TotalPrice": 19.16
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 59294,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 59294,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347609",
+          "ValueText": "Flame Retardant Coating, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9226",
+          "ValueText": "0.093\" Dia x 0.250\" L (2.35mm x 6.35mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 39409,
+        "Name": "RNF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "RNF1/4T1100KFRCT",
+        "RNF14FTD100KCT",
+        "RNF1/4T1100K1%RDKR-ND",
+        "RNF1/4T1100K1%RCT-ND",
+        "RNF1/4T1100K1%RTR-ND",
+        "RNF1/4T1100KFRCT-ND",
+        "RNF1/4T1100K1%RCT",
+        "RNF1/4T1100KFRTR",
+        "RNF1/4T1100KFRTR-ND",
+        "RNF1/4T1100K1%RDKR",
+        "RNF14FTD100KDKR-ND",
+        "6196-RNF14FTD100K",
+        "RNF14FTD100KTR",
+        "RNF1/4T1100KFRDKR-ND",
+        "RNF14FTD100KDKR",
+        "RNF1/4T1100K1%R-ND",
+        "RNF14FTD100KDKRINACTIVE",
+        "RNF 1/4 T1 100K 1% R",
+        "RNF1/4T1100K1%R",
+        "RNF1/4T1100K1%RTR",
+        "RNF14FTD100K-ND",
+        "RNF1/4T1100KFRDKR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "MFR-25FTE52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/MFR-25FTE52-100K/9139714",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/YAGEO-MFR_DATASHEET.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-MFR-25FTE52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.042,
+              "TotalPrice": 0.42
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0348,
+              "TotalPrice": 0.87
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0304,
+              "TotalPrice": 1.52
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0268,
+              "TotalPrice": 2.68
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02272,
+              "TotalPrice": 5.68
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02016,
+              "TotalPrice": 10.08
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01799,
+              "TotalPrice": 17.99
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 2772,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-MFR-25FTE52-100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01412,
+              "TotalPrice": 70.6
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01285,
+              "TotalPrice": 128.5
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.0122,
+              "TotalPrice": 183.0
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01146,
+              "TotalPrice": 286.5
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01102,
+              "TotalPrice": 385.7
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01059,
+              "TotalPrice": 529.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 10000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 12772,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9298",
+          "ValueText": "0.094\" Dia x 0.248\" L (2.40mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14142,
+        "Name": "MFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "",
+        "MFR-25FTE52-100K-ND",
+        "13-MFR-25FTE52-100KTB",
+        "13-MFR-25FTE52-100KCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "MFR25SFBE52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/MFR25SFBE52-100K/9141944",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/YAGEO-MFR_DATASHEET.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-MFR25SFBE52-100K-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.041,
+              "TotalPrice": 0.41
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0344,
+              "TotalPrice": 0.86
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.03,
+              "TotalPrice": 1.5
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0264,
+              "TotalPrice": 2.64
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02244,
+              "TotalPrice": 5.61
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.0199,
+              "TotalPrice": 9.95
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01776,
+              "TotalPrice": 17.76
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01393,
+              "TotalPrice": 69.65
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 12551,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 12551,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "8346",
+          "ValueText": "0.075\" Dia x 0.134\" L (1.90mm x 3.40mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14142,
+        "Name": "MFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "MFR25SFBE52-100K-ND",
+        "13-MFR25SFBE52-100K"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Proof, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "FMF-25FTF52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/FMF-25FTF52-100K/9102938",
+      "DatasheetUrl": "",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-FMF-25FTF52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.057,
+              "TotalPrice": 0.57
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0476,
+              "TotalPrice": 1.19
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0418,
+              "TotalPrice": 2.09
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0369,
+              "TotalPrice": 3.69
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.03136,
+              "TotalPrice": 7.84
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02792,
+              "TotalPrice": 13.96
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02499,
+              "TotalPrice": 24.99
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 202,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-FMF-25FTF52-100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01975,
+              "TotalPrice": 98.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01804,
+              "TotalPrice": 180.4
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01716,
+              "TotalPrice": 257.4
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01616,
+              "TotalPrice": 404.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01557,
+              "TotalPrice": 544.95
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01499,
+              "TotalPrice": 749.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 10000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 10202,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347592",
+          "ValueText": "Flame Proof, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9298",
+          "ValueText": "0.094\" Dia x 0.248\" L (2.40mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 65470,
+        "Name": "FMF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "",
+        "FMF-25FTF52-100K-ND",
+        "13-FMF-25FTF52-100KCT",
+        "13-FMF-25FTF52-100KTB"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "RNMF14FTC100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RNMF14FTC100K/2617278",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-RNF_RNMF.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "S100KCATR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01506,
+              "TotalPrice": 75.3
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01371,
+              "TotalPrice": 137.1
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01302,
+              "TotalPrice": 195.3
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01224,
+              "TotalPrice": 306.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01178,
+              "TotalPrice": 412.3
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01132,
+              "TotalPrice": 566.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "S100KCACT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.044,
+              "TotalPrice": 0.44
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0368,
+              "TotalPrice": 0.92
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0324,
+              "TotalPrice": 1.62
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0285,
+              "TotalPrice": 2.85
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02416,
+              "TotalPrice": 6.04
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02146,
+              "TotalPrice": 10.73
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01916,
+              "TotalPrice": 19.16
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 7475,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 7475,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347609",
+          "ValueText": "Flame Retardant Coating, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "8174",
+          "ValueText": "0.070\" Dia x 0.130\" L (1.78mm x 3.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 77367,
+        "Name": "RNMF (Mini)"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "S100KCACT",
+        "S100KCATR",
+        "RNMF 1/4 T2 100K 1% R"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Automotive AEC-Q200 Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "MF1/4DCT52A1003F",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/MF1-4DCT52A1003F/21679785",
+      "DatasheetUrl": "https://www.koaspeer.com/pdfs/MF-MFS-RK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-MF1/4DCT52A1003FCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.059,
+              "TotalPrice": 0.59
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0496,
+              "TotalPrice": 1.24
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0434,
+              "TotalPrice": 2.17
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0383,
+              "TotalPrice": 3.83
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0326,
+              "TotalPrice": 8.15
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02902,
+              "TotalPrice": 14.51
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02597,
+              "TotalPrice": 25.97
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 2013,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2019-MF1/4DCT52A1003FTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.02055,
+              "TotalPrice": 102.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01877,
+              "TotalPrice": 187.7
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01786,
+              "TotalPrice": 267.9
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01683,
+              "TotalPrice": 420.75
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01621,
+              "TotalPrice": 567.35
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01561,
+              "TotalPrice": 780.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 7013,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9169",
+          "ValueText": "0.091\" Dia x 0.248\" L (2.30mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 7169,
+        "Name": "MF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "2019-MF1/4DCT52A1003FCT",
+        "2019-MF1/4DCT52A1003FDKRINACTIVE",
+        "2019-MF1/4DCT52A1003FDKR-ND",
+        "2019-MF1/4DCT52A1003FTR",
+        "2019-MF1/4DCT52A1003FTB",
+        "2019-MF1/4DCT52A1003FDKR",
+        "2019-MF1/4DCT52A1003FTR-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Automotive AEC-Q200 Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "MF1/4DCT52R1003F",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/MF1-4DCT52R1003F/21679591",
+      "DatasheetUrl": "https://www.koaspeer.com/pdfs/MF-MFS-RK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-MF1/4DCT52R1003FTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.02055,
+              "TotalPrice": 102.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01877,
+              "TotalPrice": 187.7
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01786,
+              "TotalPrice": 267.9
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01683,
+              "TotalPrice": 420.75
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01621,
+              "TotalPrice": 567.35
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01561,
+              "TotalPrice": 780.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2019-MF1/4DCT52R1003FCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.058,
+              "TotalPrice": 0.58
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0484,
+              "TotalPrice": 1.21
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0426,
+              "TotalPrice": 2.13
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0375,
+              "TotalPrice": 3.75
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.03196,
+              "TotalPrice": 7.99
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02844,
+              "TotalPrice": 14.22
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02546,
+              "TotalPrice": 25.46
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 5488,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5488,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9169",
+          "ValueText": "0.091\" Dia x 0.248\" L (2.30mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 7169,
+        "Name": "MF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "2019-MF1/4DCT52R1003FDKR",
+        "2019-MF1/4DCT52R1003FCT",
+        "2019-MF1/4DCT52R1003FTR",
+        "2019-MF1/4DCT52R1003FDKRINACTIVE",
+        "2019-MF1/4DCT52R1003FDKR-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 1712,
+        "Name": "TE Connectivity Passive Product"
+      },
+      "ManufacturerProductNumber": "LR0204F100K",
+      "UnitPrice": 0.11,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/te-connectivity-passive-product/LR0204F100K/2381043",
+      "DatasheetUrl": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=1614976&DocType=Customer+Drawing&DocLang=English",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1712-LR0204F100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.11,
+              "TotalPrice": 0.11
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.071,
+              "TotalPrice": 0.71
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0596,
+              "TotalPrice": 1.49
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0524,
+              "TotalPrice": 2.62
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0462,
+              "TotalPrice": 4.62
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0394,
+              "TotalPrice": 9.85
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.03512,
+              "TotalPrice": 17.56
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03149,
+              "TotalPrice": 31.49
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 477,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "1712-LR0204F100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.02578,
+              "TotalPrice": 103.12
+            },
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.02355,
+              "TotalPrice": 188.4
+            },
+            {
+              "BreakQuantity": 12000,
+              "UnitPrice": 0.02241,
+              "TotalPrice": 268.92
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.02111,
+              "TotalPrice": 422.2
+            },
+            {
+              "BreakQuantity": 28000,
+              "UnitPrice": 0.02034,
+              "TotalPrice": 569.52
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01958,
+              "TotalPrice": 783.2
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 20000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 20477,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "8554",
+          "ValueText": "0.079\" Dia x 0.138\" L (2.00mm x 3.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 208600,
+        "Name": "LR0204"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 26152,
+        "Name": "LR, Neohm"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "LR0204F100K-ND",
+        "1614976-1",
+        "1614976-1-ND",
+        "1712-LR0204F100KCT",
+        "1712-LR0204F100KTB",
+        "2266-LR0204F100KTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Automotive AEC-Q200 Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "MF1/4CCT52R1003F",
+      "UnitPrice": 0.13,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/MF1-4CCT52R1003F/21681347",
+      "DatasheetUrl": "https://www.koaspeer.com/pdfs/MF-MFS-RK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-MF1/4CCT52R1003FTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.0293,
+              "TotalPrice": 146.5
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.02687,
+              "TotalPrice": 268.7
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.02562,
+              "TotalPrice": 384.3
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.0242,
+              "TotalPrice": 605.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.02336,
+              "TotalPrice": 817.6
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.02253,
+              "TotalPrice": 1126.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 10000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2019-MF1/4CCT52R1003FCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.13,
+              "TotalPrice": 0.13
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.081,
+              "TotalPrice": 0.81
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0676,
+              "TotalPrice": 1.69
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0596,
+              "TotalPrice": 2.98
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0526,
+              "TotalPrice": 5.26
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.04492,
+              "TotalPrice": 11.23
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.04012,
+              "TotalPrice": 20.06
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03603,
+              "TotalPrice": 36.03
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 12285,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 12285,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9169",
+          "ValueText": "0.091\" Dia x 0.248\" L (2.30mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 7169,
+        "Name": "MF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "2019-MF1/4CCT52R1003FDKR",
+        "2019-MF1/4CCT52R1003FDKRINACTIVE",
+        "2019-MF1/4CCT52R1003FCT",
+        "2019-MF1/4CCT52R1003FDKR-ND",
+        "2019-MF1/4CCT52R1003FTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, High Voltage, Moisture Resistant, Pulse Withstanding, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "RNV14FAL100K",
+      "UnitPrice": 0.15,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RNV14FAL100K/2665235",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-RNV.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "RNV14FAL100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.15,
+              "TotalPrice": 0.15
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.096,
+              "TotalPrice": 0.96
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0804,
+              "TotalPrice": 2.01
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0706,
+              "TotalPrice": 3.53
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0625,
+              "TotalPrice": 6.25
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.05344,
+              "TotalPrice": 13.36
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.0478,
+              "TotalPrice": 23.9
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.04298,
+              "TotalPrice": 42.98
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 1140,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "RNV14FAL100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.03889,
+              "TotalPrice": 77.78
+            },
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.0354,
+              "TotalPrice": 141.6
+            },
+            {
+              "BreakQuantity": 6000,
+              "UnitPrice": 0.03361,
+              "TotalPrice": 201.66
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.03159,
+              "TotalPrice": 315.9
+            },
+            {
+              "BreakQuantity": 14000,
+              "UnitPrice": 0.03038,
+              "TotalPrice": 425.32
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.0292,
+              "TotalPrice": 584.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 4000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5140,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347600",
+          "ValueText": "Flame Retardant Coating, High Voltage, Moisture Resistant, Pulse Withstanding, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1925",
+          "ValueText": "\u00b1200ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9296",
+          "ValueText": "0.094\" Dia x 0.236\" L (2.40mm x 6.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "9",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 28923,
+        "Name": "RNV"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "RNV14FAL100KCT",
+        "RNV14FAL100KTB"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Automotive AEC-Q200 Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "MFS1/4DCT52R1003F",
+      "UnitPrice": 0.22,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/MFS1-4DCT52R1003F/21681598",
+      "DatasheetUrl": "https://www.koaspeer.com/pdfs/MF-MFS-RK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-MFS1/4DCT52R1003FTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05215,
+              "TotalPrice": 260.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.04807,
+              "TotalPrice": 480.7
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.04597,
+              "TotalPrice": 689.55
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.0436,
+              "TotalPrice": 1090.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.04219,
+              "TotalPrice": 1476.65
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.04081,
+              "TotalPrice": 2040.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2019-MFS1/4DCT52R1003FCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.22,
+              "TotalPrice": 0.22
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.141,
+              "TotalPrice": 1.41
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.1192,
+              "TotalPrice": 2.98
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.105,
+              "TotalPrice": 5.25
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.093,
+              "TotalPrice": 9.3
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.07988,
+              "TotalPrice": 19.97
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07164,
+              "TotalPrice": 35.82
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.06463,
+              "TotalPrice": 64.63
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 7609,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 7609,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "7998",
+          "ValueText": "0.067\" Dia x 0.126\" L (1.70mm x 3.20mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "14",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 42202,
+        "Name": "MFS"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "2019-MFS1/4DCT52R1003FTR",
+        "2019-MFS1/4DCT52R1003FCT",
+        "2019-MFS1/4DCT52R1003FDKR-ND",
+        "2019-MFS1/4DCT52R1003FDKR",
+        "2019-MFS1/4DCT52R1003FDKRINACTIVE"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Automotive AEC-Q200 Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "MF1/4CC1003F",
+      "UnitPrice": 0.22,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/MF1-4CC1003F/21680410",
+      "DatasheetUrl": "https://www.koaspeer.com/pdfs/MF-MFS-RK.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-MF1/4CC1003F-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.22,
+              "TotalPrice": 0.22
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.143,
+              "TotalPrice": 1.43
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.12,
+              "TotalPrice": 3.0
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.106,
+              "TotalPrice": 5.3
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.094,
+              "TotalPrice": 9.4
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0808,
+              "TotalPrice": 20.2
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07252,
+              "TotalPrice": 36.26
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.06548,
+              "TotalPrice": 65.48
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05295,
+              "TotalPrice": 264.75
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 1391,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1391,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9169",
+          "ValueText": "0.091\" Dia x 0.248\" L (2.30mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 7169,
+        "Name": "MF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "2019-MF1/4CC1003FDKR-ND",
+        "2019-MF1/4CC1003FTR-ND",
+        "2019-MF1/4CC1003FCT-ND",
+        "2019-MF1/4CC1003FDKR",
+        "2019-MF1/4CC1003FDKRINACTIVE",
+        "2019-MF1/4CC1003FTR",
+        "2019-MF1/4CC1003F",
+        "2019-MF1/4CC1003FCT",
+        "2019-MF1/4CC1003FCTINACTIVE"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1/4W 1% AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, High Voltage, Pulse Withstanding, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 56,
+        "Name": "Vishay Beyschlag/Draloric/BC Components"
+      },
+      "ManufacturerProductNumber": "HVR2500001003FR500",
+      "UnitPrice": 0.36,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-beyschlag-draloric-bc-components/HVR2500001003FR500/719270",
+      "DatasheetUrl": "https://www.vishay.com/docs/30260/hvr2537.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "PPCQF100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.08857,
+              "TotalPrice": 442.85
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.08212,
+              "TotalPrice": 821.2
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.07881,
+              "TotalPrice": 1182.15
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.07506,
+              "TotalPrice": 1876.5
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.07283,
+              "TotalPrice": 2549.05
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.07065,
+              "TotalPrice": 3532.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "PPCQF100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.36,
+              "TotalPrice": 0.36
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.23,
+              "TotalPrice": 2.3
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.1944,
+              "TotalPrice": 4.86
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.172,
+              "TotalPrice": 8.6
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.1531,
+              "TotalPrice": 15.31
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.13236,
+              "TotalPrice": 33.09
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.11936,
+              "TotalPrice": 59.68
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.10828,
+              "TotalPrice": 108.28
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 6287,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6287,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347602",
+          "ValueText": "Flame Retardant Coating, High Voltage, Pulse Withstanding, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1925",
+          "ValueText": "\u00b1200ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9457",
+          "ValueText": "0.098\" Dia x 0.256\" L (2.50mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 18728,
+        "Name": "HVR25"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "PPCQF100KTR",
+        "2306 241 61004",
+        "230624161004",
+        "PPCQF100KCT",
+        "5043HV100K0F12AFX"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1/4W 1% AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, Military, Moisture Resistant, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 541,
+        "Name": "Vishay Dale"
+      },
+      "ManufacturerProductNumber": "RN60C1003FR36",
+      "UnitPrice": 0.8,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-dale/RN60C1003FR36/3351268",
+      "DatasheetUrl": "https://www.vishay.com/docs/31027/cmfmil.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "541-RN60C1003FR36TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 0.8464,
+              "TotalPrice": 2116.0
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.79643,
+              "TotalPrice": 3982.15
+            },
+            {
+              "BreakQuantity": 7500,
+              "UnitPrice": 0.77077,
+              "TotalPrice": 5780.775
+            },
+            {
+              "BreakQuantity": 12500,
+              "UnitPrice": 0.74175,
+              "TotalPrice": 9271.875
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2500,
+          "StandardPackage": 2500,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "541-RN60C1003FR36CT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.8,
+              "TotalPrice": 0.8
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.519,
+              "TotalPrice": 5.19
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.4428,
+              "TotalPrice": 11.07
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.3948,
+              "TotalPrice": 19.74
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.3539,
+              "TotalPrice": 35.39
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.30908,
+              "TotalPrice": 77.27
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.281,
+              "TotalPrice": 140.5
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.25715,
+              "TotalPrice": 257.15
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 1078,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1078,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347604",
+          "ValueText": "Flame Retardant Coating, Military, Moisture Resistant, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262189",
+          "ValueText": "-65\u00b0C ~ 175\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11718",
+          "ValueText": "0.145\" Dia x 0.344\" L (3.68mm x 8.74mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469019,
+        "Name": "RN60"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "38",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33337,
+        "Name": "Military, MIL-R-10509/1, RN60"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "541-RN60C1003FR36TR",
+        "541-RN60C1003FR36CT",
+        "RN60C1003FR36-ND",
+        "RN60C1003FR36-MIL"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1/4W 1% AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, Military, Moisture Resistant, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 541,
+        "Name": "Vishay Dale"
+      },
+      "ManufacturerProductNumber": "RN60D1003FRE6",
+      "UnitPrice": 0.87,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-dale/RN60D1003FRE6/3193989",
+      "DatasheetUrl": "https://www.vishay.com/docs/31027/cmfmil.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "541-RN60D1003FRE6TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.28014,
+              "TotalPrice": 280.14
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.25828,
+              "TotalPrice": 516.56
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.24705,
+              "TotalPrice": 741.15
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.23434,
+              "TotalPrice": 1171.7
+            },
+            {
+              "BreakQuantity": 7000,
+              "UnitPrice": 0.22677,
+              "TotalPrice": 1587.39
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.21938,
+              "TotalPrice": 2193.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 2000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "541-RN60D1003FRE6CT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.87,
+              "TotalPrice": 0.87
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.563,
+              "TotalPrice": 5.63
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.4804,
+              "TotalPrice": 12.01
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.4286,
+              "TotalPrice": 21.43
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.3845,
+              "TotalPrice": 38.45
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.33616,
+              "TotalPrice": 84.04
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.30588,
+              "TotalPrice": 152.94
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 2493,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 2493,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347604",
+          "ValueText": "Flame Retardant Coating, Military, Moisture Resistant, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262189",
+          "ValueText": "-65\u00b0C ~ 175\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11718",
+          "ValueText": "0.145\" Dia x 0.344\" L (3.68mm x 8.74mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469019,
+        "Name": "RN60"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "38",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33337,
+        "Name": "Military, MIL-R-10509/1, RN60"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "1135-1403-2",
+        "1135-1403-1-ND",
+        "1135-1403-2-MIL",
+        "1135-1403-2-ND",
+        "1135-1403-1",
+        "1135-1403-1-MIL",
+        "541-RN60D1003FRE6TR",
+        "541-RN60D1003FRE6CT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1/4W 1% AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Flame Retardant Coating, Military, Moisture Resistant, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 541,
+        "Name": "Vishay Dale"
+      },
+      "ManufacturerProductNumber": "RN60D1003FB14",
+      "UnitPrice": 0.89,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-dale/RN60D1003FB14/3193860",
+      "DatasheetUrl": "https://www.vishay.com/docs/31027/cmfmil.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "541-RN60D1003FB14-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.89,
+              "TotalPrice": 0.89
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.578,
+              "TotalPrice": 5.78
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.4932,
+              "TotalPrice": 12.33
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.4402,
+              "TotalPrice": 22.01
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.395,
+              "TotalPrice": 39.5
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 0.3368,
+              "TotalPrice": 101.04
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.31444,
+              "TotalPrice": 157.22
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.28806,
+              "TotalPrice": 288.06
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.24113,
+              "TotalPrice": 1205.65
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 2235,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 2235,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347604",
+          "ValueText": "Flame Retardant Coating, Military, Moisture Resistant, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262189",
+          "ValueText": "-65\u00b0C ~ 175\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11718",
+          "ValueText": "0.145\" Dia x 0.344\" L (3.68mm x 8.74mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469019,
+        "Name": "RN60"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "38",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33337,
+        "Name": "Military, MIL-R-10509/1, RN60"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "1135-1561-ND",
+        "1135-1561",
+        "541-RN60D1003FB14",
+        "1135-1561-MIL"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Military, Moisture Resistant, Weldable Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 541,
+        "Name": "Vishay Dale"
+      },
+      "ManufacturerProductNumber": "RLR07C1003FRB14",
+      "UnitPrice": 3.17,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-dale/RLR07C1003FRB14/3141248",
+      "DatasheetUrl": "https://www.vishay.com/docs/31023/erl.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "RLR07C1003FRB14-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.17,
+              "TotalPrice": 3.17
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.119,
+              "TotalPrice": 21.19
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.834,
+              "TotalPrice": 45.85
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.6556,
+              "TotalPrice": 82.78
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.5039,
+              "TotalPrice": 150.39
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 1.30853,
+              "TotalPrice": 392.559
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.23352,
+              "TotalPrice": 616.76
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.14514,
+              "TotalPrice": 1145.14
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.98791,
+              "TotalPrice": 4939.55
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 604,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 604,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "375803",
+          "ValueText": "Military, Moisture Resistant, Weldable"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262181",
+          "ValueText": "-65\u00b0C ~ 150\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9125",
+          "ValueText": "0.090\" Dia x 0.250\" L (2.29mm x 6.35mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "391675",
+          "ValueText": "R (0.01%)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469014,
+        "Name": "RLR07"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "38",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33017,
+        "Name": "Military, MIL-PRF-39017/01, RLR07"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "RLR07C1003FRB14-MIL"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.25W, 1/4W Through Hole Resistor Axial Military, Moisture Resistant, Weldable Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 541,
+        "Name": "Vishay Dale"
+      },
+      "ManufacturerProductNumber": "RLR07C1003FSB14",
+      "UnitPrice": 3.56,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-dale/RLR07C1003FSB14/3141253",
+      "DatasheetUrl": "https://www.vishay.com/docs/31023/erl.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "541-RLR07C1003FSB14-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.56,
+              "TotalPrice": 3.56
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.391,
+              "TotalPrice": 23.91
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 2.074,
+              "TotalPrice": 51.85
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.8754,
+              "TotalPrice": 93.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.7066,
+              "TotalPrice": 170.66
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 1.48937,
+              "TotalPrice": 446.811
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.40596,
+              "TotalPrice": 702.98
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.30767,
+              "TotalPrice": 1307.67
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.13285,
+              "TotalPrice": 5664.25
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 541,
+            "Name": "Vishay Dale"
+          },
+          "QuantityAvailableforPackageType": 4023,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 4023,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "16543",
+          "ValueText": "0.25W, 1/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "375803",
+          "ValueText": "Military, Moisture Resistant, Weldable"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262181",
+          "ValueText": "-65\u00b0C ~ 150\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9125",
+          "ValueText": "0.090\" Dia x 0.250\" L (2.29mm x 6.35mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "399436",
+          "ValueText": "S (0.001%)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469014,
+        "Name": "RLR07"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "38",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 33017,
+        "Name": "Military, MIL-PRF-39017/01, RLR07"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "541-RLR07C1003FSB14",
+        "1135-1133-ND",
+        "1135-1133-MIL",
+        "1135-1133",
+        "RLR07C1003FSB14-MIL"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 3/4W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.75W, 3/4W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 1712,
+        "Name": "TE Connectivity Passive Product"
+      },
+      "ManufacturerProductNumber": "LR2F100K",
+      "UnitPrice": 0.13,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/te-connectivity-passive-product/LR2F100K/2381306",
+      "DatasheetUrl": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=1622672&DocType=Customer+Drawing&DocLang=English",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1712-LR2F100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.13,
+              "TotalPrice": 0.13
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.106,
+              "TotalPrice": 1.06
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0984,
+              "TotalPrice": 2.46
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0928,
+              "TotalPrice": 4.64
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0876,
+              "TotalPrice": 8.76
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.08136,
+              "TotalPrice": 20.34
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07702,
+              "TotalPrice": 38.51
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 1427,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "1712-LR2F100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.08622,
+              "TotalPrice": 86.22
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.07855,
+              "TotalPrice": 157.1
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.0746,
+              "TotalPrice": 223.8
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.07014,
+              "TotalPrice": 350.7
+            },
+            {
+              "BreakQuantity": 7000,
+              "UnitPrice": 0.06748,
+              "TotalPrice": 472.36
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.06488,
+              "TotalPrice": 648.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 2000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 3427,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "33182",
+          "ValueText": "0.75W, 3/4W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11415",
+          "ValueText": "0.138\" Dia x 0.382\" L (3.50mm x 9.70mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 26152,
+        "Name": "LR, Neohm"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH not applicable",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "LR2F100K-ND",
+        "1622672-1",
+        "1712-LR2F100KTB",
+        "1712-LR2F100KCT",
+        "1622672-1-ND"
+      ]
+    }
+  ],
+  "ProductsCount": 262,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 2019,
+        "Value": "KOA Speer Electronics, Inc.",
+        "ProductCount": 8
+      },
+      {
+        "Id": 4491,
+        "Value": "Lumimax Optoelectronic Technology",
+        "ProductCount": 2
+      },
+      {
+        "Id": 273,
+        "Value": "Ohmite",
+        "ProductCount": 1
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

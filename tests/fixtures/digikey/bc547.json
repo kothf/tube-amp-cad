@@ -1,0 +1,5085 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4878,
+        "Name": "Diotec Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547C",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/diotec-semiconductor/BC547C/13163707",
+      "DatasheetUrl": "https://diotec.com/request/datasheet/bc546.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4878-BC547CCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.088,
+              "TotalPrice": 0.88
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0543,
+              "TotalPrice": 5.43
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.03924,
+              "TotalPrice": 19.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03434,
+              "TotalPrice": 34.34
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.0302,
+              "TotalPrice": 60.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 398,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "4878-BC547CTR-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.0283,
+              "TotalPrice": 113.2
+            },
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.02517,
+              "TotalPrice": 201.36
+            },
+            {
+              "BreakQuantity": 12000,
+              "UnitPrice": 0.02357,
+              "TotalPrice": 282.84
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.02178,
+              "TotalPrice": 435.6
+            },
+            {
+              "BreakQuantity": 28000,
+              "UnitPrice": 0.02071,
+              "TotalPrice": 579.88
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01967,
+              "TotalPrice": 786.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 12000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 12398,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "4878-BC547CDKRINACTIVE",
+        "4878-BC547CDKR-ND",
+        "2796-BC547CTR-ND",
+        "4878-BC547CDKR",
+        "4878-BC547CTR",
+        "2796-BC547CTR",
+        "4878-BC547CCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4878,
+        "Name": "Diotec Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547BBK",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/diotec-semiconductor/BC547BBK/13153558",
+      "DatasheetUrl": "https://diotec.com/request/datasheet/bc546bk.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4878-BC547BBK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.088,
+              "TotalPrice": 0.88
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0543,
+              "TotalPrice": 5.43
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.03924,
+              "TotalPrice": 19.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03434,
+              "TotalPrice": 34.34
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.0302,
+              "TotalPrice": 60.4
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.02569,
+              "TotalPrice": 128.45
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.0229,
+              "TotalPrice": 229.0
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01799,
+              "TotalPrice": 899.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 6596,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6596,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "2796-BC547BBK",
+        "2796-BC547BBK-ND",
+        "4878-BC547BBK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4878,
+        "Name": "Diotec Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547CBK",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/diotec-semiconductor/BC547CBK/13153766",
+      "DatasheetUrl": "https://diotec.com/request/datasheet/bc546bk.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4878-BC547CBK-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.088,
+              "TotalPrice": 0.88
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0543,
+              "TotalPrice": 5.43
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.03924,
+              "TotalPrice": 19.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03434,
+              "TotalPrice": 34.34
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.0302,
+              "TotalPrice": 60.4
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.02569,
+              "TotalPrice": 128.45
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.0229,
+              "TotalPrice": 229.0
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01799,
+              "TotalPrice": 899.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 5564,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5564,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "2796-BC547CBK-ND",
+        "4878-BC547CBK",
+        "2796-BC547CBK"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4878,
+        "Name": "Diotec Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547A",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/diotec-semiconductor/BC547A/22192665",
+      "DatasheetUrl": "https://diotec.com/request/datasheet/bc546.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4878-BC547ACT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.088,
+              "TotalPrice": 0.88
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0543,
+              "TotalPrice": 5.43
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.03924,
+              "TotalPrice": 19.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03434,
+              "TotalPrice": 34.34
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.0302,
+              "TotalPrice": 60.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 1357,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "4878-BC547ATB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.0267,
+              "TotalPrice": 106.8
+            },
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.02375,
+              "TotalPrice": 190.0
+            },
+            {
+              "BreakQuantity": 12000,
+              "UnitPrice": 0.02224,
+              "TotalPrice": 266.88
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.02054,
+              "TotalPrice": 410.8
+            },
+            {
+              "BreakQuantity": 28000,
+              "UnitPrice": 0.01954,
+              "TotalPrice": 547.12
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01856,
+              "TotalPrice": 742.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1357,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 1977,
+          "ParameterText": "Grade",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2700,
+          "ParameterText": "Qualification",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0095"
+      },
+      "OtherNames": [
+        "4878-BC547ACT",
+        "4878-BC547ATB",
+        "4878-BC547A",
+        "4878-BC547A-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4878,
+        "Name": "Diotec Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547B",
+      "UnitPrice": 0.15,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/diotec-semiconductor/BC547B/13164496",
+      "DatasheetUrl": "https://diotec.com/request/datasheet/bc546.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4878-BC547BCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.15,
+              "TotalPrice": 0.15
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.094,
+              "TotalPrice": 0.94
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0575,
+              "TotalPrice": 5.75
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.0416,
+              "TotalPrice": 20.8
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.0364,
+              "TotalPrice": 36.4
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.03201,
+              "TotalPrice": 64.02
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 1983,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "4878-BC547BTR-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.0283,
+              "TotalPrice": 113.2
+            },
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.02517,
+              "TotalPrice": 201.36
+            },
+            {
+              "BreakQuantity": 12000,
+              "UnitPrice": 0.02357,
+              "TotalPrice": 282.84
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.02178,
+              "TotalPrice": 435.6
+            },
+            {
+              "BreakQuantity": 28000,
+              "UnitPrice": 0.02071,
+              "TotalPrice": 579.88
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01967,
+              "TotalPrice": 786.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4878,
+            "Name": "Diotec Semiconductor"
+          },
+          "QuantityAvailableforPackageType": 16000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 17983,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "4878-BC547BDKRINACTIVE",
+        "4878-BC547BDKR-ND",
+        "4878-BC547BDKR",
+        "4878-BC547BTR",
+        "2796-BC547BTR-ND",
+        "2796-BC547BTR",
+        "4878-BC547BCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547BTA",
+      "UnitPrice": 0.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547BTA/965854",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547BTACT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.28,
+              "TotalPrice": 0.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.173,
+              "TotalPrice": 1.73
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.1075,
+              "TotalPrice": 10.75
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07906,
+              "TotalPrice": 39.53
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.06983,
+              "TotalPrice": 69.83
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 2291,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547BTATB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06205,
+              "TotalPrice": 124.1
+            },
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.05548,
+              "TotalPrice": 221.92
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 20000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 22291,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "3",
+      "ManufacturerPublicQuantity": 52000,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "BC547BTA-ND",
+        "BC547BTACT",
+        "BC547BTATB",
+        "2156-BC547BTA-OS"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547BTF",
+      "UnitPrice": 0.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547BTF/976371",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547BTFTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06109,
+              "TotalPrice": 122.18
+            },
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.05461,
+              "TotalPrice": 218.44
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 6000,
+          "MaxQuantityForDistribution": 2000,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547BTFCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.28,
+              "TotalPrice": 0.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.17,
+              "TotalPrice": 1.7
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.106,
+              "TotalPrice": 10.6
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07788,
+              "TotalPrice": 38.94
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.06877,
+              "TotalPrice": 68.77
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 6711,
+          "MaxQuantityForDistribution": 2000,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6711,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "5",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "BC547BTFCT",
+        "BC547BTFDKRINACTIVE",
+        "ONSFSCBC547BTF",
+        "BC547BTFDKR-ND",
+        "488-BC547BTFDKR",
+        "488-BC547BTFDKR-ND",
+        "BC547BTFDKR",
+        "488-BC547BTFDKRINACTIVE",
+        "BC547BTFTR",
+        "2156-BC547BTF-OS",
+        "6196-BC547BTF",
+        "BC547BTF-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547CTFR",
+      "UnitPrice": 0.28,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547CTFR/976374",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547CTFRTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06147,
+              "TotalPrice": 122.94
+            },
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.05496,
+              "TotalPrice": 219.84
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 4000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547CTFRCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.28,
+              "TotalPrice": 0.28
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.171,
+              "TotalPrice": 1.71
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.1066,
+              "TotalPrice": 10.66
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07836,
+              "TotalPrice": 39.18
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.0692,
+              "TotalPrice": 69.2
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 5253,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5253,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "3",
+      "ManufacturerPublicQuantity": 168000,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "BC547CTFRTR",
+        "BC547CTFR-ND",
+        "488-BC547CTFRDKR-ND",
+        "BC547CTFRCT",
+        "488-BC547CTFRDKR",
+        "488-BC547CTFRDKRINACTIVE"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547CTA",
+      "UnitPrice": 0.29,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547CTA/975544",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547CTACT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.29,
+              "TotalPrice": 0.29
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.177,
+              "TotalPrice": 1.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.11,
+              "TotalPrice": 11.0
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.08096,
+              "TotalPrice": 40.48
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.07153,
+              "TotalPrice": 71.53
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 984,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547CTATB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06358,
+              "TotalPrice": 127.16
+            },
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.05687,
+              "TotalPrice": 227.48
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 24000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 24984,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "31",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "BC547CTATR-ND",
+        "6196-BC547CTA",
+        "BC547CTACT",
+        "BC547CTA-ND",
+        "BC547CTATB",
+        "BC547CTATR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547CBU",
+      "UnitPrice": 0.29,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547CBU/975543",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547CBU-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.29,
+              "TotalPrice": 0.29
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.177,
+              "TotalPrice": 1.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.11,
+              "TotalPrice": 11.0
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.08096,
+              "TotalPrice": 40.48
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.07153,
+              "TotalPrice": 71.53
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06358,
+              "TotalPrice": 127.16
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05495,
+              "TotalPrice": 274.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.0496,
+              "TotalPrice": 496.0
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.04023,
+              "TotalPrice": 2011.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 10800,
+          "MaxQuantityForDistribution": 10000,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 10000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 10800,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 130000,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": []
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547BBU",
+      "UnitPrice": 0.29,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547BBU/976369",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547BBU-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.29,
+              "TotalPrice": 0.29
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.177,
+              "TotalPrice": 1.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.11,
+              "TotalPrice": 11.0
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.08096,
+              "TotalPrice": 40.48
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.07153,
+              "TotalPrice": 71.53
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06358,
+              "TotalPrice": 127.16
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05495,
+              "TotalPrice": 274.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.0496,
+              "TotalPrice": 496.0
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.04023,
+              "TotalPrice": 2011.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 5383,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5383,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "5",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "6196-BC547BBU"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "VARISTOR 390V 8KA DISC 14MM",
+        "DetailedDescription": "390 V 8 kA Varistor 1 Circuit Through Hole Disc 14mm"
+      },
+      "Manufacturer": {
+        "Id": 56,
+        "Name": "Vishay Beyschlag/Draloric/BC Components"
+      },
+      "ManufacturerProductNumber": "VDRUS14X250BSE",
+      "UnitPrice": 1.48,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-beyschlag-draloric-bc-components/VDRUS14X250BSE/9863780",
+      "DatasheetUrl": "https://www.vishay.com/docs/29185/vdrus.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC5474-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1.48,
+              "TotalPrice": 1.48
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.082,
+              "TotalPrice": 10.82
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.9812,
+              "TotalPrice": 24.53
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.8705,
+              "TotalPrice": 87.05
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 0.80887,
+              "TotalPrice": 242.661
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.78608,
+              "TotalPrice": 393.04
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.75993,
+              "TotalPrice": 759.93
+            },
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 0.73232,
+              "TotalPrice": 1830.8
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.71568,
+              "TotalPrice": 3578.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 463,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 100,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 463,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2151,
+          "ParameterText": "Maximum AC Volts",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "250 V",
+          "ValueText": "250 V"
+        },
+        {
+          "ParameterId": 2152,
+          "ParameterText": "Maximum DC Volts",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "320 V",
+          "ValueText": "320 V"
+        },
+        {
+          "ParameterId": 2147,
+          "ParameterText": "Varistor Voltage (Min)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "351 V",
+          "ValueText": "351 V"
+        },
+        {
+          "ParameterId": 2148,
+          "ParameterText": "Varistor Voltage (Typ)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "390 V",
+          "ValueText": "390 V"
+        },
+        {
+          "ParameterId": 2146,
+          "ParameterText": "Varistor Voltage (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "429 V",
+          "ValueText": "429 V"
+        },
+        {
+          "ParameterId": 116,
+          "ParameterText": "Current - Surge",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "8 kA",
+          "ValueText": "8 kA"
+        },
+        {
+          "ParameterId": 604,
+          "ParameterText": "Energy",
+          "ParameterType": "String",
+          "ValueId": "110593",
+          "ValueText": "170J"
+        },
+        {
+          "ParameterId": 2094,
+          "ParameterText": "Number of Circuits",
+          "ParameterType": "Double",
+          "ValueId": "1",
+          "ValueText": "1"
+        },
+        {
+          "ParameterId": 2274,
+          "ParameterText": "Capacitance @ Frequency",
+          "ParameterType": "CoupledUnitOfMeasure",
+          "ValueId": "480 pF @ 1 kHz",
+          "ValueText": "480 pF @ 1 kHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "212479",
+          "ValueText": "-40\u00b0C ~ 125\u00b0C (TA)"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "339263",
+          "ValueText": "Disc 14mm"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 9,
+        "ParentId": 0,
+        "Name": "Circuit Protection",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/180/750/FHAC0001ZXJ_tmb.jpg",
+        "SeoDescription": "Circuit protection devices include products used to protect electrical circuits from damage caused by hazards such as static discharge (such as Transient Voltage Suppression diodes and gas discharge tubes) as well as products designed to reduce the risk of fire caused by electrical overload or circuit failure, such as fuses and circuit breakers. Related accessories designed for use with such products are also included, such as fuse holders, fuse pullers, and mounting bases for circuit breakers.",
+        "ChildCategories": [
+          {
+            "CategoryId": 141,
+            "ParentId": 9,
+            "Name": "Varistors, MOVs",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/129/767/LA-ZA_series-20mm_tmb.jpg",
+            "SeoDescription": "Transient voltage suppression (TVS) products based on Metal Oxide Varistor (MOV) technology are used to protect electrical and electronic devices against excess voltage hazards, such as may be caused by lighting induced transients, static electricity, or similar hazards. Their relatively high parasitic capacitance limits their application to low frequency circuits such as AC utility power inputs, in which application they excel due to their comparably high power dissipation capability and clamping behavior, which allows continued operation of protected devices without need of a reset process following a protection event, as is common with crowbar protection mechanisms.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 70392,
+        "Name": "VDRUS"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.4000"
+      },
+      "OtherNames": [
+        "BC5474"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547B",
+      "UnitPrice": 0.03,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547B/976366",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2832-BC547B-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 18636,
+              "UnitPrice": 0.03,
+              "TotalPrice": 559.08
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2832,
+            "Name": "Flip Electronics"
+          },
+          "QuantityAvailableforPackageType": 18636,
+          "MinimumOrderQuantity": 18636,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547BFS-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 10000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 18636,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2026-01-06T06:00:00+00:00",
+      "ManufacturerLeadWeeks": "17",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "BC547BOSINACTIVE",
+        "BC547B-ND",
+        "BC547BOS",
+        "BC547BOS-ND",
+        "6196-BC547B",
+        "2832-BC547B",
+        "BC547BFS"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 600039,
+        "Name": "Fairchild Semiconductor"
+      },
+      "ManufacturerProductNumber": "BC547TF",
+      "UnitPrice": 0.04,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/rochester-electronics-llc/BC547TF/11545266",
+      "DatasheetUrl": "https://rocelec.widen.net/view/pdf/s0bi2loa7a/FAIRS25057-1.pdf?t.download=true&u=5oefqw",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2156-BC547TF-FSTR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 7869,
+              "UnitPrice": 0.04,
+              "TotalPrice": 314.76
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2156,
+            "Name": "Rochester Electronics, LLC"
+          },
+          "QuantityAvailableforPackageType": 22608,
+          "MaxQuantityForDistribution": 22608,
+          "MinimumOrderQuantity": 7869,
+          "StandardPackage": 7869,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 22608,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "1",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unknown",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "FAIFSCBC547TF",
+        "2156-BC547TF-FSTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547ATA",
+      "UnitPrice": 0.04243,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547ATA/975542",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC550-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2832-BC547ATATR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 15426,
+              "UnitPrice": 0.03,
+              "TotalPrice": 462.78
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2832,
+            "Name": "Flip Electronics"
+          },
+          "QuantityAvailableforPackageType": 15426,
+          "MinimumOrderQuantity": 15426,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547ATATB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.04243,
+              "TotalPrice": 339.44
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.04105,
+              "TotalPrice": 410.5
+            },
+            {
+              "BreakQuantity": 14000,
+              "UnitPrice": 0.03912,
+              "TotalPrice": 547.68
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.03724,
+              "TotalPrice": 744.8
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.03311,
+              "TotalPrice": 1655.5
+            },
+            {
+              "BreakQuantity": 100000,
+              "UnitPrice": 0.03055,
+              "TotalPrice": 3055.0
+            },
+            {
+              "BreakQuantity": 200000,
+              "UnitPrice": 0.02839,
+              "TotalPrice": 5678.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 8000,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 15426,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "445278",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA) Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2022-01-08T06:00:00+00:00",
+      "ManufacturerLeadWeeks": "21",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "2832-BC547ATATR",
+        "BC547ATATB",
+        "BC547ATACT",
+        "BC547ATA-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 625 mW Through Hole TO-92 (TO-226)"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547ARL",
+      "UnitPrice": 0.07,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547ARL/1475765",
+      "DatasheetUrl": "https://www.onsemi.com/pdf/datasheet/bc546-d.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547ARL-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2156-BC547ARL-ONTR-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4537,
+              "UnitPrice": 0.07,
+              "TotalPrice": 317.59
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2156,
+            "Name": "Rochester Electronics, LLC"
+          },
+          "QuantityAvailableforPackageType": 11680,
+          "MinimumOrderQuantity": 4537,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 11680,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "157161",
+          "ValueText": "250mV @ 500\u00b5A, 10mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "625 mW",
+          "ValueText": "625 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "820347",
+          "ValueText": "TO-226-3, TO-92-3 Long Body, Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413705",
+          "ValueText": "TO-92 (TO-226)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2007-09-30T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "RoHS non-compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "ONSONSBC547ARL",
+        "2156-BC547ARL-ONTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 150MHz 625 mW Through Hole TO-92"
+      },
+      "Manufacturer": {
+        "Id": 4491,
+        "Name": "Lumimax Optoelectronic Technology"
+      },
+      "ManufacturerProductNumber": "BC547B",
+      "UnitPrice": 0.09,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/lumimax-optoelectronic-technology/BC547B/22116350",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6168/BC547.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4491-BC547B-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.09,
+              "TotalPrice": 0.09
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.075,
+              "TotalPrice": 0.75
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.042,
+              "TotalPrice": 4.2
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.032,
+              "TotalPrice": 16.0
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.0288,
+              "TotalPrice": 28.8
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.025,
+              "TotalPrice": 50.0
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.0225,
+              "TotalPrice": 67.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4491,
+            "Name": "Lumimax Optoelectronic Technology"
+          },
+          "QuantityAvailableforPackageType": 4855,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 4855,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "182594",
+          "ValueText": "300mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "821963",
+          "ValueText": "0.1\u00b5A (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "625 mW",
+          "ValueText": "625 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "100399",
+          "ValueText": "150MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413704",
+          "ValueText": "TO-92"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "0",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "RoHS Compliant",
+        "MoistureSensitivityLevel": "",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0000"
+      },
+      "OtherNames": [
+        "4491-BC547B"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 625 mW Through Hole TO-92 (TO-226)"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547CG",
+      "UnitPrice": 0.13,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547CG/1475788",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC546-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2156-BC547CG-ON-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2273,
+              "UnitPrice": 0.13,
+              "TotalPrice": 295.49
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2156,
+            "Name": "Rochester Electronics, LLC"
+          },
+          "QuantityAvailableforPackageType": 306629,
+          "MinimumOrderQuantity": 2273,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547CGOS-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 306629,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "217060",
+          "ValueText": "420 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "625 mW",
+          "ValueText": "625 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413306",
+          "ValueText": "TO-226-3, TO-92-3 Long Body"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413705",
+          "ValueText": "TO-92 (TO-226)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2015-05-08T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "Unknown",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "ONSONSBC547CG",
+        "BC547CG-ND",
+        "2156-BC547CG-ON",
+        "BC547CGOS"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 625 mW Through Hole TO-92 (TO-226)"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547BG",
+      "UnitPrice": 0.15,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547BG/918335",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC546-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2156-BC547BG-ON-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2019,
+              "UnitPrice": 0.15,
+              "TotalPrice": 302.85
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2156,
+            "Name": "Rochester Electronics, LLC"
+          },
+          "QuantityAvailableforPackageType": 13742,
+          "MinimumOrderQuantity": 2019,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547BGOS-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 13742,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "157161",
+          "ValueText": "250mV @ 500\u00b5A, 10mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "625 mW",
+          "ValueText": "625 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413306",
+          "ValueText": "TO-226-3, TO-92-3 Long Body"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413705",
+          "ValueText": "TO-92 (TO-226)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2015-05-08T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "Unknown",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "ONSONSBC547BG",
+        "2156-BC547BG-ON",
+        "BC547BGOS"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO92",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 625 mW Through Hole TO-92 (TO-226)"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547BZL1G",
+      "UnitPrice": 0.17,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547BZL1G/1475784",
+      "DatasheetUrl": "https://www.onsemi.com/pub/Collateral/BC546-D.PDF",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2156-BC547BZL1G-ONTB-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1817,
+              "UnitPrice": 0.17,
+              "TotalPrice": 308.89
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 2156,
+            "Name": "Rochester Electronics, LLC"
+          },
+          "QuantityAvailableforPackageType": 666728,
+          "MinimumOrderQuantity": 1817,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC547BZL1GOSTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 666728,
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103375",
+          "ValueText": "15nA"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "139581",
+          "ValueText": "200 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "625 mW",
+          "ValueText": "625 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242933",
+          "ValueText": "-55\u00b0C ~ 150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "820347",
+          "ValueText": "TO-226-3, TO-92-3 Long Body, Formed Leads"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413705",
+          "ValueText": "TO-92 (TO-226)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2015-05-08T05:00:00+00:00",
+      "ManufacturerLeadWeeks": "10",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "Unknown",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "2156-BC547BZL1G-ONTB",
+        "BC547BZL1GOSCT",
+        "BC547BZL1GOSTB",
+        "ONSONSBC547BZL1G",
+        "BC547BZL1G-ND"
+      ]
+    }
+  ],
+  "ProductsCount": 91,
+  "ExactMatches": [
+    {
+      "Description": {
+        "ProductDescription": "TRANS NPN 45V 0.1A TO-92-3",
+        "DetailedDescription": "Bipolar (BJT) Transistor NPN 45 V 100 mA 300MHz 500 mW Through Hole TO-92-3"
+      },
+      "Manufacturer": {
+        "Id": 488,
+        "Name": "onsemi"
+      },
+      "ManufacturerProductNumber": "BC547",
+      "UnitPrice": 0.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/onsemi/BC547/976363",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/944/BC546-50.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC547-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 488,
+            "Name": "onsemi"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "StandardPackage": 2000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 1,
+        "Status": "Obsolete"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 74,
+          "ParameterText": "Transistor Type",
+          "ParameterType": "String",
+          "ValueId": "380569",
+          "ValueText": "NPN"
+        },
+        {
+          "ParameterId": 2101,
+          "ParameterText": "Current - Collector (Ic) (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 mA",
+          "ValueText": "100 mA"
+        },
+        {
+          "ParameterId": 2103,
+          "ParameterText": "Voltage - Collector Emitter Breakdown (Max)",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "45 V",
+          "ValueText": "45 V"
+        },
+        {
+          "ParameterId": 841,
+          "ParameterText": "Vce Saturation (Max) @ Ib, Ic",
+          "ParameterType": "String",
+          "ValueId": "256077",
+          "ValueText": "600mV @ 5mA, 100mA"
+        },
+        {
+          "ParameterId": 890,
+          "ParameterText": "Current - Collector Cutoff (Max)",
+          "ParameterType": "String",
+          "ValueId": "103376",
+          "ValueText": "15nA (ICBO)"
+        },
+        {
+          "ParameterId": 891,
+          "ParameterText": "DC Current Gain (hFE) (Min) @ Ic, Vce",
+          "ParameterType": "String",
+          "ValueId": "76887",
+          "ValueText": "110 @ 2mA, 5V"
+        },
+        {
+          "ParameterId": 2109,
+          "ParameterText": "Power - Max",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "500 mW",
+          "ValueText": "500 mW"
+        },
+        {
+          "ParameterId": 892,
+          "ParameterText": "Frequency - Transition",
+          "ParameterType": "String",
+          "ValueId": "182367",
+          "ValueText": "300MHz"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "99688",
+          "ValueText": "150\u00b0C (TJ)"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "413304",
+          "ValueText": "TO-226-3, TO-92-3 (TO-226AA)"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "413708",
+          "ValueText": "TO-92-3"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 23337,
+        "Name": "BC547"
+      },
+      "Category": {
+        "CategoryId": 19,
+        "ParentId": 0,
+        "Name": "Discrete Semiconductor Products",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/010/350/MFG_CAB450M12XM3_tmb.jpg",
+        "SeoDescription": "Discrete semiconductor products include individual transistors, diodes, and thyristors, as well as small arrays of such composed of two, three, four, or some other small number of similar devices within a single package. They are most commonly used for constructing circuits with considerable voltage or current stress, or for realizing very basic circuit functions.",
+        "ChildCategories": [
+          {
+            "CategoryId": 2045,
+            "ParentId": 19,
+            "Name": "Transistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/100/955/997/448_TO252-3_tmb.jpg",
+            "SeoDescription": "Transistors are discrete semiconductor devices used to switch or amplify electrical signals. Types of transistors include bipolar (BJT), RF, pre-Biased bipolar (BJT), FETs, MOSEFETs, IGBTs, JFETs, programmable, and more.",
+            "ChildCategories": [
+              {
+                "CategoryId": 2087,
+                "ParentId": 2045,
+                "Name": "Bipolar (BJT)",
+                "ProductCount": 0,
+                "NewProductCount": 0,
+                "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/149/427/MFG_MMBT5401_1_tmb%2864x64%29.jpg",
+                "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                "ChildCategories": [
+                  {
+                    "CategoryId": 276,
+                    "ParentId": 2087,
+                    "Name": "Single Bipolar Transistors",
+                    "ProductCount": 0,
+                    "NewProductCount": 0,
+                    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/683/383/TO-206AA%20TO-18-3_tmb%2864x64%29.jpg",
+                    "SeoDescription": "Discrete Bipolar Junction Transistors (BJTs) are commonly used to construct analog signal amplification functions in audio, radio, and other applications. One of the first semiconductor devices to be mass produced, their characteristics are less favorable than those of other device types for applications involving high frequency switching and operation with high currents or voltages, but they remain a technology of choice for applications requiring analog signal reproduction with minimal added noise and distortion.",
+                    "ChildCategories": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DateLastBuyChance": "2012-02-22T06:00:00+00:00",
+      "ManufacturerLeadWeeks": "9",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "Unknown",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8541.21.0075"
+      },
+      "OtherNames": [
+        "FSCREIBC547",
+        "2156-BC547-ON"
+      ]
+    }
+  ],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 1050,
+        "Value": "Arduino",
+        "ProductCount": 1
+      },
+      {
+        "Id": 4878,
+        "Value": "Diotec Semiconductor",
+        "ProductCount": 10
+      },
+      {
+        "Id": 600039,
+        "Value": "Fairchild Semiconductor",
+        "ProductCount": 6
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

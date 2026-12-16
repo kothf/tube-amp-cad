@@ -1,0 +1,1688 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "SHELF 21X16.640X1.500\" BLACK",
+        "DetailedDescription": "Metal, Steel Shelf, Sliding 21.000\" L x 16.640\" W x 1.500\" H (533.40mm x 422.66mm x 38.10mm) Black"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "RSUS1921BK1",
+      "UnitPrice": 205.58,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/RSUS1921BK1/2570714",
+      "DatasheetUrl": "https://www.hammfg.com/dci/products/accessories/rsus",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "HM1608-ND",
+          "PackageType": {
+            "Id": 61,
+            "Name": "Box"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 205.58,
+              "TotalPrice": 205.58
+            },
+            {
+              "BreakQuantity": 5,
+              "UnitPrice": 173.738,
+              "TotalPrice": 868.69
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 166.4,
+              "TotalPrice": 1664.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 164,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 59,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 59,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 183,
+          "ParameterText": "Type",
+          "ParameterType": "String",
+          "ValueId": "401975",
+          "ValueText": "Shelf, Sliding"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "144156",
+          "ValueText": "21.000\" L x 16.640\" W x 1.500\" H (533.40mm x 422.66mm x 38.10mm)"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "319929",
+          "ValueText": "Black"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374994",
+          "ValueText": "Metal, Steel"
+        },
+        {
+          "ParameterId": 47,
+          "ParameterText": "For Use With/Related Products",
+          "ParameterType": "String",
+          "ValueId": "116720",
+          "ValueText": "19\" Panel Width Racks"
+        },
+        {
+          "ParameterId": 764,
+          "ParameterText": "Ventilation",
+          "ParameterType": "String",
+          "ValueId": "380461",
+          "ValueText": "Non-Vented"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 524860,
+        "Name": "RSUS1921"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 599,
+            "ParentId": 27,
+            "Name": "Rack Components",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/314/381/PRM-14460_tmb.jpg",
+            "SeoDescription": "Products in the rack component family are used in conjunction with equipment mounting racks of standardized sizes, used to assemble and interconnect system subcomponents in a secure and organized fashion. Example products include equipment chassis kits, desktops, doors & covers, locking and non-locking slide-out drawers, enclosing panels, shelves, and others.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 25,
+      "Series": {
+        "Id": 1330,
+        "Name": "RS"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7326.90.8688"
+      },
+      "OtherNames": [
+        "HM1608",
+        "RSUS1921BK1-ND",
+        "3937-RSUS1921BK1"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "XFMR 8KCT / 4, 8, 16 CHAS MNT",
+        "DetailedDescription": "8kCT Impedance Primary Ohms 4, 8, 16 Impedance Secondary Ohms Audio Transformer 30Hz ~ 30kHz Chassis Mount"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "1608",
+      "UnitPrice": 133.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1608/455559",
+      "DatasheetUrl": "",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "HM4114-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 133.14,
+              "TotalPrice": 133.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 118.573,
+              "TotalPrice": 1185.73
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 113.2276,
+              "TotalPrice": 2830.69
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 109.346,
+              "TotalPrice": 5467.3
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 164,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 3,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 3,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 315,
+          "ParameterText": "Turns Ratio - Primary:Secondary",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1998,
+          "ParameterText": "Impedance - Primary (Ohms)",
+          "ParameterType": "String",
+          "ValueId": "294251",
+          "ValueText": "8kCT"
+        },
+        {
+          "ParameterId": 1999,
+          "ParameterText": "Impedance - Secondary (Ohms)",
+          "ParameterType": "String",
+          "ValueId": "204027",
+          "ValueText": "4, 8, 16"
+        },
+        {
+          "ParameterId": 2000,
+          "ParameterText": "DC Resistance (DCR) - Primary",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2001,
+          "ParameterText": "DC Resistance (DCR) - Secondary",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 310,
+          "ParameterText": "Transformer Type",
+          "ParameterType": "String",
+          "ValueId": "390973",
+          "ValueText": "Push-Pull Audiophile, Ultra-Linear - Tube Output"
+        },
+        {
+          "ParameterId": 344,
+          "ParameterText": "Frequency Range",
+          "ParameterType": "String",
+          "ValueId": "183988",
+          "ValueText": "30Hz ~ 30kHz"
+        },
+        {
+          "ParameterId": 2002,
+          "ParameterText": "Frequency Response",
+          "ParameterType": "String",
+          "ValueId": "1643",
+          "ValueText": "\u00b11dB"
+        },
+        {
+          "ParameterId": 597,
+          "ParameterText": "Voltage - Isolation",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 327,
+          "ParameterText": "Insertion Loss",
+          "ParameterType": "String",
+          "ValueId": "1643",
+          "ValueText": "\u00b11dB"
+        },
+        {
+          "ParameterId": 1166,
+          "ParameterText": "Return Loss",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2003,
+          "ParameterText": "Power Level",
+          "ParameterType": "String",
+          "ValueId": "74706",
+          "ValueText": "10W"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 660,
+          "ParameterText": "Approval Agency",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "329230",
+          "ValueText": "Chassis Mount"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "134179",
+          "ValueText": "2.750\" L x 2.500\" W (69.85mm x 63.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "170686",
+          "ValueText": "3.060\" (77.72mm)"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "421432",
+          "ValueText": "Wire Leads"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 11,
+        "ParentId": 0,
+        "Name": "Transformers",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/448/100/MFG_162E10_tmb.jpg",
+        "SeoDescription": "Transformer products are arrays of magnetically-coupled inductors in which the characteristic of the individual inductors within the array are typically non-uniform. They are most commonly used for either or both of two purposes; the conversion of AC power or signals between substantially different voltage levels, or the transmission of the same across the insulation barrier between two galvanically isolated circuits.",
+        "ChildCategories": [
+          {
+            "CategoryId": 162,
+            "ParentId": 11,
+            "Name": "Audio Transformers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/586/TY-145P_tmb%2864x64%29.jpg",
+            "SeoDescription": "Like most other transformer products, audio transformers consist of two or more magnetically coupled coils of wire, usually wound around a magnetic core. They are distinguished from other transformer types by being adapted and characterized for use at frequencies across all or a significant portion of the human audible range spanning roughly 20 Hz to 20 kHz, and are used for isolation and transformation of information in analog format, as contrasted with transformers designed for transmission of information encoded using a digital signaling protocol. Examples include output transformers for vacuum tube amplifiers and voice coupling transformers for traditional telecom applications.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "6",
+      "ManufacturerPublicQuantity": 13,
+      "Series": {
+        "Id": 5343,
+        "Name": "1600"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8504.31.4035"
+      },
+      "OtherNames": [
+        "1608-ND",
+        "HM4114",
+        "3937-1608"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RACK STEEL 31.5X23X63.3 BLACK",
+        "DetailedDescription": "Metal, Steel Open Rack Open Rack, Double Frame 31.500\" L x 23.000\" W x 63.310\" H (800.10mm x 584.20mm x 1608.07mm) Black"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "C2F195631BK1",
+      "UnitPrice": 1200.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/C2F195631BK1/460826",
+      "DatasheetUrl": "https://www.hammfg.com/dci/products/cabinet-systems/c2",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4917-C2F195631BK1-ND",
+          "PackageType": {
+            "Id": 792,
+            "Name": "Case"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1200.0,
+              "TotalPrice": 1200.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4917,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 5,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 183,
+          "ParameterText": "Type",
+          "ParameterType": "String",
+          "ValueId": "382183",
+          "ValueText": "Open Rack"
+        },
+        {
+          "ParameterId": 91,
+          "ParameterText": "Style",
+          "ParameterType": "String",
+          "ValueId": "382184",
+          "ValueText": "Open Rack, Double Frame"
+        },
+        {
+          "ParameterId": 2385,
+          "ParameterText": "Number of Units",
+          "ParameterType": "String",
+          "ValueId": "188807",
+          "ValueText": "32U"
+        },
+        {
+          "ParameterId": 212,
+          "ParameterText": "Dimensions - Panel",
+          "ParameterType": "String",
+          "ValueId": "166251",
+          "ValueText": "29.500\" L x 19.110\" W x 56.060\" H (749.30mm x 485.39mm x 1423.92mm)"
+        },
+        {
+          "ParameterId": 213,
+          "ParameterText": "Dimensions - Overall",
+          "ParameterType": "String",
+          "ValueId": "185077",
+          "ValueText": "31.500\" L x 23.000\" W x 63.310\" H (800.10mm x 584.20mm x 1608.07mm)"
+        },
+        {
+          "ParameterId": 762,
+          "ParameterText": "Door",
+          "ParameterType": "String",
+          "ValueId": "340233",
+          "ValueText": "Doorless"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "349435",
+          "ValueText": "Front and Rear Access"
+        },
+        {
+          "ParameterId": 763,
+          "ParameterText": "Mounting Rails",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 764,
+          "ParameterText": "Ventilation",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374994",
+          "ValueText": "Metal, Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "319929",
+          "ValueText": "Black"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 512393,
+        "Name": "C2F195631"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 597,
+            "ParentId": 27,
+            "Name": "Racks",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/278/769/MFG_SRW12USG_tmb.jpg",
+            "SeoDescription": "Products in the rack family are equipment mounting and enclosure systems based on standardized sets of equipment dimensions, used to mechanically assemble and contain mechanically compatible system subcomponents from various manufacturers in an organized and mechanically secure fashion. Open and enclosed racks are included and are offered in floor standing, wall mount, console, and other styles.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 5,
+      "Series": {
+        "Id": 1296,
+        "Name": "C2"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7310.29.0065"
+      },
+      "OtherNames": [
+        "6196-C2F195631BK1",
+        "4917-C2F195631BK1",
+        "3937-C2F195631BK1",
+        "C2F195631BK1-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RACK STEEL 31.5X23X63.3 GRAY",
+        "DetailedDescription": "Metal, Steel Open Rack Open Rack, Double Frame 31.500\" L x 23.000\" W x 63.310\" H (800.10mm x 584.20mm x 1608.07mm) Gray"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "C2F195631LG1",
+      "UnitPrice": 1200.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/C2F195631LG1/3869861",
+      "DatasheetUrl": "https://www.hammfg.com/dci/products/cabinet-systems/c2",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4917-C2F195631LG1-ND",
+          "PackageType": {
+            "Id": 792,
+            "Name": "Case"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1200.0,
+              "TotalPrice": 1200.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4917,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 2,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 2,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 183,
+          "ParameterText": "Type",
+          "ParameterType": "String",
+          "ValueId": "382183",
+          "ValueText": "Open Rack"
+        },
+        {
+          "ParameterId": 91,
+          "ParameterText": "Style",
+          "ParameterType": "String",
+          "ValueId": "382184",
+          "ValueText": "Open Rack, Double Frame"
+        },
+        {
+          "ParameterId": 2385,
+          "ParameterText": "Number of Units",
+          "ParameterType": "String",
+          "ValueId": "188807",
+          "ValueText": "32U"
+        },
+        {
+          "ParameterId": 212,
+          "ParameterText": "Dimensions - Panel",
+          "ParameterType": "String",
+          "ValueId": "166251",
+          "ValueText": "29.500\" L x 19.110\" W x 56.060\" H (749.30mm x 485.39mm x 1423.92mm)"
+        },
+        {
+          "ParameterId": 213,
+          "ParameterText": "Dimensions - Overall",
+          "ParameterType": "String",
+          "ValueId": "185077",
+          "ValueText": "31.500\" L x 23.000\" W x 63.310\" H (800.10mm x 584.20mm x 1608.07mm)"
+        },
+        {
+          "ParameterId": 762,
+          "ParameterText": "Door",
+          "ParameterType": "String",
+          "ValueId": "340233",
+          "ValueText": "Doorless"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "349435",
+          "ValueText": "Front and Rear Access"
+        },
+        {
+          "ParameterId": 763,
+          "ParameterText": "Mounting Rails",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 764,
+          "ParameterText": "Ventilation",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374994",
+          "ValueText": "Metal, Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "351068",
+          "ValueText": "Gray"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 512393,
+        "Name": "C2F195631"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 597,
+            "ParentId": 27,
+            "Name": "Racks",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/278/769/MFG_SRW12USG_tmb.jpg",
+            "SeoDescription": "Products in the rack family are equipment mounting and enclosure systems based on standardized sets of equipment dimensions, used to mechanically assemble and contain mechanically compatible system subcomponents from various manufacturers in an organized and mechanically secure fashion. Open and enclosed racks are included and are offered in floor standing, wall mount, console, and other styles.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 2,
+      "Series": {
+        "Id": 1296,
+        "Name": "C2"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7326.90.8688"
+      },
+      "OtherNames": [
+        "4917-C2F195631LG1",
+        "C2F195631LG1-ND",
+        "3937-C2F195631LG1"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RACK STEEL 36X23X63.3 BLACK",
+        "DetailedDescription": "Metal, Steel Open Rack Open Rack, Double Frame 36.000\" L x 23.000\" W x 63.310\" H (914.40mm x 584.20mm x 1608.07mm) Black"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "C2F195636BK1",
+      "UnitPrice": 1260.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/C2F195636BK1/460828",
+      "DatasheetUrl": "https://www.hammfg.com/dci/products/cabinet-systems/c2",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4917-C2F195636BK1-ND",
+          "PackageType": {
+            "Id": 792,
+            "Name": "Case"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1260.0,
+              "TotalPrice": 1260.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4917,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 20,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 20,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 183,
+          "ParameterText": "Type",
+          "ParameterType": "String",
+          "ValueId": "382183",
+          "ValueText": "Open Rack"
+        },
+        {
+          "ParameterId": 91,
+          "ParameterText": "Style",
+          "ParameterType": "String",
+          "ValueId": "382184",
+          "ValueText": "Open Rack, Double Frame"
+        },
+        {
+          "ParameterId": 2385,
+          "ParameterText": "Number of Units",
+          "ParameterType": "String",
+          "ValueId": "188807",
+          "ValueText": "32U"
+        },
+        {
+          "ParameterId": 212,
+          "ParameterText": "Dimensions - Panel",
+          "ParameterType": "String",
+          "ValueId": "190633",
+          "ValueText": "34.000\" L x 19.110\" W x 56.060\" H (863.60mm x 485.39mm x 1423.92mm)"
+        },
+        {
+          "ParameterId": 213,
+          "ParameterText": "Dimensions - Overall",
+          "ParameterType": "String",
+          "ValueId": "195121",
+          "ValueText": "36.000\" L x 23.000\" W x 63.310\" H (914.40mm x 584.20mm x 1608.07mm)"
+        },
+        {
+          "ParameterId": 762,
+          "ParameterText": "Door",
+          "ParameterType": "String",
+          "ValueId": "340233",
+          "ValueText": "Doorless"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "349435",
+          "ValueText": "Front and Rear Access"
+        },
+        {
+          "ParameterId": 763,
+          "ParameterText": "Mounting Rails",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 764,
+          "ParameterText": "Ventilation",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374994",
+          "ValueText": "Metal, Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "319929",
+          "ValueText": "Black"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 512394,
+        "Name": "C2F195636"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 597,
+            "ParentId": 27,
+            "Name": "Racks",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/278/769/MFG_SRW12USG_tmb.jpg",
+            "SeoDescription": "Products in the rack family are equipment mounting and enclosure systems based on standardized sets of equipment dimensions, used to mechanically assemble and contain mechanically compatible system subcomponents from various manufacturers in an organized and mechanically secure fashion. Open and enclosed racks are included and are offered in floor standing, wall mount, console, and other styles.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 20,
+      "Series": {
+        "Id": 1296,
+        "Name": "C2"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7310.29.0065"
+      },
+      "OtherNames": [
+        "3937-C2F195636BK1",
+        "C2F195636BK1-ND",
+        "4917-C2F195636BK1"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RACK STEEL 36X23X63.3 GRAY",
+        "DetailedDescription": "Metal, Steel Open Rack Open Rack, Double Frame 36.000\" L x 23.000\" W x 63.310\" H (914.40mm x 584.20mm x 1608.07mm) Gray"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "C2F195636LG1",
+      "UnitPrice": 1260.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/C2F195636LG1/3869862",
+      "DatasheetUrl": "https://www.hammfg.com/dci/products/cabinet-systems/c2",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "4917-C2F195636LG1-ND",
+          "PackageType": {
+            "Id": 792,
+            "Name": "Case"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1260.0,
+              "TotalPrice": 1260.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 4917,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 5,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 183,
+          "ParameterText": "Type",
+          "ParameterType": "String",
+          "ValueId": "382183",
+          "ValueText": "Open Rack"
+        },
+        {
+          "ParameterId": 91,
+          "ParameterText": "Style",
+          "ParameterType": "String",
+          "ValueId": "382184",
+          "ValueText": "Open Rack, Double Frame"
+        },
+        {
+          "ParameterId": 2385,
+          "ParameterText": "Number of Units",
+          "ParameterType": "String",
+          "ValueId": "188807",
+          "ValueText": "32U"
+        },
+        {
+          "ParameterId": 212,
+          "ParameterText": "Dimensions - Panel",
+          "ParameterType": "String",
+          "ValueId": "190633",
+          "ValueText": "34.000\" L x 19.110\" W x 56.060\" H (863.60mm x 485.39mm x 1423.92mm)"
+        },
+        {
+          "ParameterId": 213,
+          "ParameterText": "Dimensions - Overall",
+          "ParameterType": "String",
+          "ValueId": "195121",
+          "ValueText": "36.000\" L x 23.000\" W x 63.310\" H (914.40mm x 584.20mm x 1608.07mm)"
+        },
+        {
+          "ParameterId": 762,
+          "ParameterText": "Door",
+          "ParameterType": "String",
+          "ValueId": "340233",
+          "ValueText": "Doorless"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "349435",
+          "ValueText": "Front and Rear Access"
+        },
+        {
+          "ParameterId": 763,
+          "ParameterText": "Mounting Rails",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 764,
+          "ParameterText": "Ventilation",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374994",
+          "ValueText": "Metal, Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "351068",
+          "ValueText": "Gray"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 512394,
+        "Name": "C2F195636"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 597,
+            "ParentId": 27,
+            "Name": "Racks",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/278/769/MFG_SRW12USG_tmb.jpg",
+            "SeoDescription": "Products in the rack family are equipment mounting and enclosure systems based on standardized sets of equipment dimensions, used to mechanically assemble and contain mechanically compatible system subcomponents from various manufacturers in an organized and mechanically secure fashion. Open and enclosed racks are included and are offered in floor standing, wall mount, console, and other styles.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 5,
+      "Series": {
+        "Id": 1296,
+        "Name": "C2"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7326.90.8688"
+      },
+      "OtherNames": [
+        "C2F195636LG1-ND",
+        "4917-C2F195636LG1",
+        "3937-C2F195636LG1"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "XFMR 8KCT / 4, 8, 16 CHAS MNT",
+        "DetailedDescription": "8kCT Impedance Primary Ohms 4, 8, 16 Impedance Secondary Ohms Audio Transformer 30Hz ~ 30kHz Chassis Mount"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "1608A",
+      "UnitPrice": 148.72,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1608A/2358089",
+      "DatasheetUrl": "https://www.hammfg.com/electronics/transformers/classic/1608a-1650a",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "HM4113-ND",
+          "PackageType": {
+            "Id": 61,
+            "Name": "Box"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 148.72,
+              "TotalPrice": 148.72
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 132.453,
+              "TotalPrice": 1324.53
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 126.482,
+              "TotalPrice": 3162.05
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 122.1474,
+              "TotalPrice": 6107.37
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 164,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 1,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 315,
+          "ParameterText": "Turns Ratio - Primary:Secondary",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1998,
+          "ParameterText": "Impedance - Primary (Ohms)",
+          "ParameterType": "String",
+          "ValueId": "294251",
+          "ValueText": "8kCT"
+        },
+        {
+          "ParameterId": 1999,
+          "ParameterText": "Impedance - Secondary (Ohms)",
+          "ParameterType": "String",
+          "ValueId": "204027",
+          "ValueText": "4, 8, 16"
+        },
+        {
+          "ParameterId": 2000,
+          "ParameterText": "DC Resistance (DCR) - Primary",
+          "ParameterType": "String",
+          "ValueId": "300016",
+          "ValueText": "91.31Ohm, 102.3Ohm"
+        },
+        {
+          "ParameterId": 2001,
+          "ParameterText": "DC Resistance (DCR) - Secondary",
+          "ParameterType": "String",
+          "ValueId": "187539",
+          "ValueText": "321mOhm, 365mOhm, 476mOhm"
+        },
+        {
+          "ParameterId": 310,
+          "ParameterText": "Transformer Type",
+          "ParameterType": "String",
+          "ValueId": "390973",
+          "ValueText": "Push-Pull Audiophile, Ultra-Linear - Tube Output"
+        },
+        {
+          "ParameterId": 344,
+          "ParameterText": "Frequency Range",
+          "ParameterType": "String",
+          "ValueId": "183988",
+          "ValueText": "30Hz ~ 30kHz"
+        },
+        {
+          "ParameterId": 2002,
+          "ParameterText": "Frequency Response",
+          "ParameterType": "String",
+          "ValueId": "1643",
+          "ValueText": "\u00b11dB"
+        },
+        {
+          "ParameterId": 597,
+          "ParameterText": "Voltage - Isolation",
+          "ParameterType": "String",
+          "ValueId": "140146",
+          "ValueText": "2000V @ 1 Second"
+        },
+        {
+          "ParameterId": 327,
+          "ParameterText": "Insertion Loss",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1166,
+          "ParameterText": "Return Loss",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 2003,
+          "ParameterText": "Power Level",
+          "ParameterType": "String",
+          "ValueId": "74706",
+          "ValueText": "10W"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 660,
+          "ParameterText": "Approval Agency",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "329230",
+          "ValueText": "Chassis Mount"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "134179",
+          "ValueText": "2.750\" L x 2.500\" W (69.85mm x 63.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "170686",
+          "ValueText": "3.060\" (77.72mm)"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "421432",
+          "ValueText": "Wire Leads"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 352030,
+        "Name": "1608"
+      },
+      "Category": {
+        "CategoryId": 11,
+        "ParentId": 0,
+        "Name": "Transformers",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/448/100/MFG_162E10_tmb.jpg",
+        "SeoDescription": "Transformer products are arrays of magnetically-coupled inductors in which the characteristic of the individual inductors within the array are typically non-uniform. They are most commonly used for either or both of two purposes; the conversion of AC power or signals between substantially different voltage levels, or the transmission of the same across the insulation barrier between two galvanically isolated circuits.",
+        "ChildCategories": [
+          {
+            "CategoryId": 162,
+            "ParentId": 11,
+            "Name": "Audio Transformers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/586/TY-145P_tmb%2864x64%29.jpg",
+            "SeoDescription": "Like most other transformer products, audio transformers consist of two or more magnetically coupled coils of wire, usually wound around a magnetic core. They are distinguished from other transformer types by being adapted and characterized for use at frequencies across all or a significant portion of the human audible range spanning roughly 20 Hz to 20 kHz, and are used for isolation and transformation of information in analog format, as contrasted with transformers designed for transmission of information encoded using a digital signaling protocol. Examples include output transformers for vacuum tube amplifiers and voice coupling transformers for traditional telecom applications.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 34,
+      "Series": {
+        "Id": 1462,
+        "Name": "A"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8504.31.2000"
+      },
+      "OtherNames": [
+        "HM4113",
+        "3937-1608A",
+        "1608A-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "BOX S STL NATURAL 18.9\"L X 16\"W",
+        "DetailedDescription": "Box Metal, Stainless Steel Natural Hinged Door, Slanted Top 18.900\" L x 16.000\" W (480.06mm x 406.40mm) X 8.000\" (203.20mm)"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "ST161608SS",
+      "UnitPrice": 1025.69,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/ST161608SS/2570776",
+      "DatasheetUrl": "https://www.hammfg.com/electrical/products/stainless/en4sdstss",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "ST161608SS-ND",
+          "PackageType": {
+            "Id": 61,
+            "Name": "Box"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1025.69,
+              "TotalPrice": 1025.69
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 164,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 773,
+          "ParameterText": "Container Type",
+          "ParameterType": "String",
+          "ValueId": "322336",
+          "ValueText": "Box"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "113953",
+          "ValueText": "18.900\" L x 16.000\" W (480.06mm x 406.40mm)"
+        },
+        {
+          "ParameterId": 329,
+          "ParameterText": "Height",
+          "ParameterType": "String",
+          "ValueId": "282128",
+          "ValueText": "8.000\" (203.20mm)"
+        },
+        {
+          "ParameterId": 1372,
+          "ParameterText": "Area (L x W)",
+          "ParameterType": "String",
+          "ValueId": "182942",
+          "ValueText": "302in\u00b2 (1948cm\u00b2)"
+        },
+        {
+          "ParameterId": 654,
+          "ParameterText": "Design",
+          "ParameterType": "String",
+          "ValueId": "354880",
+          "ValueText": "Hinged Door, Slanted Top"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374992",
+          "ValueText": "Metal, Stainless Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "378855",
+          "ValueText": "Natural"
+        },
+        {
+          "ParameterId": 147,
+          "ParameterText": "Thickness",
+          "ParameterType": "String",
+          "ValueId": "92721",
+          "ValueText": "14 Gauge"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "407870",
+          "ValueText": "Stainless Steel Hinges"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "360039",
+          "ValueText": "IP66, NEMA 3R,4,4X,12,13, UL-508"
+        },
+        {
+          "ParameterId": 903,
+          "ParameterText": "Material Flammability Rating",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 497407,
+        "Name": "ST161608"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 594,
+            "ParentId": 27,
+            "Name": "Boxes",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/667/745/Hammond%20Manufacturing-%201444-6_tmb%2864x64%29.jpg",
+            "SeoDescription": "Box products are used to contain or enclose materials or equipment in a variety of contexts; plastic or metallic boxes suitable for constructing enclosures for electronic equipment such as guitar pedals, equipment cases for transporting tools or equipment, console style enclosures convenient for constructing operator interfaces, junction boxes for enclosing cable distribution points or providing for service access, key fob style enclosures for remote control or access applications, and others.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 6089,
+        "Name": "Eclipse"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7310.29.0065"
+      },
+      "OtherNames": [
+        "3937-ST161608SS"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "BOX S STL NATURAL 22.9\"L X 16\"W",
+        "DetailedDescription": "Box Metal, Stainless Steel Natural Hinged Door, Slanted Top 22.900\" L x 16.000\" W (581.66mm x 406.40mm) X 8.000\" (203.20mm)"
+      },
+      "Manufacturer": {
+        "Id": 164,
+        "Name": "Hammond Manufacturing"
+      },
+      "ManufacturerProductNumber": "ST201608SS",
+      "UnitPrice": 1134.46,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/hammond-manufacturing/ST201608SS/2570778",
+      "DatasheetUrl": "https://www.hammfg.com/electrical/products/stainless/en4sdstss",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "ST201608SS-ND",
+          "PackageType": {
+            "Id": 61,
+            "Name": "Box"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1134.46,
+              "TotalPrice": 1134.46
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 164,
+            "Name": "Hammond Manufacturing"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": false,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 773,
+          "ParameterText": "Container Type",
+          "ParameterType": "String",
+          "ValueId": "322336",
+          "ValueText": "Box"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "147439",
+          "ValueText": "22.900\" L x 16.000\" W (581.66mm x 406.40mm)"
+        },
+        {
+          "ParameterId": 329,
+          "ParameterText": "Height",
+          "ParameterType": "String",
+          "ValueId": "282128",
+          "ValueText": "8.000\" (203.20mm)"
+        },
+        {
+          "ParameterId": 1372,
+          "ParameterText": "Area (L x W)",
+          "ParameterType": "String",
+          "ValueId": "196294",
+          "ValueText": "366in\u00b2 (2361cm\u00b2)"
+        },
+        {
+          "ParameterId": 654,
+          "ParameterText": "Design",
+          "ParameterType": "String",
+          "ValueId": "354880",
+          "ValueText": "Hinged Door, Slanted Top"
+        },
+        {
+          "ParameterId": 70,
+          "ParameterText": "Material",
+          "ParameterType": "String",
+          "ValueId": "374992",
+          "ValueText": "Metal, Stainless Steel"
+        },
+        {
+          "ParameterId": 37,
+          "ParameterText": "Color",
+          "ParameterType": "String",
+          "ValueId": "378855",
+          "ValueText": "Natural"
+        },
+        {
+          "ParameterId": 147,
+          "ParameterText": "Thickness",
+          "ParameterType": "String",
+          "ValueId": "92721",
+          "ValueText": "14 Gauge"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "407870",
+          "ValueText": "Stainless Steel Hinges"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "360039",
+          "ValueText": "IP66, NEMA 3R,4,4X,12,13, UL-508"
+        },
+        {
+          "ParameterId": 903,
+          "ParameterText": "Material Flammability Rating",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 497411,
+        "Name": "ST201608"
+      },
+      "Category": {
+        "CategoryId": 27,
+        "ParentId": 0,
+        "Name": "Boxes, Enclosures, Racks",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/200/453/982/MFG_PIM345_tmb.jpg",
+        "SeoDescription": "Box and enclosure products are used for physical containment, organization and protection of electronic devices, computer systems, small items, instruments, test equipment, and similar items. Examples include organizing drawers for resistor assortments, enclosures for custom guitar pedals, airline-resistant transport cases, 19- and 21-inch equipment racks, and more. Included within the category in addition to the enclosures themselves are a variety of related products commonly used with them, such as handles, locks, mounting rails, fan trays, interconnect panels, and others.",
+        "ChildCategories": [
+          {
+            "CategoryId": 594,
+            "ParentId": 27,
+            "Name": "Boxes",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/667/745/Hammond%20Manufacturing-%201444-6_tmb%2864x64%29.jpg",
+            "SeoDescription": "Box products are used to contain or enclose materials or equipment in a variety of contexts; plastic or metallic boxes suitable for constructing enclosures for electronic equipment such as guitar pedals, equipment cases for transporting tools or equipment, console style enclosures convenient for constructing operator interfaces, junction boxes for enclosing cable distribution points or providing for service access, key fob style enclosures for remote control or access applications, and others.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "4",
+      "ManufacturerPublicQuantity": 16,
+      "Series": {
+        "Id": 6089,
+        "Name": "Eclipse"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "7310.29.0065"
+      },
+      "OtherNames": [
+        "3937-ST201608SS"
+      ]
+    }
+  ],
+  "ProductsCount": 9,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 164,
+        "Value": "Hammond Manufacturing",
+        "ProductCount": 9
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

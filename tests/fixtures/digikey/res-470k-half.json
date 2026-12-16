@@ -1,0 +1,4986 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100K OHM 0.5W PC PIN TOP",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 1.0 Turn Top Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "3386F-1-104LF",
+      "UnitPrice": 1.92,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/3386F-1-104LF/1088492",
+      "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/3386.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3386F-104LF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1.92,
+              "TotalPrice": 1.92
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.603,
+              "TotalPrice": 16.03
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.4896,
+              "TotalPrice": 37.24
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.409,
+              "TotalPrice": 70.45
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.3321,
+              "TotalPrice": 133.21
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 1.21813,
+              "TotalPrice": 365.439
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.16832,
+              "TotalPrice": 584.16
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.10381,
+              "TotalPrice": 1103.81
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.96689,
+              "TotalPrice": 4834.45
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 6096,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6096,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "1.0",
+          "ValueText": "1.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "413830",
+          "ValueText": "Top Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "667521",
+          "ValueText": "Square - 0.375\" x 0.375\" Face (9.53mm x 9.53mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 120630,
+        "Name": "3386F"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 918,
+        "Name": "Trimpot\u00ae 3386 - Sealed"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "3386F1104LF",
+        "3386F-104LF",
+        "2266-3386F-1-104LF-118",
+        "3386F-1-104LF-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100K OHM 0.5W PC PIN TOP",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 25.0 Turn Top Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "PV36W104C01B00",
+      "UnitPrice": 1.94,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PV36W104C01B00/666503",
+      "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/pv36.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "118-PV36W104C01B00-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 1.94,
+              "TotalPrice": 1.94
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.615,
+              "TotalPrice": 16.15
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.5004,
+              "TotalPrice": 37.51
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.419,
+              "TotalPrice": 70.95
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.3417,
+              "TotalPrice": 134.17
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.24528,
+              "TotalPrice": 311.32
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.17672,
+              "TotalPrice": 588.36
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.11174,
+              "TotalPrice": 1111.74
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.05536,
+              "TotalPrice": 5276.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 124850,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 124850,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "25.0",
+          "ValueText": "25.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "413830",
+          "ValueText": "Top Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "703051",
+          "ValueText": "Rectangular - 0.378\" x 0.197\" Face (9.60mm x 5.00mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 121479,
+        "Name": "PV36W"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 1503,
+        "Name": "PV36"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "118-PV36W104C01B00",
+        "490-2876-ND",
+        "490-2876"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100KOHM 0.5W PC PIN SIDE",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 25.0 Turn Side Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "3296X-1-104LF",
+      "UnitPrice": 2.2,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/3296X-1-104LF/1088066",
+      "DatasheetUrl": "https://www.bourns.com/docs/product-datasheets/3296.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3296X-104LF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 2.2,
+              "TotalPrice": 2.2
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.838,
+              "TotalPrice": 18.38
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.708,
+              "TotalPrice": 42.7
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.6154,
+              "TotalPrice": 80.77
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.5271,
+              "TotalPrice": 152.71
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.41728,
+              "TotalPrice": 354.32
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.33916,
+              "TotalPrice": 669.58
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.26513,
+              "TotalPrice": 1265.13
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.10811,
+              "TotalPrice": 5540.55
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 1773,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 1773,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "25.0",
+          "ValueText": "25.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "402612",
+          "ValueText": "Side Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "703099",
+          "ValueText": "Rectangular - 0.395\" x 0.190\" Face (10.03mm x 4.83mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 120538,
+        "Name": "3296X"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 903,
+        "Name": "Trimpot\u00ae 3296 - Sealed"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "3296X1104LF",
+        "3296X-104LF",
+        "3296X-1-104LF-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100K OHM 0.5W PC PIN TOP",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 25.0 Turn Top Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "3296Y-1-104LF",
+      "UnitPrice": 2.32,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/3296Y-1-104LF/1088086",
+      "DatasheetUrl": "https://www.bourns.com/docs/product-datasheets/3296.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3296Y-104LF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 2.32,
+              "TotalPrice": 2.32
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 1.932,
+              "TotalPrice": 19.32
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.7948,
+              "TotalPrice": 44.87
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.6972,
+              "TotalPrice": 84.86
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.6045,
+              "TotalPrice": 160.45
+            },
+            {
+              "BreakQuantity": 300,
+              "UnitPrice": 1.46703,
+              "TotalPrice": 440.109
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.40696,
+              "TotalPrice": 703.48
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.32918,
+              "TotalPrice": 1329.18
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.16419,
+              "TotalPrice": 5820.95
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 6972,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6972,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "25.0",
+          "ValueText": "25.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "413830",
+          "ValueText": "Top Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "703098",
+          "ValueText": "Rectangular - 0.375\" x 0.190\" Face (9.53mm x 4.83mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 120539,
+        "Name": "3296Y"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 903,
+        "Name": "Trimpot\u00ae 3296 - Sealed"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "3296Y-1-104LF-ND",
+        "3296Y-104LF",
+        "3296Y1104LF"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100K OHM 0.5W PC PIN TOP",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 25.0 Turn Top Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "3296W-1-104LF",
+      "UnitPrice": 2.47,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/3296W-1-104LF/1088046",
+      "DatasheetUrl": "https://www.bourns.com/docs/product-datasheets/3296.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3296W-104LF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 2.47,
+              "TotalPrice": 2.47
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.057,
+              "TotalPrice": 20.57
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 1.9116,
+              "TotalPrice": 47.79
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 1.8076,
+              "TotalPrice": 90.38
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 1.7088,
+              "TotalPrice": 170.88
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 1.58588,
+              "TotalPrice": 396.47
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.49842,
+              "TotalPrice": 749.21
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.41554,
+              "TotalPrice": 1415.54
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.23981,
+              "TotalPrice": 6199.05
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 13170,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 13170,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "25.0",
+          "ValueText": "25.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "413830",
+          "ValueText": "Top Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "703098",
+          "ValueText": "Rectangular - 0.375\" x 0.190\" Face (9.53mm x 4.83mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 120537,
+        "Name": "3296W"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 903,
+        "Name": "Trimpot\u00ae 3296 - Sealed"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "3296W1104LF",
+        "3296W-104LF",
+        "3296W-1-104LF-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "TRIMMER 100K OHM 0.5W PC PIN TOP",
+        "DetailedDescription": "100 kOhms 0.5W, 1/2W PC Pins Through Hole Trimmer Potentiometer Cermet 25.0 Turn Top Adjustment"
+      },
+      "Manufacturer": {
+        "Id": 118,
+        "Name": "Bourns Inc."
+      },
+      "ManufacturerProductNumber": "3299W-1-104LF",
+      "UnitPrice": 3.17,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/3299W-1-104LF/1088138",
+      "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/3299.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3299W-104LF-ND",
+          "PackageType": {
+            "Id": 6,
+            "Name": "Tube"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 3.17,
+              "TotalPrice": 3.17
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 2.638,
+              "TotalPrice": 26.38
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 2.4504,
+              "TotalPrice": 61.26
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 2.3168,
+              "TotalPrice": 115.84
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 2.1899,
+              "TotalPrice": 218.99
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 2.03204,
+              "TotalPrice": 508.01
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 1.91984,
+              "TotalPrice": 959.92
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 1.81356,
+              "TotalPrice": 1813.56
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 1.58828,
+              "TotalPrice": 7941.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 118,
+            "Name": "Bourns Inc."
+          },
+          "QuantityAvailableforPackageType": 3689,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 50,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 3689,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 2218,
+          "ParameterText": "Number of Turns",
+          "ParameterType": "Double",
+          "ValueId": "25.0",
+          "ValueText": "25.0"
+        },
+        {
+          "ParameterId": 24,
+          "ParameterText": "Adjustment Type",
+          "ParameterType": "String",
+          "ValueId": "413830",
+          "ValueText": "Top Adjustment"
+        },
+        {
+          "ParameterId": 1083,
+          "ParameterText": "Resistive Material",
+          "ParameterType": "String",
+          "ValueId": "328966",
+          "ValueText": "Cermet"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "411897",
+          "ValueText": "Through Hole"
+        },
+        {
+          "ParameterId": 258,
+          "ParameterText": "Termination Style",
+          "ParameterType": "String",
+          "ValueId": "384858",
+          "ValueText": "PC Pins"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "703102",
+          "ValueText": "Rectangular - 0.375\" x 0.240\" Face (9.53mm x 6.10mm)"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 120542,
+        "Name": "3299W"
+      },
+      "Category": {
+        "CategoryId": 5,
+        "ParentId": 0,
+        "Name": "Potentiometers, Variable Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+        "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+        "ChildCategories": [
+          {
+            "CategoryId": 80,
+            "ParentId": 5,
+            "Name": "Trimmer Potentiometers",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/627/649/3296W%20SERIES_tmb%2864x64%29.jpg",
+            "SeoDescription": "Trimmer potentiometers allow for precise manual adjustment of an in-circuit resistance value. Also known as trimpots, they are available in bottom, side or top adjustment and may allow for single or multiple turns of actuation. They range in value from 10 \u03a9 to 5 M\u03a9 of resistance and 5% to 30% of value tolerance in surface mount, through-hole, chassis mount, and panel mount configurations.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 904,
+        "Name": "Trimpot\u00ae 3299 - Sealed"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.40.8050"
+      },
+      "OtherNames": [
+        "3299W-104LF",
+        "3299W-1-104LF-ND",
+        "3299W1104LF"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "CF12JT100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/CF12JT100K/1741022",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-CF_CFM.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "CF12JT100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01233,
+              "TotalPrice": 61.65
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01121,
+              "TotalPrice": 112.1
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01063,
+              "TotalPrice": 159.45
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.00998,
+              "TotalPrice": 249.5
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.00959,
+              "TotalPrice": 335.65
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.00921,
+              "TotalPrice": 460.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 20000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "CF12JT100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.037,
+              "TotalPrice": 0.37
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0308,
+              "TotalPrice": 0.77
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0268,
+              "TotalPrice": 1.34
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0236,
+              "TotalPrice": 2.36
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.01996,
+              "TotalPrice": 4.99
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.0177,
+              "TotalPrice": 8.85
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01577,
+              "TotalPrice": 15.77
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 23934,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 23934,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38813",
+          "ValueText": "0/ -850ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9967",
+          "ValueText": "0.106\" Dia x 0.335\" L (2.70mm x 8.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 3998,
+        "Name": "CF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "CF1/2100K5%RCT",
+        "CF12JT100KTR",
+        "CF1/2100KJRTR-ND",
+        "CF1/2100KJRCT",
+        "CF1/2100K5%R-ND",
+        "CF1/2100K5%R",
+        "CF1/2100KJRCT-ND",
+        "CF12JT100KCT",
+        "CF1/2100K5%RCT-ND",
+        "CF 1/2 100K 5% R",
+        "CF1/2100K5%RTR-ND",
+        "CF1/2100K5%RTR",
+        "CF1/2100KJRTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Flame Retardant Coating, Safety Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "CFM12JT100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/CFM12JT100K/1741848",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-CF_CFM.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "S100KHTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01057,
+              "TotalPrice": 52.85
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.00959,
+              "TotalPrice": 95.9
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.00909,
+              "TotalPrice": 136.35
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.00852,
+              "TotalPrice": 213.0
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.00818,
+              "TotalPrice": 286.3
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.00785,
+              "TotalPrice": 392.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 20000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "S100KHCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.032,
+              "TotalPrice": 0.32
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0264,
+              "TotalPrice": 0.66
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0232,
+              "TotalPrice": 1.16
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0203,
+              "TotalPrice": 2.03
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0172,
+              "TotalPrice": 4.3
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.01522,
+              "TotalPrice": 7.61
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.01355,
+              "TotalPrice": 13.55
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 22321,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 22321,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347609",
+          "ValueText": "Flame Retardant Coating, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38813",
+          "ValueText": "0/ -850ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9172",
+          "ValueText": "0.091\" Dia x 0.256\" L (2.30mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 18675,
+        "Name": "CFM"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "CFM1/2100KJR",
+        "CFM1/2100KJR-ND",
+        "CFM 1/2 100K 5% R",
+        "CFM1/2100K5%R-ND",
+        "S100KHTR",
+        "CFM1/2100K5%R",
+        "CFM12JT100K-ND",
+        "S100KHCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Automotive AEC-Q200 Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "CFR-50JT-52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/CFR-50JT-52-100K/9099579",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-CFR-50JT-52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.05,
+              "TotalPrice": 0.5
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0416,
+              "TotalPrice": 1.04
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0364,
+              "TotalPrice": 1.82
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.032,
+              "TotalPrice": 3.2
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0272,
+              "TotalPrice": 6.8
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02418,
+              "TotalPrice": 12.09
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 872,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-CFR-50JT-52-100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02161,
+              "TotalPrice": 21.61
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.01942,
+              "TotalPrice": 38.84
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.0183,
+              "TotalPrice": 54.9
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01702,
+              "TotalPrice": 85.1
+            },
+            {
+              "BreakQuantity": 7000,
+              "UnitPrice": 0.01626,
+              "TotalPrice": 113.82
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01552,
+              "TotalPrice": 155.2
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 9000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 9872,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38811",
+          "ValueText": "0/ -700ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11194",
+          "ValueText": "0.130\" Dia x 0.354\" L (3.30mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14140,
+        "Name": "CFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "",
+        "CFR-50JT-52-100K-ND",
+        "13-CFR-50JT-52-100KTB",
+        "13-CFR-50JT-52-100KCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.5W, 1/2W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "MFR50SFTE52-100K",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/MFR50SFTE52-100K/9151029",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/YAGEO-MFR_DATASHEET.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-MFR50SFTE52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.051,
+              "TotalPrice": 0.51
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0424,
+              "TotalPrice": 1.06
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0372,
+              "TotalPrice": 1.86
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0327,
+              "TotalPrice": 3.27
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02776,
+              "TotalPrice": 6.94
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02468,
+              "TotalPrice": 12.34
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02206,
+              "TotalPrice": 22.06
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 3523,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-MFR50SFTE52-100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01739,
+              "TotalPrice": 86.95
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.01586,
+              "TotalPrice": 158.6
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.01508,
+              "TotalPrice": 226.2
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01419,
+              "TotalPrice": 354.75
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.01366,
+              "TotalPrice": 478.1
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.01314,
+              "TotalPrice": 657.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 8523,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "2617",
+          "ValueText": "\u00b150ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9298",
+          "ValueText": "0.094\" Dia x 0.248\" L (2.40mm x 6.30mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14142,
+        "Name": "MFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "",
+        "MFR50SFTE52-100K-ND",
+        "13-MFR50SFTE52-100KTB",
+        "13-MFR50SFTE52-100KCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 2019,
+        "Name": "KOA Speer Electronics, Inc."
+      },
+      "ManufacturerProductNumber": "CF1/2CT52R104J",
+      "UnitPrice": 0.1,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/CF1-2CT52R104J/13537322",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6165/2019_CF_Series.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "2019-CF1/2CT52R104JTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.01743,
+              "TotalPrice": 69.72
+            },
+            {
+              "BreakQuantity": 8000,
+              "UnitPrice": 0.01586,
+              "TotalPrice": 126.88
+            },
+            {
+              "BreakQuantity": 12000,
+              "UnitPrice": 0.01505,
+              "TotalPrice": 180.6
+            },
+            {
+              "BreakQuantity": 20000,
+              "UnitPrice": 0.01413,
+              "TotalPrice": 282.6
+            },
+            {
+              "BreakQuantity": 28000,
+              "UnitPrice": 0.01359,
+              "TotalPrice": 380.52
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01306,
+              "TotalPrice": 522.4
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 4000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "2019-CF1/2CT52R104JCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.1,
+              "TotalPrice": 0.1
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.049,
+              "TotalPrice": 0.49
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0412,
+              "TotalPrice": 1.03
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0362,
+              "TotalPrice": 1.81
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0318,
+              "TotalPrice": 3.18
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.027,
+              "TotalPrice": 6.75
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.024,
+              "TotalPrice": 12.0
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02145,
+              "TotalPrice": 21.45
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 2019,
+            "Name": "KOA Speer Electronics, Inc."
+          },
+          "QuantityAvailableforPackageType": 7322,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 7322,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "481107",
+          "ValueText": "-450/ +350ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "10397",
+          "ValueText": "0.118\" Dia x 0.335\" L (3.00mm x 8.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 469265,
+        "Name": "CF1/2"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "12",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 3998,
+        "Name": "CF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "2019-CF1/2CT52R104JTR",
+        "2019-CF1/2CT52R104JCT"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Automotive AEC-Q200 Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "CFR-50JB-52-100K",
+      "UnitPrice": 0.11,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/CFR-50JB-52-100K/244",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "100KH-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.11,
+              "TotalPrice": 0.11
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.053,
+              "TotalPrice": 0.53
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.044,
+              "TotalPrice": 1.1
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0386,
+              "TotalPrice": 1.93
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0339,
+              "TotalPrice": 3.39
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02884,
+              "TotalPrice": 7.21
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02564,
+              "TotalPrice": 12.82
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02291,
+              "TotalPrice": 22.91
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01804,
+              "TotalPrice": 90.2
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 22942,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 22942,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38811",
+          "ValueText": "0/ -700ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11194",
+          "ValueText": "0.130\" Dia x 0.354\" L (3.30mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14140,
+        "Name": "CFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "CFR-50JB  100K",
+        "100KH",
+        "100K CR-1/2W-B 5%",
+        "CFR50JB52100K",
+        "CFR-50JB-52100K",
+        "CR-50-B-100K",
+        "CFR-50JB-100K"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Automotive AEC-Q200 Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "CFR-50JR-52-100K",
+      "UnitPrice": 0.11,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/CFR-50JR-52-100K/9099416",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-CFR-50JR-52-100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 0.01992,
+              "TotalPrice": 49.8
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.01804,
+              "TotalPrice": 90.2
+            },
+            {
+              "BreakQuantity": 7500,
+              "UnitPrice": 0.01708,
+              "TotalPrice": 128.1
+            },
+            {
+              "BreakQuantity": 12500,
+              "UnitPrice": 0.01599,
+              "TotalPrice": 199.875
+            },
+            {
+              "BreakQuantity": 17500,
+              "UnitPrice": 0.01534,
+              "TotalPrice": 268.45
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.01471,
+              "TotalPrice": 367.75
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 20000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2500,
+          "StandardPackage": 2500,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-CFR-50JR-52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.11,
+              "TotalPrice": 0.11
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.053,
+              "TotalPrice": 0.53
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.044,
+              "TotalPrice": 1.1
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0386,
+              "TotalPrice": 1.93
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0339,
+              "TotalPrice": 3.39
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.02884,
+              "TotalPrice": 7.21
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.02564,
+              "TotalPrice": 12.82
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.02291,
+              "TotalPrice": 22.91
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 20419,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 20419,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "316914",
+          "ValueText": "Automotive AEC-Q200"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38811",
+          "ValueText": "0/ -700ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "11194",
+          "ValueText": "0.130\" Dia x 0.354\" L (3.30mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14140,
+        "Name": "CFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "",
+        "13-CFR-50JR-52-100KCT",
+        "13-CFR-50JR-52-100KDKR",
+        "13-CFR-50JR-52-100KTR-ND",
+        "13-CFR-50JR-52-100KDKR-ND",
+        "CFR-50JR-52-100K-ND",
+        "13-CFR-50JR-52-100KDKRINACTIVE",
+        "13-CFR-50JR-52-100KTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Carbon Film"
+      },
+      "Manufacturer": {
+        "Id": 1712,
+        "Name": "TE Connectivity Passive Product"
+      },
+      "ManufacturerProductNumber": "CFR50J100K",
+      "UnitPrice": 0.13,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/te-connectivity-passive-product/CFR50J100K/2380635",
+      "DatasheetUrl": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=1773195&DocType=DS&DocLang=English",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "1712-CFR50J100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.13,
+              "TotalPrice": 0.13
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.082,
+              "TotalPrice": 0.82
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0684,
+              "TotalPrice": 1.71
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0602,
+              "TotalPrice": 3.01
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0531,
+              "TotalPrice": 5.31
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.04532,
+              "TotalPrice": 11.33
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.04048,
+              "TotalPrice": 20.24
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03634,
+              "TotalPrice": 36.34
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 624,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "1712-CFR50J100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.03101,
+              "TotalPrice": 93.03
+            },
+            {
+              "BreakQuantity": 6000,
+              "UnitPrice": 0.02829,
+              "TotalPrice": 169.74
+            },
+            {
+              "BreakQuantity": 9000,
+              "UnitPrice": 0.02689,
+              "TotalPrice": 242.01
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.02531,
+              "TotalPrice": 379.65
+            },
+            {
+              "BreakQuantity": 21000,
+              "UnitPrice": 0.02437,
+              "TotalPrice": 511.77
+            },
+            {
+              "BreakQuantity": 30000,
+              "UnitPrice": 0.02345,
+              "TotalPrice": 703.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 1712,
+            "Name": "TE Connectivity Passive Product"
+          },
+          "QuantityAvailableforPackageType": 6000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 3000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 6624,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "326532",
+          "ValueText": "Carbon Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "38811",
+          "ValueText": "0/ -700ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "10399",
+          "ValueText": "0.118\" Dia x 0.354\" L (3.00mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {
+        "Id": 185836,
+        "Name": "CFR50"
+      },
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "15",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 26136,
+        "Name": "CFR50, Neohm"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.10.0065"
+      },
+      "OtherNames": [
+        "1623932-5-ND",
+        "1712-CFR50J100KTB",
+        "1623932-5",
+        "1712-CFR50J100KCT",
+        "CFR50J100K-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.5W, 1/2W Through Hole Resistor Axial Flame Retardant Coating, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "RNF12FTD100K",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RNF12FTD100K/1707412",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-RNF_RNMF.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "RNF12FTD100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 0.03587,
+              "TotalPrice": 89.675
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.03271,
+              "TotalPrice": 163.55
+            },
+            {
+              "BreakQuantity": 7500,
+              "UnitPrice": 0.03109,
+              "TotalPrice": 233.175
+            },
+            {
+              "BreakQuantity": 12500,
+              "UnitPrice": 0.02925,
+              "TotalPrice": 365.625
+            },
+            {
+              "BreakQuantity": 17500,
+              "UnitPrice": 0.02815,
+              "TotalPrice": 492.625
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.02708,
+              "TotalPrice": 677.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 2500,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2500,
+          "StandardPackage": 2500,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "RNF12FTD100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.091,
+              "TotalPrice": 0.91
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0768,
+              "TotalPrice": 1.92
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0674,
+              "TotalPrice": 3.37
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0596,
+              "TotalPrice": 5.96
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.05092,
+              "TotalPrice": 12.73
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.04552,
+              "TotalPrice": 22.76
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.04092,
+              "TotalPrice": 40.92
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 4819,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 4819,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347609",
+          "ValueText": "Flame Retardant Coating, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "10002",
+          "ValueText": "0.108\" Dia x 0.344\" L (2.75mm x 8.75mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 39409,
+        "Name": "RNF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "RNF12FTD100KTR",
+        "RNF1/2T1100KFRTR-ND",
+        "RNF12FTD100KCT",
+        "RNF1/2T1100KFRCT",
+        "RNF1/2T1100K1%R",
+        "RNF1/2T1100KFR-ND",
+        "RNF1/2T1100KFR",
+        "RNF1/2T1100KFRCT-ND",
+        "RNF 1/2 T1 100K 1% R",
+        "RNF1/2T1100KFRTR",
+        "RNF1/2T1100K1%R-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 5% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b15% 0.5W, 1/2W Through Hole Resistor Axial Flame Retardant Coating, Safety Metal Oxide Film"
+      },
+      "Manufacturer": {
+        "Id": 738,
+        "Name": "Stackpole Electronics Inc"
+      },
+      "ManufacturerProductNumber": "RSF12JT100K",
+      "UnitPrice": 0.14,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RSF12JT100K/1686272",
+      "DatasheetUrl": "https://www.seielect.com/catalog/SEI-RSF_RSMF.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "738-RSF12JT100KTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 2500,
+              "UnitPrice": 0.03607,
+              "TotalPrice": 90.175
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.03287,
+              "TotalPrice": 164.35
+            },
+            {
+              "BreakQuantity": 7500,
+              "UnitPrice": 0.03123,
+              "TotalPrice": 234.225
+            },
+            {
+              "BreakQuantity": 12500,
+              "UnitPrice": 0.02937,
+              "TotalPrice": 367.125
+            },
+            {
+              "BreakQuantity": 17500,
+              "UnitPrice": 0.02827,
+              "TotalPrice": 494.725
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.02719,
+              "TotalPrice": 679.75
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 0,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 2500,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "738-RSF12JT100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.14,
+              "TotalPrice": 0.14
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.087,
+              "TotalPrice": 0.87
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0728,
+              "TotalPrice": 1.82
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0642,
+              "TotalPrice": 3.21
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0566,
+              "TotalPrice": 5.66
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0484,
+              "TotalPrice": 12.1
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.04324,
+              "TotalPrice": 21.62
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.03884,
+              "TotalPrice": 38.84
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 738,
+            "Name": "Stackpole Electronics Inc"
+          },
+          "QuantityAvailableforPackageType": 2490,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 2490,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "2503",
+          "ValueText": "\u00b15%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374930",
+          "ValueText": "Metal Oxide Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347609",
+          "ValueText": "Flame Retardant Coating, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1925",
+          "ValueText": "\u00b1200ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242948",
+          "ValueText": "-55\u00b0C ~ 200\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "10914",
+          "ValueText": "0.126\" Dia x 0.354\" L (3.20mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "20",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 7204,
+        "Name": "RSF"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "738-RSF12JT100KCT",
+        "-850-RSF12JT100KTR",
+        "RSF12JT100KTR-ND",
+        "RSF12JT100KCT-ND",
+        "-RSF12JT100KTR",
+        "RSF1/2100K5%R-ND",
+        "RSF 1/2 100K 5% R-ND",
+        "RSF12JT100KTR",
+        "RSF 1/2 100K 5% R",
+        "RSF1/2100K5%R",
+        "-RSF12JT100K",
+        "-RSF12JT100K-ND",
+        "RSF1/2100KJR",
+        "-RSF12JT100KCT",
+        "-850-RSF12JT100KCT",
+        "RSF1/2100KJR-ND",
+        "RSF12JT100K-ND",
+        "RSF12JT100KCT",
+        "738-RSF12JT100KTR",
+        "-RSF12JT100KCT-ND",
+        "-RSF12JT100KTR-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1/2W 1% AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.5W, 1/2W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 56,
+        "Name": "Vishay Beyschlag/Draloric/BC Components"
+      },
+      "ManufacturerProductNumber": "SFR25H0001003FR500",
+      "UnitPrice": 0.18,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-beyschlag-draloric-bc-components/SFR25H0001003FR500/5065698",
+      "DatasheetUrl": "https://www.vishay.com/docs/28722/sfr25.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "BC4394TR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.04056,
+              "TotalPrice": 202.8
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.03731,
+              "TotalPrice": 373.1
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.03564,
+              "TotalPrice": 534.6
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.03375,
+              "TotalPrice": 843.75
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.03263,
+              "TotalPrice": 1142.05
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.03153,
+              "TotalPrice": 1576.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 15000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "BC4394CT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.18,
+              "TotalPrice": 0.18
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.111,
+              "TotalPrice": 1.11
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.0936,
+              "TotalPrice": 2.34
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.0826,
+              "TotalPrice": 4.13
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0731,
+              "TotalPrice": 7.31
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.0626,
+              "TotalPrice": 15.65
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.05606,
+              "TotalPrice": 28.03
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.05049,
+              "TotalPrice": 50.49
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 56,
+            "Name": "Vishay Beyschlag/Draloric/BC Components"
+          },
+          "QuantityAvailableforPackageType": 17123,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 17123,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9457",
+          "ValueText": "0.098\" Dia x 0.256\" L (2.50mm x 6.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "21",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 46434,
+        "Name": "SFR25H"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "BC4394CT",
+        "SFR25H0001003FR500-ND",
+        "BC4394TR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100 KOHM 1% 1/2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 0.5W, 1/2W Through Hole Resistor Axial Flame Retardant Coating, Moisture Resistant, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 749,
+        "Name": "Vishay"
+      },
+      "ManufacturerProductNumber": "CCF55100KFKE36",
+      "UnitPrice": 0.21,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/vishay/CCF55100KFKE36/9642549",
+      "DatasheetUrl": "https://www.vishay.com/docs/31015/ccf55.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "749-2060-2-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.04975,
+              "TotalPrice": 248.75
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.04584,
+              "TotalPrice": 458.4
+            },
+            {
+              "BreakQuantity": 15000,
+              "UnitPrice": 0.04382,
+              "TotalPrice": 657.3
+            },
+            {
+              "BreakQuantity": 25000,
+              "UnitPrice": 0.04155,
+              "TotalPrice": 1038.75
+            },
+            {
+              "BreakQuantity": 35000,
+              "UnitPrice": 0.04019,
+              "TotalPrice": 1406.65
+            },
+            {
+              "BreakQuantity": 50000,
+              "UnitPrice": 0.03887,
+              "TotalPrice": 1943.5
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 749,
+            "Name": "Vishay"
+          },
+          "QuantityAvailableforPackageType": 5000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "749-2060-1-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.21,
+              "TotalPrice": 0.21
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.135,
+              "TotalPrice": 1.35
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.114,
+              "TotalPrice": 2.85
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.1004,
+              "TotalPrice": 5.02
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0889,
+              "TotalPrice": 8.89
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.07632,
+              "TotalPrice": 19.08
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.06844,
+              "TotalPrice": 34.22
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.06172,
+              "TotalPrice": 61.72
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 749,
+            "Name": "Vishay"
+          },
+          "QuantityAvailableforPackageType": 5633,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 5633,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "28682",
+          "ValueText": "0.5W, 1/2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347606",
+          "ValueText": "Flame Retardant Coating, Moisture Resistant, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "262187",
+          "ValueText": "-65\u00b0C ~ 165\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "9124",
+          "ValueText": "0.090\" Dia x 0.245\" L (2.29mm x 6.22mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "19",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 66551,
+        "Name": "CCF55"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "749-2060-6-ND",
+        "749-2060-1",
+        "749-2060-6INACTIVE",
+        "749-2060-2",
+        "749-2060-6"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 2W Through Hole Resistor Axial Flame Proof, Safety Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "FMP200FBF52-100K",
+      "UnitPrice": 0.23,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/FMP200FBF52-100K/9108101",
+      "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/YAGEO-FMP_DATASHEET",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-FMP200FBF52-100K-ND",
+          "PackageType": {
+            "Id": 3,
+            "Name": "Bulk"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.23,
+              "TotalPrice": 0.23
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.148,
+              "TotalPrice": 1.48
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.1244,
+              "TotalPrice": 3.11
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.1096,
+              "TotalPrice": 5.48
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.0972,
+              "TotalPrice": 9.72
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.08348,
+              "TotalPrice": 20.87
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.0749,
+              "TotalPrice": 37.45
+            },
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.0676,
+              "TotalPrice": 67.6
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05461,
+              "TotalPrice": 273.05
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 4029,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 4029,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "169141",
+          "ValueText": "2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "347592",
+          "ValueText": "Flame Proof, Safety"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "12030",
+          "ValueText": "0.154\" Dia x 0.354\" L (3.90mm x 9.00mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 21143,
+        "Name": "FMP"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "FMP200FBE52-100K-ND",
+        "FMP200FBE52-100K",
+        "13-FMP200FBF52-100K",
+        "FMP200FBF52-100K-ND"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "RES 100K OHM 1% 2W AXIAL",
+        "DetailedDescription": "100 kOhms \u00b11% 2W Through Hole Resistor Axial Metal Film"
+      },
+      "Manufacturer": {
+        "Id": 13,
+        "Name": "YAGEO"
+      },
+      "ManufacturerProductNumber": "MFR2WSFTF52-100K",
+      "UnitPrice": 0.24,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/MFR2WSFTF52-100K/9145053",
+      "DatasheetUrl": "https://yageogroup.com/content/Resource%20Library/Datasheet/YAGEO-MFR_DATASHEET.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "13-MFR2WSFTF52-100KCT-ND",
+          "PackageType": {
+            "Id": 2,
+            "Name": "Cut Tape (CT)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1,
+              "UnitPrice": 0.24,
+              "TotalPrice": 0.24
+            },
+            {
+              "BreakQuantity": 10,
+              "UnitPrice": 0.154,
+              "TotalPrice": 1.54
+            },
+            {
+              "BreakQuantity": 25,
+              "UnitPrice": 0.13,
+              "TotalPrice": 3.25
+            },
+            {
+              "BreakQuantity": 50,
+              "UnitPrice": 0.1146,
+              "TotalPrice": 5.73
+            },
+            {
+              "BreakQuantity": 100,
+              "UnitPrice": 0.1017,
+              "TotalPrice": 10.17
+            },
+            {
+              "BreakQuantity": 250,
+              "UnitPrice": 0.08748,
+              "TotalPrice": 21.87
+            },
+            {
+              "BreakQuantity": 500,
+              "UnitPrice": 0.07858,
+              "TotalPrice": 39.29
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 14,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1,
+          "DigiReelFee": 0.0
+        },
+        {
+          "DigiKeyProductNumber": "13-MFR2WSFTF52-100KTB-ND",
+          "PackageType": {
+            "Id": 4,
+            "Name": "Tape & Box (TB)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 1000,
+              "UnitPrice": 0.071,
+              "TotalPrice": 71.0
+            },
+            {
+              "BreakQuantity": 2000,
+              "UnitPrice": 0.06456,
+              "TotalPrice": 129.12
+            },
+            {
+              "BreakQuantity": 3000,
+              "UnitPrice": 0.06124,
+              "TotalPrice": 183.72
+            },
+            {
+              "BreakQuantity": 5000,
+              "UnitPrice": 0.05749,
+              "TotalPrice": 287.45
+            },
+            {
+              "BreakQuantity": 7000,
+              "UnitPrice": 0.05526,
+              "TotalPrice": 386.82
+            },
+            {
+              "BreakQuantity": 10000,
+              "UnitPrice": 0.05308,
+              "TotalPrice": 530.8
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": false,
+          "TariffActive": true,
+          "Supplier": {
+            "Id": 13,
+            "Name": "YAGEO"
+          },
+          "QuantityAvailableforPackageType": 7000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 1000,
+          "StandardPackage": 1000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 7014,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": false,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2085,
+          "ParameterText": "Resistance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 kOhms",
+          "ValueText": "100 kOhms"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1131",
+          "ValueText": "\u00b11%"
+        },
+        {
+          "ParameterId": 2,
+          "ParameterText": "Power (Watts)",
+          "ParameterType": "String",
+          "ValueId": "169141",
+          "ValueText": "2W"
+        },
+        {
+          "ParameterId": 174,
+          "ParameterText": "Composition",
+          "ParameterType": "String",
+          "ValueId": "374915",
+          "ValueText": "Metal Film"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "1378",
+          "ValueText": "\u00b1100ppm/\u00b0C"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242934",
+          "ValueText": "-55\u00b0C ~ 155\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 1291,
+          "ParameterText": "Supplier Device Package",
+          "ParameterType": "String",
+          "ValueId": "317190",
+          "ValueText": "Axial"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "12966",
+          "ValueText": "0.177\" Dia x 0.453\" L (4.50mm x 11.50mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1127,
+          "ParameterText": "Number of Terminations",
+          "ParameterType": "Double",
+          "ValueId": "2",
+          "ValueText": "2"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 2,
+        "ParentId": 0,
+        "Name": "Resistors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/639/316/FVT%20SERIES_tmb%2864x64%29.jpg",
+        "SeoDescription": "Products within this category include fixed-value (non-adjustable) resistors and related mounting accessories, organized according to their physical form factor or the method by which they are physically and electrically connected within an end application. Adjustable or variable-value resistors (also known as potentiometers or rheostats) are found separately, in a category of their own.",
+        "ChildCategories": [
+          {
+            "CategoryId": 53,
+            "ParentId": 2,
+            "Name": "Through Hole Resistors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/001/165/374/OX470KE_tmb%2864x64%29.jpg",
+            "SeoDescription": "Through-Hole Resistors are devices which oppose the flow of current. They have two wire terminals which are designed to be inserted and soldered to a printed circuit board (PCB) or are used in a breadboard. The characteristics are resistance (0 ohms to 500 G ohms), tolerance (jumper, \u00b10.001% to \u00b15%), power (watts), and composition (carbon composition, carbon film, ceramic, metal element, metal film, metal foil, metal oxide film, thick film, thin film, or wirewound).",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "18",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 14142,
+        "Name": "MFR"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "Not Applicable",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8533.21.0090"
+      },
+      "OtherNames": [
+        "13-MFR2WSFTF52-100KCT",
+        "13-MFR2WSFTF52-100KTB",
+        "MFR2WSFTF52-100K-ND"
+      ]
+    }
+  ],
+  "ProductsCount": 765,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 1993,
+        "Value": "Amphenol Piher Sensing Systems",
+        "ProductCount": 3
+      },
+      {
+        "Id": 118,
+        "Value": "Bourns Inc.",
+        "ProductCount": 201
+      },
+      {
+        "Id": 4506,
+        "Value": "C&B/RESI",
+        "ProductCount": 2
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}

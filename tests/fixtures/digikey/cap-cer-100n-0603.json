@@ -1,0 +1,607 @@
+{
+  "Products": [
+    {
+      "Description": {
+        "ProductDescription": "CAP CER 100nF 50V X7R 0603",
+        "DetailedDescription": "\u00b110% 50V Ceramic Capacitor X7R 0603 (1608 Metric)"
+      },
+      "Manufacturer": {
+        "Id": 6547,
+        "Name": "AVATEC"
+      },
+      "ManufacturerProductNumber": "AAGC18EX7R104KGNN",
+      "UnitPrice": 0.01917,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/avatec/AAGC18EX7R104KGNN/29296838",
+      "DatasheetUrl": "",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "6547-AAGC18EX7R104KGNNTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 4000,
+              "UnitPrice": 0.01917,
+              "TotalPrice": 76.68
+            },
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.01741,
+              "TotalPrice": 696.4
+            },
+            {
+              "BreakQuantity": 80000,
+              "UnitPrice": 0.01564,
+              "TotalPrice": 1251.2
+            },
+            {
+              "BreakQuantity": 120000,
+              "UnitPrice": 0.01388,
+              "TotalPrice": 1665.6
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 6547,
+            "Name": "AVATEC"
+          },
+          "QuantityAvailableforPackageType": 3320000,
+          "MaxQuantityForDistribution": 120000,
+          "MinimumOrderQuantity": 4000,
+          "StandardPackage": 4000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 3320000,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 14,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "String",
+          "ValueId": "238738",
+          "ValueText": "50V"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "422415",
+          "ValueText": "X7R"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242918",
+          "ValueText": "-55\u00b0C ~ 125\u00b0C"
+        },
+        {
+          "ParameterId": 5,
+          "ParameterText": "Features",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 707,
+          "ParameterText": "Ratings",
+          "ParameterType": "String",
+          "ValueId": "312105",
+          "ValueText": "AEC-Q200"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "316912",
+          "ValueText": "Automotive"
+        },
+        {
+          "ParameterId": 1531,
+          "ParameterText": "Failure Rate",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409416",
+          "ValueText": "Surface Mount, MLCC"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "39246",
+          "ValueText": "0603 (1608 Metric)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "7802",
+          "ValueText": "0.063\" L x 0.031\" W (1.60mm x 0.80mm)"
+        },
+        {
+          "ParameterId": 1500,
+          "ParameterText": "Height - Seated (Max)",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 1501,
+          "ParameterText": "Thickness (Max)",
+          "ParameterType": "String",
+          "ValueId": "6031",
+          "ValueText": "0.035\" (0.90mm)"
+        },
+        {
+          "ParameterId": 508,
+          "ParameterText": "Lead Spacing",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        },
+        {
+          "ParameterId": 4,
+          "ParameterText": "Lead Style",
+          "ParameterType": "String",
+          "ValueId": "1",
+          "ValueText": "-"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 60,
+            "ParentId": 3,
+            "Name": "Ceramic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "0",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 0,
+        "Name": "*"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Affected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.24.0060"
+      },
+      "OtherNames": [
+        "6547-AAGC18EX7R104KGNNTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "Auto. MLCC X7R 100nF 10% 50V 060",
+        "DetailedDescription": "100 nF \u00b110% 50V Ceramic Capacitor X7R 0603 (1608 Metric)"
+      },
+      "Manufacturer": {
+        "Id": 4857,
+        "Name": "EYang Technology"
+      },
+      "ManufacturerProductNumber": "E0603X7R104K500NTD",
+      "UnitPrice": 0.0388,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nextgen-components/E0603X7R104K500NTD/27574904",
+      "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7266/E0603X7R104K500NTD.pdf",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3372-E0603X7R104K500NTDTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [
+            {
+              "BreakQuantity": 40000,
+              "UnitPrice": 0.0388,
+              "TotalPrice": 1552.0
+            }
+          ],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 3372,
+            "Name": "NextGen Components"
+          },
+          "QuantityAvailableforPackageType": 120000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 40000,
+          "StandardPackage": 40000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 120000,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": true,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 nF",
+          "ValueText": "100 nF"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 14,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "String",
+          "ValueId": "238738",
+          "ValueText": "50V"
+        },
+        {
+          "ParameterId": 17,
+          "ParameterText": "Temperature Coefficient",
+          "ParameterType": "String",
+          "ValueId": "422415",
+          "ValueText": "X7R"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242918",
+          "ValueText": "-55\u00b0C ~ 125\u00b0C"
+        },
+        {
+          "ParameterId": 405,
+          "ParameterText": "Applications",
+          "ParameterType": "String",
+          "ValueId": "399784",
+          "ValueText": "Safety, Automotive"
+        },
+        {
+          "ParameterId": 69,
+          "ParameterText": "Mounting Type",
+          "ParameterType": "String",
+          "ValueId": "409416",
+          "ValueText": "Surface Mount, MLCC"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "39246",
+          "ValueText": "0603 (1608 Metric)"
+        },
+        {
+          "ParameterId": 46,
+          "ParameterText": "Size / Dimension",
+          "ParameterType": "String",
+          "ValueId": "7802",
+          "ValueText": "0.063\" L x 0.031\" W (1.60mm x 0.80mm)"
+        },
+        {
+          "ParameterId": 1501,
+          "ParameterText": "Thickness (Max)",
+          "ParameterType": "String",
+          "ValueId": "6031",
+          "ValueText": "0.035\" (0.90mm)"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 60,
+            "ParentId": 3,
+            "Name": "Ceramic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "0",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 58,
+        "Name": "E"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.24.0020"
+      },
+      "OtherNames": [
+        "3372-E0603X7R104K500NTDTR"
+      ]
+    },
+    {
+      "Description": {
+        "ProductDescription": "MLCC  0603 X7R 100nF 10% 50V",
+        "DetailedDescription": "100 nF \u00b110% 50V Ceramic Capacitor 0603 (1608 Metric)"
+      },
+      "Manufacturer": {
+        "Id": 3372,
+        "Name": "NextGen Components"
+      },
+      "ManufacturerProductNumber": "AIR0603X7R104K500ND",
+      "UnitPrice": 0.0,
+      "ProductUrl": "https://www.digikey.com/en/products/detail/nextgen-components/AIR0603X7R104K500ND/30866555",
+      "DatasheetUrl": "https://www.dropbox.com/scl/fi/lepuhqmtdlrpt9kvvnif4/AIR0603X7R104K500ND.pdf?rlkey=blr1nublsm2uidv53hrf13wvd&st=8uhyh0rg&dl=0",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "3372-AIR0603X7R104K500NDTR-ND",
+          "PackageType": {
+            "Id": 1,
+            "Name": "Tape & Reel (TR)"
+          },
+          "StandardPricing": [],
+          "MyPricing": [],
+          "MarketPlace": true,
+          "TariffActive": false,
+          "Supplier": {
+            "Id": 3372,
+            "Name": "NextGen Components"
+          },
+          "QuantityAvailableforPackageType": 120000,
+          "MaxQuantityForDistribution": 999999999,
+          "MinimumOrderQuantity": 40000,
+          "StandardPackage": 40000,
+          "DigiReelFee": 0.0
+        }
+      ],
+      "QuantityAvailable": 120000,
+      "ProductStatus": {
+        "Id": 0,
+        "Status": "Active"
+      },
+      "BackOrderNotAllowed": true,
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "Ncnr": false,
+      "Parameters": [
+        {
+          "ParameterId": 2049,
+          "ParameterText": "Capacitance",
+          "ParameterType": "UnitOfMeasure",
+          "ValueId": "100 nF",
+          "ValueText": "100 nF"
+        },
+        {
+          "ParameterId": 3,
+          "ParameterText": "Tolerance",
+          "ParameterType": "String",
+          "ValueId": "1340",
+          "ValueText": "\u00b110%"
+        },
+        {
+          "ParameterId": 14,
+          "ParameterText": "Voltage - Rated",
+          "ParameterType": "String",
+          "ValueId": "238738",
+          "ValueText": "50V"
+        },
+        {
+          "ParameterId": 252,
+          "ParameterText": "Operating Temperature",
+          "ParameterType": "String",
+          "ValueId": "242918",
+          "ValueText": "-55\u00b0C ~ 125\u00b0C"
+        },
+        {
+          "ParameterId": 16,
+          "ParameterText": "Package / Case",
+          "ParameterType": "String",
+          "ValueId": "39246",
+          "ValueText": "0603 (1608 Metric)"
+        }
+      ],
+      "BaseProductNumber": {},
+      "Category": {
+        "CategoryId": 3,
+        "ParentId": 0,
+        "Name": "Capacitors",
+        "ProductCount": 0,
+        "NewProductCount": 0,
+        "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+        "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+        "ChildCategories": [
+          {
+            "CategoryId": 60,
+            "ParentId": 3,
+            "Name": "Ceramic Capacitors",
+            "ProductCount": 0,
+            "NewProductCount": 0,
+            "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+            "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+            "ChildCategories": []
+          }
+        ]
+      },
+      "ManufacturerLeadWeeks": "0",
+      "ManufacturerPublicQuantity": 0,
+      "Series": {
+        "Id": 818,
+        "Name": "-"
+      },
+      "Classifications": {
+        "ReachStatus": "REACH Unaffected",
+        "RohsStatus": "ROHS3 Compliant",
+        "MoistureSensitivityLevel": "1  (Unlimited)",
+        "ExportControlClassNumber": "EAR99",
+        "HtsusCode": "8532.24.0020"
+      },
+      "OtherNames": [
+        "3372-AIR0603X7R104K500NDTR"
+      ]
+    }
+  ],
+  "ProductsCount": 3,
+  "ExactMatches": [],
+  "FilterOptions": {
+    "Manufacturers": [
+      {
+        "Id": 6547,
+        "Value": "AVATEC",
+        "ProductCount": 1
+      },
+      {
+        "Id": 4857,
+        "Value": "EYang Technology",
+        "ProductCount": 1
+      },
+      {
+        "Id": 3372,
+        "Value": "NextGen Components",
+        "ProductCount": 1
+      }
+    ],
+    "Packaging": [
+      {
+        "Id": 1,
+        "Value": "Tape & Reel (TR)",
+        "ProductCount": 3
+      }
+    ],
+    "Status": [
+      {
+        "Id": 0,
+        "Value": "Active",
+        "ProductCount": 3
+      }
+    ],
+    "Series": [
+      {
+        "Id": 818,
+        "Value": "-",
+        "ProductCount": 1
+      },
+      {
+        "Id": 0,
+        "Value": "*",
+        "ProductCount": 1
+      },
+      {
+        "Id": 58,
+        "Value": "E",
+        "ProductCount": 1
+      }
+    ],
+    "ParametricFilters": [
+      {
+        "Category": {
+          "Id": 60,
+          "Value": "Ceramic Capacitors"
+        },
+        "ParameterType": "UnitOfMeasure",
+        "ParameterId": 2049,
+        "ParameterName": "Capacitance",
+        "FilterValues": [
+          {
+            "ProductCount": 2,
+            "ValueId": "100 nF",
+            "ValueName": "100 nF"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 60,
+          "Value": "Ceramic Capacitors"
+        },
+        "ParameterType": "String",
+        "ParameterId": 3,
+        "ParameterName": "Tolerance",
+        "FilterValues": [
+          {
+            "ProductCount": 3,
+            "ValueId": "1340",
+            "ValueName": "\u00b110%"
+          }
+        ]
+      },
+      {
+        "Category": {
+          "Id": 60,
+          "Value": "Ceramic Capacitors"
+        },
+        "ParameterType": "String",
+        "ParameterId": 14,
+        "ParameterName": "Voltage - Rated",
+        "FilterValues": [
+          {
+            "ProductCount": 3,
+            "ValueId": "238738",
+            "ValueName": "50V"
+          }
+        ]
+      }
+    ]
+  },
+  "SearchLocaleUsed": {
+    "Site": "US",
+    "Language": "en",
+    "Currency": "USD"
+  },
+  "AppliedParametricFiltersDto": []
+}
