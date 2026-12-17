@@ -337,6 +337,9 @@
     .bom-meta { color: var(--muted); font-size: 11px; padding: 1px 6px 0; }
     .bom-meta .warn { color: var(--warn); }
     .bom-sugg b { color: var(--text); font-weight: 600; }
+    .bom-lctag { color: var(--muted); } .bom-lctag b { color: var(--text); font-weight: 600; }
+    .bom-meta .btn.link { font-size: 11px; padding: 0 4px; }
+    .bom-lcsc-row { display: inline-flex; align-items: center; gap: 6px; }
     .btn.link { background: none; border: 0; color: var(--accent); padding: 0 2px; font-size: 11px; cursor: pointer; }
     .btn.link:hover { text-decoration: underline; }
     tr.bom-detail > td { background: #0c131c; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); cursor: default; }
@@ -1388,6 +1391,7 @@
           <span class="bom-tools" data-for="bom">
             <label class="bom-boards" title="How many boards to buy parts for: the prices, the total and the order files count the parts of all of them"><input type="number" id="bom-boards" min="1" max="100000" step="1" value="1"> boards</label>
             <button class="btn primary" id="btn-bom-find" data-ico="search" title="Search DigiKey for every line with no part number: by its value, the ratings it needs (from the simulation) and the board's package, ranked by lifecycle, stock and price. Uses your DigiKey key">Find part numbers</button>
+            <button class="btn" id="btn-bom-findlc" title="Search LCSC (JLCPCB's parts library, no key needed) for every line with no LCSC number: by its part number, else by its value, rating and the board's package. JLCPCB basic parts (no assembly setup fee) first, then stock and price">Find LCSC #</button>
             <div class="menu" id="bom-export-menu">
               <button class="btn" id="btn-bom-export" title="Save the bill of materials, or an order file for DigiKey or LCSC">Export ▾</button>
               <div class="menu-list right" role="menu" hidden>

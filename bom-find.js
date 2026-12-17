@@ -8,7 +8,9 @@
    package) and orders the rest the way those tools do: in production (Active) first, enough
    stock for the quantity bought, the price at that quantity, then a rating no bigger than
    needed (a smaller, cheaper body). Each candidate carries the reasons, shown to the user.
-   No tables of parts: everything comes from the user's own DigiKey key (mpn-online.js). */
+   No tables of parts: everything comes from the user's own DigiKey key (mpn-online.js).
+   BomFind.lcscFind(line, qty) does the same for the line's LCSC number, in JLCPCB's parts library
+   through jlcsearch (no key): lcscQuery, lcscFetch and lcscRank below. */
 (function (root) {
   "use strict";
   // ---- numbers in DigiKey's words: "100 kOhms", "0.1 µF", "0.25W, 1/4W", "400VDC", "±1%" ----
@@ -141,6 +143,8 @@
         if (n.size && f.size && f.size !== n.size) return;
         if (n.mount === "smd" && n.size && !f.size) return;
         why.push([true, n.mount === "smd" ? `${f.size || "SMD"}, as on the board` : "through-hole"]);
+        // the line has a maker's number LCSC does not list: this is another maker's part of the same value
+        if (n.partno) why.push([false, `not ${n.partno}: the same value, another maker`]);
       } else if (q.kind === "electrolytic" || q.kind === "film" || q.kind === "ceramic") {
         if (!close(f.c, n.c)) return; why.push([true, f3(f.c, "F")]);
         if (n.v && f.v !== null && f.v < n.v - 1e-9) return;
@@ -190,5 +194,149 @@
     return out;
   }
 
-  root.BomFind = { query, rank, facts, num, mountOf, ohmsText, capText, wattText };
+  // ---- LCSC numbers: JLCPCB's parts library, through jlcsearch.tscircuit.com (free, no key, it
+  // answers browser pages). It lists what JLCPCB stocks for its assembly, so a line is searched by
+  // its maker's number first (the very part), else by its value, rating and package the way LCSC
+  // writes them ("100kΩ", "47uF", "450V", "250mW"; a through-hole part's package is "插件…").
+  // The answers are read the same way as DigiKey's: the parts that do not fit are dropped, the rest
+  // ranked: a JLCPCB basic part first (no setup fee for its assembly), then preferred, stock, price.
+  const JLC = "https://jlcsearch.tscircuit.com";
+  const lcOhms = r => (r >= 1e6 ? trim0(r / 1e6) + "MΩ" : r >= 1e3 ? trim0(r / 1e3) + "kΩ" : trim0(r) + "Ω");
+  const lcCap = c => (c < 1e-9 ? trim0(c * 1e12) + "pF" : c < 1e-6 ? trim0(c * 1e9) + "nF" : trim0(c * 1e6) + "uF");
+  // a number standing alone in LCSC's description: "470kΩ", "47uF", "450V", "250mW" (not "160mΩ@100kHz" nor "4.5V~5.5V")
+  function lnum(desc, unit) {
+    const re = unit === "Ω" ? /(?:^|\s)([\d.]+)([mkKMG]?)Ω(?=\s|$)/ : unit === "F" ? /(?:^|\s)([\d.]+)([pnuµμm]?)F(?=\s|$)/ : unit === "V" ? /(?:^|\s)([\d.]+)(k?)V(?=\s|$)/ : unit === "W" ? /(?:^|\s)([\d.]+)(m?)W(?=\s|$)/ : null;
+    const m = re && re.exec(String(desc || ""));
+    return m ? +m[1] * (m[2] ? SI[m[2]] : 1) : null;
+  }
+  // a row of jlcsearch (its general search or its resistor / capacitor lists) -> what the ranking reads
+  function lcFacts(x) {
+    let attrs = "";
+    try { attrs = Object.values(JSON.parse(x.attributes || "{}")).filter(v => typeof v === "string").join(" "); } catch (e) { attrs = ""; }
+    const d = String(x.description || "") + " " + attrs, pkg = String(x.package || "");
+    const size = (/^(0201|0402|0603|0805|1206|1210|1812|2010|2512)$/.exec(pkg) || [])[1] || "";
+    const tht = /^插件|^TO-|^DIP|^DO-(?!214)|^HC-49|^螺栓/i.test(pkg), smd = !tht && (!!size || /^SMD|^SO|^SOT|^SOD|^SMA|^SMB|^SMC|^DO-214|^QFN|^DFN|^TSSOP|^MSOP|^CASE-|^\d{4}$/i.test(pkg) || x.is_surface_mount === true);
+    const stock = x.stock === undefined || x.stock === null ? (x.in_stock === false ? 0 : null) : +x.stock || 0;
+    return {
+      lcsc: "C" + x.lcsc, mpn: String(x.mfr || ""), pkg: pkg.replace(/^插件/, "THT").replace(/^螺栓安装/, "screw mount"), desc: d.trim(),
+      r: +x.resistance > 0 ? +x.resistance : lnum(d, "Ω"), c: +x.capacitance_farads > 0 ? +x.capacitance_farads : lnum(d, "F"),
+      v: +x.voltage_rating > 0 ? +x.voltage_rating : lnum(d, "V"), w: lnum(d, "W"),
+      mount: tht ? "tht" : smd ? "smd" : "", size, basic: !!x.is_basic, preferred: !!x.is_preferred, stock,
+      price: +(x.price !== undefined ? x.price : x.price1) > 0 ? +(x.price !== undefined ? x.price : x.price1) : null,
+      url: "https://www.lcsc.com/product-detail/C" + x.lcsc + ".html"
+    };
+  }
+  const enc = s => encodeURIComponent(s);
+  /** A BOM line -> the jlcsearch searches to try in turn, each with the kind of part it looks for:
+      { steps: [{ path, kind, words }], need } or { skip }. A line with a maker's number is searched
+      by that number first (the very part), then by its value like a line without one. */
+  function lcscQuery(line) {
+    if (line.socket) return { skip: "pick the socket in the valve's Tube socket field" };
+    const pn = String(line.partno || "").trim(), p = line.params || {}, mt = mountOf(line.fp, line.smd), q = query(line), steps = [];
+    if (pn) steps.push({ path: `/api/search?limit=50&q=${enc(pn)}`, kind: "number", words: pn });
+    const n = q.skip ? {} : q.need;
+    if (q.skip) { /* nothing by value */ } else if (q.kind === "resistor") {
+      if (n.mount === "smd" && n.size) steps.push({ path: `/resistors/list.json?resistance=${+p.r}&package=${n.size}`, kind: "resistor", words: `${lcOhms(+p.r)} ${n.size}` });
+      else { const w = `Through Hole Resistors ${lcOhms(+p.r)}`; steps.push({ path: `/api/search?limit=100&q=${enc(w)}`, kind: "resistor", words: w }); }
+    } else if (q.kind === "electrolytic" || q.kind === "film" || q.kind === "ceramic") {
+      if (q.kind === "ceramic" && n.mount === "smd" && n.size) steps.push({ path: `/capacitors/list.json?capacitance=${+p.c}&package=${n.size}`, kind: "ceramic", words: `${lcCap(+p.c)} ${n.size}` });
+      else {
+        // the standard rating at or above the one needed, then the next one up (LCSC's search wants the words as written)
+        const i = n.v ? V_STEPS.findIndex(x => x >= n.v - 1e-9) : -1, vs = i < 0 ? [""] : [V_STEPS[i], V_STEPS[i + 1]].filter(Boolean).map(x => trim0(x) + "V");
+        const fam = q.kind === "electrolytic" ? " Aluminum Electrolytic Capacitors" : q.kind === "ceramic" ? " Multilayer Ceramic Capacitors MLCC - Leaded" : "";
+        vs.forEach(v => { const w = [lcCap(+p.c), v].filter(Boolean).join(" ") + fam; steps.push({ path: `/api/search?limit=100&q=${enc(w)}`, kind: q.kind, words: w }); });
+      }
+    } else if (q.kind === "part" && !n.maker && norm(n.model) !== norm(pn)) {
+      // a part by its number alone (1N4007, TL072): the parts whose number starts with it, in the board's package
+      steps.push({ path: `/api/search?limit=50&q=${enc(n.model)}`, kind: "part", words: n.model });
+    }
+    if (!steps.length) return { skip: q.kind === "pot" ? "LCSC's search can't tell a panel pot's taper or shaft: type its LCSC number" : q.skip ? q.skip.replace(/^DigiKey sells/, "LCSC sells") : "type its LCSC number" };
+    return { steps, need: { ...n, model: n.model || pn, pkg: mt.pkg || n.pkg || "", mount: n.mount || mt.mount || "", partno: pn } };
+  }
+  // the same package by another name: SO-8, SOP-8 and SOIC-8; TO-92 in "TO-92-3"
+  const pkgKey = s => norm(s).replace(/^(SOIC|SOP|SO)(\d+)/, "SOIC$2").replace(/^PDIP/, "DIP");
+  const pkgSame = (want, have) => pkgKey(have).startsWith(pkgKey(want)) || norm(have).includes(norm(want));
+  const LC_KIND = { resistor: /Resistor/i, electrolytic: /Aluminum Electrolytic|Aluminum - Polymer/i, ceramic: /Ceramic|MLCC/i, film: /Film|CBB|Polypropylene|Polyester/i };
+  const LC_NOT = { resistor: /Potentiometer|Network|Array|Fuse|Thermistor|Varistor|Inductor|Power Module/i, film: /Safety|X1|X2|Y1|Y2/, ceramic: /Feed Through|Safety/i, electrolytic: /Horn-Type|Snap/i };
+  /** jlcsearch's rows for one search (step) of query q -> the LCSC parts that fit the line, best first: [{ f, score, why }] */
+  function lcscRank(rows, q, qty, step) {
+    if (!q || q.skip) return [];
+    step = step || q.steps[0];
+    const n = step.kind === "number" ? { model: q.need.partno, pkg: q.need.pkg, mount: q.need.mount } : q.need, kind = step.kind, out = [], L = root.CadLib, f3 = (x, u) => (L && L.fmtEng ? L.fmtEng(x, u) : trim0(x) + " " + u);
+    qty = Math.max(1, qty || 1);
+    (rows || []).forEach(x => {
+      const f = lcFacts(x), why = [];
+      let score = 0;
+      if (kind === "number" || kind === "part") {
+        const m = norm(n.model), have = norm(f.mpn);
+        // the number itself; by a value alone, its variants too (TL072 -> TL072CDT)
+        if (kind === "number" ? have !== m : !have.startsWith(m) || /\(/.test(f.mpn)) return;
+        // a part of that name in another mounting is another part (1N4007 at LCSC is also an SMA diode)
+        if (n.mount && f.mount && f.mount !== n.mount) return;
+        why.push([true, have === m ? "the same number" : `${f.mpn} is a ${n.model}`]);
+        if (n.pkg) { if (pkgSame(n.pkg, f.pkg)) why.push([true, `${n.pkg}, as on the board`]); else { why.push([false, `${f.pkg || "another package"}, the board has ${n.pkg}`]); score -= 25; } }
+        if (have === m) score += 10;
+      } else {
+        if (!LC_KIND[kind].test(f.desc) || (LC_NOT[kind] && LC_NOT[kind].test(f.desc))) return;
+        if (n.mount && f.mount && f.mount !== n.mount) return;
+        if (n.mount && !f.mount) return;
+        if (n.size && f.size !== n.size) return;
+        if (kind === "resistor") {
+          if (!close(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
+          if (n.w && f.w !== null && f.w < n.w - 1e-9) return;
+          if (f.w !== null) why.push([true, n.w ? `${f3(f.w, "W")} ≥ ${f3(n.w, "W")} needed` : f3(f.w, "W")]);
+          if (n.w && f.w > 4 * n.w && f.w > 0.5) score -= 4;
+        } else {
+          if (!close(f.c, n.c)) return; why.push([true, f3(f.c, "F")]);
+          if (n.v && f.v !== null && f.v < n.v - 1e-9) return;
+          if (f.v !== null) why.push([true, n.v ? `${trim0(f.v)} V ≥ ${trim0(n.v)} V needed` : `${trim0(f.v)} V`]);
+          else if (n.v) { why.push([false, "voltage not given"]); score -= 20; }
+          if (n.v && f.v > 2 * n.v) score -= 4;
+          // Y5V and Z5U ceramics lose most of their value with voltage and heat
+          if (kind === "ceramic" && /\b(Y5V|Z5U)\b/.test(f.desc)) { score -= 8; why.push([false, "Y5V / Z5U: loses most of its value under voltage"]); }
+        }
+        why.push([true, n.mount === "smd" ? `${f.size || "SMD"}, as on the board` : "through-hole"]);
+        // the line has a maker's number LCSC does not list: this is another maker's part of the same value
+        if (n.partno) why.push([false, `not ${n.partno}: the same value, another maker`]);
+      }
+      // JLCPCB's basic parts are on its machines all the time: no setup fee for its assembly
+      if (f.basic) { score += 25; why.push([true, "JLCPCB basic part (no setup fee)"]); }
+      else if (f.preferred) { score += 12; why.push([true, "JLCPCB preferred part"]); }
+      const st = f.stock;
+      why.push([st !== null && st >= qty, st === null ? "stock not given" : st >= qty ? `${st.toLocaleString("en-US")} in stock` : st ? `only ${st} in stock` : "none in stock"]);
+      score += st === null ? 5 : st >= qty ? 30 : st > 0 ? 10 : 0;
+      // a deep stock: the line can be bought again for the next boards (up to 10 points)
+      if (st > qty) score += Math.min(10, 2 * Math.log10(st / qty));
+      out.push({ f, score, why });
+    });
+    // the price of what the boards need, against the cheapest; a few cents either way hardly count
+    const cost = c => c.f.price * qty + 0.05, cheapest = Math.min(...out.map(c => (c.f.price ? cost(c) : Infinity)));
+    out.forEach(c => { if (c.f.price && isFinite(cheapest)) c.score += 20 * cheapest / cost(c); else c.why.push([false, "no price"]); });
+    out.sort((a, b) => b.score - a.score || (a.f.price || 1e9) - (b.f.price || 1e9));
+    return out;
+  }
+  /** jlcsearch's answer to one path; its database is busy now and then (503): asked again, up to 4 times */
+  async function lcscFetch(path, f, wait) {
+    f = f || root.fetch.bind(root);
+    wait = wait || (ms => new Promise(res => setTimeout(res, ms)));
+    for (let k = 0; ; k++) {
+      let r;
+      try { r = await f(JLC + path, { headers: { Accept: "application/json" } }); } catch (e) { if (k >= 3) throw new Error("LCSC's search (jlcsearch.tscircuit.com) can't be reached"); await wait(800 * 2 ** k); continue; }
+      if (r.ok) { const j = await r.json(); return j.components || Object.values(j).find(Array.isArray) || []; }
+      if ((r.status === 503 || r.status === 429 || r.status >= 500) && k < 3) { await wait(800 * 2 ** k); continue; }
+      throw new Error(`LCSC's search answered ${r.status}`);
+    }
+  }
+  /** One line searched: its searches tried in turn until parts fit -> { cands, words } */
+  async function lcscFind(line, qty, f, wait) {
+    const q = lcscQuery(line);
+    if (q.skip) return { skip: q.skip };
+    for (const step of q.steps) {
+      const cands = lcscRank(await lcscFetch(step.path, f, wait), q, qty, step);
+      if (cands.length) return { cands, words: step.words, by: step.kind };
+    }
+    return { cands: [], words: q.steps.map(s => s.words).join("”, “") };
+  }
+
+  root.BomFind = { query, rank, facts, num, mountOf, ohmsText, capText, wattText, lcscQuery, lcscRank, lcscFind, lcscFetch, lcFacts, lnum, lcOhms, lcCap, JLC };
 })(typeof window !== "undefined" ? window : globalThis);

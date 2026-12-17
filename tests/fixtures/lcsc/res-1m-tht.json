@@ -1,0 +1,64 @@
+{
+ "components": [
+  {
+   "lcsc": 2903255,
+   "mfr": "MF1/4W-1M5±1%-ST26",
+   "package": "插件,D2.7xL6.2mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 1.5MΩ 250V 250mW Metal Film Resistor ±1% ±100ppm/℃ 插件,D2.7xL6.2mm Through Hole Resistors ROHS",
+   "stock": 2013,
+   "price": 0.0098
+  },
+  {
+   "lcsc": 172928,
+   "mfr": "MFR1WSFTE52-1M",
+   "package": "插件,D3.3xL9mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 1MΩ 1W Metal Film Resistor ±1% ±50ppm/℃ 插件,D3.3xL9mm Through Hole Resistors ROHS",
+   "stock": 1973,
+   "price": 0.0294
+  },
+  {
+   "lcsc": 173076,
+   "mfr": "MFR2WSFTE73-1M",
+   "package": "插件,D4.5xL11.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 1MΩ 2W Metal Film Resistor ±1% ±50ppm/℃ 插件,D4.5xL11.5mm Through Hole Resistors ROHS",
+   "stock": 762,
+   "price": 0.063
+  },
+  {
+   "lcsc": 2903251,
+   "mfr": "MF1/4W-1M5±1%-ST52",
+   "package": "插件,D2.7xL6.2mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 1.5MΩ 250V 250mW Metal Film Resistor ±1% ±100ppm/℃ 插件,D2.7xL6.2mm Through Hole Resistors ROHS",
+   "stock": 454,
+   "price": 0.008
+  },
+  {
+   "lcsc": 2903256,
+   "mfr": "MF1/4W-1M±1%-ST26",
+   "package": "插件,D2.7xL6.2mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 1MΩ 250V 250mW Metal Film Resistors ±1% ±100ppm/℃ 插件,D2.7xL6.2mm Through Hole Resistors ROHS",
+   "stock": 78,
+   "price": 0.008
+  },
+  {
+   "lcsc": 2979358,
+   "mfr": "HVLR1505F1M00K9",
+   "package": "插件,D5xL15mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+175℃ 1MΩ 2.5kV 700mW Thick Film Resistor ±1% ±100ppm/℃ 插件,D5xL15mm Through Hole Resistors ROHS",
+   "stock": 25,
+   "price": 10.7132
+  }
+ ]
+}

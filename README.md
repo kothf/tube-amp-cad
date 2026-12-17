@@ -780,8 +780,15 @@ the circuit that was on the sheet.
     quantity bought and no bigger a rating than needed. The best is offered
     on the line (*Use*), up to five with their reasons in the line's details
     (▸), and *Use all best* takes them all in one Undo step;
+  - **Find LCSC #** (3.416): the LCSC numbers of the lines that have none,
+    from JLCPCB's parts library through the free jlcsearch service (no key):
+    by the line's maker's number first (that very part, in the board's
+    mounting), else by its value, rating and package in LCSC's words; ranked
+    JLCPCB basic parts first (no assembly setup fee), then preferred, stock
+    and price. *Use* on a line, up to five with reasons in its details,
+    *Use all LCSC* in one Undo step;
   - filter chips (*No part number*, *Over rating*, *No price*,
-    *Stock / lifecycle*) with counts, a filter box, sorting by any column;
+    *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
     circuit and written into JLCPCB's assembly BOM by the board maker export;
   - prices: *Look up* brings DigiKey's price breaks (the cut tape / bulk

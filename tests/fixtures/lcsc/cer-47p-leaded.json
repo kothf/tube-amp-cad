@@ -1,0 +1,34 @@
+{
+ "components": [
+  {
+   "lcsc": 3690607,
+   "mfr": "K470J15C0GF5TH5",
+   "package": "插件,P=5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "47pF 50V 5mm C0G ±5% 插件,P=5mm Multilayer Ceramic Capacitors MLCC - Leaded ROHS",
+   "stock": 1118,
+   "price": 0.1304
+  },
+  {
+   "lcsc": 2170192,
+   "mfr": "K470J15C0GF5TL2",
+   "package": "插件,P=2.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "2.5mm 47pF 50V C0G ±5% 插件,P=2.5mm Multilayer Ceramic Capacitors MLCC - Leaded ROHS",
+   "stock": 125,
+   "price": 0.1666
+  },
+  {
+   "lcsc": 1620193,
+   "mfr": "RDE5C1H470J0K1H03B",
+   "package": "插件",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "47pF 50V C0G ±5% 插件 Multilayer Ceramic Capacitors MLCC - Leaded ROHS",
+   "stock": 53,
+   "price": 0.1812
+  }
+ ]
+}

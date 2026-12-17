@@ -1,0 +1,24 @@
+{
+ "components": [
+  {
+   "lcsc": 58752,
+   "mfr": "MFR03SF1003A10",
+   "package": "插件,D5xL15.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "100kΩ 3W 500V Metal Film Resistor ±1% ±50ppm/℃ 插件,D5xL15.5mm Through Hole Resistors ROHS",
+   "stock": 1493,
+   "price": 0.051
+  },
+  {
+   "lcsc": 2903229,
+   "mfr": "MF1/4W-100K±1%-OT52",
+   "package": "插件,D2.7xL6.2mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+155℃ 100kΩ 250V 250mW Metal Film Resistor ±1% ±100ppm/℃ 插件,D2.7xL6.2mm Through Hole Resistors ROHS",
+   "stock": 8,
+   "price": 0.0072
+  }
+ ]
+}

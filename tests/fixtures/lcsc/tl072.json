@@ -1,0 +1,374 @@
+{
+ "components": [
+  {
+   "lcsc": 6961,
+   "mfr": "TL072CDT",
+   "package": "SO-8",
+   "is_basic": true,
+   "is_preferred": false,
+   "description": "0℃~+70℃ 1.4mA 10uV/℃ 15nV/√Hz@1kHz 16V/us 2 20pA 36V 3mV 40mA 4MHz 5pA 6V~36V 86dB SO-8 FET Input Amplifiers ROHS",
+   "stock": 147481,
+   "price": 0.1628
+  },
+  {
+   "lcsc": 6962,
+   "mfr": "TL072IDR",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+85℃ 1.4mA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 36V 3MHz 3mV 5pA 65pA 70dB SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 52464,
+   "price": 0.1231
+  },
+  {
+   "lcsc": 67473,
+   "mfr": "TL072CDR",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~-5V、5V~15V 0℃~+70℃ 1.4mA 100pA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 36V 3MHz 3mV 65pA 80dB SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 47485,
+   "price": 0.1617
+  },
+  {
+   "lcsc": 4370341,
+   "mfr": "TL072HIPWR",
+   "package": "TSSOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V -40℃~+125℃ 0.5pA 1mV 2 20V/us 26mA 2uV/℃ 37nV/√Hz@1kHz 4.5V~40V 5.25MHz 65pA 80dB 937.5uA Short-Circuit  Protection、EMI filtering/RF suppression TSSOP-8 FET Input Amplifiers ROHS",
+   "stock": 31494,
+   "price": 0.259
+  },
+  {
+   "lcsc": 4370389,
+   "mfr": "TL072HIDR",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V -40℃~+125℃ 0.5pA 105dB 1mV 1pA 2 20V/us 26mA 2uV/℃ 37nV/√Hz@1kHz 4.5V~40V 5.25MHz 940uA Short-Circuit  Protection、EMI filtering/RF suppression SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 21720,
+   "price": 0.2085
+  },
+  {
+   "lcsc": 107646,
+   "mfr": "TL072IDT",
+   "package": "SO-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+125℃ 1.4mA 10uV/℃ 15nV/√Hz@1kHz 16V/us 2 20pA 36V 3mV 40mA 4MHz 5pA 6V~36V 86dB SO-8 FET Input Amplifiers ROHS",
+   "stock": 15101,
+   "price": 0.3342
+  },
+  {
+   "lcsc": 5310784,
+   "mfr": "TL072CMM/TR",
+   "package": "MSOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 12184,
+   "price": 0.188
+  },
+  {
+   "lcsc": 18212286,
+   "mfr": "TL072IDR(UMW)",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+125℃ 1.4mA 1.5nA 10V/us 2 2.5nA 3MHz 3mV 85dB Short-Circuit  Protection SOP-8 FET Input Amplifiers ROHS",
+   "stock": 6452,
+   "price": 0.1397
+  },
+  {
+   "lcsc": 4370550,
+   "mfr": "TL072HIDDFR",
+   "package": "TSOT-23-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V -40℃~+125℃ 105dB 1mV 2 20V/us 2uV/℃ 37nV/√Hz@1kHz 4.5V~40V 5.25MHz Short-Circuit  Protection、EMI filtering/RF suppression TSOT-23-8 FET Input Amplifiers ROHS",
+   "stock": 5480,
+   "price": 0.2646
+  },
+  {
+   "lcsc": 53467544,
+   "mfr": "TL072-P8",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SOP-8 Precision Op Amps ROHS",
+   "stock": 4799,
+   "price": 0.1446
+  },
+  {
+   "lcsc": 19267480,
+   "mfr": "TL072CN(XBLW)",
+   "package": "DIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "0℃~+70℃ 1 1.4mA 1.5pA 13V/us 2.5nA 3MHz 3mV 85dB DIP-8 Operational Amplifier ROHS",
+   "stock": 3698,
+   "price": 0.2136
+  },
+  {
+   "lcsc": 108153,
+   "mfr": "TL072G",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 2777,
+   "price": 0.203
+  },
+  {
+   "lcsc": 49396713,
+   "mfr": "TL072CDR(LX)",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+85℃ 1.4mA 10uV/℃ 13V/us 15nV/√Hz@1kHz 2 3.5MHz 30pA 36V 3mV 5pA 60mA 86dB SOP-8 Operational Amplifier ROHS",
+   "stock": 2693,
+   "price": 0.0966
+  },
+  {
+   "lcsc": 19193538,
+   "mfr": "TL072IM/TR",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+85℃ 1.4mA 1.5nA 10V/us 2 2.5nA 3MHz 3mV 85dB SOP-8 Operational Amplifier ROHS",
+   "stock": 2404,
+   "price": 0.1282
+  },
+  {
+   "lcsc": 19193539,
+   "mfr": "TL072IMM/TR",
+   "package": "MSOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+85℃ 1.4mA 1.5nA 10V/us 2 2.5nA 3MHz 3mV 85dB MSOP-8 Operational Amplifier ROHS",
+   "stock": 2291,
+   "price": 0.144
+  },
+  {
+   "lcsc": 2057267,
+   "mfr": "TL072BCDR",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V 0.5pA 0℃~+70℃ 1.13mA 100dB 2 20V/us 26mA 2mV 2uV/℃ 37nV/√Hz@1kHz 4.5V~40V 40V 5.25MHz 65pA SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 2062,
+   "price": 0.6655
+  },
+  {
+   "lcsc": 90748,
+   "mfr": "TL072CPWR",
+   "package": "TSSOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~-5V、5V~15V 0℃~+70℃ 1.4mA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 36V 3MHz 3mV 5pA 65pA 70dB TSSOP-8 FET Input Amplifiers ROHS",
+   "stock": 1891,
+   "price": 0.7557
+  },
+  {
+   "lcsc": 7236,
+   "mfr": "TL072CP",
+   "package": "PDIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~15V 0℃~+70℃ 1.4mA 100pA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 36V 3MHz 3mV 65pA 70dB PDIP-8 FET Input Amplifiers ROHS",
+   "stock": 1831,
+   "price": 0.4721
+  },
+  {
+   "lcsc": 49396712,
+   "mfr": "TL072CN(LX)",
+   "package": "DIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "DIP-8 FET Input Amplifiers ROHS",
+   "stock": 1396,
+   "price": 0.2164
+  },
+  {
+   "lcsc": 5301861,
+   "mfr": "TL072CD",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "0℃~+70℃ 100pA 10uV/℃ 15nV/√Hz@1kHz 16V/us 2 2.5mA 200pA 3mV 4MHz 60mA 6V~36V 6V~36V 86dB Built-in compensation SOIC-8 Operational Amplifier ROHS",
+   "stock": 1330,
+   "price": 0.3365
+  },
+  {
+   "lcsc": 5310783,
+   "mfr": "TL072CM/TR",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V 0℃~+70℃ 1.4mA 1.5nA 10V/us 10mV 2 2.5nA 36V 3MHz 85dB SOP-8 Operational Amplifier ROHS",
+   "stock": 1077,
+   "price": 0.1121
+  },
+  {
+   "lcsc": 5157710,
+   "mfr": "TL072",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V 0℃~+70℃ 1.4mA 1.5nA 10V/us 10mV 2 2.5nA 3MHz 85dB SOP-8 Operational Amplifier ROHS",
+   "stock": 785,
+   "price": 0.1701
+  },
+  {
+   "lcsc": 19193540,
+   "mfr": "TL072IN",
+   "package": "DIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V -40℃~+85℃ 1.4mA 1.5nA 10V/us 2 2.5nA 3mV 4MHz 85dB DIP-8 Operational Amplifier ROHS",
+   "stock": 475,
+   "price": 0.2694
+  },
+  {
+   "lcsc": 283303,
+   "mfr": "TL072ACDT",
+   "package": "SO-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "0℃~+70℃ 1.4mA 10uV/℃ 15nV/√Hz@1kHz 16V/us 2 20pA 36V 3mV 40mA 4MHz 5pA 6V~36V 86dB SO-8 FET Input Amplifiers ROHS",
+   "stock": 452,
+   "price": 0.6098
+  },
+  {
+   "lcsc": 53055740,
+   "mfr": "TL072IBS",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "0℃~+70℃ 1.4mA 1.5nA 10V/us 10mV 2 2.5nA 36V 3MHz Short-Circuit  Protection SOP-8 FET Input Amplifiers ROHS",
+   "stock": 365,
+   "price": 0.15
+  },
+  {
+   "lcsc": 18212285,
+   "mfr": "TL072CDR(UMW)",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V 0℃~+70℃ 1.4mA 1.5nA 10V/us 2 2.5nA 3MHz 3mV 85dB Short-Circuit  Protection SOP-8 FET Input Amplifiers ROHS",
+   "stock": 358,
+   "price": 0.1333
+  },
+  {
+   "lcsc": 1346782,
+   "mfr": "TL072ACP",
+   "package": "PDIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V 0℃~+70℃ 100dB 1mV 2 20V/us 26mA 2uV/℃ 37nV/√Hz@1kHz 4.5V~40V 40V 5.25MHz 65pA 937.5uA PDIP-8 FET Input Amplifiers ROHS",
+   "stock": 136,
+   "price": 1.7834
+  },
+  {
+   "lcsc": 19267468,
+   "mfr": "TL072CDTR(XBLW)",
+   "package": "SOP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-18V~18V 0℃~+70℃ 1.4mA 1.5pA 10mV 13V/us 2 2.5nA 3MHz 85dB SOP-8 Operational Amplifier ROHS",
+   "stock": 100,
+   "price": 0.172
+  },
+  {
+   "lcsc": 1346149,
+   "mfr": "TL072CD",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V 0.5pA 0℃~+70℃ 1.13mA 18uV/℃ 2 20V/us 26mA 37nV/√Hz@1kHz 3mV 4.5V~40V 40V 5.25MHz 65pA 70dB SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 94,
+   "price": 0.204
+  },
+  {
+   "lcsc": 163525,
+   "mfr": "TL072ACDR",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~15V 0℃~+70℃ 1.4mA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 30V 3MHz 3mV 5pA 65pA 70dB SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 69,
+   "price": 0.5623
+  },
+  {
+   "lcsc": 7470889,
+   "mfr": "TL072G-D08-T",
+   "package": "DIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~15V 0℃~+70℃ 1.4mA 10mV 13uV/℃ 15nV/√Hz@1kHz 16V/us 2 200pA 36V 40mA 4MHz 5pA 86dB DIP-8 Operational Amplifier ROHS",
+   "stock": 51,
+   "price": 0.2682
+  },
+  {
+   "lcsc": 110329,
+   "mfr": "TL072IP",
+   "package": "PDIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~-5V、5V~15V -40℃~+85℃ 1.4mA 100dB 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 36V 3MHz 3mV 5pA 65pA PDIP-8 FET Input Amplifiers ROHS",
+   "stock": 47,
+   "price": 0.754
+  },
+  {
+   "lcsc": 2057593,
+   "mfr": "TL072QDREP",
+   "package": "SOIC-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-15V~15V -40℃~+125℃ 100pA 13V/us 18nV/√Hz@1kHz 18uV/℃ 2 2.5mA 200pA 36V 3MHz 6mV 86dB SOIC-8 FET Input Amplifiers ROHS",
+   "stock": 28,
+   "price": 2.5177
+  },
+  {
+   "lcsc": 22428346,
+   "mfr": "TL072MJGB",
+   "package": "CDIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V -55℃~+125℃ 1.4mA 100pA 18nV/√Hz@1kHz 18uV/℃ 2 200pA 20V/us 3MHz 4.5V~40V 6mV 86dB CDIP-8 Operational Amplifier ROHS",
+   "stock": 3,
+   "price": 19.4234
+  },
+  {
+   "lcsc": 48677901,
+   "mfr": "TL072CP-HXY",
+   "package": "DIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 3,
+   "price": 0.2923
+  },
+  {
+   "lcsc": 2872699,
+   "mfr": "TL072CPSR",
+   "package": "SOIC-8-208mil",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V 0.5pA 0℃~+70℃ 18uV/℃ 2 26mA 37nV/√Hz@1kHz 3MHz 3mV 4.5V~40V 65pA 70dB 8V/us 940uA Short-Circuit  Protection、EMI filtering/RF suppression SOIC-8-208mil FET Input Amplifiers ROHS",
+   "stock": 1,
+   "price": 0.3344
+  },
+  {
+   "lcsc": 2879001,
+   "mfr": "TL072BCP",
+   "package": "PDIP-8",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-20V~-2.25V、2.25V~20V 0℃~+70℃ 1.4mA 18uV/℃ 2 20V/us 26mA 2mV 37nV/√Hz@1kHz 4.5V~40V 5.25MHz 5pA 65pA 75dB Short-Circuit  Protection、EMI filtering/RF suppression PDIP-8 FET Input Amplifiers ROHS",
+   "stock": 1,
+   "price": 1.254
+  }
+ ]
+}

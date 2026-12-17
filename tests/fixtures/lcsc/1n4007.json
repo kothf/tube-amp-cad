@@ -1,0 +1,504 @@
+{
+ "components": [
+  {
+   "lcsc": 2902912,
+   "mfr": "1N4007 A7",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1A 1V@1A 1kV 5uA@1kV SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 2718838,
+   "price": 0.006
+  },
+  {
+   "lcsc": 18199088,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": true,
+   "description": "",
+   "stock": 2684237,
+   "price": 0.0091
+  },
+  {
+   "lcsc": 727081,
+   "mfr": "1N4007",
+   "package": "SMA(DO-214AC)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 5uA Independent SMA(DO-214AC) Diodes - General Purpose ROHS",
+   "stock": 2295970,
+   "price": 0.0092
+  },
+  {
+   "lcsc": 2857183,
+   "mfr": "1N4007W A7",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 1644077,
+   "price": 0.0071
+  },
+  {
+   "lcsc": 7528875,
+   "mfr": "1N4007",
+   "package": "DO-214AC(SMA)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 826846,
+   "price": 0.0084
+  },
+  {
+   "lcsc": 7528871,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1.1V@1A 10uA 1A 1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 800707,
+   "price": 0.0063
+  },
+  {
+   "lcsc": 20754788,
+   "mfr": "1N4007 M7",
+   "package": "SMA",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1A 1V@1A 1kV 5uA@1kV SMA Diodes - General Purpose ROHS",
+   "stock": 734858,
+   "price": 0.0095
+  },
+  {
+   "lcsc": 108803,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 682628,
+   "price": 0.0086
+  },
+  {
+   "lcsc": 2985028,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1A 1V@1A 1kV 30A 5uA@1kV Independent DO-41 Diodes - General Purpose ROHS",
+   "stock": 650693,
+   "price": 0.0264
+  },
+  {
+   "lcsc": 727082,
+   "mfr": "1N4007 A7",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+125℃ 1.1V@1A 1A 1kV 25A 5uA Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 600259,
+   "price": 0.0077
+  },
+  {
+   "lcsc": 5280502,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 599659,
+   "price": 0.0113
+  },
+  {
+   "lcsc": 2892681,
+   "mfr": "1N4007",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 10uA@1kV 1kV 30A 900mA Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 519210,
+   "price": 0.0065
+  },
+  {
+   "lcsc": 193404,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 5uA@1kV Independent SOD-323 Diodes - General Purpose ROHS",
+   "stock": 446325,
+   "price": 0.0359
+  },
+  {
+   "lcsc": 181127,
+   "mfr": "1N4007L",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-50℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 30A 5uA@1kV SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 397795,
+   "price": 0.0104
+  },
+  {
+   "lcsc": 53055759,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1 Independent 1.1V@1A 1A 1kV 5uA@1000V SOD-323 Diodes - General Purpose ROHS",
+   "stock": 354265,
+   "price": 0.0155
+  },
+  {
+   "lcsc": 2988638,
+   "mfr": "1N4007(M7)",
+   "package": "SMA(DO-214AC)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1kV 30A 5uA@1kV 800mA SMA(DO-214AC) Diodes - General Purpose ROHS",
+   "stock": 263888,
+   "price": 0.0104
+  },
+  {
+   "lcsc": 7528872,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 25A 5uA Independent SOD-323 Diodes - General Purpose ROHS",
+   "stock": 249480,
+   "price": 0.0101
+  },
+  {
+   "lcsc": 106903,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+125℃ 1 Independent 1.1V@1A 1A 1kV 30A 5uA@1kV DO-41 Diodes - General Purpose ROHS",
+   "stock": 203057,
+   "price": 0.0261
+  },
+  {
+   "lcsc": 19357,
+   "mfr": "1N4007 编带",
+   "package": "A-405",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 5uA@1kV A-405 Diodes - General Purpose ROHS",
+   "stock": 202352,
+   "price": 0.0222
+  },
+  {
+   "lcsc": 2687395,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1 Independent 1V@50mA 1uA@75V 2A 300V 300mA SOD-323 Diodes - General Purpose ROHS",
+   "stock": 194346,
+   "price": 0.007
+  },
+  {
+   "lcsc": 3018540,
+   "mfr": "1N4007W",
+   "package": "SOD-123",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 25A 5uA@1kV SOD-123 Diodes - General Purpose ROHS",
+   "stock": 194075,
+   "price": 0.0071
+  },
+  {
+   "lcsc": 111122,
+   "mfr": "1N4007G",
+   "package": "SMA(DO-214AC)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.1V@1A 1A 1kV 5uA@1kV Independent SMA(DO-214AC) Diodes - General Purpose ROHS",
+   "stock": 174152,
+   "price": 0.0128
+  },
+  {
+   "lcsc": 2909831,
+   "mfr": "1N4007",
+   "package": "SMA",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+175℃ 1.1V@1A 1A 1kV 30A 5uA@1kV Independent SMA Diodes - General Purpose ROHS",
+   "stock": 133479,
+   "price": 0.0082
+  },
+  {
+   "lcsc": 6067444,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 133318,
+   "price": 0.0125
+  },
+  {
+   "lcsc": 725740,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 1A 1kV 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 127422,
+   "price": 0.0181
+  },
+  {
+   "lcsc": 2988637,
+   "mfr": "1N4007(A7)",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 5uA@1kV SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 126018,
+   "price": 0.0095
+  },
+  {
+   "lcsc": 3014023,
+   "mfr": "1N4007",
+   "package": "SMA(DO-214AC)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1 Independent 1.1V@1A 1A 1kV 30A 5uA@1kV SMA(DO-214AC) Diodes - General Purpose ROHS",
+   "stock": 116401,
+   "price": 0.0078
+  },
+  {
+   "lcsc": 2457,
+   "mfr": "1N4007G",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 30A 5uA@1kV DO-41 Diodes - General Purpose ROHS",
+   "stock": 110512,
+   "price": 0.0227
+  },
+  {
+   "lcsc": 53568,
+   "mfr": "1N4007RLG",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+175℃ 1 Independent 1A 1kV 30A 50nA@1kV 930mV@1A DO-41 Diodes - General Purpose ROHS",
+   "stock": 96780,
+   "price": 0.0564
+  },
+  {
+   "lcsc": 402311,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1A 1V@1A 1kV 30A 5uA@1kV Independent DO-41 Diodes - General Purpose ROHS",
+   "stock": 82623,
+   "price": 0.0222
+  },
+  {
+   "lcsc": 2892673,
+   "mfr": "1N4007",
+   "package": "SMA(DO-214AC)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+175℃ 1.1V@1A 1A 1kV 30A 5uA@1kV Independent SMA(DO-214AC) Diodes - General Purpose ROHS",
+   "stock": 69034,
+   "price": 0.0087
+  },
+  {
+   "lcsc": 5261026,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 63906,
+   "price": 0.0253
+  },
+  {
+   "lcsc": 48997860,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 30A 5uA SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 62772,
+   "price": 0.0074
+  },
+  {
+   "lcsc": 493190,
+   "mfr": "1N4007FL",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1.1V@1A 1A 1kV 30A 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 62037,
+   "price": 0.0237
+  },
+  {
+   "lcsc": 5337558,
+   "mfr": "M7 1N4007",
+   "package": "DO-214AC(SMA)",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 30A 5uA@1kV DO-214AC(SMA) Diodes - General Purpose ROHS",
+   "stock": 57535,
+   "price": 0.011
+  },
+  {
+   "lcsc": 516593,
+   "mfr": "1N4007G-T",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+175℃ 1 Independent 1A 1V@1A 1kV 1uA@1kV 30A DO-41 Diodes - General Purpose ROHS",
+   "stock": 56495,
+   "price": 0.0625
+  },
+  {
+   "lcsc": 53664484,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "DO-41 Diodes - General Purpose ROHS",
+   "stock": 56110,
+   "price": 0.0387
+  },
+  {
+   "lcsc": 42441808,
+   "mfr": "1N4007 M7",
+   "package": "SMA",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 47368,
+   "price": 0.0068
+  },
+  {
+   "lcsc": 4355046,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 46057,
+   "price": 0.0178
+  },
+  {
+   "lcsc": 424499,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+125℃ 1 Independent 1A 1V@1A 1kV 30A 5uA@1kV DO-41 Diodes - General Purpose ROHS",
+   "stock": 45285,
+   "price": 0.0218
+  },
+  {
+   "lcsc": 250817,
+   "mfr": "L1N4007FT1G",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 1A 1kV 30A 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 44862,
+   "price": 0.0179
+  },
+  {
+   "lcsc": 2944154,
+   "mfr": "1N4007W 46MIL",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 10uA@1kV 1A 1kV 25A Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 41372,
+   "price": 0.0078
+  },
+  {
+   "lcsc": 53373685,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SOD-323 Diodes - General Purpose ROHS",
+   "stock": 40382,
+   "price": 0.0117
+  },
+  {
+   "lcsc": 3014047,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1 Independent 1.1V@1A 1A 1kV 25A 5uA@1kV SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 40329,
+   "price": 0.0066
+  },
+  {
+   "lcsc": 7473299,
+   "mfr": "1N4007WS",
+   "package": "SOD-323",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "15A 1A 1V@1A 1kV 5uA@1kV Independent SOD-323 Diodes - General Purpose ROHS",
+   "stock": 39712,
+   "price": 0.0107
+  },
+  {
+   "lcsc": 52023796,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-65℃~+150℃ 1 Independent 1.1V@1A 10uA@1kV 1A 1kV 30A DO-41 Diodes - General Purpose ROHS",
+   "stock": 39689,
+   "price": 0.0156
+  },
+  {
+   "lcsc": 1884540,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 1A 1kV 30A 5uA Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 35278,
+   "price": 0.0088
+  },
+  {
+   "lcsc": 47018538,
+   "mfr": "1N4007",
+   "package": "DO-41",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 29948,
+   "price": 0.0215
+  },
+  {
+   "lcsc": 466973,
+   "mfr": "1N4007-E3/73",
+   "package": "DO-204AL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-50℃~+150℃ 1 Independent 1.1V@1A 1A 1kV 45A 5uA@1kV DO-204AL Diodes - General Purpose ROHS",
+   "stock": 25717,
+   "price": 0.0877
+  },
+  {
+   "lcsc": 328592,
+   "mfr": "1N4007W",
+   "package": "SOD-123FL",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+150℃ 1.1V@1A 1A 1kV 30A 5uA@1kV Independent SOD-123FL Diodes - General Purpose ROHS",
+   "stock": 25461,
+   "price": 0.0102
+  }
+ ]
+}

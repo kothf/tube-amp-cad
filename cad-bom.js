@@ -182,14 +182,17 @@
     // ---- the table's state: lines opened, what Find part numbers found, the filter and the order ----
     const lineKey = r => r.ids.join("+") || "s:" + r.desc + r.value + r.rating;
     const opened = new Set(), found = new Map();       // found: line key -> { cands: [...], skip, kw }
-    let finding = null;                                 // { stop, done, of } while Find part numbers runs
+    const foundL = new Map();                           // Find LCSC #: line key -> { cands, skip, words, by, pn }
+    let finding = null;                                 // { shop, stop, done, of } while Find part numbers or Find LCSC # runs
     // the quick filters above the table; each counts its lines
     const FILTERS = [
       ["all", "All", () => true, "Every line of the bill"],
       ["nopn", "No part number", r => !r.partno && !r.socket, "Lines with no maker's part number yet: Find part numbers fills them"],
       ["over", "Over rating", r => r.warn || r.load > 1, "Parts the simulation puts over a rating"],
       ["noprice", "No price", r => r.unitPrice === null && (!r.socket || !!r.partno), "Lines with no price: Find part numbers or Update prices and stock fetch DigiKey's, or type your own"],
-      ["stock", "Stock / lifecycle", r => stockIssue(r), "Parts DigiKey has too few of for your boards, or that are no longer made (Not For New Designs, Obsolete)"]
+      ["stock", "Stock / lifecycle", r => stockIssue(r), "Parts DigiKey has too few of for your boards, or that are no longer made (Not For New Designs, Obsolete)"],
+      // for JLCPCB's assembly and LCSC's orders: shown once LCSC numbers are in use or searched for
+      ["nolcsc", "No LCSC #", r => !r.lcsc && !r.socket, "Lines with no LCSC number yet: Find LCSC # fills them (JLCPCB's assembly and LCSC's order file take it)", rows => foundL.size > 0 || rows.some(r => r.lcsc)]
     ];
     const stockIssue = r => !!(r.mpn && r.mpn.source === "DigiKey" && ((r.status && r.status !== "Active") || (r.stock !== null && r.stock < r.need)));
     // a line's state, shown as a chip in its part-number cell: [class, text, hint]
@@ -218,6 +221,10 @@
       const meta = [];
       if (m && (m.known || m.text)) meta.push(`<span class="${m.warn && m.warn.length ? "warn" : ""}">${esc(PartNo.describe(m))}${(m.warn || []).map(w => ` · ⚠ ${esc(w)}`).join("")}</span>`);
       if (best) meta.push(`<span class="bom-sugg" title="${esc(best.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"))}">→ <b class="mono">${esc(best.f.mpn)}</b> ${esc(best.f.maker)}${best.cost ? " · " + esc(BomLib.money(best.cost.unit, best.price.cur, true)) : ""}</span>`);
+      // the LCSC number: the one on the line, else the best Find LCSC # found, with its Use
+      const fl = foundL.get(lineKey(r)), lb = !r.lcsc && fl && fl.cands && fl.cands[0];
+      if (r.lcsc) meta.push(`<span class="bom-lctag" title="LCSC / JLCPCB number of the part: JLCPCB's assembly BOM and LCSC's order file take it (▸ to change it)">LCSC <b class="mono">${esc(r.lcsc)}</b></span>`);
+      else if (lb) meta.push(`<span class="bom-sugg" title="${esc(lcTip(lb))}">→ LCSC <b class="mono">${esc(lb.f.lcsc)}</b> ${esc(lb.f.mpn)}${lb.f.basic ? " · basic" : ""}${lb.f.price ? " · $" + esc(lb.f.price) : ""}</span> <button class="btn link" data-uselc="${i}" title="Put this LCSC number on the line (Undo takes it back)">Use</button>`);
       // one action beside the state: open DigiKey's page, look the number up, take the suggestion, or search
       const act = online ? `<a class="bom-src" href="${esc(m.url || "#")}" target="_blank" rel="noopener" title="What DigiKey says about this part">DigiKey ↗</a>`
         : r.partno ? `<button class="btn link bom-look" data-look="${i}" title="Look this number up on DigiKey: its package, size and lead spacing go to the board and the 3D model; its price, stock and lifecycle to the BOM. Saved with the circuit">Look up</button>`
@@ -242,7 +249,7 @@
       const m = r.mpn, dk = m && m.price, f = found.get(lineKey(r)), money = (v, cur) => BomLib.money(v, cur, true);
       const facts = [];
       if (r.socket) facts.push(["Socket", esc(r.rating)]);
-      else facts.push(["LCSC #", `<input type="text" class="bom-lcsc" data-k="lcsc" value="${esc(r.lcsc)}" spellcheck="false" placeholder="C…" aria-label="LCSC number for ${esc(r.refs)}" title="JLCPCB's stock number of the part (C25804), from jlcpcb.com/parts or lcsc.com: the For the board maker… export puts it in JLCPCB's BOM so its assembly takes exactly that part. Saved with the circuit">`]);
+      else facts.push(["LCSC #", `<span class="bom-lcsc-row"><input type="text" class="bom-lcsc" data-k="lcsc" value="${esc(r.lcsc)}" spellcheck="false" placeholder="C…" aria-label="LCSC number for ${esc(r.refs)}" title="JLCPCB's stock number of the part (C25804), from jlcpcb.com/parts or lcsc.com: the For the board maker… export puts it in JLCPCB's BOM so its assembly takes exactly that part. Saved with the circuit">${r.lcsc ? `<a class="bom-src" href="https://www.lcsc.com/product-detail/${esc(r.lcsc)}.html" target="_blank" rel="noopener" title="The part's page at LCSC">LCSC ↗</a>` : ""}${finding ? "" : `<button class="btn link" data-findlc="${i}" title="Search LCSC (JLCPCB's parts library) for this line: by its part number, else by its value, rating and the board's package">${foundL.has(lineKey(r)) ? "Search again" : r.lcsc ? "Find others" : "Find"}</button>`}</span>`]);
       facts.push(["Schematic", esc([r.desc, r.value, r.rating].filter(Boolean).join(" · "))]);
       if (r.sim) facts.push(["Simulated", `<span class="${r.warn ? "warn" : ""}">${esc(r.sim)}</span>`]);
       if (m && (m.known || m.text)) facts.push(["Package", `<span class="${m.warn && m.warn.length ? "warn" : ""}">${esc(PartNo.describe(m))}${(m.warn || []).map(w => `<br>⚠ ${esc(w)}`).join("")}</span>`]);
@@ -260,10 +267,21 @@
           ${norm(c.f.mpn) === norm(r.partno) ? `<small class="muted">in use</small>` : `<button class="btn" data-use="${i}" data-k2="${k}" title="Use this part on the line (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
       } else if (f && f.skip) cands = `<div class="bom-cands muted">${esc(f.skip)}</div>`;
       else if (f && f.none) cands = `<div class="bom-cands muted">DigiKey found nothing that fits “${esc(f.kw)}”: type the number, or change the part's value or rating.</div>`;
+      const fl = foundL.get(lineKey(r));
+      if (fl && fl.cands && fl.cands.length) {
+        cands += `<div class="bom-cands"><div class="bom-cands-h">LCSC parts that fit, best first <small class="muted">(JLCPCB's library, searched for “${esc(fl.words)}”)</small></div>` + fl.cands.map((c, k) => `<div class="bom-cand${c.f.lcsc === r.lcsc ? " used" : ""}">
+          <span class="mono"><b>${esc(c.f.lcsc)}</b> ${esc(c.f.mpn)}</span> <span>${esc(c.f.pkg)}</span>
+          <span class="mono">${c.f.price ? "$" + esc(c.f.price) : "no price"}</span>
+          <span class="bom-why">${c.why.map(w => `<span class="${w[0] ? "ok" : "bad"}">${w[0] ? "✓" : "⚠"} ${esc(w[1])}</span>`).join("")}</span>
+          <a class="bom-src" href="${esc(c.f.url)}" target="_blank" rel="noopener">LCSC ↗</a>
+          ${c.f.lcsc === r.lcsc ? `<small class="muted">in use</small>` : `<button class="btn" data-uselc="${i}" data-k2="${k}" title="Put this LCSC number on the line (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
+      } else if (fl && fl.skip) cands += `<div class="bom-cands muted">LCSC: ${esc(fl.skip)}</div>`;
+      else if (fl) cands += `<div class="bom-cands muted">LCSC found nothing that fits “${esc(fl.words)}” in JLCPCB's library: type the number from lcsc.com, or change the part's value or rating.</div>`;
       const acts = r.socket ? "" : `<div class="bom-acts"><button class="btn" data-find="${i}" title="Search DigiKey for parts that fit this line: its value, the ratings it needs and the board's package">${r.partno ? "Find others" : f ? "Search again" : "Find part numbers"}</button>${r.partno && !(m && m.source === "DigiKey") ? ` <button class="btn" data-look="${i}" title="Look this number up on DigiKey">Look up</button>` : ""}</div>`;
       return `<tr class="bom-detail" data-d="${i}"><td></td><td colspan="${span - 1}"><dl class="bom-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${acts}${cands}</td></tr>`;
     }
     const norm = s => String(s || "").toUpperCase().replace(/[\s\-./_]+/g, "");
+    const lcTip = c => [`${c.f.lcsc} · ${c.f.mpn} · ${c.f.pkg}`, ...c.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1])].join("\n");
     // Look up: one line's parts, or every line with a number not looked up yet. Without a key the
     // key dialog opens first.
     async function lookUp(rows) {
@@ -288,7 +306,7 @@
       if (finding) return;
       rows = rows || bomData().rows.filter(r => !r.partno && !r.socket);
       if (!rows.length) { setStatus("ok", "Every line has a part number: ▸ → Find others on a line looks for alternatives"); return; }
-      finding = { stop: false, done: 0, of: rows.length };
+      finding = { shop: "DigiKey", stop: false, done: 0, of: rows.length };
       renderBom();
       let fits = 0, skipped = 0, err = "";
       for (const r of rows) {
@@ -307,6 +325,39 @@
       const stopped = finding.stop; finding = null; renderBom();
       const n = rows.length;
       setStatus(err ? "warn" : "ok", err ? `Find part numbers stopped: ${err}` : `${stopped ? "Stopped. " : ""}Parts that fit found for ${fits} of ${n} line${n === 1 ? "" : "s"}${skipped ? `; ${skipped} not searched (valves, boards, chassis parts: type their numbers)` : ""}. Use takes one, Use all best takes the first of each`);
+    }
+    // Find LCSC # (bom-find.js): each line without an LCSC number (or the ones given) searched in
+    // JLCPCB's parts library through jlcsearch, no key needed: by its maker's number, else by its
+    // value, rating and board package. The parts that fit, best first, stay with the line.
+    async function findLcsc(rows) {
+      if (!window.BomFind || finding) return;
+      rows = rows || bomData().rows.filter(r => !r.lcsc && !r.socket);
+      if (!rows.length) { setStatus("ok", "Every line has an LCSC number: ▸ → Find others on a line looks for alternatives"); return; }
+      finding = { shop: "LCSC", stop: false, done: 0, of: rows.length };
+      renderBom();
+      let fits = 0, skipped = 0, err = "";
+      for (const r of rows) {
+        if (finding.stop) break;
+        const key = lineKey(r);
+        setStatus("busy", `Searching LCSC for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
+        try {
+          const res = await BomFind.lcscFind(r, r.need);
+          foundL.set(key, { ...res, cands: (res.cands || []).slice(0, 5), pn: r.partno });
+          if (res.skip) skipped++; else if (res.cands.length) fits++;
+        } catch (e) { err = e.message; break; }
+        finding.done++; renderBom();
+      }
+      const stopped = finding.stop; finding = null; renderBom();
+      const n = rows.length;
+      setStatus(err ? "warn" : "ok", err ? `Find LCSC # stopped: ${err}` : `${stopped ? "Stopped. " : ""}LCSC parts that fit found for ${fits} of ${n} line${n === 1 ? "" : "s"}${skipped ? `; ${skipped} not searched (valves, pots, chassis parts: type their numbers)` : ""}. Use takes one, Use all LCSC takes the first of each`);
+    }
+    // LCSC numbers go on the lines (one Undo step)
+    function useLcsc(list) {
+      let n = 0;
+      list.forEach(([r, c]) => { const comps = S.comps.filter(k => r.ids.includes(k.id)); if (comps.length && c) { comps.forEach(k => { k.params.lcsc = c.f.lcsc; }); n++; } });
+      if (!n) return;
+      commit(); renderBom(); updateInspector();
+      setStatus("ok", `${n} LCSC number${n === 1 ? "" : "s"} put on the BOM, for JLCPCB's assembly and LCSC's order file (Undo takes ${n === 1 ? "it" : "them"} back)`);
     }
     // a found part goes on the line: its number, package, price, stock and lifecycle (one Undo step)
     function useParts(list) {
@@ -345,6 +396,8 @@
       const parts = bom.rows.reduce((n, r) => n + r.qty, 0);
       // a line whose number was typed since drops what Find found for it
       bom.rows.forEach(r => { const f = found.get(lineKey(r)); if (f && f.cands && r.partno && !f.cands.some(c => norm(c.f.mpn) === norm(r.partno))) found.delete(lineKey(r)); });
+      // what Find LCSC # found was searched by the line's number: a new number searches anew
+      bom.rows.forEach(r => { const f = foundL.get(lineKey(r)); if (f && norm(f.pn) !== norm(r.partno)) foundL.delete(lineKey(r)); });
       // short notes, so the dock's head keeps its width (and its lines) while a simulation runs
       const cnt = document.getElementById("bom-count"), simNote = !S.sim.result ? ["not simulated", "Simulate for the Load column"] : S.sim.busy || S.sim.pending ? ["simulating…", "Load shows the last simulation; a new one is running"] : null;
       const tot = BomLib.totals(bom.rows), money = tot.text ? ` · ${tot.text}` + (bom.boards > 1 ? ` for ${bom.boards} boards` : "") + (tot.unpriced ? ` (${tot.unpriced} unpriced)` : "") : "";
@@ -356,18 +409,21 @@
       if (bar) bar.hidden = !bom.rows.length;
       if (chips) {
         if (!FILTERS.some(x => x[0] === bomOpts.filter)) bomOpts.filter = "all";
-        chips.innerHTML = FILTERS.map(([k, t, fn, tip]) => { const n = bom.rows.filter(fn).length; return k !== "all" && !n && bomOpts.filter !== k ? "" : `<button class="bom-fchip${bomOpts.filter === k ? " on" : ""}${k !== "all" && n ? " " + k : ""}" data-f="${k}" aria-pressed="${bomOpts.filter === k}" title="${esc(tip)}">${t} <span class="n">${n}</span></button>`; }).join("");
+        chips.innerHTML = FILTERS.map(([k, t, fn, tip, show]) => { const n = bom.rows.filter(fn).length; return (k !== "all" && !n && bomOpts.filter !== k) || (show && !show(bom.rows) && bomOpts.filter !== k) ? "" : `<button class="bom-fchip${bomOpts.filter === k ? " on" : ""}${k !== "all" && n ? " " + k : ""}" data-f="${k}" aria-pressed="${bomOpts.filter === k}" title="${esc(tip)}">${t} <span class="n">${n}</span></button>`; }).join("");
         chips.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { bomOpts.filter = b.dataset.f; saveBomOpts(); renderBom(); }));
       }
       const fb = document.getElementById("bom-findbar");
       if (fb) {
-        const ready = bom.rows.filter(r => !r.partno && (found.get(lineKey(r)) || {}).cands);
-        fb.innerHTML = finding ? `<span class="spin" aria-hidden="true"></span> Searching DigiKey: ${finding.done} of ${finding.of} <button class="btn" id="btn-bom-stop" title="Stop searching; what was found so far stays">Stop</button>`
-          : ready.length ? `<button class="btn primary" id="btn-bom-useall" title="Put the best part found on each of these lines: number, package, price and stock (one Undo takes them all back)">Use all best (${ready.length})</button>` : "";
+        const ready = bom.rows.filter(r => !r.partno && (found.get(lineKey(r)) || {}).cands), readyL = bom.rows.filter(r => !r.lcsc && ((foundL.get(lineKey(r)) || {}).cands || []).length);
+        fb.innerHTML = finding ? `<span class="spin" aria-hidden="true"></span> Searching ${finding.shop}: ${finding.done} of ${finding.of} <button class="btn" id="btn-bom-stop" title="Stop searching; what was found so far stays">Stop</button>`
+          : (ready.length ? `<button class="btn primary" id="btn-bom-useall" title="Put the best part found on each of these lines: number, package, price and stock (one Undo takes them all back)">Use all best (${ready.length})</button>` : "") +
+            (readyL.length ? ` <button class="btn${ready.length ? "" : " primary"}" id="btn-bom-uselc" title="Put the best LCSC number found on each of these lines (one Undo takes them all back)">Use all LCSC (${readyL.length})</button>` : "");
         const sb = document.getElementById("btn-bom-stop"); if (sb) sb.onclick = () => { if (finding) finding.stop = true; };
         const ub = document.getElementById("btn-bom-useall"); if (ub) ub.onclick = () => useParts(ready.map(r => [r, found.get(lineKey(r)).cands[0]]));
+        const ul = document.getElementById("btn-bom-uselc"); if (ul) ul.onclick = () => useLcsc(readyL.map(r => [r, foundL.get(lineKey(r)).cands[0]]));
       }
       const fbtn = document.getElementById("btn-bom-find"); if (fbtn) fbtn.disabled = !!finding || !bom.rows.length;
+      const lbtn = document.getElementById("btn-bom-findlc"); if (lbtn) lbtn.disabled = !!finding || !bom.rows.length;
       if (!bom.rows.length) { table.innerHTML = `<tbody><tr><td class="bom-empty">No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here, with their part numbers, prices and the simulated load on each.</td></tr></tbody>`; return; }
       // filter, search, order
       const fl = FILTERS.find(x => x[0] === bomOpts.filter), qs = (document.getElementById("bom-search") || {}).value || "", words = qs.toLowerCase().split(/\s+/).filter(Boolean);
@@ -395,6 +451,8 @@
       table.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const k = lineKey(bom.rows[+b.dataset.exp]); if (opened.has(k)) opened.delete(k); else opened.add(k); renderBom(); }));
       table.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); lookUp([bom.rows[+b.dataset.look]]); }));
       table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
+      table.querySelectorAll("[data-findlc]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.findlc]; opened.add(lineKey(r)); findLcsc([r]); }));
+      table.querySelectorAll("[data-uselc]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.uselc], f = foundL.get(lineKey(r)); if (f && f.cands) useLcsc([[r, f.cands[+(b.dataset.k2 || 0)]]]); }));
       table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)); if (f && f.cands) useParts([[r, f.cands[+(b.dataset.k2 || 0)]]]); }));
       // not looked up yet, looked up before prices were kept, or prices older than a week
       const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
@@ -497,6 +555,7 @@
       if (nb) { nb.value = bomOpts.boards || 1; nb.addEventListener("change", () => { bomOpts.boards = Math.max(1, Math.min(100000, Math.round(+nb.value || 1))); nb.value = bomOpts.boards; saveBomOpts(); renderBom(); }); }
       bind("btn-bom-dkkey", () => window.PartSearch && openKeyDialog());
       bind("btn-bom-find", () => findParts());
+      bind("btn-bom-findlc", () => findLcsc());
       // the search box filters as it is typed; Esc clears it
       const sb = document.getElementById("bom-search");
       if (sb) { sb.addEventListener("input", () => renderBom()); sb.addEventListener("keydown", e => { if (e.key === "Escape" && sb.value) { sb.value = ""; renderBom(); e.stopPropagation(); } }); }
@@ -509,6 +568,6 @@
       dock.init();
       if (bomOpts.open) showDock(bomOpts.tab); else showDock(null);
     }
-    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, findParts, useParts, found: () => found, openKeyDialog, partStress, renderBom, toggleBom };
+    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, findParts, useParts, found: () => found, findLcsc, useLcsc, foundLcsc: () => foundL, openKeyDialog, partStress, renderBom, toggleBom };
   };
 })(window);

@@ -1,0 +1,54 @@
+{
+ "components": [
+  {
+   "lcsc": 3013473,
+   "mfr": "MT43X104K631EGE",
+   "package": "1812",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "100nF 630V X7R ±10% 1812 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+   "stock": 530,
+   "price": 0.3475
+  },
+  {
+   "lcsc": 882434,
+   "mfr": "RDER72J104K4K1H03B",
+   "package": "插件,P=5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "100nF 5mm 630V X7R ±10% 插件,P=5mm Multilayer Ceramic Capacitors MLCC - Leaded ROHS",
+   "stock": 514,
+   "price": 0.6213
+  },
+  {
+   "lcsc": 109512,
+   "mfr": "MPP104J2J1906136LC",
+   "package": "插件,P=15mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 100nF 630V ±5% 插件,P=15mm Polypropylene Film Capacitors (CBB) ROHS",
+   "stock": 509,
+   "price": 0.0654
+  },
+  {
+   "lcsc": 19712492,
+   "mfr": "CD2J104KC1IER1I100",
+   "package": "插件,P=5.08mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 171,
+   "price": 0.9753
+  },
+  {
+   "lcsc": 908003,
+   "mfr": "RDER72J104K4M1H03A",
+   "package": "插件,P=5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "100nF 5mm 630V X7R ±10% 插件,P=5mm Multilayer Ceramic Capacitors MLCC - Leaded ROHS",
+   "stock": 118,
+   "price": 0.5623
+  }
+ ]
+}

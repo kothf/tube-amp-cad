@@ -1,0 +1,1004 @@
+{
+ "components": [
+  {
+   "lcsc": 106670,
+   "mfr": "ERS1JM221G16OT",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 16mm 220uF 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 75379,
+   "price": 0.0956
+  },
+  {
+   "lcsc": 780085,
+   "mfr": "63YXJ220M10X20",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10000hrs@105℃ 10mm 20mm 220uF 504mA@120Hz 5mm 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 38015,
+   "price": 0.2666
+  },
+  {
+   "lcsc": 7471900,
+   "mfr": "189RV0038",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 10.5mm 10mm 2000hrs@105℃ 220uF 225mA@100kHz 63V ±20% SMD,D10xL10.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 29236,
+   "price": 0.1328
+  },
+  {
+   "lcsc": 47344186,
+   "mfr": "ERG63V220M10X16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 28385,
+   "price": 0.1546
+  },
+  {
+   "lcsc": 2839509,
+   "mfr": "63ZLJ220M10X16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 19913,
+   "price": 0.2358
+  },
+  {
+   "lcsc": 49256822,
+   "mfr": "ERA63V220M10X16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 16472,
+   "price": 0.1282
+  },
+  {
+   "lcsc": 442941,
+   "mfr": "LKME1251J221MF",
+   "package": "插件,D10xL12.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10000hrs@105℃ 10mm 12.5mm 220uF 5mm 63V ±20% 插件,D10xL12.5mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 12668,
+   "price": 0.1879
+  },
+  {
+   "lcsc": 47290,
+   "mfr": "GR227M063G17RR0VL4FP0",
+   "package": "插件,D10xL17mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 17mm 220uF 3000hrs@105℃ 5mm 63V ±20% 插件,D10xL17mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 11185,
+   "price": 0.1249
+  },
+  {
+   "lcsc": 2998038,
+   "mfr": "SHF220UF63V01EC6653",
+   "package": "插件,D10xL13mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 13mm 2000hrs@105℃ 200mΩ@100kHz 220uF 5mm 63V 930mA@100kHz ±20% 插件,D10xL13mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 9133,
+   "price": 0.132
+  },
+  {
+   "lcsc": 51890362,
+   "mfr": "EGT227M1JG16RRSHP1R",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10000hrs@105℃ 10mm 160mΩ 16mm 220uF 5mm 63V 879mA@100kHz ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 5035,
+   "price": 0.1276
+  },
+  {
+   "lcsc": 160197,
+   "mfr": "ERJ1JM221G16OT",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10000hrs@105℃ 10mm 16mm 220uF 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 3527,
+   "price": 0.1212
+  },
+  {
+   "lcsc": 88767,
+   "mfr": "63PX220MEFC10X16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-25℃~+105℃ 10mm 16mm 2000hrs@105℃ 220uF 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 3227,
+   "price": 0.2203
+  },
+  {
+   "lcsc": 487391,
+   "mfr": "VKME1451J221MV",
+   "package": "SMD,D10xL14.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 1.2A@100kHz 10000hrs@105℃ 10mm 14.5mm 220uF 63V ±20% SMD,D10xL14.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 2996,
+   "price": 0.5065
+  },
+  {
+   "lcsc": 2912508,
+   "mfr": "VT1J221MI135000CE0",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 1000hrs@105℃ 12.5mm 13.5mm 220uF 440mA@120Hz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 2974,
+   "price": 0.4885
+  },
+  {
+   "lcsc": 357625,
+   "mfr": "RC063M221LO10*16TH-2A1E",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 3000hrs@105℃ 5mm 63V 860mA@100kHz ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 2877,
+   "price": 0.1027
+  },
+  {
+   "lcsc": 350177,
+   "mfr": "NXA 63V220 M 10*16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 5mm 63V 7000hrs@105℃ 76mΩ@100kHz 950mA@100kHz ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 2659,
+   "price": 0.2502
+  },
+  {
+   "lcsc": 51953427,
+   "mfr": "RVT63V220M10X10",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10.5mm 10mm 2000hrs@105℃ 220uF 230mA@120Hz 63V ±20% SMD,D10xL10.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 2295,
+   "price": 0.1894
+  },
+  {
+   "lcsc": 783503,
+   "mfr": "ECF1JM221G17OTPO",
+   "package": "插件,D10xL17mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 17mm 220uF 6000hrs@105℃ 63V ±20% 插件,D10xL17mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 2063,
+   "price": 0.101
+  },
+  {
+   "lcsc": 28045564,
+   "mfr": "EMF1JM221WE0D00R",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 1993,
+   "price": 0.4246
+  },
+  {
+   "lcsc": 215762,
+   "mfr": "EEEFK1J221AQ",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 12.5mm 14mm 220uF 5000hrs@105℃ 600mA@120Hz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 1766,
+   "price": 1.4654
+  },
+  {
+   "lcsc": 5346760,
+   "mfr": "ERJ1JM221G20C35T",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 1698,
+   "price": 0.1312
+  },
+  {
+   "lcsc": 128478,
+   "mfr": "EEVTG1J221Q",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+125℃ 1000hrs@125℃ 12.5mm 13.5mm 220uF 260mΩ@100kHz 350mA@100kHz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 1617,
+   "price": 2.5521
+  },
+  {
+   "lcsc": 54780433,
+   "mfr": "KS63V220M10X16",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 1393,
+   "price": 0.162
+  },
+  {
+   "lcsc": 1596894,
+   "mfr": "63RX30220M12.5X20",
+   "package": "插件,D12.5xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+130℃ 100mΩ 12.5mm 20mm 220uF 4000hrs@130℃ 574mA@120Hz 5mm 63V ±20% 插件,D12.5xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 1306,
+   "price": 0.4426
+  },
+  {
+   "lcsc": 560874,
+   "mfr": "UBT1J221MHD8",
+   "package": "插件,D12.5xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+125℃ 1.05A@100kHz 12.5mm 20mm 220uF 5mm 63V ±20% 插件,D12.5xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 910,
+   "price": 0.5246
+  },
+  {
+   "lcsc": 7436418,
+   "mfr": "RF063M221LO10*16TA-1A1Et",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 813,
+   "price": 0.1081
+  },
+  {
+   "lcsc": 442942,
+   "mfr": "LKME1401J221MF",
+   "package": "插件,D10xL14mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10000hrs@105℃ 10mm 14mm 220uF 5mm 63V ±20% 插件,D10xL14mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 808,
+   "price": 0.1458
+  },
+  {
+   "lcsc": 337252,
+   "mfr": "EKYA630ELL221MJ20S",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.2A@100kHz 10mm 20mm 220uF 56mΩ@100kHz 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 671,
+   "price": 0.2712
+  },
+  {
+   "lcsc": 713179,
+   "mfr": "ECA1JM221",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 10mm 16mm 2000hrs@85℃ 220uF 450mA@120Hz 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 648,
+   "price": 0.3071
+  },
+  {
+   "lcsc": 52711577,
+   "mfr": "GVE1J221M1010",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SMD,D10xL10.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 537,
+   "price": 0.1767
+  },
+  {
+   "lcsc": 129293,
+   "mfr": "CS1J221M-CRI13",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 533,
+   "price": 0.3984
+  },
+  {
+   "lcsc": 442940,
+   "mfr": "LKMD2001J221MF",
+   "package": "插件,D8xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10000hrs@105℃ 20mm 220uF 3.5mm 63V 8mm ±20% 插件,D8xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 530,
+   "price": 0.1884
+  },
+  {
+   "lcsc": 22387791,
+   "mfr": "EFVM063ADA221M10B0",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 494,
+   "price": 0.1693
+  },
+  {
+   "lcsc": 324050,
+   "mfr": "63YXF220MFFCT810X20",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 20mm 220uF 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 438,
+   "price": 0.2307
+  },
+  {
+   "lcsc": 33129631,
+   "mfr": "EFVZ063ADA221M10B0",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 429,
+   "price": 0.2707
+  },
+  {
+   "lcsc": 178712,
+   "mfr": "EEUFR1J221L",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 1.5A@100kHz 10000hrs@105℃ 10mm 220uF 25mm 33mΩ@100kHz 5mm 63V ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 405,
+   "price": 0.6704
+  },
+  {
+   "lcsc": 22383572,
+   "mfr": "GVE1J227M1010CN",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 396,
+   "price": 0.1481
+  },
+  {
+   "lcsc": 178400,
+   "mfr": "ECA1JHG221",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 10mm 16mm 2000hrs@105℃ 220uF 335mA@120Hz 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 367,
+   "price": 0.4344
+  },
+  {
+   "lcsc": 433278,
+   "mfr": "URZ1J221MHD",
+   "package": "插件,D12.5xL12.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1000hrs@105℃ 12.5mm 12.5mm 220uF 335mA@120Hz 5mm 63V ±20% 插件,D12.5xL12.5mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 364,
+   "price": 0.5705
+  },
+  {
+   "lcsc": 445313,
+   "mfr": "UPW1J221MPD6",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 1.05A@100kHz 10mm 220uF 25mm 5mm 63V ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 309,
+   "price": 0.4393
+  },
+  {
+   "lcsc": 525814,
+   "mfr": "EMVY630ARA221MKE0S",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 220uF 250mA@120Hz 5000hrs@105℃ 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 302,
+   "price": 0.5508
+  },
+  {
+   "lcsc": 133451,
+   "mfr": "EKY-630ETD221MJ25S",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "1.35A@100kHz 10mm 220uF 25mm 46mΩ@100kHz 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 290,
+   "price": 0.2966
+  },
+  {
+   "lcsc": 49304875,
+   "mfr": "220uF63V10x20GF",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 277,
+   "price": 0.0533
+  },
+  {
+   "lcsc": 48542972,
+   "mfr": "CD288H1JM221G160T",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 274,
+   "price": 0.0786
+  },
+  {
+   "lcsc": 3646873,
+   "mfr": "XT1J221M1313",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 470mA 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 215,
+   "price": 0.2823
+  },
+  {
+   "lcsc": 53280364,
+   "mfr": "EFVH063ADA221M12E0",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 210,
+   "price": 0.477
+  },
+  {
+   "lcsc": 51026508,
+   "mfr": "CD26G1JM221G200T",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 20mm 220uF 5mm 63V 8000hrs@105℃ ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 207,
+   "price": 0.0913
+  },
+  {
+   "lcsc": 5632129,
+   "mfr": "NXA63V220M10*16 5.0TP",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 202,
+   "price": 0.2124
+  },
+  {
+   "lcsc": 51026517,
+   "mfr": "CD26G1JM221G160T",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 5mm 63V 8000hrs@105℃ ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 201,
+   "price": 0.092
+  },
+  {
+   "lcsc": 2164147,
+   "mfr": "EEE-FK1J221AV",
+   "package": "SMD,D12.5xL13.8mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 12.5mm 14.1mm 160mΩ@100kHz 220uF 5000hrs@105℃ 63V 800mA@100kHz ±20% SMD,D12.5xL13.8mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 200,
+   "price": 1.7018
+  },
+  {
+   "lcsc": 3029690,
+   "mfr": "VUA221M1JTR-1616",
+   "package": "SMD,D16xL16.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 195,
+   "price": 0.7376
+  },
+  {
+   "lcsc": 840241,
+   "mfr": "EGF227M1JG20RR",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 10mm 20mm 220uF 3000hrs@105℃ 5mm 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 180,
+   "price": 0.1597
+  },
+  {
+   "lcsc": 1596201,
+   "mfr": "63YXJ220MT810X20",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10000hrs@105℃ 10mm 20mm 220uF 504mA@120Hz 5mm 63V 78mΩ ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 175,
+   "price": 0.2562
+  },
+  {
+   "lcsc": 251017,
+   "mfr": "UVZ1J221MPD",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 1000hrs@105℃ 10mm 16mm 220uF 335mA@120Hz 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 168,
+   "price": 0.2766
+  },
+  {
+   "lcsc": 48970810,
+   "mfr": "RYVT63V220UF12*13",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 380mA@120Hz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 160,
+   "price": 0.3349
+  },
+  {
+   "lcsc": 51908993,
+   "mfr": "CDL063M221XDBPC97V00R",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 156,
+   "price": 0.4967
+  },
+  {
+   "lcsc": 22383699,
+   "mfr": "GVT1J227M1010CN",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 140,
+   "price": 0.1389
+  },
+  {
+   "lcsc": 53280363,
+   "mfr": "EFVL063ADA221M12E0",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 140,
+   "price": 0.7065
+  },
+  {
+   "lcsc": 49435325,
+   "mfr": "CD288H1JM221F160T",
+   "package": "插件,D8xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 16mm 220uF 3.5mm 3000hrs@105℃ 63V 8mm ±20% 插件,D8xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 133,
+   "price": 0.0902
+  },
+  {
+   "lcsc": 106533,
+   "mfr": "ERF1JM221G16OT",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 16mm 220uF 5000hrs@105℃ 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 131,
+   "price": 0.1089
+  },
+  {
+   "lcsc": 5289999,
+   "mfr": "RC063M221LO10*16TH-2A1Et",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 127,
+   "price": 0.0936
+  },
+  {
+   "lcsc": 235359,
+   "mfr": "EGF227M1JG16RR",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 10mm 16mm 220uF 3000hrs@105℃ 357mA@100kHz 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 126,
+   "price": 0.14
+  },
+  {
+   "lcsc": 49304941,
+   "mfr": "220uF63V10x17GF",
+   "package": "插件,D10xL17mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 123,
+   "price": 0.0477
+  },
+  {
+   "lcsc": 50346459,
+   "mfr": "EGT227M1JF20RRS0P-R",
+   "package": "插件,D8xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "插件,D8xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 120,
+   "price": 0.1686
+  },
+  {
+   "lcsc": 25725868,
+   "mfr": "UCD1J221MNS1MS",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 220uF 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 102,
+   "price": 1.0392
+  },
+  {
+   "lcsc": 881931,
+   "mfr": "RGA221M1JBK-1016G",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 2000hrs@105℃ 220uF 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 87,
+   "price": 0.1673
+  },
+  {
+   "lcsc": 22387785,
+   "mfr": "EFVH063ADA221M10B0",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 83,
+   "price": 0.1749
+  },
+  {
+   "lcsc": 52711403,
+   "mfr": "GVT1J221M1010",
+   "package": "SMD,D10xL10.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "SMD,D10xL10.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 73,
+   "price": 0.0922
+  },
+  {
+   "lcsc": 134649,
+   "mfr": "RXW221M1JBK-1020",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 147mΩ@100kHz 20mm 220uF 5mm 6000hrs@105℃ 63V 885mA@100kHz ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 71,
+   "price": 0.2205
+  },
+  {
+   "lcsc": 430847,
+   "mfr": "NXA 63V220 10*20",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 1.15A@100kHz 10mm 20mm 220uF 56mΩ@100kHz 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 69,
+   "price": 0.2849
+  },
+  {
+   "lcsc": 1019602,
+   "mfr": "ESH227M063AH4AA",
+   "package": "插件",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 2000hrs@105℃ 220uF 465mA@120Hz 5mm 63V ±20% 插件 Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 67,
+   "price": 0.4475
+  },
+  {
+   "lcsc": 249621,
+   "mfr": "VEJ221M1JTR-1313",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 39,
+   "price": 0.3587
+  },
+  {
+   "lcsc": 569320,
+   "mfr": "63ME220CZ",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 16mm 220uF 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 35,
+   "price": 0.2951
+  },
+  {
+   "lcsc": 2166394,
+   "mfr": "EDH227M063S9SAA",
+   "package": "SMD,D12.5xL16.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 16.5mm 2000hrs@105℃ 220uF 550mA@120Hz 63V ±20% SMD,D12.5xL16.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 33,
+   "price": 4.6567
+  },
+  {
+   "lcsc": 124181,
+   "mfr": "VT1J221M1213",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 32,
+   "price": 0.3705
+  },
+  {
+   "lcsc": 2903660,
+   "mfr": "ESK227M1JG16RR",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 10000hrs@105℃ 10mm 16mm 220uF 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 32,
+   "price": 0.1158
+  },
+  {
+   "lcsc": 2886305,
+   "mfr": "CK1J221M-CRI13",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 13.5mm 2000hrs@105℃ 220uF 470mA@120Hz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 31,
+   "price": 0.4098
+  },
+  {
+   "lcsc": 2918695,
+   "mfr": "CJ221MHA20BP",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 120mΩ@100kHz 20mm 220uF 5mm 63V 644mA@100kHz ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 25,
+   "price": 0.1304
+  },
+  {
+   "lcsc": 724382,
+   "mfr": "ERF1JM221W13OT1",
+   "package": "插件,D12.5xL13mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 13mm 220uF 5mm 63V ±20% 插件,D12.5xL13mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 22,
+   "price": 0.1427
+  },
+  {
+   "lcsc": 5142219,
+   "mfr": "RA3-63V221MH4#8",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 10mm 16mm 220uF 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 22,
+   "price": 0.2342
+  },
+  {
+   "lcsc": 5111950,
+   "mfr": "UPW1J221MPD1TD",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "",
+   "stock": 21,
+   "price": 0.8769
+  },
+  {
+   "lcsc": 134682,
+   "mfr": "RZW221M1JBK-1020",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 20mm 220uF 5mm 6000hrs@105℃ 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 20,
+   "price": 0.2667
+  },
+  {
+   "lcsc": 445314,
+   "mfr": "UPW1J221MPD",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+105℃ 10mm 20mm 220uF 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 20,
+   "price": 0.3207
+  },
+  {
+   "lcsc": 721310,
+   "mfr": "ERS1JM221G16B50T",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 20,
+   "price": 0.1394
+  },
+  {
+   "lcsc": 841714,
+   "mfr": "EKY-630ETD221MJ20S",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 20mm 220uF 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 19,
+   "price": 0.2444
+  },
+  {
+   "lcsc": 1854043,
+   "mfr": "MAL202190511E3",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 10mm 220uF 2500hrs@85℃ 250mΩ 25mm 430mA@100Hz 63V ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 19,
+   "price": 2.2243
+  },
+  {
+   "lcsc": 7222306,
+   "mfr": "MAL202118221E3",
+   "package": "插件,D10xL30mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 10mm 220uF 30mm 480mA@100kHz 63V ±20% 插件,D10xL30mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 16,
+   "price": 2.3899
+  },
+  {
+   "lcsc": 2903577,
+   "mfr": "EGF227M1JG20CB",
+   "package": "插件,D10xL20mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 10mm 20mm 220uF 3000hrs@105℃ 5mm 63V ±20% 插件,D10xL20mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 15,
+   "price": 0.1427
+  },
+  {
+   "lcsc": 5115484,
+   "mfr": "63TXW220MEFC8X30",
+   "package": "插件,D8xL30mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10000hrs@105℃ 220uF 3.5mm 30mm 63V 785mA@120Hz 8mm ±20% 插件,D8xL30mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 14,
+   "price": 2.1036
+  },
+  {
+   "lcsc": 401915,
+   "mfr": "EEETK1J221AQ",
+   "package": "SMD,D12.5xL13.5mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+125℃ 12.5mm 13.5mm 2000hrs@125℃ 220uF 260mΩ@100kHz 350mA@100kHz 63V ±20% SMD,D12.5xL13.5mm Aluminum Electrolytic Capacitors - SMD ROHS",
+   "stock": 12,
+   "price": 0.6082
+  },
+  {
+   "lcsc": 1580020,
+   "mfr": "MAL202190512E3",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 10mm 220uF 2500hrs@85℃ 250mΩ 25mm 602mA@10kHz 63V ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 12,
+   "price": 4.2306
+  },
+  {
+   "lcsc": 3307916,
+   "mfr": "MAL211828221E3",
+   "package": "插件,D12.5xL30mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-55℃~+125℃ 220uF 550mA@100Hz 63V 8000hrs@125℃ 940mΩ@100Hz ±20% 插件,D12.5xL30mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 12,
+   "price": 7.6202
+  },
+  {
+   "lcsc": 383055,
+   "mfr": "ERE1JM221G16OT",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 16mm 220uF 3000hrs@105℃ 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 11,
+   "price": 0.1395
+  },
+  {
+   "lcsc": 724872,
+   "mfr": "ERF1JM221W13OT",
+   "package": "插件,D12.5xL13mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 12.5mm 13mm 220uF 63V ±20% 插件,D12.5xL13mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 8,
+   "price": 0.1353
+  },
+  {
+   "lcsc": 445173,
+   "mfr": "UVR1J221MPD",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+85℃ 1000hrs@85℃ 10mm 16mm 220uF 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 6,
+   "price": 0.2716
+  },
+  {
+   "lcsc": 399876,
+   "mfr": "ELXZ630ELL221MJ25S",
+   "package": "插件,D10xL25mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 220uF 25mm 5000hrs@105℃ 5mm 63V ±20% 插件,D10xL25mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 5,
+   "price": 0.4115
+  },
+  {
+   "lcsc": 2826434,
+   "mfr": "ERR1JM221G13OT",
+   "package": "插件,D10xL13mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 13mm 220uF 63V ±20% 插件,D10xL13mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 4,
+   "price": 0.0787
+  },
+  {
+   "lcsc": 238360,
+   "mfr": "EGT227M1JG16RR",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-45℃~+105℃ 10mm 16mm 220uF 5mm 63V 7000hrs@105℃ ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 3,
+   "price": 0.144
+  },
+  {
+   "lcsc": 315554,
+   "mfr": "GF1J221MG160A00CV0",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "10mm 16mm 220uF 3000hrs@105℃ 5mm 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 3,
+   "price": 0.1109
+  },
+  {
+   "lcsc": 707874,
+   "mfr": "MF063M221G16TKKKSOOR",
+   "package": "插件,D10xL16mm",
+   "is_basic": false,
+   "is_preferred": false,
+   "description": "-40℃~+105℃ 10mm 16mm 220uF 63V ±20% 插件,D10xL16mm Aluminum Electrolytic Capacitors - Leaded ROHS",
+   "stock": 3,
+   "price": 0.1723
+  }
+ ]
+}

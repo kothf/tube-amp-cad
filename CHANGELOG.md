@@ -6,6 +6,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.416.0] - 2026-12-17
+
+**Find LCSC #** fills in the BOM's LCSC numbers from JLCPCB's parts library, with no key.
+
+### Added
+- **Find LCSC #** (beside *Find part numbers*): every line with no LCSC number is searched in
+  JLCPCB's parts library through the free jlcsearch service (bom-find.js). A line with a maker's
+  number is searched by it first and takes only that very part in the board's mounting (at LCSC
+  "1N4007" is also an SMA diode); otherwise, or when JLCPCB has no such number, by its value in
+  LCSC's words ("Through Hole Resistors 100kΩ", "47uF 450V Aluminum Electrolytic Capacitors",
+  JLCPCB's resistor and capacitor lists for a chip size). Parts that do not fit are dropped (another
+  value, a lower voltage or power, another mounting or size, ceramics and X2 parts for a film line);
+  the rest are ranked JLCPCB basic parts first (no assembly setup fee), then preferred, stock for all
+  the boards and price; Y5V / Z5U ceramics rank lower; another maker's part of the same value says so.
+  The best is offered under the line's part number with *Use*, up to five in its details with a link
+  to LCSC, and *Use all LCSC* takes them all in one Undo step. A busy jlcsearch is asked again.
+  Checked live on 15 typical lines (12 found; a 22 nF 630 V film is not in JLCPCB's library, pots and
+  valves are not searched); its real answers are kept as test data (tests/fixtures/lcsc), and
+  `node scripts/bom-lcsc-live.mjs` runs the check again.
+- The *No LCSC #* filter chip, shown once LCSC numbers are in use or searched for.
+
 ## [3.415.0] - 2026-12-16
 
 The BOM tab is redesigned, and **Find part numbers** fills in the lines that have none from DigiKey.

@@ -205,6 +205,37 @@ import { readFile } from "node:fs/promises";
     await cad.click('#bom-table [data-sort="refs"]');
     await cad.unroute("https://api.digikey.com/**");
   }
+  {
+    // Find LCSC #: JLCPCB's library searched through jlcsearch (its real answer for "Through Hole
+    // Resistors 100kΩ", tests/fixtures/lcsc), the LCSC number used, Undo (a busy jlcsearch asked
+    // again: tests/bomfind.test.mjs)
+    const fx = await readFile(new URL("../fixtures/lcsc/res-100k-tht.json", import.meta.url), "utf8");
+    const asked = [];
+    await cad.route("https://jlcsearch.tscircuit.com/**", async route => {
+      const u = decodeURIComponent(route.request().url()), H = { "Access-Control-Allow-Origin": "*" };
+      asked.push(u);
+      return route.fulfill({ status: 200, headers: H, contentType: "application/json", body: /Through Hole Resistors 100kΩ/.test(u) ? fx : '{"components":[]}' });
+    });
+    check(!(await cad.locator("#bom-chips [data-f=nolcsc]").count()), "the No LCSC # chip waits until LCSC numbers are in use");
+    await cad.click("#btn-bom-findlc");
+    await cad.waitForFunction(() => !/Searching/.test(document.getElementById("bom-findbar").textContent) && !document.getElementById("btn-bom-findlc").disabled, null, { timeout: 20000 }).catch(() => {});
+    check(asked.filter(u => /Through Hole Resistors 100kΩ/.test(u)).length === 1, `Find LCSC # searches a through-hole 100 kΩ line in LCSC's words (${asked.length} searches for the lines)`);
+    const row = cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" });
+    const txt = (await row.locator("td.bom-pn").textContent()).replace(/\s+/g, " ");
+    check(/LCSC C2903229/.test(txt) && /MF1\/4W-100K/.test(txt), `the line offers the LCSC part that fits: 100 kΩ ¼ W through-hole, in stock (${txt.trim().slice(0, 90)})`);
+    await row.locator(".bom-exp").click();
+    const lc = cad.locator("#bom-table tr.bom-detail .bom-cand", { hasText: "C58752" });
+    check(await lc.count() === 1 && /through-hole/.test(await lc.textContent()) && /in stock/.test(await lc.textContent()), "its details list the LCSC candidates with their reasons");
+    await row.locator(".bom-exp").click();
+    check(await cad.locator("#bom-chips [data-f=nolcsc]").count() === 1, "then the No LCSC # chip counts the lines without one");
+    await cad.click("#btn-bom-uselc");
+    const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => c.params.lcsc));
+    check(got.length === 4 && got.every(g => g === "C2903229"), `Use all LCSC puts the number on every part of the line (${got.join()})`);
+    check(/LCSC C2903229/.test(await row.locator("td.bom-pn").textContent()), "the line then shows its LCSC number");
+    await cad.evaluate(() => TubeCAD.undo());
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.lcsc)), "one Undo takes them back");
+    await cad.unroute("https://jlcsearch.tscircuit.com/**");
+  }
   await cad.keyboard.press("b");
   check(!(await cad.isVisible("#bom")), "B closes the panel again");
 }
