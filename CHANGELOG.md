@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.418.0] - 2026-12-17
+
+### Added
+- BOM: pick the shop each line is bought from (DigiKey, Mouser or LCSC) with the circle in its column. The line's unit price and total come from that shop only, never mixed with another shop's price. When nothing is picked, the line uses the first shop with a price (shown with a paler circle). The pick is saved with the circuit.
+- BOM: a Total row at the foot of the table, kept in view while scrolling, with each shop's lines and cost and the whole bill.
+
+### Changed
+- BOM: each order file (DigiKey, Mouser, LCSC) holds only the lines bought from its shop, plus lines with no shop. The Unit price cell says where its price comes from.
+
 ## [3.417.2] - 2026-12-17
 
 ### Fixed

@@ -355,7 +355,13 @@
     /* the shops' columns (3.418) and the width handles on the headers */
     #bom-table td.bom-shop { min-width: 96px; max-width: 180px; }
     #bom-table td.bom-shop .bom-meta { white-space: normal; }
-    #bom-table td.bom-shop input { font-family: ui-monospace, Menlo, monospace; min-width: 0; width: 100%; flex: 1 1 auto; background: transparent; border-color: transparent; }
+    #bom-table td.bom-shop input.bom-pick { flex: 0 0 auto; width: 13px; min-width: 0; height: 13px; padding: 0; border: 0; margin: 0 4px 0 0; accent-color: var(--accent); cursor: pointer; }
+    #bom-table td.bom-shop.picked { box-shadow: inset 2px 0 0 var(--accent); }
+    #bom-table td.bom-shop.picked.auto { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+    #bom-table td.bom-pr .bom-psrc { display: block; font-size: 10px; text-align: right; white-space: nowrap; }
+    #bom-table tfoot td { position: sticky; bottom: 0; z-index: 1; background: var(--panel2); border-top: 2px solid var(--line); padding: 4px 8px; vertical-align: top; white-space: nowrap; }
+    #bom-table tfoot td.bom-sub .muted { font-size: 11px; }
+    #bom-table td.bom-shop input:not(.bom-pick) { font-family: ui-monospace, Menlo, monospace; min-width: 0; width: 100%; flex: 1 1 auto; background: transparent; border-color: transparent; }
     #bom-table tr:hover td.bom-shop input, #bom-table td.bom-shop input:focus { background: var(--bg); border-color: var(--line); }
     #bom-table td.bom-shop input::placeholder { color: var(--muted); }
     #bom-table td.bom-shop small.bad, #bom-table td.bom-shop small.warn { color: var(--warn); }
