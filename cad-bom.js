@@ -11,6 +11,9 @@
     const bomOpts = { open: false, tab: "bom", sockets: true, bench: false, height: 0, boards: 1, filter: "all", sort: "refs", dir: "asc" };   // open, tab: the panel under the sheet and its tab
     try { Object.assign(bomOpts, JSON.parse(localStorage.getItem(BOM_KEY)) || {}); } catch (e) {}
     const saveBomOpts = () => { try { localStorage.setItem(BOM_KEY, JSON.stringify(bomOpts)); } catch (e) {} };
+    // column widths and shop columns set in another window of the app are taken over here, so this
+    // window's next save does not put the old ones back
+    try { window.addEventListener("storage", e => { if (e.key !== BOM_KEY || !e.newValue) return; try { const o = JSON.parse(e.newValue) || {}; bomOpts.widths = o.widths; bomOpts.cols = o.cols; if (typeof applyWidths === "function") applyWidths(); } catch (er) {} }); } catch (e) {}
     let bomStale = false, bomSelShown = "", bomSelAt = null;
     // a click on the sheet shows its selection in the BOM again
     const clearBomShown = () => { bomSelShown = ""; };
@@ -473,7 +476,8 @@
           e.preventDefault(); e.stopPropagation();
           const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
           h.setPointerCapture(e.pointerId); th.classList.add("sizing");
-          const move = ev => { bomOpts.widths = Object.assign({}, bomOpts.widths, { [k]: Math.round(Math.max(36, Math.min(900, w0 + ev.clientX - x0))) }); applyWidths(); };
+          // each step is saved at once, so the width is kept however the drag ends
+          const move = ev => { bomOpts.widths = Object.assign({}, bomOpts.widths, { [k]: Math.round(Math.max(36, Math.min(900, w0 + ev.clientX - x0))) }); applyWidths(); saveBomOpts(); };
           let done = false;
           const up = () => { if (done) return; done = true; h.removeEventListener("pointermove", move); th.classList.remove("sizing"); saveBomOpts(); };
           // lostpointercapture also ends a drag whose table was rebuilt under it (a simulation finishing)

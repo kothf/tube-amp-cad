@@ -63,6 +63,7 @@ import { readFile } from "node:fs/promises";
   const hd = cad.locator('#bom-table th.c-part .bom-rs'); await hd.scrollIntoViewIfNeeded();
   const bx = await hd.boundingBox(), w0 = await cad.locator("#bom-table th.c-part").evaluate(th => th.getBoundingClientRect().width);
   await cad.mouse.move(bx.x + 3, bx.y + bx.height / 2); await cad.mouse.down(); await cad.mouse.move(bx.x + 63, bx.y + bx.height / 2, { steps: 5 }); await cad.mouse.up();
+  await cad.waitForFunction(() => (JSON.parse(localStorage.getItem("tubecad_bom")).widths || {}).part > 0, null, { timeout: 3000 }).catch(() => {});
   const w1 = await cad.locator("#bom-table th.c-part").evaluate(th => th.getBoundingClientRect().width), kept = await cad.evaluate(() => (JSON.parse(localStorage.getItem("tubecad_bom")).widths || {}).part);
   check(w1 > w0 + 40 && kept > 0, `dragging a header's edge widens its column, and the width is kept (${Math.round(w0)} → ${Math.round(w1)} px, kept ${kept}, handle at ${Math.round(bx.x)},${Math.round(bx.y)})`);
   await cad.click("#btn-bom-opts"); await cad.click("#btn-bom-widths");
