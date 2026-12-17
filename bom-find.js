@@ -119,7 +119,9 @@
   const TRIMMER = /^(3006|3266|3296|3299|3306|3313|3314|3362|3386|3590|3540|RM06|TC33|PV[23GZ]|PVZ|ST-?4|SM-?4)/i;
   const LIFE = { Active: 40, "Not For New Designs": 15, "Last Time Buy": 8, Preliminary: 20 };
   // the part's package against what the board has: "TO-92" in "TO-226-3, TO-92-3 (TO-226AA)"
-  const pkgMatch = (want, have) => !want || norm(have).includes(norm(want));
+  // (the same package by another name: SO-8, SOP-8 and SOIC-8; PDIP and DIP)
+  const pkgKey = s => norm(s).replace(/(SOIC|SOP|SO)(\d+)/g, "SOIC$2").replace(/PDIP/g, "DIP");
+  const pkgMatch = (want, have) => !want || pkgKey(have).includes(pkgKey(want));
 
   /** DigiKey's products -> the candidates that fit, best first: [{ prod, f, score, price, why: [[ok, text]…] }].
       need: how many are bought (for the stock and the price at that quantity). Products that do not fit are left out. */
@@ -152,6 +154,8 @@
         if (n.mount && f.mount && f.mount !== n.mount) return;
         if (n.size && f.size && f.size !== n.size) return;
         if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) why.push([true, "105 °C or more"]);
+        // Y5V and Z5U ceramics lose most of their value with voltage and heat
+        if (q.kind === "ceramic" && /\b(Y5V|Z5U)\b/.test(f.desc)) why.push([false, "Y5V / Z5U: loses most of its value under voltage"]);
       } else if (q.kind === "pot") {
         if (!close(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
         // the taper exactly: "Reverse Logarithmic" is not a volume pot's
@@ -184,6 +188,8 @@
       if (n.w && f.w > 4 * n.w && f.w > 0.5) score -= 4;
       if (q.kind === "resistor" && f.tol !== null && f.tol <= 1) score += 3;
       if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) score += 3;
+      if (q.kind === "ceramic" && /\b(Y5V|Z5U)\b/.test(f.desc)) score -= 12;
+      if (how.not && how.not[q.kind] && how.not[q.kind].test(f.category)) return;
       if (q.kind === "part" && norm(f.mpn) === norm(n.model)) score += 4;
       // the very part the line (or DigiKey's best) names
       if (n.same && norm(f.mpn) === norm(n.same)) { score += 60; why.unshift([true, "the same part as " + n.same]); }
@@ -249,6 +255,8 @@
   const lcscHow = {
     facts: row => { const f = lcscFacts(row); return f && f.nodata ? null : f; },
     cats: LCSC_CATS,
+    // LCSC's words also find these for a line: X2 / Y safety capacitors for a film one, fuses and thermistors for a resistor
+    not: { resistor: /Fuse|Thermistor|Varistor|Inductor/i, film: /Safety|\b[XY][12]\b/, ceramic: /Feed Through|Safety/i },
     // jlcsearch gives one unit price (USD, from the first price break)
     price: row => { const f = lcscFacts(row); return f && f.price ? { cur: "USD", lcsc: true, unit: f.price } : null; },
     at: (p, qty) => ({ unit: p.unit, cost: p.unit * qty, buy: qty })
@@ -264,7 +272,8 @@
     });
     const q2 = q && !q.skip ? Object.assign({}, q, { need: Object.assign({}, q.need, { same: mpn || "" }) }) : null;
     const rest = q2 ? rank((rows || []).filter(r => !(mpn && norm(r.mfr) === norm(mpn))), q2, qty, lcscHow) : [];
-    rest.forEach(c => { if (mpn && norm(c.f.mpn) === norm(mpn)) c.same = true; });
+    // a line with its own number that JLCPCB does not stock: these are another maker's parts of the same value
+    rest.forEach(c => { if (mpn && norm(c.f.mpn) === norm(mpn)) c.same = true; else if (mpn) c.why.unshift([false, `not ${mpn}: the same value, another maker`]); });
     return same.concat(rest);
   }
   /** Search JLCPCB's stock for a line: { cands, kw } (cands best first, up to 5) or { none, kw } or { err }. */
@@ -277,10 +286,12 @@
       kw = s.kw;
       const u = JLC + "/" + s.path + "?" + Object.entries(s.params).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
       let rows = null;
-      for (let t = 0; t < 2 && !rows; t++) {
+      for (let t = 0; t < 4 && !rows; t++) {
+        // jlcsearch's database is busy now and then: asked again after 0.8, 1.6 and 3.2 s
+        const ms = t ? ((opts && opts.wait) !== undefined ? opts.wait : 800) * 2 ** (t - 1) : 0;
+        if (ms) await new Promise(res => setTimeout(res, ms));
         try {
           const r = await get(u), j = await r.json().catch(() => ({}));
-          // jlcsearch answers "Database temporarily busy" now and then: one more try
           if (!r.ok || j.error) { lastErr = (j.error && (j.error.message || j.error)) || `jlcsearch answered ${r.status}`; continue; }
           rows = j.components || j.resistors || j.capacitors || [];
         } catch (e) { lastErr = e.message || String(e); }

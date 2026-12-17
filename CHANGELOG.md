@@ -6,6 +6,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.417.0] - 2026-12-17
+
+Adds the extra checks from PR #407, a second build of the 3.416 LCSC search.
+
+### Added
+- A *No LCSC #* filter chip, shown once LCSC numbers are in use.
+
+### Changed
+- SO-8, SOP-8 and SOIC-8 (and PDIP and DIP) count as the same package when a part is matched against the board.
+- Y5V and Z5U ceramics rank lower and say why.
+- LCSC no longer offers X2/Y safety capacitors for a film line, feed-through capacitors for a ceramic one, or fuses and thermistors for a resistor.
+- When a line's own number isn't stocked by JLCPCB, its LCSC alternatives are marked *not …: the same value, another maker*.
+- When jlcsearch answers "busy", the search asks again up to three times, waiting 0.8, 1.6 and 3.2 s.
+
 ## [3.416.0] - 2026-12-17
 
 **Find part numbers** now also fills in LCSC numbers.

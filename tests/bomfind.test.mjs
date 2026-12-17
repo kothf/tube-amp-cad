@@ -126,6 +126,19 @@ test("LCSC: the search tries the next words, and says when jlcsearch fails", asy
   assert.equal(urls.length, 2); assert.match(urls[0], /^https:\/\/jlcsearch\.tscircuit\.com\/api\/search\?q=MFR-25FRF52-100K/);
   assert.equal(out.cands[0].f.lcsc, "C2903229"); assert.equal(out.kw, "100k Through Hole Resistors");
   let n = 0;
-  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
-  assert.equal(n, 2, "one more try"); assert.match(out.err, /busy/);
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: 0, fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
+  assert.equal(n, 4, "asked again three times"); assert.match(out.err, /busy/);
+});
+
+test("LCSC: #407's checks: package names, safety caps, Y5V, another maker", () => {
+  const q = F.query({ type: "opamp", value: "NE5532", smd: "SO-8" });
+  const rows = [{ lcsc: 7426, mfr: "NE5532DR", package: "SOIC-8", stock: 5000, price: 0.2, description: "Dual Op Amp SOIC-8 Operational Amplifier ROHS" }];
+  const r = F.rankLcsc(rows, Object.assign({}, q, { need: Object.assign({}, q.need, { pkg: "SO-8" }) }), 4, "");
+  assert.ok(r.length && r[0].why.some(w => w[0] && /as on the board/.test(w[1])), "SO-8 on the board is SOIC-8 at LCSC");
+  const film = F.rankLcsc([{ lcsc: 1, mfr: "X", package: "插件,P=15mm", stock: 9999, price: 0.1, description: "100nF 310V X2 ±10% 插件,P=15mm Safety Capacitors Film ROHS" }], F.query({ type: "capacitor", params: { c: 1e-7, v: 250 }, fp: "FILM-15" }), 2, "");
+  assert.equal(film.length, 0, "an X2 safety capacitor is not a film line's part");
+  const cer = F.rankLcsc([{ lcsc: 2, mfr: "A", package: "0603", stock: 9999, price: 0.001, description: "100nF 50V Y5V ±20% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS" }, { lcsc: 3, mfr: "B", package: "0603", stock: 9999, price: 0.002, description: "100nF 50V X7R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS" }], F.query({ type: "capacitor", params: { c: 1e-7, v: 25 }, smd: "0603" }), 10, "");
+  assert.equal(cer[0].f.mpn, "B", "X7R before a cheaper Y5V");
+  const other = F.rankLcsc(jx("res-100k-tht"), F.query({ type: "resistor", params: { r: 1e5 }, fp: "AXIAL-0.4" }), 4, "CF14JT100K");
+  assert.ok(other.length && other.every(c => !c.same && /another maker/.test(c.why[0][1])), "the line's own number is not stocked: said so");
 });

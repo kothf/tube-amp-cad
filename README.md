@@ -785,6 +785,8 @@ the circuit that was on the sheet.
     best names when JLCPCB has it, else a part that fits (JLCPCB basic
     parts first). *Use* / *Use all best* put it on the line for the LCSC
     order and JLCPCB's assembly; without a DigiKey key only LCSC is searched;
+    3.417: a *No LCSC #* chip, SO-8 = SOIC-8, Y5V/Z5U ranked lower, no X2
+    caps for film lines, "another maker" marked, busy jlcsearch asked again;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
