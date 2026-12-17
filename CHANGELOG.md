@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.416.0] - 2026-12-17
+
+**Find part numbers** now also fills in LCSC numbers.
+
+### Added
+- Find looks up each line's LCSC number in JLCPCB's stock through jlcsearch (jlcsearch.tscircuit.com, no key). It first asks for the very part the line names, or DigiKey's best for it, then for parts that fit the line's value, rating and board package. Candidates are ranked like DigiKey's, and JLCPCB basic parts rank first.
+- The line shows the LCSC suggestion, and its ▸ details list *At LCSC, in stock at JLCPCB* with a Use button and an LCSC link for each part. *Use* and *Use all best* put the LCSC number on the line in the same Undo step.
+- Lines that have a part number but no LCSC number are searched too. Without a DigiKey key, Find searches LCSC only and no longer opens the key dialog.
+- Tests: tests/bomfind.test.mjs runs against jlcsearch's real answers (tests/fixtures/jlcsearch), and e2e 06 checks the LCSC step.
+
 ## [3.415.0] - 2026-12-16
 
 The BOM tab is redesigned, and **Find part numbers** fills in the lines that have none from DigiKey.

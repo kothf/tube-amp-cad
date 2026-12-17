@@ -780,6 +780,11 @@ the circuit that was on the sheet.
     quantity bought and no bigger a rating than needed. The best is offered
     on the line (*Use*), up to five with their reasons in the line's details
     (▸), and *Use all best* takes them all in one Undo step;
+  - **LCSC numbers** (3.416): Find also looks up each line's LCSC number in
+    JLCPCB's stock (jlcsearch, no key): the very part the line or DigiKey's
+    best names when JLCPCB has it, else a part that fits (JLCPCB basic
+    parts first). *Use* / *Use all best* put it on the line for the LCSC
+    order and JLCPCB's assembly; without a DigiKey key only LCSC is searched;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the

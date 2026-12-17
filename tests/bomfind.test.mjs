@@ -78,3 +78,54 @@ test("pots: a rotary pot of the right taper, never a digital one", () => {
   const { r } = best("pot-100k-log", { type: "pot", params: { r: 1e5, taper: "log" } });
   assert.ok(r.every(c => !/Digital/i.test(c.f.category)));
 });
+
+// LCSC (JLCPCB's stock) through jlcsearch: its real answers (tests/fixtures/jlcsearch)
+const jx = n => { const j = JSON.parse(readFileSync(new URL(`./fixtures/jlcsearch/${n}.json`, import.meta.url), "utf8")); return j.components || j.resistors || j.capacitors; };
+const lc = (n, line, qty = 4, mpn) => { const q = F.query(line); return { q, r: F.rankLcsc(jx(n), q, qty, mpn), s: F.lcscQueries(q, mpn) }; };
+
+test("LCSC: a line's searches at jlcsearch", () => {
+  const kw = (line, mpn) => [...F.lcscQueries(F.query(line), mpn).map(s => s.path + " " + s.kw)];
+  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 }, fp: "AXIAL-0.4" }), ["api/search 100k Through Hole Resistors"]);
+  assert.deepEqual(kw({ type: "resistor", params: { r: 1500 }, smd: "0805" }), ["resistors/list.json 1.5kΩ 0805"]);
+  assert.deepEqual(kw({ type: "electrolytic", params: { c: 47e-6, v: 450 } }), ["api/search 47uF 450V", "api/search 47uF Aluminum Electrolytic"]);
+  assert.deepEqual(kw({ type: "capacitor", params: { c: 1e-7, v: 25 }, smd: "0603" }), ["capacitors/list.json 100nF 0603"]);
+  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 } }, "MFR-25FRF52-100K"), ["api/search MFR-25FRF52-100K", "api/search 100k Through Hole Resistors"], "the very part first");
+  assert.deepEqual(kw({ type: "tube", value: "EL34" }), []);
+});
+
+test("LCSC: rows read and ranked like DigiKey's", () => {
+  const f = F.lcscFacts(jx("res-100k-tht").find(r => r.lcsc === 2903229));
+  assert.equal(f.lcsc, "C2903229"); assert.equal(f.r, 1e5); assert.equal(f.w, 0.25); assert.equal(f.mount, "tht"); assert.equal(f.status, null);
+  assert.match(f.url, /lcsc\.com\/product-detail\/C2903229\.html$/);
+  let { r } = lc("res-100k-tht", { type: "resistor", params: { r: 1e5 }, fp: "AXIAL-0.4", pw: 0.01 });
+  assert.equal(r[0].f.lcsc, "C2903229", "¼ W, the cheapest that fits");
+  ({ r } = lc("res-1k5-0805", { type: "resistor", params: { r: 1500 }, smd: "0805" }, 10));
+  assert.ok(r.length > 10 && r.every(c => c.f.size === "0805" && c.f.r === 1500));
+  ({ r } = lc("cap-alu-47u-450v", { type: "electrolytic", params: { c: 47e-6, v: 450 } }, 2));
+  assert.ok(r.length && r.every(c => c.f.c === 47e-6 && c.f.v >= 450 && c.f.mount === "tht"), "47 µF, 450 V or more, leaded");
+  ({ r } = lc("cap-alu-100u-63v", { type: "electrolytic", params: { c: 1e-4, v: 50 } }, 2));
+  assert.ok(r.length && r.every(c => c.f.v >= 50) && r[0].f.stock > 1000);
+  ({ r } = lc("cap-100n-0603", { type: "capacitor", params: { c: 1e-7, v: 25 }, smd: "0603" }, 10));
+  assert.ok(r.length && r.every(c => c.f.v >= 25 && /Ceramic|MLCC/.test(c.f.category)), "a feed-through or 6.3 V part is dropped");
+  ({ r } = lc("film-100n-630v", { type: "capacitor", params: { c: 1e-7, v: 400 }, fp: "FILM-15" }, 2));
+  assert.equal(r.length, 1); assert.match(r[0].f.category, /Film/);
+  ({ r } = lc("pot-100k", { type: "pot", params: { r: 1e5, taper: "log" } }, 1));
+  assert.equal(r.length, 0, "digital pots, trimmers and multi-turn pots are not a volume pot");
+  ({ r } = lc("pn-1n4007", { type: "diode", value: "1N4007", fp: "DO-41" }, 4));
+  assert.equal(r[0].f.pkg, "DO-41", "the board's package first");
+});
+
+test("LCSC: the very part the line names comes first", () => {
+  const { r } = lc("mpn-mf14w", { type: "resistor", params: { r: 1e5 } }, 4, "MF1/4W-100K±1%-OT52");
+  assert.equal(r[0].f.lcsc, "C2903229"); assert.ok(r[0].same); assert.match(r[0].why[0][1], /the same part/);
+});
+
+test("LCSC: the search tries the next words, and says when jlcsearch fails", async () => {
+  const urls = [], ok = b => ({ ok: true, status: 200, json: async () => b });
+  let out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "MFR-25FRF52-100K", { fetch: async u => { urls.push(u); return ok(/Through/.test(decodeURIComponent(u)) ? { components: jx("res-100k-tht") } : { components: [] }); } });
+  assert.equal(urls.length, 2); assert.match(urls[0], /^https:\/\/jlcsearch\.tscircuit\.com\/api\/search\?q=MFR-25FRF52-100K/);
+  assert.equal(out.cands[0].f.lcsc, "C2903229"); assert.equal(out.kw, "100k Through Hole Resistors");
+  let n = 0;
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
+  assert.equal(n, 2, "one more try"); assert.match(out.err, /busy/);
+});
