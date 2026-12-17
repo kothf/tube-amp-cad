@@ -64,8 +64,10 @@ import { readFile } from "node:fs/promises";
   const bx = await hd.boundingBox(), w0 = await cad.locator("#bom-table th.c-part").evaluate(th => th.getBoundingClientRect().width);
   await cad.mouse.move(bx.x + 3, bx.y + bx.height / 2); await cad.mouse.down(); await cad.mouse.move(bx.x + 63, bx.y + bx.height / 2, { steps: 5 }); await cad.mouse.up();
   await cad.waitForFunction(() => (JSON.parse(localStorage.getItem("tubecad_bom")).widths || {}).part > 0, null, { timeout: 3000 }).catch(() => {});
+  await cad.waitForFunction(() => { const th = document.querySelector("#bom-table th.c-part"); return th && th.getBoundingClientRect().width > 0; }, null, { timeout: 3000 }).catch(() => {});
+  const dbg = await cad.evaluate(() => { const th = document.querySelector("#bom-table th.c-part"), b = document.getElementById("bom"); return JSON.stringify({ n: document.querySelectorAll("#bom-table th.c-part").length, disp: th && getComputedStyle(th).display, bomHidden: b && b.hidden, bomW: b && b.getBoundingClientRect().width, tab: JSON.parse(localStorage.getItem("tubecad_bom")).tab, win: document.querySelector("#bom-widths") && document.querySelector("#bom-widths").textContent.slice(0, 120), act: document.activeElement && document.activeElement.className }); });
   const w1 = await cad.locator("#bom-table th.c-part").evaluate(th => th.getBoundingClientRect().width), kept = await cad.evaluate(() => (JSON.parse(localStorage.getItem("tubecad_bom")).widths || {}).part);
-  check(w1 > w0 + 40 && kept > 0, `dragging a header's edge widens its column, and the width is kept (${Math.round(w0)} → ${Math.round(w1)} px, kept ${kept}, handle at ${Math.round(bx.x)},${Math.round(bx.y)})`);
+  check(w1 > w0 + 40 && kept > 0, `dragging a header's edge widens its column, and the width is kept (${Math.round(w0)} → ${Math.round(w1)} px, kept ${kept}, handle at ${Math.round(bx.x)},${Math.round(bx.y)}, ${dbg})`);
   await cad.click("#btn-bom-opts"); await cad.click("#btn-bom-widths");
   check(await cad.evaluate(() => !Object.keys(JSON.parse(localStorage.getItem("tubecad_bom")).widths || {}).length), "Reset column widths sets them back");
   await cad.evaluate(() => { TubeCAD.state.comps.forEach(c => { delete c.params.mouser; }); TubeCAD.commit(); });
@@ -243,6 +245,17 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { TubeCAD.undo(); TubeCAD.undo(); });
     await cad.evaluate(() => TubeCAD.undo());
     check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno && !c.params.lcsc)), "one Undo takes them back");
+    // a line with its own number JLCPCB does not stock (3.418.1): Search LCSC in its cell offers another maker's part of the same value
+    await cad.evaluate(() => { TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).forEach(c => { c.params.partno = "RNF14FTD100K"; }); TubeCAD.commit(); });
+    const lcCell = () => cad.locator("#bom-table tbody tr[data-i]").filter({ hasText: "R1-R4" }).locator("td.k-lcsc");
+    // (Find has searched this line before: the cell offers the part at once; else Search LCSC asks)
+    if (await lcCell().locator("[data-find]").count()) await lcCell().locator("[data-find]").evaluate(el => el.click());
+    await cad.waitForFunction(() => { const tr = [...document.querySelectorAll("#bom-table tbody tr[data-i]")].find(t => t.textContent.includes("R1-R4")); return tr && /another maker/.test(tr.querySelector("td.k-lcsc").textContent); }, null, { timeout: 8000 }).catch(() => {});
+    const alt = (await lcCell().textContent()).replace(/\s+/g, " ");
+    check(/≈ .+, another maker/.test(alt) && /C2903229/.test(alt) && await lcCell().locator("[data-uselc]").count() === 1, `JLCPCB without the very part: the LCSC cell offers another maker's part of the same value (${alt.trim().slice(0, 90)})`);
+    await lcCell().locator("[data-uselc]").evaluate(el => el.click());
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => c.params.lcsc === "C2903229" && c.params.partno === "RNF14FTD100K")), "Use puts its LCSC # on the line and keeps the part number");
+    await cad.evaluate(() => { TubeCAD.undo(); TubeCAD.undo(); });
     // the search box and sorting
     await cad.fill("#bom-search", "125ESE");
     check(await cad.locator("#bom-table tbody tr[data-i]").count() === 1, "typing in the filter box keeps the matching lines");
