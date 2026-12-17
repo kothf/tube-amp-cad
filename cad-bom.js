@@ -248,7 +248,7 @@
       if (k === "dk") {
         name = "DigiKey"; val = r.dkOwn ? r.dk : ""; ph = r.dk || "—";
         const dk = m && m.source === "DigiKey" && m.price;
-        if (dk) rec = { stock: dk.stock, unit: r.priceSrc === "DigiKey" ? r.unitPrice : null, cur: dk.cur };
+        if (dk) rec = { stock: dk.stock, unit: r.offer && r.offer.dk ? r.offer.dk.unit : null, cur: dk.cur };
         if (m && m.source === "DigiKey" && m.url) link = m.url;
         const best = !r.partno && f && f.cands && f.cands[0], pr = best && best.price;
         if (best && pr && pr.dk) sugg = { no: pr.dk, unit: best.cost && best.cost.unit, cur: pr.cur, use: `data-use="${i}"` };
@@ -281,18 +281,44 @@
         : k === "mouser" ? "Mouser's own number for the part (what its cart and BOM tool take): from Find part numbers (with your Mouser key), or typed in. Saved with the circuit"
           : "JLCPCB's stock number of the part, the same at LCSC (C25804): from Find part numbers, or typed in from jlcpcb.com/parts or lcsc.com. The LCSC order and JLCPCB's assembly take it. Saved with the circuit";
       const dk = k === "dk" ? "dkpn" : k;
-      return `<td class="bom-shop"><div class="bom-pn-top"><input type="text" class="bom-${k}" data-k="${dk}" value="${esc(val)}" placeholder="${esc(ph)}" spellcheck="false" aria-label="${name} number for ${esc(r.refs)}" title="${esc(tip)}">${go}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
+      // buy the line here: the line's price and total come from this shop only, and its order file takes it
+      const on = r.shop === k, off = r.offer && r.offer[k];
+      const pickTip = on ? (r.shopPicked ? `Bought from ${name}: the line's price and total are ${name}'s, and it goes in the ${name} order file. Click again to let the BOM choose (the first shop with a price)` : `Bought from ${name}, the first shop with a price for this line. Pick another shop's circle to buy it there`)
+        : `Buy this line from ${name}${off ? ` (${money(off.unit, off.cur)} each, ${money(off.cost, off.cur)} for ${off.buy})` : ": no price from it yet, the line stays unpriced until Find part numbers or Update prices brings one"}`;
+      // only where the shop has a number or a price for the line (or it is the picked one)
+      const can = on || off || (k === "dk" ? r.dk : k === "mouser" ? r.mouser : r.lcsc);
+      const pick = !can ? "" : `<input type="radio" class="bom-pick" name="bom-shop-${i}" data-pick="${k}" ${on ? "checked" : ""} aria-label="${esc(`Buy ${r.refs} from ${name}`)}" title="${esc(pickTip)}">`;
+      return `<td class="bom-shop${on ? (r.shopPicked ? " picked" : " picked auto") : ""}"><div class="bom-pn-top">${pick}<input type="text" class="bom-${k}" data-k="${dk}" value="${esc(val)}" placeholder="${esc(ph)}" spellcheck="false" aria-label="${name} number for ${esc(r.refs)}" title="${esc(tip)}">${go}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
     }
     // The Unit price cell takes the user's own price (white); without one it shows DigiKey's at the
     // quantity bought (grey), its price breaks in the hint. Line total: that price times what is bought.
     function priceCells(r) {
       const dk = r.mpn && r.mpn.price, money = (v, unit) => BomLib.money(v, dk ? dk.cur : r.cur, unit);
       const breaks = dk ? dk.breaks.map(([q, u]) => `${q}+: ${money(u, true)}`).join(", ") : "";
-      const tip = (dk ? `DigiKey ${dk.dk || ""}${dk.pack ? ", " + dk.pack : ""}, ${dk.at}: ${breaks}${dk.stock === null || dk.stock === undefined ? "; stock not given" : dk.stock ? `; ${dk.stock} in stock` : "; none in stock"}. ` : "") + "Type your own unit price to use it instead; clear it to go back to DigiKey's";
+      const tip = (dk ? `DigiKey ${dk.dk || ""}${dk.pack ? ", " + dk.pack : ""}, ${dk.at}: ${breaks}${dk.stock === null || dk.stock === undefined ? "; stock not given" : dk.stock ? `; ${dk.stock} in stock` : "; none in stock"}. ` : "") + "Type your own unit price to use it instead; clear it to go back to the price of the shop the line is bought from (its circle in the shop columns)";
       const ph = r.priceSrc && r.priceSrc !== "own" ? r.price : "—";
       const inp = r.socket && !r.partno ? "" : `<input type="text" class="bom-price" data-k="price" value="${r.own ? esc(r.own) : ""}" spellcheck="false" inputmode="decimal" placeholder="${esc(ph)}" title="${esc(tip)}" aria-label="Unit price for ${esc(r.refs)}">`;
-      const more = r.unitPrice !== null && r.buy > r.need ? ` title="${esc(`${r.need} needed; ${r.buy} is the least DigiKey sells`)}"` : "";
-      return `<td class="bom-pr">${inp}</td><td class="n mono"${more}>${esc(r.total)}${more ? " *" : ""}</td>`;
+      const SN = { dk: "DigiKey", mouser: "Mouser", lcsc: "LCSC" }, sn = SN[r.shop] || "";
+      const more = r.unitPrice !== null && r.buy > r.need ? ` title="${esc(`${r.need} needed; ${r.buy} is the least ${r.priceSrc === "own" ? "bought" : r.priceSrc || "the shop"} sells`)}"` : "";
+      // where the price comes from: the shop the line is bought from (or your own price); a picked shop with no price says so
+      const src = r.socket && !r.partno ? "" : r.priceSrc === "own" ? `<small class="bom-psrc muted">your price</small>` : r.priceSrc ? `<small class="bom-psrc muted">${esc(r.priceSrc)}</small>` : sn ? `<small class="bom-psrc bad" title="${esc(`${sn} has given no price for this line: Find part numbers or Update prices, or type a price`)}">no ${esc(sn)} price</small>` : "";
+      return `<td class="bom-pr">${inp}${src}</td><td class="n mono"${more}>${esc(r.total)}${more ? " *" : ""}</td>`;
+    }
+    // The total row under the lines: under each shop's column what the lines bought there cost, under
+    // Line total the whole bill. Every line counts once, at its own shop's price (all the lines, not
+    // only the ones the filter shows)
+    function totalRow(bom, cols) {
+      const st = BomLib.shopTotals(bom.rows), all = BomLib.totals(bom.rows), n = Math.max(1, +bom.boards || 1);
+      const SN = { dk: "DigiKey", mouser: "Mouser", lcsc: "LCSC" }, unp = u => (u ? ` <span class="bad">${u} unpriced</span>` : "");
+      const cell = ([k]) => {
+        if (k === "refs") return `<td class="k-refs"><b>Total</b></td>`;
+        if (k === "qty") return `<td class="n k-qty">${bom.rows.reduce((a, r) => a + r.qty, 0)}</td>`;
+        if (k === "part") return `<td class="k-part muted">${n === 1 ? "1 board" : `${n} boards`}</td>`;
+        if (SN[k]) { const t = st[k]; return `<td class="k-${k} bom-sub" title="${esc(`${t.lines} line${t.lines === 1 ? " is" : "s are"} bought from ${SN[k]}${t.text ? `: ${t.text}` : ""}${t.unpriced ? `; ${t.unpriced} of them without a price` : ""}`)}">${t.lines ? `<b class="mono">${esc(t.text || "—")}</b><div class="muted">${t.lines} line${t.lines === 1 ? "" : "s"}${unp(t.unpriced)}</div>` : `<span class="muted">—</span>`}</td>`; }
+        if (k === "total") return `<td class="n mono k-total"><b>${esc(all.text || "—")}</b>${all.unpriced ? `<div class="bad">${all.unpriced} unpriced</div>` : ""}</td>`;
+        return `<td class="k-${k}"></td>`;
+      };
+      return `<tfoot><tr class="bom-total"><td class="bom-x"></td>${cols.map(cell).join("")}</tr></tfoot>`;
     }
     // the line opened (▸): LCSC number, package, DigiKey's data and price breaks, and the candidates Find found
     function detailRow(r, i, span) {
@@ -456,8 +482,8 @@
       ["dk", "DigiKey #", "DigiKey's own number for the part, its stock and price: the DigiKey order file takes it", r => r.dk || "￿"],
       ["mouser", "Mouser #", "Mouser's own number for the part, its stock and price: the Mouser order file takes it", r => r.mouser || "￿"],
       ["lcsc", "LCSC #", "JLCPCB's stock number (the same at LCSC), its stock and price: the LCSC order file and JLCPCB's assembly take it", r => r.lcsc || "￿"],
-      ["price", "Unit price", "The price of one part at the quantity bought for all the boards: DigiKey's, else Mouser's, else LCSC's (grey), or your own typed in (saved with the circuit)", r => (r.unitPrice === null ? Infinity : r.unitPrice)],
-      ["total", "Line total", "Unit price × the quantity bought: the line's parts times the boards, or DigiKey's minimum order when that is more (marked *)", r => (r.lineCost === null ? Infinity : r.lineCost)]
+      ["price", "Unit price", "The price of one part at the quantity bought for all the boards, from the shop the line is bought from (the circle in the DigiKey #, Mouser # and LCSC # columns; not picked: the first shop with a price), or your own typed in (saved with the circuit). One shop per line: no other shop's price stands in", r => (r.unitPrice === null ? Infinity : r.unitPrice)],
+      ["total", "Line total", "Unit price × the quantity bought: the line's parts times the boards, or the shop's minimum order when that is more (marked *). The total row adds up each shop's lines and the whole bill", r => (r.lineCost === null ? Infinity : r.lineCost)]
     ];
     // the shops' columns can be hidden (options menu); every column's width can be dragged (its
     // header's right edge), remembered in this browser; a double-click there sets it back
@@ -493,7 +519,7 @@
       if (!host || host.hidden || bomOpts.tab !== "bom") return;
       // don't rebuild under a part number being typed; catch up when it loses focus
       const a = document.activeElement;
-      if (a && a.tagName === "INPUT" && host.contains(a) && a.closest("#bom-table")) { bomStale = true; return; }
+      if (a && a.tagName === "INPUT" && a.type !== "radio" && host.contains(a) && a.closest("#bom-table")) { bomStale = true; return; }
       bomStale = false;
       const bom = bomData(), table = document.getElementById("bom-table");
       const parts = bom.rows.reduce((n, r) => n + r.qty, 0);
@@ -544,7 +570,7 @@
           <td class="mono bom-refs">${esc(r.refs || (r.refList ? "for " + BomLib.compressRefs(r.refList.slice().sort(BomLib.refCmp)) : ""))}</td><td class="n">${r.qty}</td>
           <td class="bom-part" title="${esc([r.desc, r.value, r.rating].filter(Boolean).join(" · "))}"><b class="mono">${esc(r.value || r.desc)}</b><div class="bom-rating">${esc([r.value ? r.desc : "", r.rating].filter(Boolean).join(" · "))}</div></td>
           ${loadCell(r)}${pnCell(r, i)}${cols.filter(v => ["dk", "mouser", "lcsc"].includes(v[0])).map(v => shopCell(r, i, v[0])).join("")}${priceCells(r)}</tr>` + (open ? detailRow(r, i, span) : "");
-        }).join("") + "</tbody>";
+        }).join("") + "</tbody>" + totalRow(bom, cols);
       }
       // each cell gets its column's class, for the widths
       table.querySelectorAll("tbody tr[data-i]").forEach(tr => [...tr.children].forEach((td, j) => { if (j && cols[j - 1]) td.classList.add("k-" + cols[j - 1][0]); }));
@@ -555,6 +581,15 @@
       table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
       table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)), c = f && f.cands ? f.cands[+(b.dataset.k2 || 0)] : null; if (c || lcBest(r)) useParts([[r, c, c ? lcFor(r, c) : lcBest(r), f && f.mo && !r.mouser ? f.mo.cand : null]]); }));
       table.querySelectorAll("[data-usemo]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.usemo], f = found.get(lineKey(r)); if (f && f.mo && f.mo.cand) useParts([[r, null, null, f.mo.cand]]); }));
+      // the shop a line is bought from: the circle picks it for every part of the line; the picked one clicked again goes back to the first shop with a price
+      table.querySelectorAll("input.bom-pick").forEach(b => {
+        b.addEventListener("click", e => {
+          e.stopPropagation();
+          const r = bom.rows[+b.closest("tr").dataset.i], k = b.dataset.pick, clear = r.shopPicked && r.shop === k;
+          S.comps.forEach(c => { if (r.ids.includes(c.id)) { if (clear) delete c.params.shop; else c.params.shop = k; } });
+          commit();
+        });
+      });
       table.querySelectorAll("[data-uselc]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.uselc], f = found.get(lineKey(r)), c = f && f.lc && f.lc.cands ? f.lc.cands[+(b.dataset.k2 || 0)] : null; if (c) useParts([[r, null, c]]); }));
       // not looked up yet, looked up before prices were kept, or prices older than a week
       const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
@@ -592,7 +627,7 @@
       });
       table.querySelectorAll("tbody tr").forEach(tr => {
         const r = bom.rows[+(tr.dataset.i || tr.dataset.d)];
-        tr.querySelectorAll("input").forEach(inp => {
+        tr.querySelectorAll("input:not(.bom-pick)").forEach(inp => {
           const k = inp.dataset.k || "partno";
           // a price: a number ("0,12" and "$0.12" too); cleared, or 0, goes back to DigiKey's
           const norm = v => (k === "lcsc" ? v.toUpperCase() : k === "dkpn" || k === "mouser" ? v.toUpperCase() : k === "price" ? (+v.replace(",", ".").replace(/[^\d.eE+-]/g, "") > 0 ? +v.replace(",", ".").replace(/[^\d.eE+-]/g, "") : "") : v);
@@ -639,10 +674,11 @@
     // the order file for DigiKey's BOM Manager or LCSC's BOM Tool: the lines to buy for all the boards
     function exportOrder(shop) {
       const bom = bomData(), o = BomLib.toOrderCsv(bom, shop), Shop = shop === "lcsc" ? "LCSC" : shop === "mouser" ? "Mouser" : "DigiKey", name = `${baseName()}-order-${Shop}.csv`;
+      if (!o.lines && o.other && o.other.length) { setStatus("warn", `No line is bought from ${shop === "lcsc" ? "LCSC" : shop === "mouser" ? "Mouser" : "DigiKey"}: pick it with the circle in its column`); return o; }
       if (!o.lines) { setStatus("warn", shop === "lcsc" ? "Nothing to order from LCSC yet: type part numbers or LCSC numbers in the BOM" : shop === "mouser" ? "Nothing to order from Mouser yet: type part numbers or Mouser numbers in the BOM" : "Nothing to order from DigiKey yet: type part numbers in the BOM (Look up adds DigiKey's own numbers)"); return o; }
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([o.csv], { type: "text/csv;charset=utf-8" }));
       a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      const left = o.left.length ? `; left out, no number: ${o.left.join(", ")}` : "";
+      const left = (o.other && o.other.length ? `; ${o.other.length} line${o.other.length === 1 ? " is" : "s are"} bought from another shop` : "") + (o.left.length ? `; left out, no number: ${o.left.join(", ")}` : "");
       setStatus(o.left.length ? "warn" : "ok", `Saved ${name}: ${o.lines} line${o.lines === 1 ? "" : "s"} for ${bom.boards} board${bom.boards === 1 ? "" : "s"}, upload it at ${shop === "lcsc" ? "lcsc.com/bom" : shop === "mouser" ? "mouser.com/bom" : "digikey.com/bom"}${left}`);
       return o;
     }

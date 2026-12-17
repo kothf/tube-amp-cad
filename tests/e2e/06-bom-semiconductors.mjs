@@ -225,6 +225,22 @@ import { readFile } from "node:fs/promises";
     const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}/${c.params.lcsc}`));
     check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active/C2903229"), `Use all best puts the part, its DigiKey record, lifecycle and LCSC number on every part of the line (${got[0]})`);
     check(/in stock/.test(await row.locator("td.k-dk").textContent()), "the line then shows its DigiKey stock in the DigiKey # column");
+    // the shop a line is bought from (3.418): one shop's price per line, a total row per shop
+    const rowNow = () => cad.locator("#bom-table tbody tr[data-i]").filter({ hasText: "R1-R4" });
+    const line = () => cad.evaluate(() => { const r = TubeCAD.bomData().rows.find(x => x.refs === "R1-R4"); return { shop: r.shop, picked: r.shopPicked, src: r.priceSrc, cost: r.lineCost }; });
+    const before = await line();
+    check(before.shop === "dk" && !before.picked && before.src === "DigiKey", `not picked, a line is bought from the first shop with a price (${JSON.stringify(before)})`);
+    await rowNow().locator('input.bom-pick[data-pick="lcsc"]').evaluate(el => el.click());
+    const lcLine = await line();
+    check(lcLine.shop === "lcsc" && lcLine.picked && (lcLine.src === "LCSC" || lcLine.cost === null) && await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => c.params.shop === "lcsc")),
+      `picking LCSC's circle buys every part of the line there, at LCSC's price only (${JSON.stringify(lcLine)})`);
+    const foot = (await cad.locator("#bom-table tfoot").textContent()).replace(/\s+/g, " ");
+    check(/Total/.test(foot) && /1 line/.test(foot), `the total row adds up each shop's lines and the bill (${foot.trim().slice(0, 80)})`);
+    const ord = await cad.evaluate(() => [BomLib.toOrderCsv(TubeCAD.bomData(), "lcsc").csv, BomLib.toOrderCsv(TubeCAD.bomData(), "digikey").csv]);
+    check(ord[0].includes("C2903229") && !ord[1].includes("MFR-25FRF52-100K"), "the line goes in LCSC's order file only");
+    await rowNow().locator('input.bom-pick[data-pick="lcsc"]').evaluate(el => el.click());
+    check((await line()).picked === false, "its circle clicked again lets the BOM choose");
+    await cad.evaluate(() => { TubeCAD.undo(); TubeCAD.undo(); });
     await cad.evaluate(() => TubeCAD.undo());
     check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno && !c.params.lcsc)), "one Undo takes them back");
     // the search box and sorting

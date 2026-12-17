@@ -789,7 +789,8 @@ the circuit that was on the sheet.
     - *DigiKey #*, *Mouser #* and *LCSC #* are separate columns. Each shows the shop's stock and its price at the quantity bought.
     - Find searches every shop it can reach: DigiKey with your key, Mouser with your key (looked up by the maker's number) and LCSC with no key.
     - There's a Mouser BOM Tool order file, and each order file carries only its own shop's number.
-    - Column widths can be dragged and are remembered, and the shop columns can be hidden;
+    - Column widths can be dragged and are remembered, and the shop columns can be hidden.
+    - (3.418) A circle in each shop cell picks the shop the line is bought from. The line's unit price and total come from that shop only: if it has no price, the line stays unpriced and no other shop's price stands in. When nothing is picked, the line uses the first shop with a price. Each order file holds only the lines bought from its shop, plus lines with no shop at all. A *Total* row under the lines adds up each shop's lines and the whole bill;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the

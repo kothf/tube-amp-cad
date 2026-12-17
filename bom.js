@@ -6,6 +6,7 @@
    PdfExport, which the CAD page loads first. */
 (function (root) {
   "use strict";
+  const SHOPS = ["dk", "mouser", "lcsc"];   // the shops a line can be bought from: DigiKey, Mouser, LCSC
   const COLUMNS = [
     { key: "item", title: "Item" }, { key: "qty", title: "Qty" }, { key: "refs", title: "Designators" },
     { key: "desc", title: "Description" }, { key: "value", title: "Value" }, { key: "rating", title: "Rating / data" },
@@ -288,8 +289,10 @@
       const lcsc = String(c.params.lcsc || "").trim().toUpperCase(), own = +c.params.price > 0 ? +c.params.price : 0;
       // the shops' own numbers: DigiKey's (typed, else from Look up) and Mouser's, with what each said
       const dkpn = String(c.params.dkpn || "").trim(), mouser = String(c.params.mouser || "").trim();
-      const key = [c.type, desc, value, rating, partno, lcsc, own, dkpn, mouser].join("\u0001");
-      add(key, ref, members, desc, value, rating, partno, lcsc, own, { dkpn, mouser, mo: mouser && c.params.mouserRec && c.params.mouserRec.no === mouser ? c.params.mouserRec : null, lc: lcsc && c.params.lcscRec && c.params.lcscRec.no === lcsc ? c.params.lcscRec : null });
+      // the shop the line is bought from, when picked (dk, mouser, lcsc); else the first that has a price
+      const shop = SHOPS.includes(c.params.shop) ? c.params.shop : "";
+      const key = [c.type, desc, value, rating, partno, lcsc, own, dkpn, mouser, shop].join("\u0001");
+      add(key, ref, members, desc, value, rating, partno, lcsc, own, { dkpn, mouser, shop, mo: mouser && c.params.mouserRec && c.params.mouserRec.no === mouser ? c.params.mouserRec : null, lc: lcsc && c.params.lcscRec && c.params.lcscRec.no === lcsc ? c.params.lcscRec : null });
       // what the part number says the part is (mpn.js): its package and size, and where it disagrees with the schematic
       const L = lines.get(key);
       // what Find part numbers searches by (bom-find.js): the kind, its fields and the board's footprint
@@ -326,17 +329,22 @@
       const st = opts.stress ? L.comps.map(opts.stress).filter(Boolean) : [];
       const top = st.reduce((a, b) => (!a || b.v > a.v ? b : a), null), bad = st.find(x => x.warn);
       const pn = L.mpn, pkg = pn && pn.known ? root.PartNo.describe(pn) + (pn.warn.length ? " (" + pn.warn.join("; ") + ")" : "") : "";
-      // its price: the user's own unit price, else DigiKey's at the quantity bought for all the boards,
-      // else Mouser's, else LCSC's (each as Find part numbers brought it)
+      // its price: the user's own unit price, else the price of the shop the line is bought from, at
+      // the quantity bought for all the boards. One shop per line: a picked shop with no price leaves
+      // the line unpriced (no other shop's price stands in). Not picked: the first shop with a price
+      // (DigiKey, Mouser, LCSC); no price anywhere: no shop (every order file takes it)
       const need = L.refs.length * boards, dkp = pn && pn.price, mo = L.mo, lc = L.lc;
-      const shopAt = (r, src) => { const buy = Math.max(need, +r.min || 0); return { unit: +r.unit, buy, cost: +r.unit * buy, src }; };
+      const shopAt = (r, src, c) => { const buy = Math.max(need, +r.min || 0); return { unit: +r.unit, buy, cost: +r.unit * buy, src, cur: c }; };
       const dkAt = dkp ? priceAt(dkp, need) : null;
-      const at = L.own ? { unit: L.own, buy: need, cost: L.own * need, src: "own" } : dkAt ? Object.assign(dkAt, { src: "DigiKey" }) : mo && +mo.unit > 0 ? shopAt(mo, "Mouser") : lc && +lc.unit > 0 ? shopAt(lc, "LCSC") : null;
-      const pc = L.own ? cur : dkAt ? dkp.cur : mo && at ? mo.cur || "USD" : lc && at ? "USD" : cur;
+      const offer = { dk: dkAt ? Object.assign(dkAt, { src: "DigiKey", cur: dkp.cur }) : null, mouser: mo && +mo.unit > 0 ? shopAt(mo, "Mouser", mo.cur || "USD") : null, lcsc: lc && +lc.unit > 0 ? shopAt(lc, "LCSC", "USD") : null };
+      const shop = L.socket ? "" : L.shop || SHOPS.find(k => offer[k]) || "";
+      const at = L.own ? { unit: L.own, buy: need, cost: L.own * need, src: "own" } : shop ? offer[shop] : null;
+      const pc = L.own ? cur : at ? at.cur : cur;
       // the load against the part's rating, for the BOM's bar (1 = at its rating); a capacitor's against the line's voltage rating
       const vr = /^capacitor|^electrolytic/.test(L.type || "") ? parseFloat(L.rating) : 0;
       const load = st.reduce((m, x) => Math.max(m, x.load > 0 && isFinite(x.load) ? x.load : vr > 0 && x.v >= 0 ? x.v / vr : 0), 0) || null;
       return { qty: L.refs.length, need, buy: at ? at.buy : need, unitPrice: at ? at.unit : null, lineCost: at ? at.cost : null, cur: pc, priceSrc: at ? at.src : "", own: L.own,
+        shop, shopPicked: !!L.shop, offer,
         dk: L.dkpn || (dkp ? dkp.dk || "" : ""), dkOwn: !!L.dkpn, mouser: L.mouser || "", mo: L.mo || null, lc: L.lc || null, price: at ? money(at.unit, pc, true) : "", total: at ? money(at.cost, pc) : "", maker: (pn && pn.maker) || "", mpnDesc: (pn && pn.desc) || "",
         refs: L.socket ? "" : compressRefs(L.refs), refList: L.refs, desc: L.desc, value: L.value, rating: L.rating, partno: L.partno, lcsc: L.lcsc || "", pkg, mpn: pn || null,
         sim: top ? top.text + (bad ? " (" + (bad.note || "over rating") + ")" : "") : "", warn: !!bad, ids: L.comps.map(c => c.id), socket: !!L.socket,
@@ -376,6 +384,13 @@
     const text = Object.entries(by).map(([c, v]) => money(v, c)).join(" + ");
     return { by, unpriced, priced: rows.length - unpriced, text };
   }
+  /** What the lines bought from each shop cost: { dk: { lines, by: {USD: 12.4}, unpriced, text }, mouser, lcsc }.
+      A line counts for its own shop only (the picked one, else the first with a price). */
+  function shopTotals(rows) {
+    const out = {};
+    SHOPS.forEach(k => { const rs = rows.filter(r => r.shop === k), t = totals(rs); out[k] = { lines: rs.length, by: t.by, unpriced: t.unpriced, text: t.text }; });
+    return out;
+  }
   const totalLine = bom => {
     const t = totals(bom.rows), n = Math.max(1, +bom.boards || 1);
     if (!t.text) return "";
@@ -388,9 +403,11 @@
   // maker's part number; each file carries only that shop's own number. The rest are named in left.
   const csvq = s => { s = String(s === undefined || s === null ? "" : s); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function toOrderCsv(bom, shop) {
-    const lines = [], left = [];
+    const lines = [], left = [], other = [], me = shop === "lcsc" ? "lcsc" : shop === "mouser" ? "mouser" : "dk";
     bom.rows.forEach(r => {
       const refs = r.refs || compressRefs(r.refList || []), desc = r.mpnDesc || [r.desc, r.value].filter(Boolean).join(" ");
+      // a line bought from another shop goes in that shop's file (lines with no shop go in every file)
+      if (r.shop && r.shop !== me) { other.push(refs || r.desc); return; }
       const own = shop === "lcsc" ? r.lcsc : shop === "mouser" ? r.mouser : r.dk;
       const ok = own || (r.partno && !r.socket);
       if (!ok) { left.push(refs || r.desc); return; }
@@ -403,7 +420,7 @@
     const head = shop === "lcsc" ? ["Quantity", "LCSC Part Number", "Manufacture Part Number", "Manufacturer", "Designator", "Description", "Package"]
       : shop === "mouser" ? ["Mouser Part Number", "Manufacturer Part Number", "Manufacturer", "Quantity", "Customer Part Number", "Description"]
       : ["Quantity", "Digi-Key Part Number", "Manufacturer Part Number", "Manufacturer", "Customer Reference", "Description"];
-    return { csv: [head, ...lines].map(l => l.map(csvq).join(",")).join("\r\n") + "\r\n", lines: lines.length, left };
+    return { csv: [head, ...lines].map(l => l.map(csvq).join(",")).join("\r\n") + "\r\n", lines: lines.length, left, other };
   }
 
   // ---------------------------------------------------------------------------
@@ -561,5 +578,5 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
     }, { title: "Bill of materials" + (bom.title ? " - " + bom.title : "") });
   }
 
-  root.BomLib = { smdPackage, COLUMNS, build, money, priceAt, totals, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
+  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
 })(typeof window !== "undefined" ? window : globalThis);

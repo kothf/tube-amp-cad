@@ -194,3 +194,13 @@ test("order files: each shop's file carries its own number", () => {
   assert.ok(csv("digikey").includes("13-MFR-25FRF52-100KCT-ND") && !csv("digikey").includes("603-") && !csv("digikey").includes("C2903229"));
   assert.ok(csv("lcsc").includes("C2903229") && !csv("lcsc").includes("603-") && !csv("lcsc").includes("13-MFR"));
 });
+
+test("shop picked per line: its file takes it, the others don't; totals per shop", () => {
+  const B = ctx.BomLib, row = (ref, shop, cost) => ({ refs: ref, refList: [ref], desc: "Resistor", value: "1k", partno: "P" + ref, dk: "DK" + ref, mouser: "MO" + ref, lcsc: "C" + ref.slice(1), need: 1, buy: 1, qty: 1, shop, lineCost: cost, cur: "USD" });
+  const rows = [row("R1", "dk", 1), row("R2", "mouser", 2), row("R3", "lcsc", null), row("R4", "", null)];
+  const o = B.toOrderCsv({ rows, boards: 1 }, "mouser");
+  assert.ok(o.csv.includes("MOR2") && !o.csv.includes("MOR1") && !o.csv.includes("MOR3") && o.csv.includes("MOR4"), o.csv);
+  assert.equal(o.other.join(), "R1,R3");
+  const t = B.shopTotals(rows);
+  assert.equal(t.dk.lines, 1); assert.equal(t.dk.text, "$1.00"); assert.equal(t.mouser.text, "$2.00"); assert.equal(t.lcsc.unpriced, 1);
+});
