@@ -129,4 +129,58 @@
     return r;
   }
   root.PartSearch = { ready, config, setConfig, lookUp, search, apply, product, specsOf, pricingOf, CURRENCIES, KEY };
+
+  // ---- Mouser: its Search API (api.mouser.com, answers a page on any site) with the user's own free
+  // key (mouser.com → My Mouser → APIs). Used for the Mouser number of the part a line names: its
+  // stock and price at the quantity bought. Mouser allows 30 searches a minute: one each 2.1 s. ----
+  const MKEY = "tubecad_mouser", MAPI = "https://api.mouser.com/api/v1";
+  let mLast = 0;
+  const mKey = () => { try { return localStorage.getItem(MKEY) || ""; } catch (e) { return ""; } };
+  // "$0.10", "0,10 €", "1.234,50 kr": the number in it
+  function money(t) {
+    let x = String(t || "").replace(/[^\d.,]/g, "");
+    if (x.includes(",") && x.includes(".")) x = x.lastIndexOf(",") > x.lastIndexOf(".") ? x.replace(/\./g, "").replace(",", ".") : x.replace(/,/g, "");
+    else if (x.includes(",")) x = /,\d{3}$/.test(x) && !/^0,/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
+    return +x || 0;
+  }
+  /** One Mouser part -> what the BOM keeps: { no, mpn, maker, stock, unit (at qty), cur, min, mult, breaks, url, desc, status, at } */
+  function mouserRec(p, qty) {
+    const breaks = (p.PriceBreaks || []).map(b => [+b.Quantity, money(b.Price), b.Currency]).filter(b => b[0] > 0 && b[1] > 0).sort((a, b) => a[0] - b[0]);
+    const min = Math.max(+p.Min || 1, breaks.length ? breaks[0][0] : 1), buy = Math.max(qty || 1, min);
+    const br = breaks.filter(b => b[0] <= buy).pop() || breaks[0];
+    const st = p.AvailabilityInStock !== undefined && p.AvailabilityInStock !== null ? +p.AvailabilityInStock || 0 : /(\d[\d,.]*)\s+In Stock/i.test(p.Availability || "") ? +RegExp.$1.replace(/[,.]/g, "") : null;
+    return { no: p.MouserPartNumber, mpn: p.ManufacturerPartNumber || "", maker: p.Manufacturer || "", stock: st, unit: br ? br[1] : 0, cur: (br && br[2]) || "USD", min, mult: +p.Mult || 1,
+      breaks: breaks.map(b => [b[0], b[1]]), url: p.ProductDetailUrl || "", desc: p.Description || "", status: p.LifecycleStatus || "", at: new Date().toISOString().slice(0, 10) };
+  }
+  const nrm = s => String(s || "").toUpperCase().replace(/[\s\-./_,()]+/g, "");
+  const MouserSearch = {
+    KEY: MKEY,
+    key: mKey,
+    ready: () => !!mKey(),
+    setKey(k) { try { if (k) localStorage.setItem(MKEY, String(k).trim()); else localStorage.removeItem(MKEY); } catch (e) {} },
+    money, rec: mouserRec,
+    /** Mouser's parts for a maker's number (exact), [] when none; throws with a message for the user */
+    async byNumber(mpn, opts) {
+      opts = opts || {};
+      const f = opts.fetch || root.fetch.bind(root), key = opts.key || mKey();
+      if (!key) throw new Error("No Mouser key: BOM ▸ options ▾ ▸ Mouser key… sets it");
+      const wait = opts.wait !== undefined ? opts.wait : 2100, now = Date.now();
+      if (wait && now - mLast < wait) await new Promise(r => setTimeout(r, wait - (now - mLast)));
+      mLast = Date.now();
+      const r = await f(`${MAPI}/search/partnumber?apiKey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ SearchByPartRequest: { mouserPartNumber: String(mpn), partSearchOptions: "Exact" } }) });
+      const j = await r.json().catch(() => ({}));
+      const err = (j.Errors || [])[0];
+      if (err) throw new Error(/key|identifier/i.test(err.PropertyName + err.Message) ? "Mouser refused the key: check it in BOM ▸ options ▾ ▸ Mouser key…" : /limit|exceed/i.test(err.Message) ? "Mouser's search limit is reached (30 a minute, 1,000 a day)" : `Mouser: ${err.Message}`);
+      if (!r.ok) throw new Error(`Mouser answered ${r.status}`);
+      return (j.SearchResults && j.SearchResults.Parts) || [];
+    },
+    /** the best Mouser part that is exactly mpn: in stock for qty first, then the lower price at qty */
+    pick(parts, mpn, qty) {
+      const n = nrm(mpn);
+      const ok = (parts || []).filter(p => p && p.MouserPartNumber && !/^N\/?A$/i.test(p.MouserPartNumber) && nrm(p.ManufacturerPartNumber) === n).map(p => mouserRec(p, qty));
+      ok.sort((a, b) => ((b.stock || 0) >= qty) - ((a.stock || 0) >= qty) || (a.unit || 1e9) * Math.max(qty, a.min) - (b.unit || 1e9) * Math.max(qty, b.min));
+      return ok[0] || null;
+    }
+  };
+  root.MouserSearch = MouserSearch;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -162,3 +162,31 @@ test("LCSC: safety caps are no film line's, Y5V ceramics rank lower", () => {
   const y = c.find(x => /Y5V/.test(x.f.desc));
   assert.ok(y && y.why.some(w => !w[0] && /Y5V/.test(w[1]))); assert.ok(!/Y5V/.test(c[0].f.desc), "an X7R / X5R first");
 });
+
+// Mouser's Search API, read from the shape of its answer (search/partnumber, Exact)
+test("Mouser: the exact part, its stock and the price at the quantity", async () => {
+  const M = ctx.MouserSearch;
+  assert.equal(M.money("$0.10"), 0.1); assert.equal(M.money("0,10 €"), 0.1); assert.equal(M.money("1.234,50 kr"), 1234.5); assert.equal(M.money("$1,234.50"), 1234.5);
+  const parts = [
+    { MouserPartNumber: "N/A", ManufacturerPartNumber: "1N4007-T", AvailabilityInStock: "0", PriceBreaks: [] },
+    { MouserPartNumber: "621-1N4007-T", ManufacturerPartNumber: "1N4007-T", Manufacturer: "Diodes Incorporated", AvailabilityInStock: "51230", Min: "1", Mult: "1",
+      PriceBreaks: [{ Quantity: 1, Price: "$0.10", Currency: "USD" }, { Quantity: 10, Price: "$0.067", Currency: "USD" }, { Quantity: 100, Price: "$0.037", Currency: "USD" }], ProductDetailUrl: "https://www.mouser.com/ProductDetail/621-1N4007-T" },
+    { MouserPartNumber: "512-1N4007", ManufacturerPartNumber: "1N4007", AvailabilityInStock: "9", PriceBreaks: [{ Quantity: 1, Price: "$0.09", Currency: "USD" }] }
+  ];
+  const r = M.pick(parts, "1N4007-T", 20);
+  assert.equal(r.no, "621-1N4007-T"); assert.equal(r.stock, 51230); assert.equal(r.unit, 0.067, "the 10+ break for 20"); assert.equal(r.cur, "USD");
+  assert.equal(M.pick(parts, "1N4148", 1), null);
+  const sent = [];
+  const got = await M.byNumber("1N4007-T", { key: "k", wait: 0, fetch: async (u, o) => { sent.push([u, JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => ({ Errors: [], SearchResults: { Parts: parts } }) }; } });
+  assert.equal(got.length, 3); assert.match(sent[0][0], /api\.mouser\.com\/api\/v1\/search\/partnumber\?apiKey=k$/);
+  assert.equal(sent[0][1].SearchByPartRequest.partSearchOptions, "Exact");
+  await assert.rejects(M.byNumber("x", { key: "bad", wait: 0, fetch: async () => ({ ok: true, status: 200, json: async () => ({ Errors: [{ Message: "Invalid unique identifier.", PropertyName: "API Key" }] }) }) }), /refused the key/);
+});
+
+test("order files: each shop's file carries its own number", () => {
+  const rows = [{ refs: "R1", refList: ["R1"], desc: "Resistor", value: "100k", partno: "MFR-25FRF52-100K", maker: "YAGEO", dk: "13-MFR-25FRF52-100KCT-ND", mouser: "603-MFR-25FRF52-100K", lcsc: "C2903229", need: 2, buy: 2, qty: 1 }];
+  const B = ctx.BomLib, csv = s => B.toOrderCsv({ rows, boards: 2 }, s).csv;
+  assert.ok(csv("mouser").includes("603-MFR-25FRF52-100K") && !csv("mouser").includes("C2903229") && !csv("mouser").includes("13-MFR"));
+  assert.ok(csv("digikey").includes("13-MFR-25FRF52-100KCT-ND") && !csv("digikey").includes("603-") && !csv("digikey").includes("C2903229"));
+  assert.ok(csv("lcsc").includes("C2903229") && !csv("lcsc").includes("603-") && !csv("lcsc").includes("13-MFR"));
+});

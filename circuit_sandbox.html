@@ -311,7 +311,7 @@
     .bom-exp { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 11px; padding: 4px; line-height: 1; }
     .bom-exp:hover, tr.open .bom-exp { color: var(--accent); }
     #bom-table td.bom-refs { white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-    #bom-table td.bom-part { min-width: 120px; max-width: 220px; }
+    #bom-table td.bom-part { min-width: 110px; max-width: 170px; }
     #bom-table td.bom-part > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bom-rating { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* a narrow panel: the load's share and the chips' words give way first (the bar and hints keep them) */
@@ -320,18 +320,18 @@
     /* narrower still: the load goes (its warnings stay in Checks and the Over rating chip), then the unit price */
     @container (max-width: 700px) { #bom-table .c-load, #bom-table td.bom-load { display: none; } #bom-table td.bom-part { max-width: 140px; } }
     @container (max-width: 560px) { #bom-table .c-price, #bom-table td.bom-pr { display: none; } #bom-table td.bom-pn { min-width: 120px; } #bom-table td.bom-pn input { min-width: 90px; width: 11ch; } .bom-chip { display: none; } #bom-table td.bom-refs { max-width: 90px; } }
-    #bom-table td.bom-load { white-space: nowrap; min-width: 100px; }
+    #bom-table td.bom-load { white-space: nowrap; min-width: 90px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
     .bom-bar-l { display: inline-block; width: 38px; height: 5px; border-radius: 3px; background: #1a2433; margin-right: 6px; vertical-align: middle; overflow: hidden; }
     .bom-bar-l i { display: block; height: 100%; background: var(--ok); }
     .bom-bar-l.high i { background: var(--warn); } .bom-bar-l.over i { background: var(--bad); }
     #bom-table td.bom-load small.high { color: var(--warn); } #bom-table td.bom-load small.over { color: var(--bad); } #bom-table td.bom-load small.fine { color: var(--muted); }
-    #bom-table td.bom-pn { min-width: 180px; max-width: 340px; }
+    #bom-table td.bom-pn { min-width: 140px; max-width: 260px; }
     .bom-pn-top { display: flex; align-items: center; gap: 6px; }
     /* the cells one types in look like text until pointed at or edited */
     #bom-table td.bom-pn input, #bom-table input.bom-price { background: transparent; border-color: transparent; }
     #bom-table tr:hover td.bom-pn input, #bom-table tr:hover input.bom-price, #bom-table input:focus { background: var(--bg); border-color: var(--line); }
     #bom-table input:focus { border-color: var(--accent); outline: none; }
-    #bom-table td.bom-pn input { font-family: ui-monospace, Menlo, monospace; min-width: 110px; width: 15ch; flex: 1 1 auto; }
+    #bom-table td.bom-pn input { font-family: ui-monospace, Menlo, monospace; min-width: 90px; width: 13ch; flex: 1 1 auto; }
     .bom-chip { flex: none; font-size: 10.5px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
     .bom-chip.ok { color: var(--ok); border-color: #1f5c44; } .bom-chip.bad { color: var(--warn); border-color: #6b4f12; } .bom-chip.sug { color: var(--accent); border-color: #0e5a6d; }
     .bom-meta { color: var(--muted); font-size: 11px; padding: 1px 6px 0; }
@@ -352,6 +352,23 @@
     .bom-why { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; } .bom-why .ok { color: var(--muted); } .bom-why .bad { color: var(--warn); }
     .bom-boards { white-space: nowrap; }
     #bom-boards { width: 58px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font: inherit; color: inherit; }
+    /* the shops' columns (3.418) and the width handles on the headers */
+    #bom-table td.bom-shop { min-width: 96px; max-width: 180px; }
+    #bom-table td.bom-shop .bom-meta { white-space: normal; }
+    #bom-table td.bom-shop input { font-family: ui-monospace, Menlo, monospace; min-width: 0; width: 100%; flex: 1 1 auto; background: transparent; border-color: transparent; }
+    #bom-table tr:hover td.bom-shop input, #bom-table td.bom-shop input:focus { background: var(--bg); border-color: var(--line); }
+    #bom-table td.bom-shop input::placeholder { color: var(--muted); }
+    #bom-table td.bom-shop small.bad, #bom-table td.bom-shop small.warn { color: var(--warn); }
+    #bom-table th { position: sticky; }
+    #bom-table th .bom-rs { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+    #bom-table th .bom-rs::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 3px; width: 1px; background: var(--line); }
+    #bom-table th:hover .bom-rs::after, #bom-table th.sizing .bom-rs::after, #bom-table th .bom-rs:focus-visible::after { background: var(--accent); top: 0; bottom: 0; width: 2px; left: 2px; }
+    #bom-table th .bom-rs:focus-visible { outline: none; }
+    #bom-table th:last-child .bom-rs { right: 0; }
+    #bom-table .k-dk input, #bom-table .k-mouser input, #bom-table .k-lcsc input { text-overflow: ellipsis; }
+    @container (max-width: 1000px) { #bom-table .c-mouser, #bom-table td.k-mouser { display: none; } }
+    @container (max-width: 900px) { #bom-table .c-dk, #bom-table td.k-dk { display: none; } }
+    @container (max-width: 800px) { #bom-table .c-lcsc, #bom-table td.k-lcsc { display: none; } }
     #bom-table .bom-src { font-size: 11px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
     .tol-note { padding: 6px 14px 0; color: var(--warn); }
     .tol-sel { background-color: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font: inherit; max-width: 170px; }
@@ -1398,18 +1415,25 @@
                 <button class="menu-item" role="menuitem" data-bom="pdf" title="A4 landscape">PDF, A4 landscape<kbd>PDF</kbd></button>
                 <div class="menu-head">Order file, for all the boards</div>
                 <button class="menu-item" role="menuitem" data-order="digikey" title="CSV for DigiKey's BOM Manager (digikey.com/bom): quantity for all the boards, DigiKey's number, maker's part number, designators">DigiKey BOM Manager<kbd>CSV</kbd></button>
+                <button class="menu-item" role="menuitem" data-order="mouser" title="CSV for Mouser's BOM Tool (mouser.com/bom): Mouser's number, maker's part number, quantity for all the boards, designators">Mouser BOM Tool<kbd>CSV</kbd></button>
                 <button class="menu-item" role="menuitem" data-order="lcsc" title="CSV for LCSC's BOM Tool (lcsc.com/bom): quantity for all the boards, LCSC number, maker's part number, designators">LCSC BOM Tool<kbd>CSV</kbd></button>
               </div>
             </div>
             <div class="menu" id="bom-opt-menu">
-              <button class="btn" id="btn-bom-opts" data-ico="sliders" title="What the bill lists, prices and the DigiKey key" aria-label="BOM options">▾</button>
+              <button class="btn" id="btn-bom-opts" data-ico="sliders" title="What the bill lists, the shop columns, prices and the shops' keys" aria-label="BOM options">▾</button>
               <div class="menu-list right" role="menu" hidden>
                 <div class="menu-head">List</div>
                 <label class="menu-row" title="One socket line per tube base"><span><input type="checkbox" id="bom-sockets"> Tube sockets</span></label>
                 <label class="menu-row" title="DC supplies, signal generators, mains and oscilloscopes"><span><input type="checkbox" id="bom-bench"> Sources &amp; instruments</span></label>
-                <div class="menu-head">DigiKey</div>
+                <div class="menu-head">Shop columns</div>
+                <label class="menu-row" title="DigiKey's own number for each line, its stock and price"><span><input type="checkbox" id="bom-col-dk"> DigiKey #</span></label>
+                <label class="menu-row" title="Mouser's own number for each line, its stock and price"><span><input type="checkbox" id="bom-col-mouser"> Mouser #</span></label>
+                <label class="menu-row" title="JLCPCB's stock number (the same at LCSC), its stock and price"><span><input type="checkbox" id="bom-col-lcsc"> LCSC #</span></label>
+                <button class="menu-item" role="menuitem" id="btn-bom-widths" title="Set every column back to its own width (drag a header's right edge to change one)">Reset column widths</button>
+                <div class="menu-head">Shops</div>
                 <button class="menu-item" role="menuitem" id="btn-bom-lookall" title="Look every part number up on DigiKey that has no price yet (or one older than a week): package, size, price breaks, stock and lifecycle">Update prices and stock</button>
                 <button class="menu-item" role="menuitem" id="btn-bom-dkkey" title="Your DigiKey API key, for Find part numbers and Look up, and the currency of the prices">DigiKey key and currency…</button>
+                <button class="menu-item" role="menuitem" id="btn-bom-mokey" title="Your Mouser Search API key: Find part numbers then fills each line's Mouser #">Mouser key…</button>
               </div>
             </div>
           </span>
@@ -1522,6 +1546,19 @@
       <div class="modal-actions">
         <button class="btn" id="btn-dk-cancel">Cancel</button>
         <button class="btn active" id="btn-dk-save">Save</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="mo-modal" hidden>
+    <div class="modal-box" style="width: min(520px, 94vw)">
+      <div class="insp-title">Mouser API key</div>
+      <p class="insp-help">Find part numbers asks Mouser for its own number, stock and price of each line's part. It needs your own free key: sign in at <a href="https://www.mouser.com/api-hub/" target="_blank" rel="noopener">mouser.com/api-hub</a>, ask for a <b>Search API</b> key and paste it here (30 searches a minute, 1,000 a day). It stays in this browser only; the circuit file keeps what was found, not the key. Leave it empty to stop searching Mouser.</p>
+      <form class="new-form key-form" autocomplete="off">
+        <span>Search API key</span><input type="password" id="mo-key" spellcheck="false" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+      </form>
+      <div class="modal-actions">
+        <button class="btn" id="btn-mo-cancel">Cancel</button>
+        <button class="btn active" id="btn-mo-save">Save</button>
       </div>
     </div>
   </div>

@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.417.0] - 2026-12-17
+
+The BOM gets a column for each shop. **Find part numbers** now searches every shop it can reach.
+
+### Added
+- *DigiKey #*, *Mouser #* and *LCSC #* columns. Each takes a typed number, shows that shop's stock and its price at the quantity bought, links to the part's page, and offers what Find found with Use.
+- Mouser: Find part numbers looks up the line's part by its maker's number with your own Mouser Search API key (options ▾ → Mouser key…). The key is kept in this browser only, and searches are paced to Mouser's 30 a minute.
+- A *Mouser BOM Tool* order file. Each order file (DigiKey, Mouser, LCSC) carries only its own shop's number, with the maker's number beside it.
+- You can drag column widths (a header's right edge, or ← / → on it), and the app keeps them. A double-click or *Reset column widths* sets them back. The options menu can hide each shop's column.
+- When the LCSC # is another maker's part than the part number, the line says so. In the details, each "in use" names the field it fills (Part number or LCSC #).
+
+### Changed
+- The unit price falls back to Mouser's, then LCSC's, when DigiKey has none.
+- LCSC no longer offers fuses, thermistors or varistors for a resistor line.
+- The LCSC # input moved from the line's details into its column.
+
+### Fixed
+- The column headers showed two tooltips at once (the app's hint and the browser's title).
+
 ## [3.416.1] - 2026-12-17
 
 LCSC numbers that Find part numbers suggests fit the board better.
