@@ -15,6 +15,7 @@
     // window's next save does not put the old ones back
     try { window.addEventListener("storage", e => { if (e.key !== BOM_KEY || !e.newValue) return; try { const o = JSON.parse(e.newValue) || {}; bomOpts.widths = o.widths; bomOpts.cols = o.cols; if (typeof applyWidths === "function") applyWidths(); } catch (er) {} }); } catch (e) {}
     let bomStale = false, bomSelShown = "", bomSelAt = null;
+    let sizing = false;   // a column's edge is being dragged in the BOM
     // a click on the sheet shows its selection in the BOM again
     const clearBomShown = () => { bomSelShown = ""; };
     // simulated worst case of a part, for the BOM's Sim. max column: dissipation of resistors,
@@ -186,8 +187,9 @@
     const lineKey = r => r.ids.join("+") || "s:" + r.desc + r.value + r.rating;
     const opened = new Set(), found = new Map();       // found: line key -> { cands: [...], skip, kw, lc: LCSC's { cands, kw, none, err } }
     let finding = null;                                 // { stop, done, of } while Find part numbers runs
-    // LCSC's best for a line with no LCSC number yet: for a line that has a part number, only that very part
-    const lcBest = r => { const f = found.get(lineKey(r)), c = !r.lcsc && f && f.lc && f.lc.cands && f.lc.cands[0]; return c && (!r.partno || c.same) ? c : null; };
+    // LCSC's best for a line with no LCSC number yet: that very part when JLCPCB stocks it (it ranks
+    // first), else a part of the same value and ratings by another maker (marked so in the LCSC cell)
+    const lcBest = r => { const f = found.get(lineKey(r)), c = !r.lcsc && f && f.lc && f.lc.cands && f.lc.cands[0]; return c || null; };
     const usd = v => BomLib.money(v, "USD", true);
     // the quick filters above the table; each counts its lines
     const FILTERS = [
@@ -267,14 +269,18 @@
         }
         else if (r.lcsc) link = `https://www.lcsc.com/product-detail/${encodeURIComponent(r.lcsc)}.html`;
         const lb = lcBest(r);
-        if (lb) sugg = { no: lb.f.lcsc, unit: lb.cost && lb.cost.unit, cur: "USD", use: `data-uselc="${i}"`, tip: lb.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n") };
+        if (lb) sugg = { no: lb.f.lcsc, unit: lb.cost && lb.cost.unit, cur: "USD", use: `data-uselc="${i}"`, tip: lb.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"), alt: r.partno && !lb.same ? lb.f.mpn : "" };
         else if (!r.lcsc && f && f.lc && (f.lc.none || f.lc.err)) meta.push(`<small class="muted" title="${esc(f.lc.err ? "LCSC search failed: " + f.lc.err : "JLCPCB has nothing in stock that fits")}">${f.lc.err ? "search failed" : "not at JLCPCB"}</small>`);
+        // not searched yet (or the search failed): search LCSC for this line alone
+        if (!r.lcsc && !lb && !finding && (!f || !f.lc || f.lc.err)) meta.push(`<button class="btn link" data-find="${i}" title="Search JLCPCB's stock (LCSC) for this line: the very part, else one of the same value and ratings">${f && f.lc && f.lc.err ? "Retry" : "Search LCSC"}</button>`);
       }
       const money = (v, cur) => (v > 0 ? BomLib.money(v, cur || "USD", true) : "");
       if (rec) {
         const low = rec.stock !== null && rec.stock !== undefined && rec.stock < r.need;
         meta.push(`<small class="${low ? "bad" : "muted"}">${rec.stock === null || rec.stock === undefined ? "stock not given" : rec.stock ? `${rec.stock.toLocaleString("en-US")} in stock` : "out of stock"}${rec.unit ? " · " + esc(money(rec.unit, rec.cur)) : ""}${rec.basic ? " · basic" : ""}</small>`);
       }
+      // JLCPCB does not stock the very part: the suggestion is another maker's of the same value and ratings
+      if (sugg && sugg.alt) meta.push(`<small class="muted" title="${esc(`JLCPCB does not stock ${r.partno}; ${sugg.alt} has the same value and ratings`)}">≈ ${esc(sugg.alt)}, another maker</small>`);
       if (sugg) meta.push(`<span class="bom-sugg"${sugg.tip ? ` title="${esc(sugg.tip)}"` : ""}>→ <b class="mono">${esc(sugg.no)}</b>${sugg.unit ? " · " + esc(money(sugg.unit, sugg.cur)) : ""}</span>${k === "dk" ? "" : ` <button class="btn link" ${sugg.use} title="Put this ${name} number on the line (Undo takes it back)">Use</button>`}`);
       const go = link ? `<a class="bom-src" href="${esc(link)}" target="_blank" rel="noopener" title="The part's page at ${name}">↗</a>` : "";
       const tip = k === "dk" ? "DigiKey's own number for the part (what its cart and BOM Manager take): from Look up or Find part numbers, or typed in. Saved with the circuit"
@@ -404,7 +410,7 @@
           const mpn = r.partno || (got.cands && got.cands[0] ? got.cands[0].f.mpn : "");
           got.lc = await BomFind.lcscSearch(q.skip ? null : q, r.need, mpn);
           if (got.lc.err) { lcErr = lcErr || got.lc.err; lcFails++; lcRun++; } else lcRun = 0;
-          if (got.lc.cands && got.lc.cands.length && (!r.partno || got.lc.cands[0].same)) lcFits++;
+          if (got.lc.cands && got.lc.cands.length) lcFits++;
           if (!dk && !r.partno && !(got.lc.cands && got.lc.cands.length)) got.none = true;
         } else if (was.lc) got.lc = was.lc;
         // Mouser (with the user's key): its number for the very part the line names, or DigiKey's
@@ -502,11 +508,11 @@
         h.addEventListener("pointerdown", e => {
           e.preventDefault(); e.stopPropagation();
           const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
-          h.setPointerCapture(e.pointerId); th.classList.add("sizing");
+          h.setPointerCapture(e.pointerId); th.classList.add("sizing"); sizing = true;
           // each step is saved at once, so the width is kept however the drag ends
           const move = ev => { bomOpts.widths = Object.assign({}, bomOpts.widths, { [k]: Math.round(Math.max(36, Math.min(900, w0 + ev.clientX - x0))) }); applyWidths(); saveBomOpts(); };
           let done = false;
-          const up = () => { if (done) return; done = true; h.removeEventListener("pointermove", move); th.classList.remove("sizing"); saveBomOpts(); };
+          const up = () => { if (done) return; done = true; sizing = false; h.removeEventListener("pointermove", move); th.classList.remove("sizing"); saveBomOpts(); if (bomStale) setTimeout(renderBom, 0); };
           // lostpointercapture also ends a drag whose table was rebuilt under it (a simulation finishing)
           h.addEventListener("pointermove", move); ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => h.addEventListener(t, up, { once: true }));
         });
@@ -520,6 +526,8 @@
       // don't rebuild under a part number being typed; catch up when it loses focus
       const a = document.activeElement;
       if (a && a.tagName === "INPUT" && a.type !== "radio" && host.contains(a) && a.closest("#bom-table")) { bomStale = true; return; }
+      // nor under a column's edge being dragged (a simulation ending would take the handle away mid-drag)
+      if (sizing) { bomStale = true; return; }
       bomStale = false;
       const bom = bomData(), table = document.getElementById("bom-table");
       const parts = bom.rows.reduce((n, r) => n + r.qty, 0);
