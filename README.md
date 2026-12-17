@@ -786,7 +786,7 @@ the circuit that was on the sheet.
     parts first). *Use* / *Use all best* put it on the line for the LCSC
     order and JLCPCB's assembly; without a DigiKey key only LCSC is searched;
   - filter chips (*No part number*, *Over rating*, *No price*,
-    *Stock / lifecycle*) with counts, a filter box, sorting by any column;
+    *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
     circuit and written into JLCPCB's assembly BOM by the board maker export;
   - prices: *Look up* brings DigiKey's price breaks (the cut tape / bulk

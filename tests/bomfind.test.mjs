@@ -125,7 +125,40 @@ test("LCSC: the search tries the next words, and says when jlcsearch fails", asy
   let out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "MFR-25FRF52-100K", { fetch: async u => { urls.push(u); return ok(/Through/.test(decodeURIComponent(u)) ? { components: jx("res-100k-tht") } : { components: [] }); } });
   assert.equal(urls.length, 2); assert.match(urls[0], /^https:\/\/jlcsearch\.tscircuit\.com\/api\/search\?q=MFR-25FRF52-100K/);
   assert.equal(out.cands[0].f.lcsc, "C2903229"); assert.equal(out.kw, "100k Through Hole Resistors");
-  let n = 0;
-  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
-  assert.equal(n, 2, "one more try"); assert.match(out.err, /busy/);
+  let n = 0; const waits = [];
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async ms => { waits.push(ms); }, fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
+  assert.equal(n, 4, "three more tries"); assert.deepEqual(waits, [800, 1600, 3200]); assert.match(out.err, /busy/);
+  // busy once, then the answer
+  n = 0;
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async () => {}, fetch: async () => (++n === 1 ? { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) } : ok({ components: jx("res-100k-tht") })) });
+  assert.equal(n, 2); assert.equal(out.cands[0].f.lcsc, "C2903229");
+  // a refused request is not asked again
+  n = 0;
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async () => {}, fetch: async () => { n++; return { ok: false, status: 400, json: async () => ({}) }; } });
+  assert.equal(n, 1);
+});
+
+test("LCSC: the very part in the board's mounting and package", () => {
+  // at LCSC "1N4007" is also an SMA diode: the board's DO-41 takes a DO-41 one
+  let { r } = lc("pn-1n4007", { type: "diode", value: "1N4007", fp: "DO-41" }, 4, "1N4007");
+  assert.ok(r[0].same); assert.equal(r[0].f.mount, "tht"); assert.match(r[0].f.pkg, /DO-41/);
+  const smd = r.find(c => c.same && c.f.mount === "smd");
+  assert.ok(smd && smd.why.some(w => !w[0] && /the board has/.test(w[1])));
+  // SO-8, SOP-8 and SOIC-8 are one package
+  ({ r } = lc("pn-ne5532dr", { type: "opamp", value: "NE5532", smd: "SOP-8" }, 4, "NE5532DR"));
+  assert.equal(r[0].f.lcsc, "C7426"); assert.ok(r[0].why.some(w => w[0] && /SOIC-8, as on the board/.test(w[1])));
+});
+
+test("LCSC: safety caps are no film line's, Y5V ceramics rank lower", () => {
+  const row = (lcsc, mfr, d, pkg) => ({ lcsc, mfr, package: pkg, is_basic: false, is_preferred: false, description: d, stock: 50000, price: 0.05 });
+  const rows = [
+    row(1, "X2-104", "100nF 310V ±10% 插件,P=15mm Safety Capacitors ROHS", "插件,P=15mm"),
+    row(2, "MKP-104-630", "100nF 630V ±5% 插件,P=15mm Film Capacitors ROHS", "插件,P=15mm")
+  ];
+  const q = F.query({ type: "capacitor", params: { c: 1e-7, v: 250 }, fp: "FILM-15" });
+  const r = F.rankLcsc(rows, q, 2);
+  assert.deepEqual(r.map(c => c.f.lcsc), ["C2"], "the X2 part is dropped");
+  const c = lc("cap-100n-0603", { type: "capacitor", params: { c: 1e-7, v: 25 }, smd: "0603" }, 10).r;
+  const y = c.find(x => /Y5V/.test(x.f.desc));
+  assert.ok(y && y.why.some(w => !w[0] && /Y5V/.test(w[1]))); assert.ok(!/Y5V/.test(c[0].f.desc), "an X7R / X5R first");
 });
