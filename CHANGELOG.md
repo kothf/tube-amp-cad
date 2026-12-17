@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.417.1] - 2026-12-17
+
+### Fixed
+- BOM: a column's width is saved at every step of the drag, so it is kept however the drag ends, and a width set in another window of the app is no longer put back by this one.
+
 ## [3.417.0] - 2026-12-17
 
 The BOM gets a column for each shop. **Find part numbers** now searches every shop it can reach.
