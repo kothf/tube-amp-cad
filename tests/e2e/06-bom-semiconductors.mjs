@@ -170,6 +170,13 @@ import { readFile } from "node:fs/promises";
       if (u.endsWith("/products/v4/search/keyword")) { const k = JSON.parse(route.request().postData()); asked.push(k); return json(/^RES 100K OHM/.test(k.Keywords) ? fx : { Products: [], ExactMatches: [] }); }
       return route.fulfill({ status: 404, headers: H, body: "" });
     });
+    // LCSC (JLCPCB's stock) through jlcsearch: its real answer for "100k Through Hole Resistors" (tests/fixtures/jlcsearch)
+    const jx = JSON.parse(await readFile(new URL("../fixtures/jlcsearch/res-100k-tht.json", import.meta.url), "utf8")), jasked = [];
+    await cad.route("https://jlcsearch.tscircuit.com/**", async route => {
+      const u = new URL(route.request().url()), q = u.searchParams.get("q") || "";
+      jasked.push(q || u.pathname);
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(/^100k Through Hole/.test(q) ? jx : { components: [] }) });
+    });
     const chip = await cad.locator("#bom-chips [data-f=nopn]").textContent();
     check(/No part number\s*\d/.test(chip), `a filter chip counts the lines with no part number (${chip.trim()})`);
     await cad.click("#bom-chips [data-f=nopn]");
@@ -182,17 +189,21 @@ import { readFile } from "node:fs/promises";
     check(!!rk && rk.FilterOptionsRequest && rk.FilterOptionsRequest.SearchOptions.includes("InStock"), `Find searches DigiKey by value, rating and mounting, in stock first (${rk ? rk.Keywords : asked.map(k => k.Keywords).join(" | ")})`);
     const row = cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" });
     const txt = await row.locator("td.bom-pn").textContent();
+    check(jasked.includes("MFR-25FRF52-100K") && jasked.includes("100k Through Hole Resistors"), `Find then asks LCSC for DigiKey's best part, then for parts that fit (${jasked.slice(0, 4).join(" | ")})`);
+    check(/LCSC\s*C2903229/.test(txt), `the line offers an LCSC number in stock at JLCPCB (${txt.replace(/\s+/g, " ").trim().slice(0, 120)})`);
     check(/suggested/.test(txt) && /MFR-25FRF52-100K/.test(txt), `the line offers the best part that fits: Active, in stock, 100 kΩ ¼ W through-hole (${txt.replace(/\s+/g, " ").trim().slice(0, 80)})`);
     await row.locator(".bom-exp").click();
     const cands = await cad.locator("#bom-table tr.bom-detail .bom-cand").count(), why = await cad.locator("#bom-table tr.bom-detail .bom-cand").first().textContent();
     check(cands >= 3 && /in stock/.test(why) && /Active/.test(why), `its details list the candidates with the reasons (${cands})`);
+    const lcc = await cad.locator("#bom-table tr.bom-detail .bom-lccands .bom-cand").count();
+    check(lcc === 2 && /C2903229/.test(await cad.locator("#bom-table tr.bom-detail .bom-lccands").textContent()), `and LCSC's parts that fit, best first (${lcc})`);
     await row.locator(".bom-exp").click();
     await cad.click("#btn-bom-useall");
-    const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}`));
-    check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active"), `Use all best puts the part, its DigiKey record and lifecycle on every part of the line (${got[0]})`);
+    const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}/${c.params.lcsc}`));
+    check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active/C2903229"), `Use all best puts the part, its DigiKey record, lifecycle and LCSC number on every part of the line (${got[0]})`);
     check(/in stock/.test(await row.locator(".bom-chip").textContent()), "the line then shows its stock");
     await cad.evaluate(() => TubeCAD.undo());
-    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno)), "one Undo takes them back");
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno && !c.params.lcsc)), "one Undo takes them back");
     // the search box and sorting
     await cad.fill("#bom-search", "125ESE");
     check(await cad.locator("#bom-table tbody tr[data-i]").count() === 1, "typing in the filter box keeps the matching lines");
@@ -204,6 +215,7 @@ import { readFile } from "node:fs/promises";
     check(/Qty/.test(sorted.s) && sorted.q.every((q, i) => !i || q >= sorted.q[i - 1]), `a column header sorts the lines and says so (${sorted.q.join()})`);
     await cad.click('#bom-table [data-sort="refs"]');
     await cad.unroute("https://api.digikey.com/**");
+    await cad.unroute("https://jlcsearch.tscircuit.com/**");
   }
   await cad.keyboard.press("b");
   check(!(await cad.isVisible("#bom")), "B closes the panel again");
