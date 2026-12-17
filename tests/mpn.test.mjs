@@ -273,7 +273,13 @@ test("prices: DigiKey's breaks saved with the part, the BOM's line totals for th
   assert.equal(dko.lines, 2); assert.ok(dko.left.length >= 1);
   const lo = BOM.toOrderCsv(bom, "lcsc"), ll = lo.csv.split("\r\n");
   assert.equal(ll[0], "Quantity,LCSC Part Number,Manufacture Part Number,Manufacturer,Designator,Description,Package");
-  assert.ok(ll.some(l => l.startsWith("5,C12345,UKW1H101MPD,")), lo.csv);
+  // C1 is bought from DigiKey (the first shop with a price): the LCSC file leaves it to DigiKey's
+  assert.ok(!ll.some(l => l.startsWith("5,C12345,")) && lo.other.includes("C1"), lo.csv);
+  // picked for LCSC (3.418), it goes in LCSC's file with its C number, and not in DigiKey's
+  c1.shop = "lcsc";
+  const lo2 = BOM.toOrderCsv(bom, "lcsc"), ll2 = lo2.csv.split("\r\n");
+  assert.ok(ll2.some(l => l.startsWith("5,C12345,UKW1H101MPD,")), lo2.csv);
+  assert.ok(!BOM.toOrderCsv(bom, "digikey").csv.includes("493-1234-ND"));
 });
 
 test("a semiconductor's junction: typical for its package, else from DigiKey's power and junction temperature; Look up fills a SPICE part's fields", async () => {
