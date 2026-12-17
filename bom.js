@@ -9,7 +9,7 @@
   const COLUMNS = [
     { key: "item", title: "Item" }, { key: "qty", title: "Qty" }, { key: "refs", title: "Designators" },
     { key: "desc", title: "Description" }, { key: "value", title: "Value" }, { key: "rating", title: "Rating / data" },
-    { key: "sim", title: "Sim. max" }, { key: "partno", title: "Part number" }, { key: "lcsc", title: "LCSC #" }, { key: "pkg", title: "Package" },
+    { key: "sim", title: "Sim. max" }, { key: "partno", title: "Part number" }, { key: "dk", title: "DigiKey #" }, { key: "mouser", title: "Mouser #" }, { key: "lcsc", title: "LCSC #" }, { key: "pkg", title: "Package" },
     { key: "price", title: "Unit price" }, { key: "total", title: "Line total" }
   ];
   // parts without a designator (frame, note, ground, sheet connector) never appear;
@@ -265,8 +265,8 @@
       phys.get(k).members.push(c);
     });
     const lines = new Map();
-    const add = (key, ref, members, desc, value, rating, partno, lcsc, own) => {
-      if (!lines.has(key)) lines.set(key, { refs: [], comps: [], desc, value, rating, partno, lcsc: lcsc || "", own: own || 0 });
+    const add = (key, ref, members, desc, value, rating, partno, lcsc, own, shops) => {
+      if (!lines.has(key)) lines.set(key, Object.assign({ refs: [], comps: [], desc, value, rating, partno, lcsc: lcsc || "", own: own || 0 }, shops || {}));
       const L = lines.get(key);
       L.refs.push(ref); L.comps.push(...members);
     };
@@ -286,8 +286,10 @@
       const def = root.CadLib.LIB[c.type], ownNo = def && def.partNo, partno = String(c.params.partno || (ownNo ? ownNo(c) : "")).trim();
       // JLCPCB's own stock number (C25804): the board maker's assembly matches the part exactly by it
       const lcsc = String(c.params.lcsc || "").trim().toUpperCase(), own = +c.params.price > 0 ? +c.params.price : 0;
-      const key = [c.type, desc, value, rating, partno, lcsc, own].join("\u0001");
-      add(key, ref, members, desc, value, rating, partno, lcsc, own);
+      // the shops' own numbers: DigiKey's (typed, else from Look up) and Mouser's, with what each said
+      const dkpn = String(c.params.dkpn || "").trim(), mouser = String(c.params.mouser || "").trim();
+      const key = [c.type, desc, value, rating, partno, lcsc, own, dkpn, mouser].join("\u0001");
+      add(key, ref, members, desc, value, rating, partno, lcsc, own, { dkpn, mouser, mo: mouser && c.params.mouserRec && c.params.mouserRec.no === mouser ? c.params.mouserRec : null, lc: lcsc && c.params.lcscRec && c.params.lcscRec.no === lcsc ? c.params.lcscRec : null });
       // what the part number says the part is (mpn.js): its package and size, and where it disagrees with the schematic
       const L = lines.get(key);
       // what Find part numbers searches by (bom-find.js): the kind, its fields and the board's footprint
@@ -324,14 +326,18 @@
       const st = opts.stress ? L.comps.map(opts.stress).filter(Boolean) : [];
       const top = st.reduce((a, b) => (!a || b.v > a.v ? b : a), null), bad = st.find(x => x.warn);
       const pn = L.mpn, pkg = pn && pn.known ? root.PartNo.describe(pn) + (pn.warn.length ? " (" + pn.warn.join("; ") + ")" : "") : "";
-      // its price: the user's own unit price, else DigiKey's at the quantity bought for all the boards
-      const need = L.refs.length * boards, dkp = pn && pn.price, at = L.own ? { unit: L.own, buy: need, cost: L.own * need } : dkp ? priceAt(dkp, need) : null;
-      const pc = L.own ? cur : dkp ? dkp.cur : cur;
+      // its price: the user's own unit price, else DigiKey's at the quantity bought for all the boards,
+      // else Mouser's, else LCSC's (each as Find part numbers brought it)
+      const need = L.refs.length * boards, dkp = pn && pn.price, mo = L.mo, lc = L.lc;
+      const shopAt = (r, src) => { const buy = Math.max(need, +r.min || 0); return { unit: +r.unit, buy, cost: +r.unit * buy, src }; };
+      const dkAt = dkp ? priceAt(dkp, need) : null;
+      const at = L.own ? { unit: L.own, buy: need, cost: L.own * need, src: "own" } : dkAt ? Object.assign(dkAt, { src: "DigiKey" }) : mo && +mo.unit > 0 ? shopAt(mo, "Mouser") : lc && +lc.unit > 0 ? shopAt(lc, "LCSC") : null;
+      const pc = L.own ? cur : dkAt ? dkp.cur : mo && at ? mo.cur || "USD" : lc && at ? "USD" : cur;
       // the load against the part's rating, for the BOM's bar (1 = at its rating); a capacitor's against the line's voltage rating
       const vr = /^capacitor|^electrolytic/.test(L.type || "") ? parseFloat(L.rating) : 0;
       const load = st.reduce((m, x) => Math.max(m, x.load > 0 && isFinite(x.load) ? x.load : vr > 0 && x.v >= 0 ? x.v / vr : 0), 0) || null;
-      return { qty: L.refs.length, need, buy: at ? at.buy : need, unitPrice: at ? at.unit : null, lineCost: at ? at.cost : null, cur: pc, priceSrc: L.own ? "own" : at ? "DigiKey" : "", own: L.own,
-        dk: dkp ? dkp.dk || "" : "", price: at ? money(at.unit, pc, true) : "", total: at ? money(at.cost, pc) : "", maker: (pn && pn.maker) || "", mpnDesc: (pn && pn.desc) || "",
+      return { qty: L.refs.length, need, buy: at ? at.buy : need, unitPrice: at ? at.unit : null, lineCost: at ? at.cost : null, cur: pc, priceSrc: at ? at.src : "", own: L.own,
+        dk: L.dkpn || (dkp ? dkp.dk || "" : ""), dkOwn: !!L.dkpn, mouser: L.mouser || "", mo: L.mo || null, lc: L.lc || null, price: at ? money(at.unit, pc, true) : "", total: at ? money(at.cost, pc) : "", maker: (pn && pn.maker) || "", mpnDesc: (pn && pn.desc) || "",
         refs: L.socket ? "" : compressRefs(L.refs), refList: L.refs, desc: L.desc, value: L.value, rating: L.rating, partno: L.partno, lcsc: L.lcsc || "", pkg, mpn: pn || null,
         sim: top ? top.text + (bad ? " (" + (bad.note || "over rating") + ")" : "") : "", warn: !!bad, ids: L.comps.map(c => c.id), socket: !!L.socket,
         url: L.sock && root.TUBE_SOCKET_URL ? root.TUBE_SOCKET_URL(L.sock) : "",
@@ -378,21 +384,24 @@
 
   // Order files: the lines to buy for all the boards, in the columns DigiKey's BOM Manager (or its
   // cart's Upload) and LCSC's BOM Tool read (both match the column names on upload). A line needs
-  // something the shop can find: DigiKey's own number or the maker's part number; LCSC's C number
-  // or the maker's part number. The rest are named in left.
+  // something the shop can find: its own number (DigiKey's, Mouser's, LCSC's C number), else the
+  // maker's part number; each file carries only that shop's own number. The rest are named in left.
   const csvq = s => { s = String(s === undefined || s === null ? "" : s); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function toOrderCsv(bom, shop) {
     const lines = [], left = [];
     bom.rows.forEach(r => {
       const refs = r.refs || compressRefs(r.refList || []), desc = r.mpnDesc || [r.desc, r.value].filter(Boolean).join(" ");
-      const ok = shop === "lcsc" ? r.lcsc || (r.partno && !r.socket) : r.dk || (r.partno && !r.socket);
+      const own = shop === "lcsc" ? r.lcsc : shop === "mouser" ? r.mouser : r.dk;
+      const ok = own || (r.partno && !r.socket);
       if (!ok) { left.push(refs || r.desc); return; }
-      const qty = shop === "lcsc" ? r.need : r.buy;
+      const qty = shop === "dk" || shop === "digikey" || !shop ? r.buy : shop === "mouser" && r.mo ? Math.max(r.need, +r.mo.min || 0) : r.need;
       // DigiKey keeps a Customer Reference of up to 48 characters on the order
       if (shop === "lcsc") lines.push([qty, r.lcsc, r.lcsc && !r.partno ? "" : r.partno, r.maker, refs, desc, r.pkg ? r.pkg.split(",")[0] : ""]);
+      else if (shop === "mouser") lines.push([r.mouser, r.partno, r.maker || (r.mo && r.mo.maker) || "", qty, refs.length > 48 ? refs.slice(0, 47) + "…" : refs, desc]);
       else lines.push([qty, r.dk, r.partno, r.maker, refs.length > 48 ? refs.slice(0, 47) + "…" : refs, desc]);
     });
     const head = shop === "lcsc" ? ["Quantity", "LCSC Part Number", "Manufacture Part Number", "Manufacturer", "Designator", "Description", "Package"]
+      : shop === "mouser" ? ["Mouser Part Number", "Manufacturer Part Number", "Manufacturer", "Quantity", "Customer Part Number", "Description"]
       : ["Quantity", "Digi-Key Part Number", "Manufacturer Part Number", "Manufacturer", "Customer Reference", "Description"];
     return { csv: [head, ...lines].map(l => l.map(csvq).join(",")).join("\r\n") + "\r\n", lines: lines.length, left };
   }

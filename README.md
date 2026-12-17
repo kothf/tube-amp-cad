@@ -785,6 +785,11 @@ the circuit that was on the sheet.
     best names when JLCPCB has it, else a part that fits (JLCPCB basic
     parts first). *Use* / *Use all best* put it on the line for the LCSC
     order and JLCPCB's assembly; without a DigiKey key only LCSC is searched;
+  - **Shop columns** (3.417):
+    - *DigiKey #*, *Mouser #* and *LCSC #* are separate columns. Each shows the shop's stock and its price at the quantity bought.
+    - Find searches every shop it can reach: DigiKey with your key, Mouser with your key (looked up by the maker's number) and LCSC with no key.
+    - There's a Mouser BOM Tool order file, and each order file carries only its own shop's number.
+    - Column widths can be dragged and are remembered, and the shop columns can be hidden;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the

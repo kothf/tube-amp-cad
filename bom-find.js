@@ -255,7 +255,7 @@
   const lcscHow = {
     facts: row => { const f = lcscFacts(row); return f && f.nodata ? null : f; },
     cats: LCSC_CATS,
-    not: { film: /Safety|\b[XY][12]\b/i, ceramic: /Feed ?Through|Safety|\b[XY][12]\b/i },
+    not: { resistor: /Fuse|Thermistor|Varistor|Inductor/i, film: /Safety|\b[XY][12]\b/i, ceramic: /Feed ?Through|Safety|\b[XY][12]\b/i },
     // jlcsearch gives one unit price (USD, from the first price break)
     price: row => { const f = lcscFacts(row); return f && f.price ? { cur: "USD", lcsc: true, unit: f.price } : null; },
     at: (p, qty) => ({ unit: p.unit, cost: p.unit * qty, buy: qty })
@@ -276,7 +276,8 @@
     }).sort((a, b) => b.score - a.score);
     const q2 = q && !q.skip ? Object.assign({}, q, { need: Object.assign({}, q.need, { same: mpn || "" }) }) : null;
     const rest = q2 ? rank((rows || []).filter(r => !(mpn && norm(r.mfr) === norm(mpn))), q2, qty, lcscHow) : [];
-    rest.forEach(c => { if (mpn && norm(c.f.mpn) === norm(mpn)) c.same = true; });
+    // a line with its own number that JLCPCB does not stock: these are another maker's parts of the same value
+    rest.forEach(c => { if (mpn && norm(c.f.mpn) === norm(mpn)) c.same = true; else if (mpn) c.why.unshift([false, `not ${mpn}: the same value, another maker`]); });
     return same.concat(rest);
   }
   /** Search JLCPCB's stock for a line: { cands, kw } (cands best first, up to 5) or { none, kw } or { err }. */
