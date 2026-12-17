@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.417.2] - 2026-12-17
+
+### Fixed
+- BOM, Find part numbers: LCSC numbers were found for no line after the first line jlcsearch refused. jlcsearch now answers "Invalid search" to vague words (a choke's "2.5H"); such a search now counts as nothing found, and a line whose LCSC search fails no longer stops the search for the other lines (only three failures in a row do, when the service is down). The status says how many lines failed.
+
 ## [3.417.1] - 2026-12-17
 
 ### Fixed
