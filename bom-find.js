@@ -296,6 +296,8 @@
         if (t) await wait(800 * 2 ** (t - 1));
         try {
           const r = await get(u), j = await r.json().catch(() => ({}));
+          // a search jlcsearch refuses as too vague ("Invalid search": "2.5H", "10 W") finds nothing; the next one is tried
+          if (j.error_code === "invalid_search" || /invalid search/i.test(String(j.error || ""))) { rows = []; break; }
           if (!r.ok || j.error) { lastErr = (j.error && (j.error.message || j.error)) || `jlcsearch answered ${r.status}`; if (r.status >= 400 && r.status < 500 && r.status !== 429) break; continue; }
           rows = j.components || j.resistors || j.capacitors || [];
         } catch (e) { lastErr = e.message || String(e); }

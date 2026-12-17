@@ -357,7 +357,8 @@
       if (!rows.length) { setStatus("ok", "Every line has a part number and an LCSC number: ▸ → Find others on a line looks for alternatives"); return; }
       finding = { stop: false, done: 0, of: rows.length };
       renderBom();
-      let fits = 0, lcFits = 0, moFits = 0, skipped = 0, err = "", lcErr = "", moErr = "";
+      // LCSC: a line whose search fails does not stop the others; three failures in a row (the service is down) do
+      let fits = 0, lcFits = 0, moFits = 0, skipped = 0, err = "", lcErr = "", moErr = "", lcFails = 0, lcRun = 0;
       for (const r of rows) {
         if (finding.stop) break;
         const q = BomFind.query(r), key = lineKey(r), was = found.get(key) || {};
@@ -372,11 +373,11 @@
             if (cands.length) fits++;
           } catch (e) { err = e.message; if (/key|limit|sign-in/i.test(e.message)) { found.set(key, Object.assign(was, got)); break; } }
         } else if (was.cands && !r.partno) Object.assign(got, { cands: was.cands, kw: was.kw });
-        if (!r.lcsc && !lcErr) {
+        if (!r.lcsc && lcRun < 3) {
           setStatus("busy", `Searching LCSC for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
           const mpn = r.partno || (got.cands && got.cands[0] ? got.cands[0].f.mpn : "");
           got.lc = await BomFind.lcscSearch(q.skip ? null : q, r.need, mpn);
-          if (got.lc.err) lcErr = got.lc.err;
+          if (got.lc.err) { lcErr = lcErr || got.lc.err; lcFails++; lcRun++; } else lcRun = 0;
           if (got.lc.cands && got.lc.cands.length && (!r.partno || got.lc.cands[0].same)) lcFits++;
           if (!dk && !r.partno && !(got.lc.cands && got.lc.cands.length)) got.none = true;
         } else if (was.lc) got.lc = was.lc;
@@ -400,7 +401,7 @@
       const stopped = finding.stop; finding = null; renderBom();
       const n = rows.length, s = n === 1 ? "" : "s";
       const msg = `${stopped ? "Stopped. " : ""}${dk ? `DigiKey: parts that fit for ${fits} line${fits === 1 ? "" : "s"}; ` : ""}${mk ? `Mouser: numbers for ${moFits} line${moFits === 1 ? "" : "s"}; ` : ""}LCSC: numbers for ${lcFits} of ${n} line${s}${skipped ? `; ${skipped} not searched (valves, boards, chassis parts: type their numbers)` : ""}. Use takes one, Use all best the first of each` + (dk ? "" : ". No DigiKey key: only LCSC was searched (options ▾ → DigiKey key and currency… adds DigiKey's parts and prices)");
-      setStatus(err || lcErr || moErr ? "warn" : "ok", err ? `Find part numbers stopped: ${err}` : lcErr ? `${msg}. LCSC search failed: ${lcErr}` : moErr ? `${msg}. Mouser search failed: ${moErr}` : msg);
+      setStatus(err || lcErr || moErr ? "warn" : "ok", err ? `Find part numbers stopped: ${err}` : lcErr ? `${msg}. LCSC search failed (${lcFails} line${lcFails === 1 ? "" : "s"}${lcRun >= 3 ? ", then stopped" : ""}): ${lcErr}` : moErr ? `${msg}. Mouser search failed: ${moErr}` : msg);
     }
     // found parts go on their lines: [line, DigiKey's candidate or null, LCSC's or null]. DigiKey's
     // brings the number, package, price, stock and lifecycle; LCSC's the LCSC number (and the maker's

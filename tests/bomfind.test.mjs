@@ -136,6 +136,10 @@ test("LCSC: the search tries the next words, and says when jlcsearch fails", asy
   n = 0;
   out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async () => {}, fetch: async () => { n++; return { ok: false, status: 400, json: async () => ({}) }; } });
   assert.equal(n, 1);
+  // a search jlcsearch calls too vague ("Invalid search", 400) finds nothing: no error, the next search is tried
+  const asked = [];
+  out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "2.5H", { wait: async () => {}, fetch: async u => { asked.push(u); return /2\.5H/.test(decodeURIComponent(u)) ? { ok: false, status: 400, json: async () => ({ error: "Invalid search", error_code: "invalid_search" }) } : ok({ components: jx("res-100k-tht") }); } });
+  assert.equal(asked.length, 2); assert.ok(!out.err && out.cands && out.cands.length, JSON.stringify(out).slice(0, 200));
 });
 
 test("LCSC: the very part in the board's mounting and package", () => {
