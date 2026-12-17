@@ -246,7 +246,7 @@
     function shopCell(r, i, k) {
       if (r.socket) return `<td class="bom-shop"></td>`;
       const f = found.get(lineKey(r)), m = r.mpn, meta = [];
-      let val = "", ph = "—", sugg = null, rec = null, link = "", name = "";
+      let val = "", ph = "—", sugg = null, rec = null, link = "", name = "", search = "";
       if (k === "dk") {
         name = "DigiKey"; val = r.dkOwn ? r.dk : ""; ph = r.dk || "—";
         const dk = m && m.source === "DigiKey" && m.price;
@@ -272,7 +272,8 @@
         if (lb) sugg = { no: lb.f.lcsc, unit: lb.cost && lb.cost.unit, cur: "USD", use: `data-uselc="${i}"`, tip: lb.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"), alt: r.partno && !lb.same ? lb.f.mpn : "" };
         else if (!r.lcsc && f && f.lc && (f.lc.none || f.lc.err)) meta.push(`<small class="muted" title="${esc(f.lc.err ? "LCSC search failed: " + f.lc.err : "JLCPCB has nothing in stock that fits")}">${f.lc.err ? "search failed" : "not at JLCPCB"}</small>`);
         // not searched yet (or the search failed): search LCSC for this line alone
-        if (!r.lcsc && !lb && !finding && (!f || !f.lc || f.lc.err)) meta.push(`<button class="btn link" data-find="${i}" title="Search JLCPCB's stock (LCSC) for this line: the very part, else one of the same value and ratings">${f && f.lc && f.lc.err ? "Retry" : "Search LCSC"}</button>`);
+        // (beside the box, where the shop link goes, so the line keeps its height)
+        if (!r.lcsc && !lb && !finding && (!f || !f.lc || f.lc.err)) link = "", search = `<button class="btn link bom-lcsearch" data-find="${i}" title="Search JLCPCB's stock (LCSC) for this line: the very part, else one of the same value and ratings">${f && f.lc && f.lc.err ? "Retry" : "Search"}</button>`;
       }
       const money = (v, cur) => (v > 0 ? BomLib.money(v, cur || "USD", true) : "");
       if (rec) {
@@ -294,7 +295,7 @@
       // only where the shop has a number or a price for the line (or it is the picked one)
       const can = on || off || (k === "dk" ? r.dk : k === "mouser" ? r.mouser : r.lcsc);
       const pick = !can ? "" : `<input type="radio" class="bom-pick" name="bom-shop-${i}" data-pick="${k}" ${on ? "checked" : ""} aria-label="${esc(`Buy ${r.refs} from ${name}`)}" title="${esc(pickTip)}">`;
-      return `<td class="bom-shop${on ? (r.shopPicked ? " picked" : " picked auto") : ""}"><div class="bom-pn-top">${pick}<input type="text" class="bom-${k}" data-k="${dk}" value="${esc(val)}" placeholder="${esc(ph)}" spellcheck="false" aria-label="${name} number for ${esc(r.refs)}" title="${esc(tip)}">${go}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
+      return `<td class="bom-shop${on ? (r.shopPicked ? " picked" : " picked auto") : ""}"><div class="bom-pn-top">${pick}<input type="text" class="bom-${k}" data-k="${dk}" value="${esc(val)}" placeholder="${esc(ph)}" spellcheck="false" aria-label="${name} number for ${esc(r.refs)}" title="${esc(tip)}">${go}${search}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
     }
     // The Unit price cell takes the user's own price (white); without one it shows DigiKey's at the
     // quantity bought (grey), its price breaks in the hint. Line total: that price times what is bought.
@@ -610,12 +611,14 @@
       // header stick at the top, so the room for lines starts under them
       const sel = [...S.sel.comps].sort().join(), first = table.querySelector("tbody tr.sel");
       const barH = bar && !bar.hidden ? bar.offsetHeight : 0, headH = table.querySelector("thead") ? table.querySelector("thead").offsetHeight : 0;
+      // the total row sticks at the foot: the room for lines ends above it (when there is room for both)
+      const footH = table.querySelector("tfoot") && box.clientHeight - barH - headH - table.querySelector("tfoot").offsetHeight >= 40 ? table.querySelector("tfoot").offsetHeight : 0;
       const at = tr => barH + tr.offsetTop;      // the line's top in the scrolled box
       if (sel !== bomSelShown) {
         bomSelShown = sel;
         if (first) {
-          const y = at(first), room = box.clientHeight - barH - headH;
-          if (y - barH - headH < box.scrollTop || y + first.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, y - barH - headH - (room - first.offsetHeight) / 2);
+          const y = at(first), room = box.clientHeight - barH - headH - footH;
+          if (y - barH - headH < box.scrollTop || y + first.offsetHeight > box.scrollTop + box.clientHeight - footH) box.scrollTop = Math.max(0, y - barH - headH - Math.max(0, room - first.offsetHeight) / 2);
           table.querySelectorAll("tbody tr.sel").forEach(tr => tr.classList.add("flash"));
           bomSelAt = { y: y - box.scrollTop, top: box.scrollTop };
         } else bomSelAt = null;

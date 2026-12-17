@@ -12,7 +12,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - BOM: a line with a part number that JLCPCB does not stock (a 100 Ω Stackpole RNF14FTD100R, say) got no LCSC suggestion, even when JLCPCB has a part of the same value and ratings; the LCSC # cell showed only "—". It now offers the best such part, marked "≈ …, another maker", and its Use puts the LCSC number on the line and keeps the part number. Find counts these lines in "LCSC: numbers for …".
 
 ### Added
-- BOM: Search LCSC (or Retry after a failed search) in the LCSC # cell searches that line alone.
+- BOM: Search (or Retry after a failed search) beside the LCSC # box searches that line alone.
 
 ## [3.418.0] - 2026-12-17
 

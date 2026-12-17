@@ -791,7 +791,7 @@ the circuit that was on the sheet.
     - There's a Mouser BOM Tool order file, and each order file carries only its own shop's number.
     - Column widths can be dragged and are remembered, and the shop columns can be hidden.
     - (3.418) A circle in each shop cell picks the shop the line is bought from. The line's unit price and total come from that shop only: if it has no price, the line stays unpriced and no other shop's price stands in. When nothing is picked, the line uses the first shop with a price. Each order file holds only the lines bought from its shop, plus lines with no shop at all. A *Total* row under the lines adds up each shop's lines and the whole bill.
-    - (3.418.1) When JLCPCB does not stock the very part a line names, the *LCSC #* cell offers its best part of the same value and ratings, marked *≈ …, another maker*. *Search LCSC* in that cell searches one line;
+    - (3.418.1) When JLCPCB does not stock the very part a line names, the *LCSC #* cell offers its best part of the same value and ratings, marked *≈ …, another maker*. *Search* beside the LCSC # box searches one line;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
