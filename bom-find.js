@@ -119,7 +119,9 @@
   const TRIMMER = /^(3006|3266|3296|3299|3306|3313|3314|3362|3386|3590|3540|RM06|TC33|PV[23GZ]|PVZ|ST-?4|SM-?4)/i;
   const LIFE = { Active: 40, "Not For New Designs": 15, "Last Time Buy": 8, Preliminary: 20 };
   // the part's package against what the board has: "TO-92" in "TO-226-3, TO-92-3 (TO-226AA)"
-  const pkgMatch = (want, have) => !want || norm(have).includes(norm(want));
+  // SO-8, SOP-8 and SOIC-8 are one package; PDIP-8 is a DIP-8
+  const pkgKey = p => norm(p).replace(/^(SOIC|SOP|SO)(?=\d)/, "SO").replace(/(SOIC|SOP)(\d)/g, "SO$2").replace(/PDIP/g, "DIP");
+  const pkgMatch = (want, have) => !want || pkgKey(have).includes(pkgKey(want));
 
   /** DigiKey's products -> the candidates that fit, best first: [{ prod, f, score, price, why: [[ok, text]…] }].
       need: how many are bought (for the stock and the price at that quantity). Products that do not fit are left out. */
@@ -135,6 +137,8 @@
       // the right kind of part: DigiKey's words also find trimmers for a resistor, digital pots for a pot
       const cat = cats[q.kind];
       if (cat && f.category && !cat.test(f.category)) return;
+      // LCSC's words also find safety (X2, Y2) caps for a film line, feed-through ones for a ceramic
+      if (how.not && how.not[q.kind] && how.not[q.kind].test(f.category)) return;
       if (q.kind === "resistor" && /potentiometer|trimmer|array|network|accessor/i.test(f.category)) return;
       if (q.kind === "pot" && /digital|trimmer/i.test(f.category)) return;
       if (q.kind === "resistor") {
@@ -184,6 +188,8 @@
       if (n.w && f.w > 4 * n.w && f.w > 0.5) score -= 4;
       if (q.kind === "resistor" && f.tol !== null && f.tol <= 1) score += 3;
       if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) score += 3;
+      // a Y5V or Z5U ceramic keeps a fraction of its value under voltage and over temperature
+      if (q.kind === "ceramic" && /\b(Y5V|Z5U)\b/.test((f.desc || "") + " " + (f.temp || ""))) { score -= 8; why.push([false, "Y5V / Z5U: loses most of its value under voltage"]); }
       if (q.kind === "part" && norm(f.mpn) === norm(n.model)) score += 4;
       // the very part the line (or DigiKey's best) names
       if (n.same && norm(f.mpn) === norm(n.same)) { score += 60; why.unshift([true, "the same part as " + n.same]); }
@@ -249,19 +255,25 @@
   const lcscHow = {
     facts: row => { const f = lcscFacts(row); return f && f.nodata ? null : f; },
     cats: LCSC_CATS,
+    not: { film: /Safety|\b[XY][12]\b/i, ceramic: /Feed ?Through|Safety|\b[XY][12]\b/i },
     // jlcsearch gives one unit price (USD, from the first price break)
     price: row => { const f = lcscFacts(row); return f && f.price ? { cur: "USD", lcsc: true, unit: f.price } : null; },
     at: (p, qty) => ({ unit: p.unit, cost: p.unit * qty, buy: qty })
   };
   /** jlcsearch's rows -> candidates, best first (as rank). The part named mpn (the line's own number
       or DigiKey's best) comes first when JLCPCB has it, even with no words to read. */
-  function rankLcsc(rows, q, qty, mpn) {
+  function rankLcsc(rows, q, qty, mpn, need) {
+    // the board's mounting and package: at LCSC "1N4007" is also an SMA diode, the board's DO-41 takes the DO-41 one
+    const nd = need || (q && q.need) || {};
     const same = (rows || []).filter(r => mpn && norm(r.mfr) === norm(mpn)).map(row => {
       const f = lcscFacts(row), cost = f.price ? lcscHow.at({ unit: f.price }, qty) : null;
       const why = [[true, "the same part as " + mpn], [f.stock !== null && f.stock >= qty, f.stock >= qty ? `${f.stock.toLocaleString("en-US")} at JLCPCB` : `only ${f.stock} at JLCPCB`]];
-      if (f.basic) why.push([true, "JLCPCB basic part (no loading fee)"]);
-      return { prod: row, f, same: true, score: 1000 + (f.stock >= qty ? 30 : 0), price: f.price ? { cur: "USD", unit: f.price } : null, cost, why };
-    });
+      let score = 1000 + (f.stock >= qty ? 30 : 0);
+      if (nd.mount && f.mount && f.mount !== nd.mount) { score -= 500; why.push([false, `${f.pkg || (f.mount === "smd" ? "surface-mount" : "through-hole")}, the board has ${nd.pkg || (nd.mount === "smd" ? "a surface-mount footprint" : "a through-hole footprint")}`]); }
+      else if (nd.pkg && f.pkg) { if (pkgMatch(nd.pkg, f.pkg)) { score += 20; why.push([true, `${f.pkg}, as on the board`]); } else { score -= 25; why.push([false, `${f.pkg}, the board has ${nd.pkg}`]); } }
+      if (f.basic) { score += 5; why.push([true, "JLCPCB basic part (no loading fee)"]); }
+      return { prod: row, f, same: true, score, price: f.price ? { cur: "USD", unit: f.price } : null, cost, why };
+    }).sort((a, b) => b.score - a.score);
     const q2 = q && !q.skip ? Object.assign({}, q, { need: Object.assign({}, q.need, { same: mpn || "" }) }) : null;
     const rest = q2 ? rank((rows || []).filter(r => !(mpn && norm(r.mfr) === norm(mpn))), q2, qty, lcscHow) : [];
     rest.forEach(c => { if (mpn && norm(c.f.mpn) === norm(mpn)) c.same = true; });
@@ -277,16 +289,18 @@
       kw = s.kw;
       const u = JLC + "/" + s.path + "?" + Object.entries(s.params).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
       let rows = null;
-      for (let t = 0; t < 2 && !rows; t++) {
+      // jlcsearch answers "Database temporarily busy" (503) now and then: up to 3 more tries, waiting longer each time
+      const wait = (opts && opts.wait) || (ms => new Promise(res => setTimeout(res, ms)));
+      for (let t = 0; t < 4 && !rows; t++) {
+        if (t) await wait(800 * 2 ** (t - 1));
         try {
           const r = await get(u), j = await r.json().catch(() => ({}));
-          // jlcsearch answers "Database temporarily busy" now and then: one more try
-          if (!r.ok || j.error) { lastErr = (j.error && (j.error.message || j.error)) || `jlcsearch answered ${r.status}`; continue; }
+          if (!r.ok || j.error) { lastErr = (j.error && (j.error.message || j.error)) || `jlcsearch answered ${r.status}`; if (r.status >= 400 && r.status < 500 && r.status !== 429) break; continue; }
           rows = j.components || j.resistors || j.capacitors || [];
         } catch (e) { lastErr = e.message || String(e); }
       }
       if (!rows) continue;
-      const cands = rankLcsc(rows, s.path === "api/search" && mpn && s.params.q === mpn ? null : q, qty, mpn);
+      const cands = rankLcsc(rows, s.path === "api/search" && mpn && s.params.q === mpn ? null : q, qty, mpn, q && !q.skip ? q.need : null);
       if (cands.length) return { cands: cands.slice(0, 5), kw };
       lastErr = "";
     }

@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.416.1] - 2026-12-17
+
+LCSC numbers that Find part numbers suggests fit the board better.
+
+### Fixed
+- A line's own part number takes the LCSC part in the board's mounting and package: at LCSC "1N4007"
+  is also an SMA diode, and a DO-41 footprint now gets a DO-41 one (an SMA one is marked ⚠).
+  SO-8, SOP-8 and SOIC-8 count as one package, and PDIP as DIP.
+- A film line is no longer offered safety (X2, Y2) capacitors, nor a ceramic line feed-through ones.
+- A Y5V or Z5U ceramic ranks lower, with the reason (it loses most of its value under voltage).
+- When jlcsearch's database is busy (503), Find asks again up to three times, waiting longer each
+  time, instead of once; a refused request is not asked again.
+
+### Added
+- The *No LCSC #* filter chip, shown once LCSC numbers are in use or searched for.
+
 ## [3.416.0] - 2026-12-17
 
 **Find part numbers** now also fills in LCSC numbers.

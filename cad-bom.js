@@ -192,7 +192,10 @@
       ["nopn", "No part number", r => !r.partno && !r.socket, "Lines with no maker's part number yet: Find part numbers fills them"],
       ["over", "Over rating", r => r.warn || r.load > 1, "Parts the simulation puts over a rating"],
       ["noprice", "No price", r => r.unitPrice === null && (!r.socket || !!r.partno), "Lines with no price: Find part numbers or Update prices and stock fetch DigiKey's, or type your own"],
-      ["stock", "Stock / lifecycle", r => stockIssue(r), "Parts DigiKey has too few of for your boards, or that are no longer made (Not For New Designs, Obsolete)"]
+      ["stock", "Stock / lifecycle", r => stockIssue(r), "Parts DigiKey has too few of for your boards, or that are no longer made (Not For New Designs, Obsolete)"],
+      // shown once LCSC numbers are in use or were searched for: before that it would count every line
+      ["nolcsc", "No LCSC #", r => !r.lcsc && !r.socket, "Lines with no LCSC number yet, for JLCPCB's assembly and the LCSC order: Find part numbers looks them up in JLCPCB's stock",
+        rows => rows.some(r => r.lcsc) || [...found.values()].some(f => f && f.lc)]
     ];
     const stockIssue = r => !!(r.mpn && r.mpn.source === "DigiKey" && ((r.status && r.status !== "Active") || (r.stock !== null && r.stock < r.need)));
     // a line's state, shown as a chip in its part-number cell: [class, text, hint]
@@ -399,7 +402,7 @@
       if (bar) bar.hidden = !bom.rows.length;
       if (chips) {
         if (!FILTERS.some(x => x[0] === bomOpts.filter)) bomOpts.filter = "all";
-        chips.innerHTML = FILTERS.map(([k, t, fn, tip]) => { const n = bom.rows.filter(fn).length; return k !== "all" && !n && bomOpts.filter !== k ? "" : `<button class="bom-fchip${bomOpts.filter === k ? " on" : ""}${k !== "all" && n ? " " + k : ""}" data-f="${k}" aria-pressed="${bomOpts.filter === k}" title="${esc(tip)}">${t} <span class="n">${n}</span></button>`; }).join("");
+        chips.innerHTML = FILTERS.map(([k, t, fn, tip, show]) => { const n = bom.rows.filter(fn).length; return k !== "all" && bomOpts.filter !== k && (!n || (show && !show(bom.rows))) ? "" : `<button class="bom-fchip${bomOpts.filter === k ? " on" : ""}${k !== "all" && n ? " " + k : ""}" data-f="${k}" aria-pressed="${bomOpts.filter === k}" title="${esc(tip)}">${t} <span class="n">${n}</span></button>`; }).join("");
         chips.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { bomOpts.filter = b.dataset.f; saveBomOpts(); renderBom(); }));
       }
       const fb = document.getElementById("bom-findbar");
