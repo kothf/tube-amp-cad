@@ -391,6 +391,44 @@
     SHOPS.forEach(k => { const rs = rows.filter(r => r.shop === k), t = totals(rs); out[k] = { lines: rs.length, by: t.by, unpriced: t.unpriced, text: t.text }; });
     return out;
   }
+  /** Choose the shop each line is bought from, from the prices the lines have (r.offer: each shop's
+      price at the quantity bought, for the numbers on the line). opts: { mode: "cheapest" (each line
+      where it costs least), "total" (the lowest bill with each shop's shipping: fewer shops when the
+      shipping outweighs the savings), "one" (every line it can from opts.shop); ship: { dk: { fee,
+      free } … } (what the shop charges to ship, nothing over free); fx: { EUR: 1.08 … } (one of that
+      currency in base); base: the currency the totals are in }.
+      -> { pick: [[row index, shop]…], shops: { dk: { lines, parts, ship } … }, parts, shipping, total,
+           left: [refs with no price at any shop used], cur, needFx: [currencies with no rate] } */
+  function planShops(rows, opts) {
+    opts = opts || {};
+    const base = opts.base || "USD", fx = opts.fx || {}, ship = opts.ship || {}, needFx = new Set();
+    const conv = (v, cur) => { if (!cur || cur === base) return v; if (+fx[cur] > 0) return v * fx[cur]; needFx.add(cur); return v; };
+    const lines = rows.map((r, i) => ({ r, i })).filter(({ r }) => !r.socket && !r.own);
+    const costAt = (r, k) => (r.offer && r.offer[k] ? conv(r.offer[k].cost, r.offer[k].cur) : null);
+    const shipOf = (k, sub) => { const s = ship[k] || {}, fee = +s.fee || 0, free = +s.free || 0; return sub > 0 && fee > 0 && !(free > 0 && sub >= free) ? fee : 0; };
+    // the lines bought from a set of shops: each where it costs least among them
+    function assign(set) {
+      const pick = [], shops = {}, left = [];
+      SHOPS.forEach(k => { shops[k] = { lines: 0, parts: 0, ship: 0 }; });
+      lines.forEach(({ r, i }) => {
+        let best = null, bc = Infinity;
+        set.forEach(k => { const c = costAt(r, k); if (c !== null && c < bc) { bc = c; best = k; } });
+        if (best) { pick.push([i, best]); shops[best].lines++; shops[best].parts += bc; } else left.push(r.refs);
+      });
+      let shipping = 0, parts = 0;
+      SHOPS.forEach(k => { shops[k].ship = shipOf(k, shops[k].parts); shipping += shops[k].ship; parts += shops[k].parts; });
+      return { pick, shops, left, parts, shipping, total: parts + shipping };
+    }
+    let out;
+    if (opts.mode === "one") out = assign([opts.shop]);
+    else if (opts.mode === "total") {
+      // every set of shops (seven of them): the one that prices the most lines, then the lowest bill
+      const sets = [];
+      for (let m = 1; m < 1 << SHOPS.length; m++) sets.push(SHOPS.filter((k, b) => m & (1 << b)));
+      out = sets.map(assign).sort((a, b) => a.left.length - b.left.length || a.total - b.total || a.pick.length - b.pick.length)[0];
+    } else out = assign(SHOPS);
+    return Object.assign(out, { cur: base, needFx: [...needFx] });
+  }
   const totalLine = bom => {
     const t = totals(bom.rows), n = Math.max(1, +bom.boards || 1);
     if (!t.text) return "";
@@ -578,5 +616,5 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
     }, { title: "Bill of materials" + (bom.title ? " - " + bom.title : "") });
   }
 
-  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
+  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, planShops, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.420.0] - 2026-12-21
+
+What "best" means is yours to choose, the shops can be chosen for the lowest bill, and through-hole parts are found in every shop.
+
+### Added
+- BOM options ▾ → *Rank found parts by*: Balanced (as before), Cheapest (the lowest cost for all the boards among the parts in stock for them), Most stock, or JLCPCB basic parts first. The parts found reorder at once, without searching again; *Use all best* takes the first of each. The line's very part stays first, and a part of another package, pitch or mounting, or with its power or voltage unsaid, stays last.
+- *Choose shops…* (beside *Use all best*, and in the options menu): the shop of every line at once, from the prices the lines have. Cheapest per line; Lowest total, shipping included (every set of shops tried, each shop's shipping and free-shipping total typed in, so fewer shops when a parcel costs more than another shop saves); or one shop. Each plan's total shows before it is applied; one Undo takes it back. Prices in another currency count at a rate you type.
+- A line's details put the shops side by side: each shop's number, stock, unit price and cost for all the boards, the lowest marked, with *Buy here*. Mouser's parts that fit are listed in the details too.
+- `scripts/bom-shops-live.mjs`: a live check of DigiKey, Mouser and LCSC over 35 through-hole valve-amp lines.
+
+### Fixed
+- Through-hole search, checked live over 35 typical lines: DigiKey now finds 35 (was 33), Mouser 34 (was 28), LCSC 30 (was 26).
+  - DigiKey: pots were never found (DigiKey renamed the parameter to "Resistance (Ohms)" with no unit); safety discs (X1/Y1, rated in VAC or for Safety) are no longer offered for a 47 pF line.
+  - Mouser: electrolytics were never found ("Aluminium", "500 Volts", "10volts"); a ½ W part was offered for a 2 W or 5 W line when its words left the power out (now read from the maker's number: CF1/2, MFR-25, PR02, FMP300, KNP500, RSMF2), and a part with no power said ranks last.
+  - LCSC: leaded film and disc capacitors are searched in JLCPCB's list at each lead pitch (5–27.5 mm): 47 nF, 100 nF, 220 nF and 4.7 nF film at 400–630 V are found now; rows with an empty description take their value and voltage from the list's own fields.
+  - Values are exact: a 68.1 kΩ is no longer offered for 68 kΩ (the match was within 1 %).
+  - A small ceramic prefers C0G (NP0) to Y5P / Y5S / X7R; the board's lead pitch (BOX-15, DISC-5.08, RADIAL-…-P5) ranks parts of that pitch first.
+
 ## [3.419.0] - 2026-12-21
 
 ### Changed

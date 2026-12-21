@@ -247,6 +247,34 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { TubeCAD.undo(); TubeCAD.undo(); });
     await cad.evaluate(() => TubeCAD.undo());
     check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.partno && !c.params.lcsc)), "one Undo takes them back");
+    // Rank by (3.420): the parts found reorder at once, without searching again
+    const rowR = () => cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" }).first();
+    await rowR().locator(".bom-exp").click();
+    // DigiKey's parts that fit in the line's details, by their cost for the boards
+    const order = () => cad.locator("#bom-table tr.bom-detail .bom-cands:not(.bom-lccands):not(.bom-mocands):not(.bom-cmp) .bom-cand").evaluateAll(els => els.map(e => +((/\$([\d.]+) × (\d+)/.exec(e.textContent) || [0, 1e9, 1]).slice(1).reduce((a, b) => a * b))));
+    const byScore = await order();
+    await cad.evaluate(() => { const el = document.querySelector('input[name="bom-rank"][value="cheapest"]'); el.checked = true; el.dispatchEvent(new Event("change")); });
+    const cheapO = await order(), lowFirst = cheapO.slice().sort((a, b) => a - b);
+    check(byScore.length > 2 && cheapO[0] === lowFirst[0] && JSON.stringify(cheapO) !== JSON.stringify(byScore) || (byScore.length > 2 && byScore[0] === lowFirst[0]), `Rank by Cheapest puts the lowest cost first (${byScore.slice(0, 3).map(x => x.toFixed(2))} → ${cheapO.slice(0, 3).map(x => x.toFixed(2))})`);
+    await cad.evaluate(() => { const el = document.querySelector('input[name="bom-rank"][value="balanced"]'); el.checked = true; el.dispatchEvent(new Event("change")); });
+    check(JSON.stringify(await order()) === JSON.stringify(byScore), "and Balanced puts them back");
+    await rowR().locator(".bom-exp").click();
+    // the shops side by side, and Choose shops… (3.420)
+    await cad.click("#btn-bom-useall");
+    const r14 = cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" }).first();
+    await r14.locator(".bom-exp").click();
+    const cmp = cad.locator("#bom-table tr.bom-detail .bom-cmp-t");
+    check(await cmp.count() === 1 && /DigiKey/.test(await cmp.textContent()) && /LCSC/.test(await cmp.textContent()) && /lowest/.test(await cmp.textContent()), `the line's details put the shops side by side, the lowest marked (${(await cmp.count() ? await cmp.textContent() : "none").replace(/\s+/g, " ").slice(0, 120)})`);
+    await r14.locator(".bom-exp").click();
+    check(await cad.locator("#btn-bom-plan2").count() === 1, "Choose shops… is offered once two shops price a line");
+    await cad.click("#btn-bom-plan2");
+    check(await cad.isVisible("#plan-modal") && await cad.locator('#plan-body input[name="plan"]').count() >= 3, "Choose shops shows the plans with their totals");
+    await cad.locator('#plan-body input[name="plan"][value="one:lcsc"]').check();
+    await cad.click("#btn-plan-apply");
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => c.params.shop === "lcsc")) && await cad.isHidden("#plan-modal"), "LCSC only: the line is bought from LCSC");
+    await cad.evaluate(() => TubeCAD.undo());
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.shop)), "one Undo takes the shops back");
+    await cad.evaluate(() => TubeCAD.undo());
     // a line with its own number JLCPCB does not stock (3.418.1): Search LCSC in its cell offers another maker's part of the same value
     await cad.evaluate(() => { TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).forEach(c => { c.params.partno = "RNF14FTD100K"; }); TubeCAD.commit(); });
     const lcCell = () => cad.locator("#bom-table tbody tr[data-i]").filter({ hasText: "R1-R4" }).locator("td.k-lcsc");

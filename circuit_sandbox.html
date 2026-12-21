@@ -347,6 +347,24 @@
     .bom-acts { margin: 4px 0; }
     .bom-cands { margin-top: 6px; display: grid; gap: 4px; }
     .bom-cands-h { color: var(--muted); }
+    .bom-mocands .bom-cand { grid-template-columns: minmax(150px, max-content) minmax(130px, max-content) minmax(80px, max-content) 90px 1fr auto auto; }
+    .bom-cmp-t { border-collapse: collapse; width: auto; }
+    .bom-cmp-t th, .bom-cmp-t td { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .bom-cmp-t th { color: var(--muted); font-weight: 500; }
+    .bom-cmp-t tr.on td { font-weight: 600; }
+    .bom-cmp-t .ok { color: var(--ok, #2e7d32); }
+    .plan-ship { border-collapse: collapse; margin: 4px 0; }
+    .plan-ship th, .plan-ship td { padding: 3px 12px 3px 0; text-align: left; }
+    .plan-ship th { color: var(--muted); font-weight: 500; }
+    .plan-ship input { width: 90px; }
+    .plan-fxs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0 8px; }
+    .plan-fx input { width: 80px; }
+    .plan-opts { display: grid; gap: 6px; margin: 8px 0; }
+    .plan-opt { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+    .plan-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .plan-opt small { grid-column: 2 / 4; }
+    .plan-tot { font-size: 1.05em; }
+    .plan-best { color: var(--ok); font-size: 11px; font-weight: 600; margin-left: 6px; }
     .bom-cand { display: grid; grid-template-columns: minmax(170px, max-content) minmax(110px, max-content) 110px 1fr auto auto; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
     .bom-cand.used { border-color: var(--accent); }
     .bom-why { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; } .bom-why .ok { color: var(--muted); } .bom-why .bad { color: var(--warn); }
@@ -1439,6 +1457,12 @@
                 <label class="menu-row" title="Mouser's own number for each line, its stock and price"><span><input type="checkbox" id="bom-col-mouser"> Mouser #</span></label>
                 <label class="menu-row" title="JLCPCB's stock number (the same at LCSC), its stock and price"><span><input type="checkbox" id="bom-col-lcsc"> LCSC #</span></label>
                 <button class="menu-item" role="menuitem" id="btn-bom-widths" title="Set every column back to its own width (drag a header's right edge to change one)">Reset column widths</button>
+                <div class="menu-head">Rank found parts by</div>
+                <label class="menu-row" title="In production first, then in stock for all the boards, then the price at the quantity bought (the way the shops' own BOM tools rank)"><span><input type="radio" name="bom-rank" value="balanced"> Balanced</span></label>
+                <label class="menu-row" title="The lowest cost for all the boards, among the parts in stock for them"><span><input type="radio" name="bom-rank" value="cheapest"> Cheapest</span></label>
+                <label class="menu-row" title="The deepest stock first: the part you can buy again for the next boards"><span><input type="radio" name="bom-rank" value="stock"> Most stock</span></label>
+                <label class="menu-row" title="LCSC: JLCPCB's basic parts first, then its preferred ones (no loading fee for JLCPCB's assembly); the other shops as Balanced"><span><input type="radio" name="bom-rank" value="basic"> JLCPCB basic parts first</span></label>
+                <button class="menu-item" role="menuitem" id="btn-bom-plan" title="Choose the shop each line is bought from for the lowest cost: cheapest per line, the lowest total with shipping, or one shop">Choose shops…</button>
                 <div class="menu-head">Shops</div>
                 <button class="menu-item" role="menuitem" id="btn-bom-lookall" title="Look every part number up on DigiKey that has no price yet (or one older than a week): package, size, price breaks, stock and lifecycle">Update prices and stock</button>
                 <button class="menu-item" role="menuitem" id="btn-bom-dkkey" title="Your DigiKey API key, for Find part numbers and Look up, and the currency of the prices">DigiKey key and currency…</button>
@@ -1555,6 +1579,17 @@
       <div class="modal-actions">
         <button class="btn" id="btn-dk-cancel">Cancel</button>
         <button class="btn active" id="btn-dk-save">Save</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="plan-modal" hidden>
+    <div class="modal-box" style="width: min(640px, 96vw)" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+      <div class="insp-title" id="plan-title">Choose shops</div>
+      <p class="insp-help">Sets the shop each line is bought from (the circle in the shop columns) from the prices the lines have now: their part number at DigiKey, their Mouser # and their LCSC #. A line with your own price keeps its shop. One Undo takes it all back.</p>
+      <div id="plan-body"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-plan-cancel">Cancel</button>
+        <button class="btn active" id="btn-plan-apply">Set shops</button>
       </div>
     </div>
   </div>

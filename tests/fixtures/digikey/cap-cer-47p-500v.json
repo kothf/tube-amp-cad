@@ -1,0 +1,1205 @@
+{
+ "Products": [
+  {
+   "Description": {
+    "ProductDescription": "CAP CER",
+    "DetailedDescription": "47 pF ±10% 500VAC Ceramic Capacitor SL Radial, Disc"
+   },
+   "Manufacturer": {
+    "Id": 490,
+    "Name": "Murata Electronics"
+   },
+   "ManufacturerProductNumber": "DE11XRA470KA4BQ01F",
+   "UnitPrice": 1.05,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/murata-electronics/DE11XRA470KA4BQ01F/10689891",
+   "DatasheetUrl": "https://pim.murata.com/asset/pim4/ceramicCapacitorLead/DE1_RA_Q01F_E_PDF_CERAMICCAPACITORLEAD?lastModifiedDatetime=20250909130219",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/2363/DE1E3RA222MN4AN01F.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "490-DE11XRA470KA4BQ01F-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.05,
+       "TotalPrice": 1.05
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 0.677,
+       "TotalPrice": 6.77
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 0.5282,
+       "TotalPrice": 26.41
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 0.43396,
+       "TotalPrice": 108.49
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.40484,
+       "TotalPrice": 202.42
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 490,
+      "Name": "Murata Electronics"
+     },
+     "QuantityAvailableforPackageType": 259,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 250,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 259,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 2049,
+     "ParameterText": "Capacitance",
+     "ParameterType": "UnitOfMeasure",
+     "ValueId": "47 pF",
+     "ValueText": "47 pF"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1340",
+     "ValueText": "±10%"
+    },
+    {
+     "ParameterId": 14,
+     "ParameterText": "Voltage - Rated",
+     "ParameterType": "String",
+     "ValueId": "237366",
+     "ValueText": "500VAC"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "403491",
+     "ValueText": "SL"
+    },
+    {
+     "ParameterId": 252,
+     "ParameterText": "Operating Temperature",
+     "ParameterType": "String",
+     "ValueId": "212478",
+     "ValueText": "-40°C ~ 125°C"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 707,
+     "ParameterText": "Ratings",
+     "ParameterType": "String",
+     "ValueId": "422312",
+     "ValueText": "X1, Y1"
+    },
+    {
+     "ParameterId": 405,
+     "ParameterText": "Applications",
+     "ParameterType": "String",
+     "ValueId": "399739",
+     "ValueText": "Safety"
+    },
+    {
+     "ParameterId": 1531,
+     "ParameterText": "Failure Rate",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "411897",
+     "ValueText": "Through Hole"
+    },
+    {
+     "ParameterId": 16,
+     "ParameterText": "Package / Case",
+     "ParameterType": "String",
+     "ValueId": "392342",
+     "ValueText": "Radial, Disc"
+    },
+    {
+     "ParameterId": 46,
+     "ParameterText": "Size / Dimension",
+     "ParameterType": "String",
+     "ValueId": "18775",
+     "ValueText": "0.315\" Dia (8.00mm)"
+    },
+    {
+     "ParameterId": 1500,
+     "ParameterText": "Height - Seated (Max)",
+     "ParameterType": "String",
+     "ValueId": "13741",
+     "ValueText": "0.197\" (5.00mm)"
+    },
+    {
+     "ParameterId": 1501,
+     "ParameterText": "Thickness (Max)",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 508,
+     "ParameterText": "Lead Spacing",
+     "ParameterType": "String",
+     "ValueId": "21438",
+     "ValueText": "0.394\" (10.00mm)"
+    },
+    {
+     "ParameterId": 4,
+     "ParameterText": "Lead Style",
+     "ParameterType": "String",
+     "ValueId": "408964",
+     "ValueText": "Straight"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 178361,
+    "Name": "DE11XRA"
+   },
+   "Category": {
+    "CategoryId": 3,
+    "ParentId": 0,
+    "Name": "Capacitors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+    "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+    "ChildCategories": [
+     {
+      "CategoryId": 60,
+      "ParentId": 3,
+      "Name": "Ceramic Capacitors",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+      "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "17",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 58309,
+    "Name": "DE1"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8532.23.0060"
+   },
+   "OtherNames": [
+    "490-DE11XRA470KA4BQ01F"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "CAP CER 47PF 500VAC SL RADIAL",
+    "DetailedDescription": "47 pF ±10% 500VAC Ceramic Capacitor SL Radial, Disc"
+   },
+   "Manufacturer": {
+    "Id": 490,
+    "Name": "Murata Electronics"
+   },
+   "ManufacturerProductNumber": "DE11XRB470KN4AR01F",
+   "UnitPrice": 1.22,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/murata-electronics/DE11XRB470KN4AR01F/8024663",
+   "DatasheetUrl": "https://pim.murata.com/asset/pim4/ceramicCapacitorLead/DE1_RB_R01F_E_PDF_CERAMICCAPACITORLEAD?lastModifiedDatetime=20250909130219",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/2518/DE1B3RA221KN4AN01F.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "490-17647-1-ND",
+     "PackageType": {
+      "Id": 2,
+      "Name": "Cut Tape (CT)"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.22,
+       "TotalPrice": 1.22
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 0.786,
+       "TotalPrice": 7.86
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 0.6154,
+       "TotalPrice": 30.77
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.5628,
+       "TotalPrice": 56.28
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 490,
+      "Name": "Murata Electronics"
+     },
+     "QuantityAvailableforPackageType": 54,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    },
+    {
+     "DigiKeyProductNumber": "490-17647-3-ND",
+     "PackageType": {
+      "Id": 4,
+      "Name": "Tape & Box (TB)"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.43962,
+       "TotalPrice": 219.81
+      },
+      {
+       "BreakQuantity": 1500,
+       "UnitPrice": 0.40144,
+       "TotalPrice": 602.16
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 490,
+      "Name": "Murata Electronics"
+     },
+     "QuantityAvailableforPackageType": 4000,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 500,
+     "StandardPackage": 500,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 4054,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 2049,
+     "ParameterText": "Capacitance",
+     "ParameterType": "UnitOfMeasure",
+     "ValueId": "47 pF",
+     "ValueText": "47 pF"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1340",
+     "ValueText": "±10%"
+    },
+    {
+     "ParameterId": 14,
+     "ParameterText": "Voltage - Rated",
+     "ParameterType": "String",
+     "ValueId": "237366",
+     "ValueText": "500VAC"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "403491",
+     "ValueText": "SL"
+    },
+    {
+     "ParameterId": 252,
+     "ParameterText": "Operating Temperature",
+     "ParameterType": "String",
+     "ValueId": "212478",
+     "ValueText": "-40°C ~ 125°C"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 707,
+     "ParameterText": "Ratings",
+     "ParameterType": "String",
+     "ValueId": "422312",
+     "ValueText": "X1, Y1"
+    },
+    {
+     "ParameterId": 405,
+     "ParameterText": "Applications",
+     "ParameterType": "String",
+     "ValueId": "399739",
+     "ValueText": "Safety"
+    },
+    {
+     "ParameterId": 1531,
+     "ParameterText": "Failure Rate",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "411897",
+     "ValueText": "Through Hole"
+    },
+    {
+     "ParameterId": 16,
+     "ParameterText": "Package / Case",
+     "ParameterType": "String",
+     "ValueId": "392342",
+     "ValueText": "Radial, Disc"
+    },
+    {
+     "ParameterId": 46,
+     "ParameterText": "Size / Dimension",
+     "ParameterType": "String",
+     "ValueId": "18775",
+     "ValueText": "0.315\" Dia (8.00mm)"
+    },
+    {
+     "ParameterId": 1500,
+     "ParameterText": "Height - Seated (Max)",
+     "ParameterType": "String",
+     "ValueId": "23044",
+     "ValueText": "0.433\" (11.00mm)"
+    },
+    {
+     "ParameterId": 1501,
+     "ParameterText": "Thickness (Max)",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 508,
+     "ParameterText": "Lead Spacing",
+     "ParameterType": "String",
+     "ValueId": "21438",
+     "ValueText": "0.394\" (10.00mm)"
+    },
+    {
+     "ParameterId": 4,
+     "ParameterText": "Lead Style",
+     "ParameterType": "String",
+     "ValueId": "408964",
+     "ValueText": "Straight"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 178362,
+    "Name": "DE11XRB"
+   },
+   "Category": {
+    "CategoryId": 3,
+    "ParentId": 0,
+    "Name": "Capacitors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+    "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+    "ChildCategories": [
+     {
+      "CategoryId": 60,
+      "ParentId": 3,
+      "Name": "Ceramic Capacitors",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+      "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "17",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 58309,
+    "Name": "DE1"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8532.23.0060"
+   },
+   "OtherNames": [
+    "490-17647-1",
+    "490-17647-3"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "CAP CER 47PF 500V X7R RADIAL",
+    "DetailedDescription": "47 pF ±10% 500V Ceramic Capacitor X7R Radial"
+   },
+   "Manufacturer": {
+    "Id": 399,
+    "Name": "KEMET"
+   },
+   "ManufacturerProductNumber": "C322C470KCR5TA",
+   "UnitPrice": 2.35,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/C322C470KCR5TA/6159226",
+   "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_C1055_HIVOLT_GOLDMAX_300_X7R",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/2079/Goldmax%2C-300.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "399-13549-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.35,
+       "TotalPrice": 2.35
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.565,
+       "TotalPrice": 15.65
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.2536,
+       "TotalPrice": 62.68
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.1576,
+       "TotalPrice": 115.76
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.99524,
+       "TotalPrice": 497.62
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 399,
+      "Name": "KEMET"
+     },
+     "QuantityAvailableforPackageType": 445,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 500,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 445,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "https://www.digikey.com/api/videos/videoplayer/smallplayer/6090071025001",
+   "Parameters": [
+    {
+     "ParameterId": 2049,
+     "ParameterText": "Capacitance",
+     "ParameterType": "UnitOfMeasure",
+     "ValueId": "47 pF",
+     "ValueText": "47 pF"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1340",
+     "ValueText": "±10%"
+    },
+    {
+     "ParameterId": 14,
+     "ParameterText": "Voltage - Rated",
+     "ParameterType": "String",
+     "ValueId": "237347",
+     "ValueText": "500V"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "422415",
+     "ValueText": "X7R"
+    },
+    {
+     "ParameterId": 252,
+     "ParameterText": "Operating Temperature",
+     "ParameterType": "String",
+     "ValueId": "242918",
+     "ValueText": "-55°C ~ 125°C"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "354807",
+     "ValueText": "High Voltage"
+    },
+    {
+     "ParameterId": 707,
+     "ParameterText": "Ratings",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 405,
+     "ParameterText": "Applications",
+     "ParameterType": "String",
+     "ValueId": "350483",
+     "ValueText": "General Purpose"
+    },
+    {
+     "ParameterId": 1531,
+     "ParameterText": "Failure Rate",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "411897",
+     "ValueText": "Through Hole"
+    },
+    {
+     "ParameterId": 16,
+     "ParameterText": "Package / Case",
+     "ParameterType": "String",
+     "ValueId": "392278",
+     "ValueText": "Radial"
+    },
+    {
+     "ParameterId": 46,
+     "ParameterText": "Size / Dimension",
+     "ParameterType": "String",
+     "ValueId": "14280",
+     "ValueText": "0.200\" L x 0.150\" W (5.08mm x 3.81mm)"
+    },
+    {
+     "ParameterId": 1500,
+     "ParameterText": "Height - Seated (Max)",
+     "ParameterType": "String",
+     "ValueId": "16569",
+     "ValueText": "0.260\" (6.60mm)"
+    },
+    {
+     "ParameterId": 1501,
+     "ParameterText": "Thickness (Max)",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 508,
+     "ParameterText": "Lead Spacing",
+     "ParameterType": "String",
+     "ValueId": "14243",
+     "ValueText": "0.200\" (5.08mm)"
+    },
+    {
+     "ParameterId": 4,
+     "ParameterText": "Lead Style",
+     "ParameterType": "String",
+     "ValueId": "349033",
+     "ValueText": "Formed Leads"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 467339,
+    "Name": "C322C"
+   },
+   "Category": {
+    "CategoryId": 3,
+    "ParentId": 0,
+    "Name": "Capacitors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+    "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+    "ChildCategories": [
+     {
+      "CategoryId": 60,
+      "ParentId": 3,
+      "Name": "Ceramic Capacitors",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+      "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "24",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 70655,
+    "Name": "GoldMax 300 Comm X7R HV"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8532.24.0060"
+   },
+   "OtherNames": [
+    "399-13549"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "CAP CER RAD MONO",
+    "DetailedDescription": "47 pF ±10% 500V Ceramic Capacitor X7R Radial"
+   },
+   "Manufacturer": {
+    "Id": 399,
+    "Name": "KEMET"
+   },
+   "ManufacturerProductNumber": "C317C470KCR5TA",
+   "UnitPrice": 2.22,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/kemet/C317C470KCR5TA/18173391",
+   "DatasheetUrl": "https://yageogroup.com/content/datasheet/asset/file/KEM_C1055_HIVOLT_GOLDMAX_300_X7R",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/2079/Goldmax%2C-300.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "399-C317C470KCR5TA-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.22,
+       "TotalPrice": 2.22
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.476,
+       "TotalPrice": 14.76
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.1826,
+       "TotalPrice": 59.13
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.0921,
+       "TotalPrice": 109.21
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.93892,
+       "TotalPrice": 469.46
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 399,
+      "Name": "KEMET"
+     },
+     "QuantityAvailableforPackageType": 516,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 500,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 516,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 2049,
+     "ParameterText": "Capacitance",
+     "ParameterType": "UnitOfMeasure",
+     "ValueId": "47 pF",
+     "ValueText": "47 pF"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1340",
+     "ValueText": "±10%"
+    },
+    {
+     "ParameterId": 14,
+     "ParameterText": "Voltage - Rated",
+     "ParameterType": "String",
+     "ValueId": "237347",
+     "ValueText": "500V"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "422415",
+     "ValueText": "X7R"
+    },
+    {
+     "ParameterId": 252,
+     "ParameterText": "Operating Temperature",
+     "ParameterType": "String",
+     "ValueId": "242918",
+     "ValueText": "-55°C ~ 125°C"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "354807",
+     "ValueText": "High Voltage"
+    },
+    {
+     "ParameterId": 707,
+     "ParameterText": "Ratings",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 405,
+     "ParameterText": "Applications",
+     "ParameterType": "String",
+     "ValueId": "323975",
+     "ValueText": "Bypass, Decoupling"
+    },
+    {
+     "ParameterId": 1531,
+     "ParameterText": "Failure Rate",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "411897",
+     "ValueText": "Through Hole"
+    },
+    {
+     "ParameterId": 16,
+     "ParameterText": "Package / Case",
+     "ParameterType": "String",
+     "ValueId": "392278",
+     "ValueText": "Radial"
+    },
+    {
+     "ParameterId": 46,
+     "ParameterText": "Size / Dimension",
+     "ParameterType": "String",
+     "ValueId": "11964",
+     "ValueText": "0.150\" L x 0.100\" W (3.81mm x 2.54mm)"
+    },
+    {
+     "ParameterId": 1500,
+     "ParameterText": "Height - Seated (Max)",
+     "ParameterType": "String",
+     "ValueId": "14243",
+     "ValueText": "0.200\" (5.08mm)"
+    },
+    {
+     "ParameterId": 1501,
+     "ParameterText": "Thickness (Max)",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 508,
+     "ParameterText": "Lead Spacing",
+     "ParameterType": "String",
+     "ValueId": "14243",
+     "ValueText": "0.200\" (5.08mm)"
+    },
+    {
+     "ParameterId": 4,
+     "ParameterText": "Lead Style",
+     "ParameterType": "String",
+     "ValueId": "349033",
+     "ValueText": "Formed Leads"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 3,
+    "ParentId": 0,
+    "Name": "Capacitors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+    "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+    "ChildCategories": [
+     {
+      "CategoryId": 60,
+      "ParentId": 3,
+      "Name": "Ceramic Capacitors",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+      "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "12",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 70655,
+    "Name": "GoldMax 300 Comm X7R HV"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8532.24.0060"
+   },
+   "OtherNames": [
+    "399-C317C470KCR5TA"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "AY1 X760Y500VAC 47PF 10% Y5S BUL",
+    "DetailedDescription": "47 pF ±10% 760V Ceramic Capacitor Y5S Radial, Disc"
+   },
+   "Manufacturer": {
+    "Id": 56,
+    "Name": "Vishay Beyschlag/Draloric/BC Components"
+   },
+   "ManufacturerProductNumber": "AY1470K33Y5SQ63V0",
+   "UnitPrice": 0.65,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-beyschlag-draloric-bc-components/AY1470K33Y5SQ63V0/29975808",
+   "DatasheetUrl": "https://www.vishay.com/docs/28563/ay1series.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/9022/AY1-series.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "56-AY1470K33Y5SQ63V0TR-ND",
+     "PackageType": {
+      "Id": 1,
+      "Name": "Tape & Reel (TR)"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 0.19021,
+       "TotalPrice": 190.21
+      },
+      {
+       "BreakQuantity": 3000,
+       "UnitPrice": 0.17236,
+       "TotalPrice": 517.08
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 56,
+      "Name": "Vishay Beyschlag/Draloric/BC Components"
+     },
+     "QuantityAvailableforPackageType": 2000,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1000,
+     "StandardPackage": 1000,
+     "DigiReelFee": 0.0
+    },
+    {
+     "DigiKeyProductNumber": "56-AY1470K33Y5SQ63V0CT-ND",
+     "PackageType": {
+      "Id": 2,
+      "Name": "Cut Tape (CT)"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 0.65,
+       "TotalPrice": 0.65
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 0.398,
+       "TotalPrice": 3.98
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 0.301,
+       "TotalPrice": 15.05
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.2712,
+       "TotalPrice": 27.12
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.22072,
+       "TotalPrice": 110.36
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 56,
+      "Name": "Vishay Beyschlag/Draloric/BC Components"
+     },
+     "QuantityAvailableforPackageType": 2000,
+     "MaxQuantityForDistribution": 100000,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 2000,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 2049,
+     "ParameterText": "Capacitance",
+     "ParameterType": "UnitOfMeasure",
+     "ValueId": "47 pF",
+     "ValueText": "47 pF"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1340",
+     "ValueText": "±10%"
+    },
+    {
+     "ParameterId": 14,
+     "ParameterText": "Voltage - Rated",
+     "ParameterType": "String",
+     "ValueId": "278547",
+     "ValueText": "760V"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "423164",
+     "ValueText": "Y5S"
+    },
+    {
+     "ParameterId": 252,
+     "ParameterText": "Operating Temperature",
+     "ParameterType": "String",
+     "ValueId": "242918",
+     "ValueText": "-55°C ~ 125°C"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "347598",
+     "ValueText": "Flame Retardant"
+    },
+    {
+     "ParameterId": 707,
+     "ParameterText": "Ratings",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 405,
+     "ParameterText": "Applications",
+     "ParameterType": "String",
+     "ValueId": "763025",
+     "ValueText": "Safety, Automotive, SMPS Filtering"
+    },
+    {
+     "ParameterId": 1531,
+     "ParameterText": "Failure Rate",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "411897",
+     "ValueText": "Through Hole"
+    },
+    {
+     "ParameterId": 16,
+     "ParameterText": "Package / Case",
+     "ParameterType": "String",
+     "ValueId": "392342",
+     "ValueText": "Radial, Disc"
+    },
+    {
+     "ParameterId": 46,
+     "ParameterText": "Size / Dimension",
+     "ParameterType": "String",
+     "ValueId": "19396",
+     "ValueText": "0.335\" Dia (8.50mm)"
+    },
+    {
+     "ParameterId": 1500,
+     "ParameterText": "Height - Seated (Max)",
+     "ParameterType": "String",
+     "ValueId": "24777",
+     "ValueText": "0.492\" (12.50mm)"
+    },
+    {
+     "ParameterId": 1501,
+     "ParameterText": "Thickness (Max)",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 508,
+     "ParameterText": "Lead Spacing",
+     "ParameterType": "String",
+     "ValueId": "21438",
+     "ValueText": "0.394\" (10.00mm)"
+    },
+    {
+     "ParameterId": 4,
+     "ParameterText": "Lead Style",
+     "ParameterType": "String",
+     "ValueId": "349034",
+     "ValueText": "Formed Leads - Kinked"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 3,
+    "ParentId": 0,
+    "Name": "Capacitors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/002/640/398/BCAP0350%20E270%20T11_tmb%2864x64%29.jpg",
+    "SeoDescription": "Capacitor products, also known as \"condensers\", are generally named and organized in reference to the dielectric material incorporated within. Along with variations in construction methods, the choice of dielectric material has strong influence on a given device's relative cost, size, parametric stability, and suitability for a particular application.",
+    "ChildCategories": [
+     {
+      "CategoryId": 60,
+      "ParentId": 3,
+      "Name": "Ceramic Capacitors",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/365/960/CGA-Series-0402-%281005-Metric%29_tmb.jpg",
+      "SeoDescription": "A capacitor is a passive electronic device that stores electric charge. Ceramic capacitors consist of two or more alternating layers of ceramic material as the dielectric and metal layers acting as the non-polarized electrodes. Applications include automotive, bypass, decoupling, filtering, RF, and ESD protection. Through-hole versions are often disc or \"blob\" shaped with two wire leads.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "24",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 69788,
+    "Name": "AY1"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "",
+    "HtsusCode": ""
+   },
+   "OtherNames": [
+    "56-AY1470K33Y5SQ63V0CT",
+    "56-AY1470K33Y5SQ63V0DKR-ND",
+    "56-AY1470K33Y5SQ63V0TR",
+    "56-AY1470K33Y5SQ63V0DKRINACTIVE",
+    "56-AY1470K33Y5SQ63V0DKR"
+   ]
+  }
+ ]
+}
