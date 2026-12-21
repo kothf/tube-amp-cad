@@ -174,6 +174,22 @@
       if (!r.ok) throw new Error(`Mouser answered ${r.status}`);
       return (j.SearchResults && j.SearchResults.Parts) || [];
     },
+    /** Mouser's parts for keywords (a line's value, rating and kind: "47k ohm 2W through hole resistor"),
+        in stock first; throws with a message for the user */
+    async byKeyword(keyword, opts) {
+      opts = opts || {};
+      const f = opts.fetch || root.fetch.bind(root), key = opts.key || mKey();
+      if (!key) throw new Error("No Mouser key: BOM ▸ options ▾ ▸ Mouser key… sets it");
+      const wait = opts.wait !== undefined ? opts.wait : 2100, now = Date.now();
+      if (wait && now - mLast < wait) await new Promise(r => setTimeout(r, wait - (now - mLast)));
+      mLast = Date.now();
+      const r = await f(`${MAPI}/search/keyword?apiKey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ SearchByKeywordRequest: { keyword, records: 50, startingRecord: 0, searchOptions: "InStock", searchWithYourSignUpLanguage: "false" } }) });
+      const j = await r.json().catch(() => ({}));
+      const err = (j.Errors || [])[0];
+      if (err) throw new Error(/key|identifier/i.test(err.PropertyName + err.Message) ? "Mouser refused the key: check it in BOM ▸ options ▾ ▸ Mouser key…" : /limit|exceed/i.test(err.Message) ? "Mouser's search limit is reached (30 a minute, 1,000 a day)" : `Mouser: ${err.Message}`);
+      if (!r.ok) throw new Error(`Mouser answered ${r.status}`);
+      return ((j.SearchResults && j.SearchResults.Parts) || []).filter(p => p && p.MouserPartNumber && !/^N\/?A$/i.test(p.MouserPartNumber));
+    },
     /** the best Mouser part that is exactly mpn: in stock for qty first, then the lower price at qty */
     pick(parts, mpn, qty) {
       const n = nrm(mpn);

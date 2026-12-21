@@ -177,8 +177,11 @@
       if (f.status !== null) why.push([f.status === "Active", f.status === "Active" ? "Active (in production)" : f.status]);
       if (f.basic) why.push([true, "JLCPCB basic part (no loading fee)"]);
       const st = f.stock;
-      why.push([st !== null && st >= qty, st === null ? "stock not given" : st >= qty ? `${st.toLocaleString("en-US")} in stock` : st ? `only ${st} in stock` : "none in stock"]);
+      // JLCPCB's list by value says in stock without the count
+      why.push([st !== null && st >= qty, st === null ? (f.lcsc ? "JLCPCB has none in stock now (LCSC may: see its page)" : "stock not given") : st >= qty ? `${st.toLocaleString("en-US")} in stock` : st ? `only ${st} in stock` : "none in stock"]);
       let score = (f.status === null ? 35 : LIFE[f.status] || 0) + (f.basic ? 5 : f.preferred ? 3 : 0) + (st === null ? 8 : st >= qty ? 30 : st > 0 ? 10 : 0);
+      // just enough in stock: gone by the time the order goes in
+      if (st !== null && st >= qty && st < 3 * qty) { score -= 10; why.push([false, "few left"]); }
       // a deep stock: the line can be bought again for the next boards (up to 5 points)
       if (st > qty) score += Math.min(5, Math.log10(st / Math.max(qty, 1)));
       if (n.pkg && !pkgMatch(n.pkg, f.pkg)) score -= 25;
@@ -213,8 +216,11 @@
   const ohmsWord = r => (r >= 1e6 ? trim0(r / 1e6) + "M" : r >= 1e3 ? trim0(r / 1e3) + "k" : trim0(r));
   const capWord = c => (c < 1e-9 ? trim0(c * 1e12) + "pF" : c < 1e-6 ? trim0(c * 1e9) + "nF" : trim0(c * 1e6) + "uF");
   const SIZES = /^(0201|0402|0603|0805|1206|1210|1812|2010|2512)$/;
-  /** The jlcsearch searches for a line, tried in order until one finds parts that fit:
-      [{ path, params, kw }]. mpn: a maker's number to look for first (the line's own, or DigiKey's best). */
+  // through-hole resistor bodies as JLCPCB names them, by the power they take: [W, [packages]]
+  const THT_BODIES = [[0.25, ["D2.3xL6.5mm", "D2.7xL6.2mm"]], [0.5, ["D3.2xL9mm", "D3.5xL9.5mm"]], [1, ["D4xL11.5mm", "D4.5xL11.5mm"]], [2, ["D5xL15.5mm"]], [3, ["D6xL17.5mm"]], [1e9, []]];
+  /** The jlcsearch searches for a line, from its own fields (value, kind, rating, the board's package):
+      [{ path, params, kw }]. Their answers are put together and ranked as one. mpn: the line's own
+      part number (one you typed or took with Use), looked for as well: JLCPCB's very part comes first. */
   function lcscQueries(q, mpn) {
     const out = [], n = (q && q.need) || {}, add = (path, params, kw) => out.push({ path, params, kw: kw || params.q || "" });
     if (mpn) add("api/search", { q: mpn, limit: 50 });
@@ -222,7 +228,15 @@
     const v = n.v ? trim0(V_STEPS.find(x => x >= n.v - 1e-9) || n.v) + "V" : "";
     if (q.kind === "resistor") {
       if (n.mount === "smd" && n.size) add("resistors/list.json", { resistance: n.r, package: n.size }, `${ohmsWord(n.r)}Ω ${n.size}`);
-      else add("api/search", { q: `${ohmsWord(n.r)} ${n.mount === "smd" ? "Chip Resistor" : "Through Hole Resistors"}`, limit: 100 });
+      else {
+        add("api/search", { q: `${ohmsWord(n.r)} ${n.mount === "smd" ? "Chip Resistor" : "Through Hole Resistors"}`, limit: 100 });
+        // through-hole by value: the words find few (2 for "47k Through Hole Resistors"). JLCPCB's list
+        // by value takes an exact package: the body sizes of the rating needed, and plain "插件" (1 W…50 W)
+        if (n.mount !== "smd") {
+          THT_BODIES.find(([w]) => (n.w || 0.25) <= w + 1e-9)[1].forEach(pk => add("resistors/list.json", { resistance: n.r, package: "插件," + pk }, `${ohmsWord(n.r)}Ω ${pk}`));
+          add("resistors/list.json", { resistance: n.r, package: "插件" }, `${ohmsWord(n.r)}Ω through-hole`);
+        }
+      }
     } else if (q.kind === "ceramic" && n.mount === "smd" && n.size) add("capacitors/list.json", { capacitance: n.c, package: n.size }, `${capWord(n.c)} ${n.size}`);
     else if (q.kind === "ceramic" || q.kind === "film" || q.kind === "electrolytic") {
       const fam = q.kind === "electrolytic" ? "Aluminum Electrolytic" : q.kind === "film" ? "Film" : "Ceramic";
@@ -285,7 +299,8 @@
     const get = (opts && opts.fetch) || (root.fetch && root.fetch.bind(root));
     const list = lcscQueries(q, mpn);
     if (!list.length) return { skip: q && q.skip };
-    let lastErr = "", kw = "";
+    let lastErr = "", kw = "", fails = 0;
+    const all = [], seen = new Set(), kws = [];
     for (const s of list) {
       kw = s.kw;
       const u = JLC + "/" + s.path + "?" + Object.entries(s.params).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
@@ -302,13 +317,63 @@
           rows = j.components || j.resistors || j.capacitors || [];
         } catch (e) { lastErr = e.message || String(e); }
       }
-      if (!rows) continue;
-      const cands = rankLcsc(rows, s.path === "api/search" && mpn && s.params.q === mpn ? null : q, qty, mpn, q && !q.skip ? q.need : null);
-      if (cands.length) return { cands: cands.slice(0, 5), kw };
-      lastErr = "";
+      if (!rows) { fails++; continue; }
+      if (!(mpn && s.params.q === mpn)) kws.push(s.kw);
+      rows.forEach(row => { const k = String(row.lcsc); if (!seen.has(k)) { seen.add(k); all.push(row); } });
     }
-    return lastErr ? { err: String(lastErr), kw } : { none: true, kw };
+    // every search failed: say why; else rank what they found together
+    if (fails === list.length) return { err: String(lastErr || "no answer"), kw };
+    kw = kws.join(" · ") || kw;
+    const cands = rankLcsc(all, q && !q.skip ? q : null, qty, mpn, q && !q.skip ? q.need : null);
+    return cands.length ? { cands: cands.slice(0, 5), kw } : { none: true, kw };
   }
 
-  root.BomFind = { query, rank, facts, num, mountOf, ohmsText, capText, wattText, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
+  // ---- Mouser, searched by the line's own words (with the user's key): its parts read from their
+  // description and category ("Metal Film Resistors - Through Hole 1/4W 47K OHM 1%") ----
+  /** Mouser's keywords for a line: its value, rating and kind */
+  function mouserKeywords(q) {
+    if (!q || q.skip) return "";
+    const n = q.need || {}, tht = n.mount !== "smd", sz = n.size ? " " + n.size : "";
+    const w = n.w ? " " + wattText(n.w).replace("1/1W", "1W") : "";
+    if (q.kind === "resistor") return `${ohmsWord(n.r)} ohm${w} ${tht ? "through hole" : "SMD" + sz} resistor`;
+    if (q.kind === "electrolytic") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} aluminum electrolytic ${tht ? "radial" : "SMD"}`;
+    if (q.kind === "film") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} film capacitor`;
+    if (q.kind === "ceramic") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} ceramic capacitor${tht ? " leaded" : sz}`;
+    if (q.kind === "pot") return `${ohmsWord(n.r)} ohm ${n.taper === "log" ? "audio taper" : "linear"} rotary potentiometer`;
+    return n.model || "";
+  }
+  const MULT = { p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, "": 1 };
+  function mouserFacts(p) {
+    if (!p || !p.MouserPartNumber) return null;
+    const d = String(p.Description || ""), cat = String(p.Category || ""), t = cat + " " + d;
+    const ohm = /(\d+(?:\.\d+)?)\s*([kKM]|m(?=ohm|Ω))?\s*(?:ohms?\b|Ω)/i.exec(d), ohm2 = !ohm && /\b(\d+(?:\.\d+)?)([kKM]?)\s*(?:OHM|Ohm)/.exec(d);
+    const o = ohm || ohm2, r = o ? +o[1] * (MULT[o[2] || ""] || 1) : null;
+    const wm = /(\d+\/\d+|\d+(?:\.\d+)?)\s*(m?)W(?:atts?)?\b/i.exec(d), w = wm ? (wm[1].includes("/") ? +wm[1].split("/")[0] / +wm[1].split("/")[1] : +wm[1]) * (wm[2] ? 1e-3 : 1) : null;
+    const cm = /(\d+(?:\.\d+)?)\s*([pnuµ])F\b/i.exec(d), c = cm ? +cm[1] * MULT[cm[2].toLowerCase() === "µ" ? "µ" : cm[2].toLowerCase()] : null;
+    const vm = /(\d+(?:\.\d+)?)\s*(k?)V(?:DC|dc)?\b/.exec(d), v = vm ? +vm[1] * (vm[2] ? 1e3 : 1) : null;
+    const tm = /±?\s*(\d+(?:\.\d+)?)\s*%/.exec(d);
+    const mount = /Through Hole|Radial|Axial|Leaded|Panel Mount|PC Pin/i.test(t) ? "tht" : /SMD|SMT|Surface Mount|Chip/i.test(t) ? "smd" : "";
+    const size = (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(d) || [])[1] || "";
+    const st = p.AvailabilityInStock !== undefined && p.AvailabilityInStock !== null ? +p.AvailabilityInStock || 0 : /(\d[\d,.]*)\s+In Stock/i.test(p.Availability || "") ? +RegExp.$1.replace(/[,.]/g, "") : null;
+    const life = String(p.LifecycleStatus || "");
+    return {
+      mpn: String(p.ManufacturerPartNumber || ""), maker: String(p.Manufacturer || ""), mouser: p.MouserPartNumber,
+      r, c, w, v, tol: tm ? +tm[1] : null, taper: /\bAudio|Log/i.test(d) ? "Logarithmic" : /\bLinear\b/i.test(d) ? "Linear" : "", temp: d,
+      mount, size, pkg: "", status: /obsolete|end of life|eol/i.test(life) ? "Obsolete" : /not recommended/i.test(life) ? "Not For New Designs" : null,
+      stock: st, desc: d, category: cat || d, url: p.ProductDetailUrl || ""
+    };
+  }
+  const mouserHow = {
+    facts: mouserFacts,
+    cats: { resistor: /Resistors/i, electrolytic: /Aluminum Electrolytic|Aluminum Organic Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic Capacitors|MLCC/i, pot: /Potentiometers/i },
+    not: { resistor: /Fuse|Thermistor|Varistor|Inductor|Current Sense/i, film: /Safety|\b[XY][12]\b/i },
+    price: p => { const rec = root.MouserSearch ? root.MouserSearch.rec(p, 1) : null; return rec && rec.breaks.length ? { cur: rec.cur, breaks: rec.breaks, moq: rec.min, mouser: true } : null; }
+  };
+  /** Mouser's parts for a line -> candidates, best first (as rank), each with its Mouser record */
+  function rankMouser(parts, q, qty, mpn) {
+    const q2 = q && !q.skip ? Object.assign({}, q, { need: Object.assign({}, q.need, { same: mpn || "" }) }) : null;
+    return rank(parts, q2, qty, mouserHow).map(c => Object.assign(c, { rec: root.MouserSearch ? root.MouserSearch.rec(c.prod, qty) : null }));
+  }
+
+  root.BomFind = { query, rank, facts, num, mountOf, ohmsText, capText, wattText, mouserKeywords, mouserFacts, rankMouser, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
 })(typeof window !== "undefined" ? window : globalThis);
