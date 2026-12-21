@@ -2358,7 +2358,7 @@
     window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKeyUp);
     window.addEventListener("resize", render);
     Panels.columns(document.querySelector("main"), { key: "board", minViewport: 1000, minCenter: 360,
-      cols: [{ index: 0, side: "left", def: 220, min: 160, max: 480 }, { index: 2, side: "right", def: 300, min: 220, max: 640 }], template: w => (S.bare ? "1fr" : `${w[0]}px 1fr ${w[1]}px`) });
+      cols: [{ index: 0, side: "left", def: 220, min: 160, max: 480 }, { index: 2, side: "right", def: 300, min: 220, max: 640 }], template: w => (S.bare ? "1fr" : `${w[0]}px minmax(0, 1fr) ${w[1]}px`) });
     // comfort: the zoom bar, side panels, the find box, sections that remember being folded, the menu closing
     $("z-in").onclick = () => zoomAt(1.25); $("z-out").onclick = () => zoomAt(0.8); $("z-pct").onclick = () => fit(); $("z-sel").onclick = zoomToSel;
     $("btn-panels").onclick = () => setBare(!S.bare);

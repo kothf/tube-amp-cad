@@ -4733,7 +4733,7 @@
     // palette and inspector widths: drag the edges (double-click resets)
     Panels.columns(document.querySelector("main"), { key: "cad", minViewport: 900, minCenter: 360,
       cols: [{ index: 0, side: "left", def: 240, min: 170, max: 480 }, { index: 2, side: "right", def: 280, min: 200, max: 700 }],
-      template: w => `${w[0]}px 1fr ${w[1]}px` });
+      template: w => `${w[0]}px minmax(0, 1fr) ${w[1]}px` });
 
     buildPalette();
     cmds.menuItems(document.querySelector("#edit-menu .menu-list"), ["undo", "redo", null, "rotate", "mirror", "duplicate", "delete", null, "copy", "paste", "select-all", null, "block-make", "block-update", "blocks", null, "sheet-make", "sheet-up", null, "add-part", "renumber"]);
