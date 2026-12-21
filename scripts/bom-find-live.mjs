@@ -28,6 +28,8 @@ const LINES = [
   ["47 pF ceramic", { type: "capacitor", params: { c: 47e-12 }, rating: "50 V" }],
   ["100 kΩ log pot", { type: "pot", params: { r: 1e5, taper: "log" } }],
   ["10 kΩ linear pot", { type: "pot", params: { r: 1e4, taper: "lin" } }],
+  ["2 kΩ SMD trimmer (TC33)", { type: "pot", params: { r: 2e3, taper: "lin" }, fp: "TRIM-TC33", smd: "TC33" }],
+  ["BD139 on a SOT-223 footprint", { type: "bjt", value: "BD139", params: {}, smd: "SOT-223" }],
   ["BC547", { type: "npn", params: {}, value: "BC547", fp: "TO-92-EBC" }],
   ["2N3904", { type: "npn", params: {}, value: "2N3904", fp: "TO-92-EBC" }],
   ["1N4007", { type: "diode", params: {}, value: "1N4007", fp: "DIODE-10.16" }],

@@ -321,3 +321,71 @@ test("Choose shops: cheapest per line, lowest bill with shipping, one shop", () 
   p = BL.planShops([{ key: "a", offers: { dk: o(1, "EUR"), mouser: o(2) } }, { key: "b", offers: { mouser: o(1) } }], {}, "cheapest");
   assert.equal(p.cur, "USD"); assert.equal(p.pick.a, "mouser"); assert.equal(p.skipped, 1);
 });
+
+// ---- simulated DigiKey and Mouser answers (tests/shop-sim.mjs: their API formats, made-up parts with the
+// look-alikes real searches return): every kind of line finds a part that fits, and the misses of a walk
+// through examples 14, 17, 28 and 31 with all three shops stay fixed (3.423) ----
+const sim = await import("./shop-sim.mjs");
+const simDk = (q, inStock) => { const a = sim.digikeyKeyword({ Keywords: q.keywords, Limit: 50, ...(inStock ? { FilterOptionsRequest: { SearchOptions: ["InStock"] } } : {}) }); return [...a.ExactMatches, ...a.Products]; };
+const simMo = q => sim.mouserKeyword({ SearchByKeywordRequest: { keyword: F.mouserKeywords(q), records: 50, startingRecord: 0, searchOptions: "InStock" } }).SearchResults.Parts;
+
+test("simulated shops: the answers are in DigiKey's v4 and Mouser's v1 shape", () => {
+  const dk = sim.digikeyKeyword({ Keywords: "RES 100K OHM 1/2W AXIAL", Limit: 50 });
+  for (const k of ["Products", "ProductsCount", "ExactMatches", "FilterOptions"]) assert.ok(k in dk, k);
+  const p = dk.Products[0];
+  for (const k of ["Description", "Manufacturer", "ManufacturerProductNumber", "ProductVariations", "QuantityAvailable", "ProductStatus", "Parameters", "Category", "ProductUrl"]) assert.ok(k in p, k);
+  assert.ok(p.ProductVariations[0].StandardPricing[0].BreakQuantity > 0 && p.ProductVariations[0].DigiKeyProductNumber.endsWith("-ND"));
+  const pr = PartSearch.pricingOf(p, "USD");
+  assert.ok(pr && pr.breaks.length && pr.dk, "PartSearch reads its prices");
+  const mo = sim.mouserKeyword({ SearchByKeywordRequest: { keyword: "100k ohm 1/2W through hole resistor", records: 50 } });
+  assert.deepEqual(Object.keys(mo), ["Errors", "SearchResults"]);
+  const m = mo.SearchResults.Parts[0], rec = ctx.MouserSearch.rec(m, 4);
+  assert.ok(/^\$\d/.test(m.PriceBreaks[0].Price) && rec.unit > 0 && rec.no === m.MouserPartNumber);
+});
+
+test("simulated shops: every kind of line gets a fitting best part at DigiKey and Mouser", () => {
+  const lines = [
+    { type: "resistor", params: { r: 100e3, w: 0.5 }, fp: "AXIAL-0.4" }, { type: "resistor", params: { r: 47e3, w: 2 }, fp: "AXIAL-0.6" },
+    { type: "resistor", params: { r: 1500 }, smd: "0805" }, { type: "electrolytic", params: { c: 47e-6, v: 450 } },
+    { type: "capacitor", params: { c: 1e-7, v: 400 } }, { type: "capacitor", params: { c: 47e-12, v: 500 } },
+    { type: "capacitor", params: { c: 1e-7, v: 50 }, smd: "0805" }, { type: "pot", params: { r: 100e3, taper: "log" } },
+    { type: "diode", value: "1N4007", params: {} }, { type: "bjt", value: "BC547", params: {} }];
+  for (const l of lines) {
+    const q = F.query(l), dk = F.rank(simDk(q, true), q, 4), mo = F.rankMouser(simMo(q), q, 4, "");
+    assert.ok(dk.length && !dk[0].bad, `DigiKey: ${q.keywords}`);
+    assert.ok(mo.length && !mo[0].bad, `Mouser: ${F.mouserKeywords(q)}`);
+    for (const c of [...dk, ...mo]) {
+      if (q.kind === "pot") assert.ok(/^Logarithmic$/.test(c.f.taper), `${c.f.mpn}: ${c.f.taper} is not a volume pot's`);
+      if (q.need.r && q.kind !== "part") assert.equal(c.f.r, q.need.r, c.f.mpn);
+      if (q.need.c) assert.ok(Math.abs(c.f.c - q.need.c) < q.need.c * 1e-6, c.f.mpn);
+    }
+  }
+});
+
+test("walk with all shops: Mouser's words, disc ceramics, trimmers and reels", () => {
+  // the power Mouser is asked for is the rating bought, not twice the simulated heat ("1/1562546W")
+  const q1 = F.query({ type: "resistor", params: { r: 1e6 }, pw: 3.2e-7, fp: "AXIAL-0.4" });
+  assert.equal(F.mouserKeywords(q1), "1M ohm 1/4W through hole resistor");
+  assert.equal(F.mouserKeywords(F.query({ type: "resistor", params: { r: 100 }, pw: 0.3, fp: "AXIAL-0.4" })), "100 ohm 1W through hole resistor");
+  assert.equal(F.mouserKeywords(F.query({ type: "capacitor", params: { c: 1e-7, v: 50 }, smd: "SMD" })), "100nF 50V ceramic capacitor SMD");
+  // a part by its number: the words DigiKey is asked with (the maker's name and dashes kept)
+  assert.equal(F.mouserKeywords(F.query({ type: "transformer", value: "Hammond 1608", params: {} })), "Hammond 1608");
+  // a surface-mount trimmer (TC33 footprint) is Bourns' TC33X, not a panel pot
+  const qt = F.query({ type: "pot", params: { r: 2e3, taper: "lin" }, smd: "TC33" });
+  assert.equal(qt.keywords, "TC33X-2-202E");
+  assert.ok(F.rank(simDk(qt), qt, 1).some(c => c.f.mpn === "TC33X-2-202E"));
+  // Mouser's "Ceramic Disc Capacitors" are ceramics; "Rev Audio" is not a volume pot's taper
+  const disc = { MouserPartNumber: "1", ManufacturerPartNumber: "a", Category: "Ceramic Disc Capacitors", Description: "Ceramic Disc Capacitors 1000V 47pF SL 10%" };
+  assert.equal(F.mouserFacts(disc).mount, "tht");
+  const qc = F.query({ type: "capacitor", params: { c: 47e-12, v: 500 } });
+  assert.ok(F.rankMouser(simMo(qc), qc, 1, "").some(c => /Disc/.test(c.f.category)), "disc ceramics are kept");
+  assert.equal(F.mouserFacts({ MouserPartNumber: "2", Description: "Potentiometers 16mm 100K ohm Rev Audio Taper" }).taper, "Reverse Logarithmic");
+  // a part sold only by the reel (5,000 for one board) is never the best: last, marked
+  const qr = F.query({ type: "resistor", params: { r: 47e3, w: 2 }, fp: "AXIAL-0.6" });
+  const r = F.rank(simDk(qr), qr, 1), reel = r.find(c => /-TR$/.test(c.f.mpn));
+  assert.ok(reel && reel.bad && !r[0].bad && r.indexOf(reel) > r.findIndex(c => !c.bad));
+  // the package is said once: "TO-126", not "TO-126 / TO-126"
+  const qb = F.query({ type: "bjt", value: "BD139", params: {}, smd: "SOT-223" });
+  const b = F.rank(simDk(qb), qb, 1);
+  assert.ok(b.length && b.every(c => c.bad) && b[0].why.some(w => !w[0] && /^TO-126, the board has SOT-223/.test(w[1])), b[0] && b[0].why.map(w => w[1]).join("; "));
+});

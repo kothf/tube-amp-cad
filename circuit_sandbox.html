@@ -12,7 +12,7 @@
       --accent: #00e5ff; --amber: #ffd54f; --ok: #3fb950; --bad: #ff7b72; --warn: #ffb300;
     }
     select:not([class]), select.btn { background-color: var(--panel2, #131b26); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
-    body { background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; grid-template-rows: auto 1fr auto auto; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; grid-template-rows: auto 1fr auto auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
     button, input, select { font: inherit; color: inherit; }
 
     /* toolbar */
@@ -68,7 +68,7 @@
     .seg-group #zoom-label { display: grid; place-items: center; border: 1px solid var(--line); background: var(--bg); }
     #zoom-label { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    main { display: grid; grid-template-columns: 240px 1fr 280px; min-height: 0; }
+    main { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; min-height: 0; }
 
     /* parts panel (cad-palette.js): search bar, the list, the preview card */
     #palette { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -378,8 +378,11 @@
     #bom-table .k-dk input, #bom-table .k-mouser input, #bom-table .k-lcsc input { text-overflow: ellipsis; }
     /* a narrow panel: the Load column goes first, then shop columns with nothing in them, then the shops one by one */
     @container (max-width: 1250px) { #bom-table .c-load, #bom-table td.bom-load { display: none; } #bom-table td.bom-part { max-width: 160px; } }
+    /* all three shops on a 1440–1920 px screen: narrower number cells rather than prices off the edge */
+    @container (max-width: 1460px) { #bom-table td.bom-pn { max-width: 190px; } #bom-table td.bom-shop { max-width: 128px; } #bom-table td.bom-refs { max-width: 110px; } #bom-table td.bom-load { max-width: 110px; } }
+    @container (max-width: 1100px) { #bom-table td.bom-pn { max-width: 140px; } #bom-table td.bom-pn input { min-width: 56px; width: 8ch; } #bom-table td.bom-pn .bom-chip { display: none; } #bom-table td.bom-refs { max-width: 86px; } #bom-table td.bom-shop { max-width: 108px; } #bom-table td.bom-part { max-width: 128px; } #bom-table td.bom-pr { max-width: 76px; } #bom-table td.bom-pr input.bom-price { min-width: 0; width: 100%; } }
     @container (max-width: 1100px) { #bom-table.no-dk .c-dk, #bom-table.no-dk td.k-dk, #bom-table.no-mouser .c-mouser, #bom-table.no-mouser td.k-mouser { display: none; } }
-    @container (max-width: 900px) { #bom-table td.bom-pn { max-width: 200px; } #bom-table td.bom-pn input { min-width: 80px; } #bom-table td.bom-refs { max-width: 100px; } #bom-table td.bom-shop { max-width: 140px; } #bom-table td.bom-part { max-width: 140px; } #bom-table .c-price, #bom-table td.bom-pr { display: none; } }
+    @container (max-width: 900px) { #bom-table td.bom-pn { max-width: 140px; } #bom-table td.bom-pn input { min-width: 56px; } #bom-table td.bom-refs { max-width: 86px; } #bom-table td.bom-shop { max-width: 112px; } #bom-table td.bom-part { max-width: 140px; } #bom-table .c-price, #bom-table td.bom-pr { display: none; } }
     @container (max-width: 860px) { #bom-table .c-mouser, #bom-table td.k-mouser { display: none; } }
     @container (max-width: 760px) { #bom-table .c-dk, #bom-table td.k-dk { display: none; } }
     @container (max-width: 640px) { #bom-table .c-lcsc, #bom-table td.k-lcsc { display: none; } }
@@ -392,12 +395,13 @@
     #bom-table .bom-addkey { font-size: 11px; font-weight: 400; padding: 0 2px; }
     #bom-table .bom-src { font-size: 11px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
     #bom-table .bom-lcsearch { flex: 0 0 auto; font-size: 11px; padding: 0 2px; white-space: nowrap; }
-    #bom-table .bom-choose { font-size: 11px; margin-left: 6px; }
+    #bom-table .bom-choose { font-size: 11px; display: block; margin: 1px 0 0; padding: 0; } /* under "Total": the Designators column stays narrow */
     .shops-plans { width: 100%; border-collapse: collapse; margin: 6px 0; }
     .shops-plans th, .shops-plans td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
     .shops-plans .n { text-align: right; }
     .shops-plans tr.on td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
     .shops-plans tr.dis td { color: var(--muted); }
+    .shops-plans .warn, #shops-note .warn { color: var(--warn); }
     .shops-plans tbody tr:not(.dis) { cursor: pointer; }
     .shops-keep { display: block; margin: 6px 0; }
     .shops-ship { margin: 6px 0; } .shops-ship summary { cursor: pointer; }
@@ -1119,7 +1123,7 @@
     /* narrow windows: the inspector is a drawer over the right of the sheet (Inspector button) */
     #btn-insp { display: none; }
     @media (max-width: 900px) {
-      main { grid-template-columns: 160px 1fr; position: relative; overflow: hidden; }   /* the closed inspector drawer waits off the right edge: no sideways scroll */
+      main { grid-template-columns: 160px minmax(0, 1fr); position: relative; overflow: hidden; }   /* the closed inspector drawer waits off the right edge: no sideways scroll */
       #inspector { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 88vw); z-index: 12; transform: translateX(100%); visibility: hidden; transition: transform .15s, visibility .15s; box-shadow: -8px 0 24px rgba(0,0,0,.45); }
       body.insp-open #inspector { transform: none; visibility: visible; }
       #btn-insp { display: inline-block; }

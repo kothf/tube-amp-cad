@@ -90,6 +90,8 @@
     }
     if (t === "pot") {
       if (!(+p.r > 0)) return { skip: "no resistance" };
+      // a surface-mount trimmer (the TC33 footprint): Bourns' TC33X by its number, not a panel pot
+      if (mt.mount === "smd") return { kind: "part", keywords: `TC33X-2-${ohmsCode(+p.r)}E`, need: { model: "TC33X2" + ohmsCode(+p.r), mount: "smd" } };
       if (p.body === "3296W") return { kind: "part", keywords: "3296W-1-" + ohmsCode(+p.r), need: { model: "3296W1" + ohmsCode(+p.r) } };
       // "POT 100K OHM LOG" finds digital pots first; these words find panel-mount rotary pots (checked on DigiKey)
       return { kind: "pot", keywords: `ROTARY POTENTIOMETER ${ohmsText(+p.r)} ${p.taper === "log" ? "LOG" : "LINEAR"} PANEL MOUNT`, need: { r: +p.r, taper: p.taper === "log" ? "log" : "lin" } };
@@ -127,7 +129,7 @@
       // the mounting: its own parameter, else the category's name (Through Hole Resistors, Chip Resistor - Surface Mount) or an axial / radial case
       mount: /surface/i.test(mount) ? "smd" : /through|chassis|panel|wire/i.test(mount) ? "tht" : /surface mount|chip resistor/i.test(cats.join(" ")) ? "smd" : /through hole/i.test(cats.join(" ")) || /^(axial|radial)/i.test(pkg) ? "tht" : "",
       size: (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(pkg + " " + dev) || [])[1] || "",
-      pkg: [pkg, dev].filter(Boolean).join(" / "), status: status === "Active" || !status ? status || "Active" : status,
+      pkg: [pkg, dev].filter((x, k, a) => x && (k === 0 || norm(x) !== norm(a[0]))).join(" / "), status: status === "Active" || !status ? status || "Active" : status,
       // DigiKey leaves the stock out for some parts: unknown, not none
       stock: prod.QuantityAvailable === undefined || prod.QuantityAvailable === null ? null : +prod.QuantityAvailable || 0, desc: (root.PartSearch && root.PartSearch.desc ? root.PartSearch.desc(prod.Description) : prod.Description && (prod.Description.ProductDescription || prod.Description.DetailedDescription)) || "",
       category: cats.join(" › "), url: prod.ProductUrl || "", marketplace: !!prod.MarketPlace
@@ -259,6 +261,8 @@
       if (c.cost && isFinite(cheapest)) c.sc.pr = cheapest / c.cost.cost; else c.why.push([false, "no price"]);
       // sold only by the reel or in a big lot: many more than the boards need
       if (c.cost && c.cost.buy > Math.max(10, 5 * qty)) { c.score -= 15; c.why.push([false, `sold from ${c.cost.buy.toLocaleString("en-US")}`]); }
+      // a reel (thousands for a few boards): offered, but never "best" over a part sold by the piece
+      if (c.cost && c.cost.buy > Math.max(100, 20 * qty)) c.bad = true;
       c.sc.base = c.score;
     });
     return rescore(out, how.prefer);
@@ -412,13 +416,17 @@
   function mouserKeywords(q) {
     if (!q || q.skip) return "";
     const n = q.need || {}, tht = n.mount !== "smd", sz = n.size ? " " + n.size : "";
-    const w = n.w ? " " + wattText(n.w).replace("1/1W", "1W") : "";
+    // the rating bought, as in DigiKey's words: the standard step at or over the need, at least 1/4 W through-hole
+    // (the need itself is twice the simulated heat: "1/1562546W" finds nothing)
+    const wr = RES_W.find(x => x >= (n.w || 0) - 1e-9) || RES_W[RES_W.length - 1], w = tht ? " " + wattText(Math.max(wr, 0.25)).replace("1/1W", "1W") : "";
     if (q.kind === "resistor") return `${ohmsWord(n.r)} ohm${w} ${tht ? "through hole" : "SMD" + sz} resistor`;
     if (q.kind === "electrolytic") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} aluminum electrolytic ${tht ? "radial" : "SMD"}`;
     if (q.kind === "film") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} film capacitor`;
-    if (q.kind === "ceramic") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} ceramic capacitor${tht ? " leaded" : sz}`;
+    if (q.kind === "ceramic") return `${capWord(n.c)}${n.v ? " " + trim0(n.v) + "V" : ""} ceramic capacitor${tht ? " leaded" : sz || " SMD"}`;
     if (q.kind === "pot") return `${ohmsWord(n.r)} ohm ${n.taper === "log" ? "audio taper" : "linear"} rotary potentiometer`;
-    return n.model || "";
+    // a part by its number: DigiKey's words, with the maker's name ("Hammond 1608": "1608" alone finds every
+    // 1608-size part) and the number as its maker writes it ("3296W-1-104", "TC33X-2-202E")
+    return q.keywords || (n.maker && n.model ? `${n.maker} ${n.model}` : n.model || "");
   }
   const MULT = { p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, "": 1 };
   function mouserFacts(p) {
@@ -431,20 +439,20 @@
     const vm = /(\d+(?:\.\d+)?)\s*(k?)(?:V(?:olts?|DC|dc)?|volts?)\b/.exec(d.replace(/\d+(?:\.\d+)?\s*k?V\s*AC\b/g, "")), v = vm ? +vm[1] * (vm[2] ? 1e3 : 1) : null;
     const vac = !vm && /\d\s*k?V\s*AC\b|VAC\b/.test(d);
     const tm = /±?\s*(\d+(?:\.\d+)?)\s*%/.exec(d);
-    const mount = /Through Hole|Radial|Axial|Leaded|Panel Mount|PC Pin/i.test(t) ? "tht" : /SMD|SMT|Surface Mount|Chip/i.test(t) ? "smd" : "";
+    const mount = /Through Hole|Radial|Axial|Leaded|Panel Mount|PC Pin|Ceramic Disc/i.test(t) ? "tht" : /SMD|SMT|Surface Mount|Chip/i.test(t) ? "smd" : "";
     const size = (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(d) || [])[1] || "";
     const st = p.AvailabilityInStock !== undefined && p.AvailabilityInStock !== null ? +p.AvailabilityInStock || 0 : /(\d[\d,.]*)\s+In Stock/i.test(p.Availability || "") ? +RegExp.$1.replace(/[,.]/g, "") : null;
     const life = String(p.LifecycleStatus || "");
     return {
       mpn: String(p.ManufacturerPartNumber || ""), maker: String(p.Manufacturer || ""), mouser: p.MouserPartNumber,
-      r, c, w, v, vac, tol: tm ? +tm[1] : null, pitch: /(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.test(d) ? +/(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.exec(d)[1] : 0, taper: /\bAudio|Log/i.test(d) ? "Logarithmic" : /\bLinear\b/i.test(d) ? "Linear" : "", temp: d,
+      r, c, w, v, vac, tol: tm ? +tm[1] : null, pitch: /(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.test(d) ? +/(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.exec(d)[1] : 0, taper: /\bRev(?:erse|\.)?\s*(?:Audio|Log)/i.test(d) ? "Reverse Logarithmic" : /\bAudio|Log/i.test(d) ? "Logarithmic" : /\bLinear\b/i.test(d) ? "Linear" : "", temp: d,
       mount, size, pkg: "", status: /obsolete|end of life|eol/i.test(life) ? "Obsolete" : /not recommended/i.test(life) ? "Not For New Designs" : null,
       stock: st, desc: d, category: cat || d, url: p.ProductDetailUrl || ""
     };
   }
   const mouserHow = {
     facts: mouserFacts,
-    cats: { resistor: /Resistors/i, electrolytic: /Alumin(?:i)?um Electrolytic|Alumin(?:i)?um Organic Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic Capacitors|MLCC/i, pot: /Potentiometers/i },
+    cats: { resistor: /Resistors/i, electrolytic: /Alumin(?:i)?um Electrolytic|Alumin(?:i)?um Organic Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic (?:Disc )?Capacitors|MLCC/i, pot: /Potentiometers/i },
     not: { resistor: /Fuse|Thermistor|Varistor|Inductor|Current Sense/i, film: /Safety|\b[XY][12]\b/i, ceramic: /Safety|\b[XY][12]\b/i },
     price: p => { const rec = root.MouserSearch ? root.MouserSearch.rec(p, 1) : null; return rec && rec.breaks.length ? { cur: rec.cur, breaks: rec.breaks, moq: rec.min, mouser: true } : null; }
   };

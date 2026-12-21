@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.423.0] - 2026-12-21
+
+### Fixed
+- Find part numbers asked Mouser for twice the simulated heat as the resistor's power ("1M ohm 1/1562546W through hole resistor"); it now asks for the rating bought (the standard step, ¼ W at least through-hole), as DigiKey is asked.
+- A surface-mount trimmer (TC33 footprint) was searched as a panel pot (RV16AF suggested for a TC33 line); it is now Bourns' TC33X by its number.
+- Mouser: a part by its number was asked by the bare number ("1608" finds every 1608-size part); now with its maker and dashes, as DigiKey ("Hammond 1608", "3296W-1-104"). "Ceramic Disc Capacitors" are ceramics (they were dropped), "Rev Audio" pots are not volume pots (they were taken as log), and an SMD ceramic with no size says SMD.
+- A part sold only by the reel (5,000 for one board) could be "best" and Use all best put it on the line (a $632 line in example 31); it is now last, like a part of another package.
+- The total row's empty Load and Unit price cells did not step aside with their columns, so the table scrolled sideways.
+- The package was said twice ("TO-92-3 / TO-92-3").
+- The page's columns grew to their widest content: a wide BOM table pushed the right panel off the screen (the window scrolled sideways, its edge cut off). The sheet's column now shrinks to the window, so the BOM's own narrow-screen layout takes over.
+
+### Changed
+- A best part that does not quite fit (another package, lead pitch, power or voltage unsaid, a reel) shows ⚠ and the reason in its shop box; Use all best leaves it and says how many it left; Choose shops does not count it.
+- Choose shops: a choice that cannot buy every line shows its total with "without N lines" under it, not in bold.
+- With all three shops on 1440–1920 px screens the number cells narrow, Choose shops… sits under Total, and Unit price steps aside below 1100 px of panel, so LCSC # and Line total stay in view.
+
+### Added
+- tests/shop-sim.mjs: simulated DigiKey (Product Information v4 KeywordSearch / ProductDetails) and Mouser (Search API v1 keyword / part number) answers in their published formats, with the look-alikes real searches return (other values, lower ratings, SMD look-alikes, trimmers and digital pots, safety capacitors, reels, out of stock, obsolete). Unit tests rank every kind of line through it; `node tests/shop-sim.mjs "<keywords>"` prints both answers; `routeShops(context)` serves them to Playwright.
+
 ## [3.422.0] - 2026-12-21
 
 ### Fixed
