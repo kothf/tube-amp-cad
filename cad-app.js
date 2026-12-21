@@ -2955,9 +2955,12 @@
 
   function buildCircuitPanel(host) {
     host.innerHTML = `<div class="insp-title">Circuit</div><div id="insp-live" class="insp-live"></div>
+      <button class="btn wide" id="btn-insp-bom" data-ico="bom" title="The parts to buy, with part numbers, stock and prices from DigiKey, Mouser and LCSC, and order files for each shop (B)">Bill of materials and prices</button>
       <button class="btn wide" id="btn-renumber" title="Letter code (R, C, L, T, VL …) and number for every part, in reading order">Renumber designations</button>
       <p class="insp-help">Click a part to see and edit it. Help and keyboard shortcuts: <kbd>F1</kbd> or the <b>?</b> button.</p>`;
     const rb = host.querySelector("#btn-renumber"); if (rb) rb.addEventListener("click", renumber);
+    // the bill of materials, where a newcomer looks for "what do I buy" (also View ▾ and B)
+    const bb = host.querySelector("#btn-insp-bom"); if (bb) { bb.addEventListener("click", () => cmds.run("bom")); if (window.Icons && Icons.decorate) Icons.decorate(host); }
   }
   // where the power goes: output into speakers, dissipation per kind of part, what the DC supplies deliver
   function powerSummary() {
@@ -2994,7 +2997,7 @@
     const counts = {};
     S.comps.forEach(c => { counts[c.type] = (counts[c.type] || 0) + 1; });
     // the title frame and notes are not parts; an empty sheet has no nets and nothing to renumber
-    const rb = document.getElementById("btn-renumber"); if (rb) rb.hidden = !hasCircuit();
+    const rb = document.getElementById("btn-renumber"); if (rb) rb.hidden = !hasCircuit(); const bb = document.getElementById("btn-insp-bom"); if (bb) bb.hidden = !hasCircuit();
     const h = kv("Parts · wires · nets", `${S.comps.filter(c => c.type !== "frame" && c.type !== "note").length} · ${S.wires.length} · ${hasCircuit() ? T.nodeCount : 0}`) + powerSummary();
     return h + `<div class="insp-sub">Checks${simPct()}</div>` + checksHTML(circuitIssues());
   }

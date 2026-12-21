@@ -359,7 +359,6 @@
     #bom-boards { width: 58px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; font: inherit; color: inherit; }
     /* the shops' columns (3.418) and the width handles on the headers */
     #bom-table td.bom-shop { min-width: 96px; max-width: 180px; }
-    #bom-table td.bom-shop .bom-meta { white-space: normal; }
     #bom-table td.bom-shop input.bom-pick { flex: 0 0 auto; width: 13px; min-width: 0; height: 13px; padding: 0; border: 0; margin: 0 4px 0 0; accent-color: var(--accent); cursor: pointer; }
     #bom-table td.bom-shop.picked { box-shadow: inset 2px 0 0 var(--accent); }
     #bom-table td.bom-shop.picked.auto { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -377,9 +376,20 @@
     #bom-table th .bom-rs:focus-visible { outline: none; }
     #bom-table th:last-child .bom-rs { right: 0; }
     #bom-table .k-dk input, #bom-table .k-mouser input, #bom-table .k-lcsc input { text-overflow: ellipsis; }
-    @container (max-width: 1000px) { #bom-table .c-mouser, #bom-table td.k-mouser { display: none; } }
-    @container (max-width: 900px) { #bom-table .c-dk, #bom-table td.k-dk { display: none; } }
-    @container (max-width: 800px) { #bom-table .c-lcsc, #bom-table td.k-lcsc { display: none; } }
+    /* a narrow panel: the Load column goes first, then shop columns with nothing in them, then the shops one by one */
+    @container (max-width: 1250px) { #bom-table .c-load, #bom-table td.bom-load { display: none; } #bom-table td.bom-part { max-width: 160px; } }
+    @container (max-width: 1100px) { #bom-table.no-dk .c-dk, #bom-table.no-dk td.k-dk, #bom-table.no-mouser .c-mouser, #bom-table.no-mouser td.k-mouser { display: none; } }
+    @container (max-width: 900px) { #bom-table td.bom-pn { max-width: 200px; } #bom-table td.bom-pn input { min-width: 80px; } #bom-table td.bom-refs { max-width: 100px; } #bom-table td.bom-shop { max-width: 140px; } #bom-table td.bom-part { max-width: 140px; } #bom-table .c-price, #bom-table td.bom-pr { display: none; } }
+    @container (max-width: 860px) { #bom-table .c-mouser, #bom-table td.k-mouser { display: none; } }
+    @container (max-width: 760px) { #bom-table .c-dk, #bom-table td.k-dk { display: none; } }
+    @container (max-width: 640px) { #bom-table .c-lcsc, #bom-table td.k-lcsc { display: none; } }
+    #bom-table td.bom-shop .bom-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #bom-table td.bom-pn .bom-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; }
+    #bom-table td.bom-shop input[data-sugg] { flex: 0 0 2.2em; }
+    #bom-table td.bom-shop input[data-sugg]:focus { flex: 1 1 auto; }
+    #bom-table td.bom-shop input[data-sugg]:focus ~ .bom-sugg-no, #bom-table td.bom-shop input[data-sugg]:focus ~ .btn { display: none; }
+    #bom-table .bom-sugg-no { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--accent); font-weight: 600; }
+    #bom-table .bom-addkey { font-size: 11px; font-weight: 400; padding: 0 2px; }
     #bom-table .bom-src { font-size: 11px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
     #bom-table .bom-lcsearch { flex: 0 0 auto; font-size: 11px; padding: 0 2px; white-space: nowrap; }
     #bom-table .bom-choose { font-size: 11px; margin-left: 6px; }

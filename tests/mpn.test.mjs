@@ -280,6 +280,14 @@ test("prices: DigiKey's breaks saved with the part, the BOM's line totals for th
   const lo2 = BOM.toOrderCsv(bom, "lcsc"), ll2 = lo2.csv.split("\r\n");
   assert.ok(ll2.some(l => l.startsWith("5,C12345,UKW1H101MPD,")), lo2.csv);
   assert.ok(!BOM.toOrderCsv(bom, "digikey").csv.includes("493-1234-ND"));
+  // an LCSC or Mouser number for another maker's part of the same value (3.422): its file names that part,
+  // not the line's Part number, so the shop is not sent two different parts on one line
+  c1.lc = { no: "C12345", mpn: "CD281-100U50", unit: 0.02 };
+  const lo3 = BOM.toOrderCsv(bom, "lcsc").csv;
+  assert.ok(lo3.includes("5,C12345,CD281-100U50,,C1,") && !lo3.includes("UKW1H101MPD"), lo3);
+  c1.shop = "mouser"; c1.mouser = "667-EEU-FC1H101"; c1.mo = { no: "667-EEU-FC1H101", mpn: "EEU-FC1H101", maker: "Panasonic", desc: "Aluminum Electrolytic Capacitors 100uF 50V", min: 1 };
+  const mo3 = BOM.toOrderCsv(bom, "mouser").csv;
+  assert.ok(mo3.includes("667-EEU-FC1H101,EEU-FC1H101,Panasonic,") && mo3.includes("Aluminum Electrolytic Capacitors 100uF 50V") && !mo3.includes("UKW1H101MPD"), mo3);
 });
 
 test("a semiconductor's junction: typical for its package, else from DigiKey's power and junction temperature; Look up fills a SPICE part's fields", async () => {

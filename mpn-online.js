@@ -6,6 +6,9 @@
    price breaks and DigiKey's own number for the BOM's prices and order files, so the circuit file keeps it and nothing is looked up again until the number changes. */
 (function (root) {
   "use strict";
+  // DigiKey's short description ("CAP FILM 0.1UF 5% 400VDC RADIAL"); some products carry a garbled one
+  // ("100NF4 5%V"): then its detailed description ("0.1 µF Film Capacitor 200V 400V Polyester, …")
+  const dkDesc = d => (d ? (/^[A-Z]{2,}\b/.test(d.ProductDescription || "") ? d.ProductDescription : d.DetailedDescription || d.ProductDescription || "") : "");
   const KEY = "tubecad_digikey", API = "https://api.digikey.com";
   let token = null;            // { value, until }
   const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
@@ -111,7 +114,7 @@
     // its price, and DigiKey's short description (for the order file)
     const price = pricingOf(p);
     if (price) rec.price = price;
-    const d = p.Description && (p.Description.ProductDescription || p.Description.DetailedDescription);
+    const d = dkDesc(p.Description);
     if (d) rec.desc = String(d);
     // its lifecycle (Active, Not For New Designs, Obsolete…) for the BOM's status
     const st = p.ProductStatus && (p.ProductStatus.Status || p.ProductStatus);
@@ -128,7 +131,7 @@
     }
     return r;
   }
-  root.PartSearch = { ready, config, setConfig, lookUp, search, apply, product, specsOf, pricingOf, CURRENCIES, KEY };
+  root.PartSearch = { ready, config, setConfig, lookUp, search, apply, product, specsOf, pricingOf, desc: dkDesc, CURRENCIES, KEY };
 
   // ---- Mouser: its Search API (api.mouser.com, answers a page on any site) with the user's own free
   // key (mouser.com → My Mouser → APIs). Used for the Mouser number of the part a line names: its

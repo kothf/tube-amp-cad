@@ -6,6 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.422.0] - 2026-12-21
+
+### Fixed
+- BOM order files: the LCSC and Mouser files took the line's Part number and maker even when the shop's number was another maker's part of the same value (the shop got two different parts on one line). Each file now names the part its own number stands for.
+- BOM: what Use, Use all best, Choose shops, Best part and Clear results did was wiped from the status bar at once by the simulation that followed; it now stays a few seconds.
+- BOM: at 1280 px the shop columns were hidden and the prices off the edge. On a narrow panel the Load column goes first, then a keyless shop column with nothing in it, then Unit price; the shops and the Line total stay.
+- DigiKey's garbled short descriptions ("100NF4 5%V") are replaced by its detailed one.
+
+### Changed
+- BOM: a suggestion sits in its shop's box with Use beside it and its price under it: each line two text lines high (was three or four).
+- BOM: Bill of materials and prices button in the Circuit panel. A keyless DigiKey # or Mouser # column says "add key" in its header.
+- BOM: valves, speakers, sockets and other parts no shop's search sells have no Find or Search buttons, and Choose shops leaves them out and says so. A line Find found nothing for no longer offers Find again beside "nothing found" (▸ → Search again does).
+- Choose shops says why a choice is unavailable (no key, no prices yet) and that shipping must be typed to compare the lowest bill.
+- Shorter status after Find ("Found for 15 lines: DigiKey 4 · LCSC 10; 3 no shop sells…"); "0 of 15 with part numbers" instead of "0/15 numbered".
+
 ## [3.421.0] - 2026-12-21
 
 Through-hole parts are found in every shop, and a line's details put the shops side by side.
