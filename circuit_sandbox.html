@@ -346,6 +346,11 @@
     #bom-table .bom-facts input.bom-lcsc { width: 130px; min-width: 0; }
     .bom-acts { margin: 4px 0; }
     .bom-cands { margin-top: 6px; display: grid; gap: 4px; }
+    .bom-cmp-t { border-collapse: collapse; width: auto; }
+    .bom-cmp-t th, .bom-cmp-t td { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .bom-cmp-t th { color: var(--muted); font-weight: 500; }
+    .bom-cmp-t tr.on td { font-weight: 600; }
+    .bom-cmp-t .ok { color: var(--ok, #2e7d32); }
     .bom-cands-h { color: var(--muted); }
     .bom-cand { display: grid; grid-template-columns: minmax(170px, max-content) minmax(110px, max-content) 110px 1fr auto auto; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
     .bom-cand.used { border-color: var(--accent); }

@@ -1,0 +1,3306 @@
+{
+ "SearchResults": {
+  "Parts": [
+   {
+    "MouserPartNumber": "594-PR02000204702JN3",
+    "ManufacturerPartNumber": "PR02000204702JN300",
+    "Manufacturer": "Vishay / BC Components",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47K   OHM  5%  250PPM    2W",
+    "AvailabilityInStock": "2710",
+    "Availability": "2710 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.65",
+      "RawPrice": 0.65,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.412",
+      "RawPrice": 0.412,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.322",
+      "RawPrice": 0.322,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.221",
+      "RawPrice": 0.221,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.19",
+      "RawPrice": 0.19,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.172",
+      "RawPrice": 0.172,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.157",
+      "RawPrice": 0.157,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 3000,
+      "Price": "$0.136",
+      "RawPrice": 0.136,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Vishay-BC-Components/PR02000204702JN300?qs=TQ%252BPkV%2FoKM8mmgNABUNdqA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "594-PR02000204702FR5",
+    "ManufacturerPartNumber": "PR02000204702FR500",
+    "Manufacturer": "Vishay / BC Components",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole PR02 1% R5 47K",
+    "AvailabilityInStock": "1748",
+    "Availability": "1748 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.62",
+      "RawPrice": 0.62,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.38",
+      "RawPrice": 0.38,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.297",
+      "RawPrice": 0.297,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.207",
+      "RawPrice": 0.207,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.177",
+      "RawPrice": 0.177,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.16",
+      "RawPrice": 0.16,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.146",
+      "RawPrice": 0.146,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.125",
+      "RawPrice": 0.125,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Vishay-BC-Components/PR02000204702FR500?qs=TiOZkKH1s2QgUYTPlnPECg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "594-SFR25H0004702JR5",
+    "ManufacturerPartNumber": "SFR25H0004702JR500",
+    "Manufacturer": "Vishay / BC Components",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole SFR25H 5% R5 47K",
+    "AvailabilityInStock": "20454",
+    "Availability": "20454 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.25",
+      "RawPrice": 0.25,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.204",
+      "RawPrice": 0.204,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.148",
+      "RawPrice": 0.148,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.08",
+      "RawPrice": 0.08,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.061",
+      "RawPrice": 0.061,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.052",
+      "RawPrice": 0.052,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.037",
+      "RawPrice": 0.037,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Vishay-BC-Components/SFR25H0004702JR500?qs=CSLd874fYV3%2FIiGALBjbgA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-KNP2WSJR-73-47R",
+    "ManufacturerPartNumber": "KNP2WSJR-73-47R",
+    "Manufacturer": "YAGEO",
+    "Category": "Wirewound Resistors - Through Hole",
+    "Description": "Wirewound Resistors - Through Hole 47ohm 2W 5%",
+    "AvailabilityInStock": "5633",
+    "Availability": "5633 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.44",
+      "RawPrice": 0.44,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.33",
+      "RawPrice": 0.33,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.252",
+      "RawPrice": 0.252,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.142",
+      "RawPrice": 0.142,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.118",
+      "RawPrice": 0.118,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.102",
+      "RawPrice": 0.102,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.092",
+      "RawPrice": 0.092,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2000,
+      "Price": "$0.092",
+      "RawPrice": 0.092,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.079",
+      "RawPrice": 0.079,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 8000,
+      "Price": "$0.073",
+      "RawPrice": 0.073,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/KNP2WSJR-73-47R?qs=8rC6kCrFYJkkBLnn%252BSN76Q%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "854-R473X100",
+    "ManufacturerPartNumber": "R473x100",
+    "Manufacturer": "BusBoard Prototype Systems",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole Resistors, 47k Ohm, 1/4W, 5%, Axial, 100 Pack",
+    "AvailabilityInStock": "21",
+    "Availability": "21 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$5.00",
+      "RawPrice": 5.0,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$4.75",
+      "RawPrice": 4.75,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/BusBoard-Prototype-Systems/R473x100?qs=4ASt3YYao0V9gfBlBPbv2A%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "652-4604X-AP1-473LF",
+    "ManufacturerPartNumber": "4604X-AP1-473LF",
+    "Manufacturer": "Bourns",
+    "Category": "Resistor Networks & Arrays",
+    "Description": "Resistor Networks & Arrays THICK FILM 2% 47K CONFRML SIP",
+    "AvailabilityInStock": "4969",
+    "Availability": "4969 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.61",
+      "RawPrice": 0.61,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.379",
+      "RawPrice": 0.379,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.296",
+      "RawPrice": 0.296,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.206",
+      "RawPrice": 0.206,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.177",
+      "RawPrice": 0.177,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.16",
+      "RawPrice": 0.16,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.145",
+      "RawPrice": 0.145,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.119",
+      "RawPrice": 0.119,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Bourns/4604X-AP1-473LF?qs=ZtSPiHsy9cKaHMq1zyNq4g%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-MOS2C473J",
+    "ManufacturerPartNumber": "MOS2C473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors RSS2 47K 5%",
+    "AvailabilityInStock": "2000",
+    "Availability": "2000 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.64",
+      "RawPrice": 0.64,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.404",
+      "RawPrice": 0.404,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.316",
+      "RawPrice": 0.316,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.217",
+      "RawPrice": 0.217,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.187",
+      "RawPrice": 0.187,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.147",
+      "RawPrice": 0.147,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.131",
+      "RawPrice": 0.131,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.122",
+      "RawPrice": 0.122,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/MOS2C473J?qs=gw9ytUtHRwN2b8ZmUfsSog%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-SPR2CT521R473J",
+    "ManufacturerPartNumber": "SPR2CT521R473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 2W 47K 5%TR",
+    "AvailabilityInStock": "2489",
+    "Availability": "2489 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.39",
+      "RawPrice": 0.39,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.246",
+      "RawPrice": 0.246,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.185",
+      "RawPrice": 0.185,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.164",
+      "RawPrice": 0.164,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.142",
+      "RawPrice": 0.142,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.134",
+      "RawPrice": 0.134,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.11",
+      "RawPrice": 0.11,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.09",
+      "RawPrice": 0.09,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.087",
+      "RawPrice": 0.087,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/SPR2CT521R473J?qs=ZIkkZGOLt6UhcCVJALn9PA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "652-CRM2512JW473ELF",
+    "ManufacturerPartNumber": "CRM2512-JW-473ELF",
+    "Manufacturer": "Bourns",
+    "Category": "Current Sense Resistors - SMD",
+    "Description": "Current Sense Resistors - SMD 2watts 5% 47kohms 200 PPM 2512",
+    "AvailabilityInStock": "12243",
+    "Availability": "12243 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.44",
+      "RawPrice": 0.44,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.28",
+      "RawPrice": 0.28,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.211",
+      "RawPrice": 0.211,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.182",
+      "RawPrice": 0.182,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.157",
+      "RawPrice": 0.157,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.14",
+      "RawPrice": 0.14,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.128",
+      "RawPrice": 0.128,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.113",
+      "RawPrice": 0.113,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Bourns/CRM2512-JW-473ELF?qs=%2FxQVPCMPNzjXr%252BWmcdvIgA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-KNP2WSJR-73-4R7",
+    "ManufacturerPartNumber": "KNP2WSJR-73-4R7",
+    "Manufacturer": "YAGEO",
+    "Category": "Wirewound Resistors - Through Hole",
+    "Description": "Wirewound Resistors - Through Hole 4.7ohm 2W 5%",
+    "AvailabilityInStock": "3063",
+    "Availability": "3063 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.33",
+      "RawPrice": 0.33,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.208",
+      "RawPrice": 0.208,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.156",
+      "RawPrice": 0.156,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.139",
+      "RawPrice": 0.139,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.118",
+      "RawPrice": 0.118,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.102",
+      "RawPrice": 0.102,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2000,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.077",
+      "RawPrice": 0.077,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 8000,
+      "Price": "$0.073",
+      "RawPrice": 0.073,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/KNP2WSJR-73-4R7?qs=8rC6kCrFYJkYWAO8%2F1XY9g%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-EP2WSS47RJ",
+    "ManufacturerPartNumber": "EP2WSS47RJ",
+    "Manufacturer": "TE Connectivity / Neohm",
+    "Category": "Wirewound Resistors - Through Hole",
+    "Description": "Wirewound Resistors - Through Hole EP 2W (SS) 47R 5%",
+    "AvailabilityInStock": "125",
+    "Availability": "125 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.33",
+      "RawPrice": 0.33,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.209",
+      "RawPrice": 0.209,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.156",
+      "RawPrice": 0.156,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.139",
+      "RawPrice": 0.139,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.119",
+      "RawPrice": 0.119,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.108",
+      "RawPrice": 0.108,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.084",
+      "RawPrice": 0.084,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.077",
+      "RawPrice": 0.077,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.073",
+      "RawPrice": 0.073,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Neohm/EP2WSS47RJ?qs=HoCaDK9Nz5dfpdNc1SiHtg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-CF1/2CT52R473J",
+    "ManufacturerPartNumber": "CF1/2CT52R473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47K ohm 5%",
+    "AvailabilityInStock": "21358",
+    "Availability": "21358 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.049",
+      "RawPrice": 0.049,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.037",
+      "RawPrice": 0.037,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.032",
+      "RawPrice": 0.032,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.024",
+      "RawPrice": 0.024,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.022",
+      "RawPrice": 0.022,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 8000,
+      "Price": "$0.018",
+      "RawPrice": 0.018,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/CF1-2CT52R473J?qs=M2dwKwyQZFcg7i%2FgmXTmkA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-CFR200J22K",
+    "ManufacturerPartNumber": "CFR200J22K",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 22KOhm 2W 500PPM",
+    "AvailabilityInStock": "8977",
+    "Availability": "8977 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.39",
+      "RawPrice": 0.39,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.247",
+      "RawPrice": 0.247,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.186",
+      "RawPrice": 0.186,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.158",
+      "RawPrice": 0.158,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.135",
+      "RawPrice": 0.135,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.118",
+      "RawPrice": 0.118,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.101",
+      "RawPrice": 0.101,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.092",
+      "RawPrice": 0.092,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.086",
+      "RawPrice": 0.086,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/CFR200J22K?qs=DDevMFOh4sv5awROEWvlGA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-MOS2CT52R473J",
+    "ManufacturerPartNumber": "MOS2CT52R473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors RSS2 47K 5%TR",
+    "AvailabilityInStock": "3957",
+    "Availability": "3957 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.29",
+      "RawPrice": 0.29,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.184",
+      "RawPrice": 0.184,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.138",
+      "RawPrice": 0.138,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.123",
+      "RawPrice": 0.123,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.103",
+      "RawPrice": 0.103,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.078",
+      "RawPrice": 0.078,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2000,
+      "Price": "$0.078",
+      "RawPrice": 0.078,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.068",
+      "RawPrice": 0.068,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 8000,
+      "Price": "$0.065",
+      "RawPrice": 0.065,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/MOS2CT52R473J?qs=gw9ytUtHRwNDGLk7vV7dhw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-MF1/2DC4702F",
+    "ManufacturerPartNumber": "MF1/2DC4702F",
+    "Manufacturer": "KOA Speer",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47K 1% 100PPM",
+    "AvailabilityInStock": "397",
+    "Availability": "397 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.66",
+      "RawPrice": 0.66,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.423",
+      "RawPrice": 0.423,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.321",
+      "RawPrice": 0.321,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.287",
+      "RawPrice": 0.287,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.25",
+      "RawPrice": 0.25,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.227",
+      "RawPrice": 0.227,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.207",
+      "RawPrice": 0.207,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.172",
+      "RawPrice": 0.172,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/MF1-2DC4702F?qs=jv8hBvKRYMhQyzSOPlis3A%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-CF1/2C473J",
+    "ManufacturerPartNumber": "CF1/2C473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47Kohms 5%",
+    "AvailabilityInStock": "13541",
+    "Availability": "13541 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.14",
+      "RawPrice": 0.14,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.084",
+      "RawPrice": 0.084,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.063",
+      "RawPrice": 0.063,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.055",
+      "RawPrice": 0.055,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.047",
+      "RawPrice": 0.047,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.042",
+      "RawPrice": 0.042,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.038",
+      "RawPrice": 0.038,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.029",
+      "RawPrice": 0.029,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/CF1-2C473J?qs=Bwb1oHBxFlzeQpL6Q2w99A%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-MOS1/2CT52R473J",
+    "ManufacturerPartNumber": "MOS1/2CT52R473J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors RSS1/2 47K 5%TR",
+    "AvailabilityInStock": "6032",
+    "Availability": "6032 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.20",
+      "RawPrice": 0.2,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.125",
+      "RawPrice": 0.125,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.093",
+      "RawPrice": 0.093,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.082",
+      "RawPrice": 0.082,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.067",
+      "RawPrice": 0.067,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.06",
+      "RawPrice": 0.06,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.044",
+      "RawPrice": 0.044,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.041",
+      "RawPrice": 0.041,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/MOS1-2CT52R473J?qs=8G8kQhBkhGgC%2Fxh%252BKxgTBQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "660-MOS2CT52A470J",
+    "ManufacturerPartNumber": "MOS2CT52A470J",
+    "Manufacturer": "KOA Speer",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors 47    OHM  5%  300PPM    2W",
+    "AvailabilityInStock": "772",
+    "Availability": "772 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.28",
+      "RawPrice": 0.28,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.181",
+      "RawPrice": 0.181,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.135",
+      "RawPrice": 0.135,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.12",
+      "RawPrice": 0.12,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.103",
+      "RawPrice": 0.103,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.077",
+      "RawPrice": 0.077,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.067",
+      "RawPrice": 0.067,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.065",
+      "RawPrice": 0.065,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/KOA-Speer/MOS2CT52A470J?qs=8nCo24Qu2YOwHTLUZ318Bw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-FMP200FTF52-47K",
+    "ManufacturerPartNumber": "FMP200FTF52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47 kOhms 2 W 1 % Axial",
+    "AvailabilityInStock": "12353",
+    "Availability": "12353 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.37",
+      "RawPrice": 0.37,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.31",
+      "RawPrice": 0.31,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.226",
+      "RawPrice": 0.226,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.122",
+      "RawPrice": 0.122,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.093",
+      "RawPrice": 0.093,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.074",
+      "RawPrice": 0.074,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.063",
+      "RawPrice": 0.063,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.051",
+      "RawPrice": 0.051,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.047",
+      "RawPrice": 0.047,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/FMP200FTF52-47K?qs=xZ%2FP%252Ba9zWqYhfplbsqX%252BYQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR2WSJT-52-47K",
+    "ManufacturerPartNumber": "CFR2WSJT-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47 kOhms 2 W 500 V 5 % - 55 C / + 155 C - 55 C / + 155 C AEC-Q200",
+    "AvailabilityInStock": "14305",
+    "Availability": "14305 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.38",
+      "RawPrice": 0.38,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.313",
+      "RawPrice": 0.313,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.228",
+      "RawPrice": 0.228,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.123",
+      "RawPrice": 0.123,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.094",
+      "RawPrice": 0.094,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.074",
+      "RawPrice": 0.074,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.063",
+      "RawPrice": 0.063,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.051",
+      "RawPrice": 0.051,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.047",
+      "RawPrice": 0.047,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR2WSJT-52-47K?qs=xZ%2FP%252Ba9zWqZIP1BL9sH69g%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-RSF3WSJR-73-47K",
+    "ManufacturerPartNumber": "RSF3WSJR-73-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors 3WS 5% 47K ohm",
+    "AvailabilityInStock": "5391",
+    "Availability": "5391 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.44",
+      "RawPrice": 0.44,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.333",
+      "RawPrice": 0.333,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.254",
+      "RawPrice": 0.254,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.143",
+      "RawPrice": 0.143,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.119",
+      "RawPrice": 0.119,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.103",
+      "RawPrice": 0.103,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.092",
+      "RawPrice": 0.092,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.085",
+      "RawPrice": 0.085,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.074",
+      "RawPrice": 0.074,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/RSF3WSJR-73-47K?qs=wcZjbqjoJegw8QPxqOiCoQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-HHV-50JT-52-47K",
+    "ManufacturerPartNumber": "HHV-50JT-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47 kOhms 1/2 W 5 % Axial",
+    "AvailabilityInStock": "13732",
+    "Availability": "13732 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.47",
+      "RawPrice": 0.47,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.34",
+      "RawPrice": 0.34,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.251",
+      "RawPrice": 0.251,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.136",
+      "RawPrice": 0.136,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.113",
+      "RawPrice": 0.113,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.093",
+      "RawPrice": 0.093,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.076",
+      "RawPrice": 0.076,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.071",
+      "RawPrice": 0.071,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/HHV-50JT-52-47K?qs=gt1LBUVyoHnjxQx1yBTC%252Bw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR25SJT-26-47K",
+    "ManufacturerPartNumber": "CFR25SJT-26-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47 kOhms 250 mW (1/4 W) 200 V 5 % - 55 C / + 155 C - 55 C / + 155 C AEC-Q200",
+    "AvailabilityInStock": "17261",
+    "Availability": "17261 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.14",
+      "RawPrice": 0.14,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.062",
+      "RawPrice": 0.062,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.045",
+      "RawPrice": 0.045,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.026",
+      "RawPrice": 0.026,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.016",
+      "RawPrice": 0.016,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.014",
+      "RawPrice": 0.014,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.01",
+      "RawPrice": 0.01,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR25SJT-26-47K?qs=xZ%2FP%252Ba9zWqYSVUUr8s2kWg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-SQP500JB-47K",
+    "ManufacturerPartNumber": "SQP500JB-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors",
+    "AvailabilityInStock": "1496",
+    "Availability": "1496 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.89",
+      "RawPrice": 0.89,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.50",
+      "RawPrice": 0.5,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.405",
+      "RawPrice": 0.405,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.303",
+      "RawPrice": 0.303,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.263",
+      "RawPrice": 0.263,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.239",
+      "RawPrice": 0.239,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 900,
+      "Price": "$0.193",
+      "RawPrice": 0.193,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5400,
+      "Price": "$0.167",
+      "RawPrice": 0.167,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10800,
+      "Price": "$0.166",
+      "RawPrice": 0.166,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/SQP500JB-47K?qs=gt1LBUVyoHnfU11zLlQeAw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "71-CPCF0547K00JE31",
+    "ManufacturerPartNumber": "CPCF0547K00JE31",
+    "Manufacturer": "Vishay / Dale",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47Kohms 5% 5watts",
+    "AvailabilityInStock": "498",
+    "Availability": "498 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$8.95",
+      "RawPrice": 8.95,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$5.55",
+      "RawPrice": 5.55,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$5.22",
+      "RawPrice": 5.22,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 50,
+      "Price": "$4.77",
+      "RawPrice": 4.77,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$3.26",
+      "RawPrice": 3.26,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$2.89",
+      "RawPrice": 2.89,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$2.73",
+      "RawPrice": 2.73,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$2.65",
+      "RawPrice": 2.65,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Vishay-Dale/CPCF0547K00JE31?qs=nHuOPoDtCcQrxxM8QtVXpg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-1-1623793-2",
+    "ManufacturerPartNumber": "1-1623793-2",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Wirewound Resistors - Through Hole",
+    "Description": "Wirewound Resistors - Through Hole SQP5 47K 5% MTL FLM",
+    "AvailabilityInStock": "1004",
+    "Availability": "1004 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$1.04",
+      "RawPrice": 1.04,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.637",
+      "RawPrice": 0.637,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.517",
+      "RawPrice": 0.517,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.371",
+      "RawPrice": 0.371,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.323",
+      "RawPrice": 0.323,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.293",
+      "RawPrice": 0.293,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 960,
+      "Price": "$0.268",
+      "RawPrice": 0.268,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5120,
+      "Price": "$0.247",
+      "RawPrice": 0.247,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10240,
+      "Price": "$0.238",
+      "RawPrice": 0.238,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/1-1623793-2?qs=FMZNX9%2FJjoiIfPclYdXajQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-H447KDZA",
+    "ManufacturerPartNumber": "H447KDZA",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole H4 47K 0.5% 100PPM",
+    "AvailabilityInStock": "472",
+    "Availability": "472 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$2.72",
+      "RawPrice": 2.72,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$1.61",
+      "RawPrice": 1.61,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$1.39",
+      "RawPrice": 1.39,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$1.15",
+      "RawPrice": 1.15,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.976",
+      "RawPrice": 0.976,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.89",
+      "RawPrice": 0.89,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.862",
+      "RawPrice": 0.862,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.782",
+      "RawPrice": 0.782,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/H447KDZA?qs=iJVBkmKXgrkIh5Ks1ybM%2FQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-RSF200JB-73-47K",
+    "ManufacturerPartNumber": "RSF200JB-73-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors 2W 47K Ohm 5%",
+    "AvailabilityInStock": "426",
+    "Availability": "426 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.28",
+      "RawPrice": 0.28,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.18",
+      "RawPrice": 0.18,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.134",
+      "RawPrice": 0.134,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.119",
+      "RawPrice": 0.119,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.103",
+      "RawPrice": 0.103,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.093",
+      "RawPrice": 0.093,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.076",
+      "RawPrice": 0.076,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.067",
+      "RawPrice": 0.067,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.062",
+      "RawPrice": 0.062,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/RSF200JB-73-47K?qs=oypCK0zG3263sORRIwFjkA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR-50JB-52-47K",
+    "ManufacturerPartNumber": "CFR-50JB-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 1/2W 47K Ohm 5%",
+    "AvailabilityInStock": "3748",
+    "Availability": "3748 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.05",
+      "RawPrice": 0.05,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.037",
+      "RawPrice": 0.037,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.032",
+      "RawPrice": 0.032,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.028",
+      "RawPrice": 0.028,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.025",
+      "RawPrice": 0.025,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.021",
+      "RawPrice": 0.021,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.016",
+      "RawPrice": 0.016,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR-50JB-52-47K?qs=oypCK0zG325R15NbQH9mxg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-MFR50SFTE52-47K",
+    "ManufacturerPartNumber": "MFR50SFTE52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47K Ohm 1/2 Watt 1%  Miniature Version",
+    "AvailabilityInStock": "4780",
+    "Availability": "4780 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.11",
+      "RawPrice": 0.11,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.054",
+      "RawPrice": 0.054,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.04",
+      "RawPrice": 0.04,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.035",
+      "RawPrice": 0.035,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.03",
+      "RawPrice": 0.03,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.026",
+      "RawPrice": 0.026,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.022",
+      "RawPrice": 0.022,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.017",
+      "RawPrice": 0.017,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.015",
+      "RawPrice": 0.015,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/MFR50SFTE52-47K?qs=UFD7vfw3J8r6t3fWVMR%252BIA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR-50JR-52-47K",
+    "ManufacturerPartNumber": "CFR-50JR-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47Kohm 5% 1/2W Carbo n Film",
+    "AvailabilityInStock": "2250",
+    "Availability": "2250 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.05",
+      "RawPrice": 0.05,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.037",
+      "RawPrice": 0.037,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.032",
+      "RawPrice": 0.032,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.028",
+      "RawPrice": 0.028,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.025",
+      "RawPrice": 0.025,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.018",
+      "RawPrice": 0.018,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2500,
+      "Price": "$0.014",
+      "RawPrice": 0.014,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 7500,
+      "Price": "$0.013",
+      "RawPrice": 0.013,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR-50JR-52-47K?qs=gt1LBUVyoHn9Fb8KNIiWpA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-RR02J47KTB",
+    "ManufacturerPartNumber": "RR02J47KTB",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole RR02 5% 47K AMMO",
+    "AvailabilityInStock": "3122",
+    "Availability": "3122 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.30",
+      "RawPrice": 0.3,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.189",
+      "RawPrice": 0.189,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.141",
+      "RawPrice": 0.141,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.126",
+      "RawPrice": 0.126,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.106",
+      "RawPrice": 0.106,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.092",
+      "RawPrice": 0.092,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.072",
+      "RawPrice": 0.072,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.068",
+      "RawPrice": 0.068,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.064",
+      "RawPrice": 0.064,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/RR02J47KTB?qs=HLeXuo0aL2rfmwcGCxc37g%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-FMP100JR-52-47K",
+    "ManufacturerPartNumber": "FMP100JR-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47 kOhms 1 W 5 % Axial",
+    "AvailabilityInStock": "10124",
+    "Availability": "10124 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.14",
+      "RawPrice": 0.14,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.066",
+      "RawPrice": 0.066,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.058",
+      "RawPrice": 0.058,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.05",
+      "RawPrice": 0.05,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.045",
+      "RawPrice": 0.045,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.039",
+      "RawPrice": 0.039,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.03",
+      "RawPrice": 0.03,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.028",
+      "RawPrice": 0.028,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/FMP100JR-52-47K?qs=wcZjbqjoJeji%2FCVfoJ2%2F1w%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-SQMR547KJ",
+    "ManufacturerPartNumber": "SQMR547KJ",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47K   OHM  5%      5W",
+    "AvailabilityInStock": "4930",
+    "Availability": "4930 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$1.25",
+      "RawPrice": 1.25,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.76",
+      "RawPrice": 0.76,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.604",
+      "RawPrice": 0.604,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.549",
+      "RawPrice": 0.549,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.493",
+      "RawPrice": 0.493,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.423",
+      "RawPrice": 0.423,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.396",
+      "RawPrice": 0.396,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.348",
+      "RawPrice": 0.348,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/SQMR547KJ?qs=rsuNcXF5LUbmiGWpnEaMUw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR50SJT-52-47K",
+    "ManufacturerPartNumber": "CFR50SJT-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47 kOhms 1/2W 5% Miniature Version",
+    "AvailabilityInStock": "6229",
+    "Availability": "6229 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.048",
+      "RawPrice": 0.048,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.036",
+      "RawPrice": 0.036,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.031",
+      "RawPrice": 0.031,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.024",
+      "RawPrice": 0.024,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.021",
+      "RawPrice": 0.021,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.015",
+      "RawPrice": 0.015,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR50SJT-52-47K?qs=gt1LBUVyoHmkSfTZZ364lg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-MFR-50FRE52-47K",
+    "ManufacturerPartNumber": "MFR-50FRE52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole",
+    "AvailabilityInStock": "6630",
+    "Availability": "6630 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.12",
+      "RawPrice": 0.12,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.078",
+      "RawPrice": 0.078,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.058",
+      "RawPrice": 0.058,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.051",
+      "RawPrice": 0.051,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.044",
+      "RawPrice": 0.044,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.039",
+      "RawPrice": 0.039,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.031",
+      "RawPrice": 0.031,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2500,
+      "Price": "$0.029",
+      "RawPrice": 0.029,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 7500,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/MFR-50FRE52-47K?qs=gt1LBUVyoHkpp0GdKEZMNg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR-25JR-5247K",
+    "ManufacturerPartNumber": "CFR-25JR-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47K ohm 1/4W 5%",
+    "AvailabilityInStock": "165",
+    "Availability": "165 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.036",
+      "RawPrice": 0.036,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.024",
+      "RawPrice": 0.024,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.018",
+      "RawPrice": 0.018,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.016",
+      "RawPrice": 0.016,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.012",
+      "RawPrice": 0.012,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.011",
+      "RawPrice": 0.011,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR-25JR-52-47K?qs=KUIzHt%2Fe91m18zVTl0JA7Q%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-CFR-25JB-52-47K",
+    "ManufacturerPartNumber": "CFR-25JB-52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 1/4W 47K Ohm 5%",
+    "AvailabilityInStock": "11722",
+    "Availability": "11722 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.036",
+      "RawPrice": 0.036,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.024",
+      "RawPrice": 0.024,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.018",
+      "RawPrice": 0.018,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.016",
+      "RawPrice": 0.016,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.013",
+      "RawPrice": 0.013,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.011",
+      "RawPrice": 0.011,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/CFR-25JB-52-47K?qs=2kOmHSv6VfThFUpI%252B9lRAg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-MFR-50FRF52-47K",
+    "ManufacturerPartNumber": "MFR-50FRF52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole",
+    "AvailabilityInStock": "8577",
+    "Availability": "8577 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.13",
+      "RawPrice": 0.13,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.083",
+      "RawPrice": 0.083,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.062",
+      "RawPrice": 0.062,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.054",
+      "RawPrice": 0.054,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.047",
+      "RawPrice": 0.047,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.04",
+      "RawPrice": 0.04,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.031",
+      "RawPrice": 0.031,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 2500,
+      "Price": "$0.029",
+      "RawPrice": 0.029,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 7500,
+      "Price": "$0.027",
+      "RawPrice": 0.027,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/MFR-50FRF52-47K?qs=gt1LBUVyoHln%2FPllhh0pjg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-MF0207FRE52-47K",
+    "ManufacturerPartNumber": "MF0207FRE52-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47Kohm 1% 0.6W Metal Film Resistor",
+    "AvailabilityInStock": "1246",
+    "Availability": "1246 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.10",
+      "RawPrice": 0.1,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.045",
+      "RawPrice": 0.045,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.033",
+      "RawPrice": 0.033,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.03",
+      "RawPrice": 0.03,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.025",
+      "RawPrice": 0.025,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.022",
+      "RawPrice": 0.022,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.02",
+      "RawPrice": 0.02,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.014",
+      "RawPrice": 0.014,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.013",
+      "RawPrice": 0.013,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/MF0207FRE52-47K?qs=mFvT%252BZpt765Zo5fwf%2F4qUw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-CRGP2512F47K",
+    "ManufacturerPartNumber": "CRGP2512F47K",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Thick Film Resistors - SMD",
+    "Description": "Thick Film Resistors - SMD CRGP 2512 47K 1% SMD Resistor",
+    "AvailabilityInStock": "11918",
+    "Availability": "11918 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.62",
+      "RawPrice": 0.62,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.364",
+      "RawPrice": 0.364,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.274",
+      "RawPrice": 0.274,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.248",
+      "RawPrice": 0.248,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.216",
+      "RawPrice": 0.216,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.201",
+      "RawPrice": 0.201,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.177",
+      "RawPrice": 0.177,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.17",
+      "RawPrice": 0.17,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 8000,
+      "Price": "$0.166",
+      "RawPrice": 0.166,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/CRGP2512F47K?qs=wUXugUrL1qy%2Fo2xpVqSvPA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-FMP300FTF73-47K",
+    "ManufacturerPartNumber": "FMP300FTF73-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 47 kOhms 3 W 1 % Axial",
+    "AvailabilityInStock": "870",
+    "Availability": "870 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.33",
+      "RawPrice": 0.33,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.213",
+      "RawPrice": 0.213,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.159",
+      "RawPrice": 0.159,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.142",
+      "RawPrice": 0.142,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.12",
+      "RawPrice": 0.12,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.106",
+      "RawPrice": 0.106,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.086",
+      "RawPrice": 0.086,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.078",
+      "RawPrice": 0.078,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.073",
+      "RawPrice": 0.073,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/FMP300FTF73-47K?qs=EiYF7fRZytwLhmeRaLPRlQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-CRGH2512J47K",
+    "ManufacturerPartNumber": "CRGH2512J47K",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Thick Film Resistors - SMD",
+    "Description": "Thick Film Resistors - SMD CRGH2512 5% 47K 2W",
+    "AvailabilityInStock": "8143",
+    "Availability": "8143 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.65",
+      "RawPrice": 0.65,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.381",
+      "RawPrice": 0.381,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.288",
+      "RawPrice": 0.288,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.261",
+      "RawPrice": 0.261,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.229",
+      "RawPrice": 0.229,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.213",
+      "RawPrice": 0.213,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.188",
+      "RawPrice": 0.188,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.177",
+      "RawPrice": 0.177,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/CRGH2512J47K?qs=iJVBkmKXgrk6K1XCT6QonQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "603-RSF200JR-73-47K",
+    "ManufacturerPartNumber": "RSF200JR-73-47K",
+    "Manufacturer": "YAGEO",
+    "Category": "Metal Oxide Resistors",
+    "Description": "Metal Oxide Resistors",
+    "AvailabilityInStock": "3667",
+    "Availability": "3667 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.28",
+      "RawPrice": 0.28,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.18",
+      "RawPrice": 0.18,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.134",
+      "RawPrice": 0.134,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.119",
+      "RawPrice": 0.119,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.103",
+      "RawPrice": 0.103,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.093",
+      "RawPrice": 0.093,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.072",
+      "RawPrice": 0.072,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.065",
+      "RawPrice": 0.065,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.062",
+      "RawPrice": 0.062,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/YAGEO/RSF200JR-73-47K?qs=gt1LBUVyoHnFG7bnRYgKhQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-SQPR547KJ",
+    "ManufacturerPartNumber": "SQPR547KJ",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole SQP5 47K 5% MTL FLM",
+    "AvailabilityInStock": "836",
+    "Availability": "836 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.84",
+      "RawPrice": 0.84,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.545",
+      "RawPrice": 0.545,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.415",
+      "RawPrice": 0.415,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.371",
+      "RawPrice": 0.371,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.314",
+      "RawPrice": 0.314,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.286",
+      "RawPrice": 0.286,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 960,
+      "Price": "$0.262",
+      "RawPrice": 0.262,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5120,
+      "Price": "$0.225",
+      "RawPrice": 0.225,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/SQPR547KJ?qs=Im7Ui%252B8riBUQIZ0aEBU1DA%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-SQPR747KJ",
+    "ManufacturerPartNumber": "SQPR747KJ",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole SQP7 47K 5% MTL FLM",
+    "AvailabilityInStock": "200",
+    "Availability": "200 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$1.23",
+      "RawPrice": 1.23,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.804",
+      "RawPrice": 0.804,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.616",
+      "RawPrice": 0.616,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.489",
+      "RawPrice": 0.489,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 240,
+      "Price": "$0.445",
+      "RawPrice": 0.445,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 480,
+      "Price": "$0.416",
+      "RawPrice": 0.416,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1200,
+      "Price": "$0.389",
+      "RawPrice": 0.389,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5040,
+      "Price": "$0.343",
+      "RawPrice": 0.343,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/SQPR747KJ?qs=iJVBkmKXgrlSGNhLpa4Ikw%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-352147KFT",
+    "ManufacturerPartNumber": "352147KFT",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Thick Film Resistors - SMD",
+    "Description": "Thick Film Resistors - SMD 3521 47K 1% 2W",
+    "AvailabilityInStock": "12",
+    "Availability": "12 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.98",
+      "RawPrice": 0.98,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.593",
+      "RawPrice": 0.593,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.456",
+      "RawPrice": 0.456,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.348",
+      "RawPrice": 0.348,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.30",
+      "RawPrice": 0.3,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.281",
+      "RawPrice": 0.281,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.271",
+      "RawPrice": 0.271,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 4000,
+      "Price": "$0.257",
+      "RawPrice": 0.257,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/352147KFT?qs=IXkKOuu5vnH3rC8McFVjmQ%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-CFR200J47K",
+    "ManufacturerPartNumber": "CFR200J47K",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47KOhm 2W 500PPM",
+    "AvailabilityInStock": "9103",
+    "Availability": "9103 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.37",
+      "RawPrice": 0.37,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.24",
+      "RawPrice": 0.24,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.18",
+      "RawPrice": 0.18,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.16",
+      "RawPrice": 0.16,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.137",
+      "RawPrice": 0.137,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.121",
+      "RawPrice": 0.121,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.098",
+      "RawPrice": 0.098,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.089",
+      "RawPrice": 0.089,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.083",
+      "RawPrice": 0.083,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/CFR200J47K?qs=DDevMFOh4stlI3rF0lkoag%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "594-5083NW47K00JA100",
+    "ManufacturerPartNumber": "PR02000204702JA100",
+    "Manufacturer": "Vishay / BC Components",
+    "Category": "Metal Film Resistors - Through Hole",
+    "Description": "Metal Film Resistors - Through Hole 2watt 47Kohms 5%",
+    "AvailabilityInStock": "2697",
+    "Availability": "2697 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.39",
+      "RawPrice": 0.39,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.247",
+      "RawPrice": 0.247,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.185",
+      "RawPrice": 0.185,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.165",
+      "RawPrice": 0.165,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.143",
+      "RawPrice": 0.143,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.129",
+      "RawPrice": 0.129,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.101",
+      "RawPrice": 0.101,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 5000,
+      "Price": "$0.094",
+      "RawPrice": 0.094,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10000,
+      "Price": "$0.087",
+      "RawPrice": 0.087,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/Vishay-BC-Components/PR02000204702JA100?qs=T%2FnZg7%2FCwxP%252BU06B%252B0vnSg%3D%3D",
+    "LifecycleStatus": null
+   },
+   {
+    "MouserPartNumber": "279-CFR50J47K",
+    "ManufacturerPartNumber": "CFR50J47K",
+    "Manufacturer": "TE Connectivity / Holsworthy",
+    "Category": "Carbon Film Resistors - Through Hole",
+    "Description": "Carbon Film Resistors - Through Hole 47KOhm 1/2W 1200PPM",
+    "AvailabilityInStock": "26393",
+    "Availability": "26393 In Stock",
+    "Min": "1",
+    "Mult": "1",
+    "PriceBreaks": [
+     {
+      "Quantity": 1,
+      "Price": "$0.13",
+      "RawPrice": 0.13,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 10,
+      "Price": "$0.082",
+      "RawPrice": 0.082,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 25,
+      "Price": "$0.061",
+      "RawPrice": 0.061,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 100,
+      "Price": "$0.054",
+      "RawPrice": 0.054,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 250,
+      "Price": "$0.046",
+      "RawPrice": 0.046,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 500,
+      "Price": "$0.04",
+      "RawPrice": 0.04,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 1000,
+      "Price": "$0.028",
+      "RawPrice": 0.028,
+      "Currency": "USD"
+     },
+     {
+      "Quantity": 3000,
+      "Price": "$0.025",
+      "RawPrice": 0.025,
+      "Currency": "USD"
+     }
+    ],
+    "ProductDetailUrl": "https://www.mouser.co.il/en/ProductDetail/TE-Connectivity-Holsworthy/CFR50J47K?qs=DfH2yQaBz6s1CF834ytVfw%3D%3D",
+    "LifecycleStatus": null
+   }
+  ]
+ }
+}

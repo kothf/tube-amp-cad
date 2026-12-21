@@ -26,6 +26,19 @@
     return +m[1] * (m[2] ? SI[m[2]] || (m[2] === "k" ? 1e3 : 1) : 1);
   }
   const close = (a, b, tol) => a > 0 && b > 0 && Math.abs(a / b - 1) <= (tol || 0.01);
+  // a part's value against the line's: exact (a 68.1 kΩ is not a 68 kΩ, a 0.022 µF is a 22 nF)
+  const same = (a, b) => close(a, b, 0.001);
+  // the power a through-hole resistor's maker number says, when its words do not: CF1/2…, MFR-25 (¼ W),
+  // MFR50 (½ W), MFR100 / MFR1W (1 W), PR02 (2 W), KNP2W, FMP300 (3 W), RSMF2, CFR-25, SFR25 (0.4 W)
+  function mpnWatts(mpn) {
+    const m = String(mpn || "").toUpperCase();
+    let x = /(?:^|[^\d])(\d)\/(\d)\s*W/.exec(m) || /^(?:CF|CFM|MF|RN)(\d)\/(\d)/.exec(m); if (x) return +x[1] / +x[2];
+    x = /^(?:MFR|CFR|MOR|RSF|FMP|RSMF|CF|MF|MOF|CFM)-?(\d+(?:\.\d+)?)W/.exec(m) || /(?:^|[^A-Z\d])(\d+(?:\.\d+)?)W(?:S|SJ|SF|SFT|J|F)?(?:[^A-Z\d]|$)/.exec(m) || /^KNP-?(\d+)W/.exec(m); if (x) return +x[1];
+    x = /^(?:MFR|CFR|MOR|SFR|CFM)-?(12|25|50|100|200|300|500)(?!\d)/.exec(m); if (x) return { 12: 0.125, 25: 0.25, 50: 0.5, 100: 1, 200: 2, 300: 3, 500: 5 }[x[1]];
+    x = /^(?:FMP|RSF|MOS|RSMF|KNP)(\d{3})(?!\d)/.exec(m); if (x) return +x[1] / 100;
+    x = /^RSMF(\d)(?!\d)/.exec(m) || /^PR0(\d)/.exec(m); if (x) return +x[1];
+    return null;
+  }
   const norm = s => String(s || "").toUpperCase().replace(/[\s\-./_,()]+/g, "");
   const trim0 = x => String(+(+x).toPrecision(3));
   // 100000 -> "100K", 1500 -> "1.5K", 1e6 -> "1M": DigiKey's own way in its descriptions
@@ -42,7 +55,9 @@
     if (smd) { const m = /^(\d{4})$/.exec(smd); return { mount: "smd", size: m ? m[1] : "", pkg: m ? "" : smd }; }
     if (!n) return { mount: "", size: "", pkg: "" };
     const pk = /^(TO-?92|TO-?220|TO-?247|TO-?3P|TO-?126|TO-?3|DIP-?\d+|DO-?41|DO-?201)/i.exec(n);
-    return { mount: "tht", size: "", pkg: pk ? pk[1].toUpperCase().replace(/^(TO|DIP|DO)-?/, "$1-") : "", axial: /^AXIAL/i.test(n), radial: /^(RADIAL|CP-|DISC|BOX|FILM)/i.test(n) };
+    // a capacitor's lead pitch: DISC-5.08, BOX-15, RADIAL-D10-P5
+    const pt = /^(?:DISC|BOX|FILM)-([\d.]+)/i.exec(n) || /-P([\d.]+)/i.exec(n);
+    return { mount: "tht", size: "", pkg: pk ? pk[1].toUpperCase().replace(/^(TO|DIP|DO)-?/, "$1-") : "", axial: /^AXIAL/i.test(n), radial: /^(RADIAL|CP-|DISC|BOX|FILM)/i.test(n), pitch: pt ? +pt[1] : 0 };
   }
   const HAMMOND_LIKE = /^(Hammond|Antek|Amass|Bourns|Omron|Neutrik|Schaffner|Triad|Edcor)\s+([A-Za-z0-9][\w\-./]*)/i;
   const PN_LIKE = /^(?=.*\d)[A-Z0-9][A-Z0-9\-./]{2,}$/i;
@@ -71,7 +86,7 @@
       const cer = !alu && (smd || +p.c < 1e-9);
       const family = alu ? "CAP ALUM" : cer ? "CAP CER" : "CAP FILM";
       const kw = [family, capText(+p.c), v ? trim0(V_STEPS.find(x => x >= v - 1e-9) || v) + "V" : "", smd ? mt.size || "SMD" : "RADIAL"].filter(Boolean).join(" ");
-      return { kind: alu ? "electrolytic" : cer ? "ceramic" : "film", keywords: kw, need: { c: +p.c, v, mount: mt.mount || "tht", size: mt.size } };
+      return { kind: alu ? "electrolytic" : cer ? "ceramic" : "film", keywords: kw, need: { c: +p.c, v, mount: mt.mount || "tht", size: mt.size, pitch: mt.pitch || 0 } };
     }
     if (t === "pot") {
       if (!(+p.r > 0)) return { skip: "no resistance" };
@@ -99,12 +114,15 @@
     const pick = re => { const k = Object.keys(par).find(n => re.test(n)); return k ? par[k] : ""; };
     const pkg = pick(/^Package \/ Case$/i), dev = pick(/^Supplier Device Package$/i), mount = pick(/^Mounting Type$/i);
     const status = String((prod.ProductStatus && (prod.ProductStatus.Status || prod.ProductStatus)) || "");
+    // DigiKey names the pots' parameter "Resistance (Ohms)" with no unit in the value ("1M")
+    const rt = pick(/^Resistance( \(Ohms\))?$/i), vt = pick(/^Voltage - Rated$|^Voltage Rating - DC$|^Voltage - Rated DC/i) || pick(/^Voltage Rating(?! - AC)/i);
     return {
       mpn: prod.ManufacturerProductNumber || "", maker: (prod.Manufacturer && prod.Manufacturer.Name) || "",
-      r: num(pick(/^Resistance$/i), "Ω"), c: num(pick(/^Capacitance$/i), "F"),
+      r: num(/ohm|Ω/i.test(rt) ? rt : rt && rt + " Ohms", "Ω"), c: num(pick(/^Capacitance$/i), "F"),
       w: num(pick(/^Power \(Watts\)$|^Power$|^Power - Max$/i), "W"),
       // a film capacitor has DC and AC ratings: the DC one
-      v: num(pick(/^Voltage - Rated$|^Voltage Rating - DC$|^Voltage - Rated DC/i) || pick(/^Voltage Rating(?! - AC)/i), "V"),
+      pitch: (/([\d.]+)\s*mm/.exec(pick(/^Lead Spacing$/i)) || [])[1] ? +/([\d.]+)\s*mm/.exec(pick(/^Lead Spacing$/i))[1] : 0,
+      v: num(vt, "V"), vac: (/VAC/i.test(vt) && !/VDC/i.test(vt)) || /Safety/i.test(pick(/^Applications$/i)) || /\b[XY][12]\b/.test(pick(/^Ratings$/i)), dielectric: pick(/^Temperature Coefficient$/i),
       tol: num(pick(/^Tolerance$/i), "%"), taper: pick(/^Taper$/i), temp: pick(/^Operating Temperature$/i),
       // the mounting: its own parameter, else the category's name (Through Hole Resistors, Chip Resistor - Surface Mount) or an axial / radial case
       mount: /surface/i.test(mount) ? "smd" : /through|chassis|panel|wire/i.test(mount) ? "tht" : /surface mount|chip resistor/i.test(cats.join(" ")) ? "smd" : /through hole/i.test(cats.join(" ")) || /^(axial|radial)/i.test(pkg) ? "tht" : "",
@@ -134,7 +152,8 @@
   function rescore(cands, p) {
     if (!cands || !cands.length) return cands;
     cands.forEach(c => { if (c.sc) c.score = scoreOf(c.sc, p); });
-    return cands.sort((a, b) => b.score - a.score || (a.cost ? a.cost.cost : 1e9) - (b.cost ? b.cost.cost : 1e9));
+    // a part of another package, lead pitch or mounting, or with its power or voltage unsaid: last in every order
+    return cands.sort((a, b) => (!!a.bad - !!b.bad) || b.score - a.score || (a.cost ? a.cost.cost : 1e9) - (b.cost ? b.cost.cost : 1e9));
   }
   // the part's package against what the board has: "TO-92" in "TO-226-3, TO-92-3 (TO-226AA)"
   // SO-8, SOP-8 and SOIC-8 are one package; PDIP-8 is a DIP-8
@@ -160,7 +179,8 @@
       if (q.kind === "resistor" && /potentiometer|trimmer|array|network|accessor/i.test(f.category)) return;
       if (q.kind === "pot" && /digital|trimmer/i.test(f.category)) return;
       if (q.kind === "resistor") {
-        if (!close(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
+        if (!same(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
+        if (f.w === null && f.mpn) f.w = mpnWatts(f.mpn);
         if (f.w !== null && n.w && f.w < n.w - 1e-9) return;
         if (f.w !== null) why.push([true, n.w ? `${wattText(f.w).replace("1/1W", "1W")} ≥ ${f3(n.w, "W")} needed` : wattText(f.w)]);
         if (n.mount && f.mount && f.mount !== n.mount) return;
@@ -168,14 +188,17 @@
         if (n.mount === "smd" && n.size && !f.size) return;
         why.push([true, n.mount === "smd" ? `${f.size || "SMD"}, as on the board` : "through-hole"]);
       } else if (q.kind === "electrolytic" || q.kind === "film" || q.kind === "ceramic") {
-        if (!close(f.c, n.c)) return; why.push([true, f3(f.c, "F")]);
+        if (!same(f.c, n.c)) return; why.push([true, f3(f.c, "F")]);
+        // a safety capacitor (rated in VAC only: X1, X2, Y1, Y2) is not a coupling or decoupling one
+        if (f.vac) return;
         if (n.v && f.v !== null && f.v < n.v - 1e-9) return;
         if (f.v !== null) why.push([true, n.v ? `${trim0(f.v)} V ≥ ${trim0(n.v)} V needed` : `${trim0(f.v)} V`]);
         if (n.mount && f.mount && f.mount !== n.mount) return;
         if (n.size && f.size && f.size !== n.size) return;
         if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) why.push([true, "105 °C or more"]);
+        if (n.pitch && f.pitch) why.push(Math.abs(f.pitch - n.pitch) <= 0.15 ? [true, `${trim0(f.pitch)} mm lead pitch, as on the board`] : [false, `${trim0(f.pitch)} mm lead pitch, the board has ${trim0(n.pitch)} mm`]);
       } else if (q.kind === "pot") {
-        if (!close(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
+        if (!same(f.r, n.r)) return; why.push([true, f3(f.r, "Ω")]);
         // the taper exactly: "Reverse Logarithmic" is not a volume pot's
         if (f.taper && !(n.taper === "log" ? /^(Logarithmic|Audio)$/i : /^Linear$/i).test(f.taper.trim())) return;
         // LCSC's words: no taper said is no volume pot; trimmers (3296, 3362…) and multi-turn pots are not panel pots
@@ -202,19 +225,33 @@
       if (st !== null && st >= qty && st < 3 * qty) { score -= 10; why.push([false, "few left"]); }
       // a deep stock: the line can be bought again for the next boards (0…5, weighed by what "best" means)
       const deep = st > qty ? Math.min(5, Math.log10(st / Math.max(qty, 1))) : 0;
-      if (n.pkg && !pkgMatch(n.pkg, f.pkg)) score -= 25;
-      else if (!n.pkg && n.mount && f.mount && f.mount !== n.mount) score -= 25;
+      // another package or mounting than the board's: offered, but last in every ranking
+      let bad = false;
+      if (n.pkg && !pkgMatch(n.pkg, f.pkg)) { score -= 25; bad = true; }
+      else if (!n.pkg && n.mount && f.mount && f.mount !== n.mount) { score -= 25; bad = true; }
       // no bigger than needed: an over-rated part is bigger and dearer
       if (n.v && f.v > 2 * n.v) score -= 4;
       if (n.w && f.w > 4 * n.w && f.w > 0.5) score -= 4;
       if (q.kind === "resistor" && f.tol !== null && f.tol <= 1) score += 3;
       if (q.kind === "electrolytic" && /105|125|130|150/.test(f.temp)) score += 3;
+      if (n.pitch && f.pitch) score += Math.abs(f.pitch - n.pitch) <= 0.15 ? 6 : -12;
       // a Y5V or Z5U ceramic keeps a fraction of its value under voltage and over temperature
       if (q.kind === "ceramic" && /\b(Y5V|Z5U)\b/.test((f.desc || "") + " " + (f.temp || ""))) { score -= 8; why.push([false, "Y5V / Z5U: loses most of its value under voltage"]); }
+      // a small ceramic in the signal path: C0G (NP0) keeps its value; Y5P / Y5R / Y5S / X7R discs drift with voltage and heat
+      else if (q.kind === "ceramic" && n.c < 1e-9) {
+        const dz = (f.desc || "") + " " + (f.dielectric || "");
+        if (/\b(C0G|NP0|COG|NPO)\b/i.test(dz)) { score += 4; why.push([true, "C0G (NP0): keeps its value"]); }
+        else if (/\b(Y5[PRSTU]|X7R|X5R|Z5[PRSTV]|Y5E)\b/i.test(dz)) { score -= 4; why.push([false, "not C0G: its value drifts with voltage and heat"]); }
+      }
+      // a resistor whose power neither its words nor its number say: a through-hole line over ½ W needs it said
+      if (q.kind === "resistor" && f.w === null && n.w > 0.5) { score -= 20; bad = true; why.push([false, "power not given: check its datasheet"]); }
+      if (n.pitch && f.pitch && Math.abs(f.pitch - n.pitch) > 0.15) bad = true;
+      // a capacitor whose voltage its words do not say: a line over 50 V needs it said
+      if ((q.kind === "electrolytic" || q.kind === "film" || q.kind === "ceramic") && f.v === null && n.v > 50) { score -= 20; bad = true; why.push([false, "voltage not given: check its datasheet"]); }
       if (q.kind === "part" && norm(f.mpn) === norm(n.model)) score += 4;
       // the very part the line (or DigiKey's best) names
       if (n.same && norm(f.mpn) === norm(n.same)) { score += 60; why.unshift([true, "the same part as " + n.same]); }
-      out.push({ prod, f, score, price, cost, why, sc: { base: 0, pr: 0, deep, basic: !!f.basic, pref: !!f.preferred } });
+      out.push({ prod, f, score, price, cost, why, bad, sc: { base: 0, pr: 0, deep, basic: !!f.basic, pref: !!f.preferred } });
     });
     // the price at the quantity bought, against the cheapest that fits (0…1, weighed by what "best" means)
     const cheapest = Math.min(...out.map(c => (c.cost ? c.cost.cost : Infinity)));
@@ -258,7 +295,15 @@
         }
       }
     } else if (q.kind === "ceramic" && n.mount === "smd" && n.size) add("capacitors/list.json", { capacitance: n.c, package: n.size }, `${capWord(n.c)} ${n.size}`);
-    else if (q.kind === "ceramic" || q.kind === "film" || q.kind === "electrolytic") {
+    else if ((q.kind === "film" || q.kind === "ceramic") && n.mount !== "smd") {
+      // leaded film and ceramic capacitors: the words find few (none for "100nF 400V"); JLCPCB's list by
+      // value takes an exact package, its lead pitch: each pitch such a part comes in, the board's first
+      const pitches = q.kind === "film" ? ["5mm", "7.5mm", "10mm", "15mm", "22.5mm", "27.5mm"] : ["5mm", "2.54mm", "7.5mm", "10mm"];
+      const own = n.pitch ? trim0(n.pitch) + "mm" : "";
+      (own ? [own].concat(pitches.filter(x => Math.abs(parseFloat(x) - n.pitch) > 0.15)) : pitches)
+        .forEach(pt => add("capacitors/list.json", { capacitance: n.c, package: "插件,P=" + pt }, `${capWord(n.c)} leaded, every lead pitch`));
+      if (v) add("api/search", { q: `${capWord(n.c)} ${v}`, limit: 100 });
+    } else if (q.kind === "ceramic" || q.kind === "film" || q.kind === "electrolytic") {
       const fam = q.kind === "electrolytic" ? "Aluminum Electrolytic" : q.kind === "film" ? "Film" : "Ceramic";
       if (v) add("api/search", { q: `${capWord(n.c)} ${v}`, limit: 100 });
       add("api/search", { q: `${capWord(n.c)} ${fam}`, limit: 100 });
@@ -286,7 +331,12 @@
     const lc = "C" + String(row.lcsc).replace(/^C/i, "");
     return {
       mpn: String(row.mfr || ""), maker: "", lcsc: lc,
-      r: num(d, "Ω"), c: num(d, "F"), w: num(d, "W"), v: num(d.replace(/[\d.]+V@/g, ""), "V"), tol: num(d, "%"), taper, temp: d,
+      r: num(d, "Ω") || (+row.resistance > 0 ? +row.resistance : null), c: num(d, "F") || (+row.capacitance_farads > 0 ? +row.capacitance_farads : null),
+      w: num(d, "W") || (+row.power_watts > 0 ? +row.power_watts / (+row.power_watts >= 50 ? 1000 : 1) : null),
+      v: num(d.replace(/[\d.]+V@/g, ""), "V") || (+row.voltage_rating > 0 ? +row.voltage_rating : null), tol: num(d, "%"), taper, temp: d,
+      // a safety capacitor: X1 / X2 / Y1 / Y2, or rated in AC only
+      vac: /Safety Capacitors|\b[XY][12]\b/.test(d) || /"Ratings":"[XY][12]"|"Voltage\(AC\)"/.test(typeof row.attributes === "string" ? row.attributes : JSON.stringify(row.attributes || "")),
+      dielectric: String(row.temperature_coefficient || ""), pitch: /P=([\d.]+)mm/.test(pkg) ? +/P=([\d.]+)mm/.exec(pkg)[1] : 0,
       mount: tht ? "tht" : pkg ? "smd" : "", size: SIZES.test(pkg) ? pkg : "", pkg: pkg.replace(/^插件,?/, "through-hole ").trim(),
       status: null, stock: row.stock === undefined || row.stock === null ? null : +row.stock || 0,
       price: +(row.price !== undefined ? row.price : row.price1) || 0, basic: !!row.is_basic, preferred: !!row.is_preferred,
@@ -310,12 +360,12 @@
     const same = (rows || []).filter(r => mpn && norm(r.mfr) === norm(mpn)).map(row => {
       const f = lcscFacts(row), cost = f.price ? lcscHow.at({ unit: f.price }, qty) : null;
       const why = [[true, "the same part as " + mpn], [f.stock !== null && f.stock >= qty, f.stock >= qty ? `${f.stock.toLocaleString("en-US")} at JLCPCB` : `only ${f.stock} at JLCPCB`]];
-      let score = 1000 + (f.stock >= qty ? 30 : 0);
-      if (nd.mount && f.mount && f.mount !== nd.mount) { score -= 500; why.push([false, `${f.pkg || (f.mount === "smd" ? "surface-mount" : "through-hole")}, the board has ${nd.pkg || (nd.mount === "smd" ? "a surface-mount footprint" : "a through-hole footprint")}`]); }
+      let score = 1000 + (f.stock >= qty ? 30 : 0), bad = false;
+      if (nd.mount && f.mount && f.mount !== nd.mount) { score -= 500; bad = true; why.push([false, `${f.pkg || (f.mount === "smd" ? "surface-mount" : "through-hole")}, the board has ${nd.pkg || (nd.mount === "smd" ? "a surface-mount footprint" : "a through-hole footprint")}`]); }
       else if (nd.pkg && f.pkg) { if (pkgMatch(nd.pkg, f.pkg)) { score += 20; why.push([true, `${f.pkg}, as on the board`]); } else { score -= 25; why.push([false, `${f.pkg}, the board has ${nd.pkg}`]); } }
       if (f.basic) { score += 5; why.push([true, "JLCPCB basic part (no loading fee)"]); }
-      return { prod: row, f, same: true, score, price: f.price ? { cur: "USD", unit: f.price } : null, cost, why };
-    }).sort((a, b) => b.score - a.score);
+      return { prod: row, f, same: true, score, price: f.price ? { cur: "USD", unit: f.price } : null, cost, why, bad };
+    }).sort((a, b) => (a.bad - b.bad) || b.score - a.score);
     const q2 = q && !q.skip ? Object.assign({}, q, { need: Object.assign({}, q.need, { same: mpn || "" }) }) : null;
     const rest = q2 ? rank((rows || []).filter(r => !(mpn && norm(r.mfr) === norm(mpn))), q2, qty, lcscHow) : [];
     // a line with its own number that JLCPCB does not stock: these are another maker's parts of the same value
@@ -351,7 +401,7 @@
     }
     // every search failed: say why; else rank what they found together
     if (fails === list.length) return { err: String(lastErr || "no answer"), kw };
-    kw = kws.join(" · ") || kw;
+    kw = [...new Set(kws)].join(" · ") || kw;
     const cands = rankLcsc(all, q && !q.skip ? q : null, qty, mpn, q && !q.skip ? q.need : null);
     return cands.length ? { cands: cands.slice(0, 5), kw } : { none: true, kw };
   }
@@ -378,7 +428,8 @@
     const o = ohm || ohm2, r = o ? +o[1] * (MULT[o[2] || ""] || 1) : null;
     const wm = /(\d+\/\d+|\d+(?:\.\d+)?)\s*(m?)W(?:atts?)?\b/i.exec(d), w = wm ? (wm[1].includes("/") ? +wm[1].split("/")[0] / +wm[1].split("/")[1] : +wm[1]) * (wm[2] ? 1e-3 : 1) : null;
     const cm = /(\d+(?:\.\d+)?)\s*([pnuµ])F\b/i.exec(d), c = cm ? +cm[1] * MULT[cm[2].toLowerCase() === "µ" ? "µ" : cm[2].toLowerCase()] : null;
-    const vm = /(\d+(?:\.\d+)?)\s*(k?)V(?:DC|dc)?\b/.exec(d), v = vm ? +vm[1] * (vm[2] ? 1e3 : 1) : null;
+    const vm = /(\d+(?:\.\d+)?)\s*(k?)(?:V(?:olts?|DC|dc)?|volts?)\b/.exec(d.replace(/\d+(?:\.\d+)?\s*k?V\s*AC\b/g, "")), v = vm ? +vm[1] * (vm[2] ? 1e3 : 1) : null;
+    const vac = !vm && /\d\s*k?V\s*AC\b|VAC\b/.test(d);
     const tm = /±?\s*(\d+(?:\.\d+)?)\s*%/.exec(d);
     const mount = /Through Hole|Radial|Axial|Leaded|Panel Mount|PC Pin/i.test(t) ? "tht" : /SMD|SMT|Surface Mount|Chip/i.test(t) ? "smd" : "";
     const size = (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(d) || [])[1] || "";
@@ -386,15 +437,15 @@
     const life = String(p.LifecycleStatus || "");
     return {
       mpn: String(p.ManufacturerPartNumber || ""), maker: String(p.Manufacturer || ""), mouser: p.MouserPartNumber,
-      r, c, w, v, tol: tm ? +tm[1] : null, taper: /\bAudio|Log/i.test(d) ? "Logarithmic" : /\bLinear\b/i.test(d) ? "Linear" : "", temp: d,
+      r, c, w, v, vac, tol: tm ? +tm[1] : null, pitch: /(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.test(d) ? +/(\d+(?:\.\d+)?)\s*(?:mm\s*)?LS\b/i.exec(d)[1] : 0, taper: /\bAudio|Log/i.test(d) ? "Logarithmic" : /\bLinear\b/i.test(d) ? "Linear" : "", temp: d,
       mount, size, pkg: "", status: /obsolete|end of life|eol/i.test(life) ? "Obsolete" : /not recommended/i.test(life) ? "Not For New Designs" : null,
       stock: st, desc: d, category: cat || d, url: p.ProductDetailUrl || ""
     };
   }
   const mouserHow = {
     facts: mouserFacts,
-    cats: { resistor: /Resistors/i, electrolytic: /Aluminum Electrolytic|Aluminum Organic Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic Capacitors|MLCC/i, pot: /Potentiometers/i },
-    not: { resistor: /Fuse|Thermistor|Varistor|Inductor|Current Sense/i, film: /Safety|\b[XY][12]\b/i },
+    cats: { resistor: /Resistors/i, electrolytic: /Alumin(?:i)?um Electrolytic|Alumin(?:i)?um Organic Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic Capacitors|MLCC/i, pot: /Potentiometers/i },
+    not: { resistor: /Fuse|Thermistor|Varistor|Inductor|Current Sense/i, film: /Safety|\b[XY][12]\b/i, ceramic: /Safety|\b[XY][12]\b/i },
     price: p => { const rec = root.MouserSearch ? root.MouserSearch.rec(p, 1) : null; return rec && rec.breaks.length ? { cur: rec.cur, breaks: rec.breaks, moq: rec.min, mouser: true } : null; }
   };
   /** Mouser's parts for a line -> candidates, best first (as rank), each with its Mouser record */
@@ -403,5 +454,5 @@
     return rank(parts, q2, qty, mouserHow).map(c => Object.assign(c, { rec: root.MouserSearch ? root.MouserSearch.rec(c.prod, qty) : null }));
   }
 
-  root.BomFind = { PREFER, setPrefer, prefer: () => prefer, rescore, lcscLink, query, rank, facts, num, mountOf, ohmsText, capText, wattText, mouserKeywords, mouserFacts, rankMouser, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
+  root.BomFind = { PREFER, setPrefer, prefer: () => prefer, rescore, lcscLink, mpnWatts, query, rank, facts, num, mountOf, ohmsText, capText, wattText, mouserKeywords, mouserFacts, rankMouser, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
 })(typeof window !== "undefined" ? window : globalThis);

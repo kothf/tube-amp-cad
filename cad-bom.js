@@ -437,6 +437,30 @@
       const used = Object.keys(p.shops).map(k => `${SHOPN[k]} ${p.shops[k].lines}`).join(", ");
       setStatus(p.missing.length ? "warn" : "ok", `${name}: ${n} line${n === 1 ? "" : "s"} bought from ${used}, ${BomLib.money(p.total, p.cur)} with shipping${p.missing.length ? `; ${p.missing.length} line${p.missing.length === 1 ? "" : "s"} left as ${p.missing.length === 1 ? "it was" : "they were"} (no shop with a price and stock)` : ""} (Undo takes it back)`);
     }
+    // The shops side by side in a line's details: each one's number (on the line, or the best Find found),
+    // stock and price for all the boards, the cheapest marked; Buy here picks the shop for the line
+    function compareShops(r, i, f) {
+      if (r.socket) return "";
+      const need = r.need, money = (v, cur) => BomLib.money(v, cur, true), money2 = (v, cur) => BomLib.money(v, cur);
+      const lb = lcBest(r), best = !r.partno && f && f.cands && f.cands[0], mo = !r.mouser && f && f.mo && f.mo.cand;
+      const rowsOf = [
+        ["dk", r.offer.dk ? { no: r.dk || r.partno, stock: r.mpn && r.mpn.price ? r.mpn.price.stock : null, at: r.offer.dk, on: true } : best && best.cost ? { no: best.f.mpn, stock: best.f.stock, at: { unit: best.cost.unit, cost: best.cost.cost, buy: best.cost.buy, cur: best.price.cur }, sugg: true } : null],
+        ["mouser", r.offer.mouser ? { no: r.mouser, stock: r.mo ? r.mo.stock : null, at: r.offer.mouser, on: true } : mo && mo.unit ? { no: mo.no, stock: mo.stock, at: { unit: mo.unit, buy: Math.max(need, mo.min || 1), cost: mo.unit * Math.max(need, mo.min || 1), cur: mo.cur }, sugg: true } : null],
+        ["lcsc", r.offer.lcsc ? { no: r.lcsc, stock: r.lc ? r.lc.stock : null, at: r.offer.lcsc, on: true } : lb && lb.cost ? { no: lb.f.lcsc, stock: lb.f.stock, at: { unit: lb.cost.unit, cost: lb.cost.cost, buy: lb.cost.buy, cur: "USD" }, sugg: true } : null]
+      ].filter(x => x[1]);
+      if (rowsOf.length < 2) return "";
+      // the cheapest for the boards, among the shops in the same currency as the line's own
+      const cur0 = rowsOf[0][1].at.cur, same = rowsOf.every(([, x]) => x.at.cur === cur0);
+      const low = same ? Math.min(...rowsOf.map(([, x]) => x.at.cost)) : null;
+      const tr = rowsOf.map(([k, x]) => {
+        const lowSt = x.stock !== null && x.stock !== undefined && x.stock < need, cheap = low !== null && x.at.cost === low;
+        return `<tr class="${r.shop === k ? "on" : ""}"><td>${SHOPN[k]}</td><td class="mono">${esc(x.no || "")}${x.sugg ? ` <small class="muted" title="Found, not on the line yet: Use puts it on">found</small>` : ""}</td>
+          <td class="${lowSt ? "bad" : ""}">${x.stock === null || x.stock === undefined ? "<span class=\"muted\">not given</span>" : x.stock.toLocaleString("en-US")}</td>
+          <td class="mono">${esc(money(x.at.unit, x.at.cur))}</td><td class="mono">${esc(money2(x.at.cost, x.at.cur))}${x.at.buy > need ? ` <small class="muted" title="${esc(`${need} needed; ${x.at.buy} is the least it sells`)}">× ${x.at.buy}</small>` : ""}${cheap ? ` <small class="ok">lowest</small>` : ""}</td>
+          <td>${r.shop === k ? `<small class="muted">${r.shopPicked ? "bought here" : "bought here (the first shop with a price)"}</small>` : x.on ? `<button class="btn link" data-buy="${i}" data-shop="${k}" title="Buy this line from ${SHOPN[k]}: its price and order file (Undo takes it back)">Buy here</button>` : ""}</td></tr>`;
+      }).join("");
+      return `<div class="bom-cands bom-cmp"><div class="bom-cands-h">The shops side by side <small class="muted">(for ${need} part${need === 1 ? "" : "s"}: all the boards${same ? "" : "; prices in different currencies"})</small></div><table class="bom-cmp-t" aria-label="${esc(`Shops for ${r.refs}: number, stock and price`)}"><thead><tr><th>Shop</th><th>Number</th><th>Stock</th><th>Unit</th><th>For the boards</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>`;
+    }
     // the line opened (▸): LCSC number, package, DigiKey's data and price breaks, and the candidates Find found
     function detailRow(r, i, span) {
       const m = r.mpn, dk = m && m.price, f = found.get(lineKey(r)), money = (v, cur) => BomLib.money(v, cur, true);
@@ -449,16 +473,16 @@
       if (r.status) facts.push(["Lifecycle", `<span class="${r.status === "Active" ? "" : "warn"}">${esc(r.status)}</span>`]);
       if (dk) facts.push(["Price breaks", esc(dk.breaks.map(([q, u]) => `${q}+ ${money(u, dk.cur)}`).join(" · ")) + (dk.dk ? ` <small class="muted">(${esc(dk.dk)}${dk.pack ? ", " + esc(dk.pack) : ""}, ${esc(dk.at)})</small>` : "")]);
       if (m && m.datasheet) facts.push(["Datasheet", `<a class="bom-src" href="${esc(m.datasheet)}" target="_blank" rel="noopener">PDF ↗</a>`]);
-      let cands = "";
+      let cands = compareShops(r, i, f);
       if (f && f.cands && f.cands.length) {
-        cands = `<div class="bom-cands"><div class="bom-cands-h">Parts that fit, best first <small class="muted">(DigiKey, searched for “${esc(f.kw)}”)</small></div>` + f.cands.map((c, k) => `<div class="bom-cand${norm(c.f.mpn) === norm(r.partno) ? " used" : ""}">
+        cands += `<div class="bom-cands"><div class="bom-cands-h">Parts that fit, best first <small class="muted">(DigiKey, searched for “${esc(f.kw)}”)</small></div>` + f.cands.map((c, k) => `<div class="bom-cand${norm(c.f.mpn) === norm(r.partno) ? " used" : ""}">
           <span class="mono"><b>${esc(c.f.mpn)}</b></span> <span>${esc(c.f.maker)}</span>
           <span class="mono">${c.cost ? esc(money(c.cost.unit, c.price.cur)) + " × " + c.cost.buy : "no price"}</span>
           <span class="bom-why">${c.why.map(w => `<span class="${w[0] ? "ok" : "bad"}">${w[0] ? "✓" : "⚠"} ${esc(w[1])}</span>`).join("")}</span>
           ${c.f.url ? `<a class="bom-src" href="${esc(c.f.url)}" target="_blank" rel="noopener">DigiKey ↗</a>` : ""}
           ${norm(c.f.mpn) === norm(r.partno) ? `<small class="muted" title="This part is the line's Part number">in use: Part number</small>` : `<button class="btn" data-use="${i}" data-k2="${k}" title="Use this part on the line (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
-      } else if (f && f.skip) cands = `<div class="bom-cands muted">${esc(f.skip)}</div>`;
-      else if (f && f.none) cands = `<div class="bom-cands muted">DigiKey found nothing that fits “${esc(f.kw)}”: type the number, or change the part's value or rating.</div>`;
+      } else if (f && f.skip) cands += `<div class="bom-cands muted">${esc(f.skip)}</div>`;
+      else if (f && f.none) cands += `<div class="bom-cands muted">DigiKey found nothing that fits “${esc(f.kw)}”: type the number, or change the part's value or rating.</div>`;
       const lc = f && f.lc;
       if (lc && lc.cands && lc.cands.length) {
         cands += `<div class="bom-cands bom-lccands"><div class="bom-cands-h">At LCSC, in stock at JLCPCB <small class="muted">(jlcsearch, searched for “${esc(lc.kw)}”; LCSC numbers serve the LCSC order and JLCPCB's assembly)</small></div>` + lc.cands.map((c, k) => `<div class="bom-cand${c.f.lcsc === r.lcsc ? " used" : ""}">
@@ -708,6 +732,8 @@
       table.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); lookUp([bom.rows[+b.dataset.look]]); }));
       table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
       table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)), c = f && f.cands ? f.cands[+(b.dataset.k2 || 0)] : null; if (c) useParts([[r, c, null, null]]); }));
+      // the shops side by side: Buy here picks the line's shop
+      table.querySelectorAll("[data-buy]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.buy], k = b.dataset.shop; S.comps.forEach(c => { if (r.ids.includes(c.id)) c.params.shop = k; }); commit(); renderBom(); setStatus("ok", `${r.refs} bought from ${SHOPN[k]} (Undo takes it back)`); }));
       table.querySelectorAll("[data-choose]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openShopsDialog(); }));
       table.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); found.delete(lineKey(bom.rows[+b.dataset.clear])); renderBom(); }));
       table.querySelectorAll("[data-usemo]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.usemo], f = found.get(lineKey(r)); const c = f && f.mo ? (b.dataset.k2 !== undefined && f.mo.cands ? moRec(f.mo.cands[+b.dataset.k2]) : f.mo.cand) : null; if (c) useParts([[r, null, null, c]]); }));

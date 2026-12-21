@@ -1,0 +1,6546 @@
+{
+ "Products": [
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W PLASTIC LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Conductive Plastic 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 987,
+    "Name": "TT Electronics/BI"
+   },
+   "ManufacturerProductNumber": "P160KNP-0EC15A1MEG",
+   "UnitPrice": 1.86,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/tt-electronics-bi/P160KNP-0EC15A1MEG/5957463",
+   "DatasheetUrl": "https://www.ttelectronics.com/TTElectronics/media/ProductFiles/Datasheet/P160.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/4840/P160KNP-0EC15A10K.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "987-1719-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.86,
+       "TotalPrice": 1.86
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.552,
+       "TotalPrice": 15.52
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.4424,
+       "TotalPrice": 36.06
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.3642,
+       "TotalPrice": 68.21
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.2898,
+       "TotalPrice": 128.98
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.1972,
+       "TotalPrice": 299.3
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.13126,
+       "TotalPrice": 565.63
+      },
+      {
+       "BreakQuantity": 1100,
+       "UnitPrice": 1.06045,
+       "TotalPrice": 1166.495
+      },
+      {
+       "BreakQuantity": 5500,
+       "UnitPrice": 0.92886,
+       "TotalPrice": 5108.73
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 987,
+      "Name": "TT Electronics/BI"
+     },
+     "QuantityAvailableforPackageType": 4744,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 4744,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "332818",
+     "ValueText": "Conductive Plastic"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "403724",
+     "ValueText": "Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 627401,
+    "Name": "P160K"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "34",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 25825,
+    "Name": "P160"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "987-1719"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB181-E415K-105A2",
+   "UnitPrice": 2.02,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB181-E415K-105A2/4699103",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB18.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/7157/PDB181-E415K-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB181-E415K-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.02,
+       "TotalPrice": 2.02
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.686,
+       "TotalPrice": 16.86
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.5668,
+       "TotalPrice": 39.17
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.4816,
+       "TotalPrice": 74.08
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.4007,
+       "TotalPrice": 140.07
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.30008,
+       "TotalPrice": 325.02
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.22844,
+       "TotalPrice": 614.22
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.16057,
+       "TotalPrice": 1160.57
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.01656,
+       "TotalPrice": 5082.8
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 723,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 50,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 723,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121298,
+    "Name": "PDB181"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35012,
+    "Name": "Pro Audio PDB18"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PDB181-E415K-105A2-ND",
+    "118-PDB181-E415K-105A2"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W PC Pins"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB181-K420P-105A2",
+   "UnitPrice": 2.09,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB181-K420P-105A2/4699129",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB18.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/7037/PDB181-K420P-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB181-K420P-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.09,
+       "TotalPrice": 2.09
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.746,
+       "TotalPrice": 17.46
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.622,
+       "TotalPrice": 40.55
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.534,
+       "TotalPrice": 76.7
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.4502,
+       "TotalPrice": 145.02
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.34592,
+       "TotalPrice": 336.48
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.27174,
+       "TotalPrice": 635.87
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.20146,
+       "TotalPrice": 1201.46
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.05237,
+       "TotalPrice": 5261.85
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 700,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 50,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 700,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384858",
+     "ValueText": "PC Pins"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "33647",
+     "ValueText": "0.787\" (20.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121298,
+    "Name": "PDB181"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35012,
+    "Name": "Pro Audio PDB18"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "118-PDB181-K420P-105A2",
+    "PDB181-K420P-105A2-ND"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/20W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.05W, 1/20W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PTV111-1415A-A105",
+   "UnitPrice": 2.2,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PTV111-1415A-A105/3780827",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PTVPTT.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/13/PTV111-1415A.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "PTV111-1415A-A105-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.2,
+       "TotalPrice": 2.2
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.839,
+       "TotalPrice": 18.39
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.7088,
+       "TotalPrice": 42.72
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.616,
+       "TotalPrice": 80.8
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.5277,
+       "TotalPrice": 152.77
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 1.39693,
+       "TotalPrice": 419.079
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.33978,
+       "TotalPrice": 669.89
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.26573,
+       "TotalPrice": 1265.73
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.10867,
+       "TotalPrice": 5543.35
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 493,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 493,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "7524",
+     "ValueText": "0.05W, 1/20W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370749",
+     "ValueText": "M9 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121465,
+    "Name": "PTV111"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 6322,
+    "Name": "PTV"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": []
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W PLASTIC LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Conductive Plastic 0.1W, 1/10W PC Pins"
+   },
+   "Manufacturer": {
+    "Id": 987,
+    "Name": "TT Electronics/BI"
+   },
+   "ManufacturerProductNumber": "P160KN-0QC15A1MEG",
+   "UnitPrice": 2.38,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/tt-electronics-bi/P160KN-0QC15A1MEG/2408875",
+   "DatasheetUrl": "https://www.ttelectronics.com/TTElectronics/media/ProductFiles/Datasheet/P160.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/370/P160KN-0QC15A1M.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "987-1298-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.38,
+       "TotalPrice": 2.38
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.983,
+       "TotalPrice": 19.83
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.8424,
+       "TotalPrice": 46.06
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.742,
+       "TotalPrice": 87.1
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.6468,
+       "TotalPrice": 164.68
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.52832,
+       "TotalPrice": 382.08
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.44406,
+       "TotalPrice": 722.03
+      },
+      {
+       "BreakQuantity": 1320,
+       "UnitPrice": 1.33342,
+       "TotalPrice": 1760.1144
+      },
+      {
+       "BreakQuantity": 5280,
+       "UnitPrice": 1.1895,
+       "TotalPrice": 6280.56
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 987,
+      "Name": "TT Electronics/BI"
+     },
+     "QuantityAvailableforPackageType": 1330,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1320,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 1330,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "332818",
+     "ValueText": "Conductive Plastic"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384858",
+     "ValueText": "PC Pins"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 627401,
+    "Name": "P160K"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "34",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 25825,
+    "Name": "P160"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "P160KN-0QC15A1M",
+    "P160KN0QC15A1M",
+    "987-1298"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB181-E415F-105A2",
+   "UnitPrice": 2.58,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB181-E415F-105A2/4699098",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB18.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/7023/PDB181-E415F-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB181-E415F-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.58,
+       "TotalPrice": 2.58
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 2.148,
+       "TotalPrice": 21.48
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.9952,
+       "TotalPrice": 49.88
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.8866,
+       "TotalPrice": 94.33
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.7835,
+       "TotalPrice": 178.35
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.65516,
+       "TotalPrice": 413.79
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.56384,
+       "TotalPrice": 781.92
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.47734,
+       "TotalPrice": 1477.34
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.29391,
+       "TotalPrice": 6469.55
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 789,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 50,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 789,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121298,
+    "Name": "PDB181"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35012,
+    "Name": "Pro Audio PDB18"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PDB181-E415F-105A2-ND",
+    "118-PDB181-E415F-105A2"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB181-E415P-105A2",
+   "UnitPrice": 2.7,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB181-E415P-105A2/4699107",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB18.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/7157/PDB181-E415P-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB181-E415P-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.7,
+       "TotalPrice": 2.7
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 2.249,
+       "TotalPrice": 22.49
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 2.0896,
+       "TotalPrice": 52.24
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.976,
+       "TotalPrice": 98.8
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.8679,
+       "TotalPrice": 186.79
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.7334,
+       "TotalPrice": 433.35
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.6378,
+       "TotalPrice": 818.9
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.54722,
+       "TotalPrice": 1547.22
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.35512,
+       "TotalPrice": 6775.6
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 773,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 50,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 773,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121298,
+    "Name": "PDB181"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35012,
+    "Name": "Pro Audio PDB18"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "118-PDB181-E415P-105A2",
+    "PDB181-E415P-105A2-ND"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB181-GTR01-105A2",
+   "UnitPrice": 2.75,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB181-GTR01-105A2/3780683",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB181-GTR.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/6821/PDB181-GTR01-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB181-GTR01-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 2.75,
+       "TotalPrice": 2.75
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 2.293,
+       "TotalPrice": 22.93
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 2.1308,
+       "TotalPrice": 53.27
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 2.0148,
+       "TotalPrice": 100.74
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.9045,
+       "TotalPrice": 190.45
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 1.76736,
+       "TotalPrice": 441.84
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 1.66982,
+       "TotalPrice": 834.91
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.57743,
+       "TotalPrice": 1577.43
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.38154,
+       "TotalPrice": 6907.7
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 629,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 50,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 629,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "32527",
+     "ValueText": "0.748\" (19.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "180385",
+     "ValueText": "3/8-32"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121298,
+    "Name": "PDB181"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 36850,
+    "Name": "Pro Audio PDB181-GTR"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PDB181-GTR01-105A2-ND",
+    "118-PDB181-GTR01-105A2"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/4W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.25W, 1/4W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB241-GTR01-105A2",
+   "UnitPrice": 4.45,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB241-GTR01-105A2/3780770",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB241-GTR.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5494/PDB241-GTR01-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "PDB241-GTR01-105A2-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 4.45,
+       "TotalPrice": 4.45
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 3.707,
+       "TotalPrice": 37.07
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 3.4424,
+       "TotalPrice": 86.06
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 3.2544,
+       "TotalPrice": 162.72
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 3.0758,
+       "TotalPrice": 307.58
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 2.81133,
+       "TotalPrice": 843.399
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 2.69584,
+       "TotalPrice": 1347.92
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 2.54643,
+       "TotalPrice": 2546.43
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 177,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 177,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "16543",
+     "ValueText": "0.25W, 1/4W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "32527",
+     "ValueText": "0.748\" (19.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "180385",
+     "ValueText": "3/8-32"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121303,
+    "Name": "PDB241"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35010,
+    "Name": "Pro Audio PDB241-GTR"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": []
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB183-GTR01-105A2",
+   "UnitPrice": 5.8,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB183-GTR01-105A2/3780724",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB183-GTR.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/402/PDB183-GTR01-504A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB183-GTR01-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 5.8,
+       "TotalPrice": 5.8
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 4.829,
+       "TotalPrice": 48.29
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 4.484,
+       "TotalPrice": 112.1
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 4.2386,
+       "TotalPrice": 211.93
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 4.0056,
+       "TotalPrice": 400.56
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 3.6609,
+       "TotalPrice": 1098.27
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 3.51042,
+       "TotalPrice": 1755.21
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 3.31572,
+       "TotalPrice": 3315.72
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 897,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 897,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "390982",
+     "ValueText": "Push-Pull, DPDT"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "32527",
+     "ValueText": "0.748\" (19.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121300,
+    "Name": "PDB183"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35011,
+    "Name": "Pro Audio PDB183-GTR"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "118-PDB183-GTR01-105A2",
+    "PDB183-GTR01-105A2-ND"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PDB183-GTR02-105A2",
+   "UnitPrice": 6.61,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PDB183-GTR02-105A2/3780729",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PDB183-GTR.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/6311/PDB183-GTR02-105A2.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "118-PDB183-GTR02-105A2-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 6.61,
+       "TotalPrice": 6.61
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 5.5,
+       "TotalPrice": 55.0
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 5.1068,
+       "TotalPrice": 127.67
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 4.8266,
+       "TotalPrice": 241.33
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 4.5611,
+       "TotalPrice": 456.11
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 4.16823,
+       "TotalPrice": 1250.469
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 3.99676,
+       "TotalPrice": 1998.38
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 3.77494,
+       "TotalPrice": 3774.94
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 510,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 510,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "390982",
+     "ValueText": "Push-Pull, DPDT"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "32527",
+     "ValueText": "0.748\" (19.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121300,
+    "Name": "PDB183"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35011,
+    "Name": "Pro Audio PDB183-GTR"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "118-PDB183-GTR02-105A2",
+    "PDB183-GTR02-105A2-ND"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/20W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.05W, 1/20W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PTV111-1415A-A1105",
+   "UnitPrice": 1.43,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PTV111-1415A-A1105/3780828",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PTVPTT.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/13/PTV111-1415A.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "PTV111-1415A-A1105-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.43,
+       "TotalPrice": 1.43
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.191,
+       "TotalPrice": 11.91
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.1068,
+       "TotalPrice": 27.67
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.0466,
+       "TotalPrice": 52.33
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.9897,
+       "TotalPrice": 98.97
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 0.9052,
+       "TotalPrice": 271.56
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.86824,
+       "TotalPrice": 434.12
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 0.82034,
+       "TotalPrice": 820.34
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 0.71867,
+       "TotalPrice": 3593.35
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 622,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 622,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "7524",
+     "ValueText": "0.05W, 1/20W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370749",
+     "ValueText": "M9 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121465,
+    "Name": "PTV111"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 6322,
+    "Name": "PTV"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PTV1111415AA1105"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/20W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.05W, 1/20W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PTV111-1415A-A3105",
+   "UnitPrice": 1.43,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PTV111-1415A-A3105/3828842",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PTVPTT.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/13/PTV111-1415A.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "PTV111-1415A-A3105-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.43,
+       "TotalPrice": 1.43
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.191,
+       "TotalPrice": 11.91
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.1068,
+       "TotalPrice": 27.67
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.0466,
+       "TotalPrice": 52.33
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.9897,
+       "TotalPrice": 98.97
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 0.9052,
+       "TotalPrice": 271.56
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.86824,
+       "TotalPrice": 434.12
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 0.82034,
+       "TotalPrice": 820.34
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 0.71867,
+       "TotalPrice": 3593.35
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 618,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 618,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "7524",
+     "ValueText": "0.05W, 1/20W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370749",
+     "ValueText": "M9 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121465,
+    "Name": "PTV111"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 6322,
+    "Name": "PTV"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PTV1111415AA3105"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "ROTARY POT, 9.5MM, 1M",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.05W, 1/20W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 2223,
+    "Name": "Same Sky (Formerly CUI Devices)"
+   },
+   "ManufacturerProductNumber": "PTN091-H11115DA",
+   "UnitPrice": 1.52,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/PTN091-H11115DA/24767498",
+   "DatasheetUrl": "https://www.sameskydevices.com/product/resource/ptn09x.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/6402/MFG_PTN091-H11115DA.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "2223-PTN091-H11115DA-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.52,
+       "TotalPrice": 1.52
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.27,
+       "TotalPrice": 12.7
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.18,
+       "TotalPrice": 29.5
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.1162,
+       "TotalPrice": 55.81
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.0555,
+       "TotalPrice": 105.55
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 0.9653,
+       "TotalPrice": 289.59
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 0.92586,
+       "TotalPrice": 462.93
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 0.87477,
+       "TotalPrice": 874.77
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 0.76632,
+       "TotalPrice": 3831.6
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 2223,
+      "Name": "Same Sky (Formerly CUI Devices)"
+     },
+     "QuantityAvailableforPackageType": 392,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 392,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "7524",
+     "ValueText": "0.05W, 1/20W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "15",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 129340,
+    "Name": "PTN09X"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "RoHS Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "2223-PTN091-H11115DA"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/40W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.025W, 1/40W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 118,
+    "Name": "Bourns Inc."
+   },
+   "ManufacturerProductNumber": "PTD901-2015F-A105",
+   "UnitPrice": 1.93,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/bourns-inc/PTD901-2015F-A105/3820444",
+   "DatasheetUrl": "https://www.bourns.com/docs/Product-Datasheets/PTD90.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5523/MFG_PTD901-2015F-A105.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "PTD901-2015F-A105-ND",
+     "PackageType": {
+      "Id": 17,
+      "Name": "Tray"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.93,
+       "TotalPrice": 1.93
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.608,
+       "TotalPrice": 16.08
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 1.4944,
+       "TotalPrice": 37.36
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 1.4134,
+       "TotalPrice": 70.67
+      },
+      {
+       "BreakQuantity": 162,
+       "UnitPrice": 1.28481,
+       "TotalPrice": 208.13922
+      },
+      {
+       "BreakQuantity": 324,
+       "UnitPrice": 1.21423,
+       "TotalPrice": 393.41052
+      },
+      {
+       "BreakQuantity": 648,
+       "UnitPrice": 1.14727,
+       "TotalPrice": 743.43096
+      },
+      {
+       "BreakQuantity": 1134,
+       "UnitPrice": 1.09578,
+       "TotalPrice": 1242.61452
+      },
+      {
+       "BreakQuantity": 5022,
+       "UnitPrice": 0.96945,
+       "TotalPrice": 4868.5779
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 118,
+      "Name": "Bourns Inc."
+     },
+     "QuantityAvailableforPackageType": 708,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 162,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 708,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "5503",
+     "ValueText": "0.025W, 1/40W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "370681",
+     "ValueText": "M7 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 121437,
+    "Name": "PTD901"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "20",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 35002,
+    "Name": "Pro Audio PTD90"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": []
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/5W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.2W, 1/5W PC Pins, Board Locks"
+   },
+   "Manufacturer": {
+    "Id": 119,
+    "Name": "CTS Electrocomponents"
+   },
+   "ManufacturerProductNumber": "270X232A105B2A1",
+   "UnitPrice": 5.02,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/cts-electrocomponents/270X232A105B2A1/203825",
+   "DatasheetUrl": "https://www.ctscorp.com/Files/DataSheets/Potentiometers/Potentiometer-270-datasheet.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/2485/270%20SERIES%20SINGLE.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "CT2244-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 5.02,
+       "TotalPrice": 5.02
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 4.178,
+       "TotalPrice": 41.78
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 3.88,
+       "TotalPrice": 97.0
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 3.6678,
+       "TotalPrice": 183.39
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 3.4663,
+       "TotalPrice": 346.63
+      },
+      {
+       "BreakQuantity": 250,
+       "UnitPrice": 3.21584,
+       "TotalPrice": 803.96
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 3.03792,
+       "TotalPrice": 1518.96
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 2.86947,
+       "TotalPrice": 2869.47
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 119,
+      "Name": "CTS Electrocomponents"
+     },
+     "QuantityAvailableforPackageType": 412,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 412,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "18038",
+     "ValueText": "0.2W, 1/5W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384860",
+     "ValueText": "PC Pins, Board Locks"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "40796",
+     "ValueText": "1.000\" (25.40mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "10753",
+     "ValueText": "0.125\" (3.18mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "63382",
+     "ValueText": "1/4-32"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "12",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 672,
+    "Name": "270"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "270-XS8761",
+    "CT2244"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W PC Pins"
+   },
+   "Manufacturer": {
+    "Id": 1993,
+    "Name": "Amphenol Piher Sensing Systems"
+   },
+   "ManufacturerProductNumber": "PC16SH-10IP06-105B2020-TA",
+   "UnitPrice": 3.36,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/amphenol-piher-sensing-systems/PC16SH-10IP06-105B2020-TA/16028629",
+   "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5846/Potentiometer.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5530/PC16SH-10IP06-105B2020-TA.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "1993-PC16SH-10IP06-105B2020-TA-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 3.36,
+       "TotalPrice": 3.36
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 2.8,
+       "TotalPrice": 28.0
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 2.6008,
+       "TotalPrice": 65.02
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 2.4592,
+       "TotalPrice": 122.96
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 2.3244,
+       "TotalPrice": 232.44
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 2.12487,
+       "TotalPrice": 637.461
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 2.03768,
+       "TotalPrice": 1018.84
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 1.92485,
+       "TotalPrice": 1924.85
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.6857,
+       "TotalPrice": 8428.5
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 1993,
+      "Name": "Amphenol Piher Sensing Systems"
+     },
+     "QuantityAvailableforPackageType": 590,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 590,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384858",
+     "ValueText": "PC Pins"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362778",
+     "ValueText": "Knurled"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "58977",
+     "ValueText": "1.772\" (45.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "369938",
+     "ValueText": "M10 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "10",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 65797,
+    "Name": "PC-16"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "PC16SH10I-04673",
+    "1993-PC16SH-10IP06-105B2020-TA"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/5W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.2W, 1/5W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 1712,
+    "Name": "TE Connectivity Passive Product"
+   },
+   "ManufacturerProductNumber": "23ESB105MMF50AF",
+   "UnitPrice": 12.81,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/te-connectivity-passive-product/23ESB105MMF50AF/2363747",
+   "DatasheetUrl": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=1773115&DocType=DS&DocLang=English",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/538/1624130-1.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "23ESB105MMF50AF-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 12.81,
+       "TotalPrice": 12.81
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 10.645,
+       "TotalPrice": 106.45
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 9.8808,
+       "TotalPrice": 247.02
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 9.3372,
+       "TotalPrice": 466.86
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 8.8218,
+       "TotalPrice": 882.18
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 8.06003,
+       "TotalPrice": 2418.009
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 7.72786,
+       "TotalPrice": 3863.93
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 7.29842,
+       "TotalPrice": 7298.42
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 1712,
+      "Name": "TE Connectivity Passive Product"
+     },
+     "QuantityAvailableforPackageType": 493,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 493,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "18038",
+     "ValueText": "0.2W, 1/5W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "397545",
+     "ValueText": "Rotary, DPST"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "229618",
+     "ValueText": "5%"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "62292",
+     "ValueText": "1.969\" (50.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "16030",
+     "ValueText": "0.250\" (6.35mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "24",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 25497,
+    "Name": "23, Citec"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH not applicable",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "1  (Unlimited)",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "2266-23ESB105MMF50AF",
+    "1624215-2-ND",
+    "1624215-2"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 0.06W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.06W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 5268,
+    "Name": "Marutsuelec"
+   },
+   "ManufacturerProductNumber": "R1610S-2B1-A105",
+   "UnitPrice": 1.49,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/marutsuelec/R1610S-2B1-A105/21669226",
+   "DatasheetUrl": "https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/R1610S-2B1.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5615/MFG_R1610S-2B1-A105.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "5268-R1610S-2B1-A105-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 1.49,
+       "TotalPrice": 1.49
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 1.34,
+       "TotalPrice": 13.4
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 1.2,
+       "TotalPrice": 120.0
+      },
+      {
+       "BreakQuantity": 200,
+       "UnitPrice": 1.04,
+       "TotalPrice": 208.0
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": true,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 5268,
+      "Name": "Marutsuelec"
+     },
+     "QuantityAvailableforPackageType": 1235,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 1235,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": true,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "2206",
+     "ValueText": "±30%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "8085",
+     "ValueText": "0.06W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "397547",
+     "ValueText": "Rotary, SPST"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362780",
+     "ValueText": "Knurled and Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "0",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 818,
+    "Name": "-"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH not applicable",
+    "RohsStatus": "RoHS Compliant",
+    "MoistureSensitivityLevel": "",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "5268-R1610S-2B1-A105"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/10W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.1W, 1/10W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 1993,
+    "Name": "Amphenol Piher Sensing Systems"
+   },
+   "ManufacturerProductNumber": "PC16SH-10CP06-105B2020-TA",
+   "UnitPrice": 3.68,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/amphenol-piher-sensing-systems/PC16SH-10CP06-105B2020-TA/21185637",
+   "DatasheetUrl": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5846/Potentiometer.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/7162/PC16SH-10CP06-105B2020-TA.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "1993-PC16SH-10CP06-105B2020-TA-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 3.68,
+       "TotalPrice": 3.68
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 3.063,
+       "TotalPrice": 30.63
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 2.8452,
+       "TotalPrice": 71.13
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 2.69,
+       "TotalPrice": 134.5
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 2.5425,
+       "TotalPrice": 254.25
+      },
+      {
+       "BreakQuantity": 300,
+       "UnitPrice": 2.32423,
+       "TotalPrice": 697.269
+      },
+      {
+       "BreakQuantity": 500,
+       "UnitPrice": 2.22886,
+       "TotalPrice": 1114.43
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 2.10543,
+       "TotalPrice": 2105.43
+      },
+      {
+       "BreakQuantity": 5000,
+       "UnitPrice": 1.84384,
+       "TotalPrice": 9219.2
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 1993,
+      "Name": "Amphenol Piher Sensing Systems"
+     },
+     "QuantityAvailableforPackageType": 97,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 100,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 97,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "14064",
+     "ValueText": "0.1W, 1/10W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362778",
+     "ValueText": "Knurled"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "58977",
+     "ValueText": "1.772\" (45.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "369938",
+     "ValueText": "M10 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "10",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 65797,
+    "Name": "PC-16"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unknown",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "1993-PC16SH-10CP06-105B2020-TA",
+    "PC16SH10C-11820"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 0.12W CERMET LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Cermet 0.12W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 716,
+    "Name": "Vishay Sfernice"
+   },
+   "ManufacturerProductNumber": "P16SNM105MLB15",
+   "UnitPrice": 35.59,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/vishay-sfernice/P16SNM105MLB15/10797290",
+   "DatasheetUrl": "https://www.vishay.com/docs/51063/p16spa16s.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/6379/P16SNM105MLB15.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "716-P16SNM105MLB15-ND",
+     "PackageType": {
+      "Id": 61,
+      "Name": "Box"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 35.59,
+       "TotalPrice": 35.59
+      },
+      {
+       "BreakQuantity": 20,
+       "UnitPrice": 27.9045,
+       "TotalPrice": 558.09
+      },
+      {
+       "BreakQuantity": 40,
+       "UnitPrice": 26.36225,
+       "TotalPrice": 1054.49
+      },
+      {
+       "BreakQuantity": 60,
+       "UnitPrice": 25.498,
+       "TotalPrice": 1529.88
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 24.4481,
+       "TotalPrice": 2444.81
+      },
+      {
+       "BreakQuantity": 260,
+       "UnitPrice": 22.596,
+       "TotalPrice": 5874.96
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 716,
+      "Name": "Vishay Sfernice"
+     },
+     "QuantityAvailableforPackageType": 19,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 20,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 19,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "11096",
+     "ValueText": "0.12W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "397548",
+     "ValueText": "Rotary, SPST, With Detent"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1555",
+     "ValueText": "±150ppm/°C"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "328966",
+     "ValueText": "Cermet"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "362745",
+     "ValueText": "Knob"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "20571",
+     "ValueText": "0.370\" (9.40mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "29561",
+     "ValueText": "0.630\" (16.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "369938",
+     "ValueText": "M10 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "17",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 33693,
+    "Name": "P16S"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Affected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8050"
+   },
+   "OtherNames": [
+    "716-P16SNM105MLB15"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 0.06W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.06W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 5268,
+    "Name": "Marutsuelec"
+   },
+   "ManufacturerProductNumber": "R1610N-QB1-A105",
+   "UnitPrice": 0.9,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/marutsuelec/R1610N-QB1-A105/21669091",
+   "DatasheetUrl": "https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/R1610N-QB1.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5773/MFG_R1610N-QB1-A105.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "5268-R1610N-QB1-A105-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 0.9,
+       "TotalPrice": 0.9
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 0.82,
+       "TotalPrice": 8.2
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.72,
+       "TotalPrice": 72.0
+      },
+      {
+       "BreakQuantity": 200,
+       "UnitPrice": 0.63,
+       "TotalPrice": 126.0
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": true,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 5268,
+      "Name": "Marutsuelec"
+     },
+     "QuantityAvailableforPackageType": 744,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 744,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": true,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "2206",
+     "ValueText": "±30%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "8085",
+     "ValueText": "0.06W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "403724",
+     "ValueText": "Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "0",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 818,
+    "Name": "-"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH not applicable",
+    "RohsStatus": "RoHS Compliant",
+    "MoistureSensitivityLevel": "",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "5268-R1610N-QB1-A105"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 0.12W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.12W PC Pins"
+   },
+   "Manufacturer": {
+    "Id": 1993,
+    "Name": "Amphenol Piher Sensing Systems"
+   },
+   "ManufacturerProductNumber": "T21AH-M0607-105B2020-TA",
+   "UnitPrice": 8.38,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/amphenol-piher-sensing-systems/T21AH-M0607-105B2020-TA/16028544",
+   "DatasheetUrl": "https://www.piher.net/pdf/24-T21v03.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5644/T21AH-M0607-105B2020-TA.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "1993-T21AH-M0607-105B2020-TA-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 8.38,
+       "TotalPrice": 8.38
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 6.973,
+       "TotalPrice": 69.73
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 6.4736,
+       "TotalPrice": 161.84
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 6.1182,
+       "TotalPrice": 305.91
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": true,
+     "Supplier": {
+      "Id": 1993,
+      "Name": "Amphenol Piher Sensing Systems"
+     },
+     "QuantityAvailableforPackageType": 68,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 150,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 68,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "11096",
+     "ValueText": "0.12W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "185392",
+     "ValueText": "310°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384858",
+     "ValueText": "PC Pins"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "128024",
+     "ValueText": "2.362\" (60.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "369938",
+     "ValueText": "M10 x 0.75"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "8",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 65799,
+    "Name": "T-21"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "Not Applicable",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "T21AHM060704277",
+    "1993-T21AH-M0607-105B2020-TA",
+    "1993-T21AH-M0607-105B2020-TA;T21AHM060704277"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 0.06W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.06W PC Pins"
+   },
+   "Manufacturer": {
+    "Id": 5268,
+    "Name": "Marutsuelec"
+   },
+   "ManufacturerProductNumber": "R1610N-QA1-A105",
+   "UnitPrice": 0.99,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/marutsuelec/R1610N-QA1-A105/21671040",
+   "DatasheetUrl": "https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/R1610N-QA1.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5615/MFG_R1610N-QA1-A105.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "5268-R1610N-QA1-A105-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 0.99,
+       "TotalPrice": 0.99
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 0.9,
+       "TotalPrice": 9.0
+      },
+      {
+       "BreakQuantity": 100,
+       "UnitPrice": 0.8,
+       "TotalPrice": 80.0
+      },
+      {
+       "BreakQuantity": 200,
+       "UnitPrice": 0.7,
+       "TotalPrice": 140.0
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": true,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 5268,
+      "Name": "Marutsuelec"
+     },
+     "QuantityAvailableforPackageType": 90,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 1,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 90,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": true,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "2206",
+     "ValueText": "±30%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "8085",
+     "ValueText": "0.06W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "402612",
+     "ValueText": "Side Adjustment"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "384858",
+     "ValueText": "PC Pins"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "403724",
+     "ValueText": "Slotted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "15346",
+     "ValueText": "0.236\" (6.00mm)"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "0",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 818,
+    "Name": "-"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH not applicable",
+    "RohsStatus": "RoHS Compliant",
+    "MoistureSensitivityLevel": "",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "5268-R1610N-QA1-A105"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT 1M OHM 1/5W CARBON LOG",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.2W, 1/5W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 1712,
+    "Name": "TE Connectivity Passive Product"
+   },
+   "ManufacturerProductNumber": "23ESB105MMF50NF",
+   "UnitPrice": 7.77,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/te-connectivity-passive-product/23ESB105MMF50NF/2363631",
+   "DatasheetUrl": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=1773115&DocType=DS&DocLang=English",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/538/1624130-1.JPG",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "A105789-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [
+      {
+       "BreakQuantity": 1,
+       "UnitPrice": 7.77,
+       "TotalPrice": 7.77
+      },
+      {
+       "BreakQuantity": 10,
+       "UnitPrice": 6.462,
+       "TotalPrice": 64.62
+      },
+      {
+       "BreakQuantity": 25,
+       "UnitPrice": 6.0,
+       "TotalPrice": 150.0
+      },
+      {
+       "BreakQuantity": 50,
+       "UnitPrice": 5.6708,
+       "TotalPrice": 283.54
+      },
+      {
+       "BreakQuantity": 200,
+       "UnitPrice": 5.0625,
+       "TotalPrice": 1012.5
+      },
+      {
+       "BreakQuantity": 400,
+       "UnitPrice": 4.78213,
+       "TotalPrice": 1912.852
+      },
+      {
+       "BreakQuantity": 600,
+       "UnitPrice": 4.62512,
+       "TotalPrice": 2775.072
+      },
+      {
+       "BreakQuantity": 1000,
+       "UnitPrice": 4.43443,
+       "TotalPrice": 4434.43
+      }
+     ],
+     "MyPricing": [],
+     "MarketPlace": false,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 1712,
+      "Name": "TE Connectivity Passive Product"
+     },
+     "QuantityAvailableforPackageType": 15,
+     "MaxQuantityForDistribution": 999999999,
+     "MinimumOrderQuantity": 1,
+     "StandardPackage": 200,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 15,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": false,
+   "NormallyStocking": true,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "18038",
+     "ValueText": "0.2W, 1/5W"
+    },
+    {
+     "ParameterId": 896,
+     "ParameterText": "Built in Switch",
+     "ParameterType": "String",
+     "ValueId": "380344",
+     "ValueText": "None"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "419016",
+     "ValueText": "User Defined"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "229618",
+     "ValueText": "5%"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "347939",
+     "ValueText": "Flatted"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "62292",
+     "ValueText": "1.969\" (50.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "16030",
+     "ValueText": "0.250\" (6.35mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {
+    "Id": 247590,
+    "Name": "23ESB"
+   },
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "24",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 25497,
+    "Name": "23, Citec"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH not applicable",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "1  (Unlimited)",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.40.8070"
+   },
+   "OtherNames": [
+    "1624154-2",
+    "16241542",
+    "1624154-2-ND",
+    "A105789"
+   ]
+  },
+  {
+   "Description": {
+    "ProductDescription": "POT, AUDIO TAPER,1M,1/4W,20%,RND",
+    "DetailedDescription": "1M Ohm 1 Gang Logarithmic Panel Mount Potentiometer 1.0 Turns Carbon 0.25W, 1/4W Solder Lug"
+   },
+   "Manufacturer": {
+    "Id": 602568,
+    "Name": "Taiwan Alpha"
+   },
+   "ManufacturerProductNumber": "RV24AF-10-15R1-A1M",
+   "UnitPrice": 0.0,
+   "ProductUrl": "https://www.digikey.com/en/products/detail/jameco-electronics/RV24AF-10-15R1-A1M/26739441",
+   "DatasheetUrl": "https://www.jameco.com/Jameco/Products/ProdDS/255469.pdf",
+   "PhotoUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/9111/MFG_5942_RV24AF-10-15R1-A1M.jpg",
+   "ProductVariations": [
+    {
+     "DigiKeyProductNumber": "5942-RV24AF-10-15R1-A1M-ND",
+     "PackageType": {
+      "Id": 3,
+      "Name": "Bulk"
+     },
+     "StandardPricing": [],
+     "MyPricing": [],
+     "MarketPlace": true,
+     "TariffActive": false,
+     "Supplier": {
+      "Id": 5942,
+      "Name": "Jameco Electronics"
+     },
+     "QuantityAvailableforPackageType": 180,
+     "MaxQuantityForDistribution": 999999999,
+     "StandardPackage": 10,
+     "DigiReelFee": 0.0
+    }
+   ],
+   "QuantityAvailable": 180,
+   "ProductStatus": {
+    "Id": 0,
+    "Status": "Active"
+   },
+   "BackOrderNotAllowed": true,
+   "NormallyStocking": false,
+   "Discontinued": false,
+   "EndOfLife": false,
+   "Ncnr": false,
+   "PrimaryVideoUrl": "",
+   "Parameters": [
+    {
+     "ParameterId": 1,
+     "ParameterText": "Resistance (Ohms)",
+     "ParameterType": "String",
+     "ValueId": "120395",
+     "ValueText": "1M"
+    },
+    {
+     "ParameterId": 3,
+     "ParameterText": "Tolerance",
+     "ParameterType": "String",
+     "ValueId": "1900",
+     "ValueText": "±20%"
+    },
+    {
+     "ParameterId": 2,
+     "ParameterText": "Power (Watts)",
+     "ParameterType": "String",
+     "ValueId": "16543",
+     "ValueText": "0.25W, 1/4W"
+    },
+    {
+     "ParameterId": 2218,
+     "ParameterText": "Number of Turns",
+     "ParameterType": "Double",
+     "ValueId": "1.0",
+     "ValueText": "1.0"
+    },
+    {
+     "ParameterId": 5,
+     "ParameterText": "Features",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1092,
+     "ParameterText": "Taper",
+     "ParameterType": "String",
+     "ValueId": "366699",
+     "ValueText": "Logarithmic"
+    },
+    {
+     "ParameterId": 1849,
+     "ParameterText": "Number of Gangs",
+     "ParameterType": "Double",
+     "ValueId": "1",
+     "ValueText": "1"
+    },
+    {
+     "ParameterId": 24,
+     "ParameterText": "Adjustment Type",
+     "ParameterType": "String",
+     "ValueId": "413830",
+     "ValueText": "Top Adjustment"
+    },
+    {
+     "ParameterId": 17,
+     "ParameterText": "Temperature Coefficient",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 1175,
+     "ParameterText": "Rotation",
+     "ParameterType": "String",
+     "ValueId": "181851",
+     "ValueText": "300°"
+    },
+    {
+     "ParameterId": 1083,
+     "ParameterText": "Resistive Material",
+     "ParameterType": "String",
+     "ValueId": "326525",
+     "ValueText": "Carbon"
+    },
+    {
+     "ParameterId": 258,
+     "ParameterText": "Termination Style",
+     "ParameterType": "String",
+     "ValueId": "405023",
+     "ValueText": "Solder Lug"
+    },
+    {
+     "ParameterId": 545,
+     "ParameterText": "Actuator Type",
+     "ParameterType": "String",
+     "ValueId": "397568",
+     "ValueText": "Round"
+    },
+    {
+     "ParameterId": 544,
+     "ParameterText": "Actuator Length",
+     "ParameterType": "String",
+     "ValueId": "28168",
+     "ValueText": "0.591\" (15.00mm)"
+    },
+    {
+     "ParameterId": 1082,
+     "ParameterText": "Actuator Diameter",
+     "ParameterType": "String",
+     "ValueId": "16030",
+     "ValueText": "0.250\" (6.35mm)"
+    },
+    {
+     "ParameterId": 534,
+     "ParameterText": "Bushing Thread",
+     "ParameterType": "String",
+     "ValueId": "1",
+     "ValueText": "-"
+    },
+    {
+     "ParameterId": 69,
+     "ParameterText": "Mounting Type",
+     "ParameterType": "String",
+     "ValueId": "383652",
+     "ValueText": "Panel Mount"
+    }
+   ],
+   "BaseProductNumber": {},
+   "Category": {
+    "CategoryId": 5,
+    "ParentId": 0,
+    "Name": "Potentiometers, Variable Resistors",
+    "ProductCount": 0,
+    "NewProductCount": 0,
+    "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+    "SeoDescription": "The products in this category include user-adjustable (as opposed to fixed-value) resistors, and accessories such as mounting hardware and turn-counting dials designed for use therewith. The various product groups within are differentiated according to their basic physical form and intended application; slide potentiometers for example are adjusted using a linear motion, whereas rotary potentiometers are adjusted using a turning motion.",
+    "ChildCategories": [
+     {
+      "CategoryId": 84,
+      "ParentId": 5,
+      "Name": "Rotary Potentiometers, Rheostats",
+      "ProductCount": 0,
+      "NewProductCount": 0,
+      "ImageUrl": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/3/300/422/53C2-Series_tmb.jpg",
+      "SeoDescription": "A rotary potentiometer (Pot) is a three-terminal device that employs a resistive element and a rotating contact to form an adjustable voltage divider. If only two terminals are used, one end of the element and the adjustable contact, it acts as a variable resistor or rheostat. Potentiometers are selected by the resistance value of the element, degree of rotation/number of turns, linear or logarithmic taper, power dissipation, number of ganged elements, resistive material and termination style. Some have built-in switch contacts.",
+      "ChildCategories": []
+     }
+    ]
+   },
+   "ManufacturerLeadWeeks": "0",
+   "ManufacturerPublicQuantity": 0,
+   "Series": {
+    "Id": 138877,
+    "Name": "RV24AF"
+   },
+   "Classifications": {
+    "ReachStatus": "REACH Unaffected",
+    "RohsStatus": "ROHS3 Compliant",
+    "MoistureSensitivityLevel": "",
+    "ExportControlClassNumber": "EAR99",
+    "HtsusCode": "8533.29.0000"
+   },
+   "OtherNames": [
+    "5942-RV24AF-10-15R1-A1M"
+   ]
+  }
+ ]
+}

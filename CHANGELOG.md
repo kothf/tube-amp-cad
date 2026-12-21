@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.421.0] - 2026-12-21
+
+Through-hole parts are found in every shop, and a line's details put the shops side by side.
+
+### Added
+- BOM: a line's details (▸) put the shops side by side once two have a price: each shop's number (on the line, or found), stock, unit price and cost for all the boards, the lowest marked, with *Buy here*.
+- `scripts/bom-shops-live.mjs`: a live check of DigiKey, Mouser and LCSC over 35 through-hole valve-amp lines.
+
+### Fixed
+- Through-hole search, checked live over 35 typical lines: DigiKey now finds 35 (was 33), Mouser 34 (was 28), LCSC 30 (was 26).
+  - DigiKey: pots were never found (the parameter is now "Resistance (Ohms)", with no unit); safety discs (X1/Y1, rated in VAC or for Safety) are no longer offered for a 47 pF line.
+  - Mouser: electrolytics were never found ("Aluminium", "500 Volts", "10volts"); a ½ W part was offered for a 2 W or 5 W line when its words left the power out. The power is now read from the maker's number (CF1/2, MFR-25, PR02, FMP300, KNP500, RSMF2); a part with its power or voltage unsaid comes last.
+  - LCSC: leaded film and disc capacitors are looked up in JLCPCB's list at each lead pitch (5–27.5 mm), the board's first: 47 nF, 100 nF, 220 nF and 4.7 nF film at 400–630 V are found now; rows with an empty description take their value and voltage from the list's own fields.
+  - Values are exact: a 68.1 kΩ is no longer offered for 68 kΩ (the match was within 1 %).
+  - A small ceramic prefers C0G (NP0) to Y5P / Y5S / X7R; the footprint's lead pitch (BOX-15, DISC-5.08, RADIAL-…-P5) puts parts of that pitch first. A part of another package, pitch or mounting comes last whatever *Best part* says.
+
 ## [3.420.0] - 2026-12-21
 
 ### Added
