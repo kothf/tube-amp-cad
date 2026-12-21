@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.420.0] - 2026-12-21
+
+### Added
+- BOM: Best part (BOM options ▾): Balanced, Cheapest, Most stock or JLCPCB basic first decides how Find ranks the parts it found in every shop. Changing it reorders what was found without searching again.
+- BOM: Choose shops… (in the Total row and BOM options ▾) picks the shop for every line: cheapest per line, the lowest bill with shipping and minimum orders (every set of shops tried), or one shop only. Each choice's parts, shipping, total and left-out lines show before Apply; one Undo takes it back. Shipping, free-shipping threshold and minimum order per shop are typed once.
+- BOM: a line's details (▸) list Mouser's parts that fit, best first, each with Use.
+- BOM: when JLCPCB has nothing that fits, the LCSC # cell links to LCSC's own search for the line (lcsc.com ↗); LCSC sells far more through-hole parts than JLCPCB stocks.
+
+### Changed
+- LCSC search for a through-hole resistor also asks JLCPCB's other body names for the rating and the body one size up.
+
 ## [3.419.0] - 2026-12-21
 
 ### Changed

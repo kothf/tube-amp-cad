@@ -391,6 +391,49 @@
     SHOPS.forEach(k => { const rs = rows.filter(r => r.shop === k), t = totals(rs); out[k] = { lines: rs.length, by: t.by, unpriced: t.unpriced, text: t.text }; });
     return out;
   }
+  /** Which shop to buy each line from. lines: [{ key, keep (a shop picked by hand, kept), offers: { dk|mouser|lcsc:
+      { cost, cur } } }] (offers only from shops that have enough in stock). ship: { dk: { cost, free, min } … }: a shop's
+      shipping (none from an order of free up) and its minimum order (a smaller order is paid up to it).
+      mode: "cheapest" (each line from the shop that sells it cheapest), "fewest" (the set of shops with the
+      lowest bill, shipping and minimum orders counted), or a shop's key (that shop only).
+      Prices in another currency than most lines' are not compared: those offers are left out, and counted in skipped.
+      { pick: {key: shop}, shops: { k: { lines, parts, ship, total } }, total, cur, covered, missing: [keys], skipped } */
+  function planShops(lines, ship, mode) {
+    ship = ship || {};
+    const curs = {};
+    lines.forEach(L => Object.values(L.offers || {}).forEach(o => { if (o) curs[o.cur] = (curs[o.cur] || 0) + 1; }));
+    const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || "USD";
+    let skipped = 0;
+    const offer = (L, k) => { const o = L.offers && L.offers[k]; return o && o.cost >= 0 && o.cur === cur ? o : null; };
+    lines.forEach(L => SHOPS.forEach(k => { const o = L.offers && L.offers[k]; if (o && o.cur !== cur) skipped++; }));
+    const cost = set => {
+      const pick = {}, sub = {}, n = {}, missing = [];
+      lines.forEach(L => {
+        let best = null;
+        if (L.keep && offer(L, L.keep)) best = L.keep;
+        else if (!L.keep) set.forEach(k => { const o = offer(L, k); if (o && (!best || o.cost < offer(L, best).cost - 1e-12)) best = k; });
+        if (!best) { missing.push(L.key); return; }
+        pick[L.key] = best; sub[best] = (sub[best] || 0) + offer(L, best).cost; n[best] = (n[best] || 0) + 1;
+      });
+      const shops = {};
+      let total = 0;
+      Object.keys(sub).forEach(k => {
+        const s = ship[k] || {}, parts = Math.max(sub[k], +s.min || 0), sh = +s.free > 0 && sub[k] >= +s.free ? 0 : +s.cost || 0;
+        shops[k] = { lines: n[k], parts, ship: sh, total: parts + sh, topUp: parts - sub[k] };
+        total += parts + sh;
+      });
+      return { pick, shops, total, cur, covered: lines.length - missing.length, missing, skipped };
+    };
+    if (SHOPS.includes(mode)) return cost([mode]);
+    if (mode === "cheapest") return cost(SHOPS);
+    // fewest: every set of shops; the most lines bought, then the lowest bill, then fewer shops
+    let best = null;
+    for (let m = 1; m < 1 << SHOPS.length; m++) {
+      const set = SHOPS.filter((k, i) => m & (1 << i)), c = cost(set), ns = Object.keys(c.shops).length;
+      if (!best || c.covered > best.covered || (c.covered === best.covered && (c.total < best.total - 1e-9 || (Math.abs(c.total - best.total) <= 1e-9 && ns < Object.keys(best.shops).length)))) best = c;
+    }
+    return best;
+  }
   const totalLine = bom => {
     const t = totals(bom.rows), n = Math.max(1, +bom.boards || 1);
     if (!t.text) return "";
@@ -578,5 +621,5 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
     }, { title: "Bill of materials" + (bom.title ? " - " + bom.title : "") });
   }
 
-  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
+  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, planShops, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
 })(typeof window !== "undefined" ? window : globalThis);
