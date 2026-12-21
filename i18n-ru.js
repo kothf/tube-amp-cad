@@ -125,6 +125,8 @@
     "+ Pane": "+ Панель",
     "Keep as reference": "Запомнить как образец",
     "Command search…": "Поиск команд…",
+    "Find…": "Найти…",
+    "find a part, value or net on every sheet; Enter: the next one (also Edit ▾ → Find…)": "найти деталь, номинал или цепь на всех листах; Enter: следующее (также Правка ▾ → Найти…)",
     "Find any command, menu item or example by typing its name, and run it": "Найти любую команду, пункт меню или пример по названию и выполнить",
     "command search: every menu item, button and example by name (Help ▾ → Command search…)": "поиск команд: любой пункт меню, кнопка и пример по названию (Справка ▾ → Поиск команд…)",
     "Reference traces": "Образцы",

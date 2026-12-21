@@ -230,6 +230,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     double-click the edge to reset it. The same goes for the side panels of
     the instrument windows.
   - <kbd>F1</kbd> or the **?** button opens the help with every shortcut and a link to the manual.
+  - <kbd>Ctrl</kbd>+<kbd>F</kbd> **finds on the schematic**: designator, value, model, net
+    name or note text on every sheet; each match framed, Enter steps through them.
   - <kbd>Ctrl</kbd>+<kbd>K</kbd> opens **command search**: type a few words to find any
     menu item, toolbar button or gallery example, with its menu and shortcut;
     Enter runs it. The last line passes the words to the parts search.
