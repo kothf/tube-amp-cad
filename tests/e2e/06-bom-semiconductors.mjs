@@ -229,6 +229,20 @@ import { readFile } from "node:fs/promises";
     const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}/${c.params.lcsc}`));
     check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active/C2903229"), `Use all best puts the part, its DigiKey record, lifecycle and LCSC number on every part of the line (${got[0]})`);
     check(/in stock/.test(await row.locator("td.k-dk").textContent()), "the line then shows its DigiKey stock in the DigiKey # column");
+    // the shops side by side (3.421): a line's details compare each shop's number, stock and price; Buy here picks one
+    const rowR = () => cad.locator("#bom-table tbody tr[data-i]", { hasText: "R1-R4" }).first();
+    await rowR().locator(".bom-exp").click();
+    const cmp = cad.locator("#bom-table tr.bom-detail .bom-cmp-t");
+    const cmpTxt = await cmp.count() ? (await cmp.textContent()).replace(/\s+/g, " ") : "none";
+    check(await cmp.count() === 1 && /DigiKey/.test(cmpTxt) && /LCSC/.test(cmpTxt) && /lowest/.test(cmpTxt), `the line's details put the shops side by side, the lowest marked (${cmpTxt.slice(0, 120)})`);
+    const buy = cad.locator("#bom-table tr.bom-detail .bom-cmp-t [data-buy]").first();
+    if (await buy.count()) {
+      const k = await buy.getAttribute("data-shop");
+      await buy.evaluate(el => el.click());
+      check(await cad.evaluate(k => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => c.params.shop === k), k), `Buy here buys the line at ${k}`);
+      await cad.evaluate(() => TubeCAD.undo());
+    }
+    if (await cad.locator("#bom-table tr.bom-detail").count()) await rowR().locator(".bom-exp").click();
     // Choose shops (3.420): each choice's total first, then Apply picks every line's shop; one Undo takes it back
     await cad.locator("#bom-table tfoot [data-choose]").evaluate(el => el.click());
     await cad.waitForSelector("#shops-modal:not([hidden])", { timeout: 3000 }).catch(() => {});

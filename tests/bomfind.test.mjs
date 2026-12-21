@@ -8,6 +8,7 @@ import vm from "node:vm";
 const ctx = { console, localStorage: { getItem: () => null, setItem() {} } }; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ["mpn.js", "mpn-online.js", "bom.js", "bom-find.js"]) vm.runInContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
 const { BomFind: F, PartSearch } = ctx;
+const arr = a => JSON.parse(JSON.stringify(a));
 const fx = n => JSON.parse(readFileSync(new URL(`./fixtures/digikey/${n}.json`, import.meta.url), "utf8")).Products;
 const best = (n, line, qty = 4) => { const q = F.query(line); return { q, r: F.rank(fx(n), q, qty) }; };
 
@@ -221,6 +222,42 @@ test("Mouser by the line's own words: keywords, parts read from their descriptio
     part("71-Z", "Z", "Metal Film Resistors - Through Hole", "Metal Film Resistors - Through Hole 3W 4.7K ohm 1%", 9000, "$0.10")];
   const out = F.rankMouser(parts, q, 2, "");
   assert.equal(out.length, 1, out.map(c => c.f.mpn).join()); assert.equal(out[0].rec.no, "603-CFR200J47K"); assert.equal(out[0].rec.unit, 0.21);
+});
+
+// ---- through-hole lines (3.420): the misses of a live check over 35 valve-amp lines ----
+const mox = n => JSON.parse(readFileSync(new URL(`./fixtures/mouser/${n}.json`, import.meta.url), "utf8")).SearchResults.Parts;
+
+test("through-hole: DigiKey's pots (Resistance (Ohms)), exact values, no safety discs", () => {
+  let { r } = best("pot-1m-log", { type: "pot", params: { r: 1e6, taper: "log" } });
+  assert.ok(r.length > 5 && r.every(c => c.f.r === 1e6 && /Logarithmic/.test(c.f.taper)), "a 1 MΩ log pot is found");
+  ({ r } = best("res-68k-quarter", { type: "resistor", params: { r: 68e3, w: "0.25" }, fp: "AXIAL-0.4" }, 2));
+  assert.ok(r.length && r.every(c => c.f.r === 68e3), "a 68.1 kΩ is not a 68 kΩ: " + r.filter(c => c.f.r !== 68e3).map(c => c.f.mpn).slice(0, 3));
+  ({ r } = best("cap-cer-47p-500v", { type: "capacitor", params: { c: 47e-12, v: 500 }, fp: "DISC-5.08" }, 2));
+  assert.deepEqual(arr(r.map(c => c.f.mpn)), ["C317C470KCR5TA", "C322C470KCR5TA"], "safety discs (X1 / Y1, rated in VAC, or for Safety) are dropped");
+  assert.ok(r[0].why.some(w => w[0] && /5\.08 mm lead pitch, as on the board/.test(w[1])) && r[0].why.some(w => !w[0] && /not C0G/.test(w[1])));
+});
+
+test("through-hole: Mouser's British words and the power in a maker's number", () => {
+  const q = F.query({ type: "electrolytic", params: { c: 22e-6, v: 500 }, fp: "RADIAL-D13-P5" });
+  const r = F.rankMouser(mox("alu-22u-500v"), q, 2, "");
+  assert.ok(r.length >= 5 && r.every(c => c.f.v >= 500 && Math.abs(c.f.c - 22e-6) < 1e-12 && c.f.mount === "tht"), "Aluminium, 500 Volts, 500VDC are read");
+  const q2 = F.query({ type: "resistor", params: { r: 47e3, w: "2" }, fp: "AXIAL-0.6" });
+  const r2 = F.rankMouser(mox("res-47k-2w"), q2, 2, "");
+  assert.ok(r2.length && r2.slice(0, 3).every(c => c.f.w >= 2), "no ½ W part for a 2 W line: " + r2.slice(0, 3).map(c => c.f.mpn));
+  assert.equal(F.mpnWatts("CF1/2CT52R473J"), 0.5); assert.equal(F.mpnWatts("PR02000204702JN300"), 2); assert.equal(F.mpnWatts("MFR-25FBF52-68K1"), 0.25);
+  assert.equal(F.mpnWatts("MFR50SFTE52-470K"), 0.5); assert.equal(F.mpnWatts("FMP300JT-73-10K"), 3); assert.equal(F.mpnWatts("KNP500JT-91-220R"), 5); assert.equal(F.mpnWatts("KNP2WSJR-73-47R"), 2);
+  assert.equal(F.mpnWatts("RSMF2JT47K0"), 2); assert.equal(F.mpnWatts("MFR1WSFBE52-100K"), 1); assert.equal(F.mpnWatts("1N4007"), null);
+});
+
+test("through-hole: LCSC's leaded film caps by lead pitch, the board's first", () => {
+  const q = F.query({ type: "capacitor", params: { c: 47e-9, v: 630 }, fp: "BOX-15" });
+  const s = F.lcscQueries(q);
+  assert.equal(s[0].path, "capacitors/list.json"); assert.equal(s[0].params.package, "插件,P=15mm", "the board's pitch first");
+  assert.equal(s.filter(x => x.path === "capacitors/list.json").length, 6);
+  const r = F.rankLcsc(jx("film-47n-p15"), q, 2);
+  assert.ok(r.length >= 20 && r.every(c => /Film|CBB|Polyester|Polypropylene/.test(c.f.category) && !c.f.vac && (c.f.v === null ? c.bad : c.f.v >= 630)), r.map(c => c.f.mpn).join());
+  assert.ok(r.findIndex(c => c.f.v === null) > r.findIndex(c => c.f.v >= 630), "a voltage not said ranks after");
+  assert.ok(r[0].why.some(w => w[0] && /15 mm lead pitch, as on the board/.test(w[1])));
 });
 
 test("Best part: what it means reorders the same parts (Balanced, Cheapest, Most stock, JLCPCB basic first)", () => {
