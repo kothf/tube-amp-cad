@@ -208,7 +208,7 @@
       if (r.socket) return null;
       const f = found.get(lineKey(r));
       // no number: the empty cell says so; a chip only when Find found parts, or could not search
-      if (!r.partno) return f && ((f.cands && f.cands.length) || lcBest(r)) ? ["sug", "suggested", "Find part numbers found parts that fit: Use takes the best, ▸ shows all"] : f && (f.skip || f.none || (f.lc && f.lc.none)) ? ["none", f.skip ? "not searched" : "nothing found", f.skip || `Nothing found that fits${f.kw ? ` “${f.kw}”` : ""}`] : null;
+      if (!r.partno) return f && f.cands && f.cands.length ? ["sug", "suggested", "Find part numbers found parts that fit: Use takes the best, ▸ shows all"] : f && (f.skip || f.none || (f.lc && f.lc.none)) ? ["none", f.skip ? "not searched" : "nothing found", f.skip || `Nothing found that fits${f.kw ? ` “${f.kw}”` : ""}`] : null;
       if (!(r.mpn && r.mpn.source === "DigiKey")) return ["typed", "not checked", "Typed, not looked up on DigiKey: Look up checks it and brings its price and stock"];
       if (r.status && r.status !== "Active") return ["bad", r.status, `DigiKey lists this part as ${r.status}: look for a replacement (▸ → Find others)`];
       if (r.stock !== null && r.stock < r.need) return ["bad", r.stock ? `${r.stock} in stock` : "out of stock", `DigiKey has ${r.stock} of the ${r.need} needed`];
@@ -229,17 +229,16 @@
       const meta = [];
       if (m && (m.known || m.text)) meta.push(`<span class="${m.warn && m.warn.length ? "warn" : ""}">${esc(PartNo.describe(m))}${(m.warn || []).map(w => ` · ⚠ ${esc(w)}`).join("")}</span>`);
       if (best) meta.push(`<span class="bom-sugg" title="${esc(best.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"))}">→ <b class="mono">${esc(best.f.mpn)}</b> ${esc(best.f.maker)}${best.cost ? " · " + esc(BomLib.money(best.cost.unit, best.price.cur, true)) : ""}</span>`);
-      const lb = lcBest(r);
-      // a line with no number that only LCSC answered: LCSC's part, by its maker's number
-      if (!best && lb && !r.partno) meta.push(`<span class="bom-sugg">→ <b class="mono">${esc(lb.f.mpn)}</b>${lb.cost ? " · " + esc(usd(lb.cost.unit)) : ""} <small class="muted">(LCSC)</small></span>`);
       // one action beside the state: look the number up, take the suggestion, or search
       const act = online ? ""
         : r.partno ? `<button class="btn link bom-look" data-look="${i}" title="Look this number up on DigiKey: its package, size and lead spacing go to the board and the 3D model; its price, stock and lifecycle to the BOM. Saved with the circuit">Look up</button>`
-        : best || lb ? `<button class="btn link" data-use="${i}" title="Use this part: its number, package, price and stock go on the line, with its LCSC number when JLCPCB has one (Undo takes it back)">Use</button>`
+        : best ? `<button class="btn link" data-use="${i}" title="Use this part: its number, package, price and stock go in Part number (the shop columns keep their own; Undo takes it back)">Use</button>`
         : !finding && !(f && f.skip) ? `<button class="btn link" data-find="${i}" title="Search the shops (DigiKey, Mouser, LCSC) for parts that fit this line">Find</button>` : "";
       // the stock is in the DigiKey # column when it shows: no second chip for it here
       const chip = st && !(st[0] === "ok" && (bomOpts.cols || {}).dk !== false) ? `<span class="bom-chip ${st[0]}" title="${esc(st[2])}">${esc(st[1])}</span>` : "";
-      return `<td class="bom-pn"><div class="bom-pn-top"><input type="text" value="${esc(r.partno)}" spellcheck="false" placeholder="maker's part no." aria-label="Part number for ${esc(r.refs)}" title="The maker's part number (or your order number), saved with the circuit. A number the app knows sets the part's board footprint and 3D body">${chip}${act}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
+      // this line's search results can go (the numbers on it stay)
+      const clr = f && !finding && (f.cands || f.lc || f.mo || f.none || f.skip) ? `<button class="btn link bom-clr" data-clear="${i}" title="Clear this line's search results (the numbers on it stay)" aria-label="Clear the search results of ${esc(r.refs)}">✕</button>` : "";
+      return `<td class="bom-pn"><div class="bom-pn-top"><input type="text" value="${esc(r.partno)}" spellcheck="false" placeholder="maker's part no." aria-label="Part number for ${esc(r.refs)}" title="The maker's part number (or your order number), saved with the circuit. A number the app knows sets the part's board footprint and 3D body">${chip}${act}${clr}</div>${meta.length ? `<div class="bom-meta">${meta.join(" ")}</div>` : ""}</td>`;
     }
     // A shop's own number for the line (DigiKey #, Mouser #, LCSC #), typed or found: what the shop
     // said about it (stock, price at the quantity), a link to its page, and what Find found for it.
@@ -258,8 +257,8 @@
         name = "Mouser"; val = r.mouser;
         if (r.mo) { rec = { stock: r.mo.stock, unit: r.mo.unit, cur: r.mo.cur }; link = r.mo.url; }
         const mo = !r.mouser && f && f.mo && f.mo.cand;
-        if (mo && (!r.partno || norm(mo.mpn) === norm(r.partno))) sugg = { no: mo.no, unit: mo.unit, cur: mo.cur, use: `data-usemo="${i}"`, tip: `${mo.mpn} ${mo.maker}` };
-        else if (!r.mouser && f && f.mo && f.mo.none) meta.push(`<small class="muted" title="Mouser does not list ${esc(f.mo.mpn)}">not at Mouser</small>`);
+        if (mo) sugg = { no: mo.no, unit: mo.unit, cur: mo.cur, use: `data-usemo="${i}"`, tip: `${mo.mpn} ${mo.maker}` + (mo.why ? "\n" + mo.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n") : ""), alt: r.partno && norm(mo.mpn) !== norm(r.partno) ? mo.mpn : "" };
+        else if (!r.mouser && f && f.mo && f.mo.none) meta.push(`<small class="muted" title="${esc(f.mo.kw ? `Mouser has nothing in stock that fits “${f.mo.kw}”` : `Mouser does not list ${f.mo.mpn}`)}">not at Mouser</small>`);
       } else {
         name = "LCSC"; val = r.lcsc;
         if (r.lc) {
@@ -408,25 +407,26 @@
         } else if (was.cands && !r.partno) Object.assign(got, { cands: was.cands, kw: was.kw });
         if (!r.lcsc && lcRun < 3) {
           setStatus("busy", `Searching LCSC for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
-          const mpn = r.partno || (got.cands && got.cands[0] ? got.cands[0].f.mpn : "");
-          got.lc = await BomFind.lcscSearch(q.skip ? null : q, r.need, mpn);
+          // by the line's own value, kind, rating and package; its part number (only one you typed or took
+          // with Use, never a suggestion) is looked for as well, and comes first when JLCPCB has it
+          got.lc = await BomFind.lcscSearch(q.skip ? null : q, r.need, r.partno || "");
           if (got.lc.err) { lcErr = lcErr || got.lc.err; lcFails++; lcRun++; } else lcRun = 0;
           if (got.lc.cands && got.lc.cands.length) lcFits++;
           if (!dk && !r.partno && !(got.lc.cands && got.lc.cands.length)) got.none = true;
         } else if (was.lc) got.lc = was.lc;
-        // Mouser (with the user's key): its number for the very part the line names, or DigiKey's
-        // best for it, or LCSC's when only LCSC answered
-        if (mk && !r.mouser && !moErr) {
-          const lc0 = got.lc && got.lc.cands && got.lc.cands[0];
-          const mpn = r.partno || (got.cands && got.cands[0] ? got.cands[0].f.mpn : lc0 ? lc0.f.mpn : "");
-          if (mpn) {
-            setStatus("busy", `Searching Mouser for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
-            try {
-              const cand = MouserSearch.pick(await MouserSearch.byNumber(mpn), mpn, r.need);
-              got.mo = cand ? { cand, mpn } : { none: true, mpn };
-              if (cand) moFits++;
-            } catch (e) { moErr = e.message; }
-          }
+        // Mouser (with the user's key): the line's own part number exactly (one you typed or took with
+        // Use), else by the line's own words (value, rating, kind), ranked like DigiKey's
+        if (mk && !r.mouser && !moErr && (r.partno || !q.skip)) {
+          setStatus("busy", `Searching Mouser for ${r.refs} (${finding.done + 1} of ${finding.of})…`);
+          try {
+            const own = r.partno ? MouserSearch.pick(await MouserSearch.byNumber(r.partno), r.partno, r.need) : null;
+            if (own) got.mo = { cand: own, mpn: r.partno };
+            else if (!q.skip) {
+              const kw = BomFind.mouserKeywords(q), list = kw ? BomFind.rankMouser(await MouserSearch.byKeyword(kw), q, r.need, r.partno || "") : [];
+              got.mo = list.length && list[0].rec ? { cand: Object.assign({}, list[0].rec, { why: list[0].why }), cands: list.slice(0, 5).map(c => c.rec), kw, mpn: r.partno || "" } : { none: true, kw, mpn: r.partno || "" };
+            } else got.mo = { none: true, mpn: r.partno };
+            if (got.mo.cand) moFits++;
+          } catch (e) { moErr = e.message; }
         }
         found.set(key, got);
         finding.done++; renderBom();
@@ -448,11 +448,10 @@
         if (lc) {
           // what LCSC said, kept for the line's stock and price, and the maker's number it stands for
           const rec = { no: lc.f.lcsc, mpn: lc.f.mpn, stock: lc.f.stock, unit: lc.f.price, basic: lc.f.basic, url: lc.f.url, at: new Date().toISOString().slice(0, 10) };
-          comps.forEach(k => { k.params.lcsc = lc.f.lcsc; k.params.lcscRec = Object.assign({}, rec); if (!c && !k.params.partno) k.params.partno = lc.f.mpn; }); nl++;
+          comps.forEach(k => { k.params.lcsc = lc.f.lcsc; k.params.lcscRec = Object.assign({}, rec); }); nl++;
         }
-        // Mouser's number only for the part the line ends up with
-        const pn = (c && c.f.mpn) || (comps[0].params.partno || "");
-        if (mo && (!pn || norm(mo.mpn) === norm(pn))) { comps.forEach(k => { k.params.mouser = mo.no; k.params.mouserRec = Object.assign({}, mo); if (!k.params.partno) k.params.partno = mo.mpn; }); nm++; }
+        // each shop's number goes in its own column: the Part number only ever takes the part Use picked in it
+        if (mo) { const rec = Object.assign({}, mo); delete rec.why; comps.forEach(k => { k.params.mouser = mo.no; k.params.mouserRec = Object.assign({}, rec); }); nm++; }
       });
       if (!n && !nl && !nm) return;
       commit(); renderBom(); updateInspector();
@@ -472,12 +471,6 @@
       m.hidden = false; document.getElementById("dk-id").focus();
       document.getElementById("btn-dk-save").onclick = () => { PartSearch.setConfig(document.getElementById("dk-id").value, document.getElementById("dk-secret").value, cur ? cur.value : undefined); m.hidden = true; renderBom(); if (then && PartSearch.ready()) then(); };
       document.getElementById("btn-dk-cancel").onclick = () => { m.hidden = true; };
-    }
-    // LCSC's pick to go with DigiKey's candidate c: the same part when JLCPCB has it, else LCSC's best
-    function lcFor(r, c) {
-      const f = found.get(lineKey(r)), l = !r.lcsc && f && f.lc && f.lc.cands;
-      if (!l || !l.length) return null;
-      return (c && l.find(x => norm(x.f.mpn) === norm(c.f.mpn))) || (!c || !r.partno ? l[0] : null);
     }
     // the columns of the table on screen (the exports keep BomLib.COLUMNS): key, title, hint, sort value
     const VIEW = [
@@ -550,11 +543,14 @@
       }
       const fb = document.getElementById("bom-findbar");
       if (fb) {
-        const ready = bom.rows.filter(r => { const f = found.get(lineKey(r)) || {}; return (!r.partno && f.cands) || lcBest(r) || (!r.mouser && f.mo && f.mo.cand && (!r.partno || norm(f.mo.cand.mpn) === norm(r.partno))); });
+        const ready = bom.rows.filter(r => { const f = found.get(lineKey(r)) || {}; return (!r.partno && f.cands) || lcBest(r) || (!r.mouser && f.mo && f.mo.cand); });
+        const any = [...found.values()].some(f => f && (f.cands || f.lc || f.mo || f.none || f.skip));
         fb.innerHTML = finding ? `<span class="spin" aria-hidden="true"></span> Searching: ${finding.done} of ${finding.of} <button class="btn" id="btn-bom-stop" title="Stop searching; what was found so far stays">Stop</button>`
-          : ready.length ? `<button class="btn primary" id="btn-bom-useall" title="Put the best part found on each of these lines: number, package, price and stock, and its LCSC number (one Undo takes them all back)">Use all best (${ready.length})</button>` : "";
+          : (ready.length ? `<button class="btn primary" id="btn-bom-useall" title="Put the best part found on each of these lines, each shop's in its own column: DigiKey's in Part number (with its package, price and stock), Mouser's in Mouser #, LCSC's in LCSC # (one Undo takes them all back)">Use all best (${ready.length})</button>` : "")
+            + (any ? ` <button class="btn" id="btn-bom-clear" title="Clear what Find part numbers found on every line: the suggestions go, the numbers already on the lines stay">Clear results</button>` : "");
         const sb = document.getElementById("btn-bom-stop"); if (sb) sb.onclick = () => { if (finding) finding.stop = true; };
-        const ub = document.getElementById("btn-bom-useall"); if (ub) ub.onclick = () => useParts(ready.map(r => { const f = found.get(lineKey(r)), c = !r.partno && (f.cands || [])[0] || null; return [r, c, c ? lcFor(r, c) : lcBest(r), !r.mouser && f.mo ? f.mo.cand : null]; }));
+        const ub = document.getElementById("btn-bom-useall"); if (ub) ub.onclick = () => useParts(ready.map(r => { const f = found.get(lineKey(r)), c = !r.partno && (f.cands || [])[0] || null; return [r, c, lcBest(r), !r.mouser && f.mo ? f.mo.cand : null]; }));
+        const cb = document.getElementById("btn-bom-clear"); if (cb) cb.onclick = () => { found.clear(); renderBom(); setStatus("ok", "Search results cleared: the numbers on the lines stay (Find part numbers searches again)"); };
       }
       const fbtn = document.getElementById("btn-bom-find"); if (fbtn) fbtn.disabled = !!finding || !bom.rows.length;
       if (!bom.rows.length) { table.innerHTML = `<tbody><tr><td class="bom-empty">No parts yet. Place resistors, capacitors, tubes, transformers… and they are listed here, with their part numbers, prices and the simulated load on each.</td></tr></tbody>`; return; }
@@ -588,7 +584,8 @@
       table.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const k = lineKey(bom.rows[+b.dataset.exp]); if (opened.has(k)) opened.delete(k); else opened.add(k); renderBom(); }));
       table.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); lookUp([bom.rows[+b.dataset.look]]); }));
       table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
-      table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)), c = f && f.cands ? f.cands[+(b.dataset.k2 || 0)] : null; if (c || lcBest(r)) useParts([[r, c, c ? lcFor(r, c) : lcBest(r), f && f.mo && !r.mouser ? f.mo.cand : null]]); }));
+      table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)), c = f && f.cands ? f.cands[+(b.dataset.k2 || 0)] : null; if (c) useParts([[r, c, null, null]]); }));
+      table.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); found.delete(lineKey(bom.rows[+b.dataset.clear])); renderBom(); }));
       table.querySelectorAll("[data-usemo]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.usemo], f = found.get(lineKey(r)); if (f && f.mo && f.mo.cand) useParts([[r, null, null, f.mo.cand]]); }));
       // the shop a line is bought from: the circle picks it for every part of the line; the picked one clicked again goes back to the first shop with a price
       table.querySelectorAll("input.bom-pick").forEach(b => {

@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.419.0] - 2026-12-21
+
+### Changed
+- BOM, Find part numbers: each shop is searched from the line's own value, kind, rating and the board's package. LCSC and Mouser were searched with DigiKey's suggested part number even before it was used. The line's own part number (typed, or taken with Use) is still looked for, and comes first when the shop has it.
+- BOM: the Part number is filled only by the Use in its own cell (or Use all best). The Mouser # and LCSC # cells' Use fill only their own number.
+- LCSC: a through-hole resistor is also asked by value in JLCPCB's body sizes for its rating (the words find few), and the answers are ranked together. A part JLCPCB has none of now still shows, ranked lower, and a part with just enough left ranks lower ("few left").
+
+### Added
+- Mouser: with no part number on the line (or none Mouser sells), a search by the line's value, rating and kind, ranked like DigiKey's.
+- BOM: ✕ beside a line's Part number clears its search results; Clear results beside Use all best clears every line's. The numbers on the lines stay.
+
 ## [3.418.1] - 2026-12-17
 
 ### Fixed
