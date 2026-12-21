@@ -129,7 +129,7 @@
       size: (/\b(0201|0402|0603|0805|1206|1210|1812|2010|2512)\b/.exec(pkg + " " + dev) || [])[1] || "",
       pkg: [pkg, dev].filter(Boolean).join(" / "), status: status === "Active" || !status ? status || "Active" : status,
       // DigiKey leaves the stock out for some parts: unknown, not none
-      stock: prod.QuantityAvailable === undefined || prod.QuantityAvailable === null ? null : +prod.QuantityAvailable || 0, desc: (prod.Description && (prod.Description.ProductDescription || prod.Description.DetailedDescription)) || "",
+      stock: prod.QuantityAvailable === undefined || prod.QuantityAvailable === null ? null : +prod.QuantityAvailable || 0, desc: (root.PartSearch && root.PartSearch.desc ? root.PartSearch.desc(prod.Description) : prod.Description && (prod.Description.ProductDescription || prod.Description.DetailedDescription)) || "",
       category: cats.join(" › "), url: prod.ProductUrl || "", marketplace: !!prod.MarketPlace
     };
   }

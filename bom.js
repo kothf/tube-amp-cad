@@ -444,6 +444,7 @@
   // cart's Upload) and LCSC's BOM Tool read (both match the column names on upload). A line needs
   // something the shop can find: its own number (DigiKey's, Mouser's, LCSC's C number), else the
   // maker's part number; each file carries only that shop's own number. The rest are named in left.
+  const norm = s => String(s || "").toUpperCase().replace(/[\s\-./_,()]+/g, "");
   const csvq = s => { s = String(s === undefined || s === null ? "" : s); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function toOrderCsv(bom, shop) {
     const lines = [], left = [], other = [], me = shop === "lcsc" ? "lcsc" : shop === "mouser" ? "mouser" : "dk";
@@ -455,9 +456,18 @@
       const ok = own || (r.partno && !r.socket);
       if (!ok) { left.push(refs || r.desc); return; }
       const qty = shop === "dk" || shop === "digikey" || !shop ? r.buy : shop === "mouser" && r.mo ? Math.max(r.need, +r.mo.min || 0) : r.need;
+      // each file names the part its own shop number stands for: a shop's number can be another maker's part
+      // of the same value (JLCPCB or Mouser did not have the line's part), and then the line's Part number
+      // and maker would contradict it
+      const plain = [r.desc, r.value].filter(Boolean).join(" ");
       // DigiKey keeps a Customer Reference of up to 48 characters on the order
-      if (shop === "lcsc") lines.push([qty, r.lcsc, r.lcsc && !r.partno ? "" : r.partno, r.maker, refs, desc, r.pkg ? r.pkg.split(",")[0] : ""]);
-      else if (shop === "mouser") lines.push([r.mouser, r.partno, r.maker || (r.mo && r.mo.maker) || "", qty, refs.length > 48 ? refs.slice(0, 47) + "…" : refs, desc]);
+      if (shop === "lcsc") {
+        const other = r.lc && r.lc.mpn && norm(r.lc.mpn) !== norm(r.partno);
+        lines.push(other ? [qty, r.lcsc, r.lc.mpn, "", refs, plain, ""] : [qty, r.lcsc, r.lcsc && !r.partno ? "" : r.partno, r.maker, refs, desc, r.pkg ? r.pkg.split(",")[0] : ""]);
+      } else if (shop === "mouser") {
+        const other = r.mo && r.mo.mpn && norm(r.mo.mpn) !== norm(r.partno);
+        lines.push([r.mouser, other ? r.mo.mpn : r.partno, other ? r.mo.maker || "" : r.maker || (r.mo && r.mo.maker) || "", qty, refs.length > 48 ? refs.slice(0, 47) + "…" : refs, other ? r.mo.desc || plain : desc]);
+      }
       else lines.push([qty, r.dk, r.partno, r.maker, refs.length > 48 ? refs.slice(0, 47) + "…" : refs, desc]);
     });
     const head = shop === "lcsc" ? ["Quantity", "LCSC Part Number", "Manufacture Part Number", "Manufacturer", "Designator", "Description", "Package"]
