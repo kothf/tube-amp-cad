@@ -589,6 +589,12 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
 
   // --- PDF: A4 landscape table in Courier, wrapped cells, header repeated per page ---
   function toPdf(bom) {
+    const L = pdfPages(bom);
+    return root.PdfExport.buildPdf(L.pages, L.draw, L.meta);
+  }
+  // the BOM's PDF pages, to print on their own (toPdf) or as part of another document (the build
+  // report): { pages: [{ widthPt, heightPt, k, ox, oy }], draw(pc, i), meta }
+  function pdfPages(bom) {
     const W = 842, H = 595, M = 36, FS = 7.5, ADV = 0.6 * FS, LH = FS * 1.35;
     const chars = [3, 4, 14, 24, 11, 22, 12, 15, 8, 18, 7, 8], GAP = 2;          // column widths in characters
     const xs = []; chars.reduce((x, n, i) => { xs[i] = x; return x + (n + GAP) * ADV; }, M);
@@ -607,7 +613,7 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
     let y = top0 + LH + 4;
     laid.forEach(L => { if (y + L.h > bottom && pages[pages.length - 1].length) { pages.push([]); y = top + LH + 4; } pages[pages.length - 1].push(L); y += L.h; });
     const head = header(bom), INK = "#e6edf3";            // light colours print black (see PdfExport.ink)
-    return root.PdfExport.buildPdf(pages.map(() => ({ widthPt: W, heightPt: H, k: 1, ox: 0, oy: 0 })), (pc, pi) => {
+    return { pages: pages.map(() => ({ widthPt: W, heightPt: H, k: 1, ox: 0, oy: 0 })), meta: { title: "Bill of materials" + (bom.title ? " - " + bom.title : "") }, draw: (pc, pi) => {
       pc.fillStyle = INK; pc.strokeStyle = INK; pc.textBaseline = "alphabetic";
       let y = top;
       if (pi === 0) {
@@ -628,8 +634,8 @@ ${bom.rows.length ? `<autoFilter ref="A${first}:${colName(COLUMNS.length - 1)}${
       pc.font = `${FS}px monospace`;
       if (pi === pages.length - 1) pc.fillText(`${bom.rows.length} lines, ${totalParts(bom.rows)} parts` + (totalLine(bom) ? " · " + totalLine(bom) : ""), M, Math.min(y + LH + 2, H - M - 2));
       pc.textAlign = "right"; pc.fillText(`Tube Amp CAD · page ${pi + 1} of ${pages.length}`, W - M, H - M + 6); pc.textAlign = "left";
-    }, { title: "Bill of materials" + (bom.title ? " - " + bom.title : "") });
+    } };
   }
 
-  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, planShops, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, zip, crc32 };
+  root.BomLib = { smdPackage, SHOPS, COLUMNS, build, money, priceAt, totals, shopTotals, planShops, toOrderCsv, describe, capRating, compressRefs, refCmp, toTxt, toCsv, toXlsx, toPdf, pdfPages, zip, crc32 };
 })(typeof window !== "undefined" ? window : globalThis);
