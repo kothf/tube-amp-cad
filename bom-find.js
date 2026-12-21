@@ -118,6 +118,24 @@
   const CATS = { resistor: /Resistors/i, electrolytic: /Aluminum Electrolytic|Aluminum - Polymer/i, film: /Film Capacitors/i, ceramic: /Ceramic Capacitors/i, pot: /Rotary Potentiometers|Rheostats|Slide Potentiometers/i };
   const TRIMMER = /^(3006|3266|3296|3299|3306|3313|3314|3362|3386|3590|3540|RM06|TC33|PV[23GZ]|PVZ|ST-?4|SM-?4)/i;
   const LIFE = { Active: 40, "Not For New Designs": 15, "Last Time Buy": 8, Preliminary: 20 };
+  // what "best" means (the BOM's options): the points for the price (against the cheapest that fits),
+  // for a deep stock and for a JLCPCB basic part. Lifecycle, enough stock and the package count the same in all.
+  const PREFER = {
+    balanced: { price: 20, deep: 5, basic: 5 },
+    price: { price: 60, deep: 0, basic: 5 },
+    stock: { price: 5, deep: 25, basic: 5 },
+    basic: { price: 20, deep: 5, basic: 45 }
+  };
+  let prefer = "balanced";
+  function setPrefer(p) { prefer = PREFER[p] ? p : "balanced"; return prefer; }
+  // a candidate's score from its parts, by what "best" means now
+  const scoreOf = (sc, p) => { const W = PREFER[p || prefer] || PREFER.balanced; return sc.base + W.price * sc.pr + W.deep * sc.deep / 5 + W.basic * (sc.basic ? 1 : sc.pref ? 0.6 : 0); };
+  /** Sort candidates again after "best" changed: the same parts, in the new order (a part named by the line stays first) */
+  function rescore(cands, p) {
+    if (!cands || !cands.length) return cands;
+    cands.forEach(c => { if (c.sc) c.score = scoreOf(c.sc, p); });
+    return cands.sort((a, b) => b.score - a.score || (a.cost ? a.cost.cost : 1e9) - (b.cost ? b.cost.cost : 1e9));
+  }
   // the part's package against what the board has: "TO-92" in "TO-226-3, TO-92-3 (TO-226AA)"
   // SO-8, SOP-8 and SOIC-8 are one package; PDIP-8 is a DIP-8
   const pkgKey = p => norm(p).replace(/^(SOIC|SOP|SO)(?=\d)/, "SO").replace(/(SOIC|SOP)(\d)/g, "SO$2").replace(/PDIP/g, "DIP");
@@ -179,11 +197,11 @@
       const st = f.stock;
       // JLCPCB's list by value says in stock without the count
       why.push([st !== null && st >= qty, st === null ? (f.lcsc ? "JLCPCB has none in stock now (LCSC may: see its page)" : "stock not given") : st >= qty ? `${st.toLocaleString("en-US")} in stock` : st ? `only ${st} in stock` : "none in stock"]);
-      let score = (f.status === null ? 35 : LIFE[f.status] || 0) + (f.basic ? 5 : f.preferred ? 3 : 0) + (st === null ? 8 : st >= qty ? 30 : st > 0 ? 10 : 0);
+      let score = (f.status === null ? 35 : LIFE[f.status] || 0) + (st === null ? 8 : st >= qty ? 30 : st > 0 ? 10 : 0);
       // just enough in stock: gone by the time the order goes in
       if (st !== null && st >= qty && st < 3 * qty) { score -= 10; why.push([false, "few left"]); }
-      // a deep stock: the line can be bought again for the next boards (up to 5 points)
-      if (st > qty) score += Math.min(5, Math.log10(st / Math.max(qty, 1)));
+      // a deep stock: the line can be bought again for the next boards (0…5, weighed by what "best" means)
+      const deep = st > qty ? Math.min(5, Math.log10(st / Math.max(qty, 1))) : 0;
       if (n.pkg && !pkgMatch(n.pkg, f.pkg)) score -= 25;
       else if (!n.pkg && n.mount && f.mount && f.mount !== n.mount) score -= 25;
       // no bigger than needed: an over-rated part is bigger and dearer
@@ -196,17 +214,17 @@
       if (q.kind === "part" && norm(f.mpn) === norm(n.model)) score += 4;
       // the very part the line (or DigiKey's best) names
       if (n.same && norm(f.mpn) === norm(n.same)) { score += 60; why.unshift([true, "the same part as " + n.same]); }
-      out.push({ prod, f, score, price, cost, why });
+      out.push({ prod, f, score, price, cost, why, sc: { base: 0, pr: 0, deep, basic: !!f.basic, pref: !!f.preferred } });
     });
-    // the price at the quantity bought, against the cheapest that fits: up to 20 points
+    // the price at the quantity bought, against the cheapest that fits (0…1, weighed by what "best" means)
     const cheapest = Math.min(...out.map(c => (c.cost ? c.cost.cost : Infinity)));
     out.forEach(c => {
-      if (c.cost && isFinite(cheapest)) c.score += 20 * cheapest / c.cost.cost; else c.why.push([false, "no price"]);
+      if (c.cost && isFinite(cheapest)) c.sc.pr = cheapest / c.cost.cost; else c.why.push([false, "no price"]);
       // sold only by the reel or in a big lot: many more than the boards need
       if (c.cost && c.cost.buy > Math.max(10, 5 * qty)) { c.score -= 15; c.why.push([false, `sold from ${c.cost.buy.toLocaleString("en-US")}`]); }
+      c.sc.base = c.score;
     });
-    out.sort((a, b) => b.score - a.score || (a.cost ? a.cost.cost : 1e9) - (b.cost ? b.cost.cost : 1e9));
-    return out;
+    return rescore(out, how.prefer);
   }
 
   // ---- LCSC (JLCPCB's stock, the same C numbers) through jlcsearch, an open search of the parts
@@ -217,7 +235,9 @@
   const capWord = c => (c < 1e-9 ? trim0(c * 1e12) + "pF" : c < 1e-6 ? trim0(c * 1e9) + "nF" : trim0(c * 1e6) + "uF");
   const SIZES = /^(0201|0402|0603|0805|1206|1210|1812|2010|2512)$/;
   // through-hole resistor bodies as JLCPCB names them, by the power they take: [W, [packages]]
-  const THT_BODIES = [[0.25, ["D2.3xL6.5mm", "D2.7xL6.2mm"]], [0.5, ["D3.2xL9mm", "D3.5xL9.5mm"]], [1, ["D4xL11.5mm", "D4.5xL11.5mm"]], [2, ["D5xL15.5mm"]], [3, ["D6xL17.5mm"]], [1e9, []]];
+  // (the names JLCPCB's makers use; a body one size up takes more power and still fits most layouts)
+  const THT_BODIES = [[0.25, ["D2.3xL6.5mm", "D2.7xL6.2mm", "D2.4xL6.3mm", "D2.2xL6.5mm"]], [0.5, ["D3.2xL9mm", "D3.5xL9.5mm", "D3.3xL9mm"]], [1, ["D4xL11.5mm", "D4.5xL11.5mm", "D4.5xL11mm"]], [2, ["D5xL15.5mm", "D5.5xL16mm"]], [3, ["D6xL17.5mm"]], [1e9, []]];
+  const thtBodies = w => { const i = THT_BODIES.findIndex(([x]) => (w || 0.25) <= x + 1e-9); return THT_BODIES[i][1].concat((THT_BODIES[i + 1] || [0, []])[1].slice(0, 1)); };
   /** The jlcsearch searches for a line, from its own fields (value, kind, rating, the board's package):
       [{ path, params, kw }]. Their answers are put together and ranked as one. mpn: the line's own
       part number (one you typed or took with Use), looked for as well: JLCPCB's very part comes first. */
@@ -233,7 +253,7 @@
         // through-hole by value: the words find few (2 for "47k Through Hole Resistors"). JLCPCB's list
         // by value takes an exact package: the body sizes of the rating needed, and plain "插件" (1 W…50 W)
         if (n.mount !== "smd") {
-          THT_BODIES.find(([w]) => (n.w || 0.25) <= w + 1e-9)[1].forEach(pk => add("resistors/list.json", { resistance: n.r, package: "插件," + pk }, `${ohmsWord(n.r)}Ω ${pk}`));
+          thtBodies(n.w).forEach(pk => add("resistors/list.json", { resistance: n.r, package: "插件," + pk }, `${ohmsWord(n.r)}Ω ${pk}`));
           add("resistors/list.json", { resistance: n.r, package: "插件" }, `${ohmsWord(n.r)}Ω through-hole`);
         }
       }
@@ -245,6 +265,14 @@
     } else if (q.kind === "pot") add("api/search", { q: `${ohmsWord(n.r)} Potentiometers`, limit: 100 });
     else if (q.kind === "part" && n.model && norm(n.model) !== norm(mpn)) add("api/search", { q: n.model, limit: 100 });
     return out;
+  }
+  /** LCSC's own search page for a line (its whole catalogue, more than JLCPCB stocks): opened in a new tab */
+  function lcscLink(q, mpn) {
+    const n = (q && q.need) || {}, w = n.w ? " " + wattText(n.w).replace("1/1W", "1W").split(",")[0] : "";
+    const words = mpn || (!q || q.skip ? "" : q.kind === "resistor" ? `${ohmsWord(n.r)}Ω${w} ${n.mount === "smd" ? (n.size || "") + " chip resistor" : "through hole resistor"}`
+      : q.kind === "electrolytic" || q.kind === "film" || q.kind === "ceramic" ? `${capWord(n.c)}${n.v ? " " + trim0(V_STEPS.find(x => x >= n.v - 1e-9) || n.v) + "V" : ""} ${q.kind === "electrolytic" ? "aluminum electrolytic" : q.kind === "film" ? "film capacitor" : "ceramic capacitor"}${n.mount === "smd" ? "" : " through hole"}`
+      : q.kind === "pot" ? `${ohmsWord(n.r)}Ω ${n.taper === "log" ? "log" : "linear"} potentiometer` : n.model || "");
+    return words.trim() ? "https://www.lcsc.com/search?q=" + encodeURIComponent(words.trim().replace(/\s+/g, " ")) : "";
   }
   // a jlcsearch row read like DigiKey's product: its words carry the value and ratings
   // ("100kΩ 250V 250mW Metal Film Resistor ±1% 插件,D2.7xL6.2mm Through Hole Resistors ROHS")
@@ -375,5 +403,5 @@
     return rank(parts, q2, qty, mouserHow).map(c => Object.assign(c, { rec: root.MouserSearch ? root.MouserSearch.rec(c.prod, qty) : null }));
   }
 
-  root.BomFind = { query, rank, facts, num, mountOf, ohmsText, capText, wattText, mouserKeywords, mouserFacts, rankMouser, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
+  root.BomFind = { PREFER, setPrefer, prefer: () => prefer, rescore, lcscLink, query, rank, facts, num, mountOf, ohmsText, capText, wattText, mouserKeywords, mouserFacts, rankMouser, lcscQueries, lcscFacts, rankLcsc, lcscSearch, JLC };
 })(typeof window !== "undefined" ? window : globalThis);

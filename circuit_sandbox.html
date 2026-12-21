@@ -377,6 +377,17 @@
     @container (max-width: 800px) { #bom-table .c-lcsc, #bom-table td.k-lcsc { display: none; } }
     #bom-table .bom-src { font-size: 11px; margin-left: 4px; color: var(--accent); white-space: nowrap; }
     #bom-table .bom-lcsearch { flex: 0 0 auto; font-size: 11px; padding: 0 2px; white-space: nowrap; }
+    #bom-table .bom-choose { font-size: 11px; margin-left: 6px; }
+    .shops-plans { width: 100%; border-collapse: collapse; margin: 6px 0; }
+    .shops-plans th, .shops-plans td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    .shops-plans .n { text-align: right; }
+    .shops-plans tr.on td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .shops-plans tr.dis td { color: var(--muted); }
+    .shops-plans tbody tr:not(.dis) { cursor: pointer; }
+    .shops-keep { display: block; margin: 6px 0; }
+    .shops-ship { margin: 6px 0; } .shops-ship summary { cursor: pointer; }
+    .shops-ship table { border-collapse: collapse; margin: 6px 0; } .shops-ship th, .shops-ship td { padding: 2px 6px; text-align: left; }
+    .shops-ship input { width: 90px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; }
     #bom-table .bom-clr { flex: 0 0 auto; padding: 0 3px; color: var(--muted); opacity: .7; }
     #bom-table .bom-clr:hover, #bom-table .bom-clr:focus-visible { color: var(--text, inherit); opacity: 1; }
     .tol-note { padding: 6px 14px 0; color: var(--warn); }
@@ -1439,7 +1450,15 @@
                 <label class="menu-row" title="Mouser's own number for each line, its stock and price"><span><input type="checkbox" id="bom-col-mouser"> Mouser #</span></label>
                 <label class="menu-row" title="JLCPCB's stock number (the same at LCSC), its stock and price"><span><input type="checkbox" id="bom-col-lcsc"> LCSC #</span></label>
                 <button class="menu-item" role="menuitem" id="btn-bom-widths" title="Set every column back to its own width (drag a header's right edge to change one)">Reset column widths</button>
+                <div class="menu-head">Best part <small class="muted">(how Find ranks what it finds)</small></div>
+                <div role="radiogroup" aria-label="Best part">
+                <label class="menu-row" title="In production and in stock for all the boards first, then the price (the default)"><span><input type="radio" name="bom-prefer" value="balanced"> Balanced</span></label>
+                <label class="menu-row" title="The cheapest at the quantity you buy, among the parts in production and in stock"><span><input type="radio" name="bom-prefer" value="price"> Cheapest</span></label>
+                <label class="menu-row" title="The deepest stock: a line you can buy again for the next boards, even if it costs a little more"><span><input type="radio" name="bom-prefer" value="stock"> Most stock</span></label>
+                <label class="menu-row" title="JLCPCB basic parts first: no loading fee when JLCPCB assembles the board"><span><input type="radio" name="bom-prefer" value="basic"> JLCPCB basic first</span></label>
+                </div>
                 <div class="menu-head">Shops</div>
+                <button class="menu-item" role="menuitem" id="btn-bom-shops" title="Choose the shop for every line: cheapest per line, the lowest bill with shipping, or one shop only; each choice's total is shown first">Choose shops…</button>
                 <button class="menu-item" role="menuitem" id="btn-bom-lookall" title="Look every part number up on DigiKey that has no price yet (or one older than a week): package, size, price breaks, stock and lifecycle">Update prices and stock</button>
                 <button class="menu-item" role="menuitem" id="btn-bom-dkkey" title="Your DigiKey API key, for Find part numbers and Look up, and the currency of the prices">DigiKey key and currency…</button>
                 <button class="menu-item" role="menuitem" id="btn-bom-mokey" title="Your Mouser Search API key: Find part numbers then fills each line's Mouser #">Mouser key…</button>
@@ -1555,6 +1574,34 @@
       <div class="modal-actions">
         <button class="btn" id="btn-dk-cancel">Cancel</button>
         <button class="btn active" id="btn-dk-save">Save</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="shops-modal" hidden role="dialog" aria-modal="true" aria-labelledby="shops-title">
+    <div class="modal-box" style="width: min(760px, 96vw)">
+      <div class="insp-title" id="shops-title">Choose shops</div>
+      <p class="insp-help">Which shop each line is bought from. Pick a choice: its total is what the order files will cost. One Undo takes it back.</p>
+      <table class="shops-plans" aria-label="The choices and what each costs">
+        <thead><tr><th></th><th>Choice</th><th>Lines per shop</th><th class="n">Parts</th><th class="n">Shipping</th><th class="n">Total</th><th class="n">Left out</th></tr></thead>
+        <tbody id="shops-plans"></tbody>
+      </table>
+      <p class="insp-help" id="shops-note" aria-live="polite"></p>
+      <label class="shops-keep" title="Lines whose shop you picked with its circle stay with that shop"><input type="checkbox" id="shops-keep"> Keep the shops I picked by hand</label>
+      <details class="shops-ship">
+        <summary title="What each shop charges per order, typed once (kept in this browser): counted by Lowest bill with shipping">Shipping and minimum order</summary>
+        <table aria-label="Shipping and minimum order per shop">
+          <thead><tr><th></th><th>Shipping</th><th>Free from</th><th>Minimum order</th></tr></thead>
+          <tbody>
+            <tr><th>DigiKey</th><td><input type="number" min="0" step="0.01" data-ship="dk.cost" aria-label="DigiKey shipping"></td><td><input type="number" min="0" step="1" data-ship="dk.free" aria-label="DigiKey free shipping from"></td><td><input type="number" min="0" step="1" data-ship="dk.min" aria-label="DigiKey minimum order"></td></tr>
+            <tr><th>Mouser</th><td><input type="number" min="0" step="0.01" data-ship="mouser.cost" aria-label="Mouser shipping"></td><td><input type="number" min="0" step="1" data-ship="mouser.free" aria-label="Mouser free shipping from"></td><td><input type="number" min="0" step="1" data-ship="mouser.min" aria-label="Mouser minimum order"></td></tr>
+            <tr><th>LCSC</th><td><input type="number" min="0" step="0.01" data-ship="lcsc.cost" aria-label="LCSC shipping"></td><td><input type="number" min="0" step="1" data-ship="lcsc.free" aria-label="LCSC free shipping from"></td><td><input type="number" min="0" step="1" data-ship="lcsc.min" aria-label="LCSC minimum order"></td></tr>
+          </tbody>
+        </table>
+        <small class="muted">In the prices' currency. Empty is 0. "Free from": no shipping on an order of that much or more. A smaller order than the minimum is paid up to it.</small>
+      </details>
+      <div class="modal-actions">
+        <button class="btn" id="btn-shops-cancel">Cancel</button>
+        <button class="btn active" id="btn-shops-apply">Apply</button>
       </div>
     </div>
   </div>

@@ -229,6 +229,21 @@ import { readFile } from "node:fs/promises";
     const got = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).map(c => `${c.params.partno}/${c.params.part && c.params.part.source}/${c.params.part && c.params.part.status}/${c.params.lcsc}`));
     check(got.length === 4 && got.every(g => g === "MFR-25FRF52-100K/DigiKey/Active/C2903229"), `Use all best puts the part, its DigiKey record, lifecycle and LCSC number on every part of the line (${got[0]})`);
     check(/in stock/.test(await row.locator("td.k-dk").textContent()), "the line then shows its DigiKey stock in the DigiKey # column");
+    // Choose shops (3.420): each choice's total first, then Apply picks every line's shop; one Undo takes it back
+    await cad.locator("#bom-table tfoot [data-choose]").evaluate(el => el.click());
+    await cad.waitForSelector("#shops-modal:not([hidden])", { timeout: 3000 }).catch(() => {});
+    const plansTxt = (await cad.locator("#shops-plans").textContent()).replace(/\s+/g, " ");
+    check(await cad.locator("#shops-plans tr").count() === 5 && /Cheapest per line/.test(plansTxt) && /LCSC only/.test(plansTxt), `Choose shops lists the choices with their totals (${plansTxt.trim().slice(0, 140)})`);
+    await cad.locator("#shops-p-lcsc").evaluate(el => { el.checked = true; el.dispatchEvent(new Event("change")); });
+    check(/Apply: \$/.test(await cad.locator("#btn-shops-apply").textContent()), "Apply says what the picked choice costs");
+    await cad.click("#btn-shops-apply");
+    check(await cad.locator("#shops-modal").isHidden() && await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => c.params.shop === "lcsc")), "LCSC only buys the line at LCSC");
+    await cad.evaluate(() => TubeCAD.undo());
+    check(await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^R[1-4]$/.test(c.label)).every(c => !c.params.shop)), "one Undo takes the choice back");
+    // Best part: what "best" means reorders what was found, without searching again
+    await cad.evaluate(() => { const el = document.querySelector('input[name="bom-prefer"][value="stock"]'); el.checked = true; el.dispatchEvent(new Event("change")); });
+    check(/deepest stock/.test(await cad.evaluate(() => document.getElementById("status-sim").textContent)) && JSON.parse(await cad.evaluate(() => localStorage.getItem("tubecad_bom"))).prefer === "stock", "Best part → Most stock is kept and said");
+    await cad.evaluate(() => { const el = document.querySelector('input[name="bom-prefer"][value="balanced"]'); el.checked = true; el.dispatchEvent(new Event("change")); });
     // the shop a line is bought from (3.418): one shop's price per line, a total row per shop
     const rowNow = () => cad.locator("#bom-table tbody tr[data-i]").filter({ hasText: "R1-R4" });
     const line = () => cad.evaluate(() => { const r = TubeCAD.bomData().rows.find(x => x.refs === "R1-R4"); return { shop: r.shop, picked: r.shopPicked, src: r.priceSrc, cost: r.lineCost }; });

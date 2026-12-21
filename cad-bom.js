@@ -10,6 +10,8 @@
     const BOM_KEY = "tubecad_bom";
     const bomOpts = { open: false, tab: "bom", sockets: true, bench: false, height: 0, boards: 1, filter: "all", sort: "refs", dir: "asc" };   // open, tab: the panel under the sheet and its tab
     try { Object.assign(bomOpts, JSON.parse(localStorage.getItem(BOM_KEY)) || {}); } catch (e) {}
+    // what "best" means when Find ranks the parts it found (BOM options ▾ → Best part)
+    if (root.BomFind) BomFind.setPrefer(bomOpts.prefer);
     const saveBomOpts = () => { try { localStorage.setItem(BOM_KEY, JSON.stringify(bomOpts)); } catch (e) {} };
     // column widths and shop columns set in another window of the app are taken over here, so this
     // window's next save does not put the old ones back
@@ -269,7 +271,9 @@
         else if (r.lcsc) link = `https://www.lcsc.com/product-detail/${encodeURIComponent(r.lcsc)}.html`;
         const lb = lcBest(r);
         if (lb) sugg = { no: lb.f.lcsc, unit: lb.cost && lb.cost.unit, cur: "USD", use: `data-uselc="${i}"`, tip: lb.why.map(w => (w[0] ? "✓ " : "⚠ ") + w[1]).join("\n"), alt: r.partno && !lb.same ? lb.f.mpn : "" };
-        else if (!r.lcsc && f && f.lc && (f.lc.none || f.lc.err)) meta.push(`<small class="muted" title="${esc(f.lc.err ? "LCSC search failed: " + f.lc.err : "JLCPCB has nothing in stock that fits")}">${f.lc.err ? "search failed" : "not at JLCPCB"}</small>`);
+        else if (!r.lcsc && f && f.lc && f.lc.err) meta.push(`<small class="muted" title="${esc("LCSC search failed: " + f.lc.err)}">search failed</small>`);
+        // JLCPCB stocks little through-hole: LCSC's own catalogue, searched for the line in a new tab
+        else if (!r.lcsc && f && f.lc && f.lc.none) meta.push(lcLinkOf(r) ? `<small class="muted">not at JLCPCB · <a class="bom-src" href="${esc(lcLinkOf(r))}" target="_blank" rel="noopener" title="JLCPCB has nothing in stock that fits. LCSC itself sells far more (most through-hole parts): this opens its search for the line in a new tab; type the C number you pick into the box">lcsc.com ↗</a></small>` : `<small class="muted" title="JLCPCB has nothing in stock that fits">not at JLCPCB</small>`);
         // not searched yet (or the search failed): search LCSC for this line alone
         // (beside the box, where the shop link goes, so the line keeps its height)
         if (!r.lcsc && !lb && !finding && (!f || !f.lc || f.lc.err)) link = "", search = `<button class="btn link bom-lcsearch" data-find="${i}" title="Search JLCPCB's stock (LCSC) for this line: the very part, else one of the same value and ratings">${f && f.lc && f.lc.err ? "Retry" : "Search"}</button>`;
@@ -317,7 +321,7 @@
       const st = BomLib.shopTotals(bom.rows), all = BomLib.totals(bom.rows), n = Math.max(1, +bom.boards || 1);
       const SN = { dk: "DigiKey", mouser: "Mouser", lcsc: "LCSC" }, unp = u => (u ? ` <span class="bad">${u} unpriced</span>` : "");
       const cell = ([k]) => {
-        if (k === "refs") return `<td class="k-refs"><b>Total</b></td>`;
+        if (k === "refs") return `<td class="k-refs"><b>Total</b> <button class="btn link bom-choose" data-choose="1" title="Choose the shop for every line: cheapest per line, the lowest bill with shipping, or one shop only. Shows each choice's total first; Undo takes it back">Choose shops…</button></td>`;
         if (k === "qty") return `<td class="n k-qty">${bom.rows.reduce((a, r) => a + r.qty, 0)}</td>`;
         if (k === "part") return `<td class="k-part muted">${n === 1 ? "1 board" : `${n} boards`}</td>`;
         if (SN[k]) { const t = st[k]; return `<td class="k-${k} bom-sub" title="${esc(`${t.lines} line${t.lines === 1 ? " is" : "s are"} bought from ${SN[k]}${t.text ? `: ${t.text}` : ""}${t.unpriced ? `; ${t.unpriced} of them without a price` : ""}`)}">${t.lines ? `<b class="mono">${esc(t.text || "—")}</b><div class="muted">${t.lines} line${t.lines === 1 ? "" : "s"}${unp(t.unpriced)}</div>` : `<span class="muted">—</span>`}</td>`; }
@@ -325,6 +329,113 @@
         return `<td class="k-${k}"></td>`;
       };
       return `<tfoot><tr class="bom-total"><td class="bom-x"></td>${cols.map(cell).join("")}</tr></tfoot>`;
+    }
+    // LCSC's own search page for a line (its whole catalogue): for what JLCPCB does not stock
+    const lcLinkOf = r => { const q = BomFind.query(r); return BomFind.lcscLink(q, r.partno || ""); };
+    // a Mouser candidate's record, as the Mouser # column keeps it (with the reasons it was picked)
+    const moRec = c => Object.assign({}, c.rec, { why: c.why });
+    // "best" changed (BOM options ▾ → Best part): every line's parts found, in the new order
+    function setPrefer(p) {
+      bomOpts.prefer = BomFind.setPrefer(p); saveBomOpts();
+      found.forEach(f => {
+        if (!f) return;
+        BomFind.rescore(f.cands);
+        if (f.lc && f.lc.cands) BomFind.rescore(f.lc.cands);
+        if (f.mo && f.mo.cands && f.mo.cands.length) { BomFind.rescore(f.mo.cands); f.mo.cand = moRec(f.mo.cands[0]); }
+      });
+      renderBom();
+      const P = { balanced: "balanced: in production, in stock, then the price", price: "the cheapest of the parts in stock", stock: "the deepest stock (lines you can buy again later)", basic: "JLCPCB basic parts first (no loading fee at assembly)" };
+      setStatus("ok", `Best part now means ${P[bomOpts.prefer]}${found.size ? ": the parts found are in the new order" : ""}`);
+    }
+    // ---- Choose shops: which shop each line is bought from, for the lowest bill ----
+    // what each shop would sell the line for: its own number on the line (with the shop's price), else the
+    // best part Find found there. Only shops with enough in stock (or stock not said) count.
+    function offersOf(r) {
+      const f = found.get(lineKey(r)) || {}, out = {}, enough = st => st === null || st === undefined || st >= r.need;
+      if (r.offer.dk && enough(r.stock)) out.dk = { cost: r.offer.dk.cost, cur: r.offer.dk.cur, unit: r.offer.dk.unit, own: true };
+      else if (!r.partno && f.cands && f.cands[0] && f.cands[0].cost && enough(f.cands[0].f.stock)) { const c = f.cands[0]; out.dk = { cost: c.cost.cost, cur: c.price.cur, unit: c.cost.unit, cand: c, no: c.f.mpn }; }
+      if (r.offer.mouser && enough(r.mo && r.mo.stock)) out.mouser = { cost: r.offer.mouser.cost, cur: r.offer.mouser.cur, unit: r.offer.mouser.unit, own: true };
+      else if (!r.mouser && f.mo && f.mo.cand && +f.mo.cand.unit > 0 && enough(f.mo.cand.stock)) { const m = f.mo.cand, buy = Math.max(r.need, +m.min || 0); out.mouser = { cost: m.unit * buy, cur: m.cur || "USD", unit: m.unit, cand: m, no: m.no }; }
+      if (r.offer.lcsc && enough(r.lc && r.lc.stock)) out.lcsc = { cost: r.offer.lcsc.cost, cur: "USD", unit: r.offer.lcsc.unit, own: true };
+      else { const lb = lcBest(r); if (lb && lb.cost && lb.f.stock !== null && lb.f.stock >= r.need) out.lcsc = { cost: lb.cost.cost, cur: "USD", unit: lb.cost.unit, cand: lb, no: lb.f.lcsc }; }
+      return out;
+    }
+    const SHIP0 = { dk: { cost: 0, free: 0, min: 0 }, mouser: { cost: 0, free: 0, min: 0 }, lcsc: { cost: 0, free: 0, min: 0 } };
+    const shipOf = () => { const s = bomOpts.ship || {}; return { dk: Object.assign({}, SHIP0.dk, s.dk), mouser: Object.assign({}, SHIP0.mouser, s.mouser), lcsc: Object.assign({}, SHIP0.lcsc, s.lcsc) }; };
+    const SHOPN = { dk: "DigiKey", mouser: "Mouser", lcsc: "LCSC" };
+    const PLANS = [["cheapest", "Cheapest per line", "Each line from the shop that sells it for less (shipping not weighed)"], ["fewest", "Lowest bill with shipping", "The set of shops with the lowest bill, shipping and minimum orders counted: usually fewer shops"], ["dk", "DigiKey only", ""], ["mouser", "Mouser only", ""], ["lcsc", "LCSC only", ""]];
+    function openShopsDialog() {
+      const m = document.getElementById("shops-modal");
+      if (!m) return;
+      const bom = bomData(), rows = bom.rows.filter(r => !r.socket || r.partno);
+      const keepBox = document.getElementById("shops-keep"), body = document.getElementById("shops-plans"), note = document.getElementById("shops-note");
+      if (bomOpts.shopsKeep === undefined) bomOpts.shopsKeep = true;
+      keepBox.checked = !!bomOpts.shopsKeep;
+      let mode = bomOpts.shopsPlan || "fewest", plans = {};
+      // the shipping fields: what each shop charges, typed once (kept in this browser)
+      const ship = shipOf();
+      m.querySelectorAll("[data-ship]").forEach(inp => { const [k, f] = inp.dataset.ship.split("."); inp.value = ship[k][f] || ""; });
+      const lines = () => rows.map(r => ({ key: lineKey(r), keep: keepBox.checked && r.shopPicked ? r.shop : "", offers: offersOf(r), r }));
+      const draw = () => {
+        const L = lines(), sh = shipOf(), money = (v, c) => BomLib.money(v, c);
+        plans = {};
+        PLANS.forEach(([k]) => { plans[k] = BomLib.planShops(L, sh, k); });
+        const none = L.filter(l => !Object.keys(l.offers).length).length;
+        if (!PLANS.some(([k]) => plans[k].covered)) mode = mode || "fewest";
+        body.innerHTML = PLANS.map(([k, t, tip]) => {
+          const p = plans[k], used = Object.keys(p.shops), dis = !p.covered;
+          const per = used.map(s => `${SHOPN[s]} ${p.shops[s].lines}`).join(" · ") || "—";
+          const shipT = used.reduce((a, s) => a + p.shops[s].ship + p.shops[s].topUp, 0);
+          return `<tr class="${k === mode ? "on" : ""}${dis ? " dis" : ""}" title="${esc(tip)}"><td><input type="radio" name="shops-plan" value="${k}" id="shops-p-${k}" ${k === mode ? "checked" : ""} ${dis ? "disabled" : ""}></td>
+            <td><label for="shops-p-${k}">${esc(t)}</label></td><td>${esc(per)}</td>
+            <td class="n mono">${dis ? "—" : esc(money(p.total - shipT, p.cur))}</td><td class="n mono">${dis || !shipT ? `<span class="muted">—</span>` : esc(money(shipT, p.cur))}</td>
+            <td class="n mono"><b>${dis ? "—" : esc(money(p.total, p.cur))}</b></td>
+            <td class="n">${p.missing.length ? `<span class="warn" title="No price with enough stock at this choice's shops: these lines stay as they are">${p.missing.length} line${p.missing.length === 1 ? "" : "s"}</span>` : `<span class="muted">none</span>`}</td></tr>`;
+        }).join("");
+        const choose = k => { mode = k; bomOpts.shopsPlan = mode; saveBomOpts(); draw(); const b = document.getElementById("shops-p-" + k); if (b) b.focus(); };
+        body.querySelectorAll('input[name="shops-plan"]').forEach(b => b.addEventListener("change", () => choose(b.value)));
+        // a click anywhere on a choice's row picks it
+        body.querySelectorAll("tr:not(.dis)").forEach(tr => tr.addEventListener("click", e => { const b = tr.querySelector("input"); if (b && e.target !== b && b.value !== mode) choose(b.value); }));
+        const p0 = plans.cheapest, sk = p0.skipped;
+        note.innerHTML = [
+          `${L.length} line${L.length === 1 ? "" : "s"}: each shop counts with its own number on the line, else the best part Find part numbers found there, if it has enough in stock.`,
+          none ? `<span class="warn">${none} line${none === 1 ? " has" : "s have"} no price at any shop</span>: Find part numbers first (or type the numbers); ${none === 1 ? "it stays" : "they stay"} as ${none === 1 ? "it is" : "they are"}.` : "",
+          sk ? `<span class="warn">${sk} price${sk === 1 ? " is" : "s are"} in another currency than ${esc(p0.cur)}, not compared</span>: set DigiKey's currency to ${esc(p0.cur)} (BOM options ▾ → DigiKey key and currency…).` : ""
+        ].filter(Boolean).join(" ");
+        const ap = document.getElementById("btn-shops-apply"), p = plans[mode];
+        ap.disabled = !p || !p.covered;
+        ap.textContent = p && p.covered ? `Apply: ${money(p.total, p.cur)}` : "Apply";
+      };
+      keepBox.onchange = () => { bomOpts.shopsKeep = keepBox.checked; saveBomOpts(); draw(); };
+      m.querySelectorAll("[data-ship]").forEach(inp => { inp.oninput = () => { const [k, f] = inp.dataset.ship.split("."), s = Object.assign({}, bomOpts.ship); s[k] = Object.assign({}, SHIP0[k], s[k], { [f]: Math.max(0, +inp.value || 0) }); bomOpts.ship = s; saveBomOpts(); draw(); }; });
+      draw();
+      // closed, the focus goes back where it was (the Total row's button or the options menu)
+      const back = document.activeElement, close = () => { m.hidden = true; m.onkeydown = null; if (back && back.isConnected && back.focus) back.focus(); };
+      document.getElementById("btn-shops-cancel").onclick = close;
+      document.getElementById("btn-shops-apply").onclick = () => { const p = plans[mode]; close(); applyPlan(lines(), p, PLANS.find(x => x[0] === mode)[1]); };
+      m.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+      m.hidden = false;
+      const first = body.querySelector('input[name="shops-plan"]:checked') || body.querySelector('input[name="shops-plan"]:not([disabled])');
+      if (first) first.focus();
+    }
+    // the plan on the parts: each line's shop picked, and the shop's number put in its column when it came from Find
+    function applyPlan(L, p, name) {
+      let n = 0;
+      L.forEach(l => {
+        const k = p.pick[l.key];
+        if (!k) return;
+        const comps = S.comps.filter(c => l.r.ids.includes(c.id)), o = l.offers[k];
+        if (!comps.length || !o) return;
+        if (o.cand && k === "dk" && window.PartSearch) { PartSearch.apply(comps, o.cand.prod, true); comps.forEach(c => { delete c.params.dkpn; }); }
+        if (o.cand && k === "lcsc") { const lc = o.cand, rec = { no: lc.f.lcsc, mpn: lc.f.mpn, stock: lc.f.stock, unit: lc.f.price, basic: lc.f.basic, url: lc.f.url, at: new Date().toISOString().slice(0, 10) }; comps.forEach(c => { c.params.lcsc = lc.f.lcsc; c.params.lcscRec = Object.assign({}, rec); }); }
+        if (o.cand && k === "mouser") { const rec = Object.assign({}, o.cand); delete rec.why; comps.forEach(c => { c.params.mouser = rec.no; c.params.mouserRec = Object.assign({}, rec); }); }
+        comps.forEach(c => { c.params.shop = k; });
+        n++;
+      });
+      if (!n) return;
+      commit(); renderBom(); updateInspector();
+      const used = Object.keys(p.shops).map(k => `${SHOPN[k]} ${p.shops[k].lines}`).join(", ");
+      setStatus(p.missing.length ? "warn" : "ok", `${name}: ${n} line${n === 1 ? "" : "s"} bought from ${used}, ${BomLib.money(p.total, p.cur)} with shipping${p.missing.length ? `; ${p.missing.length} line${p.missing.length === 1 ? "" : "s"} left as ${p.missing.length === 1 ? "it was" : "they were"} (no shop with a price and stock)` : ""} (Undo takes it back)`);
     }
     // the line opened (▸): LCSC number, package, DigiKey's data and price breaks, and the candidates Find found
     function detailRow(r, i, span) {
@@ -356,7 +467,18 @@
           <span class="bom-why">${c.why.map(w => `<span class="${w[0] ? "ok" : "bad"}">${w[0] ? "✓" : "⚠"} ${esc(w[1])}</span>`).join("")}</span>
           <a class="bom-src" href="${esc(c.f.url)}" target="_blank" rel="noopener">LCSC ↗</a>
           ${c.f.lcsc === r.lcsc ? `<small class="muted" title="This part's number is the line's LCSC #">in use: LCSC #</small>` : `<button class="btn" data-uselc="${i}" data-k2="${k}" title="Put this LCSC number on the line${r.partno ? "" : ", with its maker's number"} (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
-      } else if (lc && (lc.none || lc.err)) cands += `<div class="bom-cands muted">${lc.err ? `LCSC search failed: ${esc(lc.err)}` : `JLCPCB has nothing in stock that fits${lc.kw ? ` “${esc(lc.kw)}”` : ""}: type the LCSC number from lcsc.com, or leave it to the maker's number.`}</div>`;
+      } else if (lc && (lc.none || lc.err)) cands += `<div class="bom-cands muted">${lc.err ? `LCSC search failed: ${esc(lc.err)}` : `JLCPCB has nothing in stock that fits${lc.kw ? ` “${esc(lc.kw)}”` : ""}: LCSC itself sells far more (most through-hole parts), ${lcLinkOf(r) ? `<a class="bom-src" href="${esc(lcLinkOf(r))}" target="_blank" rel="noopener" title="LCSC's own search for this line, in a new tab: type the C number you pick into the LCSC # box">search lcsc.com ↗</a>` : "search lcsc.com"} and type its C number.`}</div>`;
+      // LCSC rows JLCPCB has none of now: LCSC's own catalogue is a click away
+      else if (lc && lc.cands && !lc.cands.some(c => c.f.stock >= r.need) && lcLinkOf(r)) cands += `<div class="bom-cands muted">JLCPCB has none of these in stock now: <a class="bom-src" href="${esc(lcLinkOf(r))}" target="_blank" rel="noopener" title="LCSC's own search for this line, in a new tab">search lcsc.com ↗</a> for more.</div>`;
+      const mo = f && f.mo;
+      if (mo && mo.cands && mo.cands.length) {
+        cands += `<div class="bom-cands bom-mocands"><div class="bom-cands-h">At Mouser, best first <small class="muted">(searched for “${esc(mo.kw)}”)</small></div>` + mo.cands.map((c, k) => `<div class="bom-cand${c.rec.no === r.mouser ? " used" : ""}">
+          <span class="mono"><b>${esc(c.rec.no)}</b></span> <span class="mono">${esc(c.f.mpn)}</span> <span>${esc(c.f.maker)}</span>
+          <span class="mono">${+c.rec.unit > 0 ? esc(money(c.rec.unit, c.rec.cur)) + " × " + Math.max(r.need, +c.rec.min || 0) : "no price"}</span>
+          <span class="bom-why">${c.why.map(w => `<span class="${w[0] ? "ok" : "bad"}">${w[0] ? "✓" : "⚠"} ${esc(w[1])}</span>`).join("")}</span>
+          ${c.rec.url ? `<a class="bom-src" href="${esc(c.rec.url)}" target="_blank" rel="noopener">Mouser ↗</a>` : ""}
+          ${c.rec.no === r.mouser ? `<small class="muted" title="This part's number is the line's Mouser #">in use: Mouser #</small>` : `<button class="btn" data-usemo="${i}" data-k2="${k}" title="Put this Mouser number on the line (Undo takes it back)">Use</button>`}</div>`).join("") + "</div>";
+      } else if (mo && mo.none && mo.kw) cands += `<div class="bom-cands muted">Mouser has nothing in stock that fits “${esc(mo.kw)}”.</div>`;
       const acts = r.socket ? "" : `<div class="bom-acts"><button class="btn" data-find="${i}" title="Search DigiKey and LCSC (JLCPCB's stock) for parts that fit this line: its value, the ratings it needs and the board's package">${r.partno ? "Find others" : f ? "Search again" : "Find part numbers"}</button>${r.partno && !(m && m.source === "DigiKey") ? ` <button class="btn" data-look="${i}" title="Look this number up on DigiKey">Look up</button>` : ""}</div>`;
       return `<tr class="bom-detail" data-d="${i}"><td></td><td colspan="${span - 1}"><dl class="bom-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${acts}${cands}</td></tr>`;
     }
@@ -423,7 +545,8 @@
             if (own) got.mo = { cand: own, mpn: r.partno };
             else if (!q.skip) {
               const kw = BomFind.mouserKeywords(q), list = kw ? BomFind.rankMouser(await MouserSearch.byKeyword(kw), q, r.need, r.partno || "") : [];
-              got.mo = list.length && list[0].rec ? { cand: Object.assign({}, list[0].rec, { why: list[0].why }), cands: list.slice(0, 5).map(c => c.rec), kw, mpn: r.partno || "" } : { none: true, kw, mpn: r.partno || "" };
+              const fit = list.filter(c => c.rec).slice(0, 5);
+              got.mo = fit.length ? { cand: moRec(fit[0]), cands: fit, kw, mpn: r.partno || "" } : { none: true, kw, mpn: r.partno || "" };
             } else got.mo = { none: true, mpn: r.partno };
             if (got.mo.cand) moFits++;
           } catch (e) { moErr = e.message; }
@@ -585,8 +708,9 @@
       table.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); lookUp([bom.rows[+b.dataset.look]]); }));
       table.querySelectorAll("[data-find]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.find]; opened.add(lineKey(r)); findParts([r]); }));
       table.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.use], f = found.get(lineKey(r)), c = f && f.cands ? f.cands[+(b.dataset.k2 || 0)] : null; if (c) useParts([[r, c, null, null]]); }));
+      table.querySelectorAll("[data-choose]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openShopsDialog(); }));
       table.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); found.delete(lineKey(bom.rows[+b.dataset.clear])); renderBom(); }));
-      table.querySelectorAll("[data-usemo]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.usemo], f = found.get(lineKey(r)); if (f && f.mo && f.mo.cand) useParts([[r, null, null, f.mo.cand]]); }));
+      table.querySelectorAll("[data-usemo]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const r = bom.rows[+b.dataset.usemo], f = found.get(lineKey(r)); const c = f && f.mo ? (b.dataset.k2 !== undefined && f.mo.cands ? moRec(f.mo.cands[+b.dataset.k2]) : f.mo.cand) : null; if (c) useParts([[r, null, null, c]]); }));
       // the shop a line is bought from: the circle picks it for every part of the line; the picked one clicked again goes back to the first shop with a price
       table.querySelectorAll("input.bom-pick").forEach(b => {
         b.addEventListener("click", e => {
@@ -698,6 +822,9 @@
       ["dk", "mouser", "lcsc"].forEach(k => { const el = document.getElementById("bom-col-" + k); if (!el) return; el.checked = (bomOpts.cols || {})[k] !== false; el.addEventListener("change", () => { bomOpts.cols = Object.assign({}, bomOpts.cols, { [k]: el.checked }); saveBomOpts(); renderBom(); }); });
       bind("btn-bom-widths", () => { bomOpts.widths = {}; saveBomOpts(); applyWidths(); });
       bind("btn-bom-mokey", () => openMouserDialog());
+      bind("btn-bom-shops", () => openShopsDialog());
+      // what "best" means when Find ranks parts: one of four, ticked in the menu
+      host.querySelectorAll('input[name="bom-prefer"]').forEach(el => { el.checked = el.value === (bomOpts.prefer || "balanced"); el.addEventListener("change", () => { if (el.checked) setPrefer(el.value); }); });
       ["sockets", "bench"].forEach(k => { const el = document.getElementById("bom-" + k); el.checked = bomOpts[k]; el.addEventListener("change", () => { bomOpts[k] = el.checked; saveBomOpts(); renderBom(); }); });
       host.querySelectorAll("[data-bom]").forEach(b => b.addEventListener("click", () => exportBom(b.dataset.bom)));
       host.querySelectorAll("[data-order]").forEach(b => b.addEventListener("click", () => exportOrder(b.dataset.order)));
@@ -717,6 +844,6 @@
       dock.init();
       if (bomOpts.open) showDock(bomOpts.tab); else showDock(null);
     }
-    return { dock: () => dock, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, findParts, useParts, found: () => found, openKeyDialog, partStress, renderBom, toggleBom };
+    return { dock: () => dock, openShopsDialog, setPrefer, offersOf, bomData, bomOpts, clearBomShown, exportBom, exportOrder, initBom, lookUp, findParts, useParts, found: () => found, openKeyDialog, partStress, renderBom, toggleBom };
   };
 })(window);

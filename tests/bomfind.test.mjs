@@ -85,11 +85,11 @@ const lc = (n, line, qty = 4, mpn) => { const q = F.query(line); return { q, r: 
 
 test("LCSC: a line's searches at jlcsearch", () => {
   const kw = (line, mpn) => [...F.lcscQueries(F.query(line), mpn).map(s => s.path + " " + s.kw)];
-  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 }, fp: "AXIAL-0.4" }), ["api/search 100k Through Hole Resistors", "resistors/list.json 100kΩ D2.3xL6.5mm", "resistors/list.json 100kΩ D2.7xL6.2mm", "resistors/list.json 100kΩ through-hole"]);
+  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 }, fp: "AXIAL-0.4" }), ["api/search 100k Through Hole Resistors", "resistors/list.json 100kΩ D2.3xL6.5mm", "resistors/list.json 100kΩ D2.7xL6.2mm", "resistors/list.json 100kΩ D2.4xL6.3mm", "resistors/list.json 100kΩ D2.2xL6.5mm", "resistors/list.json 100kΩ D3.2xL9mm", "resistors/list.json 100kΩ through-hole"]);
   assert.deepEqual(kw({ type: "resistor", params: { r: 1500 }, smd: "0805" }), ["resistors/list.json 1.5kΩ 0805"]);
   assert.deepEqual(kw({ type: "electrolytic", params: { c: 47e-6, v: 450 } }), ["api/search 47uF 450V", "api/search 47uF Aluminum Electrolytic"]);
   assert.deepEqual(kw({ type: "capacitor", params: { c: 1e-7, v: 25 }, smd: "0603" }), ["capacitors/list.json 100nF 0603"]);
-  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 } }, "MFR-25FRF52-100K"), ["api/search MFR-25FRF52-100K", "api/search 100k Through Hole Resistors", "resistors/list.json 100kΩ D2.3xL6.5mm", "resistors/list.json 100kΩ D2.7xL6.2mm", "resistors/list.json 100kΩ through-hole"], "the very part first");
+  assert.deepEqual(kw({ type: "resistor", params: { r: 1e5 } }, "MFR-25FRF52-100K"), ["api/search MFR-25FRF52-100K", "api/search 100k Through Hole Resistors", "resistors/list.json 100kΩ D2.3xL6.5mm", "resistors/list.json 100kΩ D2.7xL6.2mm", "resistors/list.json 100kΩ D2.4xL6.3mm", "resistors/list.json 100kΩ D2.2xL6.5mm", "resistors/list.json 100kΩ D3.2xL9mm", "resistors/list.json 100kΩ through-hole"], "the very part first");
   assert.deepEqual(kw({ type: "tube", value: "EL34" }), []);
 });
 
@@ -123,23 +123,23 @@ test("LCSC: the very part the line names comes first", () => {
 test("LCSC: the search tries the next words, and says when jlcsearch fails", async () => {
   const urls = [], ok = b => ({ ok: true, status: 200, json: async () => b });
   let out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "MFR-25FRF52-100K", { fetch: async u => { urls.push(u); return ok(/Through/.test(decodeURIComponent(u)) ? { components: jx("res-100k-tht") } : { components: [] }); } });
-  assert.equal(urls.length, 5); assert.match(urls[0], /^https:\/\/jlcsearch\.tscircuit\.com\/api\/search\?q=MFR-25FRF52-100K/);
-  assert.equal(out.cands[0].f.lcsc, "C2903229"); assert.equal(out.kw, "100k Through Hole Resistors · 100kΩ D2.3xL6.5mm · 100kΩ D2.7xL6.2mm · 100kΩ through-hole");
+  assert.equal(urls.length, 8); assert.match(urls[0], /^https:\/\/jlcsearch\.tscircuit\.com\/api\/search\?q=MFR-25FRF52-100K/);
+  assert.equal(out.cands[0].f.lcsc, "C2903229"); assert.equal(out.kw, "100k Through Hole Resistors · 100kΩ D2.3xL6.5mm · 100kΩ D2.7xL6.2mm · 100kΩ D2.4xL6.3mm · 100kΩ D2.2xL6.5mm · 100kΩ D3.2xL9mm · 100kΩ through-hole");
   let n = 0; const waits = [];
   out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async ms => { waits.push(ms); }, fetch: async () => { n++; return { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) }; } });
-  assert.equal(n, 16, "three more tries for each search"); assert.deepEqual(waits, [].concat(...Array(4).fill([800, 1600, 3200]))); assert.match(out.err, /busy/);
+  assert.equal(n, 28, "three more tries for each search"); assert.deepEqual(waits, [].concat(...Array(7).fill([800, 1600, 3200]))); assert.match(out.err, /busy/);
   // busy once, then the answer
   n = 0;
   out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async () => {}, fetch: async () => (++n === 1 ? { ok: false, status: 503, json: async () => ({ error: "Database temporarily busy" }) } : ok({ components: jx("res-100k-tht") })) });
-  assert.equal(n, 5); assert.equal(out.cands[0].f.lcsc, "C2903229");
+  assert.equal(n, 8); assert.equal(out.cands[0].f.lcsc, "C2903229");
   // a refused request is not asked again
   n = 0;
   out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "", { wait: async () => {}, fetch: async () => { n++; return { ok: false, status: 400, json: async () => ({}) }; } });
-  assert.equal(n, 4, "once for each search");
+  assert.equal(n, 7, "once for each search");
   // a search jlcsearch calls too vague ("Invalid search", 400) finds nothing: no error, the next search is tried
   const asked = [];
   out = await F.lcscSearch(F.query({ type: "resistor", params: { r: 1e5 } }), 4, "2.5H", { wait: async () => {}, fetch: async u => { asked.push(u); return /2\.5H/.test(decodeURIComponent(u)) ? { ok: false, status: 400, json: async () => ({ error: "Invalid search", error_code: "invalid_search" }) } : ok({ components: jx("res-100k-tht") }); } });
-  assert.equal(asked.length, 5); assert.ok(!out.err && out.cands && out.cands.length, JSON.stringify(out).slice(0, 200));
+  assert.equal(asked.length, 8); assert.ok(!out.err && out.cands && out.cands.length, JSON.stringify(out).slice(0, 200));
 });
 
 test("LCSC: the very part in the board's mounting and package", () => {
@@ -221,4 +221,66 @@ test("Mouser by the line's own words: keywords, parts read from their descriptio
     part("71-Z", "Z", "Metal Film Resistors - Through Hole", "Metal Film Resistors - Through Hole 3W 4.7K ohm 1%", 9000, "$0.10")];
   const out = F.rankMouser(parts, q, 2, "");
   assert.equal(out.length, 1, out.map(c => c.f.mpn).join()); assert.equal(out[0].rec.no, "603-CFR200J47K"); assert.equal(out[0].rec.unit, 0.21);
+});
+
+test("Best part: what it means reorders the same parts (Balanced, Cheapest, Most stock, JLCPCB basic first)", () => {
+  const row = (lcsc, mfr, price, stock, basic) => ({ lcsc, mfr, package: "0603", is_basic: !!basic, is_preferred: false, description: `100kΩ 75V 100mW Thick Film Resistor ±1% 0603 Chip Resistor - Surface Mount ROHS`, stock, price });
+  const rows = [row(1, "CHEAP", 0.001, 500), row(2, "DEEP", 0.004, 2000000), row(3, "BASIC", 0.003, 3000, true)];
+  const q = F.query({ type: "resistor", params: { r: 1e5 }, smd: "0603" });
+  const order = p => { F.setPrefer(p); return F.rankLcsc(rows, q, 100).map(c => c.f.mpn).join(); };
+  try {
+    assert.equal(F.prefer(), "balanced");
+    const bal = order("balanced");
+    assert.equal(order("price").split(",")[0], "CHEAP");
+    assert.equal(order("stock").split(",")[0], "DEEP");
+    assert.equal(order("basic").split(",")[0], "BASIC");
+    assert.equal(F.setPrefer("nonsense"), "balanced");
+    // the parts already found, put in the new order without searching again
+    F.setPrefer("balanced");
+    const c = F.rankLcsc(rows, q, 100);
+    F.setPrefer("price"); F.rescore(c);
+    assert.equal(c[0].f.mpn, "CHEAP");
+    F.setPrefer("balanced"); F.rescore(c);
+    assert.equal(c.map(x => x.f.mpn).join(), bal);
+  } finally { F.setPrefer("balanced"); }
+});
+
+test("LCSC's own search page for a line JLCPCB does not stock", () => {
+  assert.equal(F.lcscLink(F.query({ type: "resistor", params: { r: 68e3, w: 0.5 }, fp: "AXIAL-0.4" })), "https://www.lcsc.com/search?q=" + encodeURIComponent("68kΩ 1/2W through hole resistor"));
+  assert.equal(F.lcscLink(F.query({ type: "capacitor", params: { c: 1e-7, v: 600 } })), "https://www.lcsc.com/search?q=" + encodeURIComponent("100nF 630V film capacitor through hole"));
+  assert.equal(F.lcscLink(F.query({ type: "resistor", params: { r: 1e5 } }), "MFR-25FRF52-100K"), "https://www.lcsc.com/search?q=MFR-25FRF52-100K");
+  assert.equal(F.lcscLink(F.query({ type: "tube", value: "EL34" })), "");
+});
+
+test("Choose shops: cheapest per line, lowest bill with shipping, one shop", () => {
+  const BL = ctx.BomLib, o = (cost, cur = "USD") => ({ cost, cur });
+  const lines = [
+    { key: "a", offers: { dk: o(1.0), mouser: o(0.9), lcsc: o(0.2) } },
+    { key: "b", offers: { dk: o(5.0), mouser: o(4.8) } },
+    { key: "c", offers: { dk: o(2.0), lcsc: o(1.5) } }
+  ];
+  let p = BL.planShops(lines, {}, "cheapest");
+  assert.deepEqual({ ...p.pick }, { a: "lcsc", b: "mouser", c: "lcsc" }); assert.ok(Math.abs(p.total - 6.5) < 1e-9); assert.equal(p.covered, 3);
+  // shipping: two shops cost more than DigiKey alone
+  const ship = { dk: { cost: 7, free: 0, min: 0 }, mouser: { cost: 8, free: 0, min: 0 }, lcsc: { cost: 9, free: 0, min: 0 } };
+  p = BL.planShops(lines, ship, "fewest");
+  assert.deepEqual(Object.keys(p.shops), ["dk"]); assert.ok(Math.abs(p.total - 15) < 1e-9, String(p.total));
+  // free shipping from $4 at Mouser, and LCSC's for nothing: lines go there
+  p = BL.planShops(lines, { dk: { cost: 7 }, mouser: { cost: 8, free: 4 }, lcsc: { cost: 0 } }, "fewest");
+  assert.deepEqual({ ...p.pick }, { a: "lcsc", b: "mouser", c: "lcsc" });
+  // a minimum order is paid up to
+  p = BL.planShops(lines, { lcsc: { min: 10 } }, "cheapest");
+  assert.ok(Math.abs(p.shops.lcsc.total - 10) < 1e-9 && Math.abs(p.shops.lcsc.topUp - 8.3) < 1e-9);
+  // one shop: what it lacks is said
+  p = BL.planShops(lines, {}, "lcsc");
+  assert.deepEqual([...p.missing], ["b"]); assert.equal(p.covered, 2);
+  // the most lines bought beats a lower bill
+  p = BL.planShops(lines, ship, "fewest");
+  assert.equal(p.covered, 3);
+  // a line picked by hand stays with its shop
+  p = BL.planShops([{ key: "a", keep: "dk", offers: lines[0].offers }], {}, "cheapest");
+  assert.equal(p.pick.a, "dk");
+  // another currency than most prices: not compared, and counted
+  p = BL.planShops([{ key: "a", offers: { dk: o(1, "EUR"), mouser: o(2) } }, { key: "b", offers: { mouser: o(1) } }], {}, "cheapest");
+  assert.equal(p.cur, "USD"); assert.equal(p.pick.a, "mouser"); assert.equal(p.skipped, 1);
 });

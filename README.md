@@ -792,6 +792,7 @@ the circuit that was on the sheet.
     - Column widths can be dragged and are remembered, and the shop columns can be hidden.
     - (3.418) A circle in each shop cell picks the shop the line is bought from. The line's unit price and total come from that shop only: if it has no price, the line stays unpriced and no other shop's price stands in. When nothing is picked, the line uses the first shop with a price. Each order file holds only the lines bought from its shop, plus lines with no shop at all. A *Total* row under the lines adds up each shop's lines and the whole bill.
     - (3.418.1) When JLCPCB does not stock the very part a line names, the *LCSC #* cell offers its best part of the same value and ratings, marked *≈ …, another maker*. *Search* beside the LCSC # box searches one line;
+    - (3.420) *BOM options ▾ → Best part* sets what Find ranks first: *Balanced*, *Cheapest*, *Most stock* or *JLCPCB basic first*; changing it reorders what was found. ▸ lists Mouser's parts too. *Choose shops…* (in the Total row) shows the bill of each choice before applying it: cheapest per line, the lowest bill with each shop's shipping and minimum order, or one shop only. Through-hole lines JLCPCB does not stock get a link to LCSC's own search (*lcsc.com ↗*); DigiKey and Mouser carry them;
   - filter chips (*No part number*, *Over rating*, *No price*,
     *Stock / lifecycle*, *No LCSC #*) with counts, a filter box, sorting by any column;
   - an LCSC # (JLCPCB's stock number) in the line's details, saved with the
