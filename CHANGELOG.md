@@ -29,7 +29,9 @@ model would answer it, drawn, simulated and compared with the example.
 - **A misspelt net name** (a net only one pin is on) went through silently and left the pin open; it
   is now a problem sent back to the model (mark a pin left open on purpose "NC").
 - **Checks: "No DC path" for a transistor driven from an Arduino pin.** A microcontroller board's
-  pins hold their level; and a net label no longer counts as something that sets a net's level.
+  pins hold their level; a stepper driver module's EN, MS1–MS3 and SLP are pulled on the module
+  (RST too on the DRV8825), so RST joined to SLP is fine; and a net label no longer counts as
+  something that sets a net's level.
 - Example 21's speaker model read "r" (the ideal load is "res"): same simulation, and the AI can
   redraw it.
 - Schematic from a picture's card still said every pin ends in a sheet connector; it says how the
