@@ -139,4 +139,23 @@ import { cad, check } from "./harness.mjs";
   await cad.focus("#ai-model"); await cad.keyboard.press("Enter"); await cad.waitForTimeout(200);
   check(await cad.evaluate(() => window.__noReload === 1), "Enter in the AI settings keeps the page");
   await cad.evaluate(() => { document.getElementById("ai-modal").hidden = true; });
+
+  // the message box's top edge: drag up = taller box, shorter conversation; kept; double-click resets
+  {
+    await cad.evaluate(() => { localStorage.removeItem("tubecad_ai_box"); TubeCAD.ai.show(); });
+    const size = () => cad.evaluate(() => ({ box: document.getElementById("ai-ask").offsetHeight, log: document.getElementById("ai-log").offsetHeight, ta: document.getElementById("ai-input").offsetHeight, pane: document.getElementById("ai-pane").clientHeight }));
+    const s0 = await size();
+    const g = await (await cad.$("#ai-grip")).boundingBox();
+    const x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await cad.mouse.move(x, y); await cad.mouse.down(); await cad.mouse.move(x, y - 60, { steps: 4 }); await cad.mouse.up();
+    const s1 = await size();
+    check(s1.box >= s0.box + 50 && s1.ta >= s0.ta + 50 && s1.log <= s0.log - 50, `dragging the message box's top edge up makes the box taller and the conversation shorter (${s0.box}→${s1.box}, log ${s0.log}→${s1.log})`);
+    check(await cad.evaluate(() => +localStorage.getItem("tubecad_ai_box") > 0), "the message box's height is kept in the browser");
+    await cad.mouse.move(x, y - 60); await cad.mouse.down(); await cad.mouse.move(x, y - 2000, { steps: 4 }); await cad.mouse.up();
+    const s2 = await size();
+    check(s2.log >= 58 && s2.box <= s2.pane - 58, `the box stops short of the conversation's last 60 px (box ${s2.box}, log ${s2.log})`);
+    await cad.dblclick("#ai-grip");
+    const s3 = await size();
+    check(Math.abs(s3.box - s0.box) <= 1 && (await cad.evaluate(() => localStorage.getItem("tubecad_ai_box"))) === null, "double-click on the edge puts the box back to two lines");
+  }
 }

@@ -717,7 +717,7 @@
     @media (max-width: 760px) { .cd-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); } .cd-edit { border-right: 0; border-bottom: 1px solid var(--line); } .cd-foot #cd-keys { display: none; } }
     .ai-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
     .ai-pane[hidden] { display: none; }
-    .ai-log { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .ai-log { flex: 1; min-height: 60px; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
     .ai-msg { max-width: 920px; border-radius: 8px; padding: 6px 10px; line-height: 1.45; }
     .ai-msg.user { align-self: flex-end; background: #0d3442; border: 1px solid #13505f; white-space: pre-wrap; max-width: 70%; }
     .ai-msg.answer { background: var(--panel2); border: 1px solid var(--line); }
@@ -749,7 +749,11 @@
     .ai-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ai-chip { font-size: 12px; border-radius: 14px; }
     .ai-dots::before { content: "●●●"; letter-spacing: 2px; color: var(--accent); animation: ai-pulse 1.2s ease-in-out infinite; }
     @keyframes ai-pulse { 50% { opacity: .3; } }
-    .ai-ask { display: flex; gap: 6px; padding: 6px 12px 8px; border-top: 1px solid var(--line); }
+    .ai-ask { position: relative; display: flex; gap: 6px; padding: 6px 12px 8px; border-top: 1px solid var(--line); flex-shrink: 1; min-height: 52px; box-sizing: border-box; }
+    .ai-ask .btn { align-self: flex-end; }
+    /* the message box's top edge: drag it to make the box taller or shorter (cad-ai.js askGrip) */
+    .ai-grip { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; touch-action: none; }
+    .ai-grip:hover, .ai-grip.on { background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat; }
     .ai-ask textarea { flex: 1; resize: none; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 13px; }
     .ai-ask textarea:focus { outline: none; border-color: var(--accent); }
     .ai-who { font-size: 12px; } .ai-who.warn { color: var(--warn); }
@@ -1553,7 +1557,7 @@
         <div class="bom-scroll" id="tune-pane" role="tabpanel" hidden></div>
         <div class="ai-pane" id="ai-pane" role="tabpanel" hidden>
           <div class="ai-log" id="ai-log" aria-live="polite"></div>
-          <div class="ai-ask"><textarea id="ai-input" rows="2" placeholder="Ask about this circuit or how to do something in the app, or say “draw me …”  (Enter sends, Shift+Enter: new line)"></textarea><button class="btn primary" id="btn-ai-send">Send</button></div>
+          <div class="ai-ask" id="ai-ask"><div class="ai-grip" id="ai-grip" title="Drag to make the message box taller or shorter · double-click to reset"></div><textarea id="ai-input" rows="2" placeholder="Ask about this circuit or how to do something in the app, or say “draw me …”  (Enter sends, Shift+Enter: new line)"></textarea><button class="btn primary" id="btn-ai-send">Send</button></div>
         </div>
       </section>
     </div>

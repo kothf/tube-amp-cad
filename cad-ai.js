@@ -430,6 +430,29 @@
       draft = AiClient.normalise({ provider: draft.provider, models: draft.models, baseUrl: draft.baseUrl }); AiClient.save(draft); settingsTab(draft.provider); AI.cfg = AiClient.load(); render();
     }
 
+    // the message box's top edge: drag it up for a taller box (the conversation above gives up the room),
+    // down for a shorter one; double-click goes back to two lines. The height is kept in the browser.
+    const BOX_KEY = "tubecad_ai_box";
+    function askGrip() {
+      const box = $("ai-ask"), grip = $("ai-grip"); if (!box || !grip) return;
+      const setH = h => { if (h > 0) box.style.height = h + "px"; else box.style.removeProperty("height"); };
+      try { setH(+localStorage.getItem(BOX_KEY) || 0); } catch (e) { /* storage off */ }
+      grip.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const pane = box.parentElement, y0 = e.clientY, h0 = box.offsetHeight;
+        grip.setPointerCapture(e.pointerId); grip.classList.add("on");
+        const move = ev => setH(Math.round(Math.max(52, Math.min(pane.clientHeight - 60, h0 + y0 - ev.clientY))));
+        const up = () => {
+          grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up);
+          grip.classList.remove("on");
+          try { localStorage.setItem(BOX_KEY, String(box.offsetHeight)); } catch (e) { /* storage off */ }
+        };
+        grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
+      });
+      grip.addEventListener("dblclick", () => { setH(0); try { localStorage.removeItem(BOX_KEY); } catch (e) { /* storage off */ } });
+    }
+
     function init() {
       const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
       $("ai-log").addEventListener("click", onLogClick);
@@ -437,6 +460,7 @@
       const send = () => { const q = input.value; if (!q.trim() || AI.busy) return; input.value = ""; ask(q); };
       bind("btn-ai-send", send);
       input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+      askGrip();
       bind("btn-ai-explain", explain); bind("btn-ai-fix", fixChecks); bind("btn-ai-why", () => why());
       // the tab's More ▾: the other AI tools, one button wide so the tab's tools stay on one row
       const more = $("ai-more-menu"); if (more && root.UiKit) UiKit.menus(more.parentElement);
