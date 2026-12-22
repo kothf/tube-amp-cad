@@ -40,7 +40,7 @@ test("SHA-256 is the standard one", () => {
 
 test("the folder: an assembly and a part file per drawing, equal parts sharing one, every link's hash the file's", () => {
   const { pk } = setup();
-  assert.deepEqual(Object.keys(pk.files).sort(), ["100µF BOX-22.5.mcadprt", "1kΩ 5W AXIAL-30.48.mcadprt", "1kΩ AXIAL-10.16.mcadprt", "Test amp board.mcadprt", "amp.mcadasm"]);
+  assert.deepEqual(Object.keys(pk.files).sort(), ["100µF BOX-22.5.mcadprt", "1kΩ 5 W AXIAL-30.48.mcadprt", "1kΩ AXIAL-10.16.mcadprt", "Test amp board.mcadprt", "amp.mcadasm"]);
   const a = read(pk.files["amp.mcadasm"]);
   assert.deepEqual(a.manifest.format, "mobiuscad"); assert.equal(a.manifest.kind, "assembly"); assert.equal(a.manifest.schema, 1); assert.equal(a.manifest.app, "Tube Amp CAD 9.9.9");
   assert.equal(a.doc.kind, "assembly"); assert.equal(a.doc.name, "Test amp");
@@ -55,7 +55,7 @@ test("the folder: an assembly and a part file per drawing, equal parts sharing o
     assert.deepEqual(Object.keys(p.doc.bodies).sort(), p.doc.features.map(f => f.id).sort());
     assert.ok(Object.values(p.doc.bodies).every(b => b.material && b.material.name && b.material.density > 0 && b.material.k > 0 && b.material.cp > 0 && b.material.emis > 0 && b.material.emis <= 1));
   }
-  const res = Object.values(a.doc.parts).find(p => p.name === "1kΩ 5W AXIAL-30.48").doc;
+  const res = Object.values(a.doc.parts).find(p => p.name === "1kΩ 5 W AXIAL-30.48").doc;
   assert.deepEqual(Object.entries(res.bodies).sort((a, b) => +a[0].slice(1) - +b[0].slice(1)).map(([, b]) => [b.name, b.material.name]), [["Body", "Alumina, lacquered"], ["Lead 1", "Tinned copper"], ["Lead 2", "Tinned copper"], ["Lead 3", "Tinned copper"], ["Lead 4", "Tinned copper"],
     ...[1, 2, 3, 4, 5, 6].map(k => [`Solder ${k}`, "Solder (SAC305)"])]);
   assert.equal(Object.values(a.doc.parts).find(p => p.name === "Test amp board").doc.material.name, "PCB (effective)");
@@ -65,8 +65,8 @@ test("parts drawn alike but of other values get files of their own, named by the
   const { pk } = setup(undefined, 2200), a = read(pk.files["amp.mcadasm"]);
   const r1 = a.doc.components.find(c => c.name === "R1"), r2 = a.doc.components.find(c => c.name === "R2");
   assert.notEqual(r1.part, r2.part, "R2 (2.2k) does not share R1's (1k) file");
-  assert.match(a.doc.parts[r2.part].name, /^2\.2kΩ 5W AXIAL-30\.48$/);
-  assert.match(a.doc.parts[r1.part].name, /^1kΩ 5W AXIAL-30\.48$/);
+  assert.match(a.doc.parts[r2.part].name, /^2\.2kΩ 5 W AXIAL-30\.48$/);
+  assert.match(a.doc.parts[r1.part].name, /^1kΩ 5 W AXIAL-30\.48$/);
 });
 
 test("every part lands where the 3D scene (and the STEP) draws it, its solder joints too", () => {
@@ -128,7 +128,7 @@ test("names and ids stay the same from one export to the next; no simulation = g
 
 test("solder joints: each lead meets its hole wall and its pads, so the heat reaches the board by conduction", () => {
   const { pk, board, model } = setup(), t = board.stackup.thickness || 1.6;
-  const doc = Object.values(pk.asm.parts).find(p => p.name === "1kΩ 5W AXIAL-30.48").doc;
+  const doc = Object.values(pk.asm.parts).find(p => p.name === "1kΩ 5 W AXIAL-30.48").doc;
   const g = model.parts.find(q => q.ref === "R1"), P0 = Object.assign({}, g.place, { x: 0, y: 0, rot: 0 }), gg = Object.assign({}, g, { place: P0 });
   const drawn = B3.partBodies(gg, t, {}), joints = B3.solderJoints(gg, drawn, t);
   assert.equal(joints.length, 3 * g.fp.pads.length, "a barrel, a fillet and a meniscus per drilled pad");

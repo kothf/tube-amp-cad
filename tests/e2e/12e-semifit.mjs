@@ -42,5 +42,5 @@ import { cad, check } from "./harness.mjs";
   // the parts after this one start from example 06, simulated
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "BA1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "LS1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
 }

@@ -99,8 +99,10 @@
     }
     return c.rot & 3;
   }
+  // the way a sheet connector points (0 right, 1 down, 2 left, 3 up)
+  const connDir = c => ((c.rot & 3) + (flipX(c) < 0 ? 2 * ((c.rot & 1) ? 0 : 1) : 0)) & 3;
   function compBBox(c) {
-    if (c.type === "netlabel") { const d = breakDir(c); if (d !== null) { const f = CadLib.netEnd(c.params.name, d).box; return { x1: c.x + f[0] - 2, y1: c.y + f[1] - 2, x2: c.x + f[2] + 2, y2: c.y + f[3] + 2 }; } }
+    if (c.type === "netlabel" || c.type === "offsheet") { const d = c.type === "offsheet" ? connDir(c) : breakDir(c); if (d !== null) { const f = CadLib.netEnd(c.params.name, d).box; return { x1: c.x + f[0] - 2, y1: c.y + f[1] - 2, x2: c.x + f[2] + 2, y2: c.y + f[3] + 2 }; } }
     let b = typeof LIB[c.type].bbox === "function" ? LIB[c.type].bbox(c) : LIB[c.type].bbox;
     if (flipX(c) < 0) b = [-b[2], b[1], -b[0], b[3]];
     const a = rotPt(b[0], b[1], c.rot), d = rotPt(b[2], b[3], c.rot);
@@ -237,10 +239,6 @@
     }
     return null;
   }
-  // a supply rail: a connector name used this often reads as a rail (B+, GND …); its connectors
-  // show no zone list, which would repeat every place it is used on every one of them
-  const RAIL_CONNECTORS = 5;
-  const isRail = c => { const n = connName(c); return !!n && S.comps.filter(k => k.type === "offsheet" && connName(k) === n).length >= RAIL_CONNECTORS; };
   // zone references written short: one row letter per group, its columns after it
   // ("B2, A3, A5, B5, B8" → "A3,5 B2,5,8"; on several sheets "2/A3,5")
   function refText(refs) {
@@ -250,9 +248,10 @@
       .map(([k, cols]) => { const [sh, row] = k.split("|"); return (sh ? sh + "/" : "") + row + cols.sort((a, b) => a - b).join(","); }).join(" ");
   }
   // where the partners of a sheet connector are (connectors and power rails of its name)
-  function connRefs(c) {
-    const n = connName(c);
-    return S.comps.filter(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === n).map(k => (zoneOf(k.x, k.y) || {}).text).filter(Boolean)
+  // away: only those on other sheets, which the drawing names under the connector
+  function connRefs(c, away) {
+    const n = connName(c), at = away ? (zoneOf(c.x, c.y) || {}).frame : null;
+    return S.comps.filter(k => k !== c && (k.type === "offsheet" || k.type === "rail") && connName(k) === n).map(k => zoneOf(k.x, k.y)).filter(z => z && (!away || z.frame !== at)).map(z => z.text)
       .filter((t, i, a) => a.indexOf(t) === i);
   }
 
@@ -356,7 +355,7 @@
     sweep.changed();
     tune.changed();
     animChanged();
-    try { localStorage.setItem(STORAGE_KEY, snapshot()); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, `{"version":${FILE_VERSION},` + snapshot().slice(1)); } catch (e) {}
     circuitStored();   // and its own board with it
     showFile();
     scheduleSim();
@@ -400,14 +399,14 @@
   // the selection as text, to tell whether it changed
   const selSig = () => [...S.sel.comps].sort().join(",") + "|" + [...S.sel.wires].sort().join(",");
   // The board window or tab, the netlist and board document it shares with the CAD, cross-probing (cad-board-link.js)
-  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, storeCircuit: () => localStorage.setItem(STORAGE_KEY, snapshot()), compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
+  const { boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard } = CadBoardLink({ S, VERSION, channel, storeCircuit: () => localStorage.setItem(STORAGE_KEY, `{"version":${FILE_VERSION},` + snapshot().slice(1)), compBBox, compPins, frames, getCanvas: () => canvas, netDC, netWave, pinCurrents, render, resistorPower, selSig, tubeData, showFile, topo, updateInspector, usedCustomTubes });
   // KiCad export: schematic, board and project in one ZIP (cad-kicad.js, kicad-export.js)
   const { exportKicad, kicadFiles, fabZip, openKicad, openKicadDialog, isKicadFile, openLtspice, openLtspiceDialog, isLtspiceFile } = CadKicad({ S, VERSION, baseName, boardNetlist, compBBox, compPins, drawSymbol, frames, setStatus, topo, showBoard, storeBoard, sendBoardNetlist,
     openDesign: (d, what, ask) => openDesign(d, what, ask), setName: n => { setCurFile(null, n); markClean(); } });
   S.showLegend = (() => { try { return localStorage.getItem(LEGEND_KEY) !== "0"; } catch (e) { return true; } })();
   S.sim.live = (() => { try { return localStorage.getItem(LIVE_KEY) !== "0"; } catch (e) { return true; } })();
 
-  // the other units on the sheet of the package a library part's unit belongs to (DA1.1 with DA1.2, DA1.3)
+  // the other units on the sheet of the package a library part's unit belongs to (U1.1 with U1.2, U1.3)
   const packOf = c => String(c.label || "").replace(/\.\d+$/, "");
   const packageUnits = c => S.comps.filter(o => o !== c && o.type === "part" && o.params.lib === c.params.lib && packOf(o) === packOf(c));
   // the board's routed RF nets as lines (BoardHs.rfLines), when the RF tab's Board lines is on; kept while the
@@ -1280,12 +1279,12 @@
     if (!c && !S.wiring && !S.placing && S.tool === "select") { const w = hitWire(m.wx, m.wy); if (w && !isLocked(w)) labelWire(w, m.wx, m.wy); }
   }
   // Renumber reference designations (classic letter code + number: R, C, L, T,
-  // VL ... as in ГОСТ 2.710) in reading order of the diagram: left to right,
+  // V, Q ... as in IEEE 315) in reading order of the diagram: left to right,
   // then top to bottom. Parts whose labels share a base before a dot (a dual
-  // triode VL1.1/VL1.2, the sections SA1.1/SA1.2 of one switch) stay one
+  // triode V1.1/V1.2, the sections S1.1/S1.2 of one switch) stay one
   // object with their sections.
   // The sections of one physical part: the parts of its type whose labels share the base before
-  // the dot (VL2.1 and VL2.2 are one dual triode), the part itself first.
+  // the dot (V2.1 and V2.2 are one dual triode), the part itself first.
   function sectionsOf(c) {
     const l = c.label || "", i = l.lastIndexOf(".");
     if (i <= 0) return [c];
@@ -1312,7 +1311,23 @@
     });
     commit();
   }
-  // Sections of one switch share its name before the dot (SA1.1, SA1.2) and always move together.
+  // A circuit saved before 3.435 (file version 2) has the GOST letters (VL1, VT3, DA1). As it opens they become
+  // the present ones, numbers kept, with the notes, the sketches' comments and the board that speak of them
+  // (designators.js): one undo step, the file itself unchanged until it is saved. The status line says so
+  const FILE_VERSION = 3;
+  function convertDesignators(d) {
+    if (d && d.version >= FILE_VERSION) return false;
+    const map = Designators.plan(S.comps); if (!map.size) return false;
+    const before = S.board ? boardNetlist() : null;
+    S.comps.forEach(c => { Designators.relabel(c, map); Designators.texts(c, map); });
+    S.blocks.forEach(b => (b.comps || []).forEach(c => { Designators.relabel(c, map); Designators.texts(c, map); }));
+    commit();
+    if (before) { const b = JSON.parse(JSON.stringify(S.board)); Designators.board(b, map, before, boardNetlist()); keepBoard(b); }
+    const some = [...new Map([...map].map(p => [p[1].replace(/\d+$/, ""), p])).values()].slice(0, 3);
+    setStatus("ok", `Part names updated: ${some.map(p => p.join(" → ")).join(", ")}${map.size > some.length ? " …" : ""} (${map.size}). Ctrl+Z brings the old ones back`, undefined, 12000);
+    return true;
+  }
+  // Sections of one switch share its name before the dot (S1.1, S1.2) and always move together.
   function switchGang(c) { const i = c.label.lastIndexOf("."); return i > 0 ? c.label.slice(0, i) : null; }
   function setSwitch(c, pos) {
     const g = switchGang(c);
@@ -1541,8 +1556,7 @@
     .add({ id: "sheet-up", label: "Up to the sheet above", keys: ["Alt+Backspace"], prevent: true, title: "Back to the sheet holding this sheet's symbol", when: () => !!(currentSheet() || {}).sheetOf, run: () => hier.leave(), help: "from a hierarchical sheet up to the sheet above" })
     .add({ id: "add-part", label: "Add part by number…", icon: ICONS.chip, keys: ["Shift+A"], prevent: true, title: "Type a maker's part number (OPA2134, IRF540N, 2N3819): its SPICE model is found online, its pins matched and it is placed with a symbol and package", run: () => addPart.open(), help: "add a part by its maker's part number (model found online)" })
     .add({ id: "settings", label: "Settings…", title: "Part animations on or off", run: () => CadSettings.openDialog() })
-    .add({ id: "renumber", menuId: "menu-renumber", label: "Renumber designations", title: "Letter code (R, C, L, T, VL …) and number for every part, in reading order", run: () => renumber() })
-    // settings without a key: View menu ticks and the toolbar's switches
+    .add({ id: "renumber", menuId: "menu-renumber", label: "Renumber designations", title: "Letter code (R, C, D, Q, V …) and number for every part, in reading order", run: () => renumber() })
     .add({ id: "volts", run: () => toggleView("showVolts"), check: () => S.showVolts })
     .add({ id: "amps", run: () => toggleView("showAmps"), check: () => S.showAmps })
     .add({ id: "legend", run: () => { toggleView("showLegend"); try { localStorage.setItem(LEGEND_KEY, S.showLegend ? "1" : "0"); } catch (e) {} }, check: () => S.showLegend })
@@ -1905,7 +1919,7 @@
   }
   let legendBox = null, legendHover = false;
 
-  // Reference designation as shown on the diagram: the label as typed, e.g. R1, VL1.2
+  // Reference designation as shown on the diagram: the label as typed, e.g. R1, V1.2
   function desig(c) { return c.label || ""; }
 
   // the pin numbers beside the leads (CadLib.pinLabels lays them out: tubes, op-amps, chip amps, logic)
@@ -1942,7 +1956,7 @@
         prevFill.call(this, t, 0, 0, mw); this.restore();
       };
     }
-    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "sovtx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "rfport" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : COL.body)));
+    ctx.strokeStyle = sel ? COL.bodySel : (c.type === "ground" ? "#8b949e" : (c.type === "vdc" || c.type === "rail" || (c.type === "offsheet" && CadLib.isSupplyName(c.params.name)) || c.type === "isrc" || c.type === "vcvs" || c.type === "vccs" || c.type === "ptx" || c.type === "ptx_cat" || c.type === "htx" || c.type === "sovtx" || c.type === "mains" ? "#ff9e64" : (c.type === "siggen" || c.type === "rfport" || c.type === "pickup" || c.type === "phono" ? "#00e5ff" : c.type === "offsheet" ? COL.text : COL.body)));
     ctx.lineWidth = 2;
     c._sel = sel;
     // the parts' animations, unless Settings turned them off (CadSettings): drawn plain then
@@ -2072,13 +2086,14 @@
       return;
     }
     if (c.type === "offsheet") {
-      const d = [[1, 0], [0, 1], [-1, 0], [0, -1]][c.rot & 3], tx = c.x + d[0] * 26, ty = c.y + d[1] * 26;
-      const refs = connRefs(c), align = d[0] > 0 ? "left" : d[0] < 0 ? "right" : "center";
-      ctx.textAlign = align; ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.fillStyle = sel ? COL.bodySel : COL.text;
-      const vy = d[1] > 0 ? ty + 8 : d[1] < 0 ? ty - 14 : ty + 4;
-      ctx.fillText(c.params.name || "", tx, vy);
+      // the name at the arrow, as a net label's; under it the place of the other end when that is
+      // on another sheet (sheet/zone), or that there is none. A supply says its name alone
+      const d = connDir(c), f = CadLib.netEnd(c.params.name, d), refs = connRefs(c), away = f.open ? [] : connRefs(c, true), up = d === 3;
+      const note = !refs.length ? "no partner" : refText(away), show = !!note && c.id !== "preview" && !ghost;   // a module's preview is not on the sheet: no partners to name
+      ctx.textAlign = f.align; ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.fillStyle = sel ? COL.bodySel : f.open ? "#ff9e64" : COL.text;
+      ctx.fillText(c.params.name || "", c.x + f.tx, c.y + f.ty - (show && up ? 12 : 0));
       ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = refs.length ? COL.value : "#ff7b72";
-      if ((!refs.length || !isRail(c)) && c.id !== "preview") ctx.fillText(refs.length ? refText(refs) : "no partner", tx, vy + 12);   // a module's preview is not on the sheet: no partners to name
+      if (show) ctx.fillText(note, c.x + f.tx, c.y + f.ty + (up ? 0 : 12));
       ctx.textAlign = "left";
       return;
     }
@@ -2884,7 +2899,7 @@
   function buildCircuitPanel(host) {
     host.innerHTML = `<div class="insp-title">Circuit</div><div id="insp-live" class="insp-live"></div>
       <button class="btn wide" id="btn-insp-bom" data-ico="bom" title="The parts to buy, with part numbers, stock and prices from DigiKey, Mouser and LCSC, and order files for each shop (B)">Bill of materials and prices</button>
-      <button class="btn wide" id="btn-renumber" title="Letter code (R, C, L, T, VL …) and number for every part, in reading order">Renumber designations</button>
+      <button class="btn wide" id="btn-renumber" title="Letter code (R, C, D, Q, V …) and number for every part, in reading order">Renumber designations</button>
       <p class="insp-help">Click a part to see and edit it. Help and keyboard shortcuts: <kbd>F1</kbd> or the <b>?</b> button.</p>`;
     const rb = host.querySelector("#btn-renumber"); if (rb) rb.addEventListener("click", renumber);
     // the bill of materials, where a newcomer looks for "what do I buy" (also View ▾ and B)
@@ -4036,7 +4051,7 @@
   // imported SPICE tubes the circuit uses travel inside the file, so it opens anywhere
   function usedCustomTubes() { return [...new Set(S.comps.filter(c => c.type === "tube").map(c => c.params.tube))].map(tubeByName).filter(t => window.SpiceModel && SpiceModel.isCustom(t)); }
   // revLink: the project and revision the sheet came from (File ▾ → Revisions…), so the file knows them when opened again
-  const circuitJSON = () => { const tubes = usedCustomTubes(), rl = revisions && revisions.link(); return JSON.stringify(Object.assign({ app: "TubeAmpCAD", version: 2, comps: S.comps, wires: S.wires }, S.blocks.length ? { blocks: S.blocks } : {}, tubes.length ? { tubes } : {}, S.board ? { board: S.board } : {}, rl ? { revLink: rl } : {}), null, 1); };
+  const circuitJSON = () => { const tubes = usedCustomTubes(), rl = revisions && revisions.link(); return JSON.stringify(Object.assign({ app: "TubeAmpCAD", version: FILE_VERSION, comps: S.comps, wires: S.wires }, S.blocks.length ? { blocks: S.blocks } : {}, tubes.length ? { tubes } : {}, S.board ? { board: S.board } : {}, rl ? { revLink: rl } : {}), null, 1); };
   // Reusable blocks (cad-blocks.js): Edit ▾ → Blocks…, the copies' outlines and their inspector
   const blocks = CadBlocks({ S, LIB, commit, compBBox, drawComp, esc: escH, getCtx: () => ctx, makeComp, newId, render, setStatus, snap, updateInspector, hier: () => hier });
   // Hierarchical sheets (cad-hier.js), on top of the blocks: sheet symbols, ports, instances
@@ -4106,9 +4121,9 @@
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(null, "");                       // untitled: Save asks for a name, the example stays as it is
-      commit(); fitOpened(); markClean();
+      commit(); const renamed = convertDesignators(d); fitOpened(); markClean();
       sendBoardNetlist(true);
-      setStatus("ok", `Example: ${ex.title}. ${ex.about}.`);
+      if (!renamed) setStatus("ok", `Example: ${ex.title}. ${ex.about}.`);
       recent.addExample(ex.file);
     } catch (err) { setStatus("error", `Could not open the example: ${err.message}`); }
   }
@@ -4170,9 +4185,9 @@
       storeBoard(d.board || null);
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(null, "");                       // untitled: Save asks for a name
-      commit(); fitOpened(); markClean();
+      commit(); const renamed = convertDesignators(d); fitOpened(); markClean();
       sendBoardNetlist(true);
-      setStatus("ok", "Opened " + what + (sheetName().full ? ": " + sheetName().full : ""));
+      if (!renamed) setStatus("ok", "Opened " + what + (sheetName().full ? ": " + sheetName().full : ""));
       return true;
     } catch (err) { setStatus("error", `Could not open ${what}: ` + err.message); return false; }
   }
@@ -4355,7 +4370,7 @@
       S.sel.comps.clear(); S.sel.wires.clear();
       setCurFile(handle, name);
       if (revisions && d.revLink) revisions.relink(d.revLink);   // a file saved from a revision: its chip comes back
-      commit(); fitOpened(); markClean();
+      commit(); convertDesignators(d); fitOpened(); markClean();
       sendBoardNetlist(true);                 // an open board window switches to this file's board
       return true;
     } catch (err) { setStatus("error", `Could not open ${name || "file"}: ` + err.message); return false; }
@@ -4883,10 +4898,10 @@
     bind("btn-open-spectrum", () => { const sc = S.comps.find(c => c.type === "scope"); ToolWindows.open("spectrum_analyzer.html", sc ? { scope: sc.id } : null); });
     bind("btn-open-bode", () => { const sc = S.comps.find(c => c.type === "scope"); ToolWindows.open("bode.html", sc ? { scope: sc.id } : null); });
 
-    let saved = null;
+    let saved = null, was = null;
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
     if (saved) {
-      try { const d = JSON.parse(saved); d.comps = (d.comps || []).filter(c => LIB[c.type]); loadCircuit(d); } catch (e) { S.comps = []; S.wires = []; S.blocks = []; }
+      try { const d = was = JSON.parse(saved); d.comps = (d.comps || []).filter(c => LIB[c.type]); loadCircuit(d); } catch (e) { S.comps = []; S.wires = []; S.blocks = []; }
       restoreBoard();
     }
     else S.comps = [makeComp("frame", { size: "A3", orient: "landscape", date: new Date().toISOString().slice(0, 10) }, 0, 0, 0)];   // first visit: an A3 sheet
@@ -4895,11 +4910,13 @@
     // after a reload: the same file name, and the unsaved mark if there was one
     let last = null; try { last = JSON.parse(localStorage.getItem(FILE_KEY)); } catch (e) {}
     curFile = { handle: null, name: (saved && last && last.name) || "" };
-    if (!saved || !last || !last.dirty) markClean(); else showFile();
+    const clean = !saved || !last || !last.dirty;
+    if (clean) markClean(); else showFile();
     setTool("select");
     cmds.sync();
     updateInspector();
     updateSheetNav();
+    if (was && convertDesignators(was) && clean) markClean();
     requestAnimationFrame(() => { fitOpened(); scheduleSim(0); });
     // nothing on the sheet and no link to open: the start screen
     if (!location.hash && !/[?&]board=1/.test(location.search) && !S.wires.length && !S.comps.some(c => c.type !== "frame") && startOn()) openStart();
@@ -4908,6 +4925,6 @@
   }
 
   // Exposed for tests and the other windows
-  window.TubeCAD = { fitOpened, drawingBox, redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, closeProject, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, isRail, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave, report };
+  window.TubeCAD = { fitOpened, drawingBox, redraw: () => { updateZoomLabel(); render(); }, mcu: () => mcu, modules: () => modules, library, addPart, placeDesign, blocks, hier, recent: () => recent, openText, openStart, closeProject, kicadFiles, exportKicad, openKicad, openLtspice, circuitIssues, erc, ai, tune, design, datasheet, faults, review, picture, semifit, voicing, build, subs, edit, tolerance, power, transient, noise, rf, listen, sweep, probeAt, probeRead, measurements, anim: () => ({ on: S.anim.on, phase: S.anim.phase, data: animData(), power: S.anim.power }), ledLevel, relayOn, eyeLevel, heaterLevel, lampLevel, meterReading, needleLevel, nixieLevel, vfdLevel, lcdLevel, setAnim, legend: () => legendBox, state: S, updateInspector, circuitJSON, EXAMPLES, openExample, shareLink, openSharedLink, openDesign, revisions: () => revisions, showDiff, focusDiff, thumbnail, boardNetlist, storeBoard, fitStart, stickerReport, mirrorSelection, renderPNG, openExportDialog, runExport, exportOptions: expOpts, openPrintDialog, runPrint, printPages, printOptions: prnOpts, isLocked, deleteSelection, currentSheet, stepSheet, viewedSheet, pinCurrents, wireCurrents, bomData, exportBom, exportOrder, toggleBom, runOptions: RUN_OPTIONS, newCircuit, addSheet, resistorPower, frames, zoneOf, connRefs, refText, convertDesignators, fitSheet, exportPDF, saveFile, renumber, desig, runTransient, stopTransient, commit, setSwitch, setLive, undo, redo, fitView, buildNetlist, topo: () => topo(), makeComp, compPins, addSegment, lRoute, runSim, spiceNetlist, buildSummary, tubeData, normalizeWires, netsOf, perfMetrics, releasePackage, autosave: () => autosave, report };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

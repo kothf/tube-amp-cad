@@ -494,7 +494,7 @@
           pins.forEach(p => { if (p.hide && p.type === "power_in" && p.name) { const [x, y] = at(p.x, p.y); powerAt(p.name, x, y, 0, null); } });
           const m = mapPart({ libId: sym.libId, value, ref, pins, count });
           const heater = !!(m && m.drop);
-          if (heater) note("A valve's heater unit is kept as KiCad draws it (VL1.H): the board wires these heaters as the sheet has them, not from its own heater supply.");
+          if (heater) note("A valve's heater unit is kept as KiCad draws it (V1.H): the board wires these heaters as the sheet has them, not from its own heater supply.");
           if (m && m.connect) { pins.forEach(p => { const [x, y] = at(p.x, p.y); conn(`${ref}/${m.connect[p.num]}`, x, y, 0); }); return; }
           if (m && m.labels) {
             // a board: the app's own symbol in the middle of KiCad's, and a net label of one name (A1.D13) on each pin

@@ -1,6 +1,6 @@
 {
  "app": "TubeAmpCAD",
- "version": 2,
+ "version": 3,
  "comps": [
   {
    "id": "c1_7919",
@@ -37,7 +37,7 @@
    "params": {
     "model": "NE555"
    },
-   "label": "DA1"
+   "label": "U1"
   },
   {
    "id": "c3_3757",
@@ -72,7 +72,7 @@
    "params": {
     "model": "1N4739A"
    },
-   "label": "VD1"
+   "label": "D1"
   },
   {
    "id": "c8_3352",
@@ -81,7 +81,7 @@
    "y": 250,
    "rot": 1,
    "params": {
-    "c": 1e-05
+    "c": 0.00001
    },
    "label": "C5"
   },
@@ -92,7 +92,7 @@
    "y": 420,
    "rot": 1,
    "params": {
-    "c": 1e-08
+    "c": 1e-8
    },
    "label": "C2"
   },
@@ -115,7 +115,7 @@
    "y": 430,
    "rot": 1,
    "params": {
-    "c": 1e-07
+    "c": 1e-7
    },
    "label": "C1"
   },
@@ -147,7 +147,7 @@
    "y": 480,
    "rot": 0,
    "params": {
-    "c": 1e-07
+    "c": 1e-7
    },
    "label": "C4"
   },
@@ -189,7 +189,7 @@
     "pos": 0.96,
     "taper": "lin"
    },
-   "label": "RP1"
+   "label": "RV1"
   },
   {
    "id": "c22_4218",
@@ -271,7 +271,7 @@
    "y": 615,
    "rot": 0,
    "params": {
-    "text": "G2 at 50 Hz is 1500 rpm on a four-cylinder four-stroke; RP1 set to 8k: about 0.26 mA, full scale (1 mA) near 190 Hz.",
+    "text": "G2 at 50 Hz is 1500 rpm on a four-cylinder four-stroke; RV1 set to 8k: about 0.26 mA, full scale (1 mA) near 190 Hz.",
     "size": "10"
    },
    "label": ""
@@ -806,7 +806,7 @@
     "side": "F"
    },
    "c2_5838": {
-    "ref": "DA1",
+    "ref": "U1",
     "fp": "DIP-8",
     "x": 54,
     "y": 28,
@@ -862,7 +862,7 @@
     "side": "F"
    },
    "c21_6299": {
-    "ref": "RP1",
+    "ref": "RV1",
     "fp": "POT-16MM",
     "x": 76,
     "y": 26,
@@ -870,7 +870,7 @@
     "side": "F"
    },
    "c6_7514": {
-    "ref": "VD1",
+    "ref": "D1",
     "fp": "DIODE-10.16",
     "x": 32,
     "y": 16,
@@ -900,7 +900,7 @@
       29.27
      ]
     ],
-    "net": "C1_DA1"
+    "net": "C1_R1"
    },
    {
     "layer": "B.Cu",
@@ -919,7 +919,7 @@
       26.73
      ]
     ],
-    "net": "C1_DA1"
+    "net": "C1_R1"
    },
    {
     "layer": "F.Cu",
@@ -938,7 +938,7 @@
       25.08
      ]
     ],
-    "net": "C1_DA1"
+    "net": "C1_R1"
    },
    {
     "layer": "F.Cu",
@@ -961,7 +961,7 @@
       31.81
      ]
     ],
-    "net": "C2_DA1"
+    "net": "C2_U1"
    },
    {
     "layer": "F.Cu",
@@ -995,7 +995,7 @@
       37.08
      ]
     ],
-    "net": "C4_DA1"
+    "net": "C4_R5"
    },
    {
     "layer": "F.Cu",
@@ -1018,7 +1018,7 @@
       26.73
      ]
     ],
-    "net": "C4_DA1"
+    "net": "C4_R5"
    },
    {
     "layer": "F.Cu",
@@ -1037,7 +1037,7 @@
       10.92
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "F.Cu",
@@ -1056,7 +1056,7 @@
       8
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "F.Cu",
@@ -1079,7 +1079,7 @@
       26.92
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "B.Cu",
@@ -1106,7 +1106,7 @@
       31.81
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "F.Cu",
@@ -1121,7 +1121,7 @@
       24.19
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "B.Cu",
@@ -1148,7 +1148,7 @@
       14.92
      ]
     ],
-    "net": "C5_DA1"
+    "net": "C5_D1"
    },
    {
     "layer": "F.Cu",
@@ -1232,7 +1232,7 @@
       31
      ]
     ],
-    "net": "R6_RP1"
+    "net": "R6_RV1"
    }
   ],
   "vias": [],

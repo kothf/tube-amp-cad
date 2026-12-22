@@ -1655,13 +1655,13 @@
   // ---------------------------------------------------------------------------
   // From the schematic to physical parts. The CAD sends { parts: [{ id, type, label, params,
   // pins: [{ id, net }] }], names: { net: "GND" | connector name } }. Sections of one part
-  // (VL1.1 / VL1.2, SA1.1 / SA1.2) are one physical part with one footprint.
+  // (V1.1 / V1.2, S1.1 / S1.2) are one physical part with one footprint.
   // ---------------------------------------------------------------------------
   // not on the board: these, and the sources that stand for an instrument off it (a guitar's pickup, a turntable's cartridge)
   const SKIP = new Set(["frame", "note", "irremote", "ground", "offsheet", "netlabel", "bus", "hport", "sheetsym", "rail", "scope", "vcvs", "vccs", "spblock", "coax", "pickup", "phono", "biasprobe", "loadbox", "variac"]);
   function physicalParts(netlist) {
     const L = root.CadLib, groups = new Map(), baseOf = p => { const lab = String(p.label || "").trim(), i = lab.lastIndexOf("."); return i > 0 ? lab.slice(0, i) : lab; };
-    // a unit kept as KiCad drew it (a valve's heater, VL1.H) belongs to the part of its name
+    // a unit kept as KiCad drew it (a valve's heater, V1.H) belongs to the part of its name
     const own = new Map();
     (netlist.parts || []).forEach(p => { const b = baseOf(p); if (p.type !== "kicad" && b && L.LIB[p.type] && !SKIP.has(p.type)) own.set(b, own.has(b) && own.get(b) !== p.type ? null : p.type); });
     // a library part brings its footprint with it (params.fp, part-lib.js): known by its name from here on
@@ -2083,9 +2083,9 @@
         const pkg = /TO-220/.test(m.pkg) ? "TO-220" : /TO-126/.test(m.pkg) ? "TO-126" : /TO-18/.test(m.pkg) ? "TO-18" : /TO-264/.test(m.pkg) ? "TO-264" : /TO-3P/.test(m.pkg) ? "TO-3P" : /TO-247/.test(m.pkg) ? "TO-247" : "TO-92";
         return [`${pkg}-${order}`, ...all.filter(a => a !== `${pkg}-${order}`), "WIRE-3"];
       }
-      // an op-amp's package; its amplifiers (DA1.1 … DA1.4) share it
+      // an op-amp's package; its amplifiers (U1.1 … U1.4) share it
       case "opamp": { const m = L.OPAMPS[p.model] || {}; return [m.units === 4 ? "DIP-14" : "DIP-8", `WIRE-${wires}`]; }
-      // a logic IC's package; its gates (DD1.1 … DD1.4) share it
+      // a logic IC's package; its gates (U1.1 … U1.4) share it
       case "logic": { const m = L.LOGIC_ICS[p.model] || {}; return [m.pkg === 20 ? "DIP-20" : m.pkg === 16 ? "DIP-16" : "DIP-14", `WIRE-${wires}`]; }
       // a SPICE part: the case of the symbol it took (an op-amp a DIP-8, a transistor the usual
       // cases); a box a DIP its pins fit, pad 1 the model's first pin (three pins or fewer: wired)
@@ -2176,7 +2176,7 @@
   // are named for what they are:
   //  supply rails (a source's + terminal, or a reservoir capacitor's + with no valve on it): B+ … B+3
   //    from the highest voltage down above 60 V, else +12V, -24V;
-  //  valve electrodes: VL1.1-A, VL2-G1, VL1.2-K (anode before screen, cathode, grid);
+  //  valve electrodes: V1.1-A, V2-G1, V1.2-K (anode before screen, cathode, grid);
   //  the output transformer's secondary OUT, a generator's output IN;
   //  else the parts the net joins: R8_C3 (or R8-2 for a pin alone)
   // The names of earlier versions (Net-(R8-2)) are kept in legacy, so a board's stored names move over.
@@ -3041,7 +3041,7 @@
   // Star grounding. Every part with a pad on GND belongs to a ground return: Supply (sources,
   // rectifiers, reservoir and filter capacitors, bleeders), Output (power valves, the output
   // transformer's secondary, the speaker), Input (the input jack), or the stage of the small-signal
-  // valve it serves (VL1: its cathode resistor and bypass, its grid leak), else Signal. The board
+  // valve it serves (V1: its cathode resistor and bypass, its grid leak), else Signal. The board
   // part's ground field overrides it. Each return joins its own pads and runs to the star point
   // XG1 alone; copper joining two returns anywhere but there is reported.
   // ---------------------------------------------------------------------------
@@ -3297,7 +3297,7 @@
     const parts = (netlist.parts || []).map(p => ({ ...p, pins: p.pins.slice() })), volts = { ...(netlist.volts || {}) }, names = { ...(netlist.names || {}) };
     const groups = new Map(), done = new Set(), hasGnd = names[0] === "GND";
     const fmtV = v => String(+(+v).toFixed(2));
-    // a valve whose heater is drawn (a KiCad sheet's heater unit, VL1.H) is wired as drawn
+    // a valve whose heater is drawn (a KiCad sheet's heater unit, V1.H) is wired as drawn
     const drawn = new Set(parts.filter(p => p.type === "kicad").map(p => { const lab = String(p.label || "").trim(), dot = lab.lastIndexOf("."); return dot > 0 ? lab.slice(0, dot) : lab; }));
     const group = (key, name, v, a, b) => { if (!groups.has(key)) groups.set(key, { key, name, v, a, b, i: 0, tubes: [], hv: 0 }); return groups.get(key); };
     parts.forEach(p => {

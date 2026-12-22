@@ -1,5 +1,5 @@
 /* AI ▾ → Edit by command…: a change to the circuit on the sheet said in words ("replace the 12AX7s with
-   12AT7s and re-bias", "add a 100 kΩ grid stopper on VL2", "make the supply choke-input"), made in place.
+   12AT7s and re-bias", "add a 100 kΩ grid stopper on V2", "make the supply choke-input"), made in place.
    The AI answers with a list of edits against the circuit's designators and nets: set a value, delete a
    part, move a pin to another net, add parts with the nets of their pins. The CAD checks each edit and
    makes them on the sheet as one step to undo, keeping the drawing as it is: changed and added parts are

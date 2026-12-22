@@ -22,6 +22,6 @@ import { cad, check } from "./harness.mjs";
     await new Promise(q => setTimeout(q, 300)); for (let k = 0; k < 600 && C.state.sim.busy; k++) await new Promise(q => setTimeout(q, 100));
     const out = C.circuitIssues().join(" | "); C.undo(); return out;
   });
-  check(/T1 \(Hammond 370AX\) HT winding carries \d+ mA DC, more than its 58 mA rating/.test(small) && /No heater winding for 5V on the sheet's transformers: VL1 \(5Ts4S\) needs 2A/.test(small),
+  check(/T1 \(Hammond 370AX\) HT winding carries \d+ mA DC, more than its 58 mA rating/.test(small) && /No heater winding for 5V on the sheet's transformers: V1 \(5Ts4S\) needs 2A/.test(small),
     `a 370AX: Checks names the overloaded HT winding and the missing 5 V winding (${small.slice(0, 220)})`);
 }

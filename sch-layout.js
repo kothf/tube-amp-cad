@@ -762,10 +762,10 @@
     const block = r => { for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c >= 0 && g.pin[c] < 0 && g.res[c] === -1 && g.node[c] < 0 && g.h[c] < 0 && g.v[c] < 0) g.body[c] = 1; } };
 
     const textW = name => 7 * String(name).length + 6;
-    // a sheet connector's room: its flag and name the way it points, the partners' places under the name
-    const connBox = (x, y, dx, dy, name) => { const w = 34 + textW(name); return dx > 0 ? [x + 2, y - 12, x + w, y + 22] : dx < 0 ? [x - w, y - 12, x - 2, y + 22] : dy < 0 ? [x - w / 2, y - 60, x + w / 2, y - 2] : [x - w / 2, y + 2, x + w / 2, y + 60]; };
     // a net label's room: its arrow and name at a wire's end; its name over a level wire
     const labelBox = (x, y, rot, name) => { const b = L().netEnd(name, rot).box; return [x + b[0], y + b[1], x + b[2], y + b[3]]; };
+    // a sheet connector's: the same, and the line with the other end's place (CadLib.connBox)
+    const connBox = (x, y, rot, name) => { const b = L().connBox(name, rot); return [x + b[0], y + b[1], x + b[2], y + b[3]]; };
     const nameBox = (x, y, name) => [x + 4, y - 16, x + 3 + textW(name), y - 4];
     const boxFree = (r, okText) => { if (!okText && names.some(b => b[0] < r[2] && r[0] < b[2] && b[1] < r[3] && r[1] < b[3])) return false; for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c < 0 || g.body[c] || (!okText && g.text[c]) || g.pin[c] >= 0 || g.res[c] !== -1 || g.node[c] >= 0 || g.h[c] >= 0 || g.v[c] >= 0) return false; } return true; };
     // a ground or rail symbol on a pin: a short stub the way the pin faces, turning toward the
@@ -886,7 +886,7 @@
       // (the stub may cross a text before the name itself is written over one)
       for (const [okText, over] of [[false, false], [true, false]].concat(off ? [[true, true]] : [])) for (const len of [20, 30, 40, 60, 80]) {
         const ex = q.x + q.dx * len, ey = q.y + q.dy * len, cells = pathCells([[q.x, q.y], [ex, ey]]);
-        const lb = off ? connBox(ex, ey, q.dx, q.dy, net) : labelBox(ex, ey, rot, net);
+        const lb = off ? connBox(ex, ey, rot, net) : labelBox(ex, ey, rot, net);
         if (clear(cells, id, okText) && boxFree(lb, over)) { lay(g, id, cells, out.wires); addComp(off ? "offsheet" : "netlabel", { name: net }, ex, ey, rot); g.rect(g.text, lb, 1); names.push(lb); if (!off) block(lb); return true; }
       }
       // boxed in and no wire found: the stub turns aside first
@@ -1012,8 +1012,7 @@
         const on = o.wires.filter(w => c.x >= Math.min(w.x1, w.x2) && c.x <= Math.max(w.x1, w.x2) && c.y >= Math.min(w.y1, w.y2) && c.y <= Math.max(w.y1, w.y2));
         put(c, names.get(key(c)) < 2 || on.length > 1 || on.some(w => !((w.x1 === c.x && w.y1 === c.y) || (w.x2 === c.x && w.y2 === c.y))) ? [3, -14, 3 + 7 * nm.length, -4] : L().netEnd(nm, c.rot).box, nm);
       } else if (c.type === "offsheet") {
-        const d = DIRV[c.rot & 3], w = 7 * nm.length, x = d[0] > 0 ? 26 : d[0] < 0 ? -26 - w : -w / 2, y = d[1] > 0 ? 34 : d[1] < 0 ? -40 : 4;
-        put(c, [x, y - 9, x + w, y + 12], nm);
+        put(c, L().connBox(nm, c.rot), nm);
       } else if (c.type === "rail") {
         const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][c.rot & 3], w = 7 * nm.length + 6 * L().railNote(c).length + 7, x = d[0] > 0 ? 22 : d[0] < 0 ? -22 - w : -w / 2, y = d[1] < 0 ? -22 : d[1] > 0 ? 30 : 4;
         put(c, [x, y - 9, x + w, y], nm);

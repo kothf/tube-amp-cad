@@ -2,8 +2,8 @@
    bench and what should follow, written down so that it can be run again after every change.
 
      at 2 s: press SB1 for 0.2 s          a push button held, then let go
-     at 3 s: set SA1 on                   a switch thrown (on, off, or a position's name)
-     at 3 s: set RP1 to 80 %              a pot turned
+     at 3 s: set S1 on                   a switch thrown (on, off, or a position's name)
+     at 3 s: set RV1 to 80 %              a pot turned
      at 3.5 s: turn SE1 2 right           an encoder, by detents
      at 4 s: send "start"                 a line typed into the serial monitor (send raw "x": no line ending)
      at 5 s: expect K1 on                 a relay (on/off), a pin (high/low), an LED or a lamp (lit/dark)
@@ -81,7 +81,7 @@
         if (q[4]) { const tol = /%\s*$/.test(q[4]) ? { v: Math.abs(v.v) * parseFloat(q[4]) / 100 } : quantity(q[4]); if (!tol || !(tol.v >= 0)) return { error: `"${q[4]}" is not a tolerance (± 0.1, ± 50 mV, ± 5 %)` }; if (op !== "=") return { error: "A tolerance (±) goes with =" }; o.tol = tol.v; }
         return o;
       }
-      return { error: "Say what to expect: K1 on, D13 high, HL1 lit, V(OUT) > 2.5 V, serial \"text\", or page \"text\"" };
+      return { error: "Say what to expect: K1 on, D13 high, D1 lit, V(OUT) > 2.5 V, serial \"text\", or page \"text\"" };
     }
     return { error: `"${s.split(/\s+/)[0]}" is not a step: use press, release, set, turn, send or expect` };
   }

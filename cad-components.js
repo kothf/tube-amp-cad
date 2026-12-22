@@ -139,7 +139,7 @@
     return { tau: own > 0 ? own : Math.round(w.tau * 10) / 10, auto: Math.round(w.tau * 10) / 10, own: own > 0, cls: w.cls, ph: w.ph,
       emit: 12 * ik, rated: ik, peak: bookPk > 0 ? bookPk / 1000 : 3 * ik, peakFromBook: bookPk > 0, directly: dh };
   }
-  // two diodes with their own cathodes (6AL5 / 6Х2П): each is a section, VL1.1 and VL1.2, as a dual triode's
+  // two diodes with their own cathodes (6AL5 / 6Х2П): each is a section, V1.1 and V1.2, as a dual triode's
   const twinDiode = t => !!(t && t.category === "rectifier" && t.pinout && t.pinout.some(p => p.sym === "K1") && t.pinout.some(p => p.sym === "K2"));
   // a single-anode rectifier (a TV damper diode, the 6Ц13П): one anode on its symbol, no second
   const halfWave = t => !!(t && t.category === "rectifier" && t.pinout && (!t.pinout.some(p => p.sym === "A2") || twinDiode(t)));
@@ -590,13 +590,15 @@
     const v = LIB.rail.value(c), bare = t => String(t).replace(/^\+|[\s_]/g, "").replace(/−/g, "-").toUpperCase();
     return bare(c.params.name) === bare(v) ? "" : v;
   }
-  // a net label at the end of a wire, where the line is broken off: an arrowhead at the line's end
-  // and the name beside it, as the drawing standards have it (ESKD, GOST 2.701: broken lines end in
-  // arrows, with the broken line's designation at the arrow). A bare name there read as a break with
-  // a part missing ("D4"). The way `dir` (0 right, 1 down, 2 left, 3 up); about the label's point
+  // Where a line is broken off and goes on elsewhere (a net label at a wire's end, a sheet
+  // connector) and where a supply comes in, one mark each on the whole sheet:
+  // - a line: an arrowhead at its end with the signal's name, as an IEC 61082-1 interruption
+  //   point; the place of the other end (sheet/zone) under it only when that is another sheet;
+  // - a supply: the arrow of the power rail symbol with the name, whether an ideal rail feeds it
+  //   ("+12V"), a connector brings it or a part makes it (the "+5V" of an Arduino).
+  // A bare name at a wire's end read as a break with a part missing ("D4").
+  // The way `dir` (0 right, 1 down, 2 left, 3 up); about the mark's own point
   // → { box, poly, tx, ty, align }, poly filled; or, for a supply, `open`: a line and an open arrow
-  // as the power rail symbol has them, so that one supply looks like another on the sheet, whether an
-  // ideal rail feeds it ("+12V") or a part does (the "5V" of an Arduino)
   const SUPPLY = /^([+\-−]?\d+([.,]\d+)?V\d*|[AD]?V(CC|DD|EE|SS)\d*|V(BAT|BUS|IN|PP)\d*|V[+\-−]|[BHC][+\-−]\d*|HT\+?\d*|HV\+?\d*)$/i;
   const isSupplyName = name => SUPPLY.test(String(name || "").trim());
   function netEnd(name, dir) {
@@ -611,6 +613,11 @@
     if (d === 2) return { box: [-w - 14, -7, 0, 7], poly: [[0, -4], [-10, 0], [0, 4]], tx: -13, ty: 4, align: "right" };
     const h = Math.max(w / 2, 6), s = d === 1 ? 1 : -1;
     return { box: d === 1 ? [-h, 0, h, 24] : [-h, -24, h, 0], poly: [[-4, 0], [0, 10 * s], [4, 0]], tx: 0, ty: d === 1 ? 21 : -13, align: "center" };
+  }
+  // a sheet connector's room: the mark, and under a signal's name the line that says where it goes on
+  function connBox(name, dir) {
+    const f = netEnd(name, dir), b = f.box, d = dir & 3; if (f.open) return b;
+    return d === 3 ? [b[0], b[1] - 12, b[2], b[3]] : [b[0], b[1], b[2], b[3] + 12];
   }
   function sheetGeom(c) {
     const [lw, lh] = SHEETS[c.params.size] || SHEETS.A2, portrait = c.params.orient === "portrait";
@@ -820,24 +827,9 @@
     ctx.textBaseline = "alphabetic";
   }
   const DRAW = {
-    resistor(ctx, c) {
+    resistor(ctx) {
       line(ctx, [-30, 0, -15, 0]); line(ctx, [15, 0, 30, 0]);
       ctx.fillStyle = COL.fill; ctx.fillRect(-15, -6, 30, 12); ctx.strokeRect(-15, -6, 30, 12);
-      // rated power marked inside the body (ГОСТ 2.728-74): 0.125 W //, 0.25 W /, 0.5 W —,
-      // 1 W |, 2 W ||, above that the watts in Roman numerals (III, V, X, XX)
-      const w = +c.params.w, X = x => { line(ctx, [x - 3, -4, x + 3, 4]); line(ctx, [x - 3, 4, x + 3, -4]); };
-      if (!w) return;
-      ctx.save(); ctx.lineWidth = 1.4;
-      if (w === 0.125) { line(ctx, [-6, 4, -2, -4]); line(ctx, [2, 4, 6, -4]); }
-      else if (w === 0.25) line(ctx, [-2, 4, 2, -4]);
-      else if (w === 0.5) line(ctx, [-8, 0, 8, 0]);
-      else if (w === 1) line(ctx, [0, -4, 0, 4]);
-      else if (w === 2) { line(ctx, [-3, -4, -3, 4]); line(ctx, [3, -4, 3, 4]); }
-      else if (w === 3) { line(ctx, [-5, -4, -5, 4]); line(ctx, [0, -4, 0, 4]); line(ctx, [5, -4, 5, 4]); }
-      else if (w === 5) line(ctx, [-4, -4, 0, 4, 4, -4]);
-      else if (w === 10) X(0);
-      else if (w === 20) { X(-4); X(4); }
-      ctx.restore();
     },
     attn(ctx, c) {
       // a resistor with a wiper and the step marks along it: a switched (stepped) control
@@ -1369,10 +1361,12 @@
       });
       ctx.restore();
     },
-    // sheet connector (interruption point, IEC 61082-1 6.4): conductor end with an open
-    // arrow; the signal name and the cross-reference are drawn upright by the app
-    offsheet(ctx) {
-      line(ctx, [0, 0, 8, 0]); line(ctx, [8, -6, 20, 0, 8, 6, 8, -6]);
+    // sheet connector (interruption point, IEC 61082-1): the same marks as a net label's at a
+    // wire's end; the name and the cross-reference are drawn upright by the app
+    offsheet(ctx, c) {
+      const f = netEnd(c && c.params && c.params.name, 0);
+      if (f.open) { f.open.forEach(q => line(ctx, q.flat())); return; }
+      ctx.save(); ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); f.poly.forEach((q, k) => ctx[k ? "lineTo" : "moveTo"](q[0], q[1])); ctx.closePath(); ctx.fill(); ctx.restore();
     },
     // net label (a local label, KiCad's "label"): names the wire it sits on, joining every label
     // of that name on the same sheet; the app draws its tick and name upright (cad-app.js drawComp)
@@ -5706,7 +5700,7 @@
     "TDA7293": { a0: 1e4, gbw: 3e6, sr: 10e6, rin: 100e3, ib: 0.3e-6, ro: 0.1, isc: 6.5, isk: 6.5, dhi: 3, dlo: 3, iq: 50e-3, vmax: 100, vmin: 24, cc: 10e-12, pmax: 50, gmin: 20, pkg: "Multiwatt15",
       pins: { GND: "1,4", "-": "2", "+": "3", BOOT: "6", "V+": "7,13", "V-": "8,15", STBY: "9", MUTE: "10", OUT: "14" }, pout: "80 W into 4 Ω from ±29 V at 1 % THD, 100 W at 10 %", use: "100 W DMOS, mute and standby, Multiwatt15" },
     // 3.337.0 (ST): the TDA7294, the TDA7293's 80 V sibling (same Multiwatt15 pins, mute and stand-by); the TDA7265,
-    // two amplifiers in a Multiwatt11 (DA1.1 pins 10, 11, 2; DA1.2 pins 8, 7, 4), one MUTE/STAND-BY pin (5) referred to +VS
+    // two amplifiers in a Multiwatt11 (U1.1 pins 10, 11, 2; U1.2 pins 8, 7, 4), one MUTE/STAND-BY pin (5) referred to +VS
     "TDA7294": { a0: 1e4, gbw: 3e6, sr: 10e6, rin: 100e3, ib: 0.3e-6, ro: 0.1, isc: 10, isk: 10, dhi: 2.5, dlo: 2.5, iq: 30e-3, vmax: 80, vmin: 20, cc: 10e-12, pmax: 50, gmin: 16, pkg: "Multiwatt15",
       pins: { GND: "1,4", "-": "2", "+": "3", BOOT: "6", "V+": "7,13", "V-": "8,15", STBY: "9", MUTE: "10", OUT: "14" }, pout: "70 W into 8 Ω from ±35 V, 70 W into 4 Ω from ±27 V at 0.5 % THD", use: "70 W DMOS, mute and standby, Multiwatt15" },
     "TDA7265": { a0: 1e4, gbw: 3e6, sr: 10e6, rin: 20e3, ib: 0.5e-6, ro: 0.1, isc: 4.5, isk: 4.5, dhi: 1.9, dlo: 1.9, iq: 40e-3, vmax: 50, vmin: 10, cc: 10e-12, pmax: 30, gmin: 20, pkg: "Multiwatt11",
@@ -5716,7 +5710,7 @@
       pins: { "V-": "1", OUT: "2", "V+": "3", "+": "4", "-": "5" }, pins2: { "-": "16", "+": "17", "V+": "18", OUT: "19", "V-": "20" },
       pout: "12.5 V peak into 25 Ω from ±15 V, 700 mA", use: "dual current-feedback headphone amplifier, 1300 V/µs" }
   };
-  // a TPA6120A2 holds two amplifiers: DA1.1 the left (pins 1–5), DA1.2 the right (16–20); so does a TDA7265.
+  // a TPA6120A2 holds two amplifiers: U1.1 the left (pins 1–5), U1.2 the right (16–20); so does a TDA7265.
   // MW15: the Multiwatt15 chips with mute and stand-by pins (TDA7293, TDA7294)
   const MW15 = k => k === "TDA7293" || k === "TDA7294";
   // the single-supply chips: V− is their ground
@@ -5841,9 +5835,9 @@
     165: "PL low copies D0–D7 into the stages at once; with PL high each rising edge of CP (CE low) shifts them toward Q7 and takes DS into the first. Reading eight buttons: pulse PL low, then shiftIn(data, clock, MSBFIRST) gets D7 first. Chain chips by taking Q7 into the next chip's DS. Q̄7 is Q7 inverted.",
     166: "On a rising edge of CP (CE low) PE low copies D0–D7 into the stages, PE high shifts them toward Q7 with DS into the first: the load waits for the clock (the 74HC165 loads at once). MR low clears it. Reading buttons: PE low, one clock, PE high, then shiftIn() gets D7 first.",
     299: "S1 and S0 choose what a rising edge of CP does: 00 hold, 01 shift right (DSR into Q0, toward Q7), 10 shift left (DSL into Q7, toward Q0), 11 load the levels on the I/O pins. The I/O pins drive the stages' outputs while OE1 and OE2 are low and the mode is not 11; MR low clears it. Q0 and Q7 always drive, for chaining both ways.",
-    4015: "Two 4-stage registers in one package (DD1.1 is register A, DD1.2 register B): each rising clock edge shifts its stages up one with DATA into Q1; RST high clears them. Q4 into the next register's DATA makes an 8-stage one.",
+    4015: "Two 4-stage registers in one package (U1.1 is register A, U1.2 register B): each rising clock edge shifts its stages up one with DATA into Q1; RST high clears them. Q4 into the next register's DATA makes an 8-stage one.",
     4021: "PS high copies PI-1…PI-8 into the stages at once; with PS low each rising edge of CLOCK shifts them toward stage 8 with SERIAL IN into stage 1. Only stages 6, 7 and 8 come out. Reading buttons: pulse PS high, then shiftIn(data, clock, MSBFIRST) gets PI-8 first.",
-    125: "Y follows A while OE is low; OE high lets Y go (3-state), so several outputs can share one wire: enable one at a time. Each of the four buffers has its own OE: DD1.1 … DD1.4 share the DIP-14.",
+    125: "Y follows A while OE is low; OE high lets Y go (3-state), so several outputs can share one wire: enable one at a time. Each of the four buffers has its own OE: U1.1 … U1.4 share the DIP-14.",
     244: "1Y1–1Y4 follow 1A1–1A4 while 1OE is low, 2Y1–2Y4 follow 2A1–2A4 while 2OE is low; an OE high lets its four outputs go (3-state). It buffers a bus, or drives LEDs and long wires from a sketch board's pins (about 25 mA each at most).",
     541: "Y1–Y8 follow A1–A8 while both OE1 and OE2 are low; either high lets all eight go (3-state). The inputs sit on one side and the outputs on the other, which makes it easy to lay out on a board.",
     245: "DIR high sends A1–A8 out on B1–B8, DIR low sends B1–B8 out on A1–A8; OE high turns both ports off (3-state, the A and B pins then only read). Change DIR while OE is high, so the two ports never drive each other.",
@@ -6077,7 +6071,7 @@
     return L;
   }
 
-  // the amplifier of a dual or quad from the designation suffix: DA1.2 is the second one
+  // the amplifier of a dual or quad from the designation suffix: U1.2 is the second one
   const opampUnit = c => { const m = OPAMPS[c.params.model] || OPAMPS.TL071, k = +((/\.(\d+)$/.exec(c.label || "") || [])[1] || 1); return k >= 1 && k <= m.units ? k : 1; };
   // the engine's macromodel (sim-engine.js Semi.opamp) from the datasheet values: stage two has a
   // gain of 1000, stage one the rest; with the Miller capacitor Cc, gm1 = 2π·GBW·Cc and i1 = SR·Cc.
@@ -6136,7 +6130,7 @@
   function bjtPart(pol) {
     const def = pol > 0 ? "2N3904" : "2N3906";
     return {
-      name: pol > 0 ? "NPN transistor" : "PNP transistor", prefix: "VT", group: "Semiconductors", bbox: [-30, -30, 22, 30],
+      name: pol > 0 ? "NPN transistor" : "PNP transistor", prefix: "Q", group: "Semiconductors", bbox: [-30, -30, 22, 30],
       defaults: { model: def },
       pins: () => [{ id: "C", x: 10, y: -30, name: "collector" }, { id: "B", x: -30, y: 0, name: "base" }, { id: "E", x: 10, y: 30, name: "emitter" }],
       value: c => c.params.model,
@@ -6173,7 +6167,7 @@
   function mosPart(pol) {
     const def = pol > 0 ? "IRF820" : "IRF9610";
     return {
-      name: pol > 0 ? "N-channel MOSFET" : "P-channel MOSFET", prefix: "VT", group: "Semiconductors", bbox: [-30, -30, 22, 30],
+      name: pol > 0 ? "N-channel MOSFET" : "P-channel MOSFET", prefix: "Q", group: "Semiconductors", bbox: [-30, -30, 22, 30],
       defaults: { model: def },
       pins: () => [{ id: "D", x: 10, y: -30, name: "drain" }, { id: "G", x: -30, y: 10, name: "gate" }, { id: "S", x: 10, y: 30, name: "source" }],
       value: c => c.params.model,
@@ -6240,21 +6234,21 @@
     { id: "V+", x: 0, y: -40, name: "positive supply" }, { id: "V-", x: 0, y: 40, name: "negative supply" }, { id: "E", x: 20, y: 40, name: "output's emitter (its ground)" }];
   const OPTO_PINS = [{ id: "A", x: -30, y: -10, name: "LED anode" }, { id: "K", x: -30, y: 10, name: "LED cathode" }, { id: "C", x: 30, y: -10, name: "collector" }, { id: "E", x: 30, y: 10, name: "emitter" }, { id: "B", x: 10, y: -30, name: "base" }];
   const SPICE_SYMS = {
-    opamp: { type: "opamp", name: "Op-amp", pins: ["+", "-", "V+", "V-", "OUT"], prefix: "DA" },
-    npn: { type: "npn", name: "NPN transistor", pins: ["C", "B", "E"], prefix: "VT" }, pnp: { type: "pnp", name: "PNP transistor", pins: ["C", "B", "E"], prefix: "VT" },
-    nmos: { type: "nmos", name: "N-channel MOSFET", pins: ["D", "G", "S"], prefix: "VT" }, pmos: { type: "pmos", name: "P-channel MOSFET", pins: ["D", "G", "S"], prefix: "VT" },
+    opamp: { type: "opamp", name: "Op-amp", pins: ["+", "-", "V+", "V-", "OUT"], prefix: "U" },
+    npn: { type: "npn", name: "NPN transistor", pins: ["C", "B", "E"], prefix: "Q" }, pnp: { type: "pnp", name: "PNP transistor", pins: ["C", "B", "E"], prefix: "Q" },
+    nmos: { type: "nmos", name: "N-channel MOSFET", pins: ["D", "G", "S"], prefix: "Q" }, pmos: { type: "pmos", name: "P-channel MOSFET", pins: ["D", "G", "S"], prefix: "Q" },
     // four terminals (a BSIM model's IC transistor): the bulk on its own pin
-    nmos4: { type: "nmos", name: "N-channel MOSFET with bulk", pins: ["D", "G", "S", "B"], prefix: "VT", bulk: 1 }, pmos4: { type: "pmos", name: "P-channel MOSFET with bulk", pins: ["D", "G", "S", "B"], prefix: "VT", bulk: -1 },
-    njf: { type: "njf", name: "N-channel JFET", pins: ["D", "G", "S"], prefix: "VT" }, pjf: { type: "pjf", name: "P-channel JFET", pins: ["D", "G", "S"], prefix: "VT" },
-    diode: { type: "diode", name: "Diode", pins: ["A", "K"], prefix: "VD" }, zener: { type: "zener", name: "Zener diode", pins: ["A", "K"], prefix: "VD" },
+    nmos4: { type: "nmos", name: "N-channel MOSFET with bulk", pins: ["D", "G", "S", "B"], prefix: "Q", bulk: 1 }, pmos4: { type: "pmos", name: "P-channel MOSFET with bulk", pins: ["D", "G", "S", "B"], prefix: "Q", bulk: -1 },
+    njf: { type: "njf", name: "N-channel JFET", pins: ["D", "G", "S"], prefix: "Q" }, pjf: { type: "pjf", name: "P-channel JFET", pins: ["D", "G", "S"], prefix: "Q" },
+    diode: { type: "diode", name: "Diode", pins: ["A", "K"], prefix: "D" }, zener: { type: "zener", name: "Zener diode", pins: ["A", "K"], prefix: "D" },
     // the parts below have a drawing of their own (own: its box, its pins, how it is drawn); erc: whose pin roles they take (cad-erc.js)
     // a three-terminal regulator: G its ground, or its ADJ pin (params.adj)
-    reg: { type: "reg", name: "Voltage regulator (3 pins)", pins: ["I", "G", "O"], prefix: "DA", erc: "reg",
+    reg: { type: "reg", name: "Voltage regulator (3 pins)", pins: ["I", "G", "O"], prefix: "U", erc: "reg",
       own: { bbox: [-40, -20, 40, 30], pins: [{ id: "I", x: -40, y: 0, name: "input" }, { id: "O", x: 40, y: 0, name: "output" }, { id: "G", x: 0, y: 30, name: "ground or adjust" }], draw: (ctx, c) => drawReg(ctx, c, c.params.adj ? "ADJ" : "GND") } },
-    shunt: { type: "tl431", name: "Shunt reference (TL431 kind)", pins: ["K", "A", "R"], prefix: "DA" },
-    comp: { type: "opamp", name: "Comparator", pins: ["+", "-", "V+", "V-", "OUT"], prefix: "DA", erc: "opamp",
+    shunt: { type: "tl431", name: "Shunt reference (TL431 kind)", pins: ["K", "A", "R"], prefix: "U" },
+    comp: { type: "opamp", name: "Comparator", pins: ["+", "-", "V+", "V-", "OUT"], prefix: "U", erc: "opamp",
       own: { bbox: [-40, -40, 40, 40], pins: COMP_PINS.slice(0, 5), draw: (ctx, c) => drawComp(ctx, c, false) } },
-    comp6: { type: "opamp", name: "Comparator with the output's emitter pin", pins: ["+", "-", "V+", "V-", "OUT", "E"], prefix: "DA", erc: "opamp",
+    comp6: { type: "opamp", name: "Comparator with the output's emitter pin", pins: ["+", "-", "V+", "V-", "OUT", "E"], prefix: "U", erc: "opamp",
       own: { bbox: [-40, -40, 40, 40], pins: COMP_PINS, draw: (ctx, c) => drawComp(ctx, c, true) } },
     opto: { type: "vactrol", name: "Optocoupler", pins: ["A", "K", "C", "E"], prefix: "U", erc: "npn",
       own: { bbox: [-30, -24, 30, 24], pins: OPTO_PINS.slice(0, 4), draw: (ctx, c) => drawOpto(ctx, c, false) } },
@@ -6346,7 +6340,7 @@
   function jfetPart(pol) {
     const def = pol > 0 ? "2N5457" : "2N5460";
     return {
-      name: pol > 0 ? "N-channel JFET" : "P-channel JFET", prefix: "VT", group: "Semiconductors", bbox: [-30, -30, 22, 30],
+      name: pol > 0 ? "N-channel JFET" : "P-channel JFET", prefix: "Q", group: "Semiconductors", bbox: [-30, -30, 22, 30],
       defaults: { model: def },
       pins: () => [{ id: "D", x: 10, y: -30, name: "drain" }, { id: "G", x: -30, y: 0, name: "gate" }, { id: "S", x: 10, y: 30, name: "source" }],
       value: c => c.params.model,
@@ -6614,8 +6608,8 @@
       name: "Resistor", prefix: "R", group: "Passive", bbox: [-30, -10, 30, 10],
       defaults: { r: 100e3, w: "" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
-      // the rating is marked in the body; the text repeats it from 1 W up (small ones are the usual default)
-      value: c => fmtEng(c.params.r, "Ω") + (+c.params.w >= 1 ? " " + (+c.params.w) + "W" : ""),
+      // the rating is written from 0.5 W up; smaller ones are the usual default and say nothing
+      value: c => fmtEng(c.params.r, "Ω") + (+c.params.w >= 0.5 ? " " + (+c.params.w) + " W" : ""),
       fields: [{ key: "r", label: "Resistance", unit: "Ω", kind: "eng" },
         { key: "w", label: "Power rating", kind: "select", options: [["", "Not specified"], ["0.125", "0.125 W"], ["0.25", "0.25 W"], ["0.5", "0.5 W"], ["1", "1 W"], ["2", "2 W"], ["3", "3 W"], ["4.5", "4.5 W"], ["5", "5 W"], ["7", "7 W"], ["7.5", "7.5 W"], ["10", "10 W"], ["12.5", "12.5 W"], ["15", "15 W"], ["20", "20 W"], ["25", "25 W"], ["50", "50 W"]] },
         { key: "body", label: "Body (power resistors)", kind: "select", wide: true,
@@ -6634,7 +6628,7 @@
     pot: {
       // sections named R1.1, R1.2 are one dual-gang (stereo) pot and turn together; sw "spst" adds the
       // on–off switch of a switched pot (S1, S2), on once the knob leaves its anticlockwise end
-      name: "Potentiometer", prefix: "R", group: "Passive", bbox: c => (c && c.params.sw === "spst" ? [-30, -22, 30, 22] : [-30, -22, 30, 10]),
+      name: "Potentiometer", prefix: "RV", group: "Passive", bbox: c => (c && c.params.sw === "spst" ? [-30, -22, 30, 22] : [-30, -22, 30, 10]),
       defaults: { r: 1e6, pos: 0.5, taper: "lin" },
       pins: c => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }, { id: "W", x: 0, y: -20, name: "wiper" }]
         .concat(c && c.params.sw === "spst" ? [{ id: "S1", x: -10, y: 20, name: "switch" }, { id: "S2", x: 10, y: 20, name: "switch" }] : []),
@@ -6780,7 +6774,7 @@
       }
     },
     switch: {
-      name: "Switch (changeover)", prefix: "SA", group: "Switches & relays", bbox: [-30, -20, 30, 20],
+      name: "Switch (changeover)", prefix: "S", group: "Switches & relays", bbox: [-30, -20, 30, 20],
       defaults: { pos: "A" },
       flip: c => (c.params.pos === "B" ? "A" : "B"),
       pins: () => [{ id: "C", x: -30, y: 0, name: "common" }, { id: "A", x: 30, y: -10, name: "throw A" }, { id: "B", x: 30, y: 10, name: "throw B" }],
@@ -6797,7 +6791,7 @@
     // an on–off switch: a toggle, or a push button that makes (NO) or breaks (NC) while pressed.
     // pos "on" / "off" is the toggle's position or whether the button is held down
     spst: {
-      name: "Switch (on–off)", prefix: "SA", group: "Switches & relays", bbox: [-30, -16, 30, 8],
+      name: "Switch (on–off)", prefix: "S", group: "Switches & relays", bbox: [-30, -16, 30, 8],
       defaults: { kind: "toggle", pos: "off" },
       flip: c => (c.params.pos === "on" ? "off" : "on"),
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
@@ -6807,10 +6801,10 @@
       // closed 10 mΩ, open 10 GΩ (as the changeover switch)
       build: (c, net, alloc, out) => { const shut = (c.params.pos === "on") !== (c.params.kind === "nc"); out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: shut ? 0.01 : 1e10 }); }
     },
-    // a rotary selector, one pole of n ways: the common C to way pos. Sections of one switch (SA1.1,
-    // SA1.2: a 2-pole selector) turn together
+    // a rotary selector, one pole of n ways: the common C to way pos. Sections of one switch (S1.1,
+    // S1.2: a 2-pole selector) turn together
     rotary: {
-      name: "Rotary switch", prefix: "SA", group: "Switches & relays",
+      name: "Rotary switch", prefix: "S", group: "Switches & relays",
       bbox: c => { const n = rotaryWays(c); return [-30, -10 * (n - 1) - 12, 30, 10 * (n - 1) + 8]; },
       defaults: { ways: 4, pos: "1" },
       flip: c => String(+c.params.pos % rotaryWays(c) + 1),
@@ -6827,7 +6821,7 @@
     // together, common kC to kA (bypass: the switch's off) or kB (effect on). Its nine solder lugs
     // sit in a 3 × 3 grid, each pole a column with the common in the middle row
     footsw: {
-      name: "Footswitch 3PDT", prefix: "SA", group: "Switches & relays", bbox: [-30, -44, 30, 44],
+      name: "Footswitch 3PDT", prefix: "S", group: "Switches & relays", bbox: [-30, -44, 30, 44],
       defaults: { pos: "A" },
       flip: c => (c.params.pos === "B" ? "A" : "B"),
       pins: () => [1, 2, 3].flatMap(k => { const y = (k - 2) * 30; return [{ id: k + "C", x: -30, y, name: `pole ${k} common` }, { id: k + "A", x: 30, y: y - 10, name: `pole ${k} bypass side (A)` }, { id: k + "B", x: 30, y: y + 10, name: `pole ${k} effect side (B)` }]; }),
@@ -6847,7 +6841,7 @@
     // the mains switch on the back panel: both poles (line and neutral) switched, a lit rocker's
     // neon (with its built-in resistor) across the switched side
     mainssw: {
-      name: "Mains switch", prefix: "SA", group: "Switches & relays", bbox: [-30, -30, 30, 30],
+      name: "Mains switch", prefix: "S", group: "Switches & relays", bbox: [-30, -30, 30, 30],
       defaults: { kind: "rocker", pos: "on", mains: "230" },
       flip: c => (c.params.pos === "on" ? "off" : "on"),
       pins: () => [{ id: "L1", x: -30, y: -20, name: "line in" }, { id: "L2", x: 30, y: -20, name: "line out (switched)" }, { id: "N1", x: -30, y: 20, name: "neutral in" }, { id: "N2", x: 30, y: 20, name: "neutral out (switched)" }],
@@ -6997,7 +6991,7 @@
     // a bias probe: the valve plugs into it, it into the socket; the cathode lead through a 1 Ω
     // resistor (1 mV per mA), the anode's voltage brought out to a second meter
     biasprobe: {
-      name: "Bias probe", prefix: "PA", group: "Instruments", bbox: [-30, -24, 30, 24],
+      name: "Bias probe", prefix: "P", group: "Instruments", bbox: [-30, -24, 30, 24],
       defaults: { base: "octal" },
       pins: () => [{ id: "K", x: -30, y: -10, name: "valve's cathode" }, { id: "G", x: -30, y: 10, name: "socket's cathode pin (to the cathode circuit)" }, { id: "A", x: 30, y: -10, name: "anode (sense)" }],
       value: () => "1 Ω",
@@ -7083,7 +7077,7 @@
     //   Res = Re·Qms/Qes, Lces = Re / (2π·fs·Qes), Ces = Qes / (2π·fs·Re)
     // Old circuits keep the resistor (the default); a speaker placed now starts as a typical driver.
     speaker: {
-      name: "Speaker", prefix: "BA", group: "Passive", bbox: [-6, -20, 16, 20],
+      name: "Speaker", prefix: "LS", group: "Passive", bbox: [-6, -20, 16, 20],
       defaults: { r: 8, model: "res", re: 6.4, le: 0.5e-3, fs: 80, qms: 5.5, qes: 0.7 },
       newDefaults: { model: "ts" },
       pins: () => [{ id: "+", x: 0, y: -20 }, { id: "-", x: 0, y: 20 }],
@@ -7184,8 +7178,8 @@
       }
     },
     gasreg: {
-      // ГОСТ 2.747: a gas-discharge voltage regulator (стабилитрон тлеющего разряда), VL like any tube
-      name: "Gas voltage regulator", prefix: "VL", group: "Tubes", bbox: [-20, -30, 20, 30],
+      // A gas-discharge voltage regulator (glow-discharge tube), V like any tube
+      name: "Gas voltage regulator", prefix: "V", group: "Tubes", bbox: [-20, -30, 20, 30],
       defaults: { model: "0A2" },
       pins: () => [{ id: "A", x: 0, y: -30, name: "anode" }, { id: "K", x: 0, y: 30, name: "cathode" }],
       pinNumbers: () => ({ A: "5", K: "2" }),
@@ -7204,9 +7198,9 @@
       }
     },
     neon: {
-      // HL: an indicator lamp (ГОСТ 2.732). Two glow discharges back to back, as a neon lights
+      // DS: an indicator lamp. Two glow discharges back to back, as a neon lights
       // on either polarity (on AC both electrodes glow); a 100 Ω sense resistor carries its current
-      name: "Neon lamp", prefix: "HL", group: "Gas-discharge tubes", bbox: [-20, -12, 20, 12],
+      name: "Neon lamp", prefix: "DS", group: "Gas-discharge tubes", bbox: [-20, -12, 20, 12],
       defaults: { model: "NE-2" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "electrode" }, { id: "K", x: 20, y: 0, name: "electrode" }],
       value: c => c.params.model,
@@ -7227,7 +7221,7 @@
       // a tuning indicator (электронно-световой индикатор), VL like any tube: the target (T) with
       // its fan of green light, the triode's plate (P, inside also the ray-control electrode),
       // its grid (G) and the cathode (K). The heater is not drawn, as on the other tubes
-      name: "Magic eye (tuning indicator)", prefix: "VL", group: "Gas-discharge tubes", bbox: [-30, -40, 30, 40],
+      name: "Magic eye (tuning indicator)", prefix: "V", group: "Gas-discharge tubes", bbox: [-30, -40, 30, 40],
       defaults: { model: "6E5" },
       pins: c => [{ id: "T", x: 0, y: -40, name: "target" }, { id: "P", x: 30, y: 10, name: (EYES[c && c.params.model] || {}).sec2 ? "triode plate 1 (sensitive)" : "triode plate" }, { id: "G", x: -30, y: 20, name: "grid" }, { id: "K", x: 0, y: 40, name: "cathode" },
         ...((EYES[c && c.params.model] || {}).sec2 ? [{ id: "P2", x: -30, y: 10, name: "triode plate 2" }] : [])],
@@ -7255,9 +7249,9 @@
       }
     },
     hgrect: {
-      // VL like any tube: a mercury-vapour rectifier, its anodes (A1, A2 on a full-wave one) and its
+      // V like any tube: a mercury-vapour rectifier, its anodes (A1, A2 on a full-wave one) and its
       // directly heated filament K (B+ is taken from it, as from a 5U4G's)
-      name: "Mercury-vapour rectifier", prefix: "VL", group: "Tubes", bbox: [-30, -50, 30, 50],
+      name: "Mercury-vapour rectifier", prefix: "V", group: "Tubes", bbox: [-30, -50, 30, 50],
       defaults: { model: "83" },
       pins: c => ((HGRECTS[c.params.model] || HGRECTS["83"]).full
         ? [{ id: "A1", x: -20, y: -50, name: "anode 1" }, { id: "A2", x: 20, y: -50, name: "anode 2" }, { id: "K", x: 0, y: 50, name: "filament (cathode)" }]
@@ -7278,8 +7272,8 @@
       }
     },
     lamp: {
-      // HL (ГОСТ 2.732): an incandescent lamp, its filament's resistance by its current (LAMPS)
-      name: "Incandescent lamp", prefix: "HL", group: "Gas-discharge tubes", bbox: [-20, -12, 20, 12],
+      // DS: an incandescent lamp, its filament's resistance by its current (LAMPS)
+      name: "Incandescent lamp", prefix: "DS", group: "Gas-discharge tubes", bbox: [-20, -12, 20, 12],
       defaults: { model: "47" },
       pins: () => [{ id: "1", x: -20, y: 0, name: "1" }, { id: "2", x: 20, y: 0, name: "2" }],
       value: c => c.params.model,
@@ -7294,8 +7288,8 @@
       }
     },
     battery: {
-      // GB (ГОСТ 2.710): cells in series behind their internal resistance (BATTERIES, batteryState)
-      name: "Battery", prefix: "GB", group: "Sources", bbox: [-14, -30, 14, 30],
+      // BT: cells in series behind their internal resistance (BATTERIES, batteryState)
+      name: "Battery", prefix: "BT", group: "Sources", bbox: [-14, -30, 14, 30],
       defaults: { model: "PP3", charge: 1 },
       pins: () => [{ id: "+", x: 0, y: -30, name: "+" }, { id: "-", x: 0, y: 30, name: "−" }],
       value: c => { const m = BATTERIES[c.params.model] || BATTERIES.PP3, b = batteryState(m, c.params.charge); return `${b.emf.toFixed(1)}V ${Math.round(c.params.charge * 100)}%`; },
@@ -7312,9 +7306,9 @@
       }
     },
     meter: {
-      // PA / PV (ГОСТ 2.710): a panel meter, a moving-coil movement in series (an ammeter) or with its
+      // P: a panel meter, a moving-coil movement in series (an ammeter) or with its
       // multiplier across (a voltmeter), or a VU meter across a line (meterModel)
-      name: "Panel meter", prefix: "PA", prefixFor: c => (c.params.kind === "a" ? "PA" : "PV"), group: "Instruments", bbox: [-30, -20, 30, 14],
+      name: "Panel meter", prefix: "P", group: "Instruments", bbox: [-30, -20, 30, 14],
       defaults: { kind: "a", fs: "1m", ref: "4" },
       pins: () => [{ id: "+", x: -30, y: 0, name: "+" }, { id: "-", x: 30, y: 0, name: "−" }],
       value: c => (c.params.kind === "vu" ? `VU ${c.params.ref === "0" ? "0" : "+4"} dBu` : c.params.kind === "v" ? `${fmtEng(METER_FS[c.params.fs] || 10, "V")} FS` : `${fmtEng(METER_FS[c.params.fs] || 1e-3, "A")} FS`),
@@ -7329,8 +7323,8 @@
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "R", nodes: [net("+"), net("-")], r: meterModel(c.params).r })
     },
     nixie: {
-      // HG (ГОСТ 2.710): a nixie tube, its anode and the ten digit cathodes (NIXIES)
-      name: "Nixie tube", prefix: "HG", group: "Gas-discharge tubes", bbox: [-50, -40, 50, 40],
+      // DS: a nixie tube, its anode and the ten digit cathodes (NIXIES)
+      name: "Nixie tube", prefix: "DS", group: "Gas-discharge tubes", bbox: [-50, -40, 50, 40],
       defaults: { model: "IN-14" },
       pins: c => { const dp = ((NIXIES[c.params.model] || NIXIES["IN-14"]).dp) || "";
         return [{ id: "A", x: 0, y: -40, name: "anode" }, ...Array.from({ length: 10 }, (_, k) => ({ id: "K" + k, x: -45 + 10 * k, y: 40, name: "cathode " + k })),
@@ -7353,8 +7347,8 @@
       }
     },
     vfd: {
-      // HG (ГОСТ 2.710): a vacuum fluorescent display (VFDS): filament, grids, segment anodes
-      name: "VFD (vacuum fluorescent display)", prefix: "HG", group: "Gas-discharge tubes",
+      // DS: a vacuum fluorescent display (VFDS): filament, grids, segment anodes
+      name: "VFD (vacuum fluorescent display)", prefix: "DS", group: "Gas-discharge tubes",
       bbox: c => { const hw = vfdGeom(VFDS[c && c.params.model] || VFDS["IV-11"]).hw; return [-hw, -50, hw, 50]; },
       defaults: { model: "IV-11" },
       pins: c => vfdGeom(VFDS[c && c.params.model] || VFDS["IV-11"]).pins,
@@ -7635,8 +7629,8 @@
       }
     },
     tube: {
-      // letter code VL (electrovacuum device, ГОСТ 2.710), rectifier tubes included
-      name: "Vacuum tube", prefix: "VL", group: "Tubes", bbox: [-50, -50, 50, 50],
+      // letter code V (electron tube, IEEE 315), rectifier tubes included
+      name: "Vacuum tube", prefix: "V", group: "Tubes", bbox: [-50, -50, 50, 50],
       defaults: { tube: "12AX7", connection: "triode" },
       pins: c => {
         const t = tubeByName(c.params.tube), kind = tubeKind(t);
@@ -7646,7 +7640,7 @@
         return [{ id: "A", x: 0, y: -50, name: "anode" }, { id: "G", x: -50, y: 0, name: "grid" }, { id: "K", x: 0, y: 50, name: "cathode" }];
       },
       // Pin numbers per symbol terminal, from the tube's pinout: { A, G, G1, G2, K, A1, A2, H }.
-      // A dual tube's section comes from the designation suffix (VL1.2 → section 2).
+      // A dual tube's section comes from the designation suffix (V1.2 → section 2).
       pinNumbers: c => {
         const t = tubeByName(c.params.tube);
         if (!t || !t.pinout || !t.pinout.length) return {};
@@ -7726,7 +7720,7 @@
       }
     },
     diode: {
-      name: "Silicon diode", prefix: "VD", group: "Semiconductors", bbox: [-20, -9, 20, 9],
+      name: "Silicon diode", prefix: "D", group: "Semiconductors", bbox: [-20, -9, 20, 9],
       defaults: { model: "1N4007" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.model,
@@ -7746,7 +7740,7 @@
       }
     },
     bridge: {
-      name: "Bridge rectifier", prefix: "VD", group: "Semiconductors", bbox: [-30, -30, 30, 30],
+      name: "Bridge rectifier", prefix: "D", group: "Semiconductors", bbox: [-30, -30, 30, 30],
       defaults: { model: "DF10M" },
       pins: () => [{ id: "AC1", x: 0, y: -30, name: "AC input 1" }, { id: "+", x: 30, y: 0, name: "+ output" }, { id: "AC2", x: 0, y: 30, name: "AC input 2" }, { id: "-", x: -30, y: 0, name: "− output" }],
       value: c => c.params.model,
@@ -7763,7 +7757,7 @@
       }
     },
     zener: {
-      name: "Zener diode", prefix: "VD", group: "Semiconductors", bbox: [-20, -10, 20, 10],
+      name: "Zener diode", prefix: "D", group: "Semiconductors", bbox: [-20, -10, 20, 10],
       defaults: { model: "1N4742A" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.model,
@@ -7782,7 +7776,7 @@
     },
     // a current-regulator diode: holds its current from the knee voltage up to its rating
     crd: {
-      name: "Current-regulator diode", prefix: "VD", group: "Semiconductors", bbox: [-20, -10, 20, 10],
+      name: "Current-regulator diode", prefix: "D", group: "Semiconductors", bbox: [-20, -10, 20, 10],
       defaults: { model: "J505" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       // the band (pad 1) on the cathode
@@ -7798,7 +7792,7 @@
     },
     // a three-terminal current source IC: Iset = vref / Rset (Rset from R to V−) flows into V+ and out of V−
     ccsic: {
-      name: "Current source IC (LM334)", prefix: "DA", group: "Integrated circuits", bbox: [-30, -30, 14, 30],
+      name: "Current source IC (LM334)", prefix: "U", group: "Integrated circuits", bbox: [-30, -30, 14, 30],
       defaults: { model: "LM334" },
       pins: () => [{ id: "P", x: 0, y: -30, name: "V+" }, { id: "R", x: -30, y: 10, name: "R (set resistor to V−)" }, { id: "M", x: 0, y: 30, name: "V−" }],
       value: c => c.params.model,
@@ -7814,7 +7808,7 @@
     // output resistance, and V+ supplies the load's current (as the pump does, cycle by cycle) and
     // its own. The pump capacitor between CAP+ and CAP− carries no current in this model.
     chargepump: {
-      name: "Charge-pump inverter", prefix: "DA", group: "Integrated circuits", bbox: [-40, -30, 40, 30],
+      name: "Charge-pump inverter", prefix: "U", group: "Integrated circuits", bbox: [-40, -30, 40, 30],
       defaults: { model: "ICL7660" },
       pins: () => [{ id: "V+", x: -40, y: 0, name: "V+ (pin 8)" }, { id: "OUT", x: 40, y: 0, name: "VOUT, −V (pin 5)" }, { id: "GND", x: 0, y: 30, name: "GND (pin 3)" },
         { id: "CP", x: -15, y: -30, name: "CAP+ (pin 2)" }, { id: "CM", x: 15, y: -30, name: "CAP− (pin 4)" }],
@@ -7832,11 +7826,11 @@
         out.push({ id: c.id + "#cp", kind: "R", nodes: [net("CP"), g], r: 1e7 }, { id: c.id + "#cm", kind: "R", nodes: [net("CM"), g], r: 1e7 }, { id: c.id + "#lg", kind: "R", nodes: [g, 0], r: 1e9 });
       }
     },
-    // LM13700: one of its two OTAs (DA1.1, DA1.2 share the DIP-16), its linearizing diodes and its
+    // LM13700: one of its two OTAs (U1.1, U1.2 share the DIP-16), its linearizing diodes and its
     // Darlington buffer. The output current IABC·tanh(Vd / 2VT) (gm = IABC / 2VT), cut off as the
     // output nears a rail; IABC flows into its pin down two diodes to V−
     ota: {
-      name: "OTA (LM13700)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
+      name: "OTA (LM13700)", prefix: "U", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
       defaults: { model: "LM13700" },
       pins: () => [{ id: "+", x: -50, y: -20, name: "non-inverting input", t: "+" }, { id: "-", x: -50, y: 20, name: "inverting input", t: "−" },
         { id: "DB", x: -50, y: 0, name: "diode bias", t: "D" }, { id: "IABC", x: -20, y: -50, name: "amplifier bias input (IABC)", t: "I" },
@@ -7846,7 +7840,7 @@
         : { IABC: "1", DB: "2", "+": "3", "-": "4", OUT: "5", BIN: "7", BOUT: "8", "V+": "11", "V-": "6" }),
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(OTAS).map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
-      info: c => { const u = /\.2$/.test(c.label || "") ? 2 : 1; return `LM13700 (TI), DIP-16: an operational transconductance amplifier, its output a current IABC × tanh(Vd / 2VT), so gm = 19.2 × IABC (9.6 mS at 500 µA), set by the current into IABC (a resistor from V+, up to 2 mA; the pin sits about 1.2 V above V−). Keep the inputs within ±30 mV, or a few hundred mV with the linearizing diodes: feed DB a current (a resistor from V+) and the inputs through resistors with a few hundred ohms to ground. OUT is a current: load it with a resistor, or a capacitor for a filter; it swings to within 0.8 V of V+ and 0.6 V of V−. The Darlington buffer (BIN, BOUT; collector at V+) follows OUT about 1.4 V down; give BOUT a resistor to V−. Amplifier ${u} of 2: pins ${u === 2 ? "16, 15, 14, 13, 12, 10, 9" : "1, 2, 3, 4, 5, 7, 8"} (IABC, DB, +, −, OUT, BIN, BOUT); name them DA1.1 and DA1.2 to share a package. Not modelled: offset, the input resistance's change with IABC.`; },
+      info: c => { const u = /\.2$/.test(c.label || "") ? 2 : 1; return `LM13700 (TI), DIP-16: an operational transconductance amplifier, its output a current IABC × tanh(Vd / 2VT), so gm = 19.2 × IABC (9.6 mS at 500 µA), set by the current into IABC (a resistor from V+, up to 2 mA; the pin sits about 1.2 V above V−). Keep the inputs within ±30 mV, or a few hundred mV with the linearizing diodes: feed DB a current (a resistor from V+) and the inputs through resistors with a few hundred ohms to ground. OUT is a current: load it with a resistor, or a capacitor for a filter; it swings to within 0.8 V of V+ and 0.6 V of V−. The Darlington buffer (BIN, BOUT; collector at V+) follows OUT about 1.4 V down; give BOUT a resistor to V−. Amplifier ${u} of 2: pins ${u === 2 ? "16, 15, 14, 13, 12, 10, 9" : "1, 2, 3, 4, 5, 7, 8"} (IABC, DB, +, −, OUT, BIN, BOUT); name them U1.1 and U1.2 to share a package. Not modelled: offset, the input resistance's change with IABC.`; },
       build: (c, net, alloc, out) => {
         const m = OTAS.LM13700, a = alloc(), b = alloc(), vp = net("V+"), vn = net("V-"), o = net("OUT"), VT = 0.025852;
         // IABC: sensed in a 0 V source, then two diodes to V− (1.2 V at 500 µA)
@@ -7870,8 +7864,8 @@
     },
     // microphone preamplifier (INA217, INA163, THAT1510/1512): the gain resistor between RG1 and RG2
     classd: {
-      // DA: a class-D amplifier IC, one BTL channel a section (DA1.1, DA1.2), drawn as a box
-      name: "Class-D amplifier IC", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      // U: a class-D amplifier IC, one BTL channel a section (U1.1, U1.2), drawn as a box
+      name: "Class-D amplifier IC", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "TPA3116D2", gain: 26, fsw: 400e3 },
       pins: c => {
         const m = classdOf(c), p = [{ id: "IN+", x: -40, y: -10, name: "In+ (positive input)", t: "In+" }, { id: "IN-", x: -40, y: 10, name: "In− (negative input)", t: "In−" },
@@ -7887,7 +7881,7 @@
         { key: "fsw", label: "Switching frequency", kind: "select", options: c => classdOf(c).fsw.map(f => [f, `${f / 1e3} kHz`]), dflt: 400e3 },
         { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)") }],
       info: c => {
-        const k = CLASSD_AMPS[c.params.model] ? c.params.model : "TPA3116D2", m = classdOf(c), g = classdGain(c), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1";
+        const k = CLASSD_AMPS[c.params.model] ? c.params.model : "TPA3116D2", m = classdOf(c), g = classdGain(c), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "U1";
         return `${k} (Texas Instruments), ${m.pkg} (${m.pd}): ${m.pout}. PVCC ${m.vmin}–${m.vmax} V${m.vdd ? ", VDD 12 V for the gates and logic" : ""}. Two BTL channels: name them ${base}.1 and ${base}.2; both share the supply pins. ` +
           `Gain ${g} dB${m.gains.length > 1 ? " (the GAIN/SLV pin's divider on the board: 20, 26, 32 or 36 dB)" : ""}${m.inv ? ", inverting" : ""}, each input ${fmtEng(m.rin[g], "Ω")} (feed it through 1 µF or more). ` +
           `Each output switches between PVCC and GND through ${fmtEng(m.rds, "Ω")} at ${classdFsw(c) / 1e3} kHz: put the datasheet's LC filter after it (10 µH and 680 nF per side for 4–8 Ω), the speaker across the two filtered outputs, never an output to ground. ` +
@@ -7905,7 +7899,7 @@
       }
     },
     micpre: {
-      name: "Microphone preamplifier", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "Microphone preamplifier", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "INA217" },
       pins: c => {
         const p = [{ id: "IN-", x: -40, y: -20, name: "In− (inverting input)", t: "In−" }, { id: "IN+", x: -40, y: 20, name: "In+ (non-inverting input)", t: "In+" },
@@ -7942,7 +7936,7 @@
     },
     // THAT 1240-series balanced line receiver: the op-amp and its four resistors, as the datasheet's diagram
     diffrx: {
-      name: "Balanced line receiver", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "Balanced line receiver", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "THAT1240" },
       pins: () => [{ id: "IN-", x: -40, y: -10, name: "In− (pin 2)", t: "In−" }, { id: "IN+", x: -40, y: 10, name: "In+ (pin 3)", t: "In+" }, { id: "OUT", x: 40, y: 0, name: "Vout (pin 6)", t: "Out" },
         { id: "SNS", x: 20, y: -40, name: "Sense (pin 5)", t: "Sns" }, { id: "REF", x: 20, y: 40, name: "Ref (pin 1)", t: "Ref" }, { id: "V+", x: -10, y: -40, name: "Vcc (pin 7)", t: "V+" }, { id: "V-", x: -10, y: 40, name: "Vee (pin 4)", t: "V−" }],
@@ -7962,7 +7956,7 @@
     // THAT1646 OutSmarts balanced driver: one amplifier sets Out+ − Out− = 2 × In behind 25 Ω each
     // (the sense pins, tied to the outputs, only carry the feedback in the chip: here 1 MΩ), the other holds the outputs' common-mode current at zero, so the pair floats
     balout: {
-      name: "Balanced line driver", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "Balanced line driver", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "THAT1646" },
       pins: () => [{ id: "IN", x: -40, y: 0, name: "In (pin 4)", t: "In" }, { id: "GND", x: -20, y: 40, name: "Gnd (pin 3)", t: "G" },
         { id: "OUT+", x: 40, y: -20, name: "Out+ (pin 8)", t: "O+" }, { id: "OUT-", x: 40, y: 20, name: "Out− (pin 1)", t: "O−" },
@@ -7994,7 +7988,7 @@
     // THAT 2180 VCA: IN a virtual ground (its current sensed), the output a current into OUT, the
     // input's times the gain the control pins set
     vca: {
-      name: "VCA (THAT 2180)", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "VCA (THAT 2180)", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "THAT2180" },
       pins: () => [{ id: "IN", x: -40, y: 0, name: "Input (pin 1, a virtual ground)", t: "In" }, { id: "OUT", x: 40, y: 0, name: "Output (pin 8, a current)", t: "Out" },
         { id: "ECP", x: -20, y: 40, name: "EC+ (pin 2)", t: "E+" }, { id: "ECM", x: 0, y: 40, name: "EC− (pin 3)", t: "E−" }, { id: "GND", x: 20, y: 40, name: "Gnd (pin 6)", t: "G" },
@@ -8016,7 +8010,7 @@
     // the LED current (10 × the reference's load) into its LED pin once the signal passes its step;
     // dot mode lights only the highest. The 1.25 V reference from REF OUT over REF ADJ.
     bargraph: {
-      name: "LED bar-graph driver", prefix: "DA", group: "Integrated circuits", bbox: [-50, -70, 50, 70],
+      name: "LED bar-graph driver", prefix: "U", group: "Integrated circuits", bbox: [-50, -70, 50, 70],
       defaults: { model: "LM3915" },
       pins: () => [{ id: "SIG", x: -50, y: -40, name: "Signal (pin 5)", t: "SIG" }, { id: "RHI", x: -50, y: -20, name: "RHI (pin 6, top of the divider)", t: "RHI" },
         { id: "RLO", x: -50, y: 0, name: "RLO (pin 4, bottom of the divider)", t: "RLO" }, { id: "REFOUT", x: -50, y: 20, name: "REF OUT (pin 7)", t: "REF" }, { id: "REFADJ", x: -50, y: 40, name: "REF ADJ (pin 8)", t: "ADJ" },
@@ -8055,7 +8049,7 @@
     // thyristors (THYRISTORS): an SCR, a triac, the DB3 trigger diode; each a two-transistor SCR core (thyrCore)
     // fitted to the sheet's typical gate trigger current, holding current and on-state voltage
     scr: {
-      name: "Thyristor (SCR)", prefix: "VS", group: "Semiconductors", bbox: [-20, -12, 20, 20],
+      name: "Thyristor (SCR)", prefix: "Q", group: "Semiconductors", bbox: [-20, -12, 20, 20],
       defaults: { model: "BT151-500R" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }, { id: "G", x: 10, y: 20, name: "gate" }],
       pinNumbers: c => { const o = thyrOf(c).order || "KAG"; return Object.fromEntries([...o].map((p, i) => [p, String(i + 1)])); },
@@ -8067,7 +8061,7 @@
       }
     },
     triac: {
-      name: "Triac", prefix: "VS", group: "Semiconductors", bbox: [-20, -12, 20, 20],
+      name: "Triac", prefix: "Q", group: "Semiconductors", bbox: [-20, -12, 20, 20],
       defaults: { model: "BT136-600" },
       pins: () => [{ id: "T2", x: -20, y: 0, name: "MT2 (A2)" }, { id: "T1", x: 20, y: 0, name: "MT1 (A1), the gate's reference" }, { id: "G", x: 10, y: 20, name: "gate" }],
       // TO-220: 1 MT1, 2 MT2 (and the tab), 3 gate; ST's TO-92: 1 A1, 2 G, 3 A2
@@ -8081,7 +8075,7 @@
       }
     },
     diac: {
-      name: "DIAC (trigger diode)", prefix: "VD", group: "Semiconductors", bbox: [-20, -12, 20, 12],
+      name: "DIAC (trigger diode)", prefix: "D", group: "Semiconductors", bbox: [-20, -12, 20, 12],
       defaults: { model: "DB3" },
       pins: () => [{ id: "1", x: -20, y: 0, name: "terminal 1" }, { id: "2", x: 20, y: 0, name: "terminal 2" }],
       pinNumbers: () => ({ 1: "1", 2: "2" }),
@@ -8135,7 +8129,7 @@
       }
     },
     led: {
-      name: "LED", prefix: "HL", group: "Semiconductors", bbox: [-20, -20, 20, 9],
+      name: "LED", prefix: "D", group: "Semiconductors", bbox: [-20, -20, 20, 9],
       defaults: { color: "red" },
       pins: () => [{ id: "A", x: -20, y: 0, name: "anode" }, { id: "K", x: 20, y: 0, name: "cathode" }],
       value: c => c.params.color + " LED",
@@ -8154,8 +8148,8 @@
     njf: jfetPart(1),
     pjf: jfetPart(-1),
     reg: {
-      // DA: an analogue IC (ГОСТ 2.710). Pins I, O and A (ADJ) or G (GND), as on the package
-      name: "Voltage regulator", prefix: "DA", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
+      // U: an analogue IC. Pins I, O and A (ADJ) or G (GND), as on the package
+      name: "Voltage regulator", prefix: "U", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
       defaults: { model: "LM317" },
       pins: c => [{ id: "I", x: -40, y: 0, name: "input" }, { id: "O", x: 40, y: 0, name: "output" },
         (REGS[c.params.model] || REGS.LM317).adj ? { id: "A", x: 0, y: 30, name: "adjust" } : { id: "G", x: 0, y: 30, name: "ground" }],
@@ -8182,7 +8176,7 @@
       }
     },
     tl431: {
-      name: "Shunt reference (TL431)", prefix: "DA", group: "Integrated circuits", bbox: [-30, -30, 14, 30],
+      name: "Shunt reference (TL431)", prefix: "U", group: "Integrated circuits", bbox: [-30, -30, 14, 30],
       defaults: { model: "TL431" },
       pins: c => [{ id: "K", x: 0, y: -30, name: "cathode" }, { id: "A", x: 0, y: 30, name: "anode" }].concat((SHUNTS[c.params.model] || {}).fixed ? [] : [{ id: "R", x: -30, y: 0, name: "reference" }]),
       value: c => c.params.model,
@@ -8204,9 +8198,9 @@
       }
     },
     opamp: {
-      // DA: analogue integrated circuit (ГОСТ 2.710). The sections of a dual or quad (DA1.1 …
+      // U: analogue integrated circuit. The sections of a dual or quad (U1.1 …
       // DA1.4) are one package, as a dual triode's are
-      name: "Op-amp", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "Op-amp", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "TL071" },
       pins: c => {
         const p = [{ id: "-", x: -40, y: -10, name: "inverting input" }, { id: "+", x: -40, y: 10, name: "non-inverting input" }, { id: "OUT", x: 40, y: 0, name: "output" },
@@ -8228,7 +8222,7 @@
       info: c => {
         const m = OPAMPS[c.params.model] || OPAMPS.TL071, u = opampUnit(c), pins = Object.assign({}, OPAMP_PINS[m.units][u - 1], OPAMP_SUPPLY[m.units]);
         return `${c.params.model} (${m.use}): gain ${Math.round(20 * Math.log10(m.a0))} dB, gain-bandwidth ${fmtEng(m.gbw, "Hz")}, slew rate ${m.sr / 1e6} V/µs${m.cc === 0 ? " with 30 pF" : ""}, ${m.input} inputs (bias ${Math.abs(m.ib) < 1e-9 ? Math.abs(m.ib) * 1e12 + " pA" : fmtEng(Math.abs(m.ib), "A")}), output to within ${m.dhi} V of V+ and ${m.dlo} V of V−, short-circuit current ${fmtEng(m.isc, "A")}, supply up to ${m.vmax} V (±${m.vmax / 2} V), ${fmtEng(m.iq, "A")} per amplifier. `
-          + (m.units > 1 ? `Amplifier ${u} of ${m.units} in a DIP-${m.units === 2 ? 8 : 14}: pins ${pins["+"]} (+), ${pins["-"]} (−), ${pins.OUT} (out); name the amplifiers of one package ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 … .${m.units} to put them in one package. ` : "")
+          + (m.units > 1 ? `Amplifier ${u} of ${m.units} in a DIP-${m.units === 2 ? 8 : 14}: pins ${pins["+"]} (+), ${pins["-"]} (−), ${pins.OUT} (out); name the amplifiers of one package ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "U1"}.1 … .${m.units} to put them in one package. ` : "")
           + `Supply pins ${pins["V+"]} (V+) and ${pins["V-"]} (V−) must be wired${m.units > 1 ? " on every amplifier, to the same rails" : ""}.`
           + (m.cc === 0 ? " Without a capacitor between pins 1 and 8 it is uncompensated and oscillates at low gain: 30 pF makes it unity-gain stable (1 MHz, 0.5 V/µs), 3 pF is enough from a gain of 10 up and is ten times faster." : "");
       },
@@ -8393,7 +8387,7 @@
     // a guitar pickup: the strings' EMF (a generator, the simulation follows its frequency) behind the
     // coil's resistance and inductance, its own capacitance across it, and the cable's
     pickup: {
-      name: "Guitar pickup", prefix: "BM", group: "Sources", bbox: [-16, -30, 16, 30],
+      name: "Guitar pickup", prefix: "PU", group: "Sources", bbox: [-16, -30, 16, 30],
       defaults: Object.assign({ preset: "strat", wave: "sine", freq: 110, cable: 0 }, ...PICKUP_KEYS.map(k => ({ [k]: PICKUPS[0][k] }))),
       pins: () => [{ id: "+", x: 0, y: -30, name: "hot" }, { id: "-", x: 0, y: 30, name: "ground" }],
       value: c => `${fmtEng(c.params.l, "H")} ${fmtEng(c.params.r, "Ω")}`,
@@ -8424,7 +8418,7 @@
     // curve (a passive network of two lead–lag stages, each buffered by an ideal amplifier, unity at
     // 1 kHz) so that a correct RIAA preamp plays it flat; or a flat test signal. Then the coil
     phono: {
-      name: "Phono cartridge", prefix: "BS", group: "Sources", bbox: [-16, -30, 16, 30],
+      name: "Phono cartridge", prefix: "PU", group: "Sources", bbox: [-16, -30, 16, 30],
       defaults: Object.assign({ preset: "mm", freq: 1000, record: "riaa", cable: "150e-12" }, ...CARTRIDGE_KEYS.map(k => ({ [k]: CARTRIDGES[0][k] }))),
       pins: () => [{ id: "+", x: 0, y: -30, name: "hot" }, { id: "-", x: 0, y: 30, name: "ground" }],
       value: c => `${fmtEng(c.params.mv, "V")} ${fmtEng(c.params.freq, "Hz")}`,
@@ -8504,9 +8498,9 @@
       }
     },
     chipamp: {
-      // DA: an analogue IC (ГОСТ 2.710), drawn as the op-amp it is inside; the LM386 brings its
+      // U: an analogue IC, drawn as the op-amp it is inside; the LM386 brings its
       // gain pins (1, 8) and bypass (7) out, the LM3886 its GND (7) and mute (8)
-      name: "Power amplifier IC", prefix: "DA", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
+      name: "Power amplifier IC", prefix: "U", group: "Integrated circuits", bbox: [-40, -40, 40, 40],
       defaults: { model: "LM386" },
       pins: c => {
         const p = [{ id: "-", x: -40, y: -10, name: "inverting input" }, { id: "+", x: -40, y: 10, name: "non-inverting input" }, { id: "OUT", x: 40, y: 0, name: "output" },
@@ -8530,8 +8524,8 @@
         const base = `${k} (${m.use}), ${m.pkg}: ${m.pout}. Supply ${m.vmin}–${m.vmax} V${SINGLE(k) ? "" : ` (±${m.vmin / 2}–±${m.vmax / 2} V)`}, ${fmtEng(m.iq, "A")} quiescent, output current limit ${fmtEng(m.isc, "A")}, up to ${m.pmax} W dissipated ${k === "LM386" ? "(DIP-8, in still air)" : "on a heatsink"}. `;
         if (k === "LM386") return base + "Inside: 50 kΩ from each input to ground and the output biased at half the supply (pin 7: 10 µF to ground there quietens the supply's ripple). The gain is 20 with pins 1 and 8 open, 200 with 10 µF between them; a resistor in series with that capacitor sets it in between. Take the output through a capacitor (220 µF or more) to the speaker, and put 0.05 µF + 10 Ω from the output to ground (the Zobel) against oscillation.";
         if (k === "TDA2003A") return base + "Inside: the non-inverting input over 150 kΩ to a bias at 0.48 of the supply, so the output sits near half of it. Wire it as the datasheet does: the signal through 10 µF to pin 1; 220 Ω from OUT to pin 2 and 2.2 Ω + 470 µF from pin 2 to ground (gain 100, 40 dB); the speaker through 1000 µF; 0.1 µF + 1 Ω from OUT to ground (the Boucherot cell). The tab is on ground (pin 3). Not modelled: the load-dump and thermal protection.";
-        if (k === "TPA6120A2") return base + `A current-feedback amplifier: the feedback resistor sets its speed, so keep it near the datasheet's 1 kΩ (OUT to IN−) and set the gain with the resistor from IN− to ground; no capacitor across the feedback resistor. Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 (left: pins 1–5) and .2 (right: pins 16–20); both channels' supplies must be wired, to the same rails, and the PowerPAD soldered to a copper area. Modelled as a voltage-feedback amplifier of the same speed and output; not modelled: the bandwidth's dependence on the feedback resistor.`;
-        if (k === "TDA7265") return base + `Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DA1"}.1 (IN+ 11, IN− 10, OUT 2) and .2 (IN+ 7, IN− 8, OUT 4); they share +VS (3), −VS (1 and the tab, 6), GND (9) and MUTE/STAND-BY (5). Wire each non-inverting with a gain of 20 or more (the datasheet's 30 dB: 30 kΩ from OUT to IN−, 1 kΩ and 22 µF to ground), and 4.7 Ω + 0.1 µF from each output to ground. Pin 5 sets the state against +VS: within 2.5 V of +VS stand-by, 2.5–6 V below it muted, more than 6 V below it playing (tie it to GND, or through 10 kΩ with a capacitor for a soft turn-on). Not modelled: the mute fade, the thermal protection; Checks warns while it is muted.`;
+        if (k === "TPA6120A2") return base + `A current-feedback amplifier: the feedback resistor sets its speed, so keep it near the datasheet's 1 kΩ (OUT to IN−) and set the gain with the resistor from IN− to ground; no capacitor across the feedback resistor. Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "U1"}.1 (left: pins 1–5) and .2 (right: pins 16–20); both channels' supplies must be wired, to the same rails, and the PowerPAD soldered to a copper area. Modelled as a voltage-feedback amplifier of the same speed and output; not modelled: the bandwidth's dependence on the feedback resistor.`;
+        if (k === "TDA7265") return base + `Two amplifiers in one package: name them ${c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "U1"}.1 (IN+ 11, IN− 10, OUT 2) and .2 (IN+ 7, IN− 8, OUT 4); they share +VS (3), −VS (1 and the tab, 6), GND (9) and MUTE/STAND-BY (5). Wire each non-inverting with a gain of 20 or more (the datasheet's 30 dB: 30 kΩ from OUT to IN−, 1 kΩ and 22 µF to ground), and 4.7 Ω + 0.1 µF from each output to ground. Pin 5 sets the state against +VS: within 2.5 V of +VS stand-by, 2.5–6 V below it muted, more than 6 V below it playing (tie it to GND, or through 10 kΩ with a capacitor for a soft turn-on). Not modelled: the mute fade, the thermal protection; Checks warns while it is muted.`;
         if (MW15(k)) return base + "Wire it as a non-inverting amplifier with a gain of " + (k === "TDA7294" ? "16 or more (24 dB)" : "20 or more (26 dB)") + ": 22 kΩ from OUT to IN−, 680 Ω and 22 µF from IN− to ground. It plays once MUTE (pin 10) and STAND-BY (pin 9) are above 3.5 V over its GND (pins 1 and 4): a resistor from a 5 V or so rail, with a capacitor to ground for a slow, quiet turn-on. 22 µF from BOOTSTRAP (pin 6) to OUT; pin 5 (clip detector, open drain) and pins 11, 12 (for paralleled slaves) can stay open. The tab is on V− (pin 8). Not modelled: the bootstrap (the swing is the datasheet's with it), the mute and standby fade, the thermal protection; Checks warns while it is muted.";
         return base + `Wire it as a non-inverting amplifier with a gain of ${m.gmin} or more (it is not stable lower): feedback from OUT to IN−, a resistor and capacitor from IN− to ground. ` +
           (k === "LM3886" ? "Draw 0.5 mA or more from the mute pin (8), or it stays silent: 10 kΩ to V− from ±28 V. Pin 7 goes to ground. Not modelled: the mute itself (the simulation plays regardless; Checks warns), the SPiKe protection, the thermal shutdown." : "Not modelled: the thermal shutdown.");
@@ -8581,7 +8575,7 @@
     },
     timer555: {
       // pins in pin-number order (the board's DIP-8 pads and wire pads follow it)
-      name: "NE555 timer", prefix: "DA", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
+      name: "NE555 timer", prefix: "U", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
       defaults: { model: "NE555" },
       pins: () => [{ id: "1", x: 20, y: 50, name: "GND" }, { id: "2", x: -50, y: 20, name: "TRIG (trigger)" }, { id: "3", x: 50, y: 0, name: "OUT (output)" },
         { id: "4", x: -20, y: -50, name: "RESET" }, { id: "5", x: -20, y: 50, name: "CV (control voltage)" }, { id: "6", x: -50, y: 0, name: "THR (threshold)" },
@@ -8600,9 +8594,9 @@
           { id: c.id + "#rst", kind: "R", nodes: [p("8"), p("4")], r: 33e3, internal: true });   // reset pin: 0.4 mA out of it pulled to 0 V from 15 V
       }
     },
-    // a logic IC's unit (DD1.1 … DD1.4 are the gates of one package, as an op-amp's amplifiers are)
+    // a logic IC's unit (U1.1 … U1.4 are the gates of one package, as an op-amp's amplifiers are)
     logic: {
-      name: "Logic IC", prefix: "DD", group: "Integrated circuits",
+      name: "Logic IC", prefix: "U", group: "Integrated circuits",
       defaults: { model: "74HC00" },
       bbox: c => logicGeom(logicIc(c)).bbox,
       pins: c => logicGeom(logicIc(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name, side: p.side })),
@@ -8613,7 +8607,7 @@
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true, options: () => Object.entries(LOGIC_ICS).map(([k, m]) => [k, `${k} · ${m.use}`, LOGIC_FAMS[m.fam].name]) }],
       info: c => {
-        const m = logicIc(c), F = LOGIC_FAMS[m.fam], u = logicUnit(c), n = m.units.length, nums = logicPinNumbers(m, u), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "DD1";
+        const m = logicIc(c), F = LOGIC_FAMS[m.fam], u = logicUnit(c), n = m.units.length, nums = logicPinNumbers(m, u), base = c.label && c.label.includes(".") ? c.label.slice(0, c.label.lastIndexOf(".")) : c.label || "U1";
         const what = { nand: "NAND gate", nor: "NOR gate", and: "AND gate", or: "OR gate", xor: "XOR gate", inverter: "inverter", dff: "D flip-flop", counter: "counter", johnson: "counter", sr595: "shift register", shreg: m.what || "shift register" }[m.kind];
         return `${c.params.model} (${m.use}), ${F.name}, DIP-${m.pkg}: supply ${F.vmin}–${F.vmax} V on pins ${nums.VCC} and ${nums.GND}. `
           + (n > 1 ? `This is ${what} ${u} of ${n}: name the others ${base}.1 … .${n} to put them in one package, and wire the supply on each. ` : "")
@@ -8721,7 +8715,7 @@
     // a display module (sim-lcd.js): a character LCD (HD44780, on its 16-pin header or an I²C backpack),
     // a graphic LCD (ST7920, KS0108, PCD8544) or an OLED (SSD1306, SH1106); its controller reads its pins
     lcd: {
-      name: "Display module (LCD, OLED)", prefix: "HG", group: "Displays",
+      name: "Display module (LCD, OLED)", prefix: "DS", group: "Displays",
       defaults: { model: "1602", iface: "par", backlight: "blue", addr: "27" },
       bbox: c => lcdGeom(c).bbox,
       pins: c => lcdGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })),
@@ -8983,7 +8977,7 @@
       name: "Sheet connector", prefix: "", group: "Ground & connectors", noLabel: true,
       // the arrow plus room for the name beyond its tip (for picking)
       bbox: c => [0, -10, 26 + 7 * String(c.params.name || "").length, 10],
-      defaults: { name: "+B" },
+      defaults: { name: "OUT" },
       pins: () => [{ id: "1", x: 0, y: 0 }],
       value: c => c.params.name || "",
       fields: [{ key: "name", label: "Signal name", kind: "text" }],
@@ -9037,7 +9031,7 @@
     // else (a jack's switch excepted), so they cost the simulation nothing; on the board they are
     // pads in the maker's pattern.
     jack: {
-      name: "Jack socket", prefix: "XS", group: "Ground & connectors", bbox: [-30, -30, 14, 30],
+      name: "Jack socket", prefix: "J", group: "Ground & connectors", bbox: [-30, -30, 14, 30],
       defaults: { kind: "TS-SW", plug: "out" },
       pins: c => {
         const j = JACKS[c.params.kind] || JACKS["TS-SW"], at = j.at || { "+": [-20, "tip"], R: [0, "ring"], "-": [20, "sleeve"], SW: [-10, "tip switch (closed with no plug)"] };
@@ -9065,7 +9059,7 @@
       }
     },
     iec: {
-      name: "IEC mains inlet", prefix: "XP", group: "Ground & connectors", bbox: [-30, -30, 24, 30],
+      name: "IEC mains inlet", prefix: "J", group: "Ground & connectors", bbox: [-30, -30, 24, 30],
       defaults: {},
       pins: () => [{ id: "L", x: -30, y: -20, name: "line" }, { id: "N", x: -30, y: 0, name: "neutral" }, { id: "PE", x: -30, y: 20, name: "protective earth" }],
       value: () => "C14",
@@ -9074,7 +9068,7 @@
       build: () => {}
     },
     xt: {
-      name: "Power connector (XT)", prefix: "XP", prefixFor: c => ((XTS[c.params.model] || {}).g === "F" ? "XS" : "XP"), group: "Ground & connectors", bbox: [-30, -12, 22, 32],
+      name: "Power connector (XT)", prefix: "J", group: "Ground & connectors", bbox: [-30, -12, 22, 32],
       defaults: { model: "XT60PW-M" },
       pins: () => [{ id: "+", x: -30, y: 0, name: "plus" }, { id: "-", x: -30, y: 20, name: "minus" }],
       value: c => c.params.model,
@@ -9089,7 +9083,7 @@
       build: () => {}
     },
     terminal: {
-      name: "Terminal block", prefix: "XT", group: "Ground & connectors",
+      name: "Terminal block", prefix: "J", group: "Ground & connectors",
       bbox: c => [-30, -10, 14, 20 * Math.max(2, +c.params.ways || 2) - 10],
       defaults: { ways: 2, pitch: "5.08" },
       pins: c => Array.from({ length: Math.min(Math.max(+c.params.ways || 2, 2), 8) }, (_, i) => ({ id: String(i + 1), x: -30, y: i * 20 })),
@@ -9100,7 +9094,7 @@
       build: () => {}
     },
     header: {
-      name: "Pin header", prefix: "XP", group: "Ground & connectors",
+      name: "Pin header", prefix: "J", group: "Ground & connectors",
       bbox: c => [-30, -10, 14, 20 * Math.max(2, +c.params.ways || 2) - 10],
       defaults: { ways: 3 },
       pins: c => Array.from({ length: Math.min(Math.max(+c.params.ways || 2, 2), 10) }, (_, i) => ({ id: String(i + 1), x: -30, y: i * 20 })),
@@ -9111,7 +9105,7 @@
     },
     // a Molex header on the board: one part per family, its pins and mount picked in the inspector
     molex: {
-      name: "Molex connector", prefix: "XP", group: "Ground & connectors",
+      name: "Molex connector", prefix: "J", group: "Ground & connectors",
       bbox: c => { const m = MOLEX[c.params.family] || MOLEX.kk254, n = molexPins(c.params), rows = m.rows; return rows === 2 ? [-30, -10, 30, 20 * (n / 2 - 1) + 10] : [-30, -10, 14, 20 * (n - 1) + 10]; },
       defaults: { family: "kk254", pins: 4, mount: "v" },
       pins: c => {
@@ -9136,7 +9130,7 @@
       build: () => {}
     },
     faston: {
-      name: "Faston tab", prefix: "XT", group: "Ground & connectors", bbox: [-20, -8, 14, 8],
+      name: "Faston tab", prefix: "J", group: "Ground & connectors", bbox: [-20, -8, 14, 8],
       defaults: { size: "6.3" },
       pins: () => [{ id: "1", x: -20, y: 0 }],
       value: c => c.params.size + " mm",
@@ -9145,7 +9139,7 @@
       build: () => {}
     },
     fuse: {
-      name: "Fuse", prefix: "FU", group: "Passive", bbox: c => (c && c.params && c.params.speed === "TF" ? [-30, -16, 30, 8] : [-30, -8, 30, 8]),
+      name: "Fuse", prefix: "F", group: "Passive", bbox: c => (c && c.params && c.params.speed === "TF" ? [-30, -16, 30, 8] : [-30, -8, 30, 8]),
       defaults: { a: 1, speed: "T", size: "5x20" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => (c.params.speed === "TF" ? `${c.params.tc || 130} °C ${fmtEng(+c.params.a, "A")}` : `${c.params.speed}${fmtEng(+c.params.a, "A")}`),
@@ -9160,7 +9154,7 @@
       build: (c, net, alloc, out) => out.push({ id: c.id, kind: "R", nodes: [net("1"), net("2")], r: fuseCold(c.params.a) })
     },
     ntc: {
-      name: "Inrush limiter (NTC)", prefix: "RK", group: "Passive", bbox: [-30, -12, 30, 19],
+      name: "Inrush limiter (NTC)", prefix: "RT", group: "Passive", bbox: [-30, -12, 30, 19],
       defaults: { model: "SL22 10005" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -9170,7 +9164,7 @@
     },
     // a temperature sensor: an NTC thermistor at the temperature set for it
     thermistor: {
-      name: "Temperature sensor (NTC)", prefix: "RK", group: "Sensors & actuators", bbox: [-30, -12, 30, 20],
+      name: "Temperature sensor (NTC)", prefix: "RT", group: "Sensors & actuators", bbox: [-30, -12, 30, 20],
       defaults: { model: "10k B3950", temp: 25 },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => `${fmtEng(ntcSensorR(ntcSensor(c), c.params.temp), "Ω", 3)} at ${+c.params.temp || 0} °C`,
@@ -9189,7 +9183,7 @@
     // full cycle, and the knob's push switch. It turns by itself in a run as set here (the logic simulator
     // plays its contacts), and by hand in Run live
     encoder: {
-      name: "Rotary encoder", prefix: "SA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      name: "Rotary encoder", prefix: "S", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
       defaults: { detents: 20, motion: "none", rate: 10, count: 5, start: 0.1, press: 0, bounce: 0, pos: 0, down: "no" },
       pins: () => [{ id: "A", x: -30, y: -20, name: "contact A (CLK on a module)" }, { id: "C", x: -30, y: 0, name: "common (to ground)" }, { id: "B", x: -30, y: 20, name: "contact B (DT on a module)" },
         { id: "S1", x: 30, y: -20, name: "push switch (SW on a module)" }, { id: "S2", x: 30, y: 20, name: "push switch (to ground)" }],
@@ -9222,7 +9216,7 @@
     // (open collector, or with its own pull-up to the supply: "voltage output"); turned in a run as set here, by
     // hand in Run live (sim-digital.js "encoder" with p.ppr: a cycle of A and B is one "detent")
     optenc: {
-      name: "Optical encoder", prefix: "SA", group: "Sensors & actuators", bbox: [-30, -48, 40, 46],
+      name: "Optical encoder", prefix: "S", group: "Sensors & actuators", bbox: [-30, -48, 40, 46],
       defaults: { model: "E6B2-CWZ6C", ppr: 600, motion: "none", turns: 2, rate: 1, start: 0.01, pos: 0 },
       pins: () => [{ id: "V+", x: -30, y: -40, name: "supply + (brown wire)" }, { id: "GND", x: -30, y: -20, name: "0 V (blue wire)" }, { id: "A", x: -30, y: 0, name: "output A (black wire)" },
         { id: "B", x: -30, y: 20, name: "output B (white wire): a quarter of a cycle after A when it turns clockwise" }, { id: "Z", x: -30, y: 40, name: "index Z (orange wire): once a turn" }],
@@ -9256,7 +9250,7 @@
     // isolated from the rest; OUT is half the supply plus the sensitivity times the current (ratiometric: both
     // follow the supply), limited a little inside the rails, behind the chip's 1.7 kΩ and the filter capacitor
     acs712: {
-      name: "Current sensor (ACS712)", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      name: "Current sensor (ACS712)", prefix: "U", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
       defaults: { model: "05B", cf: 1e-9, zero: 0 },
       pins: () => [{ id: "IP+", x: -30, y: -20, name: "current in (from the supply)" }, { id: "IP-", x: -30, y: 20, name: "current out (to the load)" },
         { id: "VCC", x: 30, y: -20, name: "supply, 5 V" }, { id: "OUT", x: 30, y: 0, name: "output: half the supply at no current" }, { id: "GND", x: 30, y: 20, name: "ground" }],
@@ -9509,7 +9503,7 @@
     },
     // a push-pull solenoid: its coil (resistance and inductance) and the plunger (sim-chips.js SOLENOID)
     solenoid: {
-      name: "Solenoid", prefix: "YA", group: "Sensors & actuators", bbox: [-30, -24, 40, 24],
+      name: "Solenoid", prefix: "L", group: "Sensors & actuators", bbox: [-30, -24, 40, 24],
       defaults: { model: "JF-0530B-12V" },
       pins: () => [{ id: "1", x: -30, y: -10, name: "coil" }, { id: "2", x: -30, y: 10, name: "coil" }],
       value: c => (SOLENOIDS[c.params.model] ? c.params.model : "JF-0530B-12V"),
@@ -9642,7 +9636,7 @@
     // sim-chips.js sets each output by its input and its bridge's enable; here the module's 5 V regulator,
     // and what it takes at rest
     l298n: {
-      name: "L298N motor driver", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -74, 40, 74],
+      name: "L298N motor driver", prefix: "U", group: "Sensors & actuators", bbox: [-40, -74, 40, 74],
       defaults: { reg: "on" },
       pins: () => [...[["ENA", "enable of bridge A: high runs it; PWM here sets the speed (a jumper holds it high when nothing is wired)"], ["IN1", "bridge A: high puts OUT1 on the supply, low on ground"], ["IN2", "bridge A: high puts OUT2 on the supply, low on ground"], ["IN3", "bridge B: OUT3"], ["IN4", "bridge B: OUT4"], ["ENB", "enable of bridge B (a jumper holds it high when nothing is wired)"]].map(([id, name], i) => ({ id, x: -40, y: -50 + i * 20, t: id, name })),
         ...[["OUT1", "OUT1", "bridge A, to the motor"], ["OUT2", "OUT2", "bridge A, to the motor"], ["VS", "12V", "motor supply plus, 5 to 35 V (to 12 V with the regulator's jumper on)"], ["GND", "GND", "ground: the supply's minus and the sketch board's ground"], ["5V", "5V", "5 V out from the module's regulator (jumper on), or its logic supply in (jumper off)"], ["OUT3", "OUT3", "bridge B, to the motor"], ["OUT4", "OUT4", "bridge B, to the motor"]].map(([id, t, name], i) => ({ id, x: 40, y: -60 + i * 20, t, name }))],
@@ -9674,7 +9668,7 @@
     // sim-chips.js ("MDRV") sets each output by the truth table; here the pins, the inputs' pull-downs and the reference
     // node the chip's own currents are drawn from
     mdrv: {
-      name: "Motor driver IC", prefix: "DA", group: "Integrated circuits",
+      name: "Motor driver IC", prefix: "U", group: "Integrated circuits",
       defaults: { model: "DRV8833" },
       bbox: c => mdrvGeom(mdrvOf(c)).bbox,
       pins: c => mdrvGeom(mdrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
@@ -9721,7 +9715,7 @@
     // Schmitt inputs as shares of the logic supply), the undervoltage lockouts, each output's logic with its turn-on
     // and turn-off delays, and its output stage as a pull-up and a pull-down switch behind their resistances
     gdrv: {
-      name: "Gate driver IC", prefix: "DA", group: "Integrated circuits",
+      name: "Gate driver IC", prefix: "U", group: "Integrated circuits",
       defaults: { model: "UCC27524", dtc: "0", igate: "1.7", pwm: "6", ocm: "cbc", oc: "0", gain: "10" },
       bbox: c => mdrvGeom(gdrvOf(c)).bbox,
       pins: c => mdrvGeom(gdrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
@@ -9790,7 +9784,7 @@
     // resistors as the maker draws it (the values fitted to the typical saturation and input curves), its clamp diode
     // and the output's leak; a channel whose output is not wired is left out
     darl: {
-      name: "Darlington driver array", prefix: "DA", group: "Integrated circuits",
+      name: "Darlington driver array", prefix: "U", group: "Integrated circuits",
       defaults: { model: "ULN2003A" },
       bbox: c => mdrvGeom(darlOf(c)).bbox,
       pins: c => mdrvGeom(darlOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
@@ -10267,7 +10261,7 @@
     // a sensorless BLDC driver IC (DRV10983): the model in sim-chips.js drives U, V, W from its start sequence and its
     // back-EMF estimate; here the pins, leaks and the 1 V reference node its regulators are stamped from
     bldcdrv: {
-      name: "BLDC motor driver IC", prefix: "DA", group: "Integrated circuits",
+      name: "BLDC motor driver IC", prefix: "U", group: "Integrated circuits",
       defaults: { model: "DRV10983", motor: "", speed: "analog", reg: "buck", vreg: "3.3" },
       bbox: c => mdrvGeom(bldcDrvOf(c)).bbox,
       pins: c => mdrvGeom(bldcDrvOf(c)).pins.map(p => ({ id: p.id, x: p.x, y: p.y, t: p.t, name: p.name, side: p.side })),
@@ -10337,7 +10331,7 @@
     // the ULN2003 board sold with the 28BYJ-48: four of the chip's Darlington switches, each pulling its output
     // to ground while its input is high (about 0.9 V left across it), a diode from each output to the supply
     uln2003: {
-      name: "ULN2003 driver board", prefix: "DA", group: "Sensors & actuators", bbox: [-40, -60, 40, 60],
+      name: "ULN2003 driver board", prefix: "U", group: "Sensors & actuators", bbox: [-40, -60, 40, 60],
       defaults: {},
       pins: () => [...["IN1", "IN2", "IN3", "IN4"].map((id, i) => ({ id, x: -40, y: -50 + i * 20, t: id, name: `input ${i + 1}: high switches output ${"ABCD"[i]} to ground` })),
         { id: "+", x: -40, y: 30, t: "+", name: "motor supply plus, 5 to 12 V" }, { id: "-", x: -40, y: 50, t: "−", name: "ground (joined to the sketch board's ground)" },
@@ -10364,7 +10358,7 @@
     // a STEP/DIR stepper driver module (Pololu's A4988 or DRV8825 carrier, a TMC2208 or TMC2209 SilentStepStick): its
     // translator and its two bridges are a model in sim-chips.js; here its pins' pull resistors as the module has them
     stepdrv: {
-      name: "Stepper driver (A4988, DRV8825, TMC2208, TMC2209)", prefix: "DA", group: "Sensors & actuators", bbox: c => (stepdrvModel(c).tmc ? [-40, -100, 40, 80] : [-40, -80, 40, 80]),
+      name: "Stepper driver (A4988, DRV8825, TMC2208, TMC2209)", prefix: "U", group: "Sensors & actuators", bbox: c => (stepdrvModel(c).tmc ? [-40, -100, 40, 80] : [-40, -80, 40, 80]),
       defaults: { model: "A4988", ilim: 1 },
       pins: c => {
         const m = stepdrvModel(c), drv = m === STEPDRVS.DRV8825, tmc = !!m.tmc, t209 = m.name === "TMC2209", t = id => m.t[id] || id;
@@ -10423,7 +10417,7 @@
     // it sees a burst of the 38 kHz carrier. What it sees comes from the remote controls on the sheet (irremote):
     // the logic simulator plays the frames' edges; the carrier itself is not simulated
     irrecv: {
-      name: "IR receiver", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 38, 30],
+      name: "IR receiver", prefix: "U", group: "Sensors & actuators", bbox: [-30, -30, 38, 30],
       defaults: { model: "VS1838B" },
       pins: () => [{ id: "OUT", x: -30, y: -20, name: "output, low while a burst is seen" }, { id: "GND", x: -30, y: 0, name: "ground" }, { id: "VS", x: -30, y: 20, name: "supply, 2.5 to 5.5 V" }],
       value: c => c.params.model,
@@ -10444,7 +10438,7 @@
     // an ultrasonic ranger (HC-SR04 and its kin): a pulse on TRIG, then ECHO high for the sound's time there
     // and back to the object set here (the logic simulator plays it; in Run live the mouse wheel moves the object)
     sonar: {
-      name: "Ultrasonic distance sensor", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -40, 40, 40],
+      name: "Ultrasonic distance sensor", prefix: "U", group: "Sensors & actuators", bbox: [-30, -40, 40, 40],
       defaults: { model: "HC-SR04", dist: 50, temp: 20 },
       pins: () => [{ id: "VCC", x: -30, y: -30, name: "supply" }, { id: "TRIG", x: -30, y: -10, name: "trigger input: a 10 µs high pulse starts a measurement" }, { id: "ECHO", x: -30, y: 10, name: "echo output: high for the sound's time there and back" }, { id: "GND", x: -30, y: 30, name: "ground" }],
       value: c => `${c.params.model} · ${+c.params.dist || 0} cm`,
@@ -10469,7 +10463,7 @@
     // Sharp's infrared distance sensors (GP2Y0A21 and kin): an analog voltage that falls as the object moves
     // away, from each datasheet's curve. The object's distance is set here (Run live: the mouse wheel)
     irdist: {
-      name: "IR distance sensor (Sharp)", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 40, 30],
+      name: "IR distance sensor (Sharp)", prefix: "U", group: "Sensors & actuators", bbox: [-30, -30, 40, 30],
       defaults: { model: "GP2Y0A21YK0F", dist: 30 },
       pins: () => [{ id: "VO", x: -30, y: -20, name: "output: an analog voltage, higher when nearer (connector pin 1)" }, { id: "GND", x: -30, y: 0, name: "ground (pin 2)" }, { id: "VCC", x: -30, y: 20, name: "supply, 4.5 to 5.5 V (pin 3)" }],
       value: c => `${c.params.model} · ${+c.params.dist || 0} cm`,
@@ -10491,7 +10485,7 @@
     // reflective sensors under a robot: TCRT5000 and FC-51 modules (a comparator's output, the TCRT5000's AO
     // too) and Pololu's QTR-8A / QTR-8RC arrays for line following; the surface and its distance set here
     linesens: {
-      name: "Line / obstacle sensor (TCRT5000, QTR-8)", prefix: "DA", group: "Sensors & actuators",
+      name: "Line / obstacle sensor (TCRT5000, QTR-8)", prefix: "U", group: "Sensors & actuators",
       bbox: c => { const n = linesensModel(c).pins.length; return [-30, -10 * n - 2, 40, 10 * n + 2]; },
       defaults: { model: "TCRT5000", surface: "white", dist: 3, thresh: 50, range: 10, line: 3.5, height: 3 },
       pins: c => { const m = linesensModel(c), n = m.pins.length; return m.pins.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: "supply", GND: "ground", DO: "digital output: low while it sees a reflection (LM393, 10 k pull-up)", OUT: "output: low while an obstacle is in range", AO: "analog output: lower as more light comes back", LEDON: "LEDs on (high or open); low switches them off" }[id] || `sensor ${id} output` })); },
@@ -10540,7 +10534,7 @@
     // motion and presence modules: OUT high while (and a while after) something moves in front; the movement
     // is set here (a time and how long) or, in Run live, made by holding the mouse button on the module
     envmod: {
-      name: "Gas, soil or rain sensor module", prefix: "DA", group: "Sensors & actuators",
+      name: "Gas, soil or rain sensor module", prefix: "U", group: "Sensors & actuators",
       bbox: c => { const n = envPins(c).length; return [-30, -10 * n - 2, 40, 10 * n + 2]; },
       defaults: { model: "MQ-2", gas: "LPG", ppm: 0, rl: "", moist: 50, wet: 0, thresh: 50 },
       pins: c => { const q = envPins(c), n = q.length, m = envModel(c); return q.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: m.kind === "gas" ? "supply 5 V (the heater takes about 150 mA)" : "supply 3.3–5 V", GND: "ground", DO: m.kind === "gas" ? "digital output: low past the trimmer's level of gas (LM393)" : "digital output: low when wet past the trimmer (LM393)", AO: m.kind === "gas" ? "analog output: higher with more gas" : "analog output: lower when wetter" }[id] })); },
@@ -10571,7 +10565,7 @@
       }
     },
     presence: {
-      name: "Motion sensor (PIR, radar)", prefix: "DA", group: "Sensors & actuators",
+      name: "Motion sensor (PIR, radar)", prefix: "U", group: "Sensors & actuators",
       bbox: c => { const n = presencePins(c).length; return [-30, -10 * n - 2, 46, 10 * n + 2]; },
       defaults: { model: "HC-SR501", hold: 5, retrig: "H", at: 1, for: 1, down: "" },
       pins: c => { const q = presencePins(c), n = q.length; return q.map((id, k) => ({ id, x: -30, y: -10 * (n - 1) + 20 * k, name: { VCC: "supply", VIN: "supply, 4 to 28 V", OUT: "output: 3.3 V while it sees movement (and for the hold time after)", GND: "ground", "3V3": "its regulator's 3.3 V out (up to 100 mA)", CDS: "light sensor input: pulled low, it stops looking (a light-dependent resistor here makes it work only in the dark)", TX: "UART out, 256000 baud (reports and settings)", RX: "UART in" }[id] })); },
@@ -10670,7 +10664,7 @@
     },
     // a reed switch: two blades in a glass tube, pulled together by a magnet
     reed: {
-      name: "Reed switch", prefix: "SQ", group: "Sensors & actuators", bbox: [-30, -20, 30, 10],
+      name: "Reed switch", prefix: "S", group: "Sensors & actuators", bbox: [-30, -20, 30, 10],
       defaults: { model: "NO", dist: 50, pull: 10 },
       pins: () => [{ id: "1", x: -30, y: 0, name: "lead 1" }, { id: "2", x: 30, y: 0, name: "lead 2" }],
       value: c => `${c.params.model} · magnet at ${+c.params.dist || 0} mm`,
@@ -10686,7 +10680,7 @@
     },
     // an end stop: a lever microswitch, or a 3D printer's end stop board (mechanical or optical)
     endstop: {
-      name: "End stop / limit switch", prefix: "SQ", group: "Sensors & actuators",
+      name: "End stop / limit switch", prefix: "S", group: "Sensors & actuators",
       bbox: [-30, -30, 30, 30],
       defaults: { model: "KW12", pos: "off" },
       pins: c => leftPins(endstopModel(c).pins, { COM: "common", NO: "normally open: closed to COM while pressed", NC: "normally closed: open while pressed", VCC: "supply, 3.3 or 5 V", GND: "ground", SIG: "output: low, high when hit (10 kΩ pull-up on the board)" }),
@@ -10711,7 +10705,7 @@
     },
     // a touch pad module (TTP223): I/O high while a finger is on the pad (or toggled by each touch)
     touch: {
-      name: "Touch sensor", prefix: "DA", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
+      name: "Touch sensor", prefix: "U", group: "Sensors & actuators", bbox: [-30, -30, 30, 30],
       defaults: { model: "TTP223", mode: "direct", pos: "off", on: "" },
       pins: () => leftPins(["VCC", "I/O", "GND"], { VCC: "supply, 2.0 to 5.5 V", "I/O": "output: high while touched (CMOS, drives a pin)", GND: "ground" }),
       value: c => `TTP223 · ${c.params.mode === "toggle" ? "toggle" : "direct"}`,
@@ -10727,7 +10721,7 @@
     // a Li-ion charger: a TP4056 module (with or without its protection), the MCP73831 IC, the IP5306 power bank
     // module (CHARGERS): CC/CV into the cell as a behavioural current, a tenth of it below the trickle threshold
     charger: {
-      name: "Li-ion charger", prefix: "A", prefixFor: c => (chargerModel(c).kind === "mcp" ? "DA" : "A"), group: "Sources",
+      name: "Li-ion charger", prefix: "A", prefixFor: c => (chargerModel(c).kind === "mcp" ? "U" : "A"), group: "Sources",
       bbox: c => { const m = chargerModel(c), n = Math.max(m.left.length, m.right.length); return [-50, -10 * n - 10, 50, 10 * n + 2]; },
       defaults: { model: "TP4056", prog: "1.2k" },
       pins: c => { const m = chargerModel(c); return lrPins(m.left, m.right, { "IN+": "input +: 5 V (USB)", "IN-": "input −: ground", "B+": "to the cell's +", "B-": "to the cell's −", "OUT+": "load +: the cell's + (protected)", "OUT-": "load −: through the protection switch", VDD: "input, 3.75–6 V", VSS: "ground", VBAT: "to the cell's +", PROG: "R PROG to VSS sets the current: 1000 V / R PROG", STAT: "status: low charging, high done, open with no input", GND: "ground (the cell's − too)" }); },
@@ -10928,7 +10922,7 @@
     // does not run the oscillation: the chip takes the crystal's frequency (sim-digital.js); to the circuit the
     // crystal is the few picofarads between its leads
     crystal: {
-      name: "Crystal", prefix: "BQ", group: "Passive", bbox: [-20, -12, 20, 12],
+      name: "Crystal", prefix: "Y", group: "Passive", bbox: [-20, -12, 20, 12],
       defaults: { f: "16M" },
       pins: () => [{ id: "1", x: -20, y: 0, name: "lead 1" }, { id: "2", x: 20, y: 0, name: "lead 2" }],
       value: c => (CRYSTALS[c.params.f] || CRYSTALS["16M"]).name,
@@ -11053,7 +11047,7 @@
     // an RF connector on the board: SMA, BNC, F, U.FL; a pass-through for the board and the BOM (place an
     // RF port on its centre to drive or load it in the RF analysis)
     rfconn: {
-      name: "RF connector", prefix: "XW", group: "Ground & connectors", bbox: [-30, -12, 6, 20],
+      name: "RF connector", prefix: "J", group: "Ground & connectors", bbox: [-30, -12, 6, 20],
       defaults: { type: "sma-edge" },
       pins: () => [{ id: "+", x: -30, y: 0, name: "centre" }, { id: "-", x: 0, y: 20, name: "shell (ground)" }],
       value: c => ({ "sma-edge": "SMA edge", "sma-v": "SMA vertical", bnc: "BNC", f: "F 75 Ω", ufl: "U.FL" })[c.params.type] || "SMA edge",
@@ -11064,7 +11058,7 @@
     // a dual-gate MOSFET: two N-channel depletion channels in series between S and D, gate 1 the lower,
     // gate 2 the upper; the inner node between them is the cascode point
     dgmos: {
-      name: "Dual-gate MOSFET", prefix: "VT", group: "Semiconductors", bbox: [-30, -30, 22, 30],
+      name: "Dual-gate MOSFET", prefix: "Q", group: "Semiconductors", bbox: [-30, -30, 22, 30],
       defaults: { model: "BF998" },
       pins: () => [{ id: "D", x: 10, y: -30, name: "drain" }, { id: "G2", x: -30, y: -10, name: "gate 2" }, { id: "G1", x: -30, y: 10, name: "gate 1" }, { id: "S", x: 10, y: 30, name: "source" }],
       value: c => c.params.model,
@@ -11081,7 +11075,7 @@
     // SA612A / NE602A: the Gilbert cell (IN_A, IN_B → OUT_A, OUT_B, switched by the oscillator's base, pin 6)
     // and the oscillator transistor (base pin 6, emitter pin 7, collector the supply)
     sa612: {
-      name: "Mixer and oscillator (SA612A)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
+      name: "Mixer and oscillator (SA612A)", prefix: "U", group: "Integrated circuits", bbox: [-50, -50, 50, 50],
       defaults: { model: "SA612A" },
       pins: () => [{ id: "INA", x: -50, y: -10, name: "IN_A (pin 1)", t: "INA" }, { id: "INB", x: -50, y: 10, name: "IN_B (pin 2)", t: "INB" },
         { id: "OUTA", x: 50, y: -10, name: "OUT_A (pin 4)", t: "OUTA" }, { id: "OUTB", x: 50, y: 10, name: "OUT_B (pin 5)", t: "OUTB" },
@@ -11144,7 +11138,7 @@
     },
     // an MMIC gain block (ERA-3, MAR-6, PGA-103): RF in, RF out (and its bias), ground
     mmic: {
-      name: "MMIC amplifier", prefix: "DA", group: "Integrated circuits", bbox: [-30, -22, 30, 20],
+      name: "MMIC amplifier", prefix: "U", group: "Integrated circuits", bbox: [-30, -22, 30, 20],
       defaults: { model: "ERA-3" },
       pins: () => [{ id: "IN", x: -30, y: 0, name: "RF in (pin 1; a capacitor in front of it)" }, { id: "OUT", x: 30, y: 0, name: "RF out and DC in (pin 3; fed through a choke)" }, { id: "GND", x: 0, y: 20, name: "ground" }],
       pinNumbers: () => ({ IN: "1", OUT: "3", GND: "2,4" }),
@@ -11173,7 +11167,7 @@
     },
     // a logarithmic detector (AD8307): its output 25 mV per dB of the input's power
     logdet: {
-      name: "Log detector (AD8307)", prefix: "DA", group: "Integrated circuits", bbox: [-50, -40, 50, 40],
+      name: "Log detector (AD8307)", prefix: "U", group: "Integrated circuits", bbox: [-50, -40, 50, 40],
       defaults: { model: "AD8307" },
       pins: () => [{ id: "INP", x: -50, y: -10, name: "INP (pin 8)", t: "INP" }, { id: "INM", x: -50, y: 10, name: "INM (pin 1)", t: "INM" }, { id: "OUT", x: 50, y: 0, name: "OUT (pin 4), 25 mV/dB", t: "OUT" },
         { id: "VPS", x: 0, y: -40, name: "VPS (pin 7)", t: "VPS" }, { id: "ENB", x: 20, y: -40, name: "ENB (pin 5): to VPS to run", t: "ENB" },
@@ -11209,7 +11203,7 @@
     // envelope's mean grows (30 dB), and the envelope's swing as a current on the output pin. Sized by the sheet: 0.2 mA, 15 mV of
     // detected audio at 10 mV in (30 % modulation), 3 mV at 600 µV
     ta7642: {
-      name: "AM radio IC (TA7642)", prefix: "DA", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
+      name: "AM radio IC (TA7642)", prefix: "U", group: "Integrated circuits", bbox: [-40, -20, 40, 30],
       defaults: {},
       pins: () => [{ id: "IN", x: -40, y: 0, name: "input (pin 2): the tuned coil, its DC through about 100 kΩ from the output", t: "IN" }, { id: "OUT", x: 40, y: 0, name: "output and supply (pin 3): 1.2–1.6 V through about 1 kΩ", t: "OUT" }, { id: "GND", x: 0, y: 30, name: "ground (pin 1)", t: "GND" }],
       pinNumbers: () => ({ GND: "1", IN: "2", OUT: "3" }),
@@ -11248,7 +11242,7 @@
     // a buzzer: an active one (its own oscillator: a load that starts at its voltage), a passive magnetic
     // one (a coil) or a piezo disc (a capacitor)
     buzzer: {
-      name: "Buzzer", prefix: "HA", group: "Sensors & actuators", bbox: [-20, -16, 20, 10],
+      name: "Buzzer", prefix: "BZ", group: "Sensors & actuators", bbox: [-20, -16, 20, 10],
       defaults: { kind: "active5" },
       pins: () => [{ id: "+", x: -20, y: 0, name: "plus (the longer lead)" }, { id: "-", x: 20, y: 0, name: "minus" }],
       value: c => buzzerModel(c).name,
@@ -11272,7 +11266,7 @@
     },
     // a chip a sketch talks to over I²C, SPI or 1-Wire (sim-chips.js): it reads its pins as the real one does
     chip: {
-      name: "Bus chip", prefix: "DA", group: "Sensors & actuators",
+      name: "Bus chip", prefix: "U", group: "Sensors & actuators",
       defaults: { model: "DS18B20", temp: 25, addr: "", r: "103", shunt: 0.1 },
       bbox: c => busChipGeom(c).bbox,
       pins: c => busChipGeom(c).pins.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name, t: p.t })),
@@ -11475,7 +11469,7 @@
       }
     },
     mov: {
-      name: "Varistor (MOV)", prefix: "RU", group: "Passive", bbox: [-30, -12, 30, 19],
+      name: "Varistor (MOV)", prefix: "RV", group: "Passive", bbox: [-30, -12, 30, 19],
       defaults: { model: "S10K275" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -11492,7 +11486,7 @@
     },
     // a resettable fuse (PPTC, PPTCS): R(T) on its own temperature node T, heated by I²R through rth and cth
     pptc: {
-      name: "Resettable fuse (PPTC)", prefix: "FU", group: "Passive", bbox: [-30, -12, 30, 19],
+      name: "Resettable fuse (PPTC)", prefix: "F", group: "Passive", bbox: [-30, -12, 30, 19],
       defaults: { model: "MF-R050" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -11514,7 +11508,7 @@
     },
     // a gas discharge tube (GDTS): a bridge and a switch that fires at its sparkover and holds the arc's 10 V
     gdt: {
-      name: "Gas discharge tube (GDT)", prefix: "FV", group: "Passive", bbox: [-30, -14, 30, 14],
+      name: "Gas discharge tube (GDT)", prefix: "E", group: "Passive", bbox: [-30, -14, 30, 14],
       defaults: { model: "2027-23-B" },
       pins: () => [{ id: "1", x: -30, y: 0 }, { id: "2", x: 30, y: 0 }],
       value: c => c.params.model,
@@ -11525,7 +11519,7 @@
     // ESD protection (ESDS): ST's USBLC6-2SC6 (steering diodes and a zener on VBUS, ST's PSpice values) or a
     // bidirectional TVS (two opposed steep junctions behind its clamp resistance)
     esd: {
-      name: "ESD protection", prefix: "VD", group: "Semiconductors",
+      name: "ESD protection", prefix: "D", group: "Semiconductors",
       bbox: c => ((ESDS[c && c.params.model] || {}).kind === "usb" ? [-40, -30, 40, 30] : [-20, -12, 20, 12]),
       defaults: { model: "USBLC6-2SC6" },
       pins: c => ((ESDS[c && c.params.model] || ESDS["USBLC6-2SC6"]).kind === "usb"
@@ -11584,7 +11578,7 @@
     // name; text (the model), sub (which subcircuit or model in it); pinNames (the model's pins);
     // sym (SPICE_SYMS, else a box); map (per model pin: the symbol's pin it is, "0" ground, "" open)
     spice: {
-      name: "SPICE part", prefix: "DA", prefixFor: c => (SPICE_SYMS[c.params.sym] || {}).prefix || "DA", group: "Integrated circuits",
+      name: "SPICE part", prefix: "U", prefixFor: c => (SPICE_SYMS[c.params.sym] || {}).prefix || "U", group: "Integrated circuits",
       bbox: c => { const sy = c && SPICE_SYMS[c.params.sym]; if (sy && sy.bulk) return [-30, -30, 30, 30]; if (sy && sy.own) return sy.own.bbox.slice(); if (sy) { const b = LIB[sy.type].bbox; return typeof b === "function" ? b() : b; } const g = spiceBox(c); return [-g.hw - 20, -g.hh, g.hw + 20, g.hh]; },
       defaults: { name: "", text: "", sub: "", sym: "box", pinNames: ["1", "2", "3", "4"], map: ["1", "2", "3", "4"], pkg: "" },
       pins: c => { const sy = c && SPICE_SYMS[c.params.sym]; return sy && sy.own ? sy.own.pins.map(p => ({ ...p })) : sy ? LIB[sy.type].pins({ params: {} }).filter(p => sy.pins.includes(p.id)).concat(sy.bulk ? [{ id: "B", x: 30, y: 0, name: "bulk" }] : []) : spiceBox(c).pins; },
@@ -11623,7 +11617,7 @@
     // drawing (params.syms, one per unit of the package), its footprint (params.fp) and, when it has
     // one, a SPICE model (text, sub, map: the model's pins on the part's pins), simulated as written
     part: {
-      name: "Library part", prefix: "U", prefixFor: c => (c.params && c.params.prefix) || "U", group: "My library",
+      name: "Library part", prefix: "U", prefixFor: c => { const p = (c.params && c.params.prefix) || "U", D = root.Designators; return (D && D.OLD[p]) || p; }, group: "My library",
       bbox: c => (c && partSym(c).box) || [-20, -20, 20, 20],
       defaults: { name: "", value: "", desc: "", prefix: "U", lib: "", unit: 1, units: 1, syms: [], fp: null, text: "", sub: "", map: [] },
       pins: c => (c ? partSym(c).pins || [] : []).map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name || "pin " + (p.num || p.id) })),
@@ -11638,7 +11632,7 @@
       info: c => {
         const p = c.params, SN = root.SpiceNet, fp = p.fp ? `Footprint ${p.fp.name} (${p.fp.pads.length} pads).` : "No footprint of its own: the board gives it a row of pads; set one in the parts library.";
         const head = `${p.name || "A part"} from your parts library${p.desc ? ": " + p.desc : ""}. ${p.rating ? `Rated ${p.rating}. ` : ""}${fp} `;
-        const many = (p.syms || []).length > 1, units = many ? "The units of one package share the designator (DA1.1, DA1.2). " : "";
+        const many = (p.syms || []).length > 1, units = many ? "The units of one package share the designator (U1.1, U1.2). " : "";
         const m = partModel(c);
         if (many && !p.text) return head + units + "The part has no SPICE model, so it is left out of the simulation: set one in the parts library.";
         if (many && !m) return head + units + "This unit has no share of the model: the other units are simulated and take this one's pins (the supply) from here.";
@@ -12656,8 +12650,8 @@
       }
     },
     switch: { info: () => "Double-click the switch on the sheet to flip it. Sections named like SF1.1 and SF1.2 are one switch and flip together." },
-    spst: { info: c => (c.params.kind === "standby" ? "A standby switch: it opens the B+ so the heaters stay warm while the anodes get nothing. Most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc: put it in the power transformer's centre tap (AC, before the rectifier) or use a switch rated for the DC. Checks warns when it sits on more than 250 V DC. Double-click it on the sheet to flip it." : c.params.kind === "toggle" ? "Double-click the switch on the sheet to flip it." : "Double-click the button on the sheet to press it (it stays pressed until you double-click again). ") + " Sections named like SA1.1 and SA1.2 are one switch and move together (a DPST)." },
-    rotary: { info: () => "Double-click the switch on the sheet to turn it to the next way. Sections named like SA1.1 and SA1.2 are the poles of one selector and turn together." },
+    spst: { info: c => (c.params.kind === "standby" ? "A standby switch: it opens the B+ so the heaters stay warm while the anodes get nothing. Most toggles are rated 250 V AC and far less on DC, and opening a loaded HT line draws an arc: put it in the power transformer's centre tap (AC, before the rectifier) or use a switch rated for the DC. Checks warns when it sits on more than 250 V DC. Double-click it on the sheet to flip it." : c.params.kind === "toggle" ? "Double-click the switch on the sheet to flip it." : "Double-click the button on the sheet to press it (it stays pressed until you double-click again). ") + " Sections named like S1.1 and S1.2 are one switch and move together (a DPST)." },
+    rotary: { info: () => "Double-click the switch on the sheet to turn it to the next way. Sections named like S1.1 and S1.2 are the poles of one selector and turn together." },
     relay: {
       readout: (c, R) => {
         const d = R.r.dc.devices[c.id], q = d && d.main ? d.main.q : null, m = RELAYS[c.params.model] || RELAYS["G5LE-1"], v = +c.params.v || 12, k = relayCoil(m, v), vc = R.vAcross("A1", "A2");
@@ -13239,5 +13233,5 @@
     }
     return out;
   }
-  root.CadLib = { heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, netEnd, isSupplyName, railNote, textAt, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
+  root.CadLib = { connBox, heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, netEnd, isSupplyName, railNote, textAt, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
 })(globalThis);

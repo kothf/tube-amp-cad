@@ -39,7 +39,7 @@ test("a symbol that extends another: both downloaded, drawn by the parent, its o
   K.reset(); asked.length = 0;
   const g = await K.getPart(IX, { name: "KTEST", lib: "Test_BJT" });
   assert.deepEqual(asked.map(u => /files\/(.+)\/raw/.exec(u)[1]), ["Test_BJT.kicad_symdir/KTEST.kicad_sym", "Test_BJT.kicad_symdir/KBASE.kicad_sym"]);
-  assert.equal(g.part.name, "KTEST"); assert.equal(g.part.prefix, "VT");
+  assert.equal(g.part.name, "KTEST"); assert.equal(g.part.prefix, "Q");
   assert.deepEqual(g.part.units[0].pins.map(p => `${p.num}${p.name}`), ["1C", "2B", "3E"]);
   assert.equal(g.footprint, "Test_Pkg:KT-3_Inline"); assert.equal(g.part.datasheet, "https://example.com/ktest.pdf");
   // the footprint it names first, then those its filters allow with as many pads as it has pins

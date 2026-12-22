@@ -81,8 +81,8 @@ export const SCENES = {
   async "inspector-tube"(lang) {
     const pg = await openApp("circuit_sandbox.html", { lang });
     await example(pg, "03-");
-    await frameParts(pg, ["VL1", "R1", "R2", "R3", "C1", "G1"], 0.7);
-    const vl = await partAt(pg, "VL1");
+    await frameParts(pg, ["V1", "R1", "R2", "R3", "C1", "G1"], 0.7);
+    const vl = await partAt(pg, "V1");
     await anim(pg, "inspector-tube", { x: 380, y: 44, width: 1060, height: 830 }, async rec => {
       await rec.frame(4);
       await rec.click(vl[0], vl[1], 10);
@@ -99,7 +99,7 @@ export const SCENES = {
     let [x, y] = await toScreen(pg, 40, 0); await pg.mouse.click(x, y);
     await pg.fill("#pal-search", R(pg, "Resistor", "Резистор")); await pg.waitForTimeout(300); await pg.click(".pal-item:visible");
     [x, y] = await toScreen(pg, -140, -100); await pg.mouse.click(x, y); await pg.keyboard.press("Escape"); await pg.waitForTimeout(300);
-    const a = await pinAt(pg, "R1", "2"), g = await pinAt(pg, "VL1", "G");
+    const a = await pinAt(pg, "R1", "2"), g = await pinAt(pg, "V1", "G");
     await anim(pg, "wire-draw", { x: 240, y: 44, width: 920, height: 640 }, async rec => {
       await rec.frame(3);
       await rec.press("#btn-tool-wire", 3);
@@ -144,7 +144,7 @@ export const SCENES = {
     await example(pg, "03-");
     await fitAll(pg, 0.8);
     const pts = [];
-    for (const [l, p] of [["VL1", "A"], ["VL1", "K"], ["VL1", "G"]]) { const q = await pinAt(pg, l, p); if (q) pts.push(q); }
+    for (const [l, p] of [["V1", "A"], ["V1", "K"], ["V1", "G"]]) { const q = await pinAt(pg, l, p); if (q) pts.push(q); }
     await anim(pg, "probe", { x: 240, y: 44, width: 920, height: 680 }, async rec => {
       await rec.frame(3);
       await rec.key("p", 3);

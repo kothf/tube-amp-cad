@@ -6,7 +6,7 @@
 
   // ---- the wiring, pin by pin ----
   // parts: [{ ref, kind, value, pins: [{ id, net }] }] with net names (GND for ground); own: the board's ref.
-  // A two-pin part is followed to what is on its other side, once: "D7 → R1 1 kΩ → VT1 2N3904 pin B".
+  // A two-pin part is followed to what is on its other side, once: "D7 → R1 1 kΩ → Q1 2N3904 pin B".
   const SUPPLY = /^(GND|0|VCC|VDD|VSS|[+-]?\d+(\.\d+)?\s*V\d*|\+?[0-9]+V[0-9]*|B\+|V\+|V-)$/i;
   const isRail = (net, rails) => net === "GND" || (rails && rails.has(net)) || SUPPLY.test(net);
   function wiring(own, pins, parts, rails) {
@@ -15,7 +15,7 @@
     const name = (p, pin) => `${p.ref} ${p.value ? p.value : p.kind}${p.pins.length > 2 ? ` pin ${pin}` : ""}`.replace(/\s+/g, " ");
     const what = p => (p.value && p.kind && !p.value.toLowerCase().includes(p.kind.toLowerCase()) ? ` (${p.kind})` : "");
     // a transistor (or another three- or four-pin part) reached from a pin: what its other pins go to, so that
-    // "the pin drives a relay through VT1" can be read from the list
+    // "the pin drives a relay through Q1" can be read from the list
     const beyond = (p, id) => {
       if (p.pins.length < 3 || p.pins.length > 4 || !/transistor|fet\b|darlington|igbt|triac|thyristor|optocoupler/i.test(p.kind || "")) return "";
       const rest = p.pins.filter(q => q.id !== id && q.net).map(q => {

@@ -25,9 +25,9 @@ import { cad, check } from "./harness.mjs";
   await cad.click("#btn-ai"); await cad.click("#menu-ai-fault");
   await cad.waitForSelector("#fault-modal:not([hidden])");
   const rows = await cad.evaluate(() => [...document.querySelectorAll("#fault-rows tr")].map(tr => tr.cells[0].textContent));
-  check(rows[0] === "VL1.1 anode" && rows.includes("VL1.2 cathode") && rows.includes("B+") && rows.includes("VL2 cathode · VL3 cathode"), `the test points start at the tubes' pins, anode first, then the supply (${rows.length}: ${rows.slice(0, 4).join(", ")} …)`);
+  check(rows[0] === "V1.1 anode" && rows.includes("V1.2 cathode") && rows.includes("B+") && rows.includes("V2 cathode · V3 cathode"), `the test points start at the tubes' pins, anode first, then the supply (${rows.length}: ${rows.slice(0, 4).join(", ")} …)`);
   // a builder's six readings: the anodes and cathodes
-  const want = ["VL1.1 anode", "VL1.1 cathode", "VL1.2 anode", "VL1.2 cathode", "VL2 anode", "VL2 cathode · VL3 cathode"];
+  const want = ["V1.1 anode", "V1.1 cathode", "V1.2 anode", "V1.2 cathode", "V2 anode", "V2 cathode · V3 cathode"];
   for (const label of want) { const k = rows.indexOf(label), v = bench.find(b => b.label === label).v; await cad.fill(`#fault-in-${k}`, v.toFixed(1)); }
   await cad.fill(`#fault-in-${rows.indexOf("B+")}`, "abc");
   await cad.click("#btn-fault-go");
@@ -49,11 +49,11 @@ import { cad, check } from "./harness.mjs";
   await cad.click("#btn-fault-go");
   await cad.waitForFunction(() => /R9 open\.\s*The phase splitter/.test(document.getElementById("ai-log").innerText), null, { timeout: 180000 });
   const p = sent[0] && JSON.stringify(sent[0].messages);
-  check(!!p && /VL1\.2 cathode: measured 30\d/.test(p) && /1\. R9 open circuit/.test(p) && /lethal charge/.test(JSON.stringify(sent[0].system)), "the AI is sent each reading against the circuit as drawn and the ranked faults, and writes the diagnosis");
+  check(!!p && /V1\.2 cathode: measured 30\d/.test(p) && /1\. R9 open circuit/.test(p) && /lethal charge/.test(JSON.stringify(sent[0].system)), "the AI is sent each reading against the circuit as drawn and the ranked faults, and writes the diagnosis");
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
   // the parts after this one start from example 06, simulated, as 12-ai leaves it
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "BA1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "LS1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
 }

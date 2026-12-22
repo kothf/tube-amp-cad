@@ -23,34 +23,34 @@ import { cad, check } from "./harness.mjs";
   // example 12 leaves the 555's discharge pin open, marked not connected
   const ex12 = await cad.evaluate(async () => {
     const C = TubeCAD; await C.openExample(C.EXAMPLES.find(e => e.file.startsWith("12-")));
-    const da = C.state.comps.find(c => c.label === "DA1");
+    const da = C.state.comps.find(c => c.label === "U1");
     const marked = da.params.nc;
     // clear the mark: the open pin is reported again
     da.params.nc = ""; C.commit();
     const open = C.circuitIssues().join(" | ");
     C.undo();
-    const back = C.state.comps.find(c => c.label === "DA1").params.nc;
+    const back = C.state.comps.find(c => c.label === "U1").params.nc;
     const files = await C.kicadFiles(), sch = Object.entries(files).filter(([k]) => /\.kicad_sch$/.test(k)).map(([, v]) => String(v)).join("\n");
     return { marked, open, back, nc: (sch.match(/\(no_connect \(at /g) || []).length, issues: C.circuitIssues().join(" | ") };
   });
-  check(ex12.marked === "7" && /Unconnected pins: DA1\.7/.test(ex12.open) && ex12.back === "7" && ex12.issues === "", `example 12's open discharge pin is marked not connected; without the mark it is an unconnected pin, undo brings the mark back (${JSON.stringify(ex12).slice(0, 160)})`);
+  check(ex12.marked === "7" && /Unconnected pins: U1\.7/.test(ex12.open) && ex12.back === "7" && ex12.issues === "", `example 12's open discharge pin is marked not connected; without the mark it is an unconnected pin, undo brings the mark back (${JSON.stringify(ex12).slice(0, 160)})`);
   check(ex12.nc === 1, `the KiCad export writes one no_connect flag for it (${ex12.nc})`);
 
   // a mark on a pin that is wired is a warning of its own
   const wired = await cad.evaluate(() => {
-    const C = TubeCAD, da = C.state.comps.find(c => c.label === "DA1");
+    const C = TubeCAD, da = C.state.comps.find(c => c.label === "U1");
     da.params.nc = "7,8"; C.commit();
     const t = C.circuitIssues().join(" | ");
     C.undo(); return t;
   });
-  check(/Pins marked not connected but wired: DA1\.8/.test(wired), `a pin marked not connected that is wired is reported (${wired.slice(0, 120)})`);
+  check(/Pins marked not connected but wired: U1\.8/.test(wired), `a pin marked not connected that is wired is reported (${wired.slice(0, 120)})`);
 
   // KiCad export → import keeps the mark
   const round = await cad.evaluate(async () => {
     const C = TubeCAD, files = await C.kicadFiles(), text = {};
     Object.entries(files).forEach(([k, v]) => { if (/\.kicad_(sch|pro)$/.test(k)) text[k] = String(v); });
     const res = KicadImport.importProject(text);
-    const da = res.design.comps.find(c => c.label === "DA1" || (c.type === "timer555"));
+    const da = res.design.comps.find(c => c.label === "U1" || (c.type === "timer555"));
     return da ? da.params.nc || "" : "none";
   });
   check(round === "7", `a KiCad no_connect flag on a pin marks it again when the project is opened (${round})`);

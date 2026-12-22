@@ -12,32 +12,32 @@ import { cad, check } from "./harness.mjs";
   });
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "VL2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "V2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
   await cad.evaluate(() => { localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-ant-test" } })); TubeCAD.state.ai.log = []; TubeCAD.ai.render(); });
-  const g = await cad.evaluate(() => { const T = TubeCAD.topo(), c = TubeCAD.state.comps.find(c => c.label === "VL2"); return TubeCAD.ai.netNames().get(T.pinNet.get(c.id + ":G1")); });
+  const g = await cad.evaluate(() => { const T = TubeCAD.topo(), c = TubeCAD.state.comps.find(c => c.label === "V2"); return TubeCAD.ai.netNames().get(T.pinNet.get(c.id + ":G1")); });
   const n0 = await cad.evaluate(() => ({ comps: TubeCAD.state.comps.length, wires: TubeCAD.state.wires.length }));
   // (what the CAD sends back for correction gets an empty list of edits here; the corrections have their own checks below)
   const once = first => n => (n === 1 ? first : JSON.stringify({ summary: "Nothing to put right.", edits: [] }));
-  answer = once(JSON.stringify({ summary: "A grid stopper on VL2, re-biased.", edits: [
-    { op: "connect", part: "VL2", pin: "G1", net: "VL2G" },
+  answer = once(JSON.stringify({ summary: "A grid stopper on V2, re-biased.", edits: [
+    { op: "connect", part: "V2", pin: "G1", net: "VL2G" },
     { op: "add", ref: "R50", type: "resistor", values: { r: "1k" }, pins: { 1: g, 2: "VL2G" } },
     { op: "set", part: "R10", field: "r", value: "1.2k" },
     { op: "delete", part: "C5'" },
     { op: "set", part: "R99", field: "r", value: "1k" }] }));
   await cad.click("#btn-ai"); await cad.click("#menu-ai-edit");
-  await cad.fill("#edit-text", "Add a 1 kΩ grid stopper in front of VL2 and re-bias it");
+  await cad.fill("#edit-text", "Add a 1 kΩ grid stopper in front of V2 and re-bias it");
   await cad.click("#btn-edit-go");
   await cad.waitForFunction(() => /Ctrl\+Z takes the whole edit back/.test(document.getElementById("ai-log").innerText), null, { timeout: 60000 });
   const p = JSON.stringify(sent[0]);
-  check(/The circuit on the sheet now/.test(p) && /grid stopper in front of VL2/.test(p) && /connect moves one pin/.test(p), "the AI gets the circuit with its nets, the change asked for and the edits it can make");
+  check(/The circuit on the sheet now/.test(p) && /grid stopper in front of V2/.test(p) && /connect moves one pin/.test(p), "the AI gets the circuit with its nets, the change asked for and the edits it can make");
   const r = await cad.evaluate(() => {
     const S = TubeCAD.state, T = TubeCAD.topo(), by = l => S.comps.find(c => c.label === l), net = (l, pin) => T.pinNet.get(by(l).id + ":" + pin);
-    return { r50: !!by("R50"), stop: net("R50", "2") === net("VL2", "G1"), old: net("R50", "1") === net("VL1.1", "A"), apart: net("VL2", "G1") !== net("VL1.1", "A"), r10: by("R10").params.r, c5: !!by("C5'"), sel: [...S.sel.comps].map(id => S.comps.find(c => c.id === id).label).sort().join(), log: document.getElementById("ai-log").innerText };
+    return { r50: !!by("R50"), stop: net("R50", "2") === net("V2", "G1"), old: net("R50", "1") === net("V1.1", "A"), apart: net("V2", "G1") !== net("V1.1", "A"), r10: by("R10").params.r, c5: !!by("C5'"), sel: [...S.sel.comps].map(id => S.comps.find(c => c.id === id).label).sort().join(), log: document.getElementById("ai-log").innerText };
   });
-  check(r.r50 && r.stop && r.old && r.apart && r.r10 === 1200 && !r.c5, `the edits are made: R50 between VL1.1's anode and VL2's grid, R10 1.2 kΩ, C5' deleted (${JSON.stringify({ r50: r.r50, stop: r.stop, old: r.old, apart: r.apart, r10: r.r10 })})`);
-  const near = await cad.evaluate(() => { const S = TubeCAD.state, by = l => S.comps.find(c => c.label === l), a = by("R50"), b = by("VL2"), far = S.comps.filter(c => c.label && c !== a).reduce((m, c) => Math.max(m, Math.hypot(c.x - a.x, c.y - a.y)), 0); return { d: Math.round(Math.hypot(a.x - b.x, a.y - b.y)), far: Math.round(far) }; });
-  check(near.d < 400, `the new part goes next to what it joins: R50 is ${near.d} units from VL2 (the farthest part is ${near.far})`);
-  check(r.sel === "R10,R50,VL2" && /there is no part R99/.test(r.log) && /Checks list \d+ problems? \(\d+ before\)/.test(r.log), `what changed is selected (${r.sel}); an edit of a part that does not exist is left out; the Checks are compared`);
+  check(r.r50 && r.stop && r.old && r.apart && r.r10 === 1200 && !r.c5, `the edits are made: R50 between V1.1's anode and V2's grid, R10 1.2 kΩ, C5' deleted (${JSON.stringify({ r50: r.r50, stop: r.stop, old: r.old, apart: r.apart, r10: r.r10 })})`);
+  const near = await cad.evaluate(() => { const S = TubeCAD.state, by = l => S.comps.find(c => c.label === l), a = by("R50"), b = by("V2"), far = S.comps.filter(c => c.label && c !== a).reduce((m, c) => Math.max(m, Math.hypot(c.x - a.x, c.y - a.y)), 0); return { d: Math.round(Math.hypot(a.x - b.x, a.y - b.y)), far: Math.round(far) }; });
+  check(near.d < 400, `the new part goes next to what it joins: R50 is ${near.d} units from V2 (the farthest part is ${near.far})`);
+  check(r.sel === "R10,R50,V2" && /there is no part R99/.test(r.log) && /Checks list \d+ problems? \(\d+ before\)/.test(r.log), `what changed is selected (${r.sel}); an edit of a part that does not exist is left out; the Checks are compared`);
   await cad.evaluate(() => TubeCAD.undo());
   const n1 = await cad.evaluate(() => ({ comps: TubeCAD.state.comps.length, wires: TubeCAD.state.wires.length, r50: TubeCAD.state.comps.some(c => c.label === "R50"), c5: TubeCAD.state.comps.some(c => c.label === "C5'"), r10: TubeCAD.state.comps.find(c => c.label === "R10").params.r }));
   // (the undo history is capped, so its index is not compared: a long run before this part fills it)
@@ -68,10 +68,10 @@ import { cad, check } from "./harness.mjs";
   const [out] = await names([["C1", "1"]]);
   const log1 = await edited("Add a cathode follower", [
     { op: "add", ref: "R91", type: "resistor", values: { r: "470" }, pins: { 1: out, 2: "CFG" } },
-    { op: "add", ref: "VL9", type: "tube", values: { tube: "6922" }, pins: { A: "B+", G: "CFG", K: "CFK" } },
+    { op: "add", ref: "V9", type: "tube", values: { tube: "6922" }, pins: { A: "B+", G: "CFG", K: "CFK" } },
     { op: "add", ref: "R92", type: "resistor", values: { r: "22k", w: "5" }, pins: { 1: "CFK", 2: "GND" } },
     { op: "connect", part: "C1", pin: "1", net: "CFK" }]);
-  const j = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return net("C1", "1") === net("VL9", "K") && net("C1", "1") === net("R92", "1"); });
+  const j = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return net("C1", "1") === net("V9", "K") && net("C1", "1") === net("R92", "1"); });
   check(j && !/Unconnected pins/.test(log1), `a pin moved to a new net of two added parts is joined to them (${j}; ${(log1.match(/Unconnected pins[^\n]*/) || ["no loose pins"])[0]})`);
 
   // a volume pot put in after the generator, whose pin moves off the net the pot's wiper goes to (example 13)
@@ -80,7 +80,7 @@ import { cad, check } from "./harness.mjs";
   const log3 = await edited("Add a volume pot", [
     { op: "connect", part: "G1", pin: "+", net: "GEN" },
     { op: "add", ref: "RV9", type: "pot", values: { r: "100k", pos: "1" }, pins: { 1: "GND", 2: "GEN", W: gn } }]);
-  const v = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return { top: net("RV9", "2") === net("G1", "+"), wiper: net("RV9", "W") === net("VL1.1", "G"), apart: net("G1", "+") !== net("VL1.1", "G") }; });
+  const v = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return { top: net("RV9", "2") === net("G1", "+"), wiper: net("RV9", "W") === net("V1.1", "G"), apart: net("G1", "+") !== net("V1.1", "G") }; });
   check(v.top && v.wiper && v.apart && !/→ 0/.test(log3), `a pin moved off a net does not take that net's name with it: the pot sits between the generator and the grid (${JSON.stringify(v)})`);
 
   // the output shorted down by an edit: the answer says what the output did; no connector is left without a partner

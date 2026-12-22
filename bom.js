@@ -1,6 +1,6 @@
 /* Bill of materials. BomLib.build() groups the circuit's parts into BOM lines
    (same kind, value, rating and part number on one line; sections of a dual
-   tube or a ganged switch, VL1.1 / VL1.2, count as one part), and the writers
+   tube or a ganged switch, V1.1 / V1.2, count as one part), and the writers
    turn a BOM into TXT, CSV, XLSX (a minimal Office Open XML workbook in a
    stored zip) or PDF (through PdfExport). No dependencies besides CadLib and
    PdfExport, which the CAD page loads first. */
@@ -200,7 +200,7 @@
     }
   }
 
-  // natural order of designators: R2 before R10, VL1.2 after VL1.1
+  // natural order of designators: R2 before R10, V1.2 after V1.1
   const refParts = r => { const m = /^([A-Za-z]*)(\d*)(.*)$/.exec(r || ""); return [m[1], m[2] ? +m[2] : Infinity, m[3]]; };
   function refCmp(a, b) {
     const [pa, na, ra] = refParts(a), [pb, nb, rb] = refParts(b);

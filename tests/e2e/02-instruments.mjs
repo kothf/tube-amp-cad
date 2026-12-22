@@ -302,7 +302,7 @@ const [tx, ty] = await cad.evaluate(id => { const S = TubeCAD.state, c = S.comps
 await cad.mouse.click(tx, ty);
 await tracer.waitForFunction(() => document.getElementById("plot-title").textContent.includes("in circuit"), null, { timeout: 5000 }).catch(() => {});
 const title = await tracer.textContent("#plot-title");
-check(title.includes("12AX7") && title.includes("VL1 in circuit"), `clicking VL1 in the CAD shows it on the curve tracer ("${title.trim()}")`);
+check(title.includes("12AX7") && title.includes("V1 in circuit"), `clicking V1 in the CAD shows it on the curve tracer ("${title.trim()}")`);
 // pick points: the operating point (snapped), then a free point on the plot
 {
   const q = await tracer.evaluate(() => { const ct = TubeTracer.current().circuit; return { ...TubeTracer.toScreen(ct.dc.vak, ct.dc.ia), vgk: ct.dc.vgk, vak: ct.dc.vak, ia: ct.dc.ia }; });

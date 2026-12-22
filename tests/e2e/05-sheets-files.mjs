@@ -133,7 +133,7 @@ import { scope, spectrum, tracer } from "./02-instruments.mjs";
   await cad.waitForFunction(() => { const S = TubeCAD.state; return S.sim.result && !S.sim.busy; }, null, { timeout: 30000 });
   await cad.waitForFunction(() => /dissipates/.test(document.getElementById("inspector").textContent), null, { timeout: 10000 }).catch(() => {});
   const r = await cad.evaluate(() => { const l = TubeCAD.state.comps.find(c => c.type === "resistor"); return { p: TubeCAD.resistorPower(l), text: document.getElementById("inspector").textContent, small: CadLib.LIB.resistor.value({ params: { r: 470e3, w: "0.25" } }) }; });
-  check(v === "1kΩ 10W" && r.small === "470kΩ", `the value text carries ratings from 1 W up ("${v}"; a 0.25 W part reads "${r.small}" and shows it by the mark in its body)`);
+  check(v === "1kΩ 10 W" && r.small === "470kΩ", `the value text carries ratings from 0.5 W up ("${v}"; a 0.25 W part reads "${r.small}")`);
   check(Math.abs(r.p - 90) < 1 && /R1 dissipates 90(\.0+)? ?W, more than its 10 W rating/.test(r.text), `the circuit checks flag a resistor beyond its rating (${r.p.toFixed(1)} W in a 10 W part)`);
 }
 

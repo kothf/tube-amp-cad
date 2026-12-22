@@ -9,7 +9,7 @@ import { cad, check } from "./harness.mjs";
     { ref: "G1", type: "siggen", values: { amp: "0.1", freq: "1k" }, pins: { "+": "IN", "-": "GND" } },
     { ref: "C1", type: "capacitor", values: { c: "100n" }, pins: { 1: "IN", 2: "G" } },
     { ref: "R1", type: "resistor", values: { r: "1M" }, pins: { 1: "G", 2: "GND" } },
-    { ref: "VL1", type: "tube", values: { tube: "12AX7" }, pins: bad ? { A: "A", G: "G", K: "K", X: "A" } : { A: "A", G: "G", K: "K" } },
+    { ref: "V1", type: "tube", values: { tube: "12AX7" }, pins: bad ? { A: "A", G: "G", K: "K", X: "A" } : { A: "A", G: "G", K: "K" } },
     { ref: "R2", type: "resistor", values: { r: "100k" }, pins: { 1: "B+", 2: "A" } },
     { ref: "R3", type: "resistor", values: { r: "1.5k" }, pins: { 1: "K", 2: "GND" } },
     { ref: "C2", type: "electrolytic", values: { c: "22u", v: "25" }, pins: { "+": "K", "-": "GND" } },
@@ -36,11 +36,11 @@ import { cad, check } from "./harness.mjs";
   const sys = sent[0].system[0].text, first = sent[0].messages[0].content[0].text;
   check(/pins maps EVERY pin/.test(sys) && /resistor: Resistor\. Pins 1 2/.test(sys) && /12AX7 \(triode/.test(sys) && /A 12AX7 gain stage on 250 V/.test(first), "the request carries the rules, the part library, the tubes and the description");
   check(/# Design knowledge/.test(sys) && /# Tube circuits/.test(sys) && /# Power supplies/.test(sys) && /# 555, logic/.test(sys) && !/# Grounding, hum and board layout/.test(sys), "and the design knowledge for every kind of circuit (ai-skill.js), without the board's");
-  check(sent.length === 2 && /VL1 has no pin X/.test(sent[1].messages[2].content[0].text), "a design the CAD cannot use goes back once with its problems");
-  const r = await cad.evaluate(() => { const S = TubeCAD.state, vl = S.comps.find(c => c.label === "VL1"), m = TubeCAD.measurements().find(x => x.label === "VL1 Ia");
+  check(sent.length === 2 && /V1 has no pin X/.test(sent[1].messages[2].content[0].text), "a design the CAD cannot use goes back once with its problems");
+  const r = await cad.evaluate(() => { const S = TubeCAD.state, vl = S.comps.find(c => c.label === "V1"), m = TubeCAD.measurements().find(x => x.label === "V1 Ia");
     return { n: S.comps.filter(c => !["frame", "ground", "rail", "offsheet", "netlabel"].includes(c.type)).length, frame: S.comps.filter(c => c.type === "frame").map(c => c.params.size + " " + c.params.title).join(), tube: vl && vl.params.tube, ia: m && m.v, log: document.getElementById("ai-log").innerText }; });
   check(r.n === 10 && r.frame === "A3 12AX7 gain stage" && r.tube === "12AX7", `the design is drawn on a new A3 sheet (${r.n} parts, ${r.frame})`);
-  check(r.ia > 0.5e-3 && r.ia < 2e-3 && /Checks find no problems/.test(r.log), `and simulated: VL1 draws ${(r.ia * 1000).toFixed(2)} mA, no problems in the Checks`);
+  check(r.ia > 0.5e-3 && r.ia < 2e-3 && /Checks find no problems/.test(r.log), `and simulated: V1 draws ${(r.ia * 1000).toFixed(2)} mA, no problems in the Checks`);
   await cad.evaluate(() => TubeCAD.undo());
   check(await cad.evaluate(() => TubeCAD.state.comps.length) === before, "Ctrl+Z brings back the circuit that was on the sheet");
   await cad.unrouteAll({ behavior: "ignoreErrors" });
@@ -65,11 +65,11 @@ import { cad, check } from "./harness.mjs";
   }, { text: JSON.stringify(design, null, 1), gap: 40 });
   const kept = await cad.evaluate(() => TubeCAD.state.comps.length);
   await cad.evaluate(() => { window.confirm = () => true; TubeCAD.state.design.rounds = 0; document.getElementById("btn-ai").click(); document.getElementById("menu-ai-design").click(); document.getElementById("design-text").value = "Live stage"; document.getElementById("design-revise").checked = false; document.getElementById("btn-design-go").click(); });
-  await cad.waitForFunction(() => TubeCAD.state.design.live && TubeCAD.state.comps.some(c => c.label === "VL1"), null, { timeout: 30000 });
+  await cad.waitForFunction(() => TubeCAD.state.design.live && TubeCAD.state.comps.some(c => c.label === "V1"), null, { timeout: 30000 });
   const mid = await cad.evaluate(() => ({ n: TubeCAD.state.comps.filter(c => c.label).length, bar: !document.getElementById("design-live").hidden && document.getElementById("design-live-text").textContent, busy: TubeCAD.state.design.busy, ticking: !!document.querySelector("#ai-log .ai-busy-t") }));
   check(mid.busy && mid.n >= 3 && mid.n < 10 && /drawing “Live stage” · \d+ parts? so far/.test(mid.bar) && mid.ticking, `the design is drawn while the answer is written (${mid.n} parts so far, bar: ${mid.bar})`);
   await cad.keyboard.press("Delete");
-  check(await cad.evaluate(() => TubeCAD.state.comps.some(c => c.label === "VL1")), "the sheet takes no edits while the AI draws");
+  check(await cad.evaluate(() => TubeCAD.state.comps.some(c => c.label === "V1")), "the sheet takes no edits while the AI draws");
   await cad.click("#btn-design-stop");
   await cad.waitForFunction(() => !TubeCAD.state.design.busy, null, { timeout: 10000 });
   const after = await cad.evaluate(() => ({ n: TubeCAD.state.comps.length, bar: document.getElementById("design-live").hidden, log: document.getElementById("ai-log").innerText }));
@@ -78,7 +78,7 @@ import { cad, check } from "./harness.mjs";
   // asked to draw in the AI tab: the assistant hands it to Design instead of writing instructions
   await cad.evaluate(() => { window.__answers.push("[[DRAW]] A 12AX7 gain stage on 250 V"); document.getElementById("ai-input").value = "draw me a 12AX7 gain stage"; document.getElementById("btn-ai-send").click(); });
   await cad.waitForFunction(() => TubeCAD.state.design.busy, null, { timeout: 20000 });
-  await cad.waitForFunction(() => !TubeCAD.state.design.busy && TubeCAD.state.comps.some(c => c.label === "VL1"), null, { timeout: 90000 });
+  await cad.waitForFunction(() => !TubeCAD.state.design.busy && TubeCAD.state.comps.some(c => c.label === "V1"), null, { timeout: 90000 });
   const log = await cad.evaluate(() => document.getElementById("ai-log").innerText);
   check(/Drawing it on the sheet: A 12AX7 gain stage/.test(log) && /Live stage/.test(log) && !/\[\[DRAW\]\]/.test(log), "“draw me …” in the AI tab draws the circuit on the sheet");
 

@@ -1,6 +1,6 @@
 {
  "app": "TubeAmpCAD",
- "version": 2,
+ "version": 3,
  "comps": [
   {
    "id": "c96_7244",
@@ -62,7 +62,7 @@
     "tube": "12AX7",
     "connection": "triode"
    },
-   "label": "VL1"
+   "label": "V1"
   },
   {
    "id": "c101_8744",
@@ -128,7 +128,7 @@
    "y": 290,
    "rot": 0,
    "params": {
-    "c": 1e-07
+    "c": 1e-7
    },
    "label": "C2"
   },
@@ -177,7 +177,7 @@
    "params": {
     "model": "1N4742A"
    },
-   "label": "VD1"
+   "label": "D1"
   },
   {
    "id": "c115_7051",
@@ -188,7 +188,7 @@
    "params": {
     "model": "IRF820"
    },
-   "label": "VT1"
+   "label": "Q1"
   },
   {
    "id": "c116_3618",
@@ -316,7 +316,7 @@
    "y": 620,
    "rot": 0,
    "params": {
-    "text": "R7 5.6k 10 W: ~29 mA, ~4 W in VT1 (on a heatsink). Parafeed: C3 feeds a 1627SEA 2.5k:8 (no DC in it), 8R speaker: ~0.5 W at 1 Vpk in.",
+    "text": "R7 5.6k 10 W: ~29 mA, ~4 W in Q1 (on a heatsink). Parafeed: C3 feeds a 1627SEA 2.5k:8 (no DC in it), 8R speaker: ~0.5 W at 1 Vpk in.",
     "size": "10"
    },
    "label": ""
@@ -337,7 +337,7 @@
    "y": 340,
    "rot": 0,
    "params": {
-    "c": 1e-05,
+    "c": 0.00001,
     "v": "350"
    },
    "label": "C3"
@@ -378,7 +378,7 @@
     "qms": 5.5,
     "qes": 0.7
    },
-   "label": "BA1"
+   "label": "LS1"
   },
   {
    "id": "c133_4404",
@@ -973,7 +973,7 @@
     "side": "F"
    },
    "c114_9380": {
-    "ref": "VD1",
+    "ref": "D1",
     "fp": "DIODE-10.16",
     "x": 92,
     "y": 40,
@@ -981,7 +981,7 @@
     "side": "F"
    },
    "c100_3505": {
-    "ref": "VL1",
+    "ref": "V1",
     "fp": "SOCKET-B9A",
     "x": 40,
     "y": 35,
@@ -989,7 +989,7 @@
     "side": "F"
    },
    "c115_7051": {
-    "ref": "VT1",
+    "ref": "Q1",
     "fp": "TO-220-GDS",
     "x": 100,
     "y": 30,
@@ -1005,7 +1005,7 @@
     "side": "F"
    },
    "c132_4403": {
-    "ref": "BA1",
+    "ref": "LS1",
     "fp": "TERM-5.08-2",
     "x": 105,
     "y": 88,
@@ -1140,7 +1140,7 @@
       52.92
      ]
     ],
-    "net": "VL1-K"
+    "net": "V1-K"
    },
    {
     "layer": "F.Cu",
@@ -1167,7 +1167,7 @@
       36.837
      ]
     ],
-    "net": "VL1-K"
+    "net": "V1-K"
    },
    {
     "layer": "F.Cu",
@@ -1512,7 +1512,7 @@
       27.46
      ]
     ],
-    "net": "R6_VD1"
+    "net": "D1_Q1"
    },
    {
     "layer": "B.Cu",
@@ -1539,7 +1539,7 @@
       34.92
      ]
     ],
-    "net": "R6_VD1"
+    "net": "D1_Q1"
    }
   ],
   "vias": [],

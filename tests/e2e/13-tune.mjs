@@ -6,18 +6,18 @@ import { cad, check } from "./harness.mjs";
   await cad.bringToFront();
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "BA1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "LS1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
 
   await cad.click("#btn-ai"); await cad.click("#menu-ai-tune");
   check(await cad.evaluate(() => !document.getElementById("tune-pane").hidden), "AI ▾ → Auto-tune opens the Tune tab");
   const qs = await cad.evaluate(() => TubeCAD.tune.quantities().map(q => q.label));
-  check(qs.some(l => /^BA1 output/.test(l)) && qs.some(l => /^BA1 THD/.test(l)), `goals can be any measurement, the speaker's power and THD among them (${qs.length})`);
+  check(qs.some(l => /^LS1 output/.test(l)) && qs.some(l => /^LS1 THD/.test(l)), `goals can be any measurement, the speaker's power and THD among them (${qs.length})`);
   await cad.click("#btn-tune-suggest");
   const sug = await cad.evaluate(() => TubeCAD.tune.state.vars.map(v => TubeCAD.state.comps.find(c => c.id === v.id).label));
   check(sug.includes("R10"), `Suggest adds the resistors at the tubes' pins (${sug.join(" ")})`);
 
-  // goal: at most 2 W into BA1 (3.4 W now), varying the generator's level only
-  await cad.evaluate(() => { const T = TubeCAD.tune.state, S = TubeCAD.state, ba = S.comps.find(c => c.label === "BA1"), g = S.comps.find(c => c.label === "G2");
+  // goal: at most 2 W into LS1 (3.4 W now), varying the generator's level only
+  await cad.evaluate(() => { const T = TubeCAD.tune.state, S = TubeCAD.state, ba = S.comps.find(c => c.label === "LS1"), g = S.comps.find(c => c.label === "G2");
     T.goals = [{ key: ba.id + ":p", op: "<=", target: 2 }]; T.vars = []; TubeCAD.tune.addVar(g.id, "amp"); T.budget = 40; TubeCAD.tune.render(); });
   const amp0 = await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "G2").params.amp);
   await cad.click("#btn-tune-run");
@@ -26,7 +26,7 @@ import { cad, check } from "./harness.mjs";
   const C = await cad.evaluate(() => ({ dots: document.querySelectorAll("#tune-pane .tune-chart .tune-try, #tune-pane .tune-chart .tune-fail").length, best: !!document.querySelector("#tune-pane .tune-chart .tune-best"),
     goal: !!document.querySelector("#tune-pane .tune-chart .tune-goal"), line: document.querySelector("#tune-pane .tune-line").innerText.replace(/\s+/g, " ") }));
   check(C.dots === R.evals && C.best && C.goal && /\d+ tries 1 of 1 goal met best at try \d+ off by 0 %/.test(C.line), `the chart shows every try, the best so far and the goals-met band, with a status line (${C.dots} dots · ${C.line})`);
-  check(R.ok && R.evals <= 40 && R.snapped && R.snapped[0] < amp0, `the run gets BA1 down to 2 W within its budget (${R.evals} tries, level ${amp0} → ${R.snapped && R.snapped[0]})`);
+  check(R.ok && R.evals <= 40 && R.snapped && R.snapped[0] < amp0, `the run gets LS1 down to 2 W within its budget (${R.evals} tries, level ${amp0} → ${R.snapped && R.snapped[0]})`);
   await cad.click("#btn-tune-apply");
   const amp = () => cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "G2").params.amp);
   const pane = () => cad.evaluate(() => ({ text: document.getElementById("tune-pane").innerText, apply: (b => b && !b.disabled)(document.getElementById("btn-tune-apply")) }));
@@ -71,7 +71,7 @@ import { cad, check } from "./harness.mjs";
 
   // goals in words: the AI gets what the CAD measures and turns the words into goals from that list
   const sent = [];
-  const keys = await cad.evaluate(() => { const ba = TubeCAD.state.comps.find(c => c.label === "BA1"); return { p: ba.id + ":p", thd: ba.id + ":thd" }; });
+  const keys = await cad.evaluate(() => { const ba = TubeCAD.state.comps.find(c => c.label === "LS1"); return { p: ba.id + ":p", thd: ba.id + ":thd" }; });
   await cad.unrouteAll({ behavior: "ignoreErrors" });
   await cad.route("https://api.anthropic.com/**", route => { sent.push(route.request().postData()); return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
     body: JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ note: "Power at low distortion.", goals: [{ key: keys.p, op: ">=", target: 12 }, { key: keys.thd, op: "≤", target: "2" }, { key: "nope", op: ">=", target: 1 }], ratings: true, variables: [{ part: "R10", field: "r", min: "500", max: "3k" }] }) }], stop_reason: "end_turn" }) }); });

@@ -102,7 +102,7 @@
 
   // ---------------------------------------------------------------------------
   // Markdown → HTML for answers: headings, lists, bold, italic, code, tables; nothing else gets
-  // through as markup. refs: part designators (R7, VL1.1) that become links to the part.
+  // through as markup. refs: part designators (R7, V1.1) that become links to the part.
   // ---------------------------------------------------------------------------
   function inline(text, refRx) {
     const keep = [];

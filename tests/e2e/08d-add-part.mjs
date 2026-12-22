@@ -78,7 +78,7 @@ import { fileURLToPath } from "node:url";
   await cad.click("#addpart-ok");
   await clickAt(300, 420); await cad.keyboard.press("Escape");
   s = await state(); const reg = s.comps.find(c => c.type === "spice" && c.params.sym === "reg");
-  check(!!reg && reg.params.map.join("") === "IGO" && reg.params.part.fp === "TO-220-IGO" && /^DA/.test(reg.label), `placed as ${reg && reg.label} with its package`);
+  check(!!reg && reg.params.map.join("") === "IGO" && reg.params.part.fp === "TO-220-IGO" && /^U/.test(reg.label), `placed as ${reg && reg.label} with its package`);
   const rsim = await cad.evaluate(c => {
     // 12 V in, 500 Ω on the output: about 5 V out
     const els = [{ id: "v", kind: "V", nodes: [1, 0], v: 12 }, { id: "l", kind: "R", nodes: [2, 0], r: 500 }]; let n = 3;
@@ -195,7 +195,7 @@ import { fileURLToPath } from "node:url";
   await cad.click("#plib-place");
   await clickAt(300, 200); await cad.keyboard.press("Escape");
   const un = (await state()).comps.filter(c => c.type === "part").map(c => `${c.label}:${c.params.unit}`).join(" ");
-  check(un === "DA1.1:1 DA1.2:2 DA1.3:3", `placing a part of several units from the library puts them all (${un})`);
+  check(un === "U1.1:1 U1.2:2 U1.3:3", `placing a part of several units from the library puts them all (${un})`);
   await cad.evaluate(() => TubeCAD.newCircuit());
 
   // ---- the FRS of 2026-12-12: three stages, tubes by any name, kinds, packages bundled, the model checked, the AI ----

@@ -28,8 +28,8 @@ check(await cad.evaluate(() => !document.getElementById("btn-bias") && !CadLib.L
   await cad.waitForFunction(() => { const S = TubeCAD.state; return S.sim.result && !S.sim.busy && !S.sim.pending && S.comps.length > 10; }, null, { timeout: 60000 });
   await cad.waitForTimeout(500);
   const sum = await cad.evaluate(() => { TubeCAD.state.sel.comps.clear(); TubeCAD.updateInspector(); return document.getElementById("inspector").textContent; });
-  check(/VL1 has 1MΩ in its grid circuit, more than the 300kΩ allowed with fixed bias/.test(sum), `the checks flag the EL84's 1 MΩ grid leak with fixed bias (0.3 MΩ allowed)`);
-  check(/VL2(\.1)? has its cathode 1\d\dV above the heater, more than the 90V allowed/.test(sum), `the checks flag the 12AT7 follower's cathode above the grounded heater`);
+  check(/V1 has 1MΩ in its grid circuit, more than the 300kΩ allowed with fixed bias/.test(sum), `the checks flag the EL84's 1 MΩ grid leak with fixed bias (0.3 MΩ allowed)`);
+  check(/V2(\.1)? has its cathode 1\d\dV above the heater, more than the 90V allowed/.test(sum), `the checks flag the 12AT7 follower's cathode above the grounded heater`);
   const el84 = await cad.evaluate(() => { const S = TubeCAD.state, c = S.comps.find(k => k.params.tube === "EL84"); S.sel.comps.clear(); S.sel.comps.add(c.id); TubeCAD.updateInspector(); return document.getElementById("inspector").textContent; });
   const pg2 = (/Pg2 \(screen dissipation\)([\d.]+)(m?)W(?: · )?(\d+)% of 2W/.exec(el84) || []);
   check(pg2.length && /Ik \(cathode current\)/.test(el84) && /Grid circuit R \(fixed bias\)1MΩ(?: · )?333% of 300kΩ/.test(el84), `the EL84's inspector shows Pg2 (${pg2[1]}${pg2[2]} W, ${pg2[3]} % of 2 W), Ik and the grid circuit resistance against their ratings`);
@@ -40,7 +40,7 @@ check(await cad.evaluate(() => !document.getElementById("btn-bias") && !CadLib.L
   await hv.fill("100"); await hv.press("Enter");
   await cad.waitForFunction(seq => { const S = TubeCAD.state; return S.sim.seq > seq && S.sim.result && !S.sim.busy && !S.sim.pending; }, seq, { timeout: 60000 });
   const raised = await cad.evaluate(() => { TubeCAD.state.sel.comps.clear(); TubeCAD.updateInspector(); return document.getElementById("inspector").textContent; });
-  check(!/VL2(\.1)? has its/.test(raised) && /VL1 has 1MΩ/.test(raised), "with the heater raised to 100 V the follower's Vhk is within its rating");
+  check(!/V2(\.1)? has its/.test(raised) && /V1 has 1MΩ/.test(raised), "with the heater raised to 100 V the follower's Vhk is within its rating");
 }
 
 check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.slice(0, 3).join(", ")}` : ""}`);
@@ -133,9 +133,9 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     await cad.waitForFunction(s0 => TubeCAD.state.sim.seq !== s0 && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, s0, { timeout: 60000 }).catch(() => {});
     await tracer.bringToFront();
     await tracer.waitForFunction(() => (TubeTracer.state.circuit.transistors || []).length === 1, null, { timeout: 15000 }).catch(() => {});
-    await tracer.locator("#circuit-tubes .list-item", { hasText: "VT1" }).click();
+    await tracer.locator("#circuit-tubes .list-item", { hasText: "Q1" }).click();
     const q = await tracer.evaluate(() => { const d = TubeTracer.current(), dc = d.circuit.dc; return { title: document.getElementById("plot-title").textContent, dc, on: TubeTracer.iaOf(dc.vce, dc.ib), traj: d.circuit.traj && d.circuit.traj.v.length, link: document.getElementById("link-status").textContent }; });
-    check(/^2N3904 · NPN · VT1 in circuit/.test(q.title) && /1 transistor/.test(q.link), `the curve tracer lists the circuit's transistor and shows it ("${q.title}")`);
+    check(/^2N3904 · NPN · Q1 in circuit/.test(q.title) && /1 transistor/.test(q.link), `the curve tracer lists the circuit's transistor and shows it ("${q.title}")`);
     check(Math.abs(q.on - q.dc.ic) < 1e-3 * q.dc.ic && q.traj > 100, `the simulated Q point (VCE ${q.dc.vce.toFixed(2)} V, IC ${(q.dc.ic * 1e3).toFixed(3)} mA at IB ${(q.dc.ib * 1e6).toFixed(2)} µA) lies on the tracer's IB curve (${(q.on * 1e3).toFixed(3)} mA), with a ${q.traj}-point load line`);
     const legend = await tracer.evaluate(() => [...document.querySelectorAll("#legend span")].map(x => x.textContent).join(" | "));
     check(/Collector curves/.test(legend) && /Curve at circuit bias IB/.test(legend) && /Simulated load line/.test(legend) && /Operating point Q/.test(legend), `the legend names the transistor plot's lines (${legend})`);
@@ -156,7 +156,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
       const S = TubeCAD.state, r = S.sim.result, T = S.sim.topo || TubeCAD.topo(), by = l => S.comps.find(c => c.label === l);
       const net = l => T.pinNet.get(by(l).id + ":G"), avg = w => w.reduce((a, v) => a + v, 0) / w.length;
       if (!r || !r.tran) return null;
-      return { dc: r.dc.nodes[net("VT3")] - r.dc.nodes[net("VT4")], tran: avg(r.tran.nodes[net("VT3")]) - avg(r.tran.nodes[net("VT4")]), id: r.dc.devices[by("VT3").id].main.id };
+      return { dc: r.dc.nodes[net("Q3")] - r.dc.nodes[net("Q4")], tran: avg(r.tran.nodes[net("Q3")]) - avg(r.tran.nodes[net("Q4")]), id: r.dc.devices[by("Q3").id].main.id };
     });
     check(b && Math.abs(b.tran - b.dc) < 0.3 && b.id > 0.015 && b.id < 0.05, `10 W MOSFET amplifier: idle ${b && (b.id * 1000).toFixed(0)} mA, gate spread ${b && b.dc.toFixed(2)} V at DC and ${b && b.tran.toFixed(2)} V under signal`);
   }
@@ -185,7 +185,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
   }
   {
     // the Gubin amplifier under Animate: the heaters glow once simulated and start cold when Animate switches the amp on;
-    // the sheet is its front panel: dragging the volume pot's wiper turns it (a new run, one undo step), a click flips SA1
+    // the sheet is its front panel: dragging the volume pot's wiper turns it (a new run, one undo step), a click flips S1
     const s0 = await cad.evaluate(() => TubeCAD.state.sim.seq);
     cad.once("dialog", d => d.accept().catch(() => {}));
     await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
@@ -203,11 +203,11 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     await cad.mouse.move(pot.x + 6 * pot.s * ux, pot.y + 6 * pot.s * uy, { steps: 6 }); await cad.mouse.up();
     await cad.waitForTimeout(400);
     const knob = await cad.evaluate(([id, h0, q0]) => { const S = TubeCAD.state, c = S.comps.find(k => k.id === id); return { pos: c.params.pos, steps: S.hIndex - h0, runs: S.sim.seq - q0, still: S.comps.find(k => k.id === id).x }; }, [pot.id, h0, q0]);
-    const sw = await at("SA1.1");
+    const sw = await at("S1.1");
     await cad.mouse.click(sw.x, sw.y); await cad.waitForTimeout(200);
     const flipped = await cad.evaluate(id => TubeCAD.state.comps.find(k => k.id === id).params.pos, sw.id);
     await cad.click("#btn-anim");
-    check(Math.abs(knob.pos - 0.7) < 0.07 && knob.steps === 1 && knob.runs >= 1 && flipped !== sw.pos, `Animate front panel: dragging R1's wiper turns it to ${Math.round(knob.pos * 100)} % (${knob.runs} runs, ${knob.steps} undo step), a click flips SA1.1 (${sw.pos} → ${flipped})`);
+    check(Math.abs(knob.pos - 0.7) < 0.07 && knob.steps === 1 && knob.runs >= 1 && flipped !== sw.pos, `Animate front panel: dragging R1's wiper turns it to ${Math.round(knob.pos * 100)} % (${knob.runs} runs, ${knob.steps} undo step), a click flips S1.1 (${sw.pos} → ${flipped})`);
   }  {
     // the new indicator parts on a sheet of their own: a battery lighting a pilot lamp, a nixie with its digit 4 pulled down,
     // a 1 mA meter at half scale, an EM84 with its grid at the cathode; their glow, digit, needle and bars from the simulation
@@ -313,7 +313,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     cad.once("dialog", d => d.accept().catch(() => {}));
     await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^07-/.test(x.file))));
     await cad.waitForFunction(s0 => TubeCAD.state.sim.seq !== s0 && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, s0, { timeout: 60000 }).catch(() => {});
-    const t = await cad.evaluate(() => { const S = TubeCAD.state, v = S.comps.find(c => c.label === "VL1"); S.sel.comps.clear(); S.sel.comps.add(v.id); TubeCAD.updateInspector(); return document.getElementById("inspector").innerText; });
+    const t = await cad.evaluate(() => { const S = TubeCAD.state, v = S.comps.find(c => c.label === "V1"); S.sel.comps.clear(); S.sel.comps.add(v.id); TubeCAD.updateInspector(); return document.getElementById("inspector").innerText; });
     const rect = (t.match(/Rectified current\s+([\d.]+mA)\s+(\d+)% of 125mA/) || []), pk = (t.match(/Peak anode current\s+([\d.]+mA)\s+(\d+)% of 375mA/) || []);
     const circuitChecks = await cad.evaluate(() => { TubeCAD.state.sel.comps.clear(); TubeCAD.updateInspector(); const t = document.getElementById("inspector").innerText; return t.slice(t.indexOf("CHECKS"), t.indexOf("Renumber")); });
     check(/No problems found/i.test(circuitChecks) && pk[2] <= 100, `Gubin example: no warnings in the circuit's checks (the 5Ц4С's peak anode current ${pk[1]} is within 375 mA)${/No problems/i.test(circuitChecks) ? "" : ": " + circuitChecks.replace(/\s+/g, " ")}`);
@@ -335,7 +335,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     });
     check(kc.balanced && kc.sheets === 4 && kc.parts > 30 && !kc.bad.length && kc.names.some(n => /^TubeAmpCAD\.pretty\/SOCKET-B9A\.kicad_mod$/.test(n)) && kc.names.includes("fp-lib-table") && kc.names.includes("sym-lib-table") && kc.pro.net_settings.classes.length === 3,
       `KiCad export of the Gubin example: ${kc.sheets} schematic files (a root and three sheets), ${kc.parts} footprints whose pads match their symbols' pins${kc.bad.length ? " (not: " + kc.bad.join(", ") + ")" : ""}, footprint and symbol libraries, net classes`);
-    await cad.evaluate(() => { const S = TubeCAD.state, v = S.comps.find(c => c.label === "VL1"); S.sel.comps.clear(); S.sel.comps.add(v.id); TubeCAD.updateInspector(); });
+    await cad.evaluate(() => { const S = TubeCAD.state, v = S.comps.find(c => c.label === "V1"); S.sel.comps.clear(); S.sel.comps.add(v.id); TubeCAD.updateInspector(); });
     // Animate picks DC or AC by the node's voltage over the whole capture: the 50 Hz mains is AC, even though it barely moves in one 1 kHz signal cycle
     const mainsModes = await cad.evaluate(() => {
       const S = TubeCAD.state, d = TubeCAD.anim().data, m = S.comps.find(c => c.type === "mains"); if (!d || !m) return null;
@@ -354,8 +354,8 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     const std = await cad.evaluate(() => [["electrolytic", 300], ["electrolytic", 10], ["capacitor", 30], ["capacitor", 400], ["electrolytic", 500], ["capacitor", 2600]].map(([t, v]) => BomLib.capRating(t, v)).join("|"));
     check(std === "400 V|16 V|50 V|630 V|2 × 450 V in series|2 × 3000 V in series", `standard capacitor voltages: ${std}`);
     const simOf = ref => (bomRows.rows.find(([refs]) => refs.split(/[,-]/).map(x => x.trim()).includes(ref)) || [])[1] || "";
-    check(!bomRows.open && /W$/.test(simOf("BA1")) && /A DC$/.test(simOf("L1")) && /^HT .*A DC · \d+%$/.test(simOf("T1")) && /A DC · \d+%$/.test(simOf("T2")) && /%$/.test(simOf("VL1")) && /%$/.test(simOf("VL3")) && /W$/.test(simOf("R1")) && /V$/.test(simOf("C1")),
-      `BOM Sim. max for every kind of part, with the BOM closed: BA1 ${simOf("BA1")}, L1 ${simOf("L1")}, T1 ${simOf("T1")}, T2 ${simOf("T2")}, VL1 ${simOf("VL1")}, VL3 ${simOf("VL3")}`);
+    check(!bomRows.open && /W$/.test(simOf("LS1")) && /A DC$/.test(simOf("L1")) && /^HT .*A DC · \d+%$/.test(simOf("T1")) && /A DC · \d+%$/.test(simOf("T2")) && /%$/.test(simOf("V1")) && /%$/.test(simOf("V3")) && /W$/.test(simOf("R1")) && /V$/.test(simOf("C1")),
+      `BOM Sim. max for every kind of part, with the BOM closed: LS1 ${simOf("LS1")}, L1 ${simOf("L1")}, T1 ${simOf("T1")}, T2 ${simOf("T2")}, V1 ${simOf("V1")}, V3 ${simOf("V3")}`);
     // an edit waits for its simulation: the column keeps the last run's values (not the new part value with the old voltages)
     const kept = await cad.evaluate(async () => { const S = TubeCAD.state, r3 = S.comps.find(c => c.label === "R3"), get = () => TubeCAD.bomData().rows.find(r => r.refs === "R3").sim, before = get(); r3.params.r = 470; TubeCAD.commit(); const right = get(); const s0 = S.sim.seq;
       while (!(S.sim.seq > s0 && !S.sim.busy && !S.sim.pending && S.sim.result)) await new Promise(r => setTimeout(r, 50)); const after = get(); r3.params.r = 330; TubeCAD.commit(); const s1 = S.sim.seq;
@@ -600,7 +600,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
 {
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^07-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(c => c.label === "VL1") && TubeCAD.state.board, null, { timeout: 30000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(c => c.label === "V1") && TubeCAD.state.board, null, { timeout: 30000 });
   const snap = () => cad.evaluate(() => {
     const S = TubeCAD.state;
     return { comps: S.comps.map(c => [c.type, c.x, c.y, c.rot, c.label, JSON.stringify(c.params)].join("|")).sort(), wires: S.wires.length,

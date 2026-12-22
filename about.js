@@ -47,7 +47,7 @@
     ["KiCad-Spice-Library", "https://github.com/kicad-spice-library/KiCad-Spice-Library",
       "Where Add part… finds a part's SPICE model by its number (only an index of names ships; a model is downloaded when you add the part).",
       "Здесь «Добавить деталь…» находит SPICE-модель по номеру детали (в приложении только указатель имён; модель загружается, когда вы добавляете деталь).", "makers' models"],
-    ["IEC 60617, IEC 61082, ISO 5457, ГОСТ 2.710", "",
+    ["IEC 60617, IEC 61082, ISO 5457, IEEE 315", "",
       "Symbols, drawing frames and designations.",
       "Условные обозначения, рамки чертежей и позиционные обозначения.", "standards"],
   ];

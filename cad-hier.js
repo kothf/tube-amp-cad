@@ -66,7 +66,7 @@
       S.comps.push(f);
       return f;
     }
-    // designators for a new instance: each base (VL1 of VL1.1 and VL1.2) the next free number of its letters
+    // designators for a new instance: each base (V1 of V1.1 and V1.2) the next free number of its letters
     function labeller() {
       const top = new Map(), bases = new Map();
       const next = prefix => {

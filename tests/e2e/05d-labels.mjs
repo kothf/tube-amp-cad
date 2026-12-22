@@ -135,7 +135,7 @@ import { cad, check, toScreen } from "./harness.mjs";
     const parts = S.comps.filter(c => !["frame", "note"].includes(c.type));
     const xs = parts.map(c => c.x).sort((a, b) => a - b), mid = xs[Math.floor(xs.length / 2)];
     S.sel.comps.clear(); S.sel.wires.clear();
-    parts.filter(c => (c.x < mid || c.label === "VL2") && !["ground", "rail", "vdc"].includes(c.type)).forEach(c => S.sel.comps.add(c.id));
+    parts.filter(c => (c.x < mid || c.label === "V2") && !["ground", "rail", "vdc"].includes(c.type)).forEach(c => S.sel.comps.add(c.id));
     if (!TubeCAD.hier.makeFromSelection("Stage")) return "make";
     const sym = S.comps.find(c => c.type === "sheetsym"), port = S.comps.find(c => c.type === "hport");
     const q = sym.params.pins.find(p => p.n === port.params.name); if (!q) return JSON.stringify([port.params, sym.params.pins]);
@@ -171,4 +171,19 @@ import { cad, check, toScreen } from "./harness.mjs";
   await cad.waitForFunction(() => { const s = TubeCAD.state.sim; return s && s.result && !s.busy; }, null, { timeout: 15000 }).catch(() => {});
   const v = await cad.evaluate(() => { const res = TubeCAD.state.sim.result; return !!res && res.ok !== false; });
   check(v, "and it simulates");
+}
+
+// --- A circuit saved before 3.435 has the old designators: renamed as it opens, one undo step -------------
+{
+  const comp = (id, type, x, label, params) => ({ id, type, x, y: 300, rot: 0, label, params });
+  const file = version => JSON.stringify({ app: "TubeAmpCAD", version, comps: [comp("a", "tube", 200, "VL1.1", { tube: "12AX7" }), comp("b", "tube", 400, "VL1.2", { tube: "12AX7" }),
+    comp("c", "npn", 600, "VT3", {}), comp("d", "diode", 800, "VD1", {}), comp("e", "led", 900, "HL1", {}), comp("n", "note", 200, "", { text: "VL1 drives VT3" })], wires: [] });
+  const open = v => cad.evaluate(t => { TubeCAD.openText(t, "old.json"); const S = TubeCAD.state; return { labels: S.comps.filter(c => c.label).map(c => c.label).join(" "), note: S.comps.find(c => c.type === "note").params.text, status: document.getElementById("status-sim").textContent }; }, file(v));
+  const a = await open(2);
+  check(a.labels === "V1.1 V1.2 Q3 D1 D2" && a.note === "V1 drives Q3", `an old circuit opens with the present designators, its notes too (${a.labels}; ${a.note})`);
+  check(/VL1 → V1/.test(a.status) && /Ctrl\+Z brings the old ones back/.test(a.status), `and the status bar says so (${a.status})`);
+  const u = await cad.evaluate(() => { TubeCAD.undo(); const S = TubeCAD.state; return { labels: S.comps.filter(c => c.label).map(c => c.label).join(" "), json: TubeCAD.circuitJSON() }; });
+  check(u.labels === "VL1.1 VL1.2 VT3 VD1 HL1", `Ctrl+Z brings them back (${u.labels})`);
+  const kept = await cad.evaluate(t => { TubeCAD.openText(t, "old.json"); return TubeCAD.state.comps.filter(c => c.label).map(c => c.label).join(" "); }, u.json);
+  check(kept === u.labels, "a file saved with the old names keeps them");
 }

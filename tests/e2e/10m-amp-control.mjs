@@ -56,7 +56,7 @@ const at = (r, re) => { const q = (r.lines || []).find(l => re.test(l.s)); retur
 {
   const r = await runExample("22-", 2);
   check(clean(r), `the bias monitor opens clean (${said(r)})`);
-  check(r.lines.length >= 2 && r.lines.every(l => l.s === "62.0 mA, 51.0 mA: check the bias") && r.fin.HG1 && r.fin.HG1.power,
+  check(r.lines.length >= 2 && r.lines.every(l => l.s === "62.0 mA, 51.0 mA: check the bias") && r.fin.DS1 && r.fin.DS1.power,
     `its sketch reads the two cathode currents and warns of the mismatch: ${r.lines.length ? r.lines[0].s : r.text}`);
 }
 {

@@ -1,6 +1,6 @@
 {
  "app": "TubeAmpCAD",
- "version": 2,
+ "version": 3,
  "comps": [
   {
    "id": "c53_9225",
@@ -62,7 +62,7 @@
     "tube": "12AX7",
     "connection": "triode"
    },
-   "label": "VL1"
+   "label": "V1"
   },
   {
    "id": "c58_5767",
@@ -154,7 +154,7 @@
    "params": {
     "model": "MPSA92"
    },
-   "label": "VT1"
+   "label": "Q1"
   },
   {
    "id": "c70_9056",
@@ -165,7 +165,7 @@
    "params": {
     "color": "red"
    },
-   "label": "HL1"
+   "label": "D1"
   },
   {
    "id": "c71_6097",
@@ -189,7 +189,7 @@
     "tube": "12AX7",
     "connection": "triode"
    },
-   "label": "VL2"
+   "label": "V2"
   },
   {
    "id": "c74_2918",
@@ -853,7 +853,7 @@
     "side": "F"
    },
    "c70_9056": {
-    "ref": "HL1",
+    "ref": "D1",
     "fp": "LED-5MM",
     "x": 100,
     "y": 58,
@@ -917,7 +917,7 @@
     "side": "F"
    },
    "c57_1411": {
-    "ref": "VL1",
+    "ref": "V1",
     "fp": "SOCKET-B9A",
     "x": 60,
     "y": 22,
@@ -925,7 +925,7 @@
     "side": "F"
    },
    "c73_2288": {
-    "ref": "VL2",
+    "ref": "V2",
     "fp": "SOCKET-B9A",
     "x": 60,
     "y": 68,
@@ -933,7 +933,7 @@
     "side": "F"
    },
    "c69_8867": {
-    "ref": "VT1",
+    "ref": "Q1",
     "fp": "TO-92-EBC",
     "x": 86,
     "y": 64,
@@ -1091,7 +1091,7 @@
       36.92
      ]
     ],
-    "net": "VL1-K"
+    "net": "V1-K"
    },
    {
     "layer": "F.Cu",
@@ -1118,7 +1118,7 @@
       23.84
      ]
     ],
-    "net": "VL1-K"
+    "net": "V1-K"
    },
    {
     "layer": "F.Cu",
@@ -1141,7 +1141,7 @@
       82.92
      ]
     ],
-    "net": "VL2-K"
+    "net": "V2-K"
    },
    {
     "layer": "F.Cu",
@@ -1168,7 +1168,7 @@
       69.84
      ]
     ],
-    "net": "VL2-K"
+    "net": "V2-K"
    },
    {
     "layer": "F.Cu",
@@ -1360,7 +1360,7 @@
       68.92
      ]
     ],
-    "net": "HL1_R7"
+    "net": "D1_Q1"
    },
    {
     "layer": "F.Cu",
@@ -1406,7 +1406,7 @@
       64
      ]
     ],
-    "net": "R5_VT1"
+    "net": "Q1_R5"
    },
    {
     "layer": "F.Cu",
@@ -1472,7 +1472,7 @@
       64
      ]
     ],
-    "net": "HL1_R7"
+    "net": "D1_Q1"
    }
   ],
   "vias": [],

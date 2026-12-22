@@ -299,7 +299,7 @@
       return y;
     }
     // the logic simulator's nets (result.digital): a logic IC's inputs and outputs and a SPICE part's
-    // logic nodes, each named by its part and node (DD1.1:Y, U3:q), plotted as D(DD1.1:Y)
+    // logic nodes, each named by its part and node (U1.1:Y, U3:q), plotted as D(U1.1:Y)
     function digitalNames(r) {
       return ((r && r.digital) || []).map((d, k) => {
         const i = d.name.indexOf("#"), c = i > 0 ? S.comps.find(x => x.id === d.name.slice(0, i)) : null, who = c ? desig(c) || c.id : d.name.slice(0, i);

@@ -63,8 +63,8 @@ const comp = id => `TubeCAD.state.comps.find(c => c.id === "${id}")`;
   await cad.waitForFunction(s0 => TubeCAD.state.sim.seq !== s0 && !TubeCAD.state.sim.busy, s0, { timeout: 60000 });
   await cad.evaluate(() => { const T = TubeCAD.transient; T.opts.mode = "tran"; T.opts.stop = "2m"; T.run(); });
   await cad.waitForFunction(() => !TubeCAD.state.tran.job, null, { timeout: 120000 });
-  const xt = await cad.evaluate(() => TubeCAD.transient.evalTrace("I(XT1.1)"));
-  check(/only joins its nets and carries no current of its own/.test(xt.error || ""), `I(XT1.1) of a terminal block explains itself (${xt.error})`);
+  const xt = await cad.evaluate(() => TubeCAD.transient.evalTrace("I(J1.1)"));
+  check(/only joins its nets and carries no current of its own/.test(xt.error || ""), `I(J1.1) of a terminal block explains itself (${xt.error})`);
 }
 {
   cad.once("dialog", dl => dl.accept().catch(() => {}));

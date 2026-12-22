@@ -100,7 +100,7 @@
   const sayRoles = roles => ORDER.filter(r => roles.has(r)).map(r => ROLE[r]);
 
   // ---- the plan: rows (one per pin) and issues ({ level: "bad" | "warn" | "info", pin, line, msg }) ----
-  // wired: Map(key → { net: name or "", parts: ["R3", "VT1"] }) for the pins something is wired to
+  // wired: Map(key → { net: name or "", parts: ["R3", "Q1"] }) for the pins something is wired to
   function plan(board, wired, code, opts) {
     // (opts.built: what the built program does with the pins, McuAvr.uses(); the reading of the sketch's text is
     //  added to it, for the branches the program's dry run did not take)

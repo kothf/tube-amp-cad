@@ -20,8 +20,8 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const slug = s => String(s || "").trim().toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-").replace(/^-|-$/g, "") || "part";
   const empty = () => ({ parts: [], footprints: {} });
-  // KiCad's reference letters as the app's designators (GOST letters, as the rest of the library)
-  const PREFIX = { U: "DA", IC: "DA", Q: "VT", D: "VD", R: "R", C: "C", L: "L", J: "X", P: "X", K: "K", SW: "SA", S: "SA", F: "FU", T: "T", TR: "T", V: "VL", Y: "ZQ", X: "ZQ", LS: "BA", BT: "GB", RV: "RP", TP: "XP", FB: "L", H: "H", M: "M", A: "A" };
+  // KiCad's reference letters are the app's too, but for a few ways of writing the same
+  const PREFIX = { IC: "U", CR: "D", SW: "S", TR: "T", X: "Y", XTAL: "Y", P: "J", CN: "J", TH: "RT", VR: "RV", TP: "TP", FB: "L" };
   const prefixOf = ref => { const r = String(ref || "").replace(/[^A-Za-z]/g, "").toUpperCase(); return PREFIX[r] || r || "U"; };
 
   /** Every symbol of a KiCad symbol library as [{ name, desc, pins, units, footprint, read() }]: read()
@@ -34,7 +34,7 @@
       name: s.name, desc: s.desc, missing: s.missing || "", units: s.units, footprint: s.footprint, keywords: s.keywords,
       read() {
         const units = []; for (let u = 1; u <= s.units; u++) units.push(s.sym(u));
-        return { id: "", name: s.name, prefix: /^valve/i.test(src) && /^U$/i.test(s.ref) ? "VL" : prefixOf(s.ref), desc: s.desc || "", keywords: s.keywords || "", datasheet: /^https?:/.test(s.datasheet) ? s.datasheet : "", units,
+        return { id: "", name: s.name, prefix: /^valve/i.test(src) && /^U$/i.test(s.ref) ? "V" : prefixOf(s.ref), desc: s.desc || "", keywords: s.keywords || "", datasheet: /^https?:/.test(s.datasheet) ? s.datasheet : "", units,
           fp: "", fpHint: s.footprint || "", filters: s.filters || "", src: src ? `KiCad: ${src}` : "KiCad" };
       }
     }));
@@ -237,7 +237,7 @@
     });
   }
   /** A new part with a drawing made here */
-  function blank(name, prefix, sym) { return { id: "", name: String(name || "New part"), prefix: prefix || "DA", desc: "", keywords: "", datasheet: "", units: [sym || boxSymbol([{ num: "1", name: "" }, { num: "2", name: "" }])], fp: "", fpHint: "", filters: "", src: "drawn here" }; }
+  function blank(name, prefix, sym) { return { id: "", name: String(name || "New part"), prefix: prefix || "U", desc: "", keywords: "", datasheet: "", units: [sym || boxSymbol([{ num: "1", name: "" }, { num: "2", name: "" }])], fp: "", fpHint: "", filters: "", src: "drawn here" }; }
 
   // ---- footprints drawn here (millimetres, the part's own coordinates, seen from the top) ----
   const r3 = v => Math.round((+v || 0) * 1000) / 1000;
@@ -338,7 +338,7 @@
     units.forEach(u => tidy(u));
     const fpName = `${pkg === "soic" ? "SOIC" : "DIP"}-${n}`, fp = fpPattern(pkg === "soic" ? "soic" : "dip", { n }, fpName);
     fp.title = `${fpName}, ${quad ? "quad" : "dual"} ${what}`;
-    const part = { id: "", name: String(name), prefix: "DA", desc: `${quad ? "Quad" : "Dual"} ${what}`, keywords: what, datasheet: "", units, fp: fpName, fpHint: "", filters: "", src: "its part number" };
+    const part = { id: "", name: String(name), prefix: "U", desc: `${quad ? "Quad" : "Dual"} ${what}`, keywords: what, datasheet: "", units, fp: fpName, fpHint: "", filters: "", src: "its part number" };
     // the model's pins on the first unit's: in the usual order, or as `spice.order` names them (+ - V+ V- OUT)
     const first = { "+": PINS[0][0], "-": PINS[0][1], "V+": vp, "V-": vn, OUT: PINS[0][2] };
     if (spice && spice.text) part.spice = { text: spice.text, sub: spice.sub, map: (spice.order || ["+", "-", "V+", "V-", "OUT"]).map(k => first[k] || "") };
@@ -409,7 +409,7 @@
     unit.pn = 0; unit.pm = 0;
     tidy(unit);
     const rating = type === "diode" ? `${m.v} V, ${m.i} A, ${m.pkg}` : L.semiRating(m);
-    const part = { id: "", name: String(model), prefix: def.prefix || "VT", desc: `${m.use ? m.use[0].toUpperCase() + m.use.slice(1) + ". " : ""}${rating}. Copied from the built-in ${model}.`, keywords: `${type} ${model}`, datasheet: "", units: [unit], fp: fp ? fp.name : "", fpHint: "", filters: "", src: `the built-in ${model}`,
+    const part = { id: "", name: String(model), prefix: def.prefix || "Q", desc: `${m.use ? m.use[0].toUpperCase() + m.use.slice(1) + ". " : ""}${rating}. Copied from the built-in ${model}.`, keywords: `${type} ${model}`, datasheet: "", units: [unit], fp: fp ? fp.name : "", fpHint: "", filters: "", src: `the built-in ${model}`,
       // the model's pins (C B E, D G S, A K) on the drawing's: tidy() named those by their pad numbers
       spice: { text: mod.text, sub: mod.sub, map: COPYABLE[type][1].map(r => { const k = pins.findIndex(q => q.id === r); return k >= 0 ? unit.pins[k].id : ""; }) }, rating, from: { type, model } };
     // a BJT's case and Ptot for self-heating (the Cooling field), as the built-in part takes them

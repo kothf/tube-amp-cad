@@ -176,9 +176,9 @@ import { cad, check, clickAt, toScreen } from "./harness.mjs";
   await cad.getByRole("button", { name: /Renumber designations/ }).click();
   const labels = await cad.evaluate(() => TubeCAD.state.comps.map(c => [c.type, c.x, c.y, c.label, TubeCAD.desig(c)]));
   const at = (x, y) => labels.find(l => l[1] === x && l[2] === y);
-  // classic letter codes: R resistors, L chokes, C capacitors, VL every tube (rectifiers too)
+  // letter codes: R resistors, L chokes, C capacitors, V every tube (rectifiers too)
   check(at(200, 200)[3] === "R1" && at(200, 400)[3] === "R2" && at(600, 300)[3] === "R3" && at(450, 500)[3] === "L1", `resistors numbered in reading order, the choke is L1: ${labels.filter(l => /^[RL]\d/.test(l[3])).map(l => l[3]).sort().join(" ")}`);
-  check(at(100, 300)[3] === "VL1" && at(300, 300)[3] === "VL2.1" && at(500, 300)[3] === "VL2.2", `tubes are VL (rectifier VL1); dual triode sections stay one object (VL2.1, VL2.2)`);
+  check(at(100, 300)[3] === "V1" && at(300, 300)[3] === "V2.1" && at(500, 300)[3] === "V2.2", `tubes are V (rectifier V1); dual triode sections stay one object (V2.1, V2.2)`);
   check(at(400, 500)[3] === "C1" && at(200, 200)[4] === "R1", `capacitor C1; designations shown as R1, no prefix`);
   // drawing frame: placed from the palette, selectable by its title block only
   if (await cad.getByRole("button", { name: /Drawing frame/ }).count() === 0) await cad.locator(".pal-group", { hasText: "Document" }).click();
