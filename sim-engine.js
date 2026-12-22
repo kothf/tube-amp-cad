@@ -2654,7 +2654,8 @@
     if (!freqs.length && circ.dig && circ.dig.mcus.size && !circ.timers.some(e => e.kind !== "RELAY")) { const f = circ.dig.pwmBase(); if (f > 0) freqs.push(f); }
     const fMin = freqs.length ? Math.min.apply(null, freqs) : 0;
     const fMax = freqs.length ? Math.max.apply(null, freqs) : 0;
-    const window = opts.window || (fMin ? Math.max(1 / fMin, 2 / fMax, 0.002) : 0.005);
+    // (above 25 kHz no longer than 50 cycles: 2 ms of a 7 MHz signal would leave it a sample a cycle, and read 0 V)
+    const window = opts.window || (fMin ? Math.max(1 / fMin, 2 / fMax, Math.min(0.002, 50 / fMax)) : 0.005);
     let period = fMin ? 1 / fMin : window;
     // whole number of base periods so harmonic analysis of the capture is exact
     let capture = fMin ? period * Math.max(1, Math.ceil(window / period - 1e-9)) : window;

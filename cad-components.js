@@ -515,6 +515,103 @@
   // ---------------------------------------------------------------------------
   const MM = 4;
   const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
+  // Where a part's designation and value are written: { x, y, yv, align } (the baselines of the two
+  // lines). Used by the CAD's drawing and by the AI's layout, which keeps wires and other texts out
+  // of that room (sch-layout.js), so the two cannot disagree. o: { pins, box: { x1, y1, x2, y2 },
+  // val, flip: 1 or -1 }, all where the part stands.
+  // IEC 61082-1 7.1.6.1 / 7.1.2.5: left of a symbol with mainly vertical terminal lines, above one
+  // with mainly horizontal ones; the technical data on the same side, below the designation
+  function textAt(c, o) {
+    const b = o.box, ps = o.pins, val = o.val, fx = o.flip, rot = c.rot & 3, at = (x, y, yv, align) => ({ x, y, yv, align });
+    const vertical = (b.y2 - b.y1) > (b.x2 - b.x1) * 1.2 && c.type !== "tube", lone = val ? 17 : 5;
+    if (c.type === "tube") {
+      // anode up, cathode down: above the control-grid lead (left, or right when mirrored)
+      if ((rot & 1) === 0) { const side = ((rot & 2) ? -1 : 1) * fx; return at(c.x - 30 * side, c.y - 28, c.y - 15, side > 0 ? "right" : "left"); }
+      return at(c.x, b.y1 - 17, b.y1 - 5, "center");
+    }
+    if (isTransistor(c.type)) {
+      // beside the envelope, on the side away from the base / gate lead (the collector and
+      // emitter leads run on through the space above and below)
+      const bp = ps.find(p => p.id === "B" || p.id === "G"), right = bp.x < c.x - 5;
+      return at(right ? b.x2 + 5 : b.x1 - 5, c.y - 2, c.y + 11, right ? "left" : "right");
+    }
+    if (c.type === "opamp" && (rot & 1) === 0) {
+      // above the inputs' side: clear of the supply lead (V+ / V− run on through the middle,
+      // with their supply symbols and its text on the output side)
+      const side = ((rot & 2) ? -1 : 1) * fx;
+      return at(c.x - 8 * side, b.y1 - 17, b.y1 - 5, side > 0 ? "right" : "left");
+    }
+    // above the outputs' side: PVCC (and VDD) leave the top at the middle and to its left
+    if (c.type === "classd" && rot === 0) return at(c.x + 8, b.y1 - 17, b.y1 - 5, "left");
+    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv" || c.type === "daudio" || (c.type === "protic" && ps.some(p => p.side === "t"))) && rot === 0) {
+      // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
+      const top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), ty = top[0].y + 10;
+      return at((fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty - 15, ty - 3, fx > 0 ? "right" : "left");
+    }
+    // a sensor module with all its leads on one side: above it, however tall it is (at its left the
+    // text would sit on the leads)
+    if (["sonar", "irdist", "linesens", "presence", "envmod", "loadcell", "hall", "endstop", "touch"].includes(c.type) && (rot & 1) === 0) return at(c.x + 5, b.y1 - lone, b.y1 - 5, "center");
+    // beside the contacts: the coil's and the contacts' wires leave up and down, so text above the
+    // symbol would sit across them
+    if (c.type === "relay" && rot === 0) return at(b.x2 + 6, c.y - 2, c.y + 11, "left");
+    if (c.type === "logic" && rot === 0 && /^(shreg|sr595|counter|johnson)$/.test((LOGIC_ICS[c.params.model] || {}).kind)) {
+      // a tall register or counter: over its top left corner, beside the supply pin, where no lead runs (its
+      // inputs start two rows down); at the left middle the text would sit on the input leads
+      const vp = ps.find(p => p.id === "VCC");
+      return at(vp.x - 28 * fx, vp.y + 3, vp.y + 16, fx > 0 ? "right" : "left");
+    }
+    if (c.type === "chip" && rot === 0 && vertical && busChip(c).left.length && busChip(c).top.length >= 1) {
+      // a tall module (DFPlayer, MPR121): above its top left corner beside the supply lead; at its left middle the
+      // text would sit on the input leads
+      const vp = ps.find(p => p.id === busChip(c).top[0]);
+      return at(vp.x - 8, vp.y - (val ? 10 : 0), vp.y + 3, "right");
+    }
+    if (c.type === "mcu" && rot === 0) {
+      // over the board's top left corner, beside its supply pins: the rows of pins on both sides
+      // stay free for their wires and net labels
+      const ty = Math.min(...ps.map(p => p.y));
+      return at(Math.min(Math.min(...ps.filter(p => p.y === ty).map(p => p.x)) - 20, c.x - 44), ty + 3, ty + 16, "right");   // (and clear of the box's left edge)
+    }
+    // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
+    const wiper = c.type === "pot" ? ps.find(p => p.id === "W") : null;
+    if (vertical && wiper && wiper.x < c.x - 5) return at(b.x2 + 5, c.y - 2, c.y + 11, "left");
+    if (!vertical && wiper && wiper.y < c.y - 5) return at(c.x, b.y2 + 12, b.y2 + 24, "center");
+    // (left of it unless leads leave there: then right of it, or above when they leave there too)
+    const leads = x => ps.some(p => Math.abs(p.x - x) <= 5 && p.y > c.y - 14 && p.y < c.y + 16);
+    if (vertical && !leads(b.x1)) return at(b.x1 - 5, c.y - 2, c.y + 11, "right");
+    if (vertical && !leads(b.x2)) return at(b.x2 + 5, c.y - 2, c.y + 11, "left");
+    // above; beside the leads that leave upward there (a gate's supply pin), not across their wires
+    const hw = Math.max(7 * String(c.label || "").length, 6 * String(val).length) / 2 + 3, top = ps.filter(p => p.y <= b.y1 + 5 && p.x > b.x1 + 5 && p.x < b.x2 - 5);
+    if (top.some(p => Math.abs(p.x - c.x) < hw)) return at(Math.min(...top.map(p => p.x)) - 6, b.y1 - lone, b.y1 - 5, "right");
+    return at(c.x, b.y1 - lone, b.y1 - 5, "center");
+  }
+  // what a rail's symbol says after its name: its voltage, unless the name says it ("+12V")
+  function railNote(c) {
+    const v = LIB.rail.value(c), bare = t => String(t).replace(/^\+|[\s_]/g, "").replace(/−/g, "-").toUpperCase();
+    return bare(c.params.name) === bare(v) ? "" : v;
+  }
+  // a net label at the end of a wire, where the line is broken off: an arrowhead at the line's end
+  // and the name beside it, as the drawing standards have it (ESKD, GOST 2.701: broken lines end in
+  // arrows, with the broken line's designation at the arrow). A bare name there read as a break with
+  // a part missing ("D4"). The way `dir` (0 right, 1 down, 2 left, 3 up); about the label's point
+  // → { box, poly, tx, ty, align }, poly filled; or, for a supply, `open`: a line and an open arrow
+  // as the power rail symbol has them, so that one supply looks like another on the sheet, whether an
+  // ideal rail feeds it ("+12V") or a part does (the "5V" of an Arduino)
+  const SUPPLY = /^([+\-−]?\d+([.,]\d+)?V\d*|[AD]?V(CC|DD|EE|SS)\d*|V(BAT|BUS|IN|PP)\d*|V[+\-−]|[BHC][+\-−]\d*|HT\+?\d*|HV\+?\d*)$/i;
+  const isSupplyName = name => SUPPLY.test(String(name || "").trim());
+  function netEnd(name, dir) {
+    const w = 7 * String(name || "").length, d = dir & 3;
+    if (isSupplyName(name)) {
+      const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d], at = (along, off) => [dx * along - dy * off, dy * along + dx * off], h = Math.max(w / 2, 6);
+      const open = [[at(0, 0), at(16, 0)], [at(10, -5), at(16, 0), at(10, 5)]];
+      if (dx) return { open, poly: open[1], box: dx > 0 ? [0, -7, w + 23, 7] : [-w - 23, -7, 0, 7], tx: 22 * dx, ty: 4, align: dx > 0 ? "left" : "right" };
+      return { open, poly: open[1], box: dy > 0 ? [-h, 0, h, 33] : [-h, -33, h, 0], tx: 0, ty: dy > 0 ? 30 : -22, align: "center" };
+    }
+    if (d === 0) return { box: [0, -7, w + 14, 7], poly: [[0, -4], [10, 0], [0, 4]], tx: 13, ty: 4, align: "left" };
+    if (d === 2) return { box: [-w - 14, -7, 0, 7], poly: [[0, -4], [-10, 0], [0, 4]], tx: -13, ty: 4, align: "right" };
+    const h = Math.max(w / 2, 6), s = d === 1 ? 1 : -1;
+    return { box: d === 1 ? [-h, 0, h, 24] : [-h, -24, h, 0], poly: [[-4, 0], [0, 10 * s], [4, 0]], tx: 0, ty: d === 1 ? 21 : -13, align: "center" };
+  }
   function sheetGeom(c) {
     const [lw, lh] = SHEETS[c.params.size] || SHEETS.A2, portrait = c.params.orient === "portrait";
     const wmm = portrait ? lh : lw, hmm = portrait ? lw : lh;
@@ -1292,9 +1389,10 @@
       // on the sheet the app draws it (upright whatever the turn); a picture of the part (the parts
       // panel) shows its tick and name
       if (!c || c.id !== "pal-thumb") return;
-      line(ctx, [0, 0, 0, -4]);
-      ctx.save(); ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.fillStyle = COL.text; ctx.textAlign = "left";
-      ctx.fillText(String(c.params.name || ""), 3, -5); ctx.restore();
+      const f = netEnd(c.params.name, 0);
+      ctx.beginPath(); f.poly.forEach((q, k) => ctx[k ? "lineTo" : "moveTo"](q[0], q[1])); ctx.closePath(); ctx.fillStyle = COL.text; ctx.fill();
+      ctx.save(); ctx.font = "bold 11px ui-monospace, Menlo, monospace"; ctx.textAlign = f.align;
+      ctx.fillText(String(c.params.name || ""), f.tx, f.ty); ctx.restore();
     },
     // jack socket: the sleeve's long contact, the tip's spring (and the ring's), the switch contact
     // under the tip that rests on it until a plug goes in; the body on the plug's side
@@ -8065,7 +8163,8 @@
       pinNumbers: c => { const m = REGS[c.params.model] || {}; return m.ref ? { I: "2", G: "4", O: "6" } : m.pkg === "SOT-23-5" ? { I: "1,3", G: "2", O: "5" } : null; },
       value: c => c.params.model,
       fields: [{ key: "model", label: "Type", kind: "select", wide: true,
-        options: () => Object.entries(REGS).map(([k, m]) => [k, `${k} · ${m.use} · ${m.pkg}`, m.adj ? (m.pol > 0 ? "Adjustable, positive" : "Adjustable, negative") : m.pol > 0 ? "Fixed, positive" : "Fixed, negative"]) }],
+        options: () => Object.entries(REGS).map(([k, m]) => [k, `${k} · ${m.use} · ${m.pkg}`, m.adj ? (m.pol > 0 ? "Adjustable, positive" : "Adjustable, negative") : m.pol > 0 ? "Fixed, positive" : "Fixed, negative"]) },
+        { key: "hsm", label: "Heatsink", kind: "select", wide: true, options: () => heatsinkOptions("None (or pick one on the board)"), when: c => /^TO-(220|3|3P|247)\b/.test((REGS[c.params.model] || REGS.LM317).pkg) }],
       info: c => {
         const m = REGS[c.params.model] || REGS.LM317, sg = m.pol > 0 ? "" : "−";
         return `${c.params.model} (${m.use}), ${m.pkg}. ` + (m.adj
@@ -13140,5 +13239,5 @@
     }
     return out;
   }
-  root.CadLib = { heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
+  root.CadLib = { heaterWindings, heaterClass, heaterBudget, powerTxHt, DAUDIO, daudioOf, daudioRole, daudioLinks, i2sJudge, PPTCS, pptcModel, pptcR, GDTS, ESDS, THYRISTORS, thyrOf, OPTOTRIACS, optoTriacOf, SSRS, ssrOf, ENVMODS, envModel, envNet, MICMODS, micModel, micVolts, AMPMODS, ampModel, ESCS, escModel, escLeft, escParams, RF_XFMRS, CERFILS, DGMOS, RF_MIXERS, DB_MIXERS, MMICS, LOGDETS, cerfilNet, RF_CONNS, LINACTS, linactModel, PUMPS, pumpModel, BMS_BOARDS, bmsModel, bmsLeft, CHARGERS, PROG_TP, chargerModel, DCDCS, dcdcModel, dcdcVout, RF_CORES, RF_CHOKES, TRIMCAPS, COAX, rfIndOf, xtalOf, LOADCELLS, loadcellModel, loadcellX, FSRS, fsrOhms, FSR_CURVE, HALLS, hallModel, hallOut, REEDS, reedClosed, ENDSTOPS, endstopModel, TOUCHES, TOFS, IMUS, SONARS, sonarModel, sonarEcho, soundSpeed, IRDISTS, irdistModel, irdistVolts, LINESENS, linesensModel, qtrCover, tcrtIc, TCRT_REL, SURFACES, PRESENCE, presenceModel, presencePins, presenceHold, GATE_DRIVERS, gdrvOf, PROT_ICS, protOf, DARLINGTONS, darlOf, MOTOR_DRIVERS, mdrvOf, mdrvGeom, BLDC_DRIVERS, bldcDrvOf, drv10983Eeprom, SOLENOIDS, solenoidModel, ACMOTORS, acMotor, acPins, acNet, BLDCS, bldcModel, bldcPins, bldcNet, OPTENCS, optEnc, ENCMOTORS, encMotor, FANS, fanModel, fanPins, MOLEX, molexPins, molexRA, molexAmps, MIC_PRE, CLASSD_AMPS, pinLabels, HEATSINKS, heatsinkLabel, heatsinkOptions, heatsinkNeeded, COOLING, hsRsa, CRYSTALS, DCMOTORS, dcMotor, STEPPERS, stepperModel, stepperPins, STEPDRVS, stepdrvModel, ACS712, acsModel, IR_REMOTES, irRemote, irKeys, irCode, irGeom, BUS_CHIPS, busChip, busChipGeom, lcdGeom, lcdModel, mcuGeom, mcuBoard, MCU_BLINK, junctionData, busMembers, isBusName, LOGIC_ICS, LOGIC_FAMS, logicGeom, logicPinIds, logicPinOrder, logicSpice, partSym, SPICE_SYMS, SPICE_KIND_SYM, spiceBox, spiceElements, socketOptions, anodeTemp, CHIPAMPS, NEONS, EYES, eyeShadow, eyeShadowText, HGRECTS, LAMPS, lampLaw, lampGlow, lampGlowP, lampHeat, BATTERIES, batteryState, METER_FS, meterModel, NIXIES, VFDS, vfdGeom, vfdSegs, vfdLit, PICKUPS, CARTRIDGES, RIAA_T, riaaRec, RELAYS, relayCoil, DELAY_RELAYS, REVERB, reverbModel, loadboxTS, variacR, VACTROLS, vactrolModel, CRDS, crdModel, CCS_ICS, CHARGE_PUMPS, OTAS, DIFF_RX, VCAS, BARGRAPHS, BX, OPTOS, optoCtr, GASREGS, ITX_PRESETS, DIODES, BRIDGES, NTCS, ntcLaw, NTC_SENSORS, ntcSensor, ntcSensorR, SERVOS, servoModel, BUZZERS, buzzerModel, MOVS, movModel, ECAPS, CANCAPS, FILMCAPS, RES_BODIES, TRIM_3296, ATTN_STEPS, ATTN_DB, capRipple, CMCHOKES, CMC_HOUSINGS, FUSE_RATINGS, fuseCold, JACKS, XTS, JFETS, REGS, regModel, SHUNTS, semiTable, isFet, isTransistor, bjtAt, SPEAKER_PRESETS, speakerTS, speakerZ, FLIP_FIELD, LIB, DRAW, COL, PALETTE, SHEETS, sheetGeom, netEnd, isSupplyName, railNote, textAt, MM, POWER_TX, powerTx, CHOKE_TX, chokeModel, chokeAt, HEATER_TX, heaterTx, heaterTxCurrent, SOV_TX, sovTx, sovTxGeom, sovTxCurrent, OUTPUT_TX, OPT_SE, OPT_PP, optModel, BJTS, MOSFETS, ZENERS, LEDS, OPAMPS, opampModel, semiRating, parseEng, fmtEng, pwlPoints, genWave, genFreq, tubeByName, tubeKind, tubeWarmup, tubeHardware, ACDCS, acdcModel, BUCK_ICS, buckOf };
 })(globalThis);

@@ -8,7 +8,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   function CadDesign(cad) {
-    const { S, circuitIssues, placeDesign, previewDesign, endPreview, runSim, setStatus, whenSimulated, power } = cad;
+    const { S, circuitIssues, placeDesign, previewDesign, endPreview, runSim, setStatus, whenSimulated, power, rf } = cad;
     const D = S.design = { busy: false, rounds: 2, live: false };
     const $ = id => document.getElementById(id);
     let ai = null;
@@ -76,7 +76,7 @@
       setStatus("busy", text + "…");
     }
     function liveDone() { clearTimeout(L.timer); L.timer = 0; L.gen++; D.live = false; bar(null); }
-    function stop() { ai.stop(); D.stopped = true; if (D.measuring && power) power.stop(); }
+    function stop() { ai.stop(); D.stopped = true; if (D.measuring) { if (power) power.stop(); if (rf) rf.stop(); } }
 
     // the answer: checked, and the problems sent back once for a corrected answer
     async function getDesign(msgs, what) {
@@ -120,8 +120,31 @@
       return o.power !== null || o.gain !== null ? o : null;
     }
     // the Power tab's sweep on the design (its results stay in the tab): { lines, misses }
+    // an RF circuit between two RF ports: its gain is S21 at the driven port's frequency (RF tab)
+    async function measureRf(t, port) {
+      const R = S.rf, o = R.opts, f = +port.params.freq || 100e6, keep = { from: o.from, to: o.to, points: o.points, test: o.test }, marker = R.marker;
+      Object.assign(o, { from: String(f * 0.98), to: String(f * 1.02), points: 11, test: "sp" });
+      bar("Design: measuring the gain (RF analysis)…"); setStatus("busy", "Design: measuring the gain…");
+      D.measuring = true;
+      let m = null;
+      try {
+        rf.run();
+        const t0 = Date.now();
+        while (R.job && !D.stopped && Date.now() - t0 < 120000) await new Promise(r => setTimeout(r, 100));
+        if (R.job) rf.stop();
+        R.marker = f; m = R.res && R.res.N > 1 ? rf.markerData() : null;
+      } finally { D.measuring = false; Object.assign(o, keep); if (m) R.marker = marker; bar(null); }
+      if (D.stopped) throw Object.assign(new Error("stopped"), { quiet: true });
+      const fr = root.CadLib.fmtEng(f, "Hz"), g = m && m.s[1][0].db;
+      if (!Number.isFinite(g)) return { lines: [`Gain not measured: ${R.error || "the RF analysis gave no S21"}.`.replace(/\.\.$/, ".")], misses: [] };
+      return { lines: [`Gain: S21 is ${g.toFixed(1)} dB at ${fr} (asked for ${t.gain} dB); input match S11 ${m.s[0][0].db.toFixed(1)} dB${m.nf !== null && Number.isFinite(m.nf) ? `, noise figure ${(+m.nf).toFixed(1)} dB` : ""}.`],
+        misses: Math.abs(g - t.gain) > 3 ? [`The gain (S21) is ${g.toFixed(1)} dB at ${fr}, not the ${t.gain} dB asked for.`] : [] };
+    }
     async function measure(t) {
-      if (!power || !t) return null;
+      if (!t) return null;
+      const ports = S.comps.filter(c => c.type === "rfport"), p1 = ports.find(c => +c.params.n === 1);
+      if (rf && p1 && ports.length > 1 && t.gain !== null && t.power === null) return measureRf(t, p1);
+      if (!power) return null;
       const outs = power.outputs(), spk = outs.find(x => x.unit === "W"), ch2 = outs.find(x => / CH2$/.test(x.label));
       const out = t.power !== null ? spk : (spk || ch2);
       if (!out) return { lines: [`Not measured: ${t.power !== null ? "no speaker or load box to measure the power in" : "no speaker or scope channel 2 on the output"}.`], misses: [] };
@@ -137,7 +160,7 @@
       } finally { D.measuring = false; Object.assign(o, keep); bar(null); }
       if (D.stopped) throw Object.assign(new Error("stopped"), { quiet: true });
       const pts = (P.points || []).filter(q => q.out > 0 && q.thd > 0), lines = [], misses = [];
-      if (!pts.length) return { lines: [`Not measured: ${P.error || "no level of the sweep settled"}.`], misses };
+      if (!pts.length) return { lines: [`Not measured: ${P.error || "no level of the sweep settled"}.`.replace(/\.\.$/, ".")], misses };
       const f = (v, u) => root.CadLib.fmtEng(v, u);
       if (t.power !== null && P.unit === "W") {
         const c = root.CadPower.crossing(P.points, t.thd), top = pts[pts.length - 1];
@@ -197,7 +220,7 @@
         }
         ({ j, checked } = best);
         const issues = best.issues, misses = best.misses;
-        const meas = best.m ? `\n\n**Measured** (Power tab):\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
+        const meas = best.m ? `\n\n**Measured**${/^Gain(: S21| not measured)/.test(best.m.lines[0]) ? "" : " (Power tab)"}:\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
         ai.add({ kind: "answer", text: `## ${j.title || "Design"}\n${j.summary || ""}${meas}\n\n` + (issues.length ? `The Checks still list ${issues.length} problem${issues.length === 1 ? "" : "s"}${round ? ` after ${round} revision${round === 1 ? "" : "s"}` : ""}:\n${issues.map(i => "- " + i).join("\n")}\n\n**Fix the checks** or Auto-tune can take it from here.` : `Simulated: the Checks find no problems${round ? ` (after ${round} revision${round === 1 ? "" : "s"})` : ""}.`)
           + (misses.length ? `\n\nStill short of what was asked:\n${misses.map(i => "- " + i).join("\n")}` : "")
           + (kept ? `\n\n${kept}` : "")

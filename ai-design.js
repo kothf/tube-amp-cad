@@ -11,6 +11,8 @@
 
   // design: { parts: [{ ref, type, values: { key: value }, pins: { pinId: net } }], rails?: { net: volts } }
   // → { parts: [{ ref, type, params, pins: { id: net } }], rails: Map(net → volts), problems: [text] }
+  // (a net's name that would be a part's designation)
+  const PARTLIKE = /^(A|B|BR|C|D|DA|DD|E|F|FU|G|HG|HL|IC|J|K|L|LED|M|Q|R|RV|S|SA|SW|T|U|V|VD|VL|VS|VT|W|X|Y|Z)\d+$/i;
   // opts.lone === false: a net with one pin is fine (parts added to a drawing join nets on the sheet)
   function check(design, opts) {
     const LIB = L().LIB, problems = [], parts = [], rails = new Map(), A = root.AiCircuit;
@@ -31,11 +33,16 @@
       refs.add(ref);
       const c = { type, params: Object.assign({}, def.defaults, def.newDefaults || {}) };
       if (type === "tube") c.params.connection = "triode";
-      Object.entries(p.values || {}).forEach(([key, val]) => {
-        if (key === "connection") { c.params.connection = String(val) === "pentode" ? "pentode" : "triode"; return; }
-        const r = A.setValue(c, key, val);
-        if (!r.ok) problems.push(`${ref}: ${r.error}`);
-      });
+      if ((p.values || {}).connection !== undefined) c.params.connection = String(p.values.connection) === "pentode" ? "pentode" : "triode";
+      // in passes, for a value that is there only with a kind or a model named after it
+      let left = Object.entries(p.values || {}).filter(([key]) => key !== "connection"), errs = new Map();
+      for (let n = left.length + 1; left.length && n > left.length;) {
+        n = left.length; errs = new Map();
+        left = left.filter(([key, val]) => { const r = A.setValue(c, key, val); if (!r.ok) errs.set(key, r.error); return !r.ok; });
+      }
+      // (a value of the part that its kind does not use, a toroid's catalogue Q, changes nothing)
+      const unused = key => (def.fields || []).some(f => f.key === key) && !A.fields(c).some(f => f.key === key);
+      left.forEach(([key]) => { if (!unused(key)) problems.push(`${ref}: ${errs.get(key)}`); });
       // a pentode's own connection follows its tube unless the model asked for triode
       if (type === "tube" && (p.values || {}).connection === undefined) c.params.connection = L().tubeKind(L().tubeByName(c.params.tube)) === "pentode" ? "pentode" : "triode";
       const ids = (typeof def.pins === "function" ? def.pins(c) : def.pins).map(q => q.id);
@@ -47,9 +54,24 @@
       // a pin left unused on purpose (a transformer's centre tap, a spare contact): "NC", not drawn
       ids.forEach(id => { if (/^(nc|n\/c|none|unused|-)$/i.test(String(pins[id] === undefined || pins[id] === null ? "" : pins[id]).trim())) { delete pins[id]; nc.add(id); } });
       ids.forEach(id => { if (nc.has(id)) return; if (pins[id] === undefined || pins[id] === null || String(pins[id]).trim() === "") { if (!(type === "opamp" && (id === "1" || id === "8")) && type !== "scope" && type !== "mcu") problems.push(`${ref} pin ${id} is not connected`); delete pins[id]; } else pins[id] = isGnd(pins[id]) ? "GND" : String(pins[id]).trim(); });
+      // the pins left open on purpose are marked so, as the CAD marks them (an X, and the Checks pass them)
+      if (nc.size) c.params.nc = [...nc].join(",");
       parts.push(Object.assign({ ref, type, params: c.params, pins }, p.block ? { block: String(p.block).slice(0, 40) } : {}));
     });
     Object.entries((design && design.rails) || {}).forEach(([net, v]) => { const x = L().parseEng(String(v)); if (isFinite(x)) rails.set(String(net), x); });
+    // a net named like a part ("D4", "R1") reads in the drawing as a part that is missing: it takes
+    // the name of a pin it is on ("VL3-G1"), a valve's, a transistor's or a chip's before others
+    // (not when parts are added to a drawing: their nets are the drawing's)
+    if (!opts || opts.lone !== false) {
+      const all = new Set(parts.flatMap(p => Object.values(p.pins))), to = new Map();
+      const plain = p => /^(resistor|capacitor|electrolytic|inductor|pot|siggen|scope|ground|speaker)$/.test(p.type);
+      parts.slice().sort((a, b) => plain(a) - plain(b)).forEach(p => Object.entries(p.pins).forEach(([id, net]) => {
+        if (to.has(net) || rails.has(net) || !PARTLIKE.test(net)) return;
+        const n = `${p.ref}-${id}`; if (all.has(n)) return;
+        all.add(n); to.set(net, n);
+      }));
+      parts.forEach(p => Object.keys(p.pins).forEach(id => { if (to.has(p.pins[id])) p.pins[id] = to.get(p.pins[id]); }));
+    }
     // a net only one pin is on joins nothing: a misspelt net name, or a pin meant to be left open (NC)
     const on = new Map();
     parts.forEach(p => Object.entries(p.pins).forEach(([id, net]) => { if (!on.has(net)) on.set(net, []); on.get(net).push(`${p.ref} pin ${id}`); }));
@@ -71,7 +93,7 @@
     const grow = (a, b, c, d) => { x1 = Math.min(x1, a); y1 = Math.min(y1, b); x2 = Math.max(x2, c); y2 = Math.max(y2, d); };
     out.comps.forEach(c => {
       const def = L().LIB[c.type];
-      if (c.type === "netlabel") { const w = 7 * String(c.params.name).length + 10; grow((c.rot & 3) === 2 ? c.x - w : c.x, c.y - 16, (c.rot & 3) === 2 ? c.x : c.x + w, c.y); return; }
+      if (c.type === "netlabel") { const b = L().netEnd(c.params.name, c.rot).box; grow(c.x + b[0], c.y + Math.min(b[1], -16), c.x + b[2], c.y + b[3]); return; }
       if (c.type === "rail") { grow(c.x - 40, c.y - 50, c.x + 40, c.y + 50); return; }
       const s = root.SchLayout.shape({ type: c.type, params: c.params, ref: c.label || "" }, c.rot, c.params.flip === "yes");
       grow(c.x + s.box[0], c.y + s.box[1], c.x + s.box[2], c.y + s.box[3]);
@@ -108,6 +130,7 @@
       + "- Keep the keys in this order (title, rails, parts, targets, summary) and the parts in signal order, input first: the CAD draws each part on the sheet as soon as it arrives.\n"
       + "- type is one of the library's part types below; values use only that type's value keys, with SI prefixes (100k, 47u, 2.2M) or one of the listed options; a tube's values are {\"tube\": \"EL84\"} plus \"connection\": \"triode\" for a pentode wired as a triode.\n"
       + "- pins maps EVERY pin id of the part to a net name (a microcontroller board: only the pins it uses). Pins on the same net are connected. GND is ground. A pin left unused on purpose (a transformer's centre tap, a spare relay contact) is \"NC\": it is drawn unconnected. Use short net names that say what the net is (IN, G1, A1, K1, OUT, FB, B+, B2): a net between parts far apart on the drawing (a feedback loop, a probe) is shown as two labels with its name.\n"
+      + "- Name a net after what it carries (\"GRID_TOP\", \"BIAS_FEED\", \"FEEDBACK\"), never like a part (\"D4\", \"R1\", \"K2\"): the names of long connections are written in the drawing.\n"
       + "- block names the functional block a part belongs to (\"Input stage\", \"Driver\", \"Phase splitter\", \"Output stage\", \"Power supply\"). List the parts block by block, in signal order. The CAD draws it as a person would: the blocks left to right, each stage in a column (the load above the tube or transistor, the cathode or emitter parts below it), joined by wires, supplies as rail symbols on top and one ground line along the bottom. Do not add net labels, rails or ground symbols as parts.\n"
       + "- A DC supply is a net listed in rails with its voltage (an ideal source to ground, e.g. \"B+\": 300); use rails for every supply voltage instead of drawing a mains supply unless a supply is asked for.\n"
       + "- Put a signal generator (siggen) at the input of an amplifier, filter or other circuit that takes a signal, with its + pin on the input net and - on GND, at a realistic level (amp is the peak in volts), and the load at the output (a speaker for a power amplifier, a resistor or the next stage's grid resistor for a preamp). Add an oscilloscope (scope, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND. A circuit that makes its own signal or switches things (a timer, an oscillator, a supply, a controller) gets no generator; the scope then watches its output.\n"

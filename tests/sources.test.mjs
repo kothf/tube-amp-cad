@@ -73,3 +73,11 @@ test("a VCCS as a 12AX7's small-signal model: gain −gm·(ra ∥ RL), flat unti
   const k = ac.freqs.findIndex(f => f >= fc);
   near(Math.hypot(ac.probes[0].re[k], ac.probes[0].im[k]), a0 / Math.SQRT2, 0.03, `−3 dB at ${fc.toFixed(0)} Hz`);
 });
+
+test("a 7 MHz generator on a divider: the time-domain run follows it (its window is a few periods, not milliseconds)", () => {
+  const r = E.simulate(circuit([{ id: "G1", type: "siggen", params: { amp: 1, freq: 7e6, wave: "sine", offset: 0 }, pins: { "+": 1, "-": 0 } }, R(1e3, 1, 2), R(1e3, 2, 0)]), { budgetMs: 5000 });
+  assert.ok(r.ok, r.error);
+  const v = Array.from(r.tran.nodes[2]), rms = Math.sqrt(v.slice(1).reduce((a, x) => a + x * x, 0) / (v.length - 1));
+  near(rms, 1e3 / 2050 / Math.SQRT2, 0.02, "1 V peak from 50 Ω, divided");
+  assert.ok(r.tran.dt * 7e6 < 0.05, `${1 / (r.tran.dt * 7e6)} samples a period`);
+});
