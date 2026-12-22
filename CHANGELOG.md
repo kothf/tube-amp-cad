@@ -6,6 +6,42 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.431.0] - 2026-12-22
+
+AI circuit creation tested end to end: every example circuit given to Design from a description as a
+model would answer it, drawn, simulated and compared with the example.
+
+### Fixed
+- **A drawn design could short a supply to ground.** A ground or rail symbol with no free place
+  went on its first stub anyway, which could end on another net's pin (example 06 as the AI would
+  answer it: B+ joined to ground). It now tries longer stubs both ways, and sits on the pin itself
+  before it touches another net.
+- **A net with no room for a wire or labels was left unjoined** (examples 24 and 25 with an Arduino
+  board): it now ends in sheet connectors of its name at both ends.
+- **An Arduino board's sketch could not be set** by Design from a description ("Sketch cannot be set
+  this way"), so a designed microcontroller project ran the Blink sketch. The model now writes the
+  sketch, and only lists the board's pins it uses.
+- **A rating between the listed ones was refused** (a 16 V capacitor, an 8 W resistor), costing a
+  correction round; it now takes the next listed rating up (never one below).
+- **An answer with no readable JSON ended the design** (prose, or JSON cut off at the model's length
+  limit, which also said "pick a stronger model"). It now goes back once for a corrected answer, as a
+  design with problems does, in Design and in Schematic from a picture; the error says which it was.
+- **A misspelt net name** (a net only one pin is on) went through silently and left the pin open; it
+  is now a problem sent back to the model (mark a pin left open on purpose "NC").
+- **Checks: "No DC path" for a transistor driven from an Arduino pin.** A microcontroller board's
+  pins hold their level; and a net label no longer counts as something that sets a net's level.
+- Example 21's speaker model read "r" (the ideal load is "res"): same simulation, and the AI can
+  redraw it.
+- Schematic from a picture's card still said every pin ends in a sheet connector; it says how the
+  CAD lays the circuit out.
+
+### Changed
+- **Design from a description is no longer only for tube amplifiers**: a supply, a filter, a 555
+  timer or an Arduino project is designed too (no signal generator on a circuit that makes its own
+  signal; the board's sketch written by the model). A 555 example in the dialog.
+- **AI drawings are laid out faster**: the wire router keeps its search arrays between wires (the
+  same drawings; the 25-part push-pull example 21 s → 11 s in Node).
+
 ## [3.430.0] - 2026-12-22
 
 The AI tab's message box can be made taller or shorter.
