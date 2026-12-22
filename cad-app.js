@@ -4800,6 +4800,14 @@
     window.addEventListener("mouseup", onMouseUp);
     canvas.addEventListener("dblclick", onDblClick);
     canvas.addEventListener("wheel", onWheel, { passive: false });
+    // fingers on a phone or tablet: one drags the view (or the part under it), two pinch to zoom, a tap clicks (cad-touch.js)
+    if (window.CadTouch) CadTouch({
+      canvas, down: onMouseDown, move: onMouseMove, up: onMouseUp, dbl: onDblClick, gesture,
+      stagePos: (x, y) => { const r = canvas.parentElement.getBoundingClientRect(); return { sx: x - r.left, sy: y - r.top }; },
+      hit: (x, y) => { if (S.tool !== "select" || S.placing) return false; const r = canvas.parentElement.getBoundingClientRect(), w = toWorld(x - r.left, y - r.top); return !!(hitComp(w.x, w.y) || hitWire(w.x, w.y)); },
+      pan: (dx, dy) => { S.view.ox += dx; S.view.oy += dy; render(); },
+      zoomAt
+    });
     canvas.addEventListener("contextmenu", e => e.preventDefault());
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
