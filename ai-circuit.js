@@ -76,7 +76,9 @@
         return `${fd.key} (${fd.label}${fd.unit ? ", " + fd.unit : ""}${fd.kind === "range" ? `, ${fd.min}…${fd.max}` : ""})`;
       });
       const pentode = type === "tube" ? " Pins with connection=pentode: A G1 G2 K (G1 the control grid, G2 the screen; a beam tetrode too). One part is one tube section: two triodes of a 12AX7 are two parts." : "";
-      out.push(`${type}: ${def.name}. Pins ${pins.map(p => p.id).join(" ")}. Values: ${fs.join("; ") || "none"}. Defaults ${JSON.stringify(def.defaults)}.${pentode}`);
+      // which way a potentiometer turns: nothing in its pins' names says it, and a volume pot wired the other way round is silent at "full"
+      const pot = type === "pot" || type === "motorpot" ? " pos 0 has the wiper W at pin 1, pos 1 at pin 2: a volume or gain control has GND on pin 1 and the signal on pin 2 (pos 1 is full)." : "";
+      out.push(`${type}: ${def.name}. Pins ${pins.map(p => p.id).join(" ")}. Values: ${fs.join("; ") || "none"}. Defaults ${JSON.stringify(def.defaults)}.${pentode}${pot}`);
     });
     return out.join("\n");
   }
