@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.427.0] - 2026-12-21
+
+Start screen: recent files and a filter over the examples; My library folds while empty.
+
+### Added
+- **Recent files on the start screen**: the newest eight, with the time or date; one click opens one again.
+- **Find an example** box and a button per kind (All, tube amplifiers, transistor circuits…) over the
+  gallery; Enter opens the first example left.
+
+### Changed
+- The parts panel's **My library** list starts folded while it is empty; *+ Add part…* and *Parts
+  library…* sit on one line under its title, folded or not.
+
+### Fixed
+- Dialogs sit over the panels' drag handles, which took clicks meant for a dialog.
+
 ## [3.426.0] - 2026-12-21
 
 Build report: one PDF with everything needed to build and check the circuit.

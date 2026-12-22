@@ -213,20 +213,27 @@
       if (rec.length) { const box = section("Recent", 0, true); rec.forEach(e => box.appendChild(row(fresh(e)))); }
       // the user's own parts (cad-library.js), and the way into the library
       if (o.library) {
-        const own = mine(), box = section("My library", own.length, true);
+        // its list folded while it is empty, until it is opened once (the two buttons under its head stay)
+        const own = mine();
+        if (!own.length && st.closed["My library"] === undefined) { st.closed["My library"] = true; st.libAutoFold = true; }
+        if (own.length && st.libAutoFold) { delete st.closed["My library"]; delete st.libAutoFold; }
+        const box = section("My library", own.length, true);
         own.slice(0, LIB_SHOWN).forEach(e => box.appendChild(row(e)));
         if (own.length > LIB_SHOWN) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = `First ${LIB_SHOWN} of ${own.length}: search finds the rest.`; box.appendChild(p); }
         if (!own.length) { const p = document.createElement("p"); p.className = "pal-none"; p.textContent = "Your own parts: search online by part number, or import symbols, footprints in several packages and SPICE models."; box.appendChild(p); }
+        // its two ways in on one line under its head, folded or not: + Add part… and Library…
+        const bar = document.createElement("div"); bar.className = "pal-libbar";
         if (o.addPart) {
           const a = document.createElement("button"); a.type = "button"; a.className = "pal-more pal-add"; a.id = "pal-add"; a.textContent = "+ Add part…";
           a.title = "Search a part number online (and with your AI): pick the candidate and its packages, check its pins and model, save it to My library (Shift+A)";
           a.addEventListener("click", () => o.addPart(""));
-          box.appendChild(a);
+          bar.appendChild(a);
         }
         const b = document.createElement("button"); b.type = "button"; b.className = "pal-more"; b.id = "pal-library"; b.textContent = "Parts library…";
         b.title = "Add parts from KiCad symbol and footprint files, set their footprints and SPICE models";
         b.addEventListener("click", () => o.openLibrary());
-        box.appendChild(b);
+        bar.appendChild(b);
+        list.insertBefore(bar, box);
       }
       groups().forEach(g => {
         const n = g.items.filter(i => !i.head).length, box = section(g.title, n, true);

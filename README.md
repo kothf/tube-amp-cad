@@ -587,7 +587,9 @@ projects on an Arduino Nano, each with its sketch (run it in *Analyze ▾ → Co
 sketch to start with: a UNO alone, its own LED blinking, for a first *Run* and a first *Upload…* to a real board. The **start screen** (shown when the CAD
 opens on an empty sheet, and from *File ▾ → Gallery…*) has *New circuit*,
 *Open file* and every example as a picture of its first sheet, by kind; untick
-*Show this when the CAD opens* to start straight on the sheet. The pictures are
+*Show this when the CAD opens* to start straight on the sheet. It also lists
+the newest eight *Recent files* (one click opens one again), and a *Find an
+example* box and a button per kind filter the examples. The pictures are
 drawn by `node scripts/example-thumbs.mjs` (run it after changing an example):
 each shows the circuit itself, cropped from the sheet's border and title block,
 so its parts and values can be read on the card. An example (or any file) opens
