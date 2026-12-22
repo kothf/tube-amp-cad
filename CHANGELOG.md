@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.428.0] - 2026-12-22
+
+Voltage and current stickers stay readable when the schematic is zoomed out.
+
+### Added
+- **Settings → Readouts zoomed out.** *Grow to stay readable* (default): zoomed out so far that the
+  stickers would be under about 8 px high (a big sheet at Fit), each is drawn larger about its own
+  middle, up to 3×; where grown stickers would cover each other the signal voltages stay first,
+  then DC voltages, then currents, and the rest come back as you zoom in. *Sheet size* keeps the
+  old behaviour. Printing and exports always use the sheet size.
+
 ## [3.427.0] - 2026-12-21
 
 Start screen: recent files and a filter over the examples; My library folds while empty.
