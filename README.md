@@ -147,6 +147,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
   provider:
   - ask about the circuit or the app; the model sees the parts, nets,
     simulated voltages, operating points and Checks, and the manual;
+    drag the top edge of the message box to make it taller or shorter
+    (double-click resets it);
   - the assistant runs the instruments itself while it answers and reads
     their results: oscilloscope (steady state), spectrum analyzer, free
     transient, power-on, Bode plotter and loop gain margins, noise, power

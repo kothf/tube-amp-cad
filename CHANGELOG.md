@@ -6,6 +6,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.430.0] - 2026-12-22
+
+The AI tab's message box can be made taller or shorter.
+
+### Added
+- **Resizable message box in the AI tab**: drag its top edge up for room to write a long request (the
+  conversation above gives up the space) or down to shrink it; the height is kept in the browser and a
+  double-click on the edge goes back to two lines. The Send button stays at the bottom of the box.
+
 ## [3.429.0] - 2026-12-22
 
 Touch on the schematic for phones and tablets.
