@@ -113,6 +113,38 @@ import { cad, check } from "./harness.mjs";
     return { joined: net("SW1", "1") === net("A1", "D2"), wires: w.length, points: pts.size, over: S.wires.some(q => Math.max(q.x1, q.x2) > t[0] && Math.min(q.x1, q.x2) < t[2] && Math.max(q.y1, q.y2) > t[1] && Math.min(q.y1, q.y2) < t[3]) };
   });
   check(loop.joined && loop.wires < loop.points && !loop.over, `a new button is joined by one wire, off its name (${JSON.stringify(loop)})`);
+  // the sheet has the nets the edits ask for, on every example: a pin moved to a new net with a resistor back to its
+  // old one leaves the old net, which stays whole (a stub into a wire next to the pin used to join the two again)
+  const files = await cad.evaluate(() => TubeCAD.EXAMPLES.map(x => x.file));
+  const nets = { n: 0, bad: [], left: 0 };
+  for (const f of files) {
+    await open("^" + f.slice(0, 3));
+    const r = await cad.evaluate(() => {
+      const S = TubeCAD.state, snap = JSON.stringify([S.comps, S.wires]), out = { n: 0, bad: [], left: 0 }, DOC = ["ground", "offsheet", "rail", "netlabel", "frame", "note", "bus"];
+      const back = () => { [S.comps, S.wires] = JSON.parse(snap); S.topo = null; };
+      const parts = () => { S.topo = null; const T = TubeCAD.topo(), m = new Map(); S.comps.forEach(c => { if (c.label && c.label !== "R991" && !DOC.includes(c.type)) TubeCAD.compPins(c).forEach(p => { const n = T.pinNet.get(c.id + ":" + p.id); if (n !== undefined) m.set(c.label + " " + c.id + " " + p.id, n); }); }); return m; };
+      const groups = (m, but) => { const g = new Map(); m.forEach((n, k) => { if (k !== but) { if (!g.has(n)) g.set(n, []); g.get(n).push(k); } }); return [...g.values()].map(v => v.sort().join("|")).sort().join("\n"); };
+      const m0 = parts(), N = TubeCAD.ai.netNames(), pins = [...m0.keys()], step = Math.max(1, Math.floor(pins.length / 12));
+      for (let i = 0; i < pins.length; i += step) {
+        const [label, , pin] = pins[i].split(" ");
+        const r = TubeCAD.edit.make({ edits: [{ op: "connect", part: label, pin, net: "ZNEW" }, { op: "add", ref: "R991", type: "resistor", values: { r: "10" }, pins: { 1: "ZNEW", 2: N.get(m0.get(pins[i])) } }] });
+        if (r.skipped.length) out.left++;
+        else {
+          out.n++;
+          const m = parts(), T = TubeCAD.topo(), R = S.comps.find(c => c.label === "R991"), at = p => T.pinNet.get(R.id + ":" + p), alone = ![...m0].some(([k, n]) => k !== pins[i] && n === m0.get(pins[i]));
+          if (groups(m0, pins[i]) !== groups(m, pins[i]) || at(1) !== m.get(pins[i]) || at(1) === at(2) || (!alone && ![...m].some(([k, n]) => k !== pins[i] && n === at(2)))) out.bad.push(pins[i]);
+        }
+        back();
+      }
+      return out;
+    });
+    nets.n += r.n; nets.left += r.left; nets.bad.push(...r.bad.map(b => f.slice(0, 2) + ": " + b));
+  }
+  check(nets.n > 250 && !nets.bad.length && nets.left < nets.n / 10, `a resistor put in series with a pin gives the nets asked for on every example (${nets.n} edits, ${nets.bad.length} with wrong nets${nets.bad.length ? ": " + nets.bad.slice(0, 6).join(", ") : ""}, ${nets.left} left out with a reason)`);
+  // ground on a sheet with no ground symbol (an Arduino's GND pin alone): the moved pin joins that pin
+  await open("^26-");
+  await edited("Ground D10", [{ op: "connect", part: "A1", pin: "D10", net: "GND" }]);
+  check(await cad.evaluate(() => { const T = TubeCAD.topo(), a = TubeCAD.state.comps.find(c => c.label === "A1"); return T.pinNet.get(a.id + ":D10") === T.pinNet.get(a.id + ":GND"); }), "a pin moved to ground joins the Arduino's GND pin on a sheet with no ground symbol");
   await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r);
     const kept = new Set((JSON.parse(r || "[]")).map(e => e.id));
     document.querySelectorAll("[data-recent]").forEach(b => { if (!kept.has(b.dataset.recent)) b.remove(); }); }, recent);

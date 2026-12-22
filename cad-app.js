@@ -4034,7 +4034,7 @@
   const build = CadBuild({ S, compPins, desig, faults, fmtEng, powerTotals, runSim, setStatus, topo, tubeByName, whenSimulated });
   const tune = CadTune({ S, buildNetlist, cmds, commit, compPins, desig, esc: escH, fmtEng, harmonics, measurements, pool, scopeChannels, setStatus, signalFreq, speakerWave, toggleBom, topo, withResult });
   const subs = CadSubs({ S, buildNetlist, commit, desig, fmtEng, pool, quantities: () => tune.quantities(), runSim, setStatus, topo, tubeByName, tubeKind, withResult });
-  const edit = CadEdit({ S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements: () => measurements(), render, restore, runSim, selectParts: selectFromBoard, setStatus, topo, whenSimulated });
+  const edit = CadEdit({ S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements: () => measurements(), normalizeWires, render, restore, runSim, selectParts: selectFromBoard, setStatus, topo, whenSimulated });
   // PDF / PNG export and printing (cad-export.js)
   const { expOpts, exportPDF, initExport, openExportDialog, openPrintDialog, printPages, prnOpts, renderPNG, runExport, runPrint } = CadExport({ S, baseName, bind, bomData, compBBox, currentSheet, drawSheet, frames, setStatus, sheetNo });
   // File ▾ → Build report: summary, operating points, ratings, the sheets and the BOM in one PDF (cad-report.js)
