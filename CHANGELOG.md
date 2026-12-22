@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.429.0] - 2026-12-22
+## [3.430.0] - 2026-12-22
 
 The AI tab's message box can be made taller or shorter.
 
@@ -14,6 +14,17 @@ The AI tab's message box can be made taller or shorter.
 - **Resizable message box in the AI tab**: drag its top edge up for room to write a long request (the
   conversation above gives up the space) or down to shrink it; the height is kept in the browser and a
   double-click on the edge goes back to two lines. The Send button stays at the bottom of the box.
+
+## [3.429.0] - 2026-12-22
+
+Touch on the schematic for phones and tablets.
+
+### Added
+- **Touch.** One finger on empty sheet pans and two fingers pinch to zoom about their middle; a
+  finger on a part or wire drags it as the mouse does; a tap is a click (select, Wire tool corner,
+  the wire's voltage and current in the status bar); a double tap is a double click; a long press
+  (half a second) opens the part's or the sheet's menu, and the next touch closes it.
+  The page no longer scrolls or zooms under the sheet.
 
 ## [3.428.0] - 2026-12-22
 
