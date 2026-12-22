@@ -47,7 +47,7 @@
       + "Every value or connection you could not read for sure (smudged, cut off, ambiguous) goes in uncertain with what you read and why; never leave it silently guessed.\n\n";
     function system(addTest) {
       const A = root.AiCircuit;
-      return SYSTEM + root.AiDesign.rules().replace(/^- Put a signal generator[^\n]*\n/m, addTest
+      return SYSTEM + root.AiDesign.rules().replace(/^- A microcontroller board[^\n]*\n/m, "").replace(/^- Put a signal generator[^\n]*\n/m, addTest
         ? "- If the drawing has no signal source, add a signal generator (siggen, ref G1) at the input with its + pin on the input net and - on GND at a realistic level, and an oscilloscope (scope, ref P1, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND, so it can be simulated; if it has no load, add one (a speaker or resistor, ref RL or BA1). List each part you added in added.\n"
         : "- Add nothing that is not drawn: no generator, load or scope.\n")
         + '\nAlso answer, in the same JSON object: "uncertain": [{"ref": "R7", "what": "value smudged: read as 47k, could be 4.7k"}], "added": ["G1", "P1"].'
@@ -69,13 +69,14 @@
         const msgs = [{ role: "user", text: `Transcribe this schematic (${file.name}) into the CAD's netlist.${notes ? `\nNotes from the user: ${notes}` : ""}`, files: [{ name: file.name, mime: f.mime, data: f.data }] }];
         const sys = system(addTest);
         let text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic");
-        let j = AiClient.extractJson(text), checked = root.AiDesign.check(j);
+        let { j, checked } = root.AiDesign.read(text);
         if (checked.problems.length) {
           msgs.push({ role: "assistant", text }, { role: "user", text: `The CAD could not use this as it is:\n${checked.problems.map(p => "- " + p).join("\n")}\n\nAnswer with the whole transcription again as JSON, corrected; keep to what is drawn.` });
           ai.add({ kind: "note", text: `The transcription has ${checked.problems.length} problem${checked.problems.length === 1 ? "" : "s"} (${checked.problems.slice(0, 3).join("; ")}${checked.problems.length > 3 ? " …" : ""}): asking for a corrected one.` });
           text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic · correction");
-          j = AiClient.extractJson(text); checked = root.AiDesign.check(j);
+          ({ j, checked } = root.AiDesign.read(text));
         }
+        if (checked.noJson) throw new Error(checked.problems[0].replace(/ Write the JSON.*| Answer with.*/, "") + " Try again, or pick a stronger model in AI settings.");
         if (!checked.parts.length) throw new Error("The answer has no parts the CAD knows: is the picture a schematic?");
         placeDesign(root.AiDesign.layout(checked, { title: j.title || file.name.replace(/\.[^.]+$/, "") }));
         if (!S.sim.live) runSim("live");
@@ -97,7 +98,7 @@
         : "<p>The AI marked nothing as unsure; still compare the values with the picture before you trust the simulation.</p>";
       const ch = issues.length ? `<p>The Checks list ${issues.length} problem${issues.length === 1 ? "" : "s"}${issues.length ? ":" : "."}</p><ul>${issues.slice(0, 8).map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : "<p>Simulated: the Checks find no problems.</p>";
       return `<h4>${esc(j.title || "Schematic")} · from ${esc(name)}</h4><div class="pic-row">${pic}<div class="pic-body">${j.summary ? A.markdown(String(j.summary), refs) : ""}${read}${u}${ch}</div></div>`
-        + "<p class=\"muted\">Every pin ends in a ground, a supply rail or a sheet connector named after its net: drag the parts and draw wires to make it look like the original. Ctrl+Z brings back the circuit you had before.</p>";
+        + "<p class=\"muted\">The CAD lays the circuit out itself (stages joined by wires, supplies on top, ground at the bottom), so it will not look like the picture: drag parts to match the original if you want. Ctrl+Z brings back the circuit you had before.</p>";
     }
 
     // the dialog: a file (or a pasted picture), notes, whether to add a generator and a scope

@@ -583,22 +583,40 @@
   }
 
   // the cheapest way from a pin (leaving the way it faces) to any cell of its net already drawn
+  // (the per-state arrays are kept between searches and only the states a search touched are
+  // reset after it: a search on a big sheet touches a few thousand of its hundreds of thousands)
+  const SR = { n: 0, best: null, prev: null, touched: new Int32Array(1024), nt: 0, hf: new Float64Array(1024), hs: new Int32Array(1024) };
   function search(g, net, start, sd, isTarget, limit, tgt) {
+    if (SR.n < g.N * 4) { SR.n = g.N * 4; SR.best = new Float64Array(SR.n).fill(Infinity); SR.prev = new Int32Array(SR.n).fill(-1); }
+    try { return searchIn(g, net, start, sd, isTarget, limit, tgt); }
+    finally { for (let k = 0; k < SR.nt; k++) { SR.best[SR.touched[k]] = Infinity; SR.prev[SR.touched[k]] = -1; } SR.nt = 0; }
+  }
+  function searchIn(g, net, start, sd, isTarget, limit, tgt) {
     const COST = { step: 1, bend: 60, cross: 100, text: 25, near: 1, beside: 3, four: 40 };
-    const N = g.N, best = new Float64Array(N * 4).fill(Infinity), prev = new Int32Array(N * 4).fill(-1);
-    // binary heap of [f, state]
-    const heap = [], push = (f, s) => { heap.push([f, s]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const N = g.N, best = SR.best, prev = SR.prev;
+    const touch = s => { if (best[s] === Infinity) { if (SR.nt === SR.touched.length) { const t = new Int32Array(SR.nt * 2); t.set(SR.touched); SR.touched = t; } SR.touched[SR.nt++] = s; } };
+    // binary heap of (f, state) in two arrays
+    let hn = 0, popF = 0;
+    const push = (f, s) => {
+      if (hn === SR.hf.length) { const a = new Float64Array(hn * 2), b = new Int32Array(hn * 2); a.set(SR.hf); b.set(SR.hs); SR.hf = a; SR.hs = b; }
+      const hf = SR.hf, hs = SR.hs; hf[hn] = f; hs[hn] = s; let i = hn++;
+      while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= hf[i]) break; const tf = hf[p]; hf[p] = hf[i]; hf[i] = tf; const ts = hs[p]; hs[p] = hs[i]; hs[i] = ts; i = p; }
+    };
+    const pop = () => {
+      const hf = SR.hf, hs = SR.hs, top = hs[0]; popF = hf[0]; hn--;
+      if (hn) { hf[0] = hf[hn]; hs[0] = hs[hn]; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hn && hf[l] < hf[m]) m = l; if (r < hn && hf[r] < hf[m]) m = r; if (m === i) break; const tf = hf[m]; hf[m] = hf[i]; hf[i] = tf; const ts = hs[m]; hs[m] = hs[i]; hs[i] = ts; i = m; } }
+      return top;
+    };
     const W = g.W, step = [1, W, -1, -W];
     // A*: the steps to the box round what is drawn of the net is the least a way can still cost
     let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
     (tgt || []).forEach(c => { const x = c % W, y = (c - x) / W; bx1 = Math.min(bx1, x); bx2 = Math.max(bx2, x); by1 = Math.min(by1, y); by2 = Math.max(by2, y); });
     const hOf = tgt && tgt.length ? c => { const x = c % W, y = (c - x) / W; return Math.max(0, bx1 - x, x - bx2) + Math.max(0, by1 - y, y - by2); } : () => 0;
-    const s0 = start * 4 + sd; best[s0] = 0; push(hOf(start), s0);
+    const s0 = start * 4 + sd; touch(s0); best[s0] = 0; push(hOf(start), s0);
     const near = c => { for (let d = 0; d < 4; d++) { const e = c + step[d]; if (e >= 0 && e < N && g.body[e]) return true; } return false; };
     let pops = 0;
-    while (heap.length) {
-      const [f, s] = pop(), c = s >> 2, d = s & 3, gc = best[s];
+    while (hn) {
+      const s = pop(), f = popF, c = s >> 2, d = s & 3, gc = best[s];
       if (++pops > 400000) break;
       if (f > limit + 4 * COST.bend) break;
       if (f > gc + hOf(c)) continue;
@@ -634,7 +652,7 @@
           if ((s1 >= 0 && along[s1] >= 0 && along[s1] !== net) || (s2 < N && along[s2] >= 0 && along[s2] !== net)) cost += COST.beside;
         }
         const s2i = c2 * 4 + d2, ng = gc + cost;
-        if (ng < best[s2i]) { best[s2i] = ng; prev[s2i] = s; push(ng + hOf(c2), s2i); }
+        if (ng < best[s2i]) { touch(s2i); best[s2i] = ng; prev[s2i] = s; push(ng + hOf(c2), s2i); }
       }
     }
     return null;
@@ -744,8 +762,21 @@
       }
       // or pointing the way the pin faces (a rail sideways; ground only downward)
       if (q.dx && type === "rail") for (const len of [20, 40]) opts2.push({ pts: [[q.x, q.y], [q.x + q.dx * len, q.y]], d: [q.dx, 0] });
-      let pick = opts2.find(o => { const e = o.pts[o.pts.length - 1]; return clear(pathCells(o.pts), id, false) && boxFree(symRoom(type, e[0], e[1], o.d), true); })
-        || opts2.filter(o => clear(pathCells(o.pts), id, true)).map(o => { const e = o.pts[o.pts.length - 1]; return { o, k: busy(symRoom(type, e[0], e[1], o.d)) }; }).sort((a, b) => a.k - b.k).map(a => a.o)[0] || opts2[0];
+      const pickOf = list => list.find(o => { const e = o.pts[o.pts.length - 1]; return clear(pathCells(o.pts), id, false) && boxFree(symRoom(type, e[0], e[1], o.d), true); })
+        || list.filter(o => clear(pathCells(o.pts), id, true)).map(o => { const e = o.pts[o.pts.length - 1]; return { o, k: busy(symRoom(type, e[0], e[1], o.d)) }; }).sort((a, b) => a.k - b.k).map(a => a.o)[0];
+      let pick = pickOf(opts2);
+      // boxed in: a longer stub, turning either way, before the symbol goes on the pin itself
+      // (a stub that ran onto another net's pin or wire would short the two nets)
+      if (!pick) {
+        const more = [];
+        for (const len of [10, 20, 30, 40, 60, 80, 100]) for (const side of [want, [q.dy, q.dx], [-q.dy, -q.dx]]) {
+          const ex = q.x + q.dx * len, ey = q.y + q.dy * len;
+          if (q.dx * side[0] + q.dy * side[1] !== 0) continue;
+          for (const up of [10, 20, 30, 40]) more.push({ pts: [[q.x, q.y], [ex, ey], [ex + side[0] * up, ey + side[1] * up]], d: side });
+        }
+        pick = pickOf(more);
+      }
+      if (!pick) { addComp(type, params, q.x, q.y, symRot(type, type === "ground" ? [0, 1] : want)); return; }
       const e = pick.pts[pick.pts.length - 1];
       lay(g, id, pathCells(pick.pts), out.wires);
       addComp(type, params, e[0], e[1], symRot(type, pick.d));
@@ -817,7 +848,7 @@
       sigNets.push({ net, pins: list, wired, est });
     });
     sigNets.sort((a, b) => a.est - b.est || (a.net < b.net ? -1 : 1));
-    const labelled = new Set(), needLabel = new Set();
+    const labelled = new Set(), needLabel = new Set(), offAt = new Set();
     // a label at a pin: a short stub the way the pin faces, the label at its end
     function pinLabel(q, net, type) {
       const id = idOf(net), rot = dirIdx(q.dx, q.dy), off = type === "offsheet";
@@ -827,9 +858,10 @@
         if (clear(cells, id, okText) && boxFree(lb, okText)) { lay(g, id, cells, out.wires); addComp(off ? "offsheet" : "netlabel", { name: net }, ex, ey, rot); g.rect(g.text, lb, 1); return true; }
       }
       if (!off) return false;
-      // a connector must go somewhere: on the shortest stub
-      const ex = q.x + q.dx * 20, ey = q.y + q.dy * 20;
-      lay(g, id, pathCells([[q.x, q.y], [ex, ey]]), out.wires); addComp("offsheet", { name: net }, ex, ey, rot);
+      // a connector must go somewhere: on the shortest stub, or on the pin itself when even that
+      // stub would run onto another net (and join the two)
+      const ex = q.x + q.dx * 20, ey = q.y + q.dy * 20, cells = pathCells([[q.x, q.y], [ex, ey]]);
+      if (clear(cells, id, true)) { lay(g, id, cells, out.wires); addComp("offsheet", { name: net }, ex, ey, rot); } else addComp("offsheet", { name: net }, q.x, q.y, rot);
       return true;
     }
     // a label on a net's drawn wiring: on a level wire with room over it, or on a stub off a wire
@@ -883,10 +915,13 @@
         if ((labelled.has(sn.net) || hangLabel(sn, cells)) && pinLabel(q, sn.net)) { needLabel.add(sn.net); continue; }
         // no room for labels: a wire however long
         const r2 = search(g, id, start, dirIdx(q.dx, q.dy), isTarget, Infinity, [...cells]);
-        if (r2) { lay(g, id, r2.cells, out.wires); r2.cells.forEach(c => cells.add(c)); } else out.open.push(sn.net);
+        if (r2) { lay(g, id, r2.cells, out.wires); r2.cells.forEach(c => cells.add(c)); continue; }
+        // boxed in everywhere: sheet connectors of the net's name, at this pin and at the first one
+        pinLabel(q, sn.net, "offsheet"); if (!offAt.has(sn.net)) { offAt.add(sn.net); pinLabel(first, sn.net, "offsheet"); }
+        needLabel.add(sn.net); out.open.push(sn.net);    // (joined, but counted open: another try may wire it)
       }
       // instruments' pins: always a label
-      sn.pins.filter(q => q.instr).forEach(q => { if ((labelled.has(sn.net) || hangLabel(sn, cells)) && pinLabel(q, sn.net)) needLabel.add(sn.net); else out.open.push(sn.net); });
+      sn.pins.filter(q => q.instr).forEach(q => { if ((labelled.has(sn.net) || hangLabel(sn, cells)) && pinLabel(q, sn.net)) needLabel.add(sn.net); else { out.open.push(sn.net); pinLabel(q, sn.net, "offsheet"); if (sn.wired.length && !offAt.has(sn.net)) { offAt.add(sn.net); pinLabel(sn.wired[0], sn.net, "offsheet"); } } });
     });
     // the label on a net's drawing: on its wires, or at a pin of it with nothing in front yet
     function hangLabel(sn, cells) {

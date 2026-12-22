@@ -158,7 +158,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     a running line shows its progress and when it stops: at the time limit
     (Settings → AI instrument runs, 2 min) or on Stop the run ends, what it
     recorded goes back and the assistant still answers;
-  - *Design from a description*: the model designs the circuit, the CAD
+  - *Design from a description*: the model designs the circuit (an
+    amplifier, or anything else by what it must do: a supply, a filter, a
+    555 timer, an Arduino project with its sketch), the CAD
     draws it on the sheet live, part by part while the answer is written
     (Stop or Esc puts the old circuit back), the way a person draws a
     schematic: stages left to right in columns joined by straight wires
@@ -168,7 +170,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     complementary pairs one over the other, differential pairs side by side,
     supplies as rail symbols on top, one ground line along the bottom, net
     labels only for far connections and the scope, simulates it and sends the
-    Checks back for revisions; asking the assistant to "draw me …" or to
+    Checks back for revisions; an answer it cannot use (a part or value the
+    library lacks, a net name used by one pin only, JSON cut off at the
+    model's length limit) goes back once for a corrected one; asking the assistant to "draw me …" or to
     add a stage to the sheet's circuit draws it the same way;
   - *Tube from a datasheet*: a PDF read into ratings, pinout and a Koren
     model fitted to its plate curves, reviewed before it joins the library;

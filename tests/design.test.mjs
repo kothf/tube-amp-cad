@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
 globalThis.window = globalThis;
-for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "ai-circuit.js", "sch-learn.js", "sch-motifs.js", "sch-layout.js", "ai-design.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
+for (const f of ["tube-db.js", "sim-engine.js", "mcu-boards.js", "sim-lcd.js", "cad-components.js", "ai-client.js", "ai-circuit.js", "sch-learn.js", "sch-motifs.js", "sch-layout.js", "ai-design.js"]) runInThisContext(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
 const { AiDesign: D, CadLib, SchLayout, SchLearn, SchMotifs } = globalThis;
 
 const stage = () => ({
@@ -228,4 +228,43 @@ test("layout: an op-amp's text clear of its supply leads, a pot's text away from
   const prev = { R1: { x: 100, y: 100, o: 0 }, C1: { x: 300, y: 200, o: 1 }, R2: { x: 400, y: 100, o: 0 }, R3: { x: 600, y: 200, o: 1 } };
   const out = SchLayout.draw({ parts, rails: new Map() }, { prev, hold: true, learned: false, library: [] });
   parts.forEach(p => { const c = out.comps.find(k => k.label === p.ref); assert.deepEqual([c.x, c.y], [prev[p.ref].x, prev[p.ref].y], p.ref + " held"); });
+});
+
+// as the AI answers them: net names as the CAD reads them off the examples' sheets (a +350V sheet
+// connector, not a rail), which once put a ground symbol on R8''s +350V pin and left two nets of
+// example 24 unjoined (no room for a wire or a label: now sheet connectors of the net's name)
+test("layout: a ground or rail stub never lands on another net's pin, and a boxed-in net still ends in connectors", () => {
+  for (const f of ["06-gubin-6n23p-6p14p.json", "24-motorised-volume-remote.json"]) {
+    const j = JSON.parse(readFileSync(new URL("./fixtures/ai-design/" + f, import.meta.url), "utf8"));
+    const c = D.check(j), out = D.layout(c, { title: f });
+    assert.deepEqual(sameNets(c.parts, out), [], f);
+  }
+});
+
+test("check: a net only one pin is on is a problem (a misspelt name), not when parts are added to a drawing", () => {
+  const d = stage();
+  d.parts.find(p => p.ref === "R4" || p.ref === "R3").pins[2] = "GNDD";
+  assert.match(D.check(d).problems.join("\n"), /net GNDD is only on R3 pin 2/);
+  assert.deepEqual(D.check(d, { lone: false }).problems, []);
+  // rails and ground may have one pin
+  assert.deepEqual(D.check(stage()).problems, []);
+});
+
+test("read: an answer cut at the length limit, or with no JSON, comes back as a problem to send back", () => {
+  const ok = D.read("Here it is:\n```json\n" + JSON.stringify(stage()) + "\n```");
+  assert.equal(ok.checked.parts.length, 7); assert.ok(!ok.checked.noJson);
+  const cut = D.read(JSON.stringify(stage()).slice(0, 300) + "\n\n(The answer was cut short at its length limit.)");
+  assert.ok(cut.checked.noJson); assert.match(cut.checked.problems[0], /cut off at the length limit/);
+  const prose = D.read("I would use a 12AX7 with a 100k plate resistor.");
+  assert.ok(prose.checked.noJson); assert.match(prose.checked.problems[0], /no JSON/);
+});
+
+test("values: a rating between the listed ones takes the next one up; a sketch is set as written", () => {
+  const P = t => ({ type: t, params: Object.assign({}, CadLib.LIB[t].defaults) });
+  const c = P("capacitor");
+  assert.deepEqual(AiCircuit.setValue(c, "v", "16V"), { ok: true, value: "50" });
+  assert.deepEqual(AiCircuit.setValue(c, "v", "63"), { ok: true, value: "63" });
+  assert.equal(AiCircuit.setValue(c, "v", "5000").ok, false, "never a rating below the one asked for");
+  const m = P("mcu"), code = "void setup() { pinMode(9, OUTPUT); }\nvoid loop() { digitalWrite(9, HIGH); }\n";
+  assert.equal(AiCircuit.setValue(m, "code", code).ok, true); assert.equal(m.params.code, code);
 });

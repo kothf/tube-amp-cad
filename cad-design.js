@@ -13,8 +13,8 @@
     const $ = id => document.getElementById(id);
     let ai = null;
 
-    const SYSTEM = "You are an expert vacuum-tube amplifier designer working inside Tube Amp CAD, a schematic editor with a circuit simulator. "
-      + "The user describes an amplifier or a stage; you design it as a netlist of the CAD's parts. The CAD draws it, simulates it and runs its Checks (each tube and transistor against its ratings, wiring problems), and may send the results back for a revision. "
+    const SYSTEM = "You are an expert electronics designer, at home with vacuum-tube and transistor amplifiers, working inside Tube Amp CAD, a schematic editor with a circuit simulator. "
+      + "The user describes a circuit (most often an amplifier or a stage of one; also supplies, op-amp circuits, timers and microcontroller projects); you design it as a netlist of the CAD's parts. The CAD draws it, simulates it and runs its Checks (each tube and transistor against its ratings, wiring problems), and may send the results back for a revision. "
       + "Design what a skilled builder would: proven topologies, bias points with margin inside the ratings, standard values. Keep it to what was asked; when the description leaves something open, choose sensibly and say so in the summary.\n\n";
     function system() {
       return SYSTEM + AiDesign.rules() + "\n\n# The part library (type: name. Pins. Values)\n" + AiCircuit.catalogue({ skip: ["rail", "offsheet", "netlabel", "bus", "ground"] })
@@ -58,15 +58,17 @@
     // the answer: checked, and the problems sent back once for a corrected answer
     async function getDesign(msgs, what) {
       let text = await ai.call({ system: system(), messages: msgs, maxTokens: 24000 }, what, live(what));
-      let j = AiClient.extractJson(text), checked = AiDesign.check(j);
+      let { j, checked } = AiDesign.read(text);
       if (checked.problems.length) {
         msgs.push({ role: "assistant", text }, { role: "user", text: `The CAD could not use this as it is:\n${checked.problems.map(p => "- " + p).join("\n")}\n\nAnswer with the whole design again as JSON, corrected.` });
         ai.add({ kind: "note", text: `The design has ${checked.problems.length} problem${checked.problems.length === 1 ? "" : "s"} (${checked.problems.slice(0, 3).join("; ")}${checked.problems.length > 3 ? " …" : ""}): asking for a corrected one.` });
         text = await ai.call({ system: system(), messages: msgs, maxTokens: 24000 }, `${what} · corrected`, live(`${what} · corrected`));
-        j = AiClient.extractJson(text); checked = AiDesign.check(j);
+        ({ j, checked } = AiDesign.read(text));
       }
       msgs.push({ role: "assistant", text });
+      if (checked.noJson) throw new Error(checked.problems[0].replace(/ Write the JSON.*| Answer with.*/, "") + " Try again, or pick a stronger model in AI settings.");
       if (!checked.parts.length) throw new Error("The answer has no parts the CAD knows.");
+      if (checked.problems.length) ai.add({ kind: "note", text: `Still wrong in the answer, drawn without it (${checked.problems.length}): ${checked.problems.slice(0, 4).join("; ")}${checked.problems.length > 4 ? " …" : ""}` });
       return { j, checked };
     }
     // on the sheet (one undo step), simulated; the Checks after
@@ -119,7 +121,8 @@
     const EXAMPLES = ["A single-ended EL84 amplifier, about 4 W into 8 Ω, with a 12AX7 driver and 300 V B+",
       "A two-stage 12AX7 preamp with a gain of about 30 dB for a 10 kΩ load",
       "A push-pull 2×EL34 amplifier, 30 W into 8 Ω, with an ECC83 long-tailed-pair phase splitter",
-      "A 6N1P line stage with a cathode follower output, gain about 10"];
+      "A 6N1P line stage with a cathode follower output, gain about 10",
+      "A 555 astable that flashes an LED about twice a second from 9 V"];
     function open() {
       const m = $("design-modal"); if (!m) return;
       m.hidden = false;

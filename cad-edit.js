@@ -168,7 +168,7 @@
         else skipped.push(`an edit the CAD does not know: ${JSON.stringify(e).slice(0, 80)}`);
       });
       if (adds.length) {
-        const checked = root.AiDesign.check({ parts: adds.map(e => ({ ref: e.ref, type: e.type, values: e.values, pins: e.pins })) });
+        const checked = root.AiDesign.check({ parts: adds.map(e => ({ ref: e.ref, type: e.type, values: e.values, pins: e.pins })) }, { lone: false });
         checked.problems.forEach(p => skipped.push(p));
         const ok = checked.parts.filter(p => Object.keys(p.pins).length);
         // the nets they join: an existing one needs a connector of its name

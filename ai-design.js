@@ -11,7 +11,8 @@
 
   // design: { parts: [{ ref, type, values: { key: value }, pins: { pinId: net } }], rails?: { net: volts } }
   // → { parts: [{ ref, type, params, pins: { id: net } }], rails: Map(net → volts), problems: [text] }
-  function check(design) {
+  // opts.lone === false: a net with one pin is fine (parts added to a drawing join nets on the sheet)
+  function check(design, opts) {
     const LIB = L().LIB, problems = [], parts = [], rails = new Map(), A = root.AiCircuit;
     const list = Array.isArray(design && design.parts) ? design.parts : [];
     const refs = new Set();
@@ -45,10 +46,14 @@
       Object.keys(pins).forEach(id => { if (!ids.includes(id)) { problems.push(`${ref} has no pin ${id} (its pins: ${ids.join(" ")})`); delete pins[id]; } });
       // a pin left unused on purpose (a transformer's centre tap, a spare contact): "NC", not drawn
       ids.forEach(id => { if (/^(nc|n\/c|none|unused|-)$/i.test(String(pins[id] === undefined || pins[id] === null ? "" : pins[id]).trim())) { delete pins[id]; nc.add(id); } });
-      ids.forEach(id => { if (nc.has(id)) return; if (pins[id] === undefined || pins[id] === null || String(pins[id]).trim() === "") { if (!(type === "opamp" && (id === "1" || id === "8")) && type !== "scope") problems.push(`${ref} pin ${id} is not connected`); delete pins[id]; } else pins[id] = isGnd(pins[id]) ? "GND" : String(pins[id]).trim(); });
+      ids.forEach(id => { if (nc.has(id)) return; if (pins[id] === undefined || pins[id] === null || String(pins[id]).trim() === "") { if (!(type === "opamp" && (id === "1" || id === "8")) && type !== "scope" && type !== "mcu") problems.push(`${ref} pin ${id} is not connected`); delete pins[id]; } else pins[id] = isGnd(pins[id]) ? "GND" : String(pins[id]).trim(); });
       parts.push(Object.assign({ ref, type, params: c.params, pins }, p.block ? { block: String(p.block).slice(0, 40) } : {}));
     });
     Object.entries((design && design.rails) || {}).forEach(([net, v]) => { const x = L().parseEng(String(v)); if (isFinite(x)) rails.set(String(net), x); });
+    // a net only one pin is on joins nothing: a misspelt net name, or a pin meant to be left open (NC)
+    const on = new Map();
+    parts.forEach(p => Object.entries(p.pins).forEach(([id, net]) => { if (!on.has(net)) on.set(net, []); on.get(net).push(`${p.ref} pin ${id}`); }));
+    if (!opts || opts.lone !== false) on.forEach((list, net) => { if (list.length === 1 && net !== "GND" && !rails.has(net)) problems.push(`net ${net} is only on ${list[0]}, so it joins nothing: put the pin on the net it belongs to, or "NC" if it is left open on purpose`); });
     return { parts, rails, problems };
   }
 
@@ -100,10 +105,11 @@
       + "Rules:\n"
       + "- Keep the keys in this order (title, rails, parts, summary) and the parts in signal order, input first: the CAD draws each part on the sheet as soon as it arrives.\n"
       + "- type is one of the library's part types below; values use only that type's value keys, with SI prefixes (100k, 47u, 2.2M) or one of the listed options; a tube's values are {\"tube\": \"EL84\"} plus \"connection\": \"triode\" for a pentode wired as a triode.\n"
-      + "- pins maps EVERY pin id of the part to a net name. Pins on the same net are connected. GND is ground. A pin left unused on purpose (a transformer's centre tap, a spare relay contact) is \"NC\": it is drawn unconnected. Use short net names that say what the net is (IN, G1, A1, K1, OUT, FB, B+, B2): a net between parts far apart on the drawing (a feedback loop, a probe) is shown as two labels with its name.\n"
+      + "- pins maps EVERY pin id of the part to a net name (a microcontroller board: only the pins it uses). Pins on the same net are connected. GND is ground. A pin left unused on purpose (a transformer's centre tap, a spare relay contact) is \"NC\": it is drawn unconnected. Use short net names that say what the net is (IN, G1, A1, K1, OUT, FB, B+, B2): a net between parts far apart on the drawing (a feedback loop, a probe) is shown as two labels with its name.\n"
       + "- block names the functional block a part belongs to (\"Input stage\", \"Driver\", \"Phase splitter\", \"Output stage\", \"Power supply\"). List the parts block by block, in signal order. The CAD draws it as a person would: the blocks left to right, each stage in a column (the load above the tube or transistor, the cathode or emitter parts below it), joined by wires, supplies as rail symbols on top and one ground line along the bottom. Do not add net labels, rails or ground symbols as parts.\n"
       + "- A DC supply is a net listed in rails with its voltage (an ideal source to ground, e.g. \"B+\": 300); use rails for every supply voltage instead of drawing a mains supply unless a supply is asked for.\n"
-      + "- Put a signal generator (siggen) at the input with its + pin on the input net and - on GND, at a realistic level (amp is the peak in volts), and the load at the output (a speaker for a power amplifier, a resistor or the next stage's grid resistor for a preamp). Add an oscilloscope (scope, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND.\n"
+      + "- Put a signal generator (siggen) at the input of an amplifier, filter or other circuit that takes a signal, with its + pin on the input net and - on GND, at a realistic level (amp is the peak in volts), and the load at the output (a speaker for a power amplifier, a resistor or the next stage's grid resistor for a preamp). Add an oscilloscope (scope, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND. A circuit that makes its own signal or switches things (a timer, an oscillator, a supply, a controller) gets no generator; the scope then watches its output.\n"
+      + "- A microcontroller board (mcu) runs the Arduino sketch in its code value: write the whole sketch (setup and loop, the pins it uses) for what the circuit must do.\n"
       + "- One tube part is one tube section: a 12AX7 with both triodes used is two parts (refs VL1.1 and VL1.2). Heaters are not drawn.\n"
       + "- Every tube and transistor must stay within its ratings; use parts from the library only (the tube list below).\n"
       + "- Prefer proven textbook topologies and standard values (E12/E24).";
@@ -157,5 +163,17 @@
     return out;
   }
 
-  root.AiDesign = { check, layout, rules, isGnd, partial };
+  // an answer read: { j, checked }; an answer with no JSON in it (cut at the length limit, or prose)
+  // comes back as a problem to send to the model, like a part the library does not have
+  const CUT = /\(The answer was cut short at its length limit\.\)\s*$/;
+  function read(text) {
+    let j = null;
+    try { j = root.AiClient.extractJson(String(text || "").replace(CUT, "")); } catch (e) { j = null; }
+    if (j && typeof j === "object") return { j, checked: check(j) };
+    return { j: {}, checked: { parts: [], rails: new Map(), problems: [CUT.test(String(text || ""))
+      ? "The answer was cut off at the length limit before its JSON ended. Write the JSON only, with no prose before it, short values and a summary of a few sentences."
+      : "The answer has no JSON object in it. Answer with the JSON object only."], noJson: true } };
+  }
+
+  root.AiDesign = { check, layout, rules, isGnd, partial, read };
 })(typeof window !== "undefined" ? window : globalThis);

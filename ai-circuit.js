@@ -33,14 +33,19 @@
       if (fd.min !== undefined) v = Math.max(fd.min, v);
       if (fd.max !== undefined) v = Math.min(fd.max, v);
     } else if (fd.kind === "select") {
-      const want = String(value).trim(), o = fd.options.find(q => q[0] === want) || fd.options.find(q => q[0].toLowerCase() === want.toLowerCase() || q[1].toLowerCase() === want.toLowerCase());
+      const want = String(value).trim();
+      let o = fd.options.find(q => q[0] === want) || fd.options.find(q => q[0].toLowerCase() === want.toLowerCase() || q[1].toLowerCase() === want.toLowerCase());
+      // a number between the listed ones (a rating of 16 V where the list starts at 50): the next
+      // listed one up, as a builder would buy it
+      const num = L().parseEng(s), list = fd.options.filter(q => q[0] !== "" && /^-?[\d.]+$/.test(q[0]));
+      if (!o && isFinite(num) && list.length && list.length === fd.options.filter(q => q[0] !== "").length) o = list.slice().sort((a, b) => +a[0] - +b[0]).find(q => +q[0] >= num);
       if (!o) return { ok: false, error: `${fd.label} has no option "${value}" (${fd.options.slice(0, 12).map(q => q[0] || "blank").join(", ")}${fd.options.length > 12 ? " …" : ""})` };
       v = o[0];
     } else if (fd.kind === "tube") {
       const want = String(value).trim(), t = tubeNames().find(n => n === want) || tubeNames().find(n => n.toLowerCase() === want.toLowerCase());
       if (!t) return { ok: false, error: `the tube library has no ${value}` };
       v = t;
-    } else if (fd.kind === "text") v = String(value);
+    } else if (fd.kind === "text" || fd.kind === "code") v = String(value);
     else return { ok: false, error: `${fd.label} cannot be set this way` };
     c.params[key] = v;
     // a tube's connection follows its kind, as the inspector does it
