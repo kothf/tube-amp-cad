@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.436.0] - 2026-12-22
+
+Edit by command puts moved pins on the nets asked for.
+
+### Fixed
+- **A pin the AI moved to another net could stay joined to its old one.** The stub drawn at the pin ran
+  into a wire next to it, so a part added in series was shorted. In trial edits on the examples about one
+  in five came out with wrong nets. The stub now goes where nothing is in the way, or the connector sits
+  on the pin itself.
+- A pin moved to ground on a sheet with no ground symbol (an Arduino's GND pin alone) joins that pin's net.
+- A net that has net labels gets another label instead of a sheet connector of the same name beside them.
+- A wire put in place of a connector keeps clear of ground symbols.
+
+### Added
+- **The nets are compared after every edit.** Nets that touch and should not, or a net in pieces, are
+  listed with the pins where it happens and go back to the AI to be corrected.
+
 ## [3.435.0] - 2026-12-22
 
 One rule for every mark on the schematic, by the European and American standards.

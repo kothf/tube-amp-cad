@@ -208,7 +208,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     they join (wired straight where a clear wire can run), and the changed
     parts are selected; the answer names new problems in the Checks and gives
     the output before and after; an edit that adds problems or silences the
-    output goes back to the AI to be corrected, up to twice;
+    output, or whose nets on the sheet differ from those asked for, goes back
+    to the AI to be corrected, up to twice;
   - *Substitutes for the selected part*: the library's tubes or transistors
     that could take its place, each simulated in the circuit (bias, stress
     against the rating, output, THD) and ready to use; with a key, what to

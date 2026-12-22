@@ -11,7 +11,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   function CadEdit(cad) {
-    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements, render, restore, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
+    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements, normalizeWires, render, restore, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
     const LIB = root.CadLib.LIB, A = root.AiCircuit;
     const E = S.edit = { busy: false };
     const $ = id => document.getElementById(id);
@@ -46,7 +46,7 @@
     // a stub from (x, y) in direction (dx, dy): free when nothing but the start touches it
     // (along: a wire that runs from the start the same way may lie under it)
     function free(x, y, dx, dy, len, pins, along) {
-      for (let s = 10; s <= len; s += 10) {
+      for (let s = 5; s <= len; s += 5) {   // (some drawings have wires off the 10 grid)
         const px = x + dx * s, py = y + dy * s;
         if (pins.has(key(px, py))) return false;
         if (S.wires.some(w => onSeg(w, px, py) && !(along && onSeg(w, x, y)))) return false;
@@ -66,31 +66,49 @@
         added.push(put("ground", {}, gx, gy, 0));
       } else {
         const rot = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 1 : 3;
-        added.push(put("offsheet", { name: net }, ex, ey, rot));
+        added.push(put(markOf(net), { name: net }, ex, ey, rot));
       }
+    }
+    // a moved pin's stub to ground or a connector: outward when nothing is in the way, else another way out,
+    // else the symbol sits on the pin itself. A stub that ran into a wire next to the pin joined the two
+    // nets the edit was to part.
+    function attachClear(c, p, net, added) {
+      const pins = pinPoints(), out = outward(c, p);
+      for (const [dx, dy] of [out].concat([[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => (d[0] !== out[0] || d[1] !== out[1]) && (d[0] !== -out[0] || d[1] !== -out[1])))) {
+        if (!free(p.x, p.y, dx, dy, STUB, pins)) continue;
+        // (ground hangs from the end of a stub that does not run down)
+        if (net === "GND" && dy <= 0 && !free(p.x + dx * STUB, p.y + dy * STUB, 0, dy < 0 ? -1 : 1, STUB, pins)) continue;
+        attach(p.x, p.y, dx, dy, net, added); return;
+      }
+      attach(p.x, p.y, 0, 1, net, added, 0);
     }
     let fresh = [];   // the sheet connectors this edit put on the sheet (wired up or taken away after it)
     function put(type, params, x, y, rot, label) {
       const c = makeComp(type, params, x, y, rot);
       if (label !== undefined) c.label = label;
       S.comps.push(c);
-      if (type === "offsheet") fresh.push(c);
+      if (type === "offsheet" || type === "netlabel") fresh.push(c);
       return c;
     }
 
     // ---- the nets by name ----
     function nets() {
-      const T = topo(), byName = new Map();
-      ai.netNames().forEach((n, id) => byName.set(String(n).toUpperCase(), id));
-      return { T, byName, moved: new Set() };   // moved: the pins (part:pin) the edit has taken off their nets
+      const T = topo(), byName = new Map(), names = ai.netNames();
+      names.forEach((n, id) => byName.set(String(n).toUpperCase(), id));
+      return { T, names, byName, moved: new Set() };   // moved: the pins (part:pin) the edit has taken off their nets
     }
     // the net a part's pin is on: as before the edit, and none once the edit has moved the pin
     const netOf = (N, c, p) => { const k = c.id + ":" + p.id; return N.moved.has(k) ? undefined : N.T.pinNet.get(k); };
+    // the mark that carries a net's name to another place: a net label where the net has net labels on the
+    // sheet (they join each other, not a connector), else a sheet connector
+    const markOf = net => { const u = String(net).toUpperCase(), on = t => S.comps.some(c => t.includes(c.type) && String(c.params.name || "").toUpperCase() === u); return !on(["offsheet", "rail"]) && on(["netlabel"]) ? "netlabel" : "offsheet"; };
     const hasConnector = u => S.comps.some(c => (c.type === "offsheet" || c.type === "rail") && String(c.params.name || "").toUpperCase() === u);
     // a net the new pins can join by a connector's name: an existing net without one gets a connector at a free pin
     function ensureName(net, N, added, log) {
       const u = String(net).toUpperCase();
-      if (u === "GND" || hasConnector(u) || !N.byName.has(u)) return;
+      // (ground with no symbol on the sheet, a bare Arduino's GND pin: it gets one, or the new pins would
+      // hang on a ground of their own)
+      if ((u === "GND" ? S.comps.some(c => c.type === "ground") : hasConnector(u) || markOf(u) === "netlabel") || !N.byName.has(u)) return;
       const id = N.byName.get(u), pins = pinPoints();
       const on = S.comps.filter(c => LIB[c.type] && !["ground", "offsheet", "rail", "netlabel", "frame", "note"].includes(c.type)).flatMap(c => compPins(c).filter(p => netOf(N, c, p) === id).map(p => ({ c, p })));
       // every pin of it moved or deleted: the name is free, for a new net of the added parts
@@ -148,7 +166,7 @@
       fresh = [];
       const N = nets(), order = { delete: 0, set: 1, connect: 2, add: 3 };
       const sorted = list.map((e, i) => ({ e, i })).sort((a, b) => (order[a.e.op] ?? 9) - (order[b.e.op] ?? 9) || a.i - b.i).map(x => x.e);
-      const adds = [];
+      const adds = [], moved = new Map();   // moved: the pins the edit put on a net ("part:pin" → its name)
       sorted.forEach(e => {
         const op = String(e.op || "");
         if (op === "set") {
@@ -170,8 +188,8 @@
           N.moved.add(c.id + ":" + p.id);
           const added = [];
           ensureName(net, N, added, log);
-          const [dx, dy] = outward(c, p);
-          attach(p.x, p.y, dx, dy, net, added);
+          attachClear(c, p, net, added);
+          moved.set(c.id + ":" + p.id, net);
           done.push(`${e.part} pin ${e.pin} → ${net}`); touched.add(c.id);
         } else if (op === "add") adds.push(e);
         else skipped.push(`an edit the CAD does not know: ${JSON.stringify(e).slice(0, 80)}`);
@@ -194,16 +212,44 @@
           const xs = out.comps.map(o => o.x).concat(out.wires.flatMap(w => [w.x1, w.x2])), ys = out.comps.map(o => o.y).concat(out.wires.flatMap(w => [w.y1, w.y2]));
           const [ox, oy] = room(Math.min(...xs) - 60, Math.min(...ys) - 30, Math.max(...xs) + 60, Math.max(...ys) + 30, anchorOf(want, N));
           const labels = new Set(S.comps.map(c => c.label));
+          const marks = new Map([...want].map(n => [n, markOf(n)]));
           out.comps.forEach(o => {
-            const c = put(o.type, o.params, o.x + ox, o.y + oy, o.rot, o.label && !labels.has(o.label) ? o.label : undefined);
+            const c = put(o.type === "offsheet" ? marks.get(o.params.name) || o.type : o.type, o.params, o.x + ox, o.y + oy, o.rot, o.label && !labels.has(o.label) ? o.label : undefined);
             c.params = Object.assign({}, LIB[o.type].defaults, o.params);
-            if (LIB[o.type] && !["ground", "offsheet", "rail"].includes(o.type)) { touched.add(c.id); done.push(`${c.label || o.label} ${LIB[o.type].name} added: ${Object.entries(ok.find(p => p.ref === o.label).pins).map(([k, n]) => `${k}=${n}`).join(" ")}`); }
+            if (LIB[o.type] && !["ground", "offsheet", "rail"].includes(o.type)) { touched.add(c.id); Object.entries(ok.find(p => p.ref === o.label).pins).forEach(([k, n]) => moved.set(c.id + ":" + k, n)); done.push(`${c.label || o.label} ${LIB[o.type].name} added: ${Object.entries(ok.find(p => p.ref === o.label).pins).map(([k, n]) => `${k}=${n}`).join(" ")}`); }
           });
           out.wires.forEach(w => addSegment(w.x1 + ox, w.y1 + oy, w.x2 + ox, w.y2 + oy));
         }
       }
+      normalizeWires();   // (a pin or a wire's end in the middle of a wire joins it: the nets read below see it)
       tidy(log);
+      normalizeWires();
+      skipped.push(...misjoined(N, moved));
       return { done, skipped, touched: [...touched], log };
+    }
+
+    // the sheet against the netlist the edits ask for: nets that touch and should not, and nets in pieces
+    // (sent back to the AI and listed, so a drawing slip never passes for a finished edit)
+    function misjoined(N, moved) {
+      S.topo = null;
+      const T = topo(), want = new Map(), is = new Map(), out = [];
+      const idOf = new Map(); N.names.forEach((n, id) => { const u = String(n).toUpperCase(); if (!idOf.has(u)) idOf.set(u, id); });
+      const label = u => (typeof u === "number" ? String(N.names.get(u) || "with no name") : u);
+      S.comps.forEach(c => {
+        if (!LIB[c.type] || DOC.has(c.type)) return;
+        compPins(c).forEach(p => {
+          const k = c.id + ":" + p.id, now = T.pinNet.get(k), n = moved.get(k), old = N.T.pinNet.get(k);
+          if (now === undefined || (n === undefined && old === undefined)) return;
+          const u = n === undefined ? old : idOf.get(String(n).toUpperCase()) ?? String(n), at = `${ai.refOf(c)} pin ${p.id}`;
+          if (!want.has(u)) want.set(u, new Map());
+          if (!want.get(u).has(now)) want.get(u).set(now, at);
+          if (!is.has(now)) is.set(now, new Map());
+          if (!is.get(now).has(u)) is.get(now).set(u, at);
+        });
+      });
+      is.forEach(us => { if (us.size > 1) out.push(`the nets ${[...us.keys()].map(label).join(" and ")} touch on the sheet (at ${[...us.values()].join(" and ")}) and should be apart`); });
+      want.forEach((at, u) => { if (at.size > 1) out.push(`the net ${label(u)} is in ${at.size} pieces on the sheet (at ${[...at.values()].join(", ")})`); });
+      return out;
     }
 
     // ---- where the new parts go, and wires instead of connectors ----
@@ -240,6 +286,8 @@
       // (and off the parts' names and values)
       const texts = S.comps.filter(k => k.label && LIB[k.type] && !DOC.has(k.type)).map(k => { const t = root.SchLayout.shape({ type: k.type, params: k.params, ref: k.label }, k.rot, k.params.flip === "yes").text; return t && { x1: k.x + t[0], y1: k.y + t[1], x2: k.x + t[2], y2: k.y + t[3] }; }).filter(Boolean);
       boxes.push(...texts);
+      // (nor over or right along a ground: a wire under a ground's bars reads as joined to it)
+      S.comps.filter(k => k.type === "ground").forEach(k => { const b = compBBox(k); boxes.push({ x1: b.x1 - 5, y1: b.y1 - 5, x2: b.x2 + 5, y2: b.y2 + 5 }); });
       const blocked = (x, y) => pins.has(key(x, y)) || S.wires.some(w => onSeg(w, x, y)) || boxes.some(b => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2);
       for (const path of legs) {
         const pts = path.filter((q, i) => i === 0 || q[0] !== path[i - 1][0] || q[1] !== path[i - 1][1]);
@@ -295,8 +343,9 @@
       });
       // connectors left without a partner of their name (a net label of the same name is none: it joins labels only)
       const names = new Map();
-      S.comps.forEach(k => { if ((k.type === "offsheet" || k.type === "rail") && k.params.name) { const u = String(k.params.name).toUpperCase(); names.set(u, (names.get(u) || 0) + 1); } });
-      fresh.forEach(c => { if (S.comps.includes(c) && names.get(String(c.params.name).toUpperCase()) === 1) { const b = partition(); const saved = { comps: S.comps.slice(), wires: S.wires.slice() }; remove(c); if (!same(b, partition())) { S.comps = saved.comps; S.wires = saved.wires; } } });
+      const nameKey = k => (k.type === "netlabel" ? "label " : "") + String(k.params.name).toUpperCase();
+      S.comps.forEach(k => { if (["offsheet", "rail", "netlabel"].includes(k.type) && k.params.name) { const u = nameKey(k); names.set(u, (names.get(u) || 0) + 1); } });
+      fresh.forEach(c => { if (S.comps.includes(c) && names.get(nameKey(c)) === 1) { const b = partition(); const saved = { comps: S.comps.slice(), wires: S.wires.slice() }; remove(c); if (!same(b, partition())) { S.comps = saved.comps; S.wires = saved.wires; } } });
       S.topo = null;
       if (wired) log.push(`${wired} connection${wired === 1 ? "" : "s"} wired straight to ${wired === 1 ? "its" : "their"} net instead of a sheet connector`);
     }
