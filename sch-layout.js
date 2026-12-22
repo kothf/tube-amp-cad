@@ -592,7 +592,7 @@
     finally { for (let k = 0; k < SR.nt; k++) { SR.best[SR.touched[k]] = Infinity; SR.prev[SR.touched[k]] = -1; } SR.nt = 0; }
   }
   function searchIn(g, net, start, sd, isTarget, limit, tgt) {
-    const COST = { step: 1, bend: 60, cross: 100, text: 25, near: 1, beside: 3, four: 40 };
+    const COST = { step: 1, bend: 60, cross: 100, text: 110, near: 1, beside: 3, four: 40 };
     const N = g.N, best = SR.best, prev = SR.prev;
     const touch = s => { if (best[s] === Infinity) { if (SR.nt === SR.touched.length) { const t = new Int32Array(SR.nt * 2); t.set(SR.touched); SR.touched = t; } SR.touched[SR.nt++] = s; } };
     // binary heap of (f, state) in two arrays

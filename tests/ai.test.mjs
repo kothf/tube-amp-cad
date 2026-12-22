@@ -19,7 +19,7 @@ const pdf = { name: "EL84.pdf", mime: "application/pdf", data: "JVBERi0=" };
 test("settings: defaults for every provider, kept and read back", () => {
   const s = store(), cfg = C.load(s);
   assert.equal(cfg.provider, "anthropic");
-  assert.equal(cfg.models.anthropic, "claude-opus-5-5");
+  assert.equal(cfg.models.anthropic, "claude-opus-5-6");
   assert.ok(!C.ready(cfg));
   cfg.provider = "gemini"; cfg.keys.gemini = "  AIza-x  "; cfg.models.openai = "gpt-6-luna";
   C.save(cfg, s);
@@ -30,7 +30,7 @@ test("settings: defaults for every provider, kept and read back", () => {
 });
 
 test("Claude: the browser header, the cached system prompt, a PDF as a document, fallbacks on Opus", () => {
-  const { url, init } = C.build("anthropic", "claude-opus-5-5", "sk-ant-1", { system: "manual", messages: [{ role: "user", text: "hi", files: [pdf] }, { role: "assistant", text: "yes" }, { role: "user", text: "more" }] });
+  const { url, init } = C.build("anthropic", "claude-opus-5-6", "sk-ant-1", { system: "manual", messages: [{ role: "user", text: "hi", files: [pdf] }, { role: "assistant", text: "yes" }, { role: "user", text: "more" }] });
   const b = JSON.parse(init.body);
   assert.equal(url, "https://api.anthropic.com/v1/messages");
   assert.equal(init.headers["x-api-key"], "sk-ant-1");
@@ -239,11 +239,22 @@ test("setValue: engineering values, ratings from their options, tubes by name, b
   assert.equal(A.setValue(q, "model", "2N3904").value, "2N3904");
 });
 
+test("OpenRouter: Claude's prompt is marked for the cache, other models' and servers' is plain text", () => {
+  const sys = (model, base, more) => JSON.parse(C.build("compat", model, "k", { system: "manual", messages: [{ role: "user", text: "q" }], ...more }, base).init.body).messages[0].content;
+  const or = "https://openrouter.ai/api/v1", marked = [{ type: "text", text: "manual", cache_control: { type: "ephemeral" } }];
+  assert.deepEqual(sys("anthropic/claude-opus-5.6", or), marked);
+  assert.deepEqual(sys("~anthropic/claude-sonnet-latest", or), marked);
+  assert.equal(sys("deepseek/deepseek-chat", or), "manual");
+  assert.equal(sys("anthropic/claude-opus-5.6", "https://example.com/v1"), "manual");
+  assert.equal(sys("anthropic/claude-opus-5.6", or, { plain: true }), "manual");   // the retry after a refusal
+});
+
 test("catalogue: every part type with pins and values; tubes and options listed", () => {
   const cat = A.catalogue();
   assert.match(cat, /^resistor: Resistor\. Pins 1 2\. Values: r \(Resistance, Ω\); w=/m);
   assert.match(cat, /^tube: Vacuum tube\. Pins A G K\. .*tube=<tube name>/m);
   assert.match(cat, /^rail: Power rail\. Pins 1\./m);
+  assert.match(cat, /^pot: .*GND on pin 1 and the signal on pin 2/m);
   assert.ok(!/^frame:/m.test(cat));
   assert.match(A.tubeList(), /EL84 \(pentode/);
 });

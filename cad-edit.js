@@ -11,7 +11,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   function CadEdit(cad) {
-    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, render, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
+    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements, render, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
     const LIB = root.CadLib.LIB, A = root.AiCircuit;
     const E = S.edit = { busy: false };
     const $ = id => document.getElementById(id);
@@ -44,11 +44,12 @@
     const onSeg = (w, x, y) => (w.x1 === w.x2 ? x === w.x1 && y >= Math.min(w.y1, w.y2) && y <= Math.max(w.y1, w.y2) : y === w.y1 && x >= Math.min(w.x1, w.x2) && x <= Math.max(w.x1, w.x2));
     function pinPoints() { const m = new Map(); S.comps.forEach(c => compPins(c).forEach(p => { const k = key(p.x, p.y); if (!m.has(k)) m.set(k, []); m.get(k).push({ c, p }); })); return m; }
     // a stub from (x, y) in direction (dx, dy): free when nothing but the start touches it
-    function free(x, y, dx, dy, len, pins) {
+    // (along: a wire that runs from the start the same way may lie under it)
+    function free(x, y, dx, dy, len, pins, along) {
       for (let s = 10; s <= len; s += 10) {
         const px = x + dx * s, py = y + dy * s;
         if (pins.has(key(px, py))) return false;
-        if (S.wires.some(w => onSeg(w, px, py) && !(onSeg(w, x, y)))) return false;
+        if (S.wires.some(w => onSeg(w, px, py) && !(along && onSeg(w, x, y)))) return false;
       }
       return true;
     }
@@ -79,32 +80,34 @@
 
     // ---- the nets by name ----
     function nets() {
-      const T = topo(), names = ai.netNames(), byName = new Map(), named = new Set();
-      names.forEach((n, id) => byName.set(String(n).toUpperCase(), id));
-      S.comps.forEach(c => { if ((c.type === "offsheet" || c.type === "rail") && c.params.name) named.add(String(c.params.name).toUpperCase()); });
-      return { T, names, byName, named };
+      const T = topo(), byName = new Map();
+      ai.netNames().forEach((n, id) => byName.set(String(n).toUpperCase(), id));
+      return { T, byName, moved: new Set() };   // moved: the pins (part:pin) the edit has taken off their nets
     }
+    // the net a part's pin is on: as before the edit, and none once the edit has moved the pin
+    const netOf = (N, c, p) => { const k = c.id + ":" + p.id; return N.moved.has(k) ? undefined : N.T.pinNet.get(k); };
+    const hasConnector = u => S.comps.some(c => (c.type === "offsheet" || c.type === "rail") && String(c.params.name || "").toUpperCase() === u);
     // a net the new pins can join by a connector's name: an existing net without one gets a connector at a free pin
     function ensureName(net, N, added, log) {
       const u = String(net).toUpperCase();
-      if (u === "GND" || N.named.has(u) || !N.byName.has(u)) return true;
+      if (u === "GND" || hasConnector(u) || !N.byName.has(u)) return;
       const id = N.byName.get(u), pins = pinPoints();
-      const on = S.comps.filter(c => LIB[c.type] && !["ground", "offsheet", "rail", "netlabel", "frame", "note"].includes(c.type)).flatMap(c => compPins(c).filter(p => N.T.pinNet.get(c.id + ":" + p.id) === id).map(p => ({ c, p })));
+      const on = S.comps.filter(c => LIB[c.type] && !["ground", "offsheet", "rail", "netlabel", "frame", "note"].includes(c.type)).flatMap(c => compPins(c).filter(p => netOf(N, c, p) === id).map(p => ({ c, p })));
+      // every pin of it moved or deleted: the name is free, for a new net of the added parts
+      if (!on.length) { N.byName.delete(u); return; }
       // a free stub from one of its pins: outward first, then the other ways, then longer
       const DIRS = [[1, 0], [-1, 0], [0, -1], [0, 1]];
-      for (const len of [STUB, 2 * STUB, 3 * STUB]) for (const { c, p } of on) {
+      for (const along of [false, true]) for (const len of [STUB, 2 * STUB, 3 * STUB]) for (const { c, p } of on) {
         const out = outward(c, p);
         for (const [dx, dy] of [out].concat(DIRS.filter(d => d[0] !== out[0] || d[1] !== out[1]))) {
-          if (!free(p.x, p.y, dx, dy, len, pins)) continue;
-          attach(p.x, p.y, dx, dy, net, added, len); N.named.add(u); log.push(`net ${net}: a connector of its name at ${ai.refOf(c)} pin ${p.id}`);
-          return true;
+          if (!free(p.x, p.y, dx, dy, len, pins, along)) continue;
+          attach(p.x, p.y, dx, dy, net, added, len); log.push(`net ${net}: a connector of its name at ${ai.refOf(c)} pin ${p.id}`);
+          return;
         }
       }
       // no room anywhere: the connector sits on a pin itself (joined all the same)
-      if (!on.length) return false;
       const { c, p } = on[0], [dx, dy] = outward(c, p);
-      attach(p.x, p.y, dx, dy, net, added, 0); N.named.add(u); log.push(`net ${net}: a connector of its name on ${ai.refOf(c)} pin ${p.id}`);
-      return true;
+      attach(p.x, p.y, dx, dy, net, added, 0); log.push(`net ${net}: a connector of its name on ${ai.refOf(c)} pin ${p.id}`);
     }
 
     // ---- the edits ----
@@ -163,8 +166,9 @@
           const net = root.AiDesign.isGnd(e.net) ? "GND" : String(e.net || "").trim();
           if (!net) { skipped.push(`connect ${e.part} pin ${e.pin}: no net`); return; }
           const why = unhook(c, p); if (why) { skipped.push(`${e.part} pin ${e.pin} not moved: ${why}`); return; }
+          N.moved.add(c.id + ":" + p.id);
           const added = [];
-          if (!ensureName(net, N, added, log)) { skipped.push(`${e.part} pin ${e.pin} not moved: no free place for a connector on ${net}`); return; }
+          ensureName(net, N, added, log);
           const [dx, dy] = outward(c, p);
           attach(p.x, p.y, dx, dy, net, added);
           done.push(`${e.part} pin ${e.pin} → ${net}`); touched.add(c.id);
@@ -178,13 +182,14 @@
         // the nets they join: an existing one needs a connector of its name
         const want = new Set(); ok.forEach(p => Object.values(p.pins).forEach(n => want.add(n)));
         const added = [];
-        const bad = [...want].filter(n => !ensureName(n, N, added, log));
-        bad.forEach(n => skipped.push(`net ${n}: no free place for a connector, so its new pins end in a connector of their own`));
+        want.forEach(n => ensureName(n, N, added, log));
         if (ok.length) {
           // drawn as a person draws (wires between the new parts); a net that is on the sheet already,
           // or that only one new pin is on, ends in a connector of its name at each pin
           const uses = new Map(); ok.forEach(p => Object.values(p.pins).forEach(n => uses.set(n, (uses.get(n) || 0) + 1)));
-          const out = root.AiDesign.layout({ parts: ok, rails: new Map() }, { external: new Set([...want].filter(n => String(n).toUpperCase() !== "GND" && (N.byName.has(String(n).toUpperCase()) || uses.get(n) < 2))) });
+          // (a new net a moved pin already waits on, with a connector of its name, is on the sheet too)
+          const onSheet = new Set(fresh.map(c => String(c.params.name).toUpperCase()));
+          const out = root.AiDesign.layout({ parts: ok, rails: new Map() }, { external: new Set([...want].filter(n => { const u = String(n).toUpperCase(); return u !== "GND" && (N.byName.has(u) || onSheet.has(u) || uses.get(n) < 2); })) });
           const xs = out.comps.map(o => o.x).concat(out.wires.flatMap(w => [w.x1, w.x2])), ys = out.comps.map(o => o.y).concat(out.wires.flatMap(w => [w.y1, w.y2]));
           const [ox, oy] = room(Math.min(...xs) - 60, Math.min(...ys) - 30, Math.max(...xs) + 60, Math.max(...ys) + 30, anchorOf(want, N));
           const labels = new Set(S.comps.map(c => c.label));
@@ -208,7 +213,7 @@
       nets.forEach(net => {
         const u = String(net).toUpperCase(); if (u === "GND") return;
         const id = N.byName.get(u);
-        if (id !== undefined) S.comps.forEach(c => { if (!LIB[c.type] || DOC.has(c.type)) return; compPins(c).forEach(p => { if (N.T.pinNet.get(c.id + ":" + p.id) === id) pts.push([p.x, p.y]); }); });
+        if (id !== undefined) S.comps.forEach(c => { if (!LIB[c.type] || DOC.has(c.type)) return; compPins(c).forEach(p => { if (netOf(N, c, p) === id) pts.push([p.x, p.y]); }); });
         fresh.forEach(c => { if (String(c.params.name).toUpperCase() === u) pts.push([c.x, c.y]); });
       });
       if (!pts.length) return null;
@@ -280,9 +285,9 @@
         }
         S.comps = saved.comps; S.wires = saved.wires;
       });
-      // connectors left without a partner of their name
+      // connectors left without a partner of their name (a net label of the same name is none: it joins labels only)
       const names = new Map();
-      S.comps.forEach(k => { if ((k.type === "offsheet" || k.type === "netlabel" || k.type === "rail") && k.params.name) { const u = String(k.params.name).toUpperCase(); names.set(u, (names.get(u) || 0) + 1); } });
+      S.comps.forEach(k => { if ((k.type === "offsheet" || k.type === "rail") && k.params.name) { const u = String(k.params.name).toUpperCase(); names.set(u, (names.get(u) || 0) + 1); } });
       fresh.forEach(c => { if (S.comps.includes(c) && names.get(String(c.params.name).toUpperCase()) === 1) { const b = partition(); const saved = { comps: S.comps.slice(), wires: S.wires.slice() }; remove(c); if (!same(b, partition())) { S.comps = saved.comps; S.wires = saved.wires; } } });
       S.topo = null;
       if (wired) log.push(`${wired} connection${wired === 1 ? "" : "s"} wired straight to ${wired === 1 ? "its" : "their"} net instead of a sheet connector`);
@@ -320,6 +325,22 @@
       return isFinite(bb.x2) ? [snap(bb.x2 + GAP - x1), snap(bb.y1 - y1)] : [0, 0];
     }
 
+    // what comes out, before and after: the speakers' power and the oscilloscopes' channel 2, so an edit that
+    // silences the circuit (a pot wired backwards) shows in the answer, where the Checks see nothing wrong
+    // (channel 1 where a scope has only that one connected)
+    const outputs = () => {
+      const all = new Map(measurements().map(m => [m.label, m]));
+      return new Map([...all].filter(([l]) => / (output|CH2 AC)$/.test(l) || (/ CH1 AC$/.test(l) && !all.has(l.replace("CH1", "CH2")))));
+    };
+    function outputChange(a, b) {
+      const f = m => root.CadLib.fmtEng(m.v, m.unit, 3), out = [];
+      a.forEach((m, label) => { const n = b.get(label); if (n && Math.abs(n.v - m.v) > 0.02 * Math.max(Math.abs(m.v), Math.abs(n.v))) out.push(`${label} ${f(m)} → ${f(n)}`); });
+      return out;
+    }
+
+    // a problem without its readings ("R5 dissipates 1.2 W"), so one whose figure moved is not listed as new
+    const kindOf = i => String(i).replace(/(?<![A-Za-z'\d.])\d+(\.\d+)?/g, "#");
+
     // opts.asked: the assistant was asked for the change in the AI tab (the question is in the log already)
     async function run(text, opts) {
       opts = opts || {};
@@ -331,7 +352,7 @@
       E.busy = true;
       if (!opts.asked) ai.add({ kind: "user", text: `Edit: ${text}`, prompt: `Edit: ${text}` });
       try {
-        const before = circuitIssues();
+        const before = circuitIssues(), outBefore = outputs();
         const answer = await ai.call({ system: system(), messages: [{ role: "user", text: `The circuit on the sheet now:\n${ai.describe(true)}\n\nThe change: ${text}` }], maxTokens: 16000 }, "Edit", true);
         const j = root.AiClient.extractJson(answer);
         if (!j || !Array.isArray(j.edits)) throw new Error("The answer has no list of edits.");
@@ -341,11 +362,11 @@
         selectParts(r.touched);
         if (!S.sim.live) runSim("live");
         await whenSimulated();
-        const after = circuitIssues();
+        const after = circuitIssues(), known = new Set(before.map(kindOf)), added = after.filter(i => !known.has(kindOf(i))), outs = outputChange(outBefore, outputs());
         ai.add({ kind: "answer", text: `${j.summary || ""}\n\n**Changed** (selected on the sheet):\n${r.done.map(t => "- " + t).join("\n")}`
           + (r.skipped.length ? `\n\n**Left out:**\n${r.skipped.map(t => "- " + t).join("\n")}` : "")
           + (r.log.length ? `\n\n${r.log.map(t => "- " + t).join("\n")}` : "")
-          + `\n\nSimulated: the Checks list ${after.length} problem${after.length === 1 ? "" : "s"} (${before.length} before). Ctrl+Z takes the whole edit back.` });
+          + `\n\nSimulated: the Checks list ${after.length} problem${after.length === 1 ? "" : "s"} (${before.length} before)${added.length ? ". New since the edit:\n" + added.slice(0, 8).map(i => "- " + i).join("\n") + "\n\n" : ". "}${outs.length ? "At the output: " + outs.join("; ") + ". " : ""}Ctrl+Z takes the whole edit back.` });
         setStatus(r.skipped.length ? "warn" : "ok", `Edit: ${r.done.length} change${r.done.length === 1 ? "" : "s"} made${r.skipped.length ? `, ${r.skipped.length} left out` : ""}. Ctrl+Z takes it back.`);
       } catch (e) { ai.fail(e); }
       finally { E.busy = false; ai.render(); }

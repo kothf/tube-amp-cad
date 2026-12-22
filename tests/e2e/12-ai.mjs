@@ -28,7 +28,7 @@ import { cad, check } from "./harness.mjs";
 
   // settings: ChatGPT with a key, Test, Save
   await cad.click("#ai-log [data-settings]");
-  check(await cad.evaluate(() => !document.getElementById("ai-modal").hidden && document.getElementById("ai-model").value === "claude-opus-5-5"), "AI settings opens on Claude with Opus 5.5");
+  check(await cad.evaluate(() => !document.getElementById("ai-modal").hidden && document.getElementById("ai-model").value === "claude-opus-5-6"), "AI settings opens on Claude with Opus 5.6");
   await cad.click('#ai-providers [data-p="openai"]');
   await cad.fill("#ai-key", "sk-test-openai");
   await cad.click("#btn-ai-test");

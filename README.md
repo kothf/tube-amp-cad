@@ -205,7 +205,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     re-bias", "add a grid stopper on VL2"); the AI's edits are made in place,
     keeping the drawing, as one step to undo, new parts go next to the parts
     they join (wired straight where a clear wire can run), and the changed
-    parts are selected;
+    parts are selected; the answer names new problems in the Checks and gives
+    the output before and after;
   - *Substitutes for the selected part*: the library's tubes or transistors
     that could take its place, each simulated in the circuit (bias, stress
     against the rating, output, THD) and ready to use; with a key, what to

@@ -48,6 +48,46 @@ import { cad, check } from "./harness.mjs";
   await cad.waitForFunction(() => /Ctrl\+Z takes the whole edit back/.test(document.getElementById("ai-log").innerText) && !TubeCAD.state.sim.busy, null, { timeout: 60000 });
   const a = await cad.evaluate(pos0 => { const S = TubeCAD.state; return { r10: S.comps.find(c => c.label === "R10").params.r, moved: S.comps.filter(c => c.label && pos0[c.label] && pos0[c.label] !== c.x + "," + c.y).length, n: Object.keys(pos0).length, log: /Changing the circuit on the sheet/.test(document.getElementById("ai-log").innerText) }; }, pos0);
   check(sent.length === 2 && a.r10 === 1200 && a.moved === 0 && a.log, `a change asked of the assistant is made on the sheet in place: R10 1.2 kΩ, ${a.moved} of ${a.n} parts moved`);
+  // a pin moved to a new net that several added parts share (example 30: a cathode follower before the output capacitor)
+  const recent = await cad.evaluate(() => localStorage.getItem("tubecad_recent"));   // the examples opened here stay out of File › Recent files, which later parts search
+  const open = async re => {
+    cad.once("dialog", d => d.accept().catch(() => {}));   // the edited circuit is replaced
+    await cad.evaluate(src => { TubeCAD.state.ai.log = []; return TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => new RegExp(src).test(x.file))); }, re);
+    await cad.waitForFunction(() => { const S = TubeCAD.state; return !S.sim.busy && S.sim.result && S.topo && S.sim.topo === S.topo; }, null, { timeout: 60000 });
+  };
+  const names = pins => cad.evaluate(pins => { const T = TubeCAD.topo(), N = TubeCAD.ai.netNames(); return pins.map(([l, p]) => N.get(T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p))); }, pins);
+  const edited = async (text, edits) => {
+    answer = JSON.stringify({ summary: text, edits });
+    await cad.evaluate(t => { TubeCAD.state.ai.log = []; TubeCAD.ai.render(); return TubeCAD.edit.run(t); }, text);
+    await cad.waitForFunction(() => /Ctrl\+Z takes the whole edit back/.test(document.getElementById("ai-log").innerText) && !TubeCAD.state.sim.busy, null, { timeout: 60000 });
+    return cad.evaluate(() => document.getElementById("ai-log").innerText);
+  };
+  await open("^30-");
+  const [out] = await names([["C1", "1"]]);
+  const log1 = await edited("Add a cathode follower", [
+    { op: "add", ref: "R91", type: "resistor", values: { r: "470" }, pins: { 1: out, 2: "CFG" } },
+    { op: "add", ref: "VL9", type: "tube", values: { tube: "6922" }, pins: { A: "B+", G: "CFG", K: "CFK" } },
+    { op: "add", ref: "R92", type: "resistor", values: { r: "22k", w: "5" }, pins: { 1: "CFK", 2: "GND" } },
+    { op: "connect", part: "C1", pin: "1", net: "CFK" }]);
+  const j = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return net("C1", "1") === net("VL9", "K") && net("C1", "1") === net("R92", "1"); });
+  check(j && !/Unconnected pins/.test(log1), `a pin moved to a new net of two added parts is joined to them (${j}; ${(log1.match(/Unconnected pins[^\n]*/) || ["no loose pins"])[0]})`);
+
+  // a volume pot put in after the generator, whose pin moves off the net the pot's wiper goes to (example 13)
+  await open("^13-");
+  const [gn] = await names([["G1", "+"]]);
+  const log3 = await edited("Add a volume pot", [
+    { op: "connect", part: "G1", pin: "+", net: "GEN" },
+    { op: "add", ref: "RV9", type: "pot", values: { r: "100k", pos: "1" }, pins: { 1: "GND", 2: "GEN", W: gn } }]);
+  const v = await cad.evaluate(() => { const T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p); return { top: net("RV9", "2") === net("G1", "+"), wiper: net("RV9", "W") === net("VL1.1", "G"), apart: net("G1", "+") !== net("VL1.1", "G") }; });
+  check(v.top && v.wiper && v.apart && !/→ 0/.test(log3), `a pin moved off a net does not take that net's name with it: the pot sits between the generator and the grid (${JSON.stringify(v)})`);
+
+  // the output shorted down by an edit: the answer says what the output did; no connector is left without a partner
+  await open("^28-");
+  const log2 = await edited("Load the output", [{ op: "add", ref: "R93", type: "resistor", values: { r: "100" }, pins: { 1: "OUT", 2: "GND" } }]);
+  check(!/without a partner/.test(log2) && /At the output: .+→/.test(log2), `an added load leaves no connector without a partner, and the answer gives the output before and after (${(log2.match(/At the output:[^\n]*/) || ["none"])[0].slice(0, 90)})`);
+  await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r);
+    const kept = new Set((JSON.parse(r || "[]")).map(e => e.id));
+    document.querySelectorAll("[data-recent]").forEach(b => { if (!kept.has(b.dataset.recent)) b.remove(); }); }, recent);
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
 }

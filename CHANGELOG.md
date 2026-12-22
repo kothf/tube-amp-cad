@@ -6,6 +6,33 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.433.0] - 2026-12-22
+
+AI circuit creation tried with a real model (Claude Opus 5.6 through OpenRouter): designs, edits,
+questions, Fix the checks and schematics from pictures.
+
+### Added
+- **Edit by command says what the edit did.** The answer names the problems that are new in the
+  Checks and gives the output before and after (speaker power, oscilloscope channel 2),
+  so a change that silences the circuit shows at once.
+- **Claude Opus 5.6, Sonnet 5.6 and Fable 5.2** in the model list; Opus 5.6 is the default.
+
+### Changed
+- **Claude through OpenRouter uses the prompt cache.** The manual and the parts library, most of
+  every request, were paid for in full on each question.
+- **AI drawings keep wires off part names and values** (12 wires through text in 11 designs, now 1).
+
+### Fixed
+- Edit by command: a pin moved to a new net shared by several added parts was left unconnected.
+- Edit by command: when a pin was moved off a net and a new part put on that net (a volume pot after
+  the generator), the net's connector could go on the moved pin, which left the stage without its
+  signal.
+- Edit by command: a new connector is no longer drawn over a wire when there is a free side.
+- Edit by command: a sheet connector without a partner could stay behind when the net already had
+  a net label of the same name.
+- The AI often wired a potentiometer backwards (silent at full volume): it is now told which end
+  is which.
+
 ## [3.432.0] - 2026-12-22
 
 AI design, editing and picture reading improved (the list from the 3.431.0 test).

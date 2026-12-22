@@ -20,7 +20,7 @@
   const PROVIDERS = {
     anthropic: {
       name: "Claude", maker: "Anthropic", keyUrl: "https://console.anthropic.com/settings/keys", keyHint: "sk-ant-…",
-      models: [["claude-opus-5-5", "Claude Opus 5.5 · best for most work"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 · faster"], ["claude-haiku-5-5", "Claude Haiku 5.5 · fastest, cheapest"], ["claude-fable-5-1", "Claude Fable 5.1 · most capable, slow"]]
+      models: [["claude-opus-5-6", "Claude Opus 5.6 · best for most work"], ["claude-sonnet-5-6", "Claude Sonnet 5.6 · faster"], ["claude-haiku-5-5", "Claude Haiku 5.5 · fastest, cheapest"], ["claude-fable-5-2", "Claude Fable 5.2 · most capable, slow"]]
     },
     openai: {
       name: "ChatGPT", maker: "OpenAI", keyUrl: "https://platform.openai.com/api-keys", keyHint: "sk-…",
@@ -83,7 +83,10 @@
   const label = cfg => `${who(cfg)} · ${cfg.provider === "compat" ? (cfg.models.compat || "no model") : modelName(cfg.provider, cfg.models[cfg.provider])}`;
 
   // The Claude models whose refusals another model may answer instead (server-side fallback)
-  const FALLBACK = /^claude-(opus-5-5|sonnet-5-5|fable-5-1|opus-5)$/;
+  const FALLBACK = /^claude-(opus-5-6|opus-5-5|sonnet-5-6|sonnet-5-5|fable-5-2|fable-5-1|opus-5)$/;
+  // Claude as OpenRouter names it (anthropic/claude-opus-5.6, ~anthropic/claude-sonnet-latest)
+  const CLAUDE_ROUTED = /^~?anthropic\/claude/;
+  const hostOf = u => { try { return new URL(cleanBase(u)).hostname; } catch (e) { return ""; } };
   // Claude 4.6 and later take the web search tool with dynamic filtering; older ones the basic one
   const webTool = model => (/^claude-(fable|mythos)|^claude-[a-z]+-(?:[5-9]|4-[6-9])/.test(model) ? "web_search_20260318" : "web_search_20250305");
   const canWeb = cfg => !!cfg && cfg.provider !== "compat";
@@ -133,7 +136,10 @@
         : m.files.map(f => (f.mime === "application/pdf"
           ? { type: "file", file: { filename: f.name || "datasheet.pdf", file_data: `data:application/pdf;base64,${f.data}` } }
           : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [{ type: "text", text: m.text }] : []));
-      const messages = (system ? [{ role: "system", content: system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })));
+      // Claude through OpenRouter caches the prompt only where it is told to (the others there do it by themselves):
+      // the manual and the parts library are most of every request, and cost a twentieth when read from the cache
+      const cached = !req.plain && CLAUDE_ROUTED.test(model) && /(^|\.)openrouter\.ai$/.test(hostOf(base));
+      const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })));
       const body = { model, messages };
       if (!req.plain) { body.max_tokens = max; if (req.stream) body.stream = true; }
       const headers = { "content-type": "application/json" };
