@@ -85,7 +85,9 @@ import { cad, check } from "./harness.mjs";
   await open("^28-");
   const log2 = await edited("Load the output", [{ op: "add", ref: "R93", type: "resistor", values: { r: "100" }, pins: { 1: "OUT", 2: "GND" } }]);
   check(!/without a partner/.test(log2) && /At the output: .+→/.test(log2), `an added load leaves no connector without a partner, and the answer gives the output before and after (${(log2.match(/At the output:[^\n]*/) || ["none"])[0].slice(0, 90)})`);
-  await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r); }, recent);
+  await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r);
+    const kept = new Set((JSON.parse(r || "[]")).map(e => e.id));
+    document.querySelectorAll("[data-recent]").forEach(b => { if (!kept.has(b.dataset.recent)) b.remove(); }); }, recent);
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
 }
