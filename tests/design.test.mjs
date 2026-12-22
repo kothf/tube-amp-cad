@@ -318,6 +318,9 @@ test("names on the sheet: an arrow points the way its wire ends; a supply's volt
   const right = CadLib.netEnd("FB", 0), left = CadLib.netEnd("FB", 2), up = CadLib.netEnd("FB", 3);
   assert.ok(right.tx > 0 && right.align === "left" && left.tx < 0 && left.align === "right" && up.ty < 0);
   for (const e of [right, left, up]) e.poly.forEach(([x, y]) => assert.ok(x >= e.box[0] && x <= e.box[2] && y >= e.box[1] && y <= e.box[3]));
+  // a supply's name gets the rail symbol's open arrow, a signal's the filled one
+  for (const n of ["5V", "+12V", "3V3", "-15V", "VCC", "B+", "B+2", "AVDD"]) assert.ok(CadLib.netEnd(n, 3).open, n);
+  for (const n of ["SENSE", "OUT", "V1", "VREF", "VOUT", "BYPASS", "IN1", "HTRIM"]) assert.ok(!CadLib.netEnd(n, 3).open, n);
   const rail = (name, v) => CadLib.railNote({ type: "rail", params: { name, v } });
   assert.equal(rail("+12V", 12), ""); assert.match(rail("B+", 250), /250/);
 });

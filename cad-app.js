@@ -2054,8 +2054,10 @@
       if (fd !== null) {
         // the line is broken off here and goes on at the other arrows of this name
         const f = CadLib.netEnd(c.params.name, fd);
+        const path = pts => { ctx.beginPath(); pts.forEach((q, k) => ctx[k ? "lineTo" : "moveTo"](c.x + q[0], c.y + q[1])); };
         ctx.fillStyle = sel ? COL.bodySel : COL.text;
-        ctx.beginPath(); f.poly.forEach((q, k) => ctx[k ? "lineTo" : "moveTo"](c.x + q[0], c.y + q[1])); ctx.closePath(); ctx.fill();
+        if (f.open) { ctx.strokeStyle = sel ? COL.bodySel : "#ff9e64"; ctx.lineWidth = 2; f.open.forEach(pts => { path(pts); ctx.stroke(); }); ctx.fillStyle = sel ? COL.bodySel : "#ff9e64"; }   // (a supply: as the rail symbol)
+        else { path(f.poly); ctx.closePath(); ctx.fill(); }
         ctx.textAlign = f.align; ctx.font = "bold 11px ui-monospace, Menlo, monospace";
         ctx.fillText(c.params.name || "", c.x + f.tx, c.y + f.ty);
         ctx.textAlign = "left";

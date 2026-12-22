@@ -24,7 +24,7 @@ radio-frequency), and what they showed put right.
 ### Changed
 - **Net labels are drawn as schematics draw a broken line**: an arrow with the name beside it where
   the wire goes on at another arrow of that name. A name used once is just written over its wire,
-  with no arrow and no dot. The examples' output names sit on their wires, not on stubs.
+  with no arrow and no dot. A wire named like a supply (5V, VCC, B+) has the power rail's open arrow. The examples' output names sit on their wires, not on stubs.
 - A net the AI named like a part (D4, R5) takes a pin's name, so a wire is not read as a missing part.
 - Part names and values stay clear of leads on tall chips and gates, on the sheet and in AI drawings.
 - The AI sees which pins each model of a part has, and an output pin left open on purpose is not
