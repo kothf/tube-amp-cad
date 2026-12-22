@@ -49,6 +49,7 @@ import { cad, check } from "./harness.mjs";
   const a = await cad.evaluate(pos0 => { const S = TubeCAD.state; return { r10: S.comps.find(c => c.label === "R10").params.r, moved: S.comps.filter(c => c.label && pos0[c.label] && pos0[c.label] !== c.x + "," + c.y).length, n: Object.keys(pos0).length, log: /Changing the circuit on the sheet/.test(document.getElementById("ai-log").innerText) }; }, pos0);
   check(sent.length === 2 && a.r10 === 1200 && a.moved === 0 && a.log, `a change asked of the assistant is made on the sheet in place: R10 1.2 kΩ, ${a.moved} of ${a.n} parts moved`);
   // a pin moved to a new net that several added parts share (example 30: a cathode follower before the output capacitor)
+  const recent = await cad.evaluate(() => localStorage.getItem("tubecad_recent"));   // the examples opened here stay out of File › Recent files, which later parts search
   const open = async re => {
     cad.once("dialog", d => d.accept().catch(() => {}));   // the edited circuit is replaced
     await cad.evaluate(src => { TubeCAD.state.ai.log = []; return TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => new RegExp(src).test(x.file))); }, re);
@@ -84,6 +85,7 @@ import { cad, check } from "./harness.mjs";
   await open("^28-");
   const log2 = await edited("Load the output", [{ op: "add", ref: "R93", type: "resistor", values: { r: "100" }, pins: { 1: "OUT", 2: "GND" } }]);
   check(!/without a partner/.test(log2) && /At the output: .+→/.test(log2), `an added load leaves no connector without a partner, and the answer gives the output before and after (${(log2.match(/At the output:[^\n]*/) || ["none"])[0].slice(0, 90)})`);
+  await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r); }, recent);
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
 }
