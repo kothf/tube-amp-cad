@@ -140,13 +140,14 @@
       const list = transient.netNames(), known = new Set(list.flatMap(x => [x.key].concat((x.alias || []).map(a => a.toUpperCase()))));
       const names = netNames(), byName = new Map(); names.forEach((n2, n) => byName.set(String(n2).toUpperCase(), n));
       const swap = name => {
-        const k = name.trim().toUpperCase(); if (known.has(k)) return name;
+        const k = name.trim().toUpperCase(); if (known.has(k) && !/[+\-*/]/.test(name)) return name;
         const n = byName.get(k), hit = n !== undefined && list.find(x => x.net === n);
-        return hit ? hit.name : name;
+        const nm = hit ? hit.name : name;
+        return /[+\-*/]/.test(nm) ? `V(${nm})` : nm;            // ("M-" alone would read as a subtraction)
       };
       const e = String(expr).trim();
       if (!/[()+\-*/]/.test(e) || /^[A-Z]\w*\d*[+-]$/i.test(e)) return swap(e);
-      return e.replace(/\bV\(([^()]+)\)/gi, (m, x) => `V(${swap(x)})`);
+      return e.replace(/\bV\(([^()]+)\)/gi, (m, x) => `V(${swap(x).replace(/^V\((.+)\)$/, "$1")})`);
     }
     const asList = (v, d) => { const l = (Array.isArray(v) ? v : v ? String(v).split(",") : []).map(x => String(x).trim()).filter(Boolean); return l.length ? l : d; };
     const comp = name => { const k = String(name || "").trim().toUpperCase(); if (!k) return null; return S.comps.find(c => (desig(c) || "").toUpperCase() === k || String(c.label || "").toUpperCase() === k); };
@@ -186,7 +187,7 @@
       if (Number.isFinite(fq)) parts.push(`frequency ${f3(fq, "Hz")}`, `duty ${m("duty").toFixed(1)} %`);
       // a step's figures; a signal that repeats has no settling or overshoot of its own
       [["rise", "rise 10–90 %"], ["fall", "fall 90–10 %"]].concat(periodic ? [] : [["settle", "settles (2 %) at"]]).forEach(([k, l]) => { const v = m(k); if (Number.isFinite(v)) parts.push(`${l} ${f3(v, "s")}`); });
-      const os = periodic ? NaN : m("overshoot"); if (Number.isFinite(os) && os > 0.05) parts.push(`overshoot ${os.toFixed(1)} %`);
+      const os = periodic ? NaN : m("overshoot"); if (Number.isFinite(os) && os > 0.05 && os < 500) parts.push(`overshoot ${os.toFixed(1)} %`);
       return parts.join(", ");
     }
 

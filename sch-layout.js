@@ -82,7 +82,7 @@
       if (lx <= bx0 + 1) d = [-1, 0]; else if (lx >= bx2 - 1) d = [1, 0]; else if (ly <= b[1] + 1) d = [0, -1]; else if (ly >= b[3] - 1) d = [0, 1];
       else d = Math.abs(lx) >= Math.abs(ly) && lx !== 0 ? [Math.sign(lx), 0] : [0, ly < 0 ? -1 : 1];
       const [x, y] = rotPt(lx, ly, rot), [dx, dy] = rotPt(d[0], d[1], rot);
-      return { id: q.id, x, y, dx, dy };
+      return { id: q.id, x, y, dx, dy, side: q.side };
     });
     if (flip) b = [-b[2], b[1], -b[0], b[3]];
     const a = rotPt(b[0], b[1], rot), e = rotPt(b[2], b[3], rot);
@@ -91,15 +91,22 @@
     let val = ""; try { val = def.value ? String(def.value(c) || "") : ""; } catch (err) { val = ""; }
     const w = 7 * Math.max(String(p.ref).length, val.length) + 4;
     let text = null;
-    if (def.noLabel || INSTR.test(p.type)) text = null;
-    else if (p.type === "tube") { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-30 - w, -42, -30, -10] : [30, -42, 30 + w, -10]; }
-    else if (L().isTransistor(p.type)) { const bp = pins.find(q => q.id === "B" || q.id === "G"); text = bp && bp.x < -5 ? [box[2] + 3, -14, box[2] + 5 + w, 14] : [box[0] - 5 - w, -14, box[0] - 3, 14]; }
-    else if (p.type === "opamp" && (rot & 1) === 0) { const side = ((rot & 2) ? -1 : 1) * f; text = side > 0 ? [-8 - w, box[1] - 29, -8, box[1] - 2] : [8, box[1] - 29, 8 + w, box[1] - 2]; }
-    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.x < -5) && (box[3] - box[1]) > (box[2] - box[0])) text = [box[2] + 3, -14, box[2] + 5 + w, 14];
-    else if (p.type === "pot" && pins.some(q => q.id === "W" && q.y < -5) && (box[3] - box[1]) <= (box[2] - box[0])) text = [-w / 2, box[3] + 2, w / 2, box[3] + (val ? 29 : 16)];
-    else if ((box[3] - box[1]) > (box[2] - box[0]) * 1.2) text = [box[0] - 5 - w, -14, box[0] - 3, 14];
-    else text = [-w / 2, box[1] - (val ? 29 : 16), w / 2, box[1] - 2];
-    return { pins, box, text };
+    if (!def.noLabel && !INSTR.test(p.type)) {
+      const t = L().textAt(c, { pins, box: { x1: box[0], y1: box[1], x2: box[2], y2: box[3] }, val, flip: f });
+      const x = t.align === "right" ? t.x - w : t.align === "center" ? t.x - w / 2 : t.x - 2;
+      text = [x, t.y - 12, x + w + 2, (val ? t.yv : t.y) + 3];
+    }
+    return { pins, box, text, get nums() { return this._n || (this._n = numbers(c, f, pins)); } };
+  }
+  // where a part's pin numbers stand (a valve's, a chip's), beside its leads
+  function numbers(c, f, pins) {
+    const def = L().LIB[c.type];
+    if (c.type !== "tube" && !def.pinSpots) return [];
+    return L().pinLabels(c, f, new Set(pins.map(q => q.id))).map(t => {
+      const w = 0.6 * t.size * String(t.text).length, h = t.size;
+      const x = t.align === "right" ? t.x - w : t.align === "center" ? t.x - w / 2 : t.x, y = t.baseline === "top" || t.baseline === "hanging" ? t.y : t.baseline === "middle" ? t.y - h / 2 : t.y - h;
+      return t.vertical ? [t.x - h / 2, t.y - w, t.x + h / 2, t.y + w] : [x, y, x + w, y + h];
+    });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -277,10 +284,17 @@
     const rooms = parts.map((p, i) => shapes[i].map(s => {
       const r = [[s.box[0] - 10, s.box[1] - 10, s.box[2] + 10, s.box[3] + 10]];
       if (s.text) r.push(s.text);
+      // a chip with several signal wires on a side: a column beside it for each to turn in
+      if (p.type !== "tube" && !L().isTransistor(p.type)) for (const [dx, dy] of DIRV) {
+        const m = s.pins.filter(q => q.dx === dx && q.dy === dy && kinds.get(p.pins[q.id]) === "sig").length;
+        if (m < 3) continue;
+        const w = 20 + 10 * Math.min(m, 8);
+        r.push(dx ? [dx > 0 ? s.box[2] : s.box[0] - w, s.box[1], dx > 0 ? s.box[2] + w : s.box[0], s.box[3]] : [s.box[0], dy > 0 ? s.box[3] : s.box[1] - w, s.box[2], dy > 0 ? s.box[3] + w : s.box[1]]);
+      }
       s.pins.forEach(q => {
         const kd = kinds.get(p.pins[q.id]);
         if (kd === "ext") { const ex = q.x + q.dx * 60, ey = q.y + q.dy * 60; r.push([Math.min(q.x, ex) - 10, Math.min(q.y, ey) - 12, Math.max(q.x, ex) + 10, Math.max(q.y, ey) + 12]); }
-        else if (kd === "gnd" || kd === "rail" || kd === "neg") { const ex = q.x + q.dx * 20, ey = q.y + q.dy * 20; r.push([Math.min(q.x, ex) - 14, Math.min(q.y, ey) - (kd === "rail" ? 30 : 0), Math.max(q.x, ex) + 14, Math.max(q.y, ey) + (kd === "gnd" ? 22 : kd === "neg" ? 30 : 0)]); }
+        else if (kd === "gnd" || kd === "rail" || kd === "neg") { const ex = q.x + q.dx * 20, ey = q.y + q.dy * 20; if (kd !== "gnd" && q.dy === (kd === "rail" ? -1 : 1)) { const hw = Math.min(40, 4 * String(p.pins[q.id]).length + 4); r.push(kd === "rail" ? [ex - hw, ey - 34, ex + hw, ey - 18] : [ex - hw, ey + 18, ex + hw, ey + 34]); } r.push([Math.min(q.x, ex) - 14, Math.min(q.y, ey) - (kd === "rail" ? 30 : 0), Math.max(q.x, ex) + 14, Math.max(q.y, ey) + (kd === "gnd" ? 22 : kd === "neg" ? 30 : 0)]); }
         else r.push([q.x + Math.min(0, q.dx * 10) - 2, q.y + Math.min(0, q.dy * 10) - 2, q.x + Math.max(0, q.dx * 10) + 2, q.y + Math.max(0, q.dy * 10) + 2]);
       });
       return r;
@@ -667,12 +681,14 @@
     opts = opts || {};
     // a drawing that leaves a connection open (no room for a wire or labels) is drawn again from
     // another start; the best of the tries
+    const probed = new Set(checked.parts.filter(p => INSTR.test(p.type)).flatMap(p => Object.values(p.pins)));
     let best = null;
-    const better = out => !best || out.open.length < best.open.length || (out.open.length === best.open.length && out.labels.length < best.labels.length);
+    const better = out => { out.faults = faults(out); return !best || out.open.length < best.open.length || (out.open.length === best.open.length && (out.faults.length < best.faults.length || (out.faults.length === best.faults.length && out.labels.length < best.labels.length))); };
     for (let t = 0; t < (opts.prev ? 1 : 4); t++) {
       const out = drawOnce(checked, opts, t);
       if (better(out)) best = out;
-      if (!best.open.length) break;
+      // (or one with a text over another: twice more; or a connection left to labels: once more)
+      if (!best.open.length && (t >= 2 || (!best.faults.length && (t >= 1 || best.labels.every(n => probed.has(n)))))) break;
     }
     // still open: the stages drawn freely, not as learned
     if (best.open.length && opts.learned !== false) for (let t = 0; t < (opts.prev ? 1 : 2) && best.open.length; t++) { const out = drawOnce(checked, Object.assign({}, opts, { learned: false }), t); if (better(out)) best = out; }
@@ -718,6 +734,7 @@
     // the grid over everything with room round it
     let gx1 = bx1, gy1 = by1, gx2 = bx2, gy2 = by2;
     parts.forEach((p, i) => { const b = at[i].shape.box; gx1 = Math.min(gx1, at[i].x + b[0]); gy1 = Math.min(gy1, at[i].y + b[1]); gx2 = Math.max(gx2, at[i].x + b[2]); gy2 = Math.max(gy2, at[i].y + b[3]); });
+    const names = [];                                             // the boxes of texts and pin numbers: no name goes over them (closer than the grid's cells tell)
     const g = Grid(gx1 - 200, gy1 - 200, gx2 + 200, gy2 + 260);
     const netId = new Map(); let nid = 0;
     const idOf = net => { if (!netId.has(net)) netId.set(net, nid++); return netId.get(net); };
@@ -726,10 +743,17 @@
       const s = at[i].shape;
       g.rect(g.body, [at[i].x + s.box[0], at[i].y + s.box[1], at[i].x + s.box[2], at[i].y + s.box[3]], 1);
       if (s.text) g.rect(g.text, [at[i].x + s.text[0], at[i].y + s.text[1], at[i].x + s.text[2], at[i].y + s.text[3]], 1);
+      s.nums.concat(s.text ? [s.text] : []).forEach(b => { names.push([at[i].x + b[0], at[i].y + b[1], at[i].x + b[2], at[i].y + b[3]]); });
     });
     parts.forEach((p, i) => pinsOf[i].forEach(q => { const c = g.at(q.x, q.y); g.body[c] = 0; g.pin[c] = idOf(q.net); g.pinD[c] = dirIdx(q.dx, q.dy); }));
     // a pin keeps the cell in front of it for its own net
     const front = q => g.at(q.x + q.dx * G, q.y + q.dy * G);
+    // a pin inside its part (the lower wiper of a two-track pot): a way out to both sides, past its front
+    parts.forEach((p, i) => pinsOf[i].forEach(q => {
+      if (!g.body[front(q)]) return;
+      const b = at[i].shape.box, fx = q.x + q.dx * G, fy = q.y + q.dy * G;
+      g.rect(g.body, q.dy ? [at[i].x + b[0], fy, at[i].x + b[2], fy] : [fx, at[i].y + b[1], fx, at[i].y + b[3]], 0);
+    }));
     parts.forEach((p, i) => pinsOf[i].forEach(q => { const c = front(q); if (c >= 0 && g.pin[c] < 0) g.res[c] = g.res[c] === -1 ? idOf(q.net) : -2; }));
 
     const addComp = (type, params, x, y, rot, label) => { const o = { type, params, x, y, rot }; if (label) o.label = label; out.comps.push(o); return o; };
@@ -740,19 +764,24 @@
     const textW = name => 7 * String(name).length + 6;
     // a sheet connector's room: its flag and name the way it points, the partners' places under the name
     const connBox = (x, y, dx, dy, name) => { const w = 34 + textW(name); return dx > 0 ? [x + 2, y - 12, x + w, y + 22] : dx < 0 ? [x - w, y - 12, x - 2, y + 22] : dy < 0 ? [x - w / 2, y - 60, x + w / 2, y - 2] : [x - w / 2, y + 2, x + w / 2, y + 60]; };
-    const labelBox = (x, y, rot, name) => (rot === 2 ? [x - 3 - textW(name), y - 16, x, y - 2] : [x, y - 16, x + 3 + textW(name), y - 2]);
-    const boxFree = (r, okText) => { for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c < 0 || g.body[c] || (!okText && g.text[c]) || g.pin[c] >= 0 || g.res[c] !== -1 || g.node[c] >= 0 || g.h[c] >= 0) return false; } return true; };
+    // a net label's room: its arrow and name at a wire's end; its name over a level wire
+    const labelBox = (x, y, rot, name) => { const b = L().netEnd(name, rot).box; return [x + b[0], y + b[1], x + b[2], y + b[3]]; };
+    const nameBox = (x, y, name) => [x + 4, y - 16, x + 3 + textW(name), y - 4];
+    const boxFree = (r, okText) => { if (!okText && names.some(b => b[0] < r[2] && r[0] < b[2] && b[1] < r[3] && r[1] < b[3])) return false; for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c < 0 || g.body[c] || (!okText && g.text[c]) || g.pin[c] >= 0 || g.res[c] !== -1 || g.node[c] >= 0 || g.h[c] >= 0 || g.v[c] >= 0) return false; } return true; };
     // a ground or rail symbol on a pin: a short stub the way the pin faces, turning toward the
     // way the symbol points (want: [dx, dy]) when the pin faces sideways
     const symRot = (type, d) => (type === "ground" ? (d[1] < 0 ? 2 : 0) : [[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(v => v[0] === d[0] && v[1] === d[1]));
-    const symRoom = (type, x, y, d) => {
+    // the room a rail's name and voltage take beyond its arrow (as the CAD writes them: cad-app.js)
+    const railW = net => 7 * String(net).length + 6 * L().railNote({ params: { name: net, v: rails.get(net) || 0, shown: "" } }).length + 7;
+    const symRoom = (type, x, y, d, net) => {
       if (type === "ground") return d[1] < 0 ? [x - 12, y - 20, x + 12, y - 10] : [x - 12, y + 10, x + 12, y + 20];
-      if (d[1] < 0) return [x - 30, y - 50, x + 30, y - 10];
-      if (d[1] > 0) return [x - 30, y + 10, x + 30, y + 50];
-      return d[0] > 0 ? [x + 10, y - 8, x + 90, y + 8] : [x - 90, y - 8, x - 10, y + 8];
+      const w = railW(net), hw = Math.max(30, w / 2 + 2), sw = 26 + w;
+      if (d[1] < 0) return [x - hw, y - 50, x + hw, y - 10];
+      if (d[1] > 0) return [x - hw, y + 10, x + hw, y + 50];
+      return d[0] > 0 ? [x + 10, y - 8, x + sw, y + 8] : [x - sw, y - 8, x - 10, y + 8];
     };
-    // how much of a box is taken (a cell in front of a pin counts most)
-    const busy = r => { let k = 0; for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c < 0) continue; if (g.res[c] !== -1) k += 20; else if (g.body[c] || g.pin[c] >= 0 || g.node[c] >= 0 || g.h[c] >= 0 || g.v[c] >= 0) k += 1; } return k; };
+    // how much of a box is taken (a cell in front of a pin counts most, then one with a text on it)
+    const busy = r => { let k = 0; for (let y = Math.ceil(r[1] / G) * G; y <= r[3]; y += G) for (let x = Math.ceil(r[0] / G) * G; x <= r[2]; x += G) { const c = g.at(x, y); if (c < 0) continue; if (g.res[c] !== -1) k += 20; else if (g.body[c] || g.pin[c] >= 0 || g.node[c] >= 0 || g.h[c] >= 0 || g.v[c] >= 0) k += 1; if (g.text[c]) k += 5; } return k; };
     function symbolAt(q, net, type, want, params) {
       const id = idOf(net), opts2 = [];
       for (const len of [20, 30, 40, 60]) {
@@ -761,9 +790,9 @@
         else opts2.push({ pts: [[q.x, q.y], [ex, ey]], d: [q.dx, q.dy] });
       }
       // or pointing the way the pin faces (a rail sideways; ground only downward)
-      if (q.dx && type === "rail") for (const len of [20, 40]) opts2.push({ pts: [[q.x, q.y], [q.x + q.dx * len, q.y]], d: [q.dx, 0] });
-      const pickOf = list => list.find(o => { const e = o.pts[o.pts.length - 1]; return clear(pathCells(o.pts), id, false) && boxFree(symRoom(type, e[0], e[1], o.d), true); })
-        || list.filter(o => clear(pathCells(o.pts), id, true)).map(o => { const e = o.pts[o.pts.length - 1]; return { o, k: busy(symRoom(type, e[0], e[1], o.d)) }; }).sort((a, b) => a.k - b.k).map(a => a.o)[0];
+      if (q.dx && type === "rail") for (const len of [20, 40, 60, 80, 100, 120]) opts2.push({ pts: [[q.x, q.y], [q.x + q.dx * len, q.y]], d: [q.dx, 0] });
+      const pickOf = list => list.find(o => { const e = o.pts[o.pts.length - 1]; return clear(pathCells(o.pts), id, false) && boxFree(symRoom(type, e[0], e[1], o.d, net), type === "ground"); })
+        || list.filter(o => clear(pathCells(o.pts), id, true)).map(o => { const e = o.pts[o.pts.length - 1]; return { o, k: busy(symRoom(type, e[0], e[1], o.d, net)) }; }).sort((a, b) => a.k - b.k).map(a => a.o)[0];
       let pick = pickOf(opts2);
       // boxed in: a longer stub, turning either way, before the symbol goes on the pin itself
       // (a stub that ran onto another net's pin or wire would short the two nets)
@@ -780,7 +809,7 @@
       const e = pick.pts[pick.pts.length - 1];
       lay(g, id, pathCells(pick.pts), out.wires);
       addComp(type, params, e[0], e[1], symRot(type, pick.d));
-      block(symRoom(type, e[0], e[1], pick.d));
+      block(symRoom(type, e[0], e[1], pick.d, net));
     }
 
     // rails: a symbol over each pin (under it for a negative supply); neighbours on one rail at
@@ -804,10 +833,11 @@
         row.forEach(r => lay(g, id, pathCells([[r.x, r.y], [r.x, ly]]), out.wires));
         lay(g, id, pathCells([[row[0].x, ly], [row[row.length - 1].x, ly]]), out.wires);
         // the symbol on a stem from between two of the pins (a T, not a four-way join)
-        const ax = snap((row[0].x + row[1].x) / 2);
+        // (between two where its text is over no other)
+        const mids = row.slice(1).map((r, k) => snap((row[k].x + r.x) / 2)), ax = mids.find(x => boxFree(symRoom("rail", x, ly + s * 10, [0, s], net), false)) || mids[0];
         lay(g, id, pathCells([[ax, ly], [ax, ly + s * 10]]), out.wires);
         addComp("rail", params, ax, ly + s * 10, s < 0 ? 0 : 2);
-        block(symRoom("rail", ax, ly + s * 10, [0, s]));
+        block(symRoom("rail", ax, ly + s * 10, [0, s], net));
       });
       list.filter(q => q.dy !== s).forEach(q => symbolAt(q, net, "rail", [0, s], params));
     });
@@ -848,14 +878,23 @@
       sigNets.push({ net, pins: list, wired, est });
     });
     sigNets.sort((a, b) => a.est - b.est || (a.net < b.net ? -1 : 1));
+    const hung = new Map();                                       // net → its label on the drawing { comp, wires: its stub }
     const labelled = new Set(), needLabel = new Set(), offAt = new Set();
     // a label at a pin: a short stub the way the pin faces, the label at its end
-    function pinLabel(q, net, type) {
+    function pinLabel(q, net, type, last) {
       const id = idOf(net), rot = dirIdx(q.dx, q.dy), off = type === "offsheet";
-      for (const okText of [false, true]) for (const len of [20, 30, 40, 60, 80]) {
+      // (the stub may cross a text before the name itself is written over one)
+      for (const [okText, over] of [[false, false], [true, false]].concat(off ? [[true, true]] : [])) for (const len of [20, 30, 40, 60, 80]) {
         const ex = q.x + q.dx * len, ey = q.y + q.dy * len, cells = pathCells([[q.x, q.y], [ex, ey]]);
         const lb = off ? connBox(ex, ey, q.dx, q.dy, net) : labelBox(ex, ey, rot, net);
-        if (clear(cells, id, okText) && boxFree(lb, okText)) { lay(g, id, cells, out.wires); addComp(off ? "offsheet" : "netlabel", { name: net }, ex, ey, rot); g.rect(g.text, lb, 1); return true; }
+        if (clear(cells, id, okText) && boxFree(lb, over)) { lay(g, id, cells, out.wires); addComp(off ? "offsheet" : "netlabel", { name: net }, ex, ey, rot); g.rect(g.text, lb, 1); names.push(lb); if (!off) block(lb); return true; }
+      }
+      // boxed in and no wire found: the stub turns aside first
+      if (!off && last) for (const okText of [false, true]) for (const len of [20, 30, 40, 50, 60, 80]) for (const up of [20, 40, 60, 80]) for (const s of [-1, 1]) for (const more of [20, 0]) {
+        const sx = q.dy * s, sy = q.dx * s, mx = q.x + q.dx * len, my = q.y + q.dy * len, tx = mx + sx * up, ty = my + sy * up;
+        const ex = tx + q.dx * more, ey = ty + q.dy * more, r = more ? rot : dirIdx(sx, sy), lb = labelBox(ex, ey, r, net);
+        const cells = pathCells([[q.x, q.y], [mx, my], [tx, ty]].concat(more ? [[ex, ey]] : []));
+        if (clear(cells, id, okText) && boxFree(lb, false)) { lay(g, id, cells, out.wires); addComp("netlabel", { name: net }, ex, ey, r); g.rect(g.text, lb, 1); names.push(lb); block(lb); return true; }
       }
       if (!off) return false;
       // a connector must go somewhere: on the shortest stub, or on the pin itself when even that
@@ -865,7 +904,7 @@
       return true;
     }
     // a label on a net's drawn wiring: on a level wire with room over it, or on a stub off a wire
-    function treeLabel(net, cells, okText) {
+    function treeLabel(net, cells, okText, over) {
       const id = idOf(net);
       let best = null;
       cells.forEach(c => {
@@ -873,8 +912,8 @@
         const [x, y] = g.xy(c);
         // right on a level run (not at its end): the name over the wire
         if ((g.h[c] === id) !== (g.v[c] === id) && g.h[c] !== -1 !== (g.v[c] !== -1) && g.node[c] < 0) {
-          const lb = labelBox(x, y, 0, net), r = [lb[0] + 4, lb[1], lb[2], lb[3] - 2];
-          if (boxFree(r, okText)) { const score = 10 + y * 0.001; if (!best || score < best.score) best = { score, st: null, lb, x, y, d: 0 }; }
+          const lb = nameBox(x, y, net);
+          if (boxFree(lb, over)) { const score = 10 + y * 0.001; if (!best || score < best.score) best = { score, st: null, lb, x, y, d: 0 }; }
         }
         for (const len of [20, 40]) for (const d of [0, 2, 1, 3]) {
           const [dx, dy] = DIRV[d], hor = d === 0 || d === 2;
@@ -882,7 +921,7 @@
           const st = pathCells([[x, y], [x + dx * len, y + dy * len]]);
           if (!st.slice(1).every(e => g.free(e) && (okText || !g.text[e]))) continue;
           const lb = labelBox(x + dx * len, y + dy * len, d, net);
-          if (!boxFree(lb, okText)) continue;
+          if (!boxFree(lb, over)) continue;
           const score = (hor ? 0 : 30) + (d === 0 ? 0 : 5) + len + y * 0.001;
           if (!best || score < best.score) best = { score, st, lb, x: x + dx * len, y: y + dy * len, d };
         }
@@ -890,7 +929,7 @@
       if (!best) return false;
       if (best.st) lay(g, id, best.st, out.wires);
       if (!best.st) { const c0 = g.at(best.x, best.y); g.node[c0] = id; g.deg[c0] = 3; }
-      addComp("netlabel", { name: net }, best.x, best.y, best.d); g.rect(g.text, best.lb, 1);
+      addComp("netlabel", { name: net }, best.x, best.y, best.d); g.rect(g.text, best.lb, 1); names.push(best.lb); if (best.st) block(best.lb);
       return true;
     }
     const LONG = opts.longWire || 900;
@@ -916,20 +955,34 @@
         // no room for labels: a wire however long
         const r2 = search(g, id, start, dirIdx(q.dx, q.dy), isTarget, Infinity, [...cells]);
         if (r2) { lay(g, id, r2.cells, out.wires); r2.cells.forEach(c => cells.add(c)); continue; }
+        // boxed in: labels on stubs that turn aside, or over a text
+        if ((labelled.has(sn.net) || hangLabel(sn, cells, true)) && pinLabel(q, sn.net, "", true)) { needLabel.add(sn.net); continue; }
         // boxed in everywhere: sheet connectors of the net's name, at this pin and at the first one
         pinLabel(q, sn.net, "offsheet"); if (!offAt.has(sn.net)) { offAt.add(sn.net); pinLabel(first, sn.net, "offsheet"); }
         needLabel.add(sn.net); out.open.push(sn.net);    // (joined, but counted open: another try may wire it)
       }
       // instruments' pins: always a label
-      sn.pins.filter(q => q.instr).forEach(q => { if ((labelled.has(sn.net) || hangLabel(sn, cells)) && pinLabel(q, sn.net)) needLabel.add(sn.net); else { out.open.push(sn.net); pinLabel(q, sn.net, "offsheet"); if (sn.wired.length && !offAt.has(sn.net)) { offAt.add(sn.net); pinLabel(sn.wired[0], sn.net, "offsheet"); } } });
+      sn.pins.filter(q => q.instr).forEach(q => { if ((labelled.has(sn.net) || hangLabel(sn, cells, true)) && (pinLabel(q, sn.net) || pinLabel(q, sn.net, "", true))) needLabel.add(sn.net); else { out.open.push(sn.net); pinLabel(q, sn.net, "offsheet"); if (sn.wired.length && !offAt.has(sn.net)) { offAt.add(sn.net); pinLabel(sn.wired[0], sn.net, "offsheet"); } } });
+      unhang(sn.net);
     });
     // the label on a net's drawing: on its wires, or at a pin of it with nothing in front yet
-    function hangLabel(sn, cells) {
+    function hangLabel(sn, cells, last) {
       const wiresOf = [...cells].filter(c => g.pin[c] < 0);
-      let ok = treeLabel(sn.net, wiresOf, false) || treeLabel(sn.net, wiresOf, true);
+      const w0 = out.wires.length, c0 = out.comps.length;
+      let ok = treeLabel(sn.net, wiresOf, false, false) || treeLabel(sn.net, wiresOf, true, false);
       if (!ok) ok = sn.wired.some(q => cells.has(g.at(q.x, q.y)) && g.h[front(q)] < 0 && g.v[front(q)] < 0 && clear([front(q), front(q)], idOf(sn.net), false) && pinLabel(q, sn.net));
-      if (ok) labelled.add(sn.net);
+      if (!ok && last) ok = sn.wired.some(q => cells.has(g.at(q.x, q.y)) && pinLabel(q, sn.net, "", true)) || treeLabel(sn.net, wiresOf, true, true);
+      if (ok) { labelled.add(sn.net); hung.set(sn.net, { comp: out.comps[c0], wires: out.wires.slice(w0) }); }
       return ok;
+    }
+    // a net labelled for a pin that then found no room for its own label, and was wired after all:
+    // its label names nothing (a lone "D4" in the drawing reads as a part that is missing)
+    function unhang(net) {
+      const h = hung.get(net); if (!h || needLabel.has(net)) return;
+      out.comps.splice(out.comps.indexOf(h.comp), 1);
+      const { x, y } = h.comp, used = out.wires.some(w => !h.wires.includes(w) && x >= Math.min(w.x1, w.x2) && x <= Math.max(w.x1, w.x2) && y >= Math.min(w.y1, w.y2) && y <= Math.max(w.y1, w.y2));
+      if (!used) out.wires = out.wires.filter(w => !h.wires.includes(w));
+      hung.delete(net); labelled.delete(net);
     }
     out.labels = [...needLabel];
 
@@ -941,6 +994,45 @@
     });
     return out;
     }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // What is wrong in a finished drawing: a net label with no other of its name (it reads as a
+  // break), a label at no wire, and texts written over each other or over a part's body
+  // → [{ kind: "lone" | "text", a, b }]
+  // ---------------------------------------------------------------------------------------------
+  function faults(o) {
+    const out = [], B = [], bodies = [], nums = [], names = new Map(), key = c => String(c.params.name || "").trim().toUpperCase();
+    o.comps.forEach(c => { if (c.type === "netlabel" || c.type === "offsheet") names.set(key(c), (names.get(key(c)) || 0) + 1); });
+    const put = (c, b, n) => B.push([c.x + b[0], c.y + b[1], c.x + b[2], c.y + b[3], n, c.type === "netlabel" ? c : null, c.x, c.y]);
+    o.comps.forEach(c => {
+      const nm = String(c.params.name || "");
+      if (c.type === "netlabel") {
+        if (names.get(key(c)) < 2) out.push({ kind: "lone", a: nm, b: "" });
+        const on = o.wires.filter(w => c.x >= Math.min(w.x1, w.x2) && c.x <= Math.max(w.x1, w.x2) && c.y >= Math.min(w.y1, w.y2) && c.y <= Math.max(w.y1, w.y2));
+        put(c, names.get(key(c)) < 2 || on.length > 1 || on.some(w => !((w.x1 === c.x && w.y1 === c.y) || (w.x2 === c.x && w.y2 === c.y))) ? [3, -14, 3 + 7 * nm.length, -4] : L().netEnd(nm, c.rot).box, nm);
+      } else if (c.type === "offsheet") {
+        const d = DIRV[c.rot & 3], w = 7 * nm.length, x = d[0] > 0 ? 26 : d[0] < 0 ? -26 - w : -w / 2, y = d[1] > 0 ? 34 : d[1] < 0 ? -40 : 4;
+        put(c, [x, y - 9, x + w, y + 12], nm);
+      } else if (c.type === "rail") {
+        const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][c.rot & 3], w = 7 * nm.length + 6 * L().railNote(c).length + 7, x = d[0] > 0 ? 22 : d[0] < 0 ? -22 - w : -w / 2, y = d[1] < 0 ? -22 : d[1] > 0 ? 30 : 4;
+        put(c, [x, y - 9, x + w, y], nm);
+      } else if (c.label && L().LIB[c.type]) {
+        const s = shape({ type: c.type, params: c.params, ref: c.label }, c.rot, c.params.flip === "yes");
+        bodies.push([c.x + s.box[0] + 3, c.y + s.box[1] + 3, c.x + s.box[2] - 3, c.y + s.box[3] - 3, c.label]);
+        s.nums.forEach(b => nums.push([c.x + b[0], c.y + b[1], c.x + b[2], c.y + b[3], c.label]));
+        if (s.text) put(c, [s.text[0] + 3, s.text[1] + 2, s.text[2] - 3, s.text[3] - 2], c.label);
+      }
+    });
+    // a wire across a name (not the wire a label or a supply is on)
+    B.forEach(b => o.wires.forEach(w => { if (Math.max(w.x1, w.x2) > b[0] && Math.min(w.x1, w.x2) < b[2] && Math.max(w.y1, w.y2) > b[1] && Math.min(w.y1, w.y2) < b[3] && !(b[6] >= Math.min(w.x1, w.x2) && b[6] <= Math.max(w.x1, w.x2) && b[7] >= Math.min(w.y1, w.y2) && b[7] <= Math.max(w.y1, w.y2))) out.push({ kind: "text", a: b[4], b: "a wire" }); }));
+    const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    B.forEach((a, i) => {
+      B.slice(i + 1).forEach(b => { if (hit(a, b)) out.push({ kind: "text", a: a[4], b: b[4] }); });
+      if (a[5]) nums.forEach(b => { if (hit(a, b)) out.push({ kind: "text", a: a[4], b: b[4] + "'s pin number" }); });
+      bodies.forEach(b => { if (b[4] !== a[4] && hit(a, b)) out.push({ kind: "text", a: a[4], b: b[4] }); });
+    });
+    return out;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1004,5 +1096,5 @@
     return out;
   }
 
-  root.SchLayout = { draw, shape, turnsOf };
+  root.SchLayout = { draw, shape, turnsOf, faults };
 })(typeof window !== "undefined" ? window : globalThis);

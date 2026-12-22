@@ -16,12 +16,14 @@ import { cad, check } from "./harness.mjs";
   await cad.evaluate(() => { localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-ant-test" } })); TubeCAD.state.ai.log = []; TubeCAD.ai.render(); });
   const g = await cad.evaluate(() => { const T = TubeCAD.topo(), c = TubeCAD.state.comps.find(c => c.label === "VL2"); return TubeCAD.ai.netNames().get(T.pinNet.get(c.id + ":G1")); });
   const n0 = await cad.evaluate(() => ({ comps: TubeCAD.state.comps.length, wires: TubeCAD.state.wires.length }));
-  answer = JSON.stringify({ summary: "A grid stopper on VL2, re-biased.", edits: [
+  // (what the CAD sends back for correction gets an empty list of edits here; the corrections have their own checks below)
+  const once = first => n => (n === 1 ? first : JSON.stringify({ summary: "Nothing to put right.", edits: [] }));
+  answer = once(JSON.stringify({ summary: "A grid stopper on VL2, re-biased.", edits: [
     { op: "connect", part: "VL2", pin: "G1", net: "VL2G" },
     { op: "add", ref: "R50", type: "resistor", values: { r: "1k" }, pins: { 1: g, 2: "VL2G" } },
     { op: "set", part: "R10", field: "r", value: "1.2k" },
     { op: "delete", part: "C5'" },
-    { op: "set", part: "R99", field: "r", value: "1k" }] });
+    { op: "set", part: "R99", field: "r", value: "1k" }] }));
   await cad.click("#btn-ai"); await cad.click("#menu-ai-edit");
   await cad.fill("#edit-text", "Add a 1 kΩ grid stopper in front of VL2 and re-bias it");
   await cad.click("#btn-edit-go");
@@ -57,7 +59,7 @@ import { cad, check } from "./harness.mjs";
   };
   const names = pins => cad.evaluate(pins => { const T = TubeCAD.topo(), N = TubeCAD.ai.netNames(); return pins.map(([l, p]) => N.get(T.pinNet.get(TubeCAD.state.comps.find(c => c.label === l).id + ":" + p))); }, pins);
   const edited = async (text, edits) => {
-    answer = JSON.stringify({ summary: text, edits });
+    sent.length = 0; answer = typeof edits === "function" ? edits : once(JSON.stringify({ summary: text, edits }));
     await cad.evaluate(t => { TubeCAD.state.ai.log = []; TubeCAD.ai.render(); return TubeCAD.edit.run(t); }, text);
     await cad.waitForFunction(() => /Ctrl\+Z takes the whole edit back/.test(document.getElementById("ai-log").innerText) && !TubeCAD.state.sim.busy, null, { timeout: 60000 });
     return cad.evaluate(() => document.getElementById("ai-log").innerText);
@@ -85,6 +87,22 @@ import { cad, check } from "./harness.mjs";
   await open("^28-");
   const log2 = await edited("Load the output", [{ op: "add", ref: "R93", type: "resistor", values: { r: "100" }, pins: { 1: "OUT", 2: "GND" } }]);
   check(!/without a partner/.test(log2) && /At the output: .+→/.test(log2), `an added load leaves no connector without a partner, and the answer gives the output before and after (${(log2.match(/At the output:[^\n]*/) || ["none"])[0].slice(0, 90)})`);
+  // an edit that silences the output goes back to the AI with what the CAD measured; its correction and the edit are one undo step
+  await open("^28-");
+  const h0 = await cad.evaluate(() => JSON.stringify(TubeCAD.state.comps.map(c => [c.label, c.params])));
+  const reply = (summary, edits) => JSON.stringify({ summary, edits });
+  const log4 = await edited("Add a load", n => (n === 1 ? reply("A load.", [{ op: "add", ref: "R93", type: "resistor", values: { r: "0.001" }, pins: { 1: "OUT", 2: "GND" } }]) : reply("The load was a short: 10 kΩ now.", [{ op: "set", part: "R93", field: "r", value: "10k" }])));
+  const back = JSON.stringify(sent[1] || {});
+  check(sent.length === 2 && /The output is gone/.test(back) && sent[1].messages.length === 3 && /Correction 1: .*no signal at the output/.test(log4) && /10 kΩ now/.test(log4) && await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "R93").params.r) === 10000,
+    `an edit that kills the output is sent back once and put right (${sent.length} requests; ${(log4.match(/Correction 1:[^\n]*/) || ["no correction"])[0]})`);
+  await cad.evaluate(() => TubeCAD.undo());
+  check(await cad.evaluate(() => JSON.stringify(TubeCAD.state.comps.map(c => [c.label, c.params]))) === h0, "one Undo takes back the edit and its correction");
+  // a correction that makes it worse is not kept
+  await open("^28-");
+  const log5 = await edited("Load the output", n => (n === 1 ? reply("A load.", [{ op: "add", ref: "R93", type: "resistor", values: { r: "10k" }, pins: { 1: "OUT", 2: "GND" } }, { op: "set", part: "R99", field: "r", value: "1k" }])
+    : reply("Shorted.", [{ op: "set", part: "R93", field: "r", value: "0.001" }, { op: "delete", part: "R98" }])));
+  const kept = await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "R93").params.r);
+  check(sent.length === 3 && kept === 10000 && /came out worse/.test(log5), `after two corrections that make it worse the first edit is back on the sheet (${sent.length} requests, R93 ${kept} Ω)`);
   await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r);
     const kept = new Set((JSON.parse(r || "[]")).map(e => e.id));
     document.querySelectorAll("[data-recent]").forEach(b => { if (!kept.has(b.dataset.recent)) b.remove(); }); }, recent);

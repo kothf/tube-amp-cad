@@ -276,3 +276,10 @@ test("markdown: a half-written table row never hangs (the answer is drawn while 
   assert.ok(Date.now() - t0 < 500);
   assert.match(html, /\| R1 \| 100k/);
 });
+
+test("catalogue: a part whose pins change with its model lists the pins of the others", () => {
+  const cat = A.catalogue(), line = cat.split("\n").filter(l => /Pins with /.test(l));
+  assert.ok(line.length > 3, `${line.length} parts`);
+  // each list names pins the part really has with that option
+  line.slice(0, 5).forEach(l => assert.match(l, /Pins with \w+=[^:]+: \S+/));
+});

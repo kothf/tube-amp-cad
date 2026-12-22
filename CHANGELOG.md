@@ -6,6 +6,37 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.434.0] - 2026-12-22
+
+AI circuits of more kinds tried with the real model (transistor, op-amp, digital, Arduino, relay,
+radio-frequency), and what they showed put right.
+
+### Added
+- **Edit by command corrects itself.** An edit that adds problems to the Checks, silences the output
+  or could not all be made goes back to the AI with what the CAD measured, up to twice; the best
+  state is kept, and one Ctrl+Z takes all of it back.
+- **Every finished AI drawing is checked** for labels without a partner and for names over names,
+  parts, pin numbers and wires, and drawn again when it has any.
+- Designs with two RF ports are measured against the gain asked for by their S-parameters.
+- Voltage regulators in TO-220 and larger cases have a Heatsink field; the Checks work out the
+  chip's temperature on it.
+
+### Changed
+- **Net labels are drawn as schematics draw a broken line**: an arrow with the name beside it where
+  the wire goes on at another arrow of that name. A name used once is just written over its wire,
+  with no arrow and no dot. The examples' output names sit on their wires, not on stubs.
+- A net the AI named like a part (D4, R5) takes a pin's name, so a wire is not read as a missing part.
+- Part names and values stay clear of leads on tall chips and gates, on the sheet and in AI drawings.
+- The AI sees which pins each model of a part has, and an output pin left open on purpose is not
+  reported by the Checks.
+
+### Fixed
+- AI drawings: a label stayed on a wire whose other end had been wired after all, and looked like a
+  broken connection.
+- The oscilloscope read 0 V for generators above 25 kHz (a 7 MHz signal, for one).
+- A supply symbol named "+12V" no longer shows "12V" again after its name.
+- The assistant's Transient tool misread a net name with + or - in it (M-) as a sum.
+
 ## [3.433.0] - 2026-12-22
 
 AI circuit creation tried with a real model (Claude Opus 5.6 through OpenRouter): designs, edits,

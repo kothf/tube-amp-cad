@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { runInThisContext } from "node:vm";
 
 globalThis.window = globalThis;
@@ -267,4 +267,57 @@ test("values: a rating between the listed ones takes the next one up; a sketch i
   assert.equal(AiCircuit.setValue(c, "v", "5000").ok, false, "never a rating below the one asked for");
   const m = P("mcu"), code = "void setup() { pinMode(9, OUTPUT); }\nvoid loop() { digitalWrite(9, HIGH); }\n";
   assert.equal(AiCircuit.setValue(m, "code", code).ok, true); assert.equal(m.params.code, code);
+});
+
+// what no drawing may have: a label without its partner, a name over a name, a part, a pin number or a wire
+test("faults: a lone label, a name over another and a wire across a name are found", () => {
+  const lab = (name, x, y, rot = 0) => ({ type: "netlabel", params: { name }, x, y, rot }), w = (x1, y1, x2, y2) => ({ x1, y1, x2, y2 });
+  const kinds = o => SchLayout.faults(o).map(f => `${f.kind}:${f.a}/${f.b}`);
+  assert.deepEqual(kinds({ comps: [lab("FB", 100, 100), lab("FB", 300, 100, 2)], wires: [w(60, 100, 100, 100), w(300, 100, 340, 100)] }), []);
+  assert.deepEqual(kinds({ comps: [lab("FB", 100, 100)], wires: [w(60, 100, 100, 100)] }), ["lone:FB/"]);
+  assert.deepEqual(kinds({ comps: [lab("FB", 100, 100), lab("FB", 100, 105)], wires: [] }), ["text:FB/FB"]);
+  assert.deepEqual(kinds({ comps: [lab("FB", 100, 100), lab("FB", 300, 100, 2)], wires: [w(120, 60, 120, 140)] }), ["text:FB/a wire"]);
+});
+
+test("layout: the circuits the models answered with are drawn without a lone label or a name over anything", () => {
+  for (const f of ["06-gubin-6n23p-6p14p.json", "24-motorised-volume-remote.json"]) {
+    const d = JSON.parse(readFileSync(new URL("fixtures/ai-design/" + f, import.meta.url), "utf8")), c = D.check(d.parts ? d : d.design || d);
+    assert.ok(c.parts.length > 5, f);
+    const out = D.layout(c, {});
+    assert.deepEqual(SchLayout.faults(out), [], f);
+    assert.deepEqual(sameNets(c.parts, out), [], f);
+  }
+});
+
+test("the examples' net labels: arrows only where the net goes on, a name used once on its wire and not on a stub", () => {
+  for (const f of readdirSync(new URL("../examples/", import.meta.url)).filter(f => /^\d.*\.json$/.test(f))) {
+    const ex = JSON.parse(readFileSync(new URL("../examples/" + f, import.meta.url), "utf8")), labs = ex.comps.filter(c => c.type === "netlabel");
+    labs.filter(c => labs.filter(k => k.params.name === c.params.name).length === 1).forEach(c => {
+      const ends = ex.wires.filter(w => (w.x1 === c.x && w.y1 === c.y) || (w.x2 === c.x && w.y2 === c.y)).length;
+      const along = ex.wires.some(w => (w.y1 === w.y2 && c.y === w.y1 && c.x > Math.min(w.x1, w.x2) && c.x < Math.max(w.x1, w.x2)) || (w.x1 === w.x2 && c.x === w.x1 && c.y > Math.min(w.y1, w.y2) && c.y < Math.max(w.y1, w.y2)));
+      assert.ok(along || ends > 1, `${f}: ${c.params.name} stands at the end of a stub`);
+    });
+    SchLayout.faults(ex).filter(q => q.kind === "text" && labs.some(c => c.params.name === q.a)).forEach(q => assert.fail(`${f}: ${q.a} over ${q.b}`));
+  }
+});
+
+test("check: a net named like a part takes a pin's name, but not when parts are added to a drawing", () => {
+  const d = stage(); d.parts.forEach(p => Object.keys(p.pins).forEach(k => { if (p.pins[k] === "A") p.pins[k] = "D4"; }));
+  const c = D.check(d), net = c.parts.find(p => p.ref === "VL1").pins.A;
+  assert.equal(net, "VL1-A"); assert.equal(c.parts.find(p => p.ref === "R2").pins[2], net); assert.deepEqual(c.problems, []);
+  assert.equal(D.check(d, { lone: false }).parts.find(p => p.ref === "VL1").pins.A, "D4");
+});
+
+test("check: a pin marked NC is marked on the part, so the Checks pass it", () => {
+  const d = stage(); d.parts.push({ ref: "K1", type: "relay", pins: Object.fromEntries(CadLib.LIB.relay.pins({ type: "relay", params: { ...CadLib.LIB.relay.defaults } }).map((p, i) => [p.id, i < 2 ? "GND" : "NC"])) });
+  const c = D.check(d), k = c.parts.find(p => p.ref === "K1");
+  assert.deepEqual(c.problems, []); assert.ok(k.params.nc.split(",").length >= 2); assert.equal(Object.keys(k.pins).length, 2);
+});
+
+test("names on the sheet: an arrow points the way its wire ends; a supply's voltage is not said twice", () => {
+  const right = CadLib.netEnd("FB", 0), left = CadLib.netEnd("FB", 2), up = CadLib.netEnd("FB", 3);
+  assert.ok(right.tx > 0 && right.align === "left" && left.tx < 0 && left.align === "right" && up.ty < 0);
+  for (const e of [right, left, up]) e.poly.forEach(([x, y]) => assert.ok(x >= e.box[0] && x <= e.box[2] && y >= e.box[1] && y <= e.box[3]));
+  const rail = (name, v) => CadLib.railNote({ type: "rail", params: { name, v } });
+  assert.equal(rail("+12V", 12), ""); assert.match(rail("B+", 250), /250/);
 });

@@ -170,7 +170,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     complementary pairs one over the other, differential pairs side by side,
     supplies as rail symbols on top, one ground line along the bottom, net
     labels only for far connections and the scope (laid out in a worker, so
-    big designs do not freeze the page), simulates it, measures the output
+    big designs do not freeze the page), checks the drawing for stray labels
+    and overlapping text, simulates it, measures the output
     power at a THD and the gain asked for on the Power tab, and sends the
     Checks and missed targets back for revisions, keeping the best round; an answer it cannot use (a part or value the
     library lacks, a net name used by one pin only, JSON cut off at the
@@ -206,7 +207,8 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     keeping the drawing, as one step to undo, new parts go next to the parts
     they join (wired straight where a clear wire can run), and the changed
     parts are selected; the answer names new problems in the Checks and gives
-    the output before and after;
+    the output before and after; an edit that adds problems or silences the
+    output goes back to the AI to be corrected, up to twice;
   - *Substitutes for the selected part*: the library's tubes or transistors
     that could take its place, each simulated in the circuit (bias, stress
     against the rating, output, THD) and ready to use; with a key, what to
@@ -749,8 +751,9 @@ the circuit that was on the sheet.
     wraps onto two or three lines instead of running into the next cell.
   - Net labels (L, the Label button, or double-click a wire) name the wire
     they sit on: labels with the same name on the same sheet are one net, as
-    in KiCad. The name shows over the wire, in the probe, on the board and in
-    the exports; KiCad import brings local labels in as net labels.
+    in KiCad, drawn as arrows with the name where their wires break off; a
+    name used once is written over its wire. The name shows in the probe, on
+    the board and in the exports; KiCad import brings local labels in as net labels.
   - Buses (Shift+B) group signals under one name, D[0..7] or {L R GND}: draw
     one like a wire, right-click it → Take a signal for a wire with that
     member's label; sheet ports named like a bus carry every member. KiCad

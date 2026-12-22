@@ -61,6 +61,22 @@
     return String(v) + (fd.unit && fd.kind !== "text" ? " " + fd.unit : "");
   }
 
+  // the pins a part has with other choices of its kind or model than the default, where they differ:
+  // " Pins with model=CD4013: …; model=CD4017|CD4022: …" (a model left to guess them names them wrong)
+  function otherPins(type, def, base) {
+    if (typeof def.pins !== "function" || type === "tube") return "";
+    const groups = new Map(), c0 = { type, params: Object.assign({}, def.defaults), x: 0, y: 0, rot: 0 };
+    fields(c0).filter(fd => fd.kind === "select").forEach(fd => fd.options.forEach(([v]) => {
+      const c = { type, params: Object.assign({}, def.defaults), x: 0, y: 0, rot: 0 };
+      if (!setValue(c, fd.key, v).ok) return;
+      let ids = ""; try { ids = def.pins(c).map(p => p.id).join(" "); } catch (e) { return; }
+      if (!ids || ids === base) return;
+      const k = fd.key + "=" + ids; if (!groups.has(k)) groups.set(k, { key: fd.key, ids, list: [] });
+      groups.get(k).list.push(v || '""');
+    }));
+    return groups.size ? " Pins with " + [...groups.values()].map(q => `${q.key}=${q.list.join("|")}: ${q.ids}`).join("; ") + "." : "";
+  }
+
   // the library in a prompt: every part type with its pins and values (select values listed,
   // long model lists cut to their names). skip: types left out (document-only parts).
   function catalogue(opts) {
@@ -78,7 +94,7 @@
       const pentode = type === "tube" ? " Pins with connection=pentode: A G1 G2 K (G1 the control grid, G2 the screen; a beam tetrode too). One part is one tube section: two triodes of a 12AX7 are two parts." : "";
       // which way a potentiometer turns: nothing in its pins' names says it, and a volume pot wired the other way round is silent at "full"
       const pot = type === "pot" || type === "motorpot" ? " pos 0 has the wiper W at pin 1, pos 1 at pin 2: a volume or gain control has GND on pin 1 and the signal on pin 2 (pos 1 is full)." : "";
-      out.push(`${type}: ${def.name}. Pins ${pins.map(p => p.id).join(" ")}. Values: ${fs.join("; ") || "none"}. Defaults ${JSON.stringify(def.defaults)}.${pentode}${pot}`);
+      out.push(`${type}: ${def.name}. Pins ${pins.map(p => p.id).join(" ")}.${otherPins(type, def, pins.map(p => p.id).join(" "))} Values: ${fs.join("; ") || "none"}. Defaults ${JSON.stringify(def.defaults)}.${pentode}${pot}`);
     });
     return out.join("\n");
   }

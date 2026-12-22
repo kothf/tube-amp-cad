@@ -11,7 +11,7 @@
   "use strict";
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   function CadEdit(cad) {
-    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements, render, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
+    const { S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements, render, restore, runSim, selectParts, setStatus, topo, whenSimulated } = cad;
     const LIB = root.CadLib.LIB, A = root.AiCircuit;
     const E = S.edit = { busy: false };
     const $ = id => document.getElementById(id);
@@ -156,7 +156,8 @@
           if (f.error) { skipped.push(`${e.part} ${e.field} → ${e.value}: ${f.error}`); return; }
           const c = S.comps.find(x => x.id === f.id), r = A.setValue(c, String(e.field), e.value);
           if (!r.ok) { skipped.push(`${e.part}: ${r.error}`); return; }
-          done.push(`${e.part} ${f.label.toLowerCase()} ${f.from} → ${f.to}`); touched.add(c.id);
+          const long = v => /\n/.test(String(v)) || String(v).length > 80;          // a sketch: not twice in the answer
+          done.push(`${e.part} ${f.label.toLowerCase()} ${long(f.from) || long(f.to) ? "changed" : `${f.from} → ${f.to}`}`); touched.add(c.id);
         } else if (op === "delete") {
           const c = find(e.part); if (!c || !LIB[c.type]) { skipped.push(`delete ${e.part}: there is no such part`); return; }
           remove(c); done.push(`${e.part} deleted`);
@@ -338,6 +339,14 @@
       return out;
     }
 
+    // the outputs that had a signal before the edit and have next to none after it
+    function silenced(a, b) {
+      const f = m => root.CadLib.fmtEng(m.v, m.unit, 3), out = [];
+      a.forEach((m, label) => { const n = b.get(label); if (Math.abs(m.v) > 1e-4 && (!n || Math.abs(n.v) < (m.unit === "W" ? 1e-4 : 0.01) * Math.abs(m.v))) out.push(`${label} ${f(m)} → ${n ? f(n) : "nothing"}`); });
+      return out;
+    }
+    const ROUNDS = 2;                                             // how often an edit goes back to be corrected
+
     // a problem without its readings ("R5 dissipates 1.2 W"), so one whose figure moved is not listed as new
     const kindOf = i => String(i).replace(/(?<![A-Za-z'\d.])\d+(\.\d+)?/g, "#");
 
@@ -352,22 +361,73 @@
       E.busy = true;
       if (!opts.asked) ai.add({ kind: "user", text: `Edit: ${text}`, prompt: `Edit: ${text}` });
       try {
-        const before = circuitIssues(), outBefore = outputs();
-        const answer = await ai.call({ system: system(), messages: [{ role: "user", text: `The circuit on the sheet now:\n${ai.describe(true)}\n\nThe change: ${text}` }], maxTokens: 16000 }, "Edit", true);
-        const j = root.AiClient.extractJson(answer);
-        if (!j || !Array.isArray(j.edits)) throw new Error("The answer has no list of edits.");
-        const r = make(j);
+        const before = circuitIssues(), outBefore = outputs(), known = new Set(before.map(kindOf));
+        const msgs = [{ role: "user", text: `The circuit on the sheet now:\n${ai.describe(true)}\n\nThe change: ${text}` }];
+        const ask = async what => {
+          const answer = await ai.call({ system: system(), messages: msgs, maxTokens: 16000 }, what, true);
+          msgs.push({ role: "assistant", text: answer });
+          const j = root.AiClient.extractJson(answer);
+          if (!j || !Array.isArray(j.edits)) throw new Error("The answer has no list of edits.");
+          return j;
+        };
+        // the edits on the sheet, simulated: what is wrong now that was not before
+        const apply = async j => {
+          const r = make(j);
+          if (!r.done.length) return { r };
+          commit(); render();
+          selectParts(r.touched);
+          if (!S.sim.live) runSim("live");
+          await whenSimulated();
+          const after = circuitIssues(), now = outputs();
+          return { r, after, added: after.filter(i => !known.has(kindOf(i))), outs: outputChange(outBefore, now), dead: silenced(outBefore, now), at: S.hIndex, snap: S.history[S.hIndex] };
+        };
+        const j = await ask("Edit");
+        let cur = await apply(j);
+        const r = cur.r;
         if (!r.done.length) { ai.add({ kind: "answer", text: `${j.summary || ""}\n\nNothing was changed: ${r.skipped.join("; ") || "no edits"}.` }); setStatus("warn", "Edit: nothing changed"); return; }
-        commit(); render();
-        selectParts(r.touched);
-        if (!S.sim.live) runSim("live");
-        await whenSimulated();
-        const after = circuitIssues(), known = new Set(before.map(kindOf)), added = after.filter(i => !known.has(kindOf(i))), outs = outputChange(outBefore, outputs());
-        ai.add({ kind: "answer", text: `${j.summary || ""}\n\n**Changed** (selected on the sheet):\n${r.done.map(t => "- " + t).join("\n")}`
-          + (r.skipped.length ? `\n\n**Left out:**\n${r.skipped.map(t => "- " + t).join("\n")}` : "")
-          + (r.log.length ? `\n\n${r.log.map(t => "- " + t).join("\n")}` : "")
+
+        // an edit that adds problems, silences the output or could not all be made goes back to the AI with
+        // what the CAD measured, for more edits; the best state is kept, all of it one undo step
+        const bad = q => q.added.length + q.dead.length + q.r.skipped.length;
+        const all = { done: r.done.slice(), log: r.log.slice(), touched: new Set(r.touched) }, notes = [];
+        const keep = q => Object.assign({}, q, { done: all.done.length, log: all.log.length });
+        let best = keep(cur), round = 0;
+        while (bad(cur) && round < ROUNDS) {
+          round++;
+          const what = [cur.added.length ? `${cur.added.length} new problem${cur.added.length === 1 ? "" : "s"} in the Checks` : "", cur.dead.length ? "no signal at the output any more" : "", cur.r.skipped.length ? `${cur.r.skipped.length} edit${cur.r.skipped.length === 1 ? "" : "s"} left out` : ""].filter(Boolean).join(", ");
+          ai.add({ kind: "note", text: `Correction ${round}: ${what}, sent back to the AI.` });
+          msgs.push({ role: "user", text: `The CAD made your edits${cur.r.skipped.length ? ", except some," : ""} and simulated the circuit.\n`
+            + (cur.r.skipped.length ? `\nLeft out, with the reason:\n${cur.r.skipped.map(t => "- " + t).join("\n")}\n` : "")
+            + (cur.added.length ? `\nProblems the Checks list now that they did not before the change:\n${cur.added.map(t => "- " + t).join("\n")}\n` : "")
+            + (cur.dead.length ? `\nThe output is gone: ${cur.dead.join("; ")}.\n` : "")
+            + `\nThe circuit on the sheet now:\n${ai.describe(true)}\n\nPut this right with more edits to the circuit as it is now, in the same JSON; keep the change asked for and touch nothing else. If what is listed is what the change is meant to do, or no edit can put it right, answer with an empty list of edits and say why in the summary.` });
+          let c = null;
+          try { c = await ask(`Edit · correction ${round}`); } catch (e) { notes.push(e.quiet ? "The correction was stopped: the edit is as the AI first made it." : `The correction failed (${e.message}).`); break; }
+          if (!c.edits.length) { if (c.summary) notes.push(c.summary); break; }
+          // the sheet changed by hand meanwhile: it is the user's now
+          if (S.hIndex !== cur.at || S.history[S.hIndex] !== cur.snap) { notes.push("The circuit was changed while the AI worked on a correction, so the correction was left out."); break; }
+          // (made over the edit before it: one step in the undo history for the whole of it)
+          const at = S.hIndex; S.hIndex = at - 1;
+          const next = await apply(c);
+          if (!next.r.done.length) { S.hIndex = at; notes.push(`A correction could not be made: ${next.r.skipped.join("; ") || "no edits"}.`); break; }
+          cur = next;
+          all.done.push(...cur.r.done); all.log.push(...cur.r.log); cur.r.touched.forEach(t => all.touched.add(t));
+          if (bad(cur) <= bad(best)) { best = keep(cur); if (c.summary) notes.push(`**Correction ${round}:** ${c.summary}`); }
+        }
+        if (best.snap !== cur.snap) {
+          // a correction that made it worse: the better state goes back on the sheet
+          S.history[S.hIndex] = best.snap; restore(best.snap);
+          if (!S.sim.live) runSim("live");
+          await whenSimulated();
+          notes.push("The last correction came out worse, so the better version is back on the sheet.");
+        }
+        const done = all.done.slice(0, best.done), log = all.log.slice(0, best.log), skipped = best.r.skipped, after = best.after, added = best.added, outs = best.outs;
+        if (round) selectParts([...all.touched].filter(id => S.comps.some(c => c.id === id)));
+        ai.add({ kind: "answer", text: `${j.summary || ""}${notes.length ? "\n\n" + notes.join("\n\n") : ""}\n\n**Changed** (selected on the sheet):\n${done.map(t => "- " + t).join("\n")}`
+          + (skipped.length ? `\n\n**Left out:**\n${skipped.map(t => "- " + t).join("\n")}` : "")
+          + (log.length ? `\n\n${log.map(t => "- " + t).join("\n")}` : "")
           + `\n\nSimulated: the Checks list ${after.length} problem${after.length === 1 ? "" : "s"} (${before.length} before)${added.length ? ". New since the edit:\n" + added.slice(0, 8).map(i => "- " + i).join("\n") + "\n\n" : ". "}${outs.length ? "At the output: " + outs.join("; ") + ". " : ""}Ctrl+Z takes the whole edit back.` });
-        setStatus(r.skipped.length ? "warn" : "ok", `Edit: ${r.done.length} change${r.done.length === 1 ? "" : "s"} made${r.skipped.length ? `, ${r.skipped.length} left out` : ""}. Ctrl+Z takes it back.`);
+        setStatus(skipped.length || added.length ? "warn" : "ok", `Edit: ${done.length} change${done.length === 1 ? "" : "s"} made${skipped.length ? `, ${skipped.length} left out` : ""}. Ctrl+Z takes it back.`);
       } catch (e) { ai.fail(e); }
       finally { E.busy = false; ai.render(); }
     }

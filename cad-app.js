@@ -79,7 +79,28 @@
     const set = ncPins(c); if (on) set.add(pid); else set.delete(pid);
     if (set.size) c.params.nc = [...set].join(","); else delete c.params.nc;
   }
+  // a net label at the end of a wire (or on a bare pin) whose name is on the sheet again: the way
+  // its arrow points (away from the wire); null: the name alone, over the wire it names
+  function breakDir(c) {
+    if (c.type !== "netlabel" || c.id === undefined || c.id === "ghost" || c.id === "preview") return null;
+    const n = String(c.params.name || "").trim().toUpperCase();
+    if (!n || !S.comps.some(k => k !== c && k.type === "netlabel" && String(k.params.name || "").trim().toUpperCase() === n)) return null;
+    let dir = null, ends = 0;
+    for (const w of S.wires) {
+      const a = w.x1 === c.x && w.y1 === c.y, b = w.x2 === c.x && w.y2 === c.y;
+      if (a || b) { if (ends++) return null; const dx = a ? w.x1 - w.x2 : w.x2 - w.x1, dy = a ? w.y1 - w.y2 : w.y2 - w.y1; dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 2) : dy > 0 ? 1 : 3; } else if (onSegInterior(w, c.x, c.y)) return null;
+    }
+    if (ends) return dir;
+    // right on a part's pin: away from the part
+    for (const k of S.comps) {
+      if (k.type === "netlabel" || Math.abs(k.x - c.x) > 600 || Math.abs(k.y - c.y) > 600 || !compPins(k).some(p => p.x === c.x && p.y === c.y)) continue;
+      const b = compBBox(k), out = [b.x2 - c.x, b.y2 - c.y, c.x - b.x1, c.y - b.y1];
+      return out.indexOf(Math.min(...out));
+    }
+    return c.rot & 3;
+  }
   function compBBox(c) {
+    if (c.type === "netlabel") { const d = breakDir(c); if (d !== null) { const f = CadLib.netEnd(c.params.name, d).box; return { x1: c.x + f[0] - 2, y1: c.y + f[1] - 2, x2: c.x + f[2] + 2, y2: c.y + f[3] + 2 }; } }
     let b = typeof LIB[c.type].bbox === "function" ? LIB[c.type].bbox(c) : LIB[c.type].bbox;
     if (flipX(c) < 0) b = [-b[2], b[1], -b[0], b[3]];
     const a = rotPt(b[0], b[1], c.rot), d = rotPt(b[2], b[3], c.rot);
@@ -159,7 +180,9 @@
     const pinConnected = new Map();
     comps.forEach(c => compPins(c).forEach(p => pinConnected.set(c.id + ":" + p.id, (degree.get(key(p.x, p.y)) || 0) > 1)));
     const junctions = [];
-    degree.forEach((d, k) => { if (d >= 3) { const [x, y] = k.split(",").map(Number); junctions.push({ x, y }); } });
+    const pinAtLabels = k => (pinAt.get(k) || []).filter(q => q.c.type === "netlabel").length;
+    // (a name on a wire is no joint: no dot for it)
+    degree.forEach((d, k) => { if (d >= 3 && d - pinAtLabels(k) >= 3) { const [x, y] = k.split(",").map(Number); junctions.push({ x, y }); } });
     return { pinNet, wireNet, nodeCount: next, hasGround: groundRoot !== null, boardGround, pinConnected, junctions, degree, pinAt, labelKey, labelCount };
   }
   function topo() { if (!S.topo) S.topo = computeTopology(); return S.topo; }
@@ -2027,12 +2050,22 @@
     if (c.type === "netlabel") {
       // the name upright above its point (left of it when turned to face left); one label alone
       // is fine: it names the net (for the board, the probe, the exports)
-      const left = (c.rot & 3) === 2;
+      const left = (c.rot & 3) === 2, fd = ghost ? null : breakDir(c);
+      if (fd !== null) {
+        // the line is broken off here and goes on at the other arrows of this name
+        const f = CadLib.netEnd(c.params.name, fd);
+        ctx.fillStyle = sel ? COL.bodySel : COL.text;
+        ctx.beginPath(); f.poly.forEach((q, k) => ctx[k ? "lineTo" : "moveTo"](c.x + q[0], c.y + q[1])); ctx.closePath(); ctx.fill();
+        ctx.textAlign = f.align; ctx.font = "bold 11px ui-monospace, Menlo, monospace";
+        ctx.fillText(c.params.name || "", c.x + f.tx, c.y + f.ty);
+        ctx.textAlign = "left";
+        return;
+      }
       ctx.textAlign = left ? "right" : "left"; ctx.font = "bold 11px ui-monospace, Menlo, monospace";
       ctx.fillStyle = sel ? COL.bodySel : COL.text;
       ctx.fillText(c.params.name || "", c.x + (left ? -3 : 3), c.y - 5);
-      ctx.strokeStyle = sel ? COL.bodySel : COL.text; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x, c.y - 4); ctx.stroke();
+      // (no mark at the point itself: beside a wire it would read as one more wire; only while it is placed or selected)
+      if (ghost || sel) { ctx.strokeStyle = sel ? COL.bodySel : COL.text; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x, c.y - 4); ctx.stroke(); }
       ctx.textAlign = "left";
       return;
     }
@@ -2050,7 +2083,7 @@
     if (c.type === "rail") {
       // name and voltage beyond the arrow's tip, upright whichever way the arrow points
       const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][c.rot & 3], tx = c.x + d[0] * 22, ty = c.y + d[1] * 22;
-      const name = String(c.params.name || "").trim(), val = def.value(c);
+      const name = String(c.params.name || "").trim(), val = CadLib.railNote(c);
       ctx.font = "bold 11px ui-monospace, Menlo, monospace"; const wn = name ? ctx.measureText(name + " ").width : 0;
       ctx.font = "10px ui-monospace, monospace"; const wv = ctx.measureText(val).width;
       const x0 = d[0] > 0 ? tx : d[0] < 0 ? tx - wn - wv : tx - (wn + wv) / 2, y0 = d[1] < 0 ? ty : d[1] > 0 ? ty + 8 : ty + 4;
@@ -2065,7 +2098,6 @@
     const val = def.value(c);
     ctx.font = "bold 11px ui-monospace, Menlo, monospace";
     ctx.fillStyle = sel ? COL.bodySel : COL.text;
-    const vertical = (b.y2 - b.y1) > (b.x2 - b.x1) * 1.2 && c.type !== "tube";
     if (c.type === "scope") {
       // IEC 60617 S00922 oscilloscope: circle with a time-base trace
       ctx.save(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.2;
@@ -2081,146 +2113,12 @@
     // symbol with mainly vertical terminal lines and above one with mainly horizontal
     // ones; technical data on the same side, below (or right of) the designation
     if (LIB[c.type].pinSpots) drawPinNumbers(c, sel);
-    if (c.type === "tube") {
-      drawPinNumbers(c, sel);
-      if ((c.rot & 1) === 0) {   // anode up, cathode down: text above the control-grid lead (left, or right when mirrored)
-        const side = ((c.rot & 2) ? -1 : 1) * flipX(c);        // -1: grid on the right
-        ctx.textAlign = side > 0 ? "right" : "left";
-        ctx.fillText(desig(c), c.x - 30 * side, c.y - 28);
-        ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-        ctx.fillText(val, c.x - 30 * side, c.y - 15);
-      } else {
-        ctx.textAlign = "center";
-        ctx.fillText(desig(c), c.x, b.y1 - 17);
-        ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-        ctx.fillText(val, c.x, b.y1 - 5);
-      }
-      ctx.textAlign = "left";
-      return;
-    }
-    if (CadLib.isTransistor(c.type)) {
-      // beside the envelope, on the side away from the base / gate lead (the collector and
-      // emitter leads run on through the space above and below)
-      const bp = compPins(c).find(p => p.id === "B" || p.id === "G"), right = bp.x < c.x - 5;
-      ctx.textAlign = right ? "left" : "right";
-      const tx = right ? b.x2 + 5 : b.x1 - 5;
-      ctx.fillText(desig(c), tx, c.y - 2);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, tx, c.y + 11);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (c.type === "opamp" && (c.rot & 1) === 0) {
-      // above the inputs' side: clear of the supply lead (V+ / V− run on through the middle,
-      // with their supply symbols and its text on the output side)
-      const side = ((c.rot & 2) ? -1 : 1) * flipX(c);
-      ctx.textAlign = side > 0 ? "right" : "left";
-      ctx.fillText(desig(c), c.x - 8 * side, b.y1 - 17);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, c.x - 8 * side, b.y1 - 5);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (c.type === "classd" && (c.rot & 3) === 0) {
-      // above the outputs' side: PVCC (and VDD) leave the top at the middle and to its left
-      ctx.textAlign = "left";
-      ctx.fillText(desig(c), c.x + 8, b.y1 - 17);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, c.x + 8, b.y1 - 5);
-      return;
-    }
-    if ((c.type === "mdrv" || c.type === "bldcdrv" || c.type === "darl" || c.type === "gdrv" || c.type === "daudio" || (c.type === "protic" && compPins(c).some(p => p.side === "t"))) && (c.rot & 3) === 0) {
-      // a motor driver: over the box's top edge, left of its supply pins (the inputs start a row down, so no lead runs there)
-      const ps = compPins(c), top = ps.filter(p => p.y === Math.min(...ps.map(q => q.y))), fx = flipX(c);
-      const tx = (fx > 0 ? Math.min(...top.map(p => p.x)) : Math.max(...top.map(p => p.x))) - 8 * fx, ty = top[0].y + 10;
-      ctx.textAlign = fx > 0 ? "right" : "left";
-      ctx.fillText(desig(c), tx, ty - 15);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, tx, ty - 3);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (["sonar", "irdist", "linesens", "presence", "envmod", "loadcell", "hall", "endstop", "touch"].includes(c.type) && (c.rot & 1) === 0) {
-      // a sensor module with all its leads on one side: above it, however tall it is (at its left the text
-      // would sit on the leads)
-      ctx.textAlign = "center";
-      ctx.fillText(desig(c), c.x + 5, b.y1 - (val ? 17 : 5));
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, c.x + 5, b.y1 - 5);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (c.type === "relay" && (c.rot & 3) === 0) {
-      // beside the contacts: the coil's and the contacts' wires leave up and down, so text above
-      // the symbol would sit across them
-      ctx.textAlign = "left";
-      ctx.fillText(desig(c), b.x2 + 6, c.y - 2);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, b.x2 + 6, c.y + 11);
-      return;
-    }
-    if (c.type === "logic" && (c.rot & 3) === 0 && /^(shreg|sr595|counter|johnson)$/.test((CadLib.LOGIC_ICS[c.params.model] || {}).kind)) {
-      // a tall register or counter: over its top left corner, beside the supply pin, where no lead runs (its
-      // inputs start two rows down); at the left middle the text would sit on the input leads
-      const vp = compPins(c).find(p => p.id === "VCC"), tx = vp.x - 28 * flipX(c);
-      ctx.textAlign = flipX(c) > 0 ? "right" : "left";
-      ctx.fillText(desig(c), tx, vp.y + 3);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, tx, vp.y + 16);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (c.type === "chip" && (c.rot & 3) === 0 && vertical && CadLib.busChip(c).left.length && CadLib.busChip(c).top.length >= 1) {
-      // a tall module (DFPlayer, MPR121): above its top left corner beside the supply lead; at its left middle the
-      // text would sit on the input leads
-      const vp = compPins(c).find(p => p.id === CadLib.busChip(c).top[0]), tx = vp.x - 8;
-      ctx.textAlign = "right";
-      ctx.fillText(desig(c), tx, vp.y - (val ? 10 : 0));
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, tx, vp.y + 3);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (c.type === "mcu" && (c.rot & 3) === 0) {
-      // over the board's top left corner, beside its supply pins: the rows of pins on both sides
-      // stay free for their wires and net labels
-      const ps = compPins(c), ty = Math.min(...ps.map(p => p.y)), tx = Math.min(Math.min(...ps.filter(p => p.y === ty).map(p => p.x)) - 20, c.x - 44);   // (and clear of the box's left edge)
-      ctx.textAlign = "right";
-      ctx.fillText(desig(c), tx, ty + 3);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, tx, ty + 16);
-      ctx.textAlign = "left";
-      return;
-    }
-    // a pot's text on the side away from its wiper (the wiper's wire leaves that way)
-    const wiper = c.type === "pot" ? compPins(c).find(p => p.id === "W") : null;
-    if (vertical && wiper && wiper.x < c.x - 5) {
-      ctx.textAlign = "left";
-      ctx.fillText(desig(c), b.x2 + 5, c.y - 2);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, b.x2 + 5, c.y + 11);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (!vertical && wiper && wiper.y < c.y - 5) {
-      ctx.textAlign = "center";
-      ctx.fillText(desig(c), c.x, b.y2 + 12);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, c.x, b.y2 + 24);
-      ctx.textAlign = "left";
-      return;
-    }
-    if (vertical) {
-      ctx.textAlign = "right";
-      ctx.fillText(desig(c), b.x1 - 5, c.y - 2);
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      ctx.fillText(val, b.x1 - 5, c.y + 11);
-    } else {
-      ctx.textAlign = "center";
-      ctx.fillText(desig(c), c.x, b.y1 - (val ? 17 : 5));
-      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
-      if (val) ctx.fillText(val, c.x, b.y1 - 5);
-    }
+    if (c.type === "tube") drawPinNumbers(c, sel);
+    const t = CadLib.textAt(c, { pins: compPins(c), box: b, val, flip: flipX(c) });
+    ctx.textAlign = t.align;
+    ctx.fillText(desig(c), t.x, t.y);
+    ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = COL.value;
+    if (val) ctx.fillText(val, t.x, t.yv);
     ctx.textAlign = "left";
   }
 
@@ -3249,7 +3147,11 @@
       const across = m.adj ? d.vio : d.vin;
       if (across > m.vmax) issues.push(`${c.label} (${c.params.model}) has ${across.toFixed(1)} V ${m.adj ? "between input and output" : "at its input"}, more than its ${m.vmax} V rating.`);
       if (d.pd > m.p) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(d.pd, "W", 2)}, more than its ${m.p} W rating.`);
-      else if (d.pd > (m.pkg === "TO-92" ? 0.6 : 2)) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(d.pd, "W", 2)}: ${m.pkg === "TO-92" ? "too much for a TO-92" : "it needs a heatsink"}.`);
+      else if (CadLib.HEATSINKS[c.params.hsm] && /^TO-(220|3|3P|247)\b/.test(m.pkg)) {
+        // on the heatsink picked: 5 °C/W from the junction to the case and 0.5 °C/W of pad, in 40 °C air
+        const tj = 40 + d.pd * (5.5 + CadLib.HEATSINKS[c.params.hsm].rth);
+        if (tj > 125) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(d.pd, "W", 2)}: on the ${c.params.hsm} heatsink (${CadLib.HEATSINKS[c.params.hsm].rth} °C/W) its chip would reach ${Math.round(tj)} °C in 40 °C air, over 125 °C. Pick a larger heatsink or drop less voltage in it.`);
+      } else if (d.pd > (m.pkg === "TO-92" ? 0.6 : 2)) issues.push(`${c.label} (${c.params.model}) dissipates ${fmtEng(d.pd, "W", 2)}: ${m.pkg === "TO-92" ? "too much for a TO-92" : /^TO-(220|3|3P|247)\b/.test(m.pkg) ? "it needs a heatsink (pick one in its Heatsink field)" : "it needs a heatsink"}.`);
       if (d.vin > 1 && d.vio < m.vdo + 0.5) issues.push(`${c.label} (${c.params.model}) is in dropout: ${d.vio.toFixed(2)} V between input and output, it needs ${(m.vdo + 0.5).toFixed(1)} V or more.`);
       if (m.adj && d.vio > 1 && d.iout < m.iq) issues.push(`${c.label} (${c.params.model}) carries ${fmtEng(d.iout, "A", 2)}, less than its ${fmtEng(m.iq, "A")} minimum load: the output rises.`);
     });
@@ -4100,7 +4002,7 @@
   }
   // stopped: the sheet as it was (the last undo step)
   function endPreview() { previewSize = null; restore(S.history[S.hIndex]); fitStart(); render(); }
-  const design = CadDesign({ S, circuitIssues, placeDesign: out => { previewSize = null; placeDesign(out); }, previewDesign, endPreview, runSim, setStatus, whenSimulated, power });
+  const design = CadDesign({ S, circuitIssues, placeDesign: out => { previewSize = null; placeDesign(out); }, previewDesign, endPreview, runSim, setStatus, whenSimulated, power, rf });
   const datasheet = CadDatasheet({ S, buildPalette, setStatus });
   // AI ▾ → Find a fault…: readings from the built amplifier against simulated faults (cad-faults.js)
   // AI ▾ → Design review: the CAD's measurements in one sheet, and the AI's review of it (cad-review.js)
@@ -4115,7 +4017,7 @@
   const build = CadBuild({ S, compPins, desig, faults, fmtEng, powerTotals, runSim, setStatus, topo, tubeByName, whenSimulated });
   const tune = CadTune({ S, buildNetlist, cmds, commit, compPins, desig, esc: escH, fmtEng, harmonics, measurements, pool, scopeChannels, setStatus, signalFreq, speakerWave, toggleBom, topo, withResult });
   const subs = CadSubs({ S, buildNetlist, commit, desig, fmtEng, pool, quantities: () => tune.quantities(), runSim, setStatus, topo, tubeByName, tubeKind, withResult });
-  const edit = CadEdit({ S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements: () => measurements(), render, runSim, selectParts: selectFromBoard, setStatus, topo, whenSimulated });
+  const edit = CadEdit({ S, addSegment, circuitIssues, commit, compBBox, compPins, makeComp, measurements: () => measurements(), render, restore, runSim, selectParts: selectFromBoard, setStatus, topo, whenSimulated });
   // PDF / PNG export and printing (cad-export.js)
   const { expOpts, exportPDF, initExport, openExportDialog, openPrintDialog, printPages, prnOpts, renderPNG, runExport, runPrint } = CadExport({ S, baseName, bind, bomData, compBBox, currentSheet, drawSheet, frames, setStatus, sheetNo });
   // File ▾ → Build report: summary, operating points, ratings, the sheets and the BOM in one PDF (cad-report.js)
