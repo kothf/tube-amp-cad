@@ -101,9 +101,11 @@
     return "Answer with JSON only, no prose around it:\n"
       + '{"title": "short title", "rails": {"B+": 300}, '
       + '"parts": [{"ref": "R1", "type": "resistor", "block": "Input stage", "values": {"r": "100k", "w": "0.5"}, "pins": {"1": "IN", "2": "GND"}}], '
+      + '"targets": {"power_w": 4, "thd_pct": 5, "gain_db": 30}, '
       + '"summary": "what you designed and the key numbers you expect (B+, bias, gain, power)"}\n'
       + "Rules:\n"
-      + "- Keep the keys in this order (title, rails, parts, summary) and the parts in signal order, input first: the CAD draws each part on the sheet as soon as it arrives.\n"
+      + "- targets: only what the request asks for in numbers: power_w (the output power into the load, at thd_pct % THD; 5 when no THD is named) and gain_db (from the generator to the output). The CAD measures them with a power sweep and sends a miss back. Leave targets out when no power or gain is asked for.\n"
+      + "- Keep the keys in this order (title, rails, parts, targets, summary) and the parts in signal order, input first: the CAD draws each part on the sheet as soon as it arrives.\n"
       + "- type is one of the library's part types below; values use only that type's value keys, with SI prefixes (100k, 47u, 2.2M) or one of the listed options; a tube's values are {\"tube\": \"EL84\"} plus \"connection\": \"triode\" for a pentode wired as a triode.\n"
       + "- pins maps EVERY pin id of the part to a net name (a microcontroller board: only the pins it uses). Pins on the same net are connected. GND is ground. A pin left unused on purpose (a transformer's centre tap, a spare relay contact) is \"NC\": it is drawn unconnected. Use short net names that say what the net is (IN, G1, A1, K1, OUT, FB, B+, B2): a net between parts far apart on the drawing (a feedback loop, a probe) is shown as two labels with its name.\n"
       + "- block names the functional block a part belongs to (\"Input stage\", \"Driver\", \"Phase splitter\", \"Output stage\", \"Power supply\"). List the parts block by block, in signal order. The CAD draws it as a person would: the blocks left to right, each stage in a column (the load above the tube or transistor, the cathode or emitter parts below it), joined by wires, supplies as rail symbols on top and one ground line along the bottom. Do not add net labels, rails or ground symbols as parts.\n"

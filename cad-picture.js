@@ -34,7 +34,7 @@
 
   // cad: what this part of the CAD needs from cad-app.js; returns what cad-app.js uses of it
   function CadPicture(cad) {
-    const { S, circuitIssues, placeDesign, runSim, setStatus, whenSimulated } = cad;
+    const { S, circuitIssues, placeDesign, runSim, setStatus, whenSimulated, drawing } = cad;
     const P = S.picture = { busy: false };
     const $ = id => document.getElementById(id), esc = s => root.AiCircuit.esc(s);
     const MAX_MB = 30;
@@ -47,7 +47,7 @@
       + "Every value or connection you could not read for sure (smudged, cut off, ambiguous) goes in uncertain with what you read and why; never leave it silently guessed.\n\n";
     function system(addTest) {
       const A = root.AiCircuit;
-      return SYSTEM + root.AiDesign.rules().replace(/^- A microcontroller board[^\n]*\n/m, "").replace(/^- Put a signal generator[^\n]*\n/m, addTest
+      return SYSTEM + root.AiDesign.rules().replace(/^- targets:[^\n]*\n/m, "").replace(/^- A microcontroller board[^\n]*\n/m, "").replace(/^- Put a signal generator[^\n]*\n/m, addTest
         ? "- If the drawing has no signal source, add a signal generator (siggen, ref G1) at the input with its + pin on the input net and - on GND at a realistic level, and an oscilloscope (scope, ref P1, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND, so it can be simulated; if it has no load, add one (a speaker or resistor, ref RL or BA1). List each part you added in added.\n"
         : "- Add nothing that is not drawn: no generator, load or scope.\n")
         + '\nAlso answer, in the same JSON object: "uncertain": [{"ref": "R7", "what": "value smudged: read as 47k, could be 4.7k"}], "added": ["G1", "P1"].'
@@ -62,23 +62,31 @@
       if (file.size > MAX_MB * 1048576) { ai.add({ kind: "error", text: `${file.name} is ${(file.size / 1048576).toFixed(1)} MB: the providers take up to about ${MAX_MB} MB. Crop the picture to the schematic.` }); return; }
       if (!AiClient.ready(AiClient.load())) { ai.add({ kind: "setup" }); return; }
       if (S.comps.some(c => c.type !== "frame") && !confirm("Draw the schematic in the picture?\n\nIt replaces the circuit on the sheet. Ctrl+Z brings the circuit back.")) return;
+      // drawn on the sheet while the AI reads it, as Design from a description draws (Stop or Esc puts the circuit back)
+      const D = drawing && drawing.begin() ? drawing : null;
+      if (drawing && !D) { ai.add({ kind: "note", text: "The AI is drawing a design: wait for it, or stop it, first." }); return; }
+      let failed = true;
       P.busy = true;
       ai.add({ kind: "user", text: `Schematic from a picture: ${file.name}${notes ? "\n" + notes : ""}`, prompt: "Read this schematic." });
       try {
         const f = await readFile(file);
         const msgs = [{ role: "user", text: `Transcribe this schematic (${file.name}) into the CAD's netlist.${notes ? `\nNotes from the user: ${notes}` : ""}`, files: [{ name: file.name, mime: f.mime, data: f.data }] }];
         const sys = system(addTest);
-        let text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic");
+        let text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic", D ? D.live("Reading the schematic") : undefined);
         let { j, checked } = root.AiDesign.read(text);
         if (checked.problems.length) {
           msgs.push({ role: "assistant", text }, { role: "user", text: `The CAD could not use this as it is:\n${checked.problems.map(p => "- " + p).join("\n")}\n\nAnswer with the whole transcription again as JSON, corrected; keep to what is drawn.` });
           ai.add({ kind: "note", text: `The transcription has ${checked.problems.length} problem${checked.problems.length === 1 ? "" : "s"} (${checked.problems.slice(0, 3).join("; ")}${checked.problems.length > 3 ? " …" : ""}): asking for a corrected one.` });
-          text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic · correction");
+          text = await ai.call({ system: sys, messages: msgs, maxTokens: 32000 }, "Reading the schematic · correction", D ? D.live("Reading the schematic · correction") : undefined);
           ({ j, checked } = root.AiDesign.read(text));
         }
         if (checked.noJson) throw new Error(checked.problems[0].replace(/ Write the JSON.*| Answer with.*/, "") + " Try again, or pick a stronger model in AI settings.");
         if (!checked.parts.length) throw new Error("The answer has no parts the CAD knows: is the picture a schematic?");
-        placeDesign(root.AiDesign.layout(checked, { title: j.title || file.name.replace(/\.[^.]+$/, "") }));
+        const lo = { title: j.title || file.name.replace(/\.[^.]+$/, "") };
+        const out = D ? await D.final(checked, lo) : root.AiDesign.layout(checked, lo);
+        if (D) D.end(false);
+        placeDesign(out);
+        failed = false;
         if (!S.sim.live) runSim("live");
         await whenSimulated();
         const issues = circuitIssues();
@@ -86,8 +94,11 @@
         const added = (Array.isArray(j.added) ? j.added : []).map(String);
         ai.add({ kind: "card", html: card(j, f, file.name, checked, unc, added, issues) });
         setStatus(unc.length || issues.length ? "warn" : "ok", `Schematic from a picture: ${checked.parts.length} parts read${unc.length ? `, ${unc.length} to check` : ""}${issues.length ? `, ${issues.length} problems in the Checks` : ""}`);
-      } catch (e) { ai.fail(e); }
-      finally { P.busy = false; ai.render(); }
+      } catch (e) {
+        if (D && D.end(true)) ai.add({ kind: "note", text: "The sheet is back as it was before the AI started drawing." });
+        ai.fail(e);
+      }
+      finally { if (D && failed) D.end(true); P.busy = false; ai.render(); }
     }
     function card(j, f, name, checked, unc, added, issues) {
       const A = root.AiCircuit, refs = checked.parts.map(p => p.ref);

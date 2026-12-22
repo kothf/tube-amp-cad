@@ -169,11 +169,14 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     redrawn published circuits and the circuits you save), push-pull and
     complementary pairs one over the other, differential pairs side by side,
     supplies as rail symbols on top, one ground line along the bottom, net
-    labels only for far connections and the scope, simulates it and sends the
-    Checks back for revisions; an answer it cannot use (a part or value the
+    labels only for far connections and the scope (laid out in a worker, so
+    big designs do not freeze the page), simulates it, measures the output
+    power at a THD and the gain asked for on the Power tab, and sends the
+    Checks and missed targets back for revisions, keeping the best round; an answer it cannot use (a part or value the
     library lacks, a net name used by one pin only, JSON cut off at the
-    model's length limit) goes back once for a corrected one; asking the assistant to "draw me …" or to
-    add a stage to the sheet's circuit draws it the same way;
+    model's length limit) goes back once for a corrected one; asking the assistant to "draw me …"
+    draws it the same way, and a change to the sheet's circuit asked of the
+    assistant is made in place by Edit by command;
   - *Tube from a datasheet*: a PDF read into ratings, pinout and a Koren
     model fitted to its plate curves, reviewed before it joins the library;
   - *Explain my circuit*, stage by stage;
@@ -189,7 +192,7 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     needed), and the AI's review of it: findings critical first, each with
     its part and number, and value changes to apply;
   - *Schematic from a picture*: a photo or scan (magazine page, hand
-    drawing, PDF) read by the AI, drawn and simulated, with the values it
+    drawing, PDF) read by the AI, drawn live while it reads and simulated, with the values it
     was unsure of listed beside the picture to check;
   - *Why?* on the result tabs (Checks, Tolerance, Power, Noise, Sweep,
     Transient, Listen): the result and the circuit go to the AI, which says
@@ -200,8 +203,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     circuit (build order, grounds, heater wiring, what to watch for);
   - *Edit by command*: say the change ("replace the 12AX7s with 12AT7s and
     re-bias", "add a grid stopper on VL2"); the AI's edits are made in place,
-    keeping the drawing, as one step to undo, and the changed parts are
-    selected;
+    keeping the drawing, as one step to undo, new parts go next to the parts
+    they join (wired straight where a clear wire can run), and the changed
+    parts are selected;
   - *Substitutes for the selected part*: the library's tubes or transistors
     that could take its place, each simulated in the circuit (bias, stress
     against the rating, output, THD) and ready to use; with a key, what to

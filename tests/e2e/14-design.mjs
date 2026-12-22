@@ -81,5 +81,14 @@ import { cad, check } from "./harness.mjs";
   await cad.waitForFunction(() => !TubeCAD.state.design.busy && TubeCAD.state.comps.some(c => c.label === "VL1"), null, { timeout: 90000 });
   const log = await cad.evaluate(() => document.getElementById("ai-log").innerText);
   check(/Drawing it on the sheet: A 12AX7 gain stage/.test(log) && /Live stage/.test(log) && !/\[\[DRAW\]\]/.test(log), "“draw me …” in the AI tab draws the circuit on the sheet");
+
+  // what was asked is measured (the Power tab's sweep): a gain that misses goes back for a revision with the reading
+  const withGain = db => JSON.stringify(Object.assign({}, design, { title: "Gain stage " + db, targets: { gain_db: db } }));
+  const nSent = await cad.evaluate(({ a, b }) => { window.__answers.push(a, b); window.__req = []; const f = window.fetch; window.fetch = (u, o) => { if (/anthropic/.test(String(u))) window.__req.push(o.body); return f(u, o); }; TubeCAD.state.design.rounds = 1; TubeCAD.design.design("A 12AX7 stage with 60 dB of gain", 1, {}); return 0; }, { a: withGain(60), b: withGain(35) });
+  await cad.waitForFunction(() => TubeCAD.state.design.busy, null, { timeout: 20000 });
+  await cad.waitForFunction(() => !TubeCAD.state.design.busy, null, { timeout: 180000 });
+  const g = await cad.evaluate(() => ({ log: document.getElementById("ai-log").innerText, rev: (window.__req[1] || ""), n: window.__req.length }));
+  const gain = (g.log.match(/Measured \(Power tab\):\s*Gain: ([\d.]+) dB/) || [])[1];
+  check(nSent === 0 && g.n === 2 && /Measured against what was asked/.test(g.rev) && /The gain is [\d.]+ dB, not the 60 dB asked for/.test(g.rev) && gain > 30 && gain < 40 && /Gain stage 35/.test(g.log), `the gain asked for is measured and a miss is sent back (${gain} dB measured, the revision asked for 35 dB)`);
   await cad.evaluate(() => { window.fetch = window.__of; TubeCAD.state.design.rounds = 2; localStorage.removeItem("tubecad_ai"); TubeCAD.ai.render(); });
 }

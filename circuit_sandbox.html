@@ -1707,10 +1707,10 @@
   <div class="modal" id="design-modal" hidden>
     <div class="modal-box" style="width: min(620px, 94vw)">
       <div class="insp-title">Design from a description</div>
-      <p class="insp-help">Describe the circuit: for an amplifier or stage the tubes, output power, load, supply and gain; for anything else (a supply, an op-amp filter, a 555 timer, an Arduino project, whose sketch the AI writes too) what it must do. The AI designs it from the library's parts, the CAD draws it on a new sheet while the AI writes it, the way a person draws a schematic: stages left to right joined by wires, supplies on top, one ground line (Stop or Esc puts your circuit back), and simulates it, and if the Checks find problems they go back to the AI for a revision. It replaces the circuit on the sheet (Ctrl+Z brings it back). Uses your AI key.</p>
+      <p class="insp-help">Describe the circuit: for an amplifier or stage the tubes, output power, load, supply and gain; for anything else (a supply, an op-amp filter, a 555 timer, an Arduino project, whose sketch the AI writes too) what it must do. The AI designs it from the library's parts, the CAD draws it on a new sheet while the AI writes it, the way a person draws a schematic: stages left to right joined by wires, supplies on top, one ground line (Stop or Esc puts your circuit back), and simulates it. The output power and gain you ask for are measured on the Power tab; problems in the Checks and missed targets go back to the AI for a revision, and the best round is kept. It replaces the circuit on the sheet (Ctrl+Z brings it back). Uses your AI key.</p>
       <textarea id="design-text" class="ai-design-text" rows="5" placeholder="e.g. A single-ended EL84 amplifier, about 4 W into 8 Ω, with a 12AX7 driver and 300 V B+"></textarea>
       <div class="ai-chips" id="design-chips"></div>
-      <label class="tune-check"><input type="checkbox" id="design-revise" checked> Send the Checks back for up to two revisions</label>
+      <label class="tune-check"><input type="checkbox" id="design-revise" checked> Send the Checks and missed targets back for up to two revisions</label>
       <div class="modal-actions">
         <span class="spacer"></span>
         <button class="btn" id="btn-design-cancel">Cancel</button>
