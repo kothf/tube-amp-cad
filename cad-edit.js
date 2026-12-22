@@ -237,6 +237,9 @@
       const st = [from[0] + out[0] * 20, from[1] + out[1] * 20];
       legs.push([from, st, [to[0], st[1]], to], [from, st, [st[0], to[1]], to]);
       const boxes = S.comps.filter(k => LIB[k.type] && !DOC.has(k.type)).map(k => compBBox(k));
+      // (and off the parts' names and values)
+      const texts = S.comps.filter(k => k.label && LIB[k.type] && !DOC.has(k.type)).map(k => { const t = root.SchLayout.shape({ type: k.type, params: k.params, ref: k.label }, k.rot, k.params.flip === "yes").text; return t && { x1: k.x + t[0], y1: k.y + t[1], x2: k.x + t[2], y2: k.y + t[3] }; }).filter(Boolean);
+      boxes.push(...texts);
       const blocked = (x, y) => pins.has(key(x, y)) || S.wires.some(w => onSeg(w, x, y)) || boxes.some(b => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2);
       for (const path of legs) {
         const pts = path.filter((q, i) => i === 0 || q[0] !== path[i - 1][0] || q[1] !== path[i - 1][1]);
@@ -273,6 +276,10 @@
         S.wires.forEach(w => { if (w === stub || T.wireNet.get(w.id) !== net) return; targets.push([w.x1, w.y1], [w.x2, w.y2]); });
         targets.sort((a, b) => (Math.abs(a[0] - from[0]) + Math.abs(a[1] - from[1])) - (Math.abs(b[0] - from[0]) + Math.abs(b[1] - from[1])));
         const saved = { comps: S.comps.slice(), wires: S.wires.slice() };
+        // (its partner was wired to it meanwhile: the connector alone goes, a second wire would close a loop)
+        S.comps = saved.comps.filter(k => k !== c); S.wires = saved.wires.filter(w => w !== stub); S.topo = null;
+        if (same(before, partition())) return;
+        S.comps = saved.comps.slice(); S.wires = saved.wires.slice();
         for (const to of targets.slice(0, 12)) {
           if (Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]) > 400 || (to[0] === from[0] && to[1] === from[1])) continue;
           // the connector and its stub off the sheet while the way is looked for

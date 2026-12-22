@@ -103,6 +103,16 @@ import { cad, check } from "./harness.mjs";
     : reply("Shorted.", [{ op: "set", part: "R93", field: "r", value: "0.001" }, { op: "delete", part: "R98" }])));
   const kept = await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "R93").params.r);
   check(sent.length === 3 && kept === 10000 && /came out worse/.test(log5), `after two corrections that make it worse the first edit is back on the sheet (${sent.length} requests, R93 ${kept} Ω)`);
+  // two connectors of one net (at a new part and at a pin of the board): one wire joins them, not two that close a loop
+  await open("^26-");
+  await edited("Add a button on D2", [{ op: "connect", part: "A1", pin: "GND", net: "GND" }, { op: "connect", part: "A1", pin: "D2", net: "BTN" }, { op: "add", ref: "SW1", type: "spst", values: { kind: "no", pos: "off" }, pins: { 1: "BTN", 2: "GND" } }]);
+  const loop = await cad.evaluate(() => {
+    const S = TubeCAD.state, T = TubeCAD.topo(), net = (l, p) => T.pinNet.get(S.comps.find(c => c.label === l).id + ":" + p);
+    const w = S.wires.filter(q => T.wireNet.get(q.id) === net("SW1", "1")), pts = new Set(w.flatMap(q => [q.x1 + "," + q.y1, q.x2 + "," + q.y2]));
+    const t = S.comps.filter(c => c.label === "SW1").map(c => window.SchLayout.shape({ type: c.type, params: c.params, ref: c.label }, c.rot, false).text.map((v, i) => v + (i & 1 ? c.y : c.x)))[0];
+    return { joined: net("SW1", "1") === net("A1", "D2"), wires: w.length, points: pts.size, over: S.wires.some(q => Math.max(q.x1, q.x2) > t[0] && Math.min(q.x1, q.x2) < t[2] && Math.max(q.y1, q.y2) > t[1] && Math.min(q.y1, q.y2) < t[3]) };
+  });
+  check(loop.joined && loop.wires < loop.points && !loop.over, `a new button is joined by one wire, off its name (${JSON.stringify(loop)})`);
   await cad.evaluate(r => { if (r === null) localStorage.removeItem("tubecad_recent"); else localStorage.setItem("tubecad_recent", r);
     const kept = new Set((JSON.parse(r || "[]")).map(e => e.id));
     document.querySelectorAll("[data-recent]").forEach(b => { if (!kept.has(b.dataset.recent)) b.remove(); }); }, recent);

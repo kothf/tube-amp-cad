@@ -220,7 +220,7 @@
         }
         ({ j, checked } = best);
         const issues = best.issues, misses = best.misses;
-        const meas = best.m ? `\n\n**Measured** (Power tab):\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
+        const meas = best.m ? `\n\n**Measured**${/^Gain(: S21| not measured)/.test(best.m.lines[0]) ? "" : " (Power tab)"}:\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
         ai.add({ kind: "answer", text: `## ${j.title || "Design"}\n${j.summary || ""}${meas}\n\n` + (issues.length ? `The Checks still list ${issues.length} problem${issues.length === 1 ? "" : "s"}${round ? ` after ${round} revision${round === 1 ? "" : "s"}` : ""}:\n${issues.map(i => "- " + i).join("\n")}\n\n**Fix the checks** or Auto-tune can take it from here.` : `Simulated: the Checks find no problems${round ? ` (after ${round} revision${round === 1 ? "" : "s"})` : ""}.`)
           + (misses.length ? `\n\nStill short of what was asked:\n${misses.map(i => "- " + i).join("\n")}` : "")
           + (kept ? `\n\n${kept}` : "")

@@ -33,6 +33,9 @@ radio-frequency), and what they showed put right.
 ### Fixed
 - AI drawings: a label stayed on a wire whose other end had been wired after all, and looked like a
   broken connection.
+- AI drawings: the lower wiper of a two-track motorised pot was left unwired.
+- Edit by command: a new part could be joined by two wires that closed a loop, or by a wire through
+  its own name.
 - The oscilloscope read 0 V for generators above 25 kHz (a 7 MHz signal, for one).
 - A supply symbol named "+12V" no longer shows "12V" again after its name.
 - The assistant's Transient tool misread a net name with + or - in it (M-) as a sum.
