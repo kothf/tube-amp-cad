@@ -22,12 +22,12 @@
       use: "digitalWrite(RELAY, LOW) switches it on. Write HIGH before pinMode(RELAY, OUTPUT), or the relay clicks at reset.",
       ports: [{ name: "VCC", role: "5v", at: [40, 60, 2], note: "5 V for the coil (about 70 mA)" }, { name: "IN", net: "RELAY", role: "out", at: [40, 320, 2], note: "LOW = on" }],
       parts: [
-        R("R1", 1000, "VCC", "OA", 130, 250), ["U1", "optocoupler", { model: "PC817C" }, { A: "OA", K: "OK", C: "VCC", E: "DRV" }, 220, 260, 0], LED("HL1", "green", "OK", "IN", 130, 320, 2),
-        R("R2", 1000, "DRV", "B", 310, 270), R("R3", 10000, "B", "GND", 350, 320, 1), ["VT1", "npn", { model: "2N2222A" }, { B: "B", C: "COIL", E: "GND" }, 400, 270, 0],
-        R("R4", 1000, "VCC", "LA", 410, 120, 1), LED("HL2", "red", "LA", "COIL", 410, 190, 1),
-        ["VD1", "diode", { model: "1N4007" }, { A: "COIL", K: "VCC" }, 490, 140, 3],
+        R("R1", 1000, "VCC", "OA", 130, 250), ["U1", "optocoupler", { model: "PC817C" }, { A: "OA", K: "OK", C: "VCC", E: "DRV" }, 220, 260, 0], LED("D1", "green", "OK", "IN", 130, 320, 2),
+        R("R2", 1000, "DRV", "B", 310, 270), R("R3", 10000, "B", "GND", 350, 320, 1), ["Q1", "npn", { model: "2N2222A" }, { B: "B", C: "COIL", E: "GND" }, 400, 270, 0],
+        R("R4", 1000, "VCC", "LA", 410, 120, 1), LED("D2", "red", "LA", "COIL", 410, 190, 1),
+        ["D3", "diode", { model: "1N4007" }, { A: "COIL", K: "VCC" }, 490, 140, 3],
         ["K1", "relay", { model: "G5LE-1", v: "5" }, { A1: "VCC", A2: "COIL", 11: "COM", 12: "NC", 14: "NO" }, 580, 190, 0],
-        ["XT1", "terminal", { ways: 3 }, { 1: "NC", 2: "NO", 3: "COM" }, 640, 60, 3]
+        ["J1", "terminal", { ways: 3 }, { 1: "NC", 2: "NO", 3: "COM" }, 640, 60, 3]
       ],
       gnd: [[350, 350], [410, 350]],
       wires: [
@@ -41,13 +41,13 @@
     },
     {
       id: "mosfet", name: "MOSFET switch module (IRF520 type, N-channel, low side)", group: "Switching",
-      about: "A power MOSFET that switches the load's ground: the load's supply goes to terminal XT1 (1 plus, 2 minus), the load to XT2 (1 minus, 2 plus). An LED shows the signal. The board has no flyback diode: add one across a motor or a relay coil.",
+      about: "A power MOSFET that switches the load's ground: the load's supply goes to terminal J1 (1 plus, 2 minus), the load to J2 (1 minus, 2 plus). An LED shows the signal. The board has no flyback diode: add one across a motor or a relay coil.",
       use: "analogWrite(LOAD_PWM, 0…255) dims a lamp or sets a fan's speed. This MOSFET wants 10 V on its gate to open fully: from a 5 V pin it carries about an ampere, from 3.3 V almost nothing.",
       ports: [{ name: "SIG", net: "LOAD_PWM", role: "pwm", at: [40, 200, 2], note: "HIGH = on" }],
       parts: [
-        R("R1", 100, "SIG", "G", 150, 200), R("R2", 10000, "G", "GND", 200, 250, 1), R("R3", 1000, "SIG", "LA", 90, 250, 1), LED("HL1", "red", "LA", "GND", 90, 310, 1),
-        ["VT1", "nmos", { model: "IRF510" }, { G: "G", D: "DRAIN", S: "GND" }, 260, 190, 0],
-        ["XT1", "terminal", { ways: 2 }, { 1: "VIN", 2: "GND" }, 430, 60, 3], ["XT2", "terminal", { ways: 2 }, { 1: "DRAIN", 2: "VIN" }, 330, 60, 3]
+        R("R1", 100, "SIG", "G", 150, 200), R("R2", 10000, "G", "GND", 200, 250, 1), R("R3", 1000, "SIG", "LA", 90, 250, 1), LED("D1", "red", "LA", "GND", 90, 310, 1),
+        ["Q1", "nmos", { model: "IRF510" }, { G: "G", D: "DRAIN", S: "GND" }, 260, 190, 0],
+        ["J1", "terminal", { ways: 2 }, { 1: "VIN", 2: "GND" }, 430, 60, 3], ["J2", "terminal", { ways: 2 }, { 1: "DRAIN", 2: "VIN" }, 330, 60, 3]
       ],
       gnd: [[200, 280], [90, 330], [270, 280], [450, 130]],
       wires: [
@@ -60,7 +60,7 @@
       about: "A push button to ground with its own pull-up: OUT is HIGH at rest and LOW while the button is held.",
       use: "pinMode(BUTTON, INPUT); pressed is digitalRead(BUTTON) == LOW.",
       ports: [{ name: "VCC", role: "vcc", at: [40, 60, 2] }, { name: "OUT", net: "BUTTON", role: "in", at: [40, 140, 2], note: "LOW = pressed" }],
-      parts: [R("R1", 10000, "VCC", "OUT", 160, 100, 1), ["SB1", "spst", { kind: "no" }, { 1: "OUT", 2: "GND" }, 160, 180, 1]],
+      parts: [R("R1", 10000, "VCC", "OUT", 160, 100, 1), ["S1", "spst", { kind: "no" }, { 1: "OUT", 2: "GND" }, 160, 180, 1]],
       gnd: [[160, 210]],
       wires: [[40, 60, 160, 60, 160, 70], [160, 130, 160, 150], [40, 140, 160, 140]]
     },
@@ -69,7 +69,7 @@
       about: "Three LEDs, each with its 220 Ω resistor, cathodes to ground.",
       use: "digitalWrite(RED, HIGH) lights one; about 13 mA each from a 5 V pin.",
       ports: [{ name: "R", net: "RED", role: "out", at: [40, 60, 2] }, { name: "Y", net: "YELLOW", role: "out", at: [40, 120, 2] }, { name: "G", net: "GREEN", role: "out", at: [40, 180, 2] }],
-      parts: [R("R1", 220, "R", "RA", 130, 60), LED("HL1", "red", "RA", "GND", 220, 60), R("R2", 220, "Y", "YA", 130, 120), LED("HL2", "yellow", "YA", "GND", 220, 120), R("R3", 220, "G", "GA", 130, 180), LED("HL3", "green", "GA", "GND", 220, 180)],
+      parts: [R("R1", 220, "R", "RA", 130, 60), LED("D1", "red", "RA", "GND", 220, 60), R("R2", 220, "Y", "YA", 130, 120), LED("D2", "yellow", "YA", "GND", 220, 120), R("R3", 220, "G", "GA", 130, 180), LED("D3", "green", "GA", "GND", 220, 180)],
       gnd: [[280, 220]],
       wires: [[40, 60, 100, 60], [160, 60, 200, 60], [40, 120, 100, 120], [160, 120, 200, 120], [40, 180, 100, 180], [160, 180, 200, 180], [240, 60, 280, 60, 280, 220], [240, 120, 280, 120], [240, 180, 280, 180]]
     },
@@ -79,8 +79,8 @@
       use: "analogRead(JOY_X) is about half of full scale at rest. pinMode(JOY_SW, INPUT_PULLUP); pressed is LOW.",
       ports: [{ name: "VCC", role: "vcc", at: [40, 60, 2] }, { name: "VRX", net: "JOY_X", role: "analog", at: [40, 130, 2] }, { name: "VRY", net: "JOY_Y", role: "analog", at: [40, 260, 2] }, { name: "SW", net: "JOY_SW", role: "in", at: [40, 320, 2], note: "LOW = pressed, needs INPUT_PULLUP" }],
       parts: [
-        ["RP1", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRX" }, 160, 130, 3], ["RP2", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRY" }, 300, 130, 3],
-        ["SB1", "spst", { kind: "no" }, { 1: "SW", 2: "GND" }, 160, 320, 0]
+        ["RV1", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRX" }, 160, 130, 3], ["RV2", "pot", { r: 10000, pos: 0.5, taper: "lin" }, { 1: "GND", 2: "VCC", W: "VRY" }, 300, 130, 3],
+        ["S1", "spst", { kind: "no" }, { 1: "SW", 2: "GND" }, 160, 320, 0]
       ],
       gnd: [[160, 200], [300, 200], [230, 340]],
       wires: [[40, 60, 300, 60, 300, 100], [160, 100, 160, 60], [160, 160, 160, 200], [300, 160, 300, 200], [140, 130, 40, 130], [280, 130, 250, 130, 250, 260, 40, 260], [40, 320, 130, 320], [190, 320, 230, 320, 230, 340]]
@@ -103,7 +103,7 @@
       about: "A divider of 30 kΩ and 7.5 kΩ: a fifth of the voltage on the screw terminal reaches S, so 25 V reads as 5 V. Its ground is the board's ground.",
       use: "volts = analogRead(VSENSE) * 5.0 / 1023 * 5 on a 5 V board. Not for mains, and no more than 25 V (16.5 V on a 3.3 V board).",
       ports: [{ name: "S", net: "VSENSE", role: "analog", at: [40, 180, 2] }],
-      parts: [["XT1", "terminal", { ways: 2 }, { 1: "VIN", 2: "GND" }, 120, 60, 3], R("R1", 30000, "VIN", "S", 120, 140, 1), R("R2", 7500, "S", "GND", 120, 220, 1)],
+      parts: [["J1", "terminal", { ways: 2 }, { 1: "VIN", 2: "GND" }, 120, 60, 3], R("R1", 30000, "VIN", "S", 120, 140, 1), R("R2", 7500, "S", "GND", 120, 220, 1)],
       gnd: [[120, 250], [190, 150]],
       wires: [[120, 90, 120, 110], [120, 170, 120, 190], [40, 180, 120, 180], [140, 90, 140, 110, 190, 110, 190, 150]]
     },
@@ -121,23 +121,23 @@
       about: "A buzzer with its own oscillator (it sounds from 2 to 5 V), switched by a PNP transistor: I/O pulled LOW sounds it. A 10 kΩ resistor keeps it silent while the pin is still an input.",
       use: "digitalWrite(BUZZER, LOW) sounds it, HIGH is silence. Write HIGH before pinMode(BUZZER, OUTPUT).",
       ports: [{ name: "VCC", role: "vcc", at: [40, 60, 2] }, { name: "IO", net: "BUZZER", role: "out", at: [40, 160, 2], note: "LOW = sound" }],
-      parts: [R("R1", 1000, "IO", "B", 110, 160), R("R2", 10000, "VCC", "IO", 70, 110, 1), ["VT1", "pnp", { model: "2N3906", flip: "yes" }, { B: "B", E: "VCC", C: "BZ" }, 200, 160, 2], ["BZ1", "buzzer", { kind: "active3" }, { "+": "BZ", "-": "GND" }, 210, 230, 1]],
+      parts: [R("R1", 1000, "IO", "B", 110, 160), R("R2", 10000, "VCC", "IO", 70, 110, 1), ["Q1", "pnp", { model: "2N3906", flip: "yes" }, { B: "B", E: "VCC", C: "BZ" }, 200, 160, 2], ["BZ1", "buzzer", { kind: "active3" }, { "+": "BZ", "-": "GND" }, 210, 230, 1]],
       gnd: [[210, 250]],
       wires: [[40, 60, 210, 60, 210, 130], [40, 160, 80, 160], [140, 160, 170, 160], [210, 190, 210, 210], [70, 80, 70, 60], [70, 140, 70, 160]]
     },
     {
       id: "lcdkeypad", name: "LCD keypad shield (16×2 display, five buttons on A0)", group: "Shields", shield: true,
-      about: "The shield that plugs on an UNO: a 16×2 display in 4-bit mode on D8, D9 and D4 to D7, its contrast trimmer, and five buttons on one analogue pin through a resistor ladder (SB1 RIGHT, SB2 UP, SB3 DOWN, SB4 LEFT, SB5 SELECT).",
+      about: "The shield that plugs on an UNO: a 16×2 display in 4-bit mode on D8, D9 and D4 to D7, its contrast trimmer, and five buttons on one analogue pin through a resistor ladder (S1 RIGHT, S2 UP, S3 DOWN, S4 LEFT, S5 SELECT).",
       use: "LiquidCrystal lcd(LCD_RS, LCD_E, LCD_D4, LCD_D5, LCD_D6, LCD_D7), which is lcd(8, 9, 4, 5, 6, 7); analogRead(KEYS) is near 0, 145, 330, 505 and 740 for RIGHT, UP, DOWN, LEFT and SELECT, and 1023 with none pressed.",
-      ports: [{ name: "5V", role: "5v", at: [100, 190, 2] }, { name: "5V", role: "5v", at: [520, 170, 0] }, { name: "A0", net: "KEYS", role: "analog", pin: "A0", at: [80, 430, 2] },
+      ports: [{ name: "+5V", role: "5v", at: [100, 190, 2] }, { name: "+5V", role: "5v", at: [520, 170, 0] }, { name: "A0", net: "KEYS", role: "analog", pin: "A0", at: [80, 430, 2] },
         { name: "D7", net: "LCD_D7", role: "out", pin: "D7", at: [520, 200, 0] }, { name: "D6", net: "LCD_D6", role: "out", pin: "D6", at: [520, 230, 0] }, { name: "D5", net: "LCD_D5", role: "out", pin: "D5", at: [520, 260, 0] }, { name: "D4", net: "LCD_D4", role: "out", pin: "D4", at: [520, 290, 0] },
         { name: "D9", net: "LCD_E", role: "out", pin: "D9", at: [520, 320, 0], note: "the display’s E" }, { name: "D8", net: "LCD_RS", role: "out", pin: "D8", at: [520, 350, 0], note: "the display’s RS" }],
       parts: [
-        ["HG1", "lcd", { model: "1602", iface: "par" }, { VSS: "GND", VDD: "5V", V0: "V0", RS: "D8", RW: "GND", E: "D9", D0: null, D1: null, D2: null, D3: null, D4: "D4", D5: "D5", D6: "D6", D7: "D7", A: "BL", K: "GND" }, 300, 100, 0],
-        ["RP1", "pot", { r: 10000, pos: 0.94, taper: "lin" }, { 1: "5V", 2: "GND", W: "V0" }, 190, 250, 0], R("R1", 100, "BL", "5V", 470, 170),
-        R("R2", 2000, "5V", "A0", 130, 390, 1), R("R3", 330, "A0", "N1", 240, 430), R("R4", 620, "N1", "N2", 340, 430), R("R5", 1000, "N2", "N3", 440, 430), R("R6", 3300, "N3", "N4", 540, 430),
-        ["SB1", "spst", { kind: "no" }, { 1: "A0", 2: "GND" }, 190, 480, 1], ["SB2", "spst", { kind: "no" }, { 1: "N1", 2: "GND" }, 290, 480, 1], ["SB3", "spst", { kind: "no" }, { 1: "N2", 2: "GND" }, 390, 480, 1],
-        ["SB4", "spst", { kind: "no" }, { 1: "N3", 2: "GND" }, 490, 480, 1], ["SB5", "spst", { kind: "no" }, { 1: "N4", 2: "GND" }, 590, 480, 1]
+        ["DS1", "lcd", { model: "1602", iface: "par" }, { VSS: "GND", VDD: "+5V", V0: "V0", RS: "D8", RW: "GND", E: "D9", D0: null, D1: null, D2: null, D3: null, D4: "D4", D5: "D5", D6: "D6", D7: "D7", A: "BL", K: "GND" }, 300, 100, 0],
+        ["RV1", "pot", { r: 10000, pos: 0.94, taper: "lin" }, { 1: "+5V", 2: "GND", W: "V0" }, 190, 250, 0], R("R1", 100, "BL", "+5V", 470, 170),
+        R("R2", 2000, "+5V", "A0", 130, 390, 1), R("R3", 330, "A0", "N1", 240, 430), R("R4", 620, "N1", "N2", 340, 430), R("R5", 1000, "N2", "N3", 440, 430), R("R6", 3300, "N3", "N4", 540, 430),
+        ["S1", "spst", { kind: "no" }, { 1: "A0", 2: "GND" }, 190, 480, 1], ["S2", "spst", { kind: "no" }, { 1: "N1", 2: "GND" }, 290, 480, 1], ["S3", "spst", { kind: "no" }, { 1: "N2", 2: "GND" }, 390, 480, 1],
+        ["S4", "spst", { kind: "no" }, { 1: "N3", 2: "GND" }, 490, 480, 1], ["S5", "spst", { kind: "no" }, { 1: "N4", 2: "GND" }, 590, 480, 1]
       ],
       gnd: [[200, 170], [600, 160], [250, 260], [590, 520]],
       wires: [

@@ -32,7 +32,7 @@ const panel = () => cad.evaluate(() => {
   check(was.hidden && p.open && !p.serial && p.pressed === "true" && p.focus === "cd-pn-job", `the Pins button opens the planner in place of the serial monitor, the focus in it (${p.focus})`);
   check(/^No conflicts found · 7 pins in use of 22$/.test(p.status) && /ok/.test(p.statusClass) && p.btn === "Pins" && p.issues.length === 0, `the bias monitor has no conflicts: "${p.status}"`);
   const a4 = p.rows.find(r => /^A4 /.test(r)), a0 = p.rows.find(r => /^A0 /.test(r));
-  check(p.rows.length === 7 && /ADC, SDA \| HG1 \(SDA\) \| I²C data \(SDA\)/.test(a4 || "") && /ADC \| R3, C1 \(S1\) \| analogue input/.test(a0 || ""), `each pin in use with what it can do, what is wired and its use: ${a4}; ${a0}`);
+  check(p.rows.length === 7 && /ADC, SDA \| DS1 \(SDA\) \| I²C data \(SDA\)/.test(a4 || "") && /ADC \| R3, C1 \(SENSE1\) \| analogue input/.test(a0 || ""), `each pin in use with what it can do, what is wired and its use: ${a4}; ${a0}`);
   await cad.check("#cd-pn-all"); await cad.waitForTimeout(150);
   p = await panel();
   const d9 = p.rows.find(r => /^D9 /.test(r));

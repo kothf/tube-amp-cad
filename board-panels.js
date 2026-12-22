@@ -195,7 +195,7 @@
         if (gr) {
           const stages = [...new Set([...S.gg.byPart.values()].map(v => v.auto).concat(S.model.parts.filter(x => x.type === "tube").map(x => x.ref)))].filter(v => !B.RETURNS.includes(v)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
           h.appendChild(field("Ground return", bp.ground || "", v => { if (v) bp.ground = v; else delete bp.ground; commit(`${g.ref}'s ground goes with ${v || gr.auto + " (auto)"} to the star point`); },
-            [["", `Auto: ${gr.auto}`]].concat(B.RETURNS.concat(stages).map(v => [v, /^VL/.test(v) ? `Stage ${v}` : v]))));
+            [["", `Auto: ${gr.auto}`]].concat(B.RETURNS.concat(stages).map(v => [v, stages.includes(v) ? `Stage ${v}` : v]))));
         }
         const pinCheck = B.PINOUT[g.members[0].params.model];
         h.insertAdjacentHTML("beforeend", `<p class="help">${esc(g.fp.title)}${B.isOffboard(g) ? " — a chassis-mounted part: wire it to these pads" : ""}.</p>` +

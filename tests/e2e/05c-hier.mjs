@@ -20,7 +20,7 @@ import { cad, check } from "./harness.mjs";
     const parts = S.comps.filter(c => !["frame", "note"].includes(c.type));
     const xs = parts.map(c => c.x).sort((a, b) => a - b), mid = xs[Math.floor(xs.length / 2)];
     S.sel.comps.clear(); S.sel.wires.clear();
-    parts.filter(c => (c.x < mid || c.label === "VL2") && !["ground", "rail", "vdc"].includes(c.type)).forEach(c => S.sel.comps.add(c.id));
+    parts.filter(c => (c.x < mid || c.label === "V2") && !["ground", "rail", "vdc"].includes(c.type)).forEach(c => S.sel.comps.add(c.id));
     const def = TubeCAD.hier.makeFromSelection("Stage");
     const sym = S.comps.find(c => c.type === "sheetsym");
     return { ok: !!def, same: before === window.__nets(), pins: sym ? sym.params.pins.length : 0, frames: TubeCAD.frames().length, ports: S.comps.filter(c => c.type === "hport").length, status: document.getElementById("status-sim").textContent };
@@ -70,7 +70,7 @@ import { cad, check } from "./harness.mjs";
   // a sheet inside the first instance's sheet, made from a box round the first triode
   const nest = await cad.evaluate(() => {
     const S = TubeCAD.state, H = TubeCAD.hier, inst = S.comps.find(c => c.type === "sheetsym").params.inst, before = window.__nets();
-    const five = S.comps.filter(c => c.block && c.block.i === inst && ["R1", "R2", "R3", "C1", "VL1"].includes(c.label));
+    const five = S.comps.filter(c => c.block && c.block.i === inst && ["R1", "R2", "R3", "C1", "V1"].includes(c.label));
     const X1 = Math.min(...five.map(c => c.x)) - 40, X2 = Math.max(...five.map(c => c.x)) + 40, Y1 = Math.min(...five.map(c => c.y)) - 60, Y2 = Math.max(...five.map(c => c.y)) + 60;
     S.sel.comps.clear(); S.sel.wires.clear();
     S.comps.filter(c => c.type !== "frame" && c.x > X1 && c.x < X2 && c.y > Y1 && c.y < Y2).forEach(c => S.sel.comps.add(c.id));

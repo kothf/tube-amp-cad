@@ -1,6 +1,6 @@
 {
  "app": "TubeAmpCAD",
- "version": 2,
+ "version": 3,
  "comps": [
   {
    "id": "c1_7919",
@@ -37,7 +37,7 @@
    "params": {
     "model": "NE555"
    },
-   "label": "DA1"
+   "label": "U1"
   },
   {
    "id": "c3_3757",
@@ -58,7 +58,7 @@
    "y": 420,
    "rot": 1,
    "params": {
-    "c": 1e-08
+    "c": 1e-8
    },
    "label": "C2"
   },
@@ -101,7 +101,7 @@
     "pos": 0.2,
     "taper": "lin"
    },
-   "label": "RP1"
+   "label": "RV1"
   },
   {
    "id": "c12_5028",
@@ -110,7 +110,7 @@
    "y": 450,
    "rot": 1,
    "params": {
-    "c": 2.2e-05
+    "c": 0.000022
    },
    "label": "C1"
   },
@@ -121,7 +121,7 @@
    "y": 340,
    "rot": 0,
    "params": {
-    "c": 2.2e-05
+    "c": 0.000022
    },
    "label": "C3"
   },
@@ -140,7 +140,7 @@
     "qms": 5.5,
     "qes": 0.7
    },
-   "label": "BA1"
+   "label": "LS1"
   },
   {
    "id": "c17_4623",
@@ -205,7 +205,7 @@
    "y": 605,
    "rot": 0,
    "params": {
-    "text": "One 22 uF times the 555, the other passes its edges to the speaker (the toc-toc). RP1 is a variable resistor (wiper to one end).",
+    "text": "One 22 uF times the 555, the other passes its edges to the speaker (the toc-toc). RV1 is a variable resistor (wiper to one end).",
     "size": "10"
    },
    "label": ""
@@ -217,7 +217,7 @@
    "y": 620,
    "rot": 0,
    "params": {
-    "text": "At 20 % (50k): f = 1.44 / ((R1 + 2 RP1) C1) = 0.648 Hz, 39 beats a minute; 0.26 Hz at 250k. Power-on transient: 5 s.",
+    "text": "At 20 % (50k): f = 1.44 / ((R1 + 2 RV1) C1) = 0.648 Hz, 39 beats a minute; 0.26 Hz at 250k. Power-on transient: 5 s.",
     "size": "10"
    },
    "label": ""
@@ -575,7 +575,7 @@
   },
   "parts": {
    "c15_8785": {
-    "ref": "BA1",
+    "ref": "LS1",
     "fp": "TERM-5.08-2",
     "x": 66,
     "y": 24,
@@ -607,7 +607,7 @@
     "side": "F"
    },
    "c2_5838": {
-    "ref": "DA1",
+    "ref": "U1",
     "fp": "DIP-8",
     "x": 40,
     "y": 22,
@@ -631,7 +631,7 @@
     "side": "F"
    },
    "c11_7109": {
-    "ref": "RP1",
+    "ref": "RV1",
     "fp": "POT-16MM",
     "x": 20,
     "y": 19,
@@ -661,7 +661,7 @@
       21
      ]
     ],
-    "net": "BA1_C3"
+    "net": "C3_LS1"
    },
    {
     "layer": "F.Cu",
@@ -756,7 +756,7 @@
       18.19
      ]
     ],
-    "net": "C2_DA1"
+    "net": "C2_U1"
    },
    {
     "layer": "F.Cu",
@@ -871,7 +871,7 @@
       30
      ]
     ],
-    "net": "DA1_R1"
+    "net": "R1_RV1"
    },
    {
     "layer": "F.Cu",
@@ -894,7 +894,7 @@
       19
      ]
     ],
-    "net": "DA1_R1"
+    "net": "R1_RV1"
    }
   ],
   "vias": [],

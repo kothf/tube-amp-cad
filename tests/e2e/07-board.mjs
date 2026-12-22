@@ -54,22 +54,22 @@ import { readFile } from "node:fs/promises";
   const bh = await bd.evaluate(() => [document.querySelector("header").getBoundingClientRect().height, document.querySelector("header").scrollWidth <= innerWidth]);
   check(bh[0] < 50 && bh[1], `the Board toolbar fits one row (${Math.round(bh[0])} px high, nothing cut off)`);
   const m0 = await bd.evaluate(() => { const S = BoardApp.state; return { parts: S.model.parts.map(g => `${g.ref}:${g.fp.name}`), unplaced: S.drc.filter(d => d.kind === "unplaced").length, status: document.getElementById("status").textContent,
-    anode: (S.model.pads.find(p => p.ref === "VL1" && p.num === "6") || {}).netName, cathode: (S.model.pads.find(p => p.ref === "VL1" && p.num === "8") || {}).netName,
-    heater: ["4", "5", "9"].map(n => (S.model.pads.find(p => p.ref === "VL1" && p.num === n) || {}).netName).join(), supply: S.model.pads.filter(p => p.ref === "XH1").map(p => p.netName).join() }; });
+    anode: (S.model.pads.find(p => p.ref === "V1" && p.num === "6") || {}).netName, cathode: (S.model.pads.find(p => p.ref === "V1" && p.num === "8") || {}).netName,
+    heater: ["4", "5", "9"].map(n => (S.model.pads.find(p => p.ref === "V1" && p.num === n) || {}).netName).join(), supply: S.model.pads.filter(p => p.ref === "XH1").map(p => p.netName).join() }; });
   check(m0.heater === "HTR6.3_A,HTR6.3_A,HTR6.3_B" && m0.supply === "HTR6.3_A,HTR6.3_B", `the 12AX7's heater gets copper: pins 4 + 5 and 9 on the 6.3 V heater nets, fed from the heater supply XH1 (${m0.heater}; XH1 ${m0.supply})`);
-  check(m0.parts.length === 10 && m0.parts.includes("XH1:TERM-5.08-2") && m0.parts.includes("VL1:SOCKET-B9A") && m0.parts.includes("VT1:TO-126-ECB") && m0.parts.includes("VD1:DIODE-10.16") && m0.parts.includes("HL1:LED-5MM") && m0.parts.includes("G1:TERM-5.08-2") && /Linked to CAD/.test(m0.status),
+  check(m0.parts.length === 10 && m0.parts.includes("XH1:TERM-5.08-2") && m0.parts.includes("V1:SOCKET-B9A") && m0.parts.includes("Q1:TO-126-ECB") && m0.parts.includes("VD1:DIODE-10.16") && m0.parts.includes("D1:LED-5MM") && m0.parts.includes("G1:TERM-5.08-2") && /Linked to CAD/.test(m0.status),
     `the Board window takes the schematic's parts with footprints (${m0.parts.join(", ")})`);
   check(m0.unplaced === 10 && m0.anode && m0.anode !== m0.cathode, `new parts wait below the board; the 12AX7's pins carry the schematic's nets (anode ${m0.anode}, cathode ${m0.cathode})`);
   await cad.waitForFunction(() => TubeCAD.state.board && Object.keys(TubeCAD.state.board.parts).length === 10, null, { timeout: 5000 }).catch(() => {});
   check(await cad.evaluate(() => !!TubeCAD.state.board && Object.keys(TubeCAD.state.board.parts).length === 10), "the CAD keeps the board with the circuit");
   // place everything, then put R1 straight above the anode pin (6), so the track drops onto it clear of the other pins
   await bd.click("#btn-arrange");
-  await bd.evaluate(() => { const S = BoardApp.state; S.board.outline.h = 160; const k = r => S.model.parts.find(g => g.ref === r).key; Object.assign(S.board.parts[k("VL1")], { x: 70, y: 130, rot: 0 }); const p6 = BoardCore.footprint("SOCKET-B9A").pads[5]; Object.assign(S.board.parts[k("R1")], { x: 70 + p6.x - 5.08, y: 100, rot: 0 }); BoardApp.commit(); BoardApp.fit(); });
+  await bd.evaluate(() => { const S = BoardApp.state; S.board.outline.h = 160; const k = r => S.model.parts.find(g => g.ref === r).key; Object.assign(S.board.parts[k("V1")], { x: 70, y: 130, rot: 0 }); const p6 = BoardCore.footprint("SOCKET-B9A").pads[5]; Object.assign(S.board.parts[k("R1")], { x: 70 + p6.x - 5.08, y: 100, rot: 0 }); BoardApp.commit(); BoardApp.fit(); });
   await bd.waitForTimeout(150);
   const before = await bd.evaluate(() => ({ un: BoardApp.state.conn.unrouted, placed: BoardApp.state.drc.filter(d => d.kind === "unplaced").length }));
   // route R1 pad 2 to the anode (pin 6) with the mouse: X, click, click
   const cv = await bd.locator("#pcb").boundingBox(), sp = (ref, num) => bd.evaluate(([ref, num]) => { const p = BoardApp.state.model.pads.find(q => q.ref === ref && q.num === num); return BoardApp.toScreen(p.x, p.y); }, [ref, num]);
-  const a = await sp("R1", "2"), b = await sp("VL1", "6");
+  const a = await sp("R1", "2"), b = await sp("V1", "6");
   await bd.locator("#pcb").focus(); await bd.keyboard.press("x");
   await bd.mouse.click(cv.x + a[0], cv.y + a[1]); await bd.mouse.move(cv.x + b[0], cv.y + b[1], { steps: 4 }); await bd.mouse.click(cv.x + b[0], cv.y + b[1]);
   await bd.waitForTimeout(150);
@@ -114,7 +114,7 @@ import { readFile } from "node:fs/promises";
   await cad.waitForFunction(() => TubeCAD.state.board && TubeCAD.state.board.tracks.length >= 1, null, { timeout: 5000 }).catch(() => {});
   check(await cad.evaluate(() => TubeCAD.state.board.tracks.length >= 1 && JSON.parse(localStorage.getItem("tubecad_board_v1")).tracks.length >= 1), "the track is saved with the circuit (CAD and browser storage)");
   // a track from the anode to the grid is a short; undo takes it away
-  await bd.evaluate(() => { const S = BoardApp.state, p6 = S.model.pads.find(p => p.ref === "VL1" && p.num === "6"), p7 = S.model.pads.find(p => p.ref === "VL1" && p.num === "7"); S.board.tracks.push({ layer: "B.Cu", w: 1, pts: [[p6.x, p6.y], [p7.x, p7.y]] }); BoardApp.commit(); });
+  await bd.evaluate(() => { const S = BoardApp.state, p6 = S.model.pads.find(p => p.ref === "V1" && p.num === "6"), p7 = S.model.pads.find(p => p.ref === "V1" && p.num === "7"); S.board.tracks.push({ layer: "B.Cu", w: 1, pts: [[p6.x, p6.y], [p7.x, p7.y]] }); BoardApp.commit(); });
   const shortTxt = await bd.textContent("#drc");
   await bd.keyboard.press("Control+z"); await bd.waitForTimeout(100);
   check(/Short between/.test(shortTxt) && await bd.evaluate(() => BoardApp.state.conn.shorts.length === 0 && BoardApp.state.board.tracks.length === 1), "a track joining two nets is reported as a short; Ctrl+Z removes it");
@@ -470,18 +470,18 @@ import { readFile } from "node:fs/promises";
   // net names say what the net is
   {
     const nn = await bd.evaluate(() => Object.values(BoardApp.state.model.names));
-    check(nn.some(n => /^VL1(\.\d)?-A$/.test(n)) && nn.some(n => /^VL1(\.\d)?-K$/.test(n)) && !nn.some(n => /^Net-\(/.test(n)), `nets are named for what they are (${nn.slice(0, 8).join(", ")} …)`);
+    check(nn.some(n => /^V1(\.\d)?-A$/.test(n)) && nn.some(n => /^V1(\.\d)?-K$/.test(n)) && !nn.some(n => /^Net-\(/.test(n)), `nets are named for what they are (${nn.slice(0, 8).join(", ")} …)`);
   }
 
   // comfort: the find box, zoom keys and bar, the card at the pointer, the right-click menu, the side panels
   {
     await bd.keyboard.press("Escape"); await bd.evaluate(() => BoardApp.fit()); await bd.waitForTimeout(100);
     await bd.keyboard.press("Control+f"); const focused = await bd.evaluate(() => document.activeElement && document.activeElement.id);
-    await bd.keyboard.type("VL1"); await bd.waitForTimeout(100);
+    await bd.keyboard.type("V1"); await bd.waitForTimeout(100);
     const found = await bd.evaluate(() => [...document.querySelectorAll("#parts .item span")].map(e => e.textContent));
     await bd.keyboard.press("Enter"); await bd.waitForTimeout(100);
     const picked = await bd.evaluate(() => { const S = BoardApp.state; return S.sel && S.sel.kind === "part" && S.model.parts.find(g => g.key === S.sel.key).ref; });
-    check(focused === "find" && found[0] === "VL1" && found.length === 1 && picked === "VL1", `Ctrl+F finds a part (${found.join(", ")}); Enter selects it`);
+    check(focused === "find" && found[0] === "V1" && found.length === 1 && picked === "V1", `Ctrl+F finds a part (${found.join(", ")}); Enter selects it`);
     await bd.fill("#find", ""); await bd.locator("#find").press("Escape");
     // zoom keys and the zoom bar
     await bd.locator("#pcb").focus();
@@ -490,17 +490,17 @@ import { readFile } from "node:fs/promises";
     await bd.keyboard.press("z"); const z3 = await bd.evaluate(() => BoardApp.state.view.scale);
     check(Math.abs(z1 / z0 - 1.25) < 1e-6 && Math.abs(z2 / z1 - 0.8) < 1e-6 && z3 > z0 && /%$/.test(await bd.textContent("#z-pct")), `+ and the zoom bar zoom in and out; Z zooms to the selection (${z0.toFixed(1)} → ${z3.toFixed(1)} px/mm, ${await bd.textContent("#z-pct")})`);
     // the card at the pointer: a pad's net
-    const cvz = await bd.locator("#pcb").boundingBox(), pad = await bd.evaluate(() => { const p = BoardApp.state.model.pads.find(q => q.ref === "VL1" && q.num === "6"); return [...BoardApp.toScreen(p.x, p.y), p.netName]; });
+    const cvz = await bd.locator("#pcb").boundingBox(), pad = await bd.evaluate(() => { const p = BoardApp.state.model.pads.find(q => q.ref === "V1" && q.num === "6"); return [...BoardApp.toScreen(p.x, p.y), p.netName]; });
     await bd.mouse.move(cvz.x + pad[0], cvz.y + pad[1]); await bd.mouse.move(cvz.x + pad[0] + 1, cvz.y + pad[1]); await bd.waitForTimeout(600);
     const card = await bd.evaluate(() => { const h = document.getElementById("hud"); return h.hidden ? "" : h.textContent; });
-    check(card.includes("VL1-6") && card.includes(pad[2]), `resting on a pad shows its net by the pointer ("${card}")`);
+    check(card.includes("V1-6") && card.includes(pad[2]), `resting on a pad shows its net by the pointer ("${card}")`);
     // right-click the valve: Turn 90° from the menu
-    const rot0 = await bd.evaluate(() => BoardApp.state.board.parts[BoardApp.state.model.parts.find(g => g.ref === "VL1").key].rot || 0);
-    const body = await bd.evaluate(() => { const g = BoardApp.state.model.parts.find(x => x.ref === "VL1"); return BoardApp.toScreen(g.place.x, g.place.y + 7.5); });
+    const rot0 = await bd.evaluate(() => BoardApp.state.board.parts[BoardApp.state.model.parts.find(g => g.ref === "V1").key].rot || 0);
+    const body = await bd.evaluate(() => { const g = BoardApp.state.model.parts.find(x => x.ref === "V1"); return BoardApp.toScreen(g.place.x, g.place.y + 7.5); });
     await bd.mouse.click(cvz.x + body[0], cvz.y + body[1], { button: "right" }); await bd.waitForTimeout(100);
     const menu = await bd.evaluate(() => [...document.querySelectorAll("#ctx .menu-item span")].map(e => e.textContent));
     await bd.locator("#ctx .menu-item", { hasText: "Turn 90°" }).click();
-    const rot1 = await bd.evaluate(() => BoardApp.state.board.parts[BoardApp.state.model.parts.find(g => g.ref === "VL1").key].rot || 0);
+    const rot1 = await bd.evaluate(() => BoardApp.state.board.parts[BoardApp.state.model.parts.find(g => g.ref === "V1").key].rot || 0);
     check(menu.includes("Turn 90°") && menu.includes("Lock") && rot1 === ((rot0 + 1) & 3) && await bd.evaluate(() => document.getElementById("ctx").hidden), `right-click on a part offers what fits it (${menu.join(", ")}); Turn 90° turns it`);
     await bd.keyboard.press("Control+z");
     // \ hides the side panels, again shows them
@@ -662,7 +662,7 @@ import { readFile } from "node:fs/promises";
   check(/-kicad\.zip$/.test(kiDl.suggestedFilename()) && /\.kicad_pcb/.test(kiText) && /\(kicad_pcb \(version 20221018\)/.test(kiText) && /\.kicad_pro/.test(kiText) && /\.kicad_dru/.test(kiText) && /TubeAmpCAD\.pretty\/SOCKET-[\w-]+\.kicad_mod/.test(kiText) && /\(footprint "TubeAmpCAD:SOCKET-/.test(kiText),
     `Export → KiCad board gives ${kiDl.suggestedFilename()}: the .kicad_pcb, its project and rules, and the footprint library`);
   // 3D: the selected part turns in the inspector; the board in 3D (3 / Esc); STEP of board and parts
-  await bd.locator('#parts .item', { hasText: "VL1" }).first().click();
+  await bd.locator('#parts .item', { hasText: "V1" }).first().click();
   await bd.waitForTimeout(300);
   const gl = await bd.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
   if (gl) {
@@ -1026,7 +1026,7 @@ import { readFile } from "node:fs/promises";
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(e => e.file.startsWith("01"))));
   await cad.evaluate(() => {
     const S = TubeCAD.state; S.sel.comps.clear(); S.sel.wires.clear();
-    S.comps.filter(c => ["R1", "R2", "R3", "R4", "VT1", "C1"].includes(c.label)).forEach(c => S.sel.comps.add(c.id));
+    S.comps.filter(c => ["R1", "R2", "R3", "R4", "Q1", "C1"].includes(c.label)).forEach(c => S.sel.comps.add(c.id));
     TubeCAD.hier.dropSymbol(TubeCAD.hier.makeFromSelection("CE"), 600, 900);
   });
   const bw = await open("board-replicate", "board.html");

@@ -19,7 +19,7 @@ test("a KiCad symbol library: its parts, their units and pins; a derived symbol 
   const list = P.symbols(SYM, "lib/testparts.kicad_sym");
   assert.deepEqual(list.map(s => s.name), ["TESTAMP", "DUALAMP", "DUALAMP-LN"]);
   const amp = list[0].read(), dual = list[1].read(), ln = list[2].read();
-  assert.equal(amp.prefix, "DA"); assert.equal(amp.units.length, 1); assert.equal(amp.src, "KiCad: testparts");
+  assert.equal(amp.prefix, "U"); assert.equal(amp.units.length, 1); assert.equal(amp.src, "KiCad: testparts");
   assert.equal(amp.datasheet, "https://example.com/TESTAMP.pdf");
   // 2.54 mm is 20 on the sheet; KiCad's y runs up
   const pin = (u, num) => u.pins.find(p => p.num === num);
@@ -70,7 +70,7 @@ test("a library part on the sheet: its unit's pins and box, its designator's let
   const lib = library(), def = L.LIB.part, c = comp(lib, "DUALAMP", 2, "a", "DA1.2");
   assert.deepEqual(def.pins(c).map(p => p.id), ["5", "6", "7"]);
   assert.deepEqual(def.pinNumbers(c), { 5: "5", 6: "6", 7: "7" });
-  assert.equal(def.prefixFor(c), "DA"); assert.equal(def.value(c), "DUALAMP");
+  assert.equal(def.prefixFor(c), "U"); assert.equal(def.value(c), "DUALAMP");
   const b = def.bbox(c); assert.ok(b[0] <= -60 && b[2] >= 60);
   c.params.unit = "3"; assert.deepEqual(def.pins(c).map(p => p.id), ["8", "4"], "the inspector's Unit list gives a string");
   assert.match(def.info(c), /has no SPICE model, so it is left out of the simulation: set one in the parts library/);

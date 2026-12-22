@@ -1,6 +1,6 @@
 {
  "app": "TubeAmpCAD",
- "version": 2,
+ "version": 3,
  "comps": [
   {
    "id": "c1_0",
@@ -51,7 +51,7 @@
    "y": 470,
    "rot": 0,
    "params": {
-    "c": 2.2e-06,
+    "c": 0.0000022,
     "v": ""
    },
    "label": "C1"
@@ -102,7 +102,7 @@
     "model": "BC559C",
     "flip": "yes"
    },
-   "label": "VT1"
+   "label": "Q1"
   },
   {
    "id": "c8_1006",
@@ -113,7 +113,7 @@
    "params": {
     "model": "BC559C"
    },
-   "label": "VT2"
+   "label": "Q2"
   },
   {
    "id": "c9_1007",
@@ -125,7 +125,7 @@
     "model": "BC559C",
     "flip": "yes"
    },
-   "label": "VT3"
+   "label": "Q3"
   },
   {
    "id": "c10_1008",
@@ -148,7 +148,7 @@
    "params": {
     "color": "red"
    },
-   "label": "HL1"
+   "label": "D1"
   },
   {
    "id": "c12_1010",
@@ -173,7 +173,7 @@
     "pos": 0.6,
     "taper": "lin"
    },
-   "label": "RP1"
+   "label": "RV1"
   },
   {
    "id": "c14_1012",
@@ -218,7 +218,7 @@
    "y": 680,
    "rot": 1,
    "params": {
-    "c": 4.7e-05,
+    "c": 0.000047,
     "v": ""
    },
    "label": "C4"
@@ -232,7 +232,7 @@
    "params": {
     "model": "BD139"
    },
-   "label": "VT5"
+   "label": "Q5"
   },
   {
    "id": "c19_1017",
@@ -256,7 +256,7 @@
     "model": "BC556B",
     "flip": "yes"
    },
-   "label": "VT4"
+   "label": "Q4"
   },
   {
    "id": "c21_1019",
@@ -279,7 +279,7 @@
    "params": {
     "model": "BD139"
    },
-   "label": "VT6"
+   "label": "Q6"
   },
   {
    "id": "c23_1021",
@@ -303,7 +303,7 @@
     "model": "TIP36C",
     "flip": "yes"
    },
-   "label": "VT7"
+   "label": "Q7"
   },
   {
    "id": "c25_1023",
@@ -315,7 +315,7 @@
     "model": "TIP36C",
     "flip": "yes"
    },
-   "label": "VT8"
+   "label": "Q8"
   },
   {
    "id": "c26_1024",
@@ -387,7 +387,7 @@
     "model": "TIP36C",
     "flip": "yes"
    },
-   "label": "VT10"
+   "label": "Q10"
   },
   {
    "id": "c32_1030",
@@ -399,7 +399,7 @@
     "model": "TIP36C",
     "flip": "yes"
    },
-   "label": "VT11"
+   "label": "Q11"
   },
   {
    "id": "c33_1031",
@@ -410,7 +410,7 @@
    "params": {
     "model": "BD139"
    },
-   "label": "VT9"
+   "label": "Q9"
   },
   {
    "id": "c34_1032",
@@ -421,7 +421,7 @@
    "params": {
     "model": "BC549C"
    },
-   "label": "VT12"
+   "label": "Q12"
   },
   {
    "id": "c35_1033",
@@ -466,7 +466,7 @@
    "y": 650,
    "rot": 1,
    "params": {
-    "c": 1e-07,
+    "c": 1e-7,
     "v": ""
    },
    "label": "C5"
@@ -481,7 +481,7 @@
     "r": 8,
     "model": "res"
    },
-   "label": "BA1"
+   "label": "LS1"
   },
   {
    "id": "c40_1038",
@@ -494,7 +494,7 @@
     "pitch": "5.08",
     "flip": "yes"
    },
-   "label": "XT1"
+   "label": "J1"
   },
   {
    "id": "c41_1039",
@@ -515,7 +515,7 @@
    "y": 810,
    "rot": 1,
    "params": {
-    "c": 1e-07,
+    "c": 1e-7,
     "v": ""
    },
    "label": "C7"
@@ -539,7 +539,7 @@
    "y": 870,
    "rot": 1,
    "params": {
-    "c": 1e-07,
+    "c": 1e-7,
     "v": ""
    },
    "label": "C9"
@@ -582,7 +582,7 @@
    "y": 950,
    "rot": 0,
    "params": {
-    "text": "Single-ended class A at +/-18 V: the top compound pair (VT6, VT7, VT8) drives the load; the bottom one (VT9, VT10, VT11) is a 1.8 A current sink set by R15 and VT12.",
+    "text": "Single-ended class A at +/-18 V: the top compound pair (Q6, Q7, Q8) drives the load; the bottom one (Q9, Q10, Q11) is a 1.8 A current sink set by R15 and Q12.",
     "size": "10"
    },
    "label": ""
@@ -594,7 +594,7 @@
    "y": 968,
    "rot": 0,
    "params": {
-    "text": "Each half dissipates about 32 W at idle: TIP36C pairs on a heatsink of 0.4 K/W or better. The LED sets both the input-pair tail (VT3) and the VAS load (VT4).",
+    "text": "Each half dissipates about 32 W at idle: TIP36C pairs on a heatsink of 0.4 K/W or better. The LED sets both the input-pair tail (Q3) and the VAS load (Q4).",
     "size": "10"
    },
    "label": ""
@@ -606,7 +606,7 @@
    "y": 986,
    "rot": 0,
    "params": {
-    "text": "RP1 trims the output offset to zero. Gain RF1/RF2 + 1 = 23 (27 dB); 14 W into 8 ohm at 1 % THD, all in class A.",
+    "text": "RV1 trims the output offset to zero. Gain RF1/RF2 + 1 = 23 (27 dB); 14 W into 8 ohm at 1 % THD, all in class A.",
     "size": "10"
    },
    "label": ""
@@ -1783,7 +1783,7 @@
   },
   "parts": {
    "c39_1037": {
-    "ref": "BA1",
+    "ref": "LS1",
     "fp": "TERM-5.08-2",
     "x": 124,
     "y": 40,
@@ -1871,7 +1871,7 @@
     "side": "F"
    },
    "c11_1009": {
-    "ref": "HL1",
+    "ref": "D1",
     "fp": "LED-1206",
     "x": 38,
     "y": 30,
@@ -2015,7 +2015,7 @@
     "side": "F"
    },
    "c13_1011": {
-    "ref": "RP1",
+    "ref": "RV1",
     "fp": "TRIM-TC33",
     "x": 42,
     "y": 62,
@@ -2023,7 +2023,7 @@
     "side": "F"
    },
    "c7_1005": {
-    "ref": "VT1",
+    "ref": "Q1",
     "fp": "SOT-23-BEC",
     "x": 42,
     "y": 50,
@@ -2031,7 +2031,7 @@
     "side": "F"
    },
    "c8_1006": {
-    "ref": "VT2",
+    "ref": "Q2",
     "fp": "SOT-23-BEC",
     "x": 52,
     "y": 50,
@@ -2039,7 +2039,7 @@
     "side": "F"
    },
    "c9_1007": {
-    "ref": "VT3",
+    "ref": "Q3",
     "fp": "SOT-23-BEC",
     "x": 47,
     "y": 40,
@@ -2047,7 +2047,7 @@
     "side": "F"
    },
    "c20_1018": {
-    "ref": "VT4",
+    "ref": "Q4",
     "fp": "SOT-23-BEC",
     "x": 56,
     "y": 32,
@@ -2055,7 +2055,7 @@
     "side": "F"
    },
    "c18_1016": {
-    "ref": "VT5",
+    "ref": "Q5",
     "fp": "SOT-223-BCE",
     "x": 50,
     "y": 74,
@@ -2063,7 +2063,7 @@
     "side": "F"
    },
    "c22_1020": {
-    "ref": "VT6",
+    "ref": "Q6",
     "fp": "SOT-223-BCE",
     "x": 64,
     "y": 24,
@@ -2071,7 +2071,7 @@
     "side": "F"
    },
    "c24_1022": {
-    "ref": "VT7",
+    "ref": "Q7",
     "fp": "TO-247-BCE",
     "x": 75,
     "y": 10,
@@ -2079,7 +2079,7 @@
     "side": "F"
    },
    "c25_1023": {
-    "ref": "VT8",
+    "ref": "Q8",
     "fp": "TO-247-BCE",
     "x": 97,
     "y": 10,
@@ -2087,7 +2087,7 @@
     "side": "F"
    },
    "c33_1031": {
-    "ref": "VT9",
+    "ref": "Q9",
     "fp": "SOT-223-BCE",
     "x": 62,
     "y": 82,
@@ -2095,7 +2095,7 @@
     "side": "F"
    },
    "c31_1029": {
-    "ref": "VT10",
+    "ref": "Q10",
     "fp": "TO-247-BCE",
     "x": 75,
     "y": 90,
@@ -2103,7 +2103,7 @@
     "side": "F"
    },
    "c32_1030": {
-    "ref": "VT11",
+    "ref": "Q11",
     "fp": "TO-247-BCE",
     "x": 97,
     "y": 90,
@@ -2111,7 +2111,7 @@
     "side": "F"
    },
    "c34_1032": {
-    "ref": "VT12",
+    "ref": "Q12",
     "fp": "SOT-23-BEC",
     "x": 54,
     "y": 82,
@@ -2119,7 +2119,7 @@
     "side": "F"
    },
    "c40_1038": {
-    "ref": "XT1",
+    "ref": "J1",
     "fp": "TERM-5.08-3",
     "x": 124,
     "y": 58,
@@ -2145,7 +2145,7 @@
       42.5
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2160,7 +2160,7 @@
       45
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2175,7 +2175,7 @@
       46.4
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2214,7 +2214,7 @@
       10
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2237,7 +2237,7 @@
       6
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2252,7 +2252,7 @@
       10
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2275,7 +2275,7 @@
       21.5
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2294,7 +2294,7 @@
       27
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2309,7 +2309,7 @@
       27.15
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2336,7 +2336,7 @@
       50
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2359,7 +2359,7 @@
       70.25
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2374,7 +2374,7 @@
       77.25
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2397,7 +2397,7 @@
       81.475
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2420,7 +2420,7 @@
       83
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2435,7 +2435,7 @@
       83.25
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2450,7 +2450,7 @@
       83.25
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "F.Cu",
@@ -2469,7 +2469,7 @@
       83
      ]
     ],
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "layer": "B.Cu",
@@ -2876,7 +2876,7 @@
       50
      ]
     ],
-    "net": "C2_R2"
+    "net": "C2_Q1"
    },
    {
     "layer": "F.Cu",
@@ -2895,7 +2895,7 @@
       51.14
      ]
     ],
-    "net": "C2_R2"
+    "net": "C2_Q1"
    },
    {
     "layer": "F.Cu",
@@ -2910,7 +2910,7 @@
       65
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "B.Cu",
@@ -2925,7 +2925,7 @@
       65
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "F.Cu",
@@ -2940,7 +2940,7 @@
       63.45
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "F.Cu",
@@ -2959,7 +2959,7 @@
       77.15
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "F.Cu",
@@ -2974,7 +2974,7 @@
       60.75
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "B.Cu",
@@ -2993,7 +2993,7 @@
       49.5
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "F.Cu",
@@ -3008,7 +3008,7 @@
       48.86
      ]
     ],
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "layer": "F.Cu",
@@ -3031,7 +3031,7 @@
       70.85
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "F.Cu",
@@ -3046,7 +3046,7 @@
       77.15
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "F.Cu",
@@ -3572,7 +3572,7 @@
       39.475
      ]
     ],
-    "net": "HL1_R10"
+    "net": "D1_Q3"
    },
    {
     "layer": "F.Cu",
@@ -3595,7 +3595,7 @@
       41.14
      ]
     ],
-    "net": "R3_VT3"
+    "net": "Q3_R3"
    },
    {
     "layer": "F.Cu",
@@ -3622,7 +3622,7 @@
       63.45
      ]
     ],
-    "net": "R4_RP1"
+    "net": "R4_RV1"
    },
    {
     "layer": "F.Cu",
@@ -3641,7 +3641,7 @@
       60.5
      ]
     ],
-    "net": "R4_RP1"
+    "net": "R4_RV1"
    },
    {
     "layer": "F.Cu",
@@ -3668,7 +3668,7 @@
       85.15
      ]
     ],
-    "net": "R7_VT9"
+    "net": "Q9_Q12"
    },
    {
     "layer": "F.Cu",
@@ -3691,7 +3691,7 @@
       80.86
      ]
     ],
-    "net": "R7_VT9"
+    "net": "Q9_Q12"
    },
    {
     "layer": "F.Cu",
@@ -3718,7 +3718,7 @@
       27.15
      ]
     ],
-    "net": "R8_VT6"
+    "net": "Q6_Q7"
    },
    {
     "layer": "F.Cu",
@@ -3733,7 +3733,7 @@
       20.85
      ]
     ],
-    "net": "R8_VT6"
+    "net": "Q6_Q7"
    },
    {
     "layer": "F.Cu",
@@ -3756,7 +3756,7 @@
       10
      ]
     ],
-    "net": "R8_VT6"
+    "net": "Q6_Q7"
    },
    {
     "layer": "F.Cu",
@@ -3783,7 +3783,7 @@
       10
      ]
     ],
-    "net": "R8_VT6"
+    "net": "Q6_Q7"
    },
    {
     "layer": "F.Cu",
@@ -3806,7 +3806,7 @@
       90
      ]
     ],
-    "net": "R9_VT9"
+    "net": "Q9_Q10"
    },
    {
     "layer": "F.Cu",
@@ -3833,7 +3833,7 @@
       78.85
      ]
     ],
-    "net": "R9_VT9"
+    "net": "Q9_Q10"
    },
    {
     "layer": "F.Cu",
@@ -3848,7 +3848,7 @@
       85.15
      ]
     ],
-    "net": "R9_VT9"
+    "net": "Q9_Q10"
    },
    {
     "layer": "F.Cu",
@@ -3871,7 +3871,7 @@
       90
      ]
     ],
-    "net": "R9_VT9"
+    "net": "Q9_Q10"
    },
    {
     "layer": "F.Cu",
@@ -3890,7 +3890,7 @@
       10
      ]
     ],
-    "net": "R11_VT7"
+    "net": "Q7_R11"
    },
    {
     "layer": "F.Cu",
@@ -3909,7 +3909,7 @@
       10
      ]
     ],
-    "net": "R12_VT8"
+    "net": "Q8_R12"
    },
    {
     "layer": "F.Cu",
@@ -3940,7 +3940,7 @@
       85.25
      ]
     ],
-    "net": "R13_VT10"
+    "net": "Q10_R13"
    },
    {
     "layer": "B.Cu",
@@ -3955,7 +3955,7 @@
       90
      ]
     ],
-    "net": "R13_VT10"
+    "net": "Q10_R13"
    },
    {
     "layer": "F.Cu",
@@ -3978,7 +3978,7 @@
       85.25
      ]
     ],
-    "net": "R14_VT11"
+    "net": "Q11_R14"
    },
    {
     "layer": "B.Cu",
@@ -3997,7 +3997,7 @@
       90
      ]
     ],
-    "net": "R14_VT11"
+    "net": "Q11_R14"
    },
    {
     "layer": "B.Cu",
@@ -4020,7 +4020,7 @@
       79.5
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4047,7 +4047,7 @@
       85.15
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4066,7 +4066,7 @@
       90
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4085,7 +4085,7 @@
       87.5
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "B.Cu",
@@ -4100,7 +4100,7 @@
       85
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4119,7 +4119,7 @@
       83.14
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4146,7 +4146,7 @@
       90
      ]
     ],
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "layer": "F.Cu",
@@ -4165,7 +4165,7 @@
       56.475
      ]
     ],
-    "net": "RF1_RF2"
+    "net": "Q2_RF1"
    },
    {
     "layer": "F.Cu",
@@ -4192,7 +4192,7 @@
       51.14
      ]
     ],
-    "net": "RF1_RF2"
+    "net": "Q2_RF1"
    },
    {
     "layer": "F.Cu",
@@ -4231,7 +4231,7 @@
       51.14
      ]
     ],
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    },
    {
     "layer": "F.Cu",
@@ -4246,7 +4246,7 @@
       38.86
      ]
     ],
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    },
    {
     "pts": [
@@ -4269,7 +4269,7 @@
     ],
     "layer": "F.Cu",
     "w": 0.6,
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "pts": [
@@ -4284,7 +4284,7 @@
     ],
     "layer": "F.Cu",
     "w": 0.6,
-    "net": "HL1_R10"
+    "net": "D1_Q3"
    },
    {
     "pts": [
@@ -4303,7 +4303,7 @@
     ],
     "layer": "F.Cu",
     "w": 0.6,
-    "net": "R5_VT4"
+    "net": "Q4_R5"
    },
    {
     "layer": "F.Cu",
@@ -4318,7 +4318,7 @@
       35.5
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "B.Cu",
@@ -4333,7 +4333,7 @@
       32.75
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "F.Cu",
@@ -4352,7 +4352,7 @@
       30.86
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "F.Cu",
@@ -4375,7 +4375,7 @@
       27.15
      ]
     ],
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "layer": "F.Cu",
@@ -4394,7 +4394,7 @@
       41.14
      ]
     ],
-    "net": "HL1_R10"
+    "net": "D1_Q3"
    },
    {
     "layer": "F.Cu",
@@ -4433,7 +4433,7 @@
       33.14
      ]
     ],
-    "net": "HL1_R10"
+    "net": "D1_Q3"
    },
    {
     "layer": "F.Cu",
@@ -4452,7 +4452,7 @@
       33.14
      ]
     ],
-    "net": "R5_VT4"
+    "net": "Q4_R5"
    },
    {
     "layer": "F.Cu",
@@ -4471,7 +4471,7 @@
       43.25
      ]
     ],
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    },
    {
     "layer": "B.Cu",
@@ -4486,7 +4486,7 @@
       39
      ]
     ],
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    }
   ],
   "vias": [
@@ -4495,63 +4495,63 @@
     "y": 42.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 116,
     "y": 45,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 77.75,
     "y": 6,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 67.75,
     "y": 21.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 68,
     "y": 27,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 72.75,
     "y": 70.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 72.75,
     "y": 77.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 80.5,
     "y": 83.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 84,
     "y": 83.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "BA1_R9"
+    "net": "LS1_Q6"
    },
    {
     "x": 31.5,
@@ -4607,28 +4607,28 @@
     "y": 65,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "x": 39.75,
     "y": 65,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "x": 39.5,
     "y": 60.75,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "x": 39.75,
     "y": 49.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_RP1"
+    "net": "C3_Q1"
    },
    {
     "x": 43,
@@ -4663,63 +4663,63 @@
     "y": 85.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "R13_VT10"
+    "net": "Q10_R13"
    },
    {
     "x": 94,
     "y": 85.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "R14_VT11"
+    "net": "Q11_R14"
    },
    {
     "x": 73.5,
     "y": 79.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "x": 60.25,
     "y": 87.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "x": 57.75,
     "y": 85,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "R15_VT9"
+    "net": "Q9_Q10_2"
    },
    {
     "x": 56,
     "y": 35.5,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "x": 53.25,
     "y": 32.75,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "C3_VT4"
+    "net": "C3_Q4"
    },
    {
     "x": 45.5,
     "y": 43.25,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    },
    {
     "x": 45.5,
     "y": 39,
     "drill": 0.8,
     "pad": 1.8,
-    "net": "VT1_VT2"
+    "net": "Q1_Q2"
    }
   ],
   "holes": [

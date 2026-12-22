@@ -158,7 +158,7 @@
     // a selected part of a plain block's copy (a hierarchical sheet's parts are cad-hier.js's)
     const memberSel = () => { const c = S.comps.find(k => S.sel.comps.has(k.id) && k.block && !isSheet(defOf(k.block.d))); return c || null; };
 
-    // designators for a new copy: each designator base of the block (VL1 of VL1.1 and VL1.2) gets
+    // designators for a new copy: each designator base of the block (V1 of V1.1 and V1.2) gets
     // the next free number of its letter code, so a dual triode's sections stay one tube
     function labeller() {
       const top = new Map(), bases = new Map();
@@ -176,7 +176,7 @@
         const m = /^([A-Za-z]+)(\d+)(\..+)?$/.exec(label || "");
         if (!m) return null;
         const base = m[1] + m[2];
-        if (!bases.has(base)) bases.set(base, next(m[1]));
+        if (!bases.has(base)) bases.set(base, next(Designators.OLD[m[1]] || m[1]));   // a block kept from before 3.435
         return bases.get(base) + (m[3] || "");
       };
     }

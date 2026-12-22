@@ -10,7 +10,7 @@ import { cad, check } from "./harness.mjs";
     parts: [
       { ref: "G1", type: "siggen", values: { amp: "0.1" }, pins: { "+": "IN", "-": "GND" } },
       { ref: "R1", type: "resistor", values: { r: "1M" }, pins: { 1: "IN", 2: "GND" } },
-      { ref: "VL1", type: "tube", values: { tube: "12AX7" }, pins: { P: "A", G: "IN", K: "K" } },
+      { ref: "V1", type: "tube", values: { tube: "12AX7" }, pins: { P: "A", G: "IN", K: "K" } },
       { ref: "R2", type: "resistor", values: { r: "100k" }, pins: { 1: "B+", 2: "A" } },
       { ref: "R3", type: "resistor", values: { r: "1.5k" }, pins: { 1: "K", 2: "GND" } },
       { ref: "R4", type: "resistor", values: { r: "470k" }, pins: { 1: "A", 2: "GND" } }],
@@ -37,12 +37,12 @@ import { cad, check } from "./harness.mjs";
   check(msg.some(x => x.type === "image" && x.source.media_type === "image/jpeg" && x.source.data.length > 100) && msg.some(x => x.type === "text" && /the supply is 250 V/.test(x.text)) && /Transcribe it/.test(JSON.stringify(sent[0].system)),
     "the picture goes to the provider as JPEG with the notes, asking for a transcription as drawn");
   const out = await cad.evaluate(() => ({ labels: TubeCAD.state.comps.map(c => c.label).filter(Boolean), r3: TubeCAD.state.comps.find(c => c.label === "R3").params.r, text: document.getElementById("ai-log").innerText, img: !!document.querySelector(".pic-thumb") }));
-  check(["VL1", "R1", "R2", "R3", "R4", "G1"].every(l => out.labels.includes(l)) && out.r3 === 1500, "the transcription is drawn on the sheet with its designators and values");
+  check(["V1", "R1", "R2", "R3", "R4", "G1"].every(l => out.labels.includes(l)) && out.r3 === 1500, "the transcription is drawn on the sheet with its designators and values");
   check(out.img && /Check these against the picture/.test(out.text) && /R3\s+value smudged/.test(out.text) && /Added so it can be simulated: G1/.test(out.text), "the card shows the picture, the unsure value and what was added");
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
   // the parts after this one start from example 06, simulated
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "BA1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "LS1") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && TubeCAD.state.sim.topo === TubeCAD.state.topo, null, { timeout: 60000 });
 }

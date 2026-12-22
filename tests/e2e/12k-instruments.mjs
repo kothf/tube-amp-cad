@@ -17,11 +17,11 @@ import { cad, check } from "./harness.mjs";
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ content: [{ type: "text", text }], stop_reason: "end_turn" }) });
   });
   await cad.evaluate(() => { localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-ant-test" } })); TubeCAD.state.ai.log = []; TubeCAD.ai.render(); });
-  if (!await cad.evaluate(() => TubeCAD.state.comps.some(k => k.label === "VL2"))) {   // run on its own: example 06
+  if (!await cad.evaluate(() => TubeCAD.state.comps.some(k => k.label === "V2"))) {   // run on its own: example 06
     cad.once("dialog", d => d.accept().catch(() => {}));
     await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
   }
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "VL2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "V2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
   await cad.evaluate(() => TubeCAD.ai.ask("How much signal is at the output and is the feedback loop stable?"));
   await cad.waitForFunction(() => /46° of phase margin/.test(document.getElementById("ai-log").innerText), null, { timeout: 120000 });
   const sys = JSON.stringify(sent[0].system);

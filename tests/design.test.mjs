@@ -179,7 +179,7 @@ test("layout: a push-pull pair drawn one over the other, mirrored; parts on supp
   const { parts, rails } = exNetlist("14-el84-push-pull-ultralinear-1608.json");
   const out = D.layout({ parts, rails }, { title: "pp" });
   assert.deepEqual(sameNets(parts, out), []);
-  const v2 = out.comps.find(c => c.label === "VL2"), v3 = out.comps.find(c => c.label === "VL3");
+  const v2 = out.comps.find(c => c.label === "V2"), v3 = out.comps.find(c => c.label === "V3");
   assert.equal(v2.x, v3.x);
   assert.notEqual(v2.rot, v3.rot);
   // the output transformer stands right of the output tubes, not pulled forward by the feedback loop

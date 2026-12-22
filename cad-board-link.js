@@ -173,6 +173,6 @@
       probeSig = selSig();
       updateInspector(); render();
     }
-    return { BOARD_KEY, boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
+    return { BOARD_KEY, boardNetlist, cadId, circuitStored, fromBoard, restoreBoard, isBoardTab, keepBoard, probeBoard, scheduleBoardNetlist, selectFromBoard, selectNetFromBoard, sendBoardNetlist, setBoardTab, showBoard, storeBoard };
   };
 })(window);

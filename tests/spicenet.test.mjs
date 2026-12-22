@@ -268,7 +268,7 @@ test("a SPICE part takes the pins and the letter of its symbol", () => {
   assert.deepEqual(L.LIB.spice.pins(c("opamp")).map(p => p.id).sort(), ["+", "-", "OUT", "V+", "V-"]);
   assert.deepEqual(L.LIB.spice.pins(c("nmos")).map(p => p.id).sort(), ["D", "G", "S"]);
   assert.deepEqual(L.LIB.spice.pins(c("box")).map(p => [p.id, p.name]), [["1", "a"], ["2", "b"], ["3", "c"], ["4", "d"], ["5", "e"]]);
-  assert.deepEqual(["opamp", "npn", "diode", "box"].map(s => L.LIB.spice.prefixFor(c(s))), ["DA", "VT", "VD", "DA"]);
+  assert.deepEqual(["opamp", "npn", "diode", "box"].map(s => L.LIB.spice.prefixFor(c(s))), ["U", "Q", "D", "U"]);
 });
 
 test("on the board: an op-amp's DIP-8, a transistor's cases by pin letters, a box in a DIP in the model's pin order", () => {

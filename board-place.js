@@ -1372,7 +1372,7 @@
     return out;
   }
 
-  /** "VT1 pin 2 (shut in by R3, a track on B.Cu)": the shut-in pins in words */
+  /** "Q1 pin 2 (shut in by R3, a track on B.Cu)": the shut-in pins in words */
   function describeEscape(esc) {
     return esc.filter(e => !e.ok).map(e => {
       const pins = e.pins.filter(p => !p.out).map(p => p.num), by = [...new Set(e.walls.slice(0, 3).map(w => w.what))];

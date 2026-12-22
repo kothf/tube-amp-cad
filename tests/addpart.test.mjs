@@ -64,7 +64,7 @@ test("the usual case, pin order and number of amplifiers of a part number", () =
 test("a dual and a quad op-amp as library parts: a unit per amplifier and one for the supply, the usual pins, a footprint, and both amplifiers simulated", () => {
   const { part, fp } = P.opampPackage("TESTDUAL", 2, "dip", { text: AMP, sub: "TESTAMP" });
   assert.deepEqual(part.units.map(u => u.pins.map(p => p.num).join(",")), ["3,2,1", "5,6,7", "8,4"]);
-  assert.equal(fp.name, "DIP-8"); assert.equal(fp.pads.length, 8); assert.equal(part.fp, "DIP-8"); assert.equal(part.prefix, "DA");
+  assert.equal(fp.name, "DIP-8"); assert.equal(fp.pads.length, 8); assert.equal(part.fp, "DIP-8"); assert.equal(part.prefix, "U");
   assert.deepEqual(P.unitMaps(part).maps, { 1: ["3", "2", "8", "4", "1"], 2: ["5", "6", "8", "4", "7"] });
   const quad = P.opampPackage("TESTQUAD", 4, "soic", { text: AMP, sub: "TESTAMP" });
   assert.deepEqual(quad.part.units.map(u => u.pins.map(p => p.num).join(",")), ["3,2,1", "5,6,7", "10,9,8", "12,13,14", "4,11"]);

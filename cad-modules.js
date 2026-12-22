@@ -129,7 +129,7 @@
         if (!r.pin) { unwired.push(r.port.name); return; }
         let name = nameOn(T, c, r.pin);
         if (!name && r.kind === "supply") name = supplies.get(r.pin) || "";
-        if (!name) { name = r.kind === "supply" ? r.pin : fresh(r.port.net || r.port.name); if (r.kind === "supply") used.add(name.toUpperCase()); jobs.push({ pin: r.pin, name, conn, port: r.port.name }); }
+        if (!name) { name = r.kind === "supply" ? r.pin.replace(/^(\d)/, "+$1") : fresh(r.port.net || r.port.name); if (r.kind === "supply") used.add(name.toUpperCase()); jobs.push({ pin: r.pin, name, conn, port: r.port.name }); }
         if (r.kind === "supply") supplies.set(r.pin, name); else said.push(`${name} on ${boardOf(c).pinName(r.pin)}`);
         conn.params.name = name;
       });

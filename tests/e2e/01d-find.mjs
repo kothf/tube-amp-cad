@@ -16,7 +16,7 @@ import { cad, check } from "./harness.mjs";
   await cad.keyboard.type("6P14");
   s = await st();
   const first = s;
-  check(s.count === "1 / 2" && /^VL\d$/.test(s.sel) && s.on, `a tube model finds both 6P14P and selects the first on screen (${s.count}, ${s.sel})`);
+  check(s.count === "1 / 2" && /^V\d$/.test(s.sel) && s.on, `a tube model finds both 6P14P and selects the first on screen (${s.count}, ${s.sel})`);
   await cad.keyboard.press("Enter"); s = await st();
   check(s.count === "2 / 2" && s.sel !== first.sel && s.on, `Enter goes to the next (${s.sel})`);
   await cad.keyboard.press("Shift+Enter"); s = await st();

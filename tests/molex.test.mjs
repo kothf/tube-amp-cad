@@ -49,7 +49,7 @@ test("Molex: one part per family, pins and mount in the inspector, nothing simul
     // a dual row's second row on the symbol's right, in order down from the top (Milli-Grid: the even pins)
     if (m.rows === 2) assert.deepEqual(pins.filter(p => p.x > 0).map(p => +p.id), Array.from({ length: n / 2 }, (_, i) => (m.zig ? 2 * i + 2 : n / 2 + i + 1)));
     assert.equal(L.LIB.molex.partNo(c), m.pn(n, mount === "ra"));
-    assert.equal(L.LIB.molex.prefix, "XP");
+    assert.equal(L.LIB.molex.prefix, "J");
     assert.ok(L.LIB.molex.info(c).includes(m.pn(n, mount === "ra")) && L.LIB.molex.info(c).includes(`${m.a} A`));
   }
   // a count the family does not make in that mount: the nearest it does

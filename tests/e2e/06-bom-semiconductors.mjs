@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
     ["R1", "R2", "R3", "R4"].forEach((l, i) => add("resistor", { r: 100e3 }, 200 + 80 * i, 200, l));
     add("resistor", { r: 1500, w: "0.5" }, 200, 300, "R5"); add("resistor", { r: 1500, w: "0.5" }, 280, 300, "R7");
     add("capacitor", { c: 22e-9 }, 200, 400, "C1"); add("electrolytic", { c: 100e-6 }, 280, 400, "C2");
-    add("tube", { tube: "12AX7" }, 500, 300, "VL1.1"); add("tube", { tube: "12AX7" }, 650, 300, "VL1.2"); add("tube", { tube: "EL84", connection: "pentode" }, 800, 300, "VL2");
+    add("tube", { tube: "12AX7" }, 500, 300, "V1.1"); add("tube", { tube: "12AX7" }, 650, 300, "V1.2"); add("tube", { tube: "EL84", connection: "pentode" }, 800, 300, "V2");
     add("opt_cat", { model: "125ESE", tap: "GRN" }, 950, 300, "T1"); add("ground", {}, 200, 500); add("vdc", { v: 300 }, 300, 500, "G1");
     C.commit();
   });
@@ -20,7 +20,7 @@ import { readFile } from "node:fs/promises";
   const line = v => bom.rows.find(r => r.value === v);
   check(line("100kΩ") && line("100kΩ").qty === 4 && line("100kΩ").refs === "R1-R4", `equal parts share one line with a designator range (${line("100kΩ") && line("100kΩ").refs})`);
   check(line("1.5kΩ") && line("1.5kΩ").refs === "R5, R7" && line("1.5kΩ").rating === "0.5 W", "the power rating goes in the Rating column");
-  check(line("12AX7") && line("12AX7").qty === 1 && line("12AX7").refs === "VL1", "both sections of a dual triode (VL1.1, VL1.2) count as one tube");
+  check(line("12AX7") && line("12AX7").qty === 1 && line("12AX7").refs === "V1", "both sections of a dual triode (V1.1, V1.2) count as one tube");
   check(!bom.rows.some(r => /DC supply|Ground/.test(r.desc)), "sources and ground are left out by default");
   const sock = bom.rows.filter(r => r.desc === "Tube socket");
   check(sock.length === 1 && sock[0].value === "Noval B9A" && sock[0].qty === 2, `tube sockets are counted per base (${sock.map(r => r.qty + " × " + r.value).join(", ")})`);
@@ -33,12 +33,12 @@ import { readFile } from "node:fs/promises";
       if (v) await sel.selectOption(v);
       return sel.inputValue();
     };
-    await pickIn("VL1.1", "GZS9-F");
-    const shown = await pickIn("VL1.2"), socks = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^VL1\./.test(c.label)).map(c => c.params.sock).join());
-    check(shown === "GZS9-F" && socks === "GZS9-F,GZS9-F", `a socket picked for VL1.1 goes to VL1.2 too (${socks})`);
-    await pickIn("VL1.2", "GZC9-Y");
-    const back = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^VL1\./.test(c.label)).map(c => c.params.sock).join());
-    check(back === "GZC9-Y,GZC9-Y" && (await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "VL2").params.sock || "")) === "", `and back from VL1.2, leaving VL2 alone (${back})`);
+    await pickIn("V1.1", "GZS9-F");
+    const shown = await pickIn("V1.2"), socks = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^V1\./.test(c.label)).map(c => c.params.sock).join());
+    check(shown === "GZS9-F" && socks === "GZS9-F,GZS9-F", `a socket picked for V1.1 goes to V1.2 too (${socks})`);
+    await pickIn("V1.2", "GZC9-Y");
+    const back = await cad.evaluate(() => TubeCAD.state.comps.filter(c => /^V1\./.test(c.label)).map(c => c.params.sock).join());
+    check(back === "GZC9-Y,GZC9-Y" && (await cad.evaluate(() => TubeCAD.state.comps.find(c => c.label === "V2").params.sock || "")) === "", `and back from V1.2, leaving V2 alone (${back})`);
     await cad.evaluate(() => { TubeCAD.state.comps.forEach(c => { delete c.params.sock; }); TubeCAD.state.sel.comps = new Set(); TubeCAD.commit(); TubeCAD.updateInspector(); });
   }
 
@@ -459,7 +459,7 @@ import { readFile } from "node:fs/promises";
       const add = (type, params, x, y, rot, label) => { const c = C.makeComp(type, params, x, y, rot || 0); if (label) c.label = label; S.comps.push(c); return c; };
       const pin = (c, id) => C.compPins(c).find(p => p.id === id);
       const wire = (p, q, hFirst) => C.lRoute(p.x, p.y, q.x, q.y, hFirst !== false).forEach(s => C.addSegment(...s));
-      const U = add("opamp", { model: "TL072" }, 400, 300, 0, "DA1.2"), G = add("siggen", { amp: a, freq: 1000, rs: 0 }, 200, 340);
+      const U = add("opamp", { model: "TL072" }, 400, 300, 0, "U1.2"), G = add("siggen", { amp: a, freq: 1000, rs: 0 }, 200, 340);
       const Ri = add("resistor", { r: 10e3 }, 300, 260, 0), Rf = add("resistor", { r: 100e3 }, 400, 200, 0), RL = add("resistor", { r: 10e3 }, 500, 360, 1);
       const P = add("vdc", { v: 15 }, 600, 140), N = add("vdc", { v: 15 }, 600, 460), g1 = add("ground", {}, 200, 420), g2 = add("ground", {}, 340, 420), g3 = add("ground", {}, 600, 200), g4 = add("ground", {}, 660, 440), g5 = add("ground", {}, 500, 420);
       wire(pin(G, "+"), pin(Ri, "1"), false); wire(pin(Ri, "2"), pin(U, "-")); wire(pin(G, "-"), pin(g1, "G"));
@@ -476,7 +476,7 @@ import { readFile } from "node:fs/promises";
     let live = await readOut();
     const pp = +((/Output swing\s*([\d.]+)Vpp/.exec(live) || [])[1]);
     const info = (await cad.textContent("#inspector")).replace(/\s+/g, " ");
-    check(Math.abs(pp - 10) < 0.02 && !/clips/.test(live) && /Amplifier 2 of 2 in a DIP-8: pins 5 \(\+\), 6 \(−\), 7 \(out\)/.test(info), `op-amp: TL072 (DA1.2) inverting ×−10 gives ${pp} Vpp from 1 Vpp, on pins 5, 6, 7 of its DIP-8`);
+    check(Math.abs(pp - 10) < 0.02 && !/clips/.test(live) && /Amplifier 2 of 2 in a DIP-8: pins 5 \(\+\), 6 \(−\), 7 \(out\)/.test(info), `op-amp: TL072 (U1.2) inverting ×−10 gives ${pp} Vpp from 1 Vpp, on pins 5, 6, 7 of its DIP-8`);
     await build(2);
     live = await readOut();
     check(/clips/.test(live) && /Output swing\s*2[67][\d.]*Vpp/.test(live), `op-amp: 4 Vpp in clips at the TL072's swing (${(/Output swing\s*([\d.]+Vpp)/.exec(live) || [])[1]})`);
@@ -590,20 +590,20 @@ import { readFile } from "node:fs/promises";
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
   {
-    // XT power connectors: a male XT60 on the board and an XT90-S female on a lead get XP1 and XS1, the
+    // XT power connectors: a male XT60 on the board and an XT90-S female on a lead get J1 and J2, the
     // BOM their Amass order codes; the inspector offers every model and shows the code as the part number
     const got = await cad.evaluate(async () => {
       const C = TubeCAD, S = C.state; S.comps = []; S.wires = []; S.sel.comps.clear(); S.sel.wires.clear();
-      const a = C.makeComp("xt", { model: "XT60PW-M" }, 300, 300, 0), b = C.makeComp("xt", { model: "XT90S-F" }, 500, 300, 0); S.comps.push(a, b);
+      const a = C.makeComp("xt", { model: "XT60PW-M" }, 300, 300, 0); S.comps.push(a); S.comps.push(C.makeComp("xt", { model: "XT90S-F" }, 500, 300, 0));
       S.sel.comps.add(a.id); C.commit(); C.updateInspector && C.updateInspector();
       await new Promise(r => setTimeout(r, 200));
       const sel = [...document.querySelectorAll("#inspector select")].find(el => [...el.options].some(o => o.value === "XT90S-F"));
       const pn = [...document.querySelectorAll("#inspector input[type=text]")].find(el => el.placeholder === "XT60PW-M30.G.Y");
       return { labels: S.comps.map(c => c.label).join(" "), options: sel ? sel.options.length : 0, pn: !!pn, bom: C.bomData().rows.map(r => `${r.refs} ${r.partno} ${r.rating}`).join(" | ") };
     });
-    check(got.labels === "XP1 XS1", `XT: a male is XP, a female XS (${got.labels})`);
+    check(got.labels === "J1 J2", `XT: both are J, connectors (${got.labels})`);
     check(got.options === 15 && got.pn, `XT: the Model list has all 15 models (${got.options}); the order code shows in Part number (${got.pn})`);
-    check(/XP1 XT60PW-M30\.G\.Y 35 A, 500 V DC/.test(got.bom) && /XS1 XT90S-F\.G\.Y 45 A/.test(got.bom), `XT: BOM order codes and ratings (${got.bom})`);
+    check(/J1 XT60PW-M30\.G\.Y 35 A, 500 V DC/.test(got.bom) && /J2 XT90S-F\.G\.Y 45 A/.test(got.bom), `XT: BOM order codes and ratings (${got.bom})`);
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
   {
@@ -621,9 +621,9 @@ import { readFile } from "node:fs/promises";
       return { labels: S.comps.map(c => c.label).join(" "), fam: fam ? fam.options.length : 0, counts: pins ? [...pins.options].map(o => o.value).join(",") : "", pn: !!pn,
         bom: C.bomData().rows.map(r => `${r.refs} ${r.partno} ${r.rating}`).join(" | ") };
     });
-    check(got.labels === "XP1 XP2", `Molex: designators XP (${got.labels})`);
+    check(got.labels === "J1 J2", `Molex: designators XP (${got.labels})`);
     check(got.fam === 10 && got.counts === "2,4,6,8,10,12,14,16,18,20,22,24" && got.pn, `Molex: ten families, the Mini-Fit's pin counts (${got.counts}), its number in Part number (${got.pn})`);
-    check(/XP1 0039281083 7 A, 600 V/.test(got.bom) && /XP2 0022053031 4 A, 250 V/.test(got.bom), `Molex: BOM numbers and ratings (8-pin Mini-Fit derated to 7 A) (${got.bom})`);
+    check(/J1 0039281083 7 A, 600 V/.test(got.bom) && /J2 0022053031 4 A, 250 V/.test(got.bom), `Molex: BOM numbers and ratings (8-pin Mini-Fit derated to 7 A) (${got.bom})`);
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
 
@@ -654,13 +654,13 @@ import { readFile } from "node:fs/promises";
     let issues = await cad.evaluate(() => TubeCAD.circuitIssues().join(" | "));
     const hot = await cad.evaluate(i => TubeCAD.state.sim.result.ntc[i], ids.N);
     check(hot && hot.r > 1 && hot.r < 3 && hot.i > 0.6 && hot.i < 1 && /Resistance, hot\s*[12][.,]\d/.test(live), `NTC: ${hot && hot.r.toFixed(2)} Ω hot at ${hot && hot.i.toFixed(2)} A rms (${(/Resistance, hot\s*\S+\s*\S*/.exec(live) || [])[0]})`);
-    check(/FU1 \(T1A\) runs at [89]\d % of its rating/.test(issues) && /C1 runs at 9\d % of its 350 V rating/.test(issues) && !/RU1|RK1|Unconnected|Shorted/.test(issues), `Checks: the fuse and the capacitor near their ratings, the MOV and NTC fine (${issues})`);
+    check(/F1 \(T1A\) runs at [89]\d % of its rating/.test(issues) && /C1 runs at 9\d % of its 350 V rating/.test(issues) && !/RV1|RT1|Unconnected|Shorted/.test(issues), `Checks: the fuse and the capacitor near their ratings, the MOV and NTC fine (${issues})`);
     await cad.evaluate(i => { const S = TubeCAD.state; S.comps.find(c => c.id === i).params.a = "2"; TubeCAD.commit(); }, ids.F);
-    await cad.waitForFunction(() => !TubeCAD.state.sim.busy && !/FU1/.test(TubeCAD.circuitIssues().join(" ")), null, { timeout: 30000 }).catch(() => {});
+    await cad.waitForFunction(() => !TubeCAD.state.sim.busy && !/F1/.test(TubeCAD.circuitIssues().join(" ")), null, { timeout: 30000 }).catch(() => {});
     issues = await cad.evaluate(() => TubeCAD.circuitIssues().join(" | "));
-    check(!/FU1/.test(issues), `Checks: a T2A fuse is fine there (${issues})`);
+    check(!/F1/.test(issues), `Checks: a T2A fuse is fine there (${issues})`);
     const bom = await cad.evaluate(() => TubeCAD.bomData().rows.map(r => `${r.refs} ${r.desc} ${r.value} ${r.rating}`).join(" | "));
-    check(/FU1 Fuse, time-lag, 5 × 20 mm T2\s?A 250 V/.test(bom) && /RK1 Inrush current limiter \(NTC\) SL22 10005/.test(bom) && /RU1 Varistor \(MOV\) S10K275/.test(bom) && /XP1 IEC mains inlet/.test(bom) && /C1 Capacitor, electrolytic 100\s?µF 350 V/.test(bom),
+    check(/F1 Fuse, time-lag, 5 × 20 mm T2\s?A 250 V/.test(bom) && /RT1 Inrush current limiter \(NTC\) SL22 10005/.test(bom) && /RV1 Varistor \(MOV\) S10K275/.test(bom) && /J1 IEC mains inlet/.test(bom) && /C1 Capacitor, electrolytic 100\s?µF 350 V/.test(bom),
       `BOM: fuse, NTC, MOV, inlet and the rated capacitor (${bom})`);
     const sp = await cad.evaluate(() => TubeCAD.spiceNetlist());
     check(/^\* \S+: NTC inrush limiter, self-heated as simulated \(10 ohm at 25 C\)\nR\S+ \S+ \S+ [12]\.\d+$/m.test(sp) && (sp.match(/^\.model DMOD_\S+ D\(Is=\S+ N=475\.2\d+\)$/gm) || []).length === 2,
@@ -684,13 +684,13 @@ import { readFile } from "node:fs/promises";
     await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && /lit \(regulating\)/.test(document.getElementById("insp-live").textContent), null, { timeout: 30000 });
     const d = await cad.evaluate(i => TubeCAD.state.sim.result.dc.devices[i].main, ids.V);
     let issues = await cad.evaluate(() => TubeCAD.circuitIssues().join(" | "));
-    check(d.q === 1 && d.vd > 150.5 && d.vd < 152.5 && d.i > 0.014 && d.i < 0.0152 && !/VL1/.test(issues), `0A2: lit at ${d.vd.toFixed(1)} V, ${(d.i * 1000).toFixed(1)} mA, no warnings (${issues})`);
+    check(d.q === 1 && d.vd > 150.5 && d.vd < 152.5 && d.i > 0.014 && d.i < 0.0152 && !/V1/.test(issues), `0A2: lit at ${d.vd.toFixed(1)} V, ${(d.i * 1000).toFixed(1)} mA, no warnings (${issues})`);
     await cad.evaluate(i => { const S = TubeCAD.state; S.comps.find(c => c.id === i).params.r = 47e3; TubeCAD.commit(); }, ids.R);
-    await cad.waitForFunction(() => !TubeCAD.state.sim.busy && /VL1/.test(TubeCAD.circuitIssues().join(" ")), null, { timeout: 30000 }).catch(() => {});
+    await cad.waitForFunction(() => !TubeCAD.state.sim.busy && /V1/.test(TubeCAD.circuitIssues().join(" ")), null, { timeout: 30000 }).catch(() => {});
     issues = await cad.evaluate(() => TubeCAD.circuitIssues().join(" | "));
-    check(/VL1 \(0A2\) carries 3[.,]\d+\s?mA, less than the 5 mA it needs to regulate/.test(issues), `Checks: an 0A2 starved of current (${issues})`);
+    check(/V1 \(0A2\) carries 3[.,]\d+\s?mA, less than the 5 mA it needs to regulate/.test(issues), `Checks: an 0A2 starved of current (${issues})`);
     const bom = await cad.evaluate(() => TubeCAD.bomData().rows.map(r => `${r.refs} ${r.desc} ${r.value} ${r.rating}`).join(" | "));
-    check(/VL1 Gas voltage regulator tube 0A2 150 V, 5–30 mA, B7G socket/.test(bom), `BOM: the regulator (${bom})`);
+    check(/V1 Gas voltage regulator tube 0A2 150 V, 5–30 mA, B7G socket/.test(bom), `BOM: the regulator (${bom})`);
     const sp = await cad.evaluate(() => TubeCAD.spiceNetlist());
     check(/^B\S+ \S+ \S+ I=V\(\S+\)\/1e10\+0\.000625\*\(max\(\(V\(\S+\)-150\)\/0\.05,0\)\+ln\(1\+exp\(-abs\(/m.test(sp), "SPICE export: the lit regulator as a B source, 150 V and 80 Ω");
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
@@ -737,7 +737,7 @@ import { readFile } from "node:fs/promises";
     }, ac);
     await build(false);
     await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && /pulled in/.test(document.getElementById("insp-live").textContent), null, { timeout: 30000 });
-    check((await cad.evaluate(() => TubeCAD.circuitIssues())).some(t => /K1 \(G5LE-1\) is switched by VT1 with nothing across its coil: .*Put a diode across the coil/.test(t)), "Checks: a transistor switching the coil with nothing across it");
+    check((await cad.evaluate(() => TubeCAD.circuitIssues())).some(t => /K1 \(G5LE-1\) is switched by Q1 with nothing across its coil: .*Put a diode across the coil/.test(t)), "Checks: a transistor switching the coil with nothing across it");
     await build(50);
     await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && /AC rms/.test(document.getElementById("insp-live").textContent), null, { timeout: 30000 });
     const hold = await cad.evaluate(() => ({ insp: document.getElementById("insp-live").textContent.replace(/\s+/g, " "), issues: TubeCAD.circuitIssues() }));
@@ -824,7 +824,7 @@ import { readFile } from "node:fs/promises";
     await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.state.sim.result && /muted/.test(TubeCAD.circuitIssues().join(" ")), null, { timeout: 30000 }).catch(() => {});
     issues = await cad.evaluate(() => TubeCAD.circuitIssues().join(" | "));
     const bom7 = await cad.evaluate(() => TubeCAD.bomData().rows.map(r => `${r.refs} ${r.desc} ${r.value} ${r.rating}`).join(" | "));
-    check(/DA1 \(LM3886\) is muted/.test(issues) && /DA1 Power amplifier IC LM3886 TO-220-11/.test(bom7), `LM3886: Checks warns it is muted without its mute resistor; the BOM row (${issues} · ${bom7})`);
+    check(/U1 \(LM3886\) is muted/.test(issues) && /U1 Power amplifier IC LM3886 TO-220-11/.test(bom7), `LM3886: Checks warns it is muted without its mute resistor; the BOM row (${issues} · ${bom7})`);
     await cad.evaluate(() => { const S = TubeCAD.state; S.comps = []; S.wires = []; S.sel.comps.clear(); TubeCAD.commit(); });
   }
   // 12AX7 with red-LED cathode bias, MJE340 follower on its anode, 1N4742A shunt regulator from B+
@@ -833,10 +833,10 @@ import { readFile } from "node:fs/promises";
     const add = (t, p, x, y, rot, label) => { const c = C.makeComp(t, p, x, y, rot || 0); if (label) c.label = label; S.comps.push(c); return c; };
     const poly = (...pts) => { for (let i = 0; i + 3 < pts.length; i += 2) S.wires.push({ id: "s" + S.wires.length, x1: pts[i], y1: pts[i + 1], x2: pts[i + 2], y2: pts[i + 3] }); };
     add("vdc", { v: 300 }, 200, 300, 0, "G1"); add("ground", {}, 200, 330);
-    add("resistor", { r: 47000 }, 400, 200, 1, "R1"); add("tube", { tube: "12AX7" }, 400, 320, 0, "VL1");
-    add("led", { color: "red" }, 400, 400, 1, "HL1"); add("ground", {}, 400, 420);
+    add("resistor", { r: 47000 }, 400, 200, 1, "R1"); add("tube", { tube: "12AX7" }, 400, 320, 0, "V1");
+    add("led", { color: "red" }, 400, 400, 1, "D1"); add("ground", {}, 400, 420);
     add("resistor", { r: 1e6 }, 300, 360, 1, "R2"); add("ground", {}, 300, 390);
-    add("npn", { model: "MJE340" }, 550, 300, 0, "VT1"); add("resistor", { r: 33000, w: "2" }, 560, 380, 1, "R3"); add("ground", {}, 560, 410);
+    add("npn", { model: "MJE340" }, 550, 300, 0, "Q1"); add("resistor", { r: 33000, w: "2" }, 560, 380, 1, "R3"); add("ground", {}, 560, 410);
     add("zener", { model: "1N4742A" }, 700, 380, 3, "VD1"); add("resistor", { r: 15000, w: "10" }, 700, 200, 1, "R4"); add("ground", {}, 700, 400);
     poly(200, 270, 200, 150, 400, 150, 400, 170); poly(400, 230, 400, 270); poly(400, 370, 400, 380);
     poly(350, 320, 300, 320, 300, 330); poly(400, 250, 520, 250, 520, 300);
@@ -849,7 +849,7 @@ import { readFile } from "node:fs/promises";
     const S = TubeCAD.state, C = TubeCAD, g = l => S.comps.find(c => c.label === l), dev = l => (S.sim.result.dc.devices[g(l).id] || {}).main, v = n => S.sim.result.dc.nodes[n];
     const net = (l, p) => C.topo().pinNet.get(g(l).id + ":" + p), wc = C.wireCurrents().currents, pins = C.pinCurrents();
     const seg = (x1, y1, x2, y2) => { const w = S.wires.find(w => (w.x1 === x1 && w.y1 === y1 && w.x2 === x2 && w.y2 === y2) || (w.x1 === x2 && w.y1 === y2 && w.x2 === x1 && w.y2 === y1)); return w ? (w.x1 === x1 && w.y1 === y1 ? 1 : -1) * wc.get(w.id) : null; };
-    return { err: S.sim.error, vz: v(net("VD1", "K")), vled: v(net("HL1", "A")), q: dev("VT1"), ia: dev("VL1").ia, supply: -dev("G1").i,
+    return { err: S.sim.error, vz: v(net("VD1", "K")), vled: v(net("D1", "A")), q: dev("Q1"), ia: dev("V1").ia, supply: -dev("G1").i,
       rail: seg(200, 150, 400, 150), r1: seg(400, 230, 400, 250), base: seg(400, 250, 520, 250), anode: seg(400, 250, 400, 270), emitter: seg(560, 330, 560, 350),
       zener: seg(700, 230, 700, 360), pinR4: pins.get(g("R4").id + ":1"), checks: document.getElementById("inspector").textContent };
   });
@@ -862,7 +862,7 @@ import { readFile } from "node:fs/promises";
   check(Math.abs(r.r1 - (r.base + r.anode)) < 1e-8 && Math.abs(r.anode - r.ia) < 1e-6 && Math.abs(r.base - r.q.ib) < 1e-6, `R1's current splits at the junction into the anode (${(r.anode * 1e3).toFixed(3)} mA) and the base (${(r.base * 1e6).toFixed(1)} µA)`);
   check(Math.abs(r.emitter - (r.q.ic + r.q.ib)) < 1e-6, `the emitter wire carries Ic + Ib (${(r.emitter * 1e3).toFixed(3)} mA)`);
   check(Math.abs(r.zener - r.pinR4) < 1e-6 && r.zener > 0.018, `the zener branch carries R4's current down (${(r.zener * 1e3).toFixed(2)} mA)`);
-  await cad.evaluate(() => { const S = TubeCAD.state; S.sel.comps.clear(); S.sel.comps.add(S.comps.find(c => c.label === "VT1").id); TubeCAD.commit(); });
+  await cad.evaluate(() => { const S = TubeCAD.state; S.sel.comps.clear(); S.sel.comps.add(S.comps.find(c => c.label === "Q1").id); TubeCAD.commit(); });
   await cad.waitForFunction(() => { const S = TubeCAD.state; return S.sim.result && !S.sim.busy; }, null, { timeout: 30000 });
   const insp = await cad.textContent("#inspector");
   check(/NPN transistor/.test(insp) && /hFE \(Ic\/Ib\)\d+/.test(insp) && /Dissipation.*of 20 W/.test(insp), "the inspector shows Vce, Vbe, Ic, Ib, hFE and dissipation against the rating");
@@ -870,12 +870,12 @@ import { readFile } from "node:fs/promises";
   check(/^QVT|^Q\S+ N\d+ N\d+ N\d+ QN_MJE340$/m.test(spice) && /\.model QN_MJE340 NPN\(IS=/.test(spice), "SPICE export writes the transistor as a Q element with its .model");
   {
     // a germanium part at 45 °C: SPICE's temperature terms on the model, temp= on the instance, the leakage as a B source
-    const sp = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "VT1"); Object.assign(q.params, { model: "AC127", temp: 45 }); const t = TubeCAD.spiceNetlist(); Object.assign(q.params, { model: "MJE340", temp: 25 }); return t; });
+    const sp = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "Q1"); Object.assign(q.params, { model: "AC127", temp: 45 }); const t = TubeCAD.spiceNetlist(); Object.assign(q.params, { model: "MJE340", temp: 25 }); return t; });
     check(/^Q\S+ N\d+ N\d+ N\d+ QN_AC127 temp=47\.13$/m.test(sp) && /\.model QN_AC127 NPN\(IS=4e-7 .*EG=0\.67 XTI=3 XTB=1\.5 TNOM=27\)/.test(sp) && /^B\S+_LK N\d+ N\d+ I=1\.200e-5\*\(V\(N\d+,N\d+\)<0 \? 1-exp\(V\(N\d+,N\d+\)\/0\.027586\)/m.test(sp),
       "SPICE export of a germanium transistor at 45 °C: EG 0.67 with the temperature terms, temp=47.13 (on SPICE's 27 °C scale), and its leakage (12 µA) as a B source");
   }
   const bom = await cad.evaluate(() => TubeCAD.bomData().rows.map(r => [r.refs, r.desc, r.value, r.rating, r.sim].join("|")));
-  check(bom.some(l => l.startsWith("VT1|Transistor, NPN|MJE340|300 V, 0.5 A, 20 W, TO-126|")) && bom.some(l => /^VD1\|Zener diode\|1N4742A\|12 V, 1 W\|/.test(l)) && bom.some(l => /^HL1\|LED, red\|/.test(l)), `the BOM lists the transistor, zener and LED with their ratings`);
+  check(bom.some(l => l.startsWith("Q1|Transistor, NPN|MJE340|300 V, 0.5 A, 20 W, TO-126|")) && bom.some(l => /^VD1\|Zener diode\|1N4742A\|12 V, 1 W\|/.test(l)) && bom.some(l => /^D1\|LED, red\|/.test(l)), `the BOM lists the transistor, zener and LED with their ratings`);
   // nothing selected: the inspector sums up where the power goes
   await cad.evaluate(() => { const S = TubeCAD.state; S.sel.comps.clear(); S.sel.wires.clear(); TubeCAD.commit(); });
   await cad.waitForFunction(() => { const S = TubeCAD.state; return S.sim.result && !S.sim.busy; }, null, { timeout: 30000 });
@@ -888,7 +888,7 @@ import { readFile } from "node:fs/promises";
   const help = await cad.isVisible("#help-modal") && /Ctrl\+Enter/.test(await cad.textContent("#help-modal"));
   await cad.keyboard.press("Escape");
   check(help && !(await cad.isVisible("#help-modal")), "F1 opens the help with every keyboard shortcut; Esc closes it");
-  const mb = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "VT1"); S.sel.comps.clear(); S.sel.comps.add(q.id); document.getElementById("btn-mirror").click(); const f = q.params.flip; TubeCAD.undo(); return f; });
+  const mb = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "Q1"); S.sel.comps.clear(); S.sel.comps.add(q.id); document.getElementById("btn-mirror").click(); const f = q.params.flip; TubeCAD.undo(); return f; });
   check(mb === "yes", "the toolbar's Mirror button mirrors the selection");
   check(await cad.evaluate(() => [...document.querySelectorAll("select")].every(s => getComputedStyle(s).appearance === "none" || getComputedStyle(s).webkitAppearance === "none")), "every dropdown is drawn by the page (dark in Safari too)");
   // stickers keep clear of every text and of each other
@@ -907,7 +907,7 @@ import { readFile } from "node:fs/promises";
   });
   check(moved.after && (moved.after.x1 !== moved.before.x1 || moved.after.y1 !== moved.before.y1) && !moved.onText.length, `a text placed over a sticker pushes the sticker to a free spot (300V moved from ${Math.round(moved.before.x1)},${Math.round(moved.before.y1)} to ${moved.after && Math.round(moved.after.x1)},${moved.after && Math.round(moved.after.y1)})`);
   // Mirror (M): the transistor takes its base from the other side
-  const mir = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "VT1"), pin = id => TubeCAD.compPins(q).find(p => p.id === id); const b0 = pin("B").x - q.x; S.sel.comps.clear(); S.sel.wires.clear(); S.sel.comps.add(q.id); TubeCAD.mirrorSelection(); const r = { b0, b1: pin("B").x - q.x, c1: pin("C").y - q.y, flip: q.params.flip }; TubeCAD.undo(); return r; });
+  const mir = await cad.evaluate(() => { const S = TubeCAD.state, q = S.comps.find(c => c.label === "Q1"), pin = id => TubeCAD.compPins(q).find(p => p.id === id); const b0 = pin("B").x - q.x; S.sel.comps.clear(); S.sel.wires.clear(); S.sel.comps.add(q.id); TubeCAD.mirrorSelection(); const r = { b0, b1: pin("B").x - q.x, c1: pin("C").y - q.y, flip: q.params.flip }; TubeCAD.undo(); return r; });
   check(mir.b0 === -30 && mir.b1 === 30 && mir.c1 === -30 && mir.flip === "yes", "Mirror (M) flips a transistor left to right: the base moves to the other side, the collector stays on top");
   // Mirror works for every part that rotates, new ones included, and the oscilloscope; not for the frame or notes
   const mall = await cad.evaluate(() => {

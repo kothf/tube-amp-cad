@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
   await cad.waitForSelector(".plib-grid");
   const lib = await cad.evaluate(() => ({ parts: TubeCAD.library.get().parts.map(p => `${p.name}/${p.prefix}/${p.fp}/${p.units.length}`).join(" "), count: document.getElementById("plib-count").textContent,
     pal: [...document.querySelectorAll("#palette .pal-item")].filter(el => /TESTAMP|DUALAMP/.test(el.textContent)).length }));
-  check(lib.parts === "DUALAMP/DA/DIP-8_TEST/3 TESTAMP/DA/DIP-8_TEST/1" && /2 parts, 1 footprint/.test(lib.count) && lib.pal === 2, `the ticked ones are parts now, each with the footprint that fits, and in the panel (${lib.parts})`);
+  check(lib.parts === "DUALAMP/U/DIP-8_TEST/3 TESTAMP/U/DIP-8_TEST/1" && /2 parts, 1 footprint/.test(lib.count) && lib.pal === 2, `the ticked ones are parts now, each with the footprint that fits, and in the panel (${lib.parts})`);
 
   // the single op-amp: its picture, its footprint's picture, and a SPICE model on its own pins
   await cad.click('.plib-list button[data-id="testamp"]');
@@ -65,7 +65,7 @@ import { fileURLToPath } from "node:url";
     return { err: S.sim.error, pp: hi - lo, label: c.label, issues: C.circuitIssues().join(" | "), insp: document.getElementById("inspector").textContent.replace(/\s+/g, " "),
       saved: !!(saved && saved.params.syms.length === 1 && saved.params.fp.pads.length === 8 && /\.SUBCKT TESTAMP/.test(saved.params.text)) };
   }, id);
-  check(run.label === "DA1" && !run.err && Math.abs(run.pp - 10) < 0.05, `the stage around the library part runs on its model: 1 Vpp in, ${run.pp && run.pp.toFixed(3)} Vpp out (×−10), designator ${run.label}`);
+  check(run.label === "U1" && !run.err && Math.abs(run.pp - 10) < 0.05, `the stage around the library part runs on its model: 1 Vpp in, ${run.pp && run.pp.toFixed(3)} Vpp out (×−10), designator ${run.label}`);
   check(/from your parts library/.test(run.insp) && /Footprint DIP-8_TEST \(8 pads\)/.test(run.insp) && /Simulated by its SPICE subcircuit TESTAMP/i.test(run.insp), "the inspector says where it is from, its footprint and its model");
   check(run.saved, "the circuit file carries the part's drawing, footprint and model");
   const sp = await cad.evaluate(() => TubeCAD.spiceNetlist());
@@ -129,14 +129,14 @@ import { fileURLToPath } from "node:url";
     const add = (type, params, x, y, rot, label) => { const c = C.makeComp(type, params, x, y, rot || 0); if (label) c.label = label; S.comps.push(c); return c; };
     const pin = (c, p) => C.compPins(c).find(q => q.id === p);
     const wire = (p, q, hFirst) => C.lRoute(p.x, p.y, q.x, q.y, hFirst !== false).forEach(s => C.addSegment(...s));
-    const A = add("part", C.library.paramsOf("dualamp", 1), 400, 300, 0, "DA1.1"), B = add("part", C.library.paramsOf("dualamp", 2), 700, 300, 0, "DA1.2");
+    const A = add("part", C.library.paramsOf("dualamp", 1), 400, 300, 0, "U1.1"), B = add("part", C.library.paramsOf("dualamp", 2), 700, 300, 0, "U1.2");
     const G = add("siggen", { amp: 0.5, freq: 100, rs: 0 }, 160, 400), g1 = add("ground", {}, 160, 480), RL = add("resistor", { r: 10e3 }, 880, 380, 1), g5 = add("ground", {}, 880, 460);
     wire(pin(G, "+"), pin(A, "3"), false); wire(pin(G, "-"), pin(g1, "G"));
     wire(pin(A, "1"), pin(A, "2"), false); wire(pin(A, "1"), pin(B, "5"), false); wire(pin(B, "7"), pin(B, "6"), false);
     wire(pin(B, "7"), pin(RL, "1")); wire(pin(RL, "2"), pin(g5, "G"));
     C.commit();
     const without = C.circuitIssues().filter(t => /its model needs pin/.test(t));
-    const U = add("part", C.library.paramsOf("dualamp", 3), 1040, 330, 0, "DA1.3"), P = add("vdc", { v: 15 }, 1200, 140), N = add("vdc", { v: 15 }, 1200, 520), g3 = add("ground", {}, 1200, 220), g4 = add("ground", {}, 1280, 500);
+    const U = add("part", C.library.paramsOf("dualamp", 3), 1040, 330, 0, "U1.3"), P = add("vdc", { v: 15 }, 1200, 140), N = add("vdc", { v: 15 }, 1200, 520), g3 = add("ground", {}, 1200, 220), g4 = add("ground", {}, 1280, 500);
     wire(pin(U, "8"), pin(P, "+"), false); wire(pin(P, "-"), pin(g3, "G")); wire(pin(U, "4"), pin(N, "-"), false); wire(pin(N, "+"), pin(g4, "G"));
     S.sel.comps.add(B.id); C.commit(); C.updateInspector();
     return { without, b: B.id, insp: document.getElementById("inspector").textContent.replace(/\s+/g, " ") };
@@ -148,7 +148,7 @@ import { fileURLToPath } from "node:url";
     let lo = Infinity, hi = -Infinity; if (w) for (const x of w) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
     return { err: S.sim.error, pp: hi - lo, issues: C.circuitIssues().filter(t => /its model needs pin/.test(t)).length, x: (C.spiceNetlist().match(/^X\S+ .* TESTAMP$/gm) || []).length };
   }, dsim.b);
-  check(dsim.without.length === 2 && /DA1\.1: its model needs pin 8, 4 of the package/.test(dsim.without[0]), `without the supply unit on the sheet the checks say so (${dsim.without[0]})`);
+  check(dsim.without.length === 2 && /U1\.1: its model needs pin 8, 4 of the package/.test(dsim.without[0]), `without the supply unit on the sheet the checks say so (${dsim.without[0]})`);
   check(!drun.err && Math.abs(drun.pp - 1) < 0.01 && drun.issues === 0 && drun.x === 2, `two followers on the dual's units A and B, the supply on unit C: 1 Vpp in, ${drun.pp && drun.pp.toFixed(3)} Vpp out; the SPICE export has the two instances`);
   check(/This unit is simulated by its SPICE subcircuit TESTAMP/i.test(dsim.insp), "the inspector of a unit says it is simulated by the model");
   await cad.evaluate(json => { TubeCAD.openText(json, "kept.json"); }, kept0);

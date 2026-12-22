@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
     return U.id;
   });
   const before = await cad.evaluate(() => ({ issues: TubeCAD.circuitIssues().join(" | "), insp: document.getElementById("inspector").textContent.replace(/\s+/g, " ") }));
-  check(/DA1 has no SPICE model yet/.test(before.issues) && /No model yet/.test(before.insp) && /none yet/.test(before.insp), "a SPICE part without a model says so, in the inspector and in the checks");
+  check(/U1 has no SPICE model yet/.test(before.issues) && /No model yet/.test(before.insp) && /none yet/.test(before.insp), "a SPICE part without a model says so, in the inspector and in the checks");
 
   // Model…: the text is read, five pins are taken as an op-amp in the usual order
   await cad.click("#btn-spice-model");

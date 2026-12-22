@@ -12,8 +12,8 @@ import { cad, check } from "./harness.mjs";
     sent.push({ provider, url: route.request().url(), headers: route.request().headers(), body });
     const q = JSON.stringify(body);
     const text = /Reply with the single word/.test(q) ? "ready"
-      : /Propose the value changes/.test(q) ? 'Here you are:\n```json\n{"summary": "VL2 runs past its anode rating: a larger cathode resistor lowers its current.", "fixes": [{"part": "R10", "field": "r", "value": "1.5k", "why": "back to the published bias"}, {"part": "R77", "field": "r", "value": "1k", "why": "no such part"}]}\n```'
-        : "## Input stage\nVL1.1 amplifies; R3 sets its bias.\n- point one";
+      : /Propose the value changes/.test(q) ? 'Here you are:\n```json\n{"summary": "V2 runs past its anode rating: a larger cathode resistor lowers its current.", "fixes": [{"part": "R10", "field": "r", "value": "1.5k", "why": "back to the published bias"}, {"part": "R77", "field": "r", "value": "1k", "why": "no such part"}]}\n```'
+        : "## Input stage\nV1.1 amplifies; R3 sets its bias.\n- point one";
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(answer(text, provider)) });
   };
   await cad.route("https://api.anthropic.com/**", reply("anthropic"));
@@ -37,24 +37,24 @@ import { cad, check } from "./harness.mjs";
   await cad.click("#btn-ai-save");
   check(await cad.evaluate(() => document.getElementById("ai-modal").hidden && /ChatGPT · GPT-6.1 Sol/.test(document.getElementById("ai-who").textContent) && JSON.parse(localStorage.getItem("tubecad_ai")).keys.openai === "sk-test-openai"), "Save keeps the key in this browser and the tab shows ChatGPT · GPT-6.1 Sol");
 
-  // a circuit with a problem: example 06 with VL2's cathode resistor far too small
+  // a circuit with a problem: example 06 with V2's cathode resistor far too small
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "VL2"));
+  await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "V2"));
   await cad.evaluate(() => { const c = TubeCAD.state.comps.find(k => k.label === "R10"); c.params.r = 330; TubeCAD.commit(); });
-  await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.circuitIssues().some(i => /VL2/.test(i)), null, { timeout: 60000 });
+  await cad.waitForFunction(() => !TubeCAD.state.sim.busy && TubeCAD.circuitIssues().some(i => /V2/.test(i)), null, { timeout: 60000 });
   const before = await cad.evaluate(() => TubeCAD.circuitIssues().length);
 
   // a question: the circuit goes with it, the manual goes as the instructions
   sent.length = 0;
-  await cad.fill("#ai-input", "Why is VL2 hot?");
+  await cad.fill("#ai-input", "Why is V2 hot?");
   await cad.press("#ai-input", "Enter");
   await cad.waitForSelector(".ai-msg.answer");
   const q = sent[0].body, qText = q.input[q.input.length - 1].content[0].text;
-  check(/R10 Resistor \[resistance 330Ω/.test(qText) && /VL2 Vacuum tube/.test(qText) && /Checks.*\n- .*VL2/s.test(qText) && /Question: Why is VL2 hot\?/.test(qText), "a question goes with the circuit: parts, values, nets and the Checks");
+  check(/R10 Resistor \[resistance 330Ω/.test(qText) && /V2 Vacuum tube/.test(qText) && /Checks.*\n- .*V2/s.test(qText) && /Question: Why is V2 hot\?/.test(qText), "a question goes with the circuit: parts, values, nets and the Checks");
   check(/## /.test(q.instructions) && q.instructions.length > 20000, `and the manual as the model's instructions (${q.instructions.length} characters)`);
   const ans = await cad.evaluate(() => document.querySelector(".ai-msg.answer").innerHTML);
-  check(/<h4>Input stage<\/h4>/.test(ans) && /data-ref="VL1.1"/.test(ans) && /<li>point one<\/li>/.test(ans), "the answer is formatted and its part designators are links");
+  check(/<h4>Input stage<\/h4>/.test(ans) && /data-ref="V1.1"/.test(ans) && /<li>point one<\/li>/.test(ans), "the answer is formatted and its part designators are links");
   await cad.click('.ai-msg.answer [data-ref="R3"]');
   check(await cad.evaluate(() => [...TubeCAD.state.sel.comps].map(id => TubeCAD.state.comps.find(c => c.id === id).label).join() === "R3"), "clicking a designator selects that part");
 
@@ -83,7 +83,7 @@ import { cad, check } from "./harness.mjs";
     if (/\/models$/.test(url)) return route.fulfill({ status: 200, contentType: "application/json", headers: h, body: JSON.stringify({ object: "list", data: [{ id: "qwen3:32b" }, { id: "llama3.3:70b" }] }) });
     const body = JSON.parse(route.request().postData() || "{}");
     sent.push({ provider: "compat", url, headers: route.request().headers(), body });
-    const text = /Reply with the single word/.test(JSON.stringify(body)) ? "ready" : "<think>let me see</think>## Input stage\nVL1.1 amplifies.";
+    const text = /Reply with the single word/.test(JSON.stringify(body)) ? "ready" : "<think>let me see</think>## Input stage\nV1.1 amplifies.";
     const sse = [text.slice(0, 9), text.slice(9)].map((t, i) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: t }, finish_reason: i ? "stop" : null }] })}\n\n`).join("") + "data: [DONE]\n\n";
     await route.fulfill({ status: 200, contentType: "text/event-stream", headers: h, body: sse });
   });
@@ -104,7 +104,7 @@ import { cad, check } from "./harness.mjs";
   check(await cad.evaluate(() => /Ollama · qwen3:32b/.test(document.getElementById("ai-who").textContent)), "the tab shows Ollama · qwen3:32b");
   sent.length = 0;
   await cad.click("#btn-ai-explain");
-  await cad.waitForFunction(() => /VL1.1 amplifies/.test([...document.querySelectorAll(".ai-msg.answer")].pop().innerText));
+  await cad.waitForFunction(() => /V1.1 amplifies/.test([...document.querySelectorAll(".ai-msg.answer")].pop().innerText));
   check(sent[0].body.stream === true && sent[0].body.messages[0].role === "system" && /stage by stage/.test(JSON.stringify(sent[0].body.messages)) && !(await cad.evaluate(() => /let me see/.test(document.getElementById("ai-log").innerText))), "Explain streams from the OpenAI-compatible model and leaves its thinking out");
   await cad.click("#btn-ai-clear");
   check(await cad.evaluate(() => !TubeCAD.state.ai.log.length && !!document.querySelector(".ai-chips")), "Clear starts a new conversation");

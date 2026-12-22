@@ -503,7 +503,7 @@
       if (!part) {
         if (!pk) { say("warn", `⚠ ${aiWho()} gives no pins for ${c.name}: draw it yourself (Draw a part yourself…).`); render(); return; }
         const line = /connector|switch|other/.test(r.kind);
-        part = { id: "", name: r.name, prefix: line ? "X" : "DA", desc: r.desc, keywords: "", datasheet: r.datasheet, units: [root.PartLib.boxSymbol(pk.pins.map(q => ({ num: q.pad, name: q.name === q.pad ? "" : q.name, side: line ? "left" : undefined })))], fp: "", fpHint: "", filters: "", src: `Add part (${aiWho()})` };
+        part = { id: "", name: r.name, prefix: line ? "X" : "U", desc: r.desc, keywords: "", datasheet: r.datasheet, units: [root.PartLib.boxSymbol(pk.pins.map(q => ({ num: q.pad, name: q.name === q.pad ? "" : q.name, side: line ? "left" : undefined })))], fp: "", fpHint: "", filters: "", src: `Add part (${aiWho()})` };
       } else { part.name = r.name; if (r.desc) part.desc = r.desc; if (r.datasheet) part.datasheet = r.datasheet; }
       if (kix) {
         ids = (KO.hasFootprint(kix, r.kicadFootprint) ? [r.kicadFootprint] : []).concat(KO.footprintsFor(kix, part, 5)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 5);
@@ -909,7 +909,7 @@
             ${bad ? `<p class="insp-help warn" id="addpart-pinbad">Give ${esc(bad)} (${esc(names[bad])}) to one pin of the model, and to one only.</p>` : ""}
             ${pbad ? `<p class="insp-help warn" id="addpart-padbad">${esc(pbad)}</p>` : ""}
             ${st.sym === "box" && !st.padsSet ? `<p class="insp-help">${st.padsAi ? `The pads are put as ${esc(aiWho())}'s pinout has them: check them against the datasheet.` : "Put each pin of the model on its pad from the datasheet's pinout: the model's order is rarely the package's. Pads not chosen stay unconnected (an op-amp's offset pins, an unused pin)."}</p>` : ""}
-            ${multi() ? `<p class="insp-help">It goes into your parts library and its ${st.amps} ${st.sym === "comp" ? "comparators" : "amplifiers"} and supply pins are placed together (DA1.1 … DA1.${st.amps + 1}).</p>` : ""}
+            ${multi() ? `<p class="insp-help">It goes into your parts library and its ${st.amps} ${st.sym === "comp" ? "comparators" : "amplifiers"} and supply pins are placed together (U1.1 … U1.${st.amps + 1}).</p>` : ""}
           </div></div>`;
       bindCands(); bindAi();
       host.querySelectorAll(".addpart-pad-s").forEach(sel => { sel.onchange = () => { st.pads[+sel.dataset.i] = sel.value; st.padsSet = true; render(); }; });
@@ -1002,7 +1002,7 @@
       }).filter(Boolean);
       const map = S ? st.map.slice() : m.pins.map((_, i) => String(i + 1));
       const R = r ? r.ratings : null, rate = R ? [isFinite(R.v) ? `${+R.v.toPrecision(3)} V` : "", isFinite(R.i) ? `${+R.i.toPrecision(3)} A` : "", isFinite(R.p) ? `${+R.p.toPrecision(3)} W` : ""].filter(Boolean).join(", ") : "";
-      const made = C.libraryPart({ name, desc: (r && r.desc) || (S ? S.name : `${m.pins.length}-pin part`), prefix: S ? S.prefix : "DA", keywords, datasheet: (st.dk && st.dk.datasheet) || (r && r.datasheet) || "", rating: rate,
+      const made = C.libraryPart({ name, desc: (r && r.desc) || (S ? S.name : `${m.pins.length}-pin part`), prefix: S ? S.prefix : "U", keywords, datasheet: (st.dk && st.dk.datasheet) || (r && r.datasheet) || "", rating: rate,
         set: Object.assign({ partno: pn }, therm), sym, spice: { text: m.text, sub: m.sub, map }, pkgs, def: 0, src: c.ai ? `Add part (${aiWho()})` : c.file ? `Add part: ${c.file.split("/").slice(1, 3).join(" / ")}` : "Add part", provenance: pv }, o.library.get());
       const was = o.library.get().parts.some(q => q.name.toLowerCase() === String(name).toLowerCase());
       const id = o.library.addPart(made.part, made.fps);

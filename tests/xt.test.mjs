@@ -13,7 +13,7 @@ const B = globalThis.BoardCore, L = globalThis.CadLib, D3 = globalThis.Board3D, 
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
 const part = (id, model, label, pins) => ({ id, type: "xt", label, params: { model }, pins: Object.entries(pins).map(([pid, net]) => ({ id: pid, net })) });
 
-test("XT connectors: male and female of each series, nothing simulated, XP for a plug and XS for a socket", () => {
+test("XT connectors: male and female of each series, nothing simulated, J for a plug and a socket", () => {
   const out = []; L.LIB.xt.build({ id: "x", params: { model: "XT60PW-M" } }, () => 1, null, out); assert.equal(out.length, 0);
   const X = L.XTS, models = Object.keys(X);
   for (const s of ["XT30", "XT60", "XT90"]) for (const g of ["M", "F"]) assert.ok(models.some(k => X[k].s === s && X[k].g === g), `${s} ${g}`);
@@ -21,7 +21,7 @@ test("XT connectors: male and female of each series, nothing simulated, XP for a
   for (const k of models) {
     const c = { type: "xt", params: { model: k } };
     assert.deepEqual(L.LIB.xt.pins(c).map(p => p.id), ["+", "-"]);
-    assert.equal(L.LIB.xt.prefixFor(c), X[k].g === "F" ? "XS" : "XP", k);
+    assert.equal(L.LIB.xt.prefix, "J", k);
     assert.ok(L.LIB.xt.partNo(c).startsWith(k.split("-")[0]), k);
     assert.ok(L.LIB.xt.info(c).includes(X[k].a + " A"), k);
   }

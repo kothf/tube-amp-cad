@@ -12,7 +12,7 @@ import { cad, check, open } from "./harness.mjs";
   await cad.click("#btn-analyze"); await cad.click("#btn-power"); await cad.keyboard.press("Escape");
   check(await cad.evaluate(() => !document.getElementById("pw-pane").hidden && document.getElementById("btn-power").getAttribute("aria-checked") === "true"), "View ▾ → Power sweep opens the Power tab, ticked");
   const out = await cad.evaluate(() => [...document.querySelectorAll("#pw-out option")].map(o => o.textContent));
-  check(out[0] === "BA1 speaker" && out.some(o => /P1 CH1/.test(o)), `the output list offers the speaker first, then the scope channels (${out.join(", ")})`);
+  check(out[0] === "LS1 speaker" && out.some(o => /P1 CH1/.test(o)), `the output list offers the speaker first, then the scope channels (${out.join(", ")})`);
   for (const [id, v] of [["#pw-lo", "-12"], ["#pw-hi", "15"], ["#pw-steps", "10"]]) { await cad.fill(id, v); await cad.press(id, "Tab"); }
   const seq = await cad.evaluate(() => TubeCAD.state.power.seq);
   await cad.click("#btn-pw-run");
@@ -124,12 +124,12 @@ import { cad, check, open } from "./harness.mjs";
   const seq = await cad.evaluate(() => TubeCAD.state.sweep.seq);
   await cad.click("#btn-sw-run");
   await cad.waitForFunction(seq => TubeCAD.state.sweep.seq !== seq && !TubeCAD.state.sweep.job && TubeCAD.state.sweep.steps, seq, { timeout: 120000 });
-  const W = await cad.evaluate(() => { const W = TubeCAD.state.sweep; return { vs: W.steps.map(s => s.v), ia: W.steps.map(s => (s.rows.find(r => r.label === "VL1 Ia") || {}).v), keys: W.keys.map(k => k.label) }; });
+  const W = await cad.evaluate(() => { const W = TubeCAD.state.sweep; return { vs: W.steps.map(s => s.v), ia: W.steps.map(s => (s.rows.find(r => r.label === "V1 Ia") || {}).v), keys: W.keys.map(k => k.label) }; });
   check(W.vs.length === 5 && Math.abs(W.vs[0] - 100e3) < 1e-6 && Math.abs(W.vs[4] - 220e3) < 1e-3, `5 steps from 100k to 220k (${W.vs.map(v => Math.round(v / 1e3)).join(", ")} k)`);
   check(W.ia.every((v, i) => i === 0 || v < W.ia[i - 1]), `a larger anode resistor draws less anode current, step by step (${W.ia.map(v => (v * 1e3).toFixed(3)).join(" > ")} mA)`);
-  check(["VL1 Ia", "VL1 Pa", "P1 CH1 AC", "P1 CH1 THD"].every(l => W.keys.includes(l)), "the table has tubes, scope channels and their THD");
+  check(["V1 Ia", "V1 Pa", "P1 CH1 AC", "P1 CH1 THD"].every(l => W.keys.includes(l)), "the table has tubes, scope channels and their THD");
   // the circuit is as it was; a step at R2 = 150k reads what the simulation reads
-  const ia150 = await cad.evaluate(() => TubeCAD.tubeData(TubeCAD.state.comps.find(c => c.label === "VL1")).dc.ia);
+  const ia150 = await cad.evaluate(() => TubeCAD.tubeData(TubeCAD.state.comps.find(c => c.label === "V1")).dc.ia);
   check(await cad.evaluate(id => TubeCAD.state.comps.find(c => c.id === id).params.r, r2.id) === 150e3 && ia150 < W.ia[2] && ia150 > W.ia[3], "the sweep leaves the part as it was, and the drawn value falls between its neighbours");
   await cad.click('#sw-table tbody tr:has-text("P1 CH1 AC")');
   check(await cad.locator("#sw-pane .sw-waves polyline").count() === 5 && /P1 CH1 AC/.test(await cad.textContent(".sw-title")), "clicking a scope channel's line plots it and overlays its wave at each step");
@@ -163,7 +163,7 @@ import { cad, check, open } from "./harness.mjs";
     const txt = await cad.textContent("#nz-pane"), mains = await cad.evaluate(() => TubeCAD.state.noise.res.mainsName);
     check(/^G\d+ \(230 ?V 50 ?Hz mains\)$/.test(mains) && txt.includes(`From ${mains}, through the supply:`) && txt.includes(`${mains}: hum, see below`), `the hum names its mains source, also under Noise from (${mains})`);
   }
-  check(g.parts.length > 3 && g.parts.some(p => /^VL/.test(p)) && g.parts.some(p => /^R/.test(p)), `the noise is split among tubes and resistors (${g.parts.slice(0, 4).join(", ")})`);
+  check(g.parts.length > 3 && g.parts.some(p => /^V/.test(p)) && g.parts.some(p => /^R/.test(p)), `the noise is split among tubes and resistors (${g.parts.slice(0, 4).join(", ")})`);
   const sn = 20 * Math.log10(g.v1W / g.allA);
   check(sn > 70 && sn < 140 && new RegExp(sn.toFixed(1) + " dB").test(await cad.textContent("#nz-pane .pw-card.main")), `the S/N card reads ${sn.toFixed(1)} dB(A) re 1 W`);
   const ct = await runNoise("ct"), dc = await runNoise("dc");

@@ -29,7 +29,7 @@
     // -------------------------------------------------------------------------
     const TOOLS = [
       { name: "scope", label: "Oscilloscope", args: '{"nets": ["OUT", "N3"]}',
-        what: "the steady-state waveforms of up to 6 nets, as the live simulation has them with the signal generator playing: DC level, AC rms, peak to peak, min and max, frequency, THD and one cycle sampled at 24 points (see clipping, asymmetry, crossover). Nets by the names in the circuit description (GND, a connector or rail name, N1…), a part's pin (R3.2, VL1.A) or a scope channel (X1 CH1). With no nets: the scope channels or the named nets." },
+        what: "the steady-state waveforms of up to 6 nets, as the live simulation has them with the signal generator playing: DC level, AC rms, peak to peak, min and max, frequency, THD and one cycle sampled at 24 points (see clipping, asymmetry, crossover). Nets by the names in the circuit description (GND, a connector or rail name, N1…), a part's pin (R3.2, V1.A) or a scope channel (X1 CH1). With no nets: the scope channels or the named nets." },
       { name: "spectrum", label: "Spectrum analyzer", args: '{"net": "OUT", "harmonics": 10}',
         what: "the spectrum of one net in the steady state: the fundamental at the generator's frequency and each harmonic in Vrms and dBc, THD, and the strongest other spectral lines (mains hum and its harmonics, ripple)." },
       { name: "transient", label: "Transient", args: '{"stop": "20m", "start": "op", "traces": ["OUT", "I(R3)", "V(OUT)-V(IN)"], "from": "10m", "fft": false}',
@@ -54,7 +54,7 @@
         what: "the Listen tab: a guitar riff (riff) or the generator's tone (tone) played through the circuit at level_db from the generator's level; the output's peak and rms and how hard it is driven. It renders the clip; the user can play it from the Listen tab." },
       { name: "rf", label: "RF analysis", args: '{"from": "1M", "to": "1G", "points": 201}',
         what: "the RF tab, for circuits with RF ports: S-parameters, return loss, VSWR, port impedances, stability (K, µ), maximum gain and noise figure." },
-      { name: "curve_tracer", label: "Curve tracer", args: '{"part": "VL1"}',
+      { name: "curve_tracer", label: "Curve tracer", args: '{"part": "V1"}',
         what: "a tube's or transistor's characteristic curves around its operating point in this circuit: the operating point, gm, rp (ro) and µ (hFE) there, the signal's swing along the load line, and a table of the output curves." }
     ];
     const byName = new Map(TOOLS.map(t => [t.name, t]));

@@ -10,10 +10,10 @@ import { cad, check } from "./harness.mjs";
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ content: [{ type: "text", text: "R10 sets the output tubes' bias." }], stop_reason: "end_turn" }) });
   });
   await cad.evaluate(() => { localStorage.setItem("tubecad_ai", JSON.stringify({ provider: "anthropic", keys: { anthropic: "sk-ant-test" } })); TubeCAD.state.ai.log = []; TubeCAD.ai.render(); });
-  if (!await cad.evaluate(() => TubeCAD.state.comps.some(k => k.label === "VL2"))) {   // run on its own: example 06, as the part before leaves it
+  if (!await cad.evaluate(() => TubeCAD.state.comps.some(k => k.label === "V2"))) {   // run on its own: example 06, as the part before leaves it
     cad.once("dialog", d => d.accept().catch(() => {}));
     await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
-    await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "VL2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
+    await cad.waitForFunction(() => TubeCAD.state.comps.some(k => k.label === "V2") && !TubeCAD.state.sim.busy && TubeCAD.state.sim.result, null, { timeout: 60000 });
   }
   // a tab with nothing run: earlier parts may have left a tolerance run in the tab, so it is emptied here
   await cad.evaluate(() => { TubeCAD.toggleBom(true, "tolerance"); document.getElementById("tol-pane").innerHTML = ""; });

@@ -6,6 +6,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.435.0] - 2026-12-22
+
+One rule for every mark on the schematic, by the European and American standards.
+
+### Changed
+- **A supply has one mark**: an open orange arrow with its name (+5V, +12V, B+), whether a power rail,
+  a sheet connector or a net label brings it.
+- **A wire that goes on elsewhere has one mark**: a filled arrow with the signal's name, for net labels
+  and sheet connectors alike. When the other end is on another sheet, its place (sheet and zone, 2/C4)
+  is written under the name; on the same sheet the name is enough.
+- **American designators** (IEEE 315, as in KiCad): V tubes, Q transistors, D diodes and LEDs, U
+  integrated circuits, S switches, LS loudspeakers, J connectors, F fuses, RV potentiometers, BT
+  batteries, DS lamps and displays.
+- **A circuit saved with the old letters** (VL1, VT3, DA1) is renamed as it opens, with its notes,
+  sketch comments and board; the status bar says so and Ctrl+Z brings the old names back. The file
+  changes only when it is saved.
+- A resistor's power rating is written after its value from 0.5 W up (47 kΩ 2 W); the marks inside the
+  symbol are gone.
+- A module placed on a board names its supplies with their sign (+5V, +3V3).
+- The 32 examples follow the same rules: supplies upright, signals named so that none reads as a part.
+
 ## [3.434.0] - 2026-12-22
 
 AI circuits of more kinds tried with the real model (transistor, op-amp, digital, Arduino, relay,

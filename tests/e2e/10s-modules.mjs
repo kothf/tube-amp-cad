@@ -63,8 +63,8 @@ const start = board => cad.evaluate(async board => {
   check(!w.open && p.placing && p.blocks.join() === "module-relay1", "Place on the sheet closes the window and the module follows the pointer");
   await clickAt(800, 300);
   const s = await sheet();
-  check(!s.placing && s.copies === 1 && s.on.D4 === "RELAY" && s.on["5V"] === "5V" && s.grounded, "one click puts it down: RELAY on D4, 5V on the board's 5V pin, the board's GND grounded");
-  check(s.conns.filter(k => k.mine).map(k => k.name).sort().join() === "5V,RELAY" && s.labels.includes("K1") && s.labels.includes("U1") === false, "the module's own connectors carry the nets' names");
+  check(!s.placing && s.copies === 1 && s.on.D4 === "RELAY" && s.on["5V"] === "+5V" && s.grounded, "one click puts it down: RELAY on D4, 5V on the board's 5V pin, the board's GND grounded");
+  check(s.conns.filter(k => k.mine).map(k => k.name).sort().join() === "+5V,RELAY" && s.labels.includes("K1") && s.labels.includes("U1") === false, "the module's own connectors carry the nets' names");
   const told = await cad.evaluate(() => document.getElementById("cd-undo").textContent);
   check(/Relay module, 1 channel” is wired to U1: RELAY on D4; supply from 5V\. Write the pin names/.test(told), "the Code tab says what went where, with a button for the pin names: " + told.slice(0, 90));
   await cad.click("#cd-undo [data-act='consts']"); await cad.waitForTimeout(300);
@@ -81,7 +81,7 @@ const start = board => cad.evaluate(async board => {
   await cad.evaluate(() => { const v = TubeCAD.state.view; v.scale = 0.5; v.ox = 40; v.oy = 10; });
   await cad.click("#btn-mod-place"); await cad.waitForTimeout(200); await clickAt(800, 760);
   const s2 = await sheet();
-  check(s2.copies === 2 && s2.on[pin2] === "RELAY_2" && s2.on.D4 === "RELAY" && s2.conns.filter(k => !k.mine && k.name === "5V").length === 1 && s2.labels.includes("K2"), "the second copy is K2 on RELAY_2; 5V keeps its one connector on the board");
+  check(s2.copies === 2 && s2.on[pin2] === "RELAY_2" && s2.on.D4 === "RELAY" && s2.conns.filter(k => !k.mine && k.name === "+5V").length === 1 && s2.labels.includes("K2"), "the second copy is K2 on RELAY_2; 5V keeps its one connector on the board");
 }
 {
   // the LCD keypad shield: its own pins, so not while one of them is in use, and not on an ESP32
@@ -94,12 +94,12 @@ const start = board => cad.evaluate(async board => {
   await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);
   await cad.evaluate(() => TubeCAD.modules().pick("lcdkeypad")); await cad.waitForTimeout(200);
   const b = await win();
-  check(b.canPlace && b.rows.length === 9 && b.rows[0] === "5V=5V" && b.rows[1] === "A0=A0" && b.rows[7] === "D8=D8" && !b.sum, "on a bare UNO the shield's fixed pins are listed, its 5V once, and it can be placed: " + b.rows.join());
+  check(b.canPlace && b.rows.length === 9 && b.rows[0] === "+5V=5V" && b.rows[1] === "A0=A0" && b.rows[7] === "D8=D8" && !b.sum, "on a bare UNO the shield's fixed pins are listed, its 5V once, and it can be placed: " + b.rows.join());
   await cad.click("#btn-mod-place"); await cad.waitForTimeout(200); await clickAt(900, 400);
   const s = await sheet();
-  check(s.on.A0 === "KEYS" && s.on.D8 === "LCD_RS" && s.on.D9 === "LCD_E" && s.on.D4 === "LCD_D4" && s.on.D7 === "LCD_D7" && s.on["5V"] === "5V", "placed: KEYS on A0, LCD_RS on D8, LCD_E on D9, LCD_D4…D7 on D4…D7");
+  check(s.on.A0 === "KEYS" && s.on.D8 === "LCD_RS" && s.on.D9 === "LCD_E" && s.on.D4 === "LCD_D4" && s.on.D7 === "LCD_D7" && s.on["5V"] === "+5V", "placed: KEYS on A0, LCD_RS on D8, LCD_E on D9, LCD_D4…D7 on D4…D7");
   await setCode("#include <LiquidCrystal.h>\nLiquidCrystal lcd(8, 9, 4, 5, 6, 7);\nvoid setup() {\n  lcd.begin(16, 2);\n  lcd.print(\"Keys:\");\n  Serial.begin(9600);\n}\nvoid loop() {\n  Serial.println(analogRead(A0));\n  delay(100);\n}\n");
-  const lcd = { rows: await test("at 0.25 s: press SB3 for 0.3 s\nat 0.2 s: expect V(KEYS) > 4.9 V\nat 0.45 s: expect V(KEYS) > 1.5 V\nat 0.45 s: expect V(KEYS) < 1.7 V\nby 0.6 s: expect serial \"1023\"\n") };
+  const lcd = { rows: await test("at 0.25 s: press S3 for 0.3 s\nat 0.2 s: expect V(KEYS) > 4.9 V\nat 0.45 s: expect V(KEYS) > 1.5 V\nat 0.45 s: expect V(KEYS) < 1.7 V\nby 0.6 s: expect serial \"1023\"\n") };
   check(lcd.rows === "note,pass,pass,pass,pass", "a LiquidCrystal sketch runs on it; DOWN held puts about 1.6 V on A0 through the ladder: " + lcd.rows);
   await start("esp32");
   await cad.click("#btn-cd-tools").then(() => cad.click("#btn-cd-module")); await cad.waitForTimeout(200);

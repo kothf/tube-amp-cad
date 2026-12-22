@@ -1,5 +1,5 @@
 /* Auto-tune, the Tune tab under the schematic: part values changed until the simulated circuit
-   meets goals such as "BA1 output ≥ 10 W" and "BA1 THD ≤ 1 %". The simulator judges every try;
+   meets goals such as "LS1 output ≥ 10 W" and "LS1 THD ≤ 1 %". The simulator judges every try;
    no AI is needed. An optimizer (a pattern search with adaptive steps, in log scale for values
    that span decades) proposes a batch of tries round the best so far, the engine's pool
    simulates them all at once, and the best one moves the search on. At the end the values are
@@ -326,7 +326,7 @@
       // no goal yet: offer the usual one, more power from the first speaker at no more than 1 % THD
       const sg = startGoals(qs);
       const none = sg ? `<div class="tune-row"><button class="btn" id="btn-tune-goals" title="Adds both goals; change the numbers as you like">+ ${esc(sg.p.label)} ≥ ${esc(fmtEng(sg.w, "W"))} at ${esc(sg.t.label)} ≤ 1 %</button></div>` : `<div class="muted tune-empty">No goal yet.</div>`;
-      const words = `<div class="tune-words"><input type="text" id="tune-words" placeholder="Say it in words: 12 W into the speaker under 2 % THD, VL2 below its rating" value="${esc(T.words || "")}" title="What you want from the circuit, in your own words: the AI turns it into the goals below and picks the values to change (uses your AI key)"><button class="btn" id="btn-tune-words" title="Turn the words into goals and values to change (uses your AI key)">Set goals</button></div>`;
+      const words = `<div class="tune-words"><input type="text" id="tune-words" placeholder="Say it in words: 12 W into the speaker under 2 % THD, V2 below its rating" value="${esc(T.words || "")}" title="What you want from the circuit, in your own words: the AI turns it into the goals below and picks the values to change (uses your AI key)"><button class="btn" id="btn-tune-words" title="Turn the words into goals and values to change (uses your AI key)">Set goals</button></div>`;
       let left = words + `<div class="tune-sec">Goals <span class="muted">what the circuit should reach</span></div>${goals || none}`
         + `<div class="tune-row"><select class="tol-sel" id="tune-add-g"><option value="">+ Goal…</option>${qOpts("")}</select></div>`
         + `<label class="tune-check"><input type="checkbox" id="tune-ratings"${T.ratings ? " checked" : ""}> Keep every tube and transistor within its ratings</label>`
@@ -334,7 +334,7 @@
         + `<div class="tune-row"><select class="tol-sel" id="tune-add-v"><option value="">+ Value…</option>${kOpts}</select><button class="btn" id="btn-tune-suggest" title="The resistors at the tubes' and transistors' pins">Suggest</button></div>`;
       let right = "";
       if (T.error && !T.job) right = `<div class="bom-empty">${esc(T.error)}</div>`;
-      else if (!R) right = `<div class="bom-empty">Set the goals (for example <b>BA1 output ≥ 10 W</b> and <b>BA1 THD ≤ 1 %</b>, with the generator's level among the values to change) and the values Auto-tune may change, then press <b>▶ Tune</b>. Each try is a full simulation; the tries run on all cores at once. No AI key is needed${window.AiClient && AiClient.ready(AiClient.load()) ? "; <b>AI start</b> asks the AI which values to vary and where to begin" : ""}.</div>`;
+      else if (!R) right = `<div class="bom-empty">Set the goals (for example <b>LS1 output ≥ 10 W</b> and <b>LS1 THD ≤ 1 %</b>, with the generator's level among the values to change) and the values Auto-tune may change, then press <b>▶ Tune</b>. Each try is a full simulation; the tries run on all cores at once. No AI key is needed${window.AiClient && AiClient.ready(AiClient.load()) ? "; <b>AI start</b> asks the AI which values to vary and where to begin" : ""}.</div>`;
       else {
         const m = R.phase === "done" ? (R.snappedM || R.bestM) : R.bestM, mq = m ? m.q : {};
         const gRows = R.goals.map(g => { const v = mq[g.key], ok = met(g, v); return `<tr><td>${esc(qLabel(g.key))}</td><td class="n mono">${{ ">=": "≥", "<=": "≤", "=": "=" }[g.op]} ${esc(fmtEng(g.target, qUnit(g.key)))}</td><td class="n mono">${R.startM && R.startM[g.key] !== undefined ? esc(fmtEng(R.startM[g.key], qUnit(g.key), 3)) : "—"}</td><td class="n mono ${v === undefined ? "" : ok ? "ok" : "warn"}">${v !== undefined ? esc(fmtEng(v, qUnit(g.key), 3)) + (ok ? " ✓" : "") : "—"}</td><td class="n mono ${ok ? "ok" : "warn"}">${missText(g, v, ok)}</td></tr>`; }).join("");
@@ -412,7 +412,7 @@
       return { n: used.length, text: (used.length ? "Values to change:\n" + used.map(u => "- " + u).join("\n") + "\n\nThe starting values are set on the sheet (Ctrl+Z takes them back). Press **▶ Tune** in the Tune tab." : "No usable values in the answer.") + (bad.length ? `\n\nLeft out (not in the circuit): ${bad.join(", ")}` : "") };
     }
 
-    // Goals in words: "12 W into the speaker under 2 % THD, VL2 below its rating" turned into the tab's goals
+    // Goals in words: "12 W into the speaker under 2 % THD, V2 below its rating" turned into the tab's goals
     // (from the list of what the CAD measures) and the values to change, by the AI
     const WORDS_SYSTEM = "You turn what the user wants from the simulated circuit, said in words, into goals for the optimizer inside Tube Amp CAD, and pick the values it should vary. "
       + "Goals: only from the list of measured quantities given (use their keys exactly), each with an operator (>=, <= or =) and a target in the quantity's unit; a plain number, no prefix. Read loose words sensibly: \"clean\" for an amplifier output means THD at most 1 %, \"about\" means =, a power \"at\" a distortion means both goals. "

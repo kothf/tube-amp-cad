@@ -12,7 +12,7 @@
   // design: { parts: [{ ref, type, values: { key: value }, pins: { pinId: net } }], rails?: { net: volts } }
   // → { parts: [{ ref, type, params, pins: { id: net } }], rails: Map(net → volts), problems: [text] }
   // (a net's name that would be a part's designation)
-  const PARTLIKE = /^(A|B|BR|C|D|DA|DD|E|F|FU|G|HG|HL|IC|J|K|L|LED|M|Q|R|RV|S|SA|SW|T|U|V|VD|VL|VS|VT|W|X|Y|Z)\d+$/i;
+  const PARTLIKE = /^(A|B|BR|BT|C|D|DS|DA|DD|E|F|FU|G|HG|HL|IC|J|K|L|LED|LS|M|Q|R|RT|RV|S|SA|SW|T|U|V|VD|VL|VS|VT|W|X|Y|Z)\d+$/i;
   // opts.lone === false: a net with one pin is fine (parts added to a drawing join nets on the sheet)
   function check(design, opts) {
     const LIB = L().LIB, problems = [], parts = [], rails = new Map(), A = root.AiCircuit;
@@ -60,7 +60,7 @@
     });
     Object.entries((design && design.rails) || {}).forEach(([net, v]) => { const x = L().parseEng(String(v)); if (isFinite(x)) rails.set(String(net), x); });
     // a net named like a part ("D4", "R1") reads in the drawing as a part that is missing: it takes
-    // the name of a pin it is on ("VL3-G1"), a valve's, a transistor's or a chip's before others
+    // the name of a pin it is on ("V3-G1"), a valve's, a transistor's or a chip's before others
     // (not when parts are added to a drawing: their nets are the drawing's)
     if (!opts || opts.lone !== false) {
       const all = new Set(parts.flatMap(p => Object.values(p.pins))), to = new Map();
@@ -135,7 +135,7 @@
       + "- A DC supply is a net listed in rails with its voltage (an ideal source to ground, e.g. \"B+\": 300); use rails for every supply voltage instead of drawing a mains supply unless a supply is asked for.\n"
       + "- Put a signal generator (siggen) at the input of an amplifier, filter or other circuit that takes a signal, with its + pin on the input net and - on GND, at a realistic level (amp is the peak in volts), and the load at the output (a speaker for a power amplifier, a resistor or the next stage's grid resistor for a preamp). Add an oscilloscope (scope, pins CH1 CH2 COM) with CH1 on the input, CH2 on the output and COM on GND. A circuit that makes its own signal or switches things (a timer, an oscillator, a supply, a controller) gets no generator; the scope then watches its output.\n"
       + "- A microcontroller board (mcu) runs the Arduino sketch in its code value: write the whole sketch (setup and loop, the pins it uses) for what the circuit must do.\n"
-      + "- One tube part is one tube section: a 12AX7 with both triodes used is two parts (refs VL1.1 and VL1.2). Heaters are not drawn.\n"
+      + "- One tube part is one tube section: a 12AX7 with both triodes used is two parts (refs V1.1 and V1.2). Heaters are not drawn.\n"
       + "- Every tube and transistor must stay within its ratings; use parts from the library only (the tube list below).\n"
       + "- Prefer proven textbook topologies and standard values (E12/E24).";
   }
