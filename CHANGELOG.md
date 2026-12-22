@@ -6,6 +6,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.432.0] - 2026-12-22
+
+AI design, editing and picture reading improved (the list from the 3.431.0 test).
+
+### Added
+- **Design measures what you asked for.** The model writes the output power, the THD it is
+  measured at and the gain from the description as targets; the CAD runs the Power tab's sweep
+  (−20 to +30 dB of the generator's level) and lists the power at that THD and the gain under
+  **Measured**. Power short by more than 15 % or gain off by more than 3 dB goes back to the model
+  with the readings, like a problem in the Checks.
+- **Design keeps the best round.** If the last revision has more problems and missed targets than
+  an earlier round, the earlier one goes back on the sheet and the answer says so.
+- **Schematic from a picture draws live** while the AI reads the picture, with the bar over the
+  sheet; Stop or Esc puts the circuit back.
+
+### Changed
+- **A change asked of the assistant is made in place.** "[[EDIT]]" answers go to Edit by command
+  instead of redrawing the whole circuit, so your drawing stays and one Ctrl+Z takes it back.
+- **Edit by command puts new parts next to what they join** (it searched from the sheet's corner
+  before), and replaces a new part's sheet connector with a wire to its net where a clear straight
+  or one-bend wire can run.
+- **AI drawings are laid out in a worker** (sch-worker.js), so a big design no longer freezes the
+  page for 5–15 s while it is placed and wired.
+
 ## [3.431.0] - 2026-12-22
 
 AI circuit creation tested end to end: every example circuit given to Design from a description as a

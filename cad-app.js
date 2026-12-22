@@ -4100,7 +4100,7 @@
   }
   // stopped: the sheet as it was (the last undo step)
   function endPreview() { previewSize = null; restore(S.history[S.hIndex]); fitStart(); render(); }
-  const design = CadDesign({ S, circuitIssues, placeDesign: out => { previewSize = null; placeDesign(out); }, previewDesign, endPreview, runSim, setStatus, whenSimulated });
+  const design = CadDesign({ S, circuitIssues, placeDesign: out => { previewSize = null; placeDesign(out); }, previewDesign, endPreview, runSim, setStatus, whenSimulated, power });
   const datasheet = CadDatasheet({ S, buildPalette, setStatus });
   // AI ▾ → Find a fault…: readings from the built amplifier against simulated faults (cad-faults.js)
   // AI ▾ → Design review: the CAD's measurements in one sheet, and the AI's review of it (cad-review.js)
@@ -4110,7 +4110,7 @@
   const semifit = CadSemiFit({ S, place: (type, params) => startPlacing(type, params), setStatus });
   // AI ▾ → Voicing…: value changes for a sound asked in words, heard before and after in Listen (cad-voicing.js)
   const voicing = CadVoicing({ S, circuitIssues, desig, fmtEng, harmonics, listen, setStatus, signalFreq, speakerWave, toggleBom });
-  const picture = CadPicture({ S, circuitIssues, placeDesign, runSim, setStatus, whenSimulated });
+  const picture = CadPicture({ S, circuitIssues, placeDesign: out => { previewSize = null; placeDesign(out); }, runSim, setStatus, whenSimulated, drawing: design.drawing });
   const faults = CadFaults({ S, buildNetlist, commit, compPins, desig, fmtEng, pool, setStatus, topo, tubeByName, tubeKind });
   const build = CadBuild({ S, compPins, desig, faults, fmtEng, powerTotals, runSim, setStatus, topo, tubeByName, whenSimulated });
   const tune = CadTune({ S, buildNetlist, cmds, commit, compPins, desig, esc: escH, fmtEng, harmonics, measurements, pool, scopeChannels, setStatus, signalFreq, speakerWave, toggleBom, topo, withResult });

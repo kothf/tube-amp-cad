@@ -785,9 +785,9 @@
     "The AI features use your own API key. Pick a provider, paste its key and choose a model. The key is kept in this browser only and is sent only to that provider; the circuit you ask about goes with each question. The provider bills your account for what you ask. Auto-tune works without a key.":
       "ИИ-функции работают с вашим собственным ключом API. Выберите провайдера, вставьте ключ и выберите модель. Ключ хранится только в этом браузере и отправляется только этому провайдеру; схема, о которой вы спрашиваете, уходит вместе с вопросом. Провайдер выставляет счёт на ваш аккаунт. Автоподбор работает без ключа.",
     "Design from a description": "Схема по описанию",
-    "Describe the circuit: for an amplifier or stage the tubes, output power, load, supply and gain; for anything else (a supply, an op-amp filter, a 555 timer, an Arduino project, whose sketch the AI writes too) what it must do. The AI designs it from the library's parts, the CAD draws it on a new sheet while the AI writes it, the way a person draws a schematic: stages left to right joined by wires, supplies on top, one ground line (Stop or Esc puts your circuit back), and simulates it, and if the Checks find problems they go back to the AI for a revision. It replaces the circuit on the sheet (Ctrl+Z brings it back). Uses your AI key.":
-      "Опишите схему: для усилителя или каскада — лампы, выходную мощность, нагрузку, питание и усиление; для всего остального (блок питания, фильтр на ОУ, таймер 555, проект на Arduino, скетч для которого ИИ тоже напишет) — что она должна делать. ИИ спроектирует её из деталей библиотеки, САПР нарисует её на новом листе прямо по ходу ответа ИИ, так, как схему рисует человек: каскады слева направо, соединённые проводами, питание сверху, одна линия земли (Стоп или Esc возвращает вашу схему), и рассчитает, а если проверки найдут проблемы, они уйдут ИИ на доработку. Схема на листе заменяется (Ctrl+Z вернёт её). Использует ваш ключ ИИ.",
-    "Send the Checks back for up to two revisions": "Отправлять проверки на доработку (до двух раз)",
+    "Describe the circuit: for an amplifier or stage the tubes, output power, load, supply and gain; for anything else (a supply, an op-amp filter, a 555 timer, an Arduino project, whose sketch the AI writes too) what it must do. The AI designs it from the library's parts, the CAD draws it on a new sheet while the AI writes it, the way a person draws a schematic: stages left to right joined by wires, supplies on top, one ground line (Stop or Esc puts your circuit back), and simulates it. The output power and gain you ask for are measured on the Power tab; problems in the Checks and missed targets go back to the AI for a revision, and the best round is kept. It replaces the circuit on the sheet (Ctrl+Z brings it back). Uses your AI key.":
+      "Опишите схему: для усилителя или каскада — лампы, выходную мощность, нагрузку, питание и усиление; для всего остального (блок питания, фильтр на ОУ, таймер 555, проект на Arduino, скетч для которого ИИ тоже напишет) — что она должна делать. ИИ спроектирует её из деталей библиотеки, САПР нарисует её на новом листе прямо по ходу ответа ИИ, так, как схему рисует человек: каскады слева направо, соединённые проводами, питание сверху, одна линия земли (Стоп или Esc возвращает вашу схему), и рассчитает. Заданные выходная мощность и усиление измеряются на вкладке Мощность; проблемы из проверок и промахи уходят ИИ на доработку, а остаётся лучший вариант. Схема на листе заменяется (Ctrl+Z вернёт её). Использует ваш ключ ИИ.",
+    "Send the Checks and missed targets back for up to two revisions": "Отправлять проверки и промахи на доработку (до двух раз)",
     "Tube from a datasheet": "Лампа по даташиту", "Datasheet": "Даташит", "Tube name": "Название лампы", "Read datasheet": "Прочитать даташит",
     "Pick a tube's datasheet (PDF). The AI reads its ratings, heater, pinout and points along the plate curves; a Koren model is fitted to the points and shown against them. Review it in the AI tab, then add the tube to the library. The PDF goes to your AI provider; uses your AI key.":
       "Выберите даташит лампы (PDF). ИИ прочитает предельные режимы, накал, цоколёвку и точки анодных характеристик; по точкам подбирается модель Корена и показывается рядом с ними. Проверьте её на вкладке ИИ и добавьте лампу в библиотеку. PDF уходит вашему провайдеру ИИ; использует ваш ключ.",
@@ -3951,6 +3951,7 @@
     "105 °C or more": "105 °C и выше",
     "the same number": "тот же номер",
     "Stop searching; what was found so far stays": "Остановить поиск; найденное остаётся",
+    "Design: measuring the power and gain (Power tab)…": "Проект: измеряю мощность и усиление (вкладка Мощность)…",
     "Put the best part found on each of these lines, each shop's in its own column: DigiKey's in Part number (with its package, price and stock), Mouser's in Mouser #, LCSC's in LCSC # (one Undo takes them all back)": "Поставить лучшую найденную деталь в каждую из этих строк, каждого магазина в его столбец: DigiKey — в «Номер детали» (с корпусом, ценой и наличием), Mouser — в Mouser #, LCSC — в LCSC # (одна Отмена вернёт всё)",
     "Show all lines": "Показать все строки",
     "Simulate for the Load column": "Запустите расчёт для столбца «Нагрузка»",
@@ -4931,9 +4932,10 @@
       (m, ref, val, k, t, w, amb, lim, rest) => `${ref}${val ? ` (${val})` : ""}: ${k === "body" ? "корпус" : "переход"} ${t} при ${w} в нём (при ${amb} °C вокруг), выше его ${lim} °C` +
         ({ "; it needs a heatsink or more copper": "; нужен радиатор или больше меди", "; fit a larger part or share the heat between two": "; поставьте деталь крупнее или поделите тепло между двумя" }[rest] || rest)],
     // the bar over the sheet while the AI draws a design
-    [/^(Design(?: · revision \d| · corrected)*(?: · corrected)?): drawing (?:“(.+)” · )?(\d+) parts? so far$/, (m, w, t, n) => `${ruDesignWhat(w)}: рисую ${t ? `«${t}» · ` : ""}деталей пока ${n}`],
-    [/^(Design(?: · revision \d| · corrected)*): the AI is writing \(([\d.]+) kB\)…$/, (m, w, kb) => `${ruDesignWhat(w)}: ИИ пишет (${kb} КБ)…`],
-    [/^(Design(?: · revision \d| · corrected)*): waiting for the AI…$/, (m, w) => `${ruDesignWhat(w)}: ждём ИИ…`],
+    [/^((?:Design(?: · revision \d| · corrected)*(?: · corrected)?|Reading the schematic(?: · correction)?)): drawing (?:“(.+)” · )?(\d+) parts? so far$/, (m, w, t, n) => `${ruDesignWhat(w)}: рисую ${t ? `«${t}» · ` : ""}деталей пока ${n}`],
+    [/^((?:Design(?: · revision \d| · corrected)*(?: · corrected)?|Reading the schematic(?: · correction)?)): the AI is writing \(([\d.]+) kB\)…$/, (m, w, kb) => `${ruDesignWhat(w)}: ИИ пишет (${kb} КБ)…`],
+    [/^((?:Design(?: · revision \d| · corrected)*(?: · corrected)?|Reading the schematic(?: · correction)?)): waiting for the AI…$/, (m, w) => `${ruDesignWhat(w)}: ждём ИИ…`],
+    [/^Design: laying out (?:“(.+)”), (\d+) parts…$/, (m, t, n) => `Проект: раскладываю «${t}», деталей ${n}…`],
     // the Module… window (cad-modules.js): what stops a module, what went where once it is placed
     [/^(\S+) is already in use \((.+)\): free it first, the shield sits on it$/, (m, p, by) => `${p} уже занят (${by === "the sketch" ? "скетч" : by}): сначала освободите его, на нём сидит шилд`],
     [/^(\S+) and (\S+) cannot share (\S+): pick another pin for one of them$/, "$1 и $2 не могут быть на одном выводе $3: выберите для одного из них другой"],
@@ -4943,6 +4945,6 @@
     // a pin offered for a module's signal with what speaks against it: "D3 · a PWM pin; an interrupt pin"
     [/^(~?[A-Z]+\d+(?: \/ \S+)?) · ((?:read at reset|strapping pin|the serial line|the USB line|ADC2: not while Wi-Fi runs|the board's LED is on it|also [A-Z]+|an analogue input|a PWM pin|an interrupt pin|no pull-up inside|timer \d is taken)(?:; .+)?)$/, (m, pin, why) => { const r = root.I18n && root.I18n.ru(`(${why})`); return r ? `${pin} · ${r.slice(1, -1)}` : null; }],
   ];
-  function ruDesignWhat(w) { return w.replace(/^Design/, "Проект").replace(/ · revision (\d)/, " · доработка $1").replace(/ · corrected/, " · исправленный"); }
+  function ruDesignWhat(w) { return w.replace(/^Reading the schematic/, "Читаю схему").replace(/ · correction$/, " · исправление").replace(/^Design/, "Проект").replace(/ · revision (\d)/, " · доработка $1").replace(/ · corrected/, " · исправленный"); }
   root.I18N_RU = { text, patterns };
 })(window);

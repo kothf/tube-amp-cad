@@ -275,4 +275,5 @@
   }
   CadPower.levels = levels; CadPower.scale = scale; CadPower.distortion = distortion; CadPower.crossing = crossing;
   root.CadPower = CadPower;
+  CadPower.crossing = crossing;   // (Design from a description reads the power at a THD off the sweep)
 })(typeof window !== "undefined" ? window : globalThis);

@@ -98,8 +98,8 @@
       + "For questions about using the app, rely on the manual below and name the exact menus, buttons and keys; do not invent features the manual does not describe.\n\n"
       + "The app draws circuits itself. When the user asks you to draw, design, build, create or make a circuit, stage or amplifier, never write steps for doing it by hand: answer with exactly one line, "
       + "[[DRAW]] followed by a complete description of the circuit to draw (tubes, supply, load, power, gain, what the user asked for), and nothing else. "
-      + "When the user asks to change the circuit on the sheet by adding, removing or replacing stages or parts, answer with exactly one line, [[EDIT]] followed by the change to make, and nothing else. "
-      + "The app then designs the circuit, draws it on the sheet and simulates it. Questions, explanations and small value changes are answered in prose as usual.";
+      + "When the user asks to change the circuit on the sheet (add, remove or replace stages or parts, change values, rewire), answer with exactly one line, [[EDIT]] followed by the change to make, with the designators and values, and nothing else. "
+      + "The app then draws the new circuit, or makes the change on the sheet in place (keeping the user's drawing), and simulates it. Questions and explanations are answered in prose as usual.";
 
     // -------------------------------------------------------------------------
     // Conversation
@@ -149,6 +149,7 @@
     let tools = null;    // cad-aitools.js: the instruments the assistant runs while it answers
     const MAX_ROUNDS = 6;
     let drawer = null;   // cad-design.js: draws what the assistant was asked to draw
+    let editor = null;   // cad-edit.js: makes a change the assistant was asked for on the sheet, in place
     // no key for the provider in use: say how to add one (true), before anything is asked
     function needKey() {
       AI.cfg = AiClient.load();
@@ -193,6 +194,9 @@
         if (readings.length) asked.prompt = `${question}\n\n(Readings taken while answering:\n${readings.join("\n\n").slice(0, 6000)})`;
         // asked to draw: the assistant hands the job to Design, which draws it on the sheet
         const d = DRAW_RX.exec(text);
+        // a change to the circuit on the sheet is made in place (Edit by command: the drawing is kept);
+        // an empty sheet, or a new circuit, is drawn by Design
+        if (d && d[1] === "EDIT" && editor && S.comps.some(c => LIB[c.type] && !isDoc(c))) { add({ kind: "note", text: `Changing the circuit on the sheet: ${d[2].trim()}` }); await editor(d[2].trim(), { asked: question }); return; }
         if (d && drawer) { add({ kind: "note", text: `Drawing it on the sheet: ${d[2].trim()}` }); await drawer(d[2].trim(), { edit: d[1] === "EDIT", asked: question }); return; }
         add({ kind: "answer", text });
       } catch (e) { fail(e); }
@@ -482,7 +486,7 @@
     const cardActs = {};
     function cardAction(name, fn) { cardActs[name] = fn; }
 
-    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; }, setTools: t => { tools = t; }, tools: () => tools };
+    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; }, setEditor: fn => { editor = fn; }, setTools: t => { tools = t; }, tools: () => tools };
   }
   root.CadAi = CadAi;
 })(window);

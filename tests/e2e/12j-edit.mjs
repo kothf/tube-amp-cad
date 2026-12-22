@@ -8,7 +8,7 @@ import { cad, check } from "./harness.mjs";
   let answer = "";
   await cad.route("https://api.anthropic.com/**", async route => {
     sent.push(JSON.parse(route.request().postData() || "{}"));
-    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ content: [{ type: "text", text: answer }], stop_reason: "end_turn" }) });
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ content: [{ type: "text", text: typeof answer === "function" ? answer(sent.length) : answer }], stop_reason: "end_turn" }) });
   });
   cad.once("dialog", d => d.accept().catch(() => {}));
   await cad.evaluate(() => TubeCAD.openExample(TubeCAD.EXAMPLES.find(x => /^06-/.test(x.file))));
@@ -33,11 +33,21 @@ import { cad, check } from "./harness.mjs";
     return { r50: !!by("R50"), stop: net("R50", "2") === net("VL2", "G1"), old: net("R50", "1") === net("VL1.1", "A"), apart: net("VL2", "G1") !== net("VL1.1", "A"), r10: by("R10").params.r, c5: !!by("C5'"), sel: [...S.sel.comps].map(id => S.comps.find(c => c.id === id).label).sort().join(), log: document.getElementById("ai-log").innerText };
   });
   check(r.r50 && r.stop && r.old && r.apart && r.r10 === 1200 && !r.c5, `the edits are made: R50 between VL1.1's anode and VL2's grid, R10 1.2 kΩ, C5' deleted (${JSON.stringify({ r50: r.r50, stop: r.stop, old: r.old, apart: r.apart, r10: r.r10 })})`);
+  const near = await cad.evaluate(() => { const S = TubeCAD.state, by = l => S.comps.find(c => c.label === l), a = by("R50"), b = by("VL2"), far = S.comps.filter(c => c.label && c !== a).reduce((m, c) => Math.max(m, Math.hypot(c.x - a.x, c.y - a.y)), 0); return { d: Math.round(Math.hypot(a.x - b.x, a.y - b.y)), far: Math.round(far) }; });
+  check(near.d < 400, `the new part goes next to what it joins: R50 is ${near.d} units from VL2 (the farthest part is ${near.far})`);
   check(r.sel === "R10,R50,VL2" && /there is no part R99/.test(r.log) && /Checks list \d+ problems? \(\d+ before\)/.test(r.log), `what changed is selected (${r.sel}); an edit of a part that does not exist is left out; the Checks are compared`);
   await cad.evaluate(() => TubeCAD.undo());
   const n1 = await cad.evaluate(() => ({ comps: TubeCAD.state.comps.length, wires: TubeCAD.state.wires.length, r50: TubeCAD.state.comps.some(c => c.label === "R50"), c5: TubeCAD.state.comps.some(c => c.label === "C5'"), r10: TubeCAD.state.comps.find(c => c.label === "R10").params.r }));
   // (the undo history is capped, so its index is not compared: a long run before this part fills it)
   check(n1.comps === n0.comps && n1.wires === n0.wires && !n1.r50 && n1.c5 && n1.r10 === 1500, `one Undo takes the whole edit back (${JSON.stringify(n1)} vs ${JSON.stringify(n0)})`);
+  // asked in the AI tab: the assistant hands the change to Edit by command, made in place (the drawing stays)
+  sent.length = 0;
+  const pos0 = await cad.evaluate(() => Object.fromEntries(TubeCAD.state.comps.filter(c => c.label).map(c => [c.label, c.x + "," + c.y])));
+  answer = n => (n === 1 ? "[[EDIT]] Change R10 to 1.2 kΩ" : JSON.stringify({ summary: "R10 1.2k.", edits: [{ op: "set", part: "R10", field: "r", value: "1.2k" }] }));
+  await cad.evaluate(() => TubeCAD.ai.ask("Make R10 1.2k"));
+  await cad.waitForFunction(() => /Ctrl\+Z takes the whole edit back/.test(document.getElementById("ai-log").innerText) && !TubeCAD.state.sim.busy, null, { timeout: 60000 });
+  const a = await cad.evaluate(pos0 => { const S = TubeCAD.state; return { r10: S.comps.find(c => c.label === "R10").params.r, moved: S.comps.filter(c => c.label && pos0[c.label] && pos0[c.label] !== c.x + "," + c.y).length, n: Object.keys(pos0).length, log: /Changing the circuit on the sheet/.test(document.getElementById("ai-log").innerText) }; }, pos0);
+  check(sent.length === 2 && a.r10 === 1200 && a.moved === 0 && a.log, `a change asked of the assistant is made on the sheet in place: R10 1.2 kΩ, ${a.moved} of ${a.n} parts moved`);
   await cad.evaluate(() => localStorage.removeItem("tubecad_ai"));
   await cad.unrouteAll({ behavior: "ignoreErrors" });
 }

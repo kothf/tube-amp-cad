@@ -68,10 +68,13 @@
         added.push(put("offsheet", { name: net }, ex, ey, rot));
       }
     }
+    let fresh = [];   // the sheet connectors this edit put on the sheet (wired up or taken away after it)
     function put(type, params, x, y, rot, label) {
       const c = makeComp(type, params, x, y, rot);
       if (label !== undefined) c.label = label;
-      S.comps.push(c); return c;
+      S.comps.push(c);
+      if (type === "offsheet") fresh.push(c);
+      return c;
     }
 
     // ---- the nets by name ----
@@ -139,6 +142,7 @@
     // the answer's edits, checked; then made on the sheet: { done: [text], skipped: [text], touched: [id] }
     function make(j) {
       const list = Array.isArray(j && j.edits) ? j.edits : [], done = [], skipped = [], touched = new Set(), log = [];
+      fresh = [];
       const N = nets(), order = { delete: 0, set: 1, connect: 2, add: 3 };
       const sorted = list.map((e, i) => ({ e, i })).sort((a, b) => (order[a.e.op] ?? 9) - (order[b.e.op] ?? 9) || a.i - b.i).map(x => x.e);
       const adds = [];
@@ -182,7 +186,7 @@
           const uses = new Map(); ok.forEach(p => Object.values(p.pins).forEach(n => uses.set(n, (uses.get(n) || 0) + 1)));
           const out = root.AiDesign.layout({ parts: ok, rails: new Map() }, { external: new Set([...want].filter(n => String(n).toUpperCase() !== "GND" && (N.byName.has(String(n).toUpperCase()) || uses.get(n) < 2))) });
           const xs = out.comps.map(o => o.x).concat(out.wires.flatMap(w => [w.x1, w.x2])), ys = out.comps.map(o => o.y).concat(out.wires.flatMap(w => [w.y1, w.y2]));
-          const [ox, oy] = room(Math.min(...xs) - 60, Math.min(...ys) - 30, Math.max(...xs) + 60, Math.max(...ys) + 30);
+          const [ox, oy] = room(Math.min(...xs) - 60, Math.min(...ys) - 30, Math.max(...xs) + 60, Math.max(...ys) + 30, anchorOf(want, N));
           const labels = new Set(S.comps.map(c => c.label));
           out.comps.forEach(o => {
             const c = put(o.type, o.params, o.x + ox, o.y + oy, o.rot, o.label && !labels.has(o.label) ? o.label : undefined);
@@ -192,14 +196,103 @@
           out.wires.forEach(w => addSegment(w.x1 + ox, w.y1 + oy, w.x2 + ox, w.y2 + oy));
         }
       }
+      tidy(log);
       return { done, skipped, touched: [...touched], log };
+    }
+
+    // ---- where the new parts go, and wires instead of connectors ----
+    // the middle of what the new parts join: the pins on the sheet on those nets, and the connectors
+    // of their names this edit put down (a pin moved to a new net); null when they join nothing there
+    function anchorOf(nets, N) {
+      const pts = [];
+      nets.forEach(net => {
+        const u = String(net).toUpperCase(); if (u === "GND") return;
+        const id = N.byName.get(u);
+        if (id !== undefined) S.comps.forEach(c => { if (!LIB[c.type] || DOC.has(c.type)) return; compPins(c).forEach(p => { if (N.T.pinNet.get(c.id + ":" + p.id) === id) pts.push([p.x, p.y]); }); });
+        fresh.forEach(c => { if (String(c.params.name).toUpperCase() === u) pts.push([c.x, c.y]); });
+      });
+      if (!pts.length) return null;
+      return { x: pts.reduce((a, q) => a + q[0], 0) / pts.length, y: pts.reduce((a, q) => a + q[1], 0) / pts.length };
+    }
+    const DOC = new Set(["ground", "offsheet", "rail", "netlabel", "frame", "note", "bus"]);
+    // which pins share a net: "part:pin" → a key of its net (the parts' pins only), to check that a wire
+    // put in place of two connectors joins nothing else
+    function partition() {
+      S.topo = null;
+      const T = topo(), first = new Map(), out = new Map();
+      S.comps.forEach(c => { if (!LIB[c.type] || DOC.has(c.type)) return; compPins(c).forEach(p => { const n = T.pinNet.get(c.id + ":" + p.id); if (n === undefined) return; const k = c.id + ":" + p.id; if (!first.has(n)) first.set(n, k); out.set(k, first.get(n)); }); });
+      return out;
+    }
+    const same = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+    // a wire's way from a connector's pin to another point of its net: level and upright legs (an L, or
+    // a short step out of the pin first), clear of parts, pins and other wires
+    function wayTo(c, from, out, to, pins) {
+      const legs = [[from, [to[0], from[1]], to], [from, [from[0], to[1]], to]];
+      const st = [from[0] + out[0] * 20, from[1] + out[1] * 20];
+      legs.push([from, st, [to[0], st[1]], to], [from, st, [st[0], to[1]], to]);
+      const boxes = S.comps.filter(k => LIB[k.type] && !DOC.has(k.type)).map(k => compBBox(k));
+      const blocked = (x, y) => pins.has(key(x, y)) || S.wires.some(w => onSeg(w, x, y)) || boxes.some(b => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2);
+      for (const path of legs) {
+        const pts = path.filter((q, i) => i === 0 || q[0] !== path[i - 1][0] || q[1] !== path[i - 1][1]);
+        let ok = pts.length >= 2;
+        for (let i = 1; ok && i < pts.length; i++) {
+          const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / 10, sx = Math.sign(x2 - x1) * 10, sy = Math.sign(y2 - y1) * 10;
+          if (x1 !== x2 && y1 !== y2) { ok = false; break; }
+          for (let t = 1; t <= n && ok; t++) { const x = x1 + sx * t, y = y1 + sy * t; if (!(i === pts.length - 1 && t === n) && blocked(x, y)) ok = false; }
+        }
+        if (ok) return pts;
+      }
+      return null;
+    }
+    // each connector this edit put down: a wire to the nearest other point of its net instead, when a
+    // clean short one fits and joins nothing else; then a connector whose name no other part on the sheet
+    // has (its partner is wired now) goes, with its stub
+    function tidy(log) {
+      const before = partition();
+      let wired = 0;
+      fresh.slice().forEach(c => {
+        if (!S.comps.includes(c)) return;
+        const pins = pinPoints(), here = key(c.x, c.y);
+        // the connector's stub: the wire from a part's pin to it (none when it sits on the pin)
+        const stub = S.wires.find(w => key(w.x1, w.y1) === here || key(w.x2, w.y2) === here);
+        const from = stub ? (key(stub.x1, stub.y1) === here ? [stub.x2, stub.y2] : [stub.x1, stub.y1]) : [c.x, c.y];
+        const own = (pins.get(key(from[0], from[1])) || []).find(h => h.c !== c && !DOC.has(h.c.type));
+        if (!own) return;
+        const out = outward(own.c, own.p);
+        // the other points of its net: pins of parts on it and the ends of its wires
+        S.topo = null;
+        const T = topo(), net = T.pinNet.get(own.c.id + ":" + own.p.id);
+        const targets = [];
+        S.comps.forEach(k => { if (!LIB[k.type] || DOC.has(k.type) || k === own.c) return; compPins(k).forEach(p => { if (T.pinNet.get(k.id + ":" + p.id) === net) targets.push([p.x, p.y]); }); });
+        S.wires.forEach(w => { if (w === stub || T.wireNet.get(w.id) !== net) return; targets.push([w.x1, w.y1], [w.x2, w.y2]); });
+        targets.sort((a, b) => (Math.abs(a[0] - from[0]) + Math.abs(a[1] - from[1])) - (Math.abs(b[0] - from[0]) + Math.abs(b[1] - from[1])));
+        const saved = { comps: S.comps.slice(), wires: S.wires.slice() };
+        for (const to of targets.slice(0, 12)) {
+          if (Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]) > 400 || (to[0] === from[0] && to[1] === from[1])) continue;
+          // the connector and its stub off the sheet while the way is looked for
+          S.comps = saved.comps.filter(k => k !== c); S.wires = saved.wires.filter(w => w !== stub);
+          const way = wayTo(c, from, out, to, pinPoints());
+          if (way) {
+            for (let i = 1; i < way.length; i++) addSegment(way[i - 1][0], way[i - 1][1], way[i][0], way[i][1]);
+            if (same(before, partition())) { wired++; return; }
+          }
+          S.comps = saved.comps.slice(); S.wires = saved.wires.slice();
+        }
+        S.comps = saved.comps; S.wires = saved.wires;
+      });
+      // connectors left without a partner of their name
+      const names = new Map();
+      S.comps.forEach(k => { if ((k.type === "offsheet" || k.type === "netlabel" || k.type === "rail") && k.params.name) { const u = String(k.params.name).toUpperCase(); names.set(u, (names.get(u) || 0) + 1); } });
+      fresh.forEach(c => { if (S.comps.includes(c) && names.get(String(c.params.name).toUpperCase()) === 1) { const b = partition(); const saved = { comps: S.comps.slice(), wires: S.wires.slice() }; remove(c); if (!same(b, partition())) { S.comps = saved.comps; S.wires = saved.wires; } } });
+      S.topo = null;
+      if (wired) log.push(`${wired} connection${wired === 1 ? "" : "s"} wired straight to ${wired === 1 ? "its" : "their"} net instead of a sheet connector`);
     }
 
     // where the new parts go: the first empty place on the sheet's frame (clear of the parts, the wires and
     // the title block), scanning from the top left; else to the right of the drawing, level with its top.
     // (x1, y1, x2, y2): the block as laid out, with room for the connectors' names; returns the shift
-    function room(x1, y1, x2, y2) {
-      const snap = v => Math.round(v / 10) * 10, w = x2 - x1, h = y2 - y1;
+    function room(x1, y1, x2, y2, anchor) {
+      const snap = v => Math.round(v / 10) * 10, w = x2 - x1, h = y2 - y1, range = (a, b) => { const o = []; for (let v = a; v <= b; v += 20) o.push(v); return o; };
       const boxes = S.comps.filter(c => c.type !== "frame" && LIB[c.type]).map(c => compBBox(c))
         .concat(S.wires.map(q => ({ x1: Math.min(q.x1, q.x2), y1: Math.min(q.y1, q.y2), x2: Math.max(q.x1, q.x2), y2: Math.max(q.y1, q.y2) })));
       const f = S.comps.find(c => c.type === "frame");
@@ -208,20 +301,35 @@
         boxes.push({ x1: f.x + g.tb.x1, y1: f.y + g.tb.y1, x2: f.x + g.tb.x2, y2: f.y + g.tb.y2 });
         const ax1 = f.x + g.fx1 + 20, ay1 = f.y + g.fy1 + 20, ax2 = f.x + g.fx2 - 20, ay2 = f.y + g.fy2 - 20;
         const hit = (bx, by) => boxes.some(b => b.x1 - 10 < bx + w && b.x2 + 10 > bx && b.y1 - 10 < by + h && b.y2 + 10 > by);
+        if (anchor) {
+          // the free place nearest to what the new parts join, ring by ring outward
+          const cx = snap(anchor.x - w / 2), cy = snap(anchor.y - h / 2);
+          for (let r = 0; r <= 3000; r += 20) {
+            let best = null, bd = Infinity;
+            for (let dx = -r; dx <= r; dx += 20) for (const dy of (Math.abs(dx) === r ? range(-r, r) : [-r, r])) {
+              const bx = cx + dx, by = cy + dy;
+              if (bx < ax1 || by < ay1 || bx + w > ax2 || by + h > ay2 || hit(bx, by)) continue;
+              const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [bx, by]; }
+            }
+            if (best) return [snap(best[0] - x1), snap(best[1] - y1)];
+          }
+        }
         for (let by = snap(ay1); by + h <= ay2; by += 20) for (let bx = snap(ax1); bx + w <= ax2; bx += 20) if (!hit(bx, by)) return [snap(bx - x1), snap(by - y1)];
       }
       const bb = boxes.reduce((b, q) => ({ x2: Math.max(b.x2, q.x2), y1: Math.min(b.y1, q.y1) }), { x2: -Infinity, y1: Infinity });
       return isFinite(bb.x2) ? [snap(bb.x2 + GAP - x1), snap(bb.y1 - y1)] : [0, 0];
     }
 
-    async function run(text) {
+    // opts.asked: the assistant was asked for the change in the AI tab (the question is in the log already)
+    async function run(text, opts) {
+      opts = opts || {};
       text = String(text || "").trim();
       if (!text || E.busy || !ai) return;
       ai.show();
       if (!S.comps.some(c => LIB[c.type] && c.type !== "frame" && c.type !== "note")) { ai.add({ kind: "note", text: "The sheet is empty: Design from a description draws a new circuit." }); ai.render(); return; }
       if (!(root.AiClient && root.AiClient.ready(root.AiClient.load()))) { ai.add({ kind: "note", text: "Edit by command needs an AI key: add one in AI settings…" }); ai.render(); setStatus("warn", "Edit by command needs an AI key"); return; }
       E.busy = true;
-      ai.add({ kind: "user", text: `Edit: ${text}`, prompt: `Edit: ${text}` });
+      if (!opts.asked) ai.add({ kind: "user", text: `Edit: ${text}`, prompt: `Edit: ${text}` });
       try {
         const before = circuitIssues();
         const answer = await ai.call({ system: system(), messages: [{ role: "user", text: `The circuit on the sheet now:\n${ai.describe(true)}\n\nThe change: ${text}` }], maxTokens: 16000 }, "Edit", true);
@@ -257,6 +365,7 @@
     }
     function init(aiApi) {
       ai = aiApi;
+      if (ai.setEditor) ai.setEditor((text, o) => run(text, o));
       const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
       bind("menu-ai-edit", open); bind("btn-ai-edit", open);
       bind("btn-edit-go", go); bind("btn-edit-cancel", () => { $("edit-modal").hidden = true; });
