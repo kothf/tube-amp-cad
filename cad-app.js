@@ -2397,15 +2397,38 @@
     out.hidden = hidden;
     return out;
   }
+  // Zoomed out (a big sheet at Fit), the 9 px stickers would be a few pixels high on screen. Unless
+  // Settings → Readouts says "Sheet size", each is drawn grown about its own middle to stay at least
+  // READ_PX high on screen (at most 3×), and where grown stickers would cover each other the first in
+  // the order signal voltages, DC voltages, currents stays; the others come back as you zoom in (hovering
+  // a wire still reads it in the status bar).
+  const READ_PX = 8.5;
+  const stickerGrow = () => (S.printing || (window.CadSettings && CadSettings.get("readouts") === "sheet") ? 1 : Math.min(3, Math.max(1, READ_PX / (9 * S.view.scale))));
+  function stickersShown(list, f) {
+    if (f <= 1) return list.map(t => ({ t, r: { x1: t.x, y1: t.y, x2: t.x + t.w, y2: t.y + TAG_H } }));
+    const rank = t => (t.kind === "v" ? (t.ac ? 0 : 1) : 2);
+    const order = list.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(a => a[0]);
+    const kept = [];
+    order.forEach(t => {
+      const cx = t.x + t.w / 2, cy = t.y + TAG_H / 2, hw = t.w * f / 2, hh = TAG_H * f / 2;
+      const r = { x1: cx - hw, y1: cy - hh, x2: cx + hw, y2: cy + hh };
+      if (!kept.some(k => overlap(k.r, r) > 0)) kept.push({ t, r });
+    });
+    return kept;
+  }
   function drawStickers(T) {
     if (stickersDue()) stickerCache = { key: stickerKey(), list: placeStickers(T) };
     ctx.font = "9px ui-monospace, monospace";
-    stickerCache.list.forEach(t => {
-      if (!view.seen(t.x, t.y, t.x + t.w, t.y + TAG_H)) return;
+    const f = stickerGrow();
+    stickersShown(stickerCache.list, f).forEach(({ t, r }) => {
+      if (!view.seen(r.x1, r.y1, r.x2, r.y2)) return;
+      ctx.save();
+      if (f > 1) { const cx = t.x + t.w / 2, cy = t.y + TAG_H / 2; ctx.translate(cx, cy); ctx.scale(f, f); ctx.translate(-cx, -cy); }
       ctx.fillStyle = "rgba(10,14,20,0.85)"; ctx.fillRect(t.x, t.y, t.w, TAG_H);
       ctx.strokeStyle = t.line; ctx.lineWidth = 0.8; ctx.strokeRect(t.x, t.y, t.w, TAG_H);
-      if (!t.parts) { ctx.fillStyle = t.fg; ctx.fillText(t.txt, t.x + 3, t.y + 9); return; }
-      let x = t.x + 3; t.parts.forEach(([s, col]) => { ctx.fillStyle = col; ctx.fillText(s, x, t.y + 9); x += ctx.measureText(s).width; });
+      if (!t.parts) { ctx.fillStyle = t.fg; ctx.fillText(t.txt, t.x + 3, t.y + 9); }
+      else { let x = t.x + 3; t.parts.forEach(([s, col]) => { ctx.fillStyle = col; ctx.fillText(s, x, t.y + 9); x += ctx.measureText(s).width; }); }
+      ctx.restore();
     });
   }
   // for tests: how many stickers and how many still cover a text or another sticker
@@ -2418,7 +2441,8 @@
     // texts of the drawing itself that run into each other (labels placed too close)
     const textClash = [], parts = textBoxes.filter(b => !b.frame), grow = b => ({ x1: b.x1 - 1, y1: b.y1 - 1, x2: b.x2 + 1, y2: b.y2 + 1 });   // touching counts
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) if (overlap(grow(parts[i]), parts[j]) > 2) textClash.push([parts[i], parts[j]].map(b => [Math.round(b.x1), Math.round(b.y1)]));
-    return { count: list.length, hidden: list.hidden || [], textClash, volts: list.filter(t => t.kind === "v").length, ac: list.filter(t => t.ac).map(t => t.txt), signalNets: [...new Set(S.wires.map(w => (S.sim.topo || topo()).wireNet.get(w.id)))].filter(n => { const a = netAC(n); return a && a.signal; }).length, amps: list.filter(t => t.kind === "i").length, onText, onOther, list: list.map(t => ({ txt: t.txt, kind: t.kind, ...box(t) })) };
+    const f = stickerGrow(), shown = stickersShown(list, f);
+    return { grow: f, shown: shown.length, shownPx: shown.length ? Math.min(...shown.map(k => (k.r.y2 - k.r.y1) * S.view.scale)) : 0, count: list.length, hidden: list.hidden || [], textClash, volts: list.filter(t => t.kind === "v").length, ac: list.filter(t => t.ac).map(t => t.txt), signalNets: [...new Set(S.wires.map(w => (S.sim.topo || topo()).wireNet.get(w.id)))].filter(n => { const a = netAC(n); return a && a.signal; }).length, amps: list.filter(t => t.kind === "i").length, onText, onOther, list: list.map(t => ({ txt: t.txt, kind: t.kind, ...box(t) })) };
   }
 
 

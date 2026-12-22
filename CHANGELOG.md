@@ -6,7 +6,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [3.428.0] - 2026-12-22
+## [3.429.0] - 2026-12-22
 
 The AI tab's message box can be made taller or shorter.
 
@@ -14,6 +14,17 @@ The AI tab's message box can be made taller or shorter.
 - **Resizable message box in the AI tab**: drag its top edge up for room to write a long request (the
   conversation above gives up the space) or down to shrink it; the height is kept in the browser and a
   double-click on the edge goes back to two lines. The Send button stays at the bottom of the box.
+
+## [3.428.0] - 2026-12-22
+
+Voltage and current stickers stay readable when the schematic is zoomed out.
+
+### Added
+- **Settings → Readouts zoomed out.** *Grow to stay readable* (default): zoomed out so far that the
+  stickers would be under about 8 px high (a big sheet at Fit), each is drawn larger about its own
+  middle, up to 3×; where grown stickers would cover each other the signal voltages stay first,
+  then DC voltages, then currents, and the rest come back as you zoom in. *Sheet size* keeps the
+  old behaviour. Printing and exports always use the sheet size.
 
 ## [3.427.0] - 2026-12-21
 

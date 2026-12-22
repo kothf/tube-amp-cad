@@ -1599,6 +1599,9 @@
         <label class="set-row" title="The circuit re-simulates after every edit (the ● Live switch)"><input type="checkbox" id="set-live"><span><b>Live simulation</b></span></label>
         <label class="set-row" title="The board, the instruments and the manual open as tabs at the bottom of this window, not in windows of their own"><input type="checkbox" id="set-tabs"><span><b>Windows as tabs</b></span></label>
         <label class="set-row" title="The key to the glow and sticker colours in the corner of the sheet"><input type="checkbox" id="set-legend"><span><b>Legend on the sheet</b></span></label>
+        <div class="new-form set-form">
+          <span title="Zoomed out (a big sheet at Fit) the voltage and current stickers are only a few pixels high. Grown, each stays readable and where they would cover each other the signal voltages stay first, then DC voltages, then currents; the rest come back as you zoom in. Hovering a wire always reads it in the status bar">Readouts zoomed out</span><select id="set-readouts"><option value="grow">Grow to stay readable</option><option value="sheet">Sheet size (all, may be tiny)</option></select>
+        </div>
         <div class="set-head">Board</div>
         <div class="new-form set-form">
           <span title="The units the Board window's measure tool shows">Measure units</span><select id="set-units"><option value="mm">mm</option><option value="mil">mil</option><option value="in">inch</option></select>

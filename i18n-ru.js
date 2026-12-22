@@ -217,6 +217,8 @@
     "Animations": "Анимация", "Start-up and view": "Запуск и вид", "Keys": "Ключи", "New circuits": "Новые схемы",
     "Animate speed": "Скорость анимации", "Live time limit": "Предел авторасчёта", "Measure units": "Единицы измерения",
     "Start screen at launch": "Стартовый экран при запуске", "Live simulation": "Авторасчёт", "Legend on the sheet": "Легенда на листе",
+    "Readouts zoomed out": "Показания при отдалении", "Grow to stay readable": "Увеличивать для читаемости", "Sheet size (all, may be tiny)": "Размер листа (все, могут быть мелкими)",
+    "Zoomed out (a big sheet at Fit) the voltage and current stickers are only a few pixels high. Grown, each stays readable and where they would cover each other the signal voltages stay first, then DC voltages, then currents; the rest come back as you zoom in. Hovering a wire always reads it in the status bar": "При отдалении (большой лист по кнопке «Вписать») наклейки напряжений и токов высотой всего в несколько пикселей. Увеличенные, они остаются читаемыми, а где закрыли бы друг друга, первыми остаются напряжения сигнала, затем постоянные напряжения, затем токи; остальные возвращаются при приближении. Наведение на провод всегда показывает значение в строке состояния",
     "No key": "Нет ключа", "Key saved": "Ключ сохранён", "AI": "ИИ", "DigiKey": "DigiKey", "inch": "дюйм",
     "Kept in this browser; changes apply at once.": "Хранится в этом браузере; изменения применяются сразу.",
     "e.g. your company": "напр., ваша компания", "e.g. A. Dumchin": "напр., А. Думчин",
