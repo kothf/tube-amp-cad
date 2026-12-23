@@ -69,7 +69,7 @@ const at = (r, re) => { const q = (r.lines || []).find(l => re.test(l.s)); retur
 {
   const r = await runExample("24-", 3.5);
   check(clean(r), `the motorised volume pot opens clean (${said(r)})`);
-  const up = at(r, /volume up/), stop = at(r, /^stop$/), p = (r.fin.R1 || {}).pos;
+  const up = at(r, /volume up/), stop = at(r, /^stop$/), p = (r.fin.RV1 || {}).pos;
   check(up > 1.3 && up < 1.45 && stop > 2.8 && stop < 3.1 && p > 0.42 && p < 0.5 && r.lines.length === 2,
     `the handset's + held from 1.3 s for 1.5 s turns the knob from 30 % to ${(p * 100).toFixed(0)} % (up at ${up.toFixed(2)} s, stop at ${stop.toFixed(2)} s)`);
 }

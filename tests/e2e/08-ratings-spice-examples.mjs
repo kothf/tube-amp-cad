@@ -196,7 +196,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     const cold = await cad.evaluate(() => TubeCAD.state.comps.filter(c => c.type === "tube").map(c => TubeCAD.heaterLevel(c)));
     check(hot.length >= 2 && hot.every(v => v === 1) && cold.every(v => v < 0.2), `heaters glow once simulated (${hot.join(", ")}) and start cold when Animate switches the amp on (${cold.map(v => v.toFixed(2)).join(", ")})`);
     const at = l => cad.evaluate(l => { const S = TubeCAD.state, c = S.comps.find(k => k.label === l), r = document.getElementById("cad").getBoundingClientRect(); return { x: r.left + c.x * S.view.scale + S.view.ox, y: r.top + c.y * S.view.scale + S.view.oy, s: S.view.scale, rot: c.rot & 3, flip: c.params.flip === "yes" ? -1 : 1, pos: c.params.pos, id: c.id }; }, l);
-    const pot = await at("R1"), h0 = await cad.evaluate(() => TubeCAD.state.hIndex), q0 = await cad.evaluate(() => TubeCAD.state.sim.seq);
+    const pot = await at("RV1"), h0 = await cad.evaluate(() => TubeCAD.state.hIndex), q0 = await cad.evaluate(() => TubeCAD.state.sim.seq);
     // the wiper runs along the body's local x, which a turned pot carries down the sheet
     const ux = [1, 0, -1, 0][pot.rot] * pot.flip, uy = [0, 1, 0, -1][pot.rot] * pot.flip;
     await cad.mouse.move(pot.x - 10 * pot.s * ux, pot.y - 10 * pot.s * uy); await cad.mouse.down();
@@ -207,7 +207,7 @@ check(missing.length === 0, `every asset loads${missing.length ? `: ${missing.sl
     await cad.mouse.click(sw.x, sw.y); await cad.waitForTimeout(200);
     const flipped = await cad.evaluate(id => TubeCAD.state.comps.find(k => k.id === id).params.pos, sw.id);
     await cad.click("#btn-anim");
-    check(Math.abs(knob.pos - 0.7) < 0.07 && knob.steps === 1 && knob.runs >= 1 && flipped !== sw.pos, `Animate front panel: dragging R1's wiper turns it to ${Math.round(knob.pos * 100)} % (${knob.runs} runs, ${knob.steps} undo step), a click flips S1.1 (${sw.pos} → ${flipped})`);
+    check(Math.abs(knob.pos - 0.7) < 0.07 && knob.steps === 1 && knob.runs >= 1 && flipped !== sw.pos, `Animate front panel: dragging RV1's wiper turns it to ${Math.round(knob.pos * 100)} % (${knob.runs} runs, ${knob.steps} undo step), a click flips S1.1 (${sw.pos} → ${flipped})`);
   }  {
     // the new indicator parts on a sheet of their own: a battery lighting a pilot lamp, a nixie with its digit 4 pulled down,
     // a 1 mA meter at half scale, an EM84 with its grid at the cathode; their glow, digit, needle and bars from the simulation

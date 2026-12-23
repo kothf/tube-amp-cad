@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.436.1] - 2026-12-23
+
+The last marks in the examples that did not follow the rule.
+
+### Fixed
+- Examples 01 and 02: the signal input was named VIN, which is drawn as a supply. It is IN now, with a signal's
+  filled arrow, and VOUT is OUT.
+- Potentiometers in examples 05, 06 and 24 are RV1 (were R8, R1 and R1'), as in the other examples; a new motorised
+  potentiometer is RV too.
+- Example 07: the names +325V and +230V no longer touch the sheet's frame. Example 27: PVCC no longer touches the text of J1.
+
 ## [3.436.0] - 2026-12-22
 
 Edit by command puts moved pins on the nets asked for.
