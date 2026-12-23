@@ -55,7 +55,7 @@
   function CadTransient(cad) {
     const { S, buildNetlist, cmds, compPins, desig, esc, fmtEng, parseEng, pool, setStatus, topo } = cad;
     const LIB = CadLib.LIB, WM = WaveMath;
-    const KEY = "tubecad_tran";
+    const KEY = "tubecad_tran", KICK = 5e-3;
     const opts = { mode: "tran", stop: "10m", step: "", from: "", start: "op", ic: "", dcPart: "", dcField: "", dcFrom: "", dcTo: "", dcSteps: 51, dcLog: false };
     try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) {} };
@@ -145,7 +145,7 @@
       const seq = ++TR.seq;
       TR.job = { seq, t0: Date.now() }; TR.progress = 0; TR.stale = false;
       if (!TR.traces) { TR.traces = defaultTraces(list).map(x => asTrace(x)); TR.defaulted = true; }
-      const options = { tStop, tStart, maxStep: maxStep || undefined, uic: opts.start === "zero", ic, currents: true, budgetMs: 300000 };
+      const options = { tStop, tStart, maxStep: maxStep || undefined, uic: opts.start === "zero", ic, kick: opts.start === "kick" ? KICK : 0, currents: true, budgetMs: 300000 };
       if (script) options.events = script.events;
       // (how this run was started, for the SPICE export of what a board's pins did in it)
       TR.ran = { uic: !!options.uic, ic, script: !!script };
@@ -171,6 +171,32 @@
         urgent: true, onResult: done,
         onProgress: f => { if (TR.seq !== seq) return; TR.progress = f; setStatus("busy", `Transient… ${Math.floor(f * 100)} %`, f); if (cad.onTranProgress) cad.onTranProgress(f); const b = document.getElementById("btn-tr-run"); if (b) b.textContent = `■ Stop · ${Math.floor(f * 100)} %`; }
       });
+    }
+    // a run for the oscillator instrument, not started from the tab: { start, stop, step, from (seconds) } →
+    // { result } or { error }, voltages only (its record then holds more points). shown puts it in the tab
+    function probe(q, signal, onProgress) {
+      const T = topo(), list = netNames(), seq = TR.seq;
+      if (!T.hasGround) return Promise.resolve({ error: "Add a ground symbol to simulate" });
+      const netlist = buildNetlist(), options = { tStop: q.stop, tStart: q.from || 0, maxStep: q.step, uic: q.start === "zero", kick: q.start === "kick" ? KICK : 0, budgetMs: 600000 };
+      return new Promise(res => {
+        let j = null;
+        const done = r => { if (signal) signal.removeEventListener("abort", quit); res(r.ok ? { result: Object.assign(r, { kind: "tran" }), list, T, seq } : { error: r.error || "The transient failed" }); };
+        const quit = () => { if (j) j.cancel(); res({ stopped: true }); };
+        if (signal && signal.aborted) { res({ stopped: true }); return; }
+        if (signal) signal.addEventListener("abort", quit, { once: true });
+        if (!pool.ok) { setTimeout(() => done(TubeSimEngine.transient(netlist, options)), 0); return; }
+        j = pool.run({ netlist, options, kind: "tran" }, { urgent: true, onResult: done, onProgress: f => { if (onProgress) onProgress(f); } });
+      });
+    }
+    // such a run on the tab's chart, with the settings that repeat it
+    function adopt(p, q, traces, tab) {
+      stop();
+      Object.assign(opts, { mode: "tran", stopSet: true }, tab);
+      ["stop", "step", "from", "start"].forEach(k => { const el = document.getElementById("tr-" + k); if (el) el.value = opts[k]; });
+      const mo = document.getElementById("tr-mode"); if (mo) mo.value = "tran";
+      Object.assign(TR, { result: p.result, nets: p.list, T: p.T, error: null, stale: false, view: null, meas: [], cur: { a: null, b: null }, defaulted: false, ran: { uic: q.start === "zero", ic: {}, script: false } });
+      TR.traces = traces.map(x => asTrace(x)); TR.panes.length = 1;
+      render(); cmds.sync();
     }
     // what a DC sweep can step: the parts with a numeric value ([{ id, name, fields }]), and the
     // temperature of every part that has one (the transistors, built in and in SPICE parts)
@@ -634,7 +660,7 @@
       if (TR.error && !TR.job) { host.innerHTML = `<div class="bom-empty">${esc(TR.error)}</div>`; return; }
       if (!TR.result && opts.mode === "dc") { host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the DC sweep…" : "Pick what to sweep (a part's value, such as a supply's voltage or a resistor, or the temperature of every transistor), From, To and the number of points, and press ▶ Run: the circuit's DC operating point at each value, plotted against it (SPICE's .dc). Plot nets, currents (I(R3)) and expressions as in a transient; the cursors read the curves, and Measure finds a value, a slope or where a curve crosses a level."}</div>`; return; }
       if (!TR.result) {
-        host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the transient…" : `Press ▶ Run: the circuit runs from ${opts.start === "zero" ? "zero (every capacitor empty)" : "its operating point"} for ${esc(opts.stop || "?")}s, at the steps it needs, and the chart shows the scope channels and named nets (add any net with + Plot a net, or type an expression such as V(OUT)-V(IN) or I(R3)). A pulse, PWL or exponential generator gives one-off events: start-up, a step response, a switching supply's soft start.`}${!TR.job && S.comps.some(c => c.type === "mcu") ? ` <span>A board's sketch runs with the circuit: the pins it uses are drawn as logic lanes, and + Decode… reads its buses. A sketch that waits first (a display's library takes a second to start) needs a longer Stop.</span>` : ""}</div>`;
+        host.innerHTML = `<div class="bom-empty">${TR.job ? "Running the transient…" : `Press ▶ Run: the circuit runs from ${opts.start === "zero" ? "zero (every capacitor empty)" : opts.start === "kick" ? "its operating point, nudged" : "its operating point"} for ${esc(opts.stop || "?")}s, at the steps it needs, and the chart shows the scope channels and named nets (add any net with + Plot a net, or type an expression such as V(OUT)-V(IN) or I(R3)). A pulse, PWL or exponential generator gives one-off events: start-up, a step response, a switching supply's soft start.`}${!TR.job && S.comps.some(c => c.type === "mcu") ? ` <span>A board's sketch runs with the circuit: the pins it uses are drawn as logic lanes, and + Decode… reads its buses. A sketch that waits first (a display's library takes a second to start) needs a longer Stop.</span>` : ""}</div>`;
         return;
       }
       if (TR.active >= TR.panes.length) TR.active = TR.panes.length - 1;
@@ -901,7 +927,7 @@
         render();
       },
       liveEnd() { if (TR.result && TR.result.live) { TR.result.live = false; render(); } },
-      changed, reset, addLogic, init, render, run, stop, exportCsv, addDecode, decoded, busOffers, decodeCsv, zoomTo, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
+      changed, reset, addLogic, init, render, run, stop, probe, adopt, exportCsv, addDecode, decoded, busOffers, decodeCsv, zoomTo, netNames, currentNames, shown, opts, addTrace, keepRef, evalTrace, addMeasure, dcTargets,
       setMode: m => { opts.mode = m === "dc" ? "dc" : "tran"; TR.meas = []; const el = document.getElementById("tr-mode"); if (el) el.value = opts.mode; TR.result = null; TR.view = null; TR.cur = { a: null, b: null }; render(); },
       setDc: o => { Object.assign(opts, o); ["dcFrom", "dcTo", "dcSteps"].forEach(k => { const el = document.getElementById("tr-dc-" + k.slice(2).toLowerCase()); if (el) el.value = opts[k]; }); render(); },
       setTraces: list => { TR.traces = list.map(x => asTrace(x)); TR.traces.forEach(q => { while (q.pane >= TR.panes.length) TR.panes.push({ fft: false }); }); render(); },

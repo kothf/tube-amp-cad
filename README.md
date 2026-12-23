@@ -152,8 +152,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
   - the assistant runs the instruments itself while it answers and reads
     their results: oscilloscope (steady state), spectrum analyzer, free
     transient, power-on, Bode plotter and loop gain margins, noise, power
-    sweep, parameter / DC / temperature sweeps, tolerance, Listen, RF and the
-    curve tracer; each run is a line in the conversation with what it
+    sweep, parameter / DC / temperature sweeps, tolerance, Listen, RF, the
+    curve tracer and an oscillator test (does it start, frequency, level,
+    harmonics, modulation); each run is a line in the conversation with what it
     measured and a Show button, and nothing it runs changes the circuit;
     a running line shows its progress and when it stops: at the time limit
     (Settings → AI instrument runs, 2 min) or on Stop the run ends, what it
@@ -173,7 +174,11 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     big designs do not freeze the page), checks the drawing for stray labels
     and overlapping text, simulates it, measures the output
     power at a THD and the gain asked for on the Power tab, and sends the
-    Checks and missed targets back for revisions, keeping the best round; an answer it cannot use (a part or value the
+    Checks and missed targets back for revisions, keeping the best round; when
+    the Checks are clear, the AI tests the circuit with all of these
+    instruments and redraws it when a reading is not right (an oscillator or
+    transmitter is always run over time, as the Checks cannot tell whether it
+    starts), so the summary gives measured figures; an answer it cannot use (a part or value the
     library lacks, a net name used by one pin only, JSON cut off at the
     model's length limit) goes back once for a corrected one; asking the assistant to "draw me …"
     draws it the same way, and a change to the sheet's circuit asked of the
@@ -209,7 +214,9 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     parts are selected; the answer names new problems in the Checks and gives
     the output before and after; an edit that adds problems or silences the
     output, or whose nets on the sheet differ from those asked for, goes back
-    to the AI to be corrected, up to twice;
+    to the AI to be corrected, up to twice; a request about what the circuit
+    does ("reduce the harmonics") is measured with the instruments before and
+    after, and corrected when the readings miss it;
   - *Substitutes for the selected part*: the library's tubes or transistors
     that could take its place, each simulated in the circuit (bias, stress
     against the rating, output, THD) and ready to use; with a key, what to
@@ -904,7 +911,7 @@ the circuit that was on the sheet.
   schematic: the circuit run in time from its own start to its own stop, the
   general-purpose time simulation (SPICE's `.tran`):
   - *Stop* and *Max step* (blank = Stop/500), *From* (when the record
-    starts), a start from the operating point or from zero (SPICE's `uic`),
+    starts), a start from the operating point (also nudged, for oscillators) or from zero (SPICE's `uic`),
     and initial conditions (`.ic`) as `out=4 C3.1=0`;
   - the steps are adaptive (the error of each step is estimated from the
     last three; linear capacitors and inductors are integrated by the

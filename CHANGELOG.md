@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.437.0] - 2026-12-23
+
+The AI tests its own circuits with the app's instruments before it calls them ready.
+
+### Added
+- **Design from a description tests what it drew.** When the Checks are clear, the AI runs any of the app's
+  instruments on the circuit and goes by the readings: it draws a corrected circuit, or confirms the design
+  with the figures as measured. The box in the dialog turns this off.
+- **Oscillators, timers and transmitters are run over time.** The Checks look at a steady state in which an
+  oscillator is at rest, so one that never started passed them. Design now measures whether it starts, its
+  frequency, level, modulation and harmonics, and sends misses back.
+- **Edit by command measures before and after** when the request is about what the circuit does ("reduce the
+  harmonics"), and corrects the edit when the readings miss it.
+- **Oscillator test**, a new instrument for the assistant, Design and Edit.
+- Transient: **Start → Operating point, nudged**, from which an oscillator starts at once.
+
+### Changed
+- The Design dialog's text box is lower, so its buttons stay on a small screen.
+
 ## [3.436.1] - 2026-12-23
 
 The last marks in the examples that did not follow the rule.

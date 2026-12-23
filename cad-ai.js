@@ -165,31 +165,43 @@
       msgs.push({ role: "user", text: prompt });
       return msgs;
     }
+    // a request whose answer may ask for instruments first: they are run, and their readings go back, round after
+    // round, until it answers: { text, readings }. The messages of the rounds are added to q.messages.
+    // q: { system, messages, what, live (as in call), maxTokens, next (what to do with the readings), cut (after a stopped run),
+    //      onRun (told each instrument), halted (true: the user stopped the whole job, not one run) }
+    async function converse(q) {
+      const readings = [];
+      for (let round = 0; ; round++) {
+        const text = await call(Object.assign({ system: q.system, messages: q.messages }, q.maxTokens ? { maxTokens: q.maxTokens } : null), q.what, typeof q.live === "function" ? t => { if (!hidden(t)) q.live(t); } : q.live);
+        const calls = tools ? tools.parse(text) : [];
+        if (!calls.length) return { text, readings };
+        const prose = noTools(text);
+        if (round >= MAX_ROUNDS) return { text: prose || `(Stopped after ${MAX_ROUNDS} rounds of measurements.)`, readings, over: true };
+        if (prose && !/^[{`]/.test(prose)) add({ kind: "note", text: prose });
+        const got = [];
+        for (const c of calls.slice(0, 4)) {
+          if (q.onRun) { const t = tools.TOOLS.find(x => x.name === c.name); q.onRun(t ? t.label : c.name); }
+          got.push(await runTool(c));
+          if (q.halted && q.halted()) throw Object.assign(new Error("stopped"), { quiet: true });
+        }
+        const block = got.map(r => `## ${r.name} ${JSON.stringify(r.args || {})}\n${r.text}`).join("\n\n");
+        readings.push(block);
+        // a run that was stopped is not asked for again: the answer comes from what there is
+        const cut = got.some(r => r.stopped);
+        q.messages.push({ role: "assistant", text }, { role: "user", text: `Readings from the instruments you ran:\n\n${block}\n\n${cut ? "A run was stopped before it finished: do not run it again. " + q.cut : round === MAX_ROUNDS - 1 ? "That was the last round of runs. " + q.next : q.next}` });
+      }
+    }
     async function ask(question, shown) {
       question = String(question || "").trim(); if (!question || AI.busy || needKey()) return;
       show();
       const prompt = `The circuit on the sheet now:\n${describe(false)}\n\nQuestion: ${question}`;
-      let msgs = history(prompt);
+      const msgs = history(prompt);
       const asked = add({ kind: "user", text: shown || question, prompt: question });
       try {
         const system = SYSTEM + (tools ? "\n\n" + tools.prompt() : "") + (root.AiSkill ? root.AiSkill.pack("assistant", S.comps) : "") + "\n\n# The manual (help.html)\n" + await manual();
-        let text, readings = [];
-        // the assistant may run instruments first: their readings go back to it, round after round
-        for (let round = 0; ; round++) {
-          text = await call({ system, messages: msgs }, shown || "Assistant", true);
-          const calls = tools ? tools.parse(text) : [];
-          if (!calls.length) break;
-          const prose = noTools(text);
-          if (round >= MAX_ROUNDS) { text = prose || `(Stopped after ${MAX_ROUNDS} rounds of measurements.)`; break; }
-          if (prose) add({ kind: "note", text: prose });
-          const got = [];
-          for (const c of calls.slice(0, 4)) got.push(await runTool(c));
-          const block = got.map(r => `## ${r.name} ${JSON.stringify(r.args || {})}\n${r.text}`).join("\n\n");
-          readings.push(block);
-          // a run that was stopped is not asked for again: the assistant answers with what it has
-          const cut = got.some(r => r.stopped);
-          msgs = msgs.concat([{ role: "assistant", text }, { role: "user", text: `Readings from the instruments you ran:\n\n${block}\n\n${cut ? "A run was stopped before it finished: do not run it again. Answer the question now with what you have, and say what the stopped run would have shown." : "Now answer the question with these numbers, or run more instruments if you need to."}` }]);
-        }
+        const { text, readings } = await converse({ system, messages: msgs, what: shown || "Assistant", live: true,
+          next: "Now answer the question with these numbers, or run more instruments if you need to.",
+          cut: "Answer the question now with what you have, and say what the stopped run would have shown." });
         // the readings stay with the question, so a follow-up question still has them
         if (readings.length) asked.prompt = `${question}\n\n(Readings taken while answering:\n${readings.join("\n\n").slice(0, 6000)})`;
         // asked to draw: the assistant hands the job to Design, which draws it on the sheet
@@ -486,7 +498,7 @@
     const cardActs = {};
     function cardAction(name, fn) { cardActs[name] = fn; }
 
-    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; }, setEditor: fn => { editor = fn; }, setTools: t => { tools = t; }, tools: () => tools };
+    return { init, render, ask, explain, why, fixChecks, apply, check, describe, openSettings, show, call, add, fail, addAction, cardAction, refOf, converse, runTool, netNames: () => netNames(topo()), progress, stop, setDrawer: fn => { drawer = fn; }, setEditor: fn => { editor = fn; }, setTools: t => { tools = t; }, tools: () => tools };
   }
   root.CadAi = CadAi;
 })(window);

@@ -33,7 +33,9 @@
       { name: "spectrum", label: "Spectrum analyzer", args: '{"net": "OUT", "harmonics": 10}',
         what: "the spectrum of one net in the steady state: the fundamental at the generator's frequency and each harmonic in Vrms and dBc, THD, and the strongest other spectral lines (mains hum and its harmonics, ripple)." },
       { name: "transient", label: "Transient", args: '{"stop": "20m", "start": "op", "traces": ["OUT", "I(R3)", "V(OUT)-V(IN)"], "from": "10m", "fft": false}',
-        what: "the free transient of the Transient tab: the circuit run from its operating point (start op) or from zero (start zero: switch-on, oscillator start-up) for stop seconds; max_step optional; ic: initial conditions like \"OUT=0, C1.1=5\". Traces are nets, currents I(R3) / I(Q1.C) or expressions (V(A)-V(B), V(R1.1)*I(R1)). Each trace: min, max, average, rms, peak to peak, frequency, duty, rise and fall time, overshoot, settling time over from…to (default the whole run) and 40 samples; fft true adds its strongest spectral lines. Use it for start-up, pulses, square-wave response, oscillators, switching supplies and digital circuits." },
+        what: "the free transient of the Transient tab: the circuit run from its operating point (start op) or from zero (start zero: switch-on; start kick: the operating point nudged a few mV, so an oscillator starts) for stop seconds; max_step optional; ic: initial conditions like \"OUT=0, C1.1=5\". Traces are nets, currents I(R3) / I(Q1.C) or expressions (V(A)-V(B), V(R1.1)*I(R1)). Each trace: min, max, average, rms, peak to peak, frequency, duty, rise and fall time, overshoot, settling time over from…to (default the whole run) and 40 samples; fft true adds its strongest spectral lines. Use it for start-up, pulses, square-wave response, oscillators, switching supplies and digital circuits." },
+      { name: "oscillator", label: "Oscillator test", args: '{"net": "OUT", "hz": 1000000}',
+        what: "whether a circuit that makes its own signal (an oscillator, a timer, a multivibrator, a radio transmitter) really runs: it is started from its operating point with a nudge, or from switch-on, and followed until the oscillation holds or has died. net: where the signal comes out; hz: the frequency expected. Gives: starts or not, the frequency, the level, DC, the 2nd to 5th harmonic in dB below the fundamental, and with a signal generator as the audio the modulation depth, the audio's distortion and the frequency deviation. Use it for every such circuit: the steady-state simulation, the scope and the Checks show an oscillator at rest and never tell that it does not start." },
       { name: "power_on", label: "Oscilloscope power-on", args: '{"duration": "auto", "scenario": "cold"}',
         what: "the oscilloscope's power-on run from a cold start: B+ rise and settling, each capacitor's peak voltage against its rating, tubes drawing current with cold cathodes, rectifier surges, the soft-start relay, and each scope channel's start-up. scenario: cold (cathodes warming), hot (a standby switch closed onto empty capacitors), standby (standby seconds after the heaters) or soft (soft start through softR ohms until relay seconds). duration in seconds or auto." },
       { name: "bode", label: "Bode plotter", args: '{"nets": ["OUT"], "generator": "G1", "from": 1, "to": 1000000}',
@@ -58,6 +60,19 @@
         what: "a tube's or transistor's characteristic curves around its operating point in this circuit: the operating point, gm, rp (ro) and µ (hFE) there, the signal's swing along the load line, and a table of the output curves." }
     ];
     const byName = new Map(TOOLS.map(t => [t.name, t]));
+    const LIST = () => "\n\nThe instruments (name, example arguments, what it gives):\n" + TOOLS.map(t => `- ${t.name} ${t.args}: ${t.what}`).join("\n");
+    // for Design and Edit, whose answers are JSON: the instruments test the circuit the AI made
+    function testPrompt() {
+      return "# Instruments: test your own circuit\n"
+        + "You have every instrument and analysis of the app, and use them on the circuit that is on the sheet. "
+        + "To run instruments, answer with only lines of the form\n[[TOOL]] name {json arguments}\n(one line per run, at most 4 in one answer, no JSON of the design and no prose with them). "
+        + "The app runs them and its next message gives you the readings; then run more, or answer. The runs do not change the circuit. "
+        + "Net names are those in the circuit description the CAD sent last. "
+        + "Choose the runs that show whether the circuit does its job, the few that decide it: does an oscillator or a transmitter start, at the right frequency and level, with the modulation and harmonics it should have (oscillator); an amplifier's gain, bandwidth and distortion (bode, power_sweep, spectrum); the margin of a feedback loop (loop_gain); a supply's start-up and ripple (power_on, transient); a filter's corners (bode); a circuit's spread with its parts (tolerance) when it hangs on their values; an RF stage's match and stability (rf). "
+        + "The results decide: when a reading misses what was asked or what you expected, find the cause and change the circuit, and test it again; never explain a miss away, and never give a calculated figure where you have a measured one. "
+        + "Runs cost the user time (most take seconds; power_on, tolerance, power_sweep and long transients up to minutes), and each is stopped at a time limit: a run that was stopped is not repeated as it was."
+        + LIST();
+    }
     function prompt() {
       return "# Instruments you can run\n"
         + "You can run the app's instruments and analyses yourself and read their results before you answer. Do it whenever a measurement would make the answer right or "
@@ -68,8 +83,8 @@
         + "Runs cost the user time: scope, spectrum, bode, loop_gain and curve_tracer take seconds; power_on, tolerance, power_sweep, sweep, listen and long transients can take a minute or more. "
         + "Each run is stopped at a time limit (the user's setting, usually 2 minutes) and gives what it has by then. So run only what the question needs: "
         + "a question about choosing, swapping or rating a part, a value, or how to do something in the app is answered from the circuit description (it has every net's DC and AC voltage and the operating points) "
-        + "and the parts' ratings, without instruments, unless one figure only a run can give decides it (then run that one, with the shortest duration that shows it).\n\nThe instruments (name, example arguments, what it gives):\n"
-        + TOOLS.map(t => `- ${t.name} ${t.args}: ${t.what}`).join("\n");
+        + "and the parts' ratings, without instruments, unless one figure only a run can give decides it (then run that one, with the shortest duration that shows it)."
+        + LIST();
     }
     // the tool lines in an answer: [{ name, args }] (an unknown name or unreadable JSON is kept, with its error)
     const LINE = /^\s*\[\[TOOL\]\]\s*([a-z_]+)\s*(\{.*\})?\s*$/gim;
@@ -245,7 +260,7 @@
     async function tran(a, signal) {
       const o = transient.opts;
       transient.setMode("tran");
-      o.stop = String(a.stop || o.stop || "10m"); o.start = /zero/i.test(a.start) ? "zero" : "op";   // from the operating point unless asked: not what the tab was last left at
+      o.stop = String(a.stop || o.stop || "10m"); o.start = /zero/i.test(a.start) ? "zero" : /kick|nudge/i.test(a.start) ? "kick" : "op";   // from the operating point unless asked: not what the tab was last left at
       if (a.max_step !== undefined) o.step = String(a.max_step || ""); if (a.ic !== undefined) o.ic = String(a.ic || ""); o.from = a.save_from ? String(a.save_from) : "";
       ["stop", "step", "ic"].forEach(k => setInput("tr-" + k, o[k])); setInput("tr-start", o.start);
       const traces = asList(a.traces || a.nets, null);
@@ -257,7 +272,7 @@
       if (!TR.result) return { text: `The transient did not run: ${TR.error || "no result"}.`, show: { tab: "transient" } };
       const r = TR.result, t = r.t, tEnd = t[t.length - 1];
       const t0 = Math.max(t[0], a.from !== undefined ? num(a.from, t[0]) : t[0]), t1 = Math.min(tEnd, a.to !== undefined ? num(a.to, tEnd) : tEnd);
-      const out = [`Transient from ${o.start === "zero" ? "zero" : "the operating point"} to ${f3(tEnd, "s")} (${t.length} points); figures over ${f3(t0, "s")} – ${f3(t1, "s")}.`];
+      const out = [`Transient from ${o.start === "zero" ? "zero" : o.start === "kick" ? "the operating point, nudged," : "the operating point"} to ${f3(tEnd, "s")} (${t.length} points); figures over ${f3(t0, "s")} – ${f3(t1, "s")}.`];
       (TR.traces || []).forEach(tr => {
         const v = transient.evalTrace(tr.expr);
         const name = asked.has(tr.expr) && asked.get(tr.expr) !== tr.expr ? `${asked.get(tr.expr)} (${tr.expr})` : tr.expr;
@@ -267,6 +282,54 @@
       });
       return { text: out.join("\n"), show: { tab: "transient" }, about: (TR.traces || []).map(x => asked.get(x.expr) || x.expr).join(", ") + " · " + f3(tEnd, "s") };
     }
+    // does it oscillate: runs of growing length until the oscillation holds or is gone (osc-test.js)
+    async function oscillator(a, signal) {
+      const O = root.OscTest, hz = num(a.hz, NaN), tr = a.net ? traceOf(a.net) : (defaultNets().map(traceOf).pop());
+      if (!(hz > 0)) return { text: "Give the frequency expected, hz.", error: true };
+      if (!tr) return { text: "Name the net the signal comes out on.", error: true };
+      const gen = S.comps.find(c => c.type === "siggen" && +c.params.amp !== 0 && +c.params.freq > 0), fa = gen ? +gen.params.freq : 0;
+      let f = hz, stretch = 1, best = null, retuned = false, cold = false, secs = Date.now();
+      const limit = root.CadSettings && root.CadSettings.aiToolMs ? root.CadSettings.aiToolMs() : 120000;
+      OSC.on = true;
+      try {
+        for (let k = 0; k < 6; k++) {
+          const p = O.plan(f, fa, stretch), t0 = Date.now();
+          if (cold) { p.start = "zero"; p.stop = Math.max(p.stop, Math.min(20000 / f, 0.05)); p.from = p.stop - 2 * p.win; }
+          OSC.p = 0; OSC.stop = p.stop;
+          const r = await transient.probe(p, signal, q => { OSC.p = q; });
+          if (r.stopped) { if (best) { best.cut = true; break; } throw stopped(); }
+          if (r.error) return { text: `The run failed: ${r.error}.`, error: true };
+          const net = (r.list.find(x => x.key === tr.toUpperCase() || (x.alias || []).some(q => q.toUpperCase() === tr.toUpperCase())) || {}).net;
+          if (net === undefined) return { text: `There is no net ${a.net}. Nets: ${namesHint(netMap())}.`, error: true };
+          const m = O.analyse(r.result.t, r.result.nodes[net], p, fa), took = Date.now() - t0;
+          best = { p, r, m, cut: false };
+          // far from the frequency expected: run again by the one it has
+          if (!retuned && m.state !== "none" && m.f > 0 && (m.f > 2 * f || m.f < f / 2) && m.cycles >= 3) { retuned = true; f = m.f; stretch = 1; continue; }
+          // still building up (a crystal takes tens of thousands of cycles), or falling: longer, while there is time
+          if ((m.state === "growing" || m.state === "dying") && Date.now() - secs + 5 * took < 0.8 * limit) { stretch *= 4; continue; }
+          // nothing from a nudge: some start only from the jolt of switching on
+          if ((m.state === "none" || m.state === "dying") && p.start === "kick" && !cold) { cold = true; stretch = 1; continue; }
+          break;
+        }
+      } finally { OSC.on = false; }
+      secs = (Date.now() - secs) / 1000;
+      const { p, r, m } = best, name = a.net || tr, pct = v => `${v < 10 ? v.toFixed(1) : v.toFixed(0)} %`;
+      transient.adopt(r, p, [tr], { stop: String(+p.stop.toPrecision(4)), step: String(+p.step.toPrecision(3)), from: String(+p.from.toPrecision(4)), start: p.start });
+      const driven = fa > 0 && Math.abs(m.f / fa - 1) < 0.02, runs = !driven && (m.state === "steady" || m.state === "growing"), how = `${p.start === "zero" ? "from switch-on (every capacitor empty)" : "from the operating point with a nudge of a few mV"}, ${f3(p.stop, "s")} of circuit time`;
+      const out = [];
+      if (driven) out.push(`${name} only follows the signal generator (${f3(fa, "Hz")}, ${f3(m.pp, "V")}pp) ${how}: the circuit does not oscillate by itself there.`);
+      else if (!runs) out.push(`${name} does NOT oscillate ${how}: ${m.state === "dying" ? `the oscillation dies away (${f3(m.before, "V")}pp, then ${f3(m.pp, "V")}pp)` : `it rests at ${f3((m.min + m.max) / 2, "V")}${m.pp > 1e-5 ? `, moving ${f3(m.pp, "V")}pp` : ""}`}. ${m.state === "dying" ? "The loop gain is a little under 1: more transconductance or feedback, or less loss and loading." : "Look at the feedback path, the phase around the loop, the bias (is the active part conducting, not saturated?) and the loading of the tank."}`);
+      else {
+        out.push(`${name} oscillates ${how}: ${f3(m.f, "Hz")}${m.f > 0 && Math.abs(m.f / hz - 1) > 0.02 ? ` (${f3(hz, "Hz")} expected)` : ""}, ${f3(m.amp, "V")} peak (${f3(m.amp / Math.SQRT2, "V")}rms if a sine), ${f3(m.min, "V")} to ${f3(m.max, "V")}${m.state === "growing" ? "; still building up at the end of the run, so the final level is higher" : ", steady"}.`);
+        if (m.harm) out.push(`Harmonics below the fundamental: ${m.harm.map((v, i) => `${i + 2}${["nd", "rd", "th", "th"][i]} ${v < -55 ? "over 55" : (-v).toFixed(1)} dB`).join(", ")}.`);
+        if (m.depth !== undefined) out.push(m.depth > 2 ? `Amplitude modulation by the generator's ${f3(fa, "Hz")}: depth ${pct(m.depth)}, distortion of the audio in the envelope ${pct(m.audioThd)}.` : `No amplitude modulation by the generator's ${f3(fa, "Hz")} (depth ${pct(m.depth)}).`);
+        if (m.dev !== undefined) out.push(`Frequency deviation by the audio: ±${f3(m.dev, "Hz")} (${(100 * m.dev / m.f).toPrecision(2)} % of the frequency).`);
+        if (fa > 0 && !p.mod && fa < hz / 20) out.push(`The modulation by ${f3(fa, "Hz")} was not measured: it would take ${Math.round(5 * hz / fa)} cycles of the oscillation.`);
+      }
+      if (best.cut) out.push(`A longer run was ${stopWhy(signal)}: this is the one before it.`);
+      return { text: out.join("\n"), show: { tab: "transient" }, about: `${name} · ${runs ? f3(m.f, "Hz") : "does not oscillate"}`, osc: Object.assign({ runs, hz, secs }, m) };
+    }
+    const OSC = { on: false, p: 0, stop: 0 };
     // the oscilloscope's power-on run
     async function powerOn(a, signal) {
       await simulated(signal).catch(() => null);
@@ -539,7 +602,7 @@
       st.values.forEach(cv => out.push(`  ${bip ? "IB" : "VGS"} ${bip ? f3(cv, "A") : f3(cv, "V")}: ${SC.outputCurve(dev, cv, vs).map(p => +(1000 * p[1]).toPrecision(3)).join(", ")}`));
       return { text: out.join("\n"), show: { window: "index.html" }, about: name };
     }
-    const RUN = { scope, spectrum, transient: tran, power_on: powerOn, bode, loop_gain: loopGain, noise: noiseTool, power_sweep: powerSweep, sweep: sweepTool, dc_sweep: dcSweep, tolerance: tol, listen: listenTool, rf: rfTool, curve_tracer: tracer };
+    const RUN = { scope, spectrum, transient: tran, oscillator, power_on: powerOn, bode, loop_gain: loopGain, noise: noiseTool, power_sweep: powerSweep, sweep: sweepTool, dc_sweep: dcSweep, tolerance: tol, listen: listenTool, rf: rfTool, curve_tracer: tracer };
     // run one: { name, label, text (the readings), show, about }; an error comes back as readings too
     async function run(call, signal) {
       const t = byName.get(call.name), base = { name: call.name, label: t ? t.label : call.name };
@@ -555,6 +618,7 @@
     // how far a running tool has got, for its line in the conversation ("" when it does not say)
     function progress(name) {
       if (name === "power_on" && S.trans && S.trans.running) return `${Math.floor((S.trans.progress || 0) * 100)} %${S.trans.tReached ? ` · ${f3(S.trans.tReached, "s")} of ${f3(S.trans.tStop, "s")} of circuit time` : ""}`;
+      if (name === "oscillator" && OSC.on) return `${Math.floor(OSC.p * 100)} % of ${f3(OSC.stop, "s")} of circuit time`;
       if ((name === "transient" || name === "dc_sweep") && S.tran && S.tran.job) return `${Math.floor((S.tran.progress || 0) * 100)} %`;
       return "";
     }
@@ -564,7 +628,7 @@
       if (s.tab) toggleBom(true, s.tab);
       else if (s.window && root.ToolWindows) { const sc = S.comps.find(c => c.type === "scope"); root.ToolWindows.open(s.window, sc && s.window !== "index.html" ? { scope: sc.id } : null); }
     }
-    return { TOOLS, prompt, parse, strip, run, show, progress };
+    return { TOOLS, prompt, testPrompt, parse, strip, run, show, progress };
   }
   root.CadAiTools = CadAiTools;
 })(window);

@@ -36,7 +36,8 @@ import { cad, check } from "./harness.mjs";
   const sys = sent[0].system[0].text, first = sent[0].messages[0].content[0].text;
   check(/pins maps EVERY pin/.test(sys) && /resistor: Resistor\. Pins 1 2/.test(sys) && /12AX7 \(triode/.test(sys) && /A 12AX7 gain stage on 250 V/.test(first), "the request carries the rules, the part library, the tubes and the description");
   check(/# Design knowledge/.test(sys) && /# Tube circuits/.test(sys) && /# Power supplies/.test(sys) && /# 555, logic/.test(sys) && !/# Grounding, hum and board layout/.test(sys), "and the design knowledge for every kind of circuit (ai-skill.js), without the board's");
-  check(sent.length === 2 && /V1 has no pin X/.test(sent[1].messages[2].content[0].text), "a design the CAD cannot use goes back once with its problems");
+  check(sent.length === 3 && /V1 has no pin X/.test(sent[1].messages[2].content[0].text), "a design the CAD cannot use goes back once with its problems");
+  check(/# Instruments: test your own circuit/.test(sys) && /Before the user gets it, test it/.test(JSON.stringify(sent[2].messages.slice(-1))), "a design with clear Checks goes back to be tested with the instruments; the same design again is taken as passed");
   const r = await cad.evaluate(() => { const S = TubeCAD.state, vl = S.comps.find(c => c.label === "V1"), m = TubeCAD.measurements().find(x => x.label === "V1 Ia");
     return { n: S.comps.filter(c => !["frame", "ground", "rail", "offsheet", "netlabel"].includes(c.type)).length, frame: S.comps.filter(c => c.type === "frame").map(c => c.params.size + " " + c.params.title).join(), tube: vl && vl.params.tube, ia: m && m.v, log: document.getElementById("ai-log").innerText }; });
   check(r.n === 10 && r.frame === "A3 12AX7 gain stage" && r.tube === "12AX7", `the design is drawn on a new A3 sheet (${r.n} parts, ${r.frame})`);
@@ -89,6 +90,23 @@ import { cad, check } from "./harness.mjs";
   await cad.waitForFunction(() => !TubeCAD.state.design.busy, null, { timeout: 180000 });
   const g = await cad.evaluate(() => ({ log: document.getElementById("ai-log").innerText, rev: (window.__req[1] || ""), n: window.__req.length }));
   const gain = (g.log.match(/Measured \(Power tab\):\s*Gain: ([\d.]+) dB/) || [])[1];
-  check(nSent === 0 && g.n === 2 && /Measured against what was asked/.test(g.rev) && /The gain is [\d.]+ dB, not the 60 dB asked for/.test(g.rev) && gain > 30 && gain < 40 && /Gain stage 35/.test(g.log), `the gain asked for is measured and a miss is sent back (${gain} dB measured, the revision asked for 35 dB)`);
+  check(nSent === 0 && g.n === 3 && /Measured against what was asked/.test(g.rev) && /The gain is [\d.]+ dB, not the 60 dB asked for/.test(g.rev) && gain > 30 && gain < 40 && /Gain stage 35/.test(g.log), `the gain asked for is measured and a miss is sent back (${gain} dB measured, the revision asked for 35 dB)`);
+
+  // a circuit that makes its own signal is run over time: a Colpitts oscillator whose bias leaves it off goes back with
+  // that (the Checks are clear), the cured one is tested by the AI with the oscillator instrument, whose readings it gets
+  const colpitts = r2 => JSON.stringify({ title: "1 MHz oscillator", rails: { VCC: 9 }, targets: { osc_hz: 1e6, osc_net: "OSC" }, summary: "A Colpitts oscillator.", parts: [
+    { ref: "R1", type: "resistor", values: { r: "47k" }, pins: { 1: "VCC", 2: "BASE" } }, { ref: "R2", type: "resistor", values: { r: r2 }, pins: { 1: "BASE", 2: "GND" } },
+    { ref: "Q1", type: "npn", values: { model: "2N3904" }, pins: { C: "VCC", B: "BASE", E: "OSC" } }, { ref: "R3", type: "resistor", values: { r: "3.3k" }, pins: { 1: "OSC", 2: "GND" } },
+    { ref: "C1", type: "capacitor", values: { c: "100n" }, pins: { 1: "BASE", 2: "TANK" } }, { ref: "L1", type: "rfind", values: { l: "22u", q: "60", fq: "1M", srf: "20M", dcr: "1" }, pins: { 1: "TANK", 2: "GND" } },
+    { ref: "C2", type: "capacitor", values: { c: "2.2n" }, pins: { 1: "BASE", 2: "OSC" } }, { ref: "C3", type: "capacitor", values: { c: "2.2n" }, pins: { 1: "OSC", 2: "GND" } }] });
+  await cad.evaluate(list => { window.__answers.push(...list); window.__req = []; TubeCAD.state.ai.log = []; TubeCAD.design.design("A 1 MHz oscillator", 2, {}); }, [colpitts("1k"), colpitts("47k"), '[[TOOL]] oscillator {"net": "Q1.E", "hz": 1000000}', '{"ok": true, "summary": "It runs at the measured frequency."}']);
+  await cad.waitForFunction(() => TubeCAD.state.design.busy, null, { timeout: 20000 });
+  await cad.waitForFunction(() => !TubeCAD.state.design.busy, null, { timeout: 180000 });
+  const o = await cad.evaluate(() => ({ log: document.getElementById("ai-log").innerText, req: window.__req.map(q => JSON.stringify(JSON.parse(q).messages.slice(-1))), bar: document.getElementById("design-live").hidden, tran: TubeCAD.state.tran.result && TubeCAD.state.tran.traces.map(q => q.expr).join() }));
+  check(/OSC does NOT oscillate/.test(o.req[1] || "") && /What was asked for is missed/.test(o.req[1]) && /The Checks are clear/.test(o.req[1]), "an oscillator that does not start is found though the Checks are clear, and goes back for a revision");
+  check(o.req.length === 4 && /OSC oscillates from the operating point/.test(o.req[2]) && /Readings from the instruments/.test(o.req[3]) && /oscillates .*MHz/.test(o.req[3]), `the cured one runs, and the AI gets the readings of its own test (${o.req.length} requests)`);
+  const mhz = +(o.log.match(/OSC oscillates [^:]+: ([\d.]+)MHz/) || [])[1];
+  check(mhz > 0.95 && mhz < 1.1 && /It runs at the measured frequency/.test(o.log) && /Measured:/.test(o.log) && !/does NOT/.test(o.log.split("It runs at the measured")[1]) && o.bar, `the answer has the AI's summary after its test and the measured figures (${mhz} MHz)`);
+  check(!!o.tran, `and the run is in the Transient tab (${o.tran})`);
   await cad.evaluate(() => { window.fetch = window.__of; TubeCAD.state.design.rounds = 2; localStorage.removeItem("tubecad_ai"); TubeCAD.ai.render(); });
 }

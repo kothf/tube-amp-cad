@@ -26,18 +26,21 @@
       + '{"op": "set", "part": "R10", "field": "r", "value": "1.2k"}, '
       + '{"op": "delete", "part": "C7"}, '
       + '{"op": "connect", "part": "R4", "pin": "2", "net": "N5"}, '
-      + '{"op": "add", "ref": "R20", "type": "resistor", "values": {"r": "1k"}, "pins": {"1": "N3", "2": "G2"}}]}\n'
+      + '{"op": "add", "ref": "R20", "type": "resistor", "values": {"r": "1k"}, "pins": {"1": "N3", "2": "G2"}}], "test": true}\n'
       + "Rules:\n"
       + "- set changes one value of a part (the keys listed with it; a tube's type is the field tube, a transistor's the field model).\n"
       + "- connect moves one pin of a part to another net (disconnecting it from its own).\n"
       + "- add puts a new part in: type and values as in the library below; pins maps EVERY pin id to a net: an existing net by its name, GND, or a new name for a new net (new nets join every pin that names them).\n"
       + "- To put a part in series (a grid stopper), move the pin it goes in front of to a new net with connect and add the part between the old net and the new one.\n"
       + "- Re-bias when a change moves the operating point: give the new cathode or bias resistor value as a set.\n"
+      + "- test: true when the change is to reach something that has to be measured (a gain, a bandwidth, a distortion, hum, stability, a frequency, harmonics, a start-up) and always when the circuit makes its own signal (an oscillator, a transmitter: the steady-state simulation leaves it at rest). The CAD then makes the edits and asks you to measure the result. Leave it out for a plain change (a value, a part swapped as asked).\n"
+      + "- When the request names something to improve, you may measure the circuit as it is before you edit it.\n"
       + "- Every tube and transistor must stay within its ratings; use parts from the library only. Do not touch parts the request does not need.\n";
     function system() {
       return SYSTEM + "\n# The part library (type: name. Pins. Values)\n" + A.catalogue({ skip: ["rail", "offsheet", "netlabel", "bus", "ground"] })
         + "\n\n# Tubes in the library (name, kind, max anode voltage, max anode dissipation)\n" + A.tubeList()
-        + (root.AiSkill ? root.AiSkill.pack("edit", S.comps) : "");
+        + (root.AiSkill ? root.AiSkill.pack("edit", S.comps) : "")
+        + (ai.tools() ? "\n\n" + ai.tools().testPrompt() : "");
     }
 
     // ---- the sheet's geometry: where a stub may go ----
@@ -420,7 +423,8 @@
         const before = circuitIssues(), outBefore = outputs(), known = new Set(before.map(kindOf));
         const msgs = [{ role: "user", text: `The circuit on the sheet now:\n${ai.describe(true)}\n\nThe change: ${text}` }];
         const ask = async what => {
-          const answer = await ai.call({ system: system(), messages: msgs, maxTokens: 16000 }, what, true);
+          const { text: answer } = await ai.converse({ system: system(), messages: msgs, maxTokens: 16000, what, live: true,
+            next: "Go by these readings: run more if you need to, or answer with the JSON of edits.", cut: "Answer with the JSON of edits, from what you have." });
           msgs.push({ role: "assistant", text: answer });
           const j = root.AiClient.extractJson(answer);
           if (!j || !Array.isArray(j.edits)) throw new Error("The answer has no list of edits.");
@@ -448,17 +452,22 @@
         const all = { done: r.done.slice(), log: r.log.slice(), touched: new Set(r.touched) }, notes = [];
         const keep = q => Object.assign({}, q, { done: all.done.length, log: all.log.length });
         let best = keep(cur), round = 0;
-        while (bad(cur) && round < ROUNDS) {
+        let test = j.test === true && !!ai.tools();
+        const most = ROUNDS + (test ? 1 : 0);
+        while ((bad(cur) || test) && round < most) {
           round++;
           const what = [cur.added.length ? `${cur.added.length} new problem${cur.added.length === 1 ? "" : "s"} in the Checks` : "", cur.dead.length ? "no signal at the output any more" : "", cur.r.skipped.length ? `${cur.r.skipped.length} edit${cur.r.skipped.length === 1 ? "" : "s"} left out` : ""].filter(Boolean).join(", ");
-          ai.add({ kind: "note", text: `Correction ${round}: ${what}, sent back to the AI.` });
+          ai.add({ kind: "note", text: what ? `Correction ${round}: ${what}, sent back to the AI.` : "The edit is made. The AI now measures the result with the instruments." });
           msgs.push({ role: "user", text: `The CAD made your edits${cur.r.skipped.length ? ", except some," : ""} and simulated the circuit.\n`
             + (cur.r.skipped.length ? `\nLeft out, with the reason:\n${cur.r.skipped.map(t => "- " + t).join("\n")}\n` : "")
             + (cur.added.length ? `\nProblems the Checks list now that they did not before the change:\n${cur.added.map(t => "- " + t).join("\n")}\n` : "")
             + (cur.dead.length ? `\nThe output is gone: ${cur.dead.join("; ")}.\n` : "")
-            + `\nThe circuit on the sheet now:\n${ai.describe(true)}\n\nPut this right with more edits to the circuit as it is now, in the same JSON; keep the change asked for and touch nothing else. If what is listed is what the change is meant to do, or no edit can put it right, answer with an empty list of edits and say why in the summary.` });
+            + `\nThe circuit on the sheet now:\n${ai.describe(true)}\n\n` + (what
+              ? "Put this right with more edits to the circuit as it is now, in the same JSON; keep the change asked for and touch nothing else. If what is listed is what the change is meant to do, or no edit can put it right, answer with an empty list of edits and say why in the summary."
+              : "Now measure with the instruments whether the change does what was asked. If a reading is not right, answer with more edits to the circuit as it is now, in the same JSON (test true to measure again). If it is, answer with an empty list of edits and the measured figures in the summary; name what still falls short, if anything does.") });
           let c = null;
-          try { c = await ask(`Edit · correction ${round}`); } catch (e) { notes.push(e.quiet ? "The correction was stopped: the edit is as the AI first made it." : `The correction failed (${e.message}).`); break; }
+          try { c = await ask(what ? `Edit · correction ${round}` : "Edit · test"); } catch (e) { notes.push(!what ? "The test was not finished: the edit stays as it is." : e.quiet ? "The correction was stopped: the edit is as the AI first made it." : `The correction failed (${e.message}).`); break; }
+          test = c.test === true && !!ai.tools();
           if (!c.edits.length) { if (c.summary) notes.push(c.summary); break; }
           // the sheet changed by hand meanwhile: it is the user's now
           if (S.hIndex !== cur.at || S.history[S.hIndex] !== cur.snap) { notes.push("The circuit was changed while the AI worked on a correction, so the correction was left out."); break; }

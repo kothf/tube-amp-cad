@@ -20,7 +20,8 @@
       return SYSTEM + AiDesign.rules() + "\n\n# The part library (type: name. Pins. Values)\n" + AiCircuit.catalogue({ skip: ["rail", "offsheet", "netlabel", "bus", "ground"] })
         + "\nscope: Oscilloscope. Pins CH1 CH2 COM. Values: none needed."
         + "\n\n# Tubes in the library (name, kind, max anode voltage, max anode dissipation)\n" + AiCircuit.tubeList()
-        + (root.AiSkill ? root.AiSkill.pack("design") : "");
+        + (root.AiSkill ? root.AiSkill.pack("design") : "")
+        + (ai.tools() ? "\n\n" + ai.tools().testPrompt() + "\n\nThe first answer is always the design: the instruments work on a circuit that is drawn. Run them when the CAD has drawn your design and asks you to test or revise it." : "");
     }
 
     // the layout off the page's thread (sch-worker.js), one at a time; on the page where workers cannot run
@@ -79,13 +80,22 @@
     function stop() { ai.stop(); D.stopped = true; if (D.measuring) { if (power) power.stop(); if (rf) rf.stop(); } }
 
     // the answer: checked, and the problems sent back once for a corrected answer
-    async function getDesign(msgs, what) {
-      let text = await ai.call({ system: system(), messages: msgs, maxTokens: 24000 }, what, live(what));
+    async function getDesign(msgs, what, judged) {
+      const conv = async (w) => (await ai.converse({ system: system(), messages: msgs, maxTokens: 24000, what: w, live: live(w),
+        next: "Go by these readings: run more if you need to, or answer with JSON as asked.", cut: "Answer with JSON as asked, from what you have.",
+        onRun: label => { bar(`Design: testing the circuit (${label})…`); }, halted: () => D.stopped })).text;
+      let text = await conv(what);
+      // the design on the sheet passed the AI's own tests: { "ok": true, "summary" }, or the same design once more
+      if (judged) {
+        let v = null; try { v = root.AiClient.extractJson(text); } catch (e) { v = null; }
+        const same = v && Array.isArray(v.parts) && JSON.stringify([v.parts, v.rails]) === JSON.stringify([judged.parts, judged.rails]);
+        if (!v || same || (v.ok === true && !Array.isArray(v.parts))) { msgs.push({ role: "assistant", text }); return { ok: true, summary: v && !same && v.summary ? String(v.summary) : "" }; }
+      }
       let { j, checked } = AiDesign.read(text);
       if (checked.problems.length) {
         msgs.push({ role: "assistant", text }, { role: "user", text: `The CAD could not use this as it is:\n${checked.problems.map(p => "- " + p).join("\n")}\n\nAnswer with the whole design again as JSON, corrected.` });
         ai.add({ kind: "note", text: `The design has ${checked.problems.length} problem${checked.problems.length === 1 ? "" : "s"} (${checked.problems.slice(0, 3).join("; ")}${checked.problems.length > 3 ? " …" : ""}): asking for a corrected one.` });
-        text = await ai.call({ system: system(), messages: msgs, maxTokens: 24000 }, `${what} · corrected`, live(`${what} · corrected`));
+        text = await conv(`${what} · corrected`);
         ({ j, checked } = AiDesign.read(text));
       }
       msgs.push({ role: "assistant", text });
@@ -114,10 +124,12 @@
     function targetsOf(j) {
       const t = j && j.targets; if (!t || typeof t !== "object") return null;
       const num = v => { const x = parseFloat(v); return isFinite(x) ? x : null; };
-      const o = { power: num(t.power_w), thd: num(t.thd_pct), gain: num(t.gain_db) };
+      const o = { power: num(t.power_w), thd: num(t.thd_pct), gain: num(t.gain_db), osc: num(t.osc_hz), oscNet: String(t.osc_net || "").trim(), am: num(t.am_pct), harm: num(t.harmonics_db) };
+      if (typeof t.osc_hz === "string") o.osc = root.CadLib.parseEng(t.osc_hz);
+      if (!(o.osc > 0)) o.osc = null;
       if (!(o.power > 0)) o.power = null;
       if (!(o.thd > 0 && o.thd <= 20)) o.thd = 5;
-      return o.power !== null || o.gain !== null ? o : null;
+      return o.power !== null || o.gain !== null || o.osc !== null ? o : null;
     }
     // the Power tab's sweep on the design (its results stay in the tab): { lines, misses }
     // an RF circuit between two RF ports: its gain is S21 at the driven port's frequency (RF tab)
@@ -140,8 +152,30 @@
       return { lines: [`Gain: S21 is ${g.toFixed(1)} dB at ${fr} (asked for ${t.gain} dB); input match S11 ${m.s[0][0].db.toFixed(1)} dB${m.nf !== null && Number.isFinite(m.nf) ? `, noise figure ${(+m.nf).toFixed(1)} dB` : ""}.`],
         misses: Math.abs(g - t.gain) > 3 ? [`The gain (S21) is ${g.toFixed(1)} dB at ${fr}, not the ${t.gain} dB asked for.`] : [] };
     }
-    async function measure(t) {
+    // a circuit that makes its own signal, run over time (the oscillator instrument): does it start, and how it runs
+    async function measureOsc(t, j) {
+      // the net by a pin on it: the drawing need not write its name
+      const u = t.oscNet.toUpperCase(), on = (j.parts || []).flatMap(p => Object.entries(p.pins || {}).filter(([, n]) => String(n).trim().toUpperCase() === u).map(([k]) => [p, k])).find(([p]) => !/^scope$/i.test(p.type) && S.comps.some(c => c.label === p.ref));
+      const r = await ai.runTool({ name: "oscillator", args: Object.assign({ hz: t.osc }, on ? { net: `${on[0].ref}.${on[1]}` } : u ? { net: t.oscNet } : {}) });
+      if (D.stopped) throw Object.assign(new Error("stopped"), { quiet: true });
+      const text = String(r.text).split("\n"), m = r.osc, f = v => root.CadLib.fmtEng(v, "Hz"), misses = [];
+      if (u) text[0] = text[0].replace(/^\S+/, t.oscNet);
+      if (!m) return { lines: [`Oscillation not measured: ${text[0]}`], misses };
+      if (!m.runs) misses.push(text[0]);
+      else {
+        if (Math.abs(m.f / t.osc - 1) > 0.1) misses.push(`It oscillates at ${f(m.f)}, not the ${f(t.osc)} aimed at.`);
+        if (t.am !== null && t.am > 0 && m.depth !== undefined && Math.abs(m.depth - t.am) > Math.max(10, 0.3 * t.am)) misses.push(`The modulation depth is ${m.depth.toFixed(0)} %, not the ${t.am} % aimed at.`);
+        if (t.harm !== null && m.harm) { const w = m.harm.reduce((a, v, i) => (v > m.harm[a] ? i : a), 0); if (-m.harm[w] < t.harm - 1) misses.push(`The harmonic at ${w + 2} times the frequency is only ${(-m.harm[w]).toFixed(0)} dB below the fundamental, not the ${t.harm} dB aimed at.`); }
+      }
+      return { lines: text, misses };
+    }
+    async function measure(t, j) {
       if (!t) return null;
+      if (t.osc === null) return measureAmp(t);
+      const a = await measureOsc(t, j), b = t.power !== null || t.gain !== null ? await measureAmp(t) : null;
+      return b ? { lines: a.lines.concat(b.lines), misses: a.misses.concat(b.misses) } : a;
+    }
+    async function measureAmp(t) {
       const ports = S.comps.filter(c => c.type === "rfport"), p1 = ports.find(c => +c.params.n === 1);
       if (rf && p1 && ports.length > 1 && t.gain !== null && t.power === null) return measureRf(t, p1);
       if (!power) return null;
@@ -198,17 +232,28 @@
         ai.add({ kind: "note", text: `**${j.title || "Design"}**: ${checked.parts.length} parts. Drawing and simulating…` });
         // a round: drawn, simulated, the Checks, and what was asked for measured; the best round is kept
         const rate = async (j, checked) => {
-          const p = await place(j, checked), t = targetsOf(j), m = t ? await measure(t) : null;
+          const p = await place(j, checked), t = targetsOf(j), m = t ? await measure(t, j) : null;
           return { j, checked, out: p.out, issues: p.issues, m, misses: m ? m.misses : [] };
         };
         const score = r => r.issues.length + r.misses.length;
-        let cur = await rate(j, checked), best = cur, round = 0;
-        while (score(cur) && round < rounds) {
-          round++;
+        let cur = await rate(j, checked), best = cur, round = 0, tested = "";
+        // sent back for a revision while something is wrong; and once nothing is, tested by the AI with the app's
+        // instruments, which may lead to one revision more
+        const tests = rounds > 0 && !!ai.tools();
+        while (score(cur) ? round < rounds : tests && round <= rounds) {
+          const bad = score(cur) > 0;
           const what = [cur.issues.length ? `${cur.issues.length} problem${cur.issues.length === 1 ? "" : "s"} in the Checks` : "", cur.misses.length ? `${cur.misses.length} target${cur.misses.length === 1 ? "" : "s"} missed` : ""].filter(Boolean).join(" and ");
-          ai.add({ kind: "note", text: `Round ${round}: ${what}, sent back for a revision.${cur.m ? "\n" + cur.m.lines.map(l => "- " + l).join("\n") : ""}` });
-          msgs.push({ role: "user", text: `The CAD drew and simulated your design. What it measured:\n${ai.describe(false)}${cur.m ? "\n\nMeasured against what was asked (a power sweep of the generator's level):\n" + cur.m.lines.map(l => "- " + l).join("\n") : ""}\n\n${cur.issues.length ? "The Checks still list:\n" + cur.issues.map(i => "- " + i).join("\n") : "The Checks are clear."}${cur.misses.length ? "\n\nWhat was asked for is missed:\n" + cur.misses.map(i => "- " + i).join("\n") : ""}\n\nRevise the design so the Checks are clear and it does what was asked. Answer with the whole design again as JSON.` });
-          ({ j, checked } = await getDesign(msgs, `Design · revision ${round}`));
+          const lines = cur.m ? "\n" + cur.m.lines.map(l => "- " + l).join("\n") : "";
+          ai.add({ kind: "note", text: bad ? `Round ${round + 1}: ${what}, sent back for a revision.${lines}` : `Drawn, and the Checks are clear. The AI now tests it with the instruments.${lines}` });
+          const seen = `The CAD drew and simulated your design. What it measured:\n${ai.describe(false)}${cur.m ? "\n\nMeasured against what was asked:\n" + cur.m.lines.map(l => "- " + l).join("\n") : ""}\n\n${cur.issues.length ? "The Checks still list:\n" + cur.issues.map(i => "- " + i).join("\n") : "The Checks are clear."}`;
+          msgs.push({ role: "user", text: seen + (bad
+            ? `${cur.misses.length ? "\n\nWhat was asked for is missed:\n" + cur.misses.map(i => "- " + i).join("\n") : ""}\n\nRevise the design to cure this${tests ? " (run instruments on it first when they would show the cause)" : ""}. Answer with the whole design again as JSON, targets included.`
+            : `\n\nBefore the user gets it, test it: run the instruments that show whether it does what was asked, unless the figures above already do. If a reading is not right, answer with the whole design again as JSON, corrected. If the circuit does its job, answer with {"ok": true, "summary": "what the circuit is and the key figures, as measured"} (the user reads this summary instead of your first one; name any limit the readings show).`) });
+          const g = await getDesign(msgs, bad ? `Design · revision ${round + 1}` : "Design · test", bad ? null : cur.j);
+          if (g.ok) { tested = g.summary || cur.j.summary || ""; break; }
+          round++;
+          ({ j, checked } = g);
+          if (!bad) ai.add({ kind: "note", text: "The AI's tests led to a change: the design is drawn again." });
           cur = await rate(j, checked);
           if (score(cur) <= score(best)) best = cur;
         }
@@ -220,8 +265,8 @@
         }
         ({ j, checked } = best);
         const issues = best.issues, misses = best.misses;
-        const meas = best.m ? `\n\n**Measured**${/^Gain(: S21| not measured)/.test(best.m.lines[0]) ? "" : " (Power tab)"}:\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
-        ai.add({ kind: "answer", text: `## ${j.title || "Design"}\n${j.summary || ""}${meas}\n\n` + (issues.length ? `The Checks still list ${issues.length} problem${issues.length === 1 ? "" : "s"}${round ? ` after ${round} revision${round === 1 ? "" : "s"}` : ""}:\n${issues.map(i => "- " + i).join("\n")}\n\n**Fix the checks** or Auto-tune can take it from here.` : `Simulated: the Checks find no problems${round ? ` (after ${round} revision${round === 1 ? "" : "s"})` : ""}.`)
+        const meas = best.m ? `\n\n**Measured**${/^Gain(: S21| not measured)/.test(best.m.lines[0]) || /oscillat|follows/i.test(best.m.lines[0]) ? "" : " (Power tab)"}:\n${best.m.lines.map(l => "- " + l).join("\n")}` : "";
+        ai.add({ kind: "answer", text: `## ${j.title || "Design"}\n${tested || j.summary || ""}${meas}\n\n` + (issues.length ? `The Checks still list ${issues.length} problem${issues.length === 1 ? "" : "s"}${round ? ` after ${round} revision${round === 1 ? "" : "s"}` : ""}:\n${issues.map(i => "- " + i).join("\n")}\n\n**Fix the checks** or Auto-tune can take it from here.` : `Simulated: the Checks find no problems${round ? ` (after ${round} revision${round === 1 ? "" : "s"})` : ""}.`)
           + (misses.length ? `\n\nStill short of what was asked:\n${misses.map(i => "- " + i).join("\n")}` : "")
           + (kept ? `\n\n${kept}` : "")
           + "\n\nThe drawing is a starting point: parts are joined by wires in signal order, with supplies as rail symbols, one ground line and labels only for far connections. Read the operating points before you build it." });
