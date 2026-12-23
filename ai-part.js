@@ -296,10 +296,10 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
   }
   function gateUnit(pins, q) {
     const ins = pins.filter(p => p.type === "in"), out = pins.find(p => p.type === "out"), h = Math.max(20, ins.length * 10), x = q.inv ? 26 : 20;
-    const g = [["p", 2, -20, -h, 20, -h, 20, h, -20, h, -20, -h], ["t", 0, q.st ? -8 : 0, 11, q.sign], ["p", 0, x, 0, 40, 0]];
+    const g = [["p", 2, -20, -h, 20, -h, 20, h, -20, h, -20, -h], ["t", 0, q.st ? -8 : 0, 11, q.sign]];
     if (q.inv) g.push(["c", 2, 23, 0, 3]); if (q.st) g.push(["p", 0, -6, 12, 2, 12, 2, 5, 6, 5], ["p", 0, -2, 12, -2, 5, 2, 5]);
     const at = (p, px, y, a, l) => ({ id: p.key, key: p.key, num: g1(p), name: "", x: px, y, a, l });
-    return { g, pins: ins.map((p, i) => at(p, -40, (2 * i - ins.length + 1) * 10, 0, 20)).concat(at(out, 40, 0, 180, 0)), box: [0, 0, 0, 0], pn: 0, pm: 1 };
+    return { g, pins: ins.map((p, i) => at(p, -40, (2 * i - ins.length + 1) * 10, 0, 20)).concat(at(out, 40, 0, 180, 40 - x)), box: [0, 0, 0, 0], pn: 0, pm: 1 };
   }
   // the supply of a package of several circuits: a small box with one pin up and one down
   function supplyUnit(vp, vn) {
