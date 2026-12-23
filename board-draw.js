@@ -283,7 +283,7 @@
       } else measureCard(null);
       if (S.revDiff) drawRevDiff(S.revDiff, px);
       if (S.show.drc) S.drc.forEach(d => {
-        if (d.kind === "unplaced") return;
+        if (d.kind === "unplaced" || d.kind === "damaged") return;
         const r = Math.max(0.8, 6 * px);
         ctx.strokeStyle = NOTE.includes(d.kind) ? "#ffb300" : "#ff7b72"; ctx.lineWidth = Math.max(0.12, 1.5 * px);
         ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.stroke();

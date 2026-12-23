@@ -49,6 +49,15 @@ test("numbers of the instruments and the board", () => {
   assert.equal(ru("Axial, 10.16 mm lead spacing"), "Аксиальный, шаг выводов 10.16 мм");
 });
 
+test("the notes of the models: every phrase known, or left alone; numbers in their places", () => {
+  const n = I18N_RU.note;
+  assert.equal(n("J113 · 35 V 0.05 A · switch, mute"), "J113 · 35 В 0.05 А · ключ, отключение звука");
+  assert.equal(n("3 V CR2032 lithium coin cell"), "Литиевая таблетка 3 В CR2032");
+  assert.equal(n("LT1083 · adjustable low dropout, 7.5 A (1.3 V at 7.5 A)"), "LT1083 · регулируемый с малым падением, 7.5 А (1.3 В при 7.5 А)");
+  assert.equal(n("J113 · switch, something nobody wrote yet"), null, "never half English");
+  for (const t of ["line", "open", "EL84", "GND", "my own net 5"]) assert.equal(n(t), null, t);
+});
+
 // The Russian manual (help-ru.html) is a translation of help.html, kept in step with it: the same
 // sections, anchors, links, key caps, code and tables, in the same order. Add a paragraph, list
 // item or row to one and this fails until the other has it too.
