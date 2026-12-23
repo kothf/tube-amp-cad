@@ -91,7 +91,8 @@ import { U, browser, cad, check, ctx, open } from "./harness.mjs";
   const ui = await sp.evaluate(() => ({ dur: document.getElementById("t-stop").value, scen: document.getElementById("scenario").value, shown: !document.getElementById("pwr-bar").hidden, sb: document.getElementById("sb-row").hidden }));
   check(ui.dur === "auto" && ui.scen === "cold" && ui.shown && ui.sb, `power-on: Duration Auto and Scenario Cold start by default (${JSON.stringify(ui)})`);
   await sp.click("#btn-sim");
-  await sp.waitForFunction(() => Instrument.transient && !Instrument.transient.running && Instrument.transient.ok && Instrument.transient.warmup, null, { timeout: 120000 });
+  // not the last circuit's record, which the window has from its opening (stale) until this run starts
+  await sp.waitForFunction(() => Instrument.transient && !Instrument.transient.running && Instrument.transient.ok && Instrument.transient.warmup && !Instrument.transient.stale, null, { timeout: 120000 });
   const w = await sp.evaluate(() => {
     const t = Instrument.transient, ch = Scope.startupChannels(Instrument.transientScope()).ch1, q = Scope.settleInfo(ch, t.dt), at = s => ch.raw[Math.round(s / t.dt - 0.5)];
     return { tStop: t.tStop, early: at(1), final: q.final, limits: ch.limits, notes: document.getElementById("pwr-events").textContent, verdict: document.getElementById("pwr-verdict").textContent, shownReport: !document.getElementById("pwr-report").hidden, events: t.events, tdiv: document.getElementById("tdiv").value, opt: document.getElementById("tdiv").options[0].textContent };
