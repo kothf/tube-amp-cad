@@ -36,7 +36,7 @@
         const got = await Promise.all(list.map(f => root.CadPicture.readFile(f, 2400)));
         const who = (o.name ? ` The part is the ${o.name}.` : "") + (o.kind ? ` The user says its kind is ${o.kind}.` : "");
         const msgs = [{ role: "user", text: `The datasheet: ${names}.${who}\n${AP().IDENTIFY}`, files: got.map((f, i) => ({ name: list[i].name, mime: f.mime, data: f.data, keep: i === got.length - 1 })) }];
-        const ask = async (what, max) => { const text = await ai.call({ system: AP().SYSTEM, messages: msgs, maxTokens: max || 24000 }, what); msgs.push({ role: "assistant", text }); return root.AiClient.extractJson(text); };
+        const ask = async (what, max) => { let read = null; const text = await ai.call({ system: AP().SYSTEM, messages: msgs, maxTokens: max || 24000, onRead: x => { read = x; } }, what); msgs.push(Object.assign({ role: "assistant", text }, read && !msgs.some(m => m.read) ? { read } : null)); return root.AiClient.extractJson(text); };
         const id = AP().readId(await ask(`${WHAT} · what it is`), { name: o.name, as: o.kind });
         const K = AP().KINDS[id.kind]; if (K.fam === "tube") id.uncertain = [];   // (its pads: the app has its sockets)
         const r = { id, file: names, K, notes: [], problems: id.problems.slice(), uncertain: id.uncertain.slice(), model: null, def: 0 };
@@ -53,6 +53,7 @@
           r.def = Math.max(0, r.pkgs.findIndex(k => k.from === "app"));
           symbolFrom(r);
         }
+        if (msgs.some(m => m.read)) r.notes.push("The AI got only the text of the PDF from OpenRouter, so its curves may be missing. A model that reads PDFs itself sees them, and OpenRouter then charges nothing per page.");
         D.found.push(r);
         r.entry = ai.add({ kind: "card", html: card(r, D.found.length - 1) });
         setStatus("ok", `${WHAT}: ${id.name} (${K.name}) is ready. Review it in the AI tab.`);

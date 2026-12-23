@@ -668,11 +668,11 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     if (want && isFinite(d) && plain > 3 && Math.abs(d - want) > 0.07) return `its pads are ${r3(d)} mm apart, the datasheet's ${want}`;
     return "";
   }
-  // two pads that touch, or a pad no pin uses twice: what a drawn land must not have
+  // two pads that touch (a tab and its own lead, one pin of the symbol, may), or a pad no pin uses twice: what a drawn land must not have
   function landFaults(f, pkg) {
-    const out = [], P0 = f.pads;
+    const out = [], P0 = f.pads, one = pinKeys(pkg).filter(k => k.type !== "nc").map(k => k.nums.map(String)), same = (a, b) => one.some(n => n.includes(String(a)) && n.includes(String(b)));
     for (let i = 0; i < P0.length; i++) for (let k = i + 1; k < P0.length; k++) {
-      const a = P0[i], b = P0[k]; if (a.num === b.num) continue;
+      const a = P0[i], b = P0[k]; if (a.num === b.num || same(a.num, b.num)) continue;
       const gx = Math.abs(a.x - b.x) - (a.w + b.w) / 2, gy = Math.abs(a.y - b.y) - (a.h + b.h) / 2; if (gx < 0.05 && gy < 0.05) { out.push(`pads ${a.num} and ${b.num} touch`); if (out.length > 3) return out; }
     }
     const have = new Set(P0.map(p => String(p.num))); const miss = pkg.pins.filter(p => p.type !== "nc" && !have.has(p.num) && !p.ep).map(p => p.num);

@@ -249,6 +249,20 @@ test("OpenRouter: Claude's prompt is marked for the cache, other models' and ser
   assert.equal(sys("anthropic/claude-opus-5.6", or, { plain: true }), "manual");   // the retry after a refusal
 });
 
+test("OpenRouter: what it read out of a PDF is kept and sent back, so that it is not paid for twice", async () => {
+  const read = [{ type: "file", file: { hash: "h1", name: "a.pdf", content: [{ type: "text", text: "page 1" }] } }], link = { type: "url_citation", url: "https://a.org" };
+  const or = "https://openrouter.ai/api/v1", cfg = C.normalise({ provider: "compat", baseUrl: or, models: { compat: "deepseek/deepseek-chat" }, keys: { compat: "k" } }), pdf = { name: "a.pdf", mime: "application/pdf", data: "JVBERg==" };
+  const sse = 'data: {"choices":[{"delta":{"content":"{}"}}]}\n\ndata: ' + JSON.stringify({ choices: [{ delta: { content: "", annotations: [link, ...read] }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n";
+  for (const res of [{ ok: true, status: 200, headers: { get: () => "text/event-stream" }, text: async () => sse }, { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "{}", annotations: [link, ...read] } }] }) }]) {
+    let got = null;
+    assert.equal(await C.chat(cfg, { messages: [{ role: "user", text: "q", files: [pdf] }], onRead: x => { got = x; } }, async () => res), "{}");
+    assert.deepEqual(got, read);
+  }
+  const msgs = base => JSON.parse(C.build("compat", "m", "k", { messages: [{ role: "user", text: "q", files: [pdf] }, { role: "assistant", text: "{}", read }, { role: "user", text: "more" }] }, base).init.body).messages;
+  assert.deepEqual(msgs(or)[1], { role: "assistant", content: "{}", annotations: read });
+  assert.deepEqual(msgs("https://example.com/v1")[1], { role: "assistant", content: "{}" });
+});
+
 test("catalogue: every part type with pins and values; tubes and options listed", () => {
   const cat = A.catalogue();
   assert.match(cat, /^resistor: Resistor\. Pins 1 2\. Values: r \(Resistance, Ω\); w=/m);

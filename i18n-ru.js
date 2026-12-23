@@ -774,6 +774,7 @@
     "Output low": "Низкий уровень выхода",
     "Output high (light load)": "Высокий уровень выхода (без нагрузки)",
     "LED forward voltage": "Прямое напряжение светодиода",
+    "The AI got only the text of the PDF from OpenRouter, so its curves may be missing. A model that reads PDFs itself sees them, and OpenRouter then charges nothing per page.": "От OpenRouter ИИ получил только текст PDF, поэтому кривых может не хватать. Модель, которая читает PDF сама, видит их, и OpenRouter тогда не берёт плату за страницы.",
     "The model has all of them, joined as they are in the package.": "В модели они все, соединённые как в корпусе.",
     "The model does not saturate: keep the peak current under its rating.": "Модель не насыщается: держите пиковый ток ниже предельного.",
     "No series resistance is given: the capacitor is ideal.": "Последовательное сопротивление не указано: конденсатор идеальный.",

@@ -10,7 +10,8 @@
    chat(cfg, { system, messages, maxTokens, web, onSources }, fetch) → the answer's text. web: let
    the model search the web first (Claude's web search tool, ChatGPT's web_search, Gemini's
    Google Search grounding; an OpenAI-compatible server has none, and is asked without it);
-   onSources([{ url, title }]) gets the pages it read. A message is
+   onSources([{ url, title }]) gets the pages it read. onRead(read) gets what
+   the server read out of a PDF: as read on the answer's message it is not read, and paid for, again. A message is
    { role: "user" | "assistant", text, files: [{ name, mime, data (base64) }] }; a PDF in files
    goes to the model as a document (all three read PDFs). */
 (function (root) {
@@ -140,7 +141,10 @@
         : m.files.map(f => (f.mime === "application/pdf"
           ? { type: "file", file: { filename: f.name || "datasheet.pdf", file_data: `data:application/pdf;base64,${f.data}` } }
           : { type: "image_url", image_url: { url: `data:${f.mime};base64,${f.data}` } })).concat(m.text ? [Object.assign({ type: "text", text: m.text }, cached && m.files.some(f => f.keep) ? { cache_control: { type: "ephemeral" } } : {})] : []));
-      const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m) })));
+      // (OpenRouter reads a PDF for a model that can't, at a price per page: its reading, sent back with the
+      // answer it came with, is used again instead of being paid for with every question)
+      const read = m => (m.role === "assistant" && m.read && m.read.length && /(^|\.)openrouter\.ai$/.test(hostOf(base)) ? { annotations: m.read } : {});
+      const messages = (system ? [{ role: "system", content: cached ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system }] : []).concat(msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: content(m), ...read(m) })));
       const body = { model, messages };
       if (!req.plain) { body.max_tokens = max; if (req.stream) body.stream = true; }
       const headers = { "content-type": "application/json" };
@@ -154,6 +158,9 @@
   const unthink = t => String(t || "").replace(/<think>[\s\S]*?(<\/think>\s*|$)/g, "");
   // the text of a Chat Completions content: a string, or a list of parts
   const ccText = c => (typeof c === "string" ? c : Array.isArray(c) ? c.map(x => (x && typeof x.text === "string" ? x.text : "")).join("") : "");
+
+  // the text a server read out of the PDFs it was sent (OpenRouter's file annotations)
+  const readings = m => (Array.isArray(m.annotations) ? m.annotations.filter(a => a && a.type === "file") : []);
 
   // an error that says what to do about it
   function AiError(message, status) { const e = new Error(message); e.name = "AiError"; e.status = status || 0; return e; }
@@ -201,7 +208,7 @@
       if (j.error) throw AiError("The model's server answered with an error: " + apiMessage(j));
       const c = (j.choices || [])[0] || {}, m = c.message || {};
       if (m.refusal) throw AiError("The model declined: " + m.refusal);
-      return { text: unthink(ccText(m.content)), cut: c.finish_reason === "length" };
+      return { text: unthink(ccText(m.content)), cut: c.finish_reason === "length", read: readings(m) };
     }
     const block = j.promptFeedback && j.promptFeedback.blockReason;
     if (block) throw AiError("Gemini blocked the request: " + block);
@@ -233,6 +240,7 @@
         const c = (j.choices || [])[0]; if (!c) return;
         const d = c.delta || c.message || {};
         st.raw = (st.raw || "") + ccText(d.content); st.text = unthink(st.raw);
+        st.read = (st.read || []).concat(readings(d));
         if (c.finish_reason) { st.cut = c.finish_reason === "length"; st.done = true; }
       } else {
         if (j.error) throw AiError("Gemini stopped with an error: " + apiMessage(j));
@@ -327,6 +335,7 @@
       out = parse(p, j);
       if (web && req.onSources) req.onSources(found);
     }
+    if (req.onRead && out.read && out.read.length) req.onRead(out.read);
     if (!out.text) throw AiError(out.cut ? `${name} used the whole length limit on thinking and wrote no answer. Try again, or pick a model that thinks less (AI settings…).` : `${name} sent an empty answer`);
     return out.cut ? out.text + "\n\n(The answer was cut short at its length limit.)" : out.text;
   }

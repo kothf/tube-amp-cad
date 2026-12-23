@@ -138,3 +138,14 @@ test("diodes with a pin in common: the pair drawn end to end from the common pin
     assert.deepEqual(d, ends === "AA" ? [["1|A", "0|K"], ["2|A", "0|K"]] : ends === "KK" ? [["0|A", "1|K"], ["0|A", "2|K"]] : [["1|A", "0|AK"], ["0|AK", "2|K"]]);
   }
 });
+
+test("a drawn land: a tab may touch its own lead, other pads may not", async () => {
+  const faults = async name6 => {
+    const pin = (num, name, role) => ({ num, name, role, type: "passive", unit: 1 }), pad = (num, x, y, w, h) => ({ num, x, y, w, h, drill: 0 });
+    const id = A.readId({ kind: "ic", name: "TAB5", packages: [{ code: "X", type: "SOT89-5 special", pins: [pin("1", "EN"), { ...pin("2", "GND"), type: "gnd" }, pin("3", "NC2"), pin("4", "IN"), pin("5", "OUT"), { ...pin("6", name6), type: name6 === "GND" ? "gnd" : "passive" }],
+      land: { pattern: "list", n: 6, pitch: 1.5, row: 3.3, along: 0.55, across: 1.3, from: "datasheet", pads: [pad("1", -1.5, 1.65, 0.55, 1.3), pad("2", 0, 1.65, 0.55, 1.5), pad("3", 1.5, 1.65, 0.55, 1.3), pad("4", 1.5, -1.65, 0.55, 1.3), pad("5", -1.5, -1.65, 0.55, 1.3), pad("6", 0, -0.7, 1.85, 3.2)] } }] });
+    return (await A.footprints(id, null)).pkgs[0].faults;
+  };
+  assert.deepEqual(await faults("GND"), []);
+  assert.deepEqual(await faults("TAB"), ["pads 2 and 6 touch"]);
+});

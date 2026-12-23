@@ -23,6 +23,8 @@ Any part from its datasheet, made whole.
   pin (BAV99, BAT54C) are drawn together, and the model has both.
 - Footprints: the app's own where the pads fit, else KiCad's, else drawn from the datasheet's land pattern, exposed pads
   and tabs included.
+- Cheaper with models that can't read a PDF themselves (DeepSeek through OpenRouter): OpenRouter's reading of the pages
+  is paid for once per datasheet, not with every question.
 - A rectifier tube's datasheet makes a rectifier: its drop from the curve or, when there is none, from the same tube.
 
 ## [3.440.0] - 2026-12-23
