@@ -6,6 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.442.0] - 2026-12-24
+
+LEDs, thyristors, triacs and relays from their datasheets, tried on real ones.
+
+### Added
+- **Part from a datasheet** writes the models of thyristors, triacs and relays itself, instead of the AI. A thyristor or a
+  triac fires at the datasheet's gate current (a triac in each quadrant), stays on, lets go at the holding current and
+  has the datasheet's on-state voltage. A relay has its coil's resistance and inductance, pulls in and lets go at its
+  two voltages, and moves up to four poles. The card shows what was measured on the model.
+- A relay is drawn as its coil and its contacts, with pin numbers. The G5LE-1 and the common 5-pin SRD get their known
+  pads and numbers.
+
+### Fixed
+- A thyristor (the library's BT151 and MCR100 too) with about 200 V DC or more on it could start switched
+  on without any gate current. It now blocks until it is fired. (A triac with that much DC on it from the start still can;
+  on AC, where a triac works, it blocks.)
+- A 5 mm LED (T-1 3/4) got the footprint of a 3 mm one.
+- A relay's coil had one end tied to ground in the model, and a contact named NC was taken for an unused pin.
+- A datasheet whose drawing has no pin numbers (many relays) was refused: the pins are now numbered, and the card says so.
+
 ## [3.441.0] - 2026-12-23
 
 Any part from its datasheet, made whole.

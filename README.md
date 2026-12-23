@@ -189,7 +189,7 @@ Chromium; every change also runs a smoke test of the main paths in WebKit
     SPICE model, a footprint and a 3D body for each package, shown on a card for
     review, then saved to My library and placed. Transistors, FETs, diodes and
     zeners are fitted to the datasheet's curves (Gummel–Poon, VDMOS, JFET,
-    diode); op-amps, comparators, regulators, references, optocouplers and
+    diode); op-amps, comparators, regulators, references, optocouplers, thyristors, triacs, relays and
     passives get a macromodel written by the app and measured against the
     datasheet; other ICs a behavioural subcircuit written by the AI and tried
     first; tubes a Koren model in the tube library. Footprints are the app's
