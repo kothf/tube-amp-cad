@@ -1,5 +1,5 @@
 /**
- * AI ▾ → Part from a datasheet… (ai-part.js): what a model answered about sixteen real datasheets
+ * AI ▾ → Part from a datasheet… (ai-part.js): what a model answered about real datasheets
  * (fixtures/ai-part/answers.json, read by Claude) made into whole parts: the symbol, the SPICE model
  * against the datasheet's numbers, a footprint with a pad for every pin, a 3D body, the library part.
  */
@@ -148,4 +148,41 @@ test("a drawn land: a tab may touch its own lead, other pads may not", async () 
   };
   assert.deepEqual(await faults("GND"), []);
   assert.deepEqual(await faults("TAB"), ["pads 2 and 6 touch"]);
+});
+
+test("a 5 mm LED has the 5 mm footprint, a 3 mm one the 3 mm", async () => {
+  assert.equal((await make("WP7113ID")).pkgs[0].fp.name, "LED-5MM");
+  const j = of("WP7113ID").id; for (const [c, want] of [["T-1", "LED-3MM"], ["3MM", "LED-3MM"], ["T-1 3/4", "LED-5MM"], ["T-1-3/4", "LED-5MM"], ["5mm", "LED-5MM"]]) {
+    j.packages[0].case = c; assert.equal((await A.footprints(A.readId(j), null)).pkgs[0].fp.name, want, c);
+  }
+});
+
+const pwl = (...pts) => ({ v: pts[1], tw: { type: "pwl", pts } });
+test("the thyristor made: blocks, fires on a gate pulse, stays on without it, lets go at its holding current", async () => {
+  const r = await make("TS420"), q = r.model.own.q, rl = 1e4, at = bench(r.model, [["V", "S", "0", pwl(0, 200, 0.02, 200, 0.12, 0)], ["R", "S", "A", { r: rl }], ["R", "K", "0", { r: 1e-3 }], ["I", "0", "G", { i: 0, tw: { type: "pwl", pts: [0, 0, 5e-3, 0, 5.1e-3, 3 * q.igt, 8e-3, 3 * q.igt, 8.1e-3, 0] } }], ["R", "G", "0", { r: 1e9 }]], { tStop: 0.12, maxStep: 5e-5 });
+  const a = at("A"), s = at("S"), i = k => (s.v[k] - a.v[k]) / rl, k = t => a.t.findIndex(x => x >= t);
+  assert.ok(i(k(4e-3)) < 1e-5, "blocks"); assert.ok(a.v[k(0.015)] < 1.2, "latched after the pulse");
+  let off = 0; for (let n = 0; n < a.t.length; n++) if (a.t[n] > 0.01 && s.v[n] > 5 && a.v[n] < 2) off = i(n);
+  assert.ok(Math.abs(off / q.ih - 1) < 0.25, `lets go at ${off} A, wanted ${q.ih} A`);
+});
+
+test("the relay made: pulls in and lets go at its voltages, both coil ends free, its contacts change over", async () => {
+  for (const name of ["SRD-05VDC-SL-C", "40.52.9.012.0000"]) {
+    const r = await make(name), y = r.model.own.relay, two = r.model.order.includes("21"), T = 2, v = y.v;
+    // the coil hangs 100 V up; a slow triangle on it
+    const at = bench(r.model, [["V", "A2", "0", { v: 100 }], ["V", "A1", "A2", pwl(0, 0, T / 2, v, T, 0)], ["V", "11", "0", { v: 1 }], ["R", "14", "0", { r: 1e3 }], ["R", "12", "0", { r: 1e3 }]].concat(two ? [["V", "21", "0", { v: 2 }], ["R", "24", "0", { r: 1e3 }], ["R", "22", "0", { r: 1e3 }]] : []), { tStop: T, maxStep: 2e-3 });
+    const no = at("14"), nc = at("12"), up = no.t[no.v.findIndex(x => x > 0.5)] / (T / 2) * v; let last = 0; no.v.forEach((x, k) => { if (x > 0.5) last = no.t[k]; }); const down = (T - last) / (T / 2) * v;
+    assert.ok(Math.abs(up - y.up) < 0.05 * v && Math.abs(down - y.down) < 0.05 * v, `${name}: in at ${up} (${y.up}), out at ${down} (${y.down})`);
+    assert.ok(nc.v[0] > 0.99 && no.v[0] < 0.01); assert.ok(no.v.every((x, k) => !(x > 0.5 && nc.v[k] > 0.5)), "never both made");
+    if (two) assert.ok(at("24").v.some(x => x > 1.9) && at("22").v[0] > 1.9);
+  }
+});
+
+test("relays: numbered as the app's own part and the common SRD, a contact called NC is no unused pin, a make contact alone is drawn", async () => {
+  const g = await make("G5LE-1-DC12"); assert.equal(g.pkgs[0].fp.name, "RELAY-G5LE-1");
+  const num = r => Object.fromEntries(r.pkgs[0].pkg.pins.map(p => [p.num, p.role])), want = { 1: "11", 2: "A1", 3: "14", 4: "12", 5: "A2" };
+  assert.deepEqual(num(g), want); assert.deepEqual(num(await make("SRD-05VDC-SL-C")), want); assert.match(g.model.notes.join(" "), /G5LE-1/);
+  const pin = (n, name, role) => ({ num: String(n), name, role, type: "nc", unit: 1 }), id = A.readId({ kind: "relay", name: "X1A", packages: [{ case: "X", pins: [pin(1, "coil", "A1"), pin(2, "coil", "A2"), pin(3, "COM", "11"), pin(4, "NO", "14")] }] });
+  const s = A.symbol(id, id.packages[0], drawing); assert.ok(s.own); assert.equal(s.units[0].pins.length, 4); assert.equal(A.readId({ kind: "relay", name: "X1C", packages: [{ case: "X", pins: [pin(1, "NC", "12")] }] }).packages[0].pins[0].type, "passive");
+  assert.throws(() => A.macro(A.readId({ kind: "relay", name: "L2", packages: [{ case: "X", pins: [pin(1, "SET", null), pin(2, "RESET", null)] }] }), { coil_v: 5, coil_r: 100 }), /not recognized/);
 });

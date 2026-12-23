@@ -143,3 +143,11 @@ test("SSRs: on from the next zero above the input threshold, off below it, with 
   near(run("SSR-25DA", 3.3, 23).e[0][1], 15, 0.5, "SSR-25DA on at 3.3 V (ms)");
   assert.equal(run("SSR-25DA", 1.4, 23).e.length, 0, "SSR-25DA stays off at 1.4 V");
 });
+
+test("with a high DC voltage from the start and no gate current every SCR blocks", () => {
+  for (const [model, m] of Object.entries(L.THYRISTORS)) if (m.kind === "scr") for (const v of [50, 200, m.vdrm]) for (const gate of [R(1e3), R(1e9)]) {
+    const nl = netlist({ Q1: [m.kind, { model }], RL: R(m.it < 2 ? 1e4 : 100), RG: gate }, { a: ["RL.2", "Q1.A"], s: ["RL.1"], g: ["Q1.G", "RG.1"], 0: ["Q1.K", "RG.2"] });
+    nl.elements.push({ id: "V", kind: "V", nodes: [nl.map.get("RL.1"), 0], v });
+    const dc = E.dcOperatingPoint(E.buildCircuit(nl)); assert.ok(dc.ok); near(dc.x[nl.map.get("a") - 1], v, 0.1, `${model} at ${v} V`);
+  }
+});

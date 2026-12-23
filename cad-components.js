@@ -5033,14 +5033,16 @@
   // the two-transistor SCR, anode A, cathode K, its internal gate g (an NPN under a PNP, RGK from gate to cathode,
   // RS the bulk; the transistors' transit time makes the turn-on and turn-off take microseconds, as a real one does,
   // and keeps the solver from jumping between the two states)
-  function thyrCore(out, id, A, K, g, q, alloc) {
+  function thyrCore(out, id, A, K, g, q, alloc, tie) {
     const n2 = alloc(), a1 = alloc(), vt = 0.025852;
     out.push({ id: id + "rs", kind: "R", nodes: [A, a1], r: q.rs });
     out.push({ id: id + "q1", kind: "BJT", nodes: [n2, g, K], tf: 1e-6, model: { pol: 1, is: q.is, bf: 50, br: 1, vaf: 100, nf: 1, rb: 0, re: 0, ikf: 0, vt } });
     out.push({ id: id + "q2", kind: "BJT", nodes: [g, n2, a1], tf: 1e-6, model: { pol: -1, is: q.is, bf: q.b2, br: 1, vaf: 100, nf: 1, rb: 0, re: 0, ikf: 0, vt } });
     out.push({ id: id + "rgk", kind: "R", nodes: [g, K], r: q.rgk }, { id: id + "lk", kind: "R", nodes: [a1, K], r: 1e8 });
-    // the middle node held by a gigohm, so that it never floats while the part blocks
-    out.push({ id: id + "rm", kind: "R", nodes: [n2, a1], r: 1e9 });
+    // the middle node held by a gigohm, so that it never floats while the part blocks; for an SCR alone (tie) by a
+    // resistor a hundred times too large to matter when it fires: so a DC solution that starts at 200 V or more does
+    // not find it switched on (not in a triac, whose other half it would lead current into)
+    out.push({ id: id + "rm", kind: "R", nodes: [n2, a1], r: tie ? 60 / vt * q.rgk * (q.b2 - 1 / 50) : 1e9 });
   }
   // x for x > 0, else 0, smoothly (a plain max() has a corner the solver trips on)
   const bxPos = x => BX.mul(x, BX.sig(BX.div(x, BX.n(2e-5))));
@@ -8154,7 +8156,7 @@
       fields: [{ key: "model", label: "Type", kind: "select", options: () => Object.entries(THYRISTORS).filter(([, m]) => m.kind === "scr").map(([k, m]) => [k, `${k} · ${m.use}`]), wide: true }],
       info: c => { const m = thyrOf(c); return `${c.params.model} (${m.maker}), ${m.pkg} (${[...m.order].map((p, i) => `${i + 1} ${{ K: "cathode", A: "anode", G: "gate" }[p]}`).join(", ")}${m.pkg === "TO-220" ? ", the tab the anode" : ""}): a silicon controlled rectifier. It blocks both ways (${m.vdrm} V) until a current into the gate, about ${fmtEng(m.igt[0] / 1000, "A")} (sure to at ${fmtEng(m.igtMax[0] / 1000, "A")}), turns it on from anode to cathode; then it stays on without the gate until its current falls below the holding current, about ${fmtEng(m.ih / 1000, "A")} (up to ${fmtEng(m.ihMax / 1000, "A")}). On it drops about ${m.vt[0]} V at ${m.vt[1]} A. ${m.it} A rms, ${m.itsm} A for one mains cycle. On AC it switches off at each zero crossing, so a phase-control circuit fires it again every half cycle; on DC it latches (a crowbar, a latch). Modelled as two transistors with their real turn-on and turn-off times; break-over above ${m.vdrm} V and dV/dt firing are not modelled (Checks warns).`; },
       build: (c, net, alloc, out) => {
-        const m = thyrOf(c), k = out.length; thyrCore(out, c.id + "#", net("A"), net("K"), net("G"), m.core, alloc); out[k].id = c.id;
+        const m = thyrOf(c), k = out.length; thyrCore(out, c.id + "#", net("A"), net("K"), net("G"), m.core, alloc, true); out[k].id = c.id;
       }
     },
     triac: {

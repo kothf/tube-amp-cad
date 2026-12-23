@@ -43,7 +43,7 @@
     led: { name: "LED", fam: "semi", as: "diode", prefix: "D", roles: ["A", "K"], draw: ["led", {}] },
     bridge: { name: "Bridge rectifier", fam: "semi", as: "diode", prefix: "D", roles: ["AC1", "AC2", "+", "-"], draw: ["bridge", {}] },
     igbt: { name: "IGBT", fam: "ai", prefix: "Q", roles: ["C", "G", "E"], draw: "igbt" },
-    scr: { name: "Thyristor (SCR)", fam: "ai", prefix: "Q", roles: ["A", "K", "G"], draw: ["scr", {}] }, triac: { name: "Triac", fam: "ai", prefix: "Q", roles: ["T2", "T1", "G"], draw: ["triac", {}] },
+    scr: { name: "Thyristor (SCR)", fam: "macro", prefix: "Q", roles: ["A", "K", "G"], draw: ["scr", {}] }, triac: { name: "Triac", fam: "macro", prefix: "Q", roles: ["T2", "T1", "G"], draw: ["triac", {}] },
     opamp: { name: "Op-amp", fam: "macro", prefix: "U", roles: ["+", "-", "V+", "V-", "OUT"], draw: "amp" },
     comparator: { name: "Comparator", fam: "macro", prefix: "U", roles: ["+", "-", "V+", "V-", "OUT"], draw: "amp" },
     regulator: { name: "Voltage regulator", fam: "macro", prefix: "U", roles: ["I", "G", "O"], draw: spice("reg") },
@@ -57,7 +57,7 @@
     fuse: { name: "Fuse", fam: "passive", prefix: "F", roles: ["1", "2"], draw: ["fuse", {}] },
     triode: { name: "Triode", fam: "tube" }, pentode: { name: "Pentode or beam tetrode", fam: "tube" }, rectifier: { name: "Rectifier tube", fam: "tube" },
     ic: { name: "Integrated circuit", fam: "ai", prefix: "U" }, sensor: { name: "Sensor", fam: "ai", prefix: "U" }, module: { name: "Module", fam: "ai", prefix: "U" },
-    relay: { name: "Relay", fam: "ai", prefix: "K" }, transformer: { name: "Transformer", fam: "ai", prefix: "T" },
+    relay: { name: "Relay", fam: "macro", prefix: "K", roles: ["A1", "A2", "11", "12", "14", "21", "22", "24", "31", "32", "34", "41", "42", "44"], draw: "relay" }, transformer: { name: "Transformer", fam: "ai", prefix: "T" },
     connector: { name: "Connector", fam: "none", prefix: "J" }, switch: { name: "Switch", fam: "none", prefix: "S" }, other: { name: "Other part", fam: "ai", prefix: "U" }
   };
   const SAME = { bjt: "npn", mosfet: "nmos", schottky: "diode", tvs: "zener", "zener diode": "zener", "bridge rectifier": "bridge", thyristor: "scr", comp: "comparator", "op-amp": "opamp", ldo: "regulator", "voltage regulator": "regulator",
@@ -86,8 +86,8 @@ Rules:
 - uncertain, in this answer and the next: at most 4 short sentences for the user (under 20 words each, plain words, not the names of these fields), only for what could make the part wrong: a pin, a pad or a value you could not read or had to assume. Leave out the routine: a computed land pattern, a midpoint of a range, a value read off a graph, a rating not given.
 - kind: a Darlington is npn or pnp; a Schottky, fast or signal diode is diode; a TVS is zener; an LDO or a series voltage reference is regulator (linear only); a TL431 or a two-terminal shunt reference is reference; an optocoupler with a transistor output is optocoupler (any other output: ic); a switching regulator, logic, driver, amplifier with fixed gain, timer, converter, microcontroller is ic; a vacuum tube is triode (a double triode too), pentode or rectifier; a tantalum or aluminium capacitor is electrolytic.
 - A datasheet that covers several parts: take the one the user names, else the first; the others go in variants.
-- packages: every package this part is sold in, at most 6: first the one the part's own number names (AP2112K: the K is SOT25), else the most common. pins: every pad with the number the package drawing gives it, the exposed pad too (num "EP") and a tab that has a pad of its own (num "TAB"), with the name the datasheet gives. Pin order and numbers differ between packages: read each one. A vacuum tube: "packages":[], the app has its sockets.
-- role: the app's letter for the pin where its kind has them: transistors C B E, MOSFETs and JFETs D G S, IGBT C G E, SCR A K G, triac T2 T1 G, diodes and LEDs A K (AK for the middle of two in series, the cathode of one and the anode of the next, unit 0), bridge AC1 AC2 + -, op-amps and comparators + - OUT V+ V- (inputs + and -, V+ the positive supply, V- the negative supply or ground), regulators I O G (I input, O output, G the ground, or the ADJ pin of a three-pin adjustable one), and FB (feedback or adjust input of one that also has a ground), EN (enable); shunt references K A R; optocouplers A K C E B; polarized capacitor + -; other two-lead parts 1 2. Else null.
+- packages: every package this part is sold in, at most 6: first the one the part's own number names (AP2112K: the K is SOT25), else the most common. pins: every pad with the number the package drawing gives it, the exposed pad too (num "EP") and a tab that has a pad of its own (num "TAB"), with the name the datasheet gives. Pin order and numbers differ between packages: read each one. A vacuum tube: "packages":[], the app has its sockets. Every other part has at least one package: when the drawing has no pin numbers, number the pins yourself (a relay: the coil first), place the pads by the hole drawing, and say so in uncertain. A hole drawing seen from the bottom is mirrored left to right for the land, which is seen from the top.
+- role: the app's letter for the pin where its kind has them: transistors C B E, MOSFETs and JFETs D G S, IGBT C G E, SCR A K G, triac T2 T1 G, diodes and LEDs A K (AK for the middle of two in series, the cathode of one and the anode of the next, unit 0), bridge AC1 AC2 + -, op-amps and comparators + - OUT V+ V- (inputs + and -, V+ the positive supply, V- the negative supply or ground), regulators I O G (I input, O output, G the ground, or the ADJ pin of a three-pin adjustable one), and FB (feedback or adjust input of one that also has a ground), EN (enable); shunt references K A R; optocouplers A K C E B; relays A1 A2 for the coil (A1 the + end) and for each pole common 11, normally closed 12, normally open 14, the second pole 21 22 24, up to 41 42 44 (a latching relay or one with electronics: null); polarized capacitor + -; other two-lead parts 1 2. Else null.
 - unit: for several alike circuits in one package (a dual op-amp, a dual transistor, a dual diode) 1, 2, … for the pins of each, and 0 for the pins they share (the supply, a common cathode). For everything else 1.
 - type: how the pin behaves: in, out, bidir, power (a supply input), gnd, passive, nc.
 - land: the recommended land pattern of the datasheet; when it has none, work one out from the package drawing for IPC-7351 nominal and say "computed". Seen from the top. dual: two rows (SOIC, DIP, SOT), pin 1 top left, numbered down the left side and up the right; row is the distance between the centres of the two rows, pad_along the pad's size along the row, pad_across its size across it (pointing out of the body). quad: four sides, numbered anticlockwise from the top left. single: one row of pins, pin 1 left (TO-220, a header). two: two pads, pitch their distance. list: anything else (SOT-23, SOT-223, DPAK, a connector with two rows), each pad's centre x (to the right) and y (down) from the middle of the pads, its size w (along x) and h (along y). drill: the hole's diameter for a lead (the lead's largest thickness plus 0.2 to 0.3), 0 for surface-mount. ep: the exposed pad's land, w along x (across a dual's rows), h along y.
@@ -111,6 +111,15 @@ adjustable: it has a reference input (TL431), vref its voltage; else vref is the
     optocoupler: `Now the typical numbers at 25 °C:
 {"vf":0,"vf_if":0,"ctr":0,"ctr_min":0,"ctr_max":0,"ctr_if":0,"vce_sat":0,"vce_sat_ic":0,"vceo":0,"tr":0,"tf":0,"if_max":0,"ic_max":0,"hfe":0,"uncertain":[],"notes":""}
 vf the LED's forward voltage at vf_if; ctr the current transfer ratio as a plain ratio (100 % is 1) at the LED current ctr_if, with its range (of the rank the part number names); tr, tf the rise and fall times; hfe the phototransistor's gain if given.`,
+    scr: `Now its numbers at 25 °C, typical where the datasheet gives them, else the maximum:
+{"igt":0,"igt_max":0,"vgt":0,"vgt_max":0,"ih":0,"ih_max":0,"vt":0,"vt_i":0,"vt0":0,"rd":0,"uncertain":[],"notes":""}
+igt, igt_max: the gate current that triggers it, typical and maximum, in A; vgt the gate voltage then; ih the holding current; vt the on-state voltage at the current vt_i (its peak); vt0 and rd the threshold voltage and the dynamic resistance of the on state. Give a typical value only when the datasheet prints one or a graph shows it; else null.`,
+    triac: `Now its numbers at 25 °C, for the variant named (else the first; say which in notes):
+{"igt":[0,0,0,0],"igt_max":[0,0,0,0],"vgt":0,"vgt_max":0,"ih":0,"ih_max":0,"vt":0,"vt_i":0,"vt0":0,"rd":0,"uncertain":[],"notes":""}
+igt, igt_max: the gate current that triggers it, typical and maximum, in A, in the quadrants I (T2+ G+), II (T2+ G-), III (T2- G-), IV (T2- G+), null for one it is not specified in; vgt the gate voltage then; ih the holding current; vt the on-state voltage at the current vt_i (its peak); vt0 and rd the threshold voltage and the dynamic resistance of the on state. Give a typical value only when the datasheet prints one or a graph shows it; else null.`,
+    relay: `Now the numbers of the coil voltage the part number names (else 12 V; say which in notes):
+{"coil_v":0,"coil_ac":false,"coil_r":0,"coil_p":0,"coil_i":0,"pick_up":0,"drop_out":0,"t_on":0,"t_off":0,"r_contact":0,"uncertain":[],"notes":""}
+coil_v the rated coil voltage; coil_r its resistance in ohms, coil_p its power in W, coil_i its current in A, whichever the datasheet gives; pick_up and drop_out in volts (75 % of a 12 V coil is 9); t_on and t_off the operate and release times in seconds; r_contact the contact resistance.`,
     passive: `Now the values of the part number the user named, else of one common part of the series (say in notes which one and give its full part number as name):
 {"name":"","value":0,"tolerance_pct":0,"rated_v":0,"rated_i":0,"rated_p":0,"esr":0,"esl":0,"dcr":0,"srf":0,"isat":0,"cm":0,"c0":0,"cl":0,"i_ripple":0,"choices":["other values in the series, as part number = value"],"uncertain":[],"notes":""}
 value in ohms, farads, henries, hertz (a crystal) or amperes (a fuse); esr a capacitor's or a crystal's series resistance; dcr an inductor's winding or a fuse's cold resistance; srf the self-resonance; cm, c0 a crystal's motional and shunt capacitance; cl its load capacitance.`,
@@ -149,7 +158,9 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
       if (seen.has(n)) { problems.push(`${label}: pin ${n} was read twice`); return; }
       seen.add(n);
       let type = clip(q.type, 12).toLowerCase(); type = TYPES[type] || type; if (!["in", "out", "bidir", "power", "gnd", "passive", "nc"].includes(type)) type = "passive";
-      if (/^(NC|N\/C|N\.C\.|DNC|NIC)$/i.test(name)) type = "nc";
+      // (a relay's NC is its normally closed contact)
+      const contact = kind === "relay" && K.roles.includes(clip(q.role, 12).toUpperCase()); if (contact && type === "nc") type = "passive";
+      if (!contact && /^(NC|N\/C|N\.C\.|DNC|NIC)$/i.test(name)) type = "nc";
       let role = "";
       if (K.roles && type !== "nc") {
         const extra = kind === "regulator" ? ["FB", "EN"] : kind === "optocoupler" ? ["B"] : DIODES.has(kind) ? ["AK"] : [], ok = K.roles.concat(extra), w = s => { let x = clip(s, 12); if (!x) return ""; x = x.replace("−", "-"); if (ok.includes(x.toUpperCase())) return x.toUpperCase(); x = A().pinWord(x); if (kind === "triac") x = ROLE_WORDS[x] || x; return ok.includes(x) ? x : ""; };
@@ -178,6 +189,17 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     K[0].num = "1"; An[0].num = "2";
     if (pkg.land && pkg.land.pads.length) pkg.land.pads.forEach(p => { p.num = was[p.num] || p.num; });
   }
+  // the 5-pin cube relay on every relay module (Songle and Sanyou SRD, form C): the pins and holes of the G5LE-1 to
+  // 0.1 mm, in a smaller case. KiCad's footprint numbers them alike: 1 common, 2 and 5 coil, 3 NO, 4 NC
+  const SRD = /^SRD-(S-)?\d+(V?DC|D)\b.*C$/i;
+  // a relay the app has is numbered as the app's footprint of it, by what is on each pin
+  function numberRelay(pkg, name) {
+    const srd = SRD.test(name), kin = srd ? "G5LE-1" : relayKin({ name }), f = kin && B().footprint("RELAY-" + kin), of = p => f.pads.filter(q => q.name === p.role);
+    if (!f || pkg.pins.length !== f.pads.length || new Set(pkg.pins.map(p => p.role)).size !== f.pads.length || !pkg.pins.every(p => of(p).length === 1)) return;
+    const was = {}; pkg.pins.forEach(p => { was[p.num] = String(of(p)[0].num); p.num = was[p.num]; });
+    if (pkg.land) pkg.land.pads.forEach(p => { p.num = was[p.num] || p.num; });
+    if (srd) { pkg.kicad = "Relay_THT:Relay_SPDT_SANYOU_SRD_Series_Form_C"; pkg.known = true; }
+  }
   function readLand(l) {
     if (!l || typeof l !== "object") return null;
     const pattern = ["dual", "quad", "single", "two", "list"].includes(l.pattern) ? l.pattern : Array.isArray(l.pads) && l.pads.length ? "list" : "";
@@ -205,6 +227,7 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
       const tab = q.pins.find(x => /^(EP|PAD|TAB|THERMAL|DAP)$/.test(x.num)), was = tab && tab.num;
       numberEp(q.pins); if (tab && tab.num !== was && q.land) q.land.pads.forEach(x => { if (x.num === was) x.num = tab.num; });
       if (KINDS[kind].roles && KINDS[kind].roles.join() === "A,K") numberDiode(q);
+      if (kind === "relay") numberRelay(q, name);
       return q;
     }).filter(p => p && p.pins.length);
     if (!packages.length && KINDS[kind].fam !== "tube") throw new Error(`no pins were read for the ${name}: pick a datasheet that shows its pinout`);
@@ -306,6 +329,22 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     const h = Math.max(20, Math.ceil(((vp.name.length + vn.name.length) * 6 + 14) / 20) * 10), pin = (p, y, a) => ({ id: p.key, key: p.key, num: g1(p), name: p.name, x: 0, y, a, l: 20 });
     return { g: [["p", 2, -20, -h, 20, -h, 20, h, -20, h, -20, -h]], pins: [pin(vp, -h - 20, 270), pin(vn, h + 20, 90)], box: [0, 0, 0, 0], pn: 3, pm: 1 };
   }
+  // a relay as IEC 60617 draws it: the coil on the left, a changeover (or a make, or a break) contact for
+  // each pole, at rest; the common below, normally closed and normally open above
+  function relayUnit(pins) {
+    const at = role => pins.find(p => p.role === role), poles = [1, 2, 3, 4].filter(k => at(k + "1")), g = [["p", 0, -28, -10, -12, -10, -12, 10, -28, 10, -28, -10]], out = [];
+    const pin = (role, x, y) => { const p = at(role); if (p) out.push({ id: p.key, key: p.key, num: g1(p), name: p.name, x, y, a: y < 0 ? 270 : 90, l: 20 }); return !!p; };
+    pin("A1", -20, -30); pin("A2", -20, 30);
+    poles.forEach((k, i) => {
+      const x = 40 * i + 20; pin(k + "1", x, 30);
+      const nc = pin(k + "2", x - 10, -30); pin(k + "4", x + 10, -30);
+      if (nc) g.push(["p", 0, x - 10, -10, x - 6, -10]);
+      g.push(["p", 0, x, 10, x + (nc ? -7 : -3), -9]);
+    });
+    for (let x = -12, end = 40 * poles.length - 23; x < end; x += 6) g.push(["p", 0, x, 0, Math.min(x + 3, end), 0]);
+    return { g, pins: out, box: [0, 0, 0, 0], pn: 0, pm: 1 };
+  }
+  const isRelay = pins => { const has = r => pins.some(p => p.role === r); return has("A1") && has("A2") && [1, 2, 3, 4].some(k => has(k + "1") && (has(k + "2") || has(k + "4"))) && pins.every(p => p.role); };
   // an IGBT: a bipolar transistor's collector and emitter with an insulated gate
   const IGBT = () => ({ g: [["p", 0, -10, -14, -10, 14], ["p", 0, -4, -16, -4, 16], ["p", 0, -4, -8, 20, -20, 20, -40], ["p", 0, -4, 8, 20, 20, 20, 40], ["p", 1, 17, 18, 9, 17.5, 12.5, 11, 17, 18]],
     pins: [{ id: "C", x: 20, y: -40, a: 0, l: 0 }, { id: "G", x: -40, y: 0, a: 0, l: 30 }, { id: "E", x: 20, y: 40, a: 0, l: 0 }], box: [0, 0, 0, 0], pn: 0, pm: 1 });
@@ -339,6 +378,10 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     let roles = K.roles, dr = K.draw;
     if (id.kind === "optocoupler" && pins.some(p => p.role === "B")) { roles = roles.concat("B"); dr = spice("optob"); }
     if (id.kind === "reference" && !pins.some(p => p.role === "R")) { roles = ["A", "K"]; dr = spice("zener"); }
+    if (dr === "relay") {
+      if (isRelay(pins)) return { units: [relayUnit(pins)], own: true, problems };
+      problems.push(`the coil and the contacts of the relay were not all recognized in ${pkg.label}: it is drawn as a box`); return { units: [boxUnit(pins, id.kind)], own: false, problems };
+    }
     const has = sharer(pins), sets = joined(id, pins);
     if (sets) {
       const d = DIODES.has(id.kind) && sets.length === 2 && pins.length === 3 && draw && draw(dr[0], Object.assign({}, dr[1]));
@@ -489,8 +532,69 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
       const o = [`.SUBCKT ${name} A K C E${have.includes("B") ? " B" : ""}`, "VS A A1 0", "D1 A1 K DLED", "FP 0 P VS 1", "RP P 0 1k", `CP P 0 ${e4(t / 1e3)}`, `GB C B VALUE={${e4(ctr / (bf + 1) / 1e3)}*${spos("V(P)", 1e-6)}}`, `Q1 C B E QPT`, "RB B E 100Meg",
         `.MODEL DLED D(IS=${e4(is)} N=${n} RS=${e4(rs)})`, `.MODEL QPT NPN(IS=1e-14 BF=${e4(bf)} VAF=100 RC=${e4(rc)})`, ".ENDS"];
       return { text: o.join("\n"), order: ["A", "K", "C", "E"].concat(have.includes("B") ? ["B"] : []) };
+    },
+    // a thyristor: the two transistors it is made of, as the app's own SCRs (thyr finds their values)
+    scr(d, name) {
+      const q = thyr(d, d.igt, d.igt_max);
+      return { text: [`.SUBCKT ${name} A K G`, ...thyrCore("1", "A", "K", "G", q, true), ...q.models, ".ENDS"].join("\n"), order: ["A", "K", "G"], q, notes: q.notes };
+    },
+    // a triac: two of them head to tail, the gate's current brought to the one that blocks, by quadrant
+    triac(d, name) {
+      const list = a => (Array.isArray(a) ? a : a ? [a, a, a, a] : []).map(x => (x > 0 ? x : 0)), typ = list(d.igt), max = list(d.igt_max), q1 = typ[0] || typ[2] || 0.4 * (max[0] || max[2] || 0);
+      const q = thyr(d, q1 || typ.concat(max).find(x => x > 0), 0), each = [0, 1, 2, 3].map(k => typ[k] || 0.4 * (max[k] || 0)), miss = each.map((x, k) => (x ? "" : ["I", "II", "III", "IV"][k])).filter(Boolean);
+      if (!typ.some(x => x > 0)) q.notes.push(GUESS("gate trigger current"));
+      if (miss.length && miss.length < 4) q.notes.push(`The datasheet gives no gate current for quadrant ${miss.join(", ")}: the model does not fire there.`);
+      const k = each.map(x => (x ? e4(q.igt / x) : "0")), pos = "V(G,GN)*0.5*(1+tanh(V(G,GN)/4e-5))", neg = "V(GN,G)*0.5*(1+tanh(V(GN,G)/4e-5))";
+      return { text: [`.SUBCKT ${name} T2 T1 G`, "RG G GN 1", "DG1 GN T1 DGATE", "DG2 T1 GN DGATE", `BG1 T1 GA I={${k[0]}*${pos}+${k[1]}*${neg}}`, `BG2 T2 GB I={${k[3]}*${pos}+${k[2]}*${neg}}`,
+        ...thyrCore("1", "T2", "T1", "GA", q), ...thyrCore("2", "T1", "T2", "GB", q), ...q.models, `.MODEL DGATE D(IS=${e4(q.igt / Math.exp((q.vgt - q.igt) / VT))} N=1)`, ".ENDS"].join("\n"), order: ["T2", "T1", "G"], q, igt: each, notes: q.notes };
+    },
+    // a relay: the coil's resistance and inductance; an armature that pulls in and lets go at its two voltages
+    // (the memory is a capacitor), and the contacts it moves
+    relay(d, name, have, id) {
+      const poles = [1, 2, 3, 4].filter(k => have.includes(k + "1") && (have.includes(k + "2") || have.includes(k + "4"))), notes = [];
+      if (!have.includes("A1") || !have.includes("A2") || !poles.length) throw new Error("the coil's and the contacts' pins were not recognized");
+      const kin = root.CadLib.RELAYS[relayKin(id)], v = d.coil_v; if (!(v > 0)) throw new Error("no coil voltage was read");
+      const r = d.coil_r || (d.coil_i ? v / d.coil_i : v * v / (d.coil_p || (kin ? kin.pw || kin.r && kin.r[12] && 144 / kin.r[12] : 0) || 0.4));
+      if (!d.coil_r && !d.coil_i && !d.coil_p) notes.push(kin ? `The datasheet gives no coil resistance: the one of the app's own ${relayKin(id)} is used.` : "The datasheet gives no coil resistance: a coil of 0.4 W is assumed, as small power relays have. Measure yours.");
+      const up = d.pick_up && d.pick_up < v ? d.pick_up : 0.75 * v, down = d.drop_out && d.drop_out < up ? d.drop_out : Math.min(0.1 * v, up / 2), on = d.t_on || 0.01, off = d.t_off || 0.005;
+      if (up !== d.pick_up) notes.push("No pick-up voltage was read: 75 % of the coil's voltage is used."); if (down !== d.drop_out) notes.push("No drop-out voltage was read: 10 % of the coil's voltage is used.");
+      if (d.coil_ac) notes.push("The coil is an AC one: the model takes the size of its current averaged over a few cycles, and its resistance only.");
+      // the coil's current reaches the pull-in value after 0.6 of the operate time, as the app's own relays
+      const l = d.coil_ac ? 0 : r * 0.6 * on / Math.log(1 / (1 - up / v)), tau = d.coil_ac ? 0.02 : Math.min(on, off) / 5, o = [`.SUBCKT ${name} A1 A2 ${poles.flatMap(k => ["1", "2", "4"].map(c => k + c)).filter(x => have.includes(x)).map(x => "C" + x).join(" ")}`];
+      o.push(`RC A1 M ${e4(r)}`, l ? `LC M A2 ${e4(l)}` : "VC M A2 0");
+      // the coil's drive, smoothed; then the armature, held by the lower voltage once it is in
+      o.push(`BI 0 I I={1e-6*sqrt(V(A1,M)**2+1e-6)}`, "RI I 0 1Meg", `CI I 0 ${e4(tau / 1e6)}`);
+      const w = (up - down) / 60; o.push(`BS 0 S I={1e-6*0.5*(1+tanh((V(I)-${e4(up)}+${e4(up - down)}*0.5*(1+tanh((V(S)-0.5)/0.1)))/${e4(w)}))}`, "RS S 0 1Meg", `CS S 0 ${e4(tau / 1e6)}`, "BN N 0 V={1-V(S)}");
+      poles.forEach(k => { if (have.includes(k + "4")) o.push(`SO${k} C${k}1 C${k}4 S 0 SWC`, `RO${k} C${k}1 C${k}4 1e10`); if (have.includes(k + "2")) o.push(`SC${k} C${k}1 C${k}2 N 0 SWC`, `RN${k} C${k}1 C${k}2 1e10`); });
+      o.push(`.MODEL SWC SW(VT=0.7 VH=0.1 RON=${e4(d.r_contact || 0.1)} ROFF=1e10)`, ".ENDS");
+      return { text: o.join("\n"), order: ["A1", "A2"].concat(poles.flatMap(k => ["1", "2", "4"].map(c => k + c)).filter(x => have.includes(x))), notes, relay: { v, r, up, down, k: poles[0] } };
     }
   };
+  // the app's own relay whose number this one starts with ("G5LE-1-DC12" is a G5LE-1), or ""
+  const relayKin = id => Object.keys(root.CadLib.RELAYS).find(k => { const t = id.name.toUpperCase(); return t.startsWith(k) && !/[A-Z0-9]/.test(t[k.length] || ""); }) || "";
+  const GUESS = what => `The datasheet gives only the maximum ${what}: the model takes 40 % of it, as typical parts have.`;
+  // The two transistors of an SCR (an NPN of gain 50 under a PNP of gain b2, rgk from the gate to the cathode) that
+  // fire at igt with vgt on the gate, let go at ih and drop vt at vt_i
+  function thyr(d, typ, max) {
+    const notes = [], BF = 50, igt = typ || 0.4 * (max || 0); if (!(igt > 0)) throw new Error("no gate trigger current was read");
+    if (!typ && max) notes.push(GUESS("gate trigger current"));
+    const ih = d.ih || 0.4 * (d.ih_max || 0) || igt; if (!d.ih && d.ih_max) notes.push(GUESS("holding current")); else if (!d.ih) notes.push("No holding current was read: it is taken as the gate trigger current.");
+    let rs = d.rd || 0, vt = d.vt, i = d.vt_i; if (!(vt > 0 && i > 0)) { if (!(d.vt0 > 0)) throw new Error("no on-state voltage was read"); i = 10 * igt + 1; vt = d.vt0 + i * rs; }
+    // what the resistance takes leaves a junction's worth of the drop, 0.7 to 1.1 V
+    const vj = Math.min(1.1, Math.max(0.7, rs ? vt - i * rs : 0.65 * vt)); rs = Math.max(1e-4, (vt - vj) / i);
+    // on, both transistors are saturated: the drop is one junction and a small VCE
+    const is = i / 2 / Math.exp((vj - 0.06) / VT);
+    // it fires where the loop's gain passes the resistor's share: v there from b2, which the holding current sets
+    // (1.15: the current it lets go at in a simulation is that much lower)
+    let b2 = 1, rgk = 100, v = 0.6;
+    for (let k = 0; k < 60; k++) {
+      v = Math.max(0.25, VT * Math.log(VT / (rgk * (b2 - 1 / BF)) / is)); rgk = (v - VT) / igt;
+      const x = 1.15 * ih * rgk / (v + VT); b2 = Math.sqrt(b2 * Math.min(50, Math.max(0.03, x > 1.02 ? (1 + x / BF) / (x - 1) : 50)));
+    }
+    return { igt, ih, vgt: d.vgt || (d.vgt_max ? 0.75 * d.vgt_max : 0.7), rs, is, b2, rgk, notes, models: [`.MODEL QN NPN(IS=${e4(is)} BF=${BF} VAF=100 TF=1u)`, `.MODEL QP PNP(IS=${e4(is)} BF=${e4(b2)} VAF=100 TF=1u)`] };
+  }
+  // (tie, as in the app's own SCRs, keeps a DC solution that starts at a high voltage from finding it on)
+  const thyrCore = (n, a, k, g, q, tie) => [`RS${n} ${a} A${n} ${e4(q.rs)}`, `QN${n} B${n} ${g} ${k} QN`, `QP${n} ${g} B${n} A${n} QP`, `RGK${n} ${g} ${k} ${e4(q.rgk)}`, `RL${n} A${n} ${k} 1e8`, `RM${n} B${n} A${n} ${tie ? e4(2300 * q.rgk * (q.b2 - 0.02)) : "1e9"}`];
   const NUMS = v => { if (Array.isArray(v)) return v.map(NUMS); if (v && typeof v === "object") { const o = {}; Object.keys(v).forEach(k => { const x = NUMS(v[k]); if (x !== undefined) o[k] = x; }); return o; } if (typeof v === "string" && /^\s*[-+]?[\d.,]+(e[-+]?\d+)?\s*$/i.test(v)) v = num(v); return v === null ? undefined : v; };
   /** A macromodel from the second answer: { text, sub, order (roles), d } */
   function macro(id, j) {
@@ -498,8 +602,8 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     // a zero in the answer is the AI's way to leave a number out, but for the few that can be 0
     const zero = new Set(["swing_hi", "swing_lo", "cm_hi", "cm_lo", "hyst"]); Object.keys(d).forEach(k => { if (d[k] === 0 && !zero.has(k)) delete d[k]; });
     ["a0_db", "gbw", "sr", "iq", "ib", "isc", "vref", "vout", "iadj", "ilim", "iout_max", "ctr", "vf", "vsat", "iref", "zka"].forEach(k => { if (typeof d[k] === "number") d[k] = Math.abs(d[k]); });
-    const m = MACRO[id.kind](d, name, have);
-    return { text: `* ${id.name}: written by Tube Amp CAD from the datasheet's typical values\n${m.text}`, sub: name, order: m.order, d };
+    const m = MACRO[id.kind](d, name, have, id);
+    return { text: `* ${id.name}: written by Tube Amp CAD from the datasheet's typical values\n${m.text}`, sub: name, order: m.order, d, notes: m.notes || [], own: m };
   }
   // the model of a resistor, capacitor, inductor, crystal or fuse with its strays
   function passive(id, j) {
@@ -548,13 +652,16 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
 
   // ---- the model measured ----
   // elements round the model: list of [kind, a, b, value] on named nodes ("0" ground; pins by role)
-  function op(m, bench) {
-    const E = root.TubeSimEngine, node = { 0: 0 }; let n = 1; const at = k => (k in node ? node[k] : (node[k] = n++));
+  function onBench(m, bench) {
+    const node = { 0: 0 }; let n = 1; const at = k => (k in node ? node[k] : (node[k] = n++));
     const sym = m.order, els = [], params = { text: m.text, sub: m.sub, sym: "box", pinNames: sym, map: sym.map((_, i) => String(i + 1)) };
     sym.forEach(at);
-    bench.forEach(([k, a, b, v], i) => { const nodes = [at(a), at(b)]; els.push(k === "V" ? { id: "b" + i, kind: "V", nodes, v } : k === "R" ? { id: "b" + i, kind: "R", nodes, r: v } : { id: "b" + i, kind: "I", nodes, i: v }); });
+    bench.forEach(([k, a, b, v, tw], i) => { const nodes = [at(a), at(b)]; els.push(k === "V" ? { id: "b" + i, kind: "V", nodes, v } : k === "R" ? { id: "b" + i, kind: "R", nodes, r: v } : Object.assign({ id: "b" + i, kind: "I", nodes, i: v }, tw ? { tw } : null)); });
     root.CadLib.LIB.spice.build({ id: "x", type: "spice", label: "X1", params }, p => at(sym[+p - 1]), () => n++, els);
-    const dc = E.dcOperatingPoint(E.buildCircuit({ nodeCount: n, elements: els }));
+    return { c: { nodeCount: n, elements: els }, at };
+  }
+  function op(m, bench) {
+    const E = root.TubeSimEngine, { c, at } = onBench(m, bench), dc = E.dcOperatingPoint(E.buildCircuit(c));
     if (!dc || !dc.ok) return null;
     return k => (at(k) ? dc.x[at(k) - 1] : 0);
   }
@@ -588,6 +695,22 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
       const want = ctrOf(d);
       add(`CTR at ${e4(i)} A`, want, q && (5 - q("C")) / r / i, "");
       const z = op(m, [["I", "0", "A", d.vf_if || 0.01], ["R", "K", "0", 1e-3], ["R", "C", "0", 1e3], ["R", "E", "0", 1e-3], ["R", "A", "0", 1e9]]); add("LED forward voltage", d.vf, z && z("A"), "V");
+    } else if (id.kind === "scr" || id.kind === "triac") {
+      const a = m.order[0], k = m.order[1], q = m.own.q, load = 6 / (20 * Math.max(q.ih, q.igt)), run = (i, s, r, v) => op(m, [["V", "S", "0", s * v], ["R", "S", a, r], ["R", k, "0", 1e-3], ["I", "0", "G", i], ["R", "G", "0", 1e9]]);
+      // the gate current that fires it, on 12 V: a slow ramp of it, up to where the voltage across the part falls
+      const fires = (sg, s, igt) => {
+        const T = 0.02, top = 3 * igt, { c, at } = onBench(m, [["V", "S", "0", s * 12], ["R", "S", a, load], ["R", k, "0", 1e-3], ["I", "0", "G", 0, { type: "pwl", pts: [0, 0, T, sg * top] }], ["R", "G", "0", 1e9]]);
+        const t = root.TubeSimEngine.transient(c, { tStop: T, maxStep: T / 200 }); if (!t || !t.ok) return NaN;
+        const v = t.nodes[at(a)], n = v.findIndex(x => Math.abs(x) < 6); return n > 0 ? t.t[n] / T * top : NaN;
+      };
+      if (id.kind === "scr") add("Gate current that fires it", q.igt, fires(1, 1, q.igt), "A");
+      else [[1, 1, "I"], [-1, 1, "II"], [-1, -1, "III"], [1, -1, "IV"]].forEach(([sg, s, n], x) => { if (m.own.igt[x]) add(`Gate current that fires it, quadrant ${n}`, m.own.igt[x], fires(sg, s, m.own.igt[x]), "A"); });
+      if (d.vt && d.vt_i) { const x = run(q.igt * 3, 1, 100 / d.vt_i, 100 + d.vt); add(`On-state voltage at ${e4(d.vt_i)} A`, d.vt, x && x(a) - x(k), "V"); }
+    } else if (id.kind === "relay") {
+      const y = m.own.relay, k = y.k, no = m.order.includes(k + "4"), c = k + (no ? "4" : "2"), run = v => op(m, [["V", "A1", "0", v], ["R", "A2", "0", 1e-3], ["V", k + "1", "0", 1], ["R", c, "0", 1e3]].concat(m.order.slice(2).filter(p => p !== k + "1" && p !== c).map(p => ["R", p, "0", 1e6])));
+      const made = v => { const x = run(v); return x ? (x(c) > 0.5) === no : null; };
+      let lo = 0, hi = y.v * 1.2; if (made(lo) === false && made(hi)) { for (let n = 0; n < 10; n++) { const mid = (lo + hi) / 2; if (made(mid)) hi = mid; else lo = mid; } } else hi = NaN;
+      add("Pulls in at", y.up, hi, "V"); const x = run(y.v); add(`Coil current at ${e4(y.v)} V`, y.v / y.r, x && x("A2") / 1e-3, "A");
     }
     return out;
   }
@@ -646,11 +769,17 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
         return { name: n, pads: Object.fromEntries(keys.map(k => [k.key, q[k.role]])) };
       }
     }
+    // a relay the app has: its pads, by what is on them
+    if (id.kind === "relay") {
+      const kin = pkg.known ? "G5LE-1" : relayKin(id), f = kin && isRelay(keys) ? B().footprint("RELAY-" + kin) : null; if (!f) return null;
+      const by = Object.fromEntries(keys.map(k => [k.key, f.pads.filter(p => p.name === k.role).map(p => String(p.num))])), used = Object.values(by).flat();
+      return Object.values(by).every(a => a.length) && used.length === f.pads.length ? { name: "RELAY-" + kin, pads: by } : null;
+    }
     // three leads (and a tab) in a case the app draws, whatever is on them (two diodes, a sensor): its pads by number
     const p3 = PLAIN3[C], f3 = p3 && pkg.pins.length <= 4 && pkg.pins.every(p => /^[1-4]$/.test(p.num)) ? B().footprint(p3) : null;
     if (f3 && keys.every(k => k.nums.some(n => f3.pads.some(p => String(p.num) === n)))) return { name: p3, as: C, pads: trim(f3, own()) };
-    if (id.kind === "led" && /^(T-?1|3 ?MM|LED-3MM)/.test(C)) { const f = B().footprint("LED-3MM"); if (f) return { name: "LED-3MM", pads: trim(f, own()) }; }
-    if (id.kind === "led" && /^(T-?1-?3\/4|5 ?MM|LED-5MM)/.test(C)) { const f = B().footprint("LED-5MM"); if (f) return { name: "LED-5MM", pads: trim(f, own()) }; }
+    if (id.kind === "led" && /^(T-?1(?![\s-]*3\/4|\d)|3 ?MM|LED-3MM)/.test(C)) { const f = B().footprint("LED-3MM"); if (f) return { name: "LED-3MM", pads: trim(f, own()) }; }
+    if (id.kind === "led" && /^(T-?1[\s-]*3\/4|5 ?MM|LED-5MM)/.test(C)) { const f = B().footprint("LED-5MM"); if (f) return { name: "LED-5MM", pads: trim(f, own()) }; }
     // an IC's package, by its name and pin count; the one with a thermal pad only when the part has one
     const n = pkg.pins.filter(p => !p.ep).length, ep = pkg.pins.some(p => p.ep === "ep"), stem = C.replace(/-(\d+)$/, ""), wide = stem === "SOIC" && ((pkg.land && pkg.land.row > 7.5) || (pkg.body && Math.min(pkg.body.across || 9, pkg.body.along || 9) > 6));
     const names = [`${stem}-${n}${wide ? "W" : ""}`, C].map(x => (ep ? x + "-EP" : x));
@@ -738,15 +867,17 @@ Syntax the app reads: R C L K V I D Q M J with .MODEL (D, NPN, PNP, NMOS, PMOS, 
     const out = [], used = new Set(), problems = [];
     for (const pkg of id.packages) {
       let label = pkg.label, r = null, note = "";
-      const a = appFootprint(id, pkg), keys = pinKeys(pkg).filter(p => p.type !== "nc");
+      const a = !(pkg.known && kicad) && appFootprint(id, pkg), keys = pinKeys(pkg).filter(p => p.type !== "nc");
       if (a) { r = { fp: plainFp(B().footprint(a.name), a.name), pads: a.pads, from: "app" }; if (a.as) { r.fp.name = a.as; r.fp.title = a.as; } }
-      if (!r && pkg.kicad && kicad) {
+      // (a relay's pins are numbered by its drawing, or by the AI where that has no numbers: not KiCad's numbers)
+      if (!r && pkg.kicad && kicad && (id.kind !== "relay" || pkg.known)) {
         try {
           const f = await kicad(pkg.kicad), bad = f ? padsDiffer(f, pkg) : "";
           if (f && !bad) { const have = new Set(f.pads.map(p => String(p.num))), fp = JSON.parse(JSON.stringify(f)); if (root.Board3D && !fp.body3d) fp.body3d = root.Board3D.defaultBody(Object.assign({}, fp, { name: "LIB:" + fp.name })); r = { fp, pads: Object.fromEntries(keys.map(k => [k.key, k.nums.filter(n => have.has(n))])), from: "kicad" }; }
           else if (bad) note = `KiCad's ${pkg.kicad.split(":")[1]} was left out: ${bad}`;
         } catch (e) { note = `KiCad's library did not answer (${e.message})`; }
       }
+      if (!r && pkg.known) { const g = appFootprint(id, pkg); if (g) r = { fp: plainFp(B().footprint(g.name), g.name), pads: g.pads, from: "app" }; }
       if (!r) {
         const d = drawnFootprint(id, pkg);
         if (d) { r = { fp: d.fp, pads: Object.fromEntries(keys.map(k => { const have = new Set(d.fp.pads.map(p => String(p.num))); return [k.key, k.nums.filter(n => have.has(n))]; })), from: "drawn", faults: d.faults }; }

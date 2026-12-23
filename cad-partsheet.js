@@ -80,7 +80,7 @@
           Object.entries({ ptot: "pmax", tjmax: "tjmax", rthjc: "rthjc", vmax: "vmax", imax: "imax" }).forEach(([a, b]) => { if (!id.ratings[b] && sr.ratings[a]) id.ratings[b] = sr.ratings[a]; });
           if (id.kind !== "bridge" && P.arrayOf(id, fit)) r.notes.push("The model has all of them, joined as they are in the package.");
           r.model = id.kind === "bridge" ? P.bridgeOf(id, fit) : P.arrayOf(id, fit) || { text: fit.text, sub: sr.name, order: root.SemiFit.PINS[sr.kind] };
-        } else if (K.fam === "macro") { r.model = P.macro(id, j); r.checks = P.measure(id, r.model); }
+        } else if (K.fam === "macro") { r.model = P.macro(id, j); r.notes.push(...r.model.notes); r.checks = P.measure(id, r.model); }
         else if (K.fam === "passive") {
           if (j && j.name && !r.id.asked) id.full = String(j.name).slice(0, 40);
           r.model = P.passive(id, j); r.notes.push(...r.model.notes); r.choices = (Array.isArray(j.choices) ? j.choices : []).slice(0, 12).map(t => String(t).slice(0, 60)); r.value = r.model.d.value;
